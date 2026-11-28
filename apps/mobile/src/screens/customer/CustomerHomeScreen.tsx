@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -125,10 +125,11 @@ type SpeechRecognitionLike = {
 
 // Search-bar placeholder rotation (typewriter-style cycle)
 const SEARCH_PLACEHOLDERS = [
-  'Need It? Zaff-It! Search anything…',
-  'Doodh, atta, masala — bas likhna shuru karo…',
-  'Parchi 📄 ya WhatsApp list se bhi order karo',
-  '🎤 Mic dabao — bolo aur search ho jayega',
+  'doodh, dahi, bread…',
+  'taaza seb, kela, anar…',
+  'Bypass Road ki mashhoor mithai…',
+  'bolkar mangwaye (Mic dabayein)…',
+  'apni parchi / WhatsApp list upload karein…',
 ];
 
 /** Module-level continuity: remount pe wahi phrase se resume hota hai. */
@@ -172,7 +173,7 @@ const SearchTypewriterOverlay: React.FC = () => {
       if (dir === 1 && pos > full.length) {
         dir = -1;
         pos = full.length;
-        timer = setTimeout(tick, 1400);
+        timer = setTimeout(tick, 2200);
         return;
       }
       if (dir === -1 && pos < 0) {
@@ -184,7 +185,7 @@ const SearchTypewriterOverlay: React.FC = () => {
         return;
       }
       setPhText(full.slice(0, pos));
-      timer = setTimeout(tick, dir === 1 ? 65 : 28);
+      timer = setTimeout(tick, dir === 1 ? 75 : 35);
     };
     timer = setTimeout(tick, 300);
     return () => {
@@ -196,9 +197,11 @@ const SearchTypewriterOverlay: React.FC = () => {
   return (
     <View pointerEvents="none" style={styles.searchOverlay}>
       <Text numberOfLines={1} style={styles.searchOverlayText}>
-        {phText || 'Need It? Zaff-It!'}
+        {`Search '${phText}'`}
+        <Animated.Text style={[styles.searchCursor, { opacity: caretBlink }]}>
+          |
+        </Animated.Text>
       </Text>
-      <Animated.View style={[styles.searchCaret, { opacity: caretBlink }]} />
     </View>
   );
 };
@@ -1450,13 +1453,27 @@ export const CustomerHomeScreen: React.FC = () => {
         </View>
       </View>
 
-      {/* ✦ Premium Search Command Bar — gradient gold ring, glass core,
-          animated typewriter overlay (zero overlap: overlay unmounts while typing) */}
+      {/* ✦ Brand tagline header — Need It? Zaff-It! + speed badge */}
+      <View style={styles.taglineBar}>
+        <Text style={[styles.taglineMuted, { color: surface.textSecondary }]}>
+          Need It?{' '}
+        </Text>
+        <Text style={styles.taglineHighlight}>Zaff-It!</Text>
+        <View style={styles.speedBadge}>
+          <Text style={styles.speedBadgeText}>⚡ 10 MIN</Text>
+        </View>
+      </View>
+
+      {/* ✦ Premium Search Command Bar — deep carbon bar, animated typewriter
+          overlay (zero overlap: overlay unmounts while typing) */}
       <View style={styles.searchWrap}>
         <View style={styles.searchPill} data-testid="search-pill">
-            <View style={styles.searchIconChip}>
-              <Ionicons name="search" size={17} color={BRAND_COLORS.charcoalBlack} />
-            </View>
+            <Ionicons
+              name="search-outline"
+              size={20}
+              color="#9CA3AF"
+              style={styles.searchLensIcon}
+            />
             <View style={styles.searchInputWrap}>
               <TextInput
                 value={searchQuery}
@@ -1471,7 +1488,7 @@ export const CustomerHomeScreen: React.FC = () => {
                 blurOnSubmit={false}
                 selectionColor={BRAND_COLORS.goldenYellow}
                 placeholder=""
-                style={[styles.searchInput, { color: BRAND_COLORS.goldenYellow }]}
+                style={[styles.searchInput, { color: '#FFFFFF' }]}
               />
               {!searchFocused && searchQuery.length === 0 && <SearchTypewriterOverlay />}
             </View>
@@ -1486,24 +1503,11 @@ export const CustomerHomeScreen: React.FC = () => {
                 style={styles.searchAction}
                 hitSlop={6}
               >
-                <Ionicons name="close-circle" size={20} color={BRAND_COLORS.goldenYellow} />
+                <Ionicons name="close-circle" size={20} color="#9CA3AF" />
               </Pressable>
             ) : (
-              <>
-                {/* Parchi — WhatsApp text + photo OCR, inside the command bar */}
-                <View style={styles.searchDivider} />
-                <Pressable
-                  onPress={() => {
-                    setParchiTab('text');
-                    setParchiOpen(true);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Parchi ya WhatsApp list scanner"
-                  style={styles.searchAction}
-                  hitSlop={6}
-                >
-                  <Ionicons name="document-text-outline" size={19} color={BRAND_COLORS.goldenYellow} />
-                </Pressable>
+              /* Dual-action hub — glowing Mic (gold) | ultra-thin divider | Parchi (white) */
+              <View style={styles.actionHub}>
                 <Animated.View style={{ opacity: micPulse }}>
                   <Pressable
                     onPress={() =>
@@ -1514,19 +1518,26 @@ export const CustomerHomeScreen: React.FC = () => {
                     }
                     accessibilityRole="button"
                     accessibilityLabel="Voice search — bolo aur search ho jayega"
-                    style={[
-                      styles.searchAction,
-                      voiceListening ? styles.searchMicActive : null,
-                    ]}
+                    style={styles.searchAction}
+                    hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
                   >
-                    <Ionicons
-                      name="mic-outline"
-                      size={20}
-                      color={voiceListening ? BRAND_COLORS.charcoalBlack : BRAND_COLORS.goldenYellow}
-                    />
+                    <Ionicons name="mic" size={20} color="#FFD600" />
                   </Pressable>
                 </Animated.View>
-              </>
+                <View style={styles.actionDivider} />
+                <Pressable
+                  onPress={() => {
+                    setParchiTab('text');
+                    setParchiOpen(true);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Parchi ya WhatsApp list scanner"
+                  style={styles.searchAction}
+                  hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
+                >
+                  <MaterialCommunityIcons name="receipt-text-outline" size={20} color="#F3F4F6" />
+                </Pressable>
+              </View>
             )}
           </View>
       </View>
@@ -2734,38 +2745,52 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.labelLg.fontSize,
     fontWeight: '700',
   },
+  taglineBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+    marginBottom: 8,
+    paddingHorizontal: 16,
+  },
+  taglineMuted: { fontSize: 16, fontWeight: '700', letterSpacing: 0.3 },
+  taglineHighlight: { fontSize: 16, fontWeight: '900', color: '#FFD600', letterSpacing: 0.4 },
+  speedBadge: {
+    marginLeft: 8,
+    backgroundColor: '#1C1F24',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#2D3239',
+  },
+  speedBadgeText: { fontSize: 10, fontWeight: '800', color: '#FFD600', letterSpacing: 0.5 },
   searchWrap: {
     // Full-bleed: bar spans the whole screen width (screen yaha se waha)
     marginHorizontal: 0,
-    borderRadius: RADII.full,
-    ...GLOW.goldSoft,
   },
   searchPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF', // white bar — typed text hamesha visible
-    borderWidth: 2.5,
-    borderColor: BRAND_COLORS.goldenYellow, // golden border (bas gold)
-    borderRadius: RADII.full,
-    height: 68, // Blinkit-style tall command bar
-    paddingLeft: 10,
+    backgroundColor: '#121417', // deep carbon bar (design)
+    borderWidth: 1,
+    borderColor: '#262A30',
+    borderRadius: 14,
+    height: 64, // Blinkit-style tall command bar
+    paddingLeft: 14,
     paddingRight: 8,
     overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.35,
+    shadowRadius: 5,
+    elevation: 4,
   },
-  searchIconChip: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    marginRight: 10,
-  },
+  searchLensIcon: { marginRight: 10 },
   searchInputWrap: { flex: 1, justifyContent: 'center' },
   searchInput: {
     flex: 1,
-    fontSize: 17,
-    fontWeight: '800',
+    fontSize: 16.5,
+    fontWeight: '600',
     minHeight: TOUCH_TARGETS.minSize,
     paddingVertical: 0,
   },
@@ -2780,17 +2805,18 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   searchOverlayText: {
-    color: BRAND_COLORS.goldenYellow, // animated placeholder yellow per theme
-    fontSize: 17,
-    fontWeight: '800',
+    color: '#8E95A0', // typewriter gray (design)
+    fontSize: 15,
+    fontWeight: '500',
     flexShrink: 1,
   },
-  searchCaret: {
-    width: 2,
-    height: 22,
-    borderRadius: 1,
-    backgroundColor: BRAND_COLORS.goldenYellow,
+  searchCursor: {
+    color: '#FFD600', // glowing gold caret |
+    fontSize: 16,
+    fontWeight: '800',
     marginLeft: 2,
+    textShadowColor: 'rgba(255,214,0,0.75)',
+    textShadowRadius: 6,
   },
   searchAction: {
     width: 44,
@@ -2799,12 +2825,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  searchMicActive: { backgroundColor: BRAND_COLORS.goldenYellow },
-  searchDivider: {
+  actionHub: { flexDirection: 'row', alignItems: 'center' },
+  actionDivider: {
     width: 1,
-    height: 28,
-    backgroundColor: 'rgba(217,164,3,0.35)', // gold-tinted divider on white
-    marginHorizontal: 3,
+    height: 20,
+    backgroundColor: '#2E343D', // ultra-thin divider (design)
+    marginHorizontal: 4,
   },
   askZaffyCard: {
     backgroundColor: '#FFF3C4',
