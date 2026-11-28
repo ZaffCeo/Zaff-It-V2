@@ -1,4 +1,3 @@
-// Zaff-It V2 · CodeRabbit full-repo audit changeset (PR #59) — brief: docs/CODERABBIT_AUDIT_REQUEST.md
 /**
  * Laundry — per-piece booking (Stitch: book_karigar_instant_schedule_area_flow +
  * pickup_status_token pattern). Makrana market model (founder pricing, 2026-11-28):

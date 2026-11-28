@@ -1,4 +1,3 @@
-// Zaff-It V2 · CodeRabbit full-repo audit changeset (PR #59) — brief: docs/CODERABBIT_AUDIT_REQUEST.md
 const rootRequire = (await import('node:module')).createRequire('/home/user/Zaff-It-V2/package.json');
 const { JSDOM } = rootRequire('jsdom');
 const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', {

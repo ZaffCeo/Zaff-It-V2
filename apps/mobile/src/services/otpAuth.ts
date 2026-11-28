@@ -1,4 +1,3 @@
-// Zaff-It V2 · CodeRabbit full-repo audit changeset (PR #59) — brief: docs/CODERABBIT_AUDIT_REQUEST.md
 /**
  * OTP auth channels — Twilio/Firebase REMOVED (founder decision 2026-11-28):
  * Supabase auth stays the only real provider. Until an Indian SMS gateway

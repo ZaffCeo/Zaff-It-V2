@@ -1,4 +1,3 @@
-// Zaff-It V2 · CodeRabbit full-repo audit changeset (PR #59) — brief: docs/CODERABBIT_AUDIT_REQUEST.md
 /**
  * Merchant Registration — self-service onboarding (Stitch: merchant_setup_dukan_kyc_gst
  * pattern + role_detail_workspace_switch_merchant_mode). Reached from the customer

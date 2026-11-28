@@ -1,4 +1,3 @@
-// Zaff-It V2 · CodeRabbit full-repo audit changeset (PR #59) — brief: docs/CODERABBIT_AUDIT_REQUEST.md
 /**
  * ZAFF-IT Premium UI Kit (2026 design language)
  *

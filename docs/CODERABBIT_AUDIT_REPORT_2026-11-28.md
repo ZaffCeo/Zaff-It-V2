@@ -1,0 +1,67 @@
+# CodeRabbit Full-Repo Audit Report (2026-11-28)
+
+Auditor: CodeRabbit (assertive profile) · Revision `08fec1a` · PR #59 (all 5 parts,
+live replies on the PR page) · Founder rules enforced as blocking (25-30 min Zaff
+Kwick ETA, integer paise, back buttons, Twilio/Firebase ban, Supabase-only auth).
+
+> Source: 5 directed audit replies on PR #59 + compiled here for the wave log.
+> Static inspection — bot did not run the app. Verify against live DB before fixes.
+
+## VERDICT: FIX-FIRST (7 blockers, ~14 high, mediums/low below)
+
+## 🔴 BLOCKERS
+
+| # | Finding | Evidence (file:line) |
+|---|---------|----------------------|
+| B1 | **Checkout cart can change between pricing and reservation** — shared cart rebuilt outside transaction; RPC prices then re-reads cart rows without locks → order can contain more items than total reflects | supabase/functions/checkout-create-order/index.ts:230; 027_w4b_pro_memberships.sql:299,544 |
+| B2 | **Production can enter via demo OTP** — `DEMO_OTP_ENABLED` doesn't check `EXPO_PUBLIC_ENV`; production check only disables role selection, not demo login | otpAuth.ts:13; LoginOtpScreen.tsx:79-87,132-153; RootNavigator.tsx:311 |
+| B3 | **Demo IDs reach UUID-filtered queries** — `dev-<role>-makrana` passed to `.eq(uuid)` queries → runtime errors (fail with invalid uuid, no data leak) | useAppStore.ts:218 (allowNonUuid); LoginOtpScreen.tsx:153; OrdersAndSupportScreen.tsx:247; AddressBookScreen.tsx:178 |
+| B4 | **Floating-point money in service quote** — `Math.round(parseFloat(qPrice) * 100)`; `1.005` → 100 paise; no precision rejection | ServiceJobsScreen.tsx:101,111 |
+| B5 | **Terms promise 15-30 min delivery** — violates 25-30 rule (missed in PR #57 sweep) | AccountComplianceScreen.tsx:1227 |
+| B6 | **Missing back buttons** — multiple screens + loading/error states (merchant orders/inventory/ads, rider tasks, admin approvals, KYC/handover states; bot also flagged tab roots like Home — apply founder judgment: tab roots need visible back/exit affordance) | MerchantOrdersScreen.tsx:222; MerchantInventoryScreen.tsx:228; MerchantAdsScreen.tsx:278; RiderTasksScreen.tsx:249; AdminApprovalsScreen.tsx:225; AccountComplianceScreen.tsx:340 |
+| B7 | **wallet_credit CHECK constraint blocks refund/bonus/topup entries** (verified vs checked-in schema) — cancellation refund transaction would fail | 009_platform_backbone.sql:23 (CHECK IN earn/redeem/adjust/expire) vs 025_w6_wallet_rules.sql:110 (inserts entry_type=p_source_type incl. refund/bonus/topup) |
+
+## 🟠 HIGH
+
+| # | Finding | Evidence |
+|---|---------|----------|
+| H1 | Web checkout uses non-documented Razorpay callbacks (`payment.success/error/dismiss` vs `handler`/`payment.failed`/`modal.ondismiss`) → promise can hang | razorpayCheckout.ts:103-129 |
+| H2 | Session refresh failure → anon or stale token returned; `needsReauth` ignored by zaffy.ts | supabase.ts:78-95; zaffy.ts:82-90 |
+| H3 | Stale cart-preview responses can overwrite newer totals (display-only; server re-prices) | CartCheckoutScreen.tsx:145-227 |
+| H4 | Coupon/cart survive sign-out → next user on device inherits basket | useAppStore.ts:326-334,353-365 |
+| H5 | `couponApplied` flag shows APPLIED after coupon cleared | CustomerHomeScreen.tsx:474,730-733,1564-1580 |
+| H6 | Server `promo_error` field never read by checkout screen → stuck "Validating…" | cart-preview/index.ts:352-362,418-420; CartCheckoutScreen.tsx:178-250 |
+| H7 | Razorpay webhook ignores lookup/update errors, always HTTP 200 (no retry) + checkout functions ignore order-reference save errors | razorpay-webhook/index.ts:105,124-141,270; checkout-create-order:297; ad:111; pro:109 |
+| H8 | Late capture on cancelled order → paid without fulfilment/refund (no reconciliation) | razorpay-webhook/index.ts:124-141; 010_operations_integrity.sql:35-70 |
+| H9 | Webhook replay can flip `refunded`→`captured` (no event-id dedup, non-monotonic transitions) | razorpay-webhook/index.ts:121-135,244-260 |
+| H10 | Ad/Pro order creation has no idempotency → double payable orders | checkout-create-ad-order:68; checkout-create-pro-order:66; 030:720; 027:52 |
+| H11 | Concurrent delivery completion → double coin award (status check + award not atomic) | order-lifecycle/index.ts:628-631,675; 025:92-143 |
+| H12 | COD deposit overlap/duplicates (no lock/unique constraint; dup ids in array counted twice) | 032_w_rider_payouts_cod.sql:190-223 |
+| H13 | Merchant/Rider/Admin screens ship with SAMPLE data + local-only mutations shown as success (no callbacks wired in RootNavigator) | RootNavigator.tsx:199-220,243-261,275; MerchantOrdersScreen:70,153-181; MerchantInventoryScreen:45,163-174; MerchantDashboardScreen:62,149-156; RiderTasksScreen:139-171; RiderShiftKycScreen:258-293; AdminOpsBoardScreen:179-215 |
+| H14 | Rider handover reports OTP verified without server verification (default order, any 4 digits) | RootNavigator.tsx:243-256; RiderDeliveryOtpScreen.tsx:46-56,94-117,267-270 |
+| H15 | Admin approval race: decide_verification checks pending without row lock → rejected request can gain role | 043_admin_approvals.sql:199-213; AdminApprovalsScreen.tsx:168 |
+| H16 | Checkout address fallback is hard-coded (checks wrong navigator level for AddressBook) | CartCheckoutScreen.tsx:259-270 |
+| H17 | Queries select columns absent from checked-in schema (`stores.store_type/eta_*`; `orders.grand_total_paise` vs `total_paise`) → verify deployed schema | CustomerHomeScreen.tsx:535; OrderTrackingScreen.tsx:107-113; 001_initial_schema.sql:105 |
+| H18 | Native payment tracking opens wrong order (route param ignored, activeOrderId not set) | RazorpayCheckoutScreen.tsx:52; OrderTrackingScreen.tsx:58 |
+| H19 | Account deletion copy contradicts contract (7-day vs 30-day vs immediate anonymize+delete) | AccountComplianceScreen.tsx:1267-1269; translations.ts:195-198; auth-delete-account/index.ts:113-145 |
+| H20 | Escrow claims without escrow (payment capture is deferred, not held) | ServicesScreen.tsx:276,388-393; 033_w7_verticals.sql:530-533 |
+
+## 🟡 MEDIUM / LOW
+
+- Zaffy settings icon-only controls lack accessibility labels (ZaffyChatScreen).
+- Hardcoded English tab labels + fixed text on Services/ZaffyChat (i18n gaps) — PremiumTabBar.tsx:25-48.
+- Nested navigator type mismatch + `as never` casts (RootNavigator.tsx:59; RatingTipScreen.tsx:214).
+
+## ✅ Verified clean by CodeRabbit
+
+- No paise/float corruption in store/services layer (truncated integer math correct).
+- No secrets in code (anon key + Razorpay key id are client-facing by design).
+- Twilio/Firebase: zero imports/dependencies (removal comments only).
+- i18n: 82/82/82 key parity across en/hi/hi-Latn.
+- Admin gate: `admin_list_verification_requests` checks `public.is_admin()` server-side.
+
+## Fix-wave plan (proposed order)
+
+1. **Wave A (money & auth integrity):** B1 (cart snapshot RPC), B2 (prod demo-OTP guard), B7 (constraint migration 044), H7-H12 (webhook atomicity/idempotency/reconciliation, ad/pro idempotency, coin-award atomicity, COD uniqueness), B4 (paise parser).
+2. **Wave B (truth-in-UI):** H13/H14 (wire real merchant/rider/admin callbacks or disable + label DEMO), H5/H6 (coupon UI truth), H16/H18 (address + tracking), H19/H20 (copy fixes), B5.
+3. **Wave C (polish):** B6 back buttons sweep, H1 (Razorpay documented callbacks), H2/H3 (session + stale preview), H4 (sign-out reset), H15 (approval lock), H17 (schema alignment), mediums/low.

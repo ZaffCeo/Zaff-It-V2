@@ -1,4 +1,3 @@
-// Zaff-It V2 · CodeRabbit full-repo audit changeset (PR #59) — brief: docs/CODERABBIT_AUDIT_REQUEST.md
 /**
  * Zaff Service — provider job inbox (backlog #2, doc §15).
  * Earned-role gated: open_service_requests() throws unless user_roles has an

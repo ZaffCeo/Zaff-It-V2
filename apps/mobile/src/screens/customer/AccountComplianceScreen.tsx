@@ -1,4 +1,3 @@
-// Zaff-It V2 · CodeRabbit full-repo audit changeset (PR #59) — brief: docs/CODERABBIT_AUDIT_REQUEST.md
 /**
  * AccountComplianceScreen — Profile 2.0 (Wave-A)
  * Hero identity (editable name, avatar initials), live stats (Wallet/ZaffID/Pro),
