@@ -62,15 +62,33 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return jsonError(400, 'VALIDATION_ERROR', 'Invalid plan payload', requestId);
   }
 
-  const { data: proOrder, error: proErr } = await userClient.rpc('create_pro_membership_order', {
+  let proOrder = null as Record<string, unknown> | null;
+  const adminClient = createClient(supabaseUrl, serviceKey);
+
+  const { data: proData, error: proErr } = await userClient.rpc('create_pro_membership_order', {
     p_plan: parsed.data.plan,
   });
-  if (proErr || !proOrder) {
-    return jsonError(400, 'VALIDATION_ERROR', proErr?.message ?? 'Failed to create Pro order', requestId);
+  if (proErr || !proData) {
+    // AUDIT H10 fix: 044 allows only ONE open ('pending') membership per
+    // (user, plan) — reuse it instead of creating a second payable order.
+    const { data: existingPro } = await adminClient
+      .from('pro_memberships')
+      .select('id, amount_paise')
+      .eq('user_id', customerId)
+      .eq('plan', parsed.data.plan)
+      .eq('status', 'pending')
+      .maybeSingle();
+    if (existingPro) {
+      proOrder = existingPro as unknown as Record<string, unknown>;
+    } else {
+      return jsonError(400, 'VALIDATION_ERROR', proErr?.message ?? 'Failed to create Pro order', requestId);
+    }
+  } else {
+    proOrder = proData as unknown as Record<string, unknown>;
   }
 
-  const membershipId = (proOrder as { membership_id: string }).membership_id;
-  const amountPaise = (proOrder as { amount_paise: number }).amount_paise;
+  const membershipId = proOrder.membership_id as string;
+  const amountPaise = proOrder.amount_paise as number;
 
   const rzpKeyId = Deno.env.get('RAZORPAY_KEY_ID');
   const rzpKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET');
@@ -78,7 +96,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return jsonError(500, 'INTERNAL_ERROR', 'Razorpay server credentials not configured', requestId);
   }
 
-  const adminClient = createClient(supabaseUrl, serviceKey);
   const receipt = `PRO-${membershipId.slice(0, 8).toUpperCase()}`;
 
   const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
@@ -105,10 +122,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
   const rzpJson = (await rzpRes.json()) as { id: string };
 
-  await adminClient
+  const { error: proRefErr } = await adminClient
     .from('pro_memberships')
     .update({ payment_ref: rzpJson.id })
     .eq('id', membershipId);
+  if (proRefErr) {
+    // AUDIT H7 fix: unsaved Razorpay reference => unmatched webhook.
+    return jsonError(500, 'INTERNAL_ERROR', `Pro payment reference save failed: ${proRefErr.message}`, requestId);
+  }
 
   return new Response(
     JSON.stringify({

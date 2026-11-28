@@ -97,9 +97,17 @@ export const ServiceJobsScreen: React.FC = () => {
 
   const submitQuote = useCallback(async () => {
     if (!qJob || submitting) return;
-    const paise = Math.round(parseFloat(qPrice.trim()) * 100);
+    // AUDIT B4 fix (PR #60): no float money — strict decimal-string parse to
+    // integer paise (rejects >2 decimals, junk, and parseFloat drift like
+    // 1.005 -> 100 paise).
+    const priceStr = qPrice.trim();
+    const paiseMatch = /^\d{1,7}(\.\d{1,2})?$/.exec(priceStr);
+    const paise = paiseMatch
+      ? Number(priceStr.split('.')[0]) * 100 +
+        Number((priceStr.split('.')[1] ?? '').padEnd(2, '0').slice(0, 2))
+      : 0;
     if (!Number.isFinite(paise) || paise <= 0) {
-      setQErr('Sahi rate likho (₹ me, 0 se bada)');
+      setQErr('Sahi rate likho (₹ me, 0 se bada, 2 decimal tak)');
       return;
     }
     setSubmitting(true);
