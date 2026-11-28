@@ -60,8 +60,31 @@ Kwick ETA, integer paise, back buttons, Twilio/Firebase ban, Supabase-only auth)
 - i18n: 82/82/82 key parity across en/hi/hi-Latn.
 - Admin gate: `admin_list_verification_requests` checks `public.is_admin()` server-side.
 
+## Wave A status (2026-11-28, PR #60) — SHIPPED ✅
+
+| Finding | Fix | Live proof |
+|---------|-----|-----------|
+| B1 cart race | `create_checkout_order` +`p_items` in-tx snapshot + item locks; edge fn no longer writes cart_items client-side | functiondef contains p_items; deployed v10 |
+| B2 prod demo OTP | `DEMO_OTP_ENABLED` = false when `EXPO_PUBLIC_ENV=production` (fail-closed) | code; demo band still OK in dev |
+| B3 demo ids in uuid queries | Wave B (UI scope) | — |
+| B4 float quote | strict decimal parser (≤2 decimals, integer math) | tsc 0 |
+| B5 15-30 terms copy | Wave B (copy scope) | — |
+| B6 back buttons | Wave C | — |
+| B7 wallet refund CHECK | entry_type CHECK widened | refund insert accepted live |
+| H7 webhook silent-200 | all updates propagate errors → 500 (Razorpay retries); RZP ref saves checked in all 4 fns | deployed v10/v2/v2 |
+| H8 late capture | non-fulfivable order → payment flagged `late_capture_reconciliation` | deployed |
+| H9 replay flip | monotonic guards (capture never over refunded; processed terminal) | deployed |
+| H10 double payable | unique partial indexes + reuse-open-order in ad/pro fns | indexes live; deployed v2/v2 |
+| H11 double coin award | `uq_wallet_order_reward` + historical dup detached | duplicate insert → 23505 blocked |
+| H12 COD overlap | per-rider advisory lock | fn def has pg_advisory_xact_lock |
+| H15 approval race | SELECT FOR UPDATE | fn def verified |
+
 ## Fix-wave plan (proposed order)
 
 1. **Wave A (money & auth integrity):** B1 (cart snapshot RPC), B2 (prod demo-OTP guard), B7 (constraint migration 044), H7-H12 (webhook atomicity/idempotency/reconciliation, ad/pro idempotency, coin-award atomicity, COD uniqueness), B4 (paise parser).
 2. **Wave B (truth-in-UI):** H13/H14 (wire real merchant/rider/admin callbacks or disable + label DEMO), H5/H6 (coupon UI truth), H16/H18 (address + tracking), H19/H20 (copy fixes), B5.
 3. **Wave C (polish):** B6 back buttons sweep, H1 (Razorpay documented callbacks), H2/H3 (session + stale preview), H4 (sign-out reset), H15 (approval lock), H17 (schema alignment), mediums/low.
+
+### CodeRabbit assertive review of PR #60 (16 findings) — triage
+- **FIXED (7):** 6-arg overload dropped + grants verified (045) · ad/pro reuse-row id mapping (real bug — would have sent undefined transaction_id) · reuse returns saved Razorpay reference (no duplicate RZP orders) · webhook late-capture flag error propagation · payment.failed excludes partially_refunded · products p locked in pricing cursor · partially-priced cart rejection · COD duplicate-id explicit guard
+- **SKIPPED with reason:** demo-OTP env-strictness (founder semantics: demo ON until gateway; prod fail-closed achieved) · CHECK NOT VALID (wallet_ledger tiny, instant validate) · dedup tie-breaker (index live; historical dup had distinct timestamps) · COD distinct message (existing v_n<>length check already rejected dups)

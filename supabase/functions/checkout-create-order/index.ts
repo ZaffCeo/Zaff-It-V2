@@ -209,10 +209,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return jsonError(404, 'NOT_FOUND', 'One or more products not found for this store', requestId);
   }
 
-  const spByProductId = new Map<string, string>(
-    storeProducts.map((sp: { id: string; product_id: string }) => [sp.product_id, sp.id]),
-  );
-
   const { data: cartRow, error: cartErr } = await userClient
     .from('carts')
     .upsert(
@@ -226,20 +222,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return jsonError(400, 'VALIDATION_ERROR', cartErr?.message ?? 'Failed to prepare cart', requestId);
   }
 
-  await userClient.from('cart_items').delete().eq('cart_id', cartRow.id);
-  const { error: cartItemsErr } = await userClient.from('cart_items').insert(
-    payload.items.map((item) => ({
-      cart_id: cartRow.id,
-      store_product_id: spByProductId.get(item.product_id),
-      qty: item.quantity,
-    })),
-  );
-
-  if (cartItemsErr) {
-    return jsonError(400, 'VALIDATION_ERROR', cartItemsErr.message, requestId);
-  }
-
-  // Atomic stock reservation + server-side paise calculation RPC (uses auth.uid())
+  // AUDIT B1 fix: cart items are rebuilt INSIDE the create_checkout_order
+  // transaction from the p_items snapshot (044) so pricing and reservation can
+  // never observe different contents. The old client-side delete/insert raced
+  // with the RPC between its pricing pass and its reservation pass.
   const { data: rpcOrder, error: rpcErr } = await userClient.rpc('create_checkout_order', {
     p_cart_id: cartRow.id,
     p_delivery_address_id: payload.address_id,
@@ -247,6 +233,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     p_idempotency_key: idempotencyKey,
     p_coupon_code: payload.coupon_code ?? null,
     p_use_wallet: payload.use_wallet,
+    p_items: payload.items.map((item) => ({
+      product_id: item.product_id,
+      quantity: item.quantity,
+    })),
   });
 
   if (rpcErr || !rpcOrder) {
@@ -293,10 +283,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const rzpJson = (await rzpRes.json()) as { id: string };
     razorpayOrderId = rzpJson.id;
 
-    await adminClient
+    const { error: payRefErr } = await adminClient
       .from('payments')
       .update({ razorpay_order_id: razorpayOrderId })
       .eq('order_id', orderId);
+    if (payRefErr) {
+      // AUDIT H7 fix: an unsaved Razorpay reference leaves captured webhooks
+      // unmatched — fail loudly. Caller should retry with the SAME
+      // Idempotency-Key: the idempotent-replay path re-attempts saving the
+      // Razorpay reference without reserving stock again.
+      return jsonError(500, 'INTERNAL_ERROR', `Payment reference save failed: ${payRefErr.message}`, requestId);
+    }
   }
 
   return new Response(

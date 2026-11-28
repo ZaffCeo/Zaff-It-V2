@@ -120,7 +120,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (payment.status === 'captured') {
         deduplicated = true;
       } else {
-        await adminClient
+        // AUDIT H9 fix: monotonic capture — never overwrite refunded/captured.
+        const { error: payErr } = await adminClient
           .from('payments')
           .update({
             razorpay_payment_id: entity.id,
@@ -131,13 +132,44 @@ Deno.serve(async (req: Request): Promise<Response> => {
             verified_at: nowIso,
           })
           .eq('id', payment.id)
-          .neq('status', 'captured');
+          .not('status', 'in', '("captured","refunded","partially_refunded")');
+        if (payErr) {
+          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Payment update failed: ${payErr.message}`, request_id: requestId } });
+        }
 
-        await adminClient
+        // AUDIT H7 fix: propagate update errors so Razorpay retries.
+        const { data: placedRows, error: orderErr } = await adminClient
           .from('orders')
           .update({ status: 'placed', placed_at: nowIso })
           .eq('id', payment.order_id)
-          .in('status', ['created', 'payment_pending']);
+          .in('status', ['created', 'payment_pending'])
+          .select('id');
+        if (orderErr) {
+          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Order update failed: ${orderErr.message}`, request_id: requestId } });
+        }
+
+        // AUDIT H8 fix: late capture (order already cancelled/expired) must not
+        // silently 200 — flag the payment row for ops reconciliation.
+        if (!placedRows || placedRows.length === 0) {
+          const { data: curOrder } = await adminClient
+            .from('orders')
+            .select('status')
+            .eq('id', payment.order_id)
+            .maybeSingle();
+          const { error: flagErr } = await adminClient
+            .from('payments')
+            .update({
+              webhook_payload: {
+                ...(eventBody as unknown as Record<string, unknown>),
+                late_capture_reconciliation: true,
+                order_status_at_capture: curOrder?.status ?? 'unknown',
+              } as unknown as Record<string, unknown>,
+            })
+            .eq('id', payment.id);
+          if (flagErr) {
+            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Late-capture flag failed: ${flagErr.message}`, request_id: requestId } });
+          }
+        }
       }
     } else {
       // W4b: Pro membership purchase — activate on verified captured payment.
@@ -227,7 +259,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (payment.status === 'failed' || payment.status === 'captured') {
         deduplicated = true;
       } else {
-        await adminClient
+        const { error: failErr } = await adminClient
           .from('payments')
           .update({
             razorpay_payment_id: entity.id,
@@ -237,7 +269,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
             verified_at: nowIso,
           })
           .eq('id', payment.id)
-          .not('status', 'in', '("captured","failed")');
+          .not('status', 'in', '("captured","failed","refunded","partially_refunded")');
+        if (failErr) {
+          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Payment failure update error: ${failErr.message}`, request_id: requestId } });
+        }
       }
     }
   } else if ((eventBody.event === 'refund.processed' || eventBody.event === 'refund.failed') && eventBody.payload?.refund?.entity) {
@@ -253,14 +288,34 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (refund.status === nextStatus) {
         deduplicated = true;
       } else {
-        await adminClient
+        // AUDIT H9 fix: 'processed' is terminal — a replayed refund.failed can
+        // no longer reverse it; every write propagates errors for retry.
+        const { error: refundErr } = await adminClient
           .from('refunds')
           .update({ status: nextStatus, ...(nextStatus === 'processed' ? { processed_at: nowIso } : {}) })
-          .eq('id', refund.id);
+          .eq('id', refund.id)
+          .neq('status', 'processed');
+        if (refundErr) {
+          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Refund update failed: ${refundErr.message}`, request_id: requestId } });
+        }
 
         if (nextStatus === 'processed') {
-          await adminClient.from('payments').update({ status: 'refunded' }).eq('id', refund.payment_id);
-          await adminClient.from('orders').update({ status: 'refunded' }).eq('id', refund.order_id);
+          const { error: payRefErr } = await adminClient
+            .from('payments')
+            .update({ status: 'refunded' })
+            .eq('id', refund.payment_id)
+            .eq('status', 'captured');
+          if (payRefErr) {
+            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Refund payment update failed: ${payRefErr.message}`, request_id: requestId } });
+          }
+          const { error: ordRefErr } = await adminClient
+            .from('orders')
+            .update({ status: 'refunded' })
+            .eq('id', refund.order_id)
+            .neq('status', 'refunded');
+          if (ordRefErr) {
+            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Refund order update failed: ${ordRefErr.message}`, request_id: requestId } });
+          }
         }
       }
     }

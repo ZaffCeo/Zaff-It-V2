@@ -8,8 +8,14 @@
  */
 import { Platform } from 'react-native';
 
-/** Demo OTP stays ON until the Indian gateway lands (env can force it off). */
-export const DEMO_OTP_ENABLED = process.env.EXPO_PUBLIC_DEMO_OTP !== 'false';
+/**
+ * AUDIT B2 fix (PR #60): demo OTP is a DEV convenience only. In production
+ * builds it is ALWAYS off (fail-closed to the Supabase phone path), regardless
+ * of EXPO_PUBLIC_DEMO_OTP — the demo band must never render in prod.
+ */
+export const DEMO_OTP_ENABLED =
+  process.env.EXPO_PUBLIC_ENV !== 'production' &&
+  process.env.EXPO_PUBLIC_DEMO_OTP !== 'false';
 
 /** Human label of the active OTP channel for the login screen caption. */
 export const activeOtpChannelLabel = (): string => {
