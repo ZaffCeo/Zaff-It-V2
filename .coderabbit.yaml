@@ -1,0 +1,68 @@
+# CodeRabbit configuration — Zaff-It V2
+# Docs: https://docs.coderabbit.ai/reference/configuration-template
+# Repo rules baked into path_instructions so every review enforces founder decisions.
+
+early_access: false
+
+reviews:
+  profile: assertive        # catch real bugs hard (money/RLS/auth are high-stakes)
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  suggested_labels: true
+  assess_linked_issues: true
+  related_issues: true
+  related_prs: true
+  auto_review:
+    enabled: true           # every new PR + every push gets incremental review
+    drafts: false
+    base_branches:
+      - "main"
+  path_filters:
+    - "!google_drive/**"
+    - "!**/dist/**"
+    - "!**/build/**"
+    - "!**/web-build/**"
+    - "!**/.expo/**"
+    - "!**/node_modules/**"
+    - "!**/package-lock.json"
+    - "!**/*.png"
+    - "!**/*.zip"
+    - "!**/*.docx"
+  path_instructions:
+    - path: "apps/mobile/src/**"
+      instructions: >-
+        React Native + Expo app with zustand store. Enforce founder rules:
+        (1) Money math in integer paise only — never floats; format only at display.
+        (2) Delivery ETA promise is ALWAYS 25-30 min ("Zaff Kwick") — never 10 or
+        15 min promises anywhere (live ETA comes from stores.eta_min/max_minutes).
+        (3) Every screen needs a back button. (4) Animated typewriter text must live
+        in an isolated overlay component with module-level continuity — component-level
+        timer state on CustomerHomeScreen caused the PR #53 re-render bug.
+        (5) Search bar: Blinkit-style tall dark-carbon design (#121417, h64).
+        (6) Auth = Supabase phone OTP + Demo OTP band; Twilio and Firebase are
+        BANNED (founder decision) — reject any PR reintroducing them.
+        (7) Dev/demo session ids must never reach Supabase uuid-filtered queries.
+    - path: "supabase/functions/**"
+      instructions: >-
+        Deno edge functions. Secrets only via Deno.env — hardcoded secrets block the PR.
+        Razorpay: order totals computed server-side via RPC (client amounts untrusted);
+        webhook must verify x-razorpay-signature HMAC. CORS headers required on every
+        function; caller JWTs verified via auth.getUser unless the function is
+        explicitly --no-verify-jwt (razorpay-webhook only).
+    - path: "infrastructure/database/**"
+      instructions: >-
+        Postgres migrations. Every public table must ENABLE ROW LEVEL SECURITY with
+        owner-scoped policies. SECURITY DEFINER RPCs need search_path hardening.
+        Prefer atomic RPCs for stock/money mutations. Destructive changes should
+        ship with a documented ROLLBACK path. Update docs/database-migrations.md
+        wave log when adding migrations.
+    - path: "apps/mobile/tests/**"
+      instructions: >-
+        Typing harness (esbuild+jsdom). Entries must stay inside tests/typing-harness;
+        driver must process.exit explicitly (jsdom timers keep the loop alive).
+        Success criterion: typed text committed to DOM input (TYPING_OK).
+
+chat:
+  auto_reply: true
