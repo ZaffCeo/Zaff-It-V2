@@ -279,8 +279,8 @@ const FALLBACK_PRODUCTS: CatalogueProduct[] = [
     selling_price_paise: 4500,
     available_to_sell: 120,
     unit_label: '12 pcs',
-    eta_min_minutes: 15,
-    eta_max_minutes: 22,
+    eta_min_minutes: 25,
+    eta_max_minutes: 30,
   },
   {
     product_id: 'prod_zf_apple',
@@ -292,8 +292,8 @@ const FALLBACK_PRODUCTS: CatalogueProduct[] = [
     selling_price_paise: 14900,
     available_to_sell: 80,
     unit_label: '1 kg',
-    eta_min_minutes: 15,
-    eta_max_minutes: 22,
+    eta_min_minutes: 25,
+    eta_max_minutes: 30,
   },
   {
     product_id: 'prod_zf_orange',
@@ -305,8 +305,8 @@ const FALLBACK_PRODUCTS: CatalogueProduct[] = [
     selling_price_paise: 6500,
     available_to_sell: 90,
     unit_label: '1 kg',
-    eta_min_minutes: 15,
-    eta_max_minutes: 22,
+    eta_min_minutes: 25,
+    eta_max_minutes: 30,
   },
   {
     product_id: 'prod_tomato_500g',
@@ -318,8 +318,8 @@ const FALLBACK_PRODUCTS: CatalogueProduct[] = [
     selling_price_paise: 2500,
     available_to_sell: 30,
     unit_label: '500 g',
-    eta_min_minutes: 22,
-    eta_max_minutes: 28,
+    eta_min_minutes: 25,
+    eta_max_minutes: 30,
   },
   {
     product_id: 'prod_rice_5kg',
@@ -331,8 +331,8 @@ const FALLBACK_PRODUCTS: CatalogueProduct[] = [
     selling_price_paise: 45900,
     available_to_sell: 15,
     unit_label: '5 kg',
-    eta_min_minutes: 22,
-    eta_max_minutes: 28,
+    eta_min_minutes: 25,
+    eta_max_minutes: 30,
   },
   {
     product_id: 'prod_banana_6pc',
@@ -344,8 +344,8 @@ const FALLBACK_PRODUCTS: CatalogueProduct[] = [
     selling_price_paise: 4000,
     available_to_sell: 22,
     unit_label: '6 pcs',
-    eta_min_minutes: 22,
-    eta_max_minutes: 28,
+    eta_min_minutes: 25,
+    eta_max_minutes: 30,
   },
   {
     product_id: 'prod_milk_500ml',
@@ -357,8 +357,8 @@ const FALLBACK_PRODUCTS: CatalogueProduct[] = [
     selling_price_paise: 2700,
     available_to_sell: 24,
     unit_label: '500 ml',
-    eta_min_minutes: 22,
-    eta_max_minutes: 28,
+    eta_min_minutes: 25,
+    eta_max_minutes: 30,
   },
   {
     product_id: 'prod_lays_50g',
@@ -370,8 +370,8 @@ const FALLBACK_PRODUCTS: CatalogueProduct[] = [
     selling_price_paise: 2000,
     available_to_sell: 36,
     unit_label: '50 g',
-    eta_min_minutes: 22,
-    eta_max_minutes: 28,
+    eta_min_minutes: 25,
+    eta_max_minutes: 30,
   },
   {
     product_id: 'prod_detergent_1l',
@@ -383,8 +383,8 @@ const FALLBACK_PRODUCTS: CatalogueProduct[] = [
     selling_price_paise: 21000,
     available_to_sell: 12,
     unit_label: '1 L',
-    eta_min_minutes: 22,
-    eta_max_minutes: 28,
+    eta_min_minutes: 25,
+    eta_max_minutes: 30,
   },
 ];
 
@@ -1000,7 +1000,7 @@ export const CustomerHomeScreen: React.FC = () => {
   const totalCount = cartItems.reduce((sum, i) => sum + i.quantity, 0);
   const etaLabel = products[0]
     ? `${products[0].eta_min_minutes}-${products[0].eta_max_minutes} min`
-    : '12 min';
+    : '25-30 min';
   const freeDeliveryThresholdPaise = Math.trunc(zone.freeDeliveryThresholdPaise);
   const remainingForFreePaise = Math.max(0, freeDeliveryThresholdPaise - totals.subtotalPaise);
   const freeProgressPct = Math.min(
@@ -1460,7 +1460,7 @@ export const CustomerHomeScreen: React.FC = () => {
         </Text>
         <Text style={styles.taglineHighlight}>Zaff-It!</Text>
         <View style={styles.speedBadge}>
-          <Text style={styles.speedBadgeText}>⚡ 10 MIN</Text>
+          <Text style={styles.speedBadgeText}>⚡ 25-30 MIN</Text>
         </View>
       </View>
 
@@ -2026,7 +2026,7 @@ export const CustomerHomeScreen: React.FC = () => {
             mode={colorScheme}
             items={[
               { icon: 'shield-checkmark', label: '100% Original' },
-              { icon: 'flash', label: '15-30 Min Drop' },
+              { icon: 'flash', label: '25-30 Min Drop' },
               { icon: 'trending-down', label: 'Mandi Pricing' },
               { icon: 'cash-outline', label: 'COD' },
             ]}

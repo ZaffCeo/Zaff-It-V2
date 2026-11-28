@@ -846,8 +846,8 @@ export const AccountComplianceScreen: React.FC = () => {
               </View>
             </View>
             <Text style={[styles.personaDesc, { color: surface.textSecondary }]}>
-              Ghar, daily groceries &amp; errands — Makrana ke local stores se 10-minute
-              instant delivery, doorstep riders aur Request-It errands.
+              Ghar, daily groceries &amp; errands — Makrana ke local stores se 25-30 min
+              Zaff Kwick delivery, doorstep riders aur Request-It errands.
             </Text>
           </View>
 
@@ -1011,7 +1011,7 @@ export const AccountComplianceScreen: React.FC = () => {
               <Text style={styles.bizTitle}>Dukaan ya Service hai aapke paas?</Text>
             </View>
             <Text style={styles.bizSub}>
-              Zaff-It se connect karo — live orders lo, apni dukaan 10-minute delivery
+              Zaff-It se connect karo — live orders lo, apni dukaan 25-30 min delivery
               network pe pahunchao aur earning aaj se shuru karo.
             </Text>
             <Pressable
