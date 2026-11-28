@@ -65,5 +65,4 @@ It was rotated: new value lives in the `CATALOG_INGEST_TOKEN` secret and inside
 `ops_catalog_ingest_token` (RLS-locked); the cron job now reads the token from
 that table at runtime. The old token is inert. Optional git-history purge is a
 founder decision (requires force-push coordination).
-
 | `044_wave_a_integrity.sql` | Wave A (CodeRabbit audit): wallet_ledger.entry_type CHECK widened (+refund/bonus/topup — B7: cancellation refunds were failing at DB level); H11 data fix (1 historical double-award detached) + `uq_wallet_order_reward` unique index (one earn reward per order); H10 backstops `uq_ad_tx_open_campaign` + `uq_pro_pending_user_plan` (one open payment order); B1 `create_checkout_order` +`p_items jsonb` snapshot (cart items rebuilt+locked in-tx — pricing/reservation race closed); H12 `submit_cod_deposit` per-rider advisory lock; H15 `admin_decide_verification` row lock | E2E: refund entry accepted; duplicate order reward blocked (23505); dup detached live; 4 fns redeployed (checkout-create-order v10 p_items, webhook v10 monotonic+retryable, ad/pro v2 reuse-open-order) |

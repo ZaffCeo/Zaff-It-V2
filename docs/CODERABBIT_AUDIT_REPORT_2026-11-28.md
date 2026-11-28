@@ -84,3 +84,7 @@ Kwick ETA, integer paise, back buttons, Twilio/Firebase ban, Supabase-only auth)
 1. **Wave A (money & auth integrity):** B1 (cart snapshot RPC), B2 (prod demo-OTP guard), B7 (constraint migration 044), H7-H12 (webhook atomicity/idempotency/reconciliation, ad/pro idempotency, coin-award atomicity, COD uniqueness), B4 (paise parser).
 2. **Wave B (truth-in-UI):** H13/H14 (wire real merchant/rider/admin callbacks or disable + label DEMO), H5/H6 (coupon UI truth), H16/H18 (address + tracking), H19/H20 (copy fixes), B5.
 3. **Wave C (polish):** B6 back buttons sweep, H1 (Razorpay documented callbacks), H2/H3 (session + stale preview), H4 (sign-out reset), H15 (approval lock), H17 (schema alignment), mediums/low.
+
+### CodeRabbit assertive review of PR #60 (16 findings) — triage
+- **FIXED (7):** 6-arg overload dropped + grants verified (045) · ad/pro reuse-row id mapping (real bug — would have sent undefined transaction_id) · reuse returns saved Razorpay reference (no duplicate RZP orders) · webhook late-capture flag error propagation · payment.failed excludes partially_refunded · products p locked in pricing cursor · partially-priced cart rejection · COD duplicate-id explicit guard
+- **SKIPPED with reason:** demo-OTP env-strictness (founder semantics: demo ON until gateway; prod fail-closed achieved) · CHECK NOT VALID (wallet_ledger tiny, instant validate) · dedup tie-breaker (index live; historical dup had distinct timestamps) · COD distinct message (existing v_n<>length check already rejected dups)

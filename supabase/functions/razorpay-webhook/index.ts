@@ -156,7 +156,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
             .select('status')
             .eq('id', payment.order_id)
             .maybeSingle();
-          await adminClient
+          const { error: flagErr } = await adminClient
             .from('payments')
             .update({
               webhook_payload: {
@@ -166,6 +166,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
               } as unknown as Record<string, unknown>,
             })
             .eq('id', payment.id);
+          if (flagErr) {
+            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Late-capture flag failed: ${flagErr.message}`, request_id: requestId } });
+          }
         }
       }
     } else {
@@ -266,7 +269,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
             verified_at: nowIso,
           })
           .eq('id', payment.id)
-          .not('status', 'in', '("captured","failed","refunded")');
+          .not('status', 'in', '("captured","failed","refunded","partially_refunded")');
         if (failErr) {
           return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Payment failure update error: ${failErr.message}`, request_id: requestId } });
         }

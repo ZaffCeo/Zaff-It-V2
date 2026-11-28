@@ -73,13 +73,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // (user, plan) — reuse it instead of creating a second payable order.
     const { data: existingPro } = await adminClient
       .from('pro_memberships')
-      .select('id, amount_paise')
+      .select('id, amount_paise, payment_ref')
       .eq('user_id', customerId)
       .eq('plan', parsed.data.plan)
       .eq('status', 'pending')
       .maybeSingle();
     if (existingPro) {
-      proOrder = existingPro as unknown as Record<string, unknown>;
+      // CR fix: map id -> membership_id so downstream reads keep working,
+      // and carry any already-saved Razorpay reference for reuse.
+      proOrder = {
+        membership_id: (existingPro as { id: string }).id,
+        amount_paise: (existingPro as { amount_paise: number }).amount_paise,
+        payment_ref: (existingPro as { payment_ref: string | null }).payment_ref,
+      };
     } else {
       return jsonError(400, 'VALIDATION_ERROR', proErr?.message ?? 'Failed to create Pro order', requestId);
     }
@@ -89,6 +95,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const membershipId = proOrder.membership_id as string;
   const amountPaise = proOrder.amount_paise as number;
+  const savedRzpOrderId = (proOrder.payment_ref as string | undefined) ?? null;
 
   const rzpKeyId = Deno.env.get('RAZORPAY_KEY_ID');
   const rzpKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET');
@@ -97,6 +104,22 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const receipt = `PRO-${membershipId.slice(0, 8).toUpperCase()}`;
+
+  // CR fix: if the pending membership already carries a saved Razorpay order
+  // reference, return it instead of creating a second Razorpay order.
+  if (savedRzpOrderId) {
+    return new Response(
+      JSON.stringify({
+        membership_id: membershipId,
+        plan: parsed.data.plan,
+        amount_paise: amountPaise,
+        intro_price: (proOrder as { intro_price?: boolean }).intro_price ?? false,
+        razorpay_order_id: savedRzpOrderId,
+        receipt,
+      }),
+      { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } },
+    );
+  }
 
   const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
     method: 'POST',

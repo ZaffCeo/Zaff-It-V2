@@ -83,12 +83,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
       .maybeSingle();
     const { data: existingTx } = await adminClient
       .from('ad_transactions')
-      .select('id, amount_paise')
+      .select('id, amount_paise, rzp_order_id')
       .eq('campaign_id', parsed.data.campaign_id)
       .eq('status', 'created')
       .maybeSingle();
     if (campaignRow && existingTx) {
-      adOrder = existingTx as unknown as Record<string, unknown>;
+      // CR fix: map id -> transaction_id so downstream reads keep working,
+      // and carry any already-saved Razorpay reference for reuse.
+      adOrder = {
+        transaction_id: (existingTx as { id: string }).id,
+        amount_paise: (existingTx as { amount_paise: number }).amount_paise,
+        rzp_order_id: (existingTx as { rzp_order_id: string | null }).rzp_order_id,
+      };
     } else {
       return jsonError(400, 'VALIDATION_ERROR', adErr?.message ?? 'Failed to create ad payment order', requestId);
     }
@@ -99,6 +105,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const transactionId = adOrder.transaction_id as string;
   const amountPaise = adOrder.amount_paise as number;
   const receipt = (adOrder.receipt as string) ?? `AD-${transactionId.slice(0, 8).toUpperCase()}`;
+  const savedRzpOrderId = (adOrder.rzp_order_id as string | undefined) ?? null;
 
   const rzpKeyId = Deno.env.get('RAZORPAY_KEY_ID');
   const rzpKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET');
@@ -106,6 +113,22 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return jsonError(500, 'INTERNAL_ERROR', 'Razorpay server credentials not configured', requestId);
   }
 
+
+  // CR fix: if the open transaction already carries a saved Razorpay order
+  // reference, return it instead of creating a second Razorpay order.
+  if (savedRzpOrderId) {
+    return new Response(
+      JSON.stringify({
+        transaction_id: transactionId,
+        campaign_id: parsed.data.campaign_id,
+        amount_paise: amountPaise,
+        currency: 'INR',
+        razorpay_order_id: savedRzpOrderId,
+        receipt,
+      }),
+      { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } },
+    );
+  }
 
   const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
     method: 'POST',
@@ -137,6 +160,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
     .eq('id', transactionId);
   if (adRefErr) {
     // AUDIT H7 fix: unsaved Razorpay reference => unmatched webhook.
+    // Retry with the SAME campaign — the reuse path returns this transaction
+    // and its saved reference without reserving anything.
     return jsonError(500, 'INTERNAL_ERROR', `Ad payment reference save failed: ${adRefErr.message}`, requestId);
   }
 

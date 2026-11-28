@@ -289,7 +289,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
       .eq('order_id', orderId);
     if (payRefErr) {
       // AUDIT H7 fix: an unsaved Razorpay reference leaves captured webhooks
-      // unmatched — fail loudly so the caller retries with a fresh key.
+      // unmatched — fail loudly. Caller should retry with the SAME
+      // Idempotency-Key: the idempotent-replay path re-attempts saving the
+      // Razorpay reference without reserving stock again.
       return jsonError(500, 'INTERNAL_ERROR', `Payment reference save failed: ${payRefErr.message}`, requestId);
     }
   }
