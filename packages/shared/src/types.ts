@@ -1,3 +1,4 @@
+// Zaff-It V2 · CodeRabbit full-repo audit changeset (PR #59) — brief: docs/CODERABBIT_AUDIT_REQUEST.md
 // ZAFF-IT Canonical Shared Types (matches 001_initial_schema.sql & API_CONTRACTS.md)
 // Money is strictly integer paise (1 INR = 100 paise). Timestamps are UTC ISO-8601 strings.
 

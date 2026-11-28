@@ -1,3 +1,4 @@
+// Zaff-It V2 · CodeRabbit full-repo audit changeset (PR #59) — brief: docs/CODERABBIT_AUDIT_REQUEST.md
 /**
  * Zaffy AI assistant client — typed wrapper over the zaffy-ai-assistant
  * edge function (orchestrator v14). Handles fresh-session tokens, consistent

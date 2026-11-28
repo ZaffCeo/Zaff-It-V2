@@ -1,3 +1,4 @@
+// Zaff-It V2 · CodeRabbit full-repo audit changeset (PR #59) — brief: docs/CODERABBIT_AUDIT_REQUEST.md
 /**
  * Z-Coins Wallet • ZAFF-IT loyalty wallet
  *

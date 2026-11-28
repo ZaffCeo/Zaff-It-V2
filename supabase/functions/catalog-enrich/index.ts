@@ -1,3 +1,4 @@
+// Zaff-It V2 · CodeRabbit full-repo audit changeset (PR #59) — brief: docs/CODERABBIT_AUDIT_REQUEST.md
 // Catalog enrichment: fills products.image_url from Open Food Facts — free,
 // open-licence product DB (images CC-BY-SA, attribution kept in product meta).
 // Trigger: GET /functions/v1/catalog-enrich with header x-enrich-token: <ENRICH_TOKEN secret>.

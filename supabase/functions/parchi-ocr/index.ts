@@ -1,3 +1,4 @@
+// Zaff-It V2 · CodeRabbit full-repo audit changeset (PR #59) — brief: docs/CODERABBIT_AUDIT_REQUEST.md
 // parchi-ocr — Handwritten parchi / receipt → shopping-list items (Hindi, English, Hinglish).
 // Engine: Gemini 2.0 Flash vision (GEMINI_API_KEY edge secret, already provisioned for
 // zaffy-ai-assistant). Free tier, fast, best-in-class for Indic handwriting.

@@ -1,3 +1,4 @@
+// Zaff-It V2 · CodeRabbit full-repo audit changeset (PR #59) — brief: docs/CODERABBIT_AUDIT_REQUEST.md
 /**
  * Zaff Service — marketplace customer screen (backlog #2, doc §15).
  * Quote engine flow: customer posts job -> 3-4 nearby providers quote (30-min

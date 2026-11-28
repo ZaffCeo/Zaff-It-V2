@@ -1,3 +1,4 @@
+// Zaff-It V2 · CodeRabbit full-repo audit changeset (PR #59) — brief: docs/CODERABBIT_AUDIT_REQUEST.md
 /**
  * ZAFF-IT Design System Tokens v1.0
  * Unified across Customer, Merchant, Rider, and Admin surfaces.
