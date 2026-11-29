@@ -11,7 +11,8 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["src/*"],
-      "@zaff-it/shared/*": ["../../packages/shared/src/*"]
+      "@zaff-it/shared/*": ["../../packages/shared/src/*"],
+      "react-native-svg": ["node_modules/react-native-svg/lib/typescript/index.d.ts"]
     }
   },
   "include": [

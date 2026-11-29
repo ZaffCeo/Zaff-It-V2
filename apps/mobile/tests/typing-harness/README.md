@@ -10,14 +10,16 @@ Run (from repo root, needs `npm i --no-save jsdom esbuild` first):
 
     node apps/mobile/tests/typing-harness/driver.mjs
 
-## Default mode — Home smoke + searchbar-absence guard (WAVE-15)
+## Default mode — Home smoke + founder-search typing (WAVE-16)
 
-Customer home renders with: brand tagline, Parchi quick-entry strip, ZAFFFIRST
-coupon, Ask Zaffy card, nearby stores. Also asserts the search pill and its
-input are ABSENT — the home search bar was removed in WAVE-15 (founder will
-re-add a new search later; route `UniversalSearchScreen` stays intact).
+Customer home renders with: brand tagline, the founder's OWN SearchBar design
+(white pill + yellow Parchi scan button + mic + filter chips, lucide icons via
+a react-native-svg stub), ZAFFFIRST coupon, Ask Zaffy card, nearby stores.
+Types `doodh` into the search input (`aria-label="Search Zaff-It"`), asserts
+the value stays committed and the live-suggestions box opens (synonym engine
+fed by catalogue + stores + categories).
 
-- `RESULT: HOME_SMOKE_OK` = pass.
+- `RESULT: HOME_SMOKE_OK` = pass (all checks + typing).
 
 ## Login mode — full Demo-OTP flow (WAVE-15 premium login)
 

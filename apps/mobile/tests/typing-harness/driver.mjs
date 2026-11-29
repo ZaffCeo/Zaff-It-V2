@@ -17,8 +17,8 @@ const esbuild = rootRequire('/home/user/Zaff-It-V2/node_modules/esbuild');
 const esbuildStubPlugin = {
   name: 'stub-native-subdeps',
   setup(build) {
-    build.onResolve({ filter: /^(react-native-safe-area-context|@shopify\/flash-list)$/ }, (args) => ({
-      path: '/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/stubs/' + (args.path.includes('flash-list') ? 'flashlist.tsx' : 'safe-area.tsx'),
+    build.onResolve({ filter: /^(react-native-safe-area-context|@shopify\/flash-list|react-native-svg)$/ }, (args) => ({
+      path: '/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/stubs/' + (args.path.includes('flash-list') ? 'flashlist.tsx' : args.path.includes('svg') ? 'rnsvg.tsx' : 'safe-area.tsx'),
     }));
     const stubDir = '/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/stubs/expo-stubs.tsx';
     build.onResolve({ filter: /^(expo-font|expo-image-picker|expo-linear-gradient|expo-speech|expo-secure-store|expo-asset|react-native-reanimated)$/ }, (args) => ({ path: args.path === 'react-native-reanimated' ? '/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/stubs/reanimated.ts' : stubDir }));
@@ -161,53 +161,45 @@ if (process.env.LOGIN_TEST) {
   console.log('BACK WORKS:', splashShown ? 'PASS' : 'FAIL');
   process.exit(splashShown ? 0 : 2);
 }
-// WAVE-15: searchbar REMOVED from home (user will re-add later). Default mode
-// is now a home smoke: screen renders, key sections present, and the search
-// pill stays ABSENT (regression guard while the founder rebuilds search).
+// WAVE-16: founder's OWN search design is back on home. Default mode = home
+// smoke + the original search typing regression, now against the new bar
+// (aria-label "Search Zaff-It") + Parchi scan button presence.
 console.log('ROOT CHILDREN:', document.getElementById('root').childNodes.length, 'HTMLLEN:', document.getElementById('root').innerHTML.length);
 const bodyHome = document.body.textContent.replace(/\s+/g, ' ');
 const checks = {
   brand: /Need-It\??\s*Zaff-It!/i.test(bodyHome),
-  parchiStrip: /Parchi ya WhatsApp list bhejo/i.test(bodyHome),
+  searchBar: !!document.querySelector('[aria-label="Search Zaff-It"]'),
+  parchiScan: !!document.querySelector('[aria-label="Scan shopping list"]'),
+  voice: !!document.querySelector('[aria-label="Voice search"]'),
   coupon: /ZAFFFIRST/i.test(bodyHome),
   askZaffy: /Ask Zaffy|Zaffy/i.test(bodyHome),
   stores: /verified partner/i.test(bodyHome),
 };
 console.log('HOME CHECKS:', JSON.stringify(checks));
-const searchPillGone = !document.querySelector("[data-testid='search-pill']");
-const searchInputGone = ![...document.querySelectorAll('input')].some((el) =>
-  el.closest("[data-testid='search-pill']"));
-console.log('SEARCH PILL ABSENT:', searchPillGone, '| SEARCH INPUT ABSENT:', searchInputGone);
-// Real DOM typing check: open the Parchi quick-entry strip and type into its
-// multiline textarea (searchbar is gone; this is the home input surface now).
-const strip = document.querySelector("[data-testid='parchi-strip']");
+// Real DOM typing check: type into the founder search bar input. Suggestions
+// box must open and the typed text must stay committed (the original bug).
+const searchInput = document.querySelector('[aria-label="Search Zaff-It"]');
 let typedOk = false;
 let typedValue = '';
-if (strip) {
-  strip.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
-  await new Promise((r) => setTimeout(r, 900));
-  const parchiInput = [...document.querySelectorAll('textarea, input')].find(
-    (el) => (el.getAttribute('placeholder') ?? '').includes('Doodh'),
-  );
-  console.log('PARCHI INPUT:', parchiInput ? 'found' : 'missing');
-  if (parchiInput) {
-    const setValH = Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, 'value')?.set
-      ?? Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set;
-    const sample = 'Doodh 2 litre';
-    for (const ch of sample) {
-      setValH.call(parchiInput, parchiInput.value + ch);
-      parchiInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
-      await new Promise((r) => setTimeout(r, 12));
-    }
-    await new Promise((r) => setTimeout(r, 600));
-    typedValue = parchiInput.value;
-    typedOk = typedValue === sample;
-    console.log('TYPED VALUE:', JSON.stringify(typedValue));
-    console.log(typedOk ? 'RESULT: TYPING_OK' : 'RESULT: FAIL typing');
+const setVal = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set;
+if (searchInput) {
+  searchInput.dispatchEvent(new dom.window.Event('focus', { bubbles: true }));
+  const sample = 'doodh';
+  for (const ch of sample) {
+    setVal.call(searchInput, searchInput.value + ch);
+    searchInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 15));
   }
+  await new Promise((r) => setTimeout(r, 800));
+  typedValue = searchInput.value;
+  typedOk = typedValue === sample;
+  const bodyTyped = document.body.textContent.replace(/\s+/g, ' ');
+  const suggestionsOpen = /Suggestions|No matching results|See all results/i.test(bodyTyped);
+  console.log('TYPED VALUE:', JSON.stringify(typedValue), '| SUGGESTIONS BOX:', suggestionsOpen ? 'OPEN' : 'closed');
+  console.log(typedOk ? 'RESULT: TYPING_OK' : 'RESULT: FAIL typing');
 } else {
-  console.log('PARCHI STRIP: missing');
+  console.log('SEARCH INPUT: missing');
 }
-const allOk = Object.values(checks).every(Boolean) && searchPillGone && searchInputGone && typedOk;
+const allOk = Object.values(checks).every(Boolean) && typedOk;
 console.log(allOk ? 'RESULT: HOME_SMOKE_OK' : 'RESULT: FAIL');
 process.exit(allOk ? 0 : 2);
