@@ -195,6 +195,9 @@ export const WalletScreen: React.FC = () => {
   }, [celebrateIdx, celeAnims]);
 
   const [tierRetryTick, setTierRetryTick] = useState(0);
+  // CR fix: each effect run gets an id; state writes from superseded runs
+  // (retry spam / unmount race) are dropped.
+  const walletRunIdRef = useRef(0);
 
   const dismissCelebration = () => {
     const idx = celebrateIdx;
@@ -233,6 +236,8 @@ export const WalletScreen: React.FC = () => {
   // Live wallet_ledger + streak + dukans (real session only; demo data stays otherwise).
   React.useEffect(() => {
     if (!isSupabaseConfigured()) return;
+    const runId = ++walletRunIdRef.current;
+    const stale = () => runId !== walletRunIdRef.current;
     void (async () => {
       try {
         const { data: sess } = await supabase.auth.getSession();
@@ -245,6 +250,7 @@ export const WalletScreen: React.FC = () => {
         let summaryOk = false;
         try {
           const { data: sum } = await supabase.rpc('get_z_coin_summary');
+          if (stale()) return;
           if (sum && typeof sum === 'object') {
             summaryOk = true;
             const bal = Number((sum as { balance?: number }).balance ?? 0);
@@ -263,20 +269,23 @@ export const WalletScreen: React.FC = () => {
             }
           }
         } catch {
+          if (stale()) return;
           // CR fix: summary failure must NOT present a seeded tier as real.
           // Lifetime resets to 0 (unknown) and the tier card shows a retry.
           summaryOk = false;
           setTierLoadFailed(true);
           setLifetime(0);
         }
-        if (!summaryOk) setTierLoadFailed(true);
+        if (!summaryOk && !stale()) setTierLoadFailed(true);
 
+        if (stale()) return;
         const { data: rows } = await supabase
           .from('wallet_ledger')
           .select('id, entry_type, coins, reason, balance_after, created_at')
           .eq('user_id', uid)
           .order('created_at', { ascending: false })
           .limit(14);
+        if (stale()) return;
         if (rows && rows.length > 0) {
           setIsLive(true);
           // CR fix: ledger balance_after can overstate spendable for up to a
@@ -481,7 +490,7 @@ export const WalletScreen: React.FC = () => {
             <Text style={[styles.tierTitle, { color: surface.textPrimary }]}>
               {tier.current.name} Tier
             </Text>
-            {tierLoadFailed && isLive ? (
+            {tierLoadFailed ? (
               <Pressable
                 onPress={() => setTierRetryTick((t) => t + 1)}
                 accessibilityRole="button"
