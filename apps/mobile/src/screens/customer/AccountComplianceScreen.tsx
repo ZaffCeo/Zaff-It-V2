@@ -273,13 +273,20 @@ export const AccountComplianceScreen: React.FC = () => {
         });
         if (error) {
           // BUGFIX: translate the server's cooldown rejection into a dated,
-          // actionable message instead of surfacing the raw RPC text.
+          // actionable message. The 047 RPC embeds the authoritative date
+          // ("… agla naam change DD Mon YYYY ke baad …") — parse THAT first;
+          // the cached nameNextAt is only a fallback when no date is present.
           if (/limit|30-day/i.test(error.message)) {
-            setNameError(
-              nameNextAt
-                ? `Naam abhi change nahi kar sakte — agla change ${new Date(nameNextAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })} ke baad.`
-                : 'Naam change limit reached — 30 din me ek baar change ho sakta hai.',
-            );
+            const m = error.message.match(/agla naam change ([0-9]{2} [A-Za-z]+ [0-9]{4})/);
+            if (m) {
+              setNameError(`Naam abhi change nahi kar sakte — agla change ${m[1]} ke baad.`);
+            } else if (nameNextAt) {
+              setNameError(
+                `Naam abhi change nahi kar sakte — agla change ${new Date(nameNextAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })} ke baad.`,
+              );
+            } else {
+              setNameError('Naam change limit reached — 30 din me ek baar change ho sakta hai.');
+            }
           } else {
             setNameError(error.message);
           }
