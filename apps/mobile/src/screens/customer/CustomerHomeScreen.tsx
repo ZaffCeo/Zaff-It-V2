@@ -1425,10 +1425,15 @@ export const CustomerHomeScreen: React.FC = () => {
             setHomeToast(`${item.title} ka catalogue neeche hai`);
             return;
           }
-          navigation.navigate('UniversalSearch', {
-            initialQuery: item.title,
-            initialStoreId: item.id,
-          });
+          // Shop: real backend ids are UUIDs -> scope results to that store
+          // (p_store_id; no text query — a store NAME matches no products).
+          // Fallback/demo ids (str_*) would fail the UUID-typed RPC, so they
+          // keep the plain title search.
+          if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.id)) {
+            navigation.navigate('UniversalSearch', { initialStoreId: item.id });
+            return;
+          }
+          navigation.navigate('UniversalSearch', { initialQuery: item.title });
         }}
         onVoicePress={() =>
           startVoice(

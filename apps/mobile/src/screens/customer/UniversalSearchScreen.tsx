@@ -131,8 +131,12 @@ export const UniversalSearchScreen: React.FC = () => {
     const focusTimer = setTimeout(() => inputRef.current?.focus(), 350);
     // Deep-link search: home submit / voice flow arrive with initialQuery —
     // results must show immediately, not an idle screen.
+    // Store-scoped deep-link (shop suggestion) may arrive with NO query —
+    // an empty p_query matches every row of the scoped store.
     const initial = route.params?.initialQuery?.trim();
-    if (initial) void runSearchRef.current?.(initial);
+    if (initial || route.params?.initialStoreId) {
+      void runSearchRef.current?.(initial ?? '');
+    }
     return () => {
       clearTimeout(focusTimer);
       if (debounceRef.current) clearTimeout(debounceRef.current);
