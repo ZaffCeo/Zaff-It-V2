@@ -20,31 +20,44 @@ const SessionProbe: React.FC = () => {
   );
 };
 
-// Mirrors the real unauthenticated flow: Splash -> (auto, once) -> LoginOtp,
-// so the screen-level back control has a real route beneath it. The module
-// flag keeps Splash put when back returns to it (phase 4 of the driver).
-let navigatedToLogin = false;
+// PRODUCTION-MIRROR: RootNavigator renders Splash and LoginOtp in MUTUALLY
+// EXCLUSIVE branches (auth-flow branch swap — never stacked). Splash stub
+// mimics the user tapping "Get Started" once by flipping the store flag.
+let splashVisited = false;
 const SplashStub: React.FC = () => {
-  const nav = useNavigation();
   React.useEffect(() => {
-    if (!navigatedToLogin) {
-      navigatedToLogin = true;
-      nav.navigate('LoginOtp' as never);
+    if (!splashVisited) {
+      splashVisited = true;
+      useAppStore.getState().completeOnboarding();
     }
-  }, [nav]);
+  }, []);
   return <Text testID="splash-stub">SPLASH STUB</Text>;
 };
 
 const Stack = createNativeStackNavigator<any>();
+
+// Branches on the same flag as RootNavigator — login is ALWAYS single-route.
+const HarnessRoot: React.FC = () => {
+  const hasCompletedOnboarding = useAppStore((s) => s.hasCompletedOnboarding);
+  return (
+    <NavigationContainer>
+      {!hasCompletedOnboarding ? (
+        <Stack.Navigator initialRouteName="SplashAndOnboarding">
+          <Stack.Screen name="SplashAndOnboarding" component={SplashStub} />
+        </Stack.Navigator>
+      ) : (
+        <Stack.Navigator initialRouteName="LoginOtp">
+          <Stack.Screen name="LoginOtp" component={LoginOtpScreen} />
+        </Stack.Navigator>
+      )}
+    </NavigationContainer>
+  );
+};
+
 const root = createRoot(document.getElementById('root')!);
 root.render(
   <SafeAreaProvider>
-    <NavigationContainer>
-      <Stack.Navigator initialRouteName="SplashAndOnboarding">
-        <Stack.Screen name="SplashAndOnboarding" component={SplashStub} />
-        <Stack.Screen name="LoginOtp" component={LoginOtpScreen} />
-      </Stack.Navigator>
-    </NavigationContainer>
+    <HarnessRoot />
     <SessionProbe />
   </SafeAreaProvider>,
 );

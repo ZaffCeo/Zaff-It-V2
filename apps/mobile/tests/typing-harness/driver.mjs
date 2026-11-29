@@ -133,7 +133,9 @@ if (process.env.LOGIN_TEST) {
   console.log('SLOT PRESERVATION:', cleared && laterIntact && rejoined ? 'PASS' : 'FAIL');
   if (!(cleared && laterIntact && rejoined)) process.exit(2);
 
-  // Phase 4: screen-level back control — project rule (har screen par back).
+  // Phase 4: screen-level back control in the PRODUCTION single-route state —
+  // LoginOtp mounts alone (branch swap), so back flips hasCompletedOnboarding
+  // and the navigator swaps to the splash/onboarding branch.
   const backBtn = document.querySelector('[aria-label="Back"], [aria-label="back"]');
   console.log('BACK BTN:', backBtn ? 'found' : 'missing');
   if (!backBtn) process.exit(2);

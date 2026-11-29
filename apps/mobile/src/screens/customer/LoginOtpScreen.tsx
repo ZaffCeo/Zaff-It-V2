@@ -302,12 +302,18 @@ export const LoginOtpScreen: React.FC = () => {
           showsVerticalScrollIndicator={false}
         >
           {/* Screen-level back control — project rule: har screen par back.
-              Unauthenticated stack me SplashAndOnboarding neeche hai, so
-              goBack onboarding/splash par wapas le jata hai. */}
+              Production RootNavigator LoginOtp ko SINGLE route ke roop me
+              mount karta hai (auth-flow branch swap), so goBack ka koi
+              destination nahi hota — back wapas onboarding start par le jata
+              hai (hasCompletedOnboarding flip = production ka real swap). */}
           <View style={styles.backRow}>
             <Pressable
               onPress={() => {
-                if (navigation.canGoBack()) navigation.goBack();
+                if (navigation.canGoBack()) {
+                  navigation.goBack();
+                } else {
+                  useAppStore.setState({ hasCompletedOnboarding: false });
+                }
               }}
               accessibilityRole="button"
               accessibilityLabel="Back"
