@@ -4,7 +4,7 @@
  * grouped link grid, honest "coming soon" vertical placeholders,
  * preferences, legal & DPDP account deletion.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import {
   Image,
   Modal,
@@ -318,6 +318,10 @@ export const AccountComplianceScreen: React.FC = () => {
     }
   };
 
+  // CR fix: which operation the visible error belongs to ('profile' default).
+  // Ref (not state/let) — survives the re-render the error triggers.
+  const failedOpRef = useRef<'profile' | 'signout'>('profile');
+
   const handleSignOut = async () => {
     if (isSupabaseConfigured()) {
       const { error } = await supabase.auth.signOut();
@@ -325,6 +329,7 @@ export const AccountComplianceScreen: React.FC = () => {
       // valid — wiping local state would silently re-hydrate a half-signed-out
       // device. Keep session + basket and surface the error instead.
       if (error) {
+        failedOpRef.current = 'signout';
         setErrorMsg('Sign out fail hua — network check karke dobara try karo.');
         return;
       }
@@ -380,7 +385,13 @@ export const AccountComplianceScreen: React.FC = () => {
             retryLabel={t.retryBtn}
             onRetry={() => {
               setErrorMsg(null);
-              void loadProfileData();
+              // CR fix: retry the operation that FAILED — a failed sign-out
+              // must re-attempt sign-out, not the profile loader.
+              if (failedOpRef.current === 'signout') {
+                void handleSignOut();
+              } else {
+                void loadProfileData();
+              }
             }}
             mode={colorScheme}
           />

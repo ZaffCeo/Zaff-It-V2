@@ -98,8 +98,9 @@ export const OrderTrackingScreen: React.FC = () => {
       case 'accepted':
         return 'accepted';
       case 'preparing':
-      case 'ready':
+      case 'ready_for_pickup':
         return 'packing';
+      case 'rider_assigned':
       case 'picked_up':
       case 'out_for_delivery':
       case 'dispatched':
@@ -107,7 +108,9 @@ export const OrderTrackingScreen: React.FC = () => {
       case 'delivered':
         return 'delivered';
       case 'cancelled':
+      case 'refund_pending':
       case 'refunded':
+        // No dedicated refund stage in the pipeline — terminal, not "pending".
         return 'cancelled';
       default:
         return 'pending';
