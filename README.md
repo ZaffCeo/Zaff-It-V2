@@ -7,6 +7,19 @@
 
 ZAFF-IT is a unified, multi-surface hyperlocal quick-commerce platform built on a **₹0/month 100% Free-Tier & Open-Source MVP stack**, serving **Customer**, **Merchant**, **Rider**, and **Admin Control Tower** workflows from a single canonical PostgreSQL schema.
 
+## 🌐 Live App (Web)
+
+Expo web build auto-deploys to Vercel on every push to `main`:
+
+| Surface | URL |
+| --- | --- |
+| **Customer app** | [https://zaff-it.vercel.app](https://zaff-it.vercel.app) |
+| Admin Control Tower | https://zaff-it.vercel.app/admin |
+| Merchant console | https://zaff-it.vercel.app/merchant |
+| Rider app | https://zaff-it.vercel.app/rider |
+
+> Demo/QA note: OTP login runs in **Demo mode** (code shown on screen) until the Indian SMS gateway is configured — see `BACKEND_CONNECT.md`. Full ops surface list: `docs/ops/OPERATIONS_RUNBOOK.md`.
+
 ---
 
 ## ✨ Premium UI v2 (November 2026 Refresh)
