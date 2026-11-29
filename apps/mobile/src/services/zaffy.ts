@@ -26,6 +26,8 @@ export interface ZaffyChatResult {
   model: string;
   mode: 'user' | 'anon';
   role: string;
+  /** true = sab AI providers down the; reply honest "busy" message hai (v17). */
+  ai_degraded?: boolean;
 }
 
 export interface ZaffyConfirmResult {

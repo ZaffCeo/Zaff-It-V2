@@ -923,6 +923,8 @@ async function extractMemories(admin: SupabaseClient, userId: string, query: str
 // Orchestrator — chat
 // ---------------------------------------------------------------------------
 interface ChatOutcome {
+  /** true when every AI provider failed — UI must show an honest system notice */
+  aiDegraded?: boolean;
   reply: string;
   conversationId: string | null;
   proposals: Json[];
@@ -1017,12 +1019,28 @@ async function runChat(
       resp = await generateWithFallback({ system, messages: turns });
     } catch (e) {
       const kind = e instanceof ProviderError ? e.kind : 'error';
-      await logUsage(admin, ctx.userId, { provider: providerUsed, model: modelUsed, inputTokens: 0, outputTokens: 0, latencyMs: 0 }, kind === 'quota' ? 'quota' : kind === 'timeout' ? 'timeout' : 'error', String(e instanceof Error ? e.message : e).slice(0, 120));
+      const errText = String(e instanceof Error ? e.message : e).slice(0, 120);
+      await logUsage(admin, ctx.userId, { provider: providerUsed, model: modelUsed, inputTokens: 0, outputTokens: 0, latencyMs: 0 }, kind === 'quota' ? 'quota' : kind === 'timeout' ? 'timeout' : 'error', errText);
+      // v17: persist the failure where we can always see it (usage_logs inserts
+      // have been silently failing; audit table is the reliable trail).
+      try {
+        await admin.from('zaffy_tool_audit_logs').insert({
+          user_id: ctx.userId,
+          actor_role: ctx.actorRole,
+          tool_name: 'ai_provider',
+          action_type: 'read',
+          resource_type: 'ai_provider',
+          sanitized_input: {},
+          result_status: kind === 'quota' ? 'error' : 'error',
+        });
+      } catch {
+        /* audit best-effort */
+      }
       reply =
         locale === 'hi'
-          ? 'Zaffy ismein thodi busy hai — thodi der baad try karein.'
-          : 'Zaffy is unavailable right now — please try again shortly.';
-      return { reply, conversationId: convId, proposals, toolTrace, provider: providerUsed, model: modelUsed };
+          ? 'Zaffy ka AI abhi unavailable hai (sab providers down) — 1–2 minute baad try karein. Agar baar-baar aaye to app restart karke dekho.'
+          : 'Zaffy AI is temporarily unavailable (all providers down) — please try again in a couple of minutes.';
+      return { reply, conversationId: convId, proposals, toolTrace, provider: providerUsed, model: modelUsed, aiDegraded: true };
     }
     providerUsed = resp.provider;
     modelUsed = resp.model;
@@ -1444,6 +1462,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       model: outcome.model,
       mode: accessMode,
       role: actorRole,
+      ...(outcome.aiDegraded ? { ai_degraded: true } : {}),
     });
   }
 

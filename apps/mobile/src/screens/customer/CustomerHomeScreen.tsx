@@ -1,6 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Animated,
   FlatList,
   Image,
   Modal,
@@ -14,7 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -126,88 +125,6 @@ type SpeechRecognitionLike = {
   onresult: ((e: { results?: ArrayLike<ArrayLike<{ transcript?: string }>> }) => void) | null;
 };
 
-// Search-bar placeholder rotation (typewriter-style cycle)
-const SEARCH_PLACEHOLDERS = [
-  'doodh, dahi, bread…',
-  'taaza seb, kela, anar…',
-  'Bypass Road ki mashhoor mithai…',
-  'bolkar mangwaye (Mic dabayein)…',
-  'apni parchi / WhatsApp list upload karein…',
-];
-
-/** Module-level continuity: remount pe wahi phrase se resume hota hai. */
-let typewriterPhraseIdx = 0;
-
-/**
- * TypewriterOverlay — self-contained animated placeholder.
- *
- * CRITICAL: apna phText state KHUD rakhta hai — isse har 65ms ka setPhText
- * SIRF ye chhota component re-render karta hai. Pehle ye state screen-level
- * thi => poora home screen (FlashList, banners) har 65ms re-render hota tha
- * => "sab refresh ho raha hai" + typing laggy. Ab zero parent re-renders.
- */
-const SearchTypewriterOverlay: React.FC = () => {
-  const [phText, setPhText] = useState('');
-  const caretBlink = useRef(new Animated.Value(1)).current;
-
-  // Gold caret blink
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(caretBlink, { toValue: 0, duration: 520, useNativeDriver: true }),
-        Animated.timing(caretBlink, { toValue: 1, duration: 520, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [caretBlink]);
-
-  // Type -> hold -> delete -> next phrase
-  useEffect(() => {
-    let phrase = typewriterPhraseIdx;
-    let pos = 0;
-    let dir: 1 | -1 = 1;
-    let alive = true;
-    let timer: ReturnType<typeof setTimeout>;
-    const tick = () => {
-      if (!alive) return;
-      const full = SEARCH_PLACEHOLDERS[phrase];
-      pos += dir;
-      if (dir === 1 && pos > full.length) {
-        dir = -1;
-        pos = full.length;
-        timer = setTimeout(tick, 2200);
-        return;
-      }
-      if (dir === -1 && pos < 0) {
-        dir = 1;
-        pos = 0;
-        phrase = (phrase + 1) % SEARCH_PLACEHOLDERS.length;
-        typewriterPhraseIdx = phrase;
-        timer = setTimeout(tick, 320);
-        return;
-      }
-      setPhText(full.slice(0, pos));
-      timer = setTimeout(tick, dir === 1 ? 75 : 35);
-    };
-    timer = setTimeout(tick, 300);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, []);
-
-  return (
-    <View pointerEvents="none" style={styles.searchOverlay}>
-      <Text numberOfLines={1} style={styles.searchOverlayText}>
-        {`Search '${phText}'`}
-        <Animated.Text style={[styles.searchCursor, { opacity: caretBlink }]}>
-          |
-        </Animated.Text>
-      </Text>
-    </View>
-  );
-};
 
 interface StoreInfo {
   id: string;
@@ -483,26 +400,6 @@ export const CustomerHomeScreen: React.FC = () => {
   const [parchiNote, setParchiNote] = useState<string | null>(null);
   const [parchiTab, setParchiTab] = useState<'text' | 'photo'>('text');
   const [ocrBusy, setOcrBusy] = useState(false);
-  const [voiceListening, setVoiceListening] = useState(false);
-  const micPulse = useRef(new Animated.Value(1)).current;
-  // Search focus (overlay sirf blur + empty state me dikhta hai)
-  const [searchFocused, setSearchFocused] = useState(false);
-
-  // Mic pulse while voice listens
-  useEffect(() => {
-    if (voiceListening) {
-      const loop = Animated.loop(
-        Animated.sequence([
-          Animated.timing(micPulse, { toValue: 0.45, duration: 520, useNativeDriver: true }),
-          Animated.timing(micPulse, { toValue: 1, duration: 520, useNativeDriver: true }),
-        ]),
-      );
-      loop.start();
-      return () => loop.stop();
-    }
-    micPulse.setValue(1);
-  }, [voiceListening, micPulse]);
-
   const [nearbyStores, setNearbyStores] = useState<StoreInfo[]>(FALLBACK_STORES);
   // W4c/Zaff Ads Phase 1: admin-approved, paid-or-free sponsored placements (always labelled).
   const [sponsoredStores, setSponsoredStores] = useState<SponsoredStoreAd[]>([]);
@@ -744,6 +641,7 @@ export const CustomerHomeScreen: React.FC = () => {
   };
 
   // Voice typing — web SpeechRecognition (Chrome/Edge/Android), graceful fallback.
+  const [voiceListening, setVoiceListening] = useState(false);
   const startVoice = (onText: (t: string) => void, onFail?: (msg: string) => void) => {
     const W = globalThis as unknown as {
       SpeechRecognition?: new () => SpeechRecognitionLike;
@@ -1470,83 +1368,57 @@ export const CustomerHomeScreen: React.FC = () => {
         </View>
       </View>
 
-      {/* ✦ Premium Search Command Bar — deep carbon bar, animated typewriter
-          overlay (zero overlap: overlay unmounts while typing) */}
-      <View style={styles.searchWrap}>
-        <View style={styles.searchPill} data-testid="search-pill">
-            <Ionicons
-              name="search-outline"
-              size={20}
-              color="#9CA3AF"
-              style={styles.searchLensIcon}
-            />
-            <View style={styles.searchInputWrap}>
-              <TextInput
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-                onFocus={() => setSearchFocused(true)}
-                onBlur={() => setSearchFocused(false)}
-                onSubmitEditing={() =>
-                  navigation.navigate('UniversalSearch', { initialQuery: searchQuery })
-                }
-                returnKeyType="search"
-                multiline={false}
-                blurOnSubmit={false}
-                selectionColor={BRAND_COLORS.goldenYellow}
-                placeholder=""
-                style={[styles.searchInput, { color: '#FFFFFF' }]}
-              />
-              {!searchFocused && searchQuery.length === 0 && <SearchTypewriterOverlay />}
-            </View>
-            {searchQuery.length > 0 ? (
-              <Pressable
-                onPress={() => {
-                  setSearchQuery('');
-                  loadCatalogue();
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="Clear search text"
-                style={styles.searchAction}
-                hitSlop={6}
-              >
-                <Ionicons name="close-circle" size={20} color="#9CA3AF" />
-              </Pressable>
-            ) : (
-              /* Dual-action hub — glowing Mic (gold) | ultra-thin divider | Parchi (white) */
-              <View style={styles.actionHub}>
-                <Animated.View style={{ opacity: micPulse }}>
-                  <Pressable
-                    onPress={() =>
-                      startVoice((t) => {
-                        setSearchQuery(t);
-                        navigation.navigate('UniversalSearch', { initialQuery: t });
-                      }, (m) => setHomeToast(m))
-                    }
-                    accessibilityRole="button"
-                    accessibilityLabel="Voice search — bolo aur search ho jayega"
-                    style={styles.searchAction}
-                    hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
-                  >
-                    <Ionicons name="mic" size={20} color="#FFD600" />
-                  </Pressable>
-                </Animated.View>
-                <View style={styles.actionDivider} />
-                <Pressable
-                  onPress={() => {
-                    setParchiTab('text');
-                    setParchiOpen(true);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Parchi ya WhatsApp list scanner"
-                  style={styles.searchAction}
-                  hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
-                >
-                  <MaterialCommunityIcons name="receipt-text-outline" size={20} color="#F3F4F6" />
-                </Pressable>
-              </View>
-            )}
+
+      {/* Parchi quick-entry — list/WhatsApp se order (searchbar removed; user
+          khud naya search add karega) */}
+      <Pressable
+        onPress={() => {
+          setParchiTab('text');
+          setParchiOpen(true);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel="Parchi ya WhatsApp list scanner kholo"
+        style={({ pressed }) => [styles.parchiStrip, pressed && { opacity: 0.92 }]}
+        testID="parchi-strip"
+      >
+        <View style={styles.parchiStripIcon}>
+          <Ionicons name="receipt-outline" size={17} color="#16A34A" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.parchiStripTitle, { color: surface.textPrimary }]}>
+            Parchi ya WhatsApp list bhejo
+          </Text>
+          <Text style={[styles.parchiStripSub, { color: surface.textMuted }]}>
+            List paste karo ya photo khicho — items auto-match honge
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={16} color={surface.textSecondary} />
+      </Pressable>
+
+      {/* Active text filter chip — searchbar removed, but store/sponsored taps
+          still set a hidden catalogue filter; isko clear karna zaroori hai. */}
+      {searchQuery.trim().length > 0 ? (
+        <View style={styles.activeFilterRow}>
+          <View style={[styles.activeFilterChip, { backgroundColor: surface.surface2, borderColor: surface.border }]}>
+            <Ionicons name="funnel" size={12} color={BRAND_COLORS.goldenYellowPressed} />
+            <Text
+              style={[styles.activeFilterText, { color: surface.textPrimary }]}
+              numberOfLines={1}
+            >
+              {searchQuery.trim()}
+            </Text>
+            <Pressable
+              onPress={() => setSearchQuery('')}
+              accessibilityRole="button"
+              accessibilityLabel="Clear catalogue filter"
+              style={styles.activeFilterClear}
+              hitSlop={8}
+            >
+              <Ionicons name="close-circle" size={16} color={surface.textSecondary} />
+            </Pressable>
           </View>
-      </View>
+        </View>
+      ) : null}
 
       {/* ZAFFFIRST launch coupon (Stitch yellow banner) */}
       <View style={styles.couponBanner}>
@@ -1677,7 +1549,10 @@ export const CustomerHomeScreen: React.FC = () => {
           return (
             <Pressable
               key={cat.id}
-              onPress={() => setSelectedCategory(active ? 'All' : cat.id)}
+              onPress={() => {
+                setSearchQuery('');
+                setSelectedCategory(active ? 'All' : cat.id);
+              }}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
               style={[
@@ -2758,6 +2633,42 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     paddingHorizontal: 16,
   },
+  parchiStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+    marginTop: SPACING.sm,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(22,163,74,0.28)',
+    backgroundColor: 'rgba(22,163,74,0.08)',
+  },
+  parchiStripIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(22,163,74,0.16)',
+  },
+  parchiStripTitle: { fontSize: 13.5, fontWeight: '800' },
+  parchiStripSub: { fontSize: 11, marginTop: 1 },
+  activeFilterRow: { marginTop: SPACING.xs },
+  activeFilterChip: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    maxWidth: '100%',
+    borderRadius: RADII.full,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  activeFilterText: { fontSize: 12, fontWeight: '700', maxWidth: 220 },
+  activeFilterClear: { marginLeft: 2 },
   taglineMuted: { fontSize: 16, fontWeight: '700', letterSpacing: 0.3 },
   taglineHighlight: { fontSize: 16, fontWeight: '900', color: '#FFD600', letterSpacing: 0.4 },
   speedBadge: {
