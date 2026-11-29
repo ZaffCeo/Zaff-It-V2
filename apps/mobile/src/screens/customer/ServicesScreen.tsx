@@ -1,7 +1,7 @@
 /**
  * Zaff Service — marketplace customer screen (backlog #2, doc §15).
  * Quote engine flow: customer posts job -> 3-4 nearby providers quote (30-min
- * window) -> customer picks cheapest / best note -> booking accepted (escrow =
+ * window) -> customer picks cheapest / best note -> booking accepted (capture =
  * contract accepted, payment capture deferred) -> Satisfy releases, or No-Show
  * (15 min wait) rebooks free + Rs.50 wallet compensation (042, server truth).
  *
@@ -71,7 +71,7 @@ const CATEGORIES: Array<{
 
 const STATUS_META: Record<string, { label: string; icon: keyof typeof Ionicons.glyphMap; dark: string; light: string; chipDark: string; chipLight: string }> = {
   open: { label: 'Quotes a rahe hain', icon: 'time-outline', dark: STATUS_COLORS.warningBright, light: STATUS_COLORS.warningTextLight, chipDark: STATUS_COLORS.warningBgDark, chipLight: STATUS_COLORS.warningBgLight },
-  accepted: { label: 'Booking confirmed — escrow', icon: 'shield-checkmark-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
+  accepted: { label: 'Booking confirmed — payment baad me capture', icon: 'shield-checkmark-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
   closed: { label: 'Satisfied ✓ — job complete', icon: 'checkmark-done-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
   cancelled: { label: 'Cancelled', icon: 'close-circle-outline', dark: STATUS_COLORS.errorBright, light: STATUS_COLORS.errorTextLight, chipDark: STATUS_COLORS.errorBgDark, chipLight: STATUS_COLORS.errorBgLight },
 };
@@ -362,7 +362,7 @@ export const ServicesScreen: React.FC = () => {
               Zaff Service
             </Text>
             <Text style={[styles.subtitle, { color: surface.textMuted }]}>
-              {zone.city} · Verified pros · Escrow safe
+              {zone.city} · Verified pros · Secure booking
             </Text>
           </View>
           <Pressable
@@ -503,7 +503,7 @@ export const ServicesScreen: React.FC = () => {
                 )}
                 {r.status === 'accepted' && (
                   <Text style={[styles.windowText, { color: dark ? STATUS_COLORS.successBright : STATUS_COLORS.successTextLight }]}>
-                    🛡️ Escrow: {r.accepted_price_paise ? rupees(r.accepted_price_paise) : ''} kaam Satisfy hone tak surakshit · 24 ghante me auto-Satisfy
+                    💳 Payment: {r.accepted_price_paise ? rupees(r.accepted_price_paise) : ''} kaam Satisfy hone ke baad capture hoga
                   </Text>
                 )}
                 {r.satisfied_at && (
@@ -618,7 +618,7 @@ export const ServicesScreen: React.FC = () => {
             { i: 'create-outline', t: 'Kaam post karo — text likho, area aapke zone se aata hai' },
             { i: 'chatbubble-ellipses-outline', t: '3-4 nearby pros 30 min me quote karte hain (price + note)' },
             { i: 'pricetag-outline', t: 'Sabse sasta ya best-rated chuno — baaki ko sorry message' },
-            { i: 'shield-checkmark-outline', t: 'Paise escrow me — Satisfy mark karo tabhi release hota hai' },
+            { i: 'shield-checkmark-outline', t: 'Payment Satisfy ke baad capture hota hai — pehle sirf booking confirm hoti hai' },
             { i: 'moon-outline', t: 'Raat ka kaam (Night Job ON pros) — 1.5x rate, breakup pehle dikhta hai' },
             { i: 'person-remove-outline', t: 'No-show? 15 min wait, ₹50 wallet compensation + free re-booking' },
           ].map((row) => (
@@ -736,7 +736,7 @@ export const ServicesScreen: React.FC = () => {
               </Pressable>
             </View>
             <Text style={[styles.applyIntro, { color: surface.textMuted }]}>
-              ₹199/month · docs + personal verification ke baad aapko jobs milte hain. Paise escrow me — no-show pe ₹50 compensation.
+              ₹199/month · docs + personal verification ke baad aapko jobs milte hain. Payment Satisfy ke baad capture hota hai — no-show pe ₹50 compensation.
             </Text>
             <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Aapka naam</Text>
             <TextInput
