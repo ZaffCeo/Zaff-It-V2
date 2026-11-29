@@ -114,6 +114,8 @@ export const CartCheckoutScreen: React.FC = () => {
   const [validating, setValidating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  /** store-level blocker (closed / out-of-zone) — friendly card, not an error dump */
+  const [storeIssue, setStoreIssue] = useState<{ code: string; message: string } | null>(null);
   const [serverTotals, setServerTotals] = useState<CartTotalsPaise | null>(null);
   const [applyWallet, setApplyWallet] = useState(false);
   const [walletInfo, setWalletInfo] = useState<{ balanceCoins: number; usablePaise: number } | null>(
@@ -144,6 +146,7 @@ export const CartCheckoutScreen: React.FC = () => {
     // CR fix: capture the sequence FIRST — even the empty-cart and
     // unconfigured early-return paths must invalidate any in-flight preview.
     const seq = ++previewSeqRef.current;
+    setStoreIssue(null);
     if (cartItems.length === 0 || cartStoreId === null) {
       setServerTotals(null);
       return;
@@ -184,12 +187,20 @@ export const CartCheckoutScreen: React.FC = () => {
         grand_total_paise?: number;
         wallet?: { balance_coins?: number; usable_coins?: number; usable_paise?: number };
         promo_error?: string;
-        error?: { message?: string };
+        error?: { message?: string; code?: string };
       };
 
       if (seq !== previewSeqRef.current) return;
       if (!response.ok) {
-        setErrorMsg(json.error?.message ?? t.errorGeneric);
+        const errCode = json.error?.code ?? '';
+        if (['STORE_CLOSED', 'OUT_OF_SERVICE_ZONE', 'NOT_FOUND'].includes(errCode)) {
+          // Store-level blocker: show the friendly "dukan band hai" card in the
+          // address slot instead of a scary error banner.
+          setStoreIssue({ code: errCode, message: json.error?.message ?? t.errorGeneric });
+          setErrorMsg(null);
+        } else {
+          setErrorMsg(json.error?.message ?? t.errorGeneric);
+        }
         setServerTotals(localTotals);
         return;
       }
@@ -486,7 +497,41 @@ export const CartCheckoutScreen: React.FC = () => {
             />
           ) : null}
 
-          {/* Delivery Address Selector */}
+          {storeIssue !== null ? (
+            <View
+              style={[
+                styles.addressCard,
+                {
+                  backgroundColor: colorScheme === 'dark' ? surface.surface1 : '#FFF9E6',
+                  borderColor: BRAND_COLORS.goldenYellow,
+                },
+              ]}
+            >
+              <View style={styles.addressIconCircle}>
+                <Ionicons name="storefront-outline" size={20} color={BRAND_COLORS.charcoalBlack} />
+              </View>
+              <View style={styles.addressTextWrap}>
+                <Text style={[styles.addressLabelTitle, { color: surface.textPrimary }]}>
+                  {cartStoreName ?? 'Ye dukan'} abhi order nahi le rahi
+                </Text>
+                <Text style={[styles.addressSubText, { color: surface.textMuted }]} numberOfLines={3}>
+                  {storeIssue.code === 'STORE_CLOSED'
+                    ? 'Dukan band hai ya service hours ke bahar hai. Thodi der baad try karo.'
+                    : storeIssue.code === 'OUT_OF_SERVICE_ZONE'
+                      ? 'Ye dukan aapke delivery area me service nahi de rahi.'
+                      : storeIssue.message}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => navigation.navigate('HomeTab')}
+                accessibilityRole="button"
+                accessibilityLabel="Browse other stores"
+                style={styles.storeIssueBrowseBtn}
+              >
+                <Text style={styles.storeIssueBrowseText}>Browse</Text>
+              </Pressable>
+            </View>
+          ) : (
           <Pressable
             onPress={handleSelectAddressPress}
             accessibilityRole="button"
@@ -525,6 +570,7 @@ export const CartCheckoutScreen: React.FC = () => {
               {hasSelectedAddress ? 'Change' : 'Select'}
             </Text>
           </Pressable>
+          )}
 
           {/* Cart Items */}
           <View
@@ -1014,6 +1060,17 @@ const styles = StyleSheet.create({
   addressSubText: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     marginTop: 2,
+  },
+  storeIssueBrowseBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: RADII.full,
+    backgroundColor: BRAND_COLORS.goldenYellow,
+  },
+  storeIssueBrowseText: {
+    color: BRAND_COLORS.charcoalBlack,
+    fontWeight: '800',
+    fontSize: 12,
   },
   changeLinkText: {
     fontSize: TYPOGRAPHY.labelLg.fontSize,
