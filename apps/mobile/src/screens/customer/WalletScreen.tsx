@@ -125,6 +125,9 @@ export const WalletScreen: React.FC = () => {
     };
   }, [celebrateIdx]);
   const [ledger, setLedger] = useState<LedgerEntry[]>(SEED_LEDGER);
+  // CR fix: 'seed' | 'loaded' | 'error' — failed ledger loads must not parade
+  // seed rows as a real statement.
+  const [ledgerState, setLedgerState] = useState<'seed' | 'loaded' | 'error'>('seed');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [toast, setToast] = useState<string | null>(null);
   // Stitch additions: live ledger, streak, missions, bazaar filters, auto-apply.
@@ -279,14 +282,18 @@ export const WalletScreen: React.FC = () => {
         if (!summaryOk && !stale()) setTierLoadFailed(true);
 
         if (stale()) return;
-        const { data: rows } = await supabase
+        const { data: rows, error: ledErr } = await supabase
           .from('wallet_ledger')
           .select('id, entry_type, coins, reason, balance_after, created_at')
           .eq('user_id', uid)
           .order('created_at', { ascending: false })
           .limit(14);
         if (stale()) return;
-        if (rows && rows.length > 0) {
+        if (ledErr) {
+          setLedger([]);
+          setLedgerState('error');
+        } else if (rows && rows.length > 0) {
+          setLedgerState('loaded');
           setIsLive(true);
           // CR fix: ledger balance_after can overstate spendable for up to a
           // day (expired-but-not-yet-swept credits); the 057 summary already
@@ -322,6 +329,7 @@ export const WalletScreen: React.FC = () => {
           // CR fix: successful EMPTY ledger = new live account — seed demo
           // rows must not pose as a "Real-time ledger".
           setLedger([]);
+          setLedgerState('loaded');
         }
         const { data: ordRows } = await supabase
           .from('orders')
@@ -827,7 +835,11 @@ export const WalletScreen: React.FC = () => {
             Coins Passbook
           </Text>
           <Text style={[styles.sectionSeeAll, { color: surface.textMuted }]}>
-            {isLive ? 'Real-time ledger' : 'Demo statement'}
+            {ledgerState === 'error'
+              ? 'Ledger temporarily unavailable'
+              : isLive && ledgerState === 'loaded'
+                ? 'Real-time ledger'
+                : 'Demo statement'}
           </Text>
         </View>
         <ScrollView

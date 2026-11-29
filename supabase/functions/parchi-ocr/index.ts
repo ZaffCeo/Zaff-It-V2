@@ -69,12 +69,17 @@ Deno.serve(async (req: Request) => {
   // logged-in user is capped at 10 scans/minute (check_rate_limit, DB
   // authoritative).
   const adminEarly = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
-  const { data: ocrAllowed } = await adminEarly.rpc('check_rate_limit', {
+  // SECURITY_W18r4: fail-CLOSED — request proceeds ONLY on an explicit true;
+  // RPC error => 503 (no admission record, no paid Gemini call).
+  const { data: ocrAllowed, error: ocrRlErr } = await adminEarly.rpc('check_rate_limit', {
     p_key: `parchi:${authData.user.id}`,
     p_max: 10,
     p_window_sec: 60,
   });
-  if (ocrAllowed === false) {
+  if (ocrRlErr) {
+    return jsonError(503, 'RATE_LIMIT_UNAVAILABLE', 'Rate limiter unreachable — thodi der baad try karein', requestId);
+  }
+  if (ocrAllowed !== true) {
     return jsonError(429, 'RATE_LIMITED', 'Bahut zyada scans — 1 minute baad try karein', requestId);
   }
   const b64 = (body.image_base64 ?? '').replace(/^data:[^;]+;base64,/, '');

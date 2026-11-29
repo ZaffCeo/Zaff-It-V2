@@ -55,12 +55,17 @@ Deno.serve(async (req: Request) => {
   // authoritative) — authenticated callers only; protects the free OSM
   // upstream from proxy-hammering.
   const adminEarly = createClient(supabaseUrl, serviceKey);
-  const { data: geoAllowed } = await adminEarly.rpc('check_rate_limit', {
+  // SECURITY_W18r4: fail-CLOSED — request proceeds ONLY on an explicit true;
+  // RPC error => 503 (no admission record, no upstream call).
+  const { data: geoAllowed, error: geoRlErr } = await adminEarly.rpc('check_rate_limit', {
     p_key: `geocode:${authData.user.id}`,
     p_max: 20,
     p_window_sec: 60,
   });
-  if (geoAllowed === false) {
+  if (geoRlErr) {
+    return jsonError(503, 'RATE_LIMIT_UNAVAILABLE', 'Rate limiter unreachable — thodi der baad try karein', requestId);
+  }
+  if (geoAllowed !== true) {
     return jsonError(429, 'RATE_LIMITED', 'Too many lookups — thodi der baad try karein', requestId);
   }
 
