@@ -1,9 +1,15 @@
 import { createClient } from 'npm:@supabase/supabase-js@^2.49.0';
 
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
 function jsonResponse(status: number, body: Record<string, unknown>): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
   });
 }
 
@@ -280,11 +286,29 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const nextStatus = eventBody.event === 'refund.processed' ? 'processed' : 'failed';
     const { data: refund } = await adminClient
       .from('refunds')
-      .select('id, payment_id, order_id, status')
+      .select('id, payment_id, order_id, status, idempotency_key')
       .eq('razorpay_refund_id', entity.id)
       .maybeSingle();
 
     if (refund) {
+      // Wave 050: this refund was executed by razorpay-create-refund for a
+      // return_request (claim idempotency_key 'ret_<uuid>'). Runs for EVERY
+      // processed delivery — including replays that hit the dedup branch —
+      // because an earlier non-dedup delivery may have failed at this step.
+      // The status='refund_initiated' guard keeps the completion idempotent.
+      const idem = (refund as { idempotency_key?: string | null }).idempotency_key;
+      if (nextStatus === 'processed' && typeof idem === 'string' && idem.startsWith('ret_')) {
+        const linkedReturnId = idem.slice(4);
+        const { error: retErr } = await adminClient
+          .from('return_requests')
+          .update({ status: 'completed', updated_at: nowIso })
+          .eq('id', linkedReturnId)
+          .eq('status', 'refund_initiated');
+        if (retErr) {
+          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Return completion failed: ${retErr.message}`, request_id: requestId } });
+        }
+      }
+
       if (refund.status === nextStatus) {
         deduplicated = true;
       } else {
