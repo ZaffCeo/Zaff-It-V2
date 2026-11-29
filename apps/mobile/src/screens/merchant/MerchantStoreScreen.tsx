@@ -5,7 +5,16 @@
  */
 import { useNavigation } from '@react-navigation/native';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -36,6 +45,8 @@ type StoreRow = {
   closes_at: string | null;
   prep_time_minutes: number | null;
   min_order_paise: number | null;
+  /** GST registration no (optional; format-checked server-side, invoice Phase-2) */
+  gstin: string | null;
   fulfillment_type: string | null;
   service_zone_id: string | null;
 };
@@ -54,6 +65,16 @@ export const MerchantStoreScreen: React.FC = () => {
   const [zones, setZones] = useState<Record<string, ZoneRow>>({});
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [editFor, setEditFor] = useState<StoreRow | null>(null);
+  const [editForm, setEditForm] = useState({
+    opens: '',
+    closes: '',
+    prep: '',
+    minOrder: '',
+    gstin: '',
+  });
+  const [editErr, setEditErr] = useState<string | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const loadData = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
@@ -84,7 +105,7 @@ export const MerchantStoreScreen: React.FC = () => {
         supabase
           .from('stores')
           .select(
-            'id, name, address_line1, city, pincode, phone, is_open, opens_at, closes_at, prep_time_minutes, min_order_paise, fulfillment_type, service_zone_id',
+            'id, name, address_line1, city, pincode, phone, is_open, opens_at, closes_at, prep_time_minutes, min_order_paise, gstin, fulfillment_type, service_zone_id',
           )
           .in('merchant_id', mIds)
           .order('name'),
@@ -129,6 +150,97 @@ export const MerchantStoreScreen: React.FC = () => {
       setNote(`Toggle failed: ${String(e)}`);
     } finally {
       setTogglingId(null);
+    }
+  };
+
+  const openEdit = (store: StoreRow) => {
+    setEditFor(store);
+    setEditErr(null);
+    setEditForm({
+      opens: store.opens_at !== null ? store.opens_at.slice(0, 5) : '',
+      closes: store.closes_at !== null ? store.closes_at.slice(0, 5) : '',
+      prep: store.prep_time_minutes === null ? '' : String(store.prep_time_minutes),
+      minOrder:
+        store.min_order_paise === null
+          ? ''
+          : String(Math.round(store.min_order_paise / 100)),
+      gstin: store.gstin ?? '',
+    });
+  };
+
+  const validateEdit = (): { error: string } | { payload: Record<string, unknown> } => {
+    const timeRe = /^([01]\d|2[0-3]):([0-5]\d)$/;
+    const opens = editForm.opens.trim();
+    const closes = editForm.closes.trim();
+    if (opens === '' || !timeRe.test(opens)) {
+      return { error: 'Open time HH:MM format me likho (jaise 07:30)' };
+    }
+    if (closes === '' || !timeRe.test(closes)) {
+      return { error: 'Close time HH:MM format me likho (jaise 22:00)' };
+    }
+    const prep = Number(editForm.prep.trim());
+    if (!Number.isInteger(prep) || prep < 0 || prep > 240) {
+      return { error: 'Prep time 0–240 minutes ke beech rakho' };
+    }
+    const minRs = Number(editForm.minOrder.trim());
+    if (!Number.isInteger(minRs) || minRs < 0 || minRs > 5000) {
+      return { error: 'Min order ₹0–₹5,000 ke beech rakho' };
+    }
+    const gstin = editForm.gstin.trim().toUpperCase();
+    const gstinRe = /^\d{2}[A-Z]{5}\d{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+    if (gstin !== '' && !gstinRe.test(gstin)) {
+      return { error: 'GSTIN 15-character format ka hona chahiye (jaise 08ABCDE1234F1Z5)' };
+    }
+    return {
+      payload: {
+        opens_at: `${opens}:00`,
+        closes_at: `${closes}:00`,
+        prep_time_minutes: prep,
+        min_order_paise: minRs * 100,
+        gstin: gstin === '' ? null : gstin,
+        updated_at: new Date().toISOString(),
+      },
+    };
+  };
+
+  const saveEdit = async () => {
+    if (editFor === null) return;
+    const v = validateEdit();
+    if ('error' in v) {
+      setEditErr(v.error);
+      return;
+    }
+    setSavingEdit(true);
+    setEditErr(null);
+    try {
+      const { error } = await supabase
+        .from('stores')
+        .update(v.payload)
+        .eq('id', editFor.id);
+      if (error !== null) {
+        setEditErr(`Save failed: ${error.message}`);
+      } else {
+        setStores((rows) =>
+          rows.map((r) =>
+            r.id === editFor.id
+              ? {
+                  ...r,
+                  opens_at: String(v.payload.opens_at),
+                  closes_at: String(v.payload.closes_at),
+                  prep_time_minutes: Number(v.payload.prep_time_minutes),
+                  min_order_paise: Number(v.payload.min_order_paise),
+                  gstin: (v.payload.gstin as string | null) ?? null,
+                }
+              : r,
+          ),
+        );
+        setNote(`${editFor.name ?? 'Store'} settings save ho gayi ✓`);
+        setEditFor(null);
+      }
+    } catch (e) {
+      setEditErr(`Save failed: ${String(e)}`);
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -231,6 +343,18 @@ export const MerchantStoreScreen: React.FC = () => {
                   </Text>
                 </View>
                 <View style={styles.openToggle}>
+                  <Pressable
+                    onPress={() => openEdit(s)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Edit settings for ${s.name ?? 'store'}`}
+                    style={[
+                      styles.editBtn,
+                      { backgroundColor: surface.surface2, borderColor: surface.border },
+                    ]}
+                  >
+                    <Ionicons name="create-outline" size={13} color={BRAND_COLORS.goldenYellow} />
+                    <Text style={[styles.editBtnText, { color: surface.textSecondary }]}>Edit</Text>
+                  </Pressable>
                   <Text
                     style={[
                       styles.openToggleLabel,
@@ -276,11 +400,136 @@ export const MerchantStoreScreen: React.FC = () => {
                       : `min ₹${(s.min_order_paise / 100).toFixed(0)}`}
                   </Text>
                 </View>
+                <View style={[styles.fact, { backgroundColor: surface.surface2 }]}>
+                  <Ionicons name="receipt-outline" size={14} color={surface.textMuted} />
+                  <Text style={[styles.factText, { color: surface.textSecondary }]}>
+                    {s.gstin === null || s.gstin === '' ? 'GST: —' : `GST: ${s.gstin}`}
+                  </Text>
+                </View>
               </View>
             </SectionCard>
           );
         })}
       </ScrollView>
+
+      {/* Store settings edit modal (backlog #5) */}
+      <Modal
+        visible={editFor !== null}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setEditFor(null)}
+      >
+        <Pressable
+          style={styles.editScrim}
+          onPress={() => setEditFor(null)}
+        >
+          <Pressable
+            style={[styles.editSheet, { backgroundColor: colorScheme === 'dark' ? surface.surface1 : '#FFFFFF' }]}
+            onPress={() => undefined}
+          >
+            <Text style={[styles.editTitle, { color: surface.textPrimary }]}>
+              {editFor?.name ?? 'Store'} — settings edit
+            </Text>
+            <Text style={[styles.editSub, { color: surface.textMuted }]}>
+              Timings (24h HH:MM), prep time, min order aur GSTIN
+            </Text>
+
+            <View style={styles.editRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.editLabel, { color: surface.textMuted }]}>Open time</Text>
+                <TextInput
+                  value={editForm.opens}
+                  onChangeText={(t) => setEditForm((f) => ({ ...f, opens: t }))}
+                  placeholder="07:00"
+                  placeholderTextColor={surface.textMuted}
+                  keyboardType="numbers-and-punctuation"
+                  style={[styles.editInput, { borderColor: surface.border, color: surface.textPrimary, backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9' }]}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.editLabel, { color: surface.textMuted }]}>Close time</Text>
+                <TextInput
+                  value={editForm.closes}
+                  onChangeText={(t) => setEditForm((f) => ({ ...f, closes: t }))}
+                  placeholder="22:30"
+                  placeholderTextColor={surface.textMuted}
+                  keyboardType="numbers-and-punctuation"
+                  style={[styles.editInput, { borderColor: surface.border, color: surface.textPrimary, backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9' }]}
+                />
+              </View>
+            </View>
+
+            <View style={styles.editRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.editLabel, { color: surface.textMuted }]}>Prep time (min)</Text>
+                <TextInput
+                  value={editForm.prep}
+                  onChangeText={(t) => setEditForm((f) => ({ ...f, prep: t }))}
+                  placeholder="10"
+                  placeholderTextColor={surface.textMuted}
+                  keyboardType="number-pad"
+                  style={[styles.editInput, { borderColor: surface.border, color: surface.textPrimary, backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9' }]}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.editLabel, { color: surface.textMuted }]}>Min order (₹)</Text>
+                <TextInput
+                  value={editForm.minOrder}
+                  onChangeText={(t) => setEditForm((f) => ({ ...f, minOrder: t }))}
+                  placeholder="49"
+                  placeholderTextColor={surface.textMuted}
+                  keyboardType="number-pad"
+                  style={[styles.editInput, { borderColor: surface.border, color: surface.textPrimary, backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9' }]}
+                />
+              </View>
+            </View>
+
+            <View>
+              <Text style={[styles.editLabel, { color: surface.textMuted }]}>GSTIN (optional)</Text>
+              <TextInput
+                value={editForm.gstin}
+                onChangeText={(t) => setEditForm((f) => ({ ...f, gstin: t.toUpperCase() }))}
+                placeholder="08ABCDE1234F1Z5"
+                placeholderTextColor={surface.textMuted}
+                autoCapitalize="characters"
+                style={[styles.editInput, { borderColor: surface.border, color: surface.textPrimary, backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9' }]}
+              />
+              <Text style={[styles.editHint, { color: surface.textMuted }]}>
+                GSTIN sirf record hoga — invoice me line-wise GST breakup Phase-2 me aayega.
+              </Text>
+            </View>
+
+            {editErr !== null ? (
+              <Text style={styles.editErr}>{editErr}</Text>
+            ) : null}
+
+            <View style={styles.editActions}>
+              <Pressable
+                onPress={() => setEditFor(null)}
+                accessibilityRole="button"
+                accessibilityLabel="Cancel store settings edit"
+                style={[styles.editCancelBtn, { borderColor: surface.border }]}
+              >
+                <Text style={[styles.editCancelText, { color: surface.textSecondary }]}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => void saveEdit()}
+                disabled={savingEdit}
+                accessibilityRole="button"
+                accessibilityLabel="Save store settings"
+                style={[
+                  styles.editSaveBtn,
+                  { backgroundColor: BRAND_COLORS.goldenYellow, opacity: savingEdit ? 0.6 : 1 },
+                ]}
+              >
+                <Text style={[styles.editSaveText, { color: BRAND_COLORS.charcoalBlack }]}>
+                  {savingEdit ? 'Saving…' : 'Save'}
+                </Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -382,6 +631,89 @@ const styles = StyleSheet.create({
   },
   factText: {
     ...TYPOGRAPHY.captionMin,
+  },
+  editBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+  },
+  editBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  editScrim: {
+    flex: 1,
+    backgroundColor: 'rgba(10,11,12,0.55)',
+    justifyContent: 'flex-end',
+  },
+  editSheet: {
+    borderTopLeftRadius: RADII.xl,
+    borderTopRightRadius: RADII.xl,
+    padding: SPACING.lg,
+    gap: SPACING.sm,
+  },
+  editTitle: {
+    ...TYPOGRAPHY.titleMd,
+    fontWeight: '800',
+  },
+  editSub: {
+    ...TYPOGRAPHY.bodySm,
+  },
+  editRow: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+  },
+  editLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  editInput: {
+    borderWidth: 1.2,
+    borderRadius: RADII.md,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontSize: 14,
+  },
+  editHint: {
+    fontSize: 10,
+    lineHeight: 14,
+    marginTop: 4,
+  },
+  editErr: {
+    color: '#DC2626',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  editActions: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+    marginTop: SPACING.xs,
+  },
+  editCancelBtn: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+  },
+  editCancelText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  editSaveBtn: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderRadius: RADII.full,
+  },
+  editSaveText: {
+    fontSize: 13,
+    fontWeight: '900',
   },
   customerSwitchCard: {
     flexDirection: 'row',
