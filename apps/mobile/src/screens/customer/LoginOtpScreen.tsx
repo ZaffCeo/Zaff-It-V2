@@ -78,6 +78,11 @@ export const LoginOtpScreen: React.FC = () => {
   // Last code auto-submitted — a rejected wrong code stays remembered, so
   // correcting any digit (without deleting) re-arms auto-verify (CR minor fix).
   const lastSubmittedRef = useRef<string | null>(null);
+  // Last physical digit keypress ({ch, t}) — distinguishes an in-place
+  // correction ("9" typed over "3" arrives as "39") from a PASTE, whose input
+  // event has NO preceding digit keydown. Prefix-matching alone misclassified
+  // a "23" paste into a "2…" slot (CR round-4).
+  const lastDigitKeyRef = useRef<{ ch: string; t: number } | null>(null);
 
   const otpJoined = otpSlots.every(Boolean) ? otpSlots.join('') : '';
   const isOtpValid = otpJoined.length === 6;
@@ -232,9 +237,17 @@ export const LoginOtpScreen: React.FC = () => {
       return;
     }
     // In-place correction: RN onChangeText returns the RESULTING text, so
-    // typing 9 after slot value 3 arrives as "39" — that is a replace of THIS
-    // slot, not a paste. Keep other slots intact.
-    if (digits.length === 2 && digits[0] === otpSlots[index] && otpSlots[index] !== '') {
+    // typing 9 over slot value 3 arrives as "39". Only classify it as a
+    // correction when a matching digit KEYDOWN just preceded the input event
+    // — a paste never has one.
+    const lastKey = lastDigitKeyRef.current;
+    lastDigitKeyRef.current = null;
+    if (
+      digits.length === 2 &&
+      lastKey !== null &&
+      lastKey.ch === digits[1] &&
+      Date.now() - lastKey.t < 120
+    ) {
       next[index] = digits[1];
       setOtpSlots(next);
       tryAutoSubmit(next);
@@ -250,6 +263,10 @@ export const LoginOtpScreen: React.FC = () => {
   };
 
   const handleBoxKey = (index: number, key: string) => {
+    if (/^[0-9]$/.test(key)) {
+      lastDigitKeyRef.current = { ch: key, t: Date.now() };
+      return;
+    }
     if (key !== 'Backspace') return;
     const next = [...otpSlots];
     if (next[index]) {

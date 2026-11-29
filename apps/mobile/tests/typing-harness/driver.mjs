@@ -133,6 +133,18 @@ if (process.env.LOGIN_TEST) {
   console.log('SLOT PRESERVATION:', cleared && laterIntact && rejoined ? 'PASS' : 'FAIL');
   if (!(cleared && laterIntact && rejoined)) process.exit(2);
 
+  // Phase 3.5: two-char PASTE whose first digit EQUALS the slot value must
+  // still DISTRIBUTE (correction branch requires a preceding digit keydown,
+  // which a paste never has). Old prefix heuristic produced 1xx456 instead.
+  const pasteBox = otpInputs[1];
+  const pasteTarget = pasteBox.value;
+  setVal2.call(pasteBox, pasteTarget + '3');
+  pasteBox.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 400));
+  const distributed = otpInputs[1].value === pasteTarget && otpInputs[2].value === '3';
+  console.log('PASTE DISTRIBUTES:', distributed ? 'PASS' : 'FAIL');
+  if (!distributed) process.exit(2);
+
   // Phase 4: screen-level back control in the PRODUCTION single-route state —
   // LoginOtp mounts alone (branch swap), so back flips hasCompletedOnboarding
   // and the navigator swaps to the splash/onboarding branch.

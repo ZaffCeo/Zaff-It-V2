@@ -34,7 +34,10 @@ Asserts, in order:
    `dev-customer-makrana`, role `customer`, no error banner.
 5. Middle-box backspace keeps positional slots (no digit shift), retype
    rejoins the original code (`SLOT PRESERVATION: PASS`).
-6. Screen-level back control works in the PRODUCTION single-route state —
+6. Two-char paste whose first digit equals the slot value still DISTRIBUTES
+   — correction branch fires only after a real digit keydown
+   (`PASTE DISTRIBUTES: PASS`).
+7. Screen-level back control works in the PRODUCTION single-route state —
    LoginOtp mounts alone (RootNavigator branch swap), so back flips
    `hasCompletedOnboarding` and the navigator swaps to the splash branch
    (`BACK WORKS: PASS`).
