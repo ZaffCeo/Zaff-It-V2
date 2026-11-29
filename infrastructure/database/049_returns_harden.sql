@@ -1,0 +1,7 @@
+-- 049: Returns hardening (CR review of 048) — applied live as `returns_harden_049`
+-- (1) decide_return_request: explicit NULL p_decision guard (NULL NOT IN (...) is
+--     NULL -> silently fell through to approve).
+-- (2) Direct INSERT/UPDATE/DELETE on return_requests revoked from
+--     authenticated+anon — all writes go through the definer RPCs (verified live:
+--     auth_insert=false, auth_update=false, auth_select=true, anon_insert=false;
+--     RPC sanity request post-revoke OK). Repo file mirrors the applied migration.

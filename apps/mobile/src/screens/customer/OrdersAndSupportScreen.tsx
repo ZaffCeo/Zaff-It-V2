@@ -240,6 +240,9 @@ export const OrdersAndSupportScreen: React.FC = () => {
   const [openReturns, setOpenReturns] = useState<
     Record<string, { status: string; createdAt: string }>
   >({});
+  // CR fix: when the returns lookup fails we must NOT pretend "no open
+  // return" — distinguish unavailable from absent.
+  const [returnsUnavailable, setReturnsUnavailable] = useState(false);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -321,22 +324,30 @@ export const OrdersAndSupportScreen: React.FC = () => {
           .filter((o) => o.status === 'delivered')
           .map((o) => o.id);
         if (deliveredIds.length > 0) {
-          const { data: returnRows } = await supabase
+          const { data: returnRows, error: returnErr } = await supabase
             .from('return_requests')
             .select('id, order_id, status, created_at')
             .in('order_id', deliveredIds)
             .not('status', 'in', '("rejected","completed")');
-          const rmap: Record<string, { status: string; createdAt: string }> = {};
-          for (const r of (returnRows ?? []) as Array<{
-            order_id: string;
-            status: string;
-            created_at: string;
-          }>) {
-            rmap[r.order_id] = { status: r.status, createdAt: r.created_at };
+          if (returnErr) {
+            // Failed lookup ≠ no returns: hide the return CTA rather than
+            // risk a duplicate/open-return conflict.
+            setReturnsUnavailable(true);
+          } else {
+            const rmap: Record<string, { status: string; createdAt: string }> = {};
+            for (const r of (returnRows ?? []) as Array<{
+              order_id: string;
+              status: string;
+              created_at: string;
+            }>) {
+              rmap[r.order_id] = { status: r.status, createdAt: r.created_at };
+            }
+            setOpenReturns(rmap);
+            setReturnsUnavailable(false);
           }
-          setOpenReturns(rmap);
         } else {
           setOpenReturns({});
+          setReturnsUnavailable(false);
         }
       } else {
         setOrders([]);
@@ -681,7 +692,27 @@ export const OrdersAndSupportScreen: React.FC = () => {
                     </Text>
                   </Pressable>
 
-                  {order.status === 'delivered' && openReturns[order.id] ? (
+                  {order.status === 'delivered' && returnsUnavailable ? (
+                    <View
+                      style={[
+                        styles.secondaryBtn,
+                        {
+                          backgroundColor: surface.surface2,
+                          borderColor: surface.borderStrong,
+                        },
+                      ]}
+                      accessibilityLabel="Return status unavailable"
+                    >
+                      <Ionicons
+                        name="cloud-offline-outline"
+                        size={16}
+                        color={surface.textMuted}
+                      />
+                      <Text style={[styles.secondaryBtnText, { color: surface.textMuted }]}>
+                        Return state?
+                      </Text>
+                    </View>
+                  ) : order.status === 'delivered' && openReturns[order.id] ? (
                     <View
                       style={[
                         styles.secondaryBtn,
