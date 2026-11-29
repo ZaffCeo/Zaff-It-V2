@@ -196,6 +196,7 @@ export const MerchantOrdersScreen: React.FC<MerchantOrdersScreenProps> = ({
   if (loadState === 'loading') {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+      <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.skeletonWrap}>
           <View style={styles.skeletonCard} />
           <View style={styles.skeletonCard} />

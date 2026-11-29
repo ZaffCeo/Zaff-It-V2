@@ -225,6 +225,7 @@ export const AdminOpsBoardScreen: React.FC<AdminOpsBoardScreenProps> = ({
   if (loadState === 'loading') {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.skeletonWrap}>
           <View style={styles.skeletonCard} />
           <View style={styles.skeletonCard} />
@@ -237,6 +238,7 @@ export const AdminOpsBoardScreen: React.FC<AdminOpsBoardScreenProps> = ({
   if (loadState === 'error') {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.stateContainer}>
           <Text style={styles.stateTitle}>Control Tower Sync Error</Text>
           <Text style={styles.stateBody}>
@@ -253,6 +255,7 @@ export const AdminOpsBoardScreen: React.FC<AdminOpsBoardScreenProps> = ({
   if (loadState === 'empty') {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.stateContainer}>
           <Text style={styles.stateTitle}>Ops Board Not Initialized</Text>
           <Text style={styles.stateBody}>

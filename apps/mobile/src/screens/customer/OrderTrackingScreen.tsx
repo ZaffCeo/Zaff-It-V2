@@ -86,6 +86,34 @@ export const OrderTrackingScreen: React.FC = () => {
     cancelled: t.statusCancelled,
   };
 
+  // CR fix: live orders.status enum is richer than the 6 UI pipeline stages —
+  // unmapped values (placed/picked_up/out_for_delivery/refunded…) rendered an
+  // undefined label and never matched a timeline step. Map onto the pipeline.
+  const mapLiveOrderStatus = (raw: string): OrderStatus => {
+    switch (raw) {
+      case 'created':
+      case 'payment_pending':
+      case 'placed':
+        return 'pending';
+      case 'accepted':
+        return 'accepted';
+      case 'preparing':
+      case 'ready':
+        return 'packing';
+      case 'picked_up':
+      case 'out_for_delivery':
+      case 'dispatched':
+        return 'dispatched';
+      case 'delivered':
+        return 'delivered';
+      case 'cancelled':
+      case 'refunded':
+        return 'cancelled';
+      default:
+        return 'pending';
+    }
+  };
+
   const fetchOrder = useCallback(async () => {
     if (activeOrderId === null) {
       setOrder(null);
@@ -141,7 +169,7 @@ export const OrderTrackingScreen: React.FC = () => {
         setOrder({
           id: String(data.id),
           order_number: String(data.order_number ?? activeOrderId),
-          status: (data.status as OrderStatus) ?? 'pending',
+          status: mapLiveOrderStatus(String(data.status ?? 'pending')),
           total_paise: Math.trunc(Number(data.total_paise ?? 0)),
           // Zaff Kwick promise — ETA engine is a future wave; never fake 22-min.
           eta_min_minutes: 25,
@@ -299,7 +327,9 @@ export const OrderTrackingScreen: React.FC = () => {
             prev
               ? {
                   ...prev,
-                  status: (updated.status as OrderStatus) ?? prev.status,
+                  status: updated.status
+                    ? mapLiveOrderStatus(String(updated.status))
+                    : prev.status,
                   eta_min_minutes:
                     updated.eta_min_minutes ?? prev.eta_min_minutes,
                   eta_max_minutes:

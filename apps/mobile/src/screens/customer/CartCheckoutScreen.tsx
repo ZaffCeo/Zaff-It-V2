@@ -141,6 +141,9 @@ export const CartCheckoutScreen: React.FC = () => {
   }, [cartItems, zone, promoCode]);
 
   const validateCartTotals = useCallback(async () => {
+    // CR fix: capture the sequence FIRST — even the empty-cart and
+    // unconfigured early-return paths must invalidate any in-flight preview.
+    const seq = ++previewSeqRef.current;
     if (cartItems.length === 0 || cartStoreId === null) {
       setServerTotals(null);
       return;
@@ -151,7 +154,6 @@ export const CartCheckoutScreen: React.FC = () => {
       return;
     }
 
-    const seq = ++previewSeqRef.current;
     setValidating(true);
     setErrorMsg(null);
     try {
@@ -226,7 +228,10 @@ export const CartCheckoutScreen: React.FC = () => {
         setServerTotals(localTotals);
       }
     } finally {
-      setValidating(false);
+      // CR fix: a superseded request must not clear the newer one's spinner.
+      if (seq === previewSeqRef.current) {
+        setValidating(false);
+      }
     }
   }, [
     cartItems,

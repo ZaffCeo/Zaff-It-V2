@@ -92,6 +92,9 @@ export async function openRazorpayCheckout(
 
   return new Promise<RazorpayCheckoutResult>((resolve) => {
     let settled = false;
+    // CR fix: a failed attempt can be retried INSIDE the same modal — record
+    // the error but keep the promise pending so a later success still wins.
+    let attemptError: string | undefined;
     const finish = (result: RazorpayCheckoutResult) => {
       if (!settled) {
         settled = true;
@@ -124,13 +127,17 @@ export async function openRazorpayCheckout(
       modal: {
         confirm_close: true,
         ondismiss: () => {
-          finish({ outcome: 'dismissed' });
+          if (attemptError) {
+            finish({ outcome: 'failed', description: attemptError });
+          } else {
+            finish({ outcome: 'dismissed' });
+          }
         },
       },
     });
 
     rzp.on('payment.failed', (resp: RazorpayHandlerResponse) => {
-      finish({ outcome: 'failed', description: resp.error?.description });
+      attemptError = resp.error?.description;
     });
 
     rzp.open();

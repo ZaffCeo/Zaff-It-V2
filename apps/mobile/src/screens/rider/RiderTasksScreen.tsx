@@ -223,6 +223,7 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
   if (loadState === 'loading') {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.skeletonWrap}>
           <View style={styles.skeletonBar} />
           <View style={styles.skeletonCard} />
@@ -234,6 +235,7 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
   if (loadState === 'error') {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.stateContainer}>
           <Text style={styles.stateTitle}>Dispatch Radar Offline</Text>
           <Text style={styles.stateBody}>

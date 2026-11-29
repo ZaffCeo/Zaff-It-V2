@@ -320,7 +320,14 @@ export const AccountComplianceScreen: React.FC = () => {
 
   const handleSignOut = async () => {
     if (isSupabaseConfigured()) {
-      await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut();
+      // CR fix: if server sign-out fails (network), the refresh token is still
+      // valid — wiping local state would silently re-hydrate a half-signed-out
+      // device. Keep session + basket and surface the error instead.
+      if (error) {
+        setErrorMsg('Sign out fail hua — network check karke dobara try karo.');
+        return;
+      }
     }
     signOutReset();
   };

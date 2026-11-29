@@ -128,6 +128,7 @@ export const RiderDeliveryOtpScreen: React.FC<RiderDeliveryOtpScreenProps> = ({
   if (loadState === 'loading') {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+        <ScreenBackChip />
         <View style={styles.skeletonWrap}>
           <View style={styles.skeletonCard} />
           <View style={styles.skeletonCard} />
@@ -163,6 +164,7 @@ export const RiderDeliveryOtpScreen: React.FC<RiderDeliveryOtpScreenProps> = ({
   if (loadState === 'empty' || !order) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+        <ScreenBackChip />
         <View style={styles.stateContainer}>
           <Text style={styles.stateTitle}>No Active Delivery for Handover</Text>
           <Text style={styles.stateBody}>

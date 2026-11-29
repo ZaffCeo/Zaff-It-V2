@@ -196,6 +196,7 @@ export const MerchantInventoryScreen: React.FC<MerchantInventoryScreenProps> = (
   if (loadState === 'loading') {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.container}>
           <View style={styles.skeletonBar} />
           <View style={styles.skeletonCard} />
