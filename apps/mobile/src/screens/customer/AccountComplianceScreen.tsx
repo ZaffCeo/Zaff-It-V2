@@ -1078,7 +1078,7 @@ export const AccountComplianceScreen: React.FC = () => {
               icon="trash-outline"
             />
             <Text style={[styles.deleteFoot, { color: surface.textMuted }]}>
-              Delete karne par orders, wallet aur ZaffID 7-din grace period me safe rehte hain
+              Delete turant process hota hai — wallet coins aur ZaffID bhi turant khatam ho jate hain
             </Text>
           </View>
         </SectionCard>
@@ -1208,8 +1208,8 @@ export const AccountComplianceScreen: React.FC = () => {
                   </Text>
                   <Text style={[styles.legalText, { color: surface.textSecondary }]}>
                     Hum individual-level profiling nahi karte. Wallet balance, ZaffID
-                    aur referrals aapke account se linked hain aur account deletion
-                    (DPDP Act 2023) me 7 din ke grace ke baad permanently erase hoti hai.
+                    aur referrals aapke account se linked hain — account deletion par ye
+                    turant remove/anonymize ho jate hain (DPDP Act 2023).
                   </Text>
                   <Text style={[styles.legalText, { color: surface.textSecondary }]}>
                     Payments Razorpay ke through process hote hain — card details kabhi
