@@ -220,22 +220,33 @@ const fmtBillDate = (iso: string) => {
 };
 
 // Invoice-slip HTML (PDF on native via expo-print; print window on web)
-const buildInvoiceHtml = (o: OrderRecord) => {
+// Order text is customer/merchant-supplied — escape every interpolated value
+// before it enters the invoice HTML.
+const escHtml = (v: string) =>
+  v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+interface BillCustomer {
+  name: string | null;
+  phone: string | null;
+}
+
+const buildInvoiceHtml = (o: OrderRecord, customer: BillCustomer) => {
   const rs = (paise: number) => `₹${(paise / 100).toFixed(2)}`;
   const itemRows = o.items
     .map(
       (it, i) => `<tr>
-        <td>${i + 1}. ${it.product_name_snapshot}<div class="u">${it.unit_label_snapshot}</div></td>
+        <td>${i + 1}. ${escHtml(it.product_name_snapshot)}<div class="u">${escHtml(it.unit_label_snapshot)}</div></td>
         <td class="c">${it.qty}</td>
         <td class="c">${rs(it.unit_price_paise)}</td>
         <td class="c">${rs(it.line_total_paise)}</td>
       </tr>`,
     )
     .join('');
+  // Tax (GST) row only when tax_paise > 0 — otherwise the honest Phase-2 note.
   const taxNote =
     o.tax_paise > 0
       ? `<tr><td>Tax (GST)</td><td class="c">${rs(o.tax_paise)}</td></tr>`
-      : `<tr><td>Tax (GST)</td><td class="c">Included in prices</td></tr>`;
+      : '';
   return `<!doctype html><html><head><meta charset="utf-8" />
 <style>
 body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; color: #121416; margin: 24px; }
@@ -255,18 +266,20 @@ td.c { text-align: right; white-space: nowrap; }
 .totals { margin-top: 10px; font-size: 12.5px; }
 .totals td { border-bottom: none; padding: 3px 9px; }
 .grand td { font-weight: 900; font-size: 15px; border-top: 2px solid #121416; padding-top: 8px; }
+.taxnote { color: #8a8f96; font-size: 10px; }
 .foot { margin-top: 18px; font-size: 10px; color: #8a8f96; text-align: center; border-top: 1px dashed #D8DBDF; padding-top: 10px; }
 </style></head><body>
 <div class="band"><h1>TAX INVOICE</h1><span>ZAFF-IT · DIGITAL BILL / PARACHI</span></div>
 <div class="block">
-  <div class="store">${o.store_name}</div>
-  ${o.store_address ? `<div class="addr">${o.store_address}</div>` : ''}
+  <div class="store">${escHtml(o.store_name)}</div>
+  ${o.store_address ? `<div class="addr">${escHtml(o.store_address)}</div>` : ''}
 </div>
 <div class="meta">
-  <div><b>Invoice No</b>${o.order_number}</div>
+  <div><b>Invoice No</b>${escHtml(o.order_number)}</div>
   <div><b>Order Date</b>${fmtBillDate(o.created_at)}</div>
   <div><b>Delivered</b>${o.delivered_at ? fmtBillDate(o.delivered_at) : '—'}</div>
-  <div><b>Payment</b>${o.payment_method === 'cod' ? 'Cash on Delivery' : 'Prepaid · Razorpay'}${o.payment_id ? ` · ${o.payment_id}` : ''}</div>
+  <div><b>Payment</b>${o.payment_method === 'cod' ? 'Cash on Delivery' : 'Prepaid · Razorpay'}${o.payment_id ? ` · ${escHtml(o.payment_id)}` : ''}</div>
+  <div><b>Billed To</b>${escHtml(customer.name ?? 'Customer')}${customer.phone ? ` · ${escHtml(customer.phone)}` : ''}</div>
 </div>
 <table>
   <tr><th>ITEM</th><th style="text-align:right">QTY</th><th style="text-align:right">RATE</th><th style="text-align:right">AMOUNT</th></tr>
@@ -278,6 +291,7 @@ td.c { text-align: right; white-space: nowrap; }
   ${o.handling_fee_paise > 0 ? `<tr><td>Handling Fee</td><td class="c">${rs(o.handling_fee_paise)}</td></tr>` : ''}
   ${o.discount_paise > 0 ? `<tr><td>Promo Discount</td><td class="c">-${rs(o.discount_paise)}</td></tr>` : ''}
   ${taxNote}
+  ${o.tax_paise === 0 ? `<tr><td class="taxnote" colspan="2">GST line-wise breakup Phase-2 me aayega — abhi prices me included hai.</td></tr>` : ''}
   <tr class="grand"><td>GRAND TOTAL</td><td class="c">${rs(o.total_paise)}</td></tr>
 </table>
 <div class="foot">
@@ -288,12 +302,13 @@ td.c { text-align: right; white-space: nowrap; }
 };
 
 // Plain-text bill (share/clipboard fallback)
-const buildInvoiceText = (o: OrderRecord) => {
+const buildInvoiceText = (o: OrderRecord, customer: BillCustomer) => {
   const rs = (paise: number) => `₹${(paise / 100).toFixed(2)}`;
   const lines: string[] = [
     'ZAFF-IT — TAX INVOICE (Digital Bill)',
     `Invoice No: ${o.order_number}`,
     `Seller: ${o.store_name}${o.store_address ? `, ${o.store_address}` : ''}`,
+    `Billed To: ${customer.name ?? 'Customer'}${customer.phone ? ` (${customer.phone})` : ''}`,
     `Order Date: ${fmtBillDate(o.created_at)}`,
     o.delivered_at ? `Delivered: ${fmtBillDate(o.delivered_at)}` : 'Delivered: —',
     `Payment: ${o.payment_method === 'cod' ? 'Cash on Delivery' : 'Prepaid (Razorpay)'}${o.payment_id ? ` [${o.payment_id}]` : ''}`,
@@ -308,7 +323,8 @@ const buildInvoiceText = (o: OrderRecord) => {
   lines.push(`Delivery: ${o.delivery_fee_paise === 0 ? 'FREE' : rs(o.delivery_fee_paise)}`);
   if (o.handling_fee_paise > 0) lines.push(`Handling: ${rs(o.handling_fee_paise)}`);
   if (o.discount_paise > 0) lines.push(`Discount: -${rs(o.discount_paise)}`);
-  lines.push(o.tax_paise > 0 ? `Tax (GST): ${rs(o.tax_paise)}` : 'Tax (GST): included in prices');
+  if (o.tax_paise > 0) lines.push(`Tax (GST): ${rs(o.tax_paise)}`);
+  else lines.push('Note: GST line-wise breakup Phase-2 me aayega — abhi prices me included hai');
   lines.push(`GRAND TOTAL: ${rs(o.total_paise)}`);
   lines.push('');
   lines.push('Computer-generated invoice — signature not required. Zaff-It app.');
@@ -325,10 +341,12 @@ export const OrdersAndSupportScreen: React.FC = () => {
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [billCustomer, setBillCustomer] = useState<{ name: string | null; phone: string | null }>({
+  // Session phone first (instant, offline-safe); profile fetch only refines it.
+  const [billCustomer, setBillCustomer] = useState<BillCustomer>({
     name: null,
-    phone: null,
+    phone: useAppStore.getState().phone,
   });
+  const [billErr, setBillErr] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   // Invoice Modal
@@ -360,21 +378,22 @@ export const OrdersAndSupportScreen: React.FC = () => {
 
   const shareInvoicePdf = useCallback(async () => {
     if (!selectedOrder) return;
+    setBillErr(null);
     try {
       if (Platform.OS === 'web') {
         const w = window.open('', '_blank');
         if (!w) throw new Error('Popup blocked');
-        w.document.write(buildInvoiceHtml(selectedOrder));
+        w.document.write(buildInvoiceHtml(selectedOrder, billCustomer));
         w.document.close();
         w.focus();
         w.print();
         return;
       }
       const { uri } = await Print.printToFileAsync({
-        html: buildInvoiceHtml(selectedOrder),
+        html: buildInvoiceHtml(selectedOrder, billCustomer),
       });
       if (!(await Sharing.isAvailableAsync())) {
-        throw new Error('Sharing isbanka available nahi hai');
+        throw new Error('Sharing is device par available nahi hai');
       }
       await Sharing.shareAsync(uri, {
         mimeType: 'application/pdf',
@@ -383,21 +402,21 @@ export const OrdersAndSupportScreen: React.FC = () => {
       });
     } catch (e) {
       // honest fallback: plain-text bill share (native) / clipboard (web)
-      const text = buildInvoiceText(selectedOrder);
+      const text = buildInvoiceText(selectedOrder, billCustomer);
       try {
         if (Platform.OS === 'web') {
           await navigator.clipboard.writeText(text);
-          setErrorMsg('PDF fail — bill text clipboard par copy kar diya.');
+          setBillErr('PDF fail hua — bill text clipboard par copy kar diya. Retry ya direct paste karo.');
         } else {
           await RNShare.share({ message: text });
         }
       } catch {
-        setErrorMsg(
+        setBillErr(
           `PDF share fail: ${e instanceof Error ? e.message : 'unknown'} — bill text bhi share nahi hua.`,
         );
       }
     }
-  }, [selectedOrder]);
+  }, [selectedOrder, billCustomer]);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -510,6 +529,10 @@ export const OrdersAndSupportScreen: React.FC = () => {
                   payMap[o.id] ? { ...o, payment_id: payMap[o.id] } : o,
                 ),
               );
+              // open invoice modal ko bhi live enrich karo (same order only)
+              setSelectedOrder((cur) =>
+                cur && payMap[cur.id] ? { ...cur, payment_id: payMap[cur.id] } : cur,
+              );
             }
           } catch {
             // invoice still renders — payment ref is decorative
@@ -521,12 +544,13 @@ export const OrdersAndSupportScreen: React.FC = () => {
               .eq('id', userId)
               .maybeSingle();
             if (prof) {
-              setBillCustomer({
-                name: (prof as { full_name?: string | null }).full_name ?? null,
+              setBillCustomer((prev) => ({
+                name: (prof as { full_name?: string | null }).full_name ?? prev.name,
                 phone:
                   (prof as { phone?: string | null }).phone ??
+                  prev.phone ??
                   useAppStore.getState().phone,
-              });
+              }));
             }
           } catch {
             // bill-to block falls back to session phone
@@ -866,7 +890,10 @@ export const OrdersAndSupportScreen: React.FC = () => {
 
                 <View style={styles.actionRow}>
                   <Pressable
-                    onPress={() => setSelectedOrder(order)}
+                    onPress={() => {
+                      setBillErr(null);
+                      setSelectedOrder(order);
+                    }}
                     accessibilityRole="button"
                     accessibilityLabel={`View invoice for ${order.order_number}`}
                     style={[
@@ -986,7 +1013,10 @@ export const OrdersAndSupportScreen: React.FC = () => {
       <Modal
         visible={selectedOrder !== null}
         animationType="slide"
-        onRequestClose={() => setSelectedOrder(null)}
+        onRequestClose={() => {
+          setBillErr(null);
+          setSelectedOrder(null);
+        }}
       >
         <SafeAreaView
           style={[styles.safe, { backgroundColor: surface.background }]}
@@ -998,7 +1028,10 @@ export const OrdersAndSupportScreen: React.FC = () => {
                 Tax Invoice
               </Text>
               <Pressable
-                onPress={() => setSelectedOrder(null)}
+                onPress={() => {
+                  setBillErr(null);
+                  setSelectedOrder(null);
+                }}
                 accessibilityRole="button"
                 accessibilityLabel="Close invoice modal"
                 style={[styles.iconBtn, { borderColor: surface.border }]}
@@ -1127,13 +1160,14 @@ export const OrdersAndSupportScreen: React.FC = () => {
                     </Text>
                   </View>
                 ) : null}
-                <View style={styles.invoiceRow}>
-                  <Text style={[styles.invoiceLabel, { color: surface.textSecondary }]}>Tax (GST)</Text>
-                  <Text style={[styles.invoiceVal, { color: surface.textPrimary }]}>
-                    {selectedOrder.tax_paise > 0 ? formatPaise(selectedOrder.tax_paise) : 'Included in prices'}
-                  </Text>
-                </View>
-                {selectedOrder.tax_paise === 0 && (
+                {selectedOrder.tax_paise > 0 ? (
+                  <View style={styles.invoiceRow}>
+                    <Text style={[styles.invoiceLabel, { color: surface.textSecondary }]}>Tax (GST)</Text>
+                    <Text style={[styles.invoiceVal, { color: surface.textPrimary }]}>
+                      {formatPaise(selectedOrder.tax_paise)}
+                    </Text>
+                  </View>
+                ) : (
                   <Text style={[styles.billUnit, { color: surface.textMuted }]}>
                     GST line-wise breakup Phase-2 me aayega — abhi prices me included hai.
                   </Text>
@@ -1170,6 +1204,59 @@ export const OrdersAndSupportScreen: React.FC = () => {
                 onPress={() => void shareInvoicePdf()}
                 accessibilityLabel={`Share PDF invoice for ${selectedOrder.order_number}`}
               />
+
+              {!!billErr && (
+                <View
+                  style={[
+                    styles.card,
+                    { backgroundColor: colorScheme === 'dark' ? surface.surface1 : '#FFF7F7', borderColor: surface.border },
+                  ]}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Ionicons name="warning-outline" size={16} color={STATUS_COLORS.errorBright} />
+                    <Text style={{ flex: 1, color: surface.textPrimary, fontSize: 12.5, fontWeight: '600' }}>
+                      {billErr}
+                    </Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+                    <Pressable
+                      onPress={() => void shareInvoicePdf()}
+                      accessibilityRole="button"
+                      accessibilityLabel="Retry invoice share"
+                      style={{
+                        flex: 1,
+                        alignItems: 'center',
+                        paddingVertical: 9,
+                        borderRadius: RADII.full,
+                        backgroundColor: 'rgba(255,199,3,0.16)',
+                        borderWidth: 1,
+                        borderColor: BRAND_COLORS.goldenYellow,
+                      }}
+                    >
+                      <Text style={{ color: surface.textPrimary, fontSize: 12.5, fontWeight: '800' }}>
+                        Retry
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => setBillErr(null)}
+                      accessibilityRole="button"
+                      accessibilityLabel="Dismiss invoice share error"
+                      style={{
+                        flex: 1,
+                        alignItems: 'center',
+                        paddingVertical: 9,
+                        borderRadius: RADII.full,
+                        borderWidth: 1,
+                        borderColor: surface.border,
+                      }}
+                    >
+                      <Text style={{ color: surface.textMuted, fontSize: 12.5, fontWeight: '700' }}>
+                        Theek hai
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              )}
 
               {canCancelOrder(selectedOrder.status) ? (
                 <PrimaryButton
