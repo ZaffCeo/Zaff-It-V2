@@ -68,3 +68,34 @@ Legend: ✅ FIXED this PR · ✅ ALREADY-CLEAN (verified) · ⚠️ DEFERRED (re
 - 058/058b applied via create_migration; live role-simulation probes (authenticated/self, authenticated/cross-user, anon, service_role, claims-less definer) — all 5 behave as designed.
 - geocode-makrana v2 + parchi-ocr v2 deployed (deno check passes; repo mirrors match deployed bodies).
 - `tsc --noEmit` 0 errors; harness `HOME_SMOKE_OK` + `LOGIN_SESSION_OK` + `TIERS_OK` all green.
+
+## 6. Post-report additions — findings in the audit fixes themselves (PR #72 CR rounds, all fixed)
+
+CodeRabbit disposition rounds on PR #72 surfaced 3 security issues in the
+Wave-18 fixes. Every one is explained, fixed, deployed/applied live, and
+re-verified:
+
+1. **CWE-799 (Major) — caller-chosen GC window wiped GLOBAL rate-limit history.**
+   `check_rate_limit` was granted to `authenticated`; its cleanup deleted
+   `rate_limit_events` older than the CALLER-passed `p_window_sec` for EVERY
+   key. Any logged-in user could call it directly with `p_window_sec: 1` and
+   erase geocode/parchi/zaffy/zaffid/ad_event history, then reset their own
+   quota. **Fix (059, live):** EXECUTE revoked from authenticated — every
+   caller is an edge fn on the service key, windows live in server-side fn
+   code only; GC now scoped to THIS key's rows.
+2. **CWE-362 — count+insert race.** Concurrent calls for the same key could
+   all read the same count and each insert, exceeding `p_max`. **Fix (059 +
+   059b, live):** per-key `pg_advisory_xact_lock` before the count; admission
+   stamped with `clock_timestamp()` AFTER the lock (a plain `now()` would
+   record txn-start time and let queued requests overshoot the window).
+3. **CWE-636 — fail-open rate limiting.** geocode-makrana/parchi-ocr rejected
+   only `false`; an RPC ERROR (`{data:null,error}`) passed through with no
+   admission record. **Fix (v3 deployed both fns):** proceed ONLY on explicit
+   `true`; RPC error → `503 RATE_LIMIT_UNAVAILABLE` (fail-closed).
+
+Live probes after fixes: authenticated → `permission denied for function
+check_rate_limit`; service_role → `true`; wallet_spendable cross-user →
+exception; self/admin/service/claims-less-definer → allowed as designed.
+Client-facing summary: WalletScreen additionally got stale-run guards,
+honest tier-retry state, and a seed/loaded/error ledger state so demo rows
+can never pose as the real statement.
