@@ -101,13 +101,16 @@ export const UniversalSearchScreen: React.FC = () => {
   const route = useRoute<{
     key: string;
     name: 'UniversalSearch';
-    params?: { initialQuery?: string };
+    params?: { initialQuery?: string; initialStoreId?: string };
   }>();
 
   const colorScheme = useAppStore((s) => s.colorScheme);
   const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
 
   const [query, setQuery] = useState(route.params?.initialQuery ?? '');
+  // Shop suggestion deep-link: scope results to that store's products (the
+  // search_products WHERE clause never matches store NAMES, only p_store_id).
+  const [storeScope] = useState<string | null>(route.params?.initialStoreId ?? null);
   const [voiceListening, setVoiceListening] = useState(false);
   const [rows, setRows] = useState<SearchRow[]>([]);
   const [sponsored, setSponsored] = useState<SponsoredRow[]>([]);
@@ -128,8 +131,12 @@ export const UniversalSearchScreen: React.FC = () => {
     const focusTimer = setTimeout(() => inputRef.current?.focus(), 350);
     // Deep-link search: home submit / voice flow arrive with initialQuery —
     // results must show immediately, not an idle screen.
+    // Store-scoped deep-link (shop suggestion) may arrive with NO query —
+    // an empty p_query matches every row of the scoped store.
     const initial = route.params?.initialQuery?.trim();
-    if (initial) void runSearchRef.current?.(initial);
+    if (initial || route.params?.initialStoreId) {
+      void runSearchRef.current?.(initial ?? '');
+    }
     return () => {
       clearTimeout(focusTimer);
       if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -184,7 +191,7 @@ export const UniversalSearchScreen: React.FC = () => {
     try {
       const { data, error } = await supabase.rpc('search_products', {
         p_query: q.trim().length > 0 ? q.trim() : null,
-        p_store_id: null,
+        p_store_id: storeScope,
         p_category_id: null,
         p_limit: 40,
       });
@@ -215,8 +222,13 @@ export const UniversalSearchScreen: React.FC = () => {
           p_query: q.trim(),
         });
         const adList = ((adRows ?? []) as unknown) as SponsoredRow[];
-        setSponsored(Array.isArray(adList) ? adList : []);
-        for (const ad of adList) {
+        // Store-scoped search: only THIS store's sponsored cards, filtered
+        // BEFORE the impression loop (unshown ads must not be counted).
+        const scopedAds = storeScope
+          ? adList.filter((ad) => ad.store_id === storeScope)
+          : adList;
+        setSponsored(Array.isArray(scopedAds) ? scopedAds : []);
+        for (const ad of scopedAds) {
           void supabase.rpc('record_ad_event', {
             p_campaign_id: ad.campaign_id,
             p_event_type: 'impression',
@@ -232,7 +244,7 @@ export const UniversalSearchScreen: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [storeScope]);
 
   runSearchRef.current = runSearch;
 

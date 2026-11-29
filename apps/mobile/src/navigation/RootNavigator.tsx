@@ -60,7 +60,7 @@ export type CustomerStackParamList = {
   Wallet: undefined;
   ProductDetail: { product?: ProductDetailInput } | undefined;
   OrderTracking: { orderId?: string } | undefined;
-  UniversalSearch: { initialQuery?: string } | undefined;
+  UniversalSearch: { initialQuery?: string; initialStoreId?: string } | undefined;
   CategoryDeepDive: { category?: string } | undefined;
   NotificationCenter: undefined;
   RequestIt: undefined;

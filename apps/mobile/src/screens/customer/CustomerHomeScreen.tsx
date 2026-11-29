@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
   Image,
@@ -48,6 +48,7 @@ import {
   PrimaryButton,
 } from '@/components/StateViews';
 import { AssuranceStrip, GradientBanner } from '@/components/ui/PremiumKit';
+import SearchBar, { type SearchItem } from '@/components/SearchBar';
 import { ComingSoonCard } from '@/components/Chrome';
 import type { CustomerTabParamList } from '@/navigation/RootNavigator';
 
@@ -407,6 +408,42 @@ export const CustomerHomeScreen: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [promoIndex, setPromoIndex] = useState(0);
   const [products, setProducts] = useState<CatalogueProduct[]>(FALLBACK_PRODUCTS);
+
+  // SearchBar dataset (founder design, Wave 16): live catalogue + stores +
+  // categories feed the synonym-aware local suggestion engine.
+  const searchBarItems = useMemo<SearchItem[]>(() => {
+    const items: SearchItem[] = [];
+    products.forEach((p) =>
+      items.push({
+        id: p.product_id,
+        title: p.name,
+        subtitle: p.store_name,
+        type: 'product',
+        keywords: [p.category_name, p.unit_label],
+        isAvailable: p.available_to_sell > 0,
+      }),
+    );
+    nearbyStores.forEach((st) =>
+      items.push({
+        id: st.id,
+        title: st.name,
+        subtitle: st.city,
+        type: 'shop',
+        isAvailable: st.is_open,
+      }),
+    );
+    TOP_CATEGORIES.forEach((c) =>
+      items.push({
+        id: c.id,
+        title: c.label,
+        subtitle: c.sub,
+        type: 'category',
+        keywords: [c.id, c.sub],
+      }),
+    );
+    return items;
+  }, [products, nearbyStores]);
+
   const [loading, setLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [wishlistIds, setWishlistIds] = useState<Record<string, boolean>>({});
@@ -1369,31 +1406,46 @@ export const CustomerHomeScreen: React.FC = () => {
       </View>
 
 
-      {/* Parchi quick-entry — list/WhatsApp se order (searchbar removed; user
-          khud naya search add karega) */}
-      <Pressable
-        onPress={() => {
-          setParchiTab('text');
+      {/* ✦ Founder search design (Wave 16) — suggestions synon-p aware, Parchi
+          scan button live: photo-OCR modal. Parchi strip retired. */}
+      <SearchBar
+        searchItems={searchBarItems}
+        onSearch={(query) => navigation.navigate('UniversalSearch', { initialQuery: query })}
+        onSelectItem={(item) => {
+          if (item.type === 'product') {
+            const found = products.find((p) => p.product_id === item.id);
+            if (found) {
+              navigation.navigate('ProductDetail', { product: found });
+              return;
+            }
+          }
+          if (item.type === 'category') {
+            setSearchQuery('');
+            setSelectedCategory(item.id);
+            setHomeToast(`${item.title} ka catalogue neeche hai`);
+            return;
+          }
+          // Shop: real backend ids are UUIDs -> scope results to that store
+          // (p_store_id; no text query — a store NAME matches no products).
+          // Fallback/demo ids (str_*) would fail the UUID-typed RPC, so they
+          // keep the plain title search.
+          if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.id)) {
+            navigation.navigate('UniversalSearch', { initialStoreId: item.id });
+            return;
+          }
+          navigation.navigate('UniversalSearch', { initialQuery: item.title });
+        }}
+        onVoicePress={() =>
+          startVoice(
+            (t) => navigation.navigate('UniversalSearch', { initialQuery: t }),
+            (m) => setHomeToast(m),
+          )
+        }
+        onParchiPress={() => {
+          setParchiTab('photo');
           setParchiOpen(true);
         }}
-        accessibilityRole="button"
-        accessibilityLabel="Parchi ya WhatsApp list scanner kholo"
-        style={({ pressed }) => [styles.parchiStrip, pressed && { opacity: 0.92 }]}
-        testID="parchi-strip"
-      >
-        <View style={styles.parchiStripIcon}>
-          <Ionicons name="receipt-outline" size={17} color="#16A34A" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.parchiStripTitle, { color: surface.textPrimary }]}>
-            Parchi ya WhatsApp list bhejo
-          </Text>
-          <Text style={[styles.parchiStripSub, { color: surface.textMuted }]}>
-            List paste karo ya photo khicho — items auto-match honge
-          </Text>
-        </View>
-        <Ionicons name="chevron-forward" size={16} color={surface.textSecondary} />
-      </Pressable>
+      />
 
       {/* Active text filter chip — searchbar removed, but store/sponsored taps
           still set a hidden catalogue filter; isko clear karna zaroori hai. */}
@@ -1999,7 +2051,7 @@ export const CustomerHomeScreen: React.FC = () => {
           numColumns={2}
           keyExtractor={(item) => item.product_id}
           renderItem={renderProductCard}
-          ListHeaderComponent={renderListHeader}
+          ListHeaderComponent={renderListHeader()}
           ListEmptyComponent={
             !loading ? (
               <View style={styles.emptyPad}>
@@ -2020,7 +2072,7 @@ export const CustomerHomeScreen: React.FC = () => {
           numColumns={2}
           keyExtractor={(item) => item.product_id}
           renderItem={renderProductCard}
-          ListHeaderComponent={renderListHeader}
+          ListHeaderComponent={renderListHeader()}
           ListEmptyComponent={
             !loading ? (
               <View style={styles.emptyPad}>
@@ -2633,28 +2685,6 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     paddingHorizontal: 16,
   },
-  parchiStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 11,
-    marginTop: SPACING.sm,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: RADII.lg,
-    borderWidth: 1,
-    borderColor: 'rgba(22,163,74,0.28)',
-    backgroundColor: 'rgba(22,163,74,0.08)',
-  },
-  parchiStripIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(22,163,74,0.16)',
-  },
-  parchiStripTitle: { fontSize: 13.5, fontWeight: '800' },
-  parchiStripSub: { fontSize: 11, marginTop: 1 },
   activeFilterRow: { marginTop: SPACING.xs },
   activeFilterChip: {
     alignSelf: 'flex-start',
