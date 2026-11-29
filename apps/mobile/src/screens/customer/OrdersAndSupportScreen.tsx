@@ -57,6 +57,7 @@ interface OrderRecord {
   tax_paise: number;
   total_paise: number;
   created_at: string;
+  delivered_at: string | null;
   items: OrderItemSummary[];
 }
 
@@ -73,7 +74,8 @@ const FALLBACK_ORDERS: OrderRecord[] = [
     discount_paise: 2500,
     tax_paise: 0,
     total_paise: 45900,
-    created_at: '2026-11-25T10:15:00Z',
+    created_at: '2026-11-29T06:15:00Z',
+    delivered_at: '2026-11-29T06:40:00Z',
     items: [
       {
         id: 'oi_1',
@@ -105,7 +107,8 @@ const FALLBACK_ORDERS: OrderRecord[] = [
     discount_paise: 0,
     tax_paise: 0,
     total_paise: 16000,
-    created_at: '2026-11-26T09:30:00Z',
+    created_at: '2026-11-29T05:30:00Z',
+    delivered_at: null,
     items: [
       {
         id: 'oi_3',
@@ -118,6 +121,27 @@ const FALLBACK_ORDERS: OrderRecord[] = [
     ],
   },
 ];
+
+type ReturnReason =
+  | 'damaged'
+  | 'wrong_item'
+  | 'missing_item'
+  | 'quality'
+  | 'not_as_described'
+  | 'late'
+  | 'other';
+
+const RETURN_REASONS: Array<{ id: ReturnReason; label: string }> = [
+  { id: 'damaged', label: 'Kharab/Tuta' },
+  { id: 'wrong_item', label: 'Galat item' },
+  { id: 'missing_item', label: 'Item missing' },
+  { id: 'quality', label: 'Quality kharab' },
+  { id: 'not_as_described', label: 'Jaisa bola tha nahi' },
+  { id: 'late', label: 'Bahut late' },
+  { id: 'other', label: 'Other' },
+];
+
+const RETURN_WINDOW_MS = 48 * 60 * 60 * 1000;
 
 const TICKET_CATEGORIES: Array<{ id: TicketCategory; label: string }> = [
   { id: 'order_issue', label: 'Order Issue' },
@@ -206,6 +230,20 @@ export const OrdersAndSupportScreen: React.FC = () => {
   const [ticketDescription, setTicketDescription] = useState('');
   const [submittingTicket, setSubmittingTicket] = useState(false);
 
+  // Returns & Disputes (048): item-level return flow on delivered orders
+  const [returnModalOpen, setReturnModalOpen] = useState(false);
+  const [returnOrder, setReturnOrder] = useState<OrderRecord | null>(null);
+  const [returnReason, setReturnReason] = useState<ReturnReason>('damaged');
+  const [returnDesc, setReturnDesc] = useState('');
+  const [submittingReturn, setSubmittingReturn] = useState(false);
+  const [returnError, setReturnError] = useState<string | null>(null);
+  const [openReturns, setOpenReturns] = useState<
+    Record<string, { status: string; createdAt: string }>
+  >({});
+  // CR fix: when the returns lookup fails we must NOT pretend "no open
+  // return" — distinguish unavailable from absent.
+  const [returnsUnavailable, setReturnsUnavailable] = useState(false);
+
   const loadOrders = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
@@ -232,6 +270,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
           tax_paise,
           total_paise,
           created_at,
+          delivered_at,
           stores:store_id ( name ),
           order_items (
             id,
@@ -269,14 +308,50 @@ export const OrdersAndSupportScreen: React.FC = () => {
             tax_paise: Math.trunc(row.tax_paise ?? 0),
             total_paise: Math.trunc(row.total_paise ?? 0),
             created_at: String(row.created_at),
+            delivered_at:
+              row.delivered_at !== null && row.delivered_at !== undefined
+                ? String(row.delivered_at)
+                : null,
             items: Array.isArray(row.order_items)
               ? (row.order_items as OrderItemSummary[])
               : [],
           };
         });
         setOrders(mapped);
+
+        // Returns & Disputes: attach open return state for delivered orders
+        const deliveredIds = mapped
+          .filter((o) => o.status === 'delivered')
+          .map((o) => o.id);
+        if (deliveredIds.length > 0) {
+          const { data: returnRows, error: returnErr } = await supabase
+            .from('return_requests')
+            .select('id, order_id, status, created_at')
+            .in('order_id', deliveredIds)
+            .not('status', 'in', '("rejected","completed")');
+          if (returnErr) {
+            // Failed lookup ≠ no returns: hide the return CTA rather than
+            // risk a duplicate/open-return conflict.
+            setReturnsUnavailable(true);
+          } else {
+            const rmap: Record<string, { status: string; createdAt: string }> = {};
+            for (const r of (returnRows ?? []) as Array<{
+              order_id: string;
+              status: string;
+              created_at: string;
+            }>) {
+              rmap[r.order_id] = { status: r.status, createdAt: r.created_at };
+            }
+            setOpenReturns(rmap);
+            setReturnsUnavailable(false);
+          }
+        } else {
+          setOpenReturns({});
+          setReturnsUnavailable(false);
+        }
       } else {
         setOrders([]);
+        setOpenReturns({});
       }
     } catch {
       setErrorMsg('Unable to fetch orders. Showing recent Makrana sample orders.');
@@ -409,6 +484,57 @@ export const OrdersAndSupportScreen: React.FC = () => {
       setSubmittingTicket(false);
     }
   };
+
+  const openReturnForOrder = (order: OrderRecord) => {
+    setReturnOrder(order);
+    setReturnReason('damaged');
+    setReturnDesc('');
+    setReturnError(null);
+    setReturnModalOpen(true);
+  };
+
+  const handleRequestReturn = async () => {
+    if (returnOrder === null) return;
+    setSubmittingReturn(true);
+    setReturnError(null);
+    try {
+      if (isSupabaseConfigured() && userId !== null) {
+        const { data, error } = await supabase.rpc('request_order_return', {
+          p_order_id: returnOrder.id,
+          p_reason: returnReason,
+          p_description: returnDesc.trim() || null,
+        });
+        if (error) {
+          // 048 RPC messages are user-facing Hinglish already — surface them.
+          setReturnError(error.message);
+          return;
+        }
+        const res = (data ?? {}) as { ok?: boolean };
+        if (!res.ok) {
+          setReturnError('Return request fail hua — dobara try karo.');
+          return;
+        }
+      }
+      setOpenReturns((prev) => ({
+        ...prev,
+        [returnOrder.id]: {
+          status: 'requested',
+          createdAt: new Date().toISOString(),
+        },
+      }));
+      setStatusNotice(
+        `Return request bhej diya — ${returnOrder.order_number}. Merchant/admin jald decide karega.`,
+      );
+      setReturnModalOpen(false);
+      setReturnOrder(null);
+      setReturnDesc('');
+    } catch {
+      setReturnError('Network error — dobara try karo.');
+    } finally {
+      setSubmittingReturn(false);
+    }
+  };
+
 
   return (
     <SafeAreaView
@@ -565,6 +691,73 @@ export const OrdersAndSupportScreen: React.FC = () => {
                       Support
                     </Text>
                   </Pressable>
+
+                  {order.status === 'delivered' && returnsUnavailable ? (
+                    <View
+                      style={[
+                        styles.secondaryBtn,
+                        {
+                          backgroundColor: surface.surface2,
+                          borderColor: surface.borderStrong,
+                        },
+                      ]}
+                      accessibilityLabel="Return status unavailable"
+                    >
+                      <Ionicons
+                        name="cloud-offline-outline"
+                        size={16}
+                        color={surface.textMuted}
+                      />
+                      <Text style={[styles.secondaryBtnText, { color: surface.textMuted }]}>
+                        Return state?
+                      </Text>
+                    </View>
+                  ) : order.status === 'delivered' && openReturns[order.id] ? (
+                    <View
+                      style={[
+                        styles.secondaryBtn,
+                        {
+                          backgroundColor: 'rgba(255,199,3,0.14)',
+                          borderColor: BRAND_COLORS.goldenYellow,
+                        },
+                      ]}
+                      accessibilityLabel={`Return ${openReturns[order.id].status} for ${order.order_number}`}
+                    >
+                      <Ionicons
+                        name="return-down-back"
+                        size={16}
+                        color="#8A6D00"
+                      />
+                      <Text style={[styles.secondaryBtnText, { color: '#8A6D00' }]}>
+                        RETURN: {openReturns[order.id].status.toUpperCase()}
+                      </Text>
+                    </View>
+                  ) : order.status === 'delivered' &&
+                    order.delivered_at !== null &&
+                    Date.now() - new Date(order.delivered_at).getTime() <
+                      RETURN_WINDOW_MS ? (
+                    <Pressable
+                      onPress={() => openReturnForOrder(order)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Request return for ${order.order_number}`}
+                      style={[
+                        styles.secondaryBtn,
+                        {
+                          backgroundColor: 'rgba(255,199,3,0.10)',
+                          borderColor: BRAND_COLORS.goldenYellow,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name="return-down-back"
+                        size={16}
+                        color="#8A6D00"
+                      />
+                      <Text style={[styles.secondaryBtnText, { color: '#8A6D00' }]}>
+                        Return
+                      </Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               </View>
             );
@@ -819,6 +1012,146 @@ export const OrdersAndSupportScreen: React.FC = () => {
               icon="send-outline"
               mode={colorScheme}
             />
+          </ScrollView>
+        </SafeAreaView>
+      </Modal>
+
+      {/* Return Request Modal */}
+      <Modal
+        visible={returnModalOpen}
+        animationType="slide"
+        onRequestClose={() => setReturnModalOpen(false)}
+      >
+        <SafeAreaView
+          style={[styles.safe, { backgroundColor: surface.background }]}
+          edges={['top', 'bottom', 'left', 'right']}
+        >
+          <View style={[styles.header, { borderBottomColor: surface.border }]}>
+            <View style={styles.headerRow}>
+              <Text style={[styles.headerTitle, { color: surface.textPrimary, flex: 1 }]}>
+                Return Request
+              </Text>
+              <Pressable
+                onPress={() => setReturnModalOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Close return modal"
+                style={[styles.iconBtn, { borderColor: surface.border }]}
+              >
+                <Ionicons name="close" size={22} color={surface.textPrimary} />
+              </Pressable>
+            </View>
+          </View>
+
+          <ScrollView contentContainerStyle={styles.scrollContent}>
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: surface.surface1, borderColor: surface.border },
+              ]}
+            >
+              <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
+                {returnOrder?.order_number ?? ''} • {formatPaise(returnOrder?.total_paise ?? 0)}
+              </Text>
+              <Text style={[styles.storeName, { color: surface.textMuted }]}>
+                Delivery ke 48 ghante ke andar return request kar sakte ho. Merchant/admin
+                decide karega — approve hone par refund store ke saath settle hoga.
+              </Text>
+
+              <View style={[styles.divider, { backgroundColor: surface.border }]} />
+
+              <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
+                Wajah
+              </Text>
+              <View style={styles.chipWrap}>
+                {RETURN_REASONS.map((r) => {
+                  const selected = returnReason === r.id;
+                  return (
+                    <Pressable
+                      key={r.id}
+                      onPress={() => setReturnReason(r.id)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: selected }}
+                      style={[
+                        styles.catChip,
+                        {
+                          backgroundColor: selected
+                            ? BRAND_COLORS.goldenYellow
+                            : surface.surface2,
+                          borderColor: selected
+                            ? BRAND_COLORS.goldenYellowPressed
+                            : surface.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.catChipText,
+                          {
+                            color: selected
+                              ? BRAND_COLORS.charcoalBlack
+                              : surface.textPrimary,
+                          },
+                        ]}
+                      >
+                        {r.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <TextInput
+                value={returnDesc}
+                onChangeText={setReturnDesc}
+                placeholder="Detail do (optional) — kya problem aayi?"
+                placeholderTextColor={surface.textMuted}
+                multiline
+                maxLength={500}
+                style={[
+                  styles.textArea,
+                  {
+                    backgroundColor: surface.surface2,
+                    borderColor: surface.border,
+                    color: surface.textPrimary,
+                    marginTop: SPACING.md,
+                  },
+                ]}
+              />
+
+              {returnError !== null ? (
+                <Text
+                  style={{
+                    color: STATUS_COLORS.error,
+                    fontSize: TYPOGRAPHY.bodySm.fontSize,
+                    marginTop: SPACING.sm,
+                    fontWeight: '600',
+                  }}
+                >
+                  {returnError}
+                </Text>
+              ) : null}
+
+              <Pressable
+                onPress={handleRequestReturn}
+                disabled={submittingReturn}
+                accessibilityRole="button"
+                accessibilityLabel="Submit return request"
+                style={[
+                  styles.secondaryBtn,
+                  {
+                    backgroundColor: BRAND_COLORS.goldenYellow,
+                    borderColor: BRAND_COLORS.goldenYellowPressed,
+                    marginTop: SPACING.md,
+                    opacity: submittingReturn ? 0.6 : 1,
+                  },
+                ]}
+              >
+                <Ionicons name="return-down-back" size={16} color={BRAND_COLORS.charcoalBlack} />
+                <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.charcoalBlack }]}>
+                  {submittingReturn ? 'Bhej rahe hain…' : 'Return Request Bhejo'}
+                </Text>
+              </Pressable>
+            </View>
           </ScrollView>
         </SafeAreaView>
       </Modal>
