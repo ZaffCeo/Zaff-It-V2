@@ -89,32 +89,50 @@ if (process.env.LOGIN_TEST) {
   console.log('AFTER SEND:', body.slice(0, 320));
   const demoMatch = body.match(/Demo OTP: (\d{6})/);
   console.log('DEMO CODE VISIBLE:', demoMatch ? demoMatch[1] : 'NO');
-  process.exit(0);
+  if (!demoMatch) process.exit(1);
+
+  // Phase 2: true 6-box OTP input — digit-by-digit typing must distribute,
+  // auto-advance, and auto-submit on the 6th digit -> demo session created.
+  const otpInputs = [...document.querySelectorAll('input')].filter(
+    (el) => el.getAttribute('maxlength') === '1' || el.closest('[aria-label*="OTP"]'),
+  );
+  console.log('OTP BOXES:', otpInputs.length);
+  if (otpInputs.length < 6) { console.log('RESULT: FAIL otp-boxes'); process.exit(1); }
+  const code = demoMatch[1];
+  for (let d = 0; d < 6; d++) {
+    const box = otpInputs[d];
+    setVal2.call(box, code[d]);
+    box.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 30));
+  }
+  await new Promise((r) => setTimeout(r, 1200));
+  const body2 = document.body.textContent.replace(/\s+/g, ' ');
+  const probeUser = document.querySelector('[data-testid=probe-user]')?.textContent ?? 'none';
+  const probeRole = document.querySelector('[data-testid=probe-role]')?.textContent ?? 'none';
+  const hasError = /invalid|error/i.test(body2) && !/invalidOtpError/.test(body2) === false;
+  console.log('PROBE USER:', probeUser, '| ROLE:', probeRole);
+  console.log('ERROR BANNER:', body2.includes('Invalid') || body2.includes('galat') ? 'YES' : 'NO');
+  const ok = probeUser.startsWith('dev-customer');
+  console.log(ok ? 'RESULT: LOGIN_SESSION_OK' : 'RESULT: FAIL session');
+  process.exit(ok ? 0 : 2);
 }
+// WAVE-15: searchbar REMOVED from home (user will re-add later). Default mode
+// is now a home smoke: screen renders, key sections present, and the search
+// pill stays ABSENT (regression guard while the founder rebuilds search).
 console.log('ROOT CHILDREN:', document.getElementById('root').childNodes.length, 'HTMLLEN:', document.getElementById('root').innerHTML.length);
-console.log('TEXT SAMPLE:', document.getElementById('root').textContent.slice(0, 300).replace(/\s+/g,' '));
-const inputs = [...document.querySelectorAll('input')];
-const search = inputs.find((el) => el.closest('[data-testid=\'search-pill\']')) || inputs[0];
-console.log('INPUTS:', inputs.length);
-if (!search) { console.log('RESULT: FAIL no-input'); process.exit(1); }
-const setVal = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set;
-const typed = 'doodh aur atta';
-if (!process.env.SKIP_TYPE) for (const ch of typed) {
-  setVal.call(search, search.value + ch);
-  search.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
-  await new Promise((r) => setTimeout(r, 12));
-}
-await new Promise((r) => setTimeout(r, 600));
-console.log('TYPED VALUE:', JSON.stringify(search.value));
-let phChanged = false; let prev = search.getAttribute('placeholder');
-const phSamples = [];
-for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, 200)); const cur = search.getAttribute('placeholder'); phSamples.push(cur); if (cur !== prev) phChanged = true; prev = cur; }
-console.log('TW TICKS:', (dom.window).__twTicks, '| global:', globalThis.__twTicks);
-console.log('PLACEHOLDER POLL:', phChanged ? 'EVOLVES' : 'FROZEN', '| uniq:', [...new Set(phSamples)].length);
-const typingOk = search.value === typed;
-// Primary criterion: typed text committed to the DOM input (founder's bug).
-// Placeholder animation is a jsdom-scheduler artifact here (ticks keep firing,
-// commits stall) — confirm visually on preview/real browser.
-console.log(typingOk ? 'RESULT: TYPING_OK' : 'RESULT: FAIL');
-// jsdom timers keep the event loop alive — exit explicitly.
-process.exit(typingOk ? 0 : 2);
+const bodyHome = document.body.textContent.replace(/\s+/g, ' ');
+const checks = {
+  brand: /Need-It\??\s*Zaff-It!/i.test(bodyHome),
+  parchiStrip: /Parchi ya WhatsApp list bhejo/i.test(bodyHome),
+  coupon: /ZAFFFIRST/i.test(bodyHome),
+  askZaffy: /Ask Zaffy|Zaffy/i.test(bodyHome),
+  stores: /verified partner/i.test(bodyHome),
+};
+console.log('HOME CHECKS:', JSON.stringify(checks));
+const searchPillGone = !document.querySelector("[data-testid='search-pill']");
+const searchInputGone = ![...document.querySelectorAll('input')].some((el) =>
+  el.closest("[data-testid='search-pill']"));
+console.log('SEARCH PILL ABSENT:', searchPillGone, '| SEARCH INPUT ABSENT:', searchInputGone);
+const allOk = Object.values(checks).every(Boolean) && searchPillGone && searchInputGone;
+console.log(allOk ? 'RESULT: HOME_SMOKE_OK' : 'RESULT: FAIL');
+process.exit(allOk ? 0 : 2);
