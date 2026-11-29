@@ -19,7 +19,8 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-import { DemoDataBanner } from '@/components/Chrome';
+import { DemoDataBanner, ScreenBackChip } from '@/components/Chrome';
+import { useAppStore } from '@/store/useAppStore';
 
 export type InventoryLoadState = 'ready' | 'loading' | 'empty' | 'error';
 export type StockFilter = 'all' | 'low_stock' | 'out_of_stock';
@@ -208,6 +209,7 @@ export const MerchantInventoryScreen: React.FC<MerchantInventoryScreenProps> = (
   if (loadState === 'error') {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.stateContainer}>
           <Text style={styles.stateTitle}>Inventory Sync Failed</Text>
           <Text style={styles.stateBody}>
@@ -228,6 +230,7 @@ export const MerchantInventoryScreen: React.FC<MerchantInventoryScreenProps> = (
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <DemoDataBanner note="DEMO DATA — live inventory sync backend wave me aayega" />
+      <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
       <View style={styles.headerBlock}>
         <Text style={styles.screenTitle}>Store Inventory</Text>
         <Text style={styles.screenSubtitle}>

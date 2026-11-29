@@ -46,6 +46,7 @@ import {
   SUPABASE_FUNCTIONS_URL,
 } from '@/services/supabase';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
+import { ScreenBackChip } from '@/components/Chrome';
 import {
   ComingSoonCard,
   LinkRow,
@@ -337,6 +338,7 @@ export const AccountComplianceScreen: React.FC = () => {
       edges={['top', 'left', 'right']}
     >
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
+        <ScreenBackChip />
         <View>
           <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
             {t.accountTitle}

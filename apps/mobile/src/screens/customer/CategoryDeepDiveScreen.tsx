@@ -91,13 +91,20 @@ export const CategoryDeepDiveScreen: React.FC = () => {
 
       const { data: storesData } = await supabase
         .from('stores')
-        .select('id, name, eta_min_minutes, eta_max_minutes')
+        // AUDIT H17: stores has no eta_* columns — select real ones; Kwick
+        // 25-30 window is applied at mapping below.
+        .select('id, name, is_open, prep_time_minutes')
         .eq('is_active', true)
         .order('created_at', { ascending: true })
         .limit(1);
 
       const primaryStore = (storesData ?? [])[0] as
-        | { id: string; name: string; eta_min_minutes: number; eta_max_minutes: number }
+        | {
+            id: string;
+            name: string;
+            is_open: boolean;
+            prep_time_minutes: number | null;
+          }
         | undefined;
       if (!primaryStore) {
         setRows([]);

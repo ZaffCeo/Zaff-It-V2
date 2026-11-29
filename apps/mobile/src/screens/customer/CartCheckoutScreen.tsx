@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import {
   Image,
   Platform,
@@ -151,6 +151,7 @@ export const CartCheckoutScreen: React.FC = () => {
       return;
     }
 
+    const seq = ++previewSeqRef.current;
     setValidating(true);
     setErrorMsg(null);
     try {
@@ -184,12 +185,14 @@ export const CartCheckoutScreen: React.FC = () => {
         error?: { message?: string };
       };
 
+      if (seq !== previewSeqRef.current) return;
       if (!response.ok) {
         setErrorMsg(json.error?.message ?? t.errorGeneric);
         setServerTotals(localTotals);
         return;
       }
 
+      if (seq !== previewSeqRef.current) return;
       setServerTotals({
         subtotalPaise: Math.trunc(json.subtotal_paise ?? localTotals.subtotalPaise),
         deliveryFeePaise: Math.trunc(
@@ -203,21 +206,25 @@ export const CartCheckoutScreen: React.FC = () => {
           json.grand_total_paise ?? localTotals.grandTotalPaise,
         ),
       });
-      setWalletInfo({
-        balanceCoins: Math.trunc(json.wallet?.balance_coins ?? 0),
-        usablePaise: Math.trunc(json.wallet?.usable_paise ?? 0),
-      });
+      if (seq === previewSeqRef.current) {
+        setWalletInfo({
+          balanceCoins: Math.trunc(json.wallet?.balance_coins ?? 0),
+          usablePaise: Math.trunc(json.wallet?.usable_paise ?? 0),
+        });
+      }
       // AUDIT H6: surface the server's promo verdict — no more stuck
       // "Validating…" when the code is rejected; clear the dead code.
       if (json.promo_error) {
         setPromoFeedback(`⚠️ ${json.promo_error}`);
         setPromoInput('');
         setPromoCode(null);
-      } else if (promoCode) {
+      } else if (promoCode && seq === previewSeqRef.current) {
         setPromoFeedback(`${promoCode} applied ✅`);
       }
     } catch {
-      setServerTotals(localTotals);
+      if (seq === previewSeqRef.current) {
+        setServerTotals(localTotals);
+      }
     } finally {
       setValidating(false);
     }
@@ -233,6 +240,10 @@ export const CartCheckoutScreen: React.FC = () => {
   useEffect(() => {
     validateCartTotals();
   }, [validateCartTotals]);
+
+  // AUDIT H3: monotonic sequence so a SLOW older cart-preview response can
+  // never overwrite newer totals (display-only guard; server always re-prices).
+  const previewSeqRef = useRef(0);
 
   const handleApplyPromo = () => {
     const cleaned = promoInput.trim().toUpperCase();

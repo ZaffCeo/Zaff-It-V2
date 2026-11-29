@@ -330,6 +330,13 @@ export const useAppStore = create<AppState>()(
           activeOrderId: null,
           selectedAddressId: null,
           selectedAddressLabel: '',
+          // AUDIT H4: the next user on this device must never inherit the
+          // previous user's basket, coupon or promo code.
+          cartItems: [],
+          cartStoreId: null,
+          cartStoreName: null,
+          couponCode: null,
+          promoCode: null,
         }),
     }),
     {

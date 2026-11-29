@@ -105,3 +105,16 @@ Kwick ETA, integer paise, back buttons, Twilio/Firebase ban, Supabase-only auth)
 | B5 terms ETA | 15–30 → 25–30 min Zaff Kwick |
 
 Remaining: B6 back buttons (Wave C), H13 real backend wiring (backlog #5 wave).
+
+## Wave C status (2026-11-29, PR #63) — SHIPPED ✅ (polish + correctness)
+
+| Finding | Fix |
+|---------|-----|
+| B6 back buttons | `ScreenBackChip` (gold arrow, goBack-if-possible → customer-shell fallback) wired into merchant orders (main+error), inventory (main+error), ads, rider tasks, KYC, admin approvals, admin radar, handover error state, account compliance header |
+| H1 Razorpay callbacks | web checkout now uses documented `handler` + `modal.ondismiss` + `payment.failed` — no more hangable promise |
+| H2 session refresh | zaffy.ts fails fast with SIGN_IN_REQUIRED when `needsReauth` (stale-token calls impossible) |
+| H3 stale preview | monotonic sequence guard in CartCheckout — slow older responses can never overwrite newer totals |
+| H4 sign-out basket | signOutReset clears cart/coupon/promo — next user on device inherits nothing |
+| H17 schema alignment | **live-schema verified**: stores has NO store_type/eta_* (it has prep_time_minutes); orders has NO grand_total_paise/eta_minutes (total_paise). Fixed 4 broken queries: CustomerHome stores select, OrderTracking orders select (tracking was ALWAYS erroring), CategoryDeepDive stores select, zaffy-ai-assistant track_my_order. ETA renders as honest Zaff Kwick 25-30 |
+
+Pending (non-blocking): zaffy-ai-assistant redeploy (75KB body — committed fix, deploy in next fn batch).

@@ -565,7 +565,8 @@ const customerTools: ToolDef[] = [
     exec: async (ctx, a) => {
       const { data: ord } = await ctx.user
         .from('orders')
-        .select('id, order_number, status, placed_at, delivered_at, eta_minutes')
+        // AUDIT H17: orders has no eta_minutes column.
+        .select('id, order_number, status, placed_at, delivered_at')
         .eq('order_number', String(a.order_number).toUpperCase())
         .maybeSingle();
       if (!ord) return { found: false };

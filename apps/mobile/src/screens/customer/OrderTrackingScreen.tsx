@@ -32,7 +32,9 @@ interface TrackedOrder {
   id: string;
   order_number: string;
   status: OrderStatus;
-  grand_total_paise: number;
+  // AUDIT H17: live column is orders.total_paise (no grand_total_paise, no
+  // eta_* columns on orders) — ETA renders as the Zaff Kwick 25-30 window.
+  total_paise: number;
   eta_min_minutes: number;
   eta_max_minutes: number;
   delivery_otp: string | null;
@@ -95,9 +97,9 @@ export const OrderTrackingScreen: React.FC = () => {
         id: activeOrderId,
         order_number: 'ZAF-MAKRANA-DEMO',
         status: 'packing',
-        grand_total_paise: 27600,
-        eta_min_minutes: 22,
-        eta_max_minutes: 28,
+        total_paise: 27600,
+        eta_min_minutes: 25,
+        eta_max_minutes: 30,
         delivery_otp: '4821',
         rider_name: 'Salman R.',
       });
@@ -112,7 +114,7 @@ export const OrderTrackingScreen: React.FC = () => {
       const { data, error } = await supabase
         .from('orders')
         .select(
-          'id, order_number, status, grand_total_paise, eta_min_minutes, eta_max_minutes',
+          'id, order_number, status, total_paise',
         )
         .eq('id', activeOrderId)
         .single();
@@ -140,9 +142,10 @@ export const OrderTrackingScreen: React.FC = () => {
           id: String(data.id),
           order_number: String(data.order_number ?? activeOrderId),
           status: (data.status as OrderStatus) ?? 'pending',
-          grand_total_paise: Math.trunc(Number(data.grand_total_paise ?? 0)),
-          eta_min_minutes: Math.trunc(Number(data.eta_min_minutes ?? 20)),
-          eta_max_minutes: Math.trunc(Number(data.eta_max_minutes ?? 30)),
+          total_paise: Math.trunc(Number(data.total_paise ?? 0)),
+          // Zaff Kwick promise — ETA engine is a future wave; never fake 22-min.
+          eta_min_minutes: 25,
+          eta_max_minutes: 30,
           delivery_otp: deliveryOtp,
           rider_name: null,
         });
@@ -395,7 +398,7 @@ export const OrderTrackingScreen: React.FC = () => {
 
             <View style={styles.metaRow}>
               <Text style={[styles.metaText, { color: surface.textSecondary }]}>
-                {t.grandTotalLabel}: {formatPaise(order.grand_total_paise)}
+                {t.grandTotalLabel}: {formatPaise(order.total_paise)}
               </Text>
               {order.delivery_otp !== null ? (
                 <View style={styles.otpBadge}>

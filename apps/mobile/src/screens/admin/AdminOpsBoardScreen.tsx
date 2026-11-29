@@ -23,7 +23,7 @@ import {
 } from '@zaff-it/shared/tokens';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '@/store/useAppStore';
-import { DemoDataBanner } from '@/components/Chrome';
+import { DemoDataBanner, ScreenBackChip } from '@/components/Chrome';
 
 export type AdminLoadState = 'ready' | 'loading' | 'empty' | 'error';
 export type ExceptionSeverity = 'critical' | 'warning';
@@ -279,6 +279,7 @@ export const AdminOpsBoardScreen: React.FC<AdminOpsBoardScreenProps> = ({
         }
       >
         <DemoDataBanner note="DEMO DATA — exceptions/rules local hain, server wave me aayega" />
+        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.topHeader}>
           <Pressable
             onPress={() => setRole('customer')}
