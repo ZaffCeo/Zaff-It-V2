@@ -222,8 +222,13 @@ export const UniversalSearchScreen: React.FC = () => {
           p_query: q.trim(),
         });
         const adList = ((adRows ?? []) as unknown) as SponsoredRow[];
-        setSponsored(Array.isArray(adList) ? adList : []);
-        for (const ad of adList) {
+        // Store-scoped search: only THIS store's sponsored cards, filtered
+        // BEFORE the impression loop (unshown ads must not be counted).
+        const scopedAds = storeScope
+          ? adList.filter((ad) => ad.store_id === storeScope)
+          : adList;
+        setSponsored(Array.isArray(scopedAds) ? scopedAds : []);
+        for (const ad of scopedAds) {
           void supabase.rpc('record_ad_event', {
             p_campaign_id: ad.campaign_id,
             p_event_type: 'impression',
