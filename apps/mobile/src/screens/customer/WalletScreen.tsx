@@ -264,11 +264,18 @@ export const WalletScreen: React.FC = () => {
             setIsLive(true);
             // Tier unlock celebration: only a STRICTLY higher tier than the
             // last seen one celebrates (persisted locally per device).
-            const seenRaw = await AsyncStorage.getItem('@zaff_tier_seen_idx');
-            const seenIdx = seenRaw === null ? -1 : Number(seenRaw);
-            const curIdx = tierProgressFor(life).currentIndex;
-            if (shouldCelebrate(Number.isFinite(seenIdx) ? seenIdx : -1, curIdx)) {
-              setCelebrateIdx(curIdx);
+            // CR fix: celebration persistence is separate from the summary —
+            // a storage failure must not wipe a successfully loaded summary;
+            // we just skip the celebration for this run.
+            try {
+              const seenRaw = await AsyncStorage.getItem('@zaff_tier_seen_idx');
+              const seenIdx = seenRaw === null ? -1 : Number(seenRaw);
+              const curIdx = tierProgressFor(life).currentIndex;
+              if (shouldCelebrate(Number.isFinite(seenIdx) ? seenIdx : -1, curIdx)) {
+                setCelebrateIdx(curIdx);
+              }
+            } catch {
+              // celebration persistence unavailable — skip celebration only
             }
           }
         } catch {
