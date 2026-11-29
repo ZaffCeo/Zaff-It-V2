@@ -513,7 +513,9 @@ export const OrdersAndSupportScreen: React.FC = () => {
               .from('payments')
               .select('order_id, razorpay_payment_id, status')
               .in('order_id', orderIds)
-              .not('razorpay_payment_id', 'is', null);
+              .not('razorpay_payment_id', 'is', null)
+              // failed payments are not a bill reference
+              .not('status', 'in', '("failed")');
             const payMap: Record<string, string> = {};
             for (const pr of (payRows ?? []) as Array<{
               order_id: string;
