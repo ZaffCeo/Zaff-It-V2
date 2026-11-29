@@ -48,6 +48,7 @@ Deno.serve(async (req: Request) => {
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
   const authHeader = req.headers.get('Authorization') ?? '';
   const userClient = createClient(supabaseUrl, anonKey, {
     global: { headers: { Authorization: authHeader } },
@@ -62,6 +63,24 @@ Deno.serve(async (req: Request) => {
     body = await req.json();
   } catch {
     return jsonError(400, 'VALIDATION_ERROR', 'Invalid JSON body', requestId);
+  }
+
+  // SECURITY_W18: per-user rate limit — Gemini OCR calls cost money; a
+  // logged-in user is capped at 10 scans/minute (check_rate_limit, DB
+  // authoritative).
+  const adminEarly = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+  // SECURITY_W18r4: fail-CLOSED — request proceeds ONLY on an explicit true;
+  // RPC error => 503 (no admission record, no paid Gemini call).
+  const { data: ocrAllowed, error: ocrRlErr } = await adminEarly.rpc('check_rate_limit', {
+    p_key: `parchi:${authData.user.id}`,
+    p_max: 10,
+    p_window_sec: 60,
+  });
+  if (ocrRlErr) {
+    return jsonError(503, 'RATE_LIMIT_UNAVAILABLE', 'Rate limiter unreachable — thodi der baad try karein', requestId);
+  }
+  if (ocrAllowed !== true) {
+    return jsonError(429, 'RATE_LIMITED', 'Bahut zyada scans — 1 minute baad try karein', requestId);
   }
   const b64 = (body.image_base64 ?? '').replace(/^data:[^;]+;base64,/, '');
   const mime = body.mime === 'image/png' ? 'image/png' : 'image/jpeg';

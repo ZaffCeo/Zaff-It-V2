@@ -51,6 +51,24 @@ Deno.serve(async (req: Request) => {
     return jsonError(401, 'UNAUTHORIZED', 'Invalid or expired Supabase JWT', requestId);
   }
 
+  // SECURITY_W18: per-user sliding-window limit (check_rate_limit, DB
+  // authoritative) — authenticated callers only; protects the free OSM
+  // upstream from proxy-hammering.
+  const adminEarly = createClient(supabaseUrl, serviceKey);
+  // SECURITY_W18r4: fail-CLOSED — request proceeds ONLY on an explicit true;
+  // RPC error => 503 (no admission record, no upstream call).
+  const { data: geoAllowed, error: geoRlErr } = await adminEarly.rpc('check_rate_limit', {
+    p_key: `geocode:${authData.user.id}`,
+    p_max: 20,
+    p_window_sec: 60,
+  });
+  if (geoRlErr) {
+    return jsonError(503, 'RATE_LIMIT_UNAVAILABLE', 'Rate limiter unreachable — thodi der baad try karein', requestId);
+  }
+  if (geoAllowed !== true) {
+    return jsonError(429, 'RATE_LIMITED', 'Too many lookups — thodi der baad try karein', requestId);
+  }
+
   let body: { query?: string };
   try {
     body = await req.json();
@@ -60,7 +78,7 @@ Deno.serve(async (req: Request) => {
   const query = String(body.query ?? '').trim().slice(0, 120);
   const cacheKey = `makrana:${query.toLowerCase()}`;
 
-  const admin = createClient(supabaseUrl, serviceKey);
+  const admin = adminEarly;
 
   // 1. Cache first
   try {

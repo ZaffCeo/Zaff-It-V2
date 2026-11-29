@@ -12,6 +12,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   Linking,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -19,7 +20,10 @@ import {
   Text,
   View,
   Image,
+  Animated,
+  Dimensions,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -35,6 +39,11 @@ import {
 } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import {
+  ZCOIN_TIERS,
+  tierProgressFor,
+  shouldCelebrate,
+} from '@/utils/zCoinTiers';
 import type {
   CustomerStackParamList,
   CustomerTabParamList,
@@ -47,12 +56,6 @@ type LedgerEntry = {
   coins: number;
   when: string;
 };
-
-const TIERS = [
-  { name: 'Silver', min: 0, icon: 'shield-outline' as const },
-  { name: 'Gold', min: 500, icon: 'diamond-outline' as const },
-  { name: 'Kohinoor', min: 2000, icon: 'trophy-outline' as const },
-];
 
 type RewardCat = 'flat' | 'free' | 'vip';
 
@@ -106,7 +109,25 @@ export const WalletScreen: React.FC = () => {
   const setParchiRequestTick = useAppStore((s) => s.setParchiRequestTick);
 
   const [balance, setBalance] = useState(425);
+  // Wave 17: lifetime EARNED coins drive tiers (redeem must not demote you);
+  // spendable `balance` only drives what can still be redeemed.
+  const [lifetime, setLifetime] = useState(425);
+  const [celebrateIdx, setCelebrateIdx] = useState<number | null>(null);
+  const [tierLoadFailed, setTierLoadFailed] = useState(false);
+  // CR fix: animation values are created at RENDER time via useMemo (keyed to
+  // celebrateIdx) so the modal's coin views bind the SAME objects the effect
+  // animates — a ref would render null first and leave coins invisible.
+  const celeAnims = useMemo(() => {
+    if (celebrateIdx === null) return null;
+    return {
+      falls: Array.from({ length: 10 }, () => new Animated.Value(0)),
+      opacs: Array.from({ length: 10 }, () => new Animated.Value(0)),
+    };
+  }, [celebrateIdx]);
   const [ledger, setLedger] = useState<LedgerEntry[]>(SEED_LEDGER);
+  // CR fix: 'seed' | 'loaded' | 'error' — failed ledger loads must not parade
+  // seed rows as a real statement.
+  const [ledgerState, setLedgerState] = useState<'seed' | 'loaded' | 'error'>('seed');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [toast, setToast] = useState<string | null>(null);
   // Stitch additions: live ledger, streak, missions, bazaar filters, auto-apply.
@@ -121,17 +142,16 @@ export const WalletScreen: React.FC = () => {
   const bazaarYRef = useRef(0);
   const faqYRef = useRef(0);
 
-  const tier = useMemo(() => {
-    let current = TIERS[0];
-    for (const t of TIERS) if (balance >= t.min) current = t;
-    const next = TIERS[TIERS.indexOf(current) + 1] ?? null;
-    const progress = next
-      ? Math.min(1, (balance - current.min) / (next.min - current.min))
-      : 1;
-    return { current, next, progress };
-  }, [balance]);
+  const tier = useMemo(() => tierProgressFor(lifetime), [lifetime]);
 
   const redeem = (r: (typeof REDEMPTIONS)[number]) => {
+    if (isLive) {
+      // Wave 17 honesty: live redemption is server-side (checkout
+      // create-order RPC -> wallet_redeem, service role only). Client-side
+      // mutation would fake the passbook.
+      setToast(`${r.label} checkout par milta hai — "Use Z-Coins" on karo order place karte waqt`);
+      return;
+    }
     if (balance < r.coins) {
       setToast(`Sirf ${r.coins - balance} coins aur chahiye ${r.label} ke liye`);
       return;
@@ -149,6 +169,46 @@ export const WalletScreen: React.FC = () => {
     const id = setTimeout(() => setToast(null), 2600);
     return () => clearTimeout(id);
   }, [toast]);
+
+  // Wave 17: tier unlock celebration — one-shot gold-coin burst.
+  const CELE_COIN_COUNT = 10;
+  React.useEffect(() => {
+    if (celebrateIdx === null || !celeAnims) return;
+    const seq = celeAnims.falls.map((f, i) =>
+      Animated.parallel([
+        Animated.timing(celeAnims.opacs[i], {
+          toValue: 1,
+          duration: 160,
+          delay: i * 110,
+          useNativeDriver: true,
+        }),
+        Animated.timing(f, {
+          toValue: 1,
+          duration: 1500,
+          delay: i * 110,
+          easing: (t) => t * t,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    Animated.parallel(seq).start();
+    return () => {
+      seq.forEach((a) => a.stop());
+    };
+  }, [celebrateIdx, celeAnims]);
+
+  const [tierRetryTick, setTierRetryTick] = useState(0);
+  // CR fix: each effect run gets an id; state writes from superseded runs
+  // (retry spam / unmount race) are dropped.
+  const walletRunIdRef = useRef(0);
+
+  const dismissCelebration = () => {
+    const idx = celebrateIdx;
+    setCelebrateIdx(null);
+    if (idx !== null) {
+      AsyncStorage.setItem('@zaff_tier_seen_idx', String(idx)).catch(() => undefined);
+    }
+  };
 
   // W6: First 500 users Rs100 bonus (1000 coins, 90-day expiry) — server-counter-guarded.
   const claimFirst500 = async () => {
@@ -179,20 +239,73 @@ export const WalletScreen: React.FC = () => {
   // Live wallet_ledger + streak + dukans (real session only; demo data stays otherwise).
   React.useEffect(() => {
     if (!isSupabaseConfigured()) return;
+    const runId = ++walletRunIdRef.current;
+    const stale = () => runId !== walletRunIdRef.current;
     void (async () => {
       try {
         const { data: sess } = await supabase.auth.getSession();
         const uid = sess.session?.user?.id;
         if (!uid) return;
-        const { data: rows } = await supabase
+        // tierRetryTick: summary retry re-runs this effect (deps below)
+
+        // Wave 17: real tier summary (balance + lifetime earned) from the
+        // 057 RPC — SECURITY DEFINER, auth.uid()-scoped, zero client trust.
+        let summaryOk = false;
+        try {
+          const { data: sum } = await supabase.rpc('get_z_coin_summary');
+          if (stale()) return;
+          if (sum && typeof sum === 'object') {
+            summaryOk = true;
+            const bal = Number((sum as { balance?: number }).balance ?? 0);
+            const life = Number((sum as { lifetime_earned?: number }).lifetime_earned ?? 0);
+            setBalance(bal);
+            setLifetime(life);
+            setTierLoadFailed(false);
+            setIsLive(true);
+            // Tier unlock celebration: only a STRICTLY higher tier than the
+            // last seen one celebrates (persisted locally per device).
+            // CR fix: celebration persistence is separate from the summary —
+            // a storage failure must not wipe a successfully loaded summary;
+            // we just skip the celebration for this run.
+            try {
+              const seenRaw = await AsyncStorage.getItem('@zaff_tier_seen_idx');
+              const seenIdx = seenRaw === null ? -1 : Number(seenRaw);
+              const curIdx = tierProgressFor(life).currentIndex;
+              if (shouldCelebrate(Number.isFinite(seenIdx) ? seenIdx : -1, curIdx)) {
+                setCelebrateIdx(curIdx);
+              }
+            } catch {
+              // celebration persistence unavailable — skip celebration only
+            }
+          }
+        } catch {
+          if (stale()) return;
+          // CR fix: summary failure must NOT present a seeded tier as real.
+          // Lifetime resets to 0 (unknown) and the tier card shows a retry.
+          summaryOk = false;
+          setTierLoadFailed(true);
+          setLifetime(0);
+        }
+        if (!summaryOk && !stale()) setTierLoadFailed(true);
+
+        if (stale()) return;
+        const { data: rows, error: ledErr } = await supabase
           .from('wallet_ledger')
           .select('id, entry_type, coins, reason, balance_after, created_at')
           .eq('user_id', uid)
           .order('created_at', { ascending: false })
           .limit(14);
-        if (rows && rows.length > 0) {
+        if (stale()) return;
+        if (ledErr) {
+          setLedger([]);
+          setLedgerState('error');
+        } else if (rows && rows.length > 0) {
+          setLedgerState('loaded');
           setIsLive(true);
-          setBalance(rows[0].balance_after ?? 0);
+          // CR fix: ledger balance_after can overstate spendable for up to a
+          // day (expired-but-not-yet-swept credits); the 057 summary already
+          // excludes them — only fall back to ledger when summary failed.
+          if (!summaryOk && rows[0]?.balance_after != null) setBalance(rows[0].balance_after);
           setLedger(
             rows.map((r, i) => ({
               id: String(r.id ?? `${r.created_at}-${i}`),
@@ -219,6 +332,11 @@ export const WalletScreen: React.FC = () => {
             marks.push(days.has(d.toDateString()));
           }
           setStreakDays(marks);
+        } else if (rows) {
+          // CR fix: successful EMPTY ledger = new live account — seed demo
+          // rows must not pose as a "Real-time ledger".
+          setLedger([]);
+          setLedgerState('loaded');
         }
         const { data: ordRows } = await supabase
           .from('orders')
@@ -231,7 +349,7 @@ export const WalletScreen: React.FC = () => {
         // keep demo data on failure
       }
     })();
-  }, []);
+  }, [tierRetryTick]);
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: surface.background }]}>
@@ -387,11 +505,22 @@ export const WalletScreen: React.FC = () => {
             <Text style={[styles.tierTitle, { color: surface.textPrimary }]}>
               {tier.current.name} Tier
             </Text>
-            {tier.next && (
+            {tierLoadFailed ? (
+              <Pressable
+                onPress={() => setTierRetryTick((t) => t + 1)}
+                accessibilityRole="button"
+                accessibilityLabel="Retry tier summary load"
+                style={styles.tierRetryBtn}
+                hitSlop={6}
+              >
+                <Ionicons name="refresh" size={13} color={BRAND_COLORS.goldenYellowPressed} />
+                <Text style={styles.tierRetryText}>Tier summary load nahi hua — retry</Text>
+              </Pressable>
+            ) : tier.next ? (
               <Text style={[styles.tierNext, { color: surface.textMuted }]}>
-                {(tier.next.min - balance).toLocaleString('en-IN')} coins → {tier.next.name}
+                {tier.coinsToNext.toLocaleString('en-IN')} coins earned aur → {tier.next.name}
               </Text>
-            )}
+            ) : null}
           </View>
           <View style={[styles.tierTrack, { backgroundColor: surface.surface3 }]}>
             <View
@@ -405,12 +534,12 @@ export const WalletScreen: React.FC = () => {
             />
           </View>
           <View style={styles.tierLegend}>
-            {TIERS.map((t) => (
+            {ZCOIN_TIERS.map((t) => (
               <Text
                 key={t.name}
                 style={[
                   styles.tierLegendText,
-                  { color: balance >= t.min ? BRAND_COLORS.goldenYellowPressed : surface.textMuted },
+                  { color: lifetime >= t.min ? BRAND_COLORS.goldenYellowPressed : surface.textMuted },
                 ]}
               >
                 {t.name} {t.min > 0 ? `• ${t.min}+` : ''}
@@ -713,7 +842,11 @@ export const WalletScreen: React.FC = () => {
             Coins Passbook
           </Text>
           <Text style={[styles.sectionSeeAll, { color: surface.textMuted }]}>
-            {isLive ? 'Real-time ledger' : 'Demo statement'}
+            {ledgerState === 'error'
+              ? 'Ledger temporarily unavailable'
+              : isLive && ledgerState === 'loaded'
+                ? 'Real-time ledger'
+                : 'Demo statement'}
           </Text>
         </View>
         <ScrollView
@@ -829,6 +962,84 @@ export const WalletScreen: React.FC = () => {
         </Text>
       </ScrollView>
 
+      {/* Wave 17: Tier unlock celebration overlay */}
+      <Modal
+        visible={celebrateIdx !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={dismissCelebration}
+      >
+        <View style={styles.celeRoot}>
+          {celebrateIdx !== null &&
+            celeAnims &&
+            Array.from({ length: CELE_COIN_COUNT }).map((_, i) => {
+              const fall = celeAnims.falls[i];
+              const opac = celeAnims.opacs[i];
+              const leftPct = 8 + i * 9;
+              const size = 20 + (i % 3) * 8;
+              return (
+                <Animated.View
+                  key={`cele-coin-${i}`}
+                  pointerEvents="none"
+                  style={[
+                    styles.celeCoin,
+                    {
+                      left: `${leftPct}%`,
+                      opacity: opac,
+                      transform: [
+                        {
+                          translateY: fall.interpolate({
+                            inputRange: [0, 1],
+                            outputRange: [-60, Dimensions.get('window').height * 0.75],
+                          }),
+                        },
+                        {
+                          rotate: fall.interpolate({
+                            inputRange: [0, 1],
+                            outputRange: ['0deg', '360deg'],
+                          }),
+                        },
+                      ],
+                    },
+                  ]}
+                >
+                  <Image
+                    source={require('../../../assets/zaffcoin.png')}
+                    style={{ width: size, height: size }}
+                    resizeMode="contain"
+                  />
+                </Animated.View>
+              );
+            })}
+          {celebrateIdx !== null ? (
+            <View style={[styles.celeCard, { backgroundColor: surface.surface1 }]}>
+              <View style={styles.celeBadge}>
+                <Ionicons
+                  name={ZCOIN_TIERS[celebrateIdx].icon}
+                  size={30}
+                  color={BRAND_COLORS.goldenYellow}
+                />
+              </View>
+              <Text style={styles.celeKicker}>TIER UNLOCKED</Text>
+              <Text style={[styles.celeTitle, { color: surface.textPrimary }]}>
+                {ZCOIN_TIERS[celebrateIdx].name} Tier 🎉
+              </Text>
+              <Text style={[styles.celePerk, { color: surface.textMuted }]}>
+                {ZCOIN_TIERS[celebrateIdx].perk}
+              </Text>
+              <Pressable
+                onPress={dismissCelebration}
+                accessibilityRole="button"
+                accessibilityLabel="Continue"
+                style={({ pressed }) => [styles.celeBtn, pressed && { opacity: 0.9 }]}
+              >
+                <Text style={styles.celeBtnText}>Badhai ho! Continue</Text>
+              </Pressable>
+            </View>
+          ) : null}
+        </View>
+      </Modal>
+
       {/* Toast */}
       {toast && (
         <View style={styles.toast} pointerEvents="none">
@@ -840,6 +1051,66 @@ export const WalletScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  celeRoot: {
+    flex: 1,
+    backgroundColor: 'rgba(10,10,12,0.82)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  celeCoin: {
+    position: 'absolute',
+    top: 0,
+  },
+  celeCard: {
+    width: '84%',
+    maxWidth: 420,
+    borderRadius: 26,
+    borderWidth: 1.5,
+    borderColor: BRAND_COLORS.goldenYellow,
+    alignItems: 'center',
+    paddingVertical: 26,
+    paddingHorizontal: 22,
+    gap: 8,
+  },
+  celeBadge: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,199,3,0.14)',
+    borderWidth: 1.5,
+    borderColor: BRAND_COLORS.goldenYellow,
+    marginBottom: 6,
+  },
+  celeKicker: {
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 2.5,
+    color: BRAND_COLORS.goldenYellow,
+  },
+  celeTitle: {
+    fontSize: 24,
+    fontWeight: '900',
+  },
+  celePerk: {
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 19,
+  },
+  celeBtn: {
+    marginTop: 12,
+    backgroundColor: BRAND_COLORS.goldenYellow,
+    borderRadius: 999,
+    paddingVertical: 13,
+    paddingHorizontal: 26,
+  },
+  celeBtnText: {
+    color: BRAND_COLORS.charcoalBlack,
+    fontSize: 14,
+    fontWeight: '900',
+  },
+
   root: { flex: 1 },
   header: {
     flexDirection: 'row',
@@ -907,6 +1178,13 @@ const styles = StyleSheet.create({
   tierRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   tierTitle: { fontSize: 15, fontWeight: '800' },
   tierNext: { fontSize: 12, marginLeft: 'auto' },
+  tierRetryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 4,
+  },
+  tierRetryText: { fontSize: 12, fontWeight: '800', color: BRAND_COLORS.goldenYellowPressed },
   tierTrack: {
     height: 10,
     borderRadius: 999,

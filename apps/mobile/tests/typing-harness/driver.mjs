@@ -41,7 +41,7 @@ await (async () => {
   fsx2.mkdirSync('/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/.gen', { recursive: true });
   fsx2.writeFileSync('/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/.gen/HomeScreen.tsx', srcScreen.replace(/require\('\.\.\/\.\.\/\.\.\/assets\//g, "require('../../../assets/"));
   await esbuild.build({
-entryPoints: [process.env.LOGIN_TEST ? 'tests/typing-harness/login-entry.tsx' : 'tests/typing-harness/entry.tsx'], absWorkingDir: '/home/user/Zaff-It-V2/apps/mobile',
+entryPoints: [process.env.TIERS_TEST ? 'tests/typing-harness/tiers-entry.tsx' : process.env.LOGIN_TEST ? 'tests/typing-harness/login-entry.tsx' : 'tests/typing-harness/entry.tsx'], absWorkingDir: '/home/user/Zaff-It-V2/apps/mobile',
     bundle: true, platform: 'browser', format: 'iife',
     outfile: 'tests/typing-harness/bundle.js',
     define: { 'process.env.NODE_ENV': '"production"', 'global': 'window', '__DEV__': 'false' },
@@ -69,6 +69,14 @@ try {
   await import('/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/bundle.js');
 } catch (e) { console.log('IMPORT FAIL:', e && e.message); console.log(e && e.stack ? String(e.stack).slice(0, 900) : ''); }
 await new Promise((r) => setTimeout(r, 2500));
+if (process.env.TIERS_TEST) {
+  const body = document.body.textContent;
+  const fails = (body.match(/:FAIL/g) ?? []).length;
+  const passes = (body.match(/:PASS/g) ?? []).length;
+  console.log('TIERS:', body.replace(/\s+/g, ' ').slice(0, 600));
+  console.log(fails === 0 && passes >= 14 ? 'RESULT: TIERS_OK' : 'RESULT: FAIL tiers');
+  process.exit(fails === 0 && passes >= 14 ? 0 : 2);
+}
 if (process.env.LOGIN_TEST) {
   const allBtns = [...document.querySelectorAll('div[role=button],button,[role=button]')];
   const btn = allBtns.find((b) => /OTP bhejo|Send OTP|Get Started|Bhejo|Continue/i.test(b.textContent || ''));
