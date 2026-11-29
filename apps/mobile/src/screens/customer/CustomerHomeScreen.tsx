@@ -1395,6 +1395,31 @@ export const CustomerHomeScreen: React.FC = () => {
         <Ionicons name="chevron-forward" size={16} color={surface.textSecondary} />
       </Pressable>
 
+      {/* Active text filter chip — searchbar removed, but store/sponsored taps
+          still set a hidden catalogue filter; isko clear karna zaroori hai. */}
+      {searchQuery.trim().length > 0 ? (
+        <View style={styles.activeFilterRow}>
+          <View style={[styles.activeFilterChip, { backgroundColor: surface.surface2, borderColor: surface.border }]}>
+            <Ionicons name="funnel" size={12} color={BRAND_COLORS.goldenYellowPressed} />
+            <Text
+              style={[styles.activeFilterText, { color: surface.textPrimary }]}
+              numberOfLines={1}
+            >
+              {searchQuery.trim()}
+            </Text>
+            <Pressable
+              onPress={() => setSearchQuery('')}
+              accessibilityRole="button"
+              accessibilityLabel="Clear catalogue filter"
+              style={styles.activeFilterClear}
+              hitSlop={8}
+            >
+              <Ionicons name="close-circle" size={16} color={surface.textSecondary} />
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+
       {/* ZAFFFIRST launch coupon (Stitch yellow banner) */}
       <View style={styles.couponBanner}>
         <LinearGradient
@@ -1524,7 +1549,10 @@ export const CustomerHomeScreen: React.FC = () => {
           return (
             <Pressable
               key={cat.id}
-              onPress={() => setSelectedCategory(active ? 'All' : cat.id)}
+              onPress={() => {
+                setSearchQuery('');
+                setSelectedCategory(active ? 'All' : cat.id);
+              }}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
               style={[
@@ -2627,6 +2655,20 @@ const styles = StyleSheet.create({
   },
   parchiStripTitle: { fontSize: 13.5, fontWeight: '800' },
   parchiStripSub: { fontSize: 11, marginTop: 1 },
+  activeFilterRow: { marginTop: SPACING.xs },
+  activeFilterChip: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    maxWidth: '100%',
+    borderRadius: RADII.full,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  activeFilterText: { fontSize: 12, fontWeight: '700', maxWidth: 220 },
+  activeFilterClear: { marginLeft: 2 },
   taglineMuted: { fontSize: 16, fontWeight: '700', letterSpacing: 0.3 },
   taglineHighlight: { fontSize: 16, fontWeight: '900', color: '#FFD600', letterSpacing: 0.4 },
   speedBadge: {

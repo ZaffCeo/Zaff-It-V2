@@ -57,6 +57,10 @@ export interface TranslationDictionary {
 
   // Cart & Checkout
   cartTitle: string;
+  storeIssueTitle: string;
+  storeIssueClosedNote: string;
+  storeIssueZoneNote: string;
+  storeIssueBrowse: string;
   emptyCartTitle: string;
   emptyCartSubtitle: string;
   browseStoresBtn: string;
@@ -152,6 +156,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDictionary> = {
     etaUnit: 'min',
 
     cartTitle: 'Cart & Checkout',
+    storeIssueTitle: 'is not taking orders right now',
+    storeIssueClosedNote: 'This store is closed or outside service hours. Please try again a bit later.',
+    storeIssueZoneNote: 'This store is not servicing this address right now — pick another address or browse other stores.',
+    storeIssueBrowse: 'Browse',
     emptyCartTitle: 'Your basket is empty',
     emptyCartSubtitle: 'Add groceries or daily essentials from a Makrana store to get started.',
     browseStoresBtn: 'Browse Stores',
@@ -244,6 +252,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDictionary> = {
     etaUnit: 'मिनट',
 
     cartTitle: 'कार्ट और चेकआउट',
+    storeIssueTitle: 'अभी ऑर्डर नहीं ले रही',
+    storeIssueClosedNote: 'दुकान बंद है या सर्विस आवर्स के बाहर है। थोड़ी देर बाद कोशिश करें।',
+    storeIssueZoneNote: 'यह दुकान इस पते पर अभी सर्विस नहीं दे रही — कोई और पता चुनें या दूसरी दुकान देखें।',
+    storeIssueBrowse: 'ब्राउज़ करें',
     emptyCartTitle: 'आपका कार्ट खाली है',
     emptyCartSubtitle: 'शुरू करने के लिए मकराना की किसी दुकान से सामान जोड़ें।',
     browseStoresBtn: 'दुकानें देखें',
@@ -336,6 +348,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDictionary> = {
     etaUnit: 'min',
 
     cartTitle: 'Cart aur Checkout',
+    storeIssueTitle: 'abhi order nahi le rahi',
+    storeIssueClosedNote: 'Dukan band hai ya service hours ke bahar hai. Thodi der baad try karo.',
+    storeIssueZoneNote: 'Ye dukan is address par abhi service nahi de rahi — dusra address chuno ya dusri dukan dekho.',
+    storeIssueBrowse: 'Browse',
     emptyCartTitle: 'Aapka basket khali hai',
     emptyCartSubtitle: 'Shuru karne ke liye Makrana ke kisi store se saman add karein.',
     browseStoresBtn: 'Stores Dekhein',

@@ -193,9 +193,10 @@ export const CartCheckoutScreen: React.FC = () => {
       if (seq !== previewSeqRef.current) return;
       if (!response.ok) {
         const errCode = json.error?.code ?? '';
-        if (['STORE_CLOSED', 'OUT_OF_SERVICE_ZONE', 'NOT_FOUND'].includes(errCode)) {
-          // Store-level blocker: show the friendly "dukan band hai" card in the
-          // address slot instead of a scary error banner.
+        if (['STORE_CLOSED', 'OUT_OF_SERVICE_ZONE'].includes(errCode)) {
+          // Store-level blocker: friendly "dukan band / zone out" card instead
+          // of a scary error banner. NOT_FOUND deliberately EXCLUDED — it also
+          // fires for a missing address or a removed product (not store-level).
           setStoreIssue({ code: errCode, message: json.error?.message ?? t.errorGeneric });
           setErrorMsg(null);
         } else {
@@ -511,27 +512,28 @@ export const CartCheckoutScreen: React.FC = () => {
                 <Ionicons name="storefront-outline" size={20} color={BRAND_COLORS.charcoalBlack} />
               </View>
               <View style={styles.addressTextWrap}>
-                <Text style={[styles.addressLabelTitle, { color: surface.textPrimary }]}>
-                  {cartStoreName ?? 'Ye dukan'} abhi order nahi le rahi
+                <Text style={[styles.addressLabelTitle, { color: surface.textPrimary }]} numberOfLines={2}>
+                  {cartStoreName ?? 'Ye dukan'} {t.storeIssueTitle}
                 </Text>
                 <Text style={[styles.addressSubText, { color: surface.textMuted }]} numberOfLines={3}>
                   {storeIssue.code === 'STORE_CLOSED'
-                    ? 'Dukan band hai ya service hours ke bahar hai. Thodi der baad try karo.'
-                    : storeIssue.code === 'OUT_OF_SERVICE_ZONE'
-                      ? 'Ye dukan aapke delivery area me service nahi de rahi.'
-                      : storeIssue.message}
+                    ? t.storeIssueClosedNote
+                    : t.storeIssueZoneNote}
                 </Text>
               </View>
               <Pressable
                 onPress={() => navigation.navigate('HomeTab')}
                 accessibilityRole="button"
-                accessibilityLabel="Browse other stores"
+                accessibilityLabel={t.storeIssueBrowse}
                 style={styles.storeIssueBrowseBtn}
               >
-                <Text style={styles.storeIssueBrowseText}>Browse</Text>
+                <Text style={styles.storeIssueBrowseText}>{t.storeIssueBrowse}</Text>
               </Pressable>
             </View>
-          ) : (
+          ) : null}
+          {/* OUT_OF_SERVICE_ZONE = address-level fixable: card ke neeche
+              address selector UPALETHA hi rakhta hai — dusra address chuno. */}
+          {storeIssue === null || storeIssue.code === 'OUT_OF_SERVICE_ZONE' ? (
           <Pressable
             onPress={handleSelectAddressPress}
             accessibilityRole="button"
@@ -570,7 +572,7 @@ export const CartCheckoutScreen: React.FC = () => {
               {hasSelectedAddress ? 'Change' : 'Select'}
             </Text>
           </Pressable>
-          )}
+          ) : null}
 
           {/* Cart Items */}
           <View

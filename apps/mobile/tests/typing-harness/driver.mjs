@@ -106,15 +106,32 @@ if (process.env.LOGIN_TEST) {
     await new Promise((r) => setTimeout(r, 30));
   }
   await new Promise((r) => setTimeout(r, 1200));
-  const body2 = document.body.textContent.replace(/\s+/g, ' ');
   const probeUser = document.querySelector('[data-testid=probe-user]')?.textContent ?? 'none';
   const probeRole = document.querySelector('[data-testid=probe-role]')?.textContent ?? 'none';
-  const hasError = /invalid|error/i.test(body2) && !/invalidOtpError/.test(body2) === false;
+  // dedicated selector: ErrorRetryBanner renders accessibilityRole=alert
+  const alertBanner = document.querySelector('[role=alert]');
   console.log('PROBE USER:', probeUser, '| ROLE:', probeRole);
-  console.log('ERROR BANNER:', body2.includes('Invalid') || body2.includes('galat') ? 'YES' : 'NO');
-  const ok = probeUser.startsWith('dev-customer');
+  console.log('ERROR BANNER:', alertBanner ? 'YES' : 'NO');
+  const ok = probeUser.startsWith('dev-customer') && probeRole === 'customer' && !alertBanner;
   console.log(ok ? 'RESULT: LOGIN_SESSION_OK' : 'RESULT: FAIL session');
-  process.exit(ok ? 0 : 2);
+  if (!ok) process.exit(2);
+
+  // Phase 3: positional slot preservation — backspace a MIDDLE box (2) after a
+  // full fill; later digits must NOT shift left (joined-string bug).
+  otpInputs[2].dispatchEvent(
+    new dom.window.KeyboardEvent('keydown', { key: 'Backspace', bubbles: true }),
+  );
+  await new Promise((r) => setTimeout(r, 300));
+  const cleared = otpInputs[2].value === '';
+  const laterIntact = otpInputs[4].value === code[4] && otpInputs[5].value === code[5];
+  console.log('SLOT CLEARED:', cleared, '| LATER SLOTS INTACT:', laterIntact);
+  // retype the cleared digit — slots must reconstruct the original code
+  setVal2.call(otpInputs[2], code[2]);
+  otpInputs[2].dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 500));
+  const rejoined = otpInputs.every((el) => el.value !== '');
+  console.log('SLOT PRESERVATION:', cleared && laterIntact && rejoined ? 'PASS' : 'FAIL');
+  process.exit(cleared && laterIntact && rejoined ? 0 : 2);
 }
 // WAVE-15: searchbar REMOVED from home (user will re-add later). Default mode
 // is now a home smoke: screen renders, key sections present, and the search
@@ -133,6 +150,36 @@ const searchPillGone = !document.querySelector("[data-testid='search-pill']");
 const searchInputGone = ![...document.querySelectorAll('input')].some((el) =>
   el.closest("[data-testid='search-pill']"));
 console.log('SEARCH PILL ABSENT:', searchPillGone, '| SEARCH INPUT ABSENT:', searchInputGone);
-const allOk = Object.values(checks).every(Boolean) && searchPillGone && searchInputGone;
+// Real DOM typing check: open the Parchi quick-entry strip and type into its
+// multiline textarea (searchbar is gone; this is the home input surface now).
+const strip = document.querySelector("[data-testid='parchi-strip']");
+let typedOk = false;
+let typedValue = '';
+if (strip) {
+  strip.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 900));
+  const parchiInput = [...document.querySelectorAll('textarea, input')].find(
+    (el) => (el.getAttribute('placeholder') ?? '').includes('Doodh'),
+  );
+  console.log('PARCHI INPUT:', parchiInput ? 'found' : 'missing');
+  if (parchiInput) {
+    const setValH = Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, 'value')?.set
+      ?? Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set;
+    const sample = 'Doodh 2 litre';
+    for (const ch of sample) {
+      setValH.call(parchiInput, parchiInput.value + ch);
+      parchiInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 12));
+    }
+    await new Promise((r) => setTimeout(r, 600));
+    typedValue = parchiInput.value;
+    typedOk = typedValue === sample;
+    console.log('TYPED VALUE:', JSON.stringify(typedValue));
+    console.log(typedOk ? 'RESULT: TYPING_OK' : 'RESULT: FAIL typing');
+  }
+} else {
+  console.log('PARCHI STRIP: missing');
+}
+const allOk = Object.values(checks).every(Boolean) && searchPillGone && searchInputGone && typedOk;
 console.log(allOk ? 'RESULT: HOME_SMOKE_OK' : 'RESULT: FAIL');
 process.exit(allOk ? 0 : 2);

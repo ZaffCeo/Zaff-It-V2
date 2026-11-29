@@ -52,7 +52,6 @@ export const LoginOtpScreen: React.FC = () => {
   const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
 
   const [phoneDigits, setPhoneDigits] = useState('');
-  const [otpDigits, setOtpDigits] = useState('');
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [loading, setLoading] = useState(false);
   const [resendIn, setResendIn] = useState(0);
@@ -67,14 +66,28 @@ export const LoginOtpScreen: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [phoneFocused, setPhoneFocused] = useState(false);
 
-  // 6-box OTP: per-box focus tracking
+  // 6-box OTP: per-box focus tracking. Slots keep POSITIONAL gaps — joining
+  // away empties made box-3 delete shift digits 4-6 left (CR major fix).
   const otpRefs = useRef<Array<TextInput | null>>([]);
   const [otpBoxFocus, setOtpBoxFocus] = useState<number>(-1);
-  const autoSubmittedRef = useRef(false);
+  const [otpSlots, setOtpSlots] = useState<string[]>(() => Array<string>(6).fill(''));
+  // Last code auto-submitted — a rejected wrong code stays remembered, so
+  // correcting any digit (without deleting) re-arms auto-verify (CR minor fix).
+  const lastSubmittedRef = useRef<string | null>(null);
+
+  const otpJoined = otpSlots.every(Boolean) ? otpSlots.join('') : '';
+  const isOtpValid = otpJoined.length === 6;
+
+  const tryAutoSubmit = (slots: string[]) => {
+    const code = slots.every(Boolean) ? slots.join('') : '';
+    if (code.length === 6 && code !== lastSubmittedRef.current && !loading) {
+      lastSubmittedRef.current = code;
+      handleVerifyOtp(code);
+    }
+  };
 
   const normalizedPhone = `+91${phoneDigits.replace(/\D/g, '').slice(0, 10)}`;
   const isPhoneValid = phoneDigits.replace(/\D/g, '').length === 10;
-  const isOtpValid = otpDigits.replace(/\D/g, '').length === 6;
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -93,8 +106,8 @@ export const LoginOtpScreen: React.FC = () => {
     if (DEMO_OTP_ENABLED) {
       const code = generateDemoOtp();
       setDemoCode(code);
-      setOtpDigits('');
-      autoSubmittedRef.current = false;
+      setOtpSlots(Array<string>(6).fill(''));
+      lastSubmittedRef.current = null;
       setAuthMode('demo');
       setResendIn(30);
       setErrorMsg(null);
@@ -118,8 +131,8 @@ export const LoginOtpScreen: React.FC = () => {
         setErrorMsg(error.message);
         return;
       }
-      setOtpDigits('');
-      autoSubmittedRef.current = false;
+      setOtpSlots(Array<string>(6).fill(''));
+      lastSubmittedRef.current = null;
       setStep('otp');
     } catch {
       setErrorMsg(t.errorGeneric);
@@ -130,7 +143,7 @@ export const LoginOtpScreen: React.FC = () => {
 
   const handleVerifyOtp = async (overrideOtp?: unknown) => {
     setErrorMsg(null);
-    const code = (typeof overrideOtp === 'string' ? overrideOtp : otpDigits).trim();
+    const code = (typeof overrideOtp === 'string' ? overrideOtp : otpJoined).trim();
     if (code.length !== 6) {
       setErrorMsg(t.invalidOtpError);
       return;
@@ -192,83 +205,65 @@ export const LoginOtpScreen: React.FC = () => {
 
   /**
    * Per-box OTP change handler.
-   * - single digit: place at `index`, focus next
-   * - multi-char (paste / iOS SMS autofill on box 0): distribute across boxes
-   * - auto-submit once all six are in (once per fill)
+   * - single digit: set slot `index`, focus next
+   * - multi-char (paste / SMS autofill — allowed on ANY box via maxLength 6):
+   *   distribute from that box, focus the last filled box
+   * - auto-submit once all six slots are in AND the code differs from the
+   *   last submitted one (rejected wrong code → correction re-arms verify)
    */
   const handleBoxChange = (index: number, raw: string) => {
     const digits = raw.replace(/\D/g, '');
+    const next = [...otpSlots];
     if (digits.length === 0) {
-      // deletion inside a filled box
-      const next = otpDigits.split('');
+      // deletion inside a filled box — keep later slots in place
       next[index] = '';
-      setOtpDigits(next.join('').slice(0, 6));
-      autoSubmittedRef.current = false;
+      setOtpSlots(next);
       return;
     }
     if (digits.length === 1) {
-      const next = otpDigits.split('');
-      while (next.length < 6) next.push('');
       next[index] = digits;
-      const joined = next.join('').slice(0, 6);
-      setOtpDigits(joined);
-      if (digits.length === 1 && index < 5) {
-        otpRefs.current[index + 1]?.focus();
-      }
-      if (joined.replace(/\s/g, '').length === 6 && !loading && !autoSubmittedRef.current) {
-        autoSubmittedRef.current = true;
-        handleVerifyOtp(joined);
-      }
+      setOtpSlots(next);
+      if (index < 5) otpRefs.current[index + 1]?.focus();
+      tryAutoSubmit(next);
       return;
     }
     // paste / autofill: distribute from the current box
-    const chars = digits.slice(0, 6).split('');
-    const next = otpDigits.split('');
-    while (next.length < 6) next.push('');
-    for (let k = 0; k < chars.length && index + k < 6; k++) {
-      next[index + k] = chars[k];
-    }
-    const joined = next.join('').slice(0, 6);
-    setOtpDigits(joined);
-    const lastFilled = Math.min(index + chars.length, 5);
+    const chars = digits.slice(0, 6 - index).split('');
+    for (let k = 0; k < chars.length; k++) next[index + k] = chars[k];
+    setOtpSlots(next);
+    const lastFilled = Math.min(index + chars.length - 1, 5);
     otpRefs.current[lastFilled]?.blur();
-    if (joined.length === 6 && !loading && !autoSubmittedRef.current) {
-      autoSubmittedRef.current = true;
-      handleVerifyOtp(joined);
-    }
+    tryAutoSubmit(next);
   };
 
   const handleBoxKey = (index: number, key: string) => {
     if (key !== 'Backspace') return;
-    const chars = otpDigits.split('');
-    while (chars.length < 6) chars.push('');
-    if (chars[index]) {
-      chars[index] = '';
-      setOtpDigits(chars.join('').slice(0, 6));
-      autoSubmittedRef.current = false;
+    const next = [...otpSlots];
+    if (next[index]) {
+      next[index] = '';
+      setOtpSlots(next);
       return;
     }
     if (index > 0) {
-      chars[index - 1] = '';
-      setOtpDigits(chars.join('').slice(0, 6));
-      autoSubmittedRef.current = false;
+      next[index - 1] = '';
+      setOtpSlots(next);
       otpRefs.current[index - 1]?.focus();
     }
   };
 
   const goToPhoneStep = () => {
     setStep('phone');
-    setOtpDigits('');
+    setOtpSlots(Array<string>(6).fill(''));
+    lastSubmittedRef.current = null;
     setDemoCode(null);
     setErrorMsg(null);
-    autoSubmittedRef.current = false;
   };
 
   const fillOtp = (code: string) => {
-    setOtpDigits(code);
+    setOtpSlots(code.slice(0, 6).split(''));
     otpRefs.current.forEach((r) => r?.blur());
-    if (!loading && !autoSubmittedRef.current) {
-      autoSubmittedRef.current = true;
+    if (!loading && code !== lastSubmittedRef.current) {
+      lastSubmittedRef.current = code;
       handleVerifyOtp(code);
     }
   };
@@ -312,7 +307,7 @@ export const LoginOtpScreen: React.FC = () => {
               {step === 'phone' ? (
                 <>
                   Makrana me{' '}
-                  <Text style={styles.heroTitleGold}>25 minute</Text> me
+                  <Text style={styles.heroTitleGold}>25–30 minute</Text> me
                   {' '}delivery
                 </>
               ) : (
@@ -471,7 +466,7 @@ export const LoginOtpScreen: React.FC = () => {
                   ]}
                 >
                   {Array.from({ length: 6 }).map((_, i) => {
-                    const digit = otpDigits[i];
+                    const digit = otpSlots[i];
                     const isActive = otpBoxFocus === i;
                     return (
                       <TextInput
@@ -485,7 +480,9 @@ export const LoginOtpScreen: React.FC = () => {
                         onFocus={() => setOtpBoxFocus(i)}
                         onBlur={() => setOtpBoxFocus((cur) => (cur === i ? -1 : cur))}
                         keyboardType="number-pad"
-                        maxLength={i === 0 ? 6 : 1}
+                        // maxLength 6 on EVERY box so mid-code paste (23456
+                        // into box 2) reaches the distribute branch intact.
+                        maxLength={6}
                         textContentType={i === 0 ? 'oneTimeCode' : 'none'}
                         autoComplete={i === 0 ? 'sms-otp' : 'off'}
                         style={[
@@ -554,7 +551,7 @@ export const LoginOtpScreen: React.FC = () => {
           <View style={styles.trustRow}>
             <View style={styles.trustChip}>
               <Ionicons name="flash" size={13} color={BRAND_COLORS.goldenYellow} />
-              <Text style={styles.trustChipText}>25 min delivery</Text>
+              <Text style={styles.trustChipText}>25–30 min delivery</Text>
             </View>
             <View style={styles.trustChip}>
               <Ionicons name="cash-outline" size={13} color={BRAND_COLORS.goldenYellow} />
