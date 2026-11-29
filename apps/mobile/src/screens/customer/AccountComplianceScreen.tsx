@@ -1223,8 +1223,9 @@ export const AccountComplianceScreen: React.FC = () => {
                     products list karte hain; quality/fulfilment ki zimmedari store ki hai.
                   </Text>
                   <Text style={[styles.legalText, { color: surface.textSecondary }]}>
-                    Orders accept hone ke baad delivery window 15–30 min (zone ke hisaab
-                    se) hai. Cancellation policy order status page par available hai.
+                    Orders accept hone ke baad delivery window 25–30 min (Zaff Kwick,
+                    zone ke hisaab se) hai. Cancellation policy order status page par
+                    available hai.
                     COD orders ke liye rider cash deposit verification zaroori hai.
                   </Text>
                   <Text style={[styles.legalText, { color: surface.textSecondary }]}>
@@ -1264,8 +1265,9 @@ export const AccountComplianceScreen: React.FC = () => {
               {t.deleteAccountTitle}
             </Text>
             <Text style={[styles.legalText, { color: surface.textSecondary }]}>
-              Aapka account, orders history, wallet aur ZaffID — sab 7 din ke grace ke
-              baad permanently delete ho jayega (DPDP Act 2023). Kya aap sure hain?
+              Delete turant process hota hai (DPDP Act 2023): naam/phone/email turant
+              anonymize ho jayenge, saved addresses delete honge aur sign-in account
+              remove ho jayega. Ye action irreversible hai. Kya aap sure hain?
             </Text>
             <View style={styles.modalBtnRow}>
               <Pressable

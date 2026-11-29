@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/RootNavigator';
@@ -68,6 +68,12 @@ export const OrderTrackingScreen: React.FC = () => {
   const [escalationBusy, setEscalationBusy] = useState(false);
   const [escalationNotice, setEscalationNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // AUDIT H18 fix: the native Razorpay checkout navigates here with an explicit
+  // orderId, but this screen only read the store's activeOrderId — tracking
+  // could open the WRONG order. Sync the route param into the store on mount.
+  const route = useRoute();
+  const routeOrderId = (route.params as { orderId?: string } | undefined)?.orderId;
+  const setActiveOrderId = useAppStore((s) => s.setActiveOrderId);
 
   const statusLabels: Record<OrderStatus, string> = {
     pending: t.statusPending,
@@ -182,6 +188,15 @@ export const OrderTrackingScreen: React.FC = () => {
     }, 30000);
     return () => clearInterval(id);
   }, [activeOrderId, fetchOrder]);
+
+  // AUDIT H18 fix (companion): adopt the explicit orderId passed by the native
+  // checkout screen before the fetch effects run.
+  useEffect(() => {
+    const rid = routeOrderId;
+    if (rid && activeOrderId !== rid) {
+      setActiveOrderId(rid);
+    }
+  }, [routeOrderId, activeOrderId, setActiveOrderId]);
 
   // W5: customer escalation choice — wait / shift-SameDay via RPC, free-cancel
   // through the existing order-lifecycle cancel path (release stock + refund).

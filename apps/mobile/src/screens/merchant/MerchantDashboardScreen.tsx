@@ -26,6 +26,7 @@ import {
 import { MerchantInsightsCard } from '@/screens/merchant/MerchantInsightsCard';
 import { MerchantKhataCard } from '@/screens/merchant/MerchantKhataCard';
 import { MerchantSettlementCard } from '@/screens/merchant/MerchantSettlementCard';
+import { DemoDataBanner } from '@/components/Chrome';
 
 export type ScreenLoadState = 'ready' | 'loading' | 'empty' | 'error';
 
@@ -263,6 +264,7 @@ export const MerchantDashboardScreen: React.FC<MerchantDashboardScreenProps> = (
           />
         }
       >
+        <DemoDataBanner note="DEMO DATA — metrics sample hain; store toggle bhi local hai" />
         {/* Store Header + Open/Close Toggle */}
         <View style={styles.headerCard}>
           <View style={styles.headerLogoTile}>

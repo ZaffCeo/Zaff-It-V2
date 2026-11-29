@@ -23,6 +23,7 @@ import {
 } from '@zaff-it/shared/tokens';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '@/store/useAppStore';
+import { DemoDataBanner } from '@/components/Chrome';
 
 export type AdminLoadState = 'ready' | 'loading' | 'empty' | 'error';
 export type ExceptionSeverity = 'critical' | 'warning';
@@ -200,7 +201,12 @@ export const AdminOpsBoardScreen: React.FC<AdminOpsBoardScreenProps> = ({
     }
 
     setRulesError(null);
-    setRulesSavedNotice('Makrana geofence & fee rules saved.');
+    // AUDIT H13: honest notice — without the server callback this is local-only.
+    setRulesSavedNotice(
+      onSaveZoneRules
+        ? 'Makrana geofence & fee rules saved.'
+        : 'Demo mode — rules sirf locally apply hue, server save backend wave me.',
+    );
     if (onSaveZoneRules) void onSaveZoneRules(zoneRules);
   }, [onSaveZoneRules, zoneRules]);
 
@@ -272,6 +278,7 @@ export const AdminOpsBoardScreen: React.FC<AdminOpsBoardScreenProps> = ({
           />
         }
       >
+        <DemoDataBanner note="DEMO DATA — exceptions/rules local hain, server wave me aayega" />
         <View style={styles.topHeader}>
           <Pressable
             onPress={() => setRole('customer')}

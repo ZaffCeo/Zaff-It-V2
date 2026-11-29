@@ -272,7 +272,7 @@ export const ServicesScreen: React.FC = () => {
         if (error) throw new Error(error.message);
         const res = (data ?? {}) as { ok?: boolean };
         if (!res.ok) throw new Error('Accept nahi hua');
-        flash('Booking confirm! Payment escrow me surakshit rahega 🛡️');
+        flash('Booking confirm! Payment kaam Satisfy hone par capture hoga 🔒');
         await load();
       } catch (e) {
         flash(e instanceof Error ? e.message : 'Accept fail');
@@ -388,7 +388,7 @@ export const ServicesScreen: React.FC = () => {
       <View style={[styles.trustStrip, { backgroundColor: dark ? 'rgba(255,199,3,0.08)' : '#FFF7DC' }]}>
         <Ionicons name="shield-checkmark" size={14} color="#8A6D00" />
         <Text style={styles.trustText}>
-          Paise escrow me — kaam Satisfy hone ke baad hi release hota hai
+          Payment kaam Satisfy hone ke baad capture hota hai — pehle sirf booking confirm hoti hai
         </Text>
       </View>
 

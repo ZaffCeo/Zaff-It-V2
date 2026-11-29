@@ -243,7 +243,10 @@ export const OrdersAndSupportScreen: React.FC = () => {
           )
         `,
         )
-        .eq('customer_id', userId)
+        // AUDIT B3: demo/dev ids must never reach uuid-filtered queries —
+        // an impossible uuid returns an empty (honest) result set instead of
+        // a 400 invalid-input error.
+        .eq('customer_id', /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId) ? userId : '00000000-0000-0000-0000-000000000000')
         .order('created_at', { ascending: false })
         .limit(25);
 

@@ -19,6 +19,7 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { DemoDataBanner } from '@/components/Chrome';
 
 export type InventoryLoadState = 'ready' | 'loading' | 'empty' | 'error';
 export type StockFilter = 'all' | 'low_stock' | 'out_of_stock';
@@ -226,6 +227,7 @@ export const MerchantInventoryScreen: React.FC<MerchantInventoryScreenProps> = (
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+      <DemoDataBanner note="DEMO DATA — live inventory sync backend wave me aayega" />
       <View style={styles.headerBlock}>
         <Text style={styles.screenTitle}>Store Inventory</Text>
         <Text style={styles.screenSubtitle}>
