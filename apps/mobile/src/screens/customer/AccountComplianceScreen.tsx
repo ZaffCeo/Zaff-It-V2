@@ -149,8 +149,19 @@ export const AccountComplianceScreen: React.FC = () => {
           .eq('id', uid)
           .maybeSingle();
         if (profRow) {
-          setNameChangesUsed(Number(profRow.name_change_count ?? 0));
-          setNameNextAt((profRow.last_name_change_at as string | null) ?? null);
+          const used = Number(profRow.name_change_count ?? 0);
+          setNameChangesUsed(used);
+          // BUGFIX: the modal needs the NEXT allowed date (last change + 30d),
+          // not the past last-change date — the old code displayed a date in
+          // the past, making the working cooldown look like a broken feature.
+          const last = profRow.last_name_change_at
+            ? new Date(String(profRow.last_name_change_at))
+            : null;
+          setNameNextAt(
+            last && used >= 2
+              ? new Date(last.getTime() + 30 * 86_400_000).toISOString()
+              : null,
+          );
         }
       })();
 
@@ -261,14 +272,26 @@ export const AccountComplianceScreen: React.FC = () => {
           p_full_name: trimmed,
         });
         if (error) {
-          setNameError(error.message);
+          // BUGFIX: translate the server's cooldown rejection into a dated,
+          // actionable message instead of surfacing the raw RPC text.
+          if (/limit|30-day/i.test(error.message)) {
+            setNameError(
+              nameNextAt
+                ? `Naam abhi change nahi kar sakte — agla change ${new Date(nameNextAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })} ke baad.`
+                : 'Naam change limit reached — 30 din me ek baar change ho sakta hai.',
+            );
+          } else {
+            setNameError(error.message);
+          }
           return;
         }
         const res = (data ?? {}) as {
           changes_used?: number;
           next_change_at?: string | null;
         };
-        setNameChangesUsed(res.changes_used ?? nameChangesUsed + 1);
+        const usedNow = res.changes_used ?? nameChangesUsed + 1;
+        setNameChangesUsed(usedNow);
+        // Server returns next_change_at when the cooldown arms itself.
         setNameNextAt(res.next_change_at ?? null);
         setProfile((p) => ({ ...p, fullName: trimmed }));
         setNameModalOpen(false);
