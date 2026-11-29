@@ -320,16 +320,17 @@ export const OrdersAndSupportScreen: React.FC = () => {
         setOrders(mapped);
 
         // Returns & Disputes: attach open return state for delivered orders
-        const deliveredIds = mapped
-          .filter((o) => o.status === 'delivered')
+        const refundableIds = mapped
+          .filter((o) => o.status === 'delivered' || o.status === 'refunded')
           .map((o) => o.id);
-        if (deliveredIds.length > 0) {
+        if (refundableIds.length > 0) {
           const { data: returnRows, error: returnErr } = await supabase
             .from('return_requests')
             .select('id, order_id, status, created_at')
-            .in('order_id', deliveredIds)
-            // rejected only — completed returns still show their chip (truth)
-            .not('status', 'in', '("rejected")');
+            .in('order_id', refundableIds)
+            // rejected only — completed/refunded returns still show their chip (truth)
+            .not('status', 'in', '("rejected")')
+            .order('created_at', { ascending: false });
           if (returnErr) {
             // Failed lookup ≠ no returns: hide the return CTA rather than
             // risk a duplicate/open-return conflict.
@@ -341,7 +342,8 @@ export const OrdersAndSupportScreen: React.FC = () => {
               status: string;
               created_at: string;
             }>) {
-              rmap[r.order_id] = { status: r.status, createdAt: r.created_at };
+              // newest return per order wins (rows already created_at desc)
+              if (!rmap[r.order_id]) rmap[r.order_id] = { status: r.status, createdAt: r.created_at };
             }
             setOpenReturns(rmap);
             setReturnsUnavailable(false);
@@ -713,7 +715,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                         Return state?
                       </Text>
                     </View>
-                  ) : order.status === 'delivered' && openReturns[order.id] ? (
+                  ) : (order.status === 'delivered' || order.status === 'refunded') && openReturns[order.id] ? (
                     <View
                       style={[
                         styles.secondaryBtn,

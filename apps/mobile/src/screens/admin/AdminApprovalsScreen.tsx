@@ -8,7 +8,7 @@
  * Data truth: admin_list_verification_requests / admin_decide_verification.
  * DPDP note: payloads hold masked doc refs only (last-4, booleans, photo refs).
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -155,7 +155,9 @@ export const AdminApprovalsScreen: React.FC = () => {
   const [returnRejectNote, setReturnRejectNote] = useState('');
   const [returnRejectErr, setReturnRejectErr] = useState<string | null>(null);
 
+  const returnsSeq = useRef(0);
   const loadReturns = useCallback(async () => {
+    const seq = ++returnsSeq.current;
     if (!isSupabaseConfigured()) {
       setReturnsErr('Backend configured nahi hai — Supabase chahiye.');
       setReturnsLoading(false);
@@ -166,11 +168,15 @@ export const AdminApprovalsScreen: React.FC = () => {
     try {
       const { data, error } = await supabase.rpc('admin_list_returns');
       if (error) throw new Error(error.message);
-      setReturns((Array.isArray(data) ? data : []) as ReturnItem[]);
+      if (seq === returnsSeq.current) {
+        setReturns((Array.isArray(data) ? data : []) as ReturnItem[]);
+      }
     } catch (e) {
-      setReturnsErr(e instanceof Error ? e.message : 'Returns load fail');
+      if (seq === returnsSeq.current) {
+        setReturnsErr(e instanceof Error ? e.message : 'Returns load fail');
+      }
     } finally {
-      setReturnsLoading(false);
+      if (seq === returnsSeq.current) setReturnsLoading(false);
     }
   }, []);
 
@@ -240,7 +246,12 @@ export const AdminApprovalsScreen: React.FC = () => {
       try {
         const { data: sessionData } = await supabase.auth.getSession();
         const token = sessionData.session?.access_token ?? '';
-        const res = await fetch(`${SUPABASE_FUNCTIONS_URL}/razorpay-create-refund`, {
+        const fnUrl = `${SUPABASE_FUNCTIONS_URL}/razorpay-create-refund`;
+        // Bearer token sirf HTTPS par jaata hai (localhost dev stack exception)
+        if (!/^https:\/\//i.test(fnUrl) && !/^https:\/\/localhost(:\d+)?\//i.test(fnUrl)) {
+          throw new Error('Function URL HTTPS nahi hai — refund request cancel');
+        }
+        const res = await fetch(fnUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ return_id: ret.id }),
