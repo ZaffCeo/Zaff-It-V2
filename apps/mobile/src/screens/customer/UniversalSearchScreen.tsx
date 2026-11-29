@@ -101,13 +101,16 @@ export const UniversalSearchScreen: React.FC = () => {
   const route = useRoute<{
     key: string;
     name: 'UniversalSearch';
-    params?: { initialQuery?: string };
+    params?: { initialQuery?: string; initialStoreId?: string };
   }>();
 
   const colorScheme = useAppStore((s) => s.colorScheme);
   const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
 
   const [query, setQuery] = useState(route.params?.initialQuery ?? '');
+  // Shop suggestion deep-link: scope results to that store's products (the
+  // search_products WHERE clause never matches store NAMES, only p_store_id).
+  const [storeScope] = useState<string | null>(route.params?.initialStoreId ?? null);
   const [voiceListening, setVoiceListening] = useState(false);
   const [rows, setRows] = useState<SearchRow[]>([]);
   const [sponsored, setSponsored] = useState<SponsoredRow[]>([]);
@@ -184,7 +187,7 @@ export const UniversalSearchScreen: React.FC = () => {
     try {
       const { data, error } = await supabase.rpc('search_products', {
         p_query: q.trim().length > 0 ? q.trim() : null,
-        p_store_id: null,
+        p_store_id: storeScope,
         p_category_id: null,
         p_limit: 40,
       });
@@ -232,7 +235,7 @@ export const UniversalSearchScreen: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [storeScope]);
 
   runSearchRef.current = runSearch;
 
