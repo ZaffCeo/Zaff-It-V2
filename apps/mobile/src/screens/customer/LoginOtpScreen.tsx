@@ -34,6 +34,9 @@ import {
   SURFACE_LIGHT,
   TOUCH_TARGETS,
 } from '@zaff-it/shared/tokens';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '@/navigation/RootNavigator';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n/translations';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
@@ -48,6 +51,7 @@ export const LoginOtpScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
   const colorScheme = useAppStore((s) => s.colorScheme);
   const setSession = useAppStore((s) => s.setSession);
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const t = getTranslation(language);
   const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
 
@@ -227,6 +231,15 @@ export const LoginOtpScreen: React.FC = () => {
       tryAutoSubmit(next);
       return;
     }
+    // In-place correction: RN onChangeText returns the RESULTING text, so
+    // typing 9 after slot value 3 arrives as "39" — that is a replace of THIS
+    // slot, not a paste. Keep other slots intact.
+    if (digits.length === 2 && digits[0] === otpSlots[index] && otpSlots[index] !== '') {
+      next[index] = digits[1];
+      setOtpSlots(next);
+      tryAutoSubmit(next);
+      return;
+    }
     // paste / autofill: distribute from the current box
     const chars = digits.slice(0, 6 - index).split('');
     for (let k = 0; k < chars.length; k++) next[index + k] = chars[k];
@@ -288,6 +301,23 @@ export const LoginOtpScreen: React.FC = () => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          {/* Screen-level back control — project rule: har screen par back.
+              Unauthenticated stack me SplashAndOnboarding neeche hai, so
+              goBack onboarding/splash par wapas le jata hai. */}
+          <View style={styles.backRow}>
+            <Pressable
+              onPress={() => {
+                if (navigation.canGoBack()) navigation.goBack();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.85 }]}
+              hitSlop={8}
+            >
+              <Ionicons name="chevron-back" size={20} color="#F8F9FA" />
+            </Pressable>
+          </View>
+
           {/* ── Hero ─────────────────────────────────────────────── */}
           <View style={styles.headerBlock}>
             <View style={styles.logoRing}>
@@ -590,6 +620,20 @@ const styles = StyleSheet.create({
     padding: SPACING.screenPadding,
     paddingBottom: SPACING.xxxl,
     gap: SPACING.md,
+  },
+  backRow: {
+    alignSelf: 'flex-start',
+    marginLeft: -6,
+  },
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
   },
   headerBlock: {
     alignItems: 'center',

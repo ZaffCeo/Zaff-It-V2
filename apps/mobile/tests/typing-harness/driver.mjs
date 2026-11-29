@@ -131,7 +131,17 @@ if (process.env.LOGIN_TEST) {
   await new Promise((r) => setTimeout(r, 500));
   const rejoined = otpInputs.every((el) => el.value !== '');
   console.log('SLOT PRESERVATION:', cleared && laterIntact && rejoined ? 'PASS' : 'FAIL');
-  process.exit(cleared && laterIntact && rejoined ? 0 : 2);
+  if (!(cleared && laterIntact && rejoined)) process.exit(2);
+
+  // Phase 4: screen-level back control — project rule (har screen par back).
+  const backBtn = document.querySelector('[aria-label="Back"], [aria-label="back"]');
+  console.log('BACK BTN:', backBtn ? 'found' : 'missing');
+  if (!backBtn) process.exit(2);
+  backBtn.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 900));
+  const splashShown = document.body.textContent.includes('SPLASH STUB');
+  console.log('BACK WORKS:', splashShown ? 'PASS' : 'FAIL');
+  process.exit(splashShown ? 0 : 2);
 }
 // WAVE-15: searchbar REMOVED from home (user will re-add later). Default mode
 // is now a home smoke: screen renders, key sections present, and the search

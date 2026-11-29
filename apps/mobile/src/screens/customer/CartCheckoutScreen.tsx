@@ -521,14 +521,27 @@ export const CartCheckoutScreen: React.FC = () => {
                     : t.storeIssueZoneNote}
                 </Text>
               </View>
-              <Pressable
-                onPress={() => navigation.navigate('HomeTab')}
-                accessibilityRole="button"
-                accessibilityLabel={t.storeIssueBrowse}
-                style={styles.storeIssueBrowseBtn}
-              >
-                <Text style={styles.storeIssueBrowseText}>{t.storeIssueBrowse}</Text>
-              </Pressable>
+              <View style={styles.storeIssueActions}>
+                <Pressable
+                  onPress={() => {
+                    setStoreIssue(null);
+                    validateCartTotals();
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.retryBtn}
+                  style={styles.storeIssueBrowseBtn}
+                >
+                  <Text style={styles.storeIssueBrowseText}>{t.retryBtn}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => navigation.navigate('HomeTab')}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.storeIssueBrowse}
+                  style={styles.storeIssueBrowseBtn}
+                >
+                  <Text style={styles.storeIssueBrowseText}>{t.storeIssueBrowse}</Text>
+                </Pressable>
+              </View>
             </View>
           ) : null}
           {/* OUT_OF_SERVICE_ZONE = address-level fixable: card ke neeche
@@ -1068,6 +1081,11 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: RADII.full,
     backgroundColor: BRAND_COLORS.goldenYellow,
+  },
+  storeIssueActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   storeIssueBrowseText: {
     color: BRAND_COLORS.charcoalBlack,
