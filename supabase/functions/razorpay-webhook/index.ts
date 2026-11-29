@@ -280,7 +280,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const nextStatus = eventBody.event === 'refund.processed' ? 'processed' : 'failed';
     const { data: refund } = await adminClient
       .from('refunds')
-      .select('id, payment_id, order_id, status')
+      .select('id, payment_id, order_id, status, idempotency_key')
       .eq('razorpay_refund_id', entity.id)
       .maybeSingle();
 
@@ -315,6 +315,21 @@ Deno.serve(async (req: Request): Promise<Response> => {
             .neq('status', 'refunded');
           if (ordRefErr) {
             return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Refund order update failed: ${ordRefErr.message}`, request_id: requestId } });
+          }
+
+          // Wave 050: this refund was executed by razorpay-create-refund for a
+          // return_request (claim idempotency_key 'ret_<uuid>') — close the loop.
+          const idem = (refund as { idempotency_key?: string | null }).idempotency_key;
+          if (typeof idem === 'string' && idem.startsWith('ret_')) {
+            const linkedReturnId = idem.slice(4);
+            const { error: retErr } = await adminClient
+              .from('return_requests')
+              .update({ status: 'completed', updated_at: nowIso })
+              .eq('id', linkedReturnId)
+              .eq('status', 'refund_initiated');
+            if (retErr) {
+              return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Return completion failed: ${retErr.message}`, request_id: requestId } });
+            }
           }
         }
       }

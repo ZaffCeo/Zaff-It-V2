@@ -33,7 +33,8 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
-import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/services/supabase';
+import { formatPaise } from '@/store/useAppStore';
 import { ScreenBackChip } from '@/components/Chrome';
 
 type VKind = 'seller' | 'rider' | 'service_provider';
@@ -50,6 +51,34 @@ type VerificationRequest = {
   review_note: string | null;
   created_at: string;
   reviewed_at: string | null;
+};
+
+type ReturnItem = {
+  id: string;
+  status: string;
+  reason: string;
+  description: string | null;
+  refund_mode: string | null;
+  refund_amount_paise: number | null;
+  decision_note: string | null;
+  created_at: string;
+  order_id: string;
+  order_number: string;
+  payment_method: string;
+  order_total_paise: number;
+  customer_name: string | null;
+  customer_phone: string | null;
+  store_name: string | null;
+};
+
+const RETURN_REASON_LABEL: Record<string, string> = {
+  damaged: 'Kharab/Tuta',
+  wrong_item: 'Galat item',
+  missing_item: 'Item missing',
+  quality: 'Quality kharab',
+  not_as_described: 'Jaisa bola tha nahi',
+  late: 'Bahut late',
+  other: 'Other',
 };
 
 const KIND_META: Record<VKind, { label: string; icon: keyof typeof Ionicons.glyphMap; tint: string }> = {
@@ -116,6 +145,128 @@ export const AdminApprovalsScreen: React.FC = () => {
     setTimeout(() => setToast(null), 2800);
   }, []);
 
+  // ── Returns & Disputes queue (wave 048/050) ──────────────────────────
+  const [queueMode, setQueueMode] = useState<'verifications' | 'returns'>('verifications');
+  const [returns, setReturns] = useState<ReturnItem[]>([]);
+  const [returnsLoading, setReturnsLoading] = useState(false);
+  const [returnsErr, setReturnsErr] = useState<string | null>(null);
+  const [returnBusyId, setReturnBusyId] = useState<string | null>(null);
+  const [returnRejectFor, setReturnRejectFor] = useState<ReturnItem | null>(null);
+  const [returnRejectNote, setReturnRejectNote] = useState('');
+  const [returnRejectErr, setReturnRejectErr] = useState<string | null>(null);
+
+  const loadReturns = useCallback(async () => {
+    if (!isSupabaseConfigured()) {
+      setReturnsErr('Backend configured nahi hai — Supabase chahiye.');
+      setReturnsLoading(false);
+      return;
+    }
+    setReturnsErr(null);
+    setReturnsLoading(true);
+    try {
+      const { data, error } = await supabase.rpc('admin_list_returns');
+      if (error) throw new Error(error.message);
+      setReturns((Array.isArray(data) ? data : []) as ReturnItem[]);
+    } catch (e) {
+      setReturnsErr(e instanceof Error ? e.message : 'Returns load fail');
+    } finally {
+      setReturnsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (queueMode === 'returns') void loadReturns();
+  }, [queueMode, loadReturns]);
+
+  const decideReturn = useCallback(
+    async (ret: ReturnItem, decision: 'approve' | 'reject', note?: string) => {
+      if (returnBusyId) return;
+      setReturnBusyId(ret.id);
+      setReturnRejectErr(null);
+      try {
+        const { data, error } = await supabase.rpc('decide_return_request', {
+          p_return_id: ret.id,
+          p_decision: decision,
+          p_note: note ?? null,
+        });
+        if (error) throw new Error(error.message);
+        const res = (data ?? {}) as { ok?: boolean };
+        if (!res.ok) throw new Error('Decision fail');
+        flash(
+          decision === 'approve'
+            ? `${ret.order_number} return approved ✓ (${ret.refund_mode ?? ''})`
+            : `${ret.order_number} return rejected`,
+        );
+        setReturnRejectFor(null);
+        setReturnRejectNote('');
+        await loadReturns();
+      } catch (e) {
+        const m = e instanceof Error ? e.message : 'Decision fail';
+        if (decision === 'reject') setReturnRejectErr(m);
+        else flash(m);
+      } finally {
+        setReturnBusyId(null);
+      }
+    },
+    [returnBusyId, flash, loadReturns],
+  );
+
+  const creditWallet = useCallback(
+    async (ret: ReturnItem) => {
+      if (returnBusyId) return;
+      setReturnBusyId(ret.id);
+      try {
+        const { data, error } = await supabase.rpc('complete_manual_refund', {
+          p_return_id: ret.id,
+        });
+        if (error) throw new Error(error.message);
+        const res = (data ?? {}) as { ok?: boolean; coins_credited?: number };
+        if (!res.ok) throw new Error('Credit fail');
+        flash(`${ret.order_number}: wallet me ${res.coins_credited ?? 0} coins credit ✓`);
+        await loadReturns();
+      } catch (e) {
+        flash(e instanceof Error ? e.message : 'Credit fail');
+      } finally {
+        setReturnBusyId(null);
+      }
+    },
+    [returnBusyId, flash, loadReturns],
+  );
+
+  const rzpRefund = useCallback(
+    async (ret: ReturnItem) => {
+      if (returnBusyId) return;
+      setReturnBusyId(ret.id);
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData.session?.access_token ?? '';
+        const res = await fetch(`${SUPABASE_FUNCTIONS_URL}/razorpay-create-refund`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ return_id: ret.id }),
+        });
+        const json = (await res.json()) as {
+          ok?: boolean;
+          deduplicated?: boolean;
+          razorpay_refund_id?: string | null;
+          error?: { message?: string };
+        };
+        if (!res.ok) throw new Error(json.error?.message ?? 'Refund fail');
+        flash(
+          json.deduplicated
+            ? `${ret.order_number}: refund already in progress`
+            : `${ret.order_number}: Razorpay refund initiated ✓ (${json.razorpay_refund_id ?? ''})`,
+        );
+        await loadReturns();
+      } catch (e) {
+        flash(e instanceof Error ? e.message : 'Refund fail');
+      } finally {
+        setReturnBusyId(null);
+      }
+    },
+    [returnBusyId, flash, loadReturns],
+  );
+
   const loadCounts = useCallback(async () => {
     const next: Record<VStatus, number> = { pending: 0, approved: 0, rejected: 0 };
     await Promise.all(
@@ -156,9 +307,10 @@ export const AdminApprovalsScreen: React.FC = () => {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await load();
+    if (queueMode === 'returns') await loadReturns();
+    else await load();
     setRefreshing(false);
-  }, [load]);
+  }, [queueMode, load, loadReturns]);
 
   const decide = useCallback(
     async (req: VerificationRequest, decision: 'approved' | 'rejected', note?: string) => {
@@ -259,19 +411,196 @@ export const AdminApprovalsScreen: React.FC = () => {
         ) : null}
       </LinearGradient>
 
+      {/* Queue mode: verifications vs returns */}
+      <View style={[styles.segRow, { backgroundColor: dark ? surface.surface2 : '#F1F3F5' }]}>
+        <Pressable
+          onPress={() => setQueueMode('verifications')}
+          accessibilityRole="button"
+          accessibilityLabel="Verifications queue"
+          style={[styles.segBtn, queueMode === 'verifications' && styles.segBtnActive]}
+        >
+          <Text style={[styles.segText, queueMode === 'verifications' && styles.segTextActive]}>
+            Verifications
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => setQueueMode('returns')}
+          accessibilityRole="button"
+          accessibilityLabel="Returns queue"
+          style={[styles.segBtn, queueMode === 'returns' && styles.segBtnActive]}
+        >
+          <Text style={[styles.segText, queueMode === 'returns' && styles.segTextActive]}>
+            Returns{returns.length > 0 ? ` (${returns.length})` : ''}
+          </Text>
+        </Pressable>
+      </View>
+
+      {queueMode === 'verifications' ? (
+      <View style={{ flex: 1 }}>
       {/* Segmented status filter */}
       <View style={[styles.segRow, { backgroundColor: dark ? surface.surface2 : '#F1F3F5' }]}>
         {segBtn('pending', 'Pending')}
         {segBtn('approved', 'Approved')}
         {segBtn('rejected', 'Rejected')}
       </View>
+      </View>
+      ) : null}
 
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: SPACING.screenPadding, paddingBottom: 48, gap: SPACING.md }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={BRAND_COLORS.goldenYellow} />}
       >
-        {loading ? (
+        {queueMode === 'returns' ? (
+          returnsLoading ? (
+            <View style={[styles.emptyCard, { borderColor: surface.border, backgroundColor: surface.surface1 }]}>
+              <ActivityIndicator color={BRAND_COLORS.goldenYellow} />
+            </View>
+          ) : returnsErr ? (
+            <View style={[styles.emptyCard, { borderColor: surface.border, backgroundColor: surface.surface1 }]}>
+              <Ionicons name="cloud-offline-outline" size={30} color={surface.textMuted} />
+              <Text style={[styles.emptyTitle, { color: surface.textPrimary }]}>{returnsErr}</Text>
+            </View>
+          ) : returns.length === 0 ? (
+            <View style={[styles.emptyCard, { borderColor: surface.border, backgroundColor: surface.surface1 }]}>
+              <Ionicons name="checkmark-done-circle-outline" size={36} color={BRAND_COLORS.goldenYellow} />
+              <Text style={[styles.emptyTitle, { color: surface.textPrimary }]}>
+                Koi open return nahi hai 🎉
+              </Text>
+              <Text style={[styles.emptyText, { color: surface.textMuted }]}>
+                Customer returns yahan decide karne ke liye aayenge.
+              </Text>
+            </View>
+          ) : (
+            returns.map((ret) => (
+              <View
+                key={ret.id}
+                style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+              >
+                <View style={styles.cardTop}>
+                  <View style={[styles.avatar, { backgroundColor: dark ? surface.surface2 : '#FFF3C4' }]}>
+                    <Ionicons name="return-down-back" size={18} color="#8A6D00" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.name, { color: surface.textPrimary }]} numberOfLines={1}>
+                      {ret.order_number} · {formatPaise(ret.refund_amount_paise ?? ret.order_total_paise)}
+                    </Text>
+                    <Text style={[styles.sub, { color: surface.textMuted }]}>
+                      {ret.store_name ?? 'store'} · {ret.customer_name ?? 'customer'}
+                      {ret.customer_phone ? ` · ${ret.customer_phone}` : ''}
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.statusPill,
+                      {
+                        backgroundColor:
+                          ret.status === 'requested'
+                            ? dark ? surface.surface2 : '#F1F3F5'
+                            : ret.status === 'approved'
+                              ? dark ? STATUS_COLORS.successBgDark : STATUS_COLORS.successBgLight
+                              : dark ? surface.surface2 : '#EAF2FF',
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: ret.status === 'approved' ? '#0C831F' : surface.textSecondary,
+                        fontSize: 10.5,
+                        fontWeight: '800',
+                      }}
+                    >
+                      {ret.status.toUpperCase()}
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.chipWrap}>
+                  <View style={[styles.chip, { backgroundColor: dark ? surface.surface2 : '#F6F7F9' }]}>
+                    <Text style={[styles.chipText, { color: surface.textSecondary }]}>
+                      {RETURN_REASON_LABEL[ret.reason] ?? ret.reason}
+                    </Text>
+                  </View>
+                  <View style={[styles.chip, { backgroundColor: dark ? surface.surface2 : '#F6F7F9' }]}>
+                    <Text style={[styles.chipText, { color: surface.textSecondary }]}>
+                      {ret.payment_method === 'razorpay' ? 'Prepaid' : 'COD'} · mode: {ret.refund_mode ?? '—'}
+                    </Text>
+                  </View>
+                </View>
+                {!!ret.description && (
+                  <Text style={[styles.applicantNote, { color: surface.textMuted }]} numberOfLines={3}>
+                    "{ret.description}"
+                  </Text>
+                )}
+
+                <View style={{ flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.sm }}>
+                  {ret.status === 'requested' ? (
+                    <>
+                      <Pressable
+                        onPress={() => void decideReturn(ret, 'approve')}
+                        disabled={returnBusyId !== null}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Approve return for ${ret.order_number}`}
+                        style={[styles.approveBtn, { opacity: returnBusyId ? 0.6 : 1 }]}
+                      >
+                        <Ionicons name="checkmark" size={15} color="#0C831F" />
+                        <Text style={[styles.approveText, { color: '#0C831F' }]}>Approve</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => {
+                          setReturnRejectFor(ret);
+                          setReturnRejectNote('');
+                          setReturnRejectErr(null);
+                        }}
+                        disabled={returnBusyId !== null}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Reject return for ${ret.order_number}`}
+                        style={[styles.rejectBtn, { borderColor: surface.borderStrong, opacity: returnBusyId ? 0.6 : 1 }]}
+                      >
+                        <Ionicons name="close" size={15} color={STATUS_COLORS.errorBright} />
+                        <Text style={[styles.rejectText, { color: STATUS_COLORS.errorBright }]}>Reject</Text>
+                      </Pressable>
+                    </>
+                  ) : ret.status === 'approved' && ret.refund_mode === 'manual' ? (
+                    <Pressable
+                      onPress={() => void creditWallet(ret)}
+                      disabled={returnBusyId !== null}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Credit wallet refund for ${ret.order_number}`}
+                      style={[styles.approveBtn, { flex: 1, justifyContent: 'center', opacity: returnBusyId ? 0.6 : 1 }]}
+                    >
+                      <Ionicons name="wallet-outline" size={15} color="#0C831F" />
+                      <Text style={[styles.approveText, { color: '#0C831F' }]}>
+                        Wallet credit ({formatPaise(ret.refund_amount_paise ?? ret.order_total_paise)})
+                      </Text>
+                    </Pressable>
+                  ) : ret.status === 'approved' && ret.refund_mode === 'razorpay_refund' ? (
+                    <Pressable
+                      onPress={() => void rzpRefund(ret)}
+                      disabled={returnBusyId !== null}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Execute Razorpay refund for ${ret.order_number}`}
+                      style={[styles.approveBtn, { flex: 1, justifyContent: 'center', opacity: returnBusyId ? 0.6 : 1 }]}
+                    >
+                      <Ionicons name="card-outline" size={15} color="#0C831F" />
+                      <Text style={[styles.approveText, { color: '#0C831F' }]}>
+                        Razorpay refund ({formatPaise(ret.refund_amount_paise ?? ret.order_total_paise)})
+                      </Text>
+                    </Pressable>
+                  ) : (
+                    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 6 }}>
+                      <Text style={{ color: surface.textMuted, fontSize: 11.5, fontWeight: '600' }}>
+                        {ret.status === 'refund_initiated'
+                          ? 'Razorpay refund chal raha hai — refund.processed webhook par auto-complete'
+                          : ret.status}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+              </View>
+            ))
+          )
+        ) : loading ? (
           <>
             {[1, 2, 3].map((i) => (
               <View key={i} style={[styles.skeletonCard, { backgroundColor: dark ? surface.surface1 : '#FFFFFF' }]}>
@@ -499,6 +828,43 @@ export const AdminApprovalsScreen: React.FC = () => {
             </Pressable>
           </View>
         </View>
+      </Modal>
+      {/* Returns reject modal (wave 048/050) */}
+      <Modal visible={returnRejectFor !== null} transparent animationType="slide" onRequestClose={() => setReturnRejectFor(null)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setReturnRejectFor(null)}>
+          <Pressable style={[styles.modalCard, { backgroundColor: dark ? surface.surface1 : '#FFFFFF' }]} onPress={() => undefined}>
+            {!!returnRejectFor && (
+              <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
+                {returnRejectFor.order_number} return reject karna hai? Wajah note me likho.
+              </Text>
+            )}
+            <TextInput
+              value={returnRejectNote}
+              onChangeText={setReturnRejectNote}
+              placeholder="Reason (e.g. photo evidence ke bina reject nahi hota)"
+              placeholderTextColor={surface.textMuted}
+              multiline
+              style={[styles.noteInput, { borderColor: surface.border, color: surface.textPrimary, backgroundColor: dark ? surface.surface2 : '#F6F7F9' }]}
+            />
+            {!!returnRejectErr && <Text style={[styles.rejectErr, { color: STATUS_COLORS.errorBright }]}>{returnRejectErr}</Text>}
+            <View style={{ flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.sm }}>
+              <Pressable style={[styles.rejectBtn, { borderColor: surface.border }]} onPress={() => setReturnRejectFor(null)}>
+                <Text style={[styles.rejectText, { color: surface.textSecondary }]}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.rejectConfirm, { opacity: returnBusyId ? 0.6 : 1 }]}
+                disabled={returnBusyId !== null}
+                onPress={() => returnRejectFor && void decideReturn(returnRejectFor, 'reject', returnRejectNote.trim() || 'Rejected by admin')}
+              >
+                {returnBusyId === returnRejectFor?.id ? (
+                  <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
+                ) : (
+                  <Text style={styles.rejectConfirmText}>Reject confirm</Text>
+                )}
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
       </Modal>
 
       {toast && (

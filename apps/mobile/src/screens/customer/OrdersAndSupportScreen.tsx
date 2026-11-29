@@ -328,7 +328,8 @@ export const OrdersAndSupportScreen: React.FC = () => {
             .from('return_requests')
             .select('id, order_id, status, created_at')
             .in('order_id', deliveredIds)
-            .not('status', 'in', '("rejected","completed")');
+            // rejected only — completed returns still show their chip (truth)
+            .not('status', 'in', '("rejected")');
           if (returnErr) {
             // Failed lookup ≠ no returns: hide the return CTA rather than
             // risk a duplicate/open-return conflict.
