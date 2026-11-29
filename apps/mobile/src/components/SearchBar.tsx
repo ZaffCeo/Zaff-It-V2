@@ -252,7 +252,7 @@ export default function SearchBar({
     <View style={styles.wrapper}>
       {/* MAIN SEARCH BAR */}
       <View style={styles.searchBar}>
-        <Search size={23} color={BLACK} strokeWidth={2.2} />
+        <Search size={23} color="#F8F9FA" strokeWidth={2.2} />
 
         <TextInput
           value={query}
@@ -271,7 +271,7 @@ export default function SearchBar({
         />
 
         {loading ? (
-          <ActivityIndicator color={BLACK} size="small" />
+          <ActivityIndicator color="#F8F9FA" size="small" />
         ) : query.length > 0 ? (
           <Pressable
             onPress={clearSearch}
@@ -279,7 +279,7 @@ export default function SearchBar({
             accessibilityLabel="Clear search"
             style={styles.clearButton}
           >
-            <X size={19} color={GREY} />
+            <X size={19} color="#9CA3AF" />
           </Pressable>
         ) : null}
 
@@ -291,7 +291,7 @@ export default function SearchBar({
           accessibilityLabel="Voice search"
           hitSlop={5}
         >
-          <Mic size={24} color={BLACK} strokeWidth={2} />
+          <Mic size={24} color="#F8F9FA" strokeWidth={2} />
         </Pressable>
 
         {/* PARCHI SCAN */}
@@ -421,31 +421,33 @@ const styles = StyleSheet.create({
   },
 
   searchBar: {
-    minHeight: 66,
+    // Founder rule (CODERABBIT_AUDIT_REQUEST.md): Blinkit-style tall
+    // dark-carbon design (#121417, h64).
+    height: 64,
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#121417',
     borderWidth: 1,
-    borderColor: '#E2E3E6',
+    borderColor: '#2A2B30',
     borderRadius: 22,
     paddingLeft: 16,
     paddingRight: 5,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.06,
+    shadowOpacity: 0.25,
     shadowRadius: 9,
-    elevation: 3,
+    elevation: 4,
   },
 
   input: {
     flex: 1,
     minWidth: 0,
-    height: 58,
+    height: 56,
     paddingHorizontal: 11,
     fontSize: 15,
     fontWeight: '500',
-    color: BLACK,
+    color: '#F8F9FA',
   },
 
   clearButton: {
@@ -458,7 +460,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderLeftWidth: 1,
-    borderLeftColor: '#E8E8E8',
+    borderLeftColor: '#2E3035',
     marginLeft: 4,
   },
 

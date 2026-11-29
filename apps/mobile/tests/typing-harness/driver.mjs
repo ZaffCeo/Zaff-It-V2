@@ -182,6 +182,7 @@ const searchInput = document.querySelector('[aria-label="Search Zaff-It"]');
 let typedOk = false;
 let typedValue = '';
 const setVal = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set;
+let suggestionsOpen = false;
 if (searchInput) {
   searchInput.dispatchEvent(new dom.window.Event('focus', { bubbles: true }));
   const sample = 'doodh';
@@ -191,15 +192,26 @@ if (searchInput) {
     await new Promise((r) => setTimeout(r, 15));
   }
   await new Promise((r) => setTimeout(r, 800));
-  typedValue = searchInput.value;
-  typedOk = typedValue === sample;
+  // CR fix: re-query AFTER the wait — a header remount replaces the input
+  // node, and the detached node keeps stale text. Require the MOUNTED input
+  // to be the same node (no remount in window), connected, and holding the
+  // typed value.
+  const liveInput = document.querySelector('[aria-label="Search Zaff-It"]');
+  const remountFree = liveInput === searchInput;
+  typedValue = liveInput ? liveInput.value : '';
+  typedOk = !!liveInput && liveInput.isConnected && typedValue === sample && remountFree;
   const bodyTyped = document.body.textContent.replace(/\s+/g, ' ');
-  const suggestionsOpen = /Suggestions|No matching results|See all results/i.test(bodyTyped);
-  console.log('TYPED VALUE:', JSON.stringify(typedValue), '| SUGGESTIONS BOX:', suggestionsOpen ? 'OPEN' : 'closed');
+  suggestionsOpen = /Suggestions|No matching results|See all results/i.test(bodyTyped);
+  console.log(
+    'TYPED VALUE:', JSON.stringify(typedValue),
+    '| MOUNTED NODE SAME:', remountFree,
+    '| SUGGESTIONS BOX:', suggestionsOpen ? 'OPEN' : 'closed',
+  );
   console.log(typedOk ? 'RESULT: TYPING_OK' : 'RESULT: FAIL typing');
 } else {
   console.log('SEARCH INPUT: missing');
 }
-const allOk = Object.values(checks).every(Boolean) && typedOk;
+// suggestions visibility now GATES the verdict (CR fix) — logged-only was weak
+const allOk = Object.values(checks).every(Boolean) && typedOk && suggestionsOpen;
 console.log(allOk ? 'RESULT: HOME_SMOKE_OK' : 'RESULT: FAIL');
 process.exit(allOk ? 0 : 2);

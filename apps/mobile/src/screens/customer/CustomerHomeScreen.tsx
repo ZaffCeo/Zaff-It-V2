@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   Image,
@@ -2032,6 +2032,15 @@ export const CustomerHomeScreen: React.FC = () => {
     </View>
   );
 
+  // Stable header proxy (CR fix): RNWeb FlatList remounts the whole header
+  // whenever ListHeaderComponent identity changes — promo timer (4.2s tick)
+  // previously wiped the founder SearchBar's in-flight query/suggestions.
+  // Proxy identity is created ONCE; content still updates because it renders
+  // the LATEST renderListHeader closure via ref.
+  const headerRenderRef = useRef<() => React.ReactElement | null>(renderListHeader);
+  headerRenderRef.current = renderListHeader;
+  const headerProxy = useRef<React.FC>(() => headerRenderRef.current()).current;
+
   return (
     <SafeAreaView
       style={[styles.safe, { backgroundColor: surface.canvasLowest }]}
@@ -2043,7 +2052,7 @@ export const CustomerHomeScreen: React.FC = () => {
           numColumns={2}
           keyExtractor={(item) => item.product_id}
           renderItem={renderProductCard}
-          ListHeaderComponent={renderListHeader}
+          ListHeaderComponent={headerProxy}
           ListEmptyComponent={
             !loading ? (
               <View style={styles.emptyPad}>
@@ -2064,7 +2073,7 @@ export const CustomerHomeScreen: React.FC = () => {
           numColumns={2}
           keyExtractor={(item) => item.product_id}
           renderItem={renderProductCard}
-          ListHeaderComponent={renderListHeader}
+          ListHeaderComponent={headerProxy}
           ListEmptyComponent={
             !loading ? (
               <View style={styles.emptyPad}>
