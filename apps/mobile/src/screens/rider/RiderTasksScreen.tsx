@@ -21,7 +21,8 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { supabase, isSupabaseConfigured } from '@/services/supabase';
-import { DemoDataBanner } from '@/components/Chrome';
+import { DemoDataBanner, ScreenBackChip } from '@/components/Chrome';
+import { useAppStore } from '@/store/useAppStore';
 
 export type RiderTasksLoadState = 'ready' | 'loading' | 'empty' | 'error';
 export type TaskPhase = 'offer' | 'pickup_en_route' | 'picked_up' | 'handover_ready';
@@ -222,6 +223,7 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
   if (loadState === 'loading') {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.skeletonWrap}>
           <View style={styles.skeletonBar} />
           <View style={styles.skeletonCard} />
@@ -233,6 +235,7 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
   if (loadState === 'error') {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.stateContainer}>
           <Text style={styles.stateTitle}>Dispatch Radar Offline</Text>
           <Text style={styles.stateBody}>
@@ -269,6 +272,7 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
         }
       >
         <DemoDataBanner note="DEMO DATA — duty/assignment live dispatch wave me aayega" />
+        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         {/* Online / Offline Duty Toggle Bar */}
         <View style={styles.dutyBar}>
           <View style={styles.dutyTextCol}>

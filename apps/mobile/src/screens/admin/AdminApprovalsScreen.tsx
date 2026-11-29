@@ -34,6 +34,7 @@ import {
 } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import { ScreenBackChip } from '@/components/Chrome';
 
 type VKind = 'seller' | 'rider' | 'service_provider';
 type VStatus = 'pending' | 'approved' | 'rejected';
@@ -223,6 +224,7 @@ export const AdminApprovalsScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: surface.background }]} edges={['top']}>
+      <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
       {/* Header — gold gradient band */}
       <LinearGradient
         colors={['#FFD34D', '#FFC703', '#F5B800']}

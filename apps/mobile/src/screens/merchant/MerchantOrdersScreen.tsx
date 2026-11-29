@@ -20,7 +20,8 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-import { DemoDataBanner } from '@/components/Chrome';
+import { DemoDataBanner, ScreenBackChip } from '@/components/Chrome';
+import { useAppStore } from '@/store/useAppStore';
 
 export type OrdersLoadState = 'ready' | 'loading' | 'empty' | 'error';
 export type MerchantOrderStatus =
@@ -195,6 +196,7 @@ export const MerchantOrdersScreen: React.FC<MerchantOrdersScreenProps> = ({
   if (loadState === 'loading') {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+      <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.skeletonWrap}>
           <View style={styles.skeletonCard} />
           <View style={styles.skeletonCard} />
@@ -206,6 +208,7 @@ export const MerchantOrdersScreen: React.FC<MerchantOrdersScreenProps> = ({
   if (loadState === 'error') {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.stateContainer}>
           <Text style={styles.stateTitle}>Orders Feed Disconnected</Text>
           <Text style={styles.stateBody}>
@@ -222,6 +225,7 @@ export const MerchantOrdersScreen: React.FC<MerchantOrdersScreenProps> = ({
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <DemoDataBanner note="DEMO DATA — live merchant order feed backend wave me aayega" />
+      <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
       <View style={styles.topHeader}>
         <Text style={styles.screenTitle}>Live Orders & Prep</Text>
         <View style={styles.tabRow}>

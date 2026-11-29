@@ -15,6 +15,7 @@ import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n/translations';
 import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/services/supabase';
 import { openRazorpayCheckout } from '@/services/razorpayCheckout';
+import { ScreenBackChip } from '@/components/Chrome';
 
 interface AdCampaign {
   id: string;
@@ -276,6 +277,7 @@ export const MerchantAdsScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: surface.background }]} edges={['top', 'left', 'right']}>
+      <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>

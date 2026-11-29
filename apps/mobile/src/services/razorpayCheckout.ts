@@ -92,6 +92,9 @@ export async function openRazorpayCheckout(
 
   return new Promise<RazorpayCheckoutResult>((resolve) => {
     let settled = false;
+    // CR fix: a failed attempt can be retried INSIDE the same modal — record
+    // the error but keep the promise pending so a later success still wins.
+    let attemptError: string | undefined;
     const finish = (result: RazorpayCheckoutResult) => {
       if (!settled) {
         settled = true;
@@ -114,17 +117,27 @@ export async function openRazorpayCheckout(
       },
       notes: input.orderNumber ? { order_number: input.orderNumber } : undefined,
       theme: { color: input.themeColor ?? '#FFC703' },
-      modal: { confirm_close: true },
+      // AUDIT H1: documented callback surface only — `handler` (success),
+      // `modal.ondismiss` (closed) and the `payment.failed` event. The old
+      // `payment.success/error/dismiss` event names are not documented and
+      // never fired, so the awaited promise could hang forever.
+      handler: (resp: RazorpayHandlerResponse) => {
+        finish({ outcome: 'success', paymentId: resp.razorpay_payment_id });
+      },
+      modal: {
+        confirm_close: true,
+        ondismiss: () => {
+          if (attemptError) {
+            finish({ outcome: 'failed', description: attemptError });
+          } else {
+            finish({ outcome: 'dismissed' });
+          }
+        },
+      },
     });
 
-    rzp.on('payment.success', (resp: RazorpayHandlerResponse) => {
-      finish({ outcome: 'success', paymentId: resp.razorpay_payment_id });
-    });
-    rzp.on('payment.error', (resp: RazorpayHandlerResponse) => {
-      finish({ outcome: 'failed', description: resp.error?.description });
-    });
-    rzp.on('payment.dismiss', () => {
-      finish({ outcome: 'dismissed' });
+    rzp.on('payment.failed', (resp: RazorpayHandlerResponse) => {
+      attemptError = resp.error?.description;
     });
 
     rzp.open();

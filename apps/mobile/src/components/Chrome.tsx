@@ -15,6 +15,7 @@ import {
   SURFACE_LIGHT,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { useNavigation } from '@react-navigation/native';
 
 export type ChromeMode = 'dark' | 'light';
 
@@ -506,3 +507,40 @@ export const DemoDataBanner: React.FC<{ note?: string }> = ({ note }) => (
     </Text>
   </View>
 );
+
+/** AUDIT Wave B6: founder rule — EVERY screen has a back affordance.
+    goBack when a stack entry exists; role-tab roots fall back to the
+    customer shell (super-app home). */
+const backChipStyles = StyleSheet.create({
+  row: { flexDirection: 'row', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 2 },
+  chip: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(18,20,22,0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,214,0,0.35)',
+  },
+});
+
+export const ScreenBackChip: React.FC<{ fallback?: () => void }> = ({ fallback }) => {
+  const navigation = useNavigation<{ canGoBack: () => boolean; goBack: () => void }>();
+  return (
+    <View style={backChipStyles.row}>
+      <Pressable
+        onPress={() => {
+          if (navigation.canGoBack?.()) navigation.goBack();
+          else fallback?.();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel="Go back"
+        hitSlop={8}
+        style={backChipStyles.chip}
+      >
+        <Ionicons name="arrow-back" size={18} color="#FFD600" />
+      </Pressable>
+    </View>
+  );
+};

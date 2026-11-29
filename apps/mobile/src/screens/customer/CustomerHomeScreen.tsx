@@ -55,10 +55,13 @@ import type { CustomerTabParamList } from '@/navigation/RootNavigator';
 interface StoreRow {
   id: string;
   name: string;
-  store_type: string;
+  // AUDIT H17: live stores table has no store_type / eta_* columns — it has
+  // prep_time_minutes. Kwick window stays 25-30 at render.
+  store_type?: string;
   is_open: boolean;
-  eta_min_minutes: number;
-  eta_max_minutes: number;
+  prep_time_minutes?: number | null;
+  eta_min_minutes?: number;
+  eta_max_minutes?: number;
 }
 
 interface CatalogueProduct {
@@ -533,7 +536,7 @@ export const CustomerHomeScreen: React.FC = () => {
     try {
       const { data: storesData, error: storesError } = await supabase
         .from('stores')
-        .select('id, name, store_type, is_open, eta_min_minutes, eta_max_minutes')
+        .select('id, name, is_open, prep_time_minutes, min_order_paise')
         .eq('is_active', true)
         .limit(5);
 
@@ -576,8 +579,10 @@ export const CustomerHomeScreen: React.FC = () => {
           selling_price_paise: Math.trunc(Number(row.selling_price_paise ?? 0)),
           available_to_sell: Math.trunc(Number(row.available_to_sell ?? 0)),
           unit_label: String(row.unit_label ?? '1 unit'),
-          eta_min_minutes: primaryStore.eta_min_minutes,
-          eta_max_minutes: primaryStore.eta_max_minutes,
+          // Zaff Kwick promise (founder rule) — live stores carry prep time,
+          // not ETA columns; render the 25-30 window.
+          eta_min_minutes: primaryStore.eta_min_minutes ?? 25,
+          eta_max_minutes: primaryStore.eta_max_minutes ?? 30,
           image_url: typeof row.image_url === 'string' && row.image_url.length > 0 ? row.image_url : null,
         }),
       );

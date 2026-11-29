@@ -4,7 +4,7 @@
  * grouped link grid, honest "coming soon" vertical placeholders,
  * preferences, legal & DPDP account deletion.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import {
   Image,
   Modal,
@@ -46,6 +46,7 @@ import {
   SUPABASE_FUNCTIONS_URL,
 } from '@/services/supabase';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
+import { ScreenBackChip } from '@/components/Chrome';
 import {
   ComingSoonCard,
   LinkRow,
@@ -317,9 +318,21 @@ export const AccountComplianceScreen: React.FC = () => {
     }
   };
 
+  // CR fix: which operation the visible error belongs to ('profile' default).
+  // Ref (not state/let) — survives the re-render the error triggers.
+  const failedOpRef = useRef<'profile' | 'signout'>('profile');
+
   const handleSignOut = async () => {
     if (isSupabaseConfigured()) {
-      await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut();
+      // CR fix: if server sign-out fails (network), the refresh token is still
+      // valid — wiping local state would silently re-hydrate a half-signed-out
+      // device. Keep session + basket and surface the error instead.
+      if (error) {
+        failedOpRef.current = 'signout';
+        setErrorMsg('Sign out fail hua — network check karke dobara try karo.');
+        return;
+      }
     }
     signOutReset();
   };
@@ -337,6 +350,7 @@ export const AccountComplianceScreen: React.FC = () => {
       edges={['top', 'left', 'right']}
     >
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
+        <ScreenBackChip />
         <View>
           <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
             {t.accountTitle}
@@ -371,7 +385,13 @@ export const AccountComplianceScreen: React.FC = () => {
             retryLabel={t.retryBtn}
             onRetry={() => {
               setErrorMsg(null);
-              void loadProfileData();
+              // CR fix: retry the operation that FAILED — a failed sign-out
+              // must re-attempt sign-out, not the profile loader.
+              if (failedOpRef.current === 'signout') {
+                void handleSignOut();
+              } else {
+                void loadProfileData();
+              }
             }}
             mode={colorScheme}
           />
