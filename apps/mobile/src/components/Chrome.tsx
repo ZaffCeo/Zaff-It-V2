@@ -476,3 +476,33 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 });
+
+/** AUDIT Wave B (H13/H14): visible DEMO label for sample-data surfaces —
+    founder honesty rule: koi screen live data ka illusion nahi de sakti. */
+const demoBannerStyles = StyleSheet.create({
+  wrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 16,
+    marginTop: 8,
+    marginBottom: 4,
+    paddingVertical: 7,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255,199,3,0.45)',
+    backgroundColor: 'rgba(255,199,3,0.10)',
+  },
+  icon: { fontSize: 12 },
+  text: { flex: 1, fontSize: 11, fontWeight: '700', letterSpacing: 0.2, color: '#FFD600' },
+});
+
+export const DemoDataBanner: React.FC<{ note?: string }> = ({ note }) => (
+  <View style={demoBannerStyles.wrap} accessibilityLabel="Demo data notice">
+    <Text style={demoBannerStyles.icon}>🧪</Text>
+    <Text style={demoBannerStyles.text} numberOfLines={2}>
+      {note ?? 'DEMO DATA — live backend connect wave me aayega'}
+    </Text>
+  </View>
+);

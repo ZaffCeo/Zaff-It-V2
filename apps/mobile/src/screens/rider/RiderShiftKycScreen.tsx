@@ -19,6 +19,7 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import { DemoDataBanner } from '@/components/Chrome';
 
 export type KycLoadState = 'ready' | 'loading' | 'empty' | 'error';
 export type DocVerifyStatus = 'verified' | 'pending' | 'rejected';
@@ -353,6 +354,7 @@ export const RiderShiftKycScreen: React.FC<RiderShiftKycScreenProps> = ({
           />
         }
       >
+        <DemoDataBanner note="DEMO DATA — KYC verification backend wave me aayega" />
         {/* Rider Identity Header */}
         <View style={styles.headerCard}>
           <Pressable

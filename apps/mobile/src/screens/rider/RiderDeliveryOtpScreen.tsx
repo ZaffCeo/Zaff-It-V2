@@ -18,6 +18,7 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { DemoDataBanner } from '@/components/Chrome';
 
 export type HandoverLoadState = 'ready' | 'loading' | 'empty' | 'error';
 
@@ -78,6 +79,9 @@ export const RiderDeliveryOtpScreen: React.FC<RiderDeliveryOtpScreenProps> = ({
 }) => {
   const navigation = useNavigation<any>();
   const [loadState, setLoadState] = useState<HandoverLoadState>(initialState);
+  // AUDIT H14: without a server verification callback this is a demo handover —
+  // the success banner must NOT claim server-side earnings credit.
+  const isDemoHandover = !onVerifyOtp;
   const [otpValue, setOtpValue] = useState('');
   const [codConfirmed, setCodConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -173,6 +177,7 @@ export const RiderDeliveryOtpScreen: React.FC<RiderDeliveryOtpScreenProps> = ({
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.container}>
+        <DemoDataBanner note="DEMO HANDOVER — server OTP verification live wave me aayega" />
         <View style={styles.headerCard}>
           <Pressable
             onPress={() => navigation.goBack()}
@@ -266,7 +271,9 @@ export const RiderDeliveryOtpScreen: React.FC<RiderDeliveryOtpScreenProps> = ({
           <View style={styles.successBanner}>
             <Text style={styles.successTitle}>Delivery Completed</Text>
             <Text style={styles.successSub}>
-              Handover OTP verified. Earnings credited to your shift ledger.
+              {isDemoHandover
+                ? 'Demo handover complete — server OTP verification aur earnings credit live wave me aayega.'
+                : 'Handover OTP verified. Earnings credited to your shift ledger.'}
             </Text>
           </View>
         )}

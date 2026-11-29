@@ -88,3 +88,20 @@ Kwick ETA, integer paise, back buttons, Twilio/Firebase ban, Supabase-only auth)
 ### CodeRabbit assertive review of PR #60 (16 findings) — triage
 - **FIXED (7):** 6-arg overload dropped + grants verified (045) · ad/pro reuse-row id mapping (real bug — would have sent undefined transaction_id) · reuse returns saved Razorpay reference (no duplicate RZP orders) · webhook late-capture flag error propagation · payment.failed excludes partially_refunded · products p locked in pricing cursor · partially-priced cart rejection · COD duplicate-id explicit guard
 - **SKIPPED with reason:** demo-OTP env-strictness (founder semantics: demo ON until gateway; prod fail-closed achieved) · CHECK NOT VALID (wallet_ledger tiny, instant validate) · dedup tie-breaker (index live; historical dup had distinct timestamps) · COD distinct message (existing v_n<>length check already rejected dups)
+
+## Wave B status (2026-11-28, PR #61) — SHIPPED ✅ (truth-in-UI)
+
+| Finding | Fix |
+|---------|-----|
+| H13 sample screens | `DemoDataBanner` (gold DEMO chip) on all 7 sample surfaces (merchant orders/inventory/dashboard, rider tasks/KYC/handover, admin radar); AdminOps save-notice honest when no server callback |
+| H14 handover false success | success banner honest in demo mode (`isDemoHandover`) — no fake earnings-credit claim without server verification |
+| H5 coupon UI truth | `couponApplied` derived from store promoCode — cleared coupon can never show APPLIED |
+| H6 promo verdict | cart-preview `promo_error` now surfaced + dead code cleared (no stuck "Validating…") |
+| H16 address fallback | navigates via PARENT stack to AddressBook; hard-coded address id fallback removed |
+| H18 wrong-order tracking | OrderTracking adopts route param orderId from native checkout |
+| H19 deletion copy | copy matches the real immediate-anonymize contract (screen + all 3 languages) |
+| H20 escrow claim | honest capture-after-satisfy copy (ServicesScreen ×2) |
+| B3 demo ids | uuid guards at Orders + AddressBook query sites (impossible-uuid → honest empty) |
+| B5 terms ETA | 15–30 → 25–30 min Zaff Kwick |
+
+Remaining: B6 back buttons (Wave C), H13 real backend wiring (backlog #5 wave).

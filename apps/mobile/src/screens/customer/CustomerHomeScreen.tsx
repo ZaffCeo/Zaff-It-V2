@@ -470,7 +470,9 @@ export const CustomerHomeScreen: React.FC = () => {
   // Stitch home additions: launch coupon, Parchi/WhatsApp list matcher,
   // nearby stores, and a lightweight toast.
   const [homeToast, setHomeToast] = useState<string | null>(null);
-  const [couponApplied, setCouponApplied] = useState(false);
+  // AUDIT H5: derived from the store's promoCode — a cleared coupon can never
+  // still show APPLIED (the old local flag survived external clears).
+  const couponApplied = useAppStore((s) => s.promoCode) === 'ZAFFFIRST';
   const [parchiOpen, setParchiOpen] = useState(false);
   const [parchiText, setParchiText] = useState('');
   const [parchiParsing, setParchiParsing] = useState(false);
@@ -728,7 +730,6 @@ export const CustomerHomeScreen: React.FC = () => {
 
   const applyFirstOrderCoupon = () => {
     setPromoCode('ZAFFFIRST');
-    setCouponApplied(true);
     setHomeToast('ZAFFFIRST applied — ₹199+ orders par ₹50 OFF checkout me dikhega');
   };
 

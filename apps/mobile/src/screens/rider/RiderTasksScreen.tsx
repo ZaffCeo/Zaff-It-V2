@@ -21,6 +21,7 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { supabase, isSupabaseConfigured } from '@/services/supabase';
+import { DemoDataBanner } from '@/components/Chrome';
 
 export type RiderTasksLoadState = 'ready' | 'loading' | 'empty' | 'error';
 export type TaskPhase = 'offer' | 'pickup_en_route' | 'picked_up' | 'handover_ready';
@@ -267,6 +268,7 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
           />
         }
       >
+        <DemoDataBanner note="DEMO DATA — duty/assignment live dispatch wave me aayega" />
         {/* Online / Offline Duty Toggle Bar */}
         <View style={styles.dutyBar}>
           <View style={styles.dutyTextCol}>

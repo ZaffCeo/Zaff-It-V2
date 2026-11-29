@@ -20,6 +20,7 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { DemoDataBanner } from '@/components/Chrome';
 
 export type OrdersLoadState = 'ready' | 'loading' | 'empty' | 'error';
 export type MerchantOrderStatus =
@@ -220,6 +221,7 @@ export const MerchantOrdersScreen: React.FC<MerchantOrdersScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+      <DemoDataBanner note="DEMO DATA — live merchant order feed backend wave me aayega" />
       <View style={styles.topHeader}>
         <Text style={styles.screenTitle}>Live Orders & Prep</Text>
         <View style={styles.tabRow}>

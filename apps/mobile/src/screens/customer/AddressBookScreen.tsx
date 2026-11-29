@@ -174,7 +174,8 @@ export const AddressBookScreen: React.FC = () => {
         .select(
           'id, label, recipient_name, phone, line1, line2, landmark, city, state, pincode, lat, lng, is_default',
         )
-        .eq('user_id', userId)
+        // AUDIT B3: demo/dev ids never reach uuid-filtered queries.
+        .eq('user_id', /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId) ? userId : '00000000-0000-0000-0000-000000000000')
         .order('is_default', { ascending: false })
         .order('created_at', { ascending: false });
 

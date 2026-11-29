@@ -102,7 +102,6 @@ export const CartCheckoutScreen: React.FC = () => {
   const cartItems = useAppStore((s) => s.cartItems);
   const promoCode = useAppStore((s) => s.promoCode);
   const setPromoCode = useAppStore((s) => s.setPromoCode);
-  const setSelectedAddress = useAppStore((s) => s.setSelectedAddress);
   const updateItemQuantity = useAppStore((s) => s.updateItemQuantity);
   const clearCart = useAppStore((s) => s.clearCart);
   const setActiveOrderId = useAppStore((s) => s.setActiveOrderId);
@@ -181,6 +180,7 @@ export const CartCheckoutScreen: React.FC = () => {
         discount_paise?: number;
         grand_total_paise?: number;
         wallet?: { balance_coins?: number; usable_coins?: number; usable_paise?: number };
+        promo_error?: string;
         error?: { message?: string };
       };
 
@@ -207,6 +207,15 @@ export const CartCheckoutScreen: React.FC = () => {
         balanceCoins: Math.trunc(json.wallet?.balance_coins ?? 0),
         usablePaise: Math.trunc(json.wallet?.usable_paise ?? 0),
       });
+      // AUDIT H6: surface the server's promo verdict — no more stuck
+      // "Validating…" when the code is rejected; clear the dead code.
+      if (json.promo_error) {
+        setPromoFeedback(`⚠️ ${json.promo_error}`);
+        setPromoInput('');
+        setPromoCode(null);
+      } else if (promoCode) {
+        setPromoFeedback(`${promoCode} applied ✅`);
+      }
     } catch {
       setServerTotals(localTotals);
     } finally {
@@ -256,17 +265,17 @@ export const CartCheckoutScreen: React.FC = () => {
   };
 
   const handleSelectAddressPress = () => {
-    const state = navigation.getState();
-    const routeNames = state?.routeNames ?? [];
-    if (routeNames.includes('AddressBook' as never)) {
-      navigation.navigate('AddressBook' as never);
+    // AUDIT H16 fix: AddressBook lives in the PARENT customer stack (this
+    // screen is a tab) — the old tab-level route check always failed and fell
+    // back to a hard-coded address id. Navigate via the parent stack.
+    const parent = navigation.getParent() as
+      | { navigate: (name: never) => void }
+      | undefined;
+    if (parent?.navigate) {
+      parent.navigate('AddressBook' as never);
       return;
     }
-    // Fallback before RootNavigator wires AddressBook route: set Makrana Central default
-    setSelectedAddress(
-      '00000000-0000-4000-8000-000000000101',
-      'Home • Station Road, Makrana 341505',
-    );
+    setErrorMsg('Address book unavailable — app restart karke dobara try karo.');
   };
 
   const handlePlaceOrder = async () => {

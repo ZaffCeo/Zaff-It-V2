@@ -192,9 +192,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDictionary> = {
     termsOfServiceTitle: 'Terms of Service',
     deleteAccountTitle: 'Delete Account',
     deleteAccountWarning:
-      'Your account will be scheduled for permanent deletion with a 30-day grace period. Active orders must be completed first.',
-    deleteAccountConfirmBtn: 'Schedule Account Deletion',
-    deleteAccountSuccess: 'Account deletion scheduled. You can cancel within 30 days by signing back in.',
+      'Deletion runs immediately: your name, phone and email are anonymized, saved addresses are deleted, and your sign-in account is removed (DPDP Act 2023). This action is irreversible.',
+    deleteAccountConfirmBtn: 'Delete My Account',
+    deleteAccountSuccess: 'Account deleted — your personal data has been anonymized and the sign-in account removed.',
     logoutBtn: 'Sign Out',
   },
   hi: {
@@ -284,9 +284,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDictionary> = {
     termsOfServiceTitle: 'सेवा की शर्तें',
     deleteAccountTitle: 'अकाउंट हटाएँ',
     deleteAccountWarning:
-      'आपका अकाउंट 30 दिनों की अवधि के बाद स्थायी रूप से हटा दिया जाएगा। सक्रिय ऑर्डर पहले पूरे होने चाहिए।',
-    deleteAccountConfirmBtn: 'अकाउंट हटाने का अनुरोध करें',
-    deleteAccountSuccess: 'अकाउंट हटाने का अनुरोध दर्ज हो गया है।',
+      'Delete turant chalta hai: naam, phone aur email anonymize ho jate hain, saved addresses delete hote hain, aur sign-in account remove ho jata hai (DPDP Act 2023). Ye action irreversible hai.',
+    deleteAccountConfirmBtn: 'Mera Account Delete Karo',
+    deleteAccountSuccess: 'Account delete ho gaya — aapka personal data anonymize ho gaya aur sign-in account remove ho gaya.',
     logoutBtn: 'साइन आउट करें',
   },
   'hi-Latn': {
@@ -376,9 +376,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationDictionary> = {
     termsOfServiceTitle: 'Terms of Service',
     deleteAccountTitle: 'Account Delete Karein',
     deleteAccountWarning:
-      'Aapka account 30-day grace window ke saath delete schedule hoga. Active orders pehle complete hone chahiye.',
-    deleteAccountConfirmBtn: 'Account Deletion Schedule Karein',
-    deleteAccountSuccess: 'Account deletion schedule ho gaya hai.',
+      'Delete turant chalta hai: naam, phone aur email anonymize ho jate hain, saved addresses delete hote hain, aur sign-in account remove ho jata hai (DPDP Act 2023). Ye action irreversible hai.',
+    deleteAccountConfirmBtn: 'Mera Account Delete Karo',
+    deleteAccountSuccess: 'Account delete ho gaya — aapka personal data anonymize ho gaya aur sign-in account remove ho gaya.',
     logoutBtn: 'Sign Out',
   },
 };
