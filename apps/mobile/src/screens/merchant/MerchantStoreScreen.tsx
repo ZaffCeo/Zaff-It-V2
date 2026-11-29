@@ -75,6 +75,13 @@ export const MerchantStoreScreen: React.FC = () => {
   });
   const [editErr, setEditErr] = useState<string | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
+  /** min-order field text at open time — unchanged field keeps stored paise */
+  const [initialMinOrder, setInitialMinOrder] = useState('');
+
+  const dismissEdit = () => {
+    // Android back / scrim / Cancel must not yank the sheet mid-save
+    if (!savingEdit) setEditFor(null);
+  };
 
   const loadData = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
@@ -166,6 +173,11 @@ export const MerchantStoreScreen: React.FC = () => {
           : String(Math.round(store.min_order_paise / 100)),
       gstin: store.gstin ?? '',
     });
+    setInitialMinOrder(
+      store.min_order_paise === null
+        ? ''
+        : String(Math.round(store.min_order_paise / 100)),
+    );
   };
 
   const validateEdit = (): { error: string } | { payload: Record<string, unknown> } => {
@@ -182,9 +194,15 @@ export const MerchantStoreScreen: React.FC = () => {
     if (!Number.isInteger(prep) || prep < 0 || prep > 240) {
       return { error: 'Prep time 0–240 minutes ke beech rakho' };
     }
-    const minRs = Number(editForm.minOrder.trim());
-    if (!Number.isInteger(minRs) || minRs < 0 || minRs > 5000) {
-      return { error: 'Min order ₹0–₹5,000 ke beech rakho' };
+    // untouched min-order field keeps the stored paise value exactly
+    const minOrderChanged = editForm.minOrder !== initialMinOrder;
+    let minOrderPaise: number | null = editFor !== null ? editFor.min_order_paise : null;
+    if (minOrderChanged) {
+      const minRs = Number(editForm.minOrder.trim());
+      if (!Number.isInteger(minRs) || minRs < 0 || minRs > 5000) {
+        return { error: 'Min order ₹0–₹5,000 ke beech rakho' };
+      }
+      minOrderPaise = minRs * 100;
     }
     const gstin = editForm.gstin.trim().toUpperCase();
     const gstinRe = /^\d{2}[A-Z]{5}\d{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
@@ -196,7 +214,7 @@ export const MerchantStoreScreen: React.FC = () => {
         opens_at: `${opens}:00`,
         closes_at: `${closes}:00`,
         prep_time_minutes: prep,
-        min_order_paise: minRs * 100,
+        min_order_paise: minOrderPaise,
         gstin: gstin === '' ? null : gstin,
         updated_at: new Date().toISOString(),
       },
@@ -213,12 +231,19 @@ export const MerchantStoreScreen: React.FC = () => {
     setSavingEdit(true);
     setEditErr(null);
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('stores')
         .update(v.payload)
-        .eq('id', editFor.id);
-      if (error !== null) {
-        setEditErr(`Save failed: ${error.message}`);
+        .eq('id', editFor.id)
+        .select('id')
+        .single();
+      if (error !== null || data === null) {
+        // 0 affected rows = RLS blocked (not the owner of this store)
+        setEditErr(
+          error !== null && error.message !== ''
+            ? `Save failed: ${error.message}`
+            : 'Save fail — 0 rows updated. Is store ko edit karne ki permission nahi hai.',
+        );
       } else {
         setStores((rows) =>
           rows.map((r) =>
@@ -417,11 +442,11 @@ export const MerchantStoreScreen: React.FC = () => {
         visible={editFor !== null}
         animationType="slide"
         transparent
-        onRequestClose={() => setEditFor(null)}
+        onRequestClose={dismissEdit}
       >
         <Pressable
           style={styles.editScrim}
-          onPress={() => setEditFor(null)}
+          onPress={dismissEdit}
         >
           <Pressable
             style={[styles.editSheet, { backgroundColor: colorScheme === 'dark' ? surface.surface1 : '#FFFFFF' }]}
@@ -505,7 +530,7 @@ export const MerchantStoreScreen: React.FC = () => {
 
             <View style={styles.editActions}>
               <Pressable
-                onPress={() => setEditFor(null)}
+                onPress={dismissEdit}
                 accessibilityRole="button"
                 accessibilityLabel="Cancel store settings edit"
                 style={[styles.editCancelBtn, { borderColor: surface.border }]}
