@@ -80,3 +80,4 @@ founder decision (requires force-push coordination).
 | `057_z_coin_summary.sql` | 2026-11-29 `z_coin_summary_057`: `get_z_coin_summary()` SECURITY DEFINER RPC — self-scoped (auth.uid only), balance/lifetime_earned/redeemed_total; tier math client-side (zCoinTiers.ts) | Applied |
 | `058_wallet_spendable_guard.sql` | 2026-11-29 `wallet_spendable_guard_058`: cross-user balance read blocked (self/admin/service/cron-context only) | Applied |
 | `058b_wallet_spendable_guard_fix.sql` | 2026-11-29 `wallet_spendable_guard_058b`: auth.uid() crash on sub-less service claims fixed (manual sub parse, service short-circuit) | Applied |
+| `059_check_rate_limit_lockdown.sql` | 2026-11-29 `crl_lockdown_059`: check_rate_limit service-role only (CWE-799 global-GC wipe closed), per-key GC + advisory lock (CWE-362 race) | Applied |

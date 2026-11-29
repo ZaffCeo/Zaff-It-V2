@@ -113,6 +113,7 @@ export const WalletScreen: React.FC = () => {
   // spendable `balance` only drives what can still be redeemed.
   const [lifetime, setLifetime] = useState(425);
   const [celebrateIdx, setCelebrateIdx] = useState<number | null>(null);
+  const [tierLoadFailed, setTierLoadFailed] = useState(false);
   // CR fix: animation values are created at RENDER time via useMemo (keyed to
   // celebrateIdx) so the modal's coin views bind the SAME objects the effect
   // animates — a ref would render null first and leave coins invisible.
@@ -193,6 +194,8 @@ export const WalletScreen: React.FC = () => {
     };
   }, [celebrateIdx, celeAnims]);
 
+  const [tierRetryTick, setTierRetryTick] = useState(0);
+
   const dismissCelebration = () => {
     const idx = celebrateIdx;
     setCelebrateIdx(null);
@@ -235,6 +238,7 @@ export const WalletScreen: React.FC = () => {
         const { data: sess } = await supabase.auth.getSession();
         const uid = sess.session?.user?.id;
         if (!uid) return;
+        // tierRetryTick: summary retry re-runs this effect (deps below)
 
         // Wave 17: real tier summary (balance + lifetime earned) from the
         // 057 RPC — SECURITY DEFINER, auth.uid()-scoped, zero client trust.
@@ -247,6 +251,7 @@ export const WalletScreen: React.FC = () => {
             const life = Number((sum as { lifetime_earned?: number }).lifetime_earned ?? 0);
             setBalance(bal);
             setLifetime(life);
+            setTierLoadFailed(false);
             setIsLive(true);
             // Tier unlock celebration: only a STRICTLY higher tier than the
             // last seen one celebrates (persisted locally per device).
@@ -258,8 +263,13 @@ export const WalletScreen: React.FC = () => {
             }
           }
         } catch {
-          // summary failure keeps demo data; ledger fetch below still runs
+          // CR fix: summary failure must NOT present a seeded tier as real.
+          // Lifetime resets to 0 (unknown) and the tier card shows a retry.
+          summaryOk = false;
+          setTierLoadFailed(true);
+          setLifetime(0);
         }
+        if (!summaryOk) setTierLoadFailed(true);
 
         const { data: rows } = await supabase
           .from('wallet_ledger')
@@ -315,7 +325,7 @@ export const WalletScreen: React.FC = () => {
         // keep demo data on failure
       }
     })();
-  }, []);
+  }, [tierRetryTick]);
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: surface.background }]}>
@@ -471,11 +481,22 @@ export const WalletScreen: React.FC = () => {
             <Text style={[styles.tierTitle, { color: surface.textPrimary }]}>
               {tier.current.name} Tier
             </Text>
-            {tier.next && (
+            {tierLoadFailed && isLive ? (
+              <Pressable
+                onPress={() => setTierRetryTick((t) => t + 1)}
+                accessibilityRole="button"
+                accessibilityLabel="Retry tier summary load"
+                style={styles.tierRetryBtn}
+                hitSlop={6}
+              >
+                <Ionicons name="refresh" size={13} color={BRAND_COLORS.goldenYellowPressed} />
+                <Text style={styles.tierRetryText}>Tier summary load nahi hua — retry</Text>
+              </Pressable>
+            ) : tier.next ? (
               <Text style={[styles.tierNext, { color: surface.textMuted }]}>
                 {tier.coinsToNext.toLocaleString('en-IN')} coins earned aur → {tier.next.name}
               </Text>
-            )}
+            ) : null}
           </View>
           <View style={[styles.tierTrack, { backgroundColor: surface.surface3 }]}>
             <View
@@ -1129,6 +1150,13 @@ const styles = StyleSheet.create({
   tierRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   tierTitle: { fontSize: 15, fontWeight: '800' },
   tierNext: { fontSize: 12, marginLeft: 'auto' },
+  tierRetryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 4,
+  },
+  tierRetryText: { fontSize: 12, fontWeight: '800', color: BRAND_COLORS.goldenYellowPressed },
   tierTrack: {
     height: 10,
     borderRadius: 999,
