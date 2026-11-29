@@ -35,6 +35,8 @@ interface ChatBubble {
   text: string;
   tools?: Array<{ tool: string; ok: boolean; write: boolean }>;
   proposals?: ZaffyProposal[];
+  /** Sab AI providers down the — honest "busy" reply (edge v17 ai_degraded). */
+  degraded?: boolean;
 }
 
 const SUGGESTIONS = [
@@ -132,6 +134,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           text: res.reply,
           tools: res.tool_trace.length > 0 ? res.tool_trace : undefined,
           proposals: res.proposals.length > 0 ? res.proposals : undefined,
+          degraded: res.ai_degraded === true,
         });
       } catch (e) {
         const msg =
@@ -308,6 +311,12 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
               <Text style={styles.zaffyAvatarText}>🤖</Text>
             </View>
             <Text style={styles.zaffyName}>Zaffy</Text>
+            {item.degraded ? (
+              <View style={styles.degradedChip}>
+                <Ionicons name="hourglass-outline" size={9} color="#8A6D00" />
+                <Text style={styles.degradedChipText}>AI busy</Text>
+              </View>
+            ) : null}
           </View>
           <Text style={styles.zaffyText}>{item.text}</Text>
           {item.tools ? (
@@ -617,6 +626,17 @@ const styles = StyleSheet.create({
   },
   zaffyAvatarText: { fontSize: 12 },
   zaffyName: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '900', color: '#FFE9A8' },
+  degradedChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: 'rgba(255,199,3,0.18)',
+    borderRadius: 999,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    marginLeft: 'auto',
+  },
+  degradedChipText: { color: '#8A6D00', fontSize: 9.5, fontWeight: '900' },
   zaffyText: { fontSize: TYPOGRAPHY.bodyMd.fontSize, lineHeight: 20, color: '#FFFFFF' },
   toolRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   toolChip: {
