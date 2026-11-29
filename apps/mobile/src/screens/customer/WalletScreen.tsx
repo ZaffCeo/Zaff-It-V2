@@ -113,10 +113,16 @@ export const WalletScreen: React.FC = () => {
   // spendable `balance` only drives what can still be redeemed.
   const [lifetime, setLifetime] = useState(425);
   const [celebrateIdx, setCelebrateIdx] = useState<number | null>(null);
-  const celeAnims = useRef<{
-    falls: Animated.Value[];
-    opacs: Animated.Value[];
-  } | null>(null);
+  // CR fix: animation values are created at RENDER time via useMemo (keyed to
+  // celebrateIdx) so the modal's coin views bind the SAME objects the effect
+  // animates — a ref would render null first and leave coins invisible.
+  const celeAnims = useMemo(() => {
+    if (celebrateIdx === null) return null;
+    return {
+      falls: Array.from({ length: 10 }, () => new Animated.Value(0)),
+      opacs: Array.from({ length: 10 }, () => new Animated.Value(0)),
+    };
+  }, [celebrateIdx]);
   const [ledger, setLedger] = useState<LedgerEntry[]>(SEED_LEDGER);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [toast, setToast] = useState<string | null>(null);
@@ -163,17 +169,10 @@ export const WalletScreen: React.FC = () => {
   // Wave 17: tier unlock celebration — one-shot gold-coin burst.
   const CELE_COIN_COUNT = 10;
   React.useEffect(() => {
-    if (celebrateIdx === null) return;
-    const falls: Animated.Value[] = [];
-    const opacs: Animated.Value[] = [];
-    for (let i = 0; i < CELE_COIN_COUNT; i += 1) {
-      falls.push(new Animated.Value(-60));
-      opacs.push(new Animated.Value(0));
-    }
-    celeAnims.current = { falls, opacs };
-    const seq = falls.map((f, i) =>
+    if (celebrateIdx === null || !celeAnims) return;
+    const seq = celeAnims.falls.map((f, i) =>
       Animated.parallel([
-        Animated.timing(opacs[i], {
+        Animated.timing(celeAnims.opacs[i], {
           toValue: 1,
           duration: 160,
           delay: i * 110,
@@ -191,9 +190,8 @@ export const WalletScreen: React.FC = () => {
     Animated.parallel(seq).start();
     return () => {
       seq.forEach((a) => a.stop());
-      celeAnims.current = null;
     };
-  }, [celebrateIdx]);
+  }, [celebrateIdx, celeAnims]);
 
   const dismissCelebration = () => {
     const idx = celebrateIdx;
@@ -240,9 +238,11 @@ export const WalletScreen: React.FC = () => {
 
         // Wave 17: real tier summary (balance + lifetime earned) from the
         // 057 RPC — SECURITY DEFINER, auth.uid()-scoped, zero client trust.
+        let summaryOk = false;
         try {
           const { data: sum } = await supabase.rpc('get_z_coin_summary');
           if (sum && typeof sum === 'object') {
+            summaryOk = true;
             const bal = Number((sum as { balance?: number }).balance ?? 0);
             const life = Number((sum as { lifetime_earned?: number }).lifetime_earned ?? 0);
             setBalance(bal);
@@ -269,7 +269,10 @@ export const WalletScreen: React.FC = () => {
           .limit(14);
         if (rows && rows.length > 0) {
           setIsLive(true);
-          if (rows[0]?.balance_after != null) setBalance(rows[0].balance_after);
+          // CR fix: ledger balance_after can overstate spendable for up to a
+          // day (expired-but-not-yet-swept credits); the 057 summary already
+          // excludes them — only fall back to ledger when summary failed.
+          if (!summaryOk && rows[0]?.balance_after != null) setBalance(rows[0].balance_after);
           setLedger(
             rows.map((r, i) => ({
               id: String(r.id ?? `${r.created_at}-${i}`),
@@ -296,6 +299,10 @@ export const WalletScreen: React.FC = () => {
             marks.push(days.has(d.toDateString()));
           }
           setStreakDays(marks);
+        } else if (rows) {
+          // CR fix: successful EMPTY ledger = new live account — seed demo
+          // rows must not pose as a "Real-time ledger".
+          setLedger([]);
         }
         const { data: ordRows } = await supabase
           .from('orders')
@@ -915,10 +922,10 @@ export const WalletScreen: React.FC = () => {
       >
         <View style={styles.celeRoot}>
           {celebrateIdx !== null &&
+            celeAnims &&
             Array.from({ length: CELE_COIN_COUNT }).map((_, i) => {
-              const anims = celeAnims.current;
-              const fall = anims?.falls[i] ?? new Animated.Value(0);
-              const opac = anims?.opacs[i] ?? new Animated.Value(0);
+              const fall = celeAnims.falls[i];
+              const opac = celeAnims.opacs[i];
               const leftPct = 8 + i * 9;
               const size = 20 + (i % 3) * 8;
               return (

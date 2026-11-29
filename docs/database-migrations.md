@@ -78,3 +78,5 @@ founder decision (requires force-push coordination).
 | `055_store_edit_fix.sql` | 2026-11-29 `store_edit_fix_055`: CR fixes — purana `stores_prep_time_minutes_check (>=1)` drop (prep=0 allowed), GSTIN check NOT VALID→VALIDATE pattern; UI: save ab affected-row confirm karta hai (0 rows = honest RLS-block error), untouched min-order field stored paise preserve karta hai, modal dismiss mid-save guard | Applied — prep=0 live-verified |
 | `056_store_edit_validate.sql` | 2026-11-29 `store_edit_validate_056`: `stores_gstin_format_check` VALIDATE apne transaction me (055 se split, CR nit) | Applied |
 | `057_z_coin_summary.sql` | 2026-11-29 `z_coin_summary_057`: `get_z_coin_summary()` SECURITY DEFINER RPC — self-scoped (auth.uid only), balance/lifetime_earned/redeemed_total; tier math client-side (zCoinTiers.ts) | Applied |
+| `058_wallet_spendable_guard.sql` | 2026-11-29 `wallet_spendable_guard_058`: cross-user balance read blocked (self/admin/service/cron-context only) | Applied |
+| `058b_wallet_spendable_guard_fix.sql` | 2026-11-29 `wallet_spendable_guard_058b`: auth.uid() crash on sub-less service claims fixed (manual sub parse, service short-circuit) | Applied |
