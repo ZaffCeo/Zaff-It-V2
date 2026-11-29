@@ -144,6 +144,10 @@ if (process.env.LOGIN_TEST) {
   const distributed = otpInputs[1].value === pasteTarget && otpInputs[2].value === '3';
   console.log('PASTE DISTRIBUTES:', distributed ? 'PASS' : 'FAIL');
   if (!distributed) process.exit(2);
+  // and it must NOT auto-submit the (possibly shifted) code — no error banner
+  const bannerAfterPaste = document.querySelector('[role=alert]');
+  console.log('AUTO-SUBMIT SUPPRESSED:', bannerAfterPaste ? 'FAIL' : 'PASS');
+  if (bannerAfterPaste) process.exit(2);
 
   // Phase 4: screen-level back control in the PRODUCTION single-route state —
   // LoginOtp mounts alone (branch swap), so back flips hasCompletedOnboarding

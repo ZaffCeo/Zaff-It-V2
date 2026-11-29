@@ -237,9 +237,9 @@ export const LoginOtpScreen: React.FC = () => {
       return;
     }
     // In-place correction: RN onChangeText returns the RESULTING text, so
-    // typing 9 over slot value 3 arrives as "39". Only classify it as a
-    // correction when a matching digit KEYDOWN just preceded the input event
-    // — a paste never has one.
+    // typing 9 over slot value 3 arrives as "39". Classify as correction ONLY
+    // when a matching digit KEYDOWN just preceded the input event — soft
+    // keyboards (the login use case) always emit it; a paste never does.
     const lastKey = lastDigitKeyRef.current;
     lastDigitKeyRef.current = null;
     if (
@@ -256,10 +256,15 @@ export const LoginOtpScreen: React.FC = () => {
     // paste / autofill: distribute from the current box
     const chars = digits.slice(0, 6 - index).split('');
     for (let k = 0; k < chars.length; k++) next[index + k] = chars[k];
+    // Ambiguous event (multi-char over filled content with NO keydown —
+    // Android hardware keyboards skip onKeyPress) can render a shifted code;
+    // NEVER auto-submit that. Empty-region pastes / SMS autofill stay
+    // auto-verify.
+    const overwritesFilled = digits.length > 1 && otpSlots.slice(index + 1).some(Boolean);
     setOtpSlots(next);
     const lastFilled = Math.min(index + chars.length - 1, 5);
     otpRefs.current[lastFilled]?.blur();
-    tryAutoSubmit(next);
+    if (!overwritesFilled) tryAutoSubmit(next);
   };
 
   const handleBoxKey = (index: number, key: string) => {
