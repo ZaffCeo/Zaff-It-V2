@@ -117,4 +117,4 @@ Remaining: B6 back buttons (Wave C), H13 real backend wiring (backlog #5 wave).
 | H4 sign-out basket | signOutReset clears cart/coupon/promo — next user on device inherits nothing |
 | H17 schema alignment | **live-schema verified**: stores has NO store_type/eta_* (it has prep_time_minutes); orders has NO grand_total_paise/eta_minutes (total_paise). Fixed 4 broken queries: CustomerHome stores select, OrderTracking orders select (tracking was ALWAYS erroring), CategoryDeepDive stores select, zaffy-ai-assistant track_my_order. ETA renders as honest Zaff Kwick 25-30 |
 
-Pending (non-blocking): zaffy-ai-assistant redeploy (75KB body — committed fix, deploy in next fn batch).
+Follow-up: zaffy-ai-assistant v16 redeployed 2026-11-29 (75KB inline deploy OK, verify_jwt=true preserved). Pending item CLOSED.
