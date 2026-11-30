@@ -36,6 +36,27 @@ function getNotifications(): typeof NotificationsNS | null {
 
 let handlerConfigured = false;
 
+/** Registered this session — reused at sign-out so cleanup doesn't need an
+ * Expo round-trip (bounded sign-out path, CR round-2). */
+let lastRegisteredToken: string | null = null;
+
+/** Bounds a promise; resolves `fallback` if `ms` elapses first. */
+function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise<T>((resolve) => {
+    const timer = setTimeout(() => resolve(fallback), ms);
+    p.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      () => {
+        clearTimeout(timer);
+        resolve(fallback);
+      },
+    );
+  });
+}
+
 /** Foreground presentation: banner + sound + badge on the 'orders' channel. */
 function configureForegroundHandler(): void {
   const Notifications = getNotifications();
@@ -86,14 +107,28 @@ export async function unregisterPushToken(): Promise<boolean> {
     const projectId = extra?.eas?.projectId;
     if (!projectId || projectId === PLACEHOLDER_PROJECT_ID) return false;
 
-    const { data: token } = await Notifications.getExpoPushTokenAsync({
-      projectId,
-    });
+    // Prefer the token cached from registration (no Expo round-trip); fall
+    // back to fetching it, both bounded so sign-out never hangs on Expo.
+    let token = lastRegisteredToken;
+    if (!token) {
+      const fetched = await withTimeout(
+        Notifications.getExpoPushTokenAsync({ projectId }),
+        2500,
+        null,
+      );
+      token = fetched?.data ?? null;
+    }
     if (!token) return false;
 
-    const { error } = await supabase.rpc('unregister_device_token', {
+    const rpcCall = supabase.rpc('unregister_device_token', {
       p_expo_push_token: token,
+    }) as unknown as Promise<{ error: { message: string } | null }>;
+    // timeout fallback resolves as a FAILURE — a bounded cleanup must not
+    // report success (and must not clear the cached token) on a timeout
+    const { error } = await withTimeout(rpcCall, 2500, {
+      error: { message: 'unregister timeout' },
     });
+    if (!error) lastRegisteredToken = null;
     return !error;
   } catch {
     return false;
@@ -134,6 +169,7 @@ export async function registerPushToken(): Promise<PushRegistrationStatus> {
       projectId,
     });
     if (!token) return 'failed';
+    lastRegisteredToken = token;
 
     // Ownership-aware registration (CR round-1, CWE-613): the
     // security-definer RPC stamps user_id from auth.uid() and takes over a

@@ -1,26 +1,32 @@
-// notify-sweep v3 (Wave 26, backlog #10): dispatches PENDING notifications
+// notify-sweep v4 (Wave 26, backlog #10): dispatches PENDING notifications
 // via the Expo push service to each recipient's registered device tokens.
 //
-// Security (CWE-306 fix, CR round-1): public endpoint (verify_jwt = false —
-// same exemption class as razorpay-webhook) with a scoped shared secret:
-// callers MUST send `Authorization: Bearer $NOTIFY_SWEEP_SECRET`, verified
-// BEFORE the debounce claim and before any service-role read. The trigger
-// (063c) and the cron kick read the same secret from the private schema
-// (never exposed to clients); the value lives in edge-function env + private
-// schema only — never in git.
+// Security (CR round-1): public endpoint (verify_jwt = false — same exemption
+// class as razorpay-webhook) with a scoped shared secret: callers MUST send
+// `Authorization: Bearer $NOTIFY_SWEEP_SECRET`, verified BEFORE the debounce
+// claim and before any service-role read. The trigger (063c) and the cron
+// kick read the same secret from the private schema (never exposed to
+// clients); the value lives in edge-function env + private schema only.
 //
-// Correctness (CR round-1):
-//   - per-token ledger `notification_dispatches` → idempotency per device,
-//     not per notification; re-sweeps only resend to devices not yet
-//     accepted
-//   - Expo per-message tickets are parsed; a notification is marked
-//     push_dispatched_at ONLY when every eligible token's ticket is 'ok';
-//     rejected devices stay retryable within the 7-day window
-//   - selection runs the token-eligibility filter BEFORE the row limit, so
-//     rows without any eligible token can never starve the queue; they stay
-//     pending and retryable (a later token registration revives them)
-//   - per-minute cron kick (`notify-sweep-kick`, 063c) drains rows that the
-//     10s debounce rejected, plus any backlog beyond one batch
+// Correctness (CR rounds 1–2):
+//   - per-token ledger `notification_dispatches` with status:
+//     rows are pre-written 'in_flight' BEFORE the provider call and become
+//     'accepted' only on an ok Expo ticket — overlapping sweeps exclude
+//     in-flight pairs, so a slow sweep cannot double-send (round-2);
+//     stale in_flight (>2 min, crashed sweep) is reclaimable
+//   - a failed ledger read aborts the sweep instead of dispatching on an
+//     empty ledger (round-2)
+//   - fair selection: notifications.push_last_attempt_at (063d) orders
+//     never-attempted rows first, so repeatedly-rejected rows cannot
+//     monopolize sweeps (round-2)
+//   - accepted-ticket persistence is checked; completion marking is skipped
+//     when the durable ledger write fails (round-2)
+//   - fully-accepted rows whose marker update previously failed are
+//     reconciled (marker retried) without re-sending (round-2)
+//   - eligibility filter runs BEFORE the row limit, so token-less rows
+//     never starve the queue; they stay pending and retryable
+//   - per-minute cron kick (`notify-sweep-kick`, 063c, owner-only EXECUTE)
+//     drains rows the 10s debounce rejected, plus backlog beyond one batch
 //
 // Honest degradation: EXPO_PROJECT_ID unset (EAS project ID deferred) →
 // reports push_disabled and leaves rows pending for a later sweep.
@@ -33,6 +39,8 @@ const MAX_TOKENS_PER_USER = 10;
 const MAX_PENDING_PAGES = 5;
 const PENDING_PAGE_SIZE = 100;
 const EXPO_BATCH_SIZE = 100;
+const IN_FLIGHT_FRESH_MS = 2 * 60 * 1000;
+const RECONCILE_LIMIT_PER_SWEEP = 10;
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -61,6 +69,13 @@ interface PendingRow {
   title: string;
   body: string | null;
   data: Record<string, unknown> | null;
+}
+
+interface LedgerRow {
+  notification_id: string;
+  expo_push_token: string;
+  status: string;
+  dispatched_at: string;
 }
 
 interface DispatchTask {
@@ -117,13 +132,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return jsonOk({ swept: false, reason: 'sweep_in_progress' });
     }
 
-    // 4. select eligible rows: pending (7-day window), ordered oldest first,
-    //    filtered to rows that still have at least one token not yet
-    //    ledgered — eligibility filter runs BEFORE the row limit
+    // 4. select rows with fair ordering: never-attempted rows first, then
+    //    oldest; eligibility (≥1 token not excluded by the ledger) is
+    //    applied BEFORE the row limit so token-less rows can't starve
+    //    the queue
     const selected: PendingRow[] = [];
     const eligibleByRow = new Map<string, string[]>();
-    const ledgeredByRow = new Map<string, Set<string>>();
+    const ledgeredByRow = new Map<string, Map<string, LedgerRow>>();
     const tokensAllByRow = new Map<string, string[]>();
+    let reconciled = 0;
 
     for (let page = 0; page < MAX_PENDING_PAGES && selected.length < MAX_ROWS_PER_SWEEP; page++) {
       const { data: pending, error: pendingErr } = await admin
@@ -134,6 +151,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           'created_at',
           new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString(),
         )
+        .order('push_last_attempt_at', { ascending: true, nullsFirst: true })
         .order('created_at', { ascending: true })
         .range(page * PENDING_PAGE_SIZE, (page + 1) * PENDING_PAGE_SIZE - 1);
       if (pendingErr) {
@@ -145,17 +163,27 @@ Deno.serve(async (req: Request): Promise<Response> => {
       const rowIds = rows.map((r) => r.id);
       const userIds = Array.from(new Set(rows.map((r) => r.user_id)));
 
-      const [{ data: ledgerRows }, { data: tokenRows }] = await Promise.all([
-        admin
-          .from('notification_dispatches')
-          .select('notification_id, expo_push_token')
-          .in('notification_id', rowIds),
-        admin
-          .from('device_tokens')
-          .select('user_id, expo_push_token')
-          .in('user_id', userIds)
-          .order('updated_at', { ascending: false }),
-      ]);
+      const [{ data: ledgerRows, error: ledgerErr }, { data: tokenRows, error: tokenErr }] =
+        await Promise.all([
+          admin
+            .from('notification_dispatches')
+            .select('notification_id, expo_push_token, status, dispatched_at')
+            .in('notification_id', rowIds),
+          admin
+            .from('device_tokens')
+            .select('user_id, expo_push_token')
+            .in('user_id', userIds)
+            .order('updated_at', { ascending: false }),
+        ]);
+
+      // a failed ledger read must stop the sweep — dispatching on an empty
+      // ledger would duplicate already-accepted deliveries (round-2)
+      if (ledgerErr) {
+        return jsonError(500, 'INTERNAL_ERROR', 'ledger read failed: ' + ledgerErr.message);
+      }
+      if (tokenErr) {
+        return jsonError(500, 'INTERNAL_ERROR', 'token read failed: ' + tokenErr.message);
+      }
 
       const tokensByUser = new Map<string, string[]>();
       for (const t of (tokenRows ?? []) as Array<{
@@ -166,31 +194,56 @@ Deno.serve(async (req: Request): Promise<Response> => {
         if (list.length < MAX_TOKENS_PER_USER) list.push(t.expo_push_token);
         tokensByUser.set(t.user_id, list);
       }
-      const ledgerByNotif = new Map<string, Set<string>>();
-      for (const l of (ledgerRows ?? []) as Array<{
-        notification_id: string;
-        expo_push_token: string;
-      }>) {
-        const set = ledgerByNotif.get(l.notification_id) ?? new Set<string>();
-        set.add(l.expo_push_token);
-        ledgerByNotif.set(l.notification_id, set);
+      const ledgerByNotif = new Map<string, Map<string, LedgerRow>>();
+      for (const l of (ledgerRows ?? []) as LedgerRow[]) {
+        const map = ledgerByNotif.get(l.notification_id) ?? new Map<string, LedgerRow>();
+        map.set(l.expo_push_token, l);
+        ledgerByNotif.set(l.notification_id, map);
       }
 
       for (const row of rows) {
-        if (selected.length >= MAX_ROWS_PER_SWEEP) break;
-        const already = ledgerByNotif.get(row.id) ?? new Set<string>();
-        const eligible = (tokensByUser.get(row.user_id) ?? []).filter(
-          (t) => !already.has(t),
-        );
-        if (eligible.length === 0) continue; // no deliverable token: stays
+        const allTokens = tokensByUser.get(row.user_id) ?? [];
+        const ledger = ledgerByNotif.get(row.id) ?? new Map<string, LedgerRow>();
+
+        // reconcile: every reachable token durably accepted but the marker
+        // never set (previous marker update failed) — retry the marker
+        // without re-sending (round-2)
+        const allAccepted =
+          allTokens.length > 0 &&
+          allTokens.every((t) => ledger.get(t)?.status === 'accepted');
+        if (allAccepted && reconciled < RECONCILE_LIMIT_PER_SWEEP) {
+          const { error: markErr } = await admin
+            .from('notifications')
+            .update({ push_dispatched_at: new Date().toISOString() })
+            .eq('id', row.id)
+            .is('push_dispatched_at', null);
+          if (!markErr) reconciled += 1;
+          continue;
+        }
+
+        if (selected.length >= MAX_ROWS_PER_SWEEP) continue;
+
+        // exclusion: accepted tokens always; fresh in_flight tokens too
+        // (another sweep owns that send) — stale in_flight is reclaimed
+        const nowMs = Date.now();
+        const excluded = new Set<string>();
+        for (const [t, l] of ledger) {
+          if (l.status === 'accepted') excluded.add(t);
+          else if (
+            l.status === 'in_flight' &&
+            nowMs - new Date(l.dispatched_at).getTime() < IN_FLIGHT_FRESH_MS
+          ) {
+            excluded.add(t);
+          }
+        }
+        const eligible = allTokens.filter((t) => !excluded.has(t));
+        if (eligible.length === 0) continue; // nothing deliverable: stays
         // pending and retryable, but never blocks the queue
+
         selected.push(row);
         eligibleByRow.set(row.id, eligible);
-        ledgeredByRow.set(row.id, already);
-        tokensAllByRow.set(
-          row.id,
-          tokensByUser.get(row.user_id) ?? [],
-        );
+        ledgeredByRow.set(row.id, ledger);
+        tokensAllByRow.set(row.id, allTokens);
       }
     }
 
@@ -202,10 +255,40 @@ Deno.serve(async (req: Request): Promise<Response> => {
         tickets_ok: 0,
         tickets_error: 0,
         completed: 0,
+        reconciled,
+        ledger_persist_failed: false,
       });
     }
 
-    // 5. build per-device messages
+    // 5. claim exclusivity BEFORE the provider call (round-2): pre-write
+    //    in_flight ledger rows + stamp attempt time for fair selection
+    const inFlightRows = selected.flatMap((row) =>
+      (eligibleByRow.get(row.id) ?? []).map((token) => ({
+        notification_id: row.id,
+        expo_push_token: token,
+        status: 'in_flight',
+        dispatched_at: new Date().toISOString(),
+      })),
+    );
+    const { error: claimRowsErr } = await admin
+      .from('notification_dispatches')
+      .upsert(inFlightRows, { onConflict: 'notification_id,expo_push_token' });
+    if (claimRowsErr) {
+      return jsonError(
+        500,
+        'INTERNAL_ERROR',
+        'in_flight claim failed: ' + claimRowsErr.message,
+      );
+    }
+    await admin
+      .from('notifications')
+      .update({ push_last_attempt_at: new Date().toISOString() })
+      .in(
+        'id',
+        selected.map((r) => r.id),
+      );
+
+    // 6. build per-device messages
     const tasks: DispatchTask[] = [];
     for (const row of selected) {
       for (const token of eligibleByRow.get(row.id) ?? []) {
@@ -228,11 +311,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
     }
 
-    // 6. send in Expo batches; parse per-message tickets
+    // 7. send in Expo batches; parse per-message tickets
     let ticketsOk = 0;
     let ticketsError = 0;
     let expoFailures = 0;
     const accepted: Array<{ notification_id: string; expo_push_token: string }> = [];
+    const errored: Array<{ notification_id: string; expo_push_token: string }> = [];
 
     for (let i = 0; i < tasks.length; i += EXPO_BATCH_SIZE) {
       const slice = tasks.slice(i, i + EXPO_BATCH_SIZE);
@@ -254,6 +338,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
               detail: detail.slice(0, 400),
             }),
           );
+          errored.push(...slice.map((t) => ({ notification_id: t.notificationId, expo_push_token: t.token })));
           continue; // whole batch retryable on next sweep
         }
         const payload = (await expoRes.json().catch(() => null)) as {
@@ -266,6 +351,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           console.error(
             JSON.stringify({ expoTicketShapeMismatch: tickets?.length, expected: slice.length }),
           );
+          errored.push(...slice.map((t) => ({ notification_id: t.notificationId, expo_push_token: t.token })));
           continue;
         }
         for (let j = 0; j < tickets.length; j++) {
@@ -282,40 +368,73 @@ Deno.serve(async (req: Request): Promise<Response> => {
                 ticketError: tickets[j]?.message?.slice(0, 200),
               }),
             );
+            errored.push({
+              notification_id: slice[j].notificationId,
+              expo_push_token: slice[j].token,
+            });
           }
         }
       } catch (err) {
         expoFailures += 1;
         console.error(JSON.stringify({ expoFetchError: String(err) }));
+        errored.push(...slice.map((t) => ({ notification_id: t.notificationId, expo_push_token: t.token })));
       }
     }
 
-    // 7. ledger accepted devices (PK dedup → per-token idempotency)
+    // 8. persist outcomes: accepted tickets → 'accepted' (durable checkpoint
+    //    with one retry — round-2); rejected/failed → release 'in_flight'
+    let ledgerPersistFailed = false;
     if (accepted.length > 0) {
-      await admin
-        .from('notification_dispatches')
-        .upsert(accepted, { onConflict: 'notification_id,expo_push_token' });
+      let ok = false;
+      for (let attempt = 0; attempt < 2 && !ok; attempt++) {
+        const { error } = await admin
+          .from('notification_dispatches')
+          .upsert(
+            accepted.map((a) => ({ ...a, status: 'accepted' })),
+            { onConflict: 'notification_id,expo_push_token' },
+          );
+        ok = !error;
+      }
+      // in-memory acceptance is NOT proof of a durable checkpoint — if the
+      // ledger write keeps failing, skip completion marking this sweep
+      ledgerPersistFailed = !ok;
+    }
+    if (errored.length > 0) {
+      // release the claims on rejected/failed pairs so the next sweep can
+      // retry them (delete in_flight; accepted rows keep their checkpoint)
+      for (const e of errored) {
+        await admin
+          .from('notification_dispatches')
+          .delete()
+          .eq('notification_id', e.notification_id)
+          .eq('expo_push_token', e.expo_push_token)
+          .eq('status', 'in_flight');
+      }
     }
 
-    // 8. complete a notification only when EVERY token it can reach is
-    //    ledgered (previously accepted ∪ accepted this sweep) — anything
-    //    rejected stays retryable and the marker stays unset
+    // 9. complete a notification only when EVERY reachable token is durably
+    //    accepted — rejected pairs stay retryable, marker stays unset
     let completed = 0;
-    for (const row of selected) {
-      const allTokens = tokensAllByRow.get(row.id) ?? [];
-      if (allTokens.length === 0) continue;
-      const delivered = new Set(ledgeredByRow.get(row.id) ?? []);
-      for (const a of accepted) {
-        if (a.notification_id === row.id) delivered.add(a.expo_push_token);
-      }
-      const fullyDelivered = allTokens.every((t) => delivered.has(t));
-      if (fullyDelivered) {
-        const { error: markErr } = await admin
-          .from('notifications')
-          .update({ push_dispatched_at: new Date().toISOString() })
-          .eq('id', row.id)
-          .is('push_dispatched_at', null);
-        if (!markErr) completed += 1;
+    if (!ledgerPersistFailed) {
+      for (const row of selected) {
+        const allTokens = tokensAllByRow.get(row.id) ?? [];
+        if (allTokens.length === 0) continue;
+        const ledger = ledgeredByRow.get(row.id) ?? new Map<string, LedgerRow>();
+        const delivered = new Set<string>();
+        for (const [t, l] of ledger) {
+          if (l.status === 'accepted') delivered.add(t);
+        }
+        for (const a of accepted) {
+          if (a.notification_id === row.id) delivered.add(a.expo_push_token);
+        }
+        if (allTokens.every((t) => delivered.has(t))) {
+          const { error: markErr } = await admin
+            .from('notifications')
+            .update({ push_dispatched_at: new Date().toISOString() })
+            .eq('id', row.id)
+            .is('push_dispatched_at', null);
+          if (!markErr) completed += 1;
+        }
       }
     }
 
@@ -327,6 +446,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
       tickets_error: ticketsError,
       expo_failures: expoFailures,
       completed,
+      reconciled,
+      ledger_persist_failed: ledgerPersistFailed,
     });
   } catch (err) {
     console.error(JSON.stringify({ sweepFatal: String(err) }));
