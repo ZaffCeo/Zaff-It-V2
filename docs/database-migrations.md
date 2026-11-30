@@ -83,3 +83,5 @@ founder decision (requires force-push coordination).
 | `059_check_rate_limit_lockdown.sql` | 2026-11-29 `crl_lockdown_059`: check_rate_limit service-role only (CWE-799 global-GC wipe closed), per-key GC + advisory lock (CWE-362 race) | Applied |
 | `059b_crl_clock_timestamp.sql` | 2026-11-29 `crl_clock_059b`: admissions timestamped with clock_timestamp() after advisory lock (lock-wait overshoot closed) | Applied |
 | `060_external_audit_remediation.sql` | 2026-11-30 `extaudit_060`: no-show/satisfy row-lock + transition guard (double-compensation race), verification forged INSERT revoked, merchants owner-update column-restricted (kyc/commission protected), repeat-rejection constraint dropped, orders.payload_hash added | Applied |
+| `061_my_pro_status_found_fix.sql` | 2026-11-30 `pro_status_061`: W4b bug — FOUND after EXISTS made every customer report VIP active | Applied |
+| `061b_my_pro_status_found_capture.sql` | 2026-11-30 `pro_status_061b`: composite IS NOT NULL row-null trap fixed — FOUND captured immediately after active lookup | Applied |
