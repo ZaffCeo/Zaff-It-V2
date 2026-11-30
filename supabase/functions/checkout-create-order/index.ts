@@ -80,13 +80,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // AUD-HIGH-3: hard input-size gates BEFORE schema parsing. Zod <4.6.6 can
   // exhaust memory validating oversized collections (GHSA-mrhx-c7xc-m3w5), so
   // cap request size and array cardinality before any schema work.
-  const contentLength = Number(req.headers.get('content-length') ?? '0');
-  if (Number.isFinite(contentLength) && contentLength > 65_536) {
+  let rawBodyText: string;
+  try {
+    rawBodyText = await req.text();
+  } catch {
+    return jsonError(400, 'VALIDATION_ERROR', 'Invalid request body', requestId);
+  }
+  if (rawBodyText.length > 65_536) {
     return jsonError(413, 'VALIDATION_ERROR', 'Request body too large', requestId);
   }
   let rawBody: unknown;
   try {
-    rawBody = await req.json();
+    rawBody = JSON.parse(rawBodyText);
   } catch {
     return jsonError(400, 'VALIDATION_ERROR', 'Invalid JSON body', requestId);
   }
@@ -125,12 +130,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (storedHash && storedHash !== payloadHash) {
       return jsonError(409, 'IDEMPOTENCY_CONFLICT', 'Idempotency-Key already used with different payload', requestId);
     }
-    if (!storedHash) {
-      // Legacy row (pre-060): backfill so future replays compare the hash.
-      await adminClient.from('orders').update({ payload_hash: payloadHash }).eq('id', existingOrder.id);
-    }
     if (existingOrder.customer_id !== customerId || existingOrder.store_id !== payload.store_id || existingOrder.payment_method !== payload.payment_method) {
       return jsonError(409, 'IDEMPOTENCY_CONFLICT', 'Idempotency-Key already used with different payload', requestId);
+    }
+    if (!storedHash) {
+      // Legacy row (pre-060): backfill ONLY after the replay passed the
+      // ownership/payload checks — never store a rejected payload's hash.
+      await adminClient.from('orders').update({ payload_hash: payloadHash }).eq('id', existingOrder.id);
     }
     let existingPayment = (await adminClient
       .from('payments')

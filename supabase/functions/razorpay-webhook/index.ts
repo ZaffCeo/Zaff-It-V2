@@ -116,27 +116,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `payment lookup failed: ${paymentLookupErr.message}`, request_id: requestId } });
     }
 
-    if (!payment) {
-      // EXTAUDIT-3 fix: a captured event for an UNKNOWN Razorpay order is no
-      // longer silently acknowledged — ops-reconciliation breadcrumb
-      // (idempotent on replays); still 200 so Razorpay stops retrying.
-      await adminClient.from('audit_logs').insert({
-        actor_id: null,
-        actor_role: 'system',
-        action: 'webhook_unmatched_payment',
-        entity_type: 'payments',
-        entity_id: null,
-        old_data: null,
-        new_data: {
-          razorpay_order_id: entity.order_id,
-          razorpay_payment_id: entity.id,
-          amount_paise: entity.amount,
-          event: eventBody.event,
-        },
-        metadata: { request_id: requestId },
-      });
-    }
-
     if (payment) {
       if (entity.amount !== payment.amount_paise || entity.currency !== payment.currency) {
         return jsonResponse(400, {
@@ -283,6 +262,26 @@ Deno.serve(async (req: Request): Promise<Response> => {
           } else {
             deduplicated = true;
           }
+        } else {
+          // EXTAUDIT-3 fix: captured event matching NO supported destination
+          // (payments / pro_memberships / ad_transactions) — ops breadcrumb,
+          // recorded only AFTER all three lookups so pro/ad purchases don't
+          // create false unmatched records. Still 200 so Razorpay stops.
+          await adminClient.from('audit_logs').insert({
+            actor_id: null,
+            actor_role: 'system',
+            action: 'webhook_unmatched_payment',
+            entity_type: 'payments',
+            entity_id: null,
+            old_data: null,
+            new_data: {
+              razorpay_order_id: entity.order_id,
+              razorpay_payment_id: entity.id,
+              amount_paise: entity.amount,
+              event: eventBody.event,
+            },
+            metadata: { request_id: requestId },
+          });
         }
       }
     }

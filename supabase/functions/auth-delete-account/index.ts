@@ -115,12 +115,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // partially anonymized account. With history: retention path (anonymize +
   // scramble credentials + ban). Without: hard delete.
   const anonymizedAt = new Date().toISOString();
-  const [{ data: orderRefs }, { data: paymentRefs, error: payRefErr }] = await Promise.all([
+  const [{ data: orderRefs, error: ordRefErr }, { data: paymentRefs, error: payRefErr }] = await Promise.all([
     adminClient.from('orders').select('id').eq('customer_id', userId).limit(1),
     adminClient.from('payments').select('id').eq('customer_id', userId).limit(1),
   ]);
-  if (payRefErr) {
-    return jsonError(500, 'INTERNAL_ERROR', 'Retention preflight failed (payments)', requestId);
+  if (ordRefErr || payRefErr) {
+    return jsonError(500, 'INTERNAL_ERROR', 'Retention preflight failed', requestId);
   }
   const hasFinancialHistory = !!(orderRefs?.length || paymentRefs?.length);
 
