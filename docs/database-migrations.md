@@ -86,3 +86,6 @@ founder decision (requires force-push coordination).
 | `061_my_pro_status_found_fix.sql` | 2026-11-30 `pro_status_061`: W4b bug — FOUND after EXISTS made every customer report VIP active | Applied |
 | `061b_my_pro_status_found_capture.sql` | 2026-11-30 `pro_status_061b`: composite IS NOT NULL row-null trap fixed — FOUND captured immediately after active lookup | Applied |
 | `062_rider_sos_backup_handover.sql` | 2026-11-30 `sos_062`: SOS category CHECK fix (old insert violated both category+priority checks — SOS could never persist), delivery_tasks handover cols, rider_sos_events audit, atomic `rider_trigger_sos` RPC (ticket + backup-pool release) | Applied |
+| `062b_sos_handover_round2.sql` | 2026-11-30 `sos_062b`: CR r1 — auto_assign v3 SOS-rider exclusion (both selections), RPC v2 custody honesty (picked_up/arrived_customer NOT released) + same-txn backup auto-assign | Applied |
+| `062c_sos_event_before_assign.sql` | 2026-11-30 `sos_062c`: rider_sos_events insert moved BEFORE auto_assign so the SOS-rider exclusion sees this invocation's own event | Applied |
+| `062d_sos_outcome_widen.sql` | 2026-11-30 `sos_062d`: handover_outcome CHECK + 'custody_with_rider' | Applied |

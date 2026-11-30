@@ -203,12 +203,31 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
                 Alert.alert('SOS fail', 'Bheja nahi ja saka. Turant control room ko call karein.');
                 return;
               }
-              const res = data as { active_task_released?: boolean } | null;
+              const res = data as {
+                active_task_released?: boolean;
+                custody_retained?: boolean;
+                released_task_id?: string | null;
+                backup_assigned?: boolean;
+              } | null;
+              // CR-W22: released task must vanish from the screen — but only
+              // if it still matches (a newer assignment may have arrived while
+              // the RPC was pending); on failure keep the current assignment.
+              if (
+                res?.active_task_released &&
+                res.released_task_id &&
+                assignment?.taskId === res.released_task_id
+              ) {
+                setAssignment(null);
+              }
               Alert.alert(
                 'SOS bhej diya gaya ✅',
                 res?.active_task_released
-                  ? 'Control room ko alert mil gaya. Aapka active order backup rider pool me release ho gaya — customer ko backup rider milega. Help raste me hai.'
-                  : 'Control room ko alert mil gaya. Help raste me hai. Zaruri ho to turant call karein.',
+                  ? res.backup_assigned
+                    ? 'Control room ko alert mil gaya. Aapka active order backup rider ko hand over ho gaya. Help raste me hai.'
+                    : 'Control room ko alert mil gaya. Aapka active order backup rider pool me release ho gaya — jaldi hi backup rider assign hoga. Help raste me hai.'
+                  : res?.custody_retained
+                    ? 'Control room ko alert mil gaya. Aapka active order (goods aapke paas) control room sambhalega — wo aapse turant contact karenge.'
+                    : 'Control room ko alert mil gaya. Help raste me hai. Zaruri ho to turant call karein.',
               );
             } catch {
               Alert.alert('SOS fail', 'Turant control room ko call karein.');
