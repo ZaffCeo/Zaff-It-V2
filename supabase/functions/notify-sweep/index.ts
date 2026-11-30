@@ -1,4 +1,11 @@
-// notify-sweep v4 (Wave 26, backlog #10): dispatches PENDING notifications
+// notify-sweep v5 (Wave 26, backlog #10): dispatches PENDING notifications
+// via the Expo push service to each recipient's registered device tokens.
+//
+// Atomic pair claiming (CR round-3): dispatch pairs are acquired through
+// `claim_dispatch_pairs` (063e) — a conditional per-pair write that never
+// flips an 'accepted' checkpoint and never steals a fresh in_flight lease;
+// messages are built ONLY from pairs the call returns, and each Expo fetch
+// carries a 60s deadline (lease is 120s — lease > deadline, consistent).
 // via the Expo push service to each recipient's registered device tokens.
 //
 // Security (CR round-1): public endpoint (verify_jwt = false — same exemption
@@ -8,12 +15,12 @@
 // kick read the same secret from the private schema (never exposed to
 // clients); the value lives in edge-function env + private schema only.
 //
-// Correctness (CR rounds 1–2):
-//   - per-token ledger `notification_dispatches` with status:
-//     rows are pre-written 'in_flight' BEFORE the provider call and become
-//     'accepted' only on an ok Expo ticket — overlapping sweeps exclude
-//     in-flight pairs, so a slow sweep cannot double-send (round-2);
-//     stale in_flight (>2 min, crashed sweep) is reclaimable
+// Correctness (CR rounds 1–3):
+//   - per-token ledger `notification_dispatches` with status: pairs are
+//     atomically claimed 'in_flight' via 063e RPC before the provider call
+//     and become 'accepted' only on an ok Expo ticket — overlapping sweeps
+//     cannot double-send (rounds 2–3); stale in_flight (>2 min, crashed
+//     sweep) is reclaimable
 //   - a failed ledger read aborts the sweep instead of dispatching on an
 //     empty ledger (round-2)
 //   - fair selection: notifications.push_last_attempt_at (063d) orders
@@ -40,6 +47,9 @@ const MAX_PENDING_PAGES = 5;
 const PENDING_PAGE_SIZE = 100;
 const EXPO_BATCH_SIZE = 100;
 const IN_FLIGHT_FRESH_MS = 2 * 60 * 1000;
+// provider deadline must stay SHORTER than the in_flight lease (120s) so a
+// claimed pair is never reclaimable while its request is still active
+const EXPO_REQUEST_DEADLINE_MS = 60 * 1000;
 const RECONCILE_LIMIT_PER_SWEEP = 10;
 
 const CORS_HEADERS = {
@@ -260,26 +270,39 @@ Deno.serve(async (req: Request): Promise<Response> => {
       });
     }
 
-    // 5. claim exclusivity BEFORE the provider call (round-2): pre-write
-    //    in_flight ledger rows + stamp attempt time for fair selection
-    const inFlightRows = selected.flatMap((row) =>
+    // 5. atomic claim BEFORE the provider call (round-3): claim_dispatch_pairs
+    //    (063e) acquires each pair conditionally — never flips 'accepted',
+    //    never steals a fresh in_flight lease, reclaims stale leases — and
+    //    returns ONLY the pairs this sweep owns
+    const candidatePairs = selected.flatMap((row) =>
       (eligibleByRow.get(row.id) ?? []).map((token) => ({
         notification_id: row.id,
         expo_push_token: token,
-        status: 'in_flight',
-        dispatched_at: new Date().toISOString(),
       })),
     );
-    const { error: claimRowsErr } = await admin
-      .from('notification_dispatches')
-      .upsert(inFlightRows, { onConflict: 'notification_id,expo_push_token' });
-    if (claimRowsErr) {
+    const { data: acquiredData, error: claimErrRpc } = await admin.rpc(
+      'claim_dispatch_pairs',
+      { p_pairs: candidatePairs },
+    );
+    if (claimErrRpc) {
       return jsonError(
         500,
         'INTERNAL_ERROR',
-        'in_flight claim failed: ' + claimRowsErr.message,
+        'pair claim failed: ' + claimErrRpc.message,
       );
     }
+    const acquired = (acquiredData ?? []) as Array<{
+      notification_id: string;
+      expo_push_token: string;
+    }>;
+    const acquiredByRow = new Map<string, string[]>();
+    for (const a of acquired) {
+      const list = acquiredByRow.get(a.notification_id) ?? [];
+      list.push(a.expo_push_token);
+      acquiredByRow.set(a.notification_id, list);
+    }
+
+    // fair-selection attempt stamp for every selected row
     await admin
       .from('notifications')
       .update({ push_last_attempt_at: new Date().toISOString() })
@@ -288,10 +311,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
         selected.map((r) => r.id),
       );
 
-    // 6. build per-device messages
+    // 6. build per-device messages — ONLY from acquired pairs
     const tasks: DispatchTask[] = [];
     for (const row of selected) {
-      for (const token of eligibleByRow.get(row.id) ?? []) {
+      for (const token of acquiredByRow.get(row.id) ?? []) {
         tasks.push({
           notificationId: row.id,
           token,
@@ -311,6 +334,20 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
     }
 
+    if (tasks.length === 0) {
+      // every candidate pair is owned by another live sweep
+      return jsonOk({
+        swept: true,
+        pending: selected.length,
+        messages_sent: 0,
+        tickets_ok: 0,
+        tickets_error: 0,
+        completed: 0,
+        reconciled,
+        ledger_persist_failed: false,
+      });
+    }
+
     // 7. send in Expo batches; parse per-message tickets
     let ticketsOk = 0;
     let ticketsError = 0;
@@ -328,6 +365,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
             'expo-project-id': projectId,
           },
           body: JSON.stringify(slice.map((t) => t.message)),
+          // bounded deadline (< the 120s in_flight lease): a claimed pair
+          // cannot be reclaimed while its provider request is still active
+          signal: AbortSignal.timeout(EXPO_REQUEST_DEADLINE_MS),
         });
         if (!expoRes.ok) {
           expoFailures += 1;
