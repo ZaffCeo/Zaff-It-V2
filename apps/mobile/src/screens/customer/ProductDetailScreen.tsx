@@ -176,7 +176,14 @@ export const ProductDetailScreen: React.FC = () => {
       if (seq !== fetchSeqRef.current) return;
 
       const rows = (data ?? []) as Array<Record<string, unknown>>;
-      if (rows.length === 0) return;
+      if (rows.length === 0) {
+        // CR-W25 r5: no usable rows (failed fetch / product vanished) — clear
+        // the previous zone's offers and zero stock so nothing can be added
+        // from a store we can no longer confirm.
+        setOffers([]);
+        setProduct((prev) => ({ ...prev, available_to_sell: 0 }));
+        return;
+      }
 
       const mappedOffers: ShopOffer[] = [];
       const meta: {
