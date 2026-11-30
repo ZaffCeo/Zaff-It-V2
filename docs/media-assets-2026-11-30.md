@@ -26,3 +26,9 @@ Notes:
 |---|---|---|
 | `Zaffy Mascot Logo` (`1hr6x9WjAeEK0ty0KYaG490MKbEN3OSMK`) → AI face close-up → PIL white→transparent crop | `apps/mobile/assets/zaffy-face.png` | Home header brand chip (typewriter line ke saath) |
 | AI-generated festive art (`banner-festival-raw.png`, staged) → 720² jpg | `apps/mobile/assets/banner-festival.jpg` | Carousel FIRST slide — UPCOMING FESTIVAL badge, CTA → Ask Zaffy |
+
+## W25 additions (2026-11-30)
+| Drive file | Asset | Usage |
+|---|---|---|
+| `Product Details Screen` (`1mgQYtNaVVYtBtUhtf_5vlchyhEbiTQ4c`) | design source (PNG mock) | ProductDetailScreen full rebuild — warm-cream hero + floating chips, yellow size card, local-shop rows, yellow CTA (palette in D constant) |
+| `New Zaffy mascot` (`1mQFbigCwEAxvFHcvvBTllwDLreUvQN4q`) → PIL face crop + grey→transparent + largest-component cleanup | `apps/mobile/assets/zaffy-face.png` (v2, tiger) | Home header brand chip (replaces robot close-up) |
