@@ -109,8 +109,28 @@ Deno.serve(async (req: Request): Promise<Response> => {
     );
   }
 
-  // 2. Anonymize profile PII & remove saved addresses
+  // EXTAUDIT-4 fix: preflight restrictive references BEFORE mutating anything.
+  // orders/payments reference profiles with ON DELETE RESTRICT — a hard
+  // auth-user delete fails for anyone with financial history, leaving a
+  // partially anonymized account. With history: retention path (anonymize +
+  // scramble credentials + ban). Without: hard delete.
   const anonymizedAt = new Date().toISOString();
+  const [{ data: orderRefs }, { data: paymentRefs, error: payRefErr }] = await Promise.all([
+    adminClient.from('orders').select('id').eq('customer_id', userId).limit(1),
+    adminClient.from('payments').select('id').eq('customer_id', userId).limit(1),
+  ]);
+  if (payRefErr) {
+    return jsonError(500, 'INTERNAL_ERROR', 'Retention preflight failed (payments)', requestId);
+  }
+  const hasFinancialHistory = !!(orderRefs?.length || paymentRefs?.length);
+
+  // 2. Remove saved addresses FIRST (error-checked; nothing anonymized yet)
+  const { error: addrErr } = await adminClient.from('addresses').delete().eq('user_id', userId);
+  if (addrErr) {
+    return jsonError(500, 'INTERNAL_ERROR', 'Failed to remove saved addresses', requestId);
+  }
+
+  // 3. Anonymize profile PII (error-checked)
   const { error: profileErr } = await adminClient
     .from('profiles')
     .update({
@@ -126,19 +146,40 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return jsonError(500, 'INTERNAL_ERROR', 'Failed to anonymize profile PII', requestId);
   }
 
-  await adminClient.from('addresses').delete().eq('user_id', userId);
-
-  // 3. Record audit log prior to auth user deletion
-  await adminClient.from('audit_logs').insert({
+  // 4. Record audit log prior to auth-user deletion / retention (checked)
+  const { error: auditErr } = await adminClient.from('audit_logs').insert({
     actor_id: userId,
     actor_role: 'customer',
     action: 'account.delete',
     entity_type: 'profiles',
     entity_id: userId,
     old_data: null,
-    new_data: { anonymized: true, is_active: false },
+    new_data: { anonymized: true, is_active: false, retained: hasFinancialHistory },
     metadata: { request_id: requestId, deleted_at: anonymizedAt },
   });
+  if (auditErr) {
+    return jsonError(500, 'INTERNAL_ERROR', 'Failed to record deletion audit', requestId);
+  }
+
+  if (hasFinancialHistory) {
+    // Retention path: financial records survive (compliance) while the
+    // identity dies — scramble login identity + ban. Live sessions expire at
+    // most jwt_exp (1h) later; refresh is blocked by the ban.
+    const { error: banErr } = await adminClient.auth.admin.updateUserById(userId, {
+      email: `deleted+${userId}@zaff-deleted.invalid`,
+      email_confirm: true,
+      phone: `+9100${Math.floor(Math.random() * 1e9)}`,
+      ban_duration: '876000h',
+    });
+    if (banErr) {
+      return jsonError(500, 'INTERNAL_ERROR', banErr.message ?? 'Failed to disable auth user', requestId);
+    }
+    return jsonResponse(200, {
+      status: 'anonymized_retained',
+      user_id: userId,
+      deleted_at: anonymizedAt,
+    });
+  }
 
   // 4. Delete auth user via service_role admin client
   const { error: deleteErr } = await adminClient.auth.admin.deleteUser(userId);

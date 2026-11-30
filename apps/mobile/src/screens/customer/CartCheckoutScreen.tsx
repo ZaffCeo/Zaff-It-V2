@@ -135,7 +135,9 @@ export const CartCheckoutScreen: React.FC = () => {
 
   useEffect(() => {
     setIdempotencyKey(generateUuidV4());
-  }, [cartSignature, paymentMethod, selectedAddressId, promoCode]);
+    // EXTAUDIT-7 fix (client): applyWallet changes the order intent — the
+    // retry key must change with it (server now also compares payload_hash).
+  }, [cartSignature, paymentMethod, selectedAddressId, promoCode, applyWallet]);
 
   const localTotals = useMemo(() => {
     const base = computeLocalCartTotalsPaise(cartItems, zone);

@@ -19,12 +19,18 @@ jobs:
 
       # Root install: npm workspace hoists zod etc. so that
       # ../../packages/shared/src included via apps/mobile tsconfig resolves.
-      - name: Install workspace deps (root)
-        run: npm install --legacy-peer-deps
+      - name: Install workspace deps (root, lockfile-enforced)
+        run: npm ci --legacy-peer-deps
 
       - name: tsc --noEmit
         working-directory: apps/mobile
         run: npx tsc --noEmit
+
+      - name: Shared unit tests (node --test)
+        run: node --test packages/shared/__tests__/*.test.ts
+
+      - name: ESLint (mobile src)
+        run: npx eslint apps/mobile/src
 
   function-lint:
     name: Edge function syntax (deno check)

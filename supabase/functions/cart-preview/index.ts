@@ -115,6 +115,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
   const userId = authData.user.id;
 
+  // EXTAUDIT-12 guard: cap the raw body before parse — validating an
+  // oversized body burns memory; reject early (checkout already guards 413).
+  const contentLen = Number(req.headers.get('content-length') ?? '0');
+  if (contentLen > 200_000) {
+    return jsonError(413, 'VALIDATION_ERROR', 'Request body too large', requestId);
+  }
+
   let rawBody: unknown;
   try {
     rawBody = await req.json();

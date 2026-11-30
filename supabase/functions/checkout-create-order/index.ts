@@ -114,11 +114,21 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // Check idempotency key for existing order
   const { data: existingOrder } = await adminClient
     .from('orders')
-    .select('id, order_number, customer_id, store_id, status, fulfillment_type, total_paise, payment_method, created_at')
+    .select('id, order_number, customer_id, store_id, status, fulfillment_type, total_paise, payment_method, created_at, payload_hash')
     .eq('idempotency_key', idempotencyKey)
     .maybeSingle();
 
   if (existingOrder) {
+    // EXTAUDIT-7 fix: canonical request hash compare — same key with ANY
+    // changed input (quantities, address, coupon, wallet) is a hard conflict.
+    const storedHash = (existingOrder as { payload_hash?: string | null }).payload_hash ?? null;
+    if (storedHash && storedHash !== payloadHash) {
+      return jsonError(409, 'IDEMPOTENCY_CONFLICT', 'Idempotency-Key already used with different payload', requestId);
+    }
+    if (!storedHash) {
+      // Legacy row (pre-060): backfill so future replays compare the hash.
+      await adminClient.from('orders').update({ payload_hash: payloadHash }).eq('id', existingOrder.id);
+    }
     if (existingOrder.customer_id !== customerId || existingOrder.store_id !== payload.store_id || existingOrder.payment_method !== payload.payment_method) {
       return jsonError(409, 'IDEMPOTENCY_CONFLICT', 'Idempotency-Key already used with different payload', requestId);
     }
@@ -249,6 +259,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const orderId = rpcOrder.order_id as string;
+  // EXTAUDIT-7 fix: persist the canonical hash with the order so every future
+  // replay of this key compares full payload identity.
+  await adminClient.from('orders').update({ payload_hash: payloadHash }).eq('id', orderId);
   const { data: createdOrder } = await adminClient
     .from('orders')
     .select('fulfillment_type, created_at')

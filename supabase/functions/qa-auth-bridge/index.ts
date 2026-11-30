@@ -93,11 +93,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
     { onConflict: 'user_id,role' },
   );
 
-  // 3) Deterministic QA login: attach email + password to the phone user and
-  // sign in with password (generateLink type 'sms' is unavailable on this
-  // GoTrue version — "An email address is required").
+  // 3) One-time QA login: attach email + a RANDOM per-call password to the
+  // phone user and sign in with password (generateLink type 'sms' is
+  // unavailable on this GoTrue version — "An email address is required").
+  // EXTAUDIT-1 fix: the password is no longer derived from source constants.
+  // The old deterministic `QaBridge-*` credentials were publicly readable and
+  // email+password sign-in is enabled on the prod project — all 29 QA
+  // accounts (incl. admin) were rotated + their sessions revoked (2026-11-30).
   const email = `qa.${body.role}.makrana@zaff-qa.test`;
-  const password = `QaBridge-${body.role}-2026!Session`;
+  const password = `${crypto.randomUUID()}:${crypto.randomUUID()}`;
   const updated = await admin.auth.admin.updateUserById(userId, {
     email,
     email_confirm: true,
