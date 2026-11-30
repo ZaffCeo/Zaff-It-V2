@@ -117,6 +117,9 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
   const releasedTaskIdRef = useRef<string | null>(null);
   // CR-W22 r3: serialize duty writes so the LAST toggle is persisted last.
   const dutyWriteChainRef = useRef<Promise<void>>(Promise.resolve());
+  // CR-W22 r4: a toggle made while the mount read is pending must win — the
+  // late read result is skipped.
+  const dutyToggledRef = useRef(false);
 
   // CR-W22 r3: load stored duty state on mount before showing any status.
   useEffect(() => {
@@ -131,7 +134,7 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
           .select('is_on_duty')
           .eq('rider_id', uid)
           .maybeSingle();
-        if (!error) setIsOnline(Boolean(data?.is_on_duty));
+        if (!error && !dutyToggledRef.current) setIsOnline(Boolean(data?.is_on_duty));
       } catch {
         // leave Offline — safe default, matches allocator's missing-row rule
       }
@@ -172,6 +175,7 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
 
   const handleOnlineToggle = useCallback(
     (nextVal: boolean) => {
+      dutyToggledRef.current = true;
       setIsOnline(nextVal);
       if (onToggleOnline) void onToggleOnline(nextVal);
       // CR-W22 r2: persist duty — the backup allocator only assigns on-duty
