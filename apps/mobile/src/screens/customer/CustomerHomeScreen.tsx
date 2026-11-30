@@ -329,6 +329,9 @@ type AdBanner = {
 type PromoSlide = import('@/components/ui/PremiumKit').BannerSlide & {
   image?: number;
   category: string;
+  /** W20: explicit destination for the CTA — 'request' opens Request-It
+   * (scheduling), 'stores' guides to the nearby-stores row. */
+  action?: 'request' | 'stores';
   openZaffy?: boolean;
 };
 
@@ -366,6 +369,7 @@ const PROMO_SLIDES: PromoSlide[] = [
     cta: 'Schedule Order',
     image: require('../../../assets/banner-art-sameday.jpg'),
     category: 'All',
+    action: 'request',
     badge: 'ZAFF SAME DAY',
   },
   {
@@ -374,6 +378,7 @@ const PROMO_SLIDES: PromoSlide[] = [
     cta: 'Find Nearby Stores',
     image: require('../../../assets/banner-art-pickup.jpg'),
     category: 'All',
+    action: 'stores',
     badge: 'ZAFF PICKUP • SKIP THE WAIT',
   },
 ];
@@ -1906,7 +1911,11 @@ export const CustomerHomeScreen: React.FC = () => {
           onPressCta={() => {
             const slide = PROMO_SLIDES[promoIndex];
             if (slide.openZaffy) openZaffyWithPrompt('Kya mangwana hai?');
-            else setSelectedCategory(slide.category);
+            else if (slide.action === 'request') navigation.navigate('RequestIt');
+            else if (slide.action === 'stores') {
+              setSelectedCategory('All');
+              setHomeToast('Stores neeche — "Aapke Aas-Paas Ki Dukanein" section me');
+            } else setSelectedCategory(slide.category);
           }}
         />
         {adBanners.length > 0 ? (
