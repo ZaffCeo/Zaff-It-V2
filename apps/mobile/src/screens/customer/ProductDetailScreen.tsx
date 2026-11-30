@@ -131,6 +131,9 @@ export const ProductDetailScreen: React.FC = () => {
   const [product, setProduct] = useState<ProductDetailInput>(
     params.product ?? FALLBACK_PRODUCT,
   );
+  // CR-W25 r4: request identity — a superseded fetch (zone change etc.) must
+  // never write stale offers/product over a newer one.
+  const fetchSeqRef = useRef(0);
   const [categoryName, setCategoryName] = useState<string | null>(null);
   const [offers, setOffers] = useState<ShopOffer[]>([]);
   const [selectedStoreId, setSelectedStoreId] = useState<string>(
@@ -149,6 +152,7 @@ export const ProductDetailScreen: React.FC = () => {
       return;
     }
 
+    const seq = ++fetchSeqRef.current;
     setLoading(true);
     try {
       // W25: ALL local shops selling this product (design: Available from
@@ -167,6 +171,9 @@ export const ProductDetailScreen: React.FC = () => {
         `,
         )
         .eq('product_id', targetProductId);
+
+      // superseded by a newer fetch? drop this response entirely
+      if (seq !== fetchSeqRef.current) return;
 
       const rows = (data ?? []) as Array<Record<string, unknown>>;
       if (rows.length === 0) return;
@@ -247,7 +254,9 @@ export const ProductDetailScreen: React.FC = () => {
     } catch {
       // Keep initial/fallback product data
     } finally {
-      setLoading(false);
+      if (seq === fetchSeqRef.current) {
+        setLoading(false);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.product, params.productId, params.storeId, customerZoneId]);
