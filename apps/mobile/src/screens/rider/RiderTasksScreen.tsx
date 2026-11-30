@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Linking,
   RefreshControl,
@@ -105,8 +105,42 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
   onRefresh,
 }) => {
   const [loadState, setLoadState] = useState<RiderTasksLoadState>(initialState);
-  const [isOnline, setIsOnline] = useState(initialOnline);
+  // CR-W22 r3: stored duty state is the truth — start Offline when a real
+  // session is possible (missing row = Offline, matching the allocator);
+  // demo builds keep the initialOnline prop.
+  const [isOnline, setIsOnline] = useState(
+    isSupabaseConfigured() ? false : initialOnline,
+  );
   const [sosSending, setSosSending] = useState(false);
+  // CR-W22 r2: a refresh that started before SOS can resolve with the released
+  // task — remember it and never let that result back on screen.
+  const releasedTaskIdRef = useRef<string | null>(null);
+  // CR-W22 r3: serialize duty writes so the LAST toggle is persisted last.
+  const dutyWriteChainRef = useRef<Promise<void>>(Promise.resolve());
+  // CR-W22 r4: a toggle made while the mount read is pending must win — the
+  // late read result is skipped.
+  const dutyToggledRef = useRef(false);
+
+  // CR-W22 r3: load stored duty state on mount before showing any status.
+  useEffect(() => {
+    void (async () => {
+      if (!isSupabaseConfigured()) return;
+      try {
+        const { data: sess } = await supabase.auth.getSession();
+        const uid = sess.session?.user?.id;
+        if (!uid) return;
+        const { data, error } = await supabase
+          .from('rider_duty_state')
+          .select('is_on_duty')
+          .eq('rider_id', uid)
+          .maybeSingle();
+        if (!error && !dutyToggledRef.current) setIsOnline(Boolean(data?.is_on_duty));
+      } catch {
+        // leave Offline — safe default, matches allocator's missing-row rule
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [assignment, setAssignment] = useState<RiderAssignment | null>(initialAssignment);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -127,7 +161,9 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
     try {
       if (onRefresh) {
         const next = await onRefresh();
-        if (next !== undefined) setAssignment(next);
+        if (next !== undefined && next?.taskId !== releasedTaskIdRef.current) {
+          setAssignment(next);
+        }
       }
       setLoadState('ready');
     } catch {
@@ -139,8 +175,28 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
 
   const handleOnlineToggle = useCallback(
     (nextVal: boolean) => {
+      dutyToggledRef.current = true;
       setIsOnline(nextVal);
       if (onToggleOnline) void onToggleOnline(nextVal);
+      // CR-W22 r2: persist duty — the backup allocator only assigns on-duty
+      // riders, so a silent persistence failure would make the rider
+      // invisible to SOS handover. CR-W22 r3: writes chain in toggle order so
+      // the latest toggle is persisted last.
+      const previousWrite = dutyWriteChainRef.current;
+      const write = (async () => {
+        await previousWrite;
+        if (!isSupabaseConfigured()) return;
+        const { data: sess } = await supabase.auth.getSession();
+        if (!sess.session?.user?.id) return;
+        const { error } = await supabase.rpc('rider_set_duty', { p_on_duty: nextVal });
+        if (error) {
+          Alert.alert(
+            'Duty status save nahi hua',
+            'Offline dikh sakte hain backup dispatch me. App restart karke dubara try karein.',
+          );
+        }
+      })();
+      dutyWriteChainRef.current = write.catch(() => undefined);
     },
     [onToggleOnline]
   );
@@ -191,23 +247,46 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
                 Alert.alert('Offline', 'Network nahi hai. Direct store/control room ko call karein.');
                 return;
               }
-              const stamp = new Date().toISOString();
-              const { error } = await supabase.from('support_tickets').insert({
-                ticket_number: `TKT-SOS-${Date.now().toString(36).toUpperCase()}`,
-                user_id: uid,
-                category: 'sos',
-                subject: 'RIDER SOS ALERT',
-                description: `Rider emergency alert fired at ${stamp}. Online: ${isOnline ? 'yes' : 'no'}. Last assignment: ${assignment?.orderCode ?? 'none'}.`,
-                priority: 'critical',
-                status: 'open',
+              // Wave-22: atomic RPC (062) — control-room ticket + active
+              // order released to the backup-rider pool in ONE transaction.
+              const { data, error } = await supabase.rpc('rider_trigger_sos', {
+                p_online: isOnline,
+                p_note: assignment?.orderCode
+                  ? `Last assignment on screen: ${assignment.orderCode}`
+                  : null,
               });
               if (error) {
                 Alert.alert('SOS fail', 'Bheja nahi ja saka. Turant control room ko call karein.');
                 return;
               }
+              const res = data as {
+                active_task_released?: boolean;
+                custody_retained?: boolean;
+                released_task_id?: string | null;
+                backup_assigned?: boolean;
+              } | null;
+              // CR-W22: released task must vanish from the screen — but only
+              // if it still matches (a newer assignment may have arrived while
+              // the RPC was pending); on failure keep the current assignment.
+              if (
+                res?.active_task_released &&
+                res.released_task_id &&
+                assignment?.taskId === res.released_task_id
+              ) {
+                releasedTaskIdRef.current = res.released_task_id;
+                setAssignment(null);
+              }
+              // CR-W22 r2: facts only — SOS recorded + what happened to the
+              // task; direct-call instruction in EVERY branch (no promises).
               Alert.alert(
-                'SOS bhej diya gaya ✅',
-                'Control room ko alert mil gaya. Help raste me hai. Zaruri ho to turant call karein.',
+                'SOS record ho gaya ✅',
+                res?.active_task_released
+                  ? res.backup_assigned
+                    ? 'Aapka active order backup rider ko transfer ho gaya. Zaruri ho to turant call karein.'
+                    : 'Aapka active order backup rider pool me release ho gaya. Zaruri ho to turant call karein.'
+                  : res?.custody_retained
+                    ? 'Aapke paas goods wala order aapke paas hi hai — control room ke liye SOS me note ho gaya. Zaruri ho to turant call karein.'
+                    : 'SOS control room me record ho gaya. Zaruri ho to turant call karein.',
               );
             } catch {
               Alert.alert('SOS fail', 'Turant control room ko call karein.');
