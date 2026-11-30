@@ -121,6 +121,9 @@ export const ProductDetailScreen: React.FC = () => {
   };
 
   const cartItems = useAppStore((s) => s.cartItems);
+  // CR-W25 r3: offers are only from stores whose service zone covers the
+  // customer's selected delivery zone.
+  const customerZoneId = useAppStore((s) => s.zone.id);
   const addToCart = useAppStore((s) => s.addToCart);
   const replaceCartWithItem = useAppStore((s) => s.replaceCartWithItem);
   const updateItemQuantity = useAppStore((s) => s.updateItemQuantity);
@@ -159,7 +162,7 @@ export const ProductDetailScreen: React.FC = () => {
           selling_price_paise,
           is_available,
           products:product_id ( id, name, brand, description, unit_label, image_url, categories:category_id ( id, name ) ),
-          stores:store_id ( id, name, city ),
+          stores:store_id ( id, name, city, service_zone_id ),
           inventory ( available_to_sell )
         `,
         )
@@ -183,7 +186,12 @@ export const ProductDetailScreen: React.FC = () => {
 
       rows.forEach((row) => {
         const store = row.stores as unknown as
-          | { id: string; name: string; city: string | null }
+          | {
+              id: string;
+              name: string;
+              city: string | null;
+              service_zone_id: string | null;
+            }
           | null;
         if (!meta.prod) {
           meta.prod = row.products as unknown as typeof meta.prod;
@@ -192,6 +200,11 @@ export const ProductDetailScreen: React.FC = () => {
           ? (row.inventory[0] as { available_to_sell?: number } | undefined)
           : (row.inventory as { available_to_sell?: number } | null);
         if (!store) return;
+        // CR-W25 r3: out-of-zone stores never become offers (ineligible
+        // offers can't reach selectShop / handleAddToBasket at all)
+        if (store.service_zone_id && store.service_zone_id !== customerZoneId) {
+          return;
+        }
         mappedOffers.push({
           store_id: store.id,
           store_name: store.name,
@@ -237,7 +250,7 @@ export const ProductDetailScreen: React.FC = () => {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.product, params.productId, params.storeId]);
+  }, [params.product, params.productId, params.storeId, customerZoneId]);
 
   useEffect(() => {
     fetchLiveStockAndProduct();
