@@ -80,14 +80,28 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // AUD-HIGH-3: hard input-size gates BEFORE schema parsing. Zod <4.6.6 can
   // exhaust memory validating oversized collections (GHSA-mrhx-c7xc-m3w5), so
   // cap request size and array cardinality before any schema work.
-  let rawBodyText: string;
-  try {
-    rawBodyText = await req.text();
-  } catch {
-    return jsonError(400, 'VALIDATION_ERROR', 'Invalid request body', requestId);
-  }
-  if (rawBodyText.length > 65_536) {
-    return jsonError(413, 'VALIDATION_ERROR', 'Request body too large', requestId);
+  // CR-W19r2: stream the body through a byte counter — the limit applies
+  // BEFORE the full body is buffered; counts BYTES (content-length is
+  // spoofable, .length counts UTF-16 units, not bytes).
+  let rawBodyText = '';
+  {
+    const reader = req.body?.getReader();
+    if (!reader) {
+      return jsonError(400, 'VALIDATION_ERROR', 'Request body required', requestId);
+    }
+    const decoder = new TextDecoder();
+    let totalBytes = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > 65_536) {
+        try { await reader.cancel('payload too large'); } catch { /* ignore */ }
+        return jsonError(413, 'VALIDATION_ERROR', 'Request body too large', requestId);
+      }
+      rawBodyText += decoder.decode(value, { stream: true });
+    }
+    rawBodyText += decoder.decode();
   }
   let rawBody: unknown;
   try {
@@ -119,7 +133,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // Check idempotency key for existing order
   const { data: existingOrder } = await adminClient
     .from('orders')
-    .select('id, order_number, customer_id, store_id, status, fulfillment_type, total_paise, payment_method, created_at, payload_hash')
+    .select('id, order_number, customer_id, store_id, status, fulfillment_type, total_paise, payment_method, created_at, payload_hash, delivery_address_id, coupon_code, wallet_coins_used')
     .eq('idempotency_key', idempotencyKey)
     .maybeSingle();
 
@@ -134,9 +148,36 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return jsonError(409, 'IDEMPOTENCY_CONFLICT', 'Idempotency-Key already used with different payload', requestId);
     }
     if (!storedHash) {
-      // Legacy row (pre-060): backfill ONLY after the replay passed the
-      // ownership/payload checks — never store a rejected payload's hash.
-      await adminClient.from('orders').update({ payload_hash: payloadHash }).eq('id', existingOrder.id);
+      // CR-W19r2: legacy rows (pre-060) have NO authoritative hash. Establish
+      // identity by comparing the replay against the PERSISTED order intent —
+      // items multiset, address, coupon, wallet usage. Never make the
+      // replay's hash authoritative (a changed-quantity replay must not
+      // poison the original retry), so no backfill write happens here.
+      const { data: itemRows, error: oiErr } = await adminClient
+        .from('order_items')
+        .select('product_id, quantity')
+        .eq('order_id', existingOrder.id);
+      if (oiErr) {
+        return jsonError(500, 'INTERNAL_ERROR', 'Replay identity check failed', requestId);
+      }
+      const persistedItems = [...(itemRows ?? [])]
+        .map((r) => `${r.product_id}:${r.quantity}`)
+        .sort()
+        .join('|');
+      const incomingItems = payload.items.map((i) => `${i.product_id}:${i.quantity}`).sort().join('|');
+      const legacyRow = existingOrder as {
+        delivery_address_id?: string | null;
+        coupon_code?: string | null;
+        wallet_coins_used?: number | null;
+      };
+      const identityMatches =
+        persistedItems === incomingItems &&
+        (legacyRow.delivery_address_id ?? null) === payload.address_id &&
+        (legacyRow.coupon_code ?? null) === (payload.coupon_code ?? null) &&
+        ((legacyRow.wallet_coins_used ?? 0) > 0) === payload.use_wallet;
+      if (!identityMatches) {
+        return jsonError(409, 'IDEMPOTENCY_CONFLICT', 'Idempotency-Key already used with different payload', requestId);
+      }
     }
     let existingPayment = (await adminClient
       .from('payments')

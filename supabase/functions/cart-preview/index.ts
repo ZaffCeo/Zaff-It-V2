@@ -115,16 +115,27 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
   const userId = authData.user.id;
 
-  // EXTAUDIT-12 guard: cap the ACTUAL body bytes before parse (content-length
-  // is spoofable/absent) — validating an oversized body burns memory.
-  let rawBodyText: string;
-  try {
-    rawBodyText = await req.text();
-  } catch {
-    return jsonError(400, 'VALIDATION_ERROR', 'Invalid request body', requestId);
-  }
-  if (rawBodyText.length > 200_000) {
-    return jsonError(413, 'VALIDATION_ERROR', 'Request body too large', requestId);
+  // CR-W19r2: stream the body through a byte counter — the limit applies
+  // BEFORE the full body is buffered; counts BYTES, not UTF-16 units.
+  let rawBodyText = '';
+  {
+    const reader = req.body?.getReader();
+    if (!reader) {
+      return jsonError(400, 'VALIDATION_ERROR', 'Request body required', requestId);
+    }
+    const decoder = new TextDecoder();
+    let totalBytes = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > 200_000) {
+        try { await reader.cancel('payload too large'); } catch { /* ignore */ }
+        return jsonError(413, 'VALIDATION_ERROR', 'Request body too large', requestId);
+      }
+      rawBodyText += decoder.decode(value, { stream: true });
+    }
+    rawBodyText += decoder.decode();
   }
   let rawBody: unknown;
   try {
