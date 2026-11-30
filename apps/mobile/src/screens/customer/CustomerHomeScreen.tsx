@@ -1187,7 +1187,7 @@ export const CustomerHomeScreen: React.FC = () => {
               </Text>
             </View>
           ) : inCart !== undefined ? (
-            <PopInView>
+            <PopInView key="stepper">
             <View style={styles.stepperBox}>
               <Pressable
                 onPress={() => updateItemQuantity(item.product_id, -1)}
@@ -1211,7 +1211,7 @@ export const CustomerHomeScreen: React.FC = () => {
             </View>
             </PopInView>
           ) : (
-            <PopInView>
+            <PopInView key="add">
               <BouncePress
                 onPress={() => handleAddItem(item)}
                 accessibilityRole="button"
