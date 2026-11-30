@@ -36,6 +36,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 interface RequestItScreenProps {
   navigation: NativeStackNavigationProp<CustomerStackParamList, 'RequestIt'>;
+  route?: { params?: { initialRequest?: string } };
 }
 
 type SubmitState =
@@ -44,14 +45,15 @@ type SubmitState =
   | { phase: 'done'; ref: string; demo: boolean }
   | { phase: 'error'; message: string };
 
-export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation }) => {
+export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, route }) => {
   const colorScheme = useAppStore((s) => s.colorScheme);
   const userId = useAppStore((s) => s.userId);
   const zone = useAppStore((s) => s.zone);
   const dark = colorScheme === 'dark';
   const surface = dark ? SURFACE_DARK : SURFACE_LIGHT;
 
-  const [itemText, setItemText] = useState('');
+  // W21: VIP Concierge quick-runs prefill the request text (route param).
+  const [itemText, setItemText] = useState(route?.params?.initialRequest ?? '');
   const [budgetText, setBudgetText] = useState('');
   const [areaText, setAreaText] = useState(zone.city);
   const [state, setState] = useState<SubmitState>({ phase: 'idle' });

@@ -585,6 +585,32 @@ export const AccountComplianceScreen: React.FC = () => {
           />
         </View>
 
+        {/* ── Zaff VIP Concierge row (Wave 21) ─────────────────────── */}
+        <Pressable
+          onPress={() => navigation.navigate('VipConcierge')}
+          accessibilityRole="button"
+          accessibilityLabel="Zaff VIP Concierge lounge"
+          style={[
+            styles.proToggleCard,
+            {
+              backgroundColor: surface.surface2,
+              borderColor: 'rgba(255,199,3,0.5)',
+              marginBottom: 10,
+            },
+          ]}
+        >
+          <Ionicons name="sparkles" size={20} color={BRAND_COLORS.goldenYellow} />
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={{ fontSize: 14, fontWeight: '900', color: mode === 'dark' ? SURFACE_DARK.textPrimary : SURFACE_LIGHT.textPrimary }}>
+              Zaff VIP Concierge
+            </Text>
+            <Text style={{ fontSize: 12, color: mode === 'dark' ? SURFACE_DARK.textMuted : SURFACE_LIGHT.textMuted }}>
+              Express runs · mandi rates · priority lounge
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={BRAND_COLORS.goldenYellow} />
+        </Pressable>
+
         {/* ── Zaff-It Pro toggle row ────────────────────────────────── */}
         <Pressable
           onPress={() => navigation.navigate('Pro')}

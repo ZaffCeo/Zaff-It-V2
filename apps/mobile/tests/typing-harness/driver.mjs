@@ -41,7 +41,7 @@ await (async () => {
   fsx2.mkdirSync('/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/.gen', { recursive: true });
   fsx2.writeFileSync('/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/.gen/HomeScreen.tsx', srcScreen.replace(/require\('\.\.\/\.\.\/\.\.\/assets\//g, "require('../../../assets/"));
   await esbuild.build({
-entryPoints: [process.env.TIERS_TEST ? 'tests/typing-harness/tiers-entry.tsx' : process.env.LOGIN_TEST ? 'tests/typing-harness/login-entry.tsx' : 'tests/typing-harness/entry.tsx'], absWorkingDir: '/home/user/Zaff-It-V2/apps/mobile',
+entryPoints: [process.env.VIP_TEST ? 'tests/typing-harness/vip-entry.tsx' : process.env.TIERS_TEST ? 'tests/typing-harness/tiers-entry.tsx' : process.env.LOGIN_TEST ? 'tests/typing-harness/login-entry.tsx' : 'tests/typing-harness/entry.tsx'], absWorkingDir: '/home/user/Zaff-It-V2/apps/mobile',
     bundle: true, platform: 'browser', format: 'iife',
     outfile: 'tests/typing-harness/bundle.js',
     define: { 'process.env.NODE_ENV': '"production"', 'global': 'window', '__DEV__': 'false' },
@@ -69,6 +69,24 @@ try {
   await import('/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/bundle.js');
 } catch (e) { console.log('IMPORT FAIL:', e && e.message); console.log(e && e.stack ? String(e.stack).slice(0, 900) : ''); }
 await new Promise((r) => setTimeout(r, 2500));
+if (process.env.VIP_TEST) {
+  const body = document.body.textContent.replace(/\s+/g, ' ');
+  console.log('VIP BODY:', body.slice(0, 500));
+  const has = (re) => re.test(body);
+  const checks = [
+    ['header', has(/Zaff Concierge VIP/)],
+    ['privileges', has(/Your VIP Privileges/)],
+    ['perks5', has(/100% Free Priority Delivery/) && has(/Wholesale Mandi Rates/) && has(/0-Minute Runner Priority/)],
+    ['composer', has(/Instant Concierge/) && has(/Dispatch Runner/)],
+    ['quickruns', has(/Emergency Meds/) && has(/VIP Run/) && has(/Mandi Pure/)],
+    ['honest-draw', has(/VIP Lucky Draw/) && has(/COMING SOON/)],
+    ['upsell', has(/Join VIP/) || has(/ACTIVE VIP/)],
+  ];
+  const failed = checks.filter(([, ok]) => !ok);
+  console.log('VIP CHECKS:', checks.map(([n, ok]) => `${n}:${ok ? 'PASS' : 'FAIL'}`).join(' '));
+  console.log(failed.length === 0 ? 'RESULT: VIP_OK' : 'RESULT: FAIL vip');
+  process.exit(failed.length === 0 ? 0 : 2);
+}
 if (process.env.TIERS_TEST) {
   const body = document.body.textContent;
   const fails = (body.match(/:FAIL/g) ?? []).length;
