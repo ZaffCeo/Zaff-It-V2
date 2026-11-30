@@ -245,11 +245,15 @@ export const ProductDetailScreen: React.FC = () => {
 
   // CR-W25: quantity scoped to THIS store — a different-store offer must show
   // Add to Basket (replacement flow), never hijack another store's stepper.
-  const inCartQty =
-    cartItems.find(
-      (i) =>
-        i.productId === product.product_id && i.storeId === product.store_id,
-    )?.quantity ?? 0;
+  const cartEntry = cartItems.find(
+    (i) =>
+      i.productId === product.product_id && i.storeId === product.store_id,
+  );
+  const inCartQty = cartEntry?.quantity ?? 0;
+  // CR-W25 r2: basket totals use the price the item was ADDED at — live offer
+  // price changes must not silently rewrite an existing basket line.
+  const basketUnitPaise =
+    cartEntry?.unitPricePaise ?? product.selling_price_paise;
   const outOfStock = product.available_to_sell <= 0;
   const lowStock = product.available_to_sell > 0 && product.available_to_sell <= 5;
   const hasSavings = product.mrp_paise > product.selling_price_paise;
@@ -449,9 +453,18 @@ export const ProductDetailScreen: React.FC = () => {
           {/* honest assurance row — no fabricated ratings/reviews */}
           <View style={styles.assuranceRow}>
             <View style={styles.qualityChip}>
-              <Ionicons name="shield-checkmark" size={14} color="#16A34A" />
-              <Text style={[styles.qualityText, { color: '#166534' }]}>
-                Quality Assured
+              <Ionicons
+                name={outOfStock ? 'close-circle' : 'checkmark-circle'}
+                size={14}
+                color={outOfStock ? '#B91C1C' : '#16A34A'}
+              />
+              <Text
+                style={[
+                  styles.qualityText,
+                  { color: outOfStock ? '#B91C1C' : '#166534' },
+                ]}
+              >
+                {outOfStock ? 'Out of Stock' : 'In Stock'}
               </Text>
             </View>
             {product.store_name ? (
@@ -616,18 +629,22 @@ export const ProductDetailScreen: React.FC = () => {
           ) : null}
 
           {/* ── Assurance strip ── */}
+          {/* honesty: only platform-backed claims — local-shop sourcing (live
+              offers), founder ETA promise, existing returns flow */}
           <View style={styles.trustRow}>
             <View style={[styles.trustCard, { backgroundColor: D.iconCream }]}>
-              <Ionicons name="leaf" size={16} color="#16A34A" />
-              <Text style={[styles.trustText, { color: D.ink }]}>100% Original</Text>
-            </View>
-            <View style={[styles.trustCard, { backgroundColor: D.iconCream }]}>
-              <Ionicons name="shield-checkmark" size={16} color="#B98900" />
-              <Text style={[styles.trustText, { color: D.ink }]}>FSSAI Approved</Text>
+              <Ionicons name="storefront-outline" size={16} color="#16A34A" />
+              <Text style={[styles.trustText, { color: D.ink }]}>
+                Local Shop Sourced
+              </Text>
             </View>
             <View style={[styles.trustCard, { backgroundColor: D.iconCream }]}>
               <Ionicons name="bicycle-outline" size={16} color="#EA580C" />
-              <Text style={[styles.trustText, { color: D.ink }]}>Fast Delivery</Text>
+              <Text style={[styles.trustText, { color: D.ink }]}>25-30 MIN</Text>
+            </View>
+            <View style={[styles.trustCard, { backgroundColor: D.iconCream }]}>
+              <Ionicons name="return-up-back-outline" size={16} color="#B98900" />
+              <Text style={[styles.trustText, { color: D.ink }]}>Easy Returns</Text>
             </View>
           </View>
 
@@ -707,7 +724,7 @@ export const ProductDetailScreen: React.FC = () => {
             Selected: {product.unit_label}
           </Text>
           <Text style={[styles.selectedPrice, { color: D.ink }]}>
-            {formatPaise(product.selling_price_paise * Math.max(1, inCartQty))}
+            {formatPaise(basketUnitPaise * Math.max(1, inCartQty))}
           </Text>
         </View>
         {inCartQty > 0 ? (
