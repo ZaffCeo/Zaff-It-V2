@@ -1,4 +1,5 @@
 -- 062c: SOS handover — event-before-assignment ordering fix (follows 062b)
+-- DEPLOYMENT ORDER: 062b -> 062c -> 062d -> 062e as ONE unit (see 062b header).
 -- 062b called auto_assign_delivery_task BEFORE inserting the rider_sos_events
 -- row, so the v3 SOS-rider exclusion could not see this invocation's own
 -- event and could hand the released task right back to the SOS rider.

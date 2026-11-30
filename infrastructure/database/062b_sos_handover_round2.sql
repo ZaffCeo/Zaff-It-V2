@@ -1,4 +1,6 @@
 -- 062b: SOS handover round-2 (CR round-1, PR #76)
+-- DEPLOYMENT ORDER: 062b -> 062c -> 062d -> 062e as ONE unit (custody writes
+-- in the 062b RPC require 062d's widened outcome CHECK — apply together).
 --
 -- Three Major findings on 062, all fixed here:
 --   M1: the SOS rider could immediately re-claim their own released task →

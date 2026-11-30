@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Linking,
   RefreshControl,
@@ -107,6 +107,9 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
   const [loadState, setLoadState] = useState<RiderTasksLoadState>(initialState);
   const [isOnline, setIsOnline] = useState(initialOnline);
   const [sosSending, setSosSending] = useState(false);
+  // CR-W22 r2: a refresh that started before SOS can resolve with the released
+  // task — remember it and never let that result back on screen.
+  const releasedTaskIdRef = useRef<string | null>(null);
   const [assignment, setAssignment] = useState<RiderAssignment | null>(initialAssignment);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -127,7 +130,9 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
     try {
       if (onRefresh) {
         const next = await onRefresh();
-        if (next !== undefined) setAssignment(next);
+        if (next !== undefined && next?.taskId !== releasedTaskIdRef.current) {
+          setAssignment(next);
+        }
       }
       setLoadState('ready');
     } catch {
@@ -141,6 +146,21 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
     (nextVal: boolean) => {
       setIsOnline(nextVal);
       if (onToggleOnline) void onToggleOnline(nextVal);
+      // CR-W22 r2: persist duty — the backup allocator only assigns on-duty
+      // riders, so a silent persistence failure would make the rider
+      // invisible to SOS handover.
+      void (async () => {
+        if (!isSupabaseConfigured()) return;
+        const { data: sess } = await supabase.auth.getSession();
+        if (!sess.session?.user?.id) return;
+        const { error } = await supabase.rpc('rider_set_duty', { p_on_duty: nextVal });
+        if (error) {
+          Alert.alert(
+            'Duty status save nahi hua',
+            'Offline dikh sakte hain backup dispatch me. App restart karke dubara try karein.',
+          );
+        }
+      })();
     },
     [onToggleOnline]
   );
@@ -217,17 +237,20 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
                 res.released_task_id &&
                 assignment?.taskId === res.released_task_id
               ) {
+                releasedTaskIdRef.current = res.released_task_id;
                 setAssignment(null);
               }
+              // CR-W22 r2: facts only — SOS recorded + what happened to the
+              // task; direct-call instruction in EVERY branch (no promises).
               Alert.alert(
-                'SOS bhej diya gaya ✅',
+                'SOS record ho gaya ✅',
                 res?.active_task_released
                   ? res.backup_assigned
-                    ? 'Control room ko alert mil gaya. Aapka active order backup rider ko hand over ho gaya. Help raste me hai.'
-                    : 'Control room ko alert mil gaya. Aapka active order backup rider pool me release ho gaya — jaldi hi backup rider assign hoga. Help raste me hai.'
+                    ? 'Aapka active order backup rider ko transfer ho gaya. Zaruri ho to turant call karein.'
+                    : 'Aapka active order backup rider pool me release ho gaya. Zaruri ho to turant call karein.'
                   : res?.custody_retained
-                    ? 'Control room ko alert mil gaya. Aapka active order (goods aapke paas) control room sambhalega — wo aapse turant contact karenge.'
-                    : 'Control room ko alert mil gaya. Help raste me hai. Zaruri ho to turant call karein.',
+                    ? 'Aapke paas goods wala order aapke paas hi hai — control room ke liye SOS me note ho gaya. Zaruri ho to turant call karein.'
+                    : 'SOS control room me record ho gaya. Zaruri ho to turant call karein.',
               );
             } catch {
               Alert.alert('SOS fail', 'Turant control room ko call karein.');
