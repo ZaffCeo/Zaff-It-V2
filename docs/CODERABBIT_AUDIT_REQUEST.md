@@ -28,7 +28,7 @@ The marker will be dropped before merge if the team prefers a clean history.
 - Demo/dev session ids must never reach uuid-filtered Supabase queries.
 - Typewriter animation must stay in an isolated overlay (component-level timer state
   caused the PR #53 whole-screen re-render bug).
-- Search bar: Blinkit-style tall dark-carbon design (#121417, h64).
+- Search bar: tall premium light design — white surface, theme border (#E2E8F0), golden glow, h72, full-width (founder update 2026-11-30; dark-carbon retired).
 
 ### Past bugs already fixed (regression check)
 - PR #53: screen-level typewriter re-render.

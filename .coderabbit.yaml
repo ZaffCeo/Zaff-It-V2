@@ -40,7 +40,9 @@ reviews:
         (3) Every screen needs a back button. (4) Animated typewriter text must live
         in an isolated overlay component with module-level continuity — component-level
         timer state on CustomerHomeScreen caused the PR #53 re-render bug.
-        (5) Search bar: Blinkit-style tall dark-carbon design (#121417, h64).
+        (5) Search bar: tall premium light design — white surface (#FFFFFF),
+        theme border (#E2E8F0), golden glow shadow, h72, full-width; input
+        text/icons dark. Dark-carbon retired by founder 2026-11-30.
         (6) Auth = Supabase phone OTP + Demo OTP band; Twilio and Firebase are
         BANNED (founder decision) — reject any PR reintroducing them.
         (7) Dev/demo session ids must never reach Supabase uuid-filtered queries.
