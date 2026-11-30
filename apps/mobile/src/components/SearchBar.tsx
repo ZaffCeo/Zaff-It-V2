@@ -265,7 +265,7 @@ export default function SearchBar({
     <View style={styles.wrapper}>
       {/* MAIN SEARCH BAR */}
       <View style={styles.searchBar}>
-        <Search size={25} color={SURFACE_LIGHT.textPrimary} strokeWidth={2.2} />
+        <Search size={20} color={SURFACE_LIGHT.textPrimary} strokeWidth={2.2} />
 
         <TextInput
           value={query}
@@ -310,7 +310,7 @@ export default function SearchBar({
           accessibilityLabel="Voice search"
           hitSlop={5}
         >
-          <Mic size={25} color={SURFACE_LIGHT.textPrimary} strokeWidth={2} />
+          <Mic size={20} color={SURFACE_LIGHT.textPrimary} strokeWidth={2} />
         </Pressable>
 
         {/* PARCHI SCAN */}
@@ -321,7 +321,7 @@ export default function SearchBar({
           accessibilityLabel="Scan shopping list"
           hitSlop={5}
         >
-          <ScanText size={27} color={BLACK} strokeWidth={2.1} />
+          <ScanText size={22} color={BLACK} strokeWidth={2.1} />
         </Pressable>
       </View>
 
@@ -463,31 +463,31 @@ const styles = StyleSheet.create({
   },
 
   searchBar: {
-    // Founder rule (updated 2026-11-30, Wave 23): tall PREMIUM LIGHT design —
-    // white surface, theme border, golden glow. Dark-carbon retired.
-    height: 72,
+    // Founder rule (updated 2026-11-30, Wave 23b): PREMIUM LIGHT design —
+    // white surface, theme border, golden glow, compact h56. Dark retired.
+    height: 56,
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: SURFACE_LIGHT.surface1,
     borderWidth: 1,
     borderColor: SURFACE_LIGHT.border,
-    borderRadius: 24,
-    paddingLeft: 17,
-    paddingRight: 5,
+    borderRadius: 18,
+    paddingLeft: 14,
+    paddingRight: 4,
     shadowColor: BRAND_COLORS.goldenYellow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: BRAND_COLORS.goldenYellowGlow ? 0.35 : 0.3,
-    shadowRadius: 12,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: BRAND_COLORS.goldenYellowGlow ? 0.32 : 0.28,
+    shadowRadius: 10,
+    elevation: 3,
   },
 
   input: {
     flex: 1,
     minWidth: 0,
-    height: 64,
-    paddingHorizontal: 11,
-    fontSize: 17,
+    height: 48,
+    paddingHorizontal: 10,
+    fontSize: 15,
     fontWeight: '500',
     color: SURFACE_LIGHT.textPrimary,
   },
@@ -497,8 +497,8 @@ const styles = StyleSheet.create({
   },
 
   micButton: {
-    width: 50,
-    height: 54,
+    width: 40,
+    height: 46,
     alignItems: 'center',
     justifyContent: 'center',
     borderLeftWidth: 1,
@@ -507,9 +507,9 @@ const styles = StyleSheet.create({
   },
 
   parchiButton: {
-    width: 62,
-    height: 62,
-    borderRadius: 19,
+    width: 48,
+    height: 48,
+    borderRadius: 15,
     backgroundColor: YELLOW,
     alignItems: 'center',
     justifyContent: 'center',
