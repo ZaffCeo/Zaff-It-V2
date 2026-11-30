@@ -274,7 +274,7 @@ export default function SearchBar({
             setShowSuggestions(true);
           }}
           placeholder={placeholder || PLACEHOLDERS[placeholderIndex]}
-          placeholderTextColor="#92959B"
+          placeholderTextColor={SURFACE_LIGHT.textMuted}
           style={styles.input}
           returnKeyType="search"
           onSubmitEditing={() => submitSearch()}
@@ -290,7 +290,7 @@ export default function SearchBar({
         />
 
         {loading ? (
-          <ActivityIndicator color="#F8F9FA" size="small" />
+          <ActivityIndicator color={SURFACE_LIGHT.textSecondary} size="small" />
         ) : query.length > 0 ? (
           <Pressable
             onPress={clearSearch}
