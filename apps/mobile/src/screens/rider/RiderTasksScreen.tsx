@@ -21,6 +21,7 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { supabase, isSupabaseConfigured } from '@/services/supabase';
+import { registerPushToken } from '@/services/push';
 import { DemoDataBanner, ScreenBackChip } from '@/components/Chrome';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -143,6 +144,11 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
   }, []);
   const [assignment, setAssignment] = useState<RiderAssignment | null>(initialAssignment);
   const [refreshing, setRefreshing] = useState(false);
+
+  // W26 #10: push token registration (order pushes matter to riders most)
+  useEffect(() => {
+    void registerPushToken();
+  }, []);
 
   useEffect(() => {
     if (!assignment || assignment.phase !== 'offer') return;

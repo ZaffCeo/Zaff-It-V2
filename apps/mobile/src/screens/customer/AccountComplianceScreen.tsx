@@ -45,6 +45,7 @@ import {
   supabase,
   SUPABASE_FUNCTIONS_URL,
 } from '@/services/supabase';
+import { unregisterPushToken } from '@/services/push';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 import { ScreenBackChip } from '@/components/Chrome';
 import {
@@ -354,6 +355,9 @@ export const AccountComplianceScreen: React.FC = () => {
 
   const handleSignOut = async () => {
     if (isSupabaseConfigured()) {
+      // Push token unlink happens while the session is still alive (RLS) —
+      // best-effort, never blocks sign-out itself.
+      await unregisterPushToken().catch(() => null);
       const { error } = await supabase.auth.signOut();
       // CR fix: if server sign-out fails (network), the refresh token is still
       // valid — wiping local state would silently re-hydrate a half-signed-out
