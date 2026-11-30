@@ -19,6 +19,8 @@ import {
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { BRAND_COLORS, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
+
 import {
   Search,
   Mic,
@@ -112,6 +114,17 @@ function expandQuery(query: string) {
 
   return Array.from(expanded);
 }
+
+// Popular searches — always visible on focus so fresh users (empty history)
+// still get instant suggestions (founder fix, Wave 23).
+const POPULAR_SEARCHES = [
+  'Aloo',
+  'Pyaaz',
+  'Tamatar',
+  'Doodh',
+  'Atta',
+  'Chawal',
+];
 
 const FILTERS: { label: string; value: Filter }[] = [
   { label: 'All', value: 'all' },
@@ -252,7 +265,7 @@ export default function SearchBar({
     <View style={styles.wrapper}>
       {/* MAIN SEARCH BAR */}
       <View style={styles.searchBar}>
-        <Search size={23} color="#F8F9FA" strokeWidth={2.2} />
+        <Search size={25} color={SURFACE_LIGHT.textPrimary} strokeWidth={2.2} />
 
         <TextInput
           value={query}
@@ -267,6 +280,12 @@ export default function SearchBar({
           onSubmitEditing={() => submitSearch()}
           onFocus={() => setShowSuggestions(true)}
           autoCorrect={false}
+          // Wave-23: native/browser autofill dropdown box while typing — off.
+          autoComplete="off"
+          spellCheck={false}
+          importantForAutofill="no"
+          underlineColorAndroid="transparent"
+          disableFullscreenUI
           accessibilityLabel="Search Zaff-It"
         />
 
@@ -291,7 +310,7 @@ export default function SearchBar({
           accessibilityLabel="Voice search"
           hitSlop={5}
         >
-          <Mic size={24} color="#F8F9FA" strokeWidth={2} />
+          <Mic size={25} color={SURFACE_LIGHT.textPrimary} strokeWidth={2} />
         </Pressable>
 
         {/* PARCHI SCAN */}
@@ -380,34 +399,57 @@ export default function SearchBar({
               </Pressable>
             </>
           ) : (
-            recent.length > 0 && (
-              <>
-                <View style={styles.recentHeader}>
-                  <Text style={styles.sectionTitle}>Recent searches</Text>
+            <>
+              {recent.length > 0 && (
+                <>
+                  <View style={styles.recentHeader}>
+                    <Text style={styles.sectionTitle}>Recent searches</Text>
 
-                  <Pressable
-                    onPress={async () => {
-                      setRecent([]);
-                      await AsyncStorage.removeItem(HISTORY_KEY);
-                    }}
-                  >
-                    <Text style={styles.clearHistory}>Clear</Text>
-                  </Pressable>
-                </View>
+                    <Pressable
+                      onPress={async () => {
+                        setRecent([]);
+                        await AsyncStorage.removeItem(HISTORY_KEY);
+                      }}
+                    >
+                      <Text style={styles.clearHistory}>Clear</Text>
+                    </Pressable>
+                  </View>
 
-                {recent.map((item) => (
-                  <Pressable
-                    key={item}
-                    style={styles.suggestionRow}
-                    onPress={() => selectRecent(item)}
-                  >
-                    <Clock3 size={18} color={GREY} />
-                    <Text style={styles.recentText}>{item}</Text>
-                    <ArrowUpLeft size={18} color="#999999" />
-                  </Pressable>
-                ))}
-              </>
-            )
+                  {recent.map((item) => (
+                    <Pressable
+                      key={item}
+                      style={styles.suggestionRow}
+                      onPress={() => selectRecent(item)}
+                    >
+                      <Clock3 size={18} color={GREY} />
+                      <Text style={styles.recentText}>{item}</Text>
+                      <ArrowUpLeft size={18} color="#999999" />
+                    </Pressable>
+                  ))}
+                </>
+              )}
+
+              {/* Wave-23: popular searches — fresh users see suggestions too */}
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  recent.length > 0 && { marginTop: 7 },
+                ]}
+              >
+                Popular searches
+              </Text>
+              {POPULAR_SEARCHES.map((item) => (
+                <Pressable
+                  key={item}
+                  style={styles.suggestionRow}
+                  onPress={() => selectRecent(item)}
+                >
+                  <Sparkles size={18} color={BRAND_COLORS.goldenYellow} />
+                  <Text style={styles.recentText}>{item}</Text>
+                  <ArrowUpLeft size={18} color="#999999" />
+                </Pressable>
+              ))}
+            </>
           )}
         </View>
       )}
@@ -421,33 +463,33 @@ const styles = StyleSheet.create({
   },
 
   searchBar: {
-    // Founder rule (CODERABBIT_AUDIT_REQUEST.md): Blinkit-style tall
-    // dark-carbon design (#121417, h64).
-    height: 64,
+    // Founder rule (updated 2026-11-30, Wave 23): tall PREMIUM LIGHT design —
+    // white surface, theme border, golden glow. Dark-carbon retired.
+    height: 72,
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#121417',
+    backgroundColor: SURFACE_LIGHT.surface1,
     borderWidth: 1,
-    borderColor: '#2A2B30',
-    borderRadius: 22,
-    paddingLeft: 16,
+    borderColor: SURFACE_LIGHT.border,
+    borderRadius: 24,
+    paddingLeft: 17,
     paddingRight: 5,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 9,
+    shadowColor: BRAND_COLORS.goldenYellow,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: BRAND_COLORS.goldenYellowGlow ? 0.35 : 0.3,
+    shadowRadius: 12,
     elevation: 4,
   },
 
   input: {
     flex: 1,
     minWidth: 0,
-    height: 56,
+    height: 64,
     paddingHorizontal: 11,
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: '500',
-    color: '#F8F9FA',
+    color: SURFACE_LIGHT.textPrimary,
   },
 
   clearButton: {
@@ -455,19 +497,19 @@ const styles = StyleSheet.create({
   },
 
   micButton: {
-    width: 47,
-    height: 48,
+    width: 50,
+    height: 54,
     alignItems: 'center',
     justifyContent: 'center',
     borderLeftWidth: 1,
-    borderLeftColor: '#2E3035',
+    borderLeftColor: SURFACE_LIGHT.border,
     marginLeft: 4,
   },
 
   parchiButton: {
-    width: 56,
-    height: 56,
-    borderRadius: 17,
+    width: 62,
+    height: 62,
+    borderRadius: 19,
     backgroundColor: YELLOW,
     alignItems: 'center',
     justifyContent: 'center',
