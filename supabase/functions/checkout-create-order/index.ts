@@ -91,17 +91,24 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
     const decoder = new TextDecoder();
     let totalBytes = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      totalBytes += value.byteLength;
-      if (totalBytes > 65_536) {
-        try { await reader.cancel('payload too large'); } catch { /* ignore */ }
-        return jsonError(413, 'VALIDATION_ERROR', 'Request body too large', requestId);
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > 65_536) {
+          try { await reader.cancel('payload too large'); } catch { /* ignore */ }
+          return jsonError(413, 'VALIDATION_ERROR', 'Request body too large', requestId);
+        }
+        rawBodyText += decoder.decode(value, { stream: true });
       }
-      rawBodyText += decoder.decode(value, { stream: true });
+      rawBodyText += decoder.decode();
+    } catch {
+      // CR-W19r3: a rejected read must still answer with the controlled
+      // JSON envelope + CORS headers, not an unwrapped handler rejection.
+      try { await reader.cancel('read failed'); } catch { /* ignore */ }
+      return jsonError(400, 'VALIDATION_ERROR', 'Invalid request body', requestId);
     }
-    rawBodyText += decoder.decode();
   }
   let rawBody: unknown;
   try {
