@@ -82,3 +82,4 @@ founder decision (requires force-push coordination).
 | `058b_wallet_spendable_guard_fix.sql` | 2026-11-29 `wallet_spendable_guard_058b`: auth.uid() crash on sub-less service claims fixed (manual sub parse, service short-circuit) | Applied |
 | `059_check_rate_limit_lockdown.sql` | 2026-11-29 `crl_lockdown_059`: check_rate_limit service-role only (CWE-799 global-GC wipe closed), per-key GC + advisory lock (CWE-362 race) | Applied |
 | `059b_crl_clock_timestamp.sql` | 2026-11-29 `crl_clock_059b`: admissions timestamped with clock_timestamp() after advisory lock (lock-wait overshoot closed) | Applied |
+| `060_external_audit_remediation.sql` | 2026-11-30 `extaudit_060`: no-show/satisfy row-lock + transition guard (double-compensation race), verification forged INSERT revoked, merchants owner-update column-restricted (kyc/commission protected), repeat-rejection constraint dropped, orders.payload_hash added | Applied |

@@ -107,11 +107,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   if (eventBody.event === 'payment.captured' && eventBody.payload?.payment?.entity) {
     const entity = eventBody.payload.payment.entity;
-    const { data: payment } = await adminClient
+    const { data: payment, error: paymentLookupErr } = await adminClient
       .from('payments')
       .select('id, order_id, status, amount_paise, currency')
       .eq('razorpay_order_id', entity.order_id)
       .maybeSingle();
+    if (paymentLookupErr) {
+      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `payment lookup failed: ${paymentLookupErr.message}`, request_id: requestId } });
+    }
 
     if (payment) {
       if (entity.amount !== payment.amount_paise || entity.currency !== payment.currency) {
@@ -157,11 +160,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
         // AUDIT H8 fix: late capture (order already cancelled/expired) must not
         // silently 200 — flag the payment row for ops reconciliation.
         if (!placedRows || placedRows.length === 0) {
-          const { data: curOrder } = await adminClient
+          const { data: curOrder, error: curOrderLookupErr } = await adminClient
             .from('orders')
             .select('status')
             .eq('id', payment.order_id)
             .maybeSingle();
+    if (curOrderLookupErr) {
+      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `curOrder lookup failed: ${curOrderLookupErr.message}`, request_id: requestId } });
+    }
           const { error: flagErr } = await adminClient
             .from('payments')
             .update({
@@ -179,11 +185,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
     } else {
       // W4b: Pro membership purchase — activate on verified captured payment.
-      const { data: proRow } = await adminClient
+      const { data: proRow, error: proRowLookupErr } = await adminClient
         .from('pro_memberships')
         .select('id, user_id, plan, status, amount_paise')
         .eq('payment_ref', entity.order_id)
         .maybeSingle();
+    if (proRowLookupErr) {
+      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `proRow lookup failed: ${proRowLookupErr.message}`, request_id: requestId } });
+    }
 
       if (proRow) {
         if (entity.amount !== proRow.amount_paise || entity.currency !== 'INR') {
@@ -214,11 +223,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
         }
       } else {
         // Zaff Ads Phase 1: prepaid campaign payment — activate via service-role-only RPC.
-        const { data: adTx } = await adminClient
+        const { data: adTx, error: adTxLookupErr } = await adminClient
           .from('ad_transactions')
           .select('id, campaign_id, status, amount_paise')
           .eq('rzp_order_id', entity.order_id)
           .maybeSingle();
+    if (adTxLookupErr) {
+      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `adTx lookup failed: ${adTxLookupErr.message}`, request_id: requestId } });
+    }
 
         if (adTx) {
           if (entity.amount !== adTx.amount_paise || entity.currency !== 'INR') {
@@ -250,16 +262,39 @@ Deno.serve(async (req: Request): Promise<Response> => {
           } else {
             deduplicated = true;
           }
+        } else {
+          // EXTAUDIT-3 fix: captured event matching NO supported destination
+          // (payments / pro_memberships / ad_transactions) — ops breadcrumb,
+          // recorded only AFTER all three lookups so pro/ad purchases don't
+          // create false unmatched records. Still 200 so Razorpay stops.
+          await adminClient.from('audit_logs').insert({
+            actor_id: null,
+            actor_role: 'system',
+            action: 'webhook_unmatched_payment',
+            entity_type: 'payments',
+            entity_id: null,
+            old_data: null,
+            new_data: {
+              razorpay_order_id: entity.order_id,
+              razorpay_payment_id: entity.id,
+              amount_paise: entity.amount,
+              event: eventBody.event,
+            },
+            metadata: { request_id: requestId },
+          });
         }
       }
     }
   } else if (eventBody.event === 'payment.failed' && eventBody.payload?.payment?.entity) {
     const entity = eventBody.payload.payment.entity;
-    const { data: payment } = await adminClient
+    const { data: payment, error: paymentLookupErr } = await adminClient
       .from('payments')
       .select('id, status')
       .eq('razorpay_order_id', entity.order_id)
       .maybeSingle();
+    if (paymentLookupErr) {
+      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `payment lookup failed: ${paymentLookupErr.message}`, request_id: requestId } });
+    }
 
     if (payment) {
       if (payment.status === 'failed' || payment.status === 'captured') {
@@ -284,11 +319,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
   } else if ((eventBody.event === 'refund.processed' || eventBody.event === 'refund.failed') && eventBody.payload?.refund?.entity) {
     const entity = eventBody.payload.refund.entity;
     const nextStatus = eventBody.event === 'refund.processed' ? 'processed' : 'failed';
-    const { data: refund } = await adminClient
+    const { data: refund, error: refundLookupErr } = await adminClient
       .from('refunds')
       .select('id, payment_id, order_id, status, idempotency_key')
       .eq('razorpay_refund_id', entity.id)
       .maybeSingle();
+    if (refundLookupErr) {
+      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `refund lookup failed: ${refundLookupErr.message}`, request_id: requestId } });
+    }
 
     if (refund) {
       // Wave 050: this refund was executed by razorpay-create-refund for a

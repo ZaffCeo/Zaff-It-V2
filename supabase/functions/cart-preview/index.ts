@@ -115,9 +115,38 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
   const userId = authData.user.id;
 
+  // CR-W19r2: stream the body through a byte counter — the limit applies
+  // BEFORE the full body is buffered; counts BYTES, not UTF-16 units.
+  let rawBodyText = '';
+  {
+    const reader = req.body?.getReader();
+    if (!reader) {
+      return jsonError(400, 'VALIDATION_ERROR', 'Request body required', requestId);
+    }
+    const decoder = new TextDecoder();
+    let totalBytes = 0;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > 200_000) {
+          try { await reader.cancel('payload too large'); } catch { /* ignore */ }
+          return jsonError(413, 'VALIDATION_ERROR', 'Request body too large', requestId);
+        }
+        rawBodyText += decoder.decode(value, { stream: true });
+      }
+      rawBodyText += decoder.decode();
+    } catch {
+      // CR-W19r3: a rejected read must still answer with the controlled
+      // JSON envelope + CORS headers, not an unwrapped handler rejection.
+      try { await reader.cancel('read failed'); } catch { /* ignore */ }
+      return jsonError(400, 'VALIDATION_ERROR', 'Invalid request body', requestId);
+    }
+  }
   let rawBody: unknown;
   try {
-    rawBody = await req.json();
+    rawBody = JSON.parse(rawBodyText);
   } catch {
     return jsonError(400, 'VALIDATION_ERROR', 'Invalid JSON body', requestId);
   }

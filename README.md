@@ -117,10 +117,8 @@ ZAFF-IT/
 │   └── screenshots/                              # 6 rendered mobile UI previews (412x915 @2x)
 ├── infrastructure/
 │   └── database/
-│       ├── 001_initial_schema.sql                # Core enums, PostGIS zones, stores, profiles
-│       ├── 002_rls_policies.sql                  # Role-scoped Row-Level Security policies
-│       ├── 003_atomic_rpcs.sql                   # Atomic inventory reservation & order RPCs
-│       └── 004_seed_makrana.sql                  # Makrana zones, stores, SKUs & ZAFFMAKRANA promo
+│       └── database/                             # 001→060 ordered migrations (apply ALL, in order)
+│                                                   canonical guide: docs/database-migrations.md
 └── packages/
     └── shared/
         └── src/
@@ -141,9 +139,13 @@ Populate only `EXPO_PUBLIC_*` variables in `.env`. Never place `SUPABASE_SERVICE
 ```bash
 npx supabase login
 npx supabase link --project-ref <your-project-ref>
-npm run db:push
+npx supabase db push        # creates the project schema baseline
 ```
-Run `infrastructure/database/001_initial_schema.sql` through `004_seed_makrana.sql` sequentially to provision Makrana service zones (`MKN-CENTRAL`, `MKN-BORAWAR-IND`), sample stores (*Makrana Super Kirana*, *Marwar Fresh Mart*), and the `ZAFFMAKRANA` launch promo.
+Then apply EVERY file in `infrastructure/database/` in numeric order (001 → 060) —
+`supabase db push` does NOT apply these repo SQL files; the canonical, kept-current
+procedure is `docs/database-migrations.md`. A fresh project without the full ordered
+sequence will NOT run the app: later migrations add the RPCs, RLS policies, wallet/
+tier and audit-remediation objects the code calls.
 
 ### 3. Deploy Edge Functions & Secrets
 ```bash
