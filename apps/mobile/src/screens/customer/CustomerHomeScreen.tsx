@@ -1914,7 +1914,7 @@ export const CustomerHomeScreen: React.FC = () => {
             else if (slide.action === 'request') navigation.navigate('RequestIt');
             else if (slide.action === 'stores') {
               setSelectedCategory('All');
-              setHomeToast('Stores neeche — "Aapke Aas-Paas Ki Dukanein" section me');
+              setHomeToast('Stores upar — "Aapke Aas-Paas Ki Dukanein" section me');
             } else setSelectedCategory(slide.category);
           }}
         />
