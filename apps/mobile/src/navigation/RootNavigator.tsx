@@ -19,6 +19,7 @@ import { UniversalSearchScreen } from '@/screens/customer/UniversalSearchScreen'
 import { CategoryDeepDiveScreen } from '@/screens/customer/CategoryDeepDiveScreen';
 import { NotificationCenterScreen } from '@/screens/customer/NotificationCenterScreen';
 import { RequestItScreen } from '@/screens/customer/RequestItScreen';
+import { VipConciergeScreen } from '@/screens/customer/VipConciergeScreen';
 import { ZaffyChatScreen } from '@/screens/customer/ZaffyChatScreen';
 import { RazorpayCheckoutScreen } from '@/screens/customer/RazorpayCheckoutScreen';
 import { RatingTipScreen } from '@/screens/customer/RatingTipScreen';
@@ -63,7 +64,8 @@ export type CustomerStackParamList = {
   UniversalSearch: { initialQuery?: string; initialStoreId?: string } | undefined;
   CategoryDeepDive: { category?: string } | undefined;
   NotificationCenter: undefined;
-  RequestIt: undefined;
+  RequestIt: { initialRequest?: string } | undefined;
+  VipConcierge: undefined;
   ZaffyChat: { initialQuery?: string } | undefined;
   RazorpayCheckout: { razorpayOrderId: string; amountPaise: number; currency: string; orderNumber: string; orderId: string } | undefined;
   RatingTip: { orderId: string } | undefined;
@@ -177,6 +179,7 @@ const CustomerStack: React.FC = () => (
     <CustomerStackNav.Screen name="CategoryDeepDive" component={CategoryDeepDiveScreen} />
     <CustomerStackNav.Screen name="NotificationCenter" component={NotificationCenterScreen} />
     <CustomerStackNav.Screen name="RequestIt" component={RequestItScreen} />
+    <CustomerStackNav.Screen name="VipConcierge" component={VipConciergeScreen} />
     <CustomerStackNav.Screen name="ZaffyChat" component={ZaffyChatScreen} />
     <CustomerStackNav.Screen name="RazorpayCheckout" component={RazorpayCheckoutScreen} />
     <CustomerStackNav.Screen name="RatingTip" component={RatingTipScreen} />
