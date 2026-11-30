@@ -95,3 +95,4 @@ founder decision (requires force-push coordination).
 | `062h_sos_duty_attempt_cap.sql` | 2026-11-30 `sos_062h`: CR r5 — attempt cap (50) alongside the success cap (25) so an all-failing pool can't make the duty toggle walk the whole backlog | Applied |
 | `063_push_token_registry.sql` | 2026-11-30 `push_063`: device_tokens registry (Expo push, RLS own-rows), notifications.push_dispatched_at marker + user/created index | Applied |
 | `063b_notify_sweep_trigger.sql` | 2026-11-30 `push_063b`: notifications INSERT trigger → pg_net http_post → notify-sweep edge fn (best-effort); notify_sweep_state debounce row (atomic 10s claim) | Applied |
+| `063c_notify_sweep_security.sql` | 2026-11-30 `push_063c` (CR r1): notify-sweep scoped-secret auth (trigger+cron read private schema credential), notify_sweep_state/notification_dispatches RLS, register/unregister device-token RPCs (ownership takeover + sign-out unlink), per-minute cron kick | Applied |

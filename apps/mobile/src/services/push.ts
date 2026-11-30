@@ -69,6 +69,37 @@ export type PushRegistrationStatus =
   | 'registered'
   | 'failed';
 
+/**
+ * Removes this installation's push token at sign-out (CWE-613, CR round-1):
+ * must run while the session is still alive so RLS lets the delete through
+ * (via the security-definer RPC). Best-effort — never blocks sign-out.
+ */
+export async function unregisterPushToken(): Promise<boolean> {
+  try {
+    if (Platform.OS === 'web' || !isSupabaseConfigured()) return false;
+    const Notifications = getNotifications();
+    if (!Notifications) return false;
+
+    const extra = Constants.expoConfig?.extra as
+      | { eas?: { projectId?: string } }
+      | undefined;
+    const projectId = extra?.eas?.projectId;
+    if (!projectId || projectId === PLACEHOLDER_PROJECT_ID) return false;
+
+    const { data: token } = await Notifications.getExpoPushTokenAsync({
+      projectId,
+    });
+    if (!token) return false;
+
+    const { error } = await supabase.rpc('unregister_device_token', {
+      p_expo_push_token: token,
+    });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 export async function registerPushToken(): Promise<PushRegistrationStatus> {
   try {
     if (Platform.OS === 'web' || !isSupabaseConfigured()) {
@@ -104,14 +135,15 @@ export async function registerPushToken(): Promise<PushRegistrationStatus> {
     });
     if (!token) return 'failed';
 
-    const { error } = await supabase.from('device_tokens').upsert(
-      {
-        expo_push_token: token,
-        platform: Platform.OS === 'ios' ? 'ios' : 'android',
-        app_version: Constants.expoConfig?.version ?? null,
-      },
-      { onConflict: 'expo_push_token' },
-    );
+    // Ownership-aware registration (CR round-1, CWE-613): the
+    // security-definer RPC stamps user_id from auth.uid() and takes over a
+    // row previously owned by another account on this device, so switching
+    // accounts never fails RLS and old owners stop receiving pushes.
+    const { error } = await supabase.rpc('register_device_token', {
+      p_expo_push_token: token,
+      p_platform: Platform.OS === 'ios' ? 'ios' : 'android',
+      p_app_version: Constants.expoConfig?.version ?? null,
+    });
     if (error) return 'failed';
 
     return 'registered';
