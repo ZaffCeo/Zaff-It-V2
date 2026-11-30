@@ -498,6 +498,48 @@ export const WalletScreen: React.FC = () => {
           </View>
         </LinearGradient>
 
+        {/* W20: payment-methods teaser (founder's gold-wallet art, Drive 2026-11-30) */}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            marginTop: 12,
+            padding: 12,
+            borderRadius: 16,
+            backgroundColor: surface.surface1,
+            borderWidth: 1,
+            borderColor: 'rgba(255,199,3,0.45)',
+          }}
+          accessibilityLabel="Debit and credit cards coming soon"
+        >
+          <Image
+            source={require('../../../assets/wallet-hero.png')}
+            style={{ width: 78, height: 68 }}
+            resizeMode="contain"
+          />
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 14, fontWeight: '900', color: surface.textPrimary }}>
+              Debit &amp; Credit Cards — Coming Soon
+            </Text>
+            <Text style={{ fontSize: 12, color: surface.textMuted, marginTop: 2 }}>
+              Top-up & cards aa rahe hain — Z-Coins aaj hi checkout cash hain
+            </Text>
+          </View>
+          <View
+            style={{
+              paddingHorizontal: 9,
+              paddingVertical: 4,
+              borderRadius: 999,
+              backgroundColor: BRAND_COLORS.goldenYellow,
+            }}
+          >
+            <Text style={{ fontSize: 9, fontWeight: '900', color: BRAND_COLORS.charcoalBlack }}>
+              SOON
+            </Text>
+          </View>
+        </View>
+
         {/* Tier progress */}
         <View style={[styles.card, { backgroundColor: surface.surface1 }]}>
           <View style={styles.tierRow}>

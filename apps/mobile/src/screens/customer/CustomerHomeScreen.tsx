@@ -332,36 +332,49 @@ type PromoSlide = import('@/components/ui/PremiumKit').BannerSlide & {
   openZaffy?: boolean;
 };
 
-/** Auto-rotating premium promo carousel (2026 kinetic banner stack). */
+/** Auto-rotating premium promo carousel (2026 kinetic banner stack).
+ * W20: art assets from founder's Drive upload (mascot banners, 2026-11-30). */
 const PROMO_SLIDES: PromoSlide[] = [
   {
-    headline: 'Freshness at Best Price!',
-    sub: 'Up to 50% OFF on daily staples',
-    cta: 'Shop Now',
-    image: require('../../../assets/banner-fresh-basket.jpg'),
-    category: 'Fruits & Veggies',
+    headline: 'Superfast Delivery at Your Doorstep!',
+    sub: 'Groceries & essentials — 25–30 min me doorstep',
+    cta: 'Order Now',
+    image: require('../../../assets/banner-art-kwick.jpg'),
+    category: 'All',
+    badge: 'ZAFF KWICK • 25-30 MINS',
   },
   {
-    headline: 'Ask Zaffy, Shop Smart',
-    sub: 'AI assistant · budget baskets · recipes',
-    cta: 'Try Zaffy',
-    icon: 'sparkles',
+    headline: 'Farm-Fresh Fruits & Veggies!',
+    sub: 'Seedha Mandi se — mandi rates par, roz fresh',
+    cta: 'Order Fresh Now',
+    image: require('../../../assets/banner-art-mandi.jpg'),
+    category: 'Fruits & Veggies',
+    badge: 'ZAFF FRESH • DIRECT FROM MANDI',
+  },
+  {
+    headline: 'Need It? Zaff-It!',
+    sub: 'Zaffy AI — instant shopping help & smart answers',
+    cta: 'Ask Zaffy Now',
+    image: require('../../../assets/banner-art-zaffy.jpg'),
     category: 'All',
     openZaffy: true,
+    badge: 'AI POWERED ASSISTANT',
   },
   {
-    headline: 'Munch Time Bonanza',
-    sub: 'Flat 70% OFF on snacks & drinks',
-    cta: 'Grab Deal',
-    icon: 'flash',
-    category: 'Snacks & Munchies',
-  },
-  {
-    headline: 'FREE Delivery over ₹299',
-    sub: 'Makrana pilot · live rider ETA',
-    cta: 'Start Order',
-    icon: 'bicycle',
+    headline: 'Delivered Today, Right on Time!',
+    sub: 'Scheduled & reliable same-day doorstep delivery',
+    cta: 'Schedule Order',
+    image: require('../../../assets/banner-art-sameday.jpg'),
     category: 'All',
+    badge: 'ZAFF SAME DAY',
+  },
+  {
+    headline: 'Locate & Pick Up In-Store!',
+    sub: 'Find items nearby, reserve instantly, pick up on the way',
+    cta: 'Find Nearby Stores',
+    image: require('../../../assets/banner-art-pickup.jpg'),
+    category: 'All',
+    badge: 'ZAFF PICKUP • SKIP THE WAIT',
   },
 ];
 
