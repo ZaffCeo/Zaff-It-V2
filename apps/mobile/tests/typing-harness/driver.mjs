@@ -41,7 +41,7 @@ await (async () => {
   fsx2.mkdirSync('/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/.gen', { recursive: true });
   fsx2.writeFileSync('/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/.gen/HomeScreen.tsx', srcScreen.replace(/require\('\.\.\/\.\.\/\.\.\/assets\//g, "require('../../../assets/"));
   await esbuild.build({
-entryPoints: [process.env.VIP_TEST ? 'tests/typing-harness/vip-entry.tsx' : process.env.TIERS_TEST ? 'tests/typing-harness/tiers-entry.tsx' : process.env.LOGIN_TEST ? 'tests/typing-harness/login-entry.tsx' : 'tests/typing-harness/entry.tsx'], absWorkingDir: '/home/user/Zaff-It-V2/apps/mobile',
+entryPoints: [process.env.SOS_TEST ? 'tests/typing-harness/sos-entry.tsx' : process.env.VIP_TEST ? 'tests/typing-harness/vip-entry.tsx' : process.env.TIERS_TEST ? 'tests/typing-harness/tiers-entry.tsx' : process.env.LOGIN_TEST ? 'tests/typing-harness/login-entry.tsx' : 'tests/typing-harness/entry.tsx'], absWorkingDir: '/home/user/Zaff-It-V2/apps/mobile',
     bundle: true, platform: 'browser', format: 'iife',
     outfile: 'tests/typing-harness/bundle.js',
     define: { 'process.env.NODE_ENV': '"production"', 'global': 'window', '__DEV__': 'false' },
@@ -69,6 +69,21 @@ try {
   await import('/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/bundle.js');
 } catch (e) { console.log('IMPORT FAIL:', e && e.message); console.log(e && e.stack ? String(e.stack).slice(0, 900) : ''); }
 await new Promise((r) => setTimeout(r, 2500));
+if (process.env.SOS_TEST) {
+  const body = document.body.textContent.replace(/\s+/g, ' ');
+  console.log('SOS BODY:', body.slice(0, 400));
+  const has = (re) => re.test(body);
+  const checks = [
+    ['sosfab', has(/SOS/)],
+    ['duty', has(/RIDER DUTY STATUS/)],
+    ['assignment', has(/NEW DELIVERY OFFER|ACTIVE DELIVERY/)],
+    ['ordercode', has(/#MKR-1042/)],
+  ];
+  const failed = checks.filter(([, ok]) => !ok);
+  console.log('SOS CHECKS:', checks.map(([n, ok]) => `${n}:${ok ? 'PASS' : 'FAIL'}`).join(' '));
+  console.log(failed.length === 0 ? 'RESULT: SOS_OK' : 'RESULT: FAIL sos');
+  process.exit(failed.length === 0 ? 0 : 2);
+}
 if (process.env.VIP_TEST) {
   const body = document.body.textContent.replace(/\s+/g, ' ');
   console.log('VIP BODY:', body.slice(0, 500));

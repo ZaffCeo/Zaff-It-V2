@@ -191,23 +191,24 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
                 Alert.alert('Offline', 'Network nahi hai. Direct store/control room ko call karein.');
                 return;
               }
-              const stamp = new Date().toISOString();
-              const { error } = await supabase.from('support_tickets').insert({
-                ticket_number: `TKT-SOS-${Date.now().toString(36).toUpperCase()}`,
-                user_id: uid,
-                category: 'sos',
-                subject: 'RIDER SOS ALERT',
-                description: `Rider emergency alert fired at ${stamp}. Online: ${isOnline ? 'yes' : 'no'}. Last assignment: ${assignment?.orderCode ?? 'none'}.`,
-                priority: 'critical',
-                status: 'open',
+              // Wave-22: atomic RPC (062) — control-room ticket + active
+              // order released to the backup-rider pool in ONE transaction.
+              const { data, error } = await supabase.rpc('rider_trigger_sos', {
+                p_online: isOnline,
+                p_note: assignment?.orderCode
+                  ? `Last assignment on screen: ${assignment.orderCode}`
+                  : null,
               });
               if (error) {
                 Alert.alert('SOS fail', 'Bheja nahi ja saka. Turant control room ko call karein.');
                 return;
               }
+              const res = data as { active_task_released?: boolean } | null;
               Alert.alert(
                 'SOS bhej diya gaya ✅',
-                'Control room ko alert mil gaya. Help raste me hai. Zaruri ho to turant call karein.',
+                res?.active_task_released
+                  ? 'Control room ko alert mil gaya. Aapka active order backup rider pool me release ho gaya — customer ko backup rider milega. Help raste me hai.'
+                  : 'Control room ko alert mil gaya. Help raste me hai. Zaruri ho to turant call karein.',
               );
             } catch {
               Alert.alert('SOS fail', 'Turant control room ko call karein.');
