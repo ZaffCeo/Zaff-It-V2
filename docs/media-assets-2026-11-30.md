@@ -32,3 +32,8 @@ Notes:
 |---|---|---|
 | `Product Details Screen` (`1mgQYtNaVVYtBtUhtf_5vlchyhEbiTQ4c`) | design source (PNG mock) | ProductDetailScreen full rebuild — warm-cream hero + floating chips, yellow size card, local-shop rows, yellow CTA (palette in D constant) |
 | `New Zaffy mascot` (`1mQFbigCwEAxvFHcvvBTllwDLreUvQN4q`) → PIL face crop + grey→transparent + largest-component cleanup | `apps/mobile/assets/zaffy-face.png` (v2, tiger) | Home header brand chip (replaces robot close-up) |
+
+## W26 (2026-11-30) — push infra note
+| Source | Asset/Artifact | Usage |
+|---|---|---|
+| Drive scan (3x) | 0 new uploads (latest = W25 batch: Product Details Screen + New Zaffy mascot) | — |

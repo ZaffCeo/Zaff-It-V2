@@ -48,6 +48,7 @@ import {
   type CartItem,
 } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n/translations';
+import { registerPushToken } from '@/services/push';
 import { ensureFreshSession, isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/services/supabase';
 import * as ImagePicker from 'expo-image-picker';
 import {
@@ -667,6 +668,11 @@ export const CustomerHomeScreen: React.FC = () => {
   }, [t.errorGeneric]);
 
   // W24: header bell retired — unread count no longer fetched here.
+  // W26 #10: push token registration — post-login surface, fire-and-forget
+  useEffect(() => {
+    void registerPushToken();
+  }, []);
+
   useEffect(() => {
     // Zaff Ads Phase 1: sponsored stores + home banners (backend-filtered: active, paid, in-date).
     if (!isSupabaseConfigured()) return;
