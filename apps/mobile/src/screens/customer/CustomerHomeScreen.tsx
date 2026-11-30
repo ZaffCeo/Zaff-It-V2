@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   FlatList,
   Image,
@@ -10,6 +16,9 @@ import {
   Text,
   TextInput,
   View,
+  Animated,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
@@ -317,6 +326,110 @@ type SponsoredStoreAd = {
   prep_time_minutes: number | null;
 };
 
+// ── W24 premium micro-interactions ──────────────────────────────────────────
+
+/** Header brand line: types "Need It?" then "Zaff-It!" on loop (founder). */
+const BRAND_PHRASES = ['Need It?', 'Zaff-It!'];
+
+function BrandTypewriter() {
+  const [phraseIdx, setPhraseIdx] = useState(0);
+  const [chars, setChars] = useState(0);
+  const phrase = BRAND_PHRASES[phraseIdx];
+  const done = chars >= phrase.length;
+  const isBrand = phraseIdx === 1;
+
+  useEffect(() => {
+    const t = setTimeout(
+      () => {
+        if (!done) {
+          setChars((c) => c + 1);
+        } else {
+          setPhraseIdx((i) => (i + 1) % BRAND_PHRASES.length);
+          setChars(0);
+        }
+      },
+      done ? 1700 : 120,
+    );
+    return () => clearTimeout(t);
+  }, [chars, done, phraseIdx]);
+
+  return (
+    <Text
+      style={[
+        brandTypeStyles.text,
+        { color: isBrand ? BRAND_COLORS.goldenYellowPressed : '#475569' },
+      ]}
+    >
+      {phrase.slice(0, chars)}
+      {!done ? '_' : ''}
+    </Text>
+  );
+}
+
+const brandTypeStyles = StyleSheet.create({
+  text: { fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
+});
+
+/** Pop-in on mount — ADD button / stepper entrance delight. */
+function PopInView({ children }: { children: React.ReactNode }) {
+  const anim = useRef(new Animated.Value(0.75)).current;
+  useEffect(() => {
+    Animated.spring(anim, {
+      toValue: 1,
+      friction: 5,
+      useNativeDriver: true,
+    }).start();
+  }, [anim]);
+  return (
+    <Animated.View style={{ opacity: anim, transform: [{ scale: anim }] }}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/** Press bounce — premium button feel (scale 0.9 in, spring back out). */
+function BouncePress({
+  onPress,
+  style,
+  children,
+  accessibilityRole,
+  accessibilityLabel,
+}: {
+  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+  children: React.ReactNode;
+  accessibilityRole?: 'button';
+  accessibilityLabel?: string;
+}) {
+  const scale = useRef(new Animated.Value(1)).current;
+  return (
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <Pressable
+        onPress={onPress}
+        onPressIn={() =>
+          Animated.timing(scale, {
+            toValue: 0.9,
+            duration: 80,
+            useNativeDriver: true,
+          }).start()
+        }
+        onPressOut={() =>
+          Animated.spring(scale, {
+            toValue: 1,
+            friction: 4,
+            useNativeDriver: true,
+          }).start()
+        }
+        accessibilityRole={accessibilityRole}
+        accessibilityLabel={accessibilityLabel}
+        style={style}
+      >
+        {children}
+      </Pressable>
+    </Animated.View>
+  );
+}
+
 type AdBanner = {
   campaign_id: string;
   headline: string;
@@ -338,6 +451,15 @@ type PromoSlide = import('@/components/ui/PremiumKit').BannerSlide & {
 /** Auto-rotating premium promo carousel (2026 kinetic banner stack).
  * W20: art assets from founder's Drive upload (mascot banners, 2026-11-30). */
 const PROMO_SLIDES: PromoSlide[] = [
+  {
+    headline: 'Festival Store is Live!',
+    sub: 'Utsav essentials — gifts, diya, dry fruits & sweets',
+    cta: 'Explore',
+    image: require('../../../assets/banner-festival.jpg'),
+    category: 'All',
+    badge: 'UPCOMING FESTIVAL',
+    openZaffy: true,
+  },
   {
     headline: 'Superfast Delivery at Your Doorstep!',
     sub: 'Groceries & essentials — 25–30 min me doorstep',
@@ -401,8 +523,6 @@ export const CustomerHomeScreen: React.FC = () => {
   const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
 
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const unreadNotificationCount = useAppStore((s) => s.unreadNotificationCount);
-  const setUnreadNotificationCount = useAppStore((s) => s.setUnreadNotificationCount);
   // ZaffCoin balance: live from wallet_ledger when a real session exists;
   // demo builds keep the established 425 display value.
   const [coinBalance, setCoinBalance] = useState<number | null>(null);
@@ -546,17 +666,7 @@ export const CustomerHomeScreen: React.FC = () => {
     }
   }, [t.errorGeneric]);
 
-  useEffect(() => {
-    if (!isSupabaseConfigured()) return;
-    supabase
-      .from('notifications')
-      .select('id', { count: 'exact', head: true })
-      .is('read_at', null)
-      .then(({ count }) => {
-        setUnreadNotificationCount(count ?? 0);
-      });
-  }, [setUnreadNotificationCount]);
-
+  // W24: header bell retired — unread count no longer fetched here.
   useEffect(() => {
     // Zaff Ads Phase 1: sponsored stores + home banners (backend-filtered: active, paid, in-date).
     if (!isSupabaseConfigured()) return;
@@ -957,9 +1067,6 @@ export const CustomerHomeScreen: React.FC = () => {
 
   const totals = computeLocalCartTotalsPaise(cartItems, zone);
   const totalCount = cartItems.reduce((sum, i) => sum + i.quantity, 0);
-  const etaLabel = products[0]
-    ? `${products[0].eta_min_minutes}-${products[0].eta_max_minutes} min`
-    : '25-30 min';
   const freeDeliveryThresholdPaise = Math.trunc(zone.freeDeliveryThresholdPaise);
   const remainingForFreePaise = Math.max(0, freeDeliveryThresholdPaise - totals.subtotalPaise);
   const freeProgressPct = Math.min(
@@ -1080,6 +1187,7 @@ export const CustomerHomeScreen: React.FC = () => {
               </Text>
             </View>
           ) : inCart !== undefined ? (
+            <PopInView>
             <View style={styles.stepperBox}>
               <Pressable
                 onPress={() => updateItemQuantity(item.product_id, -1)}
@@ -1101,19 +1209,19 @@ export const CustomerHomeScreen: React.FC = () => {
                 <Ionicons name="add" size={15} color={BRAND_COLORS.pureWhite} />
               </Pressable>
             </View>
+            </PopInView>
           ) : (
-            <Pressable
-              onPress={() => handleAddItem(item)}
-              accessibilityRole="button"
-              accessibilityLabel={`${t.addBtn} ${item.name}`}
-              style={({ pressed }) => [
-                styles.addButton,
-                { opacity: pressed ? 0.88 : 1 },
-              ]}
-            >
-              <Ionicons name="add" size={14} color={BRAND_COLORS.pureWhite} />
-              <Text style={styles.addButtonText}>{t.addBtn}</Text>
-            </Pressable>
+            <PopInView>
+              <BouncePress
+                onPress={() => handleAddItem(item)}
+                accessibilityRole="button"
+                accessibilityLabel={`${t.addBtn} ${item.name}`}
+                style={styles.addButton}
+              >
+                <Ionicons name="add" size={14} color={BRAND_COLORS.pureWhite} />
+                <Text style={styles.addButtonText}>{t.addBtn}</Text>
+              </BouncePress>
+            </PopInView>
           )}
         </View>
 
@@ -1286,22 +1394,13 @@ export const CustomerHomeScreen: React.FC = () => {
       {/* Top Header: Infinity-Z Logo + ZAFF-IT + Notification Bell + Golden Profile Avatar */}
       <View style={styles.topHeader}>
         <View style={styles.brandGroup}>
-          <View style={styles.headerLogoWrap}>
-            <Image
-              source={require('../../../assets/zaff-it-logo.jpg')}
-              style={styles.headerLogo}
-              resizeMode="contain"
-              accessibilityLabel="ZAFF-IT Logo"
-            />
-          </View>
-          <View>
-            <Text style={[styles.brandTitle, { color: surface.textPrimary }]}>
-              ZAFF-IT
-            </Text>
-            <Text style={[styles.brandTagline, { color: surface.textMuted }]}>
-              Shop Smart. Live Better.
-            </Text>
-          </View>
+          <Image
+            source={require('../../../assets/zaffy-face.png')}
+            style={styles.zaffyFace}
+            resizeMode="contain"
+            accessibilityLabel="Zaffy mascot"
+          />
+          <BrandTypewriter />
         </View>
 
         <View style={styles.headerActions}>
@@ -1319,27 +1418,7 @@ export const CustomerHomeScreen: React.FC = () => {
             />
             <Text style={styles.coinsChipText}>{coinBalance ?? ''}</Text>
           </Pressable>
-          <Pressable
-            onPress={() => navigation.navigate('NotificationCenter')}
-            accessibilityRole="button"
-            accessibilityLabel="Notifications"
-            style={styles.bellBtn}
-          >
-            <Ionicons
-              name="notifications-outline"
-              size={24}
-              color={surface.textPrimary}
-            />
-            {unreadNotificationCount > 0 && (
-              <View style={styles.notifBadge}>
-                <Text style={styles.notifBadgeText}>
-                  {unreadNotificationCount > 9 ? '9+' : unreadNotificationCount}
-                </Text>
-              </View>
-            )}
-          </Pressable>
-
-          <Pressable
+                    <Pressable
             onPress={() => navigation.navigate('AccountTab')}
             accessibilityRole="button"
             accessibilityLabel="Account Profile"
@@ -1384,47 +1463,14 @@ export const CustomerHomeScreen: React.FC = () => {
             {selectedAddressLabel || `Home • ${zone.city}`}
           </Text>
         </View>
+        <View style={[styles.etaPill, { backgroundColor: BRAND_COLORS.goldSoft }]}>
+          <Ionicons name="flash" size={13} color="#8A6D00" />
+          <Text style={styles.etaPillText}>25-30 MIN</Text>
+        </View>
         <Ionicons name="chevron-forward" size={18} color={surface.textSecondary} />
       </Pressable>
 
-      {/* LIVE delivery strip — ETA hero (Stitch home) */}
-      <View
-        style={[
-          styles.liveStrip,
-          { backgroundColor: surface.surface2, borderColor: surface.border },
-        ]}
-      >
-        <View style={styles.liveDotWrap}>
-          <View style={styles.liveDot} />
-          <Text style={styles.liveDotText}>LIVE</Text>
-        </View>
-        <View style={[styles.liveEtaChip, { backgroundColor: BRAND_COLORS.goldSoft }]}>
-          <Ionicons name="flash" size={16} color="#8A6D00" />
-          <Text style={[styles.liveEtaNum, { color: '#8A6D00' }]}>{etaLabel.toUpperCase()} MIN</Text>
-        </View>
-        <View style={styles.liveStripTextWrap}>
-          <Text style={[styles.liveStripMain, { color: surface.textPrimary }]}>
-            Average delivery
-          </Text>
-          <Text style={[styles.liveStripSub, { color: surface.textMuted }]}>
-            {zone.city} · FREE over {formatPaise(Math.trunc(zone.freeDeliveryThresholdPaise))}
-          </Text>
-        </View>
-      </View>
-
-      {/* ✦ Brand tagline header — Need It? Zaff-It! + speed badge */}
-      <View style={styles.taglineBar}>
-        <Text style={[styles.taglineMuted, { color: surface.textSecondary }]}>
-          Need It?{' '}
-        </Text>
-        <Text style={styles.taglineHighlight}>Zaff-It!</Text>
-        <View style={styles.speedBadge}>
-          <Text style={styles.speedBadgeText}>⚡ 25-30 MIN</Text>
-        </View>
-      </View>
-
-
-      {/* ✦ Founder search design (Wave 16) — suggestions synon-p aware, Parchi
+            {/* ✦ Founder search design (Wave 16) — suggestions synon-p aware, Parchi
           scan button live: photo-OCR modal. Parchi strip retired. */}
       <SearchBar
         searchItems={searchBarItems}
@@ -2633,10 +2679,30 @@ const styles = StyleSheet.create({
   coinsChip: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    backgroundColor: '#FFC703',
-    paddingHorizontal: 10,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    paddingHorizontal: 11,
     paddingVertical: 7,
     borderRadius: 999,
+  },
+  zaffyFace: {
+    width: 40,
+    height: 40,
+  },
+  etaPill: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 3,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  etaPillText: {
+    fontSize: 10,
+    fontWeight: '800' as const,
+    color: '#8A6D00',
+    letterSpacing: 0.3,
   },
   coinIcon: {
     width: 18,

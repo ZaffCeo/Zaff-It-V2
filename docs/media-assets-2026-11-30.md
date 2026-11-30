@@ -20,3 +20,9 @@ Notes:
   ETA rule: 25-30 MINS).
 - Old `banner-fresh-basket.jpg` retained (may return as a deal slide).
 - App icon/splash unchanged — already the 2026-11-27 founder logo set.
+
+## W24 additions (2026-11-30)
+| Drive file | Asset | Usage |
+|---|---|---|
+| `Zaffy Mascot Logo` (`1hr6x9WjAeEK0ty0KYaG490MKbEN3OSMK`) → AI face close-up → PIL white→transparent crop | `apps/mobile/assets/zaffy-face.png` | Home header brand chip (typewriter line ke saath) |
+| AI-generated festive art (`banner-festival-raw.png`, staged) → 720² jpg | `apps/mobile/assets/banner-festival.jpg` | Carousel FIRST slide — UPCOMING FESTIVAL badge, CTA → Ask Zaffy |
