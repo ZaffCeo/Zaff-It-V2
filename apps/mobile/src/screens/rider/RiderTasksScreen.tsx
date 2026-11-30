@@ -105,11 +105,39 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
   onRefresh,
 }) => {
   const [loadState, setLoadState] = useState<RiderTasksLoadState>(initialState);
-  const [isOnline, setIsOnline] = useState(initialOnline);
+  // CR-W22 r3: stored duty state is the truth — start Offline when a real
+  // session is possible (missing row = Offline, matching the allocator);
+  // demo builds keep the initialOnline prop.
+  const [isOnline, setIsOnline] = useState(
+    isSupabaseConfigured() ? false : initialOnline,
+  );
   const [sosSending, setSosSending] = useState(false);
   // CR-W22 r2: a refresh that started before SOS can resolve with the released
   // task — remember it and never let that result back on screen.
   const releasedTaskIdRef = useRef<string | null>(null);
+  // CR-W22 r3: serialize duty writes so the LAST toggle is persisted last.
+  const dutyWriteChainRef = useRef<Promise<void>>(Promise.resolve());
+
+  // CR-W22 r3: load stored duty state on mount before showing any status.
+  useEffect(() => {
+    void (async () => {
+      if (!isSupabaseConfigured()) return;
+      try {
+        const { data: sess } = await supabase.auth.getSession();
+        const uid = sess.session?.user?.id;
+        if (!uid) return;
+        const { data, error } = await supabase
+          .from('rider_duty_state')
+          .select('is_on_duty')
+          .eq('rider_id', uid)
+          .maybeSingle();
+        if (!error) setIsOnline(Boolean(data?.is_on_duty));
+      } catch {
+        // leave Offline — safe default, matches allocator's missing-row rule
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [assignment, setAssignment] = useState<RiderAssignment | null>(initialAssignment);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -148,8 +176,11 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
       if (onToggleOnline) void onToggleOnline(nextVal);
       // CR-W22 r2: persist duty — the backup allocator only assigns on-duty
       // riders, so a silent persistence failure would make the rider
-      // invisible to SOS handover.
-      void (async () => {
+      // invisible to SOS handover. CR-W22 r3: writes chain in toggle order so
+      // the latest toggle is persisted last.
+      const previousWrite = dutyWriteChainRef.current;
+      const write = (async () => {
+        await previousWrite;
         if (!isSupabaseConfigured()) return;
         const { data: sess } = await supabase.auth.getSession();
         if (!sess.session?.user?.id) return;
@@ -161,6 +192,7 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
           );
         }
       })();
+      dutyWriteChainRef.current = write.catch(() => undefined);
     },
     [onToggleOnline]
   );
