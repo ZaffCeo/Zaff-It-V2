@@ -169,7 +169,7 @@ export const ProductDetailScreen: React.FC = () => {
       if (rows.length === 0) return;
 
       const mappedOffers: ShopOffer[] = [];
-      let meta: {
+      const meta: {
         prod: {
           id: string;
           name: string;
@@ -243,8 +243,13 @@ export const ProductDetailScreen: React.FC = () => {
     fetchLiveStockAndProduct();
   }, [fetchLiveStockAndProduct]);
 
+  // CR-W25: quantity scoped to THIS store — a different-store offer must show
+  // Add to Basket (replacement flow), never hijack another store's stepper.
   const inCartQty =
-    cartItems.find((i) => i.productId === product.product_id)?.quantity ?? 0;
+    cartItems.find(
+      (i) =>
+        i.productId === product.product_id && i.storeId === product.store_id,
+    )?.quantity ?? 0;
   const outOfStock = product.available_to_sell <= 0;
   const lowStock = product.available_to_sell > 0 && product.available_to_sell <= 5;
   const hasSavings = product.mrp_paise > product.selling_price_paise;
@@ -324,18 +329,22 @@ export const ProductDetailScreen: React.FC = () => {
           >
             {/* floating top actions */}
             <View style={styles.heroActions}>
-              {navigation.canGoBack() ? (
-                <Pressable
-                  onPress={() => navigation.goBack()}
-                  accessibilityRole="button"
-                  accessibilityLabel="Go back"
-                  style={styles.circleBtn}
-                >
-                  <Ionicons name="arrow-back" size={20} color={D.ink} />
-                </Pressable>
-              ) : (
-                <View style={styles.circleBtnPlaceholder} />
-              )}
+              <Pressable
+                onPress={() => {
+                  // founder rule: back button on EVERY screen — history ho ya
+                  // na ho (deep-link/fresh mount par home tabs par wapas)
+                  if (navigation.canGoBack()) {
+                    navigation.goBack();
+                  } else {
+                    navigation.navigate('CustomerTabs' as never);
+                  }
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Go back"
+                style={styles.circleBtn}
+              >
+                <Ionicons name="arrow-back" size={20} color={D.ink} />
+              </Pressable>
               <View style={styles.heroActionsRight}>
                 <Pressable
                   onPress={() => void handleShare()}
@@ -790,7 +799,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 3,
   },
-  circleBtnPlaceholder: { width: 42, height: 42 },
   heroChipLeft: { position: 'absolute', top: 66, left: 14 },
   heroChipRight: { position: 'absolute', top: 66, right: 14 },
   heroStockChip: {
