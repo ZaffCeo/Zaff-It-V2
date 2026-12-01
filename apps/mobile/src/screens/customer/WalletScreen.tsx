@@ -315,6 +315,7 @@ export const WalletScreen: React.FC = () => {
                 month: 'short',
                 hour: 'numeric',
                 minute: '2-digit',
+                timeZone: 'Asia/Kolkata',
               }),
             })),
           );

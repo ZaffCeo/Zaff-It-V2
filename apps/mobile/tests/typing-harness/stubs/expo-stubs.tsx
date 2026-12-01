@@ -26,3 +26,20 @@ export const deleteItemAsync = async () => {};
 export const SecureStore = { getItemAsync, setItemAsync, deleteItemAsync };
 export const Asset = { loadAsync: async () => ({}), downloadAsync: async () => ({}) };
 export const useAssets = () => [true, false] as [boolean, boolean];
+
+// W32: expo-image harness stub — the real module throws at import under
+// jsdom (SharedRef native module). Renders a plain div; props-compatible.
+export const ExpoImageStub = (props: Record<string, unknown>) => {
+  const { Image } = require('react-native-web');
+  const src =
+    props.source && typeof props.source === 'object' && 'uri' in (props.source as object)
+      ? (props.source as { uri: string }).uri
+      : undefined;
+  return React.createElement(Image, {
+    ...(props as object),
+    source: src ? { uri: src } : undefined,
+    resizeMode: (props.contentFit as string) === 'cover' ? 'cover' : 'contain',
+  });
+};
+
+export const Image: any = ExpoImageStub;

@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { Image as ExpoImage } from 'expo-image';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
@@ -364,7 +364,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
                   style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
                 >
                   <Pressable onPress={() => openProduct(row)}>
-                    <Image
+                    <ExpoImage
                       source={
                         row.image_url
                           ? { uri: row.image_url }
@@ -374,7 +374,9 @@ export const CategoryDeepDiveScreen: React.FC = () => {
                         styles.cardImage,
                         row.available_to_sell <= 0 ? { opacity: 0.45 } : null,
                       ]}
-                      resizeMode="cover"
+                      contentFit="cover"
+                      transition={120}
+                      recyclingKey={row.product_id}
                     />
                     {off > 0 && (
                       <View style={styles.offPill}>
