@@ -35,8 +35,7 @@ import {
   RADII,
   SPACING,
   STATUS_COLORS,
-  SURFACE_DARK,
-  SURFACE_LIGHT,
+  SURFACE_CREAM,
   TOUCH_TARGETS,
   TYPOGRAPHY,
   pickProductArt,
@@ -510,7 +509,7 @@ export const CustomerHomeScreen: React.FC = () => {
   const navigation =
     useNavigation<BottomTabNavigationProp<CustomerTabParamList> & NativeStackNavigationProp<CustomerStackParamList>>();
   const language = useAppStore((s) => s.language);
-  const colorScheme = useAppStore((s) => s.colorScheme);
+
   const zone = useAppStore((s) => s.zone);
   const selectedAddressLabel = useAppStore((s) => s.selectedAddressLabel);
   const setPromoCode = useAppStore((s) => s.setPromoCode);
@@ -521,7 +520,8 @@ export const CustomerHomeScreen: React.FC = () => {
   const replaceCartWithItem = useAppStore((s) => s.replaceCartWithItem);
   const updateItemQuantity = useAppStore((s) => s.updateItemQuantity);
   const t = getTranslation(language);
-  const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
+  // W29 P4: customer home is a cream surface (founder reference language)
+  const surface = SURFACE_CREAM;
 
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   // ZaffCoin balance: live from wallet_ledger when a real session exists;
@@ -2030,7 +2030,7 @@ export const CustomerHomeScreen: React.FC = () => {
         ) : null}
         <View style={{ marginTop: SPACING.sm }}>
           <AssuranceStrip
-            mode={colorScheme}
+            mode="light"
             items={[
               { icon: 'shield-checkmark', label: '100% Original' },
               { icon: 'flash', label: '25-30 Min Drop' },
@@ -2057,7 +2057,7 @@ export const CustomerHomeScreen: React.FC = () => {
         }}
       >
         <ComingSoonCard
-          mode={colorScheme}
+          mode="light"
           icon="medkit-outline"
           title="Medicine Delivery"
           subtitle="₹69 din · ₹99 raat (10PM–6AM)"
@@ -2067,7 +2067,7 @@ export const CustomerHomeScreen: React.FC = () => {
           }
         />
         <ComingSoonCard
-          mode={colorScheme}
+          mode="light"
           icon="shirt-outline"
           title="Laundry Pickup"
           subtitle="₹40 jodi · ₹20 single · ₹10 press"
@@ -2075,7 +2075,7 @@ export const CustomerHomeScreen: React.FC = () => {
           onPress={() => navigation.navigate('Laundry')}
         />
         <ComingSoonCard
-          mode={colorScheme}
+          mode="light"
           icon="build-outline"
           title="Zaff Service"
           subtitle="Verified pros se quotes"
@@ -2106,11 +2106,11 @@ export const CustomerHomeScreen: React.FC = () => {
           message={errorMsg}
           retryLabel={t.retryBtn}
           onRetry={loadCatalogue}
-          mode={colorScheme}
+          mode="light"
         />
       ) : null}
 
-      {loading ? <LoadingSkeleton rows={4} mode={colorScheme} /> : null}
+      {loading ? <LoadingSkeleton rows={4} mode="light" /> : null}
     </View>
   );
 
@@ -2132,7 +2132,7 @@ export const CustomerHomeScreen: React.FC = () => {
                 <EmptyState
                   title={t.emptyCartTitle}
                   subtitle={t.emptyCartSubtitle}
-                  mode={colorScheme}
+                  mode="light"
                 />
               </View>
             ) : null
@@ -2153,7 +2153,7 @@ export const CustomerHomeScreen: React.FC = () => {
                 <EmptyState
                   title={t.emptyCartTitle}
                   subtitle={t.emptyCartSubtitle}
-                  mode={colorScheme}
+                  mode="light"
                 />
               </View>
             ) : null
@@ -2542,7 +2542,7 @@ export const CustomerHomeScreen: React.FC = () => {
                 label={t.cancelBtn}
                 variant="outline"
                 onPress={() => setPendingSwitchItem(null)}
-                mode={colorScheme}
+                mode="light"
                 style={styles.modalBtn}
               />
               <PrimaryButton
@@ -2553,7 +2553,7 @@ export const CustomerHomeScreen: React.FC = () => {
                   }
                   setPendingSwitchItem(null);
                 }}
-                mode={colorScheme}
+                mode="light"
                 style={styles.modalBtn}
               />
             </View>
@@ -2622,7 +2622,7 @@ export const CustomerHomeScreen: React.FC = () => {
               label={t.askZaffyTitle}
               onPress={handleAskZaffy}
               loading={zaffyLoading}
-              mode={colorScheme}
+              mode="light"
               icon="sparkles"
             />
           </View>

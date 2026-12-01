@@ -18,8 +18,7 @@ import {
   pickProductArt,
   RADII,
   SPACING,
-  SURFACE_DARK,
-  SURFACE_LIGHT,
+  SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
@@ -107,8 +106,8 @@ export const UniversalSearchScreen: React.FC = () => {
     params?: { initialQuery?: string; initialStoreId?: string };
   }>();
 
-  const colorScheme = useAppStore((s) => s.colorScheme);
-  const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
+  // W29 P4: search is a customer surface → founder-reference cream language
+  const surface = SURFACE_CREAM;
   // W27 quick-add from result cards (single-store basket enforced in store)
   const addToCart = useAppStore((s) => s.addToCart);
   const replaceCartWithItem = useAppStore((s) => s.replaceCartWithItem);
@@ -478,7 +477,7 @@ export const UniversalSearchScreen: React.FC = () => {
           message={errorMsg}
           retryLabel="Retry"
           onRetry={() => runSearch(query)}
-          mode={colorScheme}
+          mode="light"
         />
       ) : null}
 
@@ -487,7 +486,7 @@ export const UniversalSearchScreen: React.FC = () => {
         keyboardShouldPersistTaps="handled"
       >
         {loading ? (
-          <LoadingSkeleton rows={5} mode={colorScheme} />
+          <LoadingSkeleton rows={5} mode="light" />
         ) : showIdleState ? (
           <>
             {recents.length > 0 && (
@@ -569,7 +568,7 @@ export const UniversalSearchScreen: React.FC = () => {
               runSearch(q);
             }}
             onExplore={() => navigation.navigate('CategoryDeepDive')}
-            mode={colorScheme}
+            mode="light"
           />
         ) : (
           <>

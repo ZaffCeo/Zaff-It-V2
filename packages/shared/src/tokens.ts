@@ -75,6 +75,7 @@ export const SURFACE_CREAM = {
   canvasLowest: '#FFFFFF',
   surface1: '#FFFFFF', // cards
   surface2: '#F1F2F4', // subtle fills (stock-grey chips)
+  surface3: '#E9ECEF', // stronger fill (pressed/segmented)
   cream: '#FFF9E9', // warm cream chips / selected cards
   creamDeep: '#FDF3D7', // icon cream circles
   creamBorder: '#F2E9CF',
