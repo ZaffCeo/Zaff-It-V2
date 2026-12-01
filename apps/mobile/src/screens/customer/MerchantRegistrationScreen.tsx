@@ -25,8 +25,7 @@ import {
   BRAND_GRADIENTS,
   RADII,
   SPACING,
-  SURFACE_DARK,
-  SURFACE_LIGHT,
+  SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
@@ -43,12 +42,10 @@ type Zone = { id: string; name: string; city: string };
 export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProps> = ({
   navigation,
 }) => {
-  const colorScheme = useAppStore((s) => s.colorScheme);
   const userId = useAppStore((s) => s.userId);
   const phone = useAppStore((s) => s.phone);
   const setRole = useAppStore((s) => s.setRole);
-  const dark = colorScheme === 'dark';
-  const surface = dark ? SURFACE_DARK : SURFACE_LIGHT;
+  const surface = SURFACE_CREAM;
 
   const [businessName, setBusinessName] = useState('');
   const [storeName, setStoreName] = useState('');

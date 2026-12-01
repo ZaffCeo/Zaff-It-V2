@@ -14,7 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/RootNavigator';
-import { BRAND_COLORS, RADII, SURFACE_DARK, SURFACE_LIGHT, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n/translations';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
@@ -44,9 +44,8 @@ interface RewardRow {
 export const InviteScreen: React.FC = () => {
   const navigation =
     useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
-  const colorScheme = useAppStore((s) => s.colorScheme);
   const t = getTranslation(useAppStore((s) => s.language));
-  const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
+  const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
 
   const [summary, setSummary] = useState<ReferralSummary | null>(null);
   const [rewards, setRewards] = useState<RewardRow[]>([]);

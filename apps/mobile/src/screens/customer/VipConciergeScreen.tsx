@@ -14,7 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/RootNavigator';
-import { BRAND_COLORS, RADII, SPACING, SURFACE_DARK, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
 
@@ -34,9 +34,8 @@ type ProStatus = {
 export const VipConciergeScreen: React.FC = () => {
   const navigation =
     useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
-  const colorScheme = useAppStore((s) => s.colorScheme);
   const userId = useAppStore((s) => s.userId);
-  const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
+  const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
 
   const [status, setStatus] = useState<ProStatus | null>(null);
   const [loading, setLoading] = useState(true);

@@ -27,8 +27,7 @@ import {
   RADII,
   SPACING,
   STATUS_COLORS,
-  SURFACE_DARK,
-  SURFACE_LIGHT,
+  SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { useNavigation } from '@react-navigation/native';
@@ -81,13 +80,13 @@ const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN')}`;
 
 export const LaundryScreen: React.FC = () => {
   const navigation = useNavigation<any>();
-  const colorScheme = useAppStore((s) => s.colorScheme);
   const userId = useAppStore((s) => s.userId);
   const zone = useAppStore((s) => s.zone);
   const selectedAddressId = useAppStore((s) => s.selectedAddressId);
   const selectedAddressLabel = useAppStore((s) => s.selectedAddressLabel);
-  const dark = colorScheme === 'dark';
-  const surface = dark ? SURFACE_DARK : SURFACE_LIGHT;
+  // W29 P7: customer surfaces pinned to light-cream (delegated); dark branches resolve light
+  const dark = false;
+  const surface = SURFACE_CREAM;
 
   const [rates, setRates] = useState<RateItem[]>([]);
   const [qtys, setQtys] = useState<Record<string, number>>({});

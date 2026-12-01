@@ -22,12 +22,10 @@ import {
   BRAND_COLORS,
   RADII,
   SPACING,
-  SURFACE_DARK,
-  SURFACE_LIGHT,
+  SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { useNavigation } from '@react-navigation/native';
-import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
 
 type OpenRequest = {
@@ -41,9 +39,7 @@ type OpenRequest = {
 
 export const ServiceJobsScreen: React.FC = () => {
   const navigation = useNavigation<any>();
-  const colorScheme = useAppStore((s) => s.colorScheme);
-  const dark = colorScheme === 'dark';
-  const surface = dark ? SURFACE_DARK : SURFACE_LIGHT;
+  const surface = SURFACE_CREAM;
 
   const [jobs, setJobs] = useState<OpenRequest[]>([]);
   const [loading, setLoading] = useState(true);

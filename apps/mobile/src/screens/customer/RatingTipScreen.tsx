@@ -15,12 +15,10 @@ import {
   BRAND_COLORS,
   RADII,
   SPACING,
-  SURFACE_DARK,
-  SURFACE_LIGHT,
+  SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import type { CustomerStackParamList } from '@/navigation/RootNavigator';
-import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RatingTip'>;
@@ -69,8 +67,7 @@ interface RatingInfo {
 
 export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
   const orderId = route.params?.orderId ?? '';
-  const colorScheme = useAppStore((s) => s.colorScheme);
-  const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
+  const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
 
   const [info, setInfo] = useState<RatingInfo | null>(null);
   const [loading, setLoading] = useState(true);
