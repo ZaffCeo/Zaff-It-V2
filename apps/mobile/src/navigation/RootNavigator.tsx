@@ -30,7 +30,7 @@ import { LaundryScreen } from '@/screens/customer/LaundryScreen';
 import { ServicesScreen } from '@/screens/customer/ServicesScreen';
 import { ServiceJobsScreen } from '@/screens/customer/ServiceJobsScreen';
 import { MerchantRegistrationScreen } from '@/screens/customer/MerchantRegistrationScreen';
-import { MerchantDashboardScreen } from '@/screens/merchant/MerchantDashboardScreen';
+import { MerchantKhataScreen } from '@/screens/merchant/MerchantKhataScreen';
 import { MerchantInventoryScreen } from '@/screens/merchant/MerchantInventoryScreen';
 import { MerchantOrdersScreen } from '@/screens/merchant/MerchantOrdersScreen';
 import { MerchantAdsScreen } from '@/screens/merchant/MerchantAdsScreen';
@@ -214,13 +214,7 @@ const MerchantTabs: React.FC = () => (
       name="MerchantKhata"
       options={{ title: 'Khata' }}
     >
-      {({ navigation }) => (
-        <MerchantDashboardScreen
-          initialState="ready"
-          onOpenOrders={() => navigation.navigate('MerchantOrders')}
-          onOpenInventory={() => navigation.navigate('MerchantCatalog')}
-        />
-      )}
+      {() => <MerchantKhataScreen />}
     </MerchantTab.Screen>
     <MerchantTab.Screen
       name="MerchantAds"
