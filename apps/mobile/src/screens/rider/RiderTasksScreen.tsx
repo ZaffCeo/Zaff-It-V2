@@ -23,6 +23,7 @@ import {
 import { supabase, isSupabaseConfigured } from '@/services/supabase';
 import { registerPushToken } from '@/services/push';
 import { DemoDataBanner, ScreenBackChip } from '@/components/Chrome';
+import { RiderSosModal, type SosResultUi } from '@/components/RiderSosModal';
 import { useAppStore } from '@/store/useAppStore';
 
 export type RiderTasksLoadState = 'ready' | 'loading' | 'empty' | 'error';
@@ -113,6 +114,10 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
     isSupabaseConfigured() ? false : initialOnline,
   );
   const [sosSending, setSosSending] = useState(false);
+  // Wave 28: SOS confirm + result live in a real Modal (Alert.alert is a
+  // no-op on react-native-web — an emergency flow must work everywhere)
+  const [sosOpen, setSosOpen] = useState(false);
+  const [sosResult, setSosResult] = useState<SosResultUi | null>(null);
   // CR-W22 r2: a refresh that started before SOS can resolve with the released
   // task — remember it and never let that result back on screen.
   const releasedTaskIdRef = useRef<string | null>(null);
@@ -235,75 +240,93 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
   }, [assignment, onConfirmPickup]);
 
   const handleSos = () => {
-    Alert.alert(
-      'Rider SOS',
-      'Emergency alert control room ko bhejni hai? (Accident, threat, ya kisi bhi emergency me)',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Bhejo SOS',
-          style: 'destructive',
-          onPress: async () => {
-            if (sosSending) return;
-            setSosSending(true);
-            try {
-              const { data: sess } = await supabase.auth.getSession();
-              const uid = sess.session?.user?.id;
-              if (!uid || !isSupabaseConfigured()) {
-                Alert.alert('Offline', 'Network nahi hai. Direct store/control room ko call karein.');
-                return;
-              }
-              // Wave-22: atomic RPC (062) — control-room ticket + active
-              // order released to the backup-rider pool in ONE transaction.
-              const { data, error } = await supabase.rpc('rider_trigger_sos', {
-                p_online: isOnline,
-                p_note: assignment?.orderCode
-                  ? `Last assignment on screen: ${assignment.orderCode}`
-                  : null,
-              });
-              if (error) {
-                Alert.alert('SOS fail', 'Bheja nahi ja saka. Turant control room ko call karein.');
-                return;
-              }
-              const res = data as {
-                active_task_released?: boolean;
-                custody_retained?: boolean;
-                released_task_id?: string | null;
-                backup_assigned?: boolean;
-              } | null;
-              // CR-W22: released task must vanish from the screen — but only
-              // if it still matches (a newer assignment may have arrived while
-              // the RPC was pending); on failure keep the current assignment.
-              if (
-                res?.active_task_released &&
-                res.released_task_id &&
-                assignment?.taskId === res.released_task_id
-              ) {
-                releasedTaskIdRef.current = res.released_task_id;
-                setAssignment(null);
-              }
-              // CR-W22 r2: facts only — SOS recorded + what happened to the
-              // task; direct-call instruction in EVERY branch (no promises).
-              Alert.alert(
-                'SOS record ho gaya ✅',
-                res?.active_task_released
-                  ? res.backup_assigned
-                    ? 'Aapka active order backup rider ko transfer ho gaya. Zaruri ho to turant call karein.'
-                    : 'Aapka active order backup rider pool me release ho gaya. Zaruri ho to turant call karein.'
-                  : res?.custody_retained
-                    ? 'Aapke paas goods wala order aapke paas hi hai — control room ke liye SOS me note ho gaya. Zaruri ho to turant call karein.'
-                    : 'SOS control room me record ho gaya. Zaruri ho to turant call karein.',
-              );
-            } catch {
-              Alert.alert('SOS fail', 'Turant control room ko call karein.');
-            } finally {
-              setSosSending(false);
-            }
-          },
-        },
-      ],
-    );
+    setSosResult(null);
+    setSosOpen(true);
   };
+
+  const closeSos = useCallback(() => {
+    setSosOpen(false);
+    setSosResult(null);
+  }, []);
+
+  const sendSos = useCallback(
+    async (note: string | null) => {
+      if (sosSending) return;
+      setSosSending(true);
+      try {
+        const { data: sess } = await supabase.auth.getSession();
+        const uid = sess.session?.user?.id;
+        if (!uid || !isSupabaseConfigured()) {
+          setSosResult({
+            ok: false,
+            title: 'Offline',
+            fact: 'Network nahi hai. Direct store/control room ko call karein.',
+          });
+          return;
+        }
+        // Wave-22: atomic RPC (062) — control-room ticket + active order
+        // released to the backup-rider pool in ONE transaction.
+        const screenNote =
+          assignment?.orderCode && note
+            ? `${note} · Last assignment: ${assignment.orderCode}`
+            : note ?? (assignment?.orderCode ? `Last assignment: ${assignment.orderCode}` : null);
+        const { data, error } = await supabase.rpc('rider_trigger_sos', {
+          p_online: isOnline,
+          p_note: screenNote,
+        });
+        if (error) {
+          setSosResult({
+            ok: false,
+            title: 'SOS fail',
+            fact: 'Bheja nahi ja saka. Turant control room ko call karein.',
+          });
+          return;
+        }
+        const res = data as {
+          ticket_number?: string | null;
+          active_task_released?: boolean;
+          custody_retained?: boolean;
+          released_task_id?: string | null;
+          backup_assigned?: boolean;
+          handover_outcome?: string | null;
+        } | null;
+        // CR-W22: released task must vanish from the screen — but only
+        // if it still matches (a newer assignment may have arrived while
+        // the RPC was pending); on failure keep the current assignment.
+        if (
+          res?.active_task_released &&
+          res.released_task_id &&
+          assignment?.taskId === res.released_task_id
+        ) {
+          releasedTaskIdRef.current = res.released_task_id;
+          setAssignment(null);
+        }
+        // CR-W22 r2: facts only — SOS recorded + what happened to the
+        // task; direct-call instruction in EVERY branch (no promises).
+        setSosResult({
+          ok: true,
+          title: 'SOS record ho gaya',
+          ticketNumber: res?.ticket_number ?? null,
+          fact: res?.active_task_released
+            ? res.backup_assigned
+              ? 'Aapka active order backup rider ko transfer ho gaya. Zaruri ho to turant call karein.'
+              : 'Aapka active order backup rider pool me release ho gaya. Zaruri ho to turant call karein.'
+            : res?.custody_retained
+              ? 'Aapke paas goods wala order aapke paas hi hai — control room ke liye SOS me note ho gaya. Zaruri ho to turant call karein.'
+              : 'SOS control room me record ho gaya. Zaruri ho to turant call karein.',
+        });
+      } catch {
+        setSosResult({
+          ok: false,
+          title: 'SOS fail',
+          fact: 'Turant control room ko call karein.',
+        });
+      } finally {
+        setSosSending(false);
+      }
+    },
+    [assignment, isOnline, sosSending],
+  );
 
   if (loadState === 'loading') {
     return (
@@ -511,6 +534,13 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
           </View>
         )}
       </ScrollView>
+      <RiderSosModal
+        visible={sosOpen}
+        sending={sosSending}
+        result={sosResult}
+        onClose={closeSos}
+        onSend={(note) => void sendSos(note)}
+      />
     </SafeAreaView>
   );
 };
