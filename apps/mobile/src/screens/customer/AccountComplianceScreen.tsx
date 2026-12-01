@@ -11,7 +11,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -28,8 +27,7 @@ import {
   RADII,
   SPACING,
   STATUS_COLORS,
-  SURFACE_DARK,
-  SURFACE_LIGHT,
+  SURFACE_CREAM,
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
@@ -66,17 +64,15 @@ type ProfileData = {
 export const AccountComplianceScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const language = useAppStore((s) => s.language);
-  const colorScheme = useAppStore((s) => s.colorScheme);
   const phone = useAppStore((s) => s.phone);
   const userId = useAppStore((s) => s.userId);
   const role = useAppStore((s) => s.role);
   const setLanguage = useAppStore((s) => s.setLanguage);
   const setRole = useAppStore((s) => s.setRole);
-  const setColorScheme = useAppStore((s) => s.setColorScheme);
   const signOutReset = useAppStore((s) => s.signOutReset);
   const t = getTranslation(language);
-  const mode: ChromeMode = colorScheme;
-  const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
+  const mode: ChromeMode = 'light'; // W29: customer surfaces = light-cream
+  const surface = SURFACE_CREAM;
 
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -104,7 +100,6 @@ export const AccountComplianceScreen: React.FC = () => {
   const [zaffPublicId, setZaffPublicId] = useState<string | null>(null);
   const [zaffStatus, setZaffStatus] = useState<string | null>(null);
   const [proPlan, setProPlan] = useState<string | null>(null);
-  const [proExpiry, setProExpiry] = useState<string | null>(null);
   const [nameModalOpen, setNameModalOpen] = useState(false);
   const [nameChangesUsed, setNameChangesUsed] = useState(0);
   const [nameNextAt, setNameNextAt] = useState<string | null>(null);
@@ -204,7 +199,6 @@ export const AccountComplianceScreen: React.FC = () => {
           .limit(1);
         if (data && data.length > 0) {
           setProPlan(String(data[0].plan ?? 'pro'));
-          setProExpiry(data[0].expires_at ?? null);
         }
       })();
     } catch {
@@ -395,23 +389,6 @@ export const AccountComplianceScreen: React.FC = () => {
             {profile.phone ?? phone ?? 'Makrana Customer'}
           </Text>
         </View>
-        <Pressable
-          onPress={() =>
-            setColorScheme(colorScheme === 'dark' ? 'light' : 'dark')
-          }
-          accessibilityRole="button"
-          accessibilityLabel="Toggle dark or light mode"
-          style={[
-            styles.themeBtn,
-            { backgroundColor: surface.surface2, borderColor: surface.border },
-          ]}
-        >
-          <Ionicons
-            name={colorScheme === 'dark' ? 'sunny-outline' : 'moon-outline'}
-            size={20}
-            color={surface.textPrimary}
-          />
-        </Pressable>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -429,7 +406,7 @@ export const AccountComplianceScreen: React.FC = () => {
                 void loadProfileData();
               }
             }}
-            mode={colorScheme}
+            mode="light"
           />
         ) : null}
 
@@ -461,10 +438,7 @@ export const AccountComplianceScreen: React.FC = () => {
                 style={[
                   styles.avatar,
                   {
-                    backgroundColor:
-                      colorScheme === 'dark'
-                        ? BRAND_COLORS.goldenYellow
-                        : BRAND_COLORS.charcoalBlack,
+                    backgroundColor: BRAND_COLORS.charcoalBlack,
                   },
                 ]}
               >
@@ -472,10 +446,7 @@ export const AccountComplianceScreen: React.FC = () => {
                   style={[
                     styles.avatarText,
                     {
-                      color:
-                        colorScheme === 'dark'
-                          ? BRAND_COLORS.charcoalBlack
-                          : BRAND_COLORS.goldenYellow,
+                      color: BRAND_COLORS.goldenYellow,
                     },
                   ]}
                 >
@@ -536,10 +507,7 @@ export const AccountComplianceScreen: React.FC = () => {
                     style={[
                       styles.heroChip,
                       {
-                        backgroundColor:
-                          colorScheme === 'dark'
-                            ? 'rgba(12,131,31,0.2)'
-                            : STATUS_COLORS.successBgLight,
+                        backgroundColor: STATUS_COLORS.successBgLight,
                       },
                     ]}
                   >
@@ -576,11 +544,11 @@ export const AccountComplianceScreen: React.FC = () => {
           />
           <StatTile
             mode={mode}
-            icon="id-card-outline"
-            value={zaffPublicId ?? 'Banao'}
-            label="Zaff-ID"
+            icon="gift-outline"
+            value="₹50"
+            label="Invite & Earn"
             accent
-            onPress={() => navigation.navigate('ZaffId')}
+            onPress={() => navigation.navigate('Invite')}
           />
           <StatTile
             mode={mode}
@@ -607,51 +575,14 @@ export const AccountComplianceScreen: React.FC = () => {
         >
           <Ionicons name="sparkles" size={20} color={BRAND_COLORS.goldenYellow} />
           <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={{ fontSize: 14, fontWeight: '900', color: mode === 'dark' ? SURFACE_DARK.textPrimary : SURFACE_LIGHT.textPrimary }}>
+            <Text style={{ fontSize: 14, fontWeight: '900', color: surface.textPrimary }}>
               Zaff VIP Concierge
             </Text>
-            <Text style={{ fontSize: 12, color: mode === 'dark' ? SURFACE_DARK.textMuted : SURFACE_LIGHT.textMuted }}>
+            <Text style={{ fontSize: 12, color: surface.textMuted }}>
               Express runs · mandi rates · priority lounge
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={BRAND_COLORS.goldenYellow} />
-        </Pressable>
-
-        {/* ── Zaff-It Pro toggle row ────────────────────────────────── */}
-        <Pressable
-          onPress={() => navigation.navigate('Pro')}
-          accessibilityRole="button"
-          accessibilityLabel="Zaff-It Pro membership"
-          style={[
-            styles.proToggleCard,
-            {
-              backgroundColor: proPlan !== null ? BRAND_COLORS.goldSoft : surface.surface2,
-              borderColor: proPlan !== null ? BRAND_COLORS.goldBorder : surface.border,
-            },
-          ]}
-        >
-          <Ionicons
-            name="shield-checkmark"
-            size={18}
-            color={proPlan !== null ? '#8A6D00' : surface.textMuted}
-          />
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.proToggleTitle, { color: surface.textPrimary }]}>
-              Zaff-It Pro
-            </Text>
-            <Text style={[styles.proToggleSub, { color: surface.textSecondary }]} numberOfLines={1}>
-              {proPlan !== null
-                ? `Active${proExpiry ? ` till ${new Date(proExpiry).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''} — free delivery live`
-                : 'OFF — toggle ON karo aur plans dekho'}
-            </Text>
-          </View>
-          <Switch
-            value={proPlan !== null}
-            onValueChange={() => navigation.navigate('Pro')}
-            trackColor={{ false: surface.border, true: BRAND_COLORS.goldenYellow }}
-            thumbColor={proPlan !== null ? BRAND_COLORS.charcoalBlack : surface.textMuted}
-            accessibilityLabel="Zaff-It Pro toggle"
-          />
         </Pressable>
 
         {/* ── Shopping & activity ──────────────────────────────────── */}
@@ -684,46 +615,6 @@ export const AccountComplianceScreen: React.FC = () => {
             subtitle="24×7 Makrana assistant"
             tint={BRAND_COLORS.goldenYellow}
             onPress={() => navigation.navigate('ZaffyChat')}
-            last
-          />
-        </SectionCard>
-
-        {/* ── Money & rewards ──────────────────────────────────────── */}
-        <SectionCard mode={mode} style={styles.groupCard}>
-          <Text style={[styles.groupTitle, { color: surface.textMuted }]}>
-            MONEY & REWARDS
-          </Text>
-          <LinkRow
-            mode={mode}
-            icon="wallet-outline"
-            title="Z-Coins Wallet"
-            subtitle={
-              walletCoins === null
-                ? 'Balance dekhein'
-                : `${walletCoins} coins = ₹${(walletCoins / 10).toFixed(2)}`
-            }
-            tint={BRAND_COLORS.goldenYellow}
-            onPress={() => navigation.navigate('Wallet')}
-          />
-          <LinkRow
-            mode={mode}
-            icon="gift-outline"
-            title="Invite & Earn"
-            subtitle="Gift ₹50, Get ₹50"
-            tint={BRAND_COLORS.goldenYellow}
-            onPress={() => navigation.navigate('Invite')}
-          />
-          <LinkRow
-            mode={mode}
-            icon="shield-checkmark-outline"
-            title="Zaff Pro"
-            subtitle={
-              proPlan !== null
-                ? 'Membership active — free delivery'
-                : 'Free delivery + ₹0 handling'
-            }
-            tint={BRAND_COLORS.goldenYellow}
-            onPress={() => navigation.navigate('Pro')}
             last
           />
         </SectionCard>
@@ -1156,7 +1047,7 @@ export const AccountComplianceScreen: React.FC = () => {
               label={t.deleteAccountTitle}
               variant="danger"
               onPress={() => setDeleteModalOpen(true)}
-              mode={colorScheme}
+              mode="light"
               icon="trash-outline"
             />
             <Text style={[styles.deleteFoot, { color: surface.textMuted }]}>
@@ -1169,7 +1060,7 @@ export const AccountComplianceScreen: React.FC = () => {
           label={t.logoutBtn}
           variant="outline"
           onPress={handleSignOut}
-          mode={colorScheme}
+          mode="light"
           icon="log-out-outline"
         />
       </ScrollView>
@@ -1320,7 +1211,7 @@ export const AccountComplianceScreen: React.FC = () => {
             <PrimaryButton
               label={t.confirmBtn}
               onPress={() => setLegalModal(null)}
-              mode={colorScheme}
+              mode="light"
             />
           </Pressable>
         </Pressable>
@@ -1398,14 +1289,6 @@ const styles = StyleSheet.create({
   phoneSub: {
     ...TYPOGRAPHY.bodySm,
     marginTop: 1,
-  },
-  themeBtn: {
-    width: TOUCH_TARGETS.iconButtonSize,
-    height: TOUCH_TARGETS.iconButtonSize,
-    borderRadius: RADII.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   scrollContent: {
     padding: SPACING.screenPadding,
@@ -1717,18 +1600,10 @@ const styles = StyleSheet.create({
   proToggleCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.sm,
     borderWidth: 1,
-    borderRadius: RADII.md,
-    padding: SPACING.md,
-    marginTop: SPACING.sm,
-  },
-  proToggleTitle: {
-    ...TYPOGRAPHY.labelLg,
-  },
-  proToggleSub: {
-    ...TYPOGRAPHY.bodySm,
-    marginTop: 2,
+    borderRadius: RADII.lg,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.md,
   },
   zaffIdCard: {
     borderWidth: 1.5,
