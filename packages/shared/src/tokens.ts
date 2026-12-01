@@ -19,6 +19,10 @@ export const BRAND_COLORS = {
   goldSoft: '#FFF7DB',
   goldBorder: 'rgba(255, 199, 3, 0.50)',
   inkDeep: '#0B0C0E',
+  // W29 (PR #85) founder palette — Product Details reference + master design system
+  cream: '#FFF9E9',
+  softBg: '#F5F5F3',
+  successGreen: '#218653',
 } as const;
 
 export const SURFACE_DARK = {
@@ -58,6 +62,45 @@ export const SURFACE_LIGHT = {
   borderAlt: '#EEF1F5',
   overlayScrim: 'rgba(15, 17, 19, 0.50)',
 } as const;
+
+/**
+ * W29 (PR #85) CREAM surface family — the premium light-cream language of
+ * the founder's Product Details reference, now the standard for all
+ * customer-facing screens. Merchant/rider surfaces stay dark (SURFACE_DARK).
+ */
+export const SURFACE_CREAM = {
+  background: '#FBF8F1', // page body (warm off-white)
+  heroTop: '#F3EADA', // hero gradient top
+  heroBottom: '#FBF7EE', // hero gradient bottom
+  canvasLowest: '#FFFFFF',
+  surface1: '#FFFFFF', // cards
+  surface2: '#F1F2F4', // subtle fills (stock-grey chips)
+  cream: '#FFF9E9', // warm cream chips / selected cards
+  creamDeep: '#FDF3D7', // icon cream circles
+  creamBorder: '#F2E9CF',
+  border: '#EFE9DC',
+  borderStrong: '#E2DFD8',
+  textPrimary: '#1F2937', // ink
+  textSecondary: '#4B5563',
+  textMuted: '#6B7280',
+  faint: '#9CA3AF',
+  onPrimary: '#121416', // charcoal ink on gold
+  onSuccess: '#FFFFFF',
+  selectedBorder: '#EFC94C', // gold selection ring
+  selectBorder: '#F2C94C',
+  selectText: '#B98900',
+  greenChipBg: '#E9F7EC',
+  greenChipText: '#2E7D32',
+  offChipBg: '#DCFCE7',
+  offChipText: '#15803D',
+  amberChipBg: '#FFF4D9',
+  amberChipText: '#C2410C',
+  dangerText: '#B91C1C',
+  stockGreyText: '#6B7280',
+  overlayScrim: 'rgba(15, 17, 19, 0.50)',
+  frostedGlass: 'rgba(255, 255, 255, 0.92)',
+} as const;
+
 
 export const STATUS_COLORS = {
   success: '#0C831F',
@@ -308,6 +351,9 @@ export const MOTION = {
   base: 180,
   smooth: 260,
   slow: 420,
+  // W29 (PR #85): UI-thread springs for subtle micro-interactions
+  spring: { damping: 18, stiffness: 220, mass: 0.9 },
+  springSnappy: { damping: 24, stiffness: 380, mass: 0.8 },
 } as const;
 
 /** Emoji-based product art map for lightweight premium product tiles. */
