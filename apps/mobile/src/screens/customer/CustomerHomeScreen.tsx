@@ -501,7 +501,6 @@ export const CustomerHomeScreen: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   // ZaffCoin balance: live from wallet_ledger when a real session exists;
   // demo builds keep the established 425 display value.
-  const [coinBalance, setCoinBalance] = useState<number | null>(null);
   // Stitch home additions: launch coupon, Parchi/WhatsApp list matcher,
   // nearby stores, and a lightweight toast.
   const [homeToast, setHomeToast] = useState<string | null>(null);
@@ -701,31 +700,6 @@ export const CustomerHomeScreen: React.FC = () => {
       setParchiOpen(true);
     }
   }, [parchiRequestTick, setParchiRequestTick]);
-
-  useEffect(() => {
-    if (!isSupabaseConfigured()) {
-      // demo mode: no backend — keep the classic demo chip value
-      setCoinBalance(425);
-      return;
-    }
-    supabase.auth
-      .getSession()
-      .then(({ data: sess }) => {
-        const uid = sess.session?.user?.id;
-        if (!uid) {
-          setCoinBalance(425); // dev demo session (no Supabase JWT)
-          return;
-        }
-        return supabase
-          .from('wallet_ledger')
-          .select('balance_after')
-          .eq('user_id', uid)
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .then(({ data }) => setCoinBalance(data?.[0]?.balance_after ?? 0));
-      })
-      .catch(() => setCoinBalance((b) => b ?? null));
-  }, []);
 
   useEffect(() => {
     const id = setInterval(
@@ -1377,6 +1351,7 @@ export const CustomerHomeScreen: React.FC = () => {
         <HeaderBrand />
 
         <View style={styles.headerActions}>
+          {/* W29 founder: header coin = sirf chhota logo, quantity nahi */}
           <Pressable
             onPress={() => navigation.navigate('Wallet')}
             accessibilityRole="button"
@@ -1389,7 +1364,6 @@ export const CustomerHomeScreen: React.FC = () => {
               resizeMode="contain"
               accessibilityLabel="ZaffCoin"
             />
-            <Text style={styles.coinsChipText}>{coinBalance ?? ''}</Text>
           </Pressable>
                     <Pressable
             onPress={() => navigation.navigate('AccountTab')}
@@ -2650,14 +2624,14 @@ const styles = StyleSheet.create({
     gap: SPACING.xs,
   },
   coinsChip: {
-    flexDirection: 'row' as const,
     alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    borderRadius: 999,
   },
   brandLogo: {
     width: 55,
