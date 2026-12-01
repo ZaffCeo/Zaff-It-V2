@@ -23,6 +23,14 @@ export const BRAND_COLORS = {
   cream: '#FFF9E9',
   softBg: '#F5F5F3',
   successGreen: '#218653',
+  // W31 (audit) — semantic aliases for previously hardcoded hex in customer screens
+  goldPressedText: '#8A6D00', // ink-gold text on goldSoft/goldenYellow fills (AA)
+  goldInkDeep: '#4A3A08', // deepest gold ink (coupon fine print)
+  goldSoftStrong: '#FFE9A8', // stronger gold fill (selected chips, ETA bg)
+  goldenYellowLight: '#FFD34D', // gradient partner of goldenYellow
+  slateMuted: '#8A94A6', // neutral gray-blue caption text
+  greenInk: '#0E2A16', // deep green fill ink
+  coralRed: '#FF6B6B', // soft danger accent (payment failure states)
 } as const;
 
 export const SURFACE_DARK = {

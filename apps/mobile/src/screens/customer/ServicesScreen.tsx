@@ -663,11 +663,11 @@ export const ServicesScreen: React.FC = () => {
                     },
                   ]}
                 >
-                  <Ionicons name={c.icon} size={15} color={postCat === c.key ? '#8A6D00' : surface.textMuted} />
+                  <Ionicons name={c.icon} size={15} color={postCat === c.key ? BRAND_COLORS.goldPressedText : surface.textMuted} />
                   <Text
                     style={[
                       styles.catChipText,
-                      { color: postCat === c.key ? '#8A6D00' : surface.textPrimary },
+                      { color: postCat === c.key ? BRAND_COLORS.goldPressedText : surface.textPrimary },
                     ]}
                   >
                     {c.label}
@@ -770,7 +770,7 @@ export const ServicesScreen: React.FC = () => {
                     <Text
                       style={[
                         styles.catChipText,
-                        { color: on ? '#8A6D00' : surface.textPrimary },
+                        { color: on ? BRAND_COLORS.goldPressedText : surface.textPrimary },
                       ]}
                     >
                       {sv.label}
@@ -828,29 +828,29 @@ const styles = StyleSheet.create({
   subtitle: { ...TYPOGRAPHY.bodySm, marginTop: 2 },
   postBtn: { borderRadius: RADII.full, overflow: 'hidden' },
   postBtnGrad: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 9 },
-  postBtnText: { color: '#121416', fontWeight: '800', fontSize: 13 },
+  postBtnText: { color: BRAND_COLORS.charcoalBlack, fontWeight: '800', fontSize: 13 },
   trustStrip: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: SPACING.screenPadding, marginTop: SPACING.sm, paddingHorizontal: 12, paddingVertical: 8, borderRadius: RADII.md },
-  trustText: { flex: 1, color: '#8A6D00', fontSize: 11.5, fontWeight: '600' },
+  trustText: { flex: 1, color: BRAND_COLORS.goldPressedText, fontSize: 11.5, fontWeight: '600' },
   providerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: RADII.md, paddingHorizontal: 12, paddingVertical: 10 },
   providerText: { flex: 1, fontSize: 12.5, fontWeight: '700' },
   jobCard: { borderWidth: 1, borderRadius: RADII.lg, padding: SPACING.md, gap: 6 },
   jobTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   jobCatWrap: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  jobCat: { fontSize: 11, fontWeight: '800', color: '#8A6D00', textTransform: 'uppercase', letterSpacing: 0.4 },
+  jobCat: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.goldPressedText, textTransform: 'uppercase', letterSpacing: 0.4 },
   statusChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: RADII.full },
   statusChipText: { fontSize: 10.5, fontWeight: '700' },
   jobTitle: { ...TYPOGRAPHY.bodyMd, fontWeight: '700' },
   windowText: { fontSize: 11.5 },
   quoteCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.4, borderRadius: RADII.md, padding: 10 },
   bestBadge: { marginBottom: 2 },
-  bestBadgeText: { fontSize: 9.5, fontWeight: '900', color: '#8A6D00', letterSpacing: 0.5 },
+  bestBadgeText: { fontSize: 9.5, fontWeight: '900', color: BRAND_COLORS.goldPressedText, letterSpacing: 0.5 },
   quotePrice: { ...TYPOGRAPHY.bodyMd, fontWeight: '900' },
   quoteNote: { fontSize: 11.5, marginTop: 1 },
   acceptBtn: { backgroundColor: BRAND_COLORS.goldenYellow, borderRadius: RADII.full, paddingHorizontal: 14, paddingVertical: 9, minWidth: 72, alignItems: 'center' },
-  acceptBtnText: { color: '#121416', fontWeight: '900', fontSize: 12.5 },
+  acceptBtnText: { color: BRAND_COLORS.charcoalBlack, fontWeight: '900', fontSize: 12.5 },
   actionRow: { flexDirection: 'row', gap: SPACING.xs, marginTop: 4 },
   satisfyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: BRAND_COLORS.goldenYellow, borderRadius: RADII.full, paddingHorizontal: 14, paddingVertical: 9 },
-  satisfyBtnText: { color: '#121416', fontWeight: '900', fontSize: 12.5 },
+  satisfyBtnText: { color: BRAND_COLORS.charcoalBlack, fontWeight: '900', fontSize: 12.5 },
   noShowBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1.2, borderRadius: RADII.full, paddingHorizontal: 14, paddingVertical: 9 },
   noShowBtnText: { fontWeight: '800', fontSize: 12.5 },
   emptyCard: { borderWidth: 1, borderRadius: RADII.lg, padding: SPACING.lg, alignItems: 'center', gap: 8 },
@@ -876,9 +876,9 @@ const styles = StyleSheet.create({
   zoneNoteText: { flex: 1, fontSize: 11.5 },
   postErr: { color: STATUS_COLORS.errorBright, fontSize: 12, fontWeight: '600', marginTop: 6 },
   submitBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: BRAND_COLORS.goldenYellow, borderRadius: RADII.full, paddingVertical: 13, marginTop: 10 },
-  submitBtnText: { color: '#121416', fontWeight: '900', fontSize: 14 },
-  toast: { position: 'absolute', bottom: 34, left: 20, right: 20, backgroundColor: '#121416', borderRadius: RADII.md, paddingVertical: 11, paddingHorizontal: 14, elevation: 6, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 8 },
-  toastText: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '700', textAlign: 'center' },
+  submitBtnText: { color: BRAND_COLORS.charcoalBlack, fontWeight: '900', fontSize: 14 },
+  toast: { position: 'absolute', bottom: 34, left: 20, right: 20, backgroundColor: BRAND_COLORS.charcoalBlack, borderRadius: RADII.md, paddingVertical: 11, paddingHorizontal: 14, elevation: 6, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 8 },
+  toastText: { color: BRAND_COLORS.pureWhite, fontSize: 12.5, fontWeight: '700', textAlign: 'center' },
   muted: { fontSize: 12.5 },
   pendingChip: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, borderRadius: RADII.md, paddingHorizontal: 10, paddingVertical: 8 },
   pendingChipText: { flex: 1, fontSize: 11.5, fontWeight: '700' },

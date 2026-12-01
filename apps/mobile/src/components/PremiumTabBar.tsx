@@ -235,7 +235,7 @@ const TabBarItem: React.FC<{
         <TabIconSpring focused={focused} reduced={reduced} scale={press.scale}>
           <View style={[styles.logoPill, focused && styles.logoPillActive]}>
             <Image
-              source={require('../../assets/zaff-it-logo.jpg')}
+              source={require('../../assets/zaff-logo-mark.png')}
               style={styles.logoPillImage}
               resizeMode="contain"
             />

@@ -972,7 +972,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     paddingVertical: 10,
     borderRadius: RADII.full,
-    backgroundColor: '#FFFFFF', // white bar, golden border, yellow text
+    backgroundColor: BRAND_COLORS.pureWhite, // white bar, golden border, yellow text
     borderWidth: 2,
     borderColor: BRAND_COLORS.goldenYellow,
   },

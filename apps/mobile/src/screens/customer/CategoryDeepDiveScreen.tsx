@@ -576,7 +576,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: RADII.sm,
   },
-  lowStockText: { fontSize: 10, fontWeight: '800', color: '#FFFFFF' },
+  lowStockText: { fontSize: 10, fontWeight: '800', color: BRAND_COLORS.pureWhite },
   oosOverlay: {
     position: 'absolute',
     bottom: 0,
@@ -586,7 +586,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     alignItems: 'center',
   },
-  oosText: { fontSize: 10, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.4 },
+  oosText: { fontSize: 10, fontWeight: '800', color: BRAND_COLORS.pureWhite, letterSpacing: 0.4 },
   metaChips: {
     flexDirection: 'row',
     alignItems: 'center',

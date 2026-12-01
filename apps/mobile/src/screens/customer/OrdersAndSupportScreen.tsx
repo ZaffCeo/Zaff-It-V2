@@ -972,7 +972,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                         size={16}
                         color="#8A6D00"
                       />
-                      <Text style={[styles.secondaryBtnText, { color: '#8A6D00' }]}>
+                      <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.goldPressedText }]}>
                         RETURN: {openReturns[order.id].status.toUpperCase()}
                       </Text>
                     </View>
@@ -997,7 +997,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                         size={16}
                         color="#8A6D00"
                       />
-                      <Text style={[styles.secondaryBtnText, { color: '#8A6D00' }]}>
+                      <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.goldPressedText }]}>
                         Return
                       </Text>
                     </Pressable>
@@ -1046,11 +1046,11 @@ export const OrdersAndSupportScreen: React.FC = () => {
               <View
                 style={[
                   styles.card,
-                  { backgroundColor: '#FFFFFF', borderColor: surface.border },
+                  { backgroundColor: BRAND_COLORS.pureWhite, borderColor: surface.border },
                 ]}
               >
                 {/* invoice band */}
-                <View style={[styles.billBand, { backgroundColor: '#FFC703' }]}>
+                <View style={[styles.billBand, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.billBandTitle}>TAX INVOICE</Text>
                     <Text style={styles.billBandSub}>Zaff-It · Digital Bill / Parchi</Text>

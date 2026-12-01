@@ -219,7 +219,7 @@ export const ProScreen: React.FC = () => {
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <LinearGradient
-          colors={['#FFD34D', '#FFC703', '#E0AE00']}
+          colors={[BRAND_COLORS.goldenYellowLight, BRAND_COLORS.goldenYellow, '#E0AE00']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.hero}
@@ -274,10 +274,10 @@ export const ProScreen: React.FC = () => {
               ]}
             >
               <Ionicons name="wallet" size={18} color="#8A6D00" />
-              <Text style={[styles.moneyValue, { color: '#8A6D00' }]}>
+              <Text style={[styles.moneyValue, { color: BRAND_COLORS.goldPressedText }]}>
                 {walletCoins === null ? '—' : `₹${(walletCoins / 10).toFixed(2)}`}
               </Text>
-              <Text style={[styles.moneyLabel, { color: '#8A6D00' }]}>Z-Coins balance</Text>
+              <Text style={[styles.moneyLabel, { color: BRAND_COLORS.goldPressedText }]}>Z-Coins balance</Text>
             </View>
             <View
               style={[
@@ -439,7 +439,7 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND_COLORS.charcoalBlack,
     alignItems: 'center',
   },
-  buyBtnText: { color: '#FFFFFF', fontWeight: '900', fontSize: TYPOGRAPHY.bodySm.fontSize },
+  buyBtnText: { color: BRAND_COLORS.pureWhite, fontWeight: '900', fontSize: TYPOGRAPHY.bodySm.fontSize },
   moneyWrap: { marginTop: 4, gap: 10 },
   moneyTitle: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,

@@ -143,7 +143,7 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
             ]}
           >
             <LinearGradient
-              colors={['#FFD34D', '#FFC703']}
+              colors={[BRAND_COLORS.goldenYellowLight, BRAND_COLORS.goldenYellow]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.doneBtnGradient}
@@ -278,7 +278,7 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
             ]}
           >
             <LinearGradient
-              colors={['#FFD34D', '#FFC703']}
+              colors={[BRAND_COLORS.goldenYellowLight, BRAND_COLORS.goldenYellow]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.submitGradient}

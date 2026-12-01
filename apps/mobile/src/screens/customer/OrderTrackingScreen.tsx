@@ -493,7 +493,7 @@ export const OrderTrackingScreen: React.FC = () => {
                   accessibilityRole="button"
                   accessibilityLabel="Wait 10 more minutes for a rider"
                 >
-                  <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: TYPOGRAPHY.bodySm.fontSize }}>
+                  <Text style={{ color: BRAND_COLORS.pureWhite, fontWeight: '800', fontSize: TYPOGRAPHY.bodySm.fontSize }}>
                     10 min wait
                   </Text>
                 </Pressable>
