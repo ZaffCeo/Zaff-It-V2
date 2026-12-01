@@ -6,11 +6,11 @@
     "scheme": "zaffit",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/zaff-it-logo.jpg",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/zaff-it-logo-wide.png",
+      "image": "./assets/splash-logo.png",
       "backgroundColor": "#121416",
       "resizeMode": "contain"
     },
@@ -27,7 +27,7 @@
       "compileSdkVersion": 36,
       "targetSdkVersion": 36,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/zaff-it-logo.jpg",
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#121416"
       },
       "permissions": [
