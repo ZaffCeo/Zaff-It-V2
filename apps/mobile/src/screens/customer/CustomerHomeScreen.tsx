@@ -1351,18 +1351,19 @@ export const CustomerHomeScreen: React.FC = () => {
         <HeaderBrand />
 
         <View style={styles.headerActions}>
-          {/* W29 founder: header coin = sirf chhota logo, quantity nahi */}
+          {/* W29 founder: header coin = naya premium Zaff Coin mark, profile
+              avatar ke barabar 44dp, quantity nahi. Tap -> Wallet. */}
           <Pressable
             onPress={() => navigation.navigate('Wallet')}
             accessibilityRole="button"
             accessibilityLabel="Z-Coins Wallet"
-            style={styles.coinsChip}
+            style={styles.coinChip}
           >
             <Image
-              source={require('../../../assets/zaffcoin.png')}
-              style={styles.coinIcon}
+              source={require('../../../assets/zaffcoin-v2.png')}
+              style={styles.coinMark}
               resizeMode="contain"
-              accessibilityLabel="ZaffCoin"
+              accessibilityLabel="Zaff Coin"
             />
           </Pressable>
                     <Pressable
@@ -2623,15 +2624,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.xs,
   },
-  coinsChip: {
+  coinChip: {
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+  },
+  coinMark: {
+    width: 44,
+    height: 44,
   },
   brandLogo: {
     width: 55,
@@ -2656,11 +2658,6 @@ const styles = StyleSheet.create({
     fontWeight: '800' as const,
     color: '#8A6D00',
     letterSpacing: 0.3,
-  },
-  coinIcon: {
-    width: 18,
-    height: 18,
-    marginRight: 3,
   },
   coinsChipText: {
     fontSize: 12,
