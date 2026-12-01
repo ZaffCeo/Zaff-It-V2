@@ -17,8 +17,7 @@ import {
   RADII,
   SPACING,
   STATUS_COLORS,
-  SURFACE_DARK,
-  SURFACE_LIGHT,
+  SURFACE_CREAM,
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
@@ -122,7 +121,6 @@ function formatAddressLabel(addr: Pick<SavedAddress, 'label' | 'line1' | 'city' 
 
 export const AddressBookScreen: React.FC = () => {
   const navigation = useNavigation();
-  const colorScheme = useAppStore((s) => s.colorScheme);
   const userId = useAppStore((s) => s.userId);
   const phone = useAppStore((s) => s.phone);
   const zone = useAppStore((s) => s.zone);
@@ -130,7 +128,7 @@ export const AddressBookScreen: React.FC = () => {
   const setSelectedAddress = useAppStore((s) => s.setSelectedAddress);
   const setZone = useAppStore((s) => s.setZone);
 
-  const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
+  const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
 
   const [addresses, setAddresses] = useState<SavedAddress[]>([]);
   const [loading, setLoading] = useState(true);
@@ -389,7 +387,7 @@ export const AddressBookScreen: React.FC = () => {
             message={errorMsg}
             retryLabel="Retry"
             onRetry={loadAddresses}
-            mode={colorScheme}
+            mode="light"
           />
         ) : null}
 
@@ -421,7 +419,7 @@ export const AddressBookScreen: React.FC = () => {
         </View>
 
         {loading ? (
-          <LoadingSkeleton rows={3} mode={colorScheme} />
+          <LoadingSkeleton rows={3} mode="light" />
         ) : addresses.length === 0 ? (
           <EmptyState
             icon="location-outline"
@@ -429,7 +427,7 @@ export const AddressBookScreen: React.FC = () => {
             subtitle="Add your home or shop address in Makrana to start ordering."
             ctaLabel="Add Address"
             onCtaPress={() => setAddModalOpen(true)}
-            mode={colorScheme}
+            mode="light"
           />
         ) : (
           addresses.map((addr) => {
@@ -568,7 +566,7 @@ export const AddressBookScreen: React.FC = () => {
           onPress={() => setAddModalOpen(true)}
           variant="outline"
           icon="add-circle-outline"
-          mode={colorScheme}
+          mode="light"
         />
       </ScrollView>
 
@@ -872,7 +870,7 @@ export const AddressBookScreen: React.FC = () => {
               loading={saving}
               variant="success"
               icon="checkmark-circle-outline"
-              mode={colorScheme}
+              mode="light"
             />
           </ScrollView>
         </SafeAreaView>

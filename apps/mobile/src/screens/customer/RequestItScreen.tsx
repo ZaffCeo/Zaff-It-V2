@@ -25,8 +25,7 @@ import {
   RADII,
   SPACING,
   STATUS_COLORS,
-  SURFACE_DARK,
-  SURFACE_LIGHT,
+  SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
@@ -46,11 +45,9 @@ type SubmitState =
   | { phase: 'error'; message: string };
 
 export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, route }) => {
-  const colorScheme = useAppStore((s) => s.colorScheme);
   const userId = useAppStore((s) => s.userId);
   const zone = useAppStore((s) => s.zone);
-  const dark = colorScheme === 'dark';
-  const surface = dark ? SURFACE_DARK : SURFACE_LIGHT;
+  const surface = SURFACE_CREAM;
 
   // W21: VIP Concierge quick-runs prefill the request text (route param).
   const [itemText, setItemText] = useState(route?.params?.initialRequest ?? '');

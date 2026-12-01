@@ -14,8 +14,7 @@ import {
   BRAND_COLORS,
   RADII,
   SPACING,
-  SURFACE_DARK,
-  SURFACE_LIGHT,
+  SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
@@ -55,8 +54,7 @@ function relativeTime(iso: string): string {
 export const NotificationCenterScreen: React.FC = () => {
   const navigation =
     useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
-  const colorScheme = useAppStore((s) => s.colorScheme);
-  const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
+  const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
   const setUnreadCount = useAppStore((s) => s.setUnreadNotificationCount);
 
   const [rows, setRows] = useState<NotificationRow[]>([]);
@@ -157,18 +155,18 @@ export const NotificationCenterScreen: React.FC = () => {
       </View>
 
       {errorMsg ? (
-        <ErrorRetryBanner message={errorMsg} retryLabel="Retry" onRetry={load} mode={colorScheme} />
+        <ErrorRetryBanner message={errorMsg} retryLabel="Retry" onRetry={load} mode="light" />
       ) : null}
 
       <ScrollView contentContainerStyle={styles.listWrap} showsVerticalScrollIndicator={false}>
         {loading ? (
-          <LoadingSkeleton rows={5} mode={colorScheme} />
+          <LoadingSkeleton rows={5} mode="light" />
         ) : rows.length === 0 ? (
           <EmptyState
             icon="notifications-off-outline"
             title="Sab shant hai 🕊️"
             subtitle="Koi notification nahi. Order karte hi updates yahan dikhenge."
-            mode={colorScheme}
+            mode="light"
           />
         ) : (
           rows.map((row) => {
