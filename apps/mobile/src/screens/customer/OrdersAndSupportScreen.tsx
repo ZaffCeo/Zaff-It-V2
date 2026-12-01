@@ -1046,7 +1046,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
               <View
                 style={[
                   styles.card,
-                  { backgroundColor: BRAND_COLORS.pureWhite, borderColor: surface.border },
+                  { backgroundColor: BRAND_COLORS.pureWhite, borderColor: surface.border }
                 ]}
               >
                 {/* invoice band */}
