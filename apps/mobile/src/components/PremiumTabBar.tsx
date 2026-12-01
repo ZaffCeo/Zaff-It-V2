@@ -1,6 +1,7 @@
-import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { Ionicons } from '@expo/vector-icons';
 import {
   BRAND_COLORS,
@@ -49,6 +50,95 @@ const TAB_VISUALS: Record<string, TabVisual> = {
 
 const FALLBACK_VISUAL: TabVisual = { icon: 'ellipse-outline', label: '' };
 
+/** W30 founder micro-effects: crisp press spring (0.94 -> 1.0, ~150-180ms),
+ * soft gold "color fill" halo on focus, and a badge pop when the basket count
+ * changes. All tap/event-triggered (never loops) and reduced-motion aware. */
+function TabIconSpring({
+  focused,
+  reduced,
+  scale,
+  children,
+}: {
+  focused: boolean;
+  reduced: boolean;
+  scale: Animated.Value;
+  children: React.ReactNode;
+}) {
+  const halo = useRef(new Animated.Value(focused ? 1 : 0)).current;
+
+  useEffect(() => {
+    if (reduced) return;
+    Animated.timing(halo, {
+      toValue: focused ? 1 : 0,
+      duration: 150,
+      useNativeDriver: true,
+    }).start();
+  }, [focused, halo, reduced]);
+
+  return (
+    <View style={{ alignItems: 'center' }}>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.halo,
+          { opacity: reduced ? (focused ? 1 : 0) : halo },
+        ]}
+      />
+      <Animated.View style={{ transform: [{ scale }] }}>{children}</Animated.View>
+    </View>
+  );
+}
+
+function useTabPressSpring(reduced: boolean) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const onPressIn = () => {
+    if (reduced) return;
+    Animated.timing(scale, {
+      toValue: 0.94,
+      duration: 70,
+      useNativeDriver: true,
+    }).start();
+  };
+  const onPressOut = () => {
+    if (reduced) return;
+    Animated.spring(scale, {
+      toValue: 1,
+      friction: 5,
+      tension: 220,
+      useNativeDriver: true,
+    }).start();
+  };
+  return { scale, onPressIn, onPressOut };
+}
+
+/** Basket badge pop: springs once whenever the count changes (loop=false). */
+function BadgePop({ count }: { count: number }) {
+  const reduced = usePrefersReducedMotion();
+  const prev = useRef(count);
+  const pop = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (prev.current === count || reduced) {
+      prev.current = count;
+      return;
+    }
+    prev.current = count;
+    pop.setValue(0.5);
+    Animated.spring(pop, {
+      toValue: 1,
+      friction: 4,
+      tension: 240,
+      useNativeDriver: true,
+    }).start();
+  }, [count, pop, reduced]);
+
+  return (
+    <Animated.View style={[styles.badge, { transform: [{ scale: pop }] }]}>
+      <Text style={styles.badgeText}>{count}</Text>
+    </Animated.View>
+  );
+}
+
 /**
  * Premium shared bottom tab bar (Design System v2).
  * - Active route: brand-gold underline indicator + bold label
@@ -64,6 +154,7 @@ export const PremiumTabBar: React.FC<BottomTabBarProps> = ({
   // Merchant / Rider / Admin consoles are dark surfaces; customer tabs are light.
   const isDark = /^(Merchant|Rider|Admin)/.test(state.routes[state.index].name);
   const surface = isDark ? SURFACE_DARK : SURFACE_LIGHT;
+  const reduced = usePrefersReducedMotion();
 
   return (
     <View
@@ -76,101 +167,119 @@ export const PremiumTabBar: React.FC<BottomTabBarProps> = ({
         },
       ]}
     >
-      {state.routes.map((route, index) => {
-        const { options } = descriptors[route.key];
-        const focused = state.index === index;
-        const visual = TAB_VISUALS[route.name] ?? FALLBACK_VISUAL;
-
-        const badgeCount =
-          typeof options.tabBarBadge === 'number' ? options.tabBarBadge : undefined;
-
-        const tintColor = focused
-          ? isDark
-            ? BRAND_COLORS.goldenYellow
-            : BRAND_COLORS.charcoalBlack
-          : surface.textMuted;
-
-        const onPress = () => {
-          const event = navigation.emit({
-            type: 'tabPress',
-            target: route.key,
-            canPreventDefault: true,
-          });
-          if (!focused && !event.defaultPrevented) {
-            navigation.navigate(route.name, route.params);
-          }
-        };
-
-        const onLongPress = () => {
-          navigation.emit({ type: 'tabLongPress', target: route.key });
-        };
-
-        return (
-          <Pressable
-            key={route.key}
-            accessibilityRole="button"
-            accessibilityState={focused ? { selected: true } : {}}
-            accessibilityLabel={options.tabBarAccessibilityLabel ?? visual.label}
-            onPress={onPress}
-            onLongPress={onLongPress}
-            style={styles.tabItem}
-            hitSlop={TOUCH_TARGETS.hitSlopDefault}
-          >
-            {visual.isLogo ? (
-              <View
-                style={[
-                  styles.logoPill,
-                  focused && styles.logoPillActive,
-                ]}
-              >
-                <Image
-                  source={require('../../assets/zaff-it-logo.jpg')}
-                  style={styles.logoPillImage}
-                  resizeMode="contain"
-                />
-              </View>
-            ) : (
-              <View style={styles.iconWrap}>
-                <Ionicons
-                  name={focused ? visual.iconActive ?? visual.icon : visual.icon}
-                  size={focused ? 24 : 22}
-                  color={tintColor}
-                />
-                {badgeCount !== undefined && badgeCount > 0 ? (
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeText}>{badgeCount}</Text>
-                  </View>
-                ) : null}
-              </View>
-            )}
-
-            {visual.label ? (
-              <Text
-                style={[
-                  styles.tabLabel,
-                  { color: focused ? tintColor : surface.textMuted },
-                ]}
-                numberOfLines={1}
-              >
-                {visual.label}
-              </Text>
-            ) : null}
-
-            {/* Signature golden underline indicator */}
-            <View
-              style={[
-                styles.underline,
-                focused && {
-                  backgroundColor: BRAND_COLORS.goldenYellow,
-                  opacity: 1,
-                  width: 22,
-                },
-              ]}
-            />
-          </Pressable>
-        );
-      })}
+      {state.routes.map((route, index) => (
+        <TabBarItem
+          key={route.key}
+          route={route}
+          focused={state.index === index}
+          options={descriptors[route.key].options}
+          navigation={navigation}
+          surface={surface}
+          isDark={isDark}
+          reduced={reduced}
+        />
+      ))}
     </View>
+  );
+};
+
+const TabBarItem: React.FC<{
+  route: BottomTabBarProps['state']['routes'][number];
+  focused: boolean;
+  options: BottomTabBarProps['descriptors'][string]['options'];
+  navigation: BottomTabBarProps['navigation'];
+  surface: typeof SURFACE_DARK | typeof SURFACE_LIGHT;
+  isDark: boolean;
+  reduced: boolean;
+}> = ({ route, focused, options, navigation, surface, isDark, reduced }) => {
+  const visual = TAB_VISUALS[route.name] ?? FALLBACK_VISUAL;
+  const press = useTabPressSpring(reduced);
+
+  const badgeCount =
+    typeof options.tabBarBadge === 'number' ? options.tabBarBadge : undefined;
+
+  const tintColor = focused
+    ? isDark
+      ? BRAND_COLORS.goldenYellow
+      : BRAND_COLORS.charcoalBlack
+    : surface.textMuted;
+
+  const onPress = () => {
+    const event = navigation.emit({
+      type: 'tabPress',
+      target: route.key,
+      canPreventDefault: true,
+    });
+    if (!focused && !event.defaultPrevented) {
+      navigation.navigate(route.name, route.params);
+    }
+  };
+
+  const onLongPress = () => {
+    navigation.emit({ type: 'tabLongPress', target: route.key });
+  };
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={focused ? { selected: true } : {}}
+      accessibilityLabel={options.tabBarAccessibilityLabel ?? visual.label}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
+      style={styles.tabItem}
+      hitSlop={TOUCH_TARGETS.hitSlopDefault}
+    >
+      {visual.isLogo ? (
+        <TabIconSpring focused={focused} reduced={reduced} scale={press.scale}>
+          <View style={[styles.logoPill, focused && styles.logoPillActive]}>
+            <Image
+              source={require('../../assets/zaff-it-logo.jpg')}
+              style={styles.logoPillImage}
+              resizeMode="contain"
+            />
+          </View>
+        </TabIconSpring>
+      ) : (
+        <TabIconSpring focused={focused} reduced={reduced} scale={press.scale}>
+          <View style={styles.iconWrap}>
+            <Ionicons
+              name={focused ? visual.iconActive ?? visual.icon : visual.icon}
+              size={focused ? 24 : 22}
+              color={tintColor}
+            />
+            {badgeCount !== undefined && badgeCount > 0 ? (
+              <BadgePop count={badgeCount} />
+            ) : null}
+          </View>
+        </TabIconSpring>
+      )}
+
+      {visual.label ? (
+        <Text
+          style={[
+            styles.tabLabel,
+            { color: focused ? tintColor : surface.textMuted },
+          ]}
+          numberOfLines={1}
+        >
+          {visual.label}
+        </Text>
+      ) : null}
+
+      {/* Signature golden underline indicator */}
+      <View
+        style={[
+          styles.underline,
+          focused && {
+            backgroundColor: BRAND_COLORS.goldenYellow,
+            opacity: 1,
+            width: 22,
+          },
+        ]}
+      />
+    </Pressable>
   );
 };
 
@@ -193,6 +302,14 @@ const styles = StyleSheet.create({
     height: 26,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  halo: {
+    position: 'absolute',
+    top: -6,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,199,3,0.18)',
   },
   badge: {
     position: 'absolute',

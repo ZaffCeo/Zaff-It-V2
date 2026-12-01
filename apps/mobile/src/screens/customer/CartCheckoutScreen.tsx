@@ -44,6 +44,7 @@ import {
   PrimaryButton,
 } from '@/components/StateViews';
 import { EmptyCartPremium } from '@/components/EdgeStates';
+import { OrderPlacedCelebration } from '@/components/Celebration';
 import {
   FreeDeliveryProgressBar,
   SavingsChip,
@@ -111,6 +112,11 @@ export const CartCheckoutScreen: React.FC = () => {
   const [promoFeedback, setPromoFeedback] = useState<string | null>(null);
   const [validating, setValidating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  // W30 founder: order-placed celebration (real success only, <=600ms burst)
+  const [celebrate, setCelebrate] = useState<{
+    orderNumber: string | null;
+    orderId: string;
+  } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   /** store-level blocker (closed / out-of-zone) — friendly card, not an error dump */
   const [storeIssue, setStoreIssue] = useState<{ code: string; message: string } | null>(null);
@@ -318,8 +324,8 @@ export const CartCheckoutScreen: React.FC = () => {
     if (!isSupabaseConfigured()) {
       const mockOrderId = `ord_local_${Date.now()}`;
       setActiveOrderId(mockOrderId);
+      setCelebrate({ orderNumber: null, orderId: mockOrderId });
       clearCart();
-      navigation.navigate('TrackingTab', { orderId: mockOrderId });
       return;
     }
 
@@ -417,9 +423,9 @@ export const CartCheckoutScreen: React.FC = () => {
       }
 
       setActiveOrderId(json.order_id);
+      setCelebrate({ orderNumber: json.order_number ?? null, orderId: json.order_id });
       clearCart();
       setIdempotencyKey(generateUuidV4());
-      navigation.navigate('TrackingTab', { orderId: json.order_id });
     } catch {
       setErrorMsg(t.errorGeneric);
     } finally {
@@ -1003,6 +1009,16 @@ export const CartCheckoutScreen: React.FC = () => {
         </View>
         </View>
       )}
+      {celebrate !== null ? (
+        <OrderPlacedCelebration
+          orderNumber={celebrate.orderNumber}
+          onDone={() => {
+            const orderId = celebrate.orderId;
+            setCelebrate(null);
+            navigation.navigate('TrackingTab', { orderId });
+          }}
+        />
+      ) : null}
     </SafeAreaView>
   );
 };

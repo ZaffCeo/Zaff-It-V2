@@ -1,6 +1,14 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  Easing,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { Ionicons } from '@expo/vector-icons';
 import {
   BRAND_COLORS,
@@ -29,6 +37,33 @@ function useSurface(mode: ColorSchemeMode = 'light') {
 }
 
 function MascotHalo({ size = 132 }: { size?: number }) {
+  const reduced = usePrefersReducedMotion();
+  // W30 founder: Zaffy idle "breathing" — the ONE permitted looping
+  // animation on edge-state screens (max-1-loop rule). Reduced-motion
+  // users get the static crisp mascot instead.
+  const breathe = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (reduced) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(breathe, {
+          toValue: 1.03,
+          duration: 1100,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(breathe, {
+          toValue: 1,
+          duration: 1100,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [breathe, reduced]);
+
   return (
     <View
       style={{
@@ -43,9 +78,13 @@ function MascotHalo({ size = 132 }: { size?: number }) {
         marginBottom: SPACING.md,
       }}
     >
-      <Image
+      <Animated.Image
         source={require('../../assets/zaffy-mascot-v2.png')}
-        style={{ width: size * 0.66, height: size * 0.62 }}
+        style={{
+          width: size * 0.66,
+          height: size * 0.62,
+          transform: [{ scale: breathe }],
+        }}
         resizeMode="contain"
       />
     </View>

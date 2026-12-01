@@ -5,6 +5,7 @@ import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { BRAND_COLORS, SURFACE_CREAM, TYPOGRAPHY, SPACING, RADII } from '@zaff-it/shared/tokens';
+import { OrderPlacedCelebration } from '@/components/Celebration';
 import type { CustomerStackParamList } from '@/navigation/RootNavigator';
 import { useAppStore } from '@/store/useAppStore';
 import { RAZORPAY_KEY_ID } from '@/services/razorpayCheckout';
@@ -44,6 +45,8 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
     orderNumber,
   ]);
 
+  const [celebrating, setCelebrating] = useState(false);
+
   const finishToTracking = () => {
     // Mirror CartCheckoutScreen's post-payment flow: clear the local basket and
     // land on order tracking. Webhook remains the payment source of truth.
@@ -60,7 +63,9 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
       return;
     }
     if (data.type === 'success') {
-      finishToTracking();
+      // W30 founder: celebrate the real payment-success signal once, then
+      // land on tracking (webhook remains the source of truth).
+      setCelebrating(true);
       return;
     }
     if (data.type === 'failed') {
@@ -146,6 +151,15 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
           </Pressable>
         </View>
       )}
+      {celebrating ? (
+        <OrderPlacedCelebration
+          orderNumber={orderNumber}
+          onDone={() => {
+            setCelebrating(false);
+            finishToTracking();
+          }}
+        />
+      ) : null}
     </SafeAreaView>
   );
 };
