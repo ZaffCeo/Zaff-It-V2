@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -24,6 +25,7 @@ import {
 
 import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import type { CustomerStackParamList } from '@/navigation/RootNavigator';
 import { LoadingSkeleton } from '@/components/StateViews';
 import {
   CircleIconButton,
@@ -109,7 +111,8 @@ type ShopOffer = {
 };
 
 export const ProductDetailScreen: React.FC = () => {
-  const navigation = useNavigation();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const route = useRoute();
   const params = (route.params ?? {}) as {
     product?: ProductDetailInput;
@@ -546,9 +549,20 @@ export const ProductDetailScreen: React.FC = () => {
               Available from Local Shops
             </Text>
             {offers.length > 0 ? (
-              <Text style={[styles.shopsCount, { color: D.faint }]}>
-                {offers.length} shop{offers.length > 1 ? 's' : ''}
-              </Text>
+              <Pressable
+                onPress={() =>
+                  navigation.navigate('StoreDetail', {
+                    storeId: selectedStoreId,
+                    storeName: product.store_name,
+                  })
+                }
+                accessibilityRole="button"
+                accessibilityLabel="Browse this shop's full catalog"
+                style={styles.seeAllBtn}
+              >
+                <Text style={[styles.seeAllText, { color: D.selectText }]}>See all</Text>
+                <Ionicons name="arrow-forward" size={13} color={D.selectText} />
+              </Pressable>
             ) : null}
           </View>
           {offers.map((offer) => {
@@ -562,6 +576,12 @@ export const ProductDetailScreen: React.FC = () => {
                 inStock={!oos}
                 selected={offer.store_id === selectedStoreId}
                 onSelect={() => selectShop(offer)}
+                onOpenStore={() =>
+                  navigation.navigate('StoreDetail', {
+                    storeId: offer.store_id,
+                    storeName: offer.store_name,
+                  })
+                }
               />
             );
           })}
@@ -876,6 +896,8 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   shopsCount: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '700' },
+  seeAllBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  seeAllText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '800' },
   infoAccordion: {
     flexDirection: 'row',
     alignItems: 'center',

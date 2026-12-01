@@ -771,9 +771,22 @@ export const UniversalSearchScreen: React.FC = () => {
                     <Text numberOfLines={2} style={[styles.resultName, { color: surface.textPrimary }]}>
                       {row.name}
                     </Text>
-                    <Text numberOfLines={1} style={[styles.resultStore, { color: surface.textSecondary }]}>
-                      🏪 {row.store_name} · {row.category_name}
-                    </Text>
+                    <Pressable
+                      onPress={() =>
+                        navigation.navigate('StoreDetail', {
+                          storeId: row.store_id,
+                          storeName: row.store_name,
+                        })
+                      }
+                      accessibilityRole="button"
+                      accessibilityLabel={`Browse ${row.store_name}`}
+                      style={styles.storeTap}
+                    >
+                      <Text numberOfLines={1} style={[styles.resultStore, { color: surface.textSecondary }]}>
+                        🏪 {row.store_name}
+                        {row.category_name ? ` · ${row.category_name}` : ''}
+                      </Text>
+                    </Pressable>
                     <View style={styles.priceRow}>
                       <Text style={[styles.resultPrice, { color: surface.textPrimary }]}>
                         {formatPrice(row.selling_price_paise)}
@@ -1014,6 +1027,7 @@ const styles = StyleSheet.create({
   resultImage: { width: 72, height: 72, borderRadius: RADII.md, backgroundColor: 'rgba(0,0,0,0.06)' },
   resultBody: { flex: 1, gap: 3 },
   resultName: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '700', lineHeight: 19 },
+  storeTap: { flexShrink: 1, alignSelf: 'flex-start' },
   resultStore: { fontSize: TYPOGRAPHY.captionMin.fontSize },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs, marginTop: 2 },
   resultPrice: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '800' },

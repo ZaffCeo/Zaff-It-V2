@@ -17,6 +17,7 @@ import {
 import { OrderTrackingScreen } from '@/screens/customer/OrderTrackingScreen';
 import { UniversalSearchScreen } from '@/screens/customer/UniversalSearchScreen';
 import { CategoryDeepDiveScreen } from '@/screens/customer/CategoryDeepDiveScreen';
+import { StoreDetailScreen } from '@/screens/customer/StoreDetailScreen';
 import { NotificationCenterScreen } from '@/screens/customer/NotificationCenterScreen';
 import { RequestItScreen } from '@/screens/customer/RequestItScreen';
 import { VipConciergeScreen } from '@/screens/customer/VipConciergeScreen';
@@ -63,6 +64,7 @@ export type CustomerStackParamList = {
   OrderTracking: { orderId?: string } | undefined;
   UniversalSearch: { initialQuery?: string; initialStoreId?: string } | undefined;
   CategoryDeepDive: { category?: string } | undefined;
+  StoreDetail: { storeId: string; storeName?: string } | undefined;
   NotificationCenter: undefined;
   RequestIt: { initialRequest?: string } | undefined;
   VipConcierge: undefined;
@@ -177,6 +179,7 @@ const CustomerStack: React.FC = () => (
     <CustomerStackNav.Screen name="OrderTracking" component={OrderTrackingScreen} />
     <CustomerStackNav.Screen name="UniversalSearch" component={UniversalSearchScreen} />
     <CustomerStackNav.Screen name="CategoryDeepDive" component={CategoryDeepDiveScreen} />
+    <CustomerStackNav.Screen name="StoreDetail" component={StoreDetailScreen} />
     <CustomerStackNav.Screen name="NotificationCenter" component={NotificationCenterScreen} />
     <CustomerStackNav.Screen name="RequestIt" component={RequestItScreen} />
     <CustomerStackNav.Screen name="VipConcierge" component={VipConciergeScreen} />

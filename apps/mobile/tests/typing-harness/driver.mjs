@@ -41,7 +41,7 @@ await (async () => {
   fsx2.mkdirSync('/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/.gen', { recursive: true });
   fsx2.writeFileSync('/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/.gen/HomeScreen.tsx', srcScreen.replace(/require\('\.\.\/\.\.\/\.\.\/assets\//g, "require('../../../assets/"));
   await esbuild.build({
-entryPoints: [process.env.SOS_TEST ? 'tests/typing-harness/sos-entry.tsx' : process.env.VIP_TEST ? 'tests/typing-harness/vip-entry.tsx' : process.env.TIERS_TEST ? 'tests/typing-harness/tiers-entry.tsx' : process.env.LOGIN_TEST ? 'tests/typing-harness/login-entry.tsx' : process.env.PDP_TEST ? 'tests/typing-harness/pdp-entry.tsx' : 'tests/typing-harness/entry.tsx'], absWorkingDir: '/home/user/Zaff-It-V2/apps/mobile',
+entryPoints: [process.env.SOS_TEST ? 'tests/typing-harness/sos-entry.tsx' : process.env.VIP_TEST ? 'tests/typing-harness/vip-entry.tsx' : process.env.TIERS_TEST ? 'tests/typing-harness/tiers-entry.tsx' : process.env.LOGIN_TEST ? 'tests/typing-harness/login-entry.tsx' : process.env.PDP_TEST ? 'tests/typing-harness/pdp-entry.tsx' : process.env.STORE_TEST ? 'tests/typing-harness/store-entry.tsx' : 'tests/typing-harness/entry.tsx'], absWorkingDir: '/home/user/Zaff-It-V2/apps/mobile',
     bundle: true, platform: 'browser', format: 'iife',
     outfile: 'tests/typing-harness/bundle.js',
     define: { 'process.env.NODE_ENV': '"production"', 'global': 'window', '__DEV__': 'false' },
@@ -224,6 +224,21 @@ if (process.env.PDP_TEST) {
   const failed = checks.filter(([, ok]) => !ok);
   console.log('PDP CHECKS:', checks.map(([n, ok]) => `${n}:${ok ? 'PASS' : 'FAIL'}`).join(' '));
   console.log(failed.length === 0 ? 'RESULT: PDP_OK' : 'RESULT: FAIL pdp');
+  process.exit(failed.length === 0 ? 0 : 2);
+}
+
+if (process.env.STORE_TEST) {
+  const body = document.body.textContent.replace(/\s+/g, ' ');
+  console.log('STORE BODY:', body.slice(0, 300));
+  const checks = [
+    ['store-name', body.includes('Sharma General Store')],
+    ['back-btn', !!document.querySelector('[aria-label="Back"]')],
+    ['honest-error', body.includes('Dobara Try Karein') || body.includes('load nahi')],
+    ['no-fake-stock', !/In Stock/.test(body) || body.includes('load nahi')],
+  ];
+  const failed = checks.filter(([, ok]) => !ok);
+  console.log('STORE CHECKS:', checks.map(([n, ok]) => `${n}:${ok ? 'PASS' : 'FAIL'}`).join(' '));
+  console.log(failed.length === 0 ? 'RESULT: STORE_OK' : 'RESULT: FAIL store');
   process.exit(failed.length === 0 ? 0 : 2);
 }
 

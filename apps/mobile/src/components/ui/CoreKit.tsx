@@ -270,7 +270,8 @@ export const QuantityStepper: React.FC<{
   );
 };
 
-/** Local-shop row — "Available from Local Shops" list item. */
+/** Local-shop row — "Available from Local Shops" list item. The store name
+ * is tappable when `onOpenStore` is provided (browse that dukan's catalog). */
 export const ShopRow: React.FC<{
   name: string;
   city: string | null;
@@ -279,7 +280,8 @@ export const ShopRow: React.FC<{
   selected: boolean;
   onSelect: () => void;
   stockLabel?: string;
-}> = ({ name, city, pricePaise, inStock, selected, onSelect, stockLabel }) => (
+  onOpenStore?: () => void;
+}> = ({ name, city, pricePaise, inStock, selected, onSelect, stockLabel, onOpenStore }) => (
   <View
     style={[
       styles.shopRow,
@@ -290,7 +292,13 @@ export const ShopRow: React.FC<{
       <Ionicons name="storefront-outline" size={18} color={SURFACE_CREAM.textPrimary} />
     </View>
     <View style={styles.shopInfo}>
-      <Text style={styles.shopName} numberOfLines={1}>
+      <Text
+        onPress={onOpenStore}
+        accessibilityRole={onOpenStore ? 'button' : undefined}
+        accessibilityLabel={onOpenStore ? `Browse ${name}` : undefined}
+        style={[styles.shopName, onOpenStore && { textDecorationLine: 'underline' }]}
+        numberOfLines={1}
+      >
         {name}
       </Text>
       <View style={styles.shopMeta}>

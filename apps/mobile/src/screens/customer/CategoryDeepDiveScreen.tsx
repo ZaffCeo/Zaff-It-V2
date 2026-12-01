@@ -17,8 +17,7 @@ import {
   pickProductArt,
   RADII,
   SPACING,
-  SURFACE_DARK,
-  SURFACE_LIGHT,
+  SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { useAppStore, type CartItem } from '@/store/useAppStore';
@@ -56,8 +55,8 @@ export const CategoryDeepDiveScreen: React.FC = () => {
     params?: { category?: string };
   }>();
 
-  const colorScheme = useAppStore((s) => s.colorScheme);
-  const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
+  // W29 P3: explore is a customer surface → founder-reference cream language
+  const surface = SURFACE_CREAM;
   const addToCart = useAppStore((s) => s.addToCart);
 
   const [categories, setCategories] = useState<DbCategory[]>([]);
@@ -284,53 +283,55 @@ export const CategoryDeepDiveScreen: React.FC = () => {
         </ScrollView>
       </View>
 
-      {/* DB-true category chips */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.catStrip}
-      >
-        {['All', ...categories.map((c) => c.name)].map((name) => {
-          const active = selected === name;
-          return (
-            <Pressable
-              key={name}
-              onPress={() => setSelected(active ? 'All' : name)}
-              style={[
-                styles.catChip,
-                {
-                  backgroundColor: active ? BRAND_COLORS.goldenYellow : surface.surface1,
-                  borderColor: active ? BRAND_COLORS.goldenYellow : surface.border,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.catChipText,
-                  { color: active ? BRAND_COLORS.charcoalBlack : surface.textPrimary },
-                ]}
-              >
-                {name}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-
-      {errorMsg ? (
+      {/* Stitch layout: left category rail + right listing */}
+      <View style={styles.contentRow}>
+        <View style={[styles.catRail, { borderRightColor: surface.border }]}>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.catRailContent}>
+            {['All', ...categories.map((c) => c.name)].map((name) => {
+              const active = selected === name;
+              return (
+                <Pressable
+                  key={name}
+                  onPress={() => setSelected(active ? 'All' : name)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Category ${name}`}
+                  style={[
+                    styles.catRailItem,
+                    {
+                      backgroundColor: active ? BRAND_COLORS.goldenYellow : 'transparent',
+                      borderColor: active ? BRAND_COLORS.goldenYellow : surface.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    numberOfLines={2}
+                    style={[
+                      styles.catRailText,
+                      { color: active ? BRAND_COLORS.charcoalBlack : surface.textPrimary },
+                    ]}
+                  >
+                    {name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+        <View style={styles.listCol}>
+        {errorMsg ? (
         <PremiumEmptyState
           icon="cloud-offline-outline"
           title="Catalog load nahi hua"
           subtitle={errorMsg}
           ctaLabel="Dobara Try Karein"
           onCtaPress={load}
-          mode={colorScheme}
+          mode="light"
         />
       ) : null}
 
       <ScrollView contentContainerStyle={styles.gridWrap} showsVerticalScrollIndicator={false}>
         {loading ? (
-          <LoadingSkeleton rows={6} mode={colorScheme} />
+          <LoadingSkeleton rows={6} mode="light" />
         ) : visibleRows.length === 0 ? (
           <PremiumEmptyState
             icon="grid-outline"
@@ -347,7 +348,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
               setLocalQuery('');
               setSelected('All');
             }}
-            mode={colorScheme}
+            mode="light"
           />
         ) : (
           <View style={styles.grid}>
@@ -404,9 +405,21 @@ export const CategoryDeepDiveScreen: React.FC = () => {
                       {row.unit_label}
                     </Text>
                     <View style={styles.metaChips}>
-                      <Text style={[styles.metaStore, { color: surface.textMuted }]} numberOfLines={1}>
-                        🏪 {row.store_name}
-                      </Text>
+                      <Pressable
+                        onPress={() =>
+                          navigation.navigate('StoreDetail', {
+                            storeId: row.store_id,
+                            storeName: row.store_name,
+                          })
+                        }
+                        accessibilityRole="button"
+                        accessibilityLabel={`Browse ${row.store_name}`}
+                        style={styles.metaStoreBtn}
+                      >
+                        <Text style={[styles.metaStore, { color: surface.textMuted }]} numberOfLines={1}>
+                          🏪 {row.store_name}
+                        </Text>
+                      </Pressable>
                       <View style={styles.etaChip}>
                         <Ionicons name="time-outline" size={10} color={BRAND_COLORS.electricGreen} />
                         <Text style={styles.etaText}>25–30 min</Text>
@@ -452,6 +465,8 @@ export const CategoryDeepDiveScreen: React.FC = () => {
           </View>
         )}
       </ScrollView>
+        </View>
+      </View>
     </SafeAreaView>
   );
 };
@@ -492,7 +507,34 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   sortChipText: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '700' },
-  catStrip: { paddingHorizontal: SPACING.screenPadding, paddingVertical: SPACING.sm, gap: SPACING.xs },
+  contentRow: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  catRail: {
+    width: 92,
+    borderRightWidth: 1,
+    backgroundColor: '#FBF8F1',
+  },
+  catRailContent: {
+    padding: SPACING.sm,
+    gap: SPACING.xs,
+  },
+  catRailItem: {
+    borderWidth: 1,
+    borderRadius: RADII.md,
+    paddingHorizontal: 8,
+    paddingVertical: 9,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  catRailText: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  listCol: { flex: 1 },
   catChip: {
     paddingHorizontal: SPACING.md,
     paddingVertical: 7,
@@ -551,6 +593,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 4,
   },
+  metaStoreBtn: { flexShrink: 1 },
   metaStore: { fontSize: TYPOGRAPHY.captionMin.fontSize, flex: 1 },
   etaChip: {
     flexDirection: 'row',
