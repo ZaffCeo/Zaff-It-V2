@@ -129,7 +129,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
           <Ionicons
             name={outcome === 'failed' ? 'close-circle' : 'information-circle'}
             size={54}
-            color={outcome === 'failed' ? '#FF6B6B' : BRAND_COLORS.goldenYellow}
+            color={outcome === 'failed' ? BRAND_COLORS.coralRed : BRAND_COLORS.goldenYellow}
           />
           <Text style={styles.stateTitle}>
             {outcome === 'failed' ? 'Payment failed' : 'Payment window closed'}
@@ -177,7 +177,7 @@ function buildCheckoutHtml(opts: {
     currency: opts.currency,
     name: 'ZAFF-IT',
     description: `Order ${opts.orderNumber}`,
-    theme: { color: '#FFC703' },
+    theme: { color: BRAND_COLORS.goldenYellow },
   });
   return `<!doctype html>
 <html>

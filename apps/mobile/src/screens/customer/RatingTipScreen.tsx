@@ -329,7 +329,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
                     ]}
                     accessibilityRole="button"
                   >
-                    <Text style={[styles.tagText, { color: active ? '#FFFFFF' : surface.textSecondary }]}>
+                    <Text style={[styles.tagText, { color: active ? BRAND_COLORS.pureWhite : surface.textSecondary }]}>
                       {tag.label} {active ? '✓' : ''}
                     </Text>
                   </Pressable>
@@ -426,7 +426,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
               style={[styles.thumbBtn, thumbsUp === false && styles.thumbActive]}
               accessibilityLabel="Store disliked"
             >
-              <Ionicons name="thumbs-down" size={18} color={thumbsUp === false ? '#FF6B6B' : surface.textMuted} />
+              <Ionicons name="thumbs-down" size={18} color={thumbsUp === false ? BRAND_COLORS.coralRed : surface.textMuted} />
             </Pressable>
           </View>
 
@@ -546,7 +546,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   popularBadge: { position: 'absolute', top: -8, right: 8, backgroundColor: BRAND_COLORS.charcoalBlack, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-  popularText: { fontSize: 8, fontWeight: '900', color: '#FFE9A8', letterSpacing: 0.5 },
+  popularText: { fontSize: 8, fontWeight: '900', color: BRAND_COLORS.goldSoftStrong, letterSpacing: 0.5 },
   tipAmount: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900' },
   tipSub: { fontSize: TYPOGRAPHY.bodySm.fontSize, marginTop: 1 },
   customTipRow: {
@@ -588,7 +588,7 @@ const styles = StyleSheet.create({
   submitText: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
   skipBtn: { alignItems: 'center', paddingVertical: 10 },
   skipText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '600' },
-  submitError: { fontSize: TYPOGRAPHY.bodySm.fontSize, color: '#FF6B6B', fontWeight: '700', textAlign: 'center' },
+  submitError: { fontSize: TYPOGRAPHY.bodySm.fontSize, color: BRAND_COLORS.coralRed, fontWeight: '700', textAlign: 'center' },
   centerWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.xl, gap: SPACING.sm },
   errorText: { fontSize: TYPOGRAPHY.bodyMd.fontSize, textAlign: 'center' },
   retryBtn: { borderRadius: RADII.sm, paddingHorizontal: SPACING.xl, paddingVertical: 12, marginTop: SPACING.sm },

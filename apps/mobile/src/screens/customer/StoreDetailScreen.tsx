@@ -459,7 +459,7 @@ export const StoreDetailScreen: React.FC = () => {
                     <Ionicons
                       name={justAdded ? 'checkmark' : 'add'}
                       size={16}
-                      color={justAdded ? '#FFFFFF' : D.onPrimary}
+                      color={justAdded ? BRAND_COLORS.pureWhite : D.onPrimary}
                     />
                   </Pressable>
                 </View>

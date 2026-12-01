@@ -1487,7 +1487,7 @@ export const CustomerHomeScreen: React.FC = () => {
       {/* ZAFFFIRST launch coupon (Stitch yellow banner) */}
       <View style={styles.couponBanner}>
         <LinearGradient
-          colors={['#FFD34D', '#FFC703']}
+          colors={[BRAND_COLORS.goldenYellowLight, BRAND_COLORS.goldenYellow]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.couponGradient}
@@ -1515,7 +1515,7 @@ export const CustomerHomeScreen: React.FC = () => {
                 <Ionicons
                   name={couponApplied ? 'checkmark-circle' : 'add-circle'}
                   size={15}
-                  color={couponApplied ? BRAND_COLORS.charcoalBlack : '#0E2A16'}
+                  color={couponApplied ? BRAND_COLORS.charcoalBlack : BRAND_COLORS.greenInk}
                 />
                 <Text style={styles.couponApplyText}>
                   {couponApplied ? 'APPLIED' : 'APPLY'}
@@ -2643,7 +2643,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '900',
     letterSpacing: -0.4,
-    color: '#121416',
+    color: BRAND_COLORS.charcoalBlack,
   },
   etaPill: {
     flexDirection: 'row' as const,
@@ -2656,13 +2656,13 @@ const styles = StyleSheet.create({
   etaPillText: {
     fontSize: 10,
     fontWeight: '800' as const,
-    color: '#8A6D00',
+    color: BRAND_COLORS.goldPressedText,
     letterSpacing: 0.3,
   },
   coinsChipText: {
     fontSize: 12,
     fontWeight: '900' as const,
-    color: '#121416',
+    color: BRAND_COLORS.charcoalBlack,
     letterSpacing: 0.2,
   },
   bellBtn: {
@@ -3361,7 +3361,7 @@ const styles = StyleSheet.create({
   couponBadgeText: {
     fontSize: 9,
     fontWeight: '900',
-    color: '#4A3A08',
+    color: BRAND_COLORS.goldInkDeep,
     letterSpacing: 0.6,
   },
   couponTitle: {
@@ -3384,7 +3384,7 @@ const styles = StyleSheet.create({
   couponCodeChip: {
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#4A3A08',
+    borderColor: BRAND_COLORS.goldInkDeep,
     borderRadius: RADII.sm,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -3392,14 +3392,14 @@ const styles = StyleSheet.create({
   couponCodeText: {
     fontSize: 11,
     fontWeight: '900',
-    color: '#4A3A08',
+    color: BRAND_COLORS.goldInkDeep,
     letterSpacing: 0.4,
   },
   couponApplyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: '#121416',
+    backgroundColor: BRAND_COLORS.charcoalBlack,
     borderRadius: RADII.sm,
     paddingHorizontal: SPACING.sm,
     paddingVertical: 6,
@@ -3625,7 +3625,7 @@ const styles = StyleSheet.create({
   conciergeTitle: {
     fontSize: TYPOGRAPHY.headlineLg.fontSize,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: BRAND_COLORS.pureWhite,
     lineHeight: TYPOGRAPHY.headlineLg.lineHeight,
   },
   conciergeSub: {
@@ -3677,7 +3677,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: BRAND_COLORS.pureWhite,
   },
   // ---- Parchi modal ----
   modalOverlay: {
@@ -3885,13 +3885,13 @@ const styles = StyleSheet.create({
   zaffFreshBadgeText: {
     fontSize: 9,
     fontWeight: '900',
-    color: '#FFE9A8',
+    color: BRAND_COLORS.goldSoftStrong,
     letterSpacing: 0.6,
   },
   zaffFreshTitle: {
     fontSize: TYPOGRAPHY.titleMd.fontSize,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: BRAND_COLORS.pureWhite,
   },
   zaffFreshSub: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
@@ -3913,7 +3913,7 @@ const styles = StyleSheet.create({
   zaffFreshCtaText: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '900',
-    color: '#0E2A16',
+    color: BRAND_COLORS.greenInk,
   },
   zaffFreshArt: {
     width: 62,

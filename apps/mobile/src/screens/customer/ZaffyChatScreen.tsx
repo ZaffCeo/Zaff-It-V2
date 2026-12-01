@@ -576,7 +576,7 @@ const styles = StyleSheet.create({
   listContent: { padding: SPACING.md, paddingBottom: SPACING.lg },
   emptyWrap: { alignItems: 'center', paddingTop: '30%' as unknown as number, paddingHorizontal: SPACING.lg },
   emptyMascot: { fontSize: 52 },
-  emptyTitle: { fontSize: TYPOGRAPHY.headlineLg.fontSize, fontWeight: '900', color: '#FFFFFF', marginTop: SPACING.sm },
+  emptyTitle: { fontSize: TYPOGRAPHY.headlineLg.fontSize, fontWeight: '900', color: BRAND_COLORS.pureWhite, marginTop: SPACING.sm },
   emptySub: {
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
     color: 'rgba(255,255,255,0.72)',
@@ -593,7 +593,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     backgroundColor: 'rgba(255,235,153,0.08)',
   },
-  suggestionText: { fontSize: TYPOGRAPHY.captionMin.fontSize, color: '#FFE9A8', fontWeight: '600' },
+  suggestionText: { fontSize: TYPOGRAPHY.captionMin.fontSize, color: BRAND_COLORS.goldSoftStrong, fontWeight: '600' },
   userRow: { flexDirection: 'row', justifyContent: 'flex-end', marginVertical: 4 },
   userBubble: {
     maxWidth: '80%',
@@ -625,7 +625,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   zaffyAvatarText: { fontSize: 12 },
-  zaffyName: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '900', color: '#FFE9A8' },
+  zaffyName: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '900', color: BRAND_COLORS.goldSoftStrong },
   degradedChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -636,8 +636,8 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     marginLeft: 'auto',
   },
-  degradedChipText: { color: '#8A6D00', fontSize: 9.5, fontWeight: '900' },
-  zaffyText: { fontSize: TYPOGRAPHY.bodyMd.fontSize, lineHeight: 20, color: '#FFFFFF' },
+  degradedChipText: { color: BRAND_COLORS.goldPressedText, fontSize: 9.5, fontWeight: '900' },
+  zaffyText: { fontSize: TYPOGRAPHY.bodyMd.fontSize, lineHeight: 20, color: BRAND_COLORS.pureWhite },
   toolRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   toolChip: {
     flexDirection: 'row',
@@ -687,7 +687,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
-  proposalConfirmText: { color: '#FFE9A8', fontWeight: '900', fontSize: TYPOGRAPHY.bodySm.fontSize },
+  proposalConfirmText: { color: BRAND_COLORS.goldSoftStrong, fontWeight: '900', fontSize: TYPOGRAPHY.bodySm.fontSize },
   proposalReject: {
     borderWidth: 1.5,
     borderColor: 'rgba(14,42,22,0.4)',
@@ -713,7 +713,7 @@ const styles = StyleSheet.create({
     borderRadius: RADII.md,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    color: '#FFFFFF',
+    color: BRAND_COLORS.pureWhite,
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
   },
   sendBtn: {
@@ -750,7 +750,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,235,153,0.2)',
   },
   modalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  modalTitle: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '900', color: '#FFFFFF' },
+  modalTitle: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '900', color: BRAND_COLORS.pureWhite },
   newChatBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -771,10 +771,10 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(255,255,255,0.07)',
   },
   historyMain: { flex: 1 },
-  historyTitle: { color: '#FFFFFF', fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '600' },
+  historyTitle: { color: BRAND_COLORS.pureWhite, fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '600' },
   historyTime: { color: 'rgba(255,255,255,0.45)', fontSize: 10, marginTop: 2 },
   historyDelete: { padding: 6 },
-  sectionLabel: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '800', color: '#FFE9A8', marginTop: 8 },
+  sectionLabel: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '800', color: BRAND_COLORS.goldSoftStrong, marginTop: 8 },
   langRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
   langChip: {
     borderRadius: RADII.sm,
@@ -784,7 +784,7 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   langChipActive: { backgroundColor: BRAND_COLORS.goldenYellow, borderColor: BRAND_COLORS.goldenYellow },
-  langText: { color: '#FFFFFF', fontWeight: '700', fontSize: TYPOGRAPHY.captionMin.fontSize },
+  langText: { color: BRAND_COLORS.pureWhite, fontWeight: '700', fontSize: TYPOGRAPHY.captionMin.fontSize },
   langTextActive: { color: BRAND_COLORS.charcoalBlack },
   memoryToggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   memoryNote: { fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 4, lineHeight: 15 },
@@ -797,7 +797,7 @@ const styles = StyleSheet.create({
     padding: 10,
     marginTop: 8,
   },
-  memoryText: { flex: 1, color: '#FFFFFF', fontSize: TYPOGRAPHY.bodySm.fontSize },
+  memoryText: { flex: 1, color: BRAND_COLORS.pureWhite, fontSize: TYPOGRAPHY.bodySm.fontSize },
   memoryActions: { flexDirection: 'row', gap: 6 },
   memoryBtn: {
     backgroundColor: BRAND_COLORS.goldenYellow,

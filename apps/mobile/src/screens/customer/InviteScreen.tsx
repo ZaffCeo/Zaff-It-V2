@@ -143,7 +143,7 @@ export const InviteScreen: React.FC = () => {
 
         {/* Gold hero — Gift 50, Get 50 */}
         <LinearGradient
-          colors={['#FFD34D', '#FFC703', '#E0AE00']}
+          colors={[BRAND_COLORS.goldenYellowLight, BRAND_COLORS.goldenYellow, '#E0AE00']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.hero}
@@ -402,7 +402,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: RADII.md,
   },
-  waBtnText: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: '#FFFFFF' },
+  waBtnText: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: BRAND_COLORS.pureWhite },
   chipBtn: {
     flex: 1,
     flexDirection: 'row',

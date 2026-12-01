@@ -152,8 +152,12 @@ export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({
           style={[
             styles.skeletonCard,
             {
-              backgroundColor: surface.surface2,
-              borderColor: surface.border,
+              // W31 brand shimmer: gold pulse on cream in light mode; dark
+              // consoles keep the neutral gray pulse.
+              backgroundColor:
+                mode === 'light' ? BRAND_COLORS.goldSoftStrong : surface.surface2,
+              borderColor:
+                mode === 'light' ? BRAND_COLORS.goldBorder : surface.border,
               opacity: pulseAnim,
             },
           ]}

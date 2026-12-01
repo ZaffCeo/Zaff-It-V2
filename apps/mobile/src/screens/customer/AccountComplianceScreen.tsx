@@ -492,7 +492,7 @@ export const AccountComplianceScreen: React.FC = () => {
                   style={[styles.heroChip, { backgroundColor: BRAND_COLORS.goldSoft }]}
                 >
                   <Ionicons name="id-card" size={11} color="#8A6D00" />
-                  <Text style={[styles.heroChipText, { color: '#8A6D00' }]}>
+                  <Text style={[styles.heroChipText, { color: BRAND_COLORS.goldPressedText }]}>
                     {zaffPublicId ?? 'ZaffID banao'}
                   </Text>
                   {zaffStatus === 'deactivated' && (
@@ -1259,7 +1259,7 @@ export const AccountComplianceScreen: React.FC = () => {
                   { backgroundColor: STATUS_COLORS.error, opacity: deleting ? 0.5 : 1 },
                 ]}
               >
-                <Text style={[styles.modalSaveText, { color: '#FFFFFF' }]}>
+                <Text style={[styles.modalSaveText, { color: BRAND_COLORS.pureWhite }]}>
                   {deleting ? 'Deleting…' : t.deleteAccountConfirmBtn}
                 </Text>
               </Pressable>

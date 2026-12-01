@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,199,3,0.5)',
   },
   heroTopRow: { flexDirection: 'row', gap: SPACING.md, alignItems: 'center' },
-  heroTitle: { fontSize: 24, fontWeight: '900', color: '#FFFFFF', marginTop: 6 },
+  heroTitle: { fontSize: 24, fontWeight: '900', color: BRAND_COLORS.pureWhite, marginTop: 6 },
   heroTag: {
     fontSize: 11,
     fontWeight: '800',

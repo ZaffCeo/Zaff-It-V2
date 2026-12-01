@@ -163,7 +163,7 @@ export const ZaffIdScreen: React.FC = () => {
                     <Text
                       style={[
                         styles.statusChipText,
-                        { color: identity.status === 'active' ? BRAND_COLORS.electricGreen : '#8A94A6' },
+                        { color: identity.status === 'active' ? BRAND_COLORS.electricGreen : BRAND_COLORS.slateMuted },
                       ]}
                     >
                       {identity.status === 'active' ? 'ACTIVE' : 'DEACTIVATED'}
@@ -241,14 +241,14 @@ export const ZaffIdScreen: React.FC = () => {
                                   : 'map-outline'
                         }
                         size={16}
-                        color={a.state === 'connected' ? BRAND_COLORS.goldenYellow : '#8A94A6'}
+                        color={a.state === 'connected' ? BRAND_COLORS.goldenYellow : BRAND_COLORS.slateMuted}
                       />
                     </View>
                     <Text style={styles.appName}>{a.display_name}</Text>
                     <Text
                       style={[
                         styles.appState,
-                        { color: a.state === 'connected' ? BRAND_COLORS.electricGreen : '#8A94A6' },
+                        { color: a.state === 'connected' ? BRAND_COLORS.electricGreen : BRAND_COLORS.slateMuted },
                       ]}
                     >
                       {a.state === 'connected' ? '✓ Connected' : 'Coming Soon'}
@@ -297,8 +297,8 @@ const styles = StyleSheet.create({
   scroll: { padding: 16, paddingBottom: 48, gap: 14 },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   backBtn: { padding: 6 },
-  headerTitle: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900', color: '#F8F9FA' },
-  bodyMuted: { color: '#8A94A6', fontSize: TYPOGRAPHY.bodyMd.fontSize },
+  headerTitle: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900', color: BRAND_COLORS.softWhite },
+  bodyMuted: { color: BRAND_COLORS.slateMuted, fontSize: TYPOGRAPHY.bodyMd.fontSize },
   idCard: {
     borderWidth: 1.5,
     borderRadius: RADII.xl,
@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
   },
   statusChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   statusChipText: { fontSize: 10, fontWeight: '900' },
-  idCardTagline: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: '#F8F9FA' },
+  idCardTagline: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: BRAND_COLORS.softWhite },
   idCardBody: { fontSize: TYPOGRAPHY.bodySm.fontSize, color: '#B7BFCC', lineHeight: 19 },
   pidRow: {
     flexDirection: 'row',
@@ -343,7 +343,7 @@ const styles = StyleSheet.create({
     borderRadius: RADII.sm,
   },
   copyBtnText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
-  idCardMeta: { fontSize: 11, color: '#8A94A6', fontWeight: '700' },
+  idCardMeta: { fontSize: 11, color: BRAND_COLORS.slateMuted, fontWeight: '700' },
   createBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
   createBtnText: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
   notice: { fontSize: TYPOGRAPHY.bodySm.fontSize, color: BRAND_COLORS.goldenYellow },
   sectionCard: { borderWidth: 1, borderRadius: RADII.lg, padding: 14, gap: 10 },
-  sectionTitle: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: '#F8F9FA' },
+  sectionTitle: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: BRAND_COLORS.softWhite },
   appRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   appIconWrap: {
     width: 30,
@@ -367,9 +367,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  appName: { flex: 1, fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700', color: '#F8F9FA' },
+  appName: { flex: 1, fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700', color: BRAND_COLORS.softWhite },
   appState: { fontSize: 11, fontWeight: '900' },
-  sectionFootnote: { fontSize: 10, color: '#8A94A6', lineHeight: 14 },
+  sectionFootnote: { fontSize: 10, color: BRAND_COLORS.slateMuted, lineHeight: 14 },
   settingsRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -379,5 +379,5 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   settingsText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '900' },
-  privacyFoot: { fontSize: 10, color: '#8A94A6', lineHeight: 14, textAlign: 'center' },
+  privacyFoot: { fontSize: 10, color: BRAND_COLORS.slateMuted, lineHeight: 14, textAlign: 'center' },
 });

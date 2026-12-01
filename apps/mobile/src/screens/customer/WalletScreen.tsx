@@ -31,6 +31,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { PressableScale } from '@/components/ui/PremiumKit';
+import { PremiumToast } from '@/components/PremiumToast';
 import {
   BRAND_COLORS,
   STATUS_COLORS,
@@ -422,7 +423,7 @@ export const WalletScreen: React.FC = () => {
 
         {/* Hero stash card — Stitch gold gradient */}
         <LinearGradient
-          colors={['#FFD34D', '#FFC703', '#E0AE00']}
+          colors={[BRAND_COLORS.goldenYellowLight, BRAND_COLORS.goldenYellow, '#E0AE00']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.hero}
@@ -623,7 +624,7 @@ export const WalletScreen: React.FC = () => {
                     <Ionicons
                       name={done ? 'checkmark' : isToday ? 'flame-outline' : 'close'}
                       size={14}
-                      color={done || isToday ? '#FFFFFF' : surface.textMuted}
+                      color={done || isToday ? BRAND_COLORS.pureWhite : surface.textMuted}
                     />
                   </View>
                   <Text
@@ -704,10 +705,10 @@ export const WalletScreen: React.FC = () => {
               setToast('WhatsApp khul gaya — link share karo, +100 coins pehle order par');
             }}
             accessibilityRole="button"
-            style={[styles.missionBtn, { backgroundColor: '#121416' }]}
+            style={[styles.missionBtn, { backgroundColor: BRAND_COLORS.charcoalBlack }]}
           >
             <Ionicons name="logo-whatsapp" size={13} color="#25D366" />
-            <Text style={[styles.missionBtnText, { color: '#FFFFFF' }]}>Invite</Text>
+            <Text style={[styles.missionBtnText, { color: BRAND_COLORS.pureWhite }]}>Invite</Text>
           </Pressable>
         </View>
 
@@ -1080,11 +1081,7 @@ export const WalletScreen: React.FC = () => {
       </Modal>
 
       {/* Toast */}
-      {toast && (
-        <View style={styles.toast} pointerEvents="none">
-          <Text style={styles.toastText}>{toast}</Text>
-        </View>
-      )}
+      <PremiumToast message={toast} />
     </SafeAreaView>
   );
 };
@@ -1206,7 +1203,7 @@ const styles = StyleSheet.create({
   },
   heroRight: { flex: 1 },
   heroLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, color: '#FFDF94' },
-  heroBalance: { fontSize: 44, fontWeight: '900', color: '#FFFFFF', lineHeight: 52 },
+  heroBalance: { fontSize: 44, fontWeight: '900', color: BRAND_COLORS.pureWhite, lineHeight: 52 },
   heroSub: { fontSize: 12, color: '#D2C5AB', marginTop: 2 },
   card: {
     marginHorizontal: 16,
@@ -1282,22 +1279,6 @@ const styles = StyleSheet.create({
   faqQ: { fontSize: 13.5, fontWeight: '700', flex: 1, paddingRight: 8 },
   faqA: { fontSize: 12.5, lineHeight: 18, paddingBottom: 12 },
   footNote: { fontSize: 11, textAlign: 'center', marginTop: 16, paddingHorizontal: 24 },
-  toast: {
-    position: 'absolute',
-    bottom: 28,
-    left: 20,
-    right: 20,
-    backgroundColor: BRAND_COLORS.charcoalBlack,
-    borderRadius: 14,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    shadowColor: '#000',
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
-  },
-  toastText: { color: BRAND_COLORS.goldenYellow, fontSize: 13, fontWeight: '700', textAlign: 'center' },
   // ---- Stitch wallet: header ----
   backBtn: {
     width: 36,
@@ -1311,7 +1292,7 @@ const styles = StyleSheet.create({
   headerCoinIcon: { width: 15, height: 15 },
   // ---- Stitch wallet: gold hero ----
   heroTopRow: { flexDirection: 'row', alignItems: 'center' },
-  heroBalanceUnit: { fontSize: 16, fontWeight: '800', color: '#4A3A08' },
+  heroBalanceUnit: { fontSize: 16, fontWeight: '800', color: BRAND_COLORS.goldInkDeep },
   heroRateChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1323,7 +1304,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     marginTop: 10,
   },
-  heroRateText: { fontSize: 11, fontWeight: '800', color: '#4A3A08' },
+  heroRateText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.goldInkDeep },
   autoApplyRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1334,8 +1315,8 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   autoApplyTextWrap: { flex: 1, paddingRight: 8 },
-  autoApplyTitle: { fontSize: 13, fontWeight: '900', color: '#121416' },
-  autoApplySub: { fontSize: 10.5, color: '#4A3A08', marginTop: 1 },
+  autoApplyTitle: { fontSize: 13, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
+  autoApplySub: { fontSize: 10.5, color: BRAND_COLORS.goldInkDeep, marginTop: 1 },
   heroBtnRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
   heroBtnDark: {
     flex: 1,
@@ -1343,7 +1324,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#121416',
+    backgroundColor: BRAND_COLORS.charcoalBlack,
     borderRadius: 12,
     paddingVertical: 11,
   },
