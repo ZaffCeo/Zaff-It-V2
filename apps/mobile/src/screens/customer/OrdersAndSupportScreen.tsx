@@ -20,8 +20,7 @@ import {
   RADII,
   SPACING,
   STATUS_COLORS,
-  SURFACE_DARK,
-  SURFACE_LIGHT,
+  SURFACE_CREAM,
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
@@ -334,9 +333,8 @@ const buildInvoiceText = (o: OrderRecord, customer: BillCustomer) => {
 
 export const OrdersAndSupportScreen: React.FC = () => {
   const navigation = useNavigation();
-  const colorScheme = useAppStore((s) => s.colorScheme);
   const userId = useAppStore((s) => s.userId);
-  const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
+  const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
 
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -842,12 +840,12 @@ export const OrdersAndSupportScreen: React.FC = () => {
             message={errorMsg}
             retryLabel="Retry"
             onRetry={loadOrders}
-            mode={colorScheme}
+            mode="light"
           />
         ) : null}
 
         {loading ? (
-          <LoadingSkeleton rows={3} mode={colorScheme} />
+          <LoadingSkeleton rows={3} mode="light" />
         ) : orders.length === 0 ? (
           <EmptyState
             icon="receipt-outline"
@@ -855,7 +853,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
             subtitle="Your Makrana quick-commerce orders and receipts will appear here."
             ctaLabel="Raise a Support Ticket"
             onCtaPress={() => openSupportForOrder(null)}
-            mode={colorScheme}
+            mode="light"
           />
         ) : (
           orders.map((order) => {
@@ -1048,7 +1046,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
               <View
                 style={[
                   styles.card,
-                  { backgroundColor: colorScheme === 'dark' ? surface.surface1 : '#FFFFFF', borderColor: surface.border },
+                  { backgroundColor: '#FFFFFF', borderColor: surface.border },
                 ]}
               >
                 {/* invoice band */}
@@ -1102,7 +1100,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                 <View style={[styles.divider, { backgroundColor: surface.border }]} />
 
                 {/* items table */}
-                <View style={[styles.billTableHead, { backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F1F3F5' }]}>
+                <View style={[styles.billTableHead, { backgroundColor: surface.surface2 }]}>
                   <Text style={[styles.billTableHeadCell, { color: surface.textMuted, flex: 1 }]}>ITEM</Text>
                   <Text style={[styles.billTableHeadCell, { color: surface.textMuted }]}>QTY</Text>
                   <Text style={[styles.billTableHeadCell, { color: surface.textMuted }]}>RATE</Text>
@@ -1211,7 +1209,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                 <View
                   style={[
                     styles.card,
-                    { backgroundColor: colorScheme === 'dark' ? surface.surface1 : '#FFF7F7', borderColor: surface.border },
+                    { backgroundColor: '#FFF7F7', borderColor: surface.border },
                   ]}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -1267,7 +1265,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                   loading={lifecycleBusy}
                   variant="danger"
                   icon="close-circle-outline"
-                  mode={colorScheme}
+                  mode="light"
                 />
               ) : null}
 
@@ -1280,7 +1278,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                   loading={lifecycleBusy}
                   variant="outline"
                   icon="refresh-circle-outline"
-                  mode={colorScheme}
+                  mode="light"
                 />
               ) : null}
             </ScrollView>
@@ -1401,7 +1399,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
               loading={submittingTicket}
               variant="success"
               icon="send-outline"
-              mode={colorScheme}
+              mode="light"
             />
           </ScrollView>
         </SafeAreaView>

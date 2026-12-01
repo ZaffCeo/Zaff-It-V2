@@ -12,8 +12,7 @@ import {
   ORDER_STATUS_TOKENS,
   RADII,
   SPACING,
-  SURFACE_DARK,
-  SURFACE_LIGHT,
+  SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { formatPaise, useAppStore, type OrderStatus } from '@/store/useAppStore';
@@ -55,10 +54,9 @@ export const OrderTrackingScreen: React.FC = () => {
       BottomTabNavigationProp<CustomerTabParamList> & NativeStackNavigationProp<CustomerStackParamList>
     >();
   const language = useAppStore((s) => s.language);
-  const colorScheme = useAppStore((s) => s.colorScheme);
-  const activeOrderId = useAppStore((s) => s.activeOrderId);
+    const activeOrderId = useAppStore((s) => s.activeOrderId);
   const t = getTranslation(language);
-  const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
+  const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
 
   const [order, setOrder] = useState<TrackedOrder | null>(null);
   const [loading, setLoading] = useState(false);
@@ -378,7 +376,7 @@ export const OrderTrackingScreen: React.FC = () => {
 
       {loading ? (
         <View style={styles.pad}>
-          <LoadingSkeleton rows={3} mode={colorScheme} />
+          <LoadingSkeleton rows={3} mode="light" />
         </View>
       ) : errorMsg !== null ? (
         <View style={styles.pad}>
@@ -386,7 +384,7 @@ export const OrderTrackingScreen: React.FC = () => {
             message={errorMsg}
             retryLabel={t.retryBtn}
             onRetry={fetchOrder}
-            mode={colorScheme}
+            mode="light"
           />
         </View>
       ) : order === null ? (
@@ -397,7 +395,7 @@ export const OrderTrackingScreen: React.FC = () => {
             subtitle={t.emptyCartSubtitle}
             ctaLabel={t.browseStoresBtn}
             onCtaPress={() => navigation.navigate('HomeTab')}
-            mode={colorScheme}
+            mode="light"
           />
         </View>
       ) : (
