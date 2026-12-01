@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -23,6 +23,7 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
+import type { CartItem } from '@/store/useAppStore';
 
 type SpeechRecognitionLike = {
   lang: string;
@@ -138,6 +139,15 @@ export const UniversalSearchScreen: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [recents, setRecents] = useState<string[]>([]);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // race guard (CR r1): only the LATEST runSearch may commit state — a slow
+  // stale response (older query / old scope) can never overwrite fresh ones
+  const searchSeqRef = useRef(0);
+  // cross-platform replace-cart confirm (CR r1): Alert.alert is a no-op on
+  // react-native-web, so the decision dialog is a real Modal
+  const [replaceConfirm, setReplaceConfirm] = useState<{
+    payload: Omit<CartItem, 'quantity'>;
+    storeName: string;
+  } | null>(null);
   const inputRef = useRef<TextInput | null>(null);
 
   useEffect(() => {
@@ -199,20 +209,27 @@ export const UniversalSearchScreen: React.FC = () => {
 
   const runSearchRef = useRef<((q: string, scopeOverride?: string | null) => Promise<void>) | null>(null);
   const runSearch = useCallback(async (q: string, scopeOverride?: string | null) => {
+    const seq = ++searchSeqRef.current;
+    // effective scope for THIS run (explicit override wins over state)
+    const effectiveScope = scopeOverride !== undefined ? scopeOverride : storeScope;
+    const stale = () => seq !== searchSeqRef.current;
     if (!isSupabaseConfigured()) {
+      if (stale()) return;
       setErrorMsg('Search needs the Zaff-It backend. Check your connection.');
       setRows([]);
       return;
     }
+    if (stale()) return;
     setLoading(true);
     setErrorMsg(null);
     try {
       const { data, error } = await supabase.rpc('search_products', {
         p_query: q.trim().length > 0 ? q.trim() : null,
-        p_store_id: scopeOverride !== undefined ? scopeOverride : storeScope,
+        p_store_id: effectiveScope,
         p_category_id: null,
         p_limit: 40,
       });
+      if (stale()) return;
       if (error) {
         setErrorMsg(error.message);
         setRows([]);
@@ -239,11 +256,13 @@ export const UniversalSearchScreen: React.FC = () => {
         const { data: adRows } = await supabase.rpc('get_sponsored_search', {
           p_query: q.trim(),
         });
+        if (stale()) return;
         const adList = ((adRows ?? []) as unknown) as SponsoredRow[];
-        // Store-scoped search: only THIS store's sponsored cards, filtered
-        // BEFORE the impression loop (unshown ads must not be counted).
-        const scopedAds = storeScope
-          ? adList.filter((ad) => ad.store_id === storeScope)
+        // Store-scoped search: only THIS run's effective store's sponsored
+        // cards, filtered BEFORE the impression loop (unshown ads must not
+        // be counted) — uses the run's effective scope, not a stale closure
+        const scopedAds = effectiveScope
+          ? adList.filter((ad) => ad.store_id === effectiveScope)
           : adList;
         setSponsored(Array.isArray(scopedAds) ? scopedAds : []);
         for (const ad of scopedAds) {
@@ -257,17 +276,24 @@ export const UniversalSearchScreen: React.FC = () => {
         setSponsored([]);
       }
     } catch {
+      if (stale()) return;
       setErrorMsg('Kuch gadbad ho gayi. Dobara koshish karein.');
       setRows([]);
     } finally {
-      setLoading(false);
+      if (!stale()) setLoading(false);
     }
   }, [storeScope]);
 
   runSearchRef.current = runSearch;
 
-  // W27 store-filter switch: scope -> refetch (empty query = whole store)
+  // W27 store-filter switch: scope -> refetch (empty query = whole store).
+  // A pending debounced keystroke would fire runSearch with the OLD scope
+  // closure after the switch — clear it (CR r1)
   const switchStoreScope = (storeId: string | null) => {
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+    }
     setStoreScope(storeId);
     void runSearchRef.current?.(query, storeId);
   };
@@ -336,18 +362,9 @@ export const UniversalSearchScreen: React.FC = () => {
     };
     const { switchedStore } = addToCart(payload);
     if (switchedStore) {
-      Alert.alert(
-        'Doosri dukan ka saman',
-        `Tokri me "${cartStoreName ?? 'doosri dukan'}" ka order hai. Is dukan (${row.store_name}) ke items se replace karein?`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Replace',
-            style: 'destructive',
-            onPress: () => replaceCartWithItem(payload),
-          },
-        ],
-      );
+      // Alert.alert is a no-op on react-native-web (CR r1) — the replace
+      // decision uses a real cross-platform Modal instead
+      setReplaceConfirm({ payload, storeName: row.store_name });
     }
   };
 
@@ -662,7 +679,7 @@ export const UniversalSearchScreen: React.FC = () => {
                 })}
               </ScrollView>
             </View>
-            {storeChips.length > 1 ? (
+            {storeChips.length > 1 || storeScope !== null ? (
               <View style={styles.filterRow}>
                 <ScrollView
                   horizontal
@@ -830,6 +847,56 @@ export const UniversalSearchScreen: React.FC = () => {
           </>
         )}
       </ScrollView>
+
+      {/* Cross-platform replace-cart confirm (CR r1): Alert.alert is a
+          no-op on react-native-web — this Modal completes the flow everywhere */}
+      <Modal
+        visible={replaceConfirm !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setReplaceConfirm(null)}
+      >
+        <Pressable
+          style={[styles.modalScrim, { backgroundColor: surface.overlayScrim }]}
+          onPress={() => setReplaceConfirm(null)}
+        >
+          <Pressable
+            style={[styles.modalCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+            onPress={() => undefined}
+          >
+            <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
+              Doosri dukan ka saman
+            </Text>
+            <Text style={[styles.modalBody, { color: surface.textSecondary }]}>
+              {`Tokri me "${cartStoreName ?? 'doosri dukan'}" ka order hai. Is dukan (${replaceConfirm?.storeName ?? ''}) ke items se replace karein?`}
+            </Text>
+            <View style={styles.modalActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Cancel replace"
+                onPress={() => setReplaceConfirm(null)}
+                style={[styles.modalCancel, { borderColor: surface.border }]}
+              >
+                <Text style={{ color: surface.textPrimary, fontWeight: '700' }}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Replace cart with this store's items"
+                onPress={() => {
+                  const confirmed = replaceConfirm;
+                  setReplaceConfirm(null);
+                  if (confirmed) replaceCartWithItem(confirmed.payload);
+                }}
+                style={styles.modalReplace}
+              >
+                <Text style={{ color: BRAND_COLORS.charcoalBlack, fontWeight: '800' }}>
+                  Replace karein
+                </Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -962,4 +1029,35 @@ const styles = StyleSheet.create({
   },
   offText: { fontSize: 10, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
   stockText: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '600' },
+  modalScrim: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SPACING.xl,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 420,
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    padding: SPACING.lg,
+    gap: SPACING.sm,
+  },
+  modalTitle: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '800' },
+  modalBody: { fontSize: TYPOGRAPHY.bodyMd.fontSize, lineHeight: 21 },
+  modalActions: { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.sm },
+  modalCancel: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: RADII.md,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  modalReplace: {
+    flex: 1,
+    borderRadius: RADII.md,
+    paddingVertical: 12,
+    alignItems: 'center',
+    backgroundColor: BRAND_COLORS.goldenYellow,
+  },
 });

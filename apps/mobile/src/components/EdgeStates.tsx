@@ -44,7 +44,7 @@ function MascotHalo({ size = 132 }: { size?: number }) {
       }}
     >
       <Image
-        source={require('../../../assets/zaffy-mascot-v2.png')}
+        source={require('../../assets/zaffy-mascot-v2.png')}
         style={{ width: size * 0.66, height: size * 0.62 }}
         resizeMode="contain"
       />

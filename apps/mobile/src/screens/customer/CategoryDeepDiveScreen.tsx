@@ -341,7 +341,12 @@ export const CategoryDeepDiveScreen: React.FC = () => {
                 : 'Makrana ke merchants jaldi hi items add karenge. Tab tak doosri category dekhein!'
             }
             ctaLabel="Categories Dekhein"
-            onCtaPress={() => setSelected('All')}
+            onCtaPress={() => {
+              // reset BOTH filters: a stale localQuery would instantly
+              // re-filter the restored "All" view back to empty (CR r1)
+              setLocalQuery('');
+              setSelected('All');
+            }}
             mode={colorScheme}
           />
         ) : (
