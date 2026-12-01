@@ -1,4 +1,4 @@
-// notify-sweep v7 (Wave 26, backlog #10): dispatches PENDING notifications
+// notify-sweep v8 (Wave 26, backlog #10): dispatches PENDING notifications
 // via the Expo push service to each recipient's registered device tokens.
 //
 // Security: public endpoint (verify_jwt = false — scoped shared secret
@@ -39,7 +39,9 @@
 //   - sweep-wide time budget stops fallback singles and later batches before
 //     the hosted-function timeout
 //   - Expo receipts are correlated via persisted ticket IDs (version-guarded
-//     DeviceNotRegistered retirement)
+//     DeviceNotRegistered retirement); the pass runs EVERY sweep (even with
+//     zero dispatch work), oldest-first with a 24h terminal state so expired
+//     receipts can never block the queue
 
 import { createClient } from 'npm:@supabase/supabase-js@^2.49.0';
 
@@ -53,6 +55,8 @@ const RECONCILE_LIMIT_PER_SWEEP = 10;
 // fallback singles and later batches stop before the budget is exhausted
 const SWEEP_BUDGET_MS = 140 * 1000;
 const MIN_REMAINING_FOR_SEND_MS = 70 * 1000;
+// Expo removes receipts after 24 hours — older unchecked tickets are terminal
+const EXPO_RECEIPT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -220,6 +224,88 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return jsonOk({ swept: false, reason: 'sweep_in_progress' });
     }
 
+    let retiredTokens = 0;
+    // receipt processing (CR r2/r3): runs EVERY sweep, oldest-first, 24h
+    // terminal state, version-guarded retirement, DB-error-aware marking
+    const runReceiptPass = async (): Promise<void> => {
+      if (Date.now() - sweepStart > SWEEP_BUDGET_MS - MIN_REMAINING_FOR_SEND_MS) return;
+      const { data: receiptRows, error: recSelErr } = await admin
+        .from('notification_dispatches')
+        .select('expo_ticket_id, expo_push_token, sent_token_updated_at, dispatched_at')
+        .eq('status', 'accepted')
+        .not('expo_ticket_id', 'is', null)
+        .is('receipt_checked_at', null)
+        .order('dispatched_at', { ascending: true })
+        .limit(100);
+      if (recSelErr) return;
+      const recRows = (receiptRows ?? []) as Array<{
+        expo_ticket_id: string;
+        expo_push_token: string;
+        sent_token_updated_at: string | null;
+        dispatched_at: string;
+      }>;
+      if (recRows.length === 0) return;
+      try {
+        const recRes = await fetch(EXPO_RECEIPTS_URL, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ ids: recRows.map((r) => r.expo_ticket_id) }),
+          signal: AbortSignal.timeout(30 * 1000),
+        });
+        if (!recRes.ok) return;
+        const recPayload = (await recRes.json().catch(() => null)) as {
+          data?: Record<
+            string,
+            { id?: string; status?: string; message?: string; details?: { error?: string } }
+          >;
+        } | null;
+        const receipts = recPayload?.data ?? {};
+        for (const r of recRows) {
+          const rec = receipts[r.expo_ticket_id];
+          if (!rec) {
+            // missing receipt: Expo keeps them 24h — older than that is
+            // terminal, newer stays unchecked for a later pass (CR r3)
+            const age = Date.now() - new Date(r.dispatched_at).getTime();
+            if (age > EXPO_RECEIPT_WINDOW_MS) {
+              await admin
+                .from('notification_dispatches')
+                .update({ receipt_checked_at: new Date().toISOString() })
+                .eq('expo_ticket_id', r.expo_ticket_id)
+                .is('receipt_checked_at', null);
+            }
+            continue;
+          }
+          if (rec.status === 'error' && isDeviceNotRegistered(rec)) {
+            // retire the registration only if unchanged since the send
+            const { data: alive, error: aliveErr } = await admin
+              .from('device_tokens')
+              .select('id')
+              .eq('expo_push_token', r.expo_push_token)
+              .eq('updated_at', r.sent_token_updated_at ?? '')
+              .limit(1);
+            if (aliveErr) continue; // DB error: leave unchecked — retryable
+            if (alive && alive.length > 0) {
+              const { error: delErr } = await admin
+                .from('device_tokens')
+                .delete()
+                .eq('expo_push_token', r.expo_push_token)
+                .eq('updated_at', r.sent_token_updated_at ?? '');
+              if (delErr) continue; // DB error: leave unchecked — retryable
+              retiredTokens += 1;
+            }
+            // zero matches = registration changed since send: complete normally
+          }
+          await admin
+            .from('notification_dispatches')
+            .update({ receipt_checked_at: new Date().toISOString() })
+            .eq('expo_ticket_id', r.expo_ticket_id)
+            .is('receipt_checked_at', null);
+        }
+      } catch (err) {
+        console.error(JSON.stringify({ receiptPassError: String(err) }));
+      }
+    };
+
     // 4. fair, starvation-free candidate selection (SQL-side eligibility:
     //    live session + a token neither accepted nor freshly leased)
     const { data: candData, error: candErr } = await admin.rpc(
@@ -246,6 +332,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     const deliverable = candidates.deliverable ?? [];
+
+    // 4b. receipt pass runs EVERY sweep — independent of dispatch work (CR r3)
+    await runReceiptPass();
+
     if (deliverable.length === 0) {
       return jsonOk({
         swept: true,
@@ -255,7 +345,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         tickets_error: 0,
         completed: 0,
         reconciled,
-        retired_tokens: 0,
+        retired_tokens: retiredTokens,
         ledger_persist_failed: false,
       });
     }
@@ -317,7 +407,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         tickets_error: 0,
         completed: 0,
         reconciled,
-        retired_tokens: 0,
+        retired_tokens: retiredTokens,
         ledger_persist_failed: false,
       });
     }
@@ -326,7 +416,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
     let ticketsOk = 0;
     let ticketsError = 0;
     let expoFailures = 0;
-    let retiredTokens = 0;
     let ledgerPersistFailed = false;
     let stopFurtherBatches = false;
     const errored: AcquiredPair[] = [];
@@ -354,19 +443,21 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
     }
 
-    const stopAndReleaseRemaining = async (fromIndex: number): Promise<void> => {
-      ledgerPersistFailed = true;
-      stopFurtherBatches = true;
-      const remaining = tasks.slice(fromIndex);
-      if (remaining.length > 0) {
+    const releasePairs = async (pairs: AcquiredPair[]): Promise<void> => {
+      if (pairs.length > 0) {
         await admin.rpc('release_dispatch_claims', {
-          p_releases: remaining.map((t) => ({
+          p_releases: pairs.map((t) => ({
             notification_id: t.notification_id,
             expo_push_token: t.expo_push_token,
             lease_id: t.lease_id,
           })),
         });
       }
+    };
+    const stopAndReleaseRemaining = async (fromIndex: number): Promise<void> => {
+      ledgerPersistFailed = true;
+      stopFurtherBatches = true;
+      await releasePairs(tasks.slice(fromIndex));
     };
 
     const handleTickets = async (
@@ -495,13 +586,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
         // mixed-project/invalid-token batch rejection: isolate via singles so
         // valid pairs still proceed (CR r1 CWE-20)
         if (status === 400 && slice.length > 1) {
-          let singlesPersisted = true;
-          let singlesFailIndex = -1;
+          let stopState: 'budget' | 'checkpoint' | null = null;
+          let stopSingleIdx = -1;
           for (let si = 0; si < slice.length; si++) {
             // sweep-wide budget applies to fallback singles too (CR r2)
             if (Date.now() - sweepStart > SWEEP_BUDGET_MS - MIN_REMAINING_FOR_SEND_MS) {
-              singlesPersisted = false;
-              singlesFailIndex = si;
+              stopState = 'budget';
+              stopSingleIdx = si;
               break;
             }
             const single = slice[si];
@@ -522,15 +613,23 @@ Deno.serve(async (req: Request): Promise<Response> => {
             }
             const persisted = await handleTickets([single], tickets);
             if (!persisted) {
-              singlesPersisted = false;
+              stopState = 'checkpoint';
+              stopSingleIdx = si;
               break;
             }
           }
-          if (!singlesPersisted) {
-            // release unsent tasks starting AFTER the current single — the
-            // current single keeps its lease (checkpoint outcome owns it)
-            const releaseFrom = singlesFailIndex >= 0 ? i + singlesFailIndex + 1 : i + EXPO_BATCH_SIZE;
-            await stopAndReleaseRemaining(releaseFrom);
+          if (stopState !== null) {
+            ledgerPersistFailed = true;
+            stopFurtherBatches = true;
+            // identity-based release (CR r3): budget-stop releases the CURRENT
+            // single too (nothing sent); checkpoint-stop releases from the
+            // NEXT single (its lease belongs to the checkpoint outcome) —
+            // plus every later batch
+            const unsent =
+              stopState === 'budget'
+                ? slice.slice(stopSingleIdx)
+                : slice.slice(stopSingleIdx + 1);
+            await releasePairs([...unsent, ...tasks.slice(i + EXPO_BATCH_SIZE)]);
           }
           continue;
         }
@@ -566,74 +665,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
           lease_id: t.lease_id,
         })),
       });
-    }
-
-    // 7b. receipt pass (CR r2): Expo can report DeviceNotRegistered only in
-    //     the LATER receipt for an ok ticket — correlate via the persisted
-    //     ticket IDs and retire stale registrations with a version guard
-    if (Date.now() - sweepStart < SWEEP_BUDGET_MS - MIN_REMAINING_FOR_SEND_MS) {
-      const { data: receiptRows } = await admin
-        .from('notification_dispatches')
-        .select('expo_ticket_id, expo_push_token, sent_token_updated_at')
-        .eq('status', 'accepted')
-        .not('expo_ticket_id', 'is', null)
-        .is('receipt_checked_at', null)
-        .limit(100);
-      const recRows = (receiptRows ?? []) as Array<{
-        expo_ticket_id: string;
-        expo_push_token: string;
-        sent_token_updated_at: string | null;
-      }>;
-      if (recRows.length > 0) {
-        try {
-          const recRes = await fetch(EXPO_RECEIPTS_URL, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ ids: recRows.map((r) => r.expo_ticket_id) }),
-            signal: AbortSignal.timeout(30 * 1000),
-          });
-          if (recRes.ok) {
-            const recPayload = (await recRes.json().catch(() => null)) as {
-              data?: Record<
-                string,
-                { id?: string; status?: string; message?: string; details?: { error?: string } }
-              >;
-            } | null;
-            const receipts = recPayload?.data ?? {};
-            for (const r of recRows) {
-              const rec = receipts[r.expo_ticket_id];
-              if (!rec) continue;
-              if (
-                rec.status === 'error' &&
-                (rec.details?.error === 'DeviceNotRegistered' ||
-                  (rec.message ?? '').includes('DeviceNotRegistered'))
-              ) {
-                const { data: alive } = await admin
-                  .from('device_tokens')
-                  .select('id')
-                  .eq('expo_push_token', r.expo_push_token)
-                  .eq('updated_at', r.sent_token_updated_at ?? '')
-                  .limit(1);
-                if (alive && alive.length > 0) {
-                  await admin
-                    .from('device_tokens')
-                    .delete()
-                    .eq('expo_push_token', r.expo_push_token)
-                    .eq('updated_at', r.sent_token_updated_at ?? '');
-                  retiredTokens += 1;
-                }
-              }
-              await admin
-                .from('notification_dispatches')
-                .update({ receipt_checked_at: new Date().toISOString() })
-                .eq('expo_ticket_id', r.expo_ticket_id)
-                .is('receipt_checked_at', null);
-            }
-          }
-        } catch (err) {
-          console.error(JSON.stringify({ receiptPassError: String(err) }));
-        }
-      }
     }
 
     // 8. complete a notification only when EVERY reachable token is durably
