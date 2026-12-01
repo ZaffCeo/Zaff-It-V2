@@ -21,8 +21,7 @@ import {
   RADII,
   SPACING,
   STATUS_COLORS,
-  SURFACE_DARK,
-  SURFACE_LIGHT,
+  SURFACE_CREAM,
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
@@ -93,7 +92,6 @@ export const CartCheckoutScreen: React.FC = () => {
       BottomTabNavigationProp<CustomerTabParamList> & NativeStackNavigationProp<CustomerStackParamList>
     >();
   const language = useAppStore((s) => s.language);
-  const colorScheme = useAppStore((s) => s.colorScheme);
   const zone = useAppStore((s) => s.zone);
   const selectedAddressId = useAppStore((s) => s.selectedAddressId);
   const selectedAddressLabel = useAppStore((s) => s.selectedAddressLabel);
@@ -106,7 +104,7 @@ export const CartCheckoutScreen: React.FC = () => {
   const clearCart = useAppStore((s) => s.clearCart);
   const setActiveOrderId = useAppStore((s) => s.setActiveOrderId);
   const t = getTranslation(language);
-  const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
+  const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('razorpay');
   const [promoInput, setPromoInput] = useState(promoCode ?? '');
@@ -482,7 +480,7 @@ export const CartCheckoutScreen: React.FC = () => {
           <EmptyCartPremium
             onBrowse={() => navigation.navigate('HomeTab')}
             onExplore={() => navigation.navigate('CategoryDeepDive')}
-            mode={colorScheme}
+            mode="light"
           />
         </View>
       ) : (
@@ -493,7 +491,7 @@ export const CartCheckoutScreen: React.FC = () => {
               message={errorMsg}
               retryLabel={t.retryBtn}
               onRetry={validateCartTotals}
-              mode={colorScheme}
+              mode="light"
             />
           ) : null}
 
@@ -502,7 +500,7 @@ export const CartCheckoutScreen: React.FC = () => {
               style={[
                 styles.addressCard,
                 {
-                  backgroundColor: colorScheme === 'dark' ? surface.surface1 : '#FFF9E6',
+                  backgroundColor: '#FFF9E6',
                   borderColor: BRAND_COLORS.goldenYellow,
                 },
               ]}
@@ -733,7 +731,7 @@ export const CartCheckoutScreen: React.FC = () => {
 
           {/* Server-Validated Paise Summary */}
           {validating ? (
-            <LoadingSkeleton rows={2} mode={colorScheme} />
+            <LoadingSkeleton rows={2} mode="light" />
           ) : (
             <View
               style={[
@@ -998,7 +996,7 @@ export const CartCheckoutScreen: React.FC = () => {
               onPress={handlePlaceOrder}
               loading={submitting}
               variant="success"
-              mode={colorScheme}
+              mode="light"
               icon="bag-check-outline"
             />
           </View>

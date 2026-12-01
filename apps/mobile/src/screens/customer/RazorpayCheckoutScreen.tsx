@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { BRAND_COLORS, TYPOGRAPHY, SPACING, RADII } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SURFACE_CREAM, TYPOGRAPHY, SPACING, RADII } from '@zaff-it/shared/tokens';
 import type { CustomerStackParamList } from '@/navigation/RootNavigator';
 import { useAppStore } from '@/store/useAppStore';
 import { RAZORPAY_KEY_ID } from '@/services/razorpayCheckout';
@@ -85,7 +85,11 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
       {/* Header */}
       <View style={styles.header}>
         <Pressable onPress={() => navigation.goBack()} style={styles.headerBtn} accessibilityLabel="Back">
-          <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
+          <Ionicons
+            name="arrow-back"
+            size={20}
+            color={SURFACE_CREAM.textPrimary}
+          />
         </Pressable>
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>Razorpay Secure Payment</Text>
@@ -165,7 +169,7 @@ function buildCheckoutHtml(opts: {
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-<style>html,body{margin:0;padding:16px;background:#121416;color:#fff;font-family:sans-serif}</style>
+<style>html,body{margin:0;padding:16px;background:#FBF8F1;color:#1F2937;font-family:sans-serif}</style>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 </head>
 <body>
@@ -194,16 +198,16 @@ function buildCheckoutHtml(opts: {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: BRAND_COLORS.charcoalBlack },
+  safe: { flex: 1, backgroundColor: SURFACE_CREAM.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: SPACING.sm,
     paddingVertical: 10,
     gap: SPACING.xs,
-    backgroundColor: BRAND_COLORS.charcoalBlack,
+    backgroundColor: SURFACE_CREAM.heroTop,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.08)',
+    borderBottomColor: SURFACE_CREAM.creamBorder,
   },
   headerBtn: {
     width: 36,
@@ -211,18 +215,18 @@ const styles = StyleSheet.create({
     borderRadius: RADII.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: SURFACE_CREAM.surface2,
   },
   headerCenter: { flex: 1, marginLeft: 2 },
-  headerTitle: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '700', color: '#FFFFFF' },
-  headerSub: { fontSize: TYPOGRAPHY.bodySm.fontSize, color: 'rgba(255,255,255,0.6)', marginTop: 1 },
-  webview: { flex: 1, backgroundColor: BRAND_COLORS.charcoalBlack },
+  headerTitle: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '700', color: SURFACE_CREAM.textPrimary },
+  headerSub: { fontSize: TYPOGRAPHY.bodySm.fontSize, color: SURFACE_CREAM.textMuted, marginTop: 1 },
+  webview: { flex: 1, backgroundColor: SURFACE_CREAM.background },
   stateWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.xl, gap: SPACING.sm },
-  stateTitle: { fontSize: TYPOGRAPHY.headlineLg.fontSize, fontWeight: '800', color: '#FFFFFF' },
+  stateTitle: { fontSize: TYPOGRAPHY.headlineLg.fontSize, fontWeight: '800', color: SURFACE_CREAM.textPrimary },
   stateSub: {
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
     lineHeight: 20,
-    color: 'rgba(255,255,255,0.7)',
+    color: SURFACE_CREAM.textSecondary,
     textAlign: 'center',
   },
   retryBtn: {
@@ -235,10 +239,10 @@ const styles = StyleSheet.create({
   retryText: { color: BRAND_COLORS.charcoalBlack, fontWeight: '800', fontSize: TYPOGRAPHY.bodyMd.fontSize },
   laterBtn: {
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.25)',
+    borderColor: SURFACE_CREAM.borderStrong,
     borderRadius: RADII.sm,
     paddingHorizontal: SPACING.xl,
     paddingVertical: 12,
   },
-  laterText: { color: '#FFFFFF', fontWeight: '700', fontSize: TYPOGRAPHY.bodyMd.fontSize },
+  laterText: { color: SURFACE_CREAM.textPrimary, fontWeight: '700', fontSize: TYPOGRAPHY.bodyMd.fontSize },
 });
