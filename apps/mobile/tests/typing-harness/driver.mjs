@@ -41,7 +41,7 @@ await (async () => {
   fsx2.mkdirSync('/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/.gen', { recursive: true });
   fsx2.writeFileSync('/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/.gen/HomeScreen.tsx', srcScreen.replace(/require\('\.\.\/\.\.\/\.\.\/assets\//g, "require('../../../assets/"));
   await esbuild.build({
-entryPoints: [process.env.SOS_TEST ? 'tests/typing-harness/sos-entry.tsx' : process.env.VIP_TEST ? 'tests/typing-harness/vip-entry.tsx' : process.env.TIERS_TEST ? 'tests/typing-harness/tiers-entry.tsx' : process.env.LOGIN_TEST ? 'tests/typing-harness/login-entry.tsx' : process.env.PDP_TEST ? 'tests/typing-harness/pdp-entry.tsx' : process.env.STORE_TEST ? 'tests/typing-harness/store-entry.tsx' : 'tests/typing-harness/entry.tsx'], absWorkingDir: '/home/user/Zaff-It-V2/apps/mobile',
+entryPoints: [process.env.SOS_TEST ? 'tests/typing-harness/sos-entry.tsx' : process.env.VIP_TEST ? 'tests/typing-harness/vip-entry.tsx' : process.env.TIERS_TEST ? 'tests/typing-harness/tiers-entry.tsx' : process.env.LOGIN_TEST ? 'tests/typing-harness/login-entry.tsx' : process.env.PDP_TEST ? 'tests/typing-harness/pdp-entry.tsx' : process.env.STORE_TEST ? 'tests/typing-harness/store-entry.tsx' : process.env.CART_TEST ? 'tests/typing-harness/cart-entry.tsx' : 'tests/typing-harness/entry.tsx'], absWorkingDir: '/home/user/Zaff-It-V2/apps/mobile',
     bundle: true, platform: 'browser', format: 'iife',
     outfile: 'tests/typing-harness/bundle.js',
     define: { 'process.env.NODE_ENV': '"production"', 'global': 'window', '__DEV__': 'false' },
@@ -239,6 +239,22 @@ if (process.env.STORE_TEST) {
   const failed = checks.filter(([, ok]) => !ok);
   console.log('STORE CHECKS:', checks.map(([n, ok]) => `${n}:${ok ? 'PASS' : 'FAIL'}`).join(' '));
   console.log(failed.length === 0 ? 'RESULT: STORE_OK' : 'RESULT: FAIL store');
+  process.exit(failed.length === 0 ? 0 : 2);
+}
+
+if (process.env.CART_TEST) {
+  const body = document.body.textContent.replace(/\s+/g, ' ');
+  console.log('CART BODY:', body.slice(0, 420));
+  const checks = [
+    ['item-1', body.includes('India Gate Basmati Rice')],
+    ['item-2', body.includes('Amul Butter')],
+    ['store-name', body.includes('Sharma General Store')],
+    ['place-order-btn', body.includes('Place Order')],
+    ['summary-labels', /Subtotal|Delivery|Handling|To Pay/i.test(body)],
+  ];
+  const failed = checks.filter(([, ok]) => !ok);
+  console.log('CART CHECKS:', checks.map(([n, ok]) => `${n}:${ok ? 'PASS' : 'FAIL'}`).join(' '));
+  console.log(failed.length === 0 ? 'RESULT: CART_OK' : 'RESULT: FAIL cart');
   process.exit(failed.length === 0 ? 0 : 2);
 }
 
