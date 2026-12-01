@@ -2,6 +2,7 @@
   "expo": {
     "name": "ZAFF-IT",
     "slug": "zaff-it",
+    "owner": "zaffmind-technology",
     "scheme": "zaffit",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -62,11 +63,12 @@
             "enableShrinkResourcesInReleaseBuilds": true
           }
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "extra": {
       "eas": {
-        "projectId": "your-expo-eas-project-uuid"
+        "projectId": "d48d6bd3-616f-4087-a422-cf285e4f8d40"
       }
     }
   }

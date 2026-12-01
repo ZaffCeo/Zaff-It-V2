@@ -45,7 +45,7 @@ import {
   supabase,
   SUPABASE_FUNCTIONS_URL,
 } from '@/services/supabase';
-import { unregisterPushToken } from '@/services/push';
+import { registerPushToken, unregisterPushToken } from '@/services/push';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 import { ScreenBackChip } from '@/components/Chrome';
 import {
@@ -365,6 +365,8 @@ export const AccountComplianceScreen: React.FC = () => {
       if (error) {
         failedOpRef.current = 'signout';
         setErrorMsg('Sign out fail hua — network check karke dobara try karo.');
+        // session is retained — restore push registration for it (CR r1)
+        registerPushToken().catch(() => null);
         return;
       }
     }

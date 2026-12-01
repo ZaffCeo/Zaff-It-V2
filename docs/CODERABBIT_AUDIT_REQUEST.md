@@ -41,7 +41,10 @@ The marker will be dropped before merge if the team prefers a clean history.
 2. Any RLS gap reachable from the client (tables/policies/RPC security)?
 3. Any client-supplied amount trusted by an edge function?
 4. Race conditions in stock reservation, COD vault, payouts, ad billing?
-5. Secret leakage, CORS misconfig, JWT bypass (besides razorpay-webhook --no-verify-jwt)?
+5. Secret leakage, CORS misconfig, JWT bypass (besides the approved
+   --no-verify-jwt set listed in .coderabbit.yaml: razorpay-webhook, order-lifecycle,
+   catalog-enrich, catalog-ingest, qa-auth-bridge, parchi-ocr, geocode-makrana,
+   notify-sweep — each with its own credential check)?
 6. Missing error/loading/empty states or swallowed promise rejections?
 7. Memory leaks: intervals/Animated loops not cleared on unmount?
 8. Navigation: any screen reachable without auth, or role-restricted screen with

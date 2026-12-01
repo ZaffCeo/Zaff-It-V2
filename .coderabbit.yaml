@@ -53,7 +53,15 @@ reviews:
         Razorpay: order totals computed server-side via RPC (client amounts untrusted);
         webhook must verify x-razorpay-signature HMAC. CORS headers required on every
         function; caller JWTs verified via auth.getUser unless the function is
-        explicitly --no-verify-jwt (razorpay-webhook only).
+        explicitly --no-verify-jwt. Approved --no-verify-jwt set (must match the
+        flags in package.json functions:deploy): razorpay-webhook (HMAC),
+        order-lifecycle (internal service chain), catalog-enrich + catalog-ingest
+        (scheduler-kicked, scoped secret), qa-auth-bridge (scoped secret),
+        parchi-ocr, geocode-makrana (scoped secret), notify-sweep (scoped secret
+        NOTIFY_SWEEP_SECRET verified before any data access; machine callers are
+        a DB trigger + pg_cron — no user JWT exists for them). Any new
+        --no-verify-jwt function must carry a compensating credential check and
+        be added here AND to functions:deploy in the same PR.
     - path: "infrastructure/database/**"
       instructions: >-
         Postgres migrations. Every public table must ENABLE ROW LEVEL SECURITY with

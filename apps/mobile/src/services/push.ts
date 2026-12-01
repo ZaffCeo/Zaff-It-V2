@@ -107,6 +107,12 @@ export async function unregisterPushToken(): Promise<boolean> {
     const projectId = extra?.eas?.projectId;
     if (!projectId || projectId === PLACEHOLDER_PROJECT_ID) return false;
 
+    // serialize with an in-flight registration (CR r1, PR #82): a register
+    // started before sign-out must settle BEFORE the token cleanup runs
+    if (registrationInFlight) {
+      await withTimeout(registrationInFlight.catch(() => null), 4000, null);
+    }
+
     // Prefer the token cached from registration (no Expo round-trip); fall
     // back to fetching it, both bounded so sign-out never hangs on Expo.
     let token = lastRegisteredToken;
@@ -135,7 +141,7 @@ export async function unregisterPushToken(): Promise<boolean> {
   }
 }
 
-export async function registerPushToken(): Promise<PushRegistrationStatus> {
+async function doRegister(): Promise<PushRegistrationStatus> {
   try {
     if (Platform.OS === 'web' || !isSupabaseConfigured()) {
       return 'disabled_no_supabase';
@@ -186,4 +192,19 @@ export async function registerPushToken(): Promise<PushRegistrationStatus> {
   } catch {
     return 'failed';
   }
+}
+
+/**
+ * Serialized registration (CR r1, PR #82): a registration started before
+ * sign-out can never commit after sign-out's token cleanup — sign-out awaits
+ * this same promise before unlinking. Concurrent calls share one promise.
+ */
+let registrationInFlight: Promise<PushRegistrationStatus> | null = null;
+
+export function registerPushToken(): Promise<PushRegistrationStatus> {
+  if (registrationInFlight) return registrationInFlight;
+  registrationInFlight = doRegister().finally(() => {
+    registrationInFlight = null;
+  });
+  return registrationInFlight;
 }
