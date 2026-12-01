@@ -350,7 +350,7 @@ export const LoginOtpScreen: React.FC = () => {
           <View style={styles.headerBlock}>
             <View style={styles.logoRing}>
               <Image
-                source={require('../../../assets/zaff-it-logo-wide.png')}
+                source={require('../../../assets/zaff-logo-mark.png')}
                 style={styles.masterLogo}
                 resizeMode="contain"
                 accessibilityLabel="Zaff-It logo"
@@ -680,9 +680,8 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   masterLogo: {
-    width: 72,
-    height: 72,
-    borderRadius: 22,
+    width: 78,
+    height: 38,
   },
   brandRow: {
     flexDirection: 'row',
