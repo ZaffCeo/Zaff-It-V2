@@ -34,8 +34,7 @@ import { PressableScale } from '@/components/ui/PremiumKit';
 import {
   BRAND_COLORS,
   STATUS_COLORS,
-  SURFACE_DARK,
-  SURFACE_LIGHT,
+  SURFACE_CREAM,
 } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
@@ -103,9 +102,7 @@ export const WalletScreen: React.FC = () => {
       BottomTabNavigationProp<CustomerTabParamList> &
         NativeStackNavigationProp<CustomerStackParamList>
     >();
-  const colorScheme = useAppStore((s) => s.colorScheme);
-  const dark = colorScheme === 'dark';
-  const surface = dark ? SURFACE_DARK : SURFACE_LIGHT;
+  const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
   const setParchiRequestTick = useAppStore((s) => s.setParchiRequestTick);
 
   const [balance, setBalance] = useState(425);
@@ -375,7 +372,7 @@ export const WalletScreen: React.FC = () => {
         <View style={styles.headerChip}>
           <Ionicons name="help-circle-outline" size={13} color={BRAND_COLORS.charcoalBlack} />
           <Image
-            source={require('../../../assets/zaffcoin.png')}
+            source={require('../../../assets/zaffcoin-v2.png')}
             style={styles.headerCoinIcon}
             resizeMode="contain"
           />
@@ -441,7 +438,7 @@ export const WalletScreen: React.FC = () => {
               </Text>
             </View>
             <Image
-              source={require('../../../assets/zaffcoin.png')}
+              source={require('../../../assets/zaffcoin-v2.png')}
               style={styles.coinFaceImage}
               resizeMode="contain"
               accessibilityLabel="ZaffCoin"
@@ -859,7 +856,7 @@ export const WalletScreen: React.FC = () => {
                 >
                   <View style={styles.rewardCoinInner}>
                     <Image
-                      source={require('../../../assets/zaffcoin.png')}
+                      source={require('../../../assets/zaffcoin-v2.png')}
                       style={styles.miniCoinIcon}
                       resizeMode="contain"
                     />
@@ -1046,7 +1043,7 @@ export const WalletScreen: React.FC = () => {
                   ]}
                 >
                   <Image
-                    source={require('../../../assets/zaffcoin.png')}
+                    source={require('../../../assets/zaffcoin-v2.png')}
                     style={{ width: size, height: size }}
                     resizeMode="contain"
                   />
