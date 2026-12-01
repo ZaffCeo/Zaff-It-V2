@@ -408,7 +408,7 @@ export const ProductDetailScreen: React.FC = () => {
                   icon={wishlisted ? 'heart' : 'heart-outline'}
                   label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
                   onPress={toggleWishlist}
-                  active
+                  active={wishlisted}
                   activeColor="#E11D48"
                 />
               </View>
@@ -456,10 +456,6 @@ export const ProductDetailScreen: React.FC = () => {
               </View>
             ) : null}
 
-            {/* pagination dots — exactly as many pages as real images */}
-            <View style={styles.heroDots} pointerEvents="none">
-              <View style={[styles.dot, styles.dotActive]} />
-            </View>
           </LinearGradient>
         </View>
 
@@ -794,15 +790,6 @@ const styles = StyleSheet.create({
     borderRadius: RADII.full,
   },
   chipText: { fontSize: 11, fontWeight: '800' },
-  heroDots: {
-    flexDirection: 'row',
-    gap: 6,
-    marginTop: SPACING.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(31,41,55,0.18)' },
-  dotActive: { width: 18, backgroundColor: BRAND_COLORS.goldenYellow },
   body: {
     backgroundColor: D.background,
     marginTop: -RADII.xl,

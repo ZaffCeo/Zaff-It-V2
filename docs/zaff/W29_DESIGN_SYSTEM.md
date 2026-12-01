@@ -51,8 +51,8 @@ Preserved live logic: zone-scoped offers (CR-W25 r3), fetch seq identity (r4), z
 ## 5. QA
 
 - `PDP_TEST=1` harness scene: 13 structural checks (title/sub/assurance/price/OFF/pack/shops/trust/info/CTA/back/share/wishlist) — **PDP_OK**.
-- Pixel screenshots: sandbox me Android emulator/web browser render nahi hai (jsdom DOM harness only) — **limitation honestly reported**; visual fidelity founder reference se line-by-line token-match ki gayi hai.
-- Gates: tsc 0 errors · eslint 0 errors · TYPING_OK / HOME_SMOKE_OK / SOS_OK / VIP_OK.
+- **Pixel QA DONE (W29 P2.1)**: headless-Chromium web export of the real PDP (qa/pdp-qa.tsx harness entry, app index untouched) at 412×915@2x — hero/body/accordion screenshots reviewed against the founder reference; fixes applied: wishlist heart color now follows state (was always red), meaningless single-image pager dots removed. Splash verified brand-perfect (gold infinity logo, mascot, language selector) on the full-app export.
+- Gates: tsc 0 errors · eslint 0 errors · TYPING_OK / HOME_SMOKE_OK / SOS_OK / VIP_OK / PDP_OK.
 
 ## 6. Next phases (same system)
 
