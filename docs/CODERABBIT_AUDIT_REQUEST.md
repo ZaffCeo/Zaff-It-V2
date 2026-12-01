@@ -44,7 +44,13 @@ The marker will be dropped before merge if the team prefers a clean history.
 5. Secret leakage, CORS misconfig, JWT bypass (besides the approved
    --no-verify-jwt set listed in .coderabbit.yaml: razorpay-webhook, order-lifecycle,
    catalog-enrich, catalog-ingest, qa-auth-bridge, parchi-ocr, geocode-makrana,
-   notify-sweep — each with its own credential check)?
+   notify-sweep)?
+   5a. Per exempt function: is JWT enforcement genuinely unnecessary AND its
+       own credential check correct (constant comparison, checked BEFORE any
+       data access, honest 401)? Verify each function's auth path individually.
+   5b. Are there any functions deployed with verify_jwt=true whose client
+       calls would break, or functions missing from the exception list that
+       unauthenticated callers reach?
 6. Missing error/loading/empty states or swallowed promise rejections?
 7. Memory leaks: intervals/Animated loops not cleared on unmount?
 8. Navigation: any screen reachable without auth, or role-restricted screen with

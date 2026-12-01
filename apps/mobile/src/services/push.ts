@@ -108,9 +108,14 @@ export async function unregisterPushToken(): Promise<boolean> {
     if (!projectId || projectId === PLACEHOLDER_PROJECT_ID) return false;
 
     // serialize with an in-flight registration (CR r1, PR #82): a register
-    // started before sign-out must settle BEFORE the token cleanup runs
-    if (registrationInFlight) {
-      await withTimeout(registrationInFlight.catch(() => null), 4000, null);
+    // started before sign-out must settle BEFORE the token cleanup runs —
+    // but ONLY the registration of the session being signed out (PR #83):
+    // a promise started under another account is not ours to wait on
+    if (activeReg) {
+      const signingOutKey = await currentSessionKey();
+      if (signingOutKey && activeReg.sessionKey === signingOutKey) {
+        await withTimeout(activeReg.promise.catch(() => null), 4000, null);
+      }
     }
 
     // Prefer the token cached from registration (no Expo round-trip); fall
@@ -195,16 +200,42 @@ async function doRegister(): Promise<PushRegistrationStatus> {
 }
 
 /**
- * Serialized registration (CR r1, PR #82): a registration started before
- * sign-out can never commit after sign-out's token cleanup — sign-out awaits
- * this same promise before unlinking. Concurrent calls share one promise.
+ * Session-scoped serialized registration (CR r1, PR #83): a registration
+ * promise is bound to the account whose session started it. Another
+ * account's concurrent call never reuses it (it would silently inherit the
+ * first account's token binding), and sign-out awaits only the in-flight
+ * registration that belongs to the session being signed out. Concurrent
+ * calls under the SAME account still share one promise.
  */
-let registrationInFlight: Promise<PushRegistrationStatus> | null = null;
+interface ActiveRegistration {
+  sessionKey: string;
+  promise: Promise<PushRegistrationStatus>;
+}
+let activeReg: ActiveRegistration | null = null;
+
+/** Current authenticated account id, or null (local storage read — fast). */
+async function currentSessionKey(): Promise<string | null> {
+  if (!isSupabaseConfigured()) return null;
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data.session?.user?.id ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export function registerPushToken(): Promise<PushRegistrationStatus> {
-  if (registrationInFlight) return registrationInFlight;
-  registrationInFlight = doRegister().finally(() => {
-    registrationInFlight = null;
-  });
-  return registrationInFlight;
+  return (async () => {
+    const sessionKey = await currentSessionKey();
+    if (!sessionKey) return 'no_session';
+    // same account: share the in-flight promise (PR #82 serialization)
+    if (activeReg && activeReg.sessionKey === sessionKey) return activeReg.promise;
+    // different account (or previous registration settled): retire the old
+    // shared handle — its outcome stays owned by its own session
+    const promise = doRegister().finally(() => {
+      if (activeReg && activeReg.promise === promise) activeReg = null;
+    });
+    activeReg = { sessionKey, promise };
+    return promise;
+  })();
 }
