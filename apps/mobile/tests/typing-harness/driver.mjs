@@ -41,7 +41,7 @@ await (async () => {
   fsx2.mkdirSync('/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/.gen', { recursive: true });
   fsx2.writeFileSync('/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/.gen/HomeScreen.tsx', srcScreen.replace(/require\('\.\.\/\.\.\/\.\.\/assets\//g, "require('../../../assets/"));
   await esbuild.build({
-entryPoints: [process.env.SOS_TEST ? 'tests/typing-harness/sos-entry.tsx' : process.env.VIP_TEST ? 'tests/typing-harness/vip-entry.tsx' : process.env.TIERS_TEST ? 'tests/typing-harness/tiers-entry.tsx' : process.env.LOGIN_TEST ? 'tests/typing-harness/login-entry.tsx' : 'tests/typing-harness/entry.tsx'], absWorkingDir: '/home/user/Zaff-It-V2/apps/mobile',
+entryPoints: [process.env.SOS_TEST ? 'tests/typing-harness/sos-entry.tsx' : process.env.VIP_TEST ? 'tests/typing-harness/vip-entry.tsx' : process.env.TIERS_TEST ? 'tests/typing-harness/tiers-entry.tsx' : process.env.LOGIN_TEST ? 'tests/typing-harness/login-entry.tsx' : process.env.PDP_TEST ? 'tests/typing-harness/pdp-entry.tsx' : 'tests/typing-harness/entry.tsx'], absWorkingDir: '/home/user/Zaff-It-V2/apps/mobile',
     bundle: true, platform: 'browser', format: 'iife',
     outfile: 'tests/typing-harness/bundle.js',
     define: { 'process.env.NODE_ENV': '"production"', 'global': 'window', '__DEV__': 'false' },
@@ -202,6 +202,31 @@ if (process.env.LOGIN_TEST) {
   console.log('BACK WORKS:', splashShown ? 'PASS' : 'FAIL');
   process.exit(splashShown ? 0 : 2);
 }
+if (process.env.PDP_TEST) {
+  const body = document.body.textContent.replace(/\s+/g, ' ');
+  console.log('PDP BODY:', body.slice(0, 420));
+  const has = (re) => re.test(body);
+  const checks = [
+    ['title', has(/India Gate Basmati Rice/)],
+    ['brand-sub', has(/India Gate · 5 kg/)],
+    ['assurance', has(/In Stock/) && has(/Quality Assured/)],
+    ['price', has(/₹459/) && has(/₹499/)],
+    ['off-badge', has(/8% OFF/)],
+    ['pack-size', has(/Choose Pack Size/) && has(/Selected: 5 kg/)],
+    ['local-shops', has(/Available from Local Shops/)],
+    ['trust-strip', has(/Local Shop Sourced/) && has(/25-30 MIN/) && has(/Easy Returns/)],
+    ['info-accordion', has(/Product Information/)],
+    ['cta', has(/Add to Basket/)],
+    ['back-btn', !!document.querySelector('[aria-label="Go back"]')],
+    ['share-btn', !!document.querySelector('[aria-label="Share product"]')],
+    ['wishlist-btn', !!document.querySelector('[aria-label="Save to wishlist"]')],
+  ];
+  const failed = checks.filter(([, ok]) => !ok);
+  console.log('PDP CHECKS:', checks.map(([n, ok]) => `${n}:${ok ? 'PASS' : 'FAIL'}`).join(' '));
+  console.log(failed.length === 0 ? 'RESULT: PDP_OK' : 'RESULT: FAIL pdp');
+  process.exit(failed.length === 0 ? 0 : 2);
+}
+
 // WAVE-16: founder's OWN search design is back on home. Default mode = home
 // smoke + the original search typing regression, now against the new bar
 // (aria-label "Search Zaff-It") + Parchi scan button presence.

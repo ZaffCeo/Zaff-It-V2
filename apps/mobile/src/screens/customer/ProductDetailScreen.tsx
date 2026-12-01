@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Alert,
-  Image,
+  Modal,
   Pressable,
   ScrollView,
   Share,
@@ -13,9 +12,29 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import {
+  BRAND_COLORS,
+  RADII,
+  SPACING,
+  SURFACE_CREAM as D,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
+
 import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
 import { LoadingSkeleton } from '@/components/StateViews';
+import {
+  CircleIconButton,
+  OffBadge,
+  PressableScale,
+  ProductImage,
+  QuantityStepper,
+  ShopRow,
+  StatusChip,
+  TrustStrip,
+} from '@/components/ui/CoreKit';
 
 export type SubstitutionPolicy = 'call_me' | 'best_substitute' | 'refund_item';
 
@@ -74,32 +93,10 @@ const SUBSTITUTION_OPTIONS: Array<{
   },
 ];
 
-// ── W25 design palette (founder's Product Details mock, 2026-11-30) ─────────
-const D = {
-  heroTop: '#F3EADA',
-  heroBottom: '#FBF7EE',
-  body: '#FBF8F1',
-  card: '#FFFFFF',
-  ink: '#1F2937',
-  grey: '#6B7280',
-  softGrey: '#9CA3AF',
-  divider: '#EFE9DC',
-  greenChipBg: '#E9F7EC',
-  greenChipText: '#2E7D32',
-  amberChipBg: '#FFF4D9',
-  amberChipText: '#C2410C',
-  offChipBg: '#DCFCE7',
-  offChipText: '#15803D',
-  selectedCardBg: '#FFF8E7',
-  selectedBorder: '#EFC94C',
-  selectBorder: '#F2C94C',
-  selectText: '#B98900',
-  ctaYellow: '#FFC703',
-  ctaInk: '#121416',
-  iconCream: '#FDF3D7',
-  stockGreyBg: '#F1F2F4',
-  stockGreyText: '#6B7280',
-} as const;
+// W29: local wishlist — a REAL persisted feature (AsyncStorage), not a fake
+// heart. Shows no fabricated data anywhere; the screen only reflects what the
+// platform truly tracks.
+const WISHLIST_KEY = 'zaff.wishlist.v1';
 
 type ShopOffer = {
   store_id: string;
@@ -144,6 +141,11 @@ export const ProductDetailScreen: React.FC = () => {
   const [wishlisted, setWishlisted] = useState(false);
   const [substitutionPolicy, setSubstitutionPolicy] =
     useState<SubstitutionPolicy>('call_me');
+  // W29: cross-platform replace-basket confirm (Alert.alert is a no-op on
+  // react-native-web — the decision dialog is a real Modal)
+  const [replaceConfirm, setReplaceConfirm] = useState<{
+    payload: Parameters<typeof replaceCartWithItem>[0];
+  } | null>(null);
 
   const fetchLiveStockAndProduct = useCallback(async () => {
     const targetProductId = params.product?.product_id ?? params.productId;
@@ -272,6 +274,33 @@ export const ProductDetailScreen: React.FC = () => {
     fetchLiveStockAndProduct();
   }, [fetchLiveStockAndProduct]);
 
+  // W29: wishlist persistence — read this product's saved state
+  useEffect(() => {
+    AsyncStorage.getItem(WISHLIST_KEY)
+      .then((raw) => {
+        if (!raw) return;
+        const list = JSON.parse(raw) as string[];
+        setWishlisted(list.includes(product.product_id));
+      })
+      .catch(() => undefined);
+  }, [product.product_id]);
+
+  const toggleWishlist = useCallback(() => {
+    setWishlisted((w) => {
+      const next = !w;
+      AsyncStorage.getItem(WISHLIST_KEY)
+        .then((raw) => {
+          const list = (raw ? (JSON.parse(raw) as string[]) : []).filter(
+            (id) => id !== product.product_id,
+          );
+          if (next) list.push(product.product_id);
+          return AsyncStorage.setItem(WISHLIST_KEY, JSON.stringify(list));
+        })
+        .catch(() => undefined);
+      return next;
+    });
+  }, [product.product_id]);
+
   // CR-W25: quantity scoped to THIS store — a different-store offer must show
   // Add to Basket (replacement flow), never hijack another store's stepper.
   const cartEntry = cartItems.find(
@@ -330,22 +359,16 @@ export const ProductDetailScreen: React.FC = () => {
     };
     const result = addToCart(payload);
     if (result.switchedStore) {
-      Alert.alert(
-        'Replace basket?',
-        `Your basket currently has items from another store. Switch to ${product.store_name}?`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Replace Basket',
-            onPress: () => replaceCartWithItem(payload),
-          },
-        ],
-      );
+      // web-safe confirm (Alert.alert is a no-op on react-native-web)
+      setReplaceConfirm({ payload });
     }
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: D.body }]} edges={['top', 'left', 'right', 'bottom']}>
+    <SafeAreaView
+      style={[styles.safe, { backgroundColor: D.background }]}
+      edges={['top', 'left', 'right', 'bottom']}
+    >
       {loading ? <LoadingSkeleton rows={2} mode="light" /> : null}
 
       <ScrollView
@@ -362,7 +385,9 @@ export const ProductDetailScreen: React.FC = () => {
           >
             {/* floating top actions */}
             <View style={styles.heroActions}>
-              <Pressable
+              <CircleIconButton
+                icon="arrow-back"
+                label="Go back"
                 onPress={() => {
                   // founder rule: back button on EVERY screen — history ho ya
                   // na ho (deep-link/fresh mount par home tabs par wapas)
@@ -372,76 +397,56 @@ export const ProductDetailScreen: React.FC = () => {
                     navigation.navigate('CustomerTabs' as never);
                   }
                 }}
-                accessibilityRole="button"
-                accessibilityLabel="Go back"
-                style={styles.circleBtn}
-              >
-                <Ionicons name="arrow-back" size={20} color={D.ink} />
-              </Pressable>
+              />
               <View style={styles.heroActionsRight}>
-                <Pressable
+                <CircleIconButton
+                  icon="share-social-outline"
+                  label="Share product"
                   onPress={() => void handleShare()}
-                  accessibilityRole="button"
-                  accessibilityLabel="Share product"
-                  style={styles.circleBtn}
-                >
-                  <Ionicons name="share-social-outline" size={19} color={D.ink} />
-                </Pressable>
-                <Pressable
-                  onPress={() => setWishlisted((w) => !w)}
-                  accessibilityRole="button"
-                  accessibilityLabel="Wishlist product"
-                  style={styles.circleBtn}
-                >
-                  <Ionicons
-                    name={wishlisted ? 'heart' : 'heart-outline'}
-                    size={20}
-                    color={wishlisted ? '#E11D48' : D.ink}
-                  />
-                </Pressable>
+                />
+                <CircleIconButton
+                  icon={wishlisted ? 'heart' : 'heart-outline'}
+                  label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+                  onPress={toggleWishlist}
+                  active
+                  activeColor="#E11D48"
+                />
               </View>
             </View>
 
             {/* product image */}
-            {product.image_url ? (
-              <Image
-                source={{ uri: product.image_url }}
-                style={styles.heroImage}
-                resizeMode="contain"
-              />
-            ) : (
-              <View style={styles.heroPlaceholder}>
-                <Ionicons name="basket-outline" size={72} color={D.ctaInk} />
-              </View>
-            )}
+            <ProductImage uri={product.image_url} size={264} />
 
-            {/* floating info chips */}
-            <View style={styles.heroChipLeft}>
-              <View style={[styles.chip, { backgroundColor: D.greenChipBg }]}>
-                <Ionicons name="leaf" size={13} color={D.greenChipText} />
-                <Text style={[styles.chipText, { color: D.greenChipText }]}>
-                  Fresh &amp; Pure
-                </Text>
+            {/* floating info chips — HONEST: category (real) + OFF (real math) */}
+            {categoryName ? (
+              <View style={styles.heroChipLeft} pointerEvents="none">
+                <View style={[styles.chip, { backgroundColor: D.greenChipBg }]}>
+                  <Ionicons name="leaf" size={13} color={D.greenChipText} />
+                  <Text style={[styles.chipText, { color: D.greenChipText }]}>
+                    {categoryName}
+                  </Text>
+                </View>
               </View>
-            </View>
-            <View style={styles.heroChipRight}>
-              <View style={[styles.chip, { backgroundColor: D.amberChipBg }]}>
-                <Text style={[styles.chipText, { color: D.amberChipText }]}>
-                  Popular
-                </Text>
-                <Ionicons name="flame" size={13} color="#EA580C" />
+            ) : null}
+            {savingsPct > 0 ? (
+              <View style={styles.heroChipRight} pointerEvents="none">
+                <View style={[styles.chip, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
+                  <Text style={[styles.chipText, { color: D.onPrimary }]}>
+                    {savingsPct}% OFF
+                  </Text>
+                </View>
               </View>
-            </View>
+            ) : null}
 
             {/* low/out stock state — honest, subtle */}
             {outOfStock || lowStock ? (
-              <View style={styles.heroStockChip}>
+              <View style={styles.heroStockChip} pointerEvents="none">
                 <Text
                   style={[
                     styles.chipText,
                     {
                       color: outOfStock
-                        ? '#B91C1C'
+                        ? D.dangerText
                         : D.amberChipText,
                     },
                   ]}
@@ -451,11 +456,9 @@ export const ProductDetailScreen: React.FC = () => {
               </View>
             ) : null}
 
-            {/* carousel dots (design) */}
-            <View style={styles.heroDots}>
+            {/* pagination dots — exactly as many pages as real images */}
+            <View style={styles.heroDots} pointerEvents="none">
               <View style={[styles.dot, styles.dotActive]} />
-              <View style={styles.dot} />
-              <View style={styles.dot} />
             </View>
           </LinearGradient>
         </View>
@@ -465,39 +468,30 @@ export const ProductDetailScreen: React.FC = () => {
           {categoryName ? (
             <View style={styles.categoryPill}>
               <View style={styles.categoryIcon}>
-                <Ionicons name="nutrition-outline" size={13} color={D.ctaInk} />
+                <Ionicons name="nutrition-outline" size={13} color={D.onPrimary} />
               </View>
-              <Text style={[styles.categoryText, { color: D.ink }]}>
+              <Text style={[styles.categoryText, { color: D.textPrimary }]}>
                 {categoryName}
               </Text>
             </View>
           ) : null}
 
-          <Text style={[styles.title, { color: D.ink }]}>{product.name}</Text>
-          <Text style={[styles.subtitle, { color: D.grey }]}>
+          <Text style={[styles.title, { color: D.textPrimary }]}>{product.name}</Text>
+          <Text style={[styles.subtitle, { color: D.textMuted }]}>
             {product.brand ? `${product.brand} · ` : ''}
             {product.unit_label}
           </Text>
 
           {/* honest assurance row — no fabricated ratings/reviews */}
           <View style={styles.assuranceRow}>
-            <View style={styles.qualityChip}>
-              <Ionicons
-                name={outOfStock ? 'close-circle' : 'checkmark-circle'}
-                size={14}
-                color={outOfStock ? '#B91C1C' : '#16A34A'}
-              />
-              <Text
-                style={[
-                  styles.qualityText,
-                  { color: outOfStock ? '#B91C1C' : '#166534' },
-                ]}
-              >
-                {outOfStock ? 'Out of Stock' : 'In Stock'}
-              </Text>
-            </View>
+            <StatusChip
+              label={outOfStock ? 'Out of Stock' : 'In Stock'}
+              tone={outOfStock ? 'danger' : 'success'}
+              icon={outOfStock ? 'close-circle' : 'checkmark-circle'}
+            />
+            <StatusChip label="Quality Assured" tone="success" icon="shield-checkmark" />
             {product.store_name ? (
-              <Text style={[styles.soldByText, { color: D.softGrey }]} numberOfLines={1}>
+              <Text style={[styles.soldByText, { color: D.faint }]} numberOfLines={1}>
                 {product.store_name}
               </Text>
             ) : null}
@@ -505,240 +499,165 @@ export const ProductDetailScreen: React.FC = () => {
 
           {/* price row */}
           <View style={styles.priceRow}>
-            <Text style={[styles.price, { color: D.ink }]}>
+            <Text style={[styles.price, { color: D.textPrimary }]}>
               {formatPaise(product.selling_price_paise)}
             </Text>
             {hasSavings ? (
-              <Text style={[styles.mrp, { color: D.softGrey }]}>
+              <Text style={[styles.mrp, { color: D.faint }]}>
                 {formatPaise(product.mrp_paise)}
               </Text>
             ) : null}
-            {savingsPct > 0 ? (
-              <View style={[styles.offChip, { backgroundColor: D.offChipBg }]}>
-                <Text style={[styles.offText, { color: D.offChipText }]}>
-                  {savingsPct}% OFF
-                </Text>
-              </View>
-            ) : null}
+            <OffBadge pct={savingsPct} />
           </View>
 
-          {/* ── Choose Pack Size ── */}
+          {/* ── Choose Pack Size (real catalog unit — no invented sizes) ── */}
           <View style={styles.sectionRow}>
-            <Ionicons name="cube-outline" size={16} color={D.ink} />
-            <Text style={[styles.sectionTitle, { color: D.ink }]}>
+            <Ionicons name="scale-outline" size={16} color={D.textPrimary} />
+            <Text style={[styles.sectionTitle, { color: D.textPrimary }]}>
               Choose Pack Size
             </Text>
           </View>
           <View style={styles.packRow}>
-            <View
-              style={[
-                styles.packCard,
-                { backgroundColor: D.selectedCardBg, borderColor: D.selectedBorder },
-              ]}
+            <PressableScale
+              accessibilityRole="radio"
+              accessibilityState={{ checked: true }}
+              accessibilityLabel={`Pack size ${product.unit_label}`}
+              style={styles.packCardWrap}
             >
               <View
-                style={[styles.packCheck, { backgroundColor: D.selectedBorder }]}
+                style={[
+                  styles.packCard,
+                  { backgroundColor: D.cream, borderColor: D.selectedBorder },
+                ]}
               >
-                <Ionicons name="checkmark" size={12} color={D.ctaInk} />
+                <View style={[styles.packCheck, { backgroundColor: D.selectedBorder }]}>
+                  <Ionicons name="checkmark" size={12} color={D.onPrimary} />
+                </View>
+                <ProductImage uri={product.image_url} size={44} fallbackIcon="cube-outline" />
+                <Text style={[styles.packUnit, { color: D.textPrimary }]}>
+                  {product.unit_label}
+                </Text>
+                <Text style={[styles.packPrice, { color: D.textPrimary }]}>
+                  {formatPaise(product.selling_price_paise)}
+                </Text>
               </View>
-              {product.image_url ? (
-                <Image
-                  source={{ uri: product.image_url }}
-                  style={styles.packThumb}
-                  resizeMode="contain"
-                />
-              ) : (
-                <Ionicons name="cube-outline" size={26} color={D.selectText} />
-              )}
-              <Text style={[styles.packUnit, { color: D.ink }]}>
-                {product.unit_label}
-              </Text>
-              <Text style={[styles.packPrice, { color: D.ink }]}>
-                {formatPaise(product.selling_price_paise)}
-              </Text>
-            </View>
+            </PressableScale>
           </View>
 
           {/* ── Available from Local Shops ── */}
           <View style={styles.shopsHeader}>
-            <Text style={[styles.sectionTitle, { color: D.ink }]}>
+            <Text style={[styles.sectionTitle, { color: D.textPrimary }]}>
               Available from Local Shops
             </Text>
             {offers.length > 0 ? (
-              <Text style={[styles.shopsCount, { color: D.softGrey }]}>
+              <Text style={[styles.shopsCount, { color: D.faint }]}>
                 {offers.length} shop{offers.length > 1 ? 's' : ''}
               </Text>
             ) : null}
           </View>
           {offers.map((offer) => {
             const oos = !offer.is_available || offer.available_to_sell <= 0;
-            const isSelected = offer.store_id === selectedStoreId;
             return (
-              <View
+              <ShopRow
                 key={offer.store_id}
-                style={[
-                  styles.shopCard,
-                  isSelected && { borderColor: D.selectedBorder, borderWidth: 1.5 },
-                ]}
-              >
-                <View style={[styles.shopIcon, { backgroundColor: D.iconCream }]}>
-                  <Ionicons name="storefront-outline" size={18} color={D.ctaInk} />
-                </View>
-                <View style={styles.shopInfo}>
-                  <Text style={[styles.shopName, { color: D.ink }]} numberOfLines={1}>
-                    {offer.store_name}
-                  </Text>
-                  <View style={styles.shopMeta}>
-                    <Ionicons name="location-outline" size={11} color={D.softGrey} />
-                    <Text style={[styles.shopMetaText, { color: D.grey }]}>
-                      {offer.city ?? 'Local'}
-                    </Text>
-                    <View
-                      style={[
-                        styles.stockChip,
-                        {
-                          backgroundColor: oos ? D.stockGreyBg : D.greenChipBg,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.stockChipText,
-                          { color: oos ? D.stockGreyText : D.greenChipText },
-                        ]}
-                      >
-                        {oos ? 'Out of Stock' : 'In Stock'}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-                <Text style={[styles.shopPrice, { color: D.ink }]}>
-                  {formatPaise(offer.selling_price_paise)}
-                </Text>
-                <Pressable
-                  onPress={() => selectShop(offer)}
-                  disabled={oos}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Select ${offer.store_name}`}
-                  style={[
-                    styles.selectBtn,
-                    isSelected && { backgroundColor: D.selectedBorder },
-                    oos && { opacity: 0.4 },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.selectText,
-                      { color: isSelected ? D.ctaInk : D.selectText },
-                    ]}
-                  >
-                    {isSelected ? 'Selected' : 'Select'}
-                  </Text>
-                </Pressable>
-              </View>
+                name={offer.store_name}
+                city={offer.city}
+                pricePaise={offer.selling_price_paise}
+                inStock={!oos}
+                selected={offer.store_id === selectedStoreId}
+                onSelect={() => selectShop(offer)}
+              />
             );
           })}
           {offers.length === 0 && !loading ? (
-            <View style={[styles.shopCard, { borderColor: D.divider }]}>
-              <View style={[styles.shopIcon, { backgroundColor: D.iconCream }]}>
-                <Ionicons name="storefront-outline" size={18} color={D.ctaInk} />
-              </View>
-              <View style={styles.shopInfo}>
-                <Text style={[styles.shopName, { color: D.ink }]} numberOfLines={1}>
-                  {product.store_name}
-                </Text>
-                <Text style={[styles.shopMetaText, { color: D.grey }]}>
-                  Selected store
-                </Text>
-              </View>
-              <Text style={[styles.shopPrice, { color: D.ink }]}>
-                {formatPaise(product.selling_price_paise)}
-              </Text>
-            </View>
+            <ShopRow
+              name={product.store_name}
+              city={null}
+              pricePaise={product.selling_price_paise}
+              inStock={!outOfStock}
+              selected
+              onSelect={() => undefined}
+              stockLabel="Selected store"
+            />
           ) : null}
 
           {/* ── Assurance strip ── */}
           {/* honesty: only platform-backed claims — local-shop sourcing (live
               offers), founder ETA promise, existing returns flow */}
-          <View style={styles.trustRow}>
-            <View style={[styles.trustCard, { backgroundColor: D.iconCream }]}>
-              <Ionicons name="storefront-outline" size={16} color="#16A34A" />
-              <Text style={[styles.trustText, { color: D.ink }]}>
-                Local Shop Sourced
-              </Text>
-            </View>
-            <View style={[styles.trustCard, { backgroundColor: D.iconCream }]}>
-              <Ionicons name="bicycle-outline" size={16} color="#EA580C" />
-              <Text style={[styles.trustText, { color: D.ink }]}>25-30 MIN</Text>
-            </View>
-            <View style={[styles.trustCard, { backgroundColor: D.iconCream }]}>
-              <Ionicons name="return-up-back-outline" size={16} color="#B98900" />
-              <Text style={[styles.trustText, { color: D.ink }]}>Easy Returns</Text>
-            </View>
-          </View>
+          <TrustStrip
+            items={[
+              { icon: 'storefront-outline', label: 'Local Shop Sourced', color: '#16A34A' },
+              { icon: 'bicycle-outline', label: '25-30 MIN', color: '#EA580C' },
+              { icon: 'return-up-back-outline', label: 'Easy Returns', color: '#B98900' },
+            ]}
+          />
 
           {/* ── Product Information accordion ── */}
           <Pressable
             onPress={() => setInfoOpen((o) => !o)}
             accessibilityRole="button"
             accessibilityLabel="Product information"
+            accessibilityState={{ expanded: infoOpen }}
             style={styles.infoAccordion}
           >
-            <View style={[styles.infoAccordionIcon, { backgroundColor: D.iconCream }]}>
-              <Ionicons name="document-text-outline" size={16} color={D.ctaInk} />
+            <View style={styles.infoAccordionIcon}>
+              <Ionicons name="document-text-outline" size={16} color={D.onPrimary} />
             </View>
-            <Text style={[styles.infoTitle, { color: D.ink }]}>
+            <Text style={[styles.infoTitle, { color: D.textPrimary }]}>
               Product Information
             </Text>
             <Ionicons
               name={infoOpen ? 'chevron-up' : 'chevron-down'}
               size={18}
-              color={D.grey}
+              color={D.textMuted}
             />
           </Pressable>
           {infoOpen ? (
             <View style={styles.infoBody}>
               {product.description ? (
-                <Text style={[styles.infoDescription, { color: D.grey }]}>
+                <Text style={[styles.infoDescription, { color: D.textMuted }]}>
                   {product.description}
                 </Text>
               ) : null}
-              <Text style={[styles.infoSubTitle, { color: D.ink }]}>
+              <Text style={[styles.infoSubTitle, { color: D.textPrimary }]}>
                 If this item is unavailable
               </Text>
               {SUBSTITUTION_OPTIONS.map((opt) => {
                 const selected = substitutionPolicy === opt.id;
                 return (
-                  <Pressable
+                  <PressableScale
                     key={opt.id}
                     onPress={() => setSubstitutionPolicy(opt.id)}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: selected }}
-                    style={[
-                      styles.subOption,
-                      {
-                        backgroundColor: selected
-                          ? D.selectedCardBg
-                          : D.card,
-                        borderColor: selected ? D.selectedBorder : D.divider,
-                      },
-                    ]}
+                    accessibilityLabel={opt.title}
+                    style={styles.subOptionWrap}
                   >
-                    <Ionicons name={opt.icon} size={18} color={D.ink} />
-                    <View style={styles.subTextWrap}>
-                      <Text style={[styles.subTitle, { color: D.ink }]}>
-                        {opt.title}
-                      </Text>
-                      <Text style={[styles.subSubtitle, { color: D.grey }]}>
-                        {opt.subtitle}
-                      </Text>
+                    <View
+                      style={[
+                        styles.subOption,
+                        {
+                          backgroundColor: selected ? D.cream : D.surface1,
+                          borderColor: selected ? D.selectedBorder : D.border,
+                        },
+                      ]}
+                    >
+                      <Ionicons name={opt.icon} size={18} color={D.textPrimary} />
+                      <View style={styles.subTextWrap}>
+                        <Text style={[styles.subTitle, { color: D.textPrimary }]}>
+                          {opt.title}
+                        </Text>
+                        <Text style={[styles.subSubtitle, { color: D.textMuted }]}>
+                          {opt.subtitle}
+                        </Text>
+                      </View>
+                      <Ionicons
+                        name={selected ? 'radio-button-on' : 'radio-button-off'}
+                        size={20}
+                        color={selected ? D.selectedBorder : D.faint}
+                      />
                     </View>
-                    <Ionicons
-                      name={selected ? 'radio-button-on' : 'radio-button-off'}
-                      size={20}
-                      color={selected ? D.selectedBorder : D.softGrey}
-                    />
-                  </Pressable>
+                  </PressableScale>
                 );
               })}
             </View>
@@ -747,368 +666,336 @@ export const ProductDetailScreen: React.FC = () => {
       </ScrollView>
 
       {/* ── Bottom CTA bar ── */}
-      <View style={[styles.bottomBar, { backgroundColor: D.card }]}>
+      <View style={[styles.bottomBar, { backgroundColor: D.surface1 }]}>
         <View style={styles.bottomLeft}>
-          <Text style={[styles.selectedLabel, { color: D.grey }]}>
+          <Text style={[styles.selectedLabel, { color: D.textMuted }]}>
             Selected: {product.unit_label}
           </Text>
-          <Text style={[styles.selectedPrice, { color: D.ink }]}>
+          <Text style={[styles.selectedPrice, { color: D.textPrimary }]}>
             {formatPaise(basketUnitPaise * Math.max(1, inCartQty))}
           </Text>
         </View>
         {inCartQty > 0 ? (
-          <View style={styles.stepperWrap}>
-            <Pressable
-              onPress={() => updateItemQuantity(product.product_id, -1)}
-              accessibilityRole="button"
-              accessibilityLabel="Decrease quantity"
-              style={[styles.stepperBtn, { backgroundColor: D.iconCream }]}
-            >
-              <Ionicons name="remove" size={18} color={D.ctaInk} />
-            </Pressable>
-            <Text style={[styles.stepperQty, { color: D.ink }]}>{inCartQty}</Text>
-            <Pressable
-              onPress={() => updateItemQuantity(product.product_id, 1)}
-              accessibilityRole="button"
-              accessibilityLabel="Increase quantity"
-              style={[styles.stepperBtn, { backgroundColor: D.ctaYellow }]}
-            >
-              <Ionicons name="add" size={18} color={D.ctaInk} />
-            </Pressable>
-          </View>
+          <QuantityStepper
+            qty={inCartQty}
+            onIncrement={() => updateItemQuantity(product.product_id, 1)}
+            onDecrement={() => updateItemQuantity(product.product_id, -1)}
+          />
         ) : (
-          <Pressable
+          <PressableScale
             onPress={handleAddToBasket}
             disabled={outOfStock}
             accessibilityRole="button"
             accessibilityLabel={`Add to Basket ${product.name}`}
-            style={[
-              styles.cta,
-              { backgroundColor: D.ctaYellow },
-              outOfStock && { opacity: 0.4 },
-            ]}
+            style={styles.ctaWrap}
           >
-            <Ionicons name="cart-outline" size={19} color={D.ctaInk} />
-            <Text style={[styles.ctaText, { color: D.ctaInk }]}>
-              {outOfStock ? 'Out of Stock' : 'Add to Basket'}
-            </Text>
-          </Pressable>
+            <View style={[styles.cta, { backgroundColor: BRAND_COLORS.goldenYellow }, outOfStock && { opacity: 0.4 }]}>
+              <Ionicons name="cart-outline" size={19} color={D.onPrimary} />
+              <Text style={[styles.ctaText, { color: D.onPrimary }]}>
+                {outOfStock ? 'Out of Stock' : 'Add to Basket'}
+              </Text>
+            </View>
+          </PressableScale>
         )}
       </View>
+
+      {/* ── Cross-platform replace-basket confirm (web-safe) ── */}
+      <Modal
+        visible={replaceConfirm !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setReplaceConfirm(null)}
+      >
+        <Pressable
+          style={styles.modalScrim}
+          onPress={() => setReplaceConfirm(null)}
+        >
+          <Pressable
+            style={[styles.modalCard, { backgroundColor: D.surface1, borderColor: D.border }]}
+            onPress={() => undefined}
+          >
+            <Text style={[styles.modalTitle, { color: D.textPrimary }]}>
+              Replace basket?
+            </Text>
+            <Text style={[styles.modalBody, { color: D.textMuted }]}>
+              Your basket currently has items from another store. Switch to{' '}
+              {product.store_name}?
+            </Text>
+            <View style={styles.modalActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Cancel replace"
+                onPress={() => setReplaceConfirm(null)}
+                style={[styles.modalCancel, { borderColor: D.border }]}
+              >
+                <Text style={{ color: D.textPrimary, fontWeight: '700', fontSize: TYPOGRAPHY.bodySm.fontSize }}>
+                  Cancel
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Replace basket with this store's items"
+                onPress={() => {
+                  const confirmed = replaceConfirm;
+                  setReplaceConfirm(null);
+                  if (confirmed) replaceCartWithItem(confirmed.payload);
+                }}
+                style={styles.modalReplace}
+              >
+                <Text style={{ color: D.onPrimary, fontWeight: '800', fontSize: TYPOGRAPHY.bodySm.fontSize }}>
+                  Replace Basket
+                </Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  scrollContent: { paddingBottom: 24 },
-
-  // hero
-  heroWrap: { paddingHorizontal: 12, paddingTop: 8 },
+  scrollContent: { paddingBottom: SPACING.md },
+  heroWrap: { backgroundColor: D.heroBottom },
   hero: {
-    borderRadius: 28,
-    height: 380,
     alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  heroImage: { width: 260, height: 260, marginTop: 26 },
-  heroPlaceholder: {
-    width: 220,
-    height: 220,
-    marginTop: 26,
-    borderRadius: 999,
-    backgroundColor: D.iconCream,
-    alignItems: 'center',
-    justifyContent: 'center',
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.lg,
+    borderBottomLeftRadius: RADII.xl,
+    borderBottomRightRadius: RADII.xl,
   },
   heroActions: {
-    position: 'absolute',
-    top: 12,
-    left: 12,
-    right: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    alignSelf: 'stretch',
+    paddingHorizontal: SPACING.md,
+    marginBottom: SPACING.xs,
   },
   heroActionsRight: { flexDirection: 'row', gap: 8 },
-  circleBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 999,
-    backgroundColor: D.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
-  },
-  heroChipLeft: { position: 'absolute', top: 66, left: 14 },
-  heroChipRight: { position: 'absolute', top: 66, right: 14 },
+  heroChipLeft: { position: 'absolute', top: 108, left: SPACING.md },
+  heroChipRight: { position: 'absolute', top: 108, right: SPACING.md },
   heroStockChip: {
     position: 'absolute',
-    bottom: 34,
+    bottom: 44,
     alignSelf: 'center',
-    backgroundColor: D.card,
-    borderRadius: 999,
-    paddingHorizontal: 10,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    paddingHorizontal: 12,
     paddingVertical: 5,
+    borderRadius: RADII.full,
   },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 10,
+    paddingHorizontal: 11,
     paddingVertical: 6,
-    borderRadius: 999,
+    borderRadius: RADII.full,
   },
-  chipText: { fontSize: 12, fontWeight: '700' },
+  chipText: { fontSize: 11, fontWeight: '800' },
   heroDots: {
-    position: 'absolute',
-    bottom: 14,
     flexDirection: 'row',
     gap: 6,
+    marginTop: SPACING.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  dot: { width: 7, height: 7, borderRadius: 999, backgroundColor: '#D8D2C4' },
-  dotActive: { backgroundColor: D.selectedBorder, width: 18 },
-
-  // body
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(31,41,55,0.18)' },
+  dotActive: { width: 18, backgroundColor: BRAND_COLORS.goldenYellow },
   body: {
-    backgroundColor: D.body,
-    marginTop: -22,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: 16,
-    paddingTop: 18,
+    backgroundColor: D.background,
+    marginTop: -RADII.xl,
+    paddingTop: RADII.xl,
+    paddingHorizontal: SPACING.lg,
   },
   categoryPill: {
-    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    backgroundColor: D.card,
-    borderRadius: 999,
+    alignSelf: 'flex-start',
+    backgroundColor: D.surface1,
+    borderWidth: 1,
+    borderColor: D.border,
+    borderRadius: RADII.full,
     paddingLeft: 6,
     paddingRight: 12,
     paddingVertical: 5,
-    marginBottom: 12,
+    marginBottom: SPACING.sm,
   },
   categoryIcon: {
-    width: 22,
-    height: 22,
-    borderRadius: 999,
-    backgroundColor: D.iconCream,
+    width: 24,
+    height: 24,
+    borderRadius: RADII.full,
+    backgroundColor: D.creamDeep,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  categoryText: { fontSize: 12, fontWeight: '700' },
-  title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.4 },
-  subtitle: { fontSize: 15, fontWeight: '500', marginTop: 4 },
+  categoryText: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '700' },
+  title: { fontSize: 26, fontWeight: '900', letterSpacing: -0.5, marginTop: 2 },
+  subtitle: { fontSize: TYPOGRAPHY.bodyMd.fontSize, marginTop: 3 },
   assuranceRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    marginTop: 10,
+    gap: 8,
+    marginTop: SPACING.sm,
+    flexWrap: 'wrap',
   },
-  qualityChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  qualityText: { fontSize: 13, fontWeight: '700' },
-  soldByText: { fontSize: 12, fontWeight: '500', flex: 1 },
+  soldByText: { flex: 1, fontSize: TYPOGRAPHY.captionMin.fontSize, textAlign: 'right' },
   priceRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    marginTop: 12,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: D.divider,
+    gap: 8,
+    marginTop: SPACING.sm,
+    marginBottom: SPACING.xs,
   },
-  price: { fontSize: 30, fontWeight: '900', letterSpacing: -0.5 },
-  mrp: {
-    fontSize: 16,
-    fontWeight: '600',
-    textDecorationLine: 'line-through',
-  },
-  offChip: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8 },
-  offText: { fontSize: 12, fontWeight: '800' },
-
-  // pack size
-  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 16 },
-  sectionTitle: { fontSize: 16, fontWeight: '800' },
-  packRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
-  packCard: {
-    width: 128,
-    borderRadius: 16,
-    borderWidth: 1.5,
+  price: { fontSize: 32, fontWeight: '900', letterSpacing: -0.8 },
+  mrp: { fontSize: TYPOGRAPHY.titleMd.fontSize, textDecorationLine: 'line-through' },
+  sectionRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingTop: 14,
-    paddingBottom: 12,
-    paddingHorizontal: 10,
+    gap: 7,
+    marginTop: SPACING.md,
+    marginBottom: SPACING.sm,
+  },
+  sectionTitle: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '800' },
+  packRow: { flexDirection: 'row', gap: SPACING.sm },
+  packCardWrap: { flex: 1, maxWidth: 140 },
+  packCard: {
+    borderWidth: 1.5,
+    borderRadius: RADII.md,
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.sm,
+    alignItems: 'center',
+    gap: 5,
   },
   packCheck: {
     position: 'absolute',
-    top: -8,
-    right: -8,
-    width: 22,
-    height: 22,
-    borderRadius: 999,
+    top: 6,
+    right: 6,
+    width: 18,
+    height: 18,
+    borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  packThumb: { width: 54, height: 44 },
-  packUnit: { fontSize: 15, fontWeight: '800', marginTop: 6 },
-  packPrice: { fontSize: 13, fontWeight: '700', marginTop: 2 },
-
-  // shops
+  packUnit: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '800' },
+  packPrice: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700' },
   shopsHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 20,
+    marginTop: SPACING.lg,
+    marginBottom: SPACING.sm,
   },
-  shopsCount: { fontSize: 12, fontWeight: '600' },
-  shopCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: D.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#F0EBE0',
-    padding: 10,
-    marginTop: 10,
-    gap: 10,
-  },
-  shopIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  shopInfo: { flex: 1 },
-  shopName: { fontSize: 14, fontWeight: '800' },
-  shopMeta: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 },
-  shopMetaText: { fontSize: 11, fontWeight: '500' },
-  stockChip: {
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    marginLeft: 5,
-  },
-  stockChipText: { fontSize: 10, fontWeight: '800' },
-  shopPrice: { fontSize: 15, fontWeight: '900' },
-  selectBtn: {
-    borderRadius: 999,
-    borderWidth: 1.5,
-    borderColor: D.selectBorder,
-    backgroundColor: D.card,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  selectText: { fontSize: 12, fontWeight: '800' },
-
-  // trust strip
-  trustRow: { flexDirection: 'row', gap: 8, marginTop: 18 },
-  trustCard: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    borderRadius: 14,
-    paddingVertical: 12,
-    paddingHorizontal: 4,
-  },
-  trustText: { fontSize: 10.5, fontWeight: '700' },
-
-  // info accordion
+  shopsCount: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '700' },
   infoAccordion: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: D.card,
-    borderRadius: 16,
+    backgroundColor: D.surface1,
     borderWidth: 1,
-    borderColor: '#F0EBE0',
-    padding: 12,
-    marginTop: 14,
+    borderColor: D.border,
+    borderRadius: RADII.md,
+    padding: SPACING.md,
+    marginTop: SPACING.md,
   },
   infoAccordionIcon: {
     width: 32,
     height: 32,
-    borderRadius: 10,
+    borderRadius: RADII.sm,
+    backgroundColor: D.creamDeep,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  infoTitle: { flex: 1, fontSize: 14, fontWeight: '800' },
+  infoTitle: { flex: 1, fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '800' },
   infoBody: {
-    backgroundColor: D.card,
-    borderRadius: 16,
+    backgroundColor: D.surface1,
     borderWidth: 1,
-    borderColor: '#F0EBE0',
+    borderColor: D.border,
     borderTopWidth: 0,
-    borderTopLeftRadius: 0,
-    borderTopRightRadius: 0,
-    padding: 14,
-    marginTop: -6,
+    borderBottomLeftRadius: RADII.md,
+    borderBottomRightRadius: RADII.md,
+    padding: SPACING.md,
+    marginTop: -RADII.sm,
   },
-  infoDescription: { fontSize: 13, fontWeight: '500', lineHeight: 19 },
-  infoSubTitle: { fontSize: 13, fontWeight: '800', marginTop: 14, marginBottom: 8 },
+  infoDescription: { fontSize: TYPOGRAPHY.bodySm.fontSize, lineHeight: 20 },
+  infoSubTitle: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    fontWeight: '800',
+    marginTop: SPACING.md,
+    marginBottom: SPACING.xs,
+  },
+  subOptionWrap: { width: '100%' },
   subOption: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     borderWidth: 1,
-    borderRadius: 14,
-    padding: 11,
-    marginBottom: 8,
+    borderRadius: RADII.md,
+    padding: SPACING.md,
+    marginBottom: SPACING.xs,
   },
   subTextWrap: { flex: 1 },
-  subTitle: { fontSize: 13, fontWeight: '800' },
-  subSubtitle: { fontSize: 11, fontWeight: '500', marginTop: 2 },
-
-  // bottom bar
+  subTitle: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '800' },
+  subSubtitle: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    lineHeight: 15,
+    marginTop: 1,
+  },
   bottomBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.md,
     borderTopWidth: 1,
-    borderTopColor: D.divider,
+    borderTopColor: D.border,
   },
-  bottomLeft: { flex: 1 },
-  selectedLabel: { fontSize: 12, fontWeight: '600' },
+  bottomLeft: { gap: 1 },
+  selectedLabel: { fontSize: TYPOGRAPHY.captionMin.fontSize },
   selectedPrice: { fontSize: 22, fontWeight: '900', letterSpacing: -0.4 },
+  ctaWrap: { flex: 1, marginLeft: SPACING.md },
   cta: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 8,
-    borderRadius: 999,
-    paddingHorizontal: 26,
-    paddingVertical: 14,
+    height: 56,
+    borderRadius: RADII.lg,
   },
-  ctaText: { fontSize: 15, fontWeight: '900' },
-  stepperWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    backgroundColor: D.body,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  stepperBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 999,
+  ctaText: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '900' },
+  modalScrim: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    padding: SPACING.xl,
+    backgroundColor: D.overlayScrim,
   },
-  stepperQty: { fontSize: 16, fontWeight: '900', minWidth: 20, textAlign: 'center' },
+  modalCard: {
+    width: '100%',
+    maxWidth: 420,
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    padding: SPACING.lg,
+    gap: SPACING.sm,
+  },
+  modalTitle: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '800' },
+  modalBody: { fontSize: TYPOGRAPHY.bodyMd.fontSize, lineHeight: 21 },
+  modalActions: { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.sm },
+  modalCancel: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: RADII.md,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  modalReplace: {
+    flex: 1,
+    borderRadius: RADII.md,
+    paddingVertical: 12,
+    alignItems: 'center',
+    backgroundColor: BRAND_COLORS.goldenYellow,
+  },
 });
