@@ -328,47 +328,22 @@ type SponsoredStoreAd = {
 
 // ── W24 premium micro-interactions ──────────────────────────────────────────
 
-/** Header brand line: types "Need It?" then "Zaff-It!" on loop (founder). */
-const BRAND_PHRASES = ['Need It?', 'Zaff-It!'];
-
-function BrandTypewriter() {
-  const [phraseIdx, setPhraseIdx] = useState(0);
-  const [chars, setChars] = useState(0);
-  const phrase = BRAND_PHRASES[phraseIdx];
-  const done = chars >= phrase.length;
-  const isBrand = phraseIdx === 1;
-
-  useEffect(() => {
-    const t = setTimeout(
-      () => {
-        if (!done) {
-          setChars((c) => c + 1);
-        } else {
-          setPhraseIdx((i) => (i + 1) % BRAND_PHRASES.length);
-          setChars(0);
-        }
-      },
-      done ? 1700 : 120,
-    );
-    return () => clearTimeout(t);
-  }, [chars, done, phraseIdx]);
-
+/** W29: header brand = official infinity-Z mark (transparent gold) + a
+ * small static "Zaff-It" wordmark. Founder update 2026-12-01: the typewriter
+ * animation is retired — simple & clean. */
+function HeaderBrand() {
   return (
-    <Text
-      style={[
-        brandTypeStyles.text,
-        { color: isBrand ? BRAND_COLORS.goldenYellowPressed : '#475569' },
-      ]}
-    >
-      {phrase.slice(0, chars)}
-      {!done ? '_' : ''}
-    </Text>
+    <View style={styles.brandGroup} accessibilityLabel="Zaff-It">
+      <Image
+        source={require('../../../assets/zaff-logo-mark.png')}
+        style={styles.brandLogo}
+        resizeMode="contain"
+        accessibilityLabel="Zaff-It logo"
+      />
+      <Text style={styles.brandWordmark}>Zaff-It</Text>
+    </View>
   );
 }
-
-const brandTypeStyles = StyleSheet.create({
-  text: { fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
-});
 
 /** Pop-in on mount — ADD button / stepper entrance delight. */
 function PopInView({ children }: { children: React.ReactNode }) {
@@ -1399,15 +1374,7 @@ export const CustomerHomeScreen: React.FC = () => {
     <View style={styles.headerSections}>
       {/* Top Header: Infinity-Z Logo + ZAFF-IT + Notification Bell + Golden Profile Avatar */}
       <View style={styles.topHeader}>
-        <View style={styles.brandGroup}>
-          <Image
-            source={require('../../../assets/zaffy-face.png')}
-            style={styles.zaffyFace}
-            resizeMode="contain"
-            accessibilityLabel="Zaffy mascot"
-          />
-          <BrandTypewriter />
-        </View>
+        <HeaderBrand />
 
         <View style={styles.headerActions}>
           <Pressable
@@ -2692,9 +2659,15 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 999,
   },
-  zaffyFace: {
-    width: 40,
-    height: 40,
+  brandLogo: {
+    width: 55,
+    height: 26,
+  },
+  brandWordmark: {
+    fontSize: 20,
+    fontWeight: '900',
+    letterSpacing: -0.4,
+    color: '#121416',
   },
   etaPill: {
     flexDirection: 'row' as const,
