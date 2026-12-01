@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -34,7 +35,8 @@ type SpeechRecognitionLike = {
   onresult: ((e: { results?: ArrayLike<ArrayLike<{ transcript?: string }>> }) => void) | null;
 };
 import { supabase, isSupabaseConfigured } from '@/services/supabase';
-import { EmptyState, ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
+import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
+import { NoResultsState } from '@/components/EdgeStates';
 import type { CustomerStackParamList } from '@/navigation/RootNavigator';
 import type { ProductDetailInput } from '@/screens/customer/ProductDetailScreen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -106,11 +108,27 @@ export const UniversalSearchScreen: React.FC = () => {
 
   const colorScheme = useAppStore((s) => s.colorScheme);
   const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
+  // W27 quick-add from result cards (single-store basket enforced in store)
+  const addToCart = useAppStore((s) => s.addToCart);
+  const replaceCartWithItem = useAppStore((s) => s.replaceCartWithItem);
+  const cartItems = useAppStore((s) => s.cartItems);
+  const cartStoreName = useAppStore((s) => s.cartStoreName);
+  const inCartQty = (productId: string, storeId: string) =>
+    cartItems
+      .filter((i) => i.productId === productId && i.storeId === storeId)
+      .reduce((sum, i) => sum + i.quantity, 0);
 
   const [query, setQuery] = useState(route.params?.initialQuery ?? '');
   // Shop suggestion deep-link: scope results to that store's products (the
   // search_products WHERE clause never matches store NAMES, only p_store_id).
-  const [storeScope] = useState<string | null>(route.params?.initialStoreId ?? null);
+  // W27: also settable in-screen via the store filter chips.
+  const [storeScope, setStoreScope] = useState<string | null>(
+    route.params?.initialStoreId ?? null,
+  );
+  // W27 client-side result sort: relevance = server order (best match first)
+  const [sortMode, setSortMode] = useState<'relevance' | 'price_up' | 'price_down' | 'discount'>(
+    'relevance',
+  );
   const [voiceListening, setVoiceListening] = useState(false);
   const [rows, setRows] = useState<SearchRow[]>([]);
   const [sponsored, setSponsored] = useState<SponsoredRow[]>([]);
@@ -179,8 +197,8 @@ export const UniversalSearchScreen: React.FC = () => {
     rec.start();
   };
 
-  const runSearchRef = useRef<((q: string) => Promise<void>) | null>(null);
-  const runSearch = useCallback(async (q: string) => {
+  const runSearchRef = useRef<((q: string, scopeOverride?: string | null) => Promise<void>) | null>(null);
+  const runSearch = useCallback(async (q: string, scopeOverride?: string | null) => {
     if (!isSupabaseConfigured()) {
       setErrorMsg('Search needs the Zaff-It backend. Check your connection.');
       setRows([]);
@@ -191,7 +209,7 @@ export const UniversalSearchScreen: React.FC = () => {
     try {
       const { data, error } = await supabase.rpc('search_products', {
         p_query: q.trim().length > 0 ? q.trim() : null,
-        p_store_id: storeScope,
+        p_store_id: scopeOverride !== undefined ? scopeOverride : storeScope,
         p_category_id: null,
         p_limit: 40,
       });
@@ -248,6 +266,12 @@ export const UniversalSearchScreen: React.FC = () => {
 
   runSearchRef.current = runSearch;
 
+  // W27 store-filter switch: scope -> refetch (empty query = whole store)
+  const switchStoreScope = (storeId: string | null) => {
+    setStoreScope(storeId);
+    void runSearchRef.current?.(query, storeId);
+  };
+
   const onChangeQuery = (text: string) => {
     setQuery(text);
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -297,6 +321,64 @@ export const UniversalSearchScreen: React.FC = () => {
 
   const formatPrice = (paise: number) =>
     `₹${(paise / 100).toFixed(paise % 100 === 0 ? 0 : 2)}`;
+
+  const quickAddRow = (row: SearchRow) => {
+    if (row.available_to_sell <= 0) return;
+    const payload = {
+      productId: row.product_id,
+      storeId: row.store_id,
+      storeName: row.store_name,
+      name: row.name,
+      unitLabel: row.unit_label,
+      unitPricePaise: row.selling_price_paise,
+      mrpPaise: row.mrp_paise,
+      imageUrl: row.image_url,
+    };
+    const { switchedStore } = addToCart(payload);
+    if (switchedStore) {
+      Alert.alert(
+        'Doosri dukan ka saman',
+        `Tokri me "${cartStoreName ?? 'doosri dukan'}" ka order hai. Is dukan (${row.store_name}) ke items se replace karein?`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Replace',
+            style: 'destructive',
+            onPress: () => replaceCartWithItem(payload),
+          },
+        ],
+      );
+    }
+  };
+
+  const sortedRows = useMemo(() => {
+    if (sortMode === 'relevance') return rows;
+    const list = [...rows];
+    if (sortMode === 'price_up') list.sort((a, b) => a.selling_price_paise - b.selling_price_paise);
+    if (sortMode === 'price_down') list.sort((a, b) => b.selling_price_paise - a.selling_price_paise);
+    if (sortMode === 'discount')
+      list.sort(
+        (a, b) =>
+          (b.mrp_paise > b.selling_price_paise
+            ? (b.mrp_paise - b.selling_price_paise) / b.mrp_paise
+            : 0) -
+          (a.mrp_paise > a.selling_price_paise
+            ? (a.mrp_paise - a.selling_price_paise) / a.mrp_paise
+            : 0),
+      );
+    return list;
+  }, [rows, sortMode]);
+
+  // unique stores present in the results (W27 store filter row)
+  const storeChips = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; count: number }>();
+    for (const r of rows) {
+      const entry = map.get(r.store_id);
+      if (entry) entry.count += 1;
+      else map.set(r.store_id, { id: r.store_id, name: r.store_name, count: 1 });
+    }
+    return Array.from(map.values()).sort((a, b) => b.count - a.count);
+  }, [rows]);
 
   const intentHintLabel = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/);
@@ -462,10 +544,14 @@ export const UniversalSearchScreen: React.FC = () => {
             </View>
           </>
         ) : rows.length === 0 ? (
-          <EmptyState
-            icon="search-outline"
-            title="Kuch nahi mila"
-            subtitle={`"${query}" ke liye koi product nahi hai. Spelling check karein ya kuch aur try karein.`}
+          <NoResultsState
+            query={query}
+            prompts={SUGGESTED_PROMPTS}
+            onPrompt={(q) => {
+              setQuery(q);
+              runSearch(q);
+            }}
+            onExplore={() => navigation.navigate('CategoryDeepDive')}
             mode={colorScheme}
           />
         ) : (
@@ -536,10 +622,109 @@ export const UniversalSearchScreen: React.FC = () => {
                   </Pressable>
                 ))
               : null}
+            <View style={styles.filterRow}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filterScroll}
+              >
+                {([
+                  { id: 'relevance', label: '✨ Best Match' },
+                  { id: 'price_up', label: '₹ Price ↑' },
+                  { id: 'price_down', label: '₹ Price ↓' },
+                  { id: 'discount', label: '🏷️ Best OFF' },
+                ] as Array<{ id: typeof sortMode; label: string }>).map((chip) => {
+                  const active = sortMode === chip.id;
+                  return (
+                    <Pressable
+                      key={chip.id}
+                      onPress={() => setSortMode(chip.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Sort ${chip.label}`}
+                      style={[
+                        styles.filterChip,
+                        {
+                          backgroundColor: active ? BRAND_COLORS.goldenYellow : surface.surface1,
+                          borderColor: active ? BRAND_COLORS.goldenYellow : surface.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.filterChipText,
+                          { color: active ? BRAND_COLORS.charcoalBlack : surface.textPrimary },
+                        ]}
+                      >
+                        {chip.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+            {storeChips.length > 1 ? (
+              <View style={styles.filterRow}>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.filterScroll}
+                >
+                  <Pressable
+                    onPress={() => switchStoreScope(null)}
+                    accessibilityRole="button"
+                    accessibilityLabel="All stores"
+                    style={[
+                      styles.filterChip,
+                      {
+                        backgroundColor: storeScope === null ? BRAND_COLORS.goldenYellow : surface.surface1,
+                        borderColor: storeScope === null ? BRAND_COLORS.goldenYellow : surface.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.filterChipText,
+                        { color: storeScope === null ? BRAND_COLORS.charcoalBlack : surface.textPrimary },
+                      ]}
+                    >
+                      🏪 Sab dukaney
+                    </Text>
+                  </Pressable>
+                  {storeChips.map((st) => {
+                    const active = storeScope === st.id;
+                    return (
+                      <Pressable
+                        key={st.id}
+                        onPress={() => switchStoreScope(st.id)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Filter store ${st.name}`}
+                        style={[
+                          styles.filterChip,
+                          {
+                            backgroundColor: active ? BRAND_COLORS.goldenYellow : surface.surface1,
+                            borderColor: active ? BRAND_COLORS.goldenYellow : surface.border,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.filterChipText,
+                            { color: active ? BRAND_COLORS.charcoalBlack : surface.textPrimary },
+                          ]}
+                        >
+                          {st.name} ({st.count})
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            ) : null}
             <Text style={[styles.resultCount, { color: surface.textSecondary }]}>
-              {rows.length} result{rows.length === 1 ? '' : 's'} · sab stores me search kiya
+              {rows.length} result{rows.length === 1 ? '' : 's'}
+              {storeScope ? ' · is dukan me' : ' · sab stores me search kiya'}
             </Text>
-            {rows.map((row) => {
+            {sortedRows.map((row) => {
               const off = row.mrp_paise > row.selling_price_paise
                 ? Math.round(((row.mrp_paise - row.selling_price_paise) / row.mrp_paise) * 100)
                 : 0;
@@ -587,21 +772,57 @@ export const UniversalSearchScreen: React.FC = () => {
                         </>
                       )}
                     </View>
-                    <Text
-                      style={[
-                        styles.stockText,
-                        {
-                          color:
-                            row.available_to_sell > 0
-                              ? BRAND_COLORS.electricGreen
-                              : STATUS_RED,
-                        },
-                      ]}
-                    >
-                      {row.available_to_sell > 0
-                        ? `In stock · ${row.unit_label}`
-                        : 'Out of stock is store'}
-                    </Text>
+                    <View style={styles.metaRow}>
+                      <View
+                        style={[
+                          styles.stockPill,
+                          {
+                            backgroundColor:
+                              row.available_to_sell > 0
+                                ? 'rgba(12,131,31,0.12)'
+                                : 'rgba(220,38,38,0.12)',
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.stockPillText,
+                            {
+                              color:
+                                row.available_to_sell > 0
+                                  ? BRAND_COLORS.electricGreen
+                                  : STATUS_RED,
+                            },
+                          ]}
+                        >
+                          {row.available_to_sell > 0
+                            ? `In stock · ${row.unit_label}`
+                            : 'Out of stock'}
+                        </Text>
+                      </View>
+                      {row.available_to_sell > 0 ? (
+                        <Pressable
+                          onPress={() => quickAddRow(row)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Add ${row.name} to basket`}
+                          style={({ pressed }) => [
+                            styles.quickAddBtn,
+                            { opacity: pressed ? 0.85 : 1 },
+                          ]}
+                        >
+                          {inCartQty(row.product_id, row.store_id) > 0 ? (
+                            <Text style={styles.quickAddQty}>
+                              {inCartQty(row.product_id, row.store_id)}
+                            </Text>
+                          ) : null}
+                          <Ionicons
+                            name="add"
+                            size={16}
+                            color={BRAND_COLORS.charcoalBlack}
+                          />
+                        </Pressable>
+                      ) : null}
+                    </View>
                   </View>
                 </Pressable>
               );
@@ -617,6 +838,44 @@ const STATUS_RED = '#EF4444';
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
+  filterRow: { marginBottom: SPACING.xs },
+  filterScroll: { gap: SPACING.xs, alignItems: 'center', paddingVertical: 2 },
+  filterChip: {
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 7,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+  },
+  filterChipText: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '700' },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 2,
+  },
+  stockPill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: RADII.full,
+  },
+  stockPillText: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '700' },
+  quickAddBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: BRAND_COLORS.goldenYellow,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: RADII.md,
+    minWidth: 44,
+    justifyContent: 'center',
+  },
+  quickAddQty: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    fontWeight: '900',
+    color: BRAND_COLORS.charcoalBlack,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

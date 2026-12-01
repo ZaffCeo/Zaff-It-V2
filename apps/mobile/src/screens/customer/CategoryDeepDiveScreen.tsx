@@ -23,7 +23,8 @@ import {
 } from '@zaff-it/shared/tokens';
 import { useAppStore, type CartItem } from '@/store/useAppStore';
 import { supabase, isSupabaseConfigured } from '@/services/supabase';
-import { EmptyState, ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
+import { LoadingSkeleton } from '@/components/StateViews';
+import { PremiumEmptyState } from '@/components/EdgeStates';
 import type { CustomerStackParamList } from '@/navigation/RootNavigator';
 import type { ProductDetailInput } from '@/screens/customer/ProductDetailScreen';
 
@@ -317,17 +318,30 @@ export const CategoryDeepDiveScreen: React.FC = () => {
       </ScrollView>
 
       {errorMsg ? (
-        <ErrorRetryBanner message={errorMsg} retryLabel="Retry" onRetry={load} mode={colorScheme} />
+        <PremiumEmptyState
+          icon="cloud-offline-outline"
+          title="Catalog load nahi hua"
+          subtitle={errorMsg}
+          ctaLabel="Dobara Try Karein"
+          onCtaPress={load}
+          mode={colorScheme}
+        />
       ) : null}
 
       <ScrollView contentContainerStyle={styles.gridWrap} showsVerticalScrollIndicator={false}>
         {loading ? (
           <LoadingSkeleton rows={6} mode={colorScheme} />
         ) : visibleRows.length === 0 ? (
-          <EmptyState
+          <PremiumEmptyState
             icon="grid-outline"
-            title="Is category me abhi kuch nahi"
-            subtitle="Merchant jaldi hi items add karenge. Doosri category dekhein!"
+            title={localQuery.trim().length > 0 ? `"${localQuery.trim()}" nahi mila` : 'Is category me abhi kuch nahi'}
+            subtitle={
+              localQuery.trim().length > 0
+                ? 'Doosre shabd try karein ya category badal kar dekhein.'
+                : 'Makrana ke merchants jaldi hi items add karenge. Tab tak doosri category dekhein!'
+            }
+            ctaLabel="Categories Dekhein"
+            onCtaPress={() => setSelected('All')}
             mode={colorScheme}
           />
         ) : (
@@ -350,12 +364,27 @@ export const CategoryDeepDiveScreen: React.FC = () => {
                           ? { uri: row.image_url }
                           : { uri: pickProductArt(row.name) }
                       }
-                      style={styles.cardImage}
+                      style={[
+                        styles.cardImage,
+                        row.available_to_sell <= 0 ? { opacity: 0.45 } : null,
+                      ]}
                       resizeMode="cover"
                     />
                     {off > 0 && (
                       <View style={styles.offPill}>
                         <Text style={styles.offText}>{off}% OFF</Text>
+                      </View>
+                    )}
+                    {row.available_to_sell > 0 && row.available_to_sell <= 3 && (
+                      <View style={styles.lowStockPill}>
+                        <Text style={styles.lowStockText}>
+                          Sirf {row.available_to_sell} bache
+                        </Text>
+                      </View>
+                    )}
+                    {row.available_to_sell <= 0 && (
+                      <View style={styles.oosOverlay}>
+                        <Text style={styles.oosText}>Stock khatam</Text>
                       </View>
                     )}
                   </Pressable>
@@ -369,6 +398,15 @@ export const CategoryDeepDiveScreen: React.FC = () => {
                     <Text style={[styles.cardUnit, { color: surface.textSecondary }]}>
                       {row.unit_label}
                     </Text>
+                    <View style={styles.metaChips}>
+                      <Text style={[styles.metaStore, { color: surface.textMuted }]} numberOfLines={1}>
+                        🏪 {row.store_name}
+                      </Text>
+                      <View style={styles.etaChip}>
+                        <Ionicons name="time-outline" size={10} color={BRAND_COLORS.electricGreen} />
+                        <Text style={styles.etaText}>25–30 min</Text>
+                      </View>
+                    </View>
                     <View style={styles.priceRow}>
                       <Text style={[styles.cardPrice, { color: surface.textPrimary }]}>
                         {formatPrice(row.selling_price_paise)}
@@ -482,6 +520,43 @@ const styles = StyleSheet.create({
     borderRadius: RADII.sm,
   },
   offText: { fontSize: 10, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
+  lowStockPill: {
+    position: 'absolute',
+    bottom: 6,
+    left: 6,
+    backgroundColor: 'rgba(217,119,6,0.92)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: RADII.sm,
+  },
+  lowStockText: { fontSize: 10, fontWeight: '800', color: '#FFFFFF' },
+  oosOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: 'rgba(18,20,22,0.72)',
+    paddingVertical: 6,
+    alignItems: 'center',
+  },
+  oosText: { fontSize: 10, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.4 },
+  metaChips: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 4,
+  },
+  metaStore: { fontSize: TYPOGRAPHY.captionMin.fontSize, flex: 1 },
+  etaChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    backgroundColor: 'rgba(12,131,31,0.10)',
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+    borderRadius: RADII.sm,
+  },
+  etaText: { fontSize: 9, fontWeight: '800', color: BRAND_COLORS.electricGreen },
   cardBody: { padding: SPACING.sm, gap: 2 },
   cardName: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700', lineHeight: 17 },
   cardUnit: { fontSize: TYPOGRAPHY.captionMin.fontSize },

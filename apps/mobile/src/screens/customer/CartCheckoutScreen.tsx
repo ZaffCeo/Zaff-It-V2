@@ -40,11 +40,11 @@ import {
 } from '@/services/supabase';
 import { openRazorpayCheckout } from '@/services/razorpayCheckout';
 import {
-  EmptyState,
   ErrorRetryBanner,
   LoadingSkeleton,
   PrimaryButton,
 } from '@/components/StateViews';
+import { EmptyCartPremium } from '@/components/EdgeStates';
 import {
   FreeDeliveryProgressBar,
   SavingsChip,
@@ -479,12 +479,9 @@ export const CartCheckoutScreen: React.FC = () => {
 
       {cartItems.length === 0 ? (
         <View style={styles.emptyWrap}>
-          <EmptyState
-            icon="cart-outline"
-            title={t.emptyCartTitle}
-            subtitle={t.emptyCartSubtitle}
-            ctaLabel={t.browseStoresBtn}
-            onCtaPress={() => navigation.navigate('HomeTab')}
+          <EmptyCartPremium
+            onBrowse={() => navigation.navigate('HomeTab')}
+            onExplore={() => navigation.navigate('CategoryDeepDive')}
             mode={colorScheme}
           />
         </View>
