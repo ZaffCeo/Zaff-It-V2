@@ -13,7 +13,6 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -24,6 +23,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { Image as ExpoImage } from 'expo-image';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
@@ -396,14 +396,16 @@ export const StoreDetailScreen: React.FC = () => {
                   style={[styles.card, { backgroundColor: D.surface1, borderColor: D.border }]}
                 >
                   <Pressable onPress={() => openProduct(row)}>
-                    <Image
+                    <ExpoImage
                       source={
                         row.image_url
                           ? { uri: row.image_url }
                           : { uri: pickProductArt(row.name) }
                       }
                       style={[styles.cardImage, oos ? { opacity: 0.45 } : null]}
-                      resizeMode="cover"
+                      contentFit="cover"
+                      transition={120}
+                      recyclingKey={row.product_id}
                     />
                     {off > 0 && (
                       <View style={styles.offPill}>

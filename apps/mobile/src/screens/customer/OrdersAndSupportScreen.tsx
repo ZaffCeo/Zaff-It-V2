@@ -215,7 +215,8 @@ function canRequestRefund(status: OrderStatus): boolean {
 
 const fmtBillDate = (iso: string) => {
   const d = new Date(iso);
-  return `${d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} · ${d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`;
+  // W32: IST-pinned — order history reads the same for every user/device
+  return `${d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })} · ${d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })}`;
 };
 
 // Invoice-slip HTML (PDF on native via expo-print; print window on web)

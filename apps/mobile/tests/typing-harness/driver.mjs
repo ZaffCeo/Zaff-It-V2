@@ -21,7 +21,7 @@ const esbuildStubPlugin = {
       path: '/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/stubs/' + (args.path.includes('flash-list') ? 'flashlist.tsx' : args.path.includes('svg') ? 'rnsvg.tsx' : 'safe-area.tsx'),
     }));
     const stubDir = '/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/stubs/expo-stubs.tsx';
-    build.onResolve({ filter: /^(expo-font|expo-image-picker|expo-linear-gradient|expo-speech|expo-secure-store|expo-asset|react-native-reanimated)$/ }, (args) => ({ path: args.path === 'react-native-reanimated' ? '/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/stubs/reanimated.ts' : stubDir }));
+    build.onResolve({ filter: /^(expo-font|expo-image-picker|expo-linear-gradient|expo-speech|expo-secure-store|expo-asset|react-native-reanimated|expo-image)$/ }, (args) => ({ path: args.path === 'react-native-reanimated' ? '/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/stubs/reanimated.ts' : stubDir }));
     build.onResolve({ filter: /^react-native(\/.+)?$/ }, (args) => {
       if (args.path === 'react-native') return { path: '/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/stubs/rn-shim.js' };
       const sub = args.path.slice('react-native/'.length);
@@ -41,7 +41,7 @@ await (async () => {
   fsx2.mkdirSync('/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/.gen', { recursive: true });
   fsx2.writeFileSync('/home/user/Zaff-It-V2/apps/mobile/tests/typing-harness/.gen/HomeScreen.tsx', srcScreen.replace(/require\('\.\.\/\.\.\/\.\.\/assets\//g, "require('../../../assets/"));
   await esbuild.build({
-entryPoints: [process.env.SOS_TEST ? 'tests/typing-harness/sos-entry.tsx' : process.env.VIP_TEST ? 'tests/typing-harness/vip-entry.tsx' : process.env.TIERS_TEST ? 'tests/typing-harness/tiers-entry.tsx' : process.env.LOGIN_TEST ? 'tests/typing-harness/login-entry.tsx' : process.env.PDP_TEST ? 'tests/typing-harness/pdp-entry.tsx' : process.env.STORE_TEST ? 'tests/typing-harness/store-entry.tsx' : process.env.CART_TEST ? 'tests/typing-harness/cart-entry.tsx' : process.env.NAV_TEST ? 'tests/typing-harness/nav-entry.tsx' : 'tests/typing-harness/entry.tsx'], absWorkingDir: '/home/user/Zaff-It-V2/apps/mobile',
+entryPoints: [process.env.SOS_TEST ? 'tests/typing-harness/sos-entry.tsx' : process.env.VIP_TEST ? 'tests/typing-harness/vip-entry.tsx' : process.env.TIERS_TEST ? 'tests/typing-harness/tiers-entry.tsx' : process.env.LOGIN_TEST ? 'tests/typing-harness/login-entry.tsx' : process.env.PDP_TEST ? 'tests/typing-harness/pdp-entry.tsx' : process.env.STORE_TEST ? 'tests/typing-harness/store-entry.tsx' : process.env.CART_TEST ? 'tests/typing-harness/cart-entry.tsx' : process.env.NAV_TEST ? 'tests/typing-harness/nav-entry.tsx' : process.env.IMG_TEST ? 'tests/typing-harness/imgentry.tsx' : 'tests/typing-harness/entry.tsx'], absWorkingDir: '/home/user/Zaff-It-V2/apps/mobile',
     bundle: true, platform: 'browser', format: 'iife',
     outfile: 'tests/typing-harness/bundle.js',
     define: { 'process.env.NODE_ENV': '"production"', 'global': 'window', '__DEV__': 'false' },
@@ -272,6 +272,13 @@ if (process.env.NAV_TEST) {
   console.log('NAV CHECKS:', checks.map(([n, ok]) => `${n}:${ok ? 'PASS' : 'FAIL'}`).join(' '));
   console.log(failed.length === 0 ? 'RESULT: NAV_OK' : 'RESULT: FAIL nav');
   process.exit(failed.length === 0 ? 0 : 2);
+}
+
+if (process.env.IMG_TEST) {
+  const body = document.body.textContent;
+  console.log('IMG BODY:', body.slice(0, 200));
+  console.log(body.includes('EXPO IMAGE SCENE') ? 'RESULT: IMG_OK' : 'RESULT: FAIL img');
+  process.exit(body.includes('EXPO IMAGE SCENE') ? 0 : 2);
 }
 
 // WAVE-16: founder's OWN search design is back on home. Default mode = home

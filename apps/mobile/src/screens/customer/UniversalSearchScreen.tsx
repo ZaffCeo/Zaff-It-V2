@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { Image as ExpoImage } from 'expo-image';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
@@ -757,14 +758,16 @@ export const UniversalSearchScreen: React.FC = () => {
                     },
                   ]}
                 >
-                  <Image
+                  <ExpoImage
                     source={
                       row.image_url
                         ? { uri: row.image_url }
                         : { uri: pickProductArt(row.name) }
                     }
                     style={styles.resultImage}
-                    resizeMode="cover"
+                    contentFit="cover"
+                    transition={120}
+                    recyclingKey={row.product_id}
                   />
                   <View style={styles.resultBody}>
                     <Text numberOfLines={2} style={[styles.resultName, { color: surface.textPrimary }]}>
