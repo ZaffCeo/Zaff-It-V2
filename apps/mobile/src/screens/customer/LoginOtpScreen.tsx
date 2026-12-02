@@ -142,6 +142,24 @@ const FlaskIcon = ({ size = 12, color = INK }: IconProps) => (
   </Svg>
 );
 
+/**
+ * Passkey errors surface raw GoTrue strings ("passkey_disabled",
+ * "webauthn_disabled", "WebAuthn is not supported"). Map the ones we know to
+ * an actionable line; anything else keeps the server text so support can debug.
+ */
+const friendlyPasskeyError = (raw: string): string => {
+  if (/passkey_disabled|webauthn_disabled|passkey.*not.*enabled/i.test(raw)) {
+    return 'Passkeys are not enabled on Zaff-It yet. Use OTP to sign in.';
+  }
+  if (/not supported|unsupported|isSecureContext|NotAllowedError|SecurityError/i.test(raw)) {
+    return 'This device or browser cannot use passkeys right now. Use OTP to sign in.';
+  }
+  if (/already.*registered|duplicate|credential.*exists/i.test(raw)) {
+    return 'This device already has a passkey for Zaff-It. Sign in with it or use OTP.';
+  }
+  return raw;
+};
+
 export const LoginOtpScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
   const setLanguage = useAppStore((s) => s.setLanguage);
@@ -343,7 +361,7 @@ export const LoginOtpScreen: React.FC = () => {
     try {
       const { data, error } = await supabase.auth.signInWithPasskey();
       if (error) {
-        setPasskeyError(error.message);
+        setPasskeyError(friendlyPasskeyError(error.message));
         setPasskeyNote(true);
         return;
       }
@@ -364,7 +382,11 @@ export const LoginOtpScreen: React.FC = () => {
       setPasskeyError('Passkey sign-in did not return a session. Use OTP to sign in.');
       setPasskeyNote(true);
     } catch (e) {
-      setPasskeyError(e instanceof Error ? e.message : 'Passkey sign-in failed. Use OTP to sign in.');
+      setPasskeyError(
+        e instanceof Error
+          ? friendlyPasskeyError(e.message)
+          : 'Passkey sign-in failed. Use OTP to sign in.',
+      );
       setPasskeyNote(true);
     } finally {
       setPasskeyLoading(false);

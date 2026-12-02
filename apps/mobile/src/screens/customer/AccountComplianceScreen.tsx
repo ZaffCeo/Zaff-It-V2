@@ -61,6 +61,23 @@ type ProfileData = {
   phone: string | null;
 };
 
+/**
+ * Passkey errors arrive as raw GoTrue codes ("passkey_disabled"). Map the
+ * known ones to an actionable line; unknown errors keep the server text.
+ */
+const friendlyPasskeyError = (raw: string): string => {
+  if (/passkey_disabled|webauthn_disabled|passkey.*not.*enabled/i.test(raw)) {
+    return 'Passkeys are not enabled on Zaff-It yet. Our team is turning them on.';
+  }
+  if (/already.*registered|duplicate|credential.*exists/i.test(raw)) {
+    return 'This device already has a passkey for Zaff-It — try signing in with it.';
+  }
+  if (/not supported|unsupported|isSecureContext|NotAllowedError|SecurityError/i.test(raw)) {
+    return 'This device or browser cannot use passkeys right now.';
+  }
+  return raw;
+};
+
 export const AccountComplianceScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const language = useAppStore((s) => s.language);
@@ -380,12 +397,14 @@ export const AccountComplianceScreen: React.FC = () => {
     try {
       const { error } = await supabase.auth.registerPasskey();
       if (error) {
-        setPasskeyMsg(error.message);
+        setPasskeyMsg(friendlyPasskeyError(error.message));
         return;
       }
       setPasskeyMsg('Passkey added. You can now sign in with fingerprint, face or PIN.');
     } catch (e) {
-      setPasskeyMsg(e instanceof Error ? e.message : 'Could not add passkey. Try again.');
+      setPasskeyMsg(
+        e instanceof Error ? friendlyPasskeyError(e.message) : 'Could not add passkey. Try again.',
+      );
     } finally {
       setPasskeyBusy(false);
     }
