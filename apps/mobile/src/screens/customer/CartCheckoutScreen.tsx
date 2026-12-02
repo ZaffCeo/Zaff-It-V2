@@ -54,6 +54,17 @@ import type { CustomerTabParamList } from '@/navigation/RootNavigator';
 
 type PaymentMethod = 'razorpay' | 'cod';
 
+/** W33 Phase 1: "Did you forget?" — same store ke live catalogue se ek
+ * add-on suggestion. Sirf real rows, koi fabricated discount/rating nahi. */
+interface ForgotSuggestion {
+  productId: string;
+  name: string;
+  unitLabel: string;
+  unitPricePaise: number;
+  mrpPaise: number;
+  imageUrl: string | null;
+}
+
 function generateUuidV4(): string {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
     const r = Math.floor(Math.random() * 16);
@@ -103,6 +114,7 @@ export const CartCheckoutScreen: React.FC = () => {
   const promoCode = useAppStore((s) => s.promoCode);
   const setPromoCode = useAppStore((s) => s.setPromoCode);
   const updateItemQuantity = useAppStore((s) => s.updateItemQuantity);
+  const addToCart = useAppStore((s) => s.addToCart);
   const clearCart = useAppStore((s) => s.clearCart);
   const setActiveOrderId = useAppStore((s) => s.setActiveOrderId);
   const t = getTranslation(language);
@@ -150,6 +162,77 @@ export const CartCheckoutScreen: React.FC = () => {
     const base = computeLocalCartTotalsPaise(cartItems, zone);
     return applyLocalPromoTotals(base, promoCode);
   }, [cartItems, zone, promoCode]);
+
+  // W33 Phase 1: cross-sell from the cart's own store — cheapest in-stock
+  // items that are not already in the basket. Fetch fail ho to section
+  // dikhta hi nahi (koi dummy suggestion nahi).
+  const [forgotItems, setForgotItems] = useState<ForgotSuggestion[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    if (!isSupabaseConfigured() || cartStoreId === null || cartItems.length === 0) {
+      setForgotItems([]);
+      return;
+    }
+    const loadForgot = async () => {
+      const { data, error } = await supabase.rpc('get_store_catalogue', {
+        p_store_id: cartStoreId,
+        p_category_id: null,
+        p_search: null,
+        p_limit: 30,
+        p_offset: 0,
+      });
+      if (cancelled) return;
+      if (error || !Array.isArray(data)) {
+        setForgotItems([]);
+        return;
+      }
+      const inCart = new Set(cartItems.map((i) => i.productId));
+      const suggestions = (data as Array<Record<string, unknown>>)
+        .map((row) => ({
+          productId: String(row.product_id),
+          name: String(row.name),
+          unitLabel: String(row.unit_label ?? '1 unit'),
+          unitPricePaise: Math.trunc(Number(row.selling_price_paise ?? 0)),
+          mrpPaise: Math.trunc(Number(row.mrp_paise ?? 0)),
+          availableToSell: Math.trunc(Number(row.available_to_sell ?? 0)),
+          imageUrl:
+            typeof row.image_url === 'string' && row.image_url.length > 0
+              ? row.image_url
+              : null,
+        }))
+        .filter(
+          (row) =>
+            row.availableToSell > 0 &&
+            row.unitPricePaise > 0 &&
+            !inCart.has(row.productId),
+        )
+        .sort((a, b) => a.unitPricePaise - b.unitPricePaise)
+        .slice(0, 6);
+      if (!cancelled) setForgotItems(suggestions);
+    };
+    void loadForgot();
+    return () => {
+      cancelled = true;
+    };
+  }, [cartStoreId, cartItems]);
+
+  const handleAddSuggested = useCallback(
+    (item: ForgotSuggestion) => {
+      if (cartStoreId === null) return;
+      addToCart({
+        productId: item.productId,
+        storeId: cartStoreId,
+        storeName: cartStoreName ?? '',
+        name: item.name,
+        unitLabel: item.unitLabel,
+        unitPricePaise: item.unitPricePaise,
+        mrpPaise: item.mrpPaise,
+        imageUrl: item.imageUrl,
+      });
+      setForgotItems((prev) => prev.filter((p) => p.productId !== item.productId));
+    },
+    [addToCart, cartStoreId, cartStoreName],
+  );
 
   const validateCartTotals = useCallback(async () => {
     // CR fix: capture the sequence FIRST — even the empty-cart and
@@ -677,6 +760,72 @@ export const CartCheckoutScreen: React.FC = () => {
               </View>
             ))}
           </View>
+
+          {/* W33 Phase 1: Did you forget? — same store ke live catalogue se */}
+          {forgotItems.length > 0 ? (
+            <View
+              style={[
+                styles.sectionCard,
+                { backgroundColor: surface.surface1, borderColor: surface.border },
+              ]}
+            >
+              <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>Did you forget? 🛒</Text>
+              <Text style={[styles.forgotSub, { color: surface.textMuted }]}>
+                Isi store se — ek tap me cart me add karein
+              </Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.forgotScroll}
+              >
+                {forgotItems.map((item) => (
+                  <View
+                    key={item.productId}
+                    style={[
+                      styles.forgotCard,
+                      { backgroundColor: surface.surface2, borderColor: surface.border },
+                    ]}
+                  >
+                    {item.imageUrl ? (
+                      <Image
+                        source={{ uri: item.imageUrl }}
+                        style={styles.forgotThumb}
+                        resizeMode="contain"
+                        accessibilityLabel={item.name}
+                      />
+                    ) : (
+                      <Text style={styles.forgotThumbEmoji}>
+                        {pickProductArt(item.name)}
+                      </Text>
+                    )}
+                    <Text
+                      style={[styles.forgotName, { color: surface.textPrimary }]}
+                      numberOfLines={2}
+                    >
+                      {item.name}
+                    </Text>
+                    <Text style={[styles.forgotMeta, { color: surface.textMuted }]}>
+                      {item.unitLabel}
+                    </Text>
+                    <View style={styles.forgotBottomRow}>
+                      <Text style={[styles.forgotPrice, { color: surface.textPrimary }]}>
+                        {formatPaise(item.unitPricePaise)}
+                      </Text>
+                      <Pressable
+                        onPress={() => handleAddSuggested(item)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Add ${item.name}`}
+                        style={styles.forgotAddBtn}
+                        hitSlop={TOUCH_TARGETS.hitSlopDefault}
+                      >
+                        <Ionicons name="add" size={16} color={BRAND_COLORS.charcoalBlack} />
+                      </Pressable>
+                    </View>
+                  </View>
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
 
           {/* Coupon / Promo Input */}
           <View
@@ -1345,5 +1494,58 @@ const styles = StyleSheet.create({
   idempotencyCaption: {
     fontSize: TYPOGRAPHY.captionMin.fontSize,
     textAlign: 'center',
+  },
+  forgotSub: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    marginTop: 2,
+  },
+  forgotScroll: {
+    gap: SPACING.sm,
+    paddingTop: SPACING.sm,
+    paddingRight: SPACING.sm,
+  },
+  forgotCard: {
+    width: 116,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    padding: SPACING.sm,
+    gap: 2,
+  },
+  forgotThumb: {
+    width: '100%',
+    height: 52,
+    borderRadius: RADII.sm,
+    backgroundColor: 'rgba(0,0,0,0.03)',
+  },
+  forgotThumbEmoji: {
+    fontSize: 30,
+    textAlign: 'center',
+    height: 52,
+  },
+  forgotName: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    fontWeight: '600',
+    minHeight: 32,
+  },
+  forgotMeta: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+  },
+  forgotBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 2,
+  },
+  forgotPrice: {
+    fontSize: TYPOGRAPHY.labelLg.fontSize,
+    fontWeight: '700',
+  },
+  forgotAddBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: RADII.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: BRAND_COLORS.goldenYellow,
   },
 });
