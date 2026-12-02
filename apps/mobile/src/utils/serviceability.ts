@@ -55,6 +55,12 @@ export function isMakranaServiceable({ city, pincode, lat, lng }: Serviceability
     return distanceKm(lat, lng, MAKRANA_CENTER.lat, MAKRANA_CENTER.lng) <= SERVICE_RADIUS_KM;
   }
 
-  const cleanCity = city.trim().toLowerCase().replace(/\s+/g, ' ');
+  // Normalise whitespace around the separator too: geocoders and manual entry
+  // both produce "Makrana , Rajasthan", which must not fail an exact match.
+  const cleanCity = city
+    .trim()
+    .toLowerCase()
+    .replace(/\s*,\s*/g, ', ')
+    .replace(/\s+/g, ' ');
   return /^makrana(,? *rajasthan)?$/.test(cleanCity);
 }

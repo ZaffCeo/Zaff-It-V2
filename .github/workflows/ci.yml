@@ -26,8 +26,8 @@ jobs:
         working-directory: apps/mobile
         run: npx tsc --noEmit
 
-      - name: Shared unit tests (node --test)
-        run: node --test packages/shared/__tests__/*.test.ts
+      - name: Unit tests (node --test)
+        run: node --test apps/mobile/__tests__/*.test.ts packages/shared/__tests__/*.test.ts
 
       - name: DB invariants (RLS enabled + SECURITY DEFINER search_path)
         run: node scripts/check-db-invariants.mjs

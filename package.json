@@ -14,6 +14,7 @@
     "ios": "npm run ios -w @zaff-it/mobile",
     "typecheck": "tsc -p apps/mobile/tsconfig.json --noEmit",
     "lint": "eslint .",
+    "test": "node --test apps/mobile/__tests__/*.test.ts packages/shared/__tests__/*.test.ts",
     "check:db": "node scripts/check-db-invariants.mjs",
     "db:push": "npx supabase db push",
     "db:reset": "npx supabase db reset",
