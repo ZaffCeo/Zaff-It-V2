@@ -203,6 +203,14 @@ const rows: Row[] = [
   ['Loading deposits…', 'जमा राशि लोड हो रही है…', 'Deposits load ho rahe hain…'],
   ['No cash-on-delivery deposits yet. Riders deposit cash at shift end; those entries appear here.', 'अभी कोई COD जमा नहीं। राइडर शिफ़्ट के अंत में कैश जमा करते हैं; वे एंट्री यहाँ दिखेंगी।', 'Abhi koi COD deposit nahi. Rider shift ke end me cash jama karte hain; wo entries yahan dikhengi.'],
   ['Products flagged by the AI worker — approve to issue a Zaff product ID', 'AI वर्कर से चिह्नित प्रोडक्ट — Zaff प्रोडक्ट ID देने के लिए स्वीकृत करें', 'AI worker se flagged products — Zaff product ID dene ke liye approve karein'],
+
+  // ── Loyalty & invite copy ───────────────────────────────────────────────
+  ['A rating with photo proof earns +15 Z-Coins', 'रेटिंग और फोटो प्रमाण पर +15 Z-Coins मिलते हैं', 'Rating aur photo proof par +15 Z-Coins milte hain'],
+  ['Share on WhatsApp — +100 Z-Coins when your friend places the first order', 'WhatsApp पर शेयर करें — दोस्त का पहला ऑर्डर आने पर +100 Z-Coins', 'WhatsApp par share karein — dost ka pehla order aane par +100 Z-Coins'],
+  ['Order from 3 different stores', '3 अलग दुकानों से ऑर्डर करें', '3 alag dukano se order karein'],
+  ['Need it? Zaff-It', 'चाहिए? Zaff-It', 'Chahiye? Zaff-It'],
+  ['Invite', 'रेफ़र करें', 'Invite karein'],
+  ['Thoda detail (optional)', 'थोड़ा विवरण (वैकल्पिक)', 'Thoda detail (optional)'],
 ];
 
 export const UI_TEXT_OPS: Record<string, UiTranslation> = Object.fromEntries(
