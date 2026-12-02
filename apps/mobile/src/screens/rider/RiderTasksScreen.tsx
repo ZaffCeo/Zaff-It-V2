@@ -202,8 +202,8 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
         const { error } = await supabase.rpc('rider_set_duty', { p_on_duty: nextVal });
         if (error) {
           Alert.alert(
-            'Duty status save nahi hua',
-            'Offline dikh sakte hain backup dispatch me. App restart karke dubara try karein.',
+            'Could not save duty status',
+            'You may appear offline to backup dispatch. Restart the app and try again.',
           );
         }
       })();
@@ -260,7 +260,7 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
           setSosResult({
             ok: false,
             title: 'Offline',
-            fact: 'Network nahi hai. Direct store/control room ko call karein.',
+            fact: 'No network. Call the store or control room directly.',
           });
           return;
         }
@@ -278,7 +278,7 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
           setSosResult({
             ok: false,
             title: 'SOS fail',
-            fact: 'Bheja nahi ja saka. Turant control room ko call karein.',
+            fact: 'Could not send. Call the control room immediately.',
           });
           return;
         }
@@ -305,21 +305,21 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
         // task; direct-call instruction in EVERY branch (no promises).
         setSosResult({
           ok: true,
-          title: 'SOS record ho gaya',
+          title: 'SOS recorded',
           ticketNumber: res?.ticket_number ?? null,
           fact: res?.active_task_released
             ? res.backup_assigned
-              ? 'Aapka active order backup rider ko transfer ho gaya. Zaruri ho to turant call karein.'
-              : 'Aapka active order backup rider pool me release ho gaya. Zaruri ho to turant call karein.'
+              ? 'Your active order was transferred to a backup rider. Call us if you need help.'
+              : 'Your active order was released to the backup rider pool. Call us if you need help.'
             : res?.custody_retained
-              ? 'Aapke paas goods wala order aapke paas hi hai — control room ke liye SOS me note ho gaya. Zaruri ho to turant call karein.'
-              : 'SOS control room me record ho gaya. Zaruri ho to turant call karein.',
+              ? 'The goods order stays with you. This was noted in the SOS for the control room. Call us if you need help.'
+              : 'SOS recorded for the control room. Call us if you need help.',
         });
       } catch {
         setSosResult({
           ok: false,
           title: 'SOS fail',
-          fact: 'Turant control room ko call karein.',
+          fact: 'Call the control room immediately.',
         });
       } finally {
         setSosSending(false);
@@ -379,7 +379,7 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
           />
         }
       >
-        <DemoDataBanner note="DEMO DATA — duty/assignment live dispatch wave me aayega" />
+        <DemoDataBanner note="Demo data — live duty and dispatch are coming" />
         <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         {/* Online / Offline Duty Toggle Bar */}
         <View style={styles.dutyBar}>
@@ -477,7 +477,7 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
                 <Text style={styles.stopAddress}>
                   {assignment.paymentMode === 'COD'
                     ? `Collect COD: ${formatPaiseToINR(assignment.codAmountPaise)}`
-                    : 'Prepaid via UPI (Do Not Collect Cash)'}
+                    : 'Prepaid via UPI — do not collect cash'}
                 </Text>
               </View>
             </View>

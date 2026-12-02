@@ -127,7 +127,7 @@ export const RiderSosModal: React.FC<{
               style={styles.callBtn}
             >
               <Ionicons name="call" size={18} color={BRAND_COLORS.goldenYellow} />
-              <Text style={styles.callText}>Emergency helpline 112 call karein</Text>
+              <Text style={styles.callText}>Call the emergency helpline 112</Text>
             </Pressable>
 
             <Pressable
@@ -142,7 +142,7 @@ export const RiderSosModal: React.FC<{
         ) : (
           /* ---------------- form step ---------------- */
           <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-            <Text style={styles.sectionLabel}>Kya emergency hai?</Text>
+            <Text style={styles.sectionLabel}>What is the emergency?</Text>
             <View style={styles.typeGrid}>
               {EMERGENCY_TYPES.map((t) => {
                 const active = emergencyType === t.id;
@@ -172,7 +172,7 @@ export const RiderSosModal: React.FC<{
               value={note}
               onChangeText={setNote}
               multiline
-              placeholder="Jaise: gaadi ka tyre puncture, Mori gate ke paas"
+              placeholder="e.g. Tyre puncture near Mori Gate"
               placeholderTextColor={SURFACE_DARK.textMuted}
               style={styles.noteInput}
             />
@@ -196,7 +196,7 @@ export const RiderSosModal: React.FC<{
               }}
               style={[styles.sendBtn, sendDisabled && { opacity: 0.6 }]}
             >
-              <Text style={styles.sendText}>{sending ? 'SOS ja raha hai…' : 'SOS Bhejo'}</Text>
+              <Text style={styles.sendText}>{sending ? 'Sending SOS…' : 'Send SOS'}</Text>
             </Pressable>
 
             <Pressable
@@ -206,7 +206,7 @@ export const RiderSosModal: React.FC<{
               style={styles.callBtn}
             >
               <Ionicons name="call-outline" size={16} color={SURFACE_DARK.textSecondary} />
-              <Text style={styles.callMuted}>Pehle 112 helpline call karna ho to yahan tap karein</Text>
+              <Text style={styles.callMuted}>Tap here to call the 112 helpline first</Text>
             </Pressable>
 
             <Pressable

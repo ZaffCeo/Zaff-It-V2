@@ -69,8 +69,8 @@ const CATEGORIES: Array<{
 ];
 
 const STATUS_META: Record<string, { label: string; icon: keyof typeof Ionicons.glyphMap; dark: string; light: string; chipDark: string; chipLight: string }> = {
-  open: { label: 'Quotes a rahe hain', icon: 'time-outline', dark: STATUS_COLORS.warningBright, light: STATUS_COLORS.warningTextLight, chipDark: STATUS_COLORS.warningBgDark, chipLight: STATUS_COLORS.warningBgLight },
-  accepted: { label: 'Booking confirmed — payment baad me capture', icon: 'shield-checkmark-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
+  open: { label: 'Fetching quotes', icon: 'time-outline', dark: STATUS_COLORS.warningBright, light: STATUS_COLORS.warningTextLight, chipDark: STATUS_COLORS.warningBgDark, chipLight: STATUS_COLORS.warningBgLight },
+  accepted: { label: 'Booking confirmed — payment is captured later', icon: 'shield-checkmark-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
   closed: { label: 'Satisfied ✓ — job complete', icon: 'checkmark-done-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
   cancelled: { label: 'Cancelled', icon: 'close-circle-outline', dark: STATUS_COLORS.errorBright, light: STATUS_COLORS.errorTextLight, chipDark: STATUS_COLORS.errorBgDark, chipLight: STATUS_COLORS.errorBgLight },
 };
@@ -151,7 +151,7 @@ export const ServicesScreen: React.FC = () => {
       return;
     }
     if (applyServices.length === 0) {
-      setApplyErr('Apni service chuno (kam se kam 1)');
+      setApplyErr('Choose a service (at least 1)');
       return;
     }
     setApplyBusy(true);
@@ -173,7 +173,7 @@ export const ServicesScreen: React.FC = () => {
       if (!res.ok) throw new Error('Apply fail');
       setApplyOpen(false);
       setApplyPending(true);
-      flash('Apply ho gaya! Zaff office 24-48 ghante me verify karega 🛡️');
+      flash('Application submitted. Our team verifies it within 24–48 hours.');
     } catch (e) {
       setApplyErr(e instanceof Error ? e.message : 'Apply fail');
     } finally {
@@ -200,7 +200,7 @@ export const ServicesScreen: React.FC = () => {
       const rows = (roles ?? []) as Array<{ role: string; is_active: boolean }>;
       setIsProvider(rows.some((r) => r.role === 'service_provider' && r.is_active));
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Kuch gadbad ho gayi');
+      setErr(e instanceof Error ? e.message : 'Something went wrong');
     } finally {
       setLoading(false);
     }
@@ -220,7 +220,7 @@ export const ServicesScreen: React.FC = () => {
     if (posting) return;
     const title = postTitle.trim();
     if (title.length < 3) {
-      setPostErr('Kaam ki title thoda detail me likho (3+ akshar)');
+      setPostErr('Describe the job in a few words (3+ characters)');
       return;
     }
     setPosting(true);
@@ -247,14 +247,14 @@ export const ServicesScreen: React.FC = () => {
       });
       if (error) throw new Error(error.message);
       const res = (data ?? {}) as { ok?: boolean; request_id?: string };
-      if (!res.ok) throw new Error('Request post nahi hui — dobara try karo');
+      if (!res.ok) throw new Error('Could not post the request. Please try again.');
       setPostOpen(false);
       setPostTitle('');
       setPostDesc('');
-      flash('Job post ho gayi! 30 min me pros se quotes aayenge 💬');
+      flash('Job posted. Quotes from professionals arrive within 30 minutes.');
       await load();
     } catch (e) {
-      setPostErr(e instanceof Error ? e.message : 'Post fail — dobara try karo');
+      setPostErr(e instanceof Error ? e.message : 'Could not post. Please try again.');
     } finally {
       setPosting(false);
     }
@@ -270,8 +270,8 @@ export const ServicesScreen: React.FC = () => {
         });
         if (error) throw new Error(error.message);
         const res = (data ?? {}) as { ok?: boolean };
-        if (!res.ok) throw new Error('Accept nahi hua');
-        flash('Booking confirm! Payment kaam Satisfy hone par capture hoga 🔒');
+        if (!res.ok) throw new Error('Could not accept the booking');
+        flash('Booking confirmed. Payment is captured once the job is marked complete.');
         await load();
       } catch (e) {
         flash(e instanceof Error ? e.message : 'Accept fail');
@@ -291,7 +291,7 @@ export const ServicesScreen: React.FC = () => {
         });
         if (error) throw new Error(error.message);
         const res = (data ?? {}) as { ok?: boolean };
-        if (!res.ok) throw new Error('Satisfy mark nahi hua');
+        if (!res.ok) throw new Error('Could not mark the job complete');
         flash('Satisfy ✓ — kaam complete, dhanyawad!');
         await load();
       } catch (e) {
@@ -310,10 +310,10 @@ export const ServicesScreen: React.FC = () => {
         });
         if (error) throw new Error(error.message);
         const res = (data ?? {}) as { ok?: boolean; compensation_coins?: number };
-        if (!res.ok) throw new Error('No-show report nahi hua');
+        if (!res.ok) throw new Error('Could not report a no-show');
         flash(
           res.compensation_coins
-            ? `No-Show report ✓ — ₹50 wallet me credi ho gayi, re-booking free!`
+            ? `No-show reported. ₹50 credited to your wallet and re-booking is free.`
             : 'No-Show report ✓ — re-booking free!',
         );
         await load();
@@ -496,8 +496,8 @@ export const ServicesScreen: React.FC = () => {
                 {r.status === 'open' && (
                   <Text style={[styles.windowText, { color: surface.textMuted }]}>
                     {windowLeft > 0
-                      ? `⏳ Pros ko quote window: ${windowLeft} min bache (total 30 min)`
-                      : '⏳ 30 min window khatam — Zaff team auto-assign dekh rahi hai (₹199 fallback, aane wala update)'}
+                      ? `Quote window: ${windowLeft} min left (30 min total)`
+                      : '⏳ The 30-minute window has closed. Our team is assigning a professional (₹199 fallback, update to follow).'}
                   </Text>
                 )}
                 {r.status === 'accepted' && (
@@ -614,11 +614,11 @@ export const ServicesScreen: React.FC = () => {
             Zaff Service kaise kaam karta hai?
           </Text>
           {[
-            { i: 'create-outline', t: 'Kaam post karo — text likho, area aapke zone se aata hai' },
-            { i: 'chatbubble-ellipses-outline', t: '3-4 nearby pros 30 min me quote karte hain (price + note)' },
-            { i: 'pricetag-outline', t: 'Sabse sasta ya best-rated chuno — baaki ko sorry message' },
-            { i: 'shield-checkmark-outline', t: 'Payment Satisfy ke baad capture hota hai — pehle sirf booking confirm hoti hai' },
-            { i: 'moon-outline', t: 'Raat ka kaam (Night Job ON pros) — 1.5x rate, breakup pehle dikhta hai' },
+            { i: 'create-outline', t: 'Post a job — describe it in text; the area comes from your delivery zone' },
+            { i: 'chatbubble-ellipses-outline', t: '3–4 nearby professionals quote within 30 minutes (price and note)' },
+            { i: 'pricetag-outline', t: 'Pick the cheapest or best-rated — the others are notified' },
+            { i: 'shield-checkmark-outline', t: 'Payment is captured after the job is marked complete — the booking is confirmed first' },
+            { i: 'moon-outline', t: 'Night jobs (Night Job enabled) are charged at 1.5x; the breakdown is shown upfront' },
             { i: 'person-remove-outline', t: 'No-show? 15 min wait, ₹50 wallet compensation + free re-booking' },
           ].map((row) => (
             <View key={row.t} style={styles.explainerRow}>
@@ -639,7 +639,7 @@ export const ServicesScreen: React.FC = () => {
         <View style={styles.modalBackdrop}>
           <View style={[styles.modalCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
             <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>Naya kaam post karo</Text>
+              <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>Post a new job</Text>
               <Pressable onPress={() => setPostOpen(false)} accessibilityRole="button" accessibilityLabel="Close post job form">
                 <Ionicons name="close" size={22} color={surface.textMuted} />
               </Pressable>
@@ -676,11 +676,11 @@ export const ServicesScreen: React.FC = () => {
               ))}
             </View>
 
-            <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Kaam kya hai?</Text>
+            <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>What is the job?</Text>
             <TextInput
               value={postTitle}
               onChangeText={setPostTitle}
-              placeholder="e.g. Fan kharab hai — capacitor change"
+              placeholder="e.g. Ceiling fan not working — capacitor replacement"
               placeholderTextColor={surface.textMuted}
               style={[styles.input, { color: surface.textPrimary, borderColor: surface.border }]}
             />
@@ -688,7 +688,7 @@ export const ServicesScreen: React.FC = () => {
             <TextInput
               value={postDesc}
               onChangeText={setPostDesc}
-              placeholder="e.g. Godabass, aaj shaam 5 baje ke baad"
+              placeholder="e.g. Godown, after 5 pm today"
               placeholderTextColor={surface.textMuted}
               multiline
               style={[styles.input, styles.inputMulti, { color: surface.textPrimary, borderColor: surface.border }]}
@@ -716,7 +716,7 @@ export const ServicesScreen: React.FC = () => {
               ) : (
                 <>
                   <Ionicons name="send" size={16} color="#121416" />
-                  <Text style={styles.submitBtnText}>Post karo — quotes lo</Text>
+                  <Text style={styles.submitBtnText}>Post a job, get quotes</Text>
                 </>
               )}
             </Pressable>
@@ -737,7 +737,7 @@ export const ServicesScreen: React.FC = () => {
             <Text style={[styles.applyIntro, { color: surface.textMuted }]}>
               ₹199/month · docs + personal verification ke baad aapko jobs milte hain. Payment Satisfy ke baad capture hota hai — no-show pe ₹50 compensation.
             </Text>
-            <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Aapka naam</Text>
+            <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Your name</Text>
             <TextInput
               value={applyName}
               onChangeText={setApplyName}
@@ -745,7 +745,7 @@ export const ServicesScreen: React.FC = () => {
               placeholderTextColor={surface.textMuted}
               style={[styles.input, { color: surface.textPrimary, borderColor: surface.border }]}
             />
-            <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Aapki services</Text>
+            <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Your services</Text>
             <View style={styles.catGrid}>
               {APPLY_SERVICES.map((sv) => {
                 const on = applyServices.includes(sv.key);
@@ -783,7 +783,7 @@ export const ServicesScreen: React.FC = () => {
             <TextInput
               value={applyExp}
               onChangeText={setApplyExp}
-              placeholder="e.g. 5 saal bijli ka kaam, Makrana me"
+              placeholder="e.g. 5 years of electrical work, in Makrana"
               placeholderTextColor={surface.textMuted}
               multiline
               style={[styles.input, styles.inputMulti, { color: surface.textPrimary, borderColor: surface.border }]}
@@ -801,7 +801,7 @@ export const ServicesScreen: React.FC = () => {
               ) : (
                 <>
                   <Ionicons name="shield-checkmark" size={16} color="#121416" />
-                  <Text style={styles.submitBtnText}>Apply karo</Text>
+                  <Text style={styles.submitBtnText}>Apply</Text>
                 </>
               )}
             </Pressable>

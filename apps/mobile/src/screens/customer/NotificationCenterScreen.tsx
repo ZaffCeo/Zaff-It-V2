@@ -70,7 +70,7 @@ export const NotificationCenterScreen: React.FC = () => {
     setErrorMsg(null);
     try {
       if (!isSupabaseConfigured()) {
-        setErrorMsg('Backend unavailable. Internet check karein.');
+        setErrorMsg('Backend unavailable. Please check your internet connection.');
         return;
       }
       const { data, error } = await supabase
@@ -86,7 +86,7 @@ export const NotificationCenterScreen: React.FC = () => {
       setRows(list);
       syncUnread(list);
     } catch {
-      setErrorMsg('Load nahi hua. Retry karein.');
+      setErrorMsg('Could not load. Please retry.');
     } finally {
       setLoading(false);
     }
@@ -164,8 +164,8 @@ export const NotificationCenterScreen: React.FC = () => {
         ) : rows.length === 0 ? (
           <EmptyState
             icon="notifications-off-outline"
-            title="Sab shant hai 🕊️"
-            subtitle="Koi notification nahi. Order karte hi updates yahan dikhenge."
+            title="All quiet"
+            subtitle="No notifications yet. Order updates will appear here."
             mode="light"
           />
         ) : (

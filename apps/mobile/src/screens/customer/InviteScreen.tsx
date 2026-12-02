@@ -55,7 +55,7 @@ export const InviteScreen: React.FC = () => {
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured()) {
-      setErrorMsg('Demo mode — live data load nahi hoga');
+      setErrorMsg('Demo mode — live data will not load');
       setLoading(false);
       return;
     }
@@ -87,13 +87,13 @@ export const InviteScreen: React.FC = () => {
   }, [load]);
 
   const shareMessage = summary
-    ? `Zaff-IT se order karo — mere code ${summary.code} use karke pehle order par ₹50 wallet coins pao. Main bhi ₹50 paaunga! 🎁`
+    ? `Order on Zaff-IT with my code ${summary.code} and get ₹50 in wallet coins on your first order. I get ₹50 too.`
     : '';
 
   const handleCopy = useCallback(async () => {
     if (!summary) return;
     try {
-      await Share.share({ message: `Mera Zaff-IT referral code: ${summary.code}` });
+      await Share.share({ message: `My Zaff-IT referral code: ${summary.code}` });
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {

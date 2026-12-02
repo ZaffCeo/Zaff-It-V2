@@ -1,5 +1,5 @@
 /**
- * MerchantInsightsCard — "Aaj ka intelligence" widget on the Khata dashboard.
+ * MerchantInsightsCard — "Today at a glance" widget on the Khata dashboard.
  *
  * Wire: get_merchant_daily_insights(store_id) RPC (migration 010/011, merchant-
  * owned guard). Resolves the caller's store via merchants.owner_user_id.
@@ -151,7 +151,7 @@ export const MerchantInsightsCard: React.FC = () => {
         style={styles.moreRow}
       >
         <Text style={[styles.moreText, { color: BRAND_COLORS.goldenYellowPressed }]}>
-          {expanded ? 'Kam dikhao' : 'Best sellers, low stock, unsold dekho'}
+          {expanded ? 'Kam dikhao' : 'See best sellers, low stock and unsold items'}
         </Text>
         <Ionicons
           name={expanded ? 'chevron-up' : 'chevron-down'}
@@ -171,7 +171,7 @@ export const MerchantInsightsCard: React.FC = () => {
             </Text>
           ))}
           {insights.top_products_today.length === 0 && (
-            <Text style={[styles.line, { color: surface.textMuted }]}>Aaj abhi koi sale nahi.</Text>
+            <Text style={[styles.line, { color: surface.textMuted }]}>No sales yet today.</Text>
           )}
 
           <Text style={[styles.sectionLabel, { color: surface.textSecondary }]}>
@@ -183,7 +183,7 @@ export const MerchantInsightsCard: React.FC = () => {
             </Text>
           ))}
           {insights.low_stock.length === 0 && (
-            <Text style={[styles.line, { color: surface.textMuted }]}>Sab stock theek hai.</Text>
+            <Text style={[styles.line, { color: surface.textMuted }]}>All stock is healthy.</Text>
           )}
 
           <Text style={[styles.sectionLabel, { color: surface.textSecondary }]}>
@@ -195,7 +195,7 @@ export const MerchantInsightsCard: React.FC = () => {
             </Text>
           ))}
           {insights.unsold_7d.length === 0 && (
-            <Text style={[styles.line, { color: surface.textMuted }]}>Har item chal raha hai!</Text>
+            <Text style={[styles.line, { color: surface.textMuted }]}>Every item is selling.</Text>
           )}
         </View>
       )}

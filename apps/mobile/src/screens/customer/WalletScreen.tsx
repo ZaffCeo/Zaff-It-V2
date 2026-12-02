@@ -83,10 +83,10 @@ const BAZAAR_FILTERS: { id: 'all' | RewardCat; label: string }[] = [
 ];
 
 const HOW_IT_WORKS = [
-  { q: 'Kaise kamayein Z-Coins?', a: 'Har ₹10 ke kharch par 1 coin, order deliver hone ke baad auto-credit. Review + photo proof = bonus coins.' },
-  { q: 'Kahan use karein?', a: 'Checkout par Z-Coin discount toggle se turant kaatein — COD orders par bhi valid.' },
-  { q: 'Coins expire hote hain?', a: 'Earned coins 12 mahine tak valid. Gold tier (500+) members ke liye 18 mahine.' },
-  { q: 'VIP Club kya hai?', a: '2000+ coins = Kohinoor tier: free delivery hamesha, priority runner aur 24/7 concierge hotline.' },
+  { q: 'How to earn Z-Coins', a: 'Earn 1 coin for every ₹10 spent, credited after delivery. Reviews with photo proof earn bonus coins.' },
+  { q: 'Where to use them', a: 'Apply Z-Coins with one toggle at checkout — valid on cash-on-delivery orders too.' },
+  { q: 'Do coins expire?', a: 'Earned coins stay valid for 12 months, and 18 months for Gold tier (500+) members.' },
+  { q: 'What is VIP Club?', a: '2000+ coins = Kohinoor tier: free delivery hamesha, priority runner aur 24/7 concierge hotline.' },
 ];
 
 const SEED_LEDGER: LedgerEntry[] = [
@@ -147,11 +147,11 @@ export const WalletScreen: React.FC = () => {
       // Wave 17 honesty: live redemption is server-side (checkout
       // create-order RPC -> wallet_redeem, service role only). Client-side
       // mutation would fake the passbook.
-      setToast(`${r.label} checkout par milta hai — "Use Z-Coins" on karo order place karte waqt`);
+      setToast(`${r.label}  applies at checkout — turn on Use Z-Coins while placing the order`);
       return;
     }
     if (balance < r.coins) {
-      setToast(`Sirf ${r.coins - balance} coins aur chahiye ${r.label} ke liye`);
+      setToast(`${r.coins - balance}  more coins needed for ${r.label}`);
       return;
     }
     setBalance((b) => b - r.coins);
@@ -159,7 +159,7 @@ export const WalletScreen: React.FC = () => {
       { id: `rd${Date.now()}`, kind: 'redeem', label: `${r.label} redeemed`, coins: -r.coins, when: 'Just now' },
       ...l,
     ]);
-    setToast(`${r.label} applied! Checkout par auto-use hoga.`);
+    setToast(`${r.label} unlocked. It applies automatically at checkout.`);
   };
 
   React.useEffect(() => {
@@ -216,9 +216,9 @@ export const WalletScreen: React.FC = () => {
       const { data, error } = await supabase.rpc('claim_first500_bonus');
       if (error) {
         if (error.message.includes('already claimed')) {
-          setToast('Bonus pehle hi claim ho chuka hai');
+          setToast('Bonus already claimed');
         } else if (error.message.includes('fully claimed')) {
-          setToast('First 500 slots poore ho gaye hain');
+          setToast('All 500 launch slots are taken');
         } else {
           setToast(error.message);
         }
@@ -228,7 +228,7 @@ export const WalletScreen: React.FC = () => {
         setToast(`First 500 bonus mile — ${credited} coins!`);
       }
     } catch {
-      setToast('Claim nahi ho paya — thodi der baad try karo');
+      setToast('Could not claim. Please try again in a moment.');
     } finally {
       setFirst500Claiming(false);
     }
@@ -462,7 +462,7 @@ export const WalletScreen: React.FC = () => {
               value={autoApply}
               onValueChange={(v) => {
                 setAutoApply(v);
-                setToast(v ? 'Auto-apply ON — checkout par max discount apne aap lagega' : 'Auto-apply OFF');
+                setToast(v ? 'Auto-apply on — the maximum discount applies automatically at checkout' : 'Auto-apply OFF');
               }}
               trackColor={{ false: 'rgba(74,58,8,0.35)', true: '#16A34A' }}
               thumbColor="#FFFFFF"
@@ -555,7 +555,7 @@ export const WalletScreen: React.FC = () => {
                 hitSlop={6}
               >
                 <Ionicons name="refresh" size={13} color={BRAND_COLORS.goldenYellowPressed} />
-                <Text style={styles.tierRetryText}>Tier summary load nahi hua — retry</Text>
+                <Text style={styles.tierRetryText}>Could not load the tier summary — retry</Text>
               </Pressable>
             ) : tier.next ? (
               <Text style={[styles.tierNext, { color: surface.textMuted }]}>
@@ -606,8 +606,8 @@ export const WalletScreen: React.FC = () => {
           </View>
           <Text style={[styles.streakSub, { color: surface.textMuted }]}>
             {isLive
-              ? 'Pichle 7 din me earn wale din — order deliver hota hai to streak badhta hai'
-              : 'Live session me streak real wallet_ledger se dikhega'}
+              ? 'Earning days in the last 7 — your streak grows when an order is delivered'
+              : 'The live streak is read from the wallet ledger'}
           </Text>
           <View style={styles.streakRow}>
             {streakDays.map((done, i) => {
@@ -674,7 +674,7 @@ export const WalletScreen: React.FC = () => {
           <Pressable
             onPress={() => {
               navigation.navigate('AccountTab');
-              setToast('Orders kholein → order rate karein — coins deliver par credit hote hain');
+              setToast('Open Orders and rate an order — coins are credited on delivery');
             }}
             accessibilityRole="button"
             style={styles.missionBtn}
@@ -700,10 +700,10 @@ export const WalletScreen: React.FC = () => {
             onPress={() => {
               void Linking.openURL(
                 `https://wa.me/?text=${encodeURIComponent(
-                  'Zaff-It try karo — Makrana ka apna quick-commerce! 25-30 min Zaff Kwick delivery, mandi pricing. Play Store par "Zaff-It" search karo 🎁',
+                  'Try Zaff-It — Makrana own quick-commerce app. 25–30 minute delivery at mandi prices. Search Zaff-It on the Play Store.',
                 )}`,
               );
-              setToast('WhatsApp khul gaya — link share karo, +100 coins pehle order par');
+              setToast('WhatsApp opened — share the link to get 100 coins on your first order');
             }}
             accessibilityRole="button"
             style={[styles.missionBtn, { backgroundColor: BRAND_COLORS.charcoalBlack }]}
@@ -999,7 +999,7 @@ export const WalletScreen: React.FC = () => {
         <Text style={[styles.footNote, { color: surface.textMuted }]}>
           {isLive
             ? 'Z-Coins Never Expire for active ZAFF users. 100% guaranteed doorstep savings across all neighbourhoods.'
-            : 'Demo balance — login ke baad wallet_ledger se live statement dikhega. Earn: delivery par 1 coin / ₹10.'}
+            : 'Demo balance. Sign in to see your live statement from the wallet ledger. Earn 1 coin per ₹10 on delivery.'}
         </Text>
       </ScrollView>
 

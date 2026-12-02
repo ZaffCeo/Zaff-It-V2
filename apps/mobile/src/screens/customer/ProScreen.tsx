@@ -47,7 +47,7 @@ export const ProScreen: React.FC = () => {
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured()) {
-      setErrorMsg('Demo mode — live Pro status load nahi hoga');
+      setErrorMsg('Demo mode — live Pro status will not load');
       setLoading(false);
       return;
     }
@@ -91,19 +91,19 @@ export const ProScreen: React.FC = () => {
       const st = data as unknown as ProStatus | null;
       if (st?.customer_pro_active) {
         setStatus(st);
-        setNotice('Zaff Pro activate ho gaya! Free delivery + free handling ab live hai.');
+        setNotice('Zaff Pro is active. Free delivery and free handling are now live.');
         return;
       }
     }
     setNotice(
-      'Payment mil gaya — webhook verification ke baad Pro activate hoga (1-2 min). Screen dobara kholo ya refresh karo.',
+      'Payment received. Pro activates after webhook verification (1–2 min). Reopen or refresh this screen.',
     );
   }, []);
 
   const handleBuyCustomerPro = useCallback(async () => {
     if (buying || !isSupabaseConfigured()) return;
     if (Platform.OS !== 'web') {
-      setNotice('Native Razorpay checkout EAS build ke baad aayega — filhaal web se purchase karo.');
+      setNotice('Native Razorpay checkout arrives with the EAS build. Please purchase on web for now.');
       return;
     }
     setBuying(true);
@@ -124,7 +124,7 @@ export const ProScreen: React.FC = () => {
         error?: { message?: string };
       };
       if (!res.ok || !json.razorpay_order_id) {
-        setErrorMsg(json.error?.message ?? 'Pro order create nahi hua');
+        setErrorMsg(json.error?.message ?? 'Could not create the Pro order');
         return;
       }
 
@@ -135,12 +135,12 @@ export const ProScreen: React.FC = () => {
       });
 
       if (result.outcome === 'success') {
-        setNotice('Payment ho gaya — server-side verification ke baad Pro activate hoga…');
+        setNotice('Payment done. Pro activates after server-side verification…');
         void pollActivation();
       } else if (result.outcome === 'failed') {
         setErrorMsg(result.description ?? 'Payment fail hua');
       } else {
-        setNotice('Payment cancel hua — jab chaho dobara try karo.');
+        setNotice('Payment cancelled. You can try again anytime.');
       }
     } catch {
       setErrorMsg(t.errorGeneric);
@@ -158,12 +158,12 @@ export const ProScreen: React.FC = () => {
             icon: 'storefront' as const,
             title: 'Zaff Pro Seller',
             price: '₹199 / month',
-            sub: 'Aapke Dukan Partner account ke liye',
+            sub: 'For your store partner account',
             perks: [
               'Per-order platform fee ₹0',
-              'Sponsored placement me priority boost',
+              'Priority boost in sponsored placement',
               'Same-day settlement eligibility',
-              'Merchant console se activate hota hai',
+              'Activated from the merchant console',
             ],
             buyable: false,
           },
@@ -175,11 +175,11 @@ export const ProScreen: React.FC = () => {
               icon: 'bicycle' as const,
               title: 'Zaff Pro Rider',
               price: '₹149 / month',
-              sub: 'Aapke Delivery Partner account ke liye',
+              sub: 'For your delivery partner account',
               perks: [
                 'Priority dispatch queue',
                 'Payout instant top-up access',
-                'Rider console se activate hoga — launch ke baad',
+                'Activated from the rider console after launch',
               ],
               buyable: false,
             },
@@ -230,17 +230,17 @@ export const ProScreen: React.FC = () => {
           </View>
           <Text style={styles.heroTitle}>
             {role === 'merchant'
-              ? 'Seller Pro — dukan ko turbo boost'
+              ? 'Seller Pro — a boost for your store'
               : role === 'rider'
                 ? 'Rider Pro — dispatch priority'
                 : status?.customer_pro_active
-                  ? 'Aap Zaff Pro member ho! 🎉'
-                  : 'Zaff Pro lo — fees bhool jao'}
+                  ? 'You are a Zaff Pro member'
+                  : 'Get Zaff Pro — no delivery or handling fees'}
           </Text>
           <Text style={styles.heroSub}>
             {status?.customer_pro_active
               ? `Valid till ${status.expires_at ? new Date(status.expires_at).toLocaleDateString('en-IN') : '—'} · Free delivery + ₹0 handling har order pe`
-              : 'Har order pe free delivery aur free handling — ek monthly plan mein.'}
+              : 'Free delivery and free handling on every order, in one monthly plan.'}
           </Text>
         </LinearGradient>
 
@@ -366,10 +366,10 @@ export const ProScreen: React.FC = () => {
                   {status?.customer_pro_active
                     ? 'Pro ACTIVE'
                     : buying
-                      ? 'Razorpay khul raha hai…'
+                      ? 'Opening Razorpay…'
                       : loading
                         ? '…'
-                        : 'Pro lo — Razorpay se pay karo'}
+                        : 'Get Pro — pay with Razorpay'}
                 </Text>
               </Pressable>
             ) : (

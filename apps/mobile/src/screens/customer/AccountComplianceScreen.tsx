@@ -270,18 +270,18 @@ export const AccountComplianceScreen: React.FC = () => {
         if (error) {
           // BUGFIX: translate the server's cooldown rejection into a dated,
           // actionable message. The 047 RPC embeds the authoritative date
-          // ("… agla naam change DD Mon YYYY ke baad …") — parse THAT first;
+          // ("… next name change after DD Mon YYYY …") — parse THAT first;
           // the cached nameNextAt is only a fallback when no date is present.
           if (/limit|30-day/i.test(error.message)) {
             const m = error.message.match(/agla naam change ([0-9]{2} [A-Za-z]+ [0-9]{4})/);
             if (m) {
-              setNameError(`Naam abhi change nahi kar sakte — agla change ${m[1]} ke baad.`);
+              setNameError(`You cannot change your name yet — next change after ${m[1]}.`);
             } else if (nameNextAt) {
               setNameError(
-                `Naam abhi change nahi kar sakte — agla change ${new Date(nameNextAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })} ke baad.`,
+                `You cannot change your name yet — next change after ${new Date(nameNextAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}.`,
               );
             } else {
-              setNameError('Naam change limit reached — 30 din me ek baar change ho sakta hai.');
+              setNameError('Name change limit reached — a name can be changed once every 30 days.');
             }
           } else {
             setNameError(error.message);
@@ -303,7 +303,7 @@ export const AccountComplianceScreen: React.FC = () => {
         setNameModalOpen(false);
       }
     } catch {
-      setNameError('Save nahi hua — dobara try karo');
+      setNameError('Could not save. Please try again.');
     } finally {
       setSavingName(false);
     }
@@ -359,7 +359,7 @@ export const AccountComplianceScreen: React.FC = () => {
       // device. Keep session + basket and surface the error instead.
       if (error) {
         failedOpRef.current = 'signout';
-        setErrorMsg('Sign out fail hua — network check karke dobara try karo.');
+        setErrorMsg('Sign out failed. Check your network and try again.');
         // session is retained — restore push registration for it (CR r1)
         registerPushToken().catch(() => null);
         return;
@@ -372,7 +372,7 @@ export const AccountComplianceScreen: React.FC = () => {
     walletCoins === null ? '—' : `₹${(walletCoins / 10).toFixed(2)}`;
 
   const showComingSoon = (label: string) => {
-    setComingSoonNote(`${label} — launch jaldi ho raha hai! Backend live hai, UI aane wala hai.`);
+    setComingSoonNote(`${label}  is coming soon. The backend is live; the UI is on the way.`);
   };
 
   return (
@@ -461,7 +461,7 @@ export const AccountComplianceScreen: React.FC = () => {
                   numberOfLines={1}
                   style={[styles.heroName, { color: surface.textPrimary }]}
                 >
-                  {profile.fullName ?? 'Naam set karein'}
+                  {profile.fullName ?? 'Set your name'}
                 </Text>
                 <Pressable
                   onPress={() => {
@@ -645,8 +645,8 @@ export const AccountComplianceScreen: React.FC = () => {
             </Text>
             <Text style={[styles.zaffIdExplainer, { color: surface.textSecondary }]}>
               {zaffPublicId !== null
-                ? 'Ek ID, poora Zaff ecosystem — future me ZaffMail, ZaffMaps sab isi se. Public ID se koi login nahi hota, ye sirf aapka permanent identity label hai.'
-                : 'ZaffID aapka permanent identity hai — ek ID se poora Zaff ecosystem. 30 second ka setup, free, aur phone number kabhi expose nahi hota.'}
+                ? 'One ID for the whole Zaff ecosystem — ZaffMail and ZaffMaps will use it too. A public ID is never used to sign in; it is your permanent identity label.'
+                : 'ZaffID is your permanent identity across the Zaff ecosystem. Setup takes 30 seconds, it is free, and your phone number is never exposed.'}
             </Text>
             <View style={styles.zaffIdFootRow}>
               <View
@@ -700,7 +700,7 @@ export const AccountComplianceScreen: React.FC = () => {
               icon="medkit-outline"
               title="Medicine Delivery"
               subtitle="₹69 din · ₹99 raat (10PM–6AM)"
-              note="Checkout v5 ke saath"
+              note="Included in Checkout v5"
               onPress={() => showComingSoon('Medicine')}
             />
             <ComingSoonCard
@@ -715,7 +715,7 @@ export const AccountComplianceScreen: React.FC = () => {
               mode={mode}
               icon="build-outline"
               title="Home Services"
-              subtitle="Verified pros se quotes"
+              subtitle="Quotes from verified professionals"
               note="Repair · Cleaning · Appliance"
               onPress={() => showComingSoon('Home Services')}
             />
@@ -982,7 +982,7 @@ export const AccountComplianceScreen: React.FC = () => {
           >
             <View style={styles.bizTopRow}>
               <Ionicons name="business-outline" size={22} color={BRAND_COLORS.charcoalBlack} />
-              <Text style={styles.bizTitle}>Dukaan ya Service hai aapke paas?</Text>
+              <Text style={styles.bizTitle}>Do you run a shop or a service?</Text>
             </View>
             <Text style={styles.bizSub}>
               Zaff-It se connect karo — live orders lo, apni dukaan 25-30 min delivery
@@ -994,7 +994,7 @@ export const AccountComplianceScreen: React.FC = () => {
               style={styles.bizCta}
             >
               <Ionicons name="rocket-outline" size={16} color={BRAND_COLORS.goldenYellow} />
-              <Text style={styles.bizCtaText}>Merchant/Seller bano — Register karo</Text>
+              <Text style={styles.bizCtaText}>Become a merchant or seller — register</Text>
               <Ionicons name="arrow-forward" size={15} color={BRAND_COLORS.goldenYellow} />
             </Pressable>
           </LinearGradient>
@@ -1022,7 +1022,7 @@ export const AccountComplianceScreen: React.FC = () => {
             mode={mode}
             icon="document-text-outline"
             title="Privacy Policy"
-            subtitle="Aapka data, aapka control — kabhi kisi ko nahi bikta"
+            subtitle="Your data, your control — never sold to anyone"
             tint={BRAND_COLORS.goldenYellow}
             onPress={() => setLegalModal('privacy')}
           />
@@ -1030,7 +1030,7 @@ export const AccountComplianceScreen: React.FC = () => {
             mode={mode}
             icon="newspaper-outline"
             title="Terms of Service"
-            subtitle="Buyers, sellers aur riders ke fair-use rules"
+            subtitle="Fair-use rules for buyers, sellers and riders"
             tint={BRAND_COLORS.goldenYellow}
             onPress={() => setLegalModal('terms')}
           />
@@ -1098,10 +1098,10 @@ export const AccountComplianceScreen: React.FC = () => {
               <Ionicons name="information-circle-outline" size={14} color={surface.textMuted} />
               <Text style={[styles.nameLimitText, { color: surface.textSecondary }]}>
                 {nameChangesUsed < 2
-                  ? `${2 - nameChangesUsed} free changes bache — iske baad 30 din me ek baar`
+                  ? `${2 - nameChangesUsed} free changes left — after that, once every 30 days`
                   : nameNextAt
-                    ? `30-day rule: agla change ${new Date(nameNextAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })} ke baad`
-                    : 'Changes limited — 30 din me ek baar'}
+                    ? `30-day rule: next change after ${new Date(nameNextAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}.`
+                    : 'Changes limited — once every 30 days'}
               </Text>
             </View>
             {nameError ? (

@@ -2,7 +2,7 @@
  * Merchant Khata — daily sales & settlement ledger detail (Wave 28).
  *
  * Stitch gap #4: "Merchant Daily Sales & Khata Ledger Detail" — the Khata
- * tab becomes a dedicated ledger screen: live summary cards (Aaj ka Khata +
+ * tab becomes a dedicated ledger screen: live summary cards (Today ledger +
  * settlement snapshot), a cash-vs-online (COD vs Razorpay) breakdown with a
  * 7-day mini bar chart, the settlement ledger history and the latest orders —
  * every number read live from merchant_khata_detail() (064).
@@ -177,7 +177,7 @@ export const MerchantKhataScreen: React.FC = () => {
       }
       setDetail((data ?? null) as KhataDetail | null);
     } catch {
-      setErrorMsg('Kuch gadbad ho gayi. Dobara koshish karein.');
+      setErrorMsg('Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -221,7 +221,7 @@ export const MerchantKhataScreen: React.FC = () => {
           <ErrorRetryBanner
             message={errorMsg}
             onRetry={load}
-            retryLabel="Dobara Try Karein"
+            retryLabel="Try again"
             mode={isDark ? 'dark' : 'light'}
           />
         ) : !detail || !detail.bound ? (

@@ -20,7 +20,7 @@ export const ZCOIN_TIERS: ZCoinTier[] = [
     name: 'Silver',
     min: 0,
     icon: 'shield-outline',
-    perk: 'Z-Coins earning live — har ₹10 ke kharch par 1 coin',
+    perk: 'Z-Coins are live — earn 1 coin per ₹10 spent',
   },
   {
     name: 'Gold',

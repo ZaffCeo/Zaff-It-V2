@@ -197,7 +197,7 @@ export const AddressBookScreen: React.FC = () => {
   const handleSearchNominatim = async () => {
     const trimmed = searchQuery.trim();
     if (trimmed.length < 3) {
-      setGeoError('Kam se kam 3 characters likho — jaise "Station Road", "Marble Mandi".');
+      setGeoError('Enter at least 3 characters — e.g. Station Road, Marble Mandi.');
       return;
     }
 
@@ -215,10 +215,10 @@ export const AddressBookScreen: React.FC = () => {
       const res = (data ?? {}) as { results?: GeoResult[] };
       setGeoResults(res.results ?? []);
       if (!res.results || res.results.length === 0) {
-        setGeoError('No match found — gali/mohalla ke naam se try karo, ya neeche manually bharo.');
+        setGeoError('No match found. Try the street or locality name, or enter the address manually below.');
       }
     } catch {
-      setGeoError('Location lookup abhi unavailable hai. Neeche street details manually bhar do.');
+      setGeoError('Location lookup is unavailable right now. Enter the street details manually below.');
       setGeoResults([]);
     } finally {
       setSearchingGeo(false);

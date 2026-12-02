@@ -247,7 +247,7 @@ export const OrderTrackingScreen: React.FC = () => {
         } else {
           const note = (data as { note?: string } | null)?.note ?? null;
           setEscalationNotice(
-            note ?? (choice === 'wait' ? 'Rider ka intezaar — 10 min aur' : 'SameDay shift request recorded'),
+            note ?? (choice === 'wait' ? 'Waiting for a rider — about 10 more minutes' : 'SameDay shift request recorded'),
           );
         }
       } catch {
@@ -264,11 +264,11 @@ export const OrderTrackingScreen: React.FC = () => {
     if (activeOrderId === null || order === null || escalationBusy) return;
     Alert.alert(
       'Free cancel',
-      'Rider assign nahi hua. Order cancel hoga — poora paisa wallet/refund mein wapas.',
+      'No rider was assigned. The order will be cancelled and the full amount refunded to your wallet.',
       [
         { text: 'Nahi', style: 'cancel' },
         {
-          text: 'Cancel karo',
+          text: 'Cancel order',
           style: 'destructive',
           onPress: async () => {
             setEscalationBusy(true);
@@ -292,7 +292,7 @@ export const OrderTrackingScreen: React.FC = () => {
               if (!res.ok) {
                 setEscalationNotice(json.error?.message ?? 'Cancel failed');
               } else {
-                setEscalationNotice('Order cancel ho gaya — paisa refund process mein.');
+                setEscalationNotice('Order cancelled — refund is being processed.');
               }
             } catch {
               setEscalationNotice(t.errorGeneric);

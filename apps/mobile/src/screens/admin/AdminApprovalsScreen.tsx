@@ -76,7 +76,7 @@ const RETURN_REASON_LABEL: Record<string, string> = {
   wrong_item: 'Galat item',
   missing_item: 'Item missing',
   quality: 'Quality kharab',
-  not_as_described: 'Jaisa bola tha nahi',
+  not_as_described: 'Not as described',
   late: 'Bahut late',
   other: 'Other',
 };
@@ -159,7 +159,7 @@ export const AdminApprovalsScreen: React.FC = () => {
   const loadReturns = useCallback(async () => {
     const seq = ++returnsSeq.current;
     if (!isSupabaseConfigured()) {
-      setReturnsErr('Backend configured nahi hai — Supabase chahiye.');
+      setReturnsErr('Backend not configured. Supabase is required.');
       setReturnsLoading(false);
       return;
     }
@@ -228,7 +228,7 @@ export const AdminApprovalsScreen: React.FC = () => {
         if (error) throw new Error(error.message);
         const res = (data ?? {}) as { ok?: boolean; coins_credited?: number };
         if (!res.ok) throw new Error('Credit fail');
-        flash(`${ret.order_number}: wallet me ${res.coins_credited ?? 0} coins credit ✓`);
+        flash(`${ret.order_number}: ${res.coins_credited ?? 0} coins credited to wallet`);
         await loadReturns();
       } catch (e) {
         flash(e instanceof Error ? e.message : 'Credit fail');
@@ -249,7 +249,7 @@ export const AdminApprovalsScreen: React.FC = () => {
         const fnUrl = `${SUPABASE_FUNCTIONS_URL}/razorpay-create-refund`;
         // Bearer token sirf HTTPS par jaata hai (localhost dev stack exception)
         if (!/^https:\/\//i.test(fnUrl) && !/^https:\/\/localhost(:\d+)?\//i.test(fnUrl)) {
-          throw new Error('Function URL HTTPS nahi hai — refund request cancel');
+          throw new Error('Function URL is not HTTPS — refund request cancelled');
         }
         const res = await fetch(fnUrl, {
           method: 'POST',
@@ -292,7 +292,7 @@ export const AdminApprovalsScreen: React.FC = () => {
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured()) {
-      setErr('Backend configured nahi hai — approvals live data ke liye Supabase chahiye.');
+      setErr('Backend not configured. Supabase is required for live approvals.');
       setLoading(false);
       return;
     }
@@ -602,7 +602,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                     <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 6 }}>
                       <Text style={{ color: surface.textMuted, fontSize: 11.5, fontWeight: '600' }}>
                         {ret.status === 'refund_initiated'
-                          ? 'Razorpay refund chal raha hai — refund.processed webhook par auto-complete'
+                          ? 'Razorpay refund in progress — completes automatically on the refund.processed webhook'
                           : ret.status}
                       </Text>
                     </View>
@@ -641,8 +641,8 @@ export const AdminApprovalsScreen: React.FC = () => {
             />
             <Text style={[styles.emptyTitle, { color: surface.textPrimary }]}>
               {statusFilter === 'pending'
-                ? 'Sab clear hai — koi pending approval nahi 🎉'
-                : `${STATUS_LABEL[statusFilter]} queue khali hai`}
+                ? 'All clear — no pending approvals'
+                : `${STATUS_LABEL[statusFilter]} queue is empty`}
             </Text>
             <Text style={[styles.emptyText, { color: surface.textMuted }]}>
               Naye applications Services / Merchant Registration se aate hi yahan dikhenge.
@@ -818,7 +818,7 @@ export const AdminApprovalsScreen: React.FC = () => {
             <TextInput
               value={rejectNote}
               onChangeText={setRejectNote}
-              placeholder="e.g. DL photo clear nahi thi — dobara bhejo"
+              placeholder="e.g. Driving licence photo was unclear — please resend"
               placeholderTextColor={surface.textMuted}
               multiline
               style={[styles.noteInput, { color: surface.textPrimary, borderColor: surface.border }]}
@@ -852,7 +852,7 @@ export const AdminApprovalsScreen: React.FC = () => {
             <TextInput
               value={returnRejectNote}
               onChangeText={setReturnRejectNote}
-              placeholder="Reason (e.g. photo evidence ke bina reject nahi hota)"
+              placeholder="Reason (e.g. do not reject without photo evidence)"
               placeholderTextColor={surface.textMuted}
               multiline
               style={[styles.noteInput, { borderColor: surface.border, color: surface.textPrimary, backgroundColor: dark ? surface.surface2 : '#F6F7F9' }]}

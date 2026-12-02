@@ -76,8 +76,8 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 const FORMATS = [
-  { key: 'search_keyword', label: 'Search Ad', hint: 'Keyword search me Sponsored product', icon: 'search' as const },
-  { key: 'sponsored_store', label: 'Sponsored Store', hint: 'Home discovery me aapki dukan', icon: 'storefront' as const },
+  { key: 'search_keyword', label: 'Search Ad', hint: 'Sponsored product in keyword search', icon: 'search' as const },
+  { key: 'sponsored_store', label: 'Sponsored Store', hint: 'Your store in home discovery', icon: 'storefront' as const },
   { key: 'home_banner', label: 'Home Banner', hint: 'Homepage banner slot (1/2/3)', icon: 'image' as const },
   { key: 'category_banner', label: 'Category Banner', hint: 'Category page banner', icon: 'grid' as const },
 ];
@@ -124,7 +124,7 @@ export const MerchantAdsScreen: React.FC = () => {
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured()) {
-      setErrorMsg('Demo mode — live data load nahi hoga');
+      setErrorMsg('Demo mode — live data will not load');
       setLoading(false);
       return;
     }
@@ -166,13 +166,13 @@ export const MerchantAdsScreen: React.FC = () => {
       const hl = headline.trim();
       const d = Math.trunc(Number(days));
       if (hl.length < 3) {
-        setBookMsg('Headline 3-80 characters ka hona chahiye');
+        setBookMsg('Headline must be 3–80 characters');
         return;
       }
       const { data: stores } = await supabase.from('stores').select('id').limit(1);
       const storeId = stores?.[0]?.id;
       if (!storeId) {
-        setBookMsg('Koi store nahi mila — pehle apni dukan setup karo');
+        setBookMsg('No store found. Set up your store first.');
         return;
       }
       const args: Record<string, unknown> = {
@@ -185,7 +185,7 @@ export const MerchantAdsScreen: React.FC = () => {
       if (format === 'search_keyword') {
         const kw = keyword.trim().toLowerCase();
         if (kw.length < 2) {
-          setBookMsg('Search keyword (2+ chars) zaroori hai');
+          setBookMsg('A search keyword (2+ characters) is required');
           return;
         }
         args.p_keyword = kw;
@@ -247,7 +247,7 @@ export const MerchantAdsScreen: React.FC = () => {
           error?: { message?: string };
         };
         if (!res.ok || !json.razorpay_order_id) {
-          setErrorMsg(json.error?.message ?? 'Payment order nahi ban paya');
+          setErrorMsg(json.error?.message ?? 'Could not create the payment order');
           return;
         }
         const result = await openRazorpayCheckout({
@@ -262,7 +262,7 @@ export const MerchantAdsScreen: React.FC = () => {
         }
         // Popup success is NOT proof — webhook verification activates the campaign.
       } catch {
-        setErrorMsg('Payment flow nahi chala');
+        setErrorMsg('Payment flow could not start');
       } finally {
         setPayingId(null);
         void load();
@@ -333,7 +333,7 @@ export const MerchantAdsScreen: React.FC = () => {
         {/* Pricing (live, admin-controlled) */}
         {pricing.length > 0 ? (
           <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
-            <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>Aaj ke Rates (admin-controlled)</Text>
+            <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>Today rates (admin-controlled)</Text>
             <View style={styles.pricingGrid}>
               {pricing.map((p) => (
                 <View key={p.pricing_key} style={styles.pricingRow}>
@@ -581,7 +581,7 @@ export const MerchantAdsScreen: React.FC = () => {
                   color={BRAND_COLORS.goldenYellow}
                 />
                 <Text style={[styles.bodyText, { color: surface.textSecondary }]}>
-                  {submitNow ? 'Seedha admin review me jayega (payment pending)' : 'Draft ke roop me save hoga'}
+                  {submitNow ? 'Goes straight to admin review (payment pending)' : 'Saved as a draft'}
                 </Text>
               </Pressable>
 

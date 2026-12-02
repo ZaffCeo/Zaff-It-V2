@@ -190,7 +190,7 @@ export const AdminMerchantsScreen: React.FC = () => {
                   ))}
                 </View>
               ) : (
-                <Text style={[styles.mGstin, { color: surface.textMuted }]}>Koi store nahi</Text>
+                <Text style={[styles.mGstin, { color: surface.textMuted }]}>No stores</Text>
               )}
             </SectionCard>
           );

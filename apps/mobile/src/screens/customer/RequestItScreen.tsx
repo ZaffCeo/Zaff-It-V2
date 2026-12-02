@@ -123,12 +123,12 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
             />
           </View>
           <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>
-            {state.demo ? 'Demo mode — request save nahi hui' : 'Request mil gayi!'}
+            {state.demo ? 'Demo mode — the request was not saved' : 'Request received'}
           </Text>
           <Text style={[styles.doneSub, { color: surface.textMuted }]}>
             {state.demo
-              ? 'Backend abhi demo mode me hai — real store par request ticket submit hota.'
-              : 'Hamari ops team market se item dhundh ke aapko price quote karegi. Notification milega jab quote taiyar ho.'}
+              ? 'The backend is in demo mode. In production the request is filed as a real ticket.'
+              : 'Our team will source the item and send you a price quote. You will be notified when it is ready.'}
           </Text>
           <View style={[styles.refChip, { backgroundColor: surface.surface1 }]}>
             <Text style={[styles.refLabel, { color: surface.textMuted }]}>REFERENCE</Text>
@@ -206,14 +206,14 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
 
           {/* Item */}
           <Text style={[styles.fieldLabel, { color: surface.textPrimary }]}>
-            Kya mangwana hai? *
+            What would you like to order? *
           </Text>
           <TextInput
             value={itemText}
             onChangeText={setItemText}
             multiline
             numberOfLines={4}
-            placeholder="e.g. 50 paani ki bottles (1L), shaadi ke liye — ya marble cutting blade 14 inch"
+            placeholder="e.g. 50 water bottles (1 L) for a wedding, or a 14-inch marble cutting blade"
             placeholderTextColor={surface.textMuted}
             style={[
               styles.input,
@@ -284,11 +284,11 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
               style={styles.submitGradient}
             >
               {state.phase === 'submitting' ? (
-                <Text style={styles.submitText}>Submit ho raha hai…</Text>
+                <Text style={styles.submitText}>Submitting…</Text>
               ) : (
                 <>
                   <Ionicons name="send" size={16} color={BRAND_COLORS.charcoalBlack} />
-                  <Text style={styles.submitText}>Request Bhejo</Text>
+                  <Text style={styles.submitText}>Send request</Text>
                 </>
               )}
             </LinearGradient>

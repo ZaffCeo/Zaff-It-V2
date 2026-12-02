@@ -150,7 +150,7 @@ export const MerchantStoreScreen: React.FC = () => {
           rows.map((r) => (r.id === store.id ? { ...r, is_open: next } : r)),
         );
         setNote(
-          `${store.name ?? 'Store'} ab ${next ? 'OPEN' : 'CLOSED'} hai — customers ko turant dikhega.`,
+          `${store.name ?? 'Store'}  is now ${next ? 'OPEN' : 'CLOSED'} — customers see it immediately.`,
         );
       }
     } catch (e) {
@@ -185,14 +185,14 @@ export const MerchantStoreScreen: React.FC = () => {
     const opens = editForm.opens.trim();
     const closes = editForm.closes.trim();
     if (opens === '' || !timeRe.test(opens)) {
-      return { error: 'Open time HH:MM format me likho (jaise 07:30)' };
+      return { error: 'Enter opening time as HH:MM (e.g. 07:30)' };
     }
     if (closes === '' || !timeRe.test(closes)) {
-      return { error: 'Close time HH:MM format me likho (jaise 22:00)' };
+      return { error: 'Enter closing time as HH:MM (e.g. 22:00)' };
     }
     const prep = Number(editForm.prep.trim());
     if (!Number.isInteger(prep) || prep < 0 || prep > 240) {
-      return { error: 'Prep time 0–240 minutes ke beech rakho' };
+      return { error: 'Prep time must be between 0 and 240 minutes' };
     }
     // untouched min-order field keeps the stored paise value exactly
     const minOrderChanged = editForm.minOrder !== initialMinOrder;
@@ -200,14 +200,14 @@ export const MerchantStoreScreen: React.FC = () => {
     if (minOrderChanged) {
       const minRs = Number(editForm.minOrder.trim());
       if (!Number.isInteger(minRs) || minRs < 0 || minRs > 5000) {
-        return { error: 'Min order ₹0–₹5,000 ke beech rakho' };
+        return { error: 'Minimum order must be between ₹0 and ₹5,000' };
       }
       minOrderPaise = minRs * 100;
     }
     const gstin = editForm.gstin.trim().toUpperCase();
     const gstinRe = /^\d{2}[A-Z]{5}\d{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
     if (gstin !== '' && !gstinRe.test(gstin)) {
-      return { error: 'GSTIN 15-character format ka hona chahiye (jaise 08ABCDE1234F1Z5)' };
+      return { error: 'GSTIN must be in 15-character format (e.g. 08ABCDE1234F1Z5)' };
     }
     return {
       payload: {
@@ -242,7 +242,7 @@ export const MerchantStoreScreen: React.FC = () => {
         setEditErr(
           error !== null && error.message !== ''
             ? `Save failed: ${error.message}`
-            : 'Save fail — 0 rows updated. Is store ko edit karne ki permission nahi hai.',
+            : 'Save failed — no rows updated. You do not have permission to edit this store.',
         );
       } else {
         setStores((rows) =>
@@ -259,7 +259,7 @@ export const MerchantStoreScreen: React.FC = () => {
               : r,
           ),
         );
-        setNote(`${editFor.name ?? 'Store'} settings save ho gayi ✓`);
+        setNote(`${editFor.name ?? 'Store'}  settings saved`);
         setEditFor(null);
       }
     } catch (e) {

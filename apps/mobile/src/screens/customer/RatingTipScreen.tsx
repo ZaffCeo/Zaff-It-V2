@@ -83,7 +83,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const fetchInfo = useCallback(async () => {
     if (!isSupabaseConfigured() || !orderId) {
-      setError('Order load nahi hui — dobara try karein.');
+      setError('Could not load the order. Please try again.');
       setLoading(false);
       return;
     }
@@ -96,7 +96,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
         .eq('id', orderId)
         .maybeSingle();
       if (ordErr !== null || orderRow === null) {
-        setError('Order nahi mili.');
+        setError('Order not found.');
         setLoading(false);
         return;
       }
@@ -149,7 +149,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
         alreadyRated: (rated ?? null) !== null,
       });
     } catch {
-      setError('Network issue — dobara try karein.');
+      setError('Network issue. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -191,17 +191,17 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
         const msg = String(rpcErr.message);
         setError(
           msg.includes('already_rated')
-            ? 'Yeh order pehle rate ho chuki hai.'
+            ? 'This order has already been rated.'
             : msg.includes('order_not_delivered')
-              ? 'Order abhi delivered nahi hui.'
-              : 'Submit fail hua — thodi der baad try karein.',
+              ? 'This order has not been delivered yet.'
+              : 'Could not submit. Please try again in a moment.',
         );
         return;
       }
       const res = (data ?? {}) as { coins_awarded?: number; tip_recorded_paise?: number };
       setDone({ coins: Number(res.coins_awarded ?? 0), tipPaise: Number(res.tip_recorded_paise ?? 0) });
     } catch {
-      setError('Network issue — dobara try karein.');
+      setError('Network issue. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -232,7 +232,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
           <Ionicons name="alert-circle" size={40} color="#FF6B6B" />
           <Text style={[styles.errorText, { color: surface.textSecondary }]}>{error}</Text>
           <Pressable onPress={() => void fetchInfo()} style={[styles.retryBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
-            <Text style={styles.submitText}>Dobara try karein</Text>
+            <Text style={styles.submitText}>Try again</Text>
           </Pressable>
         </View>
       ) : done !== null ? (
@@ -244,8 +244,8 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
           <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>Shukriya! 🎉</Text>
           <Text style={[styles.doneSub, { color: surface.textSecondary }]}>
             {done.tipPaise > 0
-              ? `₹${(done.tipPaise / 100).toFixed(0)} tip rider ke weekly settlement me judega — 100% rider ko, 0% platform fee.`
-              : 'Aapka feedback rider ki rating improve karega.'}
+              ? `₹${(done.tipPaise / 100).toFixed(0)}  tip is added to the rider weekly settlement — 100% to the rider, no platform fee.`
+              : 'Your feedback improves the rider rating.'}
           </Text>
           <Pressable onPress={goHome} style={[styles.submitBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
             <Text style={styles.submitText}>Home par jayein</Text>
@@ -256,7 +256,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
         <View style={styles.centerWrap}>
           <Ionicons name="checkmark-circle" size={44} color={BRAND_COLORS.electricGreen} />
           <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>Already rated</Text>
-          <Text style={[styles.doneSub, { color: surface.textSecondary }]}>Is order ke liye aap feedback de chuke ho.</Text>
+          <Text style={[styles.doneSub, { color: surface.textSecondary }]}>You have already given feedback for this order.</Text>
           <Pressable onPress={goHome} style={[styles.submitBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
             <Text style={styles.submitText}>Home par jayein</Text>
           </Pressable>
@@ -339,7 +339,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
             <TextInput
               value={comment}
               onChangeText={setComment}
-              placeholder="Kuch kehna hai? (optional)"
+              placeholder="Anything to add? (optional)"
               placeholderTextColor={surface.textMuted}
               style={[styles.commentInput, { backgroundColor: surface.surface2, color: surface.textPrimary, borderColor: surface.border }]}
               multiline
@@ -412,7 +412,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
             <Ionicons name="storefront-outline" size={18} color={surface.textPrimary} />
             <View style={styles.flex1}>
               <Text style={[styles.storeName, { color: surface.textPrimary }]}>{info.storeName ?? 'Store'}</Text>
-              <Text style={[styles.storeQ, { color: surface.textMuted }]}>Store ka experience kaisa raha?</Text>
+              <Text style={[styles.storeQ, { color: surface.textMuted }]}>How was the store experience?</Text>
             </View>
             <Pressable
               onPress={() => setThumbsUp(true)}

@@ -503,7 +503,7 @@ export const DemoDataBanner: React.FC<{ note?: string }> = ({ note }) => (
   <View style={demoBannerStyles.wrap} accessibilityLabel="Demo data notice">
     <Text style={demoBannerStyles.icon}>🧪</Text>
     <Text style={demoBannerStyles.text} numberOfLines={2}>
-      {note ?? 'DEMO DATA — live backend connect wave me aayega'}
+      {note ?? 'Demo data — live backend coming soon'}
     </Text>
   </View>
 );

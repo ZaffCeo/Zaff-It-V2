@@ -148,7 +148,7 @@ export const CustomerHomeScreen: React.FC = () => {
   const [promoIndex, setPromoIndex] = useState(0);
   const [products, setProducts] = useState<CatalogueProduct[]>(FALLBACK_PRODUCTS);
 
-  // W33 Phase 1: "Aapka Regular" — past orders ke snapshot se repeat rail.
+  // W33 Phase 1: "Your Usuals" — past orders ke snapshot se repeat rail.
   // Sirf ranked ids yahan; product ka naam/price aaj ke live catalogue se
   // aata hai, isliye purani price kabhi nahi dikhti.
   const [regularProductIds, setRegularProductIds] = useState<string[]>([]);
@@ -411,7 +411,7 @@ export const CustomerHomeScreen: React.FC = () => {
     return () => clearTimeout(id);
   }, [homeToast]);
 
-  // Wallet "Upload Parchi" mission jumps here and opens the list modal.
+  // Wallet "Upload list" mission jumps here and opens the list modal.
   useEffect(() => {
     if (parchiRequestTick > 0) {
       setParchiRequestTick(0);
@@ -470,7 +470,7 @@ export const CustomerHomeScreen: React.FC = () => {
 
   const applyFirstOrderCoupon = () => {
     setPromoCode('ZAFFFIRST');
-    setHomeToast('ZAFFFIRST applied — ₹199+ orders par ₹50 OFF checkout me dikhega');
+    setHomeToast('ZAFFFIRST applied — ₹50 off on orders above ₹199 at checkout');
   };
 
   const closeParchi = () => {
@@ -540,7 +540,7 @@ export const CustomerHomeScreen: React.FC = () => {
         qty: number;
       }>;
       if (items.length === 0) {
-        setParchiNote('No items were found on the parchi — take a photo with a bit more light.');
+        setParchiNote('No items found in the list. Try a clearer, well-lit photo.');
         return;
       }
       const text = items.map((it) => (it.qty > 1 ? `${it.name} ${it.qty}` : it.name)).join('\n');
@@ -564,7 +564,7 @@ export const CustomerHomeScreen: React.FC = () => {
       .filter((t) => t.length >= 2)
       .slice(0, 12);
     if (tokens.length === 0) {
-      setParchiNote('Pehle list paste/type karo — har line ya comma par ek item.');
+      setParchiNote('Paste or type your list first — one item per line or comma.');
       return;
     }
     setParchiParsing(true);
@@ -596,7 +596,7 @@ export const CustomerHomeScreen: React.FC = () => {
       }
       setParchiMatches(matches);
       if (matches.every((m) => m.row === null)) {
-        setParchiNote('Is list ke items catalogue me nahi mile — Request-It se mangwa sakte ho.');
+        setParchiNote('These items are not in the catalogue yet. You can request them via Request-It.');
       }
     } finally {
       setParchiParsing(false);
@@ -616,7 +616,7 @@ export const CustomerHomeScreen: React.FC = () => {
   const addParchiMatchesToCart = () => {
     const usable = parchiMatches.filter((m) => m.row !== null && m.qty > 0);
     if (usable.length === 0) {
-      setParchiNote('Pehle koi item match karo ya quantity set karo.');
+      setParchiNote('Match an item or set a quantity first.');
       return;
     }
     // Cart is single-store: only add items from the first matched store so the
@@ -647,9 +647,9 @@ export const CustomerHomeScreen: React.FC = () => {
     setParchiMatches([]);
     const extra =
       skippedOtherStore > 0
-        ? ` (${skippedOtherStore} item dusri dukan se the — single-store cart me skip kiye)`
+        ? ` (${skippedOtherStore} items from another store were skipped — one store per cart)`
         : '';
-    setHomeToast(`Parchi se ${added} item basket me add hue${extra}`);
+    setHomeToast(`${added} items added from your list${extra}`);
   };
 
   const openZaffyWithPrompt = (presetPrompt: string) => {
@@ -722,7 +722,7 @@ export const CustomerHomeScreen: React.FC = () => {
             // fall through to re-auth guidance
           }
           setZaffyReply(
-            'Session expire ho gayi. Profile → Logout karein aur dobara login karein — phir Zaffy poori shopping history ke saath jawab dega.',
+            'Your session expired. Go to Profile, sign out and sign in again — Zaffy will then answer with your full order history.',
           );
           return;
         }
@@ -1103,7 +1103,7 @@ export const CustomerHomeScreen: React.FC = () => {
       <Pressable
         onPress={() => navigation.navigate('AddressBook')}
         accessibilityRole="button"
-        accessibilityLabel="Delivery Location — address change karo"
+        accessibilityLabel="Delivery location — change address"
         style={[
           styles.locationPill,
           {
@@ -1152,7 +1152,7 @@ export const CustomerHomeScreen: React.FC = () => {
           if (item.type === 'category') {
             setSearchQuery('');
             setSelectedCategory(item.id);
-            setHomeToast(`${item.title} ka catalogue neeche hai`);
+            setHomeToast(`${item.title}  catalogue is shown below`);
             return;
           }
           // Shop: real backend ids are UUIDs -> scope results to that store
@@ -1393,11 +1393,11 @@ export const CustomerHomeScreen: React.FC = () => {
         </Pressable>
       </View>
 
-      {/* W33 Phase 1: Aapka Regular — repeat purchase rail (Blinkit "Your
+      {/* W33 Phase 1: Your Usuals — repeat purchase rail (Blinkit "Your
           usuals" pattern, sirf real order history se). */}
       {regularProducts.length > 0
         ? renderThemedRow(
-            'Aapka Regular — Phir Se Mangao',
+            'Your Usuals — order again',
             'repeat',
             regularProducts,
             'REPEAT',
@@ -1426,7 +1426,7 @@ export const CustomerHomeScreen: React.FC = () => {
               onPress={() => {
                 setSelectedCategory('All');
                 setSearchQuery('Zaff Fresh');
-                setHomeToast('Zaff Fresh godown ka poora catalogue neeche hai');
+                setHomeToast('The full Zaff Fresh godown catalogue is below');
               }}
               accessibilityRole="button"
               accessibilityLabel="Shop Zaff Fresh fruits"
@@ -1435,7 +1435,7 @@ export const CustomerHomeScreen: React.FC = () => {
                 { opacity: pressed ? 0.9 : 1 },
               ]}
             >
-              <Text style={styles.zaffFreshCtaText}>Fresh Fruits Dekho</Text>
+              <Text style={styles.zaffFreshCtaText}>Shop fresh fruits</Text>
               <Ionicons name="arrow-forward" size={14} color="#0E2A16" />
             </Pressable>
           </View>
@@ -1447,7 +1447,7 @@ export const CustomerHomeScreen: React.FC = () => {
 
       {/* Zaff Fresh — godown direct row */}
       {renderThemedRow(
-        'Zaff Fresh — Seedha Godown Se',
+        'Zaff Fresh — straight from the godown',
         'leaf-outline',
         products.filter((pr) =>
           pr.store_name.toLowerCase().includes('zaff fresh'),
@@ -1455,9 +1455,9 @@ export const CustomerHomeScreen: React.FC = () => {
         'DIRECT SUPPLY',
       )}
 
-      {/* Taaza Mandi Se — fresh harvest row */}
+      {/* Fresh from the mandi — fresh harvest row */}
       {renderThemedRow(
-        'Taaza Mandi Se',
+        'Fresh from the mandi',
         'leaf-outline',
         products.filter((pr) => {
           const c = pr.category_name.toLowerCase();
@@ -1495,7 +1495,7 @@ export const CustomerHomeScreen: React.FC = () => {
                 });
                 setSelectedCategory('All');
                 setSearchQuery(ad.store_name);
-                setHomeToast(`${ad.store_name} ka catalogue neeche dikh raha hai · Sponsored`);
+                setHomeToast(`${ad.store_name}  catalogue is shown below · Sponsored`);
               }}
               accessibilityRole="button"
               accessibilityLabel={`Sponsored: ${ad.store_name}`}
@@ -1531,7 +1531,7 @@ export const CustomerHomeScreen: React.FC = () => {
                 // Filter the product grid to this store's catalogue (real filter).
                 setSelectedCategory('All');
                 setSearchQuery(st.name);
-                setHomeToast(`${st.name} ka catalogue neeche dikh raha hai`);
+                setHomeToast(`${st.name}  catalogue is shown below`);
               }}
               accessibilityRole="button"
               accessibilityLabel={st.name}
@@ -1638,11 +1638,11 @@ export const CustomerHomeScreen: React.FC = () => {
           image={PROMO_SLIDES[promoIndex].image}
           onPressCta={() => {
             const slide = PROMO_SLIDES[promoIndex];
-            if (slide.openZaffy) openZaffyWithPrompt('Kya mangwana hai?');
+            if (slide.openZaffy) openZaffyWithPrompt('What would you like to order?');
             else if (slide.action === 'request') navigation.navigate('RequestIt');
             else if (slide.action === 'stores') {
               setSelectedCategory('All');
-              setHomeToast('Stores upar — "Aapke Aas-Paas Ki Dukanein" section me');
+              setHomeToast('Stores are listed above under Nearby stores');
             } else setSelectedCategory(slide.category);
           }}
         />
@@ -1742,9 +1742,9 @@ export const CustomerHomeScreen: React.FC = () => {
           icon="medkit-outline"
           title="Medicine Delivery"
           subtitle="₹69 din · ₹99 raat (10PM–6AM)"
-          note="Checkout v5 ke saath"
+          note="Included in Checkout v5"
           onPress={() =>
-            setHomeToast('Medicine delivery — launch jaldi ho raha hai!')
+            setHomeToast('Medicine delivery is coming soon')
           }
         />
         <ComingSoonCard
@@ -1759,7 +1759,7 @@ export const CustomerHomeScreen: React.FC = () => {
           mode="light"
           icon="build-outline"
           title="Zaff Service"
-          subtitle="Verified pros se quotes"
+          subtitle="Quotes from verified professionals"
           note="LIVE · Repair · Cleaning · Appliance"
           onPress={() => navigation.navigate('Services')}
         />
@@ -1948,7 +1948,7 @@ export const CustomerHomeScreen: React.FC = () => {
           style={styles.modalOverlay}
           onPress={closeParchi}
           accessibilityRole="button"
-          accessibilityLabel="Close parchi list"
+          accessibilityLabel="Close list"
         >
           <Pressable
             style={[styles.modalSheet, { backgroundColor: surface.canvasLowest }]}
@@ -2041,7 +2041,7 @@ export const CustomerHomeScreen: React.FC = () => {
                     disabled={ocrBusy}
                     style={[styles.parchiPhotoBtn, { backgroundColor: '#16A34A', opacity: ocrBusy ? 0.5 : 1 }]}
                     accessibilityRole="button"
-                    accessibilityLabel="Camera se parchi scan"
+                    accessibilityLabel="Scan a list with the camera"
                   >
                     <Ionicons name="camera-outline" size={15} color={BRAND_COLORS.pureWhite} />
                     <Text style={[styles.parchiPhotoBtnText, { color: BRAND_COLORS.pureWhite }]}>Camera</Text>
@@ -2051,7 +2051,7 @@ export const CustomerHomeScreen: React.FC = () => {
                     disabled={ocrBusy}
                     style={[styles.parchiPhotoBtn, { backgroundColor: surface.surface3, opacity: ocrBusy ? 0.5 : 1 }]}
                     accessibilityRole="button"
-                    accessibilityLabel="Gallery se parchi chuno"
+                    accessibilityLabel="Choose a list from your gallery"
                   >
                     <Ionicons name="images-outline" size={15} color={surface.textPrimary} />
                     <Text style={[styles.parchiPhotoBtnText, { color: surface.textPrimary }]}>Gallery</Text>
@@ -2084,7 +2084,7 @@ export const CustomerHomeScreen: React.FC = () => {
                     startVoice((t) => setParchiText((p) => (p ? `${p}\n${t}` : t)), (m) => setParchiNote(m))
                   }
                   accessibilityRole="button"
-                  accessibilityLabel="Voice se list bolo"
+                  accessibilityLabel="Speak your list"
                   style={[styles.parchiVoiceBtn, { backgroundColor: surface.surface2, borderColor: surface.border }]}
                 >
                   <Ionicons
@@ -2093,7 +2093,7 @@ export const CustomerHomeScreen: React.FC = () => {
                     color={voiceListening ? '#16A34A' : surface.textSecondary}
                   />
                   <Text style={[styles.parchiVoiceText, { color: surface.textSecondary }]}>
-                    {voiceListening ? 'Sun raha hai… bolo' : 'Voice se bolo (mic)'}
+                    {voiceListening ? 'Listening… speak now' : 'Speak your list (mic)'}
                   </Text>
                 </Pressable>
               </View>
@@ -2163,14 +2163,14 @@ export const CustomerHomeScreen: React.FC = () => {
                 onPress={() => void parseParchiList()}
                 disabled={parchiParsing}
                 accessibilityRole="button"
-                accessibilityLabel="Match parchi list"
+                accessibilityLabel="Match list"
                 style={({ pressed }) => [
                   styles.parchiParseBtn,
                   { opacity: parchiParsing || parchiText.trim().length === 0 ? 0.6 : pressed ? 0.9 : 1 },
                 ]}
               >
                 <Text style={styles.parchiParseText}>
-                  {parchiParsing ? 'Match ho raha hai…' : 'List Match Karo'}
+                  {parchiParsing ? 'Matching…' : 'Match list'}
                 </Text>
               </Pressable>
               <Pressable

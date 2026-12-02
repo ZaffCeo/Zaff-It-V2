@@ -97,7 +97,7 @@ export const StoreDetailScreen: React.FC = () => {
 
   const load = useCallback(async () => {
     if (!storeId || !isSupabaseConfigured()) {
-      setErrorMsg('Dukan details load nahi hui. Internet check karein.');
+      setErrorMsg('Could not load store details. Please check your internet connection.');
       setLoading(false);
       return;
     }
@@ -117,7 +117,7 @@ export const StoreDetailScreen: React.FC = () => {
         return;
       }
       if (!storeRow) {
-        setErrorMsg('Yeh dukan abhi available nahi hai.');
+        setErrorMsg('This store is not available right now.');
         return;
       }
       setStore(storeRow);
@@ -155,7 +155,7 @@ export const StoreDetailScreen: React.FC = () => {
       );
     } catch {
       if (seq === fetchSeqRef.current) {
-        setErrorMsg('Load nahi hua. Retry karein.');
+        setErrorMsg('Could not load. Please retry.');
       }
     } finally {
       if (seq === fetchSeqRef.current) {
@@ -312,7 +312,7 @@ export const StoreDetailScreen: React.FC = () => {
             <TextInput
               value={localQuery}
               onChangeText={setLocalQuery}
-              placeholder="Is dukan me dhundo..."
+              placeholder="Search this store…"
               placeholderTextColor={D.faint}
               style={[styles.miniSearchInput, { color: D.textPrimary }]}
             />
@@ -353,9 +353,9 @@ export const StoreDetailScreen: React.FC = () => {
         ) : errorMsg && rows.length === 0 ? (
           <PremiumEmptyState
             icon="storefront-outline"
-            title="Dukan load nahi hui"
+            title="Could not load the store"
             subtitle={errorMsg}
-            ctaLabel="Dobara Try Karein"
+            ctaLabel="Try again"
             onCtaPress={load}
             mode="light"
           />
@@ -364,15 +364,15 @@ export const StoreDetailScreen: React.FC = () => {
             icon="grid-outline"
             title={
               localQuery.trim().length > 0
-                ? `"${localQuery.trim()}" nahi mila`
-                : 'Is dukan me abhi items nahi hain'
+                ? `"${localQuery.trim()}" returned no results`
+                : 'This store has no items yet'
             }
             subtitle={
               localQuery.trim().length > 0
-                ? 'Doosre shabd try karein.'
-                : 'Dukan wale jaldi hi items add karenge!'
+                ? 'Try different keywords.'
+                : 'The store will add items soon.'
             }
-            ctaLabel={localQuery.trim().length > 0 ? 'Search Clear Karein' : 'Wapas Jayein'}
+            ctaLabel={localQuery.trim().length > 0 ? 'Clear search' : 'Wapas Jayein'}
             onCtaPress={() => {
               if (localQuery.trim().length > 0) setLocalQuery('');
               else if (navigation.canGoBack()) navigation.goBack();
@@ -487,7 +487,7 @@ export const StoreDetailScreen: React.FC = () => {
               Doosri dukan ka saman
             </Text>
             <Text style={[styles.modalBody, { color: D.textMuted }]}>
-              {`Tokri me "${cartStoreName ?? 'doosri dukan'}" ka order hai. Is dukan (${displayName}) ke items se replace karein?`}
+              {`Your cart has items from ${cartStoreName ?? 'another store'}. Replace them with items from this store (${displayName})?`}
             </Text>
             <View style={styles.modalActions}>
               <Pressable

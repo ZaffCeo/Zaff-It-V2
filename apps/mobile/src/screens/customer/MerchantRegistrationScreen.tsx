@@ -105,7 +105,7 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
       }
       const res = (data ?? {}) as { ok?: boolean; existing?: boolean };
       if (!res.ok) {
-        setErrorText('Registration nahi ho payi — dobara try karo.');
+        setErrorText('Registration failed. Please try again.');
         return;
       }
       // Auto-queue seller verification (043 pipeline) — office review sets
@@ -195,8 +195,8 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
           ) : (
             <>
               {/* Form */}
-              {field('Business ka naam *', businessName, setBusinessName, 'Jaise: Aslam Kirana & General Store')}
-              {field('Store ka naam (app me dikhega) *', storeName, setStoreName, 'Jaise: Makrana 10M Express')}
+              {field('Business name *', businessName, setBusinessName, 'e.g. Aslam Kirana and General Store')}
+              {field('Store name (shown in the app) *', storeName, setStoreName, 'e.g. Makrana 10M Express')}
               {field('Business phone *', phoneText, setPhoneText, '+91 98290 12345', { keyboardType: 'phone-pad' })}
               {field('Store address *', addressText, setAddressText, 'Shop 14, Al-Madina Market, Station Road', { multiline: true })}
 
@@ -204,7 +204,7 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
                 <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Area / Zone *</Text>
                 <View style={styles.zoneRow}>
                   {zones.length === 0 && (
-                    <Text style={[styles.zoneEmpty, { color: surface.textMuted }]}>Zones load ho rahe hain…</Text>
+                    <Text style={[styles.zoneEmpty, { color: surface.textMuted }]}>Loading zones…</Text>
                   )}
                   {zones.map((z) => {
                     const active = zoneId === z.id;
@@ -261,7 +261,7 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
                 ) : (
                   <>
                     <Ionicons name="business-outline" size={18} color={BRAND_COLORS.charcoalBlack} />
-                    <Text style={styles.ctaText}>Register karo &amp; Merchant bano</Text>
+                    <Text style={styles.ctaText}>Register and become a merchant</Text>
                   </>
                 )}
               </Pressable>

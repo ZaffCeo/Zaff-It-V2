@@ -122,7 +122,7 @@ export const LoginOtpScreen: React.FC = () => {
 
     // Real path — Supabase native SMS (Indian gateway configured).
     if (!isSupabaseConfigured()) {
-      setErrorMsg('Backend configured nahi hai — EXPO_PUBLIC_SUPABASE_URL set karo.');
+      setErrorMsg('Backend is not configured. Set EXPO_PUBLIC_SUPABASE_URL.');
       return;
     }
     setAuthMode('supabase');
@@ -181,7 +181,7 @@ export const LoginOtpScreen: React.FC = () => {
 
     // Real path: Supabase SMS verify.
     if (!isSupabaseConfigured()) {
-      setErrorMsg('Backend configured nahi hai — EXPO_PUBLIC_SUPABASE_URL set karo.');
+      setErrorMsg('Backend is not configured. Set EXPO_PUBLIC_SUPABASE_URL.');
       return;
     }
 

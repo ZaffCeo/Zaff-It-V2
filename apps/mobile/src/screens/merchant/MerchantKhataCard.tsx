@@ -26,7 +26,7 @@ function formatPaise(paise: number): string {
   })}`;
 }
 
-/** "Aaj ka Khata" — live merchant day summary backed by merchant_khata_summary(). */
+/** "Today ledger" — live merchant day summary backed by merchant_khata_summary(). */
 export const MerchantKhataCard: React.FC = () => {
   const [khata, setKhata] = useState<KhataSummary | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -61,7 +61,7 @@ export const MerchantKhataCard: React.FC = () => {
       <View style={styles.headerRow}>
         <View style={styles.titleWrap}>
           <Ionicons name="book-outline" size={16} color={BRAND_COLORS.goldenYellow} />
-          <Text style={styles.title}>Aaj ka Khata</Text>
+          <Text style={styles.title}>Today ledger</Text>
         </View>
         <View style={styles.livePill}>
           <View style={styles.liveDot} />
@@ -72,11 +72,11 @@ export const MerchantKhataCard: React.FC = () => {
       <View style={styles.statRow}>
         <View style={styles.stat}>
           <Text style={styles.statValue}>{khata.today_orders}</Text>
-          <Text style={styles.statLabel}>aaj ke orders</Text>
+          <Text style={styles.statLabel}>orders today</Text>
         </View>
         <View style={styles.stat}>
           <Text style={styles.statValue}>{formatPaise(khata.today_revenue_paise)}</Text>
-          <Text style={styles.statLabel}>aaj ki kamai</Text>
+          <Text style={styles.statLabel}>earnings today</Text>
         </View>
         <View style={styles.stat}>
           <Text style={[styles.statValue, { color: BRAND_COLORS.goldenYellow }]}>

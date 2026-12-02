@@ -40,10 +40,10 @@ interface ChatBubble {
 }
 
 const SUGGESTIONS = [
-  '2 kg aam aur 1 litre doodh chahiye',
-  'Sabse sasta apple kahan milega?',
-  'Mera order ZAF kahan tak pahuncha?',
-  'Aaj ke liye fruits suggest karo',
+  'I need 2 kg mangoes and 1 litre milk',
+  'Where can I get the cheapest apple?',
+  'Where is my order ZAF?',
+  'Suggest fruits for today',
 ];
 
 const PERSONALITY_LABEL: Record<string, string> = {
@@ -62,18 +62,18 @@ function proposalTitle(p: ZaffyProposal): string {
   switch (p.action_type) {
     case 'place_order': {
       const pm = String((p.action_payload as { payment_method?: string }).payment_method ?? 'cod');
-      return pm === 'razorpay' ? 'Order place karein (Razorpay se payment)' : 'Order place karein (Cash on Delivery)';
+      return pm === 'razorpay' ? 'Place order (pay with Razorpay)' : 'Place order (cash on delivery)';
     }
     case 'update_product_price':
-      return 'Product ka price update karein';
+      return 'Update product price';
     case 'update_stock':
-      return 'Stock update karein';
+      return 'Update stock';
     case 'update_shop_availability':
-      return 'Shop open/close karein';
+      return 'Open or close the shop';
     case 'bulk_update_stock':
-      return 'Bulk stock update karein';
+      return 'Update stock in bulk';
     default:
-      return 'Action confirm karein';
+      return 'Confirm action';
   }
 }
 
@@ -140,13 +140,13 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
         const msg =
           e instanceof ZaffyApiError
             ? e.status === 429
-              ? 'Zaffy thoda busy hai — 1 minute me phir try karein.'
+              ? 'Zaffy is busy right now. Please try again in a minute.'
               : e.status === 401
-                ? 'Sign-in expire ho gaya — dobara login karein.'
+                ? 'Your sign-in expired. Please sign in again.'
                 : e.message
-            : 'Network nahi mil raha — internet check karein.';
+            : 'No network connection. Please check your internet.';
         pushBubble({ id: uid(), kind: 'error', text: msg });
-        if (e instanceof ZaffyApiError && e.status === 429) setLimitToast('Rate limit: ek minute me 10 messages.');
+        if (e instanceof ZaffyApiError && e.status === 429) setLimitToast('You can send up to 10 messages per minute.');
       } finally {
         setSending(false);
       }
@@ -164,19 +164,19 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           kind: 'system',
           text:
             res.action === 'place_order'
-              ? `✅ Order confirmed: ${String((res.result as { order_number?: string }).order_number ?? '')} — total ₹${(Number((res.result as { total_paise?: number }).total_paise ?? 0) / 100).toFixed(2)}. Backend se verify kiya gaya.`
-              : '✅ Action backend par execute ho gaya.',
+              ? `✅ Order confirmed: ${String((res.result as { order_number?: string }).order_number ?? '')} — total ₹${(Number((res.result as { total_paise?: number }).total_paise ?? 0) / 100).toFixed(2)}. Verified by the backend.`
+              : 'Action completed on the backend.',
         });
         setBubbles((prev) => prev.map((b) => ({ ...b, proposals: b.proposals?.filter((x) => x.id !== p.id) })));
       } catch (e) {
         const msg =
           e instanceof ZaffyApiError
             ? e.status === 410
-              ? 'Proposal expire ho gaya — Zaffy se dobara banwayein.'
+              ? 'This proposal expired. Ask Zaffy to create a new one.'
               : e.status === 409
-                ? `Confirm nahi ho paya: ${e.message}`
+                ? `Could not confirm: ${e.message}`
                 : e.message
-            : 'Network error — phir try karein.';
+            : 'Network error. Please try again.';
         pushBubble({ id: uid(), kind: 'error', text: msg });
       } finally {
         setConfirmingId(null);
@@ -216,7 +216,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
       }
       setBubbles(loaded);
     } catch {
-      pushBubble({ id: uid(), kind: 'error', text: 'Conversation load nahi hui.' });
+      pushBubble({ id: uid(), kind: 'error', text: 'Could not load the conversation.' });
     }
   }, [pushBubble]);
 
@@ -338,7 +338,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
               <Ionicons name="hand-left" size={13} color={BRAND_COLORS.charcoalBlack} />
               <Text style={styles.proposalTitle}>{proposalTitle(p)}</Text>
             </View>
-            <Text style={styles.proposalMeta}>Confirm karna zaroori hai · 10 min me expire</Text>
+            <Text style={styles.proposalMeta}>Confirmation required · expires in 10 minutes</Text>
             <View style={styles.proposalActions}>
               <Pressable
                 onPress={() => void confirmProposal(p)}
@@ -431,7 +431,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           <TextInput
             value={input}
             onChangeText={setInput}
-            placeholder="Zaffy se kuch bhi poochho…"
+            placeholder="Ask Zaffy anything…"
             placeholderTextColor="rgba(255,255,255,0.45)"
             style={styles.input}
             multiline
@@ -466,7 +466,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 </Pressable>
               </View>
               <ScrollView style={styles.historyList}>
-                {history.length === 0 ? <Text style={styles.historyEmpty}>Abhi koi chat nahi.</Text> : null}
+                {history.length === 0 ? <Text style={styles.historyEmpty}>No chats yet.</Text> : null}
                 {history.map((c) => (
                   <View key={c.id} style={styles.historyRow}>
                     <Pressable style={styles.historyMain} onPress={() => void openConversation(c.id)}>

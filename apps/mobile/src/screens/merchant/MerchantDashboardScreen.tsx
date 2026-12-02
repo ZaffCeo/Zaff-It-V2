@@ -264,7 +264,7 @@ export const MerchantDashboardScreen: React.FC<MerchantDashboardScreenProps> = (
           />
         }
       >
-        <DemoDataBanner note="DEMO DATA — metrics sample hain; store toggle bhi local hai" />
+        <DemoDataBanner note="Demo data — metrics are samples; the store toggle is local too" />
         {/* Store Header + Open/Close Toggle */}
         <View style={styles.headerCard}>
           <View style={styles.headerLogoTile}>
@@ -325,7 +325,7 @@ export const MerchantDashboardScreen: React.FC<MerchantDashboardScreenProps> = (
           </View>
         </View>
 
-        {/* Aaj ka Khata (live settlement + order summary) */}
+        {/* Today ledger (live settlement + order summary) */}
         <MerchantKhataCard />
         <MerchantSettlementCard />
 

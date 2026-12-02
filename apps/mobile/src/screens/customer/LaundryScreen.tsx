@@ -56,24 +56,24 @@ type LaundryOrder = {
 };
 
 const SLOTS: Array<{ key: string; label: string; icon: keyof typeof Ionicons.glyphMap }> = [
-  { key: 'today_evening', label: 'Aaj Shaam', icon: 'sunny-outline' },
-  { key: 'tomorrow_morning', label: 'Kal Subah', icon: 'partly-sunny-outline' },
-  { key: 'tomorrow_evening', label: 'Kal Shaam', icon: 'moon-outline' },
+  { key: 'today_evening', label: 'Today evening', icon: 'sunny-outline' },
+  { key: 'tomorrow_morning', label: 'Tomorrow morning', icon: 'partly-sunny-outline' },
+  { key: 'tomorrow_evening', label: 'Tomorrow evening', icon: 'moon-outline' },
 ];
 
 const STATUS_META: Record<string, { label: string; icon: keyof typeof Ionicons.glyphMap; dark: string; light: string; chipDark: string; chipLight: string }> = {
   pending_pickup: { label: 'Pickup pending — rider aayega', icon: 'time-outline', dark: STATUS_COLORS.warningBright, light: STATUS_COLORS.warningTextLight, chipDark: STATUS_COLORS.warningBgDark, chipLight: STATUS_COLORS.warningBgLight },
   picked_up: { label: 'Picked up ✓', icon: 'checkmark-circle-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
-  in_wash: { label: 'Dhul raha hai — in wash', icon: 'water-outline', dark: STATUS_COLORS.warningBright, light: STATUS_COLORS.warningTextLight, chipDark: STATUS_COLORS.warningBgDark, chipLight: STATUS_COLORS.warningBgLight },
-  out_for_delivery: { label: 'Wapas aa raha hai', icon: 'bicycle-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
+  in_wash: { label: 'In wash', icon: 'water-outline', dark: STATUS_COLORS.warningBright, light: STATUS_COLORS.warningTextLight, chipDark: STATUS_COLORS.warningBgDark, chipLight: STATUS_COLORS.warningBgLight },
+  out_for_delivery: { label: 'On the way back', icon: 'bicycle-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
   delivered: { label: 'Delivered ✓', icon: 'checkmark-done-outline', dark: STATUS_COLORS.success, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
   cancelled: { label: 'Cancelled', icon: 'close-circle-outline', dark: STATUS_COLORS.errorBright, light: STATUS_COLORS.errorTextLight, chipDark: STATUS_COLORS.errorBgDark, chipLight: STATUS_COLORS.errorBgLight },
 };
 
 const CATEGORY_LABELS: Record<RateItem['category'], string> = {
-  regular: 'Wash + Press (press saath me free)',
-  press: 'Sirf Press (dhula kapda)',
-  special: 'Bade items — ghar ka saman',
+  regular: 'Wash and press (press included free)',
+  press: 'Press only (washed items)',
+  special: 'Large items — home linen',
 };
 
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN')}`;
@@ -162,7 +162,7 @@ export const LaundryScreen: React.FC = () => {
       }
       const res = data as { price_paise?: number; item_count?: number };
       setToast(
-        `Pickup book ho gaya! ${res?.item_count ?? ''} pieces · ${rupees(res?.price_paise ?? 0)} — rider ${SLOTS.find((s) => s.key === slot)?.label ?? ''} aayega`,
+        `Pickup booked — ${res?.item_count ?? ''} pieces · ${rupees(res?.price_paise ?? 0)} — rider ${SLOTS.find((s) => s.key === slot)?.label ?? ''} aayega`,
       );
       setQtys({});
       setNotes('');
@@ -178,7 +178,7 @@ export const LaundryScreen: React.FC = () => {
       setToast(error.message);
       return;
     }
-    setToast('Order cancel ho gaya');
+    setToast('Order cancelled');
     await fetchData();
   };
 
@@ -199,7 +199,7 @@ export const LaundryScreen: React.FC = () => {
         <Text style={[styles.ratePrice, { color: STATUS_COLORS.successBright }]}>{rupees(r.price_paise)}</Text>
         <View style={styles.stepperRow}>
           <Pressable
-            accessibilityLabel={`Kam karo ${r.label}`}
+            accessibilityLabel={`Decrease ${r.label}`}
             onPress={() => bump(r.item_key, -1)}
             style={[styles.stepBtn, { backgroundColor: qty === 0 ? surface.surface2 : surface.surface3 }]}
             hitSlop={8}
@@ -208,7 +208,7 @@ export const LaundryScreen: React.FC = () => {
           </Pressable>
           <Text style={[styles.qtyText, { color: surface.textPrimary }]}>{qty}</Text>
           <Pressable
-            accessibilityLabel={`Zyada karo ${r.label}`}
+            accessibilityLabel={`Increase ${r.label}`}
             onPress={() => bump(r.item_key, 1)}
             style={[styles.stepBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}
             hitSlop={8}
@@ -241,7 +241,7 @@ export const LaundryScreen: React.FC = () => {
             <Ionicons name="shirt-outline" size={34} color={BRAND_COLORS.charcoalBlack} />
             <View style={{ flex: 1, marginLeft: SPACING.sm }}>
               <Text style={styles.heroTitle}>Laundry — Wash + Press</Text>
-              <Text style={styles.heroSub}>Pair sirf ₹40 · bazaar ₹50 — aapki bachat ₹10</Text>
+              <Text style={styles.heroSub}>Pair at ₹40 · ₹50 in the bazaar — you save ₹10</Text>
             </View>
           </View>
           <View style={styles.heroPillRow}>
@@ -271,7 +271,7 @@ export const LaundryScreen: React.FC = () => {
           <View style={[styles.ctxCard, { backgroundColor: surface.surface1 }]}>
             <Ionicons name="location-outline" size={16} color={STATUS_COLORS.successBright} />
             <Text style={[styles.ctxText, { color: surface.textPrimary }]} numberOfLines={1}>
-              {zone.name} · {selectedAddressLabel || 'Address select karo (Profile)'}
+              {zone.name} · {selectedAddressLabel || 'Select an address (Profile)'}
             </Text>
           </View>
         )}
@@ -319,7 +319,7 @@ export const LaundryScreen: React.FC = () => {
         <TextInput
           value={notes}
           onChangeText={setNotes}
-          placeholder="Jaise: 'geyser wali shirt bhi', gate pe rakh dena…"
+          placeholder="e.g. Include the geyser shirt, leave it at the gate…"
           placeholderTextColor={surface.textMuted}
           style={[styles.notesInput, { backgroundColor: surface.surface1, color: surface.textPrimary, borderColor: surface.border }]}
           multiline
@@ -344,15 +344,15 @@ export const LaundryScreen: React.FC = () => {
             ) : (
               <>
                 <Ionicons name="bag-check-outline" size={18} color={BRAND_COLORS.charcoalBlack} />
-                <Text style={styles.ctaText}>Pickup Book Karo</Text>
+                <Text style={styles.ctaText}>Book a pickup</Text>
               </>
             )}
           </Pressable>
         </View>
 
-        {/* Meri Laundry */}
+        {/* My laundry */}
         <View style={styles.ordersHeader}>
-          <Text style={[styles.ordersTitle, { color: surface.textPrimary }]}>Meri Laundry</Text>
+          <Text style={[styles.ordersTitle, { color: surface.textPrimary }]}>My laundry</Text>
           {orders.length > 0 && (
             <Text style={[styles.ordersCount, { color: surface.textMuted }]}>{orders.length} orders</Text>
           )}

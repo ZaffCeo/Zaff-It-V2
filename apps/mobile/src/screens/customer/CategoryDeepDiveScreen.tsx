@@ -73,7 +73,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
     setErrorMsg(null);
     try {
       if (!isSupabaseConfigured()) {
-        setErrorMsg('Backend unavailable. Internet check karein.');
+        setErrorMsg('Backend unavailable. Please check your internet connection.');
         setRows([]);
         return;
       }
@@ -144,7 +144,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
         })),
       );
     } catch {
-      setErrorMsg('Load nahi hua. Retry karein.');
+      setErrorMsg('Could not load. Please retry.');
     } finally {
       setLoading(false);
     }
@@ -245,7 +245,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
           <TextInput
             value={localQuery}
             onChangeText={setLocalQuery}
-            placeholder="Is list me dhundo..."
+            placeholder="Search this list…"
             placeholderTextColor={surface.textMuted}
             style={[styles.miniSearchInput, { color: surface.textPrimary }]}
           />
@@ -321,9 +321,9 @@ export const CategoryDeepDiveScreen: React.FC = () => {
         {errorMsg ? (
         <PremiumEmptyState
           icon="cloud-offline-outline"
-          title="Catalog load nahi hua"
+          title="Could not load the catalogue"
           subtitle={errorMsg}
-          ctaLabel="Dobara Try Karein"
+          ctaLabel="Try again"
           onCtaPress={load}
           mode="light"
         />
@@ -335,11 +335,11 @@ export const CategoryDeepDiveScreen: React.FC = () => {
         ) : visibleRows.length === 0 ? (
           <PremiumEmptyState
             icon="grid-outline"
-            title={localQuery.trim().length > 0 ? `"${localQuery.trim()}" nahi mila` : 'Is category me abhi kuch nahi'}
+            title={localQuery.trim().length > 0 ? `"${localQuery.trim()}" returned no results` : 'Nothing in this category yet'}
             subtitle={
               localQuery.trim().length > 0
-                ? 'Doosre shabd try karein ya category badal kar dekhein.'
-                : 'Makrana ke merchants jaldi hi items add karenge. Tab tak doosri category dekhein!'
+                ? 'Try different keywords or browse another category.'
+                : 'Makrana merchants will add items soon. Browse another category until then.'
             }
             ctaLabel="Categories Dekhein"
             onCtaPress={() => {

@@ -148,7 +148,7 @@ const RETURN_REASONS: Array<{ id: ReturnReason; label: string }> = [
   { id: 'wrong_item', label: 'Galat item' },
   { id: 'missing_item', label: 'Item missing' },
   { id: 'quality', label: 'Quality kharab' },
-  { id: 'not_as_described', label: 'Jaisa bola tha nahi' },
+  { id: 'not_as_described', label: 'Not as described' },
   { id: 'late', label: 'Bahut late' },
   { id: 'other', label: 'Other' },
 ];
@@ -296,7 +296,7 @@ td.c { text-align: right; white-space: nowrap; }
   ${o.handling_fee_paise > 0 ? `<tr><td>Handling Fee</td><td class="c">${rs(o.handling_fee_paise)}</td></tr>` : ''}
   ${o.discount_paise > 0 ? `<tr><td>Promo Discount</td><td class="c">-${rs(o.discount_paise)}</td></tr>` : ''}
   ${taxNote}
-  ${o.tax_paise === 0 ? `<tr><td class="taxnote" colspan="2">GST line-wise breakup Phase-2 me aayega — abhi prices me included hai.</td></tr>` : ''}
+  ${o.tax_paise === 0 ? `<tr><td class="taxnote" colspan="2">A line-wise GST breakup arrives in Phase 2 — GST is currently included in prices.</td></tr>` : ''}
   <tr class="grand"><td>GRAND TOTAL</td><td class="c">${rs(o.total_paise)}</td></tr>
 </table>
 <div class="foot">
@@ -329,7 +329,7 @@ const buildInvoiceText = (o: OrderRecord, customer: BillCustomer) => {
   if (o.handling_fee_paise > 0) lines.push(`Handling: ${rs(o.handling_fee_paise)}`);
   if (o.discount_paise > 0) lines.push(`Discount: -${rs(o.discount_paise)}`);
   if (o.tax_paise > 0) lines.push(`Tax (GST): ${rs(o.tax_paise)}`);
-  else lines.push('Note: GST line-wise breakup Phase-2 me aayega — abhi prices me included hai');
+  else lines.push('Note: a line-wise GST breakup arrives in Phase 2 — GST is included in prices.');
   lines.push(`GRAND TOTAL: ${rs(o.total_paise)}`);
   lines.push('');
   lines.push('Computer-generated invoice — signature not required. Zaff-It app.');
@@ -404,7 +404,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
         html: buildInvoiceHtml(selectedOrder, billCustomer),
       });
       if (!(await Sharing.isAvailableAsync())) {
-        throw new Error('Sharing is device par available nahi hai');
+        throw new Error('Sharing is not available on this device');
       }
       await Sharing.shareAsync(uri, {
         mimeType: 'application/pdf',
@@ -417,13 +417,13 @@ export const OrdersAndSupportScreen: React.FC = () => {
       try {
         if (Platform.OS === 'web') {
           await navigator.clipboard.writeText(text);
-          setBillErr('PDF fail hua — bill text clipboard par copy kar diya. Retry ya direct paste karo.');
+          setBillErr('PDF failed — the bill text was copied to your clipboard. Retry or paste it directly.');
         } else {
           await RNShare.share({ message: text });
         }
       } catch {
         setBillErr(
-          `PDF share fail: ${e instanceof Error ? e.message : 'unknown'} — bill text bhi share nahi hua.`,
+          `Could not share the PDF: ${e instanceof Error ? e.message : 'unknown'} . The bill text was not shared either.`,
         );
       }
     }
@@ -761,7 +761,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
         setReorderNotice({
           orderId: order.id,
           ok: false,
-          text: 'Is order ke items ab catalogue mein nahi hain — dobara add nahi ho sake.',
+          text: 'Items from this order are no longer in the catalogue, so they could not be added again.',
         });
         return;
       }
@@ -786,8 +786,8 @@ export const OrdersAndSupportScreen: React.FC = () => {
               ok: false,
               text:
                 added > 0
-                  ? `${added} item cart mein hain. Baaki items doosre store ke hain — pehle cart khaali karein.`
-                  : 'Cart mein doosre store ka saamaan hai. Pehle cart khaali karein, phir order again dabayein.',
+                  ? `${added}  items are in your cart. The rest are from another store — clear the cart first.`
+                  : 'Your cart has items from another store. Clear the cart, then use Order again.',
             });
             return;
           }
@@ -798,7 +798,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
       setReorderNotice({
         orderId: order.id,
         ok: true,
-        text: `${added} item cart mein add ho gaye.`,
+        text: `${added}  items added to your cart.`,
       });
     },
     [addToCart],
@@ -830,7 +830,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
         }
         const res = (data ?? {}) as { ok?: boolean };
         if (!res.ok) {
-          setReturnError('Return request fail hua — dobara try karo.');
+          setReturnError('Return request failed. Please try again.');
           return;
         }
       }
@@ -848,7 +848,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
       setReturnOrder(null);
       setReturnDesc('');
     } catch {
-      setReturnError('Network error — dobara try karo.');
+      setReturnError('Network error. Please try again.');
     } finally {
       setSubmittingReturn(false);
     }
@@ -1173,7 +1173,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                 <View style={[styles.billBand, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.billBandTitle}>TAX INVOICE</Text>
-                    <Text style={styles.billBandSub}>Zaff-It · Digital Bill / Parchi</Text>
+                    <Text style={styles.billBandSub}>Zaff-It · Digital bill</Text>
                   </View>
                   <Ionicons name="receipt" size={22} color={BRAND_COLORS.charcoalBlack} />
                 </View>
@@ -1289,7 +1289,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                   </View>
                 ) : (
                   <Text style={[styles.billUnit, { color: surface.textMuted }]}>
-                    GST line-wise breakup Phase-2 me aayega — abhi prices me included hai.
+                    A line-wise GST breakup arrives in Phase 2 — GST is currently included in prices.
                   </Text>
                 )}
                 <View style={[styles.billGrandRow, { borderTopColor: surface.border }]}>
@@ -1320,7 +1320,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
 
               {/* share as PDF (native share-sheet / web print window) */}
               <PrimaryButton
-                label="Bill PDF Share karo"
+                label="Share bill PDF"
                 onPress={() => void shareInvoicePdf()}
                 accessibilityLabel={`Share PDF invoice for ${selectedOrder.order_number}`}
               />
@@ -1612,7 +1612,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
               <TextInput
                 value={returnDesc}
                 onChangeText={setReturnDesc}
-                placeholder="Detail do (optional) — kya problem aayi?"
+                placeholder="Add details (optional) — what went wrong?"
                 placeholderTextColor={surface.textMuted}
                 multiline
                 maxLength={500}
@@ -1657,7 +1657,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
               >
                 <Ionicons name="return-down-back" size={16} color={BRAND_COLORS.charcoalBlack} />
                 <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.charcoalBlack }]}>
-                  {submittingReturn ? 'Bhej rahe hain…' : 'Return Request Bhejo'}
+                  {submittingReturn ? 'Sending…' : 'Send return request'}
                 </Text>
               </Pressable>
             </View>

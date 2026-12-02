@@ -82,12 +82,12 @@ async function call<T>(path: string, init: RequestInit & { auth?: 'user' | 'anon
   const { auth = 'user', ...rest } = init;
   const session = await ensureFreshSession();
   if (auth === 'user' && session.mode !== 'user') {
-    throw new ZaffyApiError(401, 'SIGN_IN_REQUIRED', 'Zaffy ki poori power ke liye sign-in karein');
+    throw new ZaffyApiError(401, 'SIGN_IN_REQUIRED', 'Sign in to use Zaffy fully');
   }
   // AUDIT H2: a failed refresh means the token is stale — calling with it
   // would 401 anyway; fail fast so the UI can route to re-auth.
   if (auth === 'user' && session.needsReauth) {
-    throw new ZaffyApiError(401, 'SIGN_IN_REQUIRED', 'Session expire ho gaya — dobara sign-in karein');
+    throw new ZaffyApiError(401, 'SIGN_IN_REQUIRED', 'Your session expired. Please sign in again.');
   }
   const res = await fetch(`${FN}${path}`, {
     ...rest,

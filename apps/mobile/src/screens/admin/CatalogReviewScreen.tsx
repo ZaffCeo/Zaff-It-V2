@@ -87,8 +87,8 @@ export const CatalogReviewScreen: React.FC = () => {
         decision === 'approve' ? 'Approve product?' : 'Reject product?',
         `${row.name}\n\n${
           decision === 'approve'
-            ? 'Live ho jayega + permanent Zaff ID milegi.'
-            : 'Catalog me publish nahi hoga.'
+            ? 'Goes live with a permanent Zaff product ID.'
+            : 'Will not be published to the catalogue.'
         }`,
         [
           { text: 'Cancel', style: 'cancel' },
@@ -109,7 +109,7 @@ export const CatalogReviewScreen: React.FC = () => {
               }
               setRows((prev) => prev.filter((r) => r.id !== row.id));
               if (decision === 'approve') {
-                Alert.alert('✅ Live ho gaya', `${row.name} ab permanent Zaff Product ID ke saath published hai.`);
+                Alert.alert('Live', `${row.name}  is now published with a permanent Zaff product ID.`);
               }
             },
           },
@@ -211,13 +211,13 @@ export const CatalogReviewScreen: React.FC = () => {
         {state === 'error' ? (
           <View style={styles.stateBox}>
             <Ionicons name="cloud-offline-outline" size={28} color={STATUS_COLORS.warning} />
-            <Text style={styles.stateText}>Review queue load nahi hua. Pull karke retry karo.</Text>
+            <Text style={styles.stateText}>Could not load the review queue. Pull to retry.</Text>
           </View>
         ) : null}
         {state === 'empty' ? (
           <View style={styles.stateBox}>
             <Ionicons name="checkmark-done-circle-outline" size={28} color={STATUS_COLORS.success} />
-            <Text style={styles.stateText}>Queue clear hai — koi product pending review nahi hai.</Text>
+            <Text style={styles.stateText}>Queue clear — no products pending review.</Text>
           </View>
         ) : null}
         {state !== 'error' && state !== 'empty' ? rows.map(renderRow) : null}

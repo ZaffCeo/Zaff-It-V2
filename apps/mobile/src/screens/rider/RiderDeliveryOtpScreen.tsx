@@ -180,7 +180,7 @@ export const RiderDeliveryOtpScreen: React.FC<RiderDeliveryOtpScreenProps> = ({
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.container}>
-        <DemoDataBanner note="DEMO HANDOVER — server OTP verification live wave me aayega" />
+        <DemoDataBanner note="Demo handover — server OTP verification is coming" />
         <View style={styles.headerCard}>
           <Pressable
             onPress={() => navigation.goBack()}
@@ -275,7 +275,7 @@ export const RiderDeliveryOtpScreen: React.FC<RiderDeliveryOtpScreenProps> = ({
             <Text style={styles.successTitle}>Delivery Completed</Text>
             <Text style={styles.successSub}>
               {isDemoHandover
-                ? 'Demo handover complete — server OTP verification aur earnings credit live wave me aayega.'
+                ? 'Demo handover complete. Server OTP verification and earnings credit are coming.'
                 : 'Handover OTP verified. Earnings credited to your shift ledger.'}
             </Text>
           </View>

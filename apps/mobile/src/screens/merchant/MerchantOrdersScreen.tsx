@@ -224,7 +224,7 @@ export const MerchantOrdersScreen: React.FC<MerchantOrdersScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <DemoDataBanner note="DEMO DATA — live merchant order feed backend wave me aayega" />
+      <DemoDataBanner note="Demo data — the live merchant order feed is coming with the backend" />
       <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
       <View style={styles.topHeader}>
         <Text style={styles.screenTitle}>Live Orders & Prep</Text>

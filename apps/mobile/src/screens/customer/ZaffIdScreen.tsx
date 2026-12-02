@@ -44,7 +44,7 @@ export const ZaffIdScreen: React.FC = () => {
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured()) {
-      setNotice('Demo mode — live identity load nahi hoga');
+      setNotice('Demo mode — live identity will not load');
       setLoading(false);
       return;
     }
@@ -52,13 +52,13 @@ export const ZaffIdScreen: React.FC = () => {
     try {
       const { data, error } = await supabase.rpc('my_zaffid');
       if (error || !data) {
-        setNotice(error?.message ?? 'Identity load nahi hua');
+        setNotice(error?.message ?? 'Could not load your identity');
       } else {
         setPayload(data as unknown as ZaffIdPayload);
         setNotice(null);
       }
     } catch {
-      setNotice('Identity load nahi hua');
+      setNotice('Could not load your identity');
     } finally {
       setLoading(false);
     }
@@ -80,7 +80,7 @@ export const ZaffIdScreen: React.FC = () => {
         await load();
       }
     } catch {
-      setNotice('Creation nahi hua — dobara try karo');
+      setNotice('Could not create. Please try again.');
     } finally {
       setCreating(false);
     }
@@ -98,7 +98,7 @@ export const ZaffIdScreen: React.FC = () => {
         await load();
       }
     } catch {
-      setNotice('Status update nahi hua');
+      setNotice('Could not update the status');
     }
   }, [payload, load]);
 
@@ -174,7 +174,7 @@ export const ZaffIdScreen: React.FC = () => {
               <Text style={styles.idCardTagline}>One ID. Every Zaff.</Text>
               <Text style={styles.idCardBody}>
                 {identity
-                  ? 'Ye aapka permanent universal Zaff identity hai — future Zaff products isi se connect honge.'
+                  ? 'This is your permanent Zaff identity. Future Zaff products will connect to it.'
                   : 'Create your universal Zaff identity and connect with future Zaff products using one account.'}
               </Text>
 

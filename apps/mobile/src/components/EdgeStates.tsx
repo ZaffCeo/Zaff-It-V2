@@ -136,14 +136,14 @@ export const NoInternetState: React.FC<
         <Ionicons name="wifi-outline" size={44} color={BRAND_COLORS.goldenYellow} />
       </View>
       <Text style={[styles.title, { color: surface.textPrimary }]}>
-        {title ?? 'Internet nahi chal raha'}
+        {title ?? 'No internet connection'}
       </Text>
       <Text style={[styles.subtitle, { color: surface.textSecondary }]}>
         {subtitle ??
-          'Zaffy aapke orders dhoondhne ready hai — bas connection wapas aane do. Dobara koshish karein.'}
+          'Zaffy is ready to look up your orders. Reconnect and try again.'}
       </Text>
-      <GoldCta label="Dobara Try Karein" onPress={onRetry} icon="refresh" />
-      <SoftChip label="Makrana me 25–30 min delivery" icon="time-outline" />
+      <GoldCta label="Try again" onPress={onRetry} icon="refresh" />
+      <SoftChip label="Delivery in 25–30 min in Makrana" icon="time-outline" />
     </View>
   );
 };
@@ -162,11 +162,11 @@ export const UnserviceableState: React.FC<
       </Text>
       <Text style={[styles.subtitle, { color: surface.textSecondary }]}>
         {areaLabel
-          ? `"${areaLabel}" abhi delivery zone me nahi hai. Zaffy ki sawari jaldi hi yahan service shuru karegi.`
-          : 'Yeh location abhi delivery zone me nahi hai. Zaffy ki sawari jaldi hi yahan service shuru karegi.'}
+          ? `"${areaLabel}"  is outside our delivery zone right now. We will start service here soon.`
+          : 'Yeh location  is outside our delivery zone right now. We will start service here soon.'}
       </Text>
       {onAreaCheck ? (
-        <GoldCta label="Location Dobara Check Karein" onPress={onAreaCheck} icon="locate" />
+        <GoldCta label="Check location again" onPress={onAreaCheck} icon="locate" />
       ) : null}
       <SoftChip label="Makrana city full serviceable" icon="checkmark-circle" />
     </View>
@@ -196,7 +196,7 @@ export const EmptyCartPremium: React.FC<
           accessibilityLabel="Explore categories"
           style={styles.linkBtn}
         >
-          <Text style={styles.linkText}>Categories explore karein</Text>
+          <Text style={styles.linkText}>Browse categories</Text>
           <Ionicons name="arrow-forward" size={14} color={BRAND_COLORS.goldenYellow} />
         </Pressable>
       ) : null}
@@ -218,7 +218,7 @@ export const NoResultsState: React.FC<
     <View style={[styles.wrap, style]}>
       <MascotHalo size={116} />
       <Text style={[styles.title, { color: surface.textPrimary }]}>
-        "{query}" nahi mila
+        "{query}" returned no results
       </Text>
       <Text style={[styles.subtitle, { color: surface.textSecondary }]}>
         Spelling thodi alag ho sakti hai. Yeh popular items try karo —

@@ -73,7 +73,7 @@ export const ServiceJobsScreen: React.FC = () => {
       const msg = e instanceof Error ? e.message : 'Load fail';
       setErr(
         msg.includes('Service provider access required')
-          ? 'Provider mode abhi aapke account pe ON nahi hai. Service Provider bano — ₹199/month, docs + personal verification ke baad quotes milte hain.'
+          ? 'Provider mode is not enabled on your account. Become a Service Provider (₹199/month) to receive quotes after document and identity verification.'
           : msg,
       );
     } finally {
@@ -103,7 +103,7 @@ export const ServiceJobsScreen: React.FC = () => {
         Number((priceStr.split('.')[1] ?? '').padEnd(2, '0').slice(0, 2))
       : 0;
     if (!Number.isFinite(paise) || paise <= 0) {
-      setQErr('Sahi rate likho (₹ me, 0 se bada, 2 decimal tak)');
+      setQErr('Enter a valid rate (in ₹, above 0, up to 2 decimals)');
       return;
     }
     setSubmitting(true);
@@ -116,11 +116,11 @@ export const ServiceJobsScreen: React.FC = () => {
       });
       if (error) throw new Error(error.message);
       const res = (data ?? {}) as { ok?: boolean };
-      if (!res.ok) throw new Error('Quote submit nahi hua');
+      if (!res.ok) throw new Error('Could not submit the quote');
       setQJob(null);
       setQPrice('');
       setQNote('');
-      flash('Quote bhej diya! Customer ko dikhega 💬');
+      flash('Quote sent. The customer can see it now.');
       await load();
     } catch (e) {
       setQErr(e instanceof Error ? e.message : 'Quote fail');
@@ -198,7 +198,7 @@ export const ServiceJobsScreen: React.FC = () => {
                 style={styles.quoteBtn}
               >
                 <Ionicons name="send-outline" size={14} color="#121416" />
-                <Text style={styles.quoteBtnText}>Quote bhejo</Text>
+                <Text style={styles.quoteBtnText}>Send quote</Text>
               </Pressable>
             </View>
           ))
@@ -220,7 +220,7 @@ export const ServiceJobsScreen: React.FC = () => {
             {!!qJob?.description && (
               <Text style={[styles.qDesc, { color: surface.textMuted }]}>{qJob.description}</Text>
             )}
-            <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Aapka rate (₹)</Text>
+            <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Your rate (₹)</Text>
             <TextInput
               value={qPrice}
               onChangeText={setQPrice}
@@ -233,7 +233,7 @@ export const ServiceJobsScreen: React.FC = () => {
             <TextInput
               value={qNote}
               onChangeText={setQNote}
-              placeholder="e.g. Capacitor + fitting included, aaj shaam"
+              placeholder="e.g. Capacitor and fitting included, this evening"
               placeholderTextColor={surface.textMuted}
               multiline
               style={[styles.input, styles.inputMulti, { color: surface.textPrimary, borderColor: surface.border }]}
@@ -253,7 +253,7 @@ export const ServiceJobsScreen: React.FC = () => {
               {submitting ? (
                 <ActivityIndicator size="small" color="#121416" />
               ) : (
-                <Text style={styles.submitBtnText}>Quote bhejo</Text>
+                <Text style={styles.submitBtnText}>Send quote</Text>
               )}
             </Pressable>
           </View>

@@ -286,7 +286,7 @@ export const CartCheckoutScreen: React.FC = () => {
       if (!response.ok) {
         const errCode = json.error?.code ?? '';
         if (['STORE_CLOSED', 'OUT_OF_SERVICE_ZONE'].includes(errCode)) {
-          // Store-level blocker: friendly "dukan band / zone out" card instead
+          // Store-level blocker: friendly "store closed / outside zone" card instead
           // of a scary error banner. NOT_FOUND deliberately EXCLUDED — it also
           // fires for a missing address or a removed product (not store-level).
           setStoreIssue({ code: errCode, message: json.error?.message ?? t.errorGeneric });
@@ -396,7 +396,7 @@ export const CartCheckoutScreen: React.FC = () => {
       parent.navigate('AddressBook' as never);
       return;
     }
-    setErrorMsg('Address book unavailable — app restart karke dobara try karo.');
+    setErrorMsg('Address book unavailable. Restart the app and try again.');
   };
 
   const handlePlaceOrder = async () => {
@@ -410,7 +410,7 @@ export const CartCheckoutScreen: React.FC = () => {
 
     if (outsideZone) {
       setErrorMsg(
-        `${t.outsideServiceArea} — delivery address badal kar dobara koshish karein.`,
+        `${t.outsideServiceArea}  — change the delivery address and try again.`,
       );
       return;
     }
@@ -626,7 +626,7 @@ export const CartCheckoutScreen: React.FC = () => {
               </View>
               <View style={styles.addressTextWrap}>
                 <Text style={[styles.addressLabelTitle, { color: surface.textPrimary }]} numberOfLines={2}>
-                  {cartStoreName ?? 'Ye dukan'} {t.storeIssueTitle}
+                  {cartStoreName ?? 'This store'} {t.storeIssueTitle}
                 </Text>
                 <Text style={[styles.addressSubText, { color: surface.textMuted }]} numberOfLines={3}>
                   {storeIssue.code === 'STORE_CLOSED'

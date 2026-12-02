@@ -277,7 +277,7 @@ export const UniversalSearchScreen: React.FC = () => {
       }
     } catch {
       if (stale()) return;
-      setErrorMsg('Kuch gadbad ho gayi. Dobara koshish karein.');
+      setErrorMsg('Something went wrong. Please try again.');
       setRows([]);
     } finally {
       if (!stale()) setLoading(false);
@@ -739,7 +739,7 @@ export const UniversalSearchScreen: React.FC = () => {
             ) : null}
             <Text style={[styles.resultCount, { color: surface.textSecondary }]}>
               {rows.length} result{rows.length === 1 ? '' : 's'}
-              {storeScope ? ' · is dukan me' : ' · sab stores me search kiya'}
+              {storeScope ? ' · in this store' : ' · searched all stores'}
             </Text>
             {sortedRows.map((row) => {
               const off = row.mrp_paise > row.selling_price_paise
@@ -883,7 +883,7 @@ export const UniversalSearchScreen: React.FC = () => {
               Doosri dukan ka saman
             </Text>
             <Text style={[styles.modalBody, { color: surface.textSecondary }]}>
-              {`Tokri me "${cartStoreName ?? 'doosri dukan'}" ka order hai. Is dukan (${replaceConfirm?.storeName ?? ''}) ke items se replace karein?`}
+              {`Your cart has items from ${cartStoreName ?? 'another store'}. Replace them with items from this store (${replaceConfirm?.storeName ?? ''})?`}
             </Text>
             <View style={styles.modalActions}>
               <Pressable

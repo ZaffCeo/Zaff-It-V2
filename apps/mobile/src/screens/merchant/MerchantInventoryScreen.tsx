@@ -230,7 +230,7 @@ export const MerchantInventoryScreen: React.FC<MerchantInventoryScreenProps> = (
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <DemoDataBanner note="DEMO DATA — live inventory sync backend wave me aayega" />
+      <DemoDataBanner note="Demo data — live inventory sync is coming with the backend" />
       <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
       <View style={styles.headerBlock}>
         <Text style={styles.screenTitle}>Store Inventory</Text>

@@ -145,7 +145,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
             sakte ho. Confirmation server-side webhook se hota hai.
           </Text>
           <Pressable onPress={retry} style={styles.retryBtn} accessibilityRole="button" accessibilityLabel="Retry payment">
-            <Text style={styles.retryText}>Dobara try karein</Text>
+            <Text style={styles.retryText}>Try again</Text>
           </Pressable>
           <Pressable
             onPress={() => finishToTracking()}
@@ -153,7 +153,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
             accessibilityRole="button"
             accessibilityLabel="Go to order tracking"
           >
-            <Text style={styles.laterText}>Order dekho</Text>
+            <Text style={styles.laterText}>View order</Text>
           </Pressable>
         </View>
       )}
@@ -193,7 +193,7 @@ function buildCheckoutHtml(opts: {
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 </head>
 <body>
-<div id="status">Payment window khul raha hai…</div>
+<div id="status">Opening the payment window…</div>
 <script>
   var payload = ${payload};
   var post = function (obj) {

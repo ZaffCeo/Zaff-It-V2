@@ -122,7 +122,7 @@ const RiderEarningsCard: React.FC = () => {
   return (
     <View style={earningsStyles.card}>
       <View style={earningsStyles.topRow}>
-        <Text style={earningsStyles.title}>AAJ KI KAMAI</Text>
+        <Text style={earningsStyles.title}>EARNINGS TODAY</Text>
         {state.overdue ? (
           <View style={earningsStyles.overdueChip}>
             <Text style={earningsStyles.overdueText}>COD DEPOSIT DUE</Text>
@@ -132,7 +132,7 @@ const RiderEarningsCard: React.FC = () => {
       {state.load === 'loading' ? (
         <ActivityIndicator color={BRAND_COLORS.goldenYellow} />
       ) : state.load === 'error' ? (
-        <Text style={earningsStyles.meta}>Earnings live nahi — retry duty refresh.</Text>
+        <Text style={earningsStyles.meta}>Earnings are not live — refresh duty to retry.</Text>
       ) : (
         <>
           <View style={earningsStyles.statRow}>
@@ -359,7 +359,7 @@ export const RiderShiftKycScreen: React.FC<RiderShiftKycScreenProps> = ({
           />
         }
       >
-        <DemoDataBanner note="DEMO DATA — KYC verification backend wave me aayega" />
+        <DemoDataBanner note="Demo data — KYC verification is coming with the backend" />
         <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         {/* Rider Identity Header */}
         <View style={styles.headerCard}>

@@ -77,7 +77,7 @@ export const VipConciergeScreen: React.FC = () => {
   const dispatchRun = (preset?: string) => {
     const text = (preset ?? runText).trim();
     if (text.length < 10) {
-      setNotice('Request kam se kam 10 characters ka likho');
+      setNotice('Describe your request in at least 10 characters');
       return;
     }
     setNotice(null);
@@ -89,21 +89,21 @@ export const VipConciergeScreen: React.FC = () => {
       icon: 'medical-services',
       title: 'Emergency Meds',
       sub: 'Station Road chemist prescription pickup',
-      preset: 'Emergency medicine run: Station Road Chemist se prescription medicines pickup karke deliver karo',
+      preset: 'Emergency medicine run: pick up prescription medicines from Station Road Chemist and deliver them',
       chip: 'EXPRESS',
     },
     {
       icon: 'construct',
       title: 'VIP Run — Marble Hardware',
       sub: 'Emery grit #80 & diamond-cut blades direct fetch',
-      preset: 'Marble hardware VIP run: Emery Grit #80 aur diamond-cut blades Makrana hardware market se fetch karo',
+      preset: 'Marble hardware run: fetch Emery Grit #80 and diamond-cut blades from the Makrana hardware market',
       chip: 'EXPRESS',
     },
     {
       icon: 'nutrition',
       title: 'Mandi Pure',
-      sub: 'Nagaur mandi se fresh sabzi & dairy lot',
-      preset: 'Mandi run: Nagaur mandi se fresh sabzi, onion aur dairy ka wholesale lot fetch karke deliver karo',
+      sub: 'Fresh vegetables and dairy lot from Nagaur mandi',
+      preset: 'Mandi run: fetch a wholesale lot of fresh vegetables, onions and dairy from Nagaur mandi and deliver it',
       chip: 'MANDI',
     },
   ];
@@ -117,7 +117,7 @@ export const VipConciergeScreen: React.FC = () => {
     {
       icon: 'wallet-outline',
       title: 'Instant Wallet Benefits',
-      sub: 'Pro savings seedha Z-Coins wallet me',
+      sub: 'Pro savings go straight to your Z-Coins wallet',
     },
     {
       icon: 'agriculture',
@@ -236,7 +236,7 @@ export const VipConciergeScreen: React.FC = () => {
             Your VIP Privileges
           </Text>
           <Text style={[styles.sectionSub, { color: surface.textMuted }]}>
-            {isVip ? 'All 5 active on your account' : 'Member bante hi sab activate ho jayenge'}
+            {isVip ? 'All 5 active on your account' : 'Everything activates as soon as you become a member'}
           </Text>
           {PERKS.map((p) => (
             <View
@@ -276,7 +276,7 @@ export const VipConciergeScreen: React.FC = () => {
             <TextInput
               value={runText}
               onChangeText={setRunText}
-              placeholder="Kya mangwana hai? (e.g. Station Road se dawaa)"
+              placeholder="What would you like to order? (e.g. medicines from Station Road)"
               placeholderTextColor={surface.textMuted}
               multiline
               style={[styles.composerInput, { color: surface.textPrimary }]}

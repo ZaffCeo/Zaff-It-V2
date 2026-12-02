@@ -123,9 +123,9 @@ export const ZAFFY_QUICK_PROMPTS = [
   },
   {
     id: 'family',
-    label: '4 Logon ke liye',
+    label: 'For 4 people',
     icon: 'people-outline' as const,
-    prompt: '4 Logon ke liye: groceries and breakfast staples for a family of 4',
+    prompt: 'For 4 people: groceries and breakfast staples for a family of four',
   },
 ];
 
@@ -289,7 +289,7 @@ export const PROMO_SLIDES: PromoSlide[] = [
   },
   {
     headline: 'Superfast Delivery at Your Doorstep!',
-    sub: 'Groceries & essentials — 25–30 min me doorstep',
+    sub: 'Groceries and essentials at your door in 25–30 minutes',
     cta: 'Order Now',
     image: require('../../../../assets/banner-art-kwick.jpg'),
     category: 'All',
@@ -297,7 +297,7 @@ export const PROMO_SLIDES: PromoSlide[] = [
   },
   {
     headline: 'Farm-Fresh Fruits & Veggies!',
-    sub: 'Seedha Mandi se — mandi rates par, roz fresh',
+    sub: 'Straight from the mandi — fresh daily at mandi rates',
     cta: 'Order Fresh Now',
     image: require('../../../../assets/banner-art-mandi.jpg'),
     category: 'Fruits & Veggies',

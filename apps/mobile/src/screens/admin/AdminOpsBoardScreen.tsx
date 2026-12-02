@@ -205,7 +205,7 @@ export const AdminOpsBoardScreen: React.FC<AdminOpsBoardScreenProps> = ({
     setRulesSavedNotice(
       onSaveZoneRules
         ? 'Makrana geofence & fee rules saved.'
-        : 'Demo mode — rules sirf locally apply hue, server save backend wave me.',
+        : 'Demo mode — rules applied locally only; server save arrives with the backend.',
     );
     if (onSaveZoneRules) void onSaveZoneRules(zoneRules);
   }, [onSaveZoneRules, zoneRules]);
@@ -281,7 +281,7 @@ export const AdminOpsBoardScreen: React.FC<AdminOpsBoardScreenProps> = ({
           />
         }
       >
-        <DemoDataBanner note="DEMO DATA — exceptions/rules local hain, server wave me aayega" />
+        <DemoDataBanner note="Demo data — exceptions and rules are local; server sync is coming" />
         <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.topHeader}>
           <Pressable
