@@ -527,7 +527,7 @@ export const UniversalSearchScreen: React.FC = () => {
 
             <View style={styles.sectionBlock}>
               <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-                Aaj kya mangwana hai?
+                What would you like today?
               </Text>
               <View style={styles.chipWrap}>
                 {SUGGESTED_PROMPTS.map((p) => (
@@ -880,7 +880,7 @@ export const UniversalSearchScreen: React.FC = () => {
             onPress={() => undefined}
           >
             <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
-              Doosri dukan ka saman
+              Items from another store
             </Text>
             <Text style={[styles.modalBody, { color: surface.textSecondary }]}>
               {`Your cart has items from ${cartStoreName ?? 'another store'}. Replace them with items from this store (${replaceConfirm?.storeName ?? ''})?`}
@@ -905,7 +905,7 @@ export const UniversalSearchScreen: React.FC = () => {
                 style={styles.modalReplace}
               >
                 <Text style={{ color: BRAND_COLORS.charcoalBlack, fontWeight: '800' }}>
-                  Replace karein
+                  Replace
                 </Text>
               </Pressable>
             </View>

@@ -441,7 +441,7 @@ export const OrderTrackingScreen: React.FC = () => {
             </View>
             {order.delivery_otp !== null ? (
               <Text style={[styles.otpHint, { color: surface.textMuted }]}>
-                🔐 OTP sirf delivery ke time rider ko batao — pehle share na karo.
+                Share the delivery PIN with the rider only at handover.
               </Text>
             ) : null}
           </View>
@@ -463,10 +463,10 @@ export const OrderTrackingScreen: React.FC = () => {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: surface.textPrimary }}>
-                    Rider nahi mil raha
+                    No rider available
                   </Text>
                   <Text style={{ fontSize: TYPOGRAPHY.bodySm.fontSize, color: surface.textMuted, marginTop: 1 }}>
-                    Aap choose karo — hum wahi karenge
+                    You choose — we will follow
                   </Text>
                 </View>
               </View>

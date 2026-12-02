@@ -402,7 +402,7 @@ export const AdminApprovalsScreen: React.FC = () => {
           <View style={{ flex: 1 }}>
             <Text style={styles.heroTitle}>Approvals</Text>
             <Text style={styles.heroSub}>
-              Seller · Rider · Service Pro — docs verify karo, role grant karo
+              Seller · Rider · Service Pro — verify documents, then grant the role
             </Text>
           </View>
           <Pressable
@@ -476,10 +476,10 @@ export const AdminApprovalsScreen: React.FC = () => {
             <View style={[styles.emptyCard, { borderColor: surface.border, backgroundColor: surface.surface1 }]}>
               <Ionicons name="checkmark-done-circle-outline" size={36} color={BRAND_COLORS.goldenYellow} />
               <Text style={[styles.emptyTitle, { color: surface.textPrimary }]}>
-                Koi open return nahi hai 🎉
+                No open returns
               </Text>
               <Text style={[styles.emptyText, { color: surface.textMuted }]}>
-                Customer returns yahan decide karne ke liye aayenge.
+                Customer returns appear here for a decision.
               </Text>
             </View>
           ) : (
@@ -645,7 +645,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                 : `${STATUS_LABEL[statusFilter]} queue is empty`}
             </Text>
             <Text style={[styles.emptyText, { color: surface.textMuted }]}>
-              Naye applications Services / Merchant Registration se aate hi yahan dikhenge.
+              New applications from Services and Merchant Registration appear here.
             </Text>
           </View>
         ) : (

@@ -139,7 +139,7 @@ export const AdminMerchantsScreen: React.FC = () => {
         {load === 'idle' && merchants.length === 0 ? (
           <SectionCard mode={mode}>
             <Text style={[styles.loadingText, { color: surface.textMuted }]}>
-              Koi merchant registered nahi hai.
+              No merchants registered yet.
             </Text>
           </SectionCard>
         ) : null}

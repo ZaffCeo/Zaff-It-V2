@@ -372,7 +372,7 @@ export const AccountComplianceScreen: React.FC = () => {
     walletCoins === null ? '—' : `₹${(walletCoins / 10).toFixed(2)}`;
 
   const showComingSoon = (label: string) => {
-    setComingSoonNote(`${label}  is coming soon. The backend is live; the UI is on the way.`);
+    setComingSoonNote(`${label} is coming soon. The backend is live; the UI is on the way.`);
   };
 
   return (
@@ -688,7 +688,7 @@ export const AccountComplianceScreen: React.FC = () => {
         {/* ── Coming soon (honest placeholders) ────────────────────── */}
         <View style={styles.comingSection}>
           <Text style={[styles.groupTitle, { color: surface.textMuted }]}>
-            JALDI AA RAHA HAI
+            COMING SOON
           </Text>
           <ScrollView
             horizontal
@@ -843,7 +843,7 @@ export const AccountComplianceScreen: React.FC = () => {
                 </View>
                 <View style={styles.personaTitleCol}>
                   <Text style={[styles.personaTitle, { color: surface.textPrimary }]}>
-                    Business &amp; Dukan Partner
+                    Business and store partner
                   </Text>
                   {role === 'merchant' ? (
                     <View style={[styles.activePill, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
@@ -879,7 +879,7 @@ export const AccountComplianceScreen: React.FC = () => {
                 >
                   <Ionicons name="swap-horizontal" size={15} color={BRAND_COLORS.charcoalBlack} />
                   <Text style={[styles.personaSwitchText, { color: BRAND_COLORS.charcoalBlack }]}>
-                    Merchant App me Switch karo
+                    Switch in the merchant app
                   </Text>
                 </Pressable>
               )}
@@ -924,7 +924,7 @@ export const AccountComplianceScreen: React.FC = () => {
                 >
                   <Ionicons name="swap-horizontal" size={15} color={BRAND_COLORS.pureWhite} />
                   <Text style={[styles.personaSwitchText, { color: BRAND_COLORS.pureWhite }]}>
-                    Rider Mode me Switch karo
+                    Switch in rider mode
                   </Text>
                 </Pressable>
               )}
@@ -985,8 +985,7 @@ export const AccountComplianceScreen: React.FC = () => {
               <Text style={styles.bizTitle}>Do you run a shop or a service?</Text>
             </View>
             <Text style={styles.bizSub}>
-              Zaff-It se connect karo — live orders lo, apni dukaan 25-30 min delivery
-              network pe pahunchao aur earning aaj se shuru karo.
+              Connect to Zaff-It to take live orders, put your store on the 25–30 minute delivery network and start earning today.
             </Text>
             <Pressable
               onPress={() => navigation.navigate('MerchantRegister')}
@@ -1014,7 +1013,7 @@ export const AccountComplianceScreen: React.FC = () => {
           >
             <Ionicons name="shield-checkmark" size={15} color={BRAND_COLORS.electricGreen} />
             <Text style={[styles.trustText, { color: surface.textPrimary }]}>
-              Aapka data RLS-locked hai · Zero profiling · Phone-number kabhi expose nahi
+              Your data is RLS-protected · No profiling · Your phone number is never exposed
             </Text>
           </View>
 
@@ -1052,7 +1051,7 @@ export const AccountComplianceScreen: React.FC = () => {
               icon="trash-outline"
             />
             <Text style={[styles.deleteFoot, { color: surface.textMuted }]}>
-              Delete turant process hota hai — wallet coins aur ZaffID bhi turant khatam ho jate hain
+              Deletion is immediate — wallet coins and your ZaffID are removed as well
             </Text>
           </View>
         </SectionCard>
@@ -1084,7 +1083,7 @@ export const AccountComplianceScreen: React.FC = () => {
             ]}
           >
             <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
-              Apna naam update karein
+              Update your name
             </Text>
             <View
               style={[
@@ -1177,34 +1176,25 @@ export const AccountComplianceScreen: React.FC = () => {
               {legalModal === 'privacy' ? (
                 <>
                   <Text style={[styles.legalText, { color: surface.textSecondary }]}>
-                    Zaff-It aapka data aapke saath rakhta hai: naam, phone, delivery
-                    addresses aur order history sirf service dene ke liye use hoti hai.
+                    Zaff-It keeps your data with you. Name, phone, delivery addresses and order history are used only to provide the service.
                   </Text>
                   <Text style={[styles.legalText, { color: surface.textSecondary }]}>
-                    Hum individual-level profiling nahi karte. Wallet balance, ZaffID
-                    aur referrals aapke account se linked hain — account deletion par ye
-                    turant remove/anonymize ho jate hain (DPDP Act 2023).
+                    We do not profile individuals. Wallet balance, ZaffID and referrals are linked to your account and are removed or anonymised on deletion (DPDP Act 2023).
                   </Text>
                   <Text style={[styles.legalText, { color: surface.textSecondary }]}>
-                    Payments Razorpay ke through process hote hain — card details kabhi
-                    humare servers par store nahi hoti.
+                    Payments are processed by Razorpay. Card details are never stored on our servers.
                   </Text>
                 </>
               ) : (
                 <>
                   <Text style={[styles.legalText, { color: surface.textSecondary }]}>
-                    Zaff-It ek hyperlocal marketplace hai — Makrana ke stores apne
-                    products list karte hain; quality/fulfilment ki zimmedari store ki hai.
+                    Zaff-It is a hyperlocal marketplace. Makrana stores list their own products and remain responsible for quality and fulfilment.
                   </Text>
                   <Text style={[styles.legalText, { color: surface.textSecondary }]}>
-                    Orders accept hone ke baad delivery window 25–30 min (Zaff Kwick,
-                    zone ke hisaab se) hai. Cancellation policy order status page par
-                    available hai.
-                    COD orders ke liye rider cash deposit verification zaroori hai.
+                    After a store accepts an order, delivery takes 25–30 minutes depending on the zone. The cancellation policy is on the order status page. Cash-on-delivery orders require rider cash verification.
                   </Text>
                   <Text style={[styles.legalText, { color: surface.textSecondary }]}>
-                    Z-Coins 10 coins = ₹1 me redeem hote hain (order ke 10% tak, fees
-                    chhod kar). Coins expire ho sakte hain — Wallet screen par dekhein.
+                    Z-Coins redeem at 10 coins = ₹1, up to 10% of an order excluding fees. Coins can expire — see the Wallet screen.
                   </Text>
                 </>
               )}
@@ -1239,9 +1229,7 @@ export const AccountComplianceScreen: React.FC = () => {
               {t.deleteAccountTitle}
             </Text>
             <Text style={[styles.legalText, { color: surface.textSecondary }]}>
-              Delete turant process hota hai (DPDP Act 2023): naam/phone/email turant
-              anonymize ho jayenge, saved addresses delete honge aur sign-in account
-              remove ho jayega. Ye action irreversible hai. Kya aap sure hain?
+              Deletion is immediate (DPDP Act 2023): your name, phone and email are anonymised, saved addresses are deleted and the sign-in account is removed. This cannot be undone. Are you sure?
             </Text>
             <View style={styles.modalBtnRow}>
               <Pressable

@@ -144,7 +144,7 @@ export const ServiceJobsScreen: React.FC = () => {
         <View style={{ flex: 1 }}>
           <Text style={[styles.title, { color: surface.textPrimary }]}>Provider Jobs</Text>
           <Text style={[styles.subtitle, { color: surface.textMuted }]}>
-            Open jobs · quote bhejo, customer chunega
+            Open jobs · send a quote, the customer chooses
           </Text>
         </View>
       </View>
@@ -167,10 +167,10 @@ export const ServiceJobsScreen: React.FC = () => {
           <View style={[styles.emptyCard, { borderColor: surface.border }]}>
             <Ionicons name="briefcase-outline" size={34} color={BRAND_COLORS.goldenYellow} />
             <Text style={[styles.emptyTitle, { color: surface.textPrimary }]}>
-              Abhi koi open job nahi
+              No open jobs right now
             </Text>
             <Text style={[styles.emptyText, { color: surface.textMuted }]}>
-              Naya job post hote hi yahan dikhega — 30 min window me quote bhejo.
+              New jobs appear here — send your quote within the 30-minute window.
             </Text>
           </View>
         ) : (
@@ -239,8 +239,7 @@ export const ServiceJobsScreen: React.FC = () => {
               style={[styles.input, styles.inputMulti, { color: surface.textPrimary, borderColor: surface.border }]}
             />
             <Text style={[styles.qHint, { color: surface.textMuted }]}>
-              Customer ko sabse sasta quote pehle dikhega. Raat (Night Job ON) = 1.5x rate —
-              breakup note me likh do.
+              The customer sees the lowest quote first. Night jobs (night duty on) are 1.5x — mention the breakdown in your note.
             </Text>
             {!!qErr && <Text style={styles.qErr}>{qErr}</Text>}
             <Pressable

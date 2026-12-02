@@ -244,7 +244,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
           <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>Shukriya! 🎉</Text>
           <Text style={[styles.doneSub, { color: surface.textSecondary }]}>
             {done.tipPaise > 0
-              ? `₹${(done.tipPaise / 100).toFixed(0)}  tip is added to the rider weekly settlement — 100% to the rider, no platform fee.`
+              ? `₹${(done.tipPaise / 100).toFixed(0)} tip is added to the rider weekly settlement — 100% to the rider, no platform fee.`
               : 'Your feedback improves the rider rating.'}
           </Text>
           <Pressable onPress={goHome} style={[styles.submitBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
@@ -359,7 +359,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
               </View>
             </View>
             <Text style={[styles.tipNote, { color: surface.textSecondary }]}>
-              Tip seedha rider ke weekly settlement me jata hai — 0% platform fee.
+              The tip goes straight into the rider weekly settlement with no platform fee.
             </Text>
             <View style={styles.tipGrid}>
               {TIP_PRESETS.map((preset) => {
@@ -402,7 +402,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
             <View style={styles.settleNoteRow}>
               <Ionicons name="bulb-outline" size={13} color={surface.textMuted} />
               <Text style={[styles.settleNote, { color: surface.textMuted }]}>
-                Tip rider payout ke saath settle hota hai (COD orders me rider collect karega).
+                The tip is settled with the rider payout; on cash-on-delivery orders the rider collects it.
               </Text>
             </View>
           </View>

@@ -199,8 +199,7 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
           >
             <Ionicons name="sparkles" size={20} color={BRAND_COLORS.goldenYellow} />
             <Text style={styles.heroText}>
-              Jo list me nahi mila, wo bhi milega — hum Makrana market se
-              direct laakar denge.
+              Anything not in the catalogue can still be sourced — we bring it directly from the Makrana market.
             </Text>
           </LinearGradient>
 
@@ -295,8 +294,7 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
           </Pressable>
 
           <Text style={[styles.footNote, { color: surface.textMuted }]}>
-            Ops team 1 working day me quote degi · quote pasand aaye to hi order
-            banega · koi advance nahi.
+            Our team sends a quote within one working day. An order is created only if you accept it — no advance payment.
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>

@@ -147,11 +147,11 @@ export const WalletScreen: React.FC = () => {
       // Wave 17 honesty: live redemption is server-side (checkout
       // create-order RPC -> wallet_redeem, service role only). Client-side
       // mutation would fake the passbook.
-      setToast(`${r.label}  applies at checkout — turn on Use Z-Coins while placing the order`);
+      setToast(`${r.label} applies at checkout — turn on Use Z-Coins while placing the order`);
       return;
     }
     if (balance < r.coins) {
-      setToast(`${r.coins - balance}  more coins needed for ${r.label}`);
+      setToast(`${r.coins - balance} more coins needed for ${r.label}`);
       return;
     }
     setBalance((b) => b - r.coins);
@@ -413,7 +413,7 @@ export const WalletScreen: React.FC = () => {
                 First 500 users — ₹100 bonus
               </Text>
               <Text style={{ fontSize: 12, color: surface.textMuted, marginTop: 1 }}>
-                1000 coins (90 din valid) — ek baar claim karo
+                1,000 coins, valid 90 days — claim once
               </Text>
             </View>
             <Text style={{ fontSize: 13, fontWeight: '900', color: BRAND_COLORS.goldenYellow }}>
@@ -522,7 +522,7 @@ export const WalletScreen: React.FC = () => {
               Debit &amp; Credit Cards — Coming Soon
             </Text>
             <Text style={{ fontSize: 12, color: surface.textMuted, marginTop: 2 }}>
-              Top-up & cards aa rahe hain — Z-Coins aaj hi checkout cash hain
+              Top-ups and cards are coming. Z-Coins already work at checkout.
             </Text>
           </View>
           <View
@@ -700,7 +700,7 @@ export const WalletScreen: React.FC = () => {
             onPress={() => {
               void Linking.openURL(
                 `https://wa.me/?text=${encodeURIComponent(
-                  'Try Zaff-It — Makrana own quick-commerce app. 25–30 minute delivery at mandi prices. Search Zaff-It on the Play Store.',
+                  'Try Zaff-It — Makrana’s own quick-commerce app. 25–30 minute delivery at mandi prices. Search Zaff-It on the Play Store.',
                 )}`,
               );
               setToast('WhatsApp opened — share the link to get 100 coins on your first order');
@@ -754,10 +754,10 @@ export const WalletScreen: React.FC = () => {
           </View>
           <View style={styles.missionMid}>
             <Text style={[styles.missionTitle, { color: surface.textPrimary }]}>
-              Upload Grocery Parchi List
+              Upload a grocery list
             </Text>
             <Text style={[styles.missionSub, { color: surface.textMuted }]}>
-              Parchi se order banao — +20 Z-Coins bonus
+              Build an order from a list — 20 Z-Coin bonus
             </Text>
           </View>
           <Pressable
@@ -783,7 +783,7 @@ export const WalletScreen: React.FC = () => {
               Z-Coins Rewards Bazaar
             </Text>
             <Text style={[styles.sectionSeeAll, { color: surface.textMuted }]}>
-              Exclusive Makrana dukan perks
+              Exclusive Makrana store perks
             </Text>
           </View>
           <ScrollView
@@ -1074,7 +1074,7 @@ export const WalletScreen: React.FC = () => {
                 accessibilityLabel="Continue"
                 style={({ pressed }) => [styles.celeBtn, pressed && { opacity: 0.9 }]}
               >
-                <Text style={styles.celeBtnText}>Badhai ho! Continue</Text>
+                <Text style={styles.celeBtnText}>Continue</Text>
               </Pressable>
             </View>
           ) : null}

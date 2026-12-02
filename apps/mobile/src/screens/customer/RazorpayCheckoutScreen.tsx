@@ -141,8 +141,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
             {outcome === 'failed' ? 'Payment failed' : 'Payment window closed'}
           </Text>
           <Text style={styles.stateSub}>
-            {failureText ? `${failureText}. ` : ''}Order save ho gaya hai — payment baad me Orders se retry kar
-            sakte ho. Confirmation server-side webhook se hota hai.
+            {failureText ? `${failureText}. ` : ''}Your order is saved. You can retry the payment from Orders later. Confirmation comes from the server-side webhook.
           </Text>
           <Pressable onPress={retry} style={styles.retryBtn} accessibilityRole="button" accessibilityLabel="Retry payment">
             <Text style={styles.retryText}>Try again</Text>

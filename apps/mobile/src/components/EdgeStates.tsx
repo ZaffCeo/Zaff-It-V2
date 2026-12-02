@@ -158,17 +158,17 @@ export const UnserviceableState: React.FC<
     <View style={[styles.wrap, style]}>
       <MascotHalo />
       <Text style={[styles.title, { color: surface.textPrimary }]}>
-        Hum jald aapke area me aa rahe hain!
+        We are coming to your area soon
       </Text>
       <Text style={[styles.subtitle, { color: surface.textSecondary }]}>
         {areaLabel
-          ? `"${areaLabel}"  is outside our delivery zone right now. We will start service here soon.`
+          ? `"${areaLabel}" is outside our delivery zone right now. We will start service here soon.`
           : 'Yeh location  is outside our delivery zone right now. We will start service here soon.'}
       </Text>
       {onAreaCheck ? (
         <GoldCta label="Check location again" onPress={onAreaCheck} icon="locate" />
       ) : null}
-      <SoftChip label="Makrana city full serviceable" icon="checkmark-circle" />
+      <SoftChip label="Full service across Makrana" icon="checkmark-circle" />
     </View>
   );
 };
@@ -182,13 +182,12 @@ export const EmptyCartPremium: React.FC<
     <View style={[styles.wrap, style]}>
       <MascotHalo size={120} />
       <Text style={[styles.title, { color: surface.textPrimary }]}>
-        Tokri bilkul khaali hai
+        Your cart is empty
       </Text>
       <Text style={[styles.subtitle, { color: surface.textSecondary }]}>
-        Doodh se lekar marble tak — Makrana ke stores se sab kuch 25–30 min me.
-        Zaffy ke liye kuch mangwao! 🛒
+        From milk to marble — everything from Makrana stores in 25–30 minutes. Ask Zaffy for anything.
       </Text>
-      <GoldCta label="Dukane Dekhein" onPress={onBrowse} icon="storefront-outline" />
+      <GoldCta label="Browse stores" onPress={onBrowse} icon="storefront-outline" />
       {onExplore ? (
         <Pressable
           onPress={onExplore}
@@ -221,8 +220,7 @@ export const NoResultsState: React.FC<
         "{query}" returned no results
       </Text>
       <Text style={[styles.subtitle, { color: surface.textSecondary }]}>
-        Spelling thodi alag ho sakti hai. Yeh popular items try karo —
-        galat spelling bhi Zaffy samajh leta hai 😉
+        Check the spelling, or try one of these popular items — Zaffy also understands close matches.
       </Text>
       <View style={styles.promptWrap}>
         {prompts.slice(0, 6).map((p) => (
@@ -243,7 +241,7 @@ export const NoResultsState: React.FC<
         ))}
       </View>
       {onExplore ? (
-        <GoldCta label="Categories Dekhein" onPress={onExplore} icon="grid-outline" />
+        <GoldCta label="Browse categories" onPress={onExplore} icon="grid-outline" />
       ) : null}
     </View>
   );

@@ -85,8 +85,7 @@ export const RiderSosModal: React.FC<{
             <View style={{ flex: 1 }}>
               <Text style={styles.title}>Emergency SOS</Text>
               <Text style={styles.subtitle}>
-                Control room ko turant alert bhejta hai — active order backup rider ko transfer ho
-                jata hai
+                Alerts the control room immediately and moves your active order to a backup rider
               </Text>
             </View>
             <Pressable

@@ -349,7 +349,7 @@ export const VipConciergeScreen: React.FC = () => {
               </Text>
             </View>
             <Text style={[styles.drawSub, { color: surface.textMuted }]}>
-              Weekly jackpot & giveaway tickets — Coming Soon. Har ₹500 spend par ticket apne aap judega, launch par bataya jayega.
+              Weekly jackpot and giveaway tickets are coming soon. A ticket is added for every ₹500 spent; details at launch.
             </Text>
             <View style={styles.soonPill}>
               <Text style={styles.soonPillText}>COMING SOON</Text>

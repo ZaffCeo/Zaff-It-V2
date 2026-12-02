@@ -191,8 +191,7 @@ export const AdminVaultScreen: React.FC = () => {
             <View style={styles.emptyWrap}>
               <Ionicons name="file-tray-outline" size={28} color={surface.textMuted} />
               <Text style={[styles.emptyText, { color: surface.textMuted }]}>
-                Koi COD deposit record nahi. Riders shift-end par cash deposit karte
-                hain — wahan entries yahan dikhengi.
+                No cash-on-delivery deposits yet. Riders deposit cash at shift end; those entries appear here.
               </Text>
             </View>
           </SectionCard>

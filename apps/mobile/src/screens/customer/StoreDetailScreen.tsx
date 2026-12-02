@@ -484,7 +484,7 @@ export const StoreDetailScreen: React.FC = () => {
             onPress={() => undefined}
           >
             <Text style={[styles.modalTitle, { color: D.textPrimary }]}>
-              Doosri dukan ka saman
+              Items from another store
             </Text>
             <Text style={[styles.modalBody, { color: D.textMuted }]}>
               {`Your cart has items from ${cartStoreName ?? 'another store'}. Replace them with items from this store (${displayName})?`}
@@ -515,7 +515,7 @@ export const StoreDetailScreen: React.FC = () => {
                 style={styles.modalReplace}
               >
                 <Text style={{ color: D.onPrimary, fontWeight: '800', fontSize: TYPOGRAPHY.bodySm.fontSize }}>
-                  Replace karein
+                  Replace
                 </Text>
               </Pressable>
             </View>

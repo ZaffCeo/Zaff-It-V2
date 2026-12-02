@@ -109,7 +109,7 @@ export const CatalogReviewScreen: React.FC = () => {
               }
               setRows((prev) => prev.filter((r) => r.id !== row.id));
               if (decision === 'approve') {
-                Alert.alert('Live', `${row.name}  is now published with a permanent Zaff product ID.`);
+                Alert.alert('Live', `${row.name} is now published with a permanent Zaff product ID.`);
               }
             },
           },
@@ -199,7 +199,7 @@ export const CatalogReviewScreen: React.FC = () => {
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Catalog Review</Text>
           <Text style={styles.subtitle}>
-            AI worker ke flagged products — approve karo, Zaff ID auto-milegi
+            Products flagged by the AI worker — approve to issue a Zaff product ID
           </Text>
         </View>
       </View>

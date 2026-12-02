@@ -175,11 +175,11 @@ export const MerchantInsightsCard: React.FC = () => {
           )}
 
           <Text style={[styles.sectionLabel, { color: surface.textSecondary }]}>
-            ⚠️ Low stock (turant mangwao)
+            Low stock — restock soon
           </Text>
           {insights.low_stock.slice(0, 3).map((p, i) => (
             <Text key={`${p.name}-${i}`} style={[styles.line, { color: surface.textPrimary }]}>
-              {p.name} — sirf {p.available} bacche
+              {p.name} — only {p.available} left
             </Text>
           ))}
           {insights.low_stock.length === 0 && (
@@ -187,7 +187,7 @@ export const MerchantInsightsCard: React.FC = () => {
           )}
 
           <Text style={[styles.sectionLabel, { color: surface.textSecondary }]}>
-            😴 7 din se nahi bika
+            No sales in 7 days
           </Text>
           {insights.unsold_7d.slice(0, 3).map((p, i) => (
             <Text key={`${p.name}-${i}`} style={[styles.line, { color: surface.textPrimary }]}>
@@ -195,7 +195,7 @@ export const MerchantInsightsCard: React.FC = () => {
             </Text>
           ))}
           {insights.unsold_7d.length === 0 && (
-            <Text style={[styles.line, { color: surface.textMuted }]}>Every item is selling.</Text>
+            <Text style={[styles.line, { color: surface.textMuted }]}>Every item is moving.</Text>
           )}
         </View>
       )}

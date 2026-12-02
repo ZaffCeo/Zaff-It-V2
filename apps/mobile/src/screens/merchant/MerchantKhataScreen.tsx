@@ -228,11 +228,10 @@ export const MerchantKhataScreen: React.FC = () => {
           <View style={[styles.emptyCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
             <Ionicons name="book-outline" size={28} color={surface.textMuted} />
             <Text style={[styles.emptyTitle, { color: surface.textPrimary }]}>
-              Khata link nahi hua
+              Ledger not linked
             </Text>
             <Text style={[styles.emptyBody, { color: surface.textSecondary }]}>
-              Aapki dukan abhi khata se linked nahi hai. Onboarding complete hone ke baad yahan
-              live khata dikhega.
+              Your store is not linked to the ledger yet. The live ledger appears here after onboarding.
             </Text>
           </View>
         ) : (
@@ -322,7 +321,7 @@ export const MerchantKhataScreen: React.FC = () => {
               </View>
               {detail.settlements.length === 0 ? (
                 <Text style={[styles.ledgerEmpty, { color: surface.textMuted }]}>
-                  Abhi koi settlement entry nahi — pehla delivered order ke baad entries banengi.
+                  No settlement entries yet — they appear after the first delivered order.
                 </Text>
               ) : (
                 detail.settlements.slice(0, 12).map((s) => {
@@ -400,7 +399,7 @@ export const MerchantKhataScreen: React.FC = () => {
               </View>
               {detail.recent_orders.length === 0 ? (
                 <Text style={[styles.ledgerEmpty, { color: surface.textMuted }]}>
-                  Abhi koi order nahi aaya.
+                  No orders yet.
                 </Text>
               ) : (
                 detail.recent_orders.map((o) => (
@@ -432,7 +431,7 @@ export const MerchantKhataScreen: React.FC = () => {
             </View>
 
             <Text style={[styles.footNote, { color: surface.textMuted }]}>
-              Settlements daily 8–10 AM batch me bank transfer hote hain · UTR-tracked
+              Settlements transfer to your bank in the 8–10 AM batch, tracked by UTR
             </Text>
           </>
         )}

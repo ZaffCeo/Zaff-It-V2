@@ -261,7 +261,7 @@ export const LaundryScreen: React.FC = () => {
           <View style={[styles.demoCard, { backgroundColor: surface.surface1 }]}>
             <Ionicons name="information-circle-outline" size={18} color={surface.textMuted} />
             <Text style={[styles.demoText, { color: surface.textMuted }]}>
-              Demo mode — login ke baad real pickup booking hogi.
+              Demo mode — real pickup booking starts after sign-in.
             </Text>
           </View>
         )}
@@ -331,7 +331,7 @@ export const LaundryScreen: React.FC = () => {
             <Text style={[styles.totalLabel, { color: surface.textMuted }]}>Total (display)</Text>
             <Text style={[styles.totalValue, { color: surface.textPrimary }]}>{rupees(displayTotal)}</Text>
             <Text style={[styles.totalNote, { color: surface.textMuted }]}>
-              Final price server pe rates se banta hai
+              The final price is calculated from server rates
             </Text>
           </View>
           <Pressable
@@ -359,7 +359,7 @@ export const LaundryScreen: React.FC = () => {
         </View>
         {!demo && orders.length === 0 && !loading && (
           <Text style={[styles.emptyText, { color: surface.textSecondary }]}>
-            Abhi koi laundry order nahi — upar se pieces chuno aur pehla pickup book karo!
+            No laundry orders yet. Choose your pieces above and book your first pickup.
           </Text>
         )}
         {orders.map((o) => {

@@ -326,7 +326,7 @@ export const MerchantAdsScreen: React.FC = () => {
             </View>
           </View>
           <Text style={[styles.bodyText, { color: surface.textMuted }]}>
-            Spend Rs0 — CPC/CPM pricing launch se pehle founder set karega; budget sirf prepaid cap hai.
+            Spend ₹0 — CPC and CPM pricing is set before launch; the budget is only a prepaid cap.
           </Text>
         </View>
 
@@ -387,12 +387,12 @@ export const MerchantAdsScreen: React.FC = () => {
               </View>
               {c.status === 'pending_review' ? (
                 <Text style={[styles.bodyText, { color: BRAND_COLORS.goldenYellow, marginTop: 6 }]}>
-                  ⏱ Admin review pending — SLA under 90 min. Approved hone ke baad search me "Sponsored" tag ke saath dikhega.
+                  Admin review pending — under 90 minutes. Once approved, the ad runs in search with a Sponsored tag.
                 </Text>
               ) : null}
               {c.status === 'approved' && c.payment_status === 'pending' ? (
                 <Text style={[styles.bodyText, { color: '#4EA8FF', marginTop: 6 }]}>
-                  ✅ Approved! Payment verify hone par live ho jayega.
+                  Approved. The ad goes live once payment is verified.
                 </Text>
               ) : null}
               {c.status === 'rejected' && c.rejection_note ? (
@@ -452,8 +452,7 @@ export const MerchantAdsScreen: React.FC = () => {
         {!loading && (payload?.campaigns.length ?? 0) === 0 && errorMsg === null ? (
           <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
             <Text style={[styles.bodyText, { color: surface.textSecondary }]}>
-              Abhi koi campaign nahi. "New" se pehla sponsored placement lagao —
-              aapke products/dukan search aur home pe "Sponsored" tag ke saath dikhenge.
+              No campaigns yet. Create your first sponsored placement with New — your products and store then appear in search and home with a Sponsored tag.
             </Text>
           </View>
         ) : null}

@@ -593,7 +593,7 @@ export const LoginOtpScreen: React.FC = () => {
 
                 {isOtpValid && loading ? (
                   <Text style={[styles.autoVerifyText, { color: BRAND_COLORS.electricGreen }]}>
-                    ✓ Verify ho raha hai…
+                    Verifying…
                   </Text>
                 ) : (
                   <PrimaryButton

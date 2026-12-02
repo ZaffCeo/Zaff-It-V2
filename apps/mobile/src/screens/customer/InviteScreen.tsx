@@ -150,12 +150,11 @@ export const InviteScreen: React.FC = () => {
         >
           <View style={styles.heroBadge}>
             <Ionicons name="gift" size={13} color={BRAND_COLORS.charcoalBlack} />
-            <Text style={styles.heroBadgeText}>DOSTO KE SAATH BADHO</Text>
+            <Text style={styles.heroBadgeText}>GROW WITH FRIENDS</Text>
           </View>
           <Text style={styles.heroTitle}>Gift ₹50, Get ₹50</Text>
           <Text style={styles.heroSub}>
-            Dost ka pehla order deliver hone par dono ko ₹50 wallet coins —
-            aur invites poore karo to Pro + rewards tak!
+            You both get ₹50 in wallet coins when your friend’s first order is delivered. Complete more invites to unlock Pro and rewards.
           </Text>
 
           {summary !== null ? (
@@ -190,7 +189,7 @@ export const InviteScreen: React.FC = () => {
         <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-              Aapka Personalized Code
+              Your personal code
             </Text>
             <View style={styles.verifiedChip}>
               <Ionicons name="checkmark-circle" size={12} color={BRAND_COLORS.electricGreen} />
@@ -226,7 +225,7 @@ export const InviteScreen: React.FC = () => {
         {/* Share channels */}
         <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
           <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-            Bhejo apne dosto ko
+            Send to your friends
           </Text>
           <Pressable
             onPress={handleWhatsApp}
@@ -283,8 +282,7 @@ export const InviteScreen: React.FC = () => {
             </View>
           ))}
           <Text style={[styles.bodyText, { color: surface.textMuted, marginTop: 8 }]}>
-            Ladder: 5 invites = 1 month Pro · 10 = +₹100 & Pro · 25 = Zaff Star badge.
-            Ek device se sirf ek referral.
+            Rewards: 5 invites = 1 month Pro · 10 = ₹100 extra and Pro · 25 = Zaff Star badge. One referral per device.
           </Text>
         </View>
 
@@ -292,7 +290,7 @@ export const InviteScreen: React.FC = () => {
         {rewards.length > 0 ? (
           <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
             <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-              Aapka Recent Reward Record
+              Your recent rewards
             </Text>
             {rewards.map((r) => (
               <View key={r.id} style={styles.rewardRow}>

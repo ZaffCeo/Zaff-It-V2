@@ -301,7 +301,7 @@ td.c { text-align: right; white-space: nowrap; }
 </table>
 <div class="foot">
   Computer-generated invoice — signature not required.<br/>
-  Yeh Zaff-It digital bill hai. Support: Zaff-It app · Orders &amp; Support.
+  This is the Zaff-It digital bill. Support: the Zaff-It app · Orders and Support.
 </div>
 </body></html>`;
 };
@@ -786,7 +786,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
               ok: false,
               text:
                 added > 0
-                  ? `${added}  items are in your cart. The rest are from another store — clear the cart first.`
+                  ? `${added} items are in your cart. The rest are from another store — clear the cart first.`
                   : 'Your cart has items from another store. Clear the cart, then use Order again.',
             });
             return;
@@ -798,7 +798,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
       setReorderNotice({
         orderId: order.id,
         ok: true,
-        text: `${added}  items added to your cart.`,
+        text: `${added} items added to your cart.`,
       });
     },
     [addToCart],
@@ -1245,7 +1245,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                 ))}
                 {selectedOrder.items.length === 0 && (
                   <Text style={[styles.billUnit, { color: surface.textMuted, paddingVertical: 8 }]}>
-                    Items ki detail is purane order me save nahi thi.
+                    Item details were not saved for this older order.
                   </Text>
                 )}
 
@@ -1371,7 +1371,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                       }}
                     >
                       <Text style={{ color: surface.textMuted, fontSize: 12.5, fontWeight: '700' }}>
-                        Theek hai
+                        Okay
                       </Text>
                     </Pressable>
                   </View>
@@ -1562,8 +1562,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                 {returnOrder?.order_number ?? ''} • {formatPaise(returnOrder?.total_paise ?? 0)}
               </Text>
               <Text style={[styles.storeName, { color: surface.textMuted }]}>
-                Delivery ke 48 ghante ke andar return request kar sakte ho. Merchant/admin
-                decide karega — approve hone par refund store ke saath settle hoga.
+                You can request a return within 48 hours of delivery. The merchant or admin decides; approved refunds are settled with the store.
               </Text>
 
               <View style={[styles.divider, { backgroundColor: surface.border }]} />

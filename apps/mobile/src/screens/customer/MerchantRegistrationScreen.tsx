@@ -172,8 +172,7 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
             <Ionicons name="storefront-outline" size={30} color={BRAND_COLORS.charcoalBlack} />
             <Text style={styles.heroTitle}>Merchant / Seller Registration</Text>
             <Text style={styles.heroSub}>
-              Apni dukaan ya service Zaff-It se connect karo — same account, ek tap me
-              Customer ↔ Business switch
+              Connect your shop or service to Zaff-It — one account, switch between customer and business in a tap
             </Text>
           </LinearGradient>
 
@@ -184,12 +183,10 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
                 Welcome, Business Partner! 🎉
               </Text>
               <Text style={[styles.doneSub, { color: surface.textSecondary }]}>
-                Aapka merchant account ban gaya. Ab Merchant workspace khul raha hai —
-                Store tab me jaake apni dukaan details complete karo aur "OPEN" karo.
+                Your merchant account is ready. The merchant workspace is opening — complete your store details in the Store tab and set the store to OPEN.
               </Text>
               <Text style={[styles.doneNote, { color: surface.textMuted }]}>
-                KYC verification baad me admin karega — tab tak aap apna store manage kar
-                sakte ho.
+                An admin verifies KYC later. You can manage your store meanwhile.
               </Text>
             </View>
           ) : (
@@ -266,8 +263,7 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
                 )}
               </Pressable>
               <Text style={[styles.footNote, { color: surface.textMuted }]}>
-                Registration FREE hai · Store "CLOSED" se start hota hai — details bhar ke
-                jab chahe OPEN karo · KYC admin verify karega
+                Registration is free · Your store starts as CLOSED — fill in the details and open it whenever you are ready · An admin verifies KYC
               </Text>
             </>
           )}

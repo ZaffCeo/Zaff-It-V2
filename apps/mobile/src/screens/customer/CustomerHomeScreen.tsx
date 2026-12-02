@@ -387,7 +387,7 @@ export const CustomerHomeScreen: React.FC = () => {
   }, [fetchZaffAds]);
 
   useEffect(() => {
-    // Real nearby stores (Aapke Aas-Paas Ki Dukanein). Falls back to the
+    // Real nearby stores (Stores near you). Falls back to the
     // seeded Makrana pilot stores when the backend isn't wired.
     if (!isSupabaseConfigured()) return;
     void (async () => {
@@ -1055,7 +1055,7 @@ export const CustomerHomeScreen: React.FC = () => {
         ))}
         {items.length === 0 ? (
           <Text style={[styles.rowEmpty, { color: surface.textMuted }]}>
-            Is section ke items jald aa rahe hain
+            Items in this section are coming soon
           </Text>
         ) : null}
       </ScrollView>
@@ -1152,7 +1152,7 @@ export const CustomerHomeScreen: React.FC = () => {
           if (item.type === 'category') {
             setSearchQuery('');
             setSelectedCategory(item.id);
-            setHomeToast(`${item.title}  catalogue is shown below`);
+            setHomeToast(`${item.title} catalogue is shown below`);
             return;
           }
           // Shop: real backend ids are UUIDs -> scope results to that store
@@ -1466,13 +1466,13 @@ export const CustomerHomeScreen: React.FC = () => {
         'DIRECT HARVEST',
       )}
 
-      {/* Aapke Aas-Paas Ki Dukanein — real stores */}
+      {/* Stores near you — real stores */}
       <View style={styles.rowSection}>
         <View style={styles.sectionHeaderRow}>
           <View style={styles.rowTitleWrap}>
             <Ionicons name="storefront-outline" size={16} color={BRAND_COLORS.goldenYellowPressed} />
             <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-              Aapke Aas-Paas Ki Dukanein
+              Stores near you
             </Text>
           </View>
           <Text style={[styles.storesCount, { color: surface.textMuted }]}>
@@ -1495,7 +1495,7 @@ export const CustomerHomeScreen: React.FC = () => {
                 });
                 setSelectedCategory('All');
                 setSearchQuery(ad.store_name);
-                setHomeToast(`${ad.store_name}  catalogue is shown below · Sponsored`);
+                setHomeToast(`${ad.store_name} catalogue is shown below · Sponsored`);
               }}
               accessibilityRole="button"
               accessibilityLabel={`Sponsored: ${ad.store_name}`}
@@ -1531,7 +1531,7 @@ export const CustomerHomeScreen: React.FC = () => {
                 // Filter the product grid to this store's catalogue (real filter).
                 setSelectedCategory('All');
                 setSearchQuery(st.name);
-                setHomeToast(`${st.name}  catalogue is shown below`);
+                setHomeToast(`${st.name} catalogue is shown below`);
               }}
               accessibilityRole="button"
               accessibilityLabel={st.name}
@@ -1608,7 +1608,7 @@ export const CustomerHomeScreen: React.FC = () => {
             <Text style={styles.conciergeBadgeText}>◆ MAKRANA MARBLE & BULK CONCIERGE</Text>
           </View>
           <Text style={styles.conciergeTitle}>
-            Shaadi, party ya koi aisi cheez jo list me nahi mili?
+            A wedding, a party, or something not in the catalogue?
           </Text>
           <Text style={styles.conciergeSub}>
             Bulk paani ki bottles, marble cutting tools ya koi special kirana
@@ -1725,7 +1725,7 @@ export const CustomerHomeScreen: React.FC = () => {
       {/* Coming Soon — new verticals (W7 backend live; honest placeholders) */}
       <View style={styles.sectionHeaderRow}>
         <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-          Jaldi Aa Raha Hai ✨
+          Coming soon
         </Text>
       </View>
       <ScrollView
@@ -1962,7 +1962,7 @@ export const CustomerHomeScreen: React.FC = () => {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
-                  Parchi ya WhatsApp list
+                  Photo or WhatsApp list
                 </Text>
                 <Text style={[styles.modalSubtitle, { color: surface.textMuted }]}>
                   Har line ya comma par ek item — hum catalogue se match karke basket me daal denge.
@@ -2021,7 +2021,7 @@ export const CustomerHomeScreen: React.FC = () => {
                     { color: parchiTab === 'photo' ? BRAND_COLORS.goldenYellow : surface.textPrimary },
                   ]}
                 >
-                  Parchi Photo (OCR)
+                  Photo of a list (OCR)
                 </Text>
               </Pressable>
             </View>
@@ -2030,10 +2030,10 @@ export const CustomerHomeScreen: React.FC = () => {
               <View style={[styles.parchiPhotoBox, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
                 <Ionicons name="scan-outline" size={26} color="#16A34A" />
                 <Text style={[styles.parchiPhotoTitle, { color: surface.textPrimary }]}>
-                  Parchi ki photo kheencho ya gallery se chuno
+                  Take a photo of your list or choose one from the gallery
                 </Text>
                 <Text style={[styles.parchiPhotoSub, { color: surface.textMuted }]}>
-                  AI OCR: Hindi · English · Hinglish handwritten parchi padh leta hai
+                  OCR reads handwritten lists in Hindi, English or Hinglish
                 </Text>
                 <View style={styles.parchiPhotoBtnRow}>
                   <Pressable
@@ -2060,7 +2060,7 @@ export const CustomerHomeScreen: React.FC = () => {
                 {ocrBusy && (
                   <View style={styles.ocrBusyRow}>
                     <Text style={[styles.ocrBusyText, { color: surface.textSecondary }]}>
-                      AI parchi padh raha hai…
+                      Reading your list…
                     </Text>
                   </View>
                 )}
@@ -2128,7 +2128,7 @@ export const CustomerHomeScreen: React.FC = () => {
                         </>
                       ) : (
                         <Text style={[styles.parchiNoMatch, { color: STATUS_COLORS.error }]}>
-                          Match nahi mila
+                          No matches found
                         </Text>
                       )}
                     </View>

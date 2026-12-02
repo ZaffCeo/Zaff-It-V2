@@ -374,15 +374,14 @@ export const ProScreen: React.FC = () => {
               </Pressable>
             ) : (
               <Text style={[styles.bodyText, { color: surface.textMuted, marginTop: 8 }]}>
-                Purchase us role ki app se hota hai — yahan sirf price transparent hai.
+                Purchase happens in that role app. The price shown here is for reference.
               </Text>
             )}
           </View>
         ))}
 
         <Text style={[styles.bodyText, { color: surface.textMuted, paddingHorizontal: 4 }]}>
-          Payment confirmation sirf server-side webhook se hoti hai — popup success signal hai,
-          proof nahi. Pro activate hone pe free delivery + ₹0 handling checkout mein auto-apply.
+          Payment is confirmed only by the server-side webhook; the popup is a signal, not proof. Once Pro is active, free delivery and zero handling fees apply automatically at checkout.
         </Text>
       </ScrollView>
     </SafeAreaView>

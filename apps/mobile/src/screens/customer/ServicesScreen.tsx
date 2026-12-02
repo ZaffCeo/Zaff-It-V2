@@ -63,7 +63,7 @@ const CATEGORIES: Array<{
   { key: 'repair', label: 'Repair', icon: 'hammer-outline', hint: 'Bijli, plumbing, furniture' },
   { key: 'cleaning', label: 'Cleaning', icon: 'sparkles-outline', hint: 'Ghar, safai deep clean' },
   { key: 'appliance', label: 'Appliance', icon: 'tv-outline', hint: 'Fan, AC, fridge, cooler' },
-  { key: 'tutoring', label: 'Tuition', icon: 'book-outline', hint: 'Padhai, coaching ghar pe' },
+  { key: 'tutoring', label: 'Tuition', icon: 'book-outline', hint: 'Tuition and coaching at home' },
   { key: 'beauty', label: 'Beauty', icon: 'cut-outline', hint: 'Salon, grooming ghar pe' },
   { key: 'other', label: 'Other', icon: 'apps-outline', hint: 'Baaki sab kaam' },
 ];
@@ -387,7 +387,7 @@ export const ServicesScreen: React.FC = () => {
       <View style={[styles.trustStrip, { backgroundColor: dark ? 'rgba(255,199,3,0.08)' : '#FFF7DC' }]}>
         <Ionicons name="shield-checkmark" size={14} color="#8A6D00" />
         <Text style={styles.trustText}>
-          Payment kaam Satisfy hone ke baad capture hota hai — pehle sirf booking confirm hoti hai
+          Payment is captured after the job is marked complete — the booking is confirmed first
         </Text>
       </View>
 
@@ -413,7 +413,7 @@ export const ServicesScreen: React.FC = () => {
             <View style={[styles.pendingChip, { backgroundColor: dark ? 'rgba(245,158,11,0.15)' : '#FEF3C7' }]}>
               <Ionicons name="hourglass-outline" size={13} color="#92400E" />
               <Text style={[styles.pendingChipText, { color: '#92400E' }]}>
-                Aapki verification Zaff office me pending hai — 24-48 ghante
+                Your verification is pending with our team — 24–48 hours
               </Text>
             </View>
           )}
@@ -429,7 +429,7 @@ export const ServicesScreen: React.FC = () => {
           >
             <Ionicons name="briefcase-outline" size={18} color={BRAND_COLORS.goldenYellow} />
             <Text style={[styles.providerText, { color: surface.textPrimary }]}>
-              Provider mode ON — naye jobs dekho
+              Provider mode on — view new jobs
             </Text>
             <Ionicons name="chevron-forward" size={16} color={surface.textMuted} />
           </Pressable>
@@ -446,7 +446,7 @@ export const ServicesScreen: React.FC = () => {
           <View style={{ paddingVertical: 60, alignItems: 'center' }}>
             <ActivityIndicator color={BRAND_COLORS.goldenYellow} size="large" />
             <Text style={[styles.muted, { color: surface.textMuted, marginTop: 10 }]}>
-              Aapke jobs load ho rahe hain…
+              Loading your jobs…
             </Text>
           </View>
         ) : err ? (
@@ -461,11 +461,10 @@ export const ServicesScreen: React.FC = () => {
           <View style={[styles.emptyCard, { borderColor: surface.border }]}>
             <Ionicons name="construct-outline" size={34} color={BRAND_COLORS.goldenYellow} />
             <Text style={[styles.emptyTitle, { color: surface.textPrimary }]}>
-              Koi kaam post nahi kiya abhi
+              No jobs posted yet
             </Text>
             <Text style={[styles.emptyText, { color: surface.textMuted }]}>
-              "Kaam Post" dabao — fan kharab, safai, tuition… kuch bhi. Verified pros aapko
-              30 min me quote denge. Cheapest ya best wala chuno.
+              Tap Post a job for anything — a faulty fan, cleaning, tuition. Verified professionals quote within 30 minutes; pick the cheapest or best-rated.
             </Text>
           </View>
         ) : (
@@ -574,7 +573,7 @@ export const ServicesScreen: React.FC = () => {
                 )}
                 {r.status === 'open' && openQuotes.length === 0 && (
                   <Text style={[styles.windowText, { color: surface.textMuted }]}>
-                    Abhi tak koi quote nahi — thoda ruko, pros ko search me time lagta hai.
+                    No quotes yet. Professionals need a little time to respond.
                   </Text>
                 )}
 
@@ -611,7 +610,7 @@ export const ServicesScreen: React.FC = () => {
         {/* Explainer — doc §15 rules */}
         <View style={[styles.explainerCard, { borderColor: surface.border }]}>
           <Text style={[styles.explainerTitle, { color: surface.textPrimary }]}>
-            Zaff Service kaise kaam karta hai?
+            How Zaff Service works
           </Text>
           {[
             { i: 'create-outline', t: 'Post a job — describe it in text; the area comes from your delivery zone' },
@@ -627,9 +626,7 @@ export const ServicesScreen: React.FC = () => {
             </View>
           ))}
           <Text style={[styles.explainerFine, { color: surface.textMuted }]}>
-            Note: 30-min me quote na mile to ₹199 auto-assign fallback — scheduled worker ke
-            saath enable hoga (aane wala update). Provider verification ke baad hi quotes
-            dikhte hain.
+            Note: if no quote arrives in 30 minutes, a ₹199 auto-assign fallback applies once the scheduled worker is enabled. Quotes appear only from verified providers.
           </Text>
         </View>
       </ScrollView>
@@ -735,7 +732,7 @@ export const ServicesScreen: React.FC = () => {
               </Pressable>
             </View>
             <Text style={[styles.applyIntro, { color: surface.textMuted }]}>
-              ₹199/month · docs + personal verification ke baad aapko jobs milte hain. Payment Satisfy ke baad capture hota hai — no-show pe ₹50 compensation.
+              ₹199 per month. Jobs unlock after document and identity verification. Payment is captured when the job is marked complete; a no-show earns ₹50 compensation.
             </Text>
             <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Your name</Text>
             <TextInput

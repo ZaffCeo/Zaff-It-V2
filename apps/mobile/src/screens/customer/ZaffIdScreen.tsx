@@ -256,8 +256,7 @@ export const ZaffIdScreen: React.FC = () => {
                   </View>
                 ))}
                 <Text style={styles.sectionFootnote}>
-                  "Connected" sirf tab jab tak integration actually live hai — future products launch
-                  hone par apne aap connect honge.
+                  Connected appears only while an integration is live. Future products connect automatically at launch.
                 </Text>
               </View>
             ) : null}
@@ -282,8 +281,7 @@ export const ZaffIdScreen: React.FC = () => {
             ) : null}
 
             <Text style={styles.privacyFoot}>
-              ZaffID aapka phone number ya private data expose nahi karta. Public ID se koi login nahi
-              hota — ye sirf ek permanent identity label hai.
+              ZaffID never exposes your phone number or private data. A public ID cannot be used to sign in; it is only a permanent identity label.
             </Text>
           </>
         )}

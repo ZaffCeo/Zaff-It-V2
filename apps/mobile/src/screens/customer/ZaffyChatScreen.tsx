@@ -413,7 +413,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
               <Text style={styles.emptyMascot}>🤖</Text>
               <Text style={styles.emptyTitle}>Main Zaffy hoon!</Text>
               <Text style={styles.emptySub}>
-                Shopping, order tracking, support — sab me madad karunga. Hindi, Hinglish ya English, jaise chaho.
+                I can help with shopping, order tracking and support — in Hindi, Hinglish or English.
               </Text>
               <View style={styles.suggestionWrap}>
                 {SUGGESTIONS.map((s) => (
@@ -519,7 +519,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 <Switch value={memoryEnabled} onValueChange={(v) => void toggleMemory(v)} />
               </View>
               <Text style={styles.memoryNote}>
-                Zaffy sirf aapki approved preferences yaad rakhta hai. kabhi bhi delete kar sakte ho.
+                Zaffy remembers only the preferences you approve, and you can delete them anytime.
               </Text>
               {memories.map((m) => (
                 <View key={m.id} style={styles.memoryRow}>

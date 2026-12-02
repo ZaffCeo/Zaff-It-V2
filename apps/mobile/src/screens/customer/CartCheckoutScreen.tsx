@@ -410,7 +410,7 @@ export const CartCheckoutScreen: React.FC = () => {
 
     if (outsideZone) {
       setErrorMsg(
-        `${t.outsideServiceArea}  — change the delivery address and try again.`,
+        `${t.outsideServiceArea} — change the delivery address and try again.`,
       );
       return;
     }
@@ -772,7 +772,7 @@ export const CartCheckoutScreen: React.FC = () => {
             >
               <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>Did you forget? 🛒</Text>
               <Text style={[styles.forgotSub, { color: surface.textMuted }]}>
-                Isi store se — ek tap me cart me add karein
+                From this store — add to cart in one tap
               </Text>
               <ScrollView
                 horizontal

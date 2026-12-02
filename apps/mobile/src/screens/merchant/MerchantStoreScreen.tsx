@@ -150,7 +150,7 @@ export const MerchantStoreScreen: React.FC = () => {
           rows.map((r) => (r.id === store.id ? { ...r, is_open: next } : r)),
         );
         setNote(
-          `${store.name ?? 'Store'}  is now ${next ? 'OPEN' : 'CLOSED'} — customers see it immediately.`,
+          `${store.name ?? 'Store'} is now ${next ? 'OPEN' : 'CLOSED'} — customers see it immediately.`,
         );
       }
     } catch (e) {
@@ -259,7 +259,7 @@ export const MerchantStoreScreen: React.FC = () => {
               : r,
           ),
         );
-        setNote(`${editFor.name ?? 'Store'}  settings saved`);
+        setNote(`${editFor.name ?? 'Store'} settings saved`);
         setEditFor(null);
       }
     } catch (e) {
@@ -310,7 +310,7 @@ export const MerchantStoreScreen: React.FC = () => {
               Shopping mode
             </Text>
             <Text style={[styles.customerSwitchSub, { color: surface.textSecondary }]}>
-              Customer mode me switch karke apne liye order karo
+              Switch to customer mode to order for yourself
             </Text>
           </View>
           <Ionicons name="swap-horizontal" size={18} color={BRAND_COLORS.goldenYellow} />
@@ -346,8 +346,7 @@ export const MerchantStoreScreen: React.FC = () => {
             <View style={styles.emptyWrap}>
               <Ionicons name="storefront-outline" size={28} color={surface.textMuted} />
               <Text style={[styles.emptyText, { color: surface.textMuted }]}>
-                Aapke account se koi store linked nahi hai. Dukan onboarding ke baad
-                stores yahan dikhenge.
+                No store is linked to your account. Stores appear here after store onboarding.
               </Text>
             </View>
           </SectionCard>
@@ -520,7 +519,7 @@ export const MerchantStoreScreen: React.FC = () => {
                 style={[styles.editInput, { borderColor: surface.border, color: surface.textPrimary, backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9' }]}
               />
               <Text style={[styles.editHint, { color: surface.textMuted }]}>
-                GSTIN sirf record hoga — invoice me line-wise GST breakup Phase-2 me aayega.
+                GSTIN is stored for records only. A line-wise GST breakup on invoices arrives in Phase 2.
               </Text>
             </View>
 
