@@ -112,7 +112,7 @@ if (process.env.TIERS_TEST) {
 }
 if (process.env.LOGIN_TEST) {
   const allBtns = [...document.querySelectorAll('div[role=button],button,[role=button]')];
-  const btn = allBtns.find((b) => /OTP bhejo|Send OTP|Get Started|Bhejo|Continue/i.test(b.textContent || ''));
+  const btn = allBtns.find((b) => /OTP bhejo|Send OTP|Send code|Get Started|Bhejo|Continue/i.test(b.textContent || ''));
   const inputs = [...document.querySelectorAll('input')];
   console.log('LOGIN INPUTS:', inputs.length, 'CTA:', btn ? btn.textContent.trim().slice(0,30) : 'none');
   const setVal2 = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set;
@@ -128,14 +128,14 @@ if (process.env.LOGIN_TEST) {
   await new Promise((r) => setTimeout(r, 900));
   const body = document.body.textContent.replace(/\s+/g, ' ');
   console.log('AFTER SEND:', body.slice(0, 320));
-  const demoMatch = body.match(/Demo OTP: (\d{6})/);
+  const demoMatch = body.match(/Demo (?:OTP|code): (\d{6})/);
   console.log('DEMO CODE VISIBLE:', demoMatch ? demoMatch[1] : 'NO');
   if (!demoMatch) process.exit(1);
 
   // Phase 2: true 6-box OTP input — digit-by-digit typing must distribute,
   // auto-advance, and auto-submit on the 6th digit -> demo session created.
   const otpInputs = [...document.querySelectorAll('input')].filter(
-    (el) => el.getAttribute('maxlength') === '1' || el.closest('[aria-label*="OTP"]'),
+    (el) => el.getAttribute('maxlength') === '1' || /digit \d/.test(el.getAttribute('aria-label') || ''),
   );
   console.log('OTP BOXES:', otpInputs.length);
   if (otpInputs.length < 6) { console.log('RESULT: FAIL otp-boxes'); process.exit(1); }
