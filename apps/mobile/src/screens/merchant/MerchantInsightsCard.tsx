@@ -107,7 +107,7 @@ export const MerchantInsightsCard: React.FC = () => {
           color={BRAND_COLORS.goldenYellowPressed}
         />
         <Text style={[styles.title, { color: surface.textPrimary }]}>
-          Aaj ka Intelligence
+          Today's intelligence
         </Text>
         <View
           style={[
@@ -128,7 +128,7 @@ export const MerchantInsightsCard: React.FC = () => {
             {insights.today_orders}
           </Text>
           <Text style={[styles.metricLabel, { color: surface.textMuted }]}>
-            Aaj ke orders
+            Today's orders
           </Text>
         </View>
         <View style={styles.metric}>
@@ -136,7 +136,7 @@ export const MerchantInsightsCard: React.FC = () => {
             {inr(insights.today_revenue_paise)}
           </Text>
           <Text style={[styles.metricLabel, { color: surface.textMuted }]}>
-            Aaj ki sale
+            Today's sales
           </Text>
         </View>
         <View style={styles.metric}>

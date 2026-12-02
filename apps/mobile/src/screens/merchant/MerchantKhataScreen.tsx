@@ -251,7 +251,7 @@ export const MerchantKhataScreen: React.FC = () => {
               <View style={styles.cardHead}>
                 <Ionicons name="stats-chart" size={15} color={BRAND_COLORS.goldenYellow} />
                 <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>
-                  Aaj — Cash vs Online
+                  Today — cash vs online
                 </Text>
                 <View style={[styles.livePill, { backgroundColor: 'rgba(255,199,3,0.14)' }]}>
                   <Text style={[styles.liveText, { color: BRAND_COLORS.goldenYellow }]}>
@@ -291,7 +291,7 @@ export const MerchantKhataScreen: React.FC = () => {
                 />
               </View>
               <Text style={[styles.shareNote, { color: surface.textMuted }]}>
-                Gold = cash share · Kal ke settlement me daily batch 8–10 AM
+                Gold = cash share · paid out in the next 8–10 AM settlement batch
               </Text>
             </View>
 
@@ -301,7 +301,7 @@ export const MerchantKhataScreen: React.FC = () => {
                 <View style={styles.cardHead}>
                   <Ionicons name="bar-chart-outline" size={15} color={BRAND_COLORS.goldenYellow} />
                   <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>
-                    Pichle 7 din
+                    Last 7 days
                   </Text>
                   <View style={styles.legendRow}>
                     <View style={[styles.legendDot, { backgroundColor: BRAND_COLORS.goldenYellow }]} />

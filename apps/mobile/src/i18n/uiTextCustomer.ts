@@ -220,6 +220,7 @@ const rows: Row[] = [
     'Catalogue me na ho to bhi saman mil sakta hai — hum use direct Makrana market se laate hain.',
   ],
   ['What would you like to order? *', 'आप क्या ऑर्डर करना चाहते हैं? *', 'Aap kya order karna chahte hain? *'],
+  ['Add a few details (at least 10 characters)', 'कुछ विवरण जोड़ें (कम से कम 10 अक्षर)', 'Thoda detail likhein (kam se kam 10 characters)'],
   ['Approx budget (optional)', 'अनुमानित बजट (वैकल्पिक)', 'Approx budget (optional)'],
   ['Delivery area', 'डिलीवरी क्षेत्र', 'Delivery area'],
   ['Submitting…', 'भेजा जा रहा है…', 'Submit ho raha hai…'],

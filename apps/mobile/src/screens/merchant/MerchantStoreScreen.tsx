@@ -454,7 +454,7 @@ export const MerchantStoreScreen: React.FC = () => {
               {editFor?.name ?? 'Store'} — settings edit
             </Text>
             <Text style={[styles.editSub, { color: surface.textMuted }]}>
-              Timings (24h HH:MM), prep time, min order aur GSTIN
+              Timings (24h HH:MM), prep time, minimum order and GSTIN
             </Text>
 
             <View style={styles.editRow}>

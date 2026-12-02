@@ -819,8 +819,7 @@ export const AccountComplianceScreen: React.FC = () => {
               </View>
             </View>
             <Text style={[styles.personaDesc, { color: surface.textSecondary }]}>
-              Ghar, daily groceries & errands — Makrana ke local stores se 25-30 min
-              Zaff Kwick delivery, doorstep riders aur Request-It errands.
+              Daily groceries and errands from Makrana stores in 25–30 minutes — Zaff Kwick delivery, doorstep riders and Request-It errands.
             </Text>
           </View>
 

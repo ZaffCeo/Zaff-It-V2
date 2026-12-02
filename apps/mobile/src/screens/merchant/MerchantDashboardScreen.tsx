@@ -329,7 +329,7 @@ export const MerchantDashboardScreen: React.FC<MerchantDashboardScreenProps> = (
         <MerchantKhataCard />
         <MerchantSettlementCard />
 
-        {/* Aaj ka Intelligence (live RPC + demo fallback) */}
+        {/* Today's intelligence (live RPC + demo fallback) */}
         <MerchantInsightsCard />
 
         {/* Active SLA Timer Banner */}

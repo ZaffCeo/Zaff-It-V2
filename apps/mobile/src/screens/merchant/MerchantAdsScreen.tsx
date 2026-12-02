@@ -462,7 +462,7 @@ export const MerchantAdsScreen: React.FC = () => {
         <View style={styles.modalBackdrop}>
           <ScrollView contentContainerStyle={styles.modalSheetScroll}>
             <View style={[styles.modalSheet, { backgroundColor: surface.background, borderColor: surface.border }]}>
-              <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>Naya Ad Campaign</Text>
+              <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>New ad campaign</Text>
 
               <View style={styles.formatRow}>
                 {FORMATS.map((f) => (

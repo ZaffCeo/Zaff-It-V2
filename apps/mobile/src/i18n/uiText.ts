@@ -1,6 +1,7 @@
 import type { AppLanguage } from './types';
 import { UI_TEXT_EXTRA } from './uiTextExtra';
 import { UI_TEXT_CUSTOMER } from './uiTextCustomer';
+import { UI_TEXT_OPS } from './uiTextOps';
 
 /**
  * Source-text catalog.
@@ -160,6 +161,7 @@ const CATALOG: Record<string, UiTranslation> = {
   ...UI_TEXT,
   ...UI_TEXT_EXTRA,
   ...UI_TEXT_CUSTOMER,
+  ...UI_TEXT_OPS,
 };
 
 const normalise = (value: string): string => value.replace(/\s+/g, ' ').trim();
