@@ -1258,7 +1258,7 @@ export const CustomerHomeScreen: React.FC = () => {
           </View>
           <View style={styles.askZaffyTitleWrap}>
             <Text style={styles.askZaffyTitle}>Ask Zaffy</Text>
-            <Text style={styles.askZaffySub}>Kya mangwana hai?</Text>
+            <Text style={styles.askZaffySub}>{t.askZaffySubtitle}</Text>
           </View>
           <Pressable
             onPress={() => openZaffyWithPrompt('')}

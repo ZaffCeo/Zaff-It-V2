@@ -36,6 +36,7 @@ import { useAppStore } from '@/store/useAppStore';
 import {
   getTranslation,
   LANGUAGE_LABELS,
+  LANGUAGE_ORDER,
   type AppLanguage,
 } from '@/i18n/translations';
 import {
@@ -54,7 +55,7 @@ import {
   type ChromeMode,
 } from '@/components/Chrome';
 
-const LANGUAGES: AppLanguage[] = ['en', 'hi', 'hi-Latn'];
+const LANGUAGES: AppLanguage[] = LANGUAGE_ORDER;
 type ProfileData = {
   fullName: string | null;
   avatarUrl: string | null;
