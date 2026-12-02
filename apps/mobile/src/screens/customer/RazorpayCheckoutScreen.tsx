@@ -102,6 +102,12 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
             {orderNumber} · ₹{(amountPaise / 100).toFixed(2)}
           </Text>
         </View>
+        {RAZORPAY_KEY_ID.startsWith('rzp_test_') ? (
+          // W33 honesty: test-mode keys must be unmistakable on-device
+          <View style={styles.testChip} accessibilityLabel="Test payment mode">
+            <Text style={styles.testChipText}>TEST PAYMENT</Text>
+          </View>
+        ) : null}
       </View>
 
       {outcome === 'pending' ? (
@@ -222,6 +228,23 @@ const styles = StyleSheet.create({
     backgroundColor: SURFACE_CREAM.heroTop,
     borderBottomWidth: 1,
     borderBottomColor: SURFACE_CREAM.creamBorder,
+  },
+  testChip: {
+    alignSelf: 'flex-start',
+    marginLeft: SPACING.xs,
+    marginBottom: SPACING.xs,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADII.full,
+    backgroundColor: BRAND_COLORS.goldSoftStrong,
+    borderWidth: 1,
+    borderColor: BRAND_COLORS.goldPressedText,
+  },
+  testChipText: {
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 0.5,
+    color: BRAND_COLORS.goldInkDeep,
   },
   headerBtn: {
     width: 36,
