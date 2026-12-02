@@ -1488,6 +1488,11 @@ export const CustomerHomeScreen: React.FC = () => {
             <Pressable
               key={`sp-${ad.campaign_id}`}
               onPress={() => {
+                void supabase.rpc('record_ad_event', {
+                  p_campaign_id: ad.campaign_id,
+                  p_event_type: 'click',
+                  p_viewer_key: adViewerSalt,
+                });
                 setSelectedCategory('All');
                 setSearchQuery(ad.store_name);
                 setHomeToast(`${ad.store_name} ka catalogue neeche dikh raha hai · Sponsored`);
@@ -1647,6 +1652,11 @@ export const CustomerHomeScreen: React.FC = () => {
               <Pressable
                 key={`adbn-${b.campaign_id}`}
                 onPress={() => {
+                  void supabase.rpc('record_ad_event', {
+                    p_campaign_id: b.campaign_id,
+                    p_event_type: 'click',
+                    p_viewer_key: adViewerSalt,
+                  });
                   setSelectedCategory('All');
                   setSearchQuery(b.store_name);
                   setHomeToast(`${b.store_name} · Sponsored`);
