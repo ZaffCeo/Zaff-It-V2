@@ -39,6 +39,8 @@ Founder-specified demo credentials (2026-12-02; delete on founder's word):
   isliye orders, wallet (250-coin 'Demo welcome bonus' already ledger me) aur profile end-to-end chalte hain.
 - Baaki numbers: pehle jaisa hi per-screen random demo OTP → local dev session (backend me kuch nahi likhta).
 - Production builds par dono paths band hain (`EXPO_PUBLIC_DEMO_OTP=false`).
+- Note: fail-closed hardening ke baad demo OTP sirf tab on hota hai jab env me
+  `EXPO_PUBLIC_DEMO_OTP=true` EXPLICIT ho (missing/empty = OFF).
 - Cleanup jab founder bole: `DELETE FROM auth.users WHERE id = '00000000-0000-4000-8000-000000000000';`
   (+ same UUID ke profile/wallet rows) aur `EXPO_PUBLIC_DEMO_OTP=false` rakhna.
 
