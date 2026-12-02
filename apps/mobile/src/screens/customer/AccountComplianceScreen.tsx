@@ -370,6 +370,7 @@ export const AccountComplianceScreen: React.FC = () => {
   };
 
   const handleRegisterPasskey = async () => {
+    if (passkeyBusy) return;
     setPasskeyMsg(null);
     if (!isSupabaseConfigured()) {
       setPasskeyMsg('Backend is not configured. Passkeys need Supabase Auth.');
@@ -701,15 +702,14 @@ export const AccountComplianceScreen: React.FC = () => {
             icon="finger-print-outline"
             title="Passkeys"
             subtitle={
-              passkeyBusy
-                ? 'Adding passkey…'
-                : 'Add a passkey for faster sign-in'
+              passkeyBusy ? 'Adding passkey…' : 'Add a passkey for faster sign-in'
             }
             tint={BRAND_COLORS.goldenYellow}
             onPress={() => {
               // Guard double-tap: every tap runs a full WebAuthn ceremony and
               // Supabase stores each one — repeated taps silently pile up
-              // duplicate passkeys on the account.
+              // duplicate passkeys on the account. handleRegisterPasskey also
+              // re-checks passkeyBusy so both entry points are safe.
               if (passkeyBusy) return;
               void handleRegisterPasskey();
             }}

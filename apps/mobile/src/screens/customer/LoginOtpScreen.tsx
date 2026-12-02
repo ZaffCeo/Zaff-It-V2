@@ -333,6 +333,7 @@ export const LoginOtpScreen: React.FC = () => {
   };
 
   const handlePasskeySignIn = async () => {
+    setPasskeyNote(false);
     setPasskeyError(null);
     if (!isSupabaseConfigured()) {
       setPasskeyNote(true);
