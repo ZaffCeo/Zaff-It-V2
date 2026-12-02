@@ -7,8 +7,12 @@ import { StatusBar } from 'expo-status-bar';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { supabase } from '@/services/supabase';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
+import { useIndicFonts } from '@/i18n/indicFont';
 
 export default function App(): React.JSX.Element {
+  // One-time load of the bundled Devanagari face (web: CSS @font-face, native: expo-font).
+  // Non-blocking by design — a missing font must never stop the app from rendering.
+  useIndicFonts();
   const colorScheme = useAppStore((s) => s.colorScheme);
   const setSession = useAppStore((s) => s.setSession);
 

@@ -70,6 +70,9 @@
       "eas": {
         "projectId": "d48d6bd3-616f-4087-a422-cf285e4f8d40"
       }
+    },
+    "web": {
+      "lang": "hi"
     }
   }
 }

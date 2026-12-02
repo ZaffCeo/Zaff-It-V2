@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>%WEB_TITLE%</title>
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+    <!--
+      Indic (Devanagari) webfont — Hindi + Marwari + Hinglish text.
+      Download/preconnect starts here (before the JS bundle) so the font is
+      usually decoded by first paint instead of swapping in later.
+      unicode-range keeps it zero-cost for English-only sessions: the browser
+      only fetches the file when Devanagari codepoints actually appear.
+      Same file is shipped to native (expo-font) from assets/fonts.
+      License: SIL OFL 1.1 — see /fonts/OFL.txt
+    -->
+    <link rel="preload" href="/fonts/noto-sans-devanagari-wght.woff2" as="font" type="font/woff2" crossorigin />
+    <style id="zaff-indic-font">
+      @font-face {
+        font-family: 'Noto Sans Devanagari';
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url('/fonts/noto-sans-devanagari-wght.woff2') format('woff2-variations');
+        unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC,
+          U+A830-A839, U+A8E0-A8FF, U+11B00-11B09;
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
+    <noscript>
+      You need to enable JavaScript to run this app.
+    </noscript>
+    <!-- The root element for your Expo app. -->
+    <div id="root"></div>
+  </body>
+</html>
