@@ -23,6 +23,17 @@ export const activeOtpChannelLabel = (): string => {
   return Platform.OS === 'web' ? 'Supabase SMS' : 'Supabase SMS';
 };
 
+/** Founder demo account (2026-12-02, removable): phone 0000000000 + OTP
+ * 123456 signs into a REAL Supabase demo user (demo_login_account migration)
+ * so orders/wallet behave end-to-end during demos. Backed by a fixed
+ * email+password auth user; production builds never reach this path
+ * (DEMO_OTP_ENABLED is fail-closed there). Delete = drop the auth user +
+ * flip EXPO_PUBLIC_DEMO_OTP=false. */
+export const DEMO_LOGIN_PHONE = '0000000000';
+export const DEMO_LOGIN_OTP = '123456';
+export const DEMO_LOGIN_EMAIL = 'demo0000000000@demo.zaff-it.app';
+export const DEMO_LOGIN_PASSWORD = '123456';
+
 /** 6-digit numeric OTP for the demo flow (cryptographically random). */
 export const generateDemoOtp = (): string => {
   const buf = new Uint32Array(6);
