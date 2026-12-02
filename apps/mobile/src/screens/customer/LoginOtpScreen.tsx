@@ -504,7 +504,7 @@ export const LoginOtpScreen: React.FC = () => {
           ) : null}
 
           {/* ── Hero: palace, mascot, logo ────────────────────────── */}
-          <View style={[styles.hero, { height: mascotWidth * 1.34 }]}>
+          <View style={[styles.hero, { height: mascotWidth * 1.18 }]}>
             <Image
               source={require('../../../assets/login-palace-bg-v2.png')}
               style={styles.palaceBg}
@@ -513,7 +513,7 @@ export const LoginOtpScreen: React.FC = () => {
             />
             <Image
               source={require('../../../assets/login-mascot-cheetah-v2.png')}
-              style={[styles.mascot, { width: mascotWidth, height: mascotWidth * 1.34 }]}
+              style={[styles.mascot, { width: mascotWidth, height: mascotWidth * 1.09 }]}
               resizeMode="contain"
               accessibilityLabel="Zaffy mascot"
             />
