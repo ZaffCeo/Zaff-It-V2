@@ -111,6 +111,20 @@ if (process.env.TIERS_TEST) {
   process.exit(fails === 0 && passes >= 14 ? 0 : 2);
 }
 if (process.env.LOGIN_TEST) {
+  // W34 cream login is a TWO-STEP flow: choice cards (OTP / Passkey) render
+  // first, the phone input only mounts after "Continue with OTP" is tapped.
+  // One-step legacy builds jump straight to the phone form.
+  const clickByText = (re) => {
+    const btns = [...document.querySelectorAll('div[role=button],button,[role=button]')];
+    const el = btns.find((b) => re.test(b.textContent || ''));
+    if (el) el.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    return el;
+  };
+  if (document.querySelectorAll('input').length === 0) {
+    console.log('CHOICE STEP: tapping "Continue with OTP"');
+    clickByText(/^Continue with OTP/);
+    await new Promise((r) => setTimeout(r, 900));
+  }
   const allBtns = [...document.querySelectorAll('div[role=button],button,[role=button]')];
   const btn = allBtns.find((b) => /OTP bhejo|Send OTP|Send code|Get Started|Bhejo|Continue/i.test(b.textContent || ''));
   const inputs = [...document.querySelectorAll('input')];
@@ -193,14 +207,25 @@ if (process.env.LOGIN_TEST) {
   // Phase 4: screen-level back control in the PRODUCTION single-route state —
   // LoginOtp mounts alone (branch swap), so back flips hasCompletedOnboarding
   // and the navigator swaps to the splash/onboarding branch.
+  // Phase 4: back control, two levels in the W34 cream flow —
+  //   1) OTP step -> choice card step (in-screen back, same route)
+  //   2) choice step -> navigator branch swap (splash/onboarding)
+  // Legacy single-step builds went straight to the branch swap.
   const backBtn = document.querySelector('[aria-label="Back"], [aria-label="back"]');
   console.log('BACK BTN:', backBtn ? 'found' : 'missing');
   if (!backBtn) process.exit(2);
   backBtn.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
-  await new Promise((r) => setTimeout(r, 900));
+  await new Promise((r) => setTimeout(r, 700));
+  const choiceShown = /Continue with OTP/i.test(document.body.textContent || '');
+  console.log('BACK TO CHOICE STEP:', choiceShown ? 'PASS' : 'FAIL');
+  if (choiceShown) {
+    const backBtn2 = document.querySelector('[aria-label="Back"], [aria-label="back"]');
+    if (backBtn2) backBtn2.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 900));
+  }
   const splashShown = document.body.textContent.includes('SPLASH STUB');
-  console.log('BACK WORKS:', splashShown ? 'PASS' : 'FAIL');
-  process.exit(splashShown ? 0 : 2);
+  console.log('BACK WORKS:', choiceShown && splashShown ? 'PASS' : 'FAIL');
+  process.exit(choiceShown && splashShown ? 0 : 2);
 }
 if (process.env.PDP_TEST) {
   const body = document.body.textContent.replace(/\s+/g, ' ');
@@ -233,8 +258,8 @@ if (process.env.STORE_TEST) {
   const checks = [
     ['store-name', body.includes('Sharma General Store')],
     ['back-btn', !!document.querySelector('[aria-label="Back"]')],
-    ['honest-error', body.includes('Dobara Try Karein') || body.includes('load nahi')],
-    ['no-fake-stock', !/In Stock/.test(body) || body.includes('load nahi')],
+    ['honest-error', /Try again|Dobara Try Karein|load nahi|Could not load/i.test(body)],
+    ['no-fake-stock', !/In Stock/.test(body) || /Could not load|load nahi/i.test(body)],
   ];
   const failed = checks.filter(([, ok]) => !ok);
   console.log('STORE CHECKS:', checks.map(([n, ok]) => `${n}:${ok ? 'PASS' : 'FAIL'}`).join(' '));
@@ -249,7 +274,7 @@ if (process.env.CART_TEST) {
     ['item-1', body.includes('India Gate Basmati Rice')],
     ['item-2', body.includes('Amul Butter')],
     ['store-name', body.includes('Sharma General Store')],
-    ['place-order-btn', body.includes('Place Order')],
+    ['place-order-btn', /Place order/i.test(body)],
     ['summary-labels', /Subtotal|Delivery|Handling|To Pay/i.test(body)],
   ];
   const failed = checks.filter(([, ok]) => !ok);
@@ -265,7 +290,7 @@ if (process.env.NAV_TEST) {
     ['five-tabs', body.includes('Home') && body.includes('Explore') && body.includes('Orders') && body.includes('Basket') && body.includes('ZAFF')],
     ['basket-badge', body.includes('3')],
     ['celebration', body.includes('Order Placed') && body.includes('ZAF-MK-1001')],
-    ['empty-mascot', body.includes('Tokri bilkul khaali hai')],
+    ['empty-mascot', /Tokri bilkul khaali hai|Your cart is empty/i.test(body)],
     ['aria-tab', !!document.querySelector('[aria-label="Home"]')],
   ];
   const failed = checks.filter(([, ok]) => !ok);
@@ -287,7 +312,9 @@ if (process.env.IMG_TEST) {
 console.log('ROOT CHILDREN:', document.getElementById('root').childNodes.length, 'HTMLLEN:', document.getElementById('root').innerHTML.length);
 const bodyHome = document.body.textContent.replace(/\s+/g, ' ');
 const checks = {
-  brand: /Need-It\??\s*Zaff-It!/i.test(bodyHome),
+  // Copy proofread pass (d5b6c3f..) writes "Need it?" with a space; older
+  // builds used "Need-It?". Accept both so copy edits don't fail the smoke.
+  brand: /Need[- ]?It\??\s*Zaff-It/i.test(bodyHome),
   searchBar: !!document.querySelector('[aria-label="Search Zaff-It"]'),
   parchiScan: !!document.querySelector('[aria-label="Scan shopping list"]'),
   voice: !!document.querySelector('[aria-label="Voice search"]'),

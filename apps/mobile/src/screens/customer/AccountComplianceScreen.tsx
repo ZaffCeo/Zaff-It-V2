@@ -663,7 +663,7 @@ export const AccountComplianceScreen: React.FC = () => {
               <Text style={styles.zaffIdBadgeText}>ZAFF-ID</Text>
             </View>
             <Text style={[styles.zaffIdValue, { color: surface.textPrimary }]}>
-              {zaffPublicId ?? 'Apni Create your ZaffID — free'}
+              {zaffPublicId ?? 'Create your ZaffID — free'}
             </Text>
             <Text style={[styles.zaffIdExplainer, { color: surface.textSecondary }]}>
               {zaffPublicId !== null
@@ -700,13 +700,23 @@ export const AccountComplianceScreen: React.FC = () => {
             mode={mode}
             icon="finger-print-outline"
             title="Passkeys"
-            subtitle="Fingerprint, face or PIN sign-in"
+            subtitle={
+              passkeyBusy
+                ? 'Adding passkey…'
+                : 'Add a passkey for faster sign-in'
+            }
             tint={BRAND_COLORS.goldenYellow}
-            onPress={() => void handleRegisterPasskey()}
+            onPress={() => {
+              // Guard double-tap: every tap runs a full WebAuthn ceremony and
+              // Supabase stores each one — repeated taps silently pile up
+              // duplicate passkeys on the account.
+              if (passkeyBusy) return;
+              void handleRegisterPasskey();
+            }}
           />
           {passkeyMsg !== null ? (
             <Text style={[styles.comingNoteText, { color: surface.textSecondary, paddingHorizontal: 4 }]}>
-              {passkeyBusy ? 'Adding passkey…' : passkeyMsg}
+              {passkeyMsg}
             </Text>
           ) : null}
           <LinkRow
