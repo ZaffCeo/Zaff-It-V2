@@ -27,14 +27,15 @@ jobs:
   codeql:
     name: CodeQL analysis
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        language: [javascript, typescript]
+    # NOTE: `javascript` and `typescript` are the same CodeQL extractor — running
+    # both doubled the job cost for an identical analysis. One language, wider
+    # query pack.
     steps:
       - uses: actions/checkout@v4
       - uses: github/codeql-action/init@v3
         with:
-          languages: ${{ matrix.language }}
+          languages: javascript-typescript
+          queries: security-extended
       - uses: github/codeql-action/autobuild@v3
       - uses: github/codeql-action/analyze@v3
 
@@ -45,7 +46,23 @@ jobs:
       image: semgrep/semgrep
     steps:
       - uses: actions/checkout@v4
-      - run: semgrep ci --config auto
+
+      # `semgrep ci` needs SEMGREP_APP_TOKEN and exits 1 without it, which left
+      # this gate permanently red. Run the standalone registry ruleset instead
+      # (no account required). --error makes findings a failing exit code.
+      - name: Semgrep (standalone ruleset)
+        run: |
+          semgrep scan \
+            --config p/typescript \
+            --config p/react \
+            --config p/secrets \
+            --config p/owasp-top-ten \
+            --error \
+            --severity ERROR \
+            --exclude node_modules \
+            --exclude dist \
+            --exclude '*.test.ts' \
+            .
 
   trivy:
     name: Trivy filesystem scan

@@ -324,7 +324,11 @@ export const LoginOtpScreen: React.FC = () => {
         }
       }
       let demoRole: UserRole | null = null;
-      const isDevelopmentEnv = process.env.EXPO_PUBLIC_ENV !== 'production';
+      // SECURITY (audit 2026-12-02, CRIT-1): the `?role=admin` / /admin path
+      // switch is a DEV-ONLY affordance. `__DEV__` is the hard gate — a release
+      // bundle can never satisfy it regardless of EXPO_PUBLIC_ENV, so a shipped
+      // web build cannot be walked into an admin UI by URL.
+      const isDevelopmentEnv = __DEV__ && process.env.EXPO_PUBLIC_ENV !== 'production';
       if (isDevelopmentEnv && typeof window !== 'undefined') {
         // Role comes from ?role=<x> OR path deep-link /admin /merchant /rider
         // (the web admin tower entry: zaff-it.../admin).

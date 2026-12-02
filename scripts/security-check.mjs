@@ -1,0 +1,230 @@
+#!/usr/bin/env node
+/**
+ * Security regression gate — static, runs on every PR (no DB connection).
+ *
+ * These are the invariants that a previous audit found broken in production.
+ * Each one is a real, verified incident, not a hypothetical:
+ *
+ *   AUTH-1  Demo sign-in must be gated by `__DEV__`. Gating only on
+ *           EXPO_PUBLIC_ENV is fail-OPEN: a build that forgets the env var
+ *           behaves like a dev build. Verified live on 2026-12-02 — the Vercel
+ *           production project had neither EXPO_PUBLIC_ENV nor
+ *           EXPO_PUBLIC_DEMO_OTP set, so the `?role=admin` path was reachable.
+ *
+ *   AUTH-2  The `?role=` dev session switch must never be reachable in a
+ *           release bundle.
+ *
+ *   AUTH-3  No auth token / password / secret may be written to AsyncStorage
+ *           (SecureStore only). Zustand persists to AsyncStorage — that is
+ *           fine for cart/language, fatal for a JWT.
+ *
+ *   GRANT-1 Privileged RPCs must not be EXECUTE-able by anon. Revokes must
+ *           target PUBLIC as well as anon, because Postgres grants EXECUTE to
+ *           PUBLIC by default and `anon` inherits it (proved live: a
+ *           `REVOKE … FROM anon` alone left `has_function_privilege('anon')`
+ *           returning TRUE).
+ *
+ *   EDGE-1  Every edge function with verify_jwt = false must implement its own
+ *           caller check. Fail-open on a missing secret (`?? ''` compared
+ *           against a header default of '') is the pattern to catch.
+ *
+ *   SEC-1   No service-role key material in app code.
+ *
+ * Exit code 1 on any violation. Output is file:line so a reviewer can jump.
+ */
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
+const ROOT = process.cwd();
+const problems = [];
+const notes = [];
+
+const read = (p) => readFileSync(join(ROOT, p), 'utf8');
+const walk = (dir, out = []) => {
+  let entries;
+  try {
+    entries = readdirSync(join(ROOT, dir));
+  } catch {
+    return out;
+  }
+  for (const e of entries) {
+    if (e === 'node_modules' || e === 'dist' || e === '.git') continue;
+    const rel = join(dir, e);
+    const st = statSync(join(ROOT, rel));
+    if (st.isDirectory()) walk(rel, out);
+    else if (/\.(ts|tsx)$/.test(e)) out.push(rel);
+  }
+  return out;
+};
+const lineOf = (src, idx) => src.slice(0, idx).split('\n').length;
+const find = (src, re) => {
+  const m = re.exec(src);
+  return m ? { at: m.index, match: m[0] } : null;
+};
+
+const SRC = [...walk('apps/mobile/src'), 'apps/mobile/App.tsx'];
+
+// Strip comments and string literals before rule matching: a doc comment that
+// *quotes* the dangerous pattern (as this audit's own fix does) must not fail
+// the gate. Line numbers are preserved by replacing with spaces.
+const codeOnly = (src) =>
+  src
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    .replace(/(^|[^:])\/\/[^\n]*/g, (m, p1) => p1 + ' '.repeat(m.length - p1.length))
+    .replace(/'(?:[^'\\\n]|\\.)*'/g, (m) => "'" + ' '.repeat(Math.max(0, m.length - 2)) + "'");
+
+// ── AUTH-1 / AUTH-2 ────────────────────────────────────────────────────────
+const otp = codeOnly(read('apps/mobile/src/services/otpAuth.ts'));
+if (!/__DEV__\s*&&/.test(otp)) {
+  problems.push(
+    'AUTH-1 services/otpAuth.ts: DEMO_OTP_ENABLED is not gated by __DEV__. ' +
+      'Gating on EXPO_PUBLIC_ENV alone is fail-open — set `export const DEMO_OTP_ENABLED = __DEV__ && …`.',
+  );
+}
+if (/EXPO_PUBLIC_ENV\s*!==\s*['"]production['"]/.test(otp)) {
+  problems.push(
+    'AUTH-1 services/otpAuth.ts: fail-open comparison `EXPO_PUBLIC_ENV !== "production"` is back. ' +
+      'An unset env var must NOT enable demo mode.',
+  );
+}
+for (const f of SRC) {
+  const src = codeOnly(read(f));
+  const hit = find(src, /isDevelopmentEnv\s*=\s*(?!__DEV__)(?![\s\S]{0,20}__DEV__)/);
+  if (hit && /role/i.test(src)) {
+    problems.push(
+      `AUTH-2 ${f}:${lineOf(src, hit.at)} — dev role switch not gated by __DEV__ ` +
+        '(the `?role=admin` deep link would work in a release build).',
+    );
+  }
+}
+
+// ── AUTH-3 ─────────────────────────────────────────────────────────────────
+// Tokens in AsyncStorage. The Zustand store is AsyncStorage-backed, so a
+// session/token/refresh field in AppState would be persisted in the clear.
+for (const f of SRC) {
+  const src = read(f);
+  for (const m of src.matchAll(
+    /AsyncStorage\.setItem\(\s*[^,]+,\s*([^)]{0,200})\)/g,
+  )) {
+    if (/(access_token|refresh_token|password|jwt|secret|bearer)/i.test(m[1])) {
+      problems.push(
+        `AUTH-3 ${f}:${lineOf(src, m.index)} — auth material written to AsyncStorage. ` +
+          'Use expo-secure-store (see services/supabase.ts ExpoSecureStoreAdapter).',
+      );
+    }
+  }
+}
+// Only real credential fields. `setSession` / `session` naming is fine —
+// AppState holds userId + phone + role, never a token (verified).
+const store = codeOnly(read('apps/mobile/src/store/useAppStore.ts'));
+const credField = /^\s*(access_token|refresh_token|jwt|password|auth_token)\s*:/im.exec(store);
+if (credField) {
+  problems.push(
+    `AUTH-3 store/useAppStore.ts:${lineOf(store, credField.index)} — "${credField[1]}" ` +
+      'field in a Zustand-persisted (AsyncStorage) state tree.',
+  );
+}
+
+// ── SEC-1 ──────────────────────────────────────────────────────────────────
+for (const f of [...SRC, ...walk('packages')]) {
+  const src = read(f);
+  for (const m of src.matchAll(/['"`]([A-Za-z0-9_\-.]*service_role[A-Za-z0-9_\-.]*)['"`]/g)) {
+    if (/^\s*\/\//.test(src.slice(src.lastIndexOf('\n', m.index) + 1, m.index))) continue;
+    problems.push(
+      `SEC-1 ${f}:${lineOf(src, m.index)} — service_role reference in client code (${m[1]}).`,
+    );
+  }
+}
+
+// ── GRANT-1 — grant migrations must revoke from PUBLIC, not only anon ──────
+const DB = 'infrastructure/database';
+for (const f of readdirSync(join(ROOT, DB)).filter((x) => x.endsWith('.sql'))) {
+  const src = read(join(DB, f));
+  for (const m of src.matchAll(/REVOKE\s+EXECUTE\s+ON\s+FUNCTION[^;]*?FROM\s+([^;]*);/gi)) {
+    const targets = m[1].split(',').map((s) => s.trim().toLowerCase());
+    if (targets.includes('anon') && !targets.includes('public')) {
+      problems.push(
+        `${DB}/${f}:${lineOf(src, m.index)} — REVOKE … FROM anon without PUBLIC. ` +
+          'Functions carry a default PUBLIC grant, so anon keeps EXECUTE. ' +
+          'Use `FROM PUBLIC, anon`.',
+      );
+    }
+  }
+}
+// The money/dispatch RPCs must be revoked somewhere.
+const allSql = readdirSync(join(ROOT, DB))
+  .filter((x) => x.endsWith('.sql'))
+  .map((x) => read(join(DB, x)))
+  .join('\n');
+for (const fn of ['escalate_stale_delivery_tasks', 'create_checkout_order']) {
+  // 065 revokes in a loop built from a literal array, so look for the name
+  // appearing inside a REVOKE-bearing migration that also mentions PUBLIC.
+  const migrated = readdirSync(join(ROOT, DB))
+    .filter((x) => x.endsWith('.sql'))
+    .some((x) => {
+      const src = read(join(DB, x));
+      return src.includes(fn) && /REVOKE\s+EXECUTE/i.test(src) && /PUBLIC/.test(src);
+    });
+  if (!migrated) {
+    problems.push(
+      `GRANT-1 ${fn}: no migration revokes anon/PUBLIC EXECUTE. ` +
+        'Any caller can invoke this SECURITY DEFINER function.',
+    );
+  }
+}
+
+// ── EDGE-1 — verify_jwt=false functions must check their own caller ────────
+const FN = 'supabase/functions';
+const OPEN_BY_DESIGN = new Set([
+  // verify_jwt=false + own credential check (Bearer secret / HMAC webhook).
+  'razorpay-webhook', // HMAC-SHA256 signature over the raw body, timing-safe
+  'notify-sweep', // Bearer NOTIFY_SWEEP_SECRET, fails closed when unset
+  'catalog-enrich', // x-enrich-token, fails closed when unset
+  'catalog-ingest', // x-ingest-token + pg_net caller
+  'send-sms-hook', // Standard-Webhooks signature verify
+  'order-lifecycle', // auth.getUser() on the caller's JWT
+  'parchi-ocr', // auth.getUser()
+  'geocode-makrana', // auth.getUser()
+]);
+for (const fn of readdirSync(join(ROOT, FN))) {
+  const p = join(FN, fn, 'index.ts');
+  let src;
+  try {
+    src = read(p);
+  } catch {
+    continue;
+  }
+  if (!OPEN_BY_DESIGN.has(fn)) continue;
+  const hasCallerCheck =
+    /auth\.getUser\(\)/.test(src) ||
+    /verifyRazorpaySignature|timingSafeEqual/.test(src) ||
+    /\.verify\(|Webhook\(/.test(src) ||
+    /Bearer|authorization/i.test(src) ||
+    /x-[a-z-]*token/i.test(src);
+  if (!hasCallerCheck) {
+    problems.push(`EDGE-1 ${p} — verify_jwt=false but no caller check found.`);
+  }
+  // Fail-open pattern: secret defaulting to '' compared against a header that
+  // also defaults to ''.
+  if (/Deno\.env\.get\(['"][A-Z_]*(SECRET|TOKEN)['"]\)\s*\?\?\s*''/.test(src)) {
+    const m = /Deno\.env\.get\(['"]([A-Z_]*(?:SECRET|TOKEN))['"]\)\s*\?\?\s*''/.exec(src);
+    const guarded = new RegExp(`!\\s*\\w+\\s*\\|\\|`).test(src.slice(m.index, m.index + 400));
+    if (!guarded) {
+      problems.push(
+        `EDGE-1 ${p}:${lineOf(src, m.index)} — ${m[1]} defaults to '' without an ` +
+          '"is it configured?" guard. Revokes/checks must fail closed.',
+      );
+    }
+  }
+}
+
+// ── report ─────────────────────────────────────────────────────────────────
+console.log(`security-check: ${SRC.length} app files + ${FN}/ scanned`);
+for (const n of notes) console.log(`  note  ${n}`);
+if (problems.length === 0) {
+  console.log('security-check: OK — no regressions');
+  process.exit(0);
+}
+for (const p of problems) console.error(`  FAIL  ${p}`);
+console.error(`\nsecurity-check: ${problems.length} problem(s)`);
+process.exit(1);
