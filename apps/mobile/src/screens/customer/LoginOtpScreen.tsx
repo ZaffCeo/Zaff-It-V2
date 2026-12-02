@@ -764,7 +764,7 @@ export const LoginOtpScreen: React.FC = () => {
               <View style={styles.formCard}>
                 <View style={styles.otpHeaderRow}>
                   <Text style={[styles.fieldLabel, styles.otpHeaderLabel]} numberOfLines={1}>
-                    {t.otpLabel} · {t.otpChannelLabel}
+                    {t.otpLabel}
                   </Text>
                   <Pressable
                     onPress={() => setStep('phone')}
