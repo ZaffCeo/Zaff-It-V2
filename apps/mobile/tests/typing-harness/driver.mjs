@@ -259,7 +259,7 @@ if (process.env.STORE_TEST) {
     ['store-name', body.includes('Sharma General Store')],
     ['back-btn', !!document.querySelector('[aria-label="Back"]')],
     ['honest-error', /Try again|Dobara Try Karein|load nahi|Could not load/i.test(body)],
-    ['no-fake-stock', !/In Stock/.test(body) || /Could not load|load nahi/i.test(body)],
+    ['no-fake-stock', !/In Stock/.test(body)],
   ];
   const failed = checks.filter(([, ok]) => !ok);
   console.log('STORE CHECKS:', checks.map(([n, ok]) => `${n}:${ok ? 'PASS' : 'FAIL'}`).join(' '));
