@@ -334,26 +334,57 @@ export const CustomerHomeScreen: React.FC = () => {
     void registerPushToken();
   }, []);
 
-  useEffect(() => {
-    // Zaff Ads Phase 1: sponsored stores + home banners (backend-filtered: active, paid, in-date).
+  // Zaff Ads Phase 1: serving for AUTHENTICATED users only. RPCs are granted
+  // to `authenticated` (anon gets 401 by design), so we gate on a real
+  // session, re-fetch on auth state change, and record impressions so the
+  // revenue/metrics path is exercised end-to-end.
+  const adViewerSalt = React.useRef(`vs-${Math.random().toString(36).slice(2, 10)}`).current;
+  const fetchZaffAds = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
-    void (async () => {
-      try {
-        const [stRes, bnRes] = await Promise.all([
-          supabase.rpc('get_sponsored_stores'),
-          supabase.rpc('get_home_banner_ads'),
-        ]);
-        if (!stRes.error && stRes.data) {
-          setSponsoredStores((stRes.data as unknown) as SponsoredStoreAd[]);
-        }
-        if (!bnRes.error && bnRes.data) {
-          setAdBanners((bnRes.data as unknown) as AdBanner[]);
-        }
-      } catch {
-        // ads are optional — organic experience stays untouched
+    const { data: sess } = await supabase.auth.getSession();
+    if (!sess?.session?.user?.id) {
+      setSponsoredStores([]);
+      setAdBanners([]);
+      return;
+    }
+    try {
+      const [stRes, bnRes] = await Promise.all([
+        supabase.rpc('get_sponsored_stores'),
+        supabase.rpc('get_home_banner_ads'),
+      ]);
+      const stores = (!stRes.error && Array.isArray(stRes.data) ? (stRes.data as SponsoredStoreAd[]) : []);
+      const banners = (!bnRes.error && Array.isArray(bnRes.data) ? (bnRes.data as AdBanner[]) : []);
+      setSponsoredStores(stores);
+      setAdBanners(banners);
+      // Record impressions (server-side dedup per 10-min bucket) for the revenue path.
+      for (const ad of stores) {
+        void supabase.rpc('record_ad_event', {
+          p_campaign_id: ad.campaign_id,
+          p_event_type: 'impression',
+          p_viewer_key: adViewerSalt,
+        });
       }
-    })();
+      for (const b of banners) {
+        void supabase.rpc('record_ad_event', {
+          p_campaign_id: b.campaign_id,
+          p_event_type: 'impression',
+          p_viewer_key: adViewerSalt,
+        });
+      }
+    } catch {
+      // ads are optional — organic experience stays untouched
+    }
   }, []);
+  useEffect(() => {
+    void fetchZaffAds();
+    if (!isSupabaseConfigured()) return;
+    const { data: sub } = supabase.auth.onAuthStateChange(() => {
+      void fetchZaffAds();
+    });
+    return () => {
+      sub?.subscription?.unsubscribe?.();
+    };
+  }, [fetchZaffAds]);
 
   useEffect(() => {
     // Real nearby stores (Aapke Aas-Paas Ki Dukanein). Falls back to the
@@ -1227,7 +1258,7 @@ export const CustomerHomeScreen: React.FC = () => {
           </View>
           <View style={styles.askZaffyTitleWrap}>
             <Text style={styles.askZaffyTitle}>Ask Zaffy</Text>
-            <Text style={styles.askZaffySub}>Kya mangwana hai?</Text>
+            <Text style={styles.askZaffySub}>{t.askZaffySubtitle}</Text>
           </View>
           <Pressable
             onPress={() => openZaffyWithPrompt('')}
@@ -1457,6 +1488,11 @@ export const CustomerHomeScreen: React.FC = () => {
             <Pressable
               key={`sp-${ad.campaign_id}`}
               onPress={() => {
+                void supabase.rpc('record_ad_event', {
+                  p_campaign_id: ad.campaign_id,
+                  p_event_type: 'click',
+                  p_viewer_key: adViewerSalt,
+                });
                 setSelectedCategory('All');
                 setSearchQuery(ad.store_name);
                 setHomeToast(`${ad.store_name} ka catalogue neeche dikh raha hai · Sponsored`);
@@ -1616,6 +1652,11 @@ export const CustomerHomeScreen: React.FC = () => {
               <Pressable
                 key={`adbn-${b.campaign_id}`}
                 onPress={() => {
+                  void supabase.rpc('record_ad_event', {
+                    p_campaign_id: b.campaign_id,
+                    p_event_type: 'click',
+                    p_viewer_key: adViewerSalt,
+                  });
                   setSelectedCategory('All');
                   setSearchQuery(b.store_name);
                   setHomeToast(`${b.store_name} · Sponsored`);

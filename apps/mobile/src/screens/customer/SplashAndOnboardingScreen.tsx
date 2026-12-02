@@ -24,11 +24,12 @@ import { useAppStore } from '@/store/useAppStore';
 import {
   getTranslation,
   LANGUAGE_LABELS,
+  LANGUAGE_ORDER,
   type AppLanguage,
 } from '@/i18n/translations';
 import { PrimaryButton } from '@/components/StateViews';
 
-const LANGUAGES: AppLanguage[] = ['en', 'hi', 'hi-Latn'];
+const LANGUAGES: AppLanguage[] = LANGUAGE_ORDER;
 
 /**
  * Premium splash & onboarding (Design System v2).
@@ -106,11 +107,11 @@ export const SplashAndOnboardingScreen: React.FC = () => {
                 size={13}
                 color={BRAND_COLORS.goldenYellow}
               />
-              <Text style={styles.trustText}>100% Secure</Text>
+              <Text style={styles.trustText}>{t.trustSecure}</Text>
             </View>
             <View style={styles.trustPill}>
               <Ionicons name="cash-outline" size={13} color={BRAND_COLORS.goldenYellow} />
-              <Text style={styles.trustText}>COD Available</Text>
+              <Text style={styles.trustText}>{t.trustCod}</Text>
             </View>
           </View>
 

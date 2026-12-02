@@ -56,7 +56,7 @@ reviews:
         explicitly --no-verify-jwt. Approved --no-verify-jwt set (must match the
         flags in package.json functions:deploy): razorpay-webhook (HMAC),
         order-lifecycle (internal service chain), catalog-enrich + catalog-ingest
-        (scheduler-kicked, scoped secret), qa-auth-bridge (scoped secret),
+        (scheduler-kicked, scoped secret),
         parchi-ocr, geocode-makrana (scoped secret), notify-sweep (scoped secret
         NOTIFY_SWEEP_SECRET verified before any data access; machine callers are
         a DB trigger + pg_cron — no user JWT exists for them). Any new

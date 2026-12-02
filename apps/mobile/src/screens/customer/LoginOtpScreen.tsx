@@ -389,21 +389,20 @@ export const LoginOtpScreen: React.FC = () => {
             <Text style={styles.heroTitle}>
               {step === 'phone' ? (
                 <>
-                  Makrana me{' '}
-                  <Text style={styles.heroTitleGold}>25–30 minute</Text> me
-                  {' '}delivery
+                  {t.loginHeroTitleA}
+                  <Text style={styles.heroTitleGold}>{t.loginHeroTitleGold}</Text>
+                  {t.loginHeroTitleB}
                 </>
               ) : (
                 <>
-                  Code aa gaya{' '}
-                  <Text style={styles.heroTitleGold}>+91 {phoneDigits}</Text> par
+                  {t.loginHeroOtpA}{' '}
+                  <Text style={styles.heroTitleGold}>+91 {phoneDigits}</Text>{' '}
+                  {t.loginHeroOtpB}
                 </>
               )}
             </Text>
             <Text style={styles.heroSub}>
-              {step === 'phone'
-                ? 'Number daalo, OTP se sign-in — account free me banta hai'
-                : '6-digit OTP daalo — khud verify ho jayega'}
+              {step === 'phone' ? t.loginHeroSubPhone : t.loginHeroSubOtp}
             </Text>
           </View>
 
@@ -491,7 +490,7 @@ export const LoginOtpScreen: React.FC = () => {
                   icon="chatbubble-ellipses-outline"
                 />
                 <Text style={[styles.stepHint, { color: surface.textMuted }]}>
-                  OTP SMS se aayega · kahin share mat karna
+                  {t.loginHintPrivacy}
                 </Text>
                 {DEMO_OTP_ENABLED ? (
                   <Text style={[styles.demoHint, { color: surface.textMuted }]}>
@@ -503,7 +502,7 @@ export const LoginOtpScreen: React.FC = () => {
               <View style={styles.fieldGroup}>
                 <View style={styles.otpHeaderRow}>
                   <Text style={[styles.label, { color: surface.textSecondary }]}>
-                    {t.otpLabel} · {activeOtpChannelLabel()}
+                    {t.otpLabel} · {t.otpChannelLabel}
                   </Text>
                   <Pressable
                     onPress={goToPhoneStep}
@@ -530,8 +529,9 @@ export const LoginOtpScreen: React.FC = () => {
                         <Text style={styles.demoBadgeText}>DEMO</Text>
                       </View>
                       <Text style={styles.demoBandText}>
-                        Demo OTP: <Text style={styles.demoBandCode}>{demoCode}</Text>
-                        {'  '}· Indian SMS gateway jald hi aa raha hai
+                        {t.demoCodeLabel}:{' '}
+                        <Text style={styles.demoBandCode}>{demoCode}</Text>{'  '}·{' '}
+                        {t.demoGatewayNote}
                       </Text>
                     </View>
                     <Pressable
@@ -541,7 +541,7 @@ export const LoginOtpScreen: React.FC = () => {
                       style={styles.demoFillBtn}
                       hitSlop={6}
                     >
-                      <Text style={styles.demoFillText}>Auto-fill ⚡</Text>
+                      <Text style={styles.demoFillText}>{t.demoAutoFill}</Text>
                     </Pressable>
                   </View>
                 )}
@@ -627,7 +627,9 @@ export const LoginOtpScreen: React.FC = () => {
                         { color: resendIn > 0 ? surface.textMuted : BRAND_COLORS.goldenYellow },
                       ]}
                     >
-                      {resendIn > 0 ? `Resend in ${resendIn}s` : t.resendOtpBtn}
+                      {resendIn > 0
+                        ? `${t.resendOtpBtn} · ${resendIn}s`
+                        : t.resendOtpBtn}
                     </Text>
                   </Pressable>
                 </View>
@@ -639,15 +641,15 @@ export const LoginOtpScreen: React.FC = () => {
           <View style={styles.trustRow}>
             <View style={styles.trustChip}>
               <Ionicons name="flash" size={13} color={BRAND_COLORS.goldenYellow} />
-              <Text style={styles.trustChipText}>25–30 min delivery</Text>
+              <Text style={styles.trustChipText}>{t.trustDelivery}</Text>
             </View>
             <View style={styles.trustChip}>
               <Ionicons name="cash-outline" size={13} color={BRAND_COLORS.goldenYellow} />
-              <Text style={styles.trustChipText}>COD available</Text>
+              <Text style={styles.trustChipText}>{t.trustCod}</Text>
             </View>
             <View style={styles.trustChip}>
               <Ionicons name="shield-checkmark" size={13} color={BRAND_COLORS.goldenYellow} />
-              <Text style={styles.trustChipText}>100% secure</Text>
+              <Text style={styles.trustChipText}>{t.trustSecure}</Text>
             </View>
           </View>
 

@@ -1,0 +1,138 @@
+/**
+ * i18n contract — one dictionary shape, four locales.
+ *
+ * Locale files: en.ts · hi.ts · mr.ts (Marwari) · hi-Latn.ts (Hinglish).
+ * Every key is required in every locale (TypeScript enforces it), so a new
+ * string can never ship in only one language.
+ *
+ * Copy rule: short, professional, no marketing fluff. English is the master;
+ * the other three are natural translations — never word-by-word transliterations.
+ */
+export type AppLanguage = 'en' | 'hi' | 'mr' | 'hi-Latn';
+
+/** Display order in every language picker (splash + account). */
+export const LANGUAGE_ORDER: AppLanguage[] = ['en', 'hi', 'mr', 'hi-Latn'];
+
+export const LANGUAGE_LABELS: Record<AppLanguage, { label: string; native: string }> = {
+  en: { label: 'English', native: 'English' },
+  hi: { label: 'Hindi', native: 'हिन्दी' },
+  mr: { label: 'Marwari', native: 'मारवाड़ी' },
+  'hi-Latn': { label: 'Hinglish', native: 'Hinglish' },
+};
+
+export interface TranslationDictionary {
+  // Common
+  appName: string;
+  continueBtn: string;
+  retryBtn: string;
+  cancelBtn: string;
+  confirmBtn: string;
+  loadingText: string;
+  errorGeneric: string;
+  offlineHint: string;
+
+  // Onboarding / Splash
+  onboardingTagline: string;
+  onboardingSubtext: string;
+  onboardingCta: string;
+  dynamicEtaBadge: string;
+  trustDelivery: string;
+  trustCod: string;
+  trustSecure: string;
+
+  // Auth / Login OTP
+  loginTitle: string;
+  loginSubtitle: string;
+  loginHeroTitleA: string;
+  loginHeroTitleGold: string;
+  loginHeroTitleB: string;
+  loginHeroOtpA: string;
+  loginHeroOtpB: string;
+  loginHeroSubPhone: string;
+  loginHeroSubOtp: string;
+  phoneLabel: string;
+  phonePlaceholder: string;
+  sendOtpBtn: string;
+  otpLabel: string;
+  otpPlaceholder: string;
+  otpChannelLabel: string;
+  verifyOtpBtn: string;
+  resendOtpBtn: string;
+  changePhoneBtn: string;
+  invalidPhoneError: string;
+  invalidOtpError: string;
+  loginHintPrivacy: string;
+  demoCodeLabel: string;
+  demoGatewayNote: string;
+  demoAutoFill: string;
+  privacyConsentPrefix: string;
+
+  // Home
+  deliveringTo: string;
+  makranaServiceable: string;
+  outsideServiceArea: string;
+  voteForCityBtn: string;
+  searchPlaceholder: string;
+  askZaffyTitle: string;
+  askZaffySubtitle: string;
+  categoriesTitle: string;
+  nearbyStoresTitle: string;
+  featuredProductsTitle: string;
+  addBtn: string;
+  outOfStock: string;
+  viewCartBtn: string;
+  itemsInCart: string;
+  etaUnit: string;
+
+  // Cart & Checkout
+  cartTitle: string;
+  storeIssueTitle: string;
+  storeIssueClosedNote: string;
+  storeIssueZoneNote: string;
+  storeIssueBrowse: string;
+  emptyCartTitle: string;
+  emptyCartSubtitle: string;
+  browseStoresBtn: string;
+  billSummaryTitle: string;
+  subtotalLabel: string;
+  deliveryFeeLabel: string;
+  handlingFeeLabel: string;
+  discountLabel: string;
+  grandTotalLabel: string;
+  freeLabel: string;
+  paymentMethodTitle: string;
+  razorpayTitle: string;
+  razorpaySubtitle: string;
+  codTitle: string;
+  codSubtitle: string;
+  placeOrderBtn: string;
+  validatingTotals: string;
+  serverValidatedBadge: string;
+
+  // Order Tracking
+  trackingTitle: string;
+  orderNumberLabel: string;
+  liveStatusBadge: string;
+  estimatedArrival: string;
+  statusPending: string;
+  statusAccepted: string;
+  statusPacking: string;
+  statusDispatched: string;
+  statusDelivered: string;
+  statusCancelled: string;
+  deliveryOtpLabel: string;
+  riderAssignedLabel: string;
+
+  // Account & Compliance
+  accountTitle: string;
+  languageTitle: string;
+  workspaceRoleTitle: string;
+  legalSectionTitle: string;
+  privacyPolicyTitle: string;
+  termsOfServiceTitle: string;
+  deleteAccountTitle: string;
+  deleteAccountWarning: string;
+  deleteAccountConfirmBtn: string;
+  deleteAccountSuccess: string;
+  logoutBtn: string;
+}
