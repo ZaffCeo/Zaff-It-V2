@@ -173,7 +173,7 @@ async function callOpenRouter(key: string, model: string, sys: string, user: str
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${key}`,
-      'HTTP-Referer': 'https://zaff-it.vercel.app',
+      'HTTP-Referer': 'https://zaff-it-v2.ripplebitceo.workers.dev',
       'X-Title': 'ZAFF-IT CatalogBot',
     },
     body: JSON.stringify({

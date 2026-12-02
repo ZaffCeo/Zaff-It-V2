@@ -1,182 +1,245 @@
 # ZAFF-IT — Hyperlocal Quick-Commerce Ecosystem
 
-> **"Need It? Zaff-It!"**  
-> **Company:** ZaffmIND Technology / ZAFF Group  
-> **Pilot Region:** Makrana, Rajasthan (`MKN-CENTRAL` & `MKN-BORAWAR-IND`)  
-> **Operating Model:** Merchant-Fulfilled Pilot → Feature-Flagged Dark Store Rollout at **500 orders/day**
+> **"Need It? Zaff-It!"**
+> **Company:** ZaffmIND Technology / ZAFF Group
+> **Pilot region:** Makrana, Rajasthan (`341505`, 12 km deliverable radius)
+> **Model:** merchant-fulfilled pilot → feature-flagged dark-store rollout at 500 orders/day
 
-ZAFF-IT is a unified, multi-surface hyperlocal quick-commerce platform built on a **₹0/month 100% Free-Tier & Open-Source MVP stack**, serving **Customer**, **Merchant**, **Rider**, and **Admin Control Tower** workflows from a single canonical PostgreSQL schema.
+ZAFF-IT is a single Expo (React Native + Web) codebase serving four roles from one
+canonical PostgreSQL schema: **Customer**, **Merchant**, **Rider** and **Admin
+Control Tower**. Backend is Supabase (Postgres + RLS + Auth + Realtime + Deno edge
+functions); the web surface is served by a Cloudflare Worker.
 
-## 🌐 Live App (Web)
+---
 
-Web surfaces are served from a manually deployed build — `vercel.json` disables automatic Vercel deploys for `main`, and the Cloudflare Worker (`wrangler.jsonc`) serves `apps/mobile/dist`:
+## Live surfaces
 
 | Surface | URL |
 | --- | --- |
-| **Customer app** | [https://zaff-it.vercel.app](https://zaff-it.vercel.app) |
-| Admin Control Tower | https://zaff-it.vercel.app/admin |
-| Merchant console | https://zaff-it.vercel.app/merchant |
-| Rider app | https://zaff-it.vercel.app/rider |
+| **Customer app (web)** | https://zaff-it-v2.ripplebitceo.workers.dev |
+| Admin Control Tower | https://zaff-it-v2.ripplebitceo.workers.dev/admin |
+| Merchant console | https://zaff-it-v2.ripplebitceo.workers.dev/merchant |
+| Rider app | https://zaff-it-v2.ripplebitceo.workers.dev/rider |
+| Supabase project | https://supabase.com/dashboard/project/mglypwlmwzktxnvlomke |
 
-> Demo/QA note: OTP login runs in **Demo mode** (code shown on screen) until the Indian SMS gateway is configured — see `BACKEND_CONNECT.md`. Full ops surface list: `docs/ops/OPERATIONS_RUNBOOK.md`.
+Role resolution works through the path prefix (`/admin`, `/merchant`, `/rider`) or a
+`?role=` query param. On a device the same build switches dashboards by role.
 
----
-
-## ✨ Premium UI v2 (November 2026 Refresh)
-
-The full surface set has been upgraded to a **premium, smooth, professional** visual language built directly from the founder's reference designs:
-
-- **Cinematic dark splash** — golden infinity wordmark, Makrana rider mascot hero art, animated fade-in, language picker & trust pills
-- **Golden signature tab bar** — active-route gold underline indicator, black infinity-logo ZAFF pill, green basket badge, dark variant for Merchant/Rider/Admin consoles
-- **Ask Zaffy card** — 3D black-gold Zaffy mascot (custom brand render), warm golden gradient surface with glow
-- **Promo carousel banner** — real brand banner art, Sponsored pill, Shop Now CTA
-- **Emoji product art tiles** — lightweight premium product visuals with ETA chips and green discount badges
-- **Merchant Partner console** — black KPI stats bar, LIVE badge + logo tile header, golden glow CTAs
-- Design tokens extended: `BRAND_GRADIENTS`, `GLOW`, `MOTION`, `PRODUCT_ART` (`packages/shared/src/tokens.ts`)
-- **`BACKEND_CONNECT.md`** — step-by-step Hindi+English backend setup guide (Supabase → OTP auth → SQL → Edge Functions → Razorpay → R2 → Gemini → EAS)
+> **Demo OTP:** until an Indian SMS gateway is configured, phone login runs in demo
+> mode and shows the code on screen. It is an explicit opt-in (`EXPO_PUBLIC_DEMO_OTP`),
+> never a silent production fallback — see `BACKEND_CONNECT.md`.
 
 ---
 
-## Architecture Overview
+## Stack
+
+| Layer | Choice |
+| --- | --- |
+| Client | Expo SDK 57 · React Native 0.86 · React 19 · TypeScript 5.8 · React Navigation 7 |
+| State | Zustand (persisted cart, session, zone) |
+| UI | design tokens in `packages/shared/src/tokens.ts` (gold `#FFC703`, charcoal `#121416`), `@shopify/flash-list` |
+| Backend | Supabase: Postgres 15 + PostGIS, RLS on every table, phone OTP auth, Realtime, Deno edge functions (`supabase/functions/`) |
+| Payments | Razorpay (test mode) + COD, HMAC-verified webhook, idempotent checkout |
+| Media | Cloudflare R2 presigned uploads |
+| Maps | OSM Nominatim geocoding + OSRM routing, proxied and cached server-side |
+| AI | Gemini 2.5 Flash — Zaffy assistant, read-only, never mutates prices/stock |
+| Web hosting | Cloudflare Workers (`worker/index.ts` serving the Expo web export) |
+| Native builds | EAS |
+
+---
+
+## What exists today
+
+**Customer** — home with serviceability-aware address pill, promo carousel, sponsored
+(strictly labelled) placements, Zaff Fresh rails, search, Parchi list matcher (text +
+OCR), product detail, cart/checkout with free-delivery progress and server-authoritative
+totals, one-tap **Order again**, "**Aapka Regular**" repeat-purchase rail, "Did you
+forget?" cross-sell, live order tracking, wallet / Z-Coins, orders + printable invoice,
+return/refund requests, address book with zone gating, laundry booking, service
+marketplace, Request-It (custom sourcing), VIP concierge, referral invite, notifications.
+
+**Merchant** — KOT dashboard, inventory and low-stock intelligence, Khata (credit
+ledger), settlements, store profile and hours, ads manager.
+
+**Rider** — duty shift + KYC, assigned tasks, delivery OTP handover.
+
+**Admin tower** — ops board, merchant approvals, catalog review, zones, vault.
+
+Screen-by-screen coverage of the 199 exported Stitch designs lives in
+[`docs/stitch/SCREEN_INVENTORY.md`](docs/stitch/SCREEN_INVENTORY.md)
+(31 implemented · 108 partial · 60 missing at the last audit).
+
+---
+
+## Architecture
 
 ```mermaid
 flowchart LR
-    subgraph Mobile["Expo React Native App (4 Role Surfaces)"]
-        C[Customer App]
-        M[Merchant KOT & Khata]
-        R[Rider Duty & OTP]
-        A[Admin Control Tower]
+    subgraph Client["Expo app — 4 role surfaces (iOS · Android · Web)"]
+        C[Customer]
+        M[Merchant]
+        R[Rider]
+        A[Admin]
     end
 
-    subgraph Supabase["Supabase Free Tier (ap-south-1)"]
-        AUTH[Phone +91 OTP Auth & JWT]
-        DB[(PostgreSQL + PostGIS + RLS)]
-        RT[Realtime Order & Rider Sync]
+    subgraph Supabase["Supabase (ap-south-1)"]
+        AUTH[Phone OTP + JWT]
+        DB[(Postgres + PostGIS + RLS)]
+        RT[Realtime]
         EF[Deno Edge Functions]
     end
 
-    subgraph External["Free-Tier Services"]
-        R2[Cloudflare R2 - 10 GB / $0 Egress]
-        OSM[OSM Nominatim + OSRM Routing]
-        RZP[Razorpay Test Mode + COD]
-        GEM[Gemini 2.5 Flash - Zaffy AI]
+    subgraph External["External services"]
+        R2[Cloudflare R2]
+        OSM[Nominatim + OSRM]
+        RZP[Razorpay]
+        GEM[Gemini]
     end
 
-    Mobile -->|HTTPS + JWT| AUTH
-    Mobile -->|PostgREST + RLS| DB
-    Mobile -->|WebSocket| RT
-    Mobile -->|Idempotent Calls| EF
-    EF -->|Presigned S3v4 URLs| R2
-    EF -->|Rate-Limited Geo Proxy| OSM
-    EF -->|HMAC-SHA256 Webhooks| RZP
-    EF -->|Read-Only Assist| GEM
+    CF["Cloudflare Worker<br/>Expo web export"]
+
+    CF --> Client
+    Client -->|HTTPS + JWT| AUTH
+    Client -->|PostgREST + RLS| DB
+    Client -->|WebSocket| RT
+    Client -->|Idempotent calls| EF
+    EF -->|Presigned S3v4| R2
+    EF -->|Rate-limited proxy| OSM
+    EF -->|HMAC-SHA256| RZP
+    EF -->|Read-only| GEM
 ```
 
 ---
 
-## 100% Free-Tier MVP Stack
-
-| Layer | Provider / Tool | Free-Tier Limits & Constraints | Revenue Upgrade Trigger |
-| :--- | :--- | :--- | :--- |
-| **Database, Auth, Realtime & Edge** | [Supabase Free Tier](https://supabase.com/pricing) | 500 MB Postgres, 50,000 MAUs, 5 GB egress, 500K [Edge Function calls/mo](https://supabase.com/docs/guides/functions/pricing) (pauses after 7 days idle) | DB > 400 MB, MAUs > 40K, or live pilot requires zero auto-pause |
-| **Media & KYC Storage** | [Cloudflare R2 Free Tier](https://developers.cloudflare.com/r2/pricing/) | 10 GB-mo storage, 1M Class A ops, 10M Class B ops, **$0 egress** | Catalogue + KYC selfies > 10 GB |
-| **Maps, Geocoding & Routing** | [OSM Nominatim](https://operations.osmfoundation.org/policies/nominatim/) + [OSRM](https://github.com/project-osrm/osrm-backend) | Nominatim max 1 req/sec (proxied & cached in Postgres); OSRM demo router | > 50–100 concurrent active orders |
-| **Payments** | [Razorpay Test Mode](https://razorpay.com/docs/webhooks/validate-test) + COD | ₹0/mo in Test Mode (`rzp_test_*`), HMAC-SHA256 webhooks + COD | Live real-money Makrana launch post-KYC |
-| **Zaffy AI Assistant** | [Gemini API Free Tier](https://aistudio.google.com/docs/rate-limits) | ₹0/mo via Google AI Studio (`gemini-2.5-flash`, strictly read-only) | Daily queries approach Free Tier RPD/RPM |
-| **Mobile Builds & OTA** | [Expo / EAS Free Tier](https://expo.dev/pricing) | 15 Android + 15 iOS builds/mo, 1,000 MAUs on Expo Update | > 1,000 MAUs or > 15 builds/mo |
-| **Fulfilment Model** | Merchant-Fulfilled Pilot | Uses existing Makrana partner kirana/mart inventory | **500 orders/day in Makrana** (`dark_store_enabled` flag) |
-
----
-
-## Visual UI Previews (Design System v1.0)
-
-All screens enforce **ZAFF-IT Design System v1.0** (`packages/shared/src/tokens.ts`): Charcoal Black (`#121416`), Golden Yellow (`#FFC703`), Electric Green (`#0C831F`), strict `>= 11px` typography floor, and `>= 44dp` touch targets.
-
-| Customer Home Hub | Cart & Checkout | Live Order Tracking |
-| :---: | :---: | :---: |
-| ![Customer Home](docs/screenshots/01_customer_home.png) | ![Customer Cart Checkout](docs/screenshots/02_customer_cart_checkout.png) | ![Customer Live Tracking](docs/screenshots/03_customer_live_tracking.png) |
-
-| Merchant KOT Dashboard | Rider Delivery OTP | Admin Ops & Geofence |
-| :---: | :---: | :---: |
-| ![Merchant Dashboard](docs/screenshots/04_merchant_dashboard.png) | ![Rider Delivery OTP](docs/screenshots/05_rider_delivery_otp.png) | ![Admin Ops Geofence](docs/screenshots/06_admin_ops_geofence.png) |
-
----
-
-## Repository Structure
+## Repository layout
 
 ```text
-ZAFF-IT/
-├── .env.example                                  # Public Expo & server-only secret template
-├── .gitignore                                    # Node, Expo, .env, native builds, Supabase temp
-├── package.json                                  # Root monorepo workspace scripts
-├── README.md
-├── docs/
-│   ├── API_CONTRACTS.md                          # REST, RPC & Edge Function payload contracts
-│   ├── BACKEND_AND_API_CONNECTION_GUIDE.md       # Step-by-step Free-Tier infra setup
-│   ├── ui-ux-audit-and-design-system.md          # 190-screen Stitch audit & Design System v1.0
-│   └── screenshots/                              # 6 rendered mobile UI previews (412x915 @2x)
-├── infrastructure/
-│   └── database/
-│       └── database/                             # 001→060 ordered migrations (apply ALL, in order)
-│                                                   canonical guide: docs/database-migrations.md
-└── packages/
-    └── shared/
-        └── src/
-            └── tokens.ts                         # Unified color, typography, spacing & touch tokens
+Zaff-It-V2/
+├── apps/mobile/                  # Expo app (App.tsx, index.ts, src/)
+│   ├── src/screens/{customer,merchant,rider,admin}/
+│   ├── src/components/           # PremiumKit, StateViews, EdgeStates, Celebration…
+│   ├── src/services/             # supabase, otpAuth, razorpayCheckout, push
+│   ├── src/store/useAppStore.ts  # persisted cart / session / zone
+│   └── src/utils/                # serviceability.ts (single source of truth)
+├── packages/shared/src/tokens.ts # colours, type scale, spacing, touch targets
+├── supabase/functions/           # 16 Deno edge functions
+├── infrastructure/database/      # 001→060 ordered migrations (apply ALL, in order)
+├── worker/index.ts               # Cloudflare Worker: SPA fallback + security headers
+├── scripts/check-db-invariants.mjs
+└── docs/                         # audits, runbooks, Stitch inventory, API contracts
 ```
 
 ---
 
 ## Quickstart
 
-### 1. Environment Setup
 ```bash
-cp .env.example .env
+git clone https://github.com/ZaffCeo/Zaff-It-V2.git
+cd Zaff-It-V2
+npm ci                    # lockfile is authoritative — do not upgrade deps casually
+cp .env.example .env      # fill EXPO_PUBLIC_* only
 ```
-Populate only `EXPO_PUBLIC_*` variables in `.env`. Never place `SUPABASE_SERVICE_ROLE_KEY`, `R2_SECRET_ACCESS_KEY`, `RAZORPAY_KEY_SECRET`, or `GEMINI_API_KEY` in `.env`.
 
-### 2. Database & Seed Setup (Supabase Mumbai `ap-south-1`)
+### Run the app
+
+```bash
+npm run dev               # Expo dev server — scan the QR with Expo Go / a dev build
+npm run dev:web           # browser preview on http://localhost:8081
+npm run android           # local native build
+```
+
+### Environment
+
+Only `EXPO_PUBLIC_*` values belong in `.env`; they are inlined into the JS bundle at
+build time, so changing one requires a rebuild, not just a restart. Service keys
+(`SUPABASE_SERVICE_ROLE_KEY`, `R2_SECRET_ACCESS_KEY`, `RAZORPAY_KEY_SECRET`,
+`GEMINI_API_KEY`) live **only** in Supabase function secrets — never in the app, never
+in git.
+
 ```bash
 npx supabase login
-npx supabase link --project-ref <your-project-ref>
-npx supabase db push        # creates the project schema baseline
-```
-Then apply EVERY file in `infrastructure/database/` in numeric order (001 → 060) —
-`supabase db push` does NOT apply these repo SQL files; the canonical, kept-current
-procedure is `docs/database-migrations.md`. A fresh project without the full ordered
-sequence will NOT run the app: later migrations add the RPCs, RLS policies, wallet/
-tier and audit-remediation objects the code calls.
-
-### 3. Deploy Edge Functions & Secrets
-```bash
-npx supabase secrets set \
-  R2_ACCOUNT_ID="<id>" R2_ACCESS_KEY_ID="<key>" R2_SECRET_ACCESS_KEY="<secret>" \
-  RAZORPAY_KEY_ID="rzp_test_xxx" RAZORPAY_KEY_SECRET="<secret>" RAZORPAY_WEBHOOK_SECRET="<secret>" \
-  GEMINI_API_KEY="<key>" NOMINATIM_USER_AGENT="ZAFF-IT-Makrana/1.0 (ops@zaffmind.in)"
-
+npx supabase link --project-ref <ref>
+npx supabase secrets set R2_ACCOUNT_ID=… R2_ACCESS_KEY_ID=… R2_SECRET_ACCESS_KEY=… \
+  RAZORPAY_KEY_ID=… RAZORPAY_KEY_SECRET=… RAZORPAY_WEBHOOK_SECRET=… GEMINI_API_KEY=…
 npm run functions:deploy
 ```
 
-### 4. Run Mobile App
-```bash
-npm install
-npm run dev
-```
+### Database
+
+`supabase db push` creates the baseline; the **full ordered set** in
+`infrastructure/database/` must then be applied 001 → 060 — later migrations add the
+RPCs, RLS policies, wallet/tier objects and audit fixes the app calls. Canonical
+procedure: [`docs/database-migrations.md`](docs/database-migrations.md).
+Verify invariants afterwards with `npm run check:db`.
+
+---
+
+## Scripts
+
+| Script | Purpose |
+| --- | --- |
+| `npm run dev` / `dev:web` | Expo dev server (native / browser) |
+| `npm run typecheck` | `tsc -p apps/mobile/tsconfig.json --noEmit` |
+| `npm run lint` | ESLint (flat config, TS + react + react-hooks) |
+| `npm run check:db` | Schema/invariant checks against migrations |
+| `npm run functions:deploy` | Deploy all 16 edge functions |
+| `npm run db:push` / `db:reset` | Supabase migrations |
+| `npm run eas:build:android:preview` | EAS preview APK |
+| `npm run eas:build:android:prod` | EAS production AAB |
+
+---
+
+## Deployment
+
+**Web (Cloudflare Workers).** Worker `zaff-it-v2` builds on `main`: Expo web export into
+`apps/mobile/dist`, then `wrangler deploy`. Full runbook, env vars and the lessons that
+cost hours: [`docs/DEPLOY_CLOUDFLARE.md`](docs/DEPLOY_CLOUDFLARE.md).
+
+**Edge functions (Supabase).** `npm run functions:deploy`; webhook functions deploy with
+`--no-verify-jwt` and verify HMAC themselves.
+
+**Native (EAS).** Profiles in `apps/mobile/eas.json`.
+
+There is no Vercel project any more — hosting moved to Cloudflare Workers, and the
+security headers that used to live in `vercel.json` now ship from `worker/index.ts`.
+
+---
+
+## Engineering guardrails
+
+1. **Integer paise only.** Every `*_paise` value is an integer (`₹199.00` = `19900`); no
+   float money math anywhere.
+2. **UTC in the database, IST in the UI.** `TIMESTAMPTZ` stored in UTC, formatted to
+   `Asia/Kolkata` at render.
+3. **Atomic inventory.** Checkout reserves stock inside one transaction against
+   `available_to_sell = on_hand_qty - reserved_qty`.
+4. **Idempotency everywhere.** Checkout, payment initiation and Razorpay webhooks all
+   dedupe on `Idempotency-Key`.
+5. **No fabricated data.** Ratings, review counts, "X% OFF" badges, delivery promises
+   and stock numbers are rendered from real rows or not rendered at all. Demo
+   fallbacks are explicitly demo.
+6. **Read-only Zaffy.** The assistant can search and guide; it cannot touch prices,
+   stock, refunds or dispatch.
 
 ---
 
 ## Documentation
 
-- [Backend & API Connection Guide](docs/BACKEND_AND_API_CONNECTION_GUIDE.md) — Free-Tier Supabase, Cloudflare R2, Razorpay Test Mode, Nominatim/OSRM, and EAS Build setup.
-- [API Contracts Reference (v1.0)](docs/API_CONTRACTS.md) — Global headers, idempotency keys, error envelopes, and endpoint schemas.
-- [UI/UX Audit & Unified Design System (v1.0)](docs/ui-ux-audit-and-design-system.md) — 190-screen audit, consolidated navigation map, and accessibility rules.
+| Doc | What it covers |
+| --- | --- |
+| [`docs/DEPLOY_CLOUDFLARE.md`](docs/DEPLOY_CLOUDFLARE.md) | Worker build/deploy runbook |
+| [`docs/database-migrations.md`](docs/database-migrations.md) | Applying migrations in order |
+| [`docs/API_CONTRACTS.md`](docs/API_CONTRACTS.md) | REST, RPC and edge-function contracts |
+| [`docs/BACKEND_AND_API_CONNECTION_GUIDE.md`](docs/BACKEND_AND_API_CONNECTION_GUIDE.md) | Free-tier infra setup, step by step |
+| [`BACKEND_CONNECT.md`](BACKEND_CONNECT.md) | Hindi + English backend wiring guide |
+| [`docs/ops/OPERATIONS_RUNBOOK.md`](docs/ops/OPERATIONS_RUNBOOK.md) | Daily ops, cron jobs, monitoring, DR |
+| [`docs/pipeline.md`](docs/pipeline.md) | Commit → PR → merge → deploy flow |
+| [`docs/stitch/SCREEN_INVENTORY.md`](docs/stitch/SCREEN_INVENTORY.md) | Stitch design → implementation map |
+| [`docs/security/SECURITY_INFRA_STATUS.md`](docs/security/SECURITY_INFRA_STATUS.md) | Security posture and open items |
+| [`docs/BUILD_BACKLOG.md`](docs/BUILD_BACKLOG.md) | Ordered list of what remains |
 
 ---
 
-## Core Architectural Guardrails
+## Licence
 
-1. **Integer Paise Only:** All monetary values (`*_paise`) are stored and transmitted as integers (e.g., `₹199.00` = `19900`).
-2. **UTC Timestamps:** Stored in `TIMESTAMPTZ` UTC ISO-8601; formatted to `Asia/Kolkata` (`IST`, `+05:30`) in the UI.
-3. **Atomic Inventory Reservation:** Checkout reserves `available_to_sell = on_hand_qty - reserved_qty >= requested_qty` inside a single PostgreSQL transaction.
-4. **Idempotency Everywhere:** Checkout, payment initiation, and Razorpay HMAC-SHA256 webhooks enforce `Idempotency-Key` deduplication.
-5. **Read-Only Zaffy AI:** Zaffy AI (`gemini-2.5-flash`) assists with search and cart guidance only and never mutates prices, stock, refunds, or dispatch.
+Proprietary — ZaffmIND Technology / ZAFF Group. All rights reserved.

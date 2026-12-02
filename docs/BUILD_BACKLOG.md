@@ -5,7 +5,7 @@
 ## Repo scan verdict (2026-11-28)
 - Git clean: 199 tracked files, 0 TODO/FIXME, 0 console.log, CI green (mobile tsc + deno edge checks)
 - Fixed: root `npm run typecheck` script (tsc -p apps/mobile), 9.4MB redundant brand-references untracked (Drive + app assets me same images hain)
-- Vercel dormant (vercel.json off) · Hosting: Cloudflare Workers `zaff-it-v2` (runbook: docs/DEPLOY_CLOUDFLARE.md)
+- Hosting: Cloudflare Workers `zaff-it-v2` → https://zaff-it-v2.ripplebitceo.workers.dev (runbook: docs/DEPLOY_CLOUDFLARE.md)
 
 ---
 

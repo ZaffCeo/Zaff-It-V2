@@ -312,7 +312,10 @@ function buildProviders(): AIProvider[] {
         openrouter,
         Deno.env.get('OPENROUTER_MODEL') ?? OPENROUTER_FALLBACK_MODELS[0],
         OPENROUTER_FALLBACK_MODELS,
-        { 'HTTP-Referer': 'https://zaff-it.vercel.app', 'X-Title': 'ZAFF-IT Zaffy' },
+        {
+          'HTTP-Referer': 'https://zaff-it-v2.ripplebitceo.workers.dev',
+          'X-Title': 'ZAFF-IT Zaffy',
+        },
         timeout,
       ),
     );

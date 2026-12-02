@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "dev": "npm run start -w @zaff-it/mobile",
+    "dev:web": "npm run start:web -w @zaff-it/mobile",
     "android": "npm run android -w @zaff-it/mobile",
     "ios": "npm run ios -w @zaff-it/mobile",
     "typecheck": "tsc -p apps/mobile/tsconfig.json --noEmit",

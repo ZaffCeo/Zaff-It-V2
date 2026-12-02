@@ -119,7 +119,6 @@ export async function openRazorpayCheckout(
       currency: input.currency ?? 'INR',
       name: 'Zaff-It',
       description: input.orderNumber ? `Order ${input.orderNumber}` : 'Hyperlocal order',
-      image: 'https://zaff-it-farzand-alis-projects.vercel.app/assets/icon.png',
       prefill: {
         name: input.prefillName,
         contact: input.prefillPhone,
