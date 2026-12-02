@@ -70,6 +70,7 @@ import {
 import { AssuranceStrip, GradientBanner } from '@/components/ui/PremiumKit';
 import SearchBar, { type SearchItem } from '@/components/SearchBar';
 import { ComingSoonCard } from '@/components/Chrome';
+import ReorderRail from '@/components/ReorderRail';
 import type { CustomerTabParamList } from '@/navigation/RootNavigator';
 
 interface StoreRow {
@@ -1718,6 +1719,8 @@ export const CustomerHomeScreen: React.FC = () => {
           />
         </View>
       </View>
+
+      <ReorderRail />
 
       {/* Coming Soon — new verticals (W7 backend live; honest placeholders) */}
       <View style={styles.sectionHeaderRow}>

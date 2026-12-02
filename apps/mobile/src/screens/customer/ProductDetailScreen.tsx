@@ -142,6 +142,10 @@ export const ProductDetailScreen: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [wishlisted, setWishlisted] = useState(false);
+  const [socialProof, setSocialProof] = useState<{
+    enabled: boolean;
+    buyers_24h: number;
+  } | null>(null);
   const [substitutionPolicy, setSubstitutionPolicy] =
     useState<SubstitutionPolicy>('call_me');
   // W29: cross-platform replace-basket confirm (Alert.alert is a no-op on
@@ -276,6 +280,24 @@ export const ProductDetailScreen: React.FC = () => {
   useEffect(() => {
     fetchLiveStockAndProduct();
   }, [fetchLiveStockAndProduct]);
+
+  // 065: privacy-safe neighbourhood proof — only renders above k>=3 buyers.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (!isSupabaseConfigured || !product.product_id) return;
+      const { data, error } = await supabase.rpc('product_social_proof', {
+        p_product_id: product.product_id,
+      });
+      if (cancelled || error) return;
+      if (data && typeof data === 'object') {
+        setSocialProof(data as { enabled: boolean; buyers_24h: number });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [product.product_id]);
 
   // W29: wishlist persistence — read this product's saved state
   useEffect(() => {
@@ -495,6 +517,15 @@ export const ProductDetailScreen: React.FC = () => {
               </Text>
             ) : null}
           </View>
+
+          {socialProof?.enabled === true ? (
+            <View style={styles.socialProofRow}>
+              <Ionicons name="people-outline" size={14} color={D.textMuted} />
+              <Text style={[styles.socialProofText, { color: D.textMuted }]}>
+                {socialProof.buyers_24h} neighbours bought this in the last 24h
+              </Text>
+            </View>
+          ) : null}
 
           {/* price row */}
           <View style={styles.priceRow}>
@@ -849,6 +880,16 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   soldByText: { flex: 1, fontSize: TYPOGRAPHY.captionMin.fontSize, textAlign: 'right' },
+  socialProofRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: SPACING.xs,
+  },
+  socialProofText: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    fontWeight: '600',
+  },
   priceRow: {
     flexDirection: 'row',
     alignItems: 'center',
