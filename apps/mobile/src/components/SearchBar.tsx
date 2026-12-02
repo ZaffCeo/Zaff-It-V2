@@ -8,14 +8,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 
 import {
   View,
-  Text,
-  TextInput,
   Pressable,
   ScrollView,
   StyleSheet,
   ActivityIndicator,
   Keyboard,
 } from 'react-native';
+import { Text, TextInput } from '@/components/LocalizedText';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 

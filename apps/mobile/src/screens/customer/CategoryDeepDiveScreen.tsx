@@ -3,10 +3,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Image as ExpoImage } from 'expo-image';
@@ -341,7 +340,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
                 ? 'Try different keywords or browse another category.'
                 : 'Makrana merchants will add items soon. Browse another category until then.'
             }
-            ctaLabel="Categories Dekhein"
+            ctaLabel="Browse categories"
             onCtaPress={() => {
               // reset BOTH filters: a stale localQuery would instantly
               // re-filter the restored "All" view back to empty (CR r1)

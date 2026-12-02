@@ -16,10 +16,9 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -72,12 +71,12 @@ type ReturnItem = {
 };
 
 const RETURN_REASON_LABEL: Record<string, string> = {
-  damaged: 'Kharab/Tuta',
-  wrong_item: 'Galat item',
+  damaged: 'Damaged / broken',
+  wrong_item: 'Wrong item',
   missing_item: 'Item missing',
-  quality: 'Quality kharab',
+  quality: 'Poor quality',
   not_as_described: 'Not as described',
-  late: 'Bahut late',
+  late: 'Very late',
   other: 'Other',
 };
 
@@ -805,7 +804,7 @@ export const AdminApprovalsScreen: React.FC = () => {
         <View style={styles.modalBackdrop}>
           <View style={[styles.modalCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
             <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>Reject wajah</Text>
+              <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>Rejection reason</Text>
               <Pressable onPress={() => setRejectFor(null)} accessibilityRole="button" accessibilityLabel="Close reject form">
                 <Ionicons name="close" size={22} color={surface.textMuted} />
               </Pressable>
@@ -846,7 +845,7 @@ export const AdminApprovalsScreen: React.FC = () => {
           <Pressable style={[styles.modalCard, { backgroundColor: dark ? surface.surface1 : '#FFFFFF' }]} onPress={() => undefined}>
             {!!returnRejectFor && (
               <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
-                {returnRejectFor.order_number} return reject karna hai? Wajah note me likho.
+                {returnRejectFor.order_number} return reject karna hai? Reason note me likho.
               </Text>
             )}
             <TextInput

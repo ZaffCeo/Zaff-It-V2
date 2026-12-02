@@ -1,5 +1,12 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  Image,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { Text } from '@/components/LocalizedText';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { Ionicons } from '@expo/vector-icons';

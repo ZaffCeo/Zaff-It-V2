@@ -4,10 +4,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { BRAND_COLORS, RADII, SURFACE_DARK, SURFACE_LIGHT, TYPOGRAPHY } from '@zaff-it/shared/tokens';
@@ -258,7 +257,7 @@ export const MerchantAdsScreen: React.FC = () => {
         if (result.outcome === 'success') {
           setErrorMsg(null);
         } else if (result.outcome === 'failed') {
-          setErrorMsg(result.description ?? 'Payment fail hua');
+          setErrorMsg(result.description ?? 'Payment failed');
         }
         // Popup success is NOT proof — webhook verification activates the campaign.
       } catch {

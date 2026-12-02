@@ -4,10 +4,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -241,14 +240,14 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
             <Ionicons name="sparkles" size={22} color={BRAND_COLORS.charcoalBlack} />
             <Text style={styles.doneCoinText}>+{done.coins} Z-Coins Unlocked!</Text>
           </View>
-          <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>Shukriya! 🎉</Text>
+          <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>Thank you!</Text>
           <Text style={[styles.doneSub, { color: surface.textSecondary }]}>
             {done.tipPaise > 0
               ? `₹${(done.tipPaise / 100).toFixed(0)} tip is added to the rider weekly settlement — 100% to the rider, no platform fee.`
               : 'Your feedback improves the rider rating.'}
           </Text>
           <Pressable onPress={goHome} style={[styles.submitBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
-            <Text style={styles.submitText}>Home par jayein</Text>
+            <Text style={styles.submitText}>Go to Home</Text>
             <Ionicons name="arrow-forward" size={16} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
         </View>
@@ -258,7 +257,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
           <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>Already rated</Text>
           <Text style={[styles.doneSub, { color: surface.textSecondary }]}>You have already given feedback for this order.</Text>
           <Pressable onPress={goHome} style={[styles.submitBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
-            <Text style={styles.submitText}>Home par jayein</Text>
+            <Text style={styles.submitText}>Go to Home</Text>
           </Pressable>
         </View>
       ) : info !== null ? (

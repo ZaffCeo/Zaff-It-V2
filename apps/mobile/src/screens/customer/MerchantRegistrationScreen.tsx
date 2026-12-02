@@ -13,10 +13,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -164,7 +163,7 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
           {/* Header */}
           <Pressable onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={10}>
             <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
-            <Text style={[styles.backText, { color: surface.textPrimary }]}>Wapas</Text>
+            <Text style={[styles.backText, { color: surface.textPrimary }]}>Back</Text>
           </Pressable>
 
           {/* Hero */}

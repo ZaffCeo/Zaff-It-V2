@@ -7,7 +7,11 @@
  * so the dashboard never shows an empty box.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import {
+  StyleSheet,
+  View,
+} from 'react-native';
+import { Text } from '@/components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import {
   BRAND_COLORS,

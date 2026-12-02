@@ -11,10 +11,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { CommonActions } from '@react-navigation/native';
@@ -494,7 +493,7 @@ export const AccountComplianceScreen: React.FC = () => {
                 >
                   <Ionicons name="id-card" size={11} color="#8A6D00" />
                   <Text style={[styles.heroChipText, { color: BRAND_COLORS.goldPressedText }]}>
-                    {zaffPublicId ?? 'ZaffID banao'}
+                    {zaffPublicId ?? 'Create your ZaffID'}
                   </Text>
                   {zaffStatus === 'deactivated' && (
                     <Text style={[styles.heroChipText, { color: STATUS_COLORS.error }]}>
@@ -641,7 +640,7 @@ export const AccountComplianceScreen: React.FC = () => {
               <Text style={styles.zaffIdBadgeText}>ZAFF-ID</Text>
             </View>
             <Text style={[styles.zaffIdValue, { color: surface.textPrimary }]}>
-              {zaffPublicId ?? 'Apni ZaffID banao — free'}
+              {zaffPublicId ?? 'Apni Create your ZaffID — free'}
             </Text>
             <Text style={[styles.zaffIdExplainer, { color: surface.textSecondary }]}>
               {zaffPublicId !== null
@@ -820,7 +819,7 @@ export const AccountComplianceScreen: React.FC = () => {
               </View>
             </View>
             <Text style={[styles.personaDesc, { color: surface.textSecondary }]}>
-              Ghar, daily groceries &amp; errands — Makrana ke local stores se 25-30 min
+              Ghar, daily groceries & errands — Makrana ke local stores se 25-30 min
               Zaff Kwick delivery, doorstep riders aur Request-It errands.
             </Text>
           </View>
@@ -868,7 +867,7 @@ export const AccountComplianceScreen: React.FC = () => {
                 </Text>
               ) : (
                 <Text style={[styles.personaDesc, { color: surface.textSecondary }]}>
-                  Store setup pending — Store tab me jake details bharo.
+                  Store setup pending — add your details in the Store tab.
                 </Text>
               )}
               {role !== 'merchant' && (
@@ -914,7 +913,7 @@ export const AccountComplianceScreen: React.FC = () => {
                 </View>
               </View>
               <Text style={[styles.personaDesc, { color: surface.textSecondary }]}>
-                Order trip dispatches, per-drop incentives aur COD vault reconcile.
+                Handle trip dispatches, per-drop incentives and COD vault reconciliation.
               </Text>
               {role !== 'rider' && (
                 <Pressable
@@ -966,7 +965,7 @@ export const AccountComplianceScreen: React.FC = () => {
                 >
                   <Ionicons name="swap-horizontal" size={15} color={BRAND_COLORS.goldenYellow} />
                   <Text style={[styles.personaSwitchText, { color: BRAND_COLORS.goldenYellow }]}>
-                    Admin Console kholo
+                    Open admin console
                   </Text>
                 </Pressable>
               )}
@@ -1109,7 +1108,7 @@ export const AccountComplianceScreen: React.FC = () => {
             <TextInput
               value={nameDraft}
               onChangeText={setNameDraft}
-              placeholder="Poora naam"
+              placeholder="Full name"
               placeholderTextColor={surface.textMuted}
               maxLength={60}
               style={[

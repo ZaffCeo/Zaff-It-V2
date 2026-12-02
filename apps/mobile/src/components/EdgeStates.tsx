@@ -5,9 +5,9 @@ import {
   Easing,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '@/components/LocalizedText';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { Ionicons } from '@expo/vector-icons';
 import {

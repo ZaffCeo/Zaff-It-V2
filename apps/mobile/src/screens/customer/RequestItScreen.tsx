@@ -13,10 +13,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -148,7 +147,7 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
               end={{ x: 1, y: 1 }}
               style={styles.doneBtnGradient}
             >
-              <Text style={styles.doneBtnText}>Shopping wapas jari rakhein</Text>
+              <Text style={styles.doneBtnText}>Continue shopping</Text>
             </LinearGradient>
           </Pressable>
         </View>
@@ -222,7 +221,7 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
           />
           {itemText.trim().length > 0 && itemText.trim().length < 10 ? (
             <Text style={[styles.fieldHintError, { color: STATUS_COLORS.error }]}>
-              Thoda detail me likho (kam se kam 10 characters)
+              Add a few details (at least 10 characters)
             </Text>
           ) : null}
 

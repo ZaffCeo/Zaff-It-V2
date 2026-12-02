@@ -3,9 +3,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
@@ -148,7 +148,7 @@ export const NotificationCenterScreen: React.FC = () => {
             style={styles.markAllBtn}
           >
             <Text style={[styles.markAllText, { color: BRAND_COLORS.goldenYellow }]}>
-              Sab padh liya
+              I have read this
             </Text>
           </Pressable>
         )}

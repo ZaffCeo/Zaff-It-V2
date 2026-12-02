@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, Alert,
+import {
+  Pressable,
+  Alert,
   Image,
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
   TouchableOpacity,
-  View, } from 'react-native';
+  View,
+} from 'react-native';
+import { Text } from '@/components/LocalizedText';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';

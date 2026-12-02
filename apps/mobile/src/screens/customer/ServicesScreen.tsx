@@ -16,10 +16,9 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -147,7 +146,7 @@ export const ServicesScreen: React.FC = () => {
     if (applyBusy) return;
     const name = applyName.trim();
     if (name.length < 2) {
-      setApplyErr('Poora naam likho (2+ akshar)');
+      setApplyErr('Full name likho (2+ akshar)');
       return;
     }
     if (applyServices.length === 0) {
@@ -377,7 +376,7 @@ export const ServicesScreen: React.FC = () => {
               style={styles.postBtnGrad}
             >
               <Ionicons name="add" size={18} color="#121416" />
-              <Text style={styles.postBtnText}>Kaam Post</Text>
+              <Text style={styles.postBtnText}>Post a job</Text>
             </LinearGradient>
           </Pressable>
         </View>
@@ -405,7 +404,7 @@ export const ServicesScreen: React.FC = () => {
           >
             <Ionicons name="ribbon-outline" size={18} color={BRAND_COLORS.goldenYellow} />
             <Text style={[styles.providerText, { color: surface.textPrimary }]}>
-              Service Provider bano — ₹199/month · jobs pao
+              Become a service provider — ₹199/month, get jobs
             </Text>
             <Ionicons name="chevron-forward" size={16} color={surface.textMuted} />
           </Pressable>
@@ -563,7 +562,7 @@ export const ServicesScreen: React.FC = () => {
                             {busyQuoteId === q.id ? (
                               <ActivityIndicator size="small" color="#121416" />
                             ) : (
-                              <Text style={styles.acceptBtnText}>Chuno</Text>
+                              <Text style={styles.acceptBtnText}>Choose</Text>
                             )}
                           </Pressable>
                         </View>

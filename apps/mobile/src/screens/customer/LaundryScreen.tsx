@@ -14,10 +14,9 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -289,7 +288,7 @@ export const LaundryScreen: React.FC = () => {
         )}
 
         {/* Pickup slots */}
-        <Text style={[styles.sectionLabel, { color: surface.textMuted }]}>Pickup kab?</Text>
+        <Text style={[styles.sectionLabel, { color: surface.textMuted }]}>Preferred pickup time</Text>
         <View style={styles.slotRow}>
           {SLOTS.map((s) => {
             const active = slot === s.key;

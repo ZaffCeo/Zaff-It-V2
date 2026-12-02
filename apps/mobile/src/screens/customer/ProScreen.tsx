@@ -1,5 +1,12 @@
 import React, { useCallback, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -138,7 +145,7 @@ export const ProScreen: React.FC = () => {
         setNotice('Payment done. Pro activates after server-side verification…');
         void pollActivation();
       } else if (result.outcome === 'failed') {
-        setErrorMsg(result.description ?? 'Payment fail hua');
+        setErrorMsg(result.description ?? 'Payment failed');
       } else {
         setNotice('Payment cancelled. You can try again anytime.');
       }

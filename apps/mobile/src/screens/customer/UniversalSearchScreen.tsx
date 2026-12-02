@@ -5,10 +5,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Image as ExpoImage } from 'expo-image';
@@ -435,7 +434,7 @@ export const UniversalSearchScreen: React.FC = () => {
             onSubmitEditing={() => rememberRecent(query)}
             autoFocus
             selectionColor={BRAND_COLORS.goldenYellow}
-            placeholder="Need-It? Zaff-It. Search anything..."
+            placeholder="Need it? Zaff-It. Search anything..."
             placeholderTextColor={BRAND_COLORS.goldenYellow}
             returnKeyType="search"
             style={[styles.searchInput, { color: BRAND_COLORS.goldenYellow }]}

@@ -12,10 +12,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
 import { Ionicons } from '@expo/vector-icons';
@@ -1214,7 +1213,7 @@ export const CustomerHomeScreen: React.FC = () => {
             <View style={styles.couponBadge}>
               <Text style={styles.couponBadgeText}>FIRST 3 ORDERS</Text>
             </View>
-            <Text style={styles.couponTitle}>Need-It? Zaff-It!</Text>
+            <Text style={styles.couponTitle}>Need it? Zaff-It!</Text>
             <Text style={styles.couponSub}>Flat ₹50 OFF on orders above ₹199</Text>
             <View style={styles.couponCodeRow}>
               <View style={styles.couponCodeChip}>
@@ -1417,10 +1416,9 @@ export const CustomerHomeScreen: React.FC = () => {
               <Ionicons name="leaf" size={10} color="#0E2A16" />
               <Text style={styles.zaffFreshBadgeText}>ZAFF FRESH · OWN SUPPLY</Text>
             </View>
-            <Text style={styles.zaffFreshTitle}>Hamara Apna Fruits Godown 🍎</Text>
+            <Text style={styles.zaffFreshTitle}>Our own fruits godown</Text>
             <Text style={styles.zaffFreshSub} numberOfLines={2}>
-              Fruits seedha hamare godown se — mandi rate par, roz fresh stock,
-              15 min pack & dispatch.
+              Fruits straight from our godown — mandi rates, fresh stock daily, packed and dispatched in 15 minutes.
             </Text>
             <Pressable
               onPress={() => {
@@ -1570,7 +1568,7 @@ export const CustomerHomeScreen: React.FC = () => {
                 </Text>
               </View>
               <View style={styles.storeCta}>
-                <Text style={styles.storeCtaText}>Catalogue dekhein</Text>
+                <Text style={styles.storeCtaText}>View catalogue</Text>
                 <Ionicons name="arrow-forward" size={12} color={BRAND_COLORS.charcoalBlack} />
               </View>
             </Pressable>
@@ -1611,8 +1609,7 @@ export const CustomerHomeScreen: React.FC = () => {
             A wedding, a party, or something not in the catalogue?
           </Text>
           <Text style={styles.conciergeSub}>
-            Bulk paani ki bottles, marble cutting tools ya koi special kirana
-            item — hum direct market se laakar denge.
+            Bulk water bottles, marble cutting tools or a special kirana item — we source it directly from the market.
           </Text>
           <Pressable
             onPress={() => navigation.navigate('RequestIt')}
@@ -1768,7 +1765,7 @@ export const CustomerHomeScreen: React.FC = () => {
       {/* Trending Right Now Section Header */}
       <View style={styles.sectionHeaderRow}>
         <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-          Trending Right Now 🔥
+          Trending now
         </Text>
         <Pressable
           onPress={() => navigation.navigate('CategoryDeepDive', { category: undefined })}
@@ -1965,7 +1962,7 @@ export const CustomerHomeScreen: React.FC = () => {
                   Photo or WhatsApp list
                 </Text>
                 <Text style={[styles.modalSubtitle, { color: surface.textMuted }]}>
-                  Har line ya comma par ek item — hum catalogue se match karke basket me daal denge.
+                  One item per line or comma — we match it against the catalogue and add it to your cart.
                 </Text>
               </View>
             </View>

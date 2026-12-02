@@ -19,10 +19,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -383,7 +382,7 @@ export const LoginOtpScreen: React.FC = () => {
             <View style={styles.brandRow}>
               <Text style={styles.brandName}>ZAFF-IT</Text>
               <View style={styles.brandDot} />
-              <Text style={styles.brandTag}>Need-It? Zaff-It</Text>
+              <Text style={styles.brandTag}>Need it? Zaff-It</Text>
             </View>
             <Text style={styles.heroTitle}>
               {step === 'phone' ? (

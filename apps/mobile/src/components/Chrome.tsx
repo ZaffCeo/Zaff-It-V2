@@ -4,7 +4,13 @@
  * Every component is mode-aware (dark/light) and uses the shared token system.
  */
 import React from 'react';
-import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from 'react-native';
+import { Text } from '@/components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import {
   BRAND_COLORS,

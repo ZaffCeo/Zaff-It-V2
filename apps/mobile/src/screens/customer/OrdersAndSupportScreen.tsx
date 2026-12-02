@@ -6,10 +6,9 @@ import {
   ScrollView,
   Share as RNShare,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/LocalizedText';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -144,12 +143,12 @@ type ReturnReason =
   | 'other';
 
 const RETURN_REASONS: Array<{ id: ReturnReason; label: string }> = [
-  { id: 'damaged', label: 'Kharab/Tuta' },
-  { id: 'wrong_item', label: 'Galat item' },
+  { id: 'damaged', label: 'Damaged / broken' },
+  { id: 'wrong_item', label: 'Wrong item' },
   { id: 'missing_item', label: 'Item missing' },
-  { id: 'quality', label: 'Quality kharab' },
+  { id: 'quality', label: 'Poor quality' },
   { id: 'not_as_described', label: 'Not as described' },
-  { id: 'late', label: 'Bahut late' },
+  { id: 'late', label: 'Very late' },
   { id: 'other', label: 'Other' },
 ];
 
@@ -228,7 +227,7 @@ const fmtBillDate = (iso: string) => {
 // Order text is customer/merchant-supplied — escape every interpolated value
 // before it enters the invoice HTML.
 const escHtml = (v: string) =>
-  v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  v.replace(/&/g, '&').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 interface BillCustomer {
   name: string | null;
@@ -1314,7 +1313,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
 
                 <Text style={[styles.billFootnote, { color: surface.textMuted, borderTopColor: surface.border }]}>
                   Computer-generated invoice — signature not required.{'\n'}
-                  Support: Zaff-It app · Orders &amp; Support.
+                  Support: Zaff-It app · Orders & Support.
                 </Text>
               </View>
 
@@ -1568,7 +1567,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
               <View style={[styles.divider, { backgroundColor: surface.border }]} />
 
               <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
-                Wajah
+                Reason
               </Text>
               <View style={styles.chipWrap}>
                 {RETURN_REASONS.map((r) => {

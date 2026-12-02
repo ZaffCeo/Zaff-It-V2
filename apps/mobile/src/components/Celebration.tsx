@@ -5,7 +5,13 @@
  * static check with the same message, no particles.
  */
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  Easing,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { Text } from '@/components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { BRAND_COLORS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';

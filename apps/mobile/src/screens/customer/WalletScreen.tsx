@@ -17,12 +17,12 @@ import {
   ScrollView,
   StyleSheet,
   Switch,
-  Text,
   View,
   Image,
   Animated,
   Dimensions,
 } from 'react-native';
+import { Text } from '@/components/LocalizedText';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -519,7 +519,7 @@ export const WalletScreen: React.FC = () => {
           />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 14, fontWeight: '900', color: surface.textPrimary }}>
-              Debit &amp; Credit Cards — Coming Soon
+              Debit & Credit Cards — Coming Soon
             </Text>
             <Text style={{ fontSize: 12, color: surface.textMuted, marginTop: 2 }}>
               Top-ups and cards are coming. Z-Coins already work at checkout.
@@ -668,7 +668,7 @@ export const WalletScreen: React.FC = () => {
               Rate Order — photo review bonus
             </Text>
             <Text style={[styles.missionSub, { color: surface.textMuted }]}>
-              Rating + photo proof par +15 Z-Coins
+              A rating with photo proof earns +15 Z-Coins
             </Text>
           </View>
           <Pressable
@@ -693,7 +693,7 @@ export const WalletScreen: React.FC = () => {
               Refer Makrana Friend
             </Text>
             <Text style={[styles.missionSub, { color: surface.textMuted }]}>
-              WhatsApp share — dost ke pehle order par +100 Z-Coins
+              Share on WhatsApp — +100 Z-Coins when your friend places the first order
             </Text>
           </View>
           <Pressable
@@ -720,7 +720,7 @@ export const WalletScreen: React.FC = () => {
           </View>
           <View style={styles.missionMid}>
             <Text style={[styles.missionTitle, { color: surface.textPrimary }]}>
-              Order from 3 Different Dukans
+              Order from 3 different stores
             </Text>
             <Text style={[styles.missionSub, { color: surface.textMuted }]}>
               {Math.min(dukanCount, 3)} of 3 completed

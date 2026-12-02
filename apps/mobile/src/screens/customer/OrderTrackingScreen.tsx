@@ -1,5 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { Text } from '@/components/LocalizedText';
 import { Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -558,7 +564,7 @@ export const OrderTrackingScreen: React.FC = () => {
                     Rate Your Delivery Hero
                   </Text>
                   <Text style={{ fontSize: TYPOGRAPHY.bodySm.fontSize, color: surface.textMuted, marginTop: 1 }}>
-                    Stars + tip do — +20 Z-Coins milenge
+                    Give stars and a tip — you earn +20 Z-Coins
                   </Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={surface.textMuted} />

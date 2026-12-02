@@ -15,12 +15,12 @@ import {
   Image,
   Pressable,
   StyleSheet,
-  Text,
   View,
   type StyleProp,
   type TextProps,
   type ViewStyle,
 } from 'react-native';
+import { Text } from '@/components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 
 import {

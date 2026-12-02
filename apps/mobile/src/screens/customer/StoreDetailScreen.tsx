@@ -17,10 +17,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Image as ExpoImage } from 'expo-image';
@@ -372,7 +371,7 @@ export const StoreDetailScreen: React.FC = () => {
                 ? 'Try different keywords.'
                 : 'The store will add items soon.'
             }
-            ctaLabel={localQuery.trim().length > 0 ? 'Clear search' : 'Wapas Jayein'}
+            ctaLabel={localQuery.trim().length > 0 ? 'Clear search' : 'Back Jayein'}
             onCtaPress={() => {
               if (localQuery.trim().length > 0) setLocalQuery('');
               else if (navigation.canGoBack()) navigation.goBack();

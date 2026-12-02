@@ -4,11 +4,11 @@ import {
   Animated,
   Pressable,
   StyleSheet,
-  Text,
   View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { Text } from '@/components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import {
   BRAND_COLORS,

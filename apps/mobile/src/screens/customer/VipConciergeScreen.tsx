@@ -4,10 +4,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -265,7 +264,7 @@ export const VipConciergeScreen: React.FC = () => {
             Instant Concierge
           </Text>
           <Text style={[styles.sectionSub, { color: surface.textMuted }]}>
-            Need anything in Makrana? Local runner fetch & deliver karega — Hindi / Marwari / English
+            Need anything in Makrana? A local runner fetches and delivers it — Hindi / Marwari / English
           </Text>
           <View
             style={[
