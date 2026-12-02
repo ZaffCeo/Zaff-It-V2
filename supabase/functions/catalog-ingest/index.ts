@@ -21,7 +21,7 @@
  */
 import { createClient } from 'npm:@supabase/supabase-js@^2.49.0';
 import { AwsClient } from 'npm:aws4fetch@1.0.20';
-import { z } from 'npm:zod@^3.24.0';
+import { z } from 'npm:zod@^4.6.7';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
