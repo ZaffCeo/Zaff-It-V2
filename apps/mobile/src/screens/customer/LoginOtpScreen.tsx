@@ -46,7 +46,6 @@ import {
   DEMO_LOGIN_OTP,
   DEMO_LOGIN_EMAIL,
   DEMO_LOGIN_PASSWORD,
-  activeOtpChannelLabel,
   generateDemoOtp,
 } from '@/services/otpAuth';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
