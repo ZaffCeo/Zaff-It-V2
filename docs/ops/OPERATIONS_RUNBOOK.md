@@ -99,7 +99,7 @@ Track only: screen_view, add_to_cart, checkout_success, zaffy_query (PII nahin).
   no-LLM-category ⇒ needs_review; branded-no-image ⇒ needs_review; Commons
   images only with CC/PD license. See docs/product-data-platform.md.
 - R2 mirror activates when R2_ACCOUNT_ID/R2_ACCESS_KEY_ID/R2_SECRET_ACCESS_KEY/
-  R2_BUCKET/R2_PUBLIC_BASE secrets exist; otherwise licensed remote URLs stay.
+  R2_BUCKET_NAME/R2_PUBLIC_BASE_URL secrets exist; otherwise licensed remote URLs stay.
 - LLM chain: GROQ_API_KEY (active: llama/gpt-oss-120b free tier) → GEMINI_API_KEY
   → OPENROUTER_API_KEY. All optional; missing ⇒ source-only ingest + needs_review.
 - Health: `SELECT status, count(*) FROM catalog_ingest_queue GROUP BY 1;`

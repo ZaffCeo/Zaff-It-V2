@@ -1,7 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@^2.49.0';
 
+// Razorpay calls this server-to-server; no browser origin needs CORS here.
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };

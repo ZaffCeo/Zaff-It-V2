@@ -51,7 +51,7 @@ const bodySchema = z.object({ limit: z.number().int().min(1).max(20).default(5) 
 // Founder verdict (Nov 2026): R2 primary for catalog images (10 GB free,
 // zero egress), Supabase Storage stays for user uploads/private docs.
 // Credentials live ONLY in edge-function secrets — never in the app or any
-// public API response. Public serving happens through R2_PUBLIC_BASE
+// public API response. public serving happens through R2_PUBLIC_BASE_URL
 // (custom domain through Cloudflare CDN when configured).
 // When unconfigured, workers keep the licensed remote source URL — no failure.
 // ---------------------------------------------------------------------------
@@ -61,8 +61,8 @@ function r2Config(): R2Config | null {
   const accountId = Deno.env.get('R2_ACCOUNT_ID');
   const accessKeyId = Deno.env.get('R2_ACCESS_KEY_ID');
   const secretAccessKey = Deno.env.get('R2_SECRET_ACCESS_KEY');
-  const bucket = Deno.env.get('R2_BUCKET');
-  const publicBase = Deno.env.get('R2_PUBLIC_BASE');
+  const bucket = Deno.env.get('R2_BUCKET_NAME');
+  const publicBase = Deno.env.get('R2_PUBLIC_BASE_URL');
   if (!accountId || !accessKeyId || !secretAccessKey || !bucket || !publicBase) return null;
   return { accountId, accessKeyId, secretAccessKey, bucket, publicBase: publicBase.replace(/\/+$/, '') };
 }

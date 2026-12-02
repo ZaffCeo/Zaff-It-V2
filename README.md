@@ -9,7 +9,7 @@ ZAFF-IT is a unified, multi-surface hyperlocal quick-commerce platform built on 
 
 ## 🌐 Live App (Web)
 
-Expo web build auto-deploys to Vercel on every push to `main`:
+Web surfaces are served from a manually deployed build — `vercel.json` disables automatic Vercel deploys for `main`, and the Cloudflare Worker (`wrangler.jsonc`) serves `apps/mobile/dist`:
 
 | Surface | URL |
 | --- | --- |

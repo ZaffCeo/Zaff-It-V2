@@ -6,22 +6,23 @@
  * the login screen (nothing is sent over SMS). Flip EXPO_PUBLIC_DEMO_OTP=false
  * after the gateway is configured — then signInWithOtp/verifyOtp('sms') go live.
  */
-import { Platform } from 'react-native';
-
 /**
  * AUDIT B2 fix (PR #60): demo OTP is a DEV convenience only. In production
  * builds it is ALWAYS off (fail-closed to the Supabase phone path), regardless
  * of EXPO_PUBLIC_DEMO_OTP — the demo band must never render in prod.
+ *
+ * Fail-closed opt-in (2026-12-01): demo OTP now requires EXPO_PUBLIC_DEMO_OTP
+ * to be EXACTLY `true`. A missing/empty/typo'd value disables it, so a release
+ * build that forgets EXPO_PUBLIC_ENV=production can no longer hand out
+ * code-on-screen sign-in for any phone number.
  */
 export const DEMO_OTP_ENABLED =
   process.env.EXPO_PUBLIC_ENV !== 'production' &&
-  process.env.EXPO_PUBLIC_DEMO_OTP !== 'false';
+  process.env.EXPO_PUBLIC_DEMO_OTP === 'true';
 
 /** Human label of the active OTP channel for the login screen caption. */
-export const activeOtpChannelLabel = (): string => {
-  if (DEMO_OTP_ENABLED) return 'Demo OTP';
-  return Platform.OS === 'web' ? 'Supabase SMS' : 'Supabase SMS';
-};
+export const activeOtpChannelLabel = (): string =>
+  DEMO_OTP_ENABLED ? 'Demo OTP' : 'Supabase SMS';
 
 /** 6-digit numeric OTP for the demo flow (cryptographically random). */
 export const generateDemoOtp = (): string => {

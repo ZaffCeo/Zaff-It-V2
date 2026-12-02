@@ -15,8 +15,9 @@
 import { createClient } from 'npm:@supabase/supabase-js@^2.49.0';
 import { z } from 'npm:zod@^3.24.0';
 
+// Server-to-server only (QA tooling / CI). No browser origin is allowed, so
+// the response deliberately carries no Access-Control-Allow-Origin header.
 const CORS = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-qa-token',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
