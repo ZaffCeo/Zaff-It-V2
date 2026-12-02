@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Zaff-It allowlist"
+paths = [
+  '''\.env\.example''',
+  '''infrastructure/database/''',
+]
