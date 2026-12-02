@@ -419,6 +419,10 @@ export const AccountComplianceScreen: React.FC = () => {
   const walletRupees =
     walletCoins === null ? '—' : `₹${(walletCoins / 10).toFixed(2)}`;
 
+  /** Guest (browsing without an account) — several tiles must show an honest
+   *  sign-in prompt instead of implying data the account does not have. */
+  const isGuest = userId === null;
+
   const showComingSoon = (label: string) => {
     setComingSoonNote(`${label} is coming soon. The backend is live; the UI is on the way.`);
   };
@@ -435,7 +439,7 @@ export const AccountComplianceScreen: React.FC = () => {
             {t.accountTitle}
           </Text>
           <Text style={[styles.phoneSub, { color: surface.textMuted }]}>
-            {profile.phone ?? phone ?? 'Makrana Customer'}
+            {profile.phone ?? phone ?? (isGuest ? 'Guest mode' : 'Customer')}
           </Text>
         </View>
       </View>
@@ -477,6 +481,37 @@ export const AccountComplianceScreen: React.FC = () => {
           </View>
         ) : null}
 
+        {/* ── Guest call-to-action ───────────────────────────────────
+            A guest has no obvious way back to sign-in once they are browsing.
+            This card is the only entry point in the Account tab, so it must
+            state the benefit (cart + orders) and lead straight to LoginOtp. */}
+        {isGuest ? (
+          <Pressable
+            onPress={() => navigation.navigate('LoginOtp')}
+            accessibilityRole="button"
+            accessibilityLabel="Sign in or create account"
+            style={({ pressed }) => [
+              styles.guestCta,
+              {
+                backgroundColor: BRAND_COLORS.charcoalBlack,
+                borderColor: BRAND_COLORS.goldBorder,
+              },
+              pressed && { opacity: 0.9 },
+            ]}
+          >
+            <Ionicons name="person-circle-outline" size={34} color={BRAND_COLORS.goldenYellow} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.guestCtaTitle, { color: BRAND_COLORS.softWhite }]}>
+                Sign in or create account
+              </Text>
+              <Text style={[styles.guestCtaSub, { color: '#D6D3C8' }]}>
+                Save your cart, place orders and track deliveries
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={BRAND_COLORS.goldenYellow} />
+          </Pressable>
+        ) : null}
+
         {/* ── Hero identity ─────────────────────────────────────────── */}
         <SectionCard mode={mode} style={styles.heroCard}>
           <View style={styles.heroRow}>
@@ -509,7 +544,7 @@ export const AccountComplianceScreen: React.FC = () => {
                   numberOfLines={1}
                   style={[styles.heroName, { color: surface.textPrimary }]}
                 >
-                  {profile.fullName ?? 'Set your name'}
+                  {profile.fullName ?? (isGuest ? 'Sign in' : 'Set your name')}
                 </Text>
                 <Pressable
                   onPress={() => {
@@ -594,8 +629,10 @@ export const AccountComplianceScreen: React.FC = () => {
           <StatTile
             mode={mode}
             icon="gift-outline"
-            value="₹50"
-            label="Invite & Earn"
+            // ₹50 is the referral reward for a SHARED code — a guest has no
+            // code yet, so showing ₹50 would promise money they cannot have.
+            value={isGuest ? '—' : '₹50'}
+            label={isGuest ? 'Invite' : 'Invite & Earn'}
             accent
             onPress={() => navigation.navigate('Invite')}
           />
@@ -702,7 +739,11 @@ export const AccountComplianceScreen: React.FC = () => {
                   styles.zaffIdStatus,
                   {
                     backgroundColor:
-                      zaffStatus === 'deactivated' ? STATUS_COLORS.errorBgDark : BRAND_COLORS.electricGreenSurface,
+                      zaffStatus === 'deactivated'
+                        ? STATUS_COLORS.errorBgDark
+                        : zaffPublicId === null
+                          ? surface.surface2
+                          : BRAND_COLORS.electricGreenSurface,
                   },
                 ]}
               >
@@ -711,11 +752,19 @@ export const AccountComplianceScreen: React.FC = () => {
                     styles.zaffIdStatusText,
                     {
                       color:
-                        zaffStatus === 'deactivated' ? STATUS_COLORS.errorBright : BRAND_COLORS.electricGreen,
+                        zaffStatus === 'deactivated'
+                          ? STATUS_COLORS.errorBright
+                          : zaffPublicId === null
+                            ? surface.textMuted
+                            : BRAND_COLORS.electricGreen,
                     },
                   ]}
                 >
-                  {zaffStatus === 'deactivated' ? 'DEACTIVATED' : 'ACTIVE'}
+                  {zaffStatus === 'deactivated'
+                    ? 'DEACTIVATED'
+                    : zaffPublicId === null
+                      ? 'NOT CREATED'
+                      : 'ACTIVE'}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={16} color={surface.textMuted} />
@@ -1663,6 +1712,17 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.md,
     paddingHorizontal: SPACING.md,
   },
+  guestCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderRadius: RADII.lg,
+    borderWidth: 1.5,
+  },
+  guestCtaTitle: { fontSize: 15.5, fontWeight: '800' },
+  guestCtaSub: { fontSize: 12, marginTop: 3, lineHeight: 17 },
   zaffIdCard: {
     borderWidth: 1.5,
     borderRadius: RADII.lg,

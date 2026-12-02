@@ -105,11 +105,14 @@ export const WalletScreen: React.FC = () => {
     >();
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
   const setParchiRequestTick = useAppStore((s) => s.setParchiRequestTick);
+  const userId = useAppStore((s) => s.userId);
+  /** Guest (no session): show the real zero state — never seeded coins/ledger. */
+  const isGuest = userId === null;
 
-  const [balance, setBalance] = useState(425);
+  const [balance, setBalance] = useState(isGuest ? 0 : 425);
   // Wave 17: lifetime EARNED coins drive tiers (redeem must not demote you);
   // spendable `balance` only drives what can still be redeemed.
-  const [lifetime, setLifetime] = useState(425);
+  const [lifetime, setLifetime] = useState(isGuest ? 0 : 425);
   const [celebrateIdx, setCelebrateIdx] = useState<number | null>(null);
   const [tierLoadFailed, setTierLoadFailed] = useState(false);
   // CR fix: animation values are created at RENDER time via useMemo (keyed to
@@ -122,10 +125,12 @@ export const WalletScreen: React.FC = () => {
       opacs: Array.from({ length: 10 }, () => new Animated.Value(0)),
     };
   }, [celebrateIdx]);
-  const [ledger, setLedger] = useState<LedgerEntry[]>(SEED_LEDGER);
+  const [ledger, setLedger] = useState<LedgerEntry[]>(isGuest ? [] : SEED_LEDGER);
   // CR fix: 'seed' | 'loaded' | 'error' — failed ledger loads must not parade
   // seed rows as a real statement.
-  const [ledgerState, setLedgerState] = useState<'seed' | 'loaded' | 'error'>('seed');
+  const [ledgerState, setLedgerState] = useState<'seed' | 'loaded' | 'error'>(
+    isGuest ? 'loaded' : 'seed',
+  );
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [toast, setToast] = useState<string | null>(null);
   // Stitch additions: live ledger, streak, missions, bazaar filters, auto-apply.
