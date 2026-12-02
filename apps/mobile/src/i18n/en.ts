@@ -116,4 +116,29 @@ export const en: TranslationDictionary = {
   deleteAccountSuccess:
     'Account deleted — your personal data has been anonymised and the sign-in account removed.',
   logoutBtn: 'Sign out',
+  // Guest mode (browsing without an account)
+  guestModeLabel: 'Guest mode',
+  guestSignInTitle: 'Sign in or create account',
+  guestSignInSubtitle: 'Save your cart, place orders and track every delivery',
+  guestSignInCta: 'Continue',
+  guestWalletTitle: 'Activate Your Wallet',
+  guestWalletSubtitle:
+    'Your Z-Wallet holds your Z-Coins and cashback. Sign in to unlock it and start earning on every order.',
+  guestWalletCta: 'Activate wallet',
+  guestWalletTileLabel: 'Activate Wallet',
+  guestZaffIdTitle: 'Claim Your Zaff-ID',
+  guestZaffIdSubtitle:
+    'One permanent identity across the Zaff ecosystem. Setup takes 30 seconds, it is free, and your phone number is never exposed.',
+  guestZaffIdCta: 'Claim my Zaff-ID',
+  guestZaffIdBadge: 'Not claimed',
+  guestZaffIdTileLabel: 'Claim Zaff-ID',
+  guestInviteTileLabel: 'Invite',
+  guestProfileTileLabel: 'Sign in',
+  guestOrdersEmptyTitle: 'No orders yet',
+  guestOrdersEmptySubtitle:
+    'Sign in to see your orders, invoices and delivery history in one place.',
+  guestOrdersEmptyCta: 'Sign in to view orders',
+  guestCoinsTitle: 'Your coins are waiting',
+  guestCoinsSubtitle:
+    'Sign in to see your Z-Coin balance, passbook and rewards.',
 };

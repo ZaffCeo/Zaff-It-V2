@@ -25,6 +25,7 @@ import {
 } from '@zaff-it/shared/tokens';
 import type { OrderStatus, TicketCategory } from '@zaff-it/shared/types';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 import {
   isSupabaseConfigured,
   supabase,
@@ -278,7 +279,10 @@ const buildInvoiceText = (o: OrderRecord, customer: BillCustomer) => {
 
 export const OrdersAndSupportScreen: React.FC = () => {
   const navigation = useNavigation();
+  const t = getTranslation(useAppStore((s) => s.language));
   const userId = useAppStore((s) => s.userId);
+  /** Guest (no session): empty states must invite signup, not support. */
+  const isGuest = userId === null;
   const addToCart = useAppStore((s) => s.addToCart);
   /** Order-again feedback (Blinkit/Instamart pattern) — per order card. */
   const [reorderNotice, setReorderNotice] = useState<{
@@ -872,10 +876,21 @@ export const OrdersAndSupportScreen: React.FC = () => {
         ) : orders.length === 0 ? (
           <EmptyState
             icon="receipt-outline"
-            title="No orders yet"
-            subtitle="Your Makrana quick-commerce orders and receipts will appear here."
-            ctaLabel="Raise a Support Ticket"
-            onCtaPress={() => openSupportForOrder(null)}
+            title={isGuest ? t.guestOrdersEmptyTitle : 'No orders yet'}
+            subtitle={
+              isGuest
+                ? t.guestOrdersEmptySubtitle
+                : 'Your Makrana quick-commerce orders and receipts will appear here.'
+            }
+            ctaLabel={isGuest ? t.guestOrdersEmptyCta : 'Raise a Support Ticket'}
+            onCtaPress={() => {
+              if (isGuest) {
+                // Founder rule: any guest tap that needs an account starts signup.
+                (navigation as { navigate?: (n: string) => void }).navigate?.('LoginOtp');
+                return;
+              }
+              openSupportForOrder(null);
+            }}
             mode="light"
           />
         ) : (

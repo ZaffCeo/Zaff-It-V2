@@ -439,7 +439,7 @@ export const AccountComplianceScreen: React.FC = () => {
             {t.accountTitle}
           </Text>
           <Text style={[styles.phoneSub, { color: surface.textMuted }]}>
-            {profile.phone ?? phone ?? (isGuest ? 'Guest mode' : 'Customer')}
+            {profile.phone ?? phone ?? (isGuest ? t.guestModeLabel : 'Customer')}
           </Text>
         </View>
       </View>
@@ -502,10 +502,10 @@ export const AccountComplianceScreen: React.FC = () => {
             <Ionicons name="person-circle-outline" size={34} color={BRAND_COLORS.goldenYellow} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.guestCtaTitle, { color: BRAND_COLORS.softWhite }]}>
-                Sign in or create account
+                {t.guestSignInTitle}
               </Text>
               <Text style={[styles.guestCtaSub, { color: '#D6D3C8' }]}>
-                Save your cart, place orders and track deliveries
+                {t.guestSignInSubtitle}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={BRAND_COLORS.goldenYellow} />
@@ -544,7 +544,7 @@ export const AccountComplianceScreen: React.FC = () => {
                   numberOfLines={1}
                   style={[styles.heroName, { color: surface.textPrimary }]}
                 >
-                  {profile.fullName ?? (isGuest ? 'Sign in' : 'Set your name')}
+                  {profile.fullName ?? (isGuest ? t.guestProfileTileLabel : 'Set your name')}
                 </Text>
                 <Pressable
                   onPress={() => {
@@ -577,7 +577,7 @@ export const AccountComplianceScreen: React.FC = () => {
                 >
                   <Ionicons name="id-card" size={11} color="#8A6D00" />
                   <Text style={[styles.heroChipText, { color: BRAND_COLORS.goldPressedText }]}>
-                    {zaffPublicId ?? 'Create your ZaffID'}
+                    {zaffPublicId ?? (isGuest ? t.guestZaffIdTileLabel : 'Create your ZaffID')}
                   </Text>
                   {zaffStatus === 'deactivated' && (
                     <Text style={[styles.heroChipText, { color: STATUS_COLORS.error }]}>
@@ -621,10 +621,12 @@ export const AccountComplianceScreen: React.FC = () => {
           <StatTile
             mode={mode}
             icon="wallet-outline"
-            value={walletRupees}
-            label="Z-Wallet"
+            // Founder request: a guest sees "Activate Wallet" and the tap
+            // starts signup instead of opening an empty wallet.
+            value={isGuest ? '—' : walletRupees}
+            label={isGuest ? t.guestWalletTileLabel : 'Z-Wallet'}
             accent
-            onPress={() => navigation.navigate('Wallet')}
+            onPress={() => navigation.navigate(isGuest ? 'LoginOtp' : 'Wallet')}
           />
           <StatTile
             mode={mode}
@@ -632,9 +634,9 @@ export const AccountComplianceScreen: React.FC = () => {
             // ₹50 is the referral reward for a SHARED code — a guest has no
             // code yet, so showing ₹50 would promise money they cannot have.
             value={isGuest ? '—' : '₹50'}
-            label={isGuest ? 'Invite' : 'Invite & Earn'}
+            label={isGuest ? t.guestInviteTileLabel : 'Invite & Earn'}
             accent
-            onPress={() => navigation.navigate('Invite')}
+            onPress={() => navigation.navigate(isGuest ? 'LoginOtp' : 'Invite')}
           />
           <StatTile
             mode={mode}
@@ -713,9 +715,12 @@ export const AccountComplianceScreen: React.FC = () => {
 
           {/* ZaffID dedicated space — aapka permanent identity */}
           <Pressable
-            onPress={() => navigation.navigate('ZaffId')}
+            onPress={() =>
+              // Founder rule: for a guest, claiming a Zaff-ID starts signup.
+              navigation.navigate(isGuest ? 'LoginOtp' : 'ZaffId')
+            }
             accessibilityRole="button"
-            accessibilityLabel="Open ZaffID"
+            accessibilityLabel={isGuest ? t.guestZaffIdCta : 'Open ZaffID'}
             style={[
               styles.zaffIdCard,
               { backgroundColor: surface.surface2, borderColor: BRAND_COLORS.goldBorder },
@@ -726,12 +731,14 @@ export const AccountComplianceScreen: React.FC = () => {
               <Text style={styles.zaffIdBadgeText}>ZAFF-ID</Text>
             </View>
             <Text style={[styles.zaffIdValue, { color: surface.textPrimary }]}>
-              {zaffPublicId ?? 'Create your ZaffID — free'}
+              {zaffPublicId ?? (isGuest ? t.guestZaffIdTitle : 'Create your ZaffID — free')}
             </Text>
             <Text style={[styles.zaffIdExplainer, { color: surface.textSecondary }]}>
               {zaffPublicId !== null
                 ? 'One ID for the whole Zaff ecosystem — ZaffMail and ZaffMaps will use it too. A public ID is never used to sign in; it is your permanent identity label.'
-                : 'ZaffID is your permanent identity across the Zaff ecosystem. Setup takes 30 seconds, it is free, and your phone number is never exposed.'}
+                : isGuest
+                  ? t.guestZaffIdSubtitle
+                  : 'ZaffID is your permanent identity across the Zaff ecosystem. Setup takes 30 seconds, it is free, and your phone number is never exposed.'}
             </Text>
             <View style={styles.zaffIdFootRow}>
               <View
@@ -763,7 +770,9 @@ export const AccountComplianceScreen: React.FC = () => {
                   {zaffStatus === 'deactivated'
                     ? 'DEACTIVATED'
                     : zaffPublicId === null
-                      ? 'NOT CREATED'
+                      ? isGuest
+                        ? t.guestZaffIdBadge.toUpperCase()
+                        : 'NOT CREATED'
                       : 'ACTIVE'}
                 </Text>
               </View>

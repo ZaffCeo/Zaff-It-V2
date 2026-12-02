@@ -135,4 +135,26 @@ export interface TranslationDictionary {
   deleteAccountConfirmBtn: string;
   deleteAccountSuccess: string;
   logoutBtn: string;
+
+  // Guest mode (browsing without an account)
+  guestModeLabel: string;
+  guestSignInTitle: string;
+  guestSignInSubtitle: string;
+  guestSignInCta: string;
+  guestWalletTitle: string;
+  guestWalletSubtitle: string;
+  guestWalletCta: string;
+  guestWalletTileLabel: string;
+  guestZaffIdTitle: string;
+  guestZaffIdSubtitle: string;
+  guestZaffIdCta: string;
+  guestZaffIdBadge: string;
+  guestZaffIdTileLabel: string;
+  guestInviteTileLabel: string;
+  guestProfileTileLabel: string;
+  guestOrdersEmptyTitle: string;
+  guestOrdersEmptySubtitle: string;
+  guestOrdersEmptyCta: string;
+  guestCoinsTitle: string;
+  guestCoinsSubtitle: string;
 }
