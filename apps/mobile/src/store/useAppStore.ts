@@ -119,7 +119,8 @@ const DEFAULT_MAKRANA_ZONE: MakranaZoneInfo = {
   city: 'Makrana',
   serviceable: true,
   minOrderPaise: 9900,
-  baseDeliveryFeePaise: 2500,
+  // MKN-CENTRAL row in public.service_zones (server is authoritative at checkout).
+  baseDeliveryFeePaise: 2000,
   freeDeliveryThresholdPaise: 19900,
   formattedAddress: 'Station Road, Makrana, Rajasthan 341505',
 };
