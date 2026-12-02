@@ -30,6 +30,20 @@ Build URL aayega → phone me install karo. (Play Store ke liye baad me `--profi
 > Live keys pe jaate waqt: `EXPO_PUBLIC_RAZORPAY_KEY_ID=rzp_live_…` EAS secrets me set karo —
 > app automatically TEST PAYMENT chip hata dega (code key-prefix dekhta hai).
 
+### 3a. Fixed demo login (0000000000 / 123456)
+
+Founder-specified demo credentials (2026-12-02; delete on founder's word):
+
+- Login screen par phone `0000000000` + OTP `123456` daalein — ye ek REAL Supabase demo user
+  (`demo0000000000@demo.zaff-it.app`, migration `demo_login_account`) me sign-in karta hai,
+  isliye orders, wallet (250-coin 'Demo welcome bonus' already ledger me) aur profile end-to-end chalte hain.
+- Baaki numbers: pehle jaisa hi per-screen random demo OTP → local dev session (backend me kuch nahi likhta).
+- Production builds par dono paths band hain (`EXPO_PUBLIC_DEMO_OTP=false`).
+- Note: fail-closed hardening ke baad demo OTP sirf tab on hota hai jab env me
+  `EXPO_PUBLIC_DEMO_OTP=true` EXPLICIT ho (missing/empty = OFF).
+- Cleanup jab founder bole: `DELETE FROM auth.users WHERE id = '00000000-0000-4000-8000-000000000000';`
+  (+ same UUID ke profile/wallet rows) aur `EXPO_PUBLIC_DEMO_OTP=false` rakhna.
+
 ## 3. OTP login test
 1. Apna real number daalo → OTP SMS aayega (Supabase phone provider)
 2. 6-digit auto-submit verify karo

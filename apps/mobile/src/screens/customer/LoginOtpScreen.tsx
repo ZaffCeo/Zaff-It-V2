@@ -40,7 +40,15 @@ import type { RootStackParamList } from '@/navigation/RootNavigator';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n/translations';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
-import { DEMO_OTP_ENABLED, generateDemoOtp } from '@/services/otpAuth';
+import {
+  DEMO_OTP_ENABLED,
+  DEMO_LOGIN_PHONE,
+  DEMO_LOGIN_OTP,
+  DEMO_LOGIN_EMAIL,
+  DEMO_LOGIN_PASSWORD,
+  activeOtpChannelLabel,
+  generateDemoOtp,
+} from '@/services/otpAuth';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 
 export const LoginOtpScreen: React.FC = () => {
@@ -108,8 +116,9 @@ export const LoginOtpScreen: React.FC = () => {
     }
 
     // Demo OTP — Indian SMS gateway baad me; abhi code screen par dikhta hai.
+    // Founder demo account (0000000000): FIXED code 123456 — same har baar.
     if (DEMO_OTP_ENABLED) {
-      const code = generateDemoOtp();
+      const code = phoneDigits === DEMO_LOGIN_PHONE ? DEMO_LOGIN_OTP : generateDemoOtp();
       setDemoCode(code);
       setOtpSlots(Array<string>(6).fill(''));
       lastSubmittedRef.current = null;
@@ -154,12 +163,32 @@ export const LoginOtpScreen: React.FC = () => {
       return;
     }
 
-    // Demo path: local code match -> dev session. AUD-LOW-6: demo role switch
+    // Demo path: local code match -> session. AUD-LOW-6: demo role switch
     // allowed ONLY in development builds — never EXPO_PUBLIC_ENV=production.
     if (authMode === 'demo') {
       if (code !== demoCode) {
         setErrorMsg(t.invalidOtpError);
         return;
+      }
+      // Founder demo account: backend configured ho to REAL demo user me
+      // sign-in karo (orders/wallet end-to-end chalenge). Account missing
+      // ho to neeche wala local dev-session fallback hi chal jata hai.
+      if (isSupabaseConfigured()) {
+        setLoading(true);
+        try {
+          const { data, error } = await supabase.auth.signInWithPassword({
+            email: DEMO_LOGIN_EMAIL,
+            password: DEMO_LOGIN_PASSWORD,
+          });
+          if (!error && data.user) {
+            setSession(data.user.id, `+91${DEMO_LOGIN_PHONE}`, 'customer');
+            return;
+          }
+        } catch {
+          // fall through to the local dev session below
+        } finally {
+          setLoading(false);
+        }
       }
       let demoRole: UserRole | null = null;
       const isDevelopmentEnv = process.env.EXPO_PUBLIC_ENV !== 'production';
@@ -463,6 +492,11 @@ export const LoginOtpScreen: React.FC = () => {
                 <Text style={[styles.stepHint, { color: surface.textMuted }]}>
                   {t.loginHintPrivacy}
                 </Text>
+                {DEMO_OTP_ENABLED ? (
+                  <Text style={[styles.demoHint, { color: surface.textMuted }]}>
+                    Demo: 0000000000 · OTP 123456
+                  </Text>
+                ) : null}
               </View>
             ) : (
               <View style={styles.fieldGroup}>
@@ -680,6 +714,12 @@ const styles = StyleSheet.create({
   masterLogo: {
     width: 78,
     height: 38,
+  },
+  demoHint: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 4,
+    textAlign: 'center',
   },
   brandRow: {
     flexDirection: 'row',
