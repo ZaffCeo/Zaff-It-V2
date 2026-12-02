@@ -335,6 +335,11 @@ export const LoginOtpScreen: React.FC = () => {
   const handlePasskeySignIn = async () => {
     setPasskeyNote(false);
     setPasskeyError(null);
+    if (Platform.OS !== 'web') {
+      setPasskeyError('Passkeys are only supported in the web browser. Use OTP to sign in.');
+      setPasskeyNote(true);
+      return;
+    }
     if (!isSupabaseConfigured()) {
       setPasskeyNote(true);
       return;
@@ -350,7 +355,7 @@ export const LoginOtpScreen: React.FC = () => {
       const user = data?.user ?? data?.session?.user;
       if (user) {
         const metaRole = user.app_metadata?.role as UserRole | undefined;
-        setSession(user.id, user.phone ?? '', metaRole ?? 'customer');
+        setSession(user.id, user.phone ?? null, metaRole ?? 'customer');
         return;
       }
       // Some flows (e.g. conditional mediation) return no session synchronously.
@@ -358,7 +363,7 @@ export const LoginOtpScreen: React.FC = () => {
       const sessUser = sessData.session?.user;
       if (sessUser) {
         const metaRole = sessUser.app_metadata?.role as UserRole | undefined;
-        setSession(sessUser.id, sessUser.phone ?? '', metaRole ?? 'customer');
+        setSession(sessUser.id, sessUser.phone ?? null, metaRole ?? 'customer');
         return;
       }
       setPasskeyError('Passkey sign-in did not return a session. Use OTP to sign in.');

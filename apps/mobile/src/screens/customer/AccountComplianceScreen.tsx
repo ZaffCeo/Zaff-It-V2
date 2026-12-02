@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useState, useRef } from 'react';
 import {
   Image,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -372,6 +373,14 @@ export const AccountComplianceScreen: React.FC = () => {
   const handleRegisterPasskey = async () => {
     if (passkeyBusy) return;
     setPasskeyMsg(null);
+    if (Platform.OS !== 'web') {
+      setPasskeyMsg('Passkeys are only supported in the web browser. Use OTP sign-in on this device.');
+      return;
+    }
+    if (userId === null) {
+      setPasskeyMsg('Sign in first to add a passkey.');
+      return;
+    }
     if (!isSupabaseConfigured()) {
       setPasskeyMsg('Backend is not configured. Passkeys need Supabase Auth.');
       return;
