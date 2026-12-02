@@ -146,7 +146,7 @@ export const ServicesScreen: React.FC = () => {
     if (applyBusy) return;
     const name = applyName.trim();
     if (name.length < 2) {
-      setApplyErr('Full name likho (2+ akshar)');
+      setApplyErr('Enter your full name (2+ characters)');
       return;
     }
     if (applyServices.length === 0) {

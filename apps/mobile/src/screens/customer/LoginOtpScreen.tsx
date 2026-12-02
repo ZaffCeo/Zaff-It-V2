@@ -763,7 +763,7 @@ export const LoginOtpScreen: React.FC = () => {
             {step === 'otp' ? (
               <View style={styles.formCard}>
                 <View style={styles.otpHeaderRow}>
-                  <Text style={styles.fieldLabel}>
+                  <Text style={[styles.fieldLabel, styles.otpHeaderLabel]} numberOfLines={1}>
                     {t.otpLabel} · {t.otpChannelLabel}
                   </Text>
                   <Pressable
@@ -1150,6 +1150,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
+  // Label yields width to the "Change number" link — without flexShrink the
+  // 34-char label wrapped under the link and the two texts collided (CR).
+  otpHeaderLabel: { flexShrink: 1, fontSize: 12 },
   textLinkBtn: { paddingVertical: 2 },
   textLinkLabel: { fontSize: 12, fontWeight: '800', color: GOLD_DEEP },
 
@@ -1187,8 +1190,16 @@ const styles = StyleSheet.create({
   demoFillText: { color: INK, fontSize: 11, fontWeight: '900' },
 
   otpRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 7 },
+  // minWidth 0 + explicit width: RN-web gives <input> a default ~20ch min-width
+  // and `aspectRatio` then derives height from it — six boxes rendered 280px
+  // wide inside a 338px card (founder screenshot 2026-12-02). width: 0 with
+  // flexGrow lets the row divide evenly and aspectRatio keeps the square shape.
   otpBox: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    width: 0,
     aspectRatio: 0.82,
     borderRadius: 12,
     textAlign: 'center',

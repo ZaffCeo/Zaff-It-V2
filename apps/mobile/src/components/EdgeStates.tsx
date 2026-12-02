@@ -163,7 +163,7 @@ export const UnserviceableState: React.FC<
       <Text style={[styles.subtitle, { color: surface.textSecondary }]}>
         {areaLabel
           ? `"${areaLabel}" is outside our delivery zone right now. We will start service here soon.`
-          : 'Yeh location  is outside our delivery zone right now. We will start service here soon.'}
+          : 'This location is outside our delivery zone right now. We will start service here soon.'}
       </Text>
       {onAreaCheck ? (
         <GoldCta label="Check location again" onPress={onAreaCheck} icon="locate" />
