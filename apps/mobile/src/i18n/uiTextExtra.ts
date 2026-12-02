@@ -258,4 +258,37 @@ export const UI_TEXT_EXTRA: Record<string, UiTranslation> = {
   'Poor quality': { hi: 'खराब क्वालिटी', 'hi-Latn': 'Poor quality' },
   'Not as described': { hi: 'जैसा दिखाया गया था वैसा नहीं', 'hi-Latn': 'Jaisa dikhaya tha waisa nahi' },
   'Very late': { hi: 'बहुत देर से', 'hi-Latn': 'Bahut late' },
+
+  // ── Login screen ────────────────────────────────────────────────────────
+  'Welcome Back!': { hi: 'वापसी पर स्वागत है!', 'hi-Latn': 'Welcome back!' },
+  'Login to continue shopping in Makrana & Borawar': {
+    hi: 'मकराना और बोरावड़ में खरीदारी जारी रखने के लिए लॉगिन करें',
+    'hi-Latn': 'Makrana aur Borawar me shopping continue karne ke liye login karein',
+  },
+  'Continue with OTP': { hi: 'OTP से जारी रखें', 'hi-Latn': 'OTP se continue karein' },
+  'Get a secure OTP on your mobile': {
+    hi: 'मोबाइल पर सुरक्षित OTP पाएँ',
+    'hi-Latn': 'Mobile par secure OTP paayein',
+  },
+  'Recommended': { hi: 'सुझाया गया', 'hi-Latn': 'Recommended' },
+  'Continue with Passkey': { hi: 'Passkey से जारी रखें', 'hi-Latn': 'Passkey se continue karein' },
+  'Fingerprint, Face Unlock or PIN': {
+    hi: 'फ़िंगरप्रिंट, फ़ेस अनलॉक या PIN',
+    'hi-Latn': 'Fingerprint, Face Unlock ya PIN',
+  },
+  'Passkey is not set up on this device yet. Use OTP to sign in.': {
+    hi: 'इस डिवाइस पर अभी Passkey सेट नहीं है। साइन इन के लिए OTP का इस्तेमाल करें।',
+    'hi-Latn': 'Is device par abhi Passkey set nahi hai. Sign in ke liye OTP use karein.',
+  },
+  'Your data is safe with ZaffmIND Technology': {
+    hi: 'आपका डेटा ZaffmIND Technology के साथ सुरक्षित है',
+    'hi-Latn': 'Aapka data ZaffmIND Technology ke saath safe hai',
+  },
+  '— Powered by ZaffID': { hi: '— ZaffID द्वारा संचालित', 'hi-Latn': '— Powered by ZaffID' },
+  'Makrana • Rajasthan • India': {
+    hi: 'मकराना • राजस्थान • भारत',
+    'hi-Latn': 'Makrana • Rajasthan • India',
+  },
+  'Innovate & Dominate': { hi: 'इनोवेट एंड डोमिनेट', 'hi-Latn': 'Innovate & Dominate' },
+  'Back': { hi: 'वापस', 'hi-Latn': 'Back' },
 };

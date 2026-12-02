@@ -1,11 +1,10 @@
 /**
- * LoginOtpScreen — PREMIUM v3 (Nov 2026 redesign).
+ * LoginOtpScreen — design-matched build (Nov 2026).
  *
- * Design refs (2025/26 mobile auth patterns):
- *  - True 6-box OTP input: per-box focus, auto-advance, backspace-nav,
- *    paste/SMS-autofill distribution, AUTO-SUBMIT on the 6th digit.
- *  - Resend link disabled 30s with visible countdown.
- *  - Cinematic dark hero with brand art + trust chips (Blinkit-class).
+ * Visual: cream + gold "ZaffMIND" layout — palace silhouette hero, cheetah
+ * mascot, brand lockup, Welcome Back headline, OTP / Passkey choice cards,
+ * trust strip and footer. Copy is professional English and translates through
+ * the i18n catalog.
  *
  * Auth logic (unchanged, honest channels):
  *  - 'demo'    = Demo OTP (code shown on screen; Indian SMS gateway baad me)
@@ -19,25 +18,20 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
-import {
-  BRAND_COLORS,
-  RADII,
-  SPACING,
-  SURFACE_DARK,
-  SURFACE_LIGHT,
-  TOUCH_TARGETS,
-} from '@zaff-it/shared/tokens';
+import Svg, { Circle, Path } from 'react-native-svg';
+import { RADII, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n/translations';
+import { LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n/types';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
 import {
   DEMO_OTP_ENABLED,
@@ -49,18 +43,119 @@ import {
 } from '@/services/otpAuth';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 
+// Design palette (cream + gold)
+const CREAM = '#FDF8EC';
+const CREAM_SHEET = '#FCF5E4';
+const INK = '#171310';
+const INK_SOFT = '#6E6552';
+const GOLD = '#FFC703';
+const GOLD_DEEP = '#F2B100';
+const GOLD_LINE = '#F3D489';
+const CARD = '#FFFDF6';
+const TRUST_BG = '#FDF0C6';
+const GREEN = '#1E9E4A';
+
+type Step = 'options' | 'phone' | 'otp';
+
+// Inline SVG icons (font icons can fail to load on web builds).
+type IconProps = { size?: number; color?: string };
+
+const GlobeIcon = ({ size = 15, color = INK }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.7} fill="none" />
+    <Path d="M3 12h18M12 3c3 3.6 3 14.4 0 18M12 3c-3 3.6-3 14.4 0 18" stroke={color} strokeWidth={1.5} fill="none" />
+  </Svg>
+);
+
+const ChevronDownIcon = ({ size = 13, color = INK }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M5 9l7 7 7-7" stroke={color} strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+
+const ChevronRightIcon = ({ size = 20, color = INK }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M9 5l7 7-7 7" stroke={color} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+
+const ChevronLeftIcon = ({ size = 16, color = INK }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M15 5l-7 7 7 7" stroke={color} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+
+const CheckIcon = ({ size = 15, color = INK }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M5 13l4.5 4.5L19 7" stroke={color} strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+
+const ChatIcon = ({ size = 26, color = INK }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M4 4.5h16v11H10l-6 4.2V4.5z" stroke={color} strokeWidth={1.9} fill="none" strokeLinejoin="round" />
+    <Path d="M8 8.6h8M8 12h5" stroke={color} strokeWidth={1.9} strokeLinecap="round" />
+  </Svg>
+);
+
+const FingerprintIcon = ({ size = 28, color = INK }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M12 20c-1.5 0-2.6-.7-3.6-1.7M12 3.2c4.8 0 8.6 3.4 8.6 8" stroke={color} strokeWidth={1.7} fill="none" strokeLinecap="round" />
+    <Path d="M3.4 11.2C3.4 6.7 7.2 3.2 12 3.2s8.6 3.5 8.6 8c0 3.2-.7 6.4-2.3 8.8" stroke={color} strokeWidth={1.7} fill="none" strokeLinecap="round" />
+    <Path d="M6.6 11.6c0-3 2.4-5.4 5.4-5.4s5.4 2.4 5.4 5.4c0 3-.7 5.9-1.9 7.9" stroke={color} strokeWidth={1.7} fill="none" strokeLinecap="round" />
+    <Path d="M9.4 11.8c0-1.5 1.2-2.7 2.6-2.7s2.6 1.2 2.6 2.7c0 2.7-.5 4.9-1.3 6.6" stroke={color} strokeWidth={1.7} fill="none" strokeLinecap="round" />
+    <Path d="M3.6 15.4c.6 2 1.8 3.6 3.4 4.6" stroke={color} strokeWidth={1.7} fill="none" strokeLinecap="round" />
+  </Svg>
+);
+
+const ShieldCheckIcon = ({ size = 16, color = '#FFFFFF' }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M12 2.8l7.5 3v6.4c0 4.6-3.1 7.9-7.5 9.4-4.4-1.5-7.5-4.8-7.5-9.4V5.8l7.5-3z" fill={color} />
+    <Path d="M8.4 12.1l2.6 2.6 4.6-5" stroke={GREEN} strokeWidth={2.1} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+
+const PinIcon = ({ size = 14, color = INK_SOFT }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M12 21c4-4.4 6.5-7.6 6.5-10.6A6.5 6.5 0 0 0 5.5 10.4C5.5 13.4 8 16.6 12 21z" stroke={color} strokeWidth={1.8} fill="none" strokeLinejoin="round" />
+    <Circle cx={12} cy={10.2} r={2.4} stroke={color} strokeWidth={1.8} fill="none" />
+  </Svg>
+);
+
+const RefreshIcon = ({ size = 15, color = GOLD_DEEP }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M20 12a8 8 0 1 1-2.4-5.7" stroke={color} strokeWidth={2} fill="none" strokeLinecap="round" />
+    <Path d="M20 4.5V9h-4.6" stroke={color} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+
+const CheckCircleIcon = ({ size = 20, color = GREEN }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Circle cx={12} cy={12} r={9.2} fill={color} />
+    <Path d="M7.8 12.3l2.9 2.9 5.5-6" stroke="#FFFFFF" strokeWidth={2.1} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+
+const FlaskIcon = ({ size = 12, color = INK }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M9 3h6M10 3v5L5.6 18a2 2 0 0 0 1.8 2.9h9.2A2 2 0 0 0 18.4 18L14 8V3" stroke={color} strokeWidth={1.9} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+
 export const LoginOtpScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
-  const colorScheme = useAppStore((s) => s.colorScheme);
+  const setLanguage = useAppStore((s) => s.setLanguage);
   const setSession = useAppStore((s) => s.setSession);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const t = getTranslation(language);
-  const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
+  const { width } = useWindowDimensions();
 
   const [phoneDigits, setPhoneDigits] = useState('');
-  const [step, setStep] = useState<'phone' | 'otp'>('phone');
+  const [step, setStep] = useState<Step>('options');
   const [loading, setLoading] = useState(false);
   const [resendIn, setResendIn] = useState(0);
+  const [langOpen, setLangOpen] = useState(false);
+  const [passkeyNote, setPasskeyNote] = useState(false);
   // Auth channels (Twilio/Firebase removed — founder decision 2026-11-28):
   // 'demo'    = Demo OTP (code shown on screen; Indian SMS gateway baad me)
   // 'supabase'= Supabase native SMS (goes live with EXPO_PUBLIC_DEMO_OTP=false
@@ -309,12 +404,13 @@ export const LoginOtpScreen: React.FC = () => {
     }
   };
 
-  const goToPhoneStep = () => {
-    setStep('phone');
+  const goToOptions = () => {
+    setStep('options');
     setOtpSlots(Array<string>(6).fill(''));
     lastSubmittedRef.current = null;
     setDemoCode(null);
     setErrorMsg(null);
+    setPasskeyNote(false);
   };
 
   const fillOtp = (code: string) => {
@@ -326,157 +422,272 @@ export const LoginOtpScreen: React.FC = () => {
     }
   };
 
+  const handleBack = () => {
+    if (step !== 'options') {
+      goToOptions();
+      return;
+    }
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      useAppStore.setState({ hasCompletedOnboarding: false });
+    }
+  };
+
+  const mascotWidth = Math.min(190, width * 0.44);
+  const logoWidth = Math.min(150, width * 0.36);
+
+  const currentLangLabel = LANGUAGE_LABELS[language]?.native ?? 'English';
+
   return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: BRAND_COLORS.charcoalBlack }]}
-      edges={['top', 'bottom', 'left', 'right']}
-    >
-      {/* Cinematic brand glow — visual continuity with the splash screen */}
-      <LinearGradient
-        colors={['rgba(255,199,3,0.20)', 'rgba(255,199,3,0.05)', 'transparent']}
-        style={styles.topGlow}
-        pointerEvents="none"
-      />
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Screen-level back control — project rule: har screen par back.
-              Production RootNavigator LoginOtp ko SINGLE route ke roop me
-              mount karta hai (auth-flow branch swap), so goBack ka koi
-              destination nahi hota — back wapas onboarding start par le jata
-              hai (hasCompletedOnboarding flip = production ka real swap). */}
-          <View style={styles.backRow}>
+          <View style={styles.shell}>
+          {/* ── Top bar: ZaffMIND lockup + language pill ─────────── */}
+          <View style={styles.topBar}>
+            <View style={styles.brandLockup}>
+              <View style={styles.brandBar} />
+              <View>
+                <Text style={styles.brandTitle}>ZaffmIND Technology</Text>
+                <Text style={styles.brandSubtitle}>Innovate &amp; Dominate</Text>
+              </View>
+            </View>
+
             <Pressable
-              onPress={() => {
-                if (navigation.canGoBack()) {
-                  navigation.goBack();
-                } else {
-                  useAppStore.setState({ hasCompletedOnboarding: false });
-                }
-              }}
+              onPress={() => setLangOpen((v) => !v)}
               accessibilityRole="button"
-              accessibilityLabel="Back"
-              style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.85 }]}
-              hitSlop={8}
+              accessibilityLabel="Change language"
+              style={({ pressed }) => [styles.langPill, pressed && { opacity: 0.85 }]}
+              hitSlop={6}
             >
-              <Ionicons name="chevron-back" size={20} color="#F8F9FA" />
+              <GlobeIcon />
+              <Text style={styles.langPillText}>{currentLangLabel}</Text>
+              <ChevronDownIcon />
             </Pressable>
           </View>
 
-          {/* ── Hero ─────────────────────────────────────────────── */}
-          <View style={styles.headerBlock}>
-            <View style={styles.logoRing}>
+          {langOpen ? (
+            <View style={styles.langMenu}>
+              {LANGUAGE_ORDER.map((code: AppLanguage) => {
+                const active = code === language;
+                return (
+                  <Pressable
+                    key={code}
+                    onPress={() => {
+                      setLanguage(code);
+                      setLangOpen(false);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={LANGUAGE_LABELS[code].label}
+                    style={({ pressed }) => [
+                      styles.langOption,
+                      active && styles.langOptionActive,
+                      pressed && { opacity: 0.85 },
+                    ]}
+                  >
+                    <Text style={[styles.langOptionText, active && styles.langOptionTextActive]}>
+                      {LANGUAGE_LABELS[code].native}
+                    </Text>
+                    {active ? <CheckIcon /> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
+
+          {/* ── Hero: palace, mascot, logo ────────────────────────── */}
+          <View style={[styles.hero, { height: mascotWidth * 1.34 }]}>
+            <Image
+              source={require('../../../assets/login-palace-bg-v2.png')}
+              style={styles.palaceBg}
+              resizeMode="cover"
+              accessibilityLabel="Makrana palace skyline"
+            />
+            <Image
+              source={require('../../../assets/login-mascot-cheetah-v2.png')}
+              style={[styles.mascot, { width: mascotWidth, height: mascotWidth * 1.34 }]}
+              resizeMode="contain"
+              accessibilityLabel="Zaffy mascot"
+            />
+
+            <View style={[styles.logoBlock, { width: logoWidth + 14 }]}>
               <Image
                 source={require('../../../assets/zaff-logo-mark.png')}
-                style={styles.masterLogo}
+                style={[styles.logoMark, { width: logoWidth, height: logoWidth * 0.5 }]}
                 resizeMode="contain"
                 accessibilityLabel="Zaff-It logo"
               />
+              <Text style={styles.logoWord}>
+                Zaff<Text style={styles.logoWordIt}>-It</Text>
+              </Text>
+              <Text style={styles.logoTag}>Need-It? Zaff-It</Text>
+              <Svg width={logoWidth * 0.9} height={8} style={styles.logoSwoosh}>
+                <Path
+                  d={`M2,6 C${logoWidth * 0.28},1 ${logoWidth * 0.6},1 ${logoWidth * 0.86},5`}
+                  stroke={GOLD_DEEP}
+                  strokeWidth={3}
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              </Svg>
             </View>
-            <View style={styles.brandRow}>
-              <Text style={styles.brandName}>ZAFF-IT</Text>
-              <View style={styles.brandDot} />
-              <Text style={styles.brandTag}>Need it? Zaff-It</Text>
-            </View>
-            <Text style={styles.heroTitle}>
-              {step === 'phone' ? (
-                <>
-                  {t.loginHeroTitleA}
-                  <Text style={styles.heroTitleGold}>{t.loginHeroTitleGold}</Text>
-                  {t.loginHeroTitleB}
-                </>
-              ) : (
-                <>
-                  {t.loginHeroOtpA}{' '}
-                  <Text style={styles.heroTitleGold}>+91 {phoneDigits}</Text>{' '}
-                  {t.loginHeroOtpB}
-                </>
-              )}
-            </Text>
-            <Text style={styles.heroSub}>
-              {step === 'phone' ? t.loginHeroSubPhone : t.loginHeroSubOtp}
-            </Text>
+
+            {/* Hero → sheet cream wave */}
+            <Svg
+              style={styles.heroWave}
+              width="100%"
+              height={46}
+              viewBox="0 0 375 46"
+              preserveAspectRatio="none"
+            >
+              <Path
+                d="M0,26 C70,46 120,8 190,16 C258,24 300,44 375,20 L375,46 L0,46 Z"
+                fill={CREAM_SHEET}
+              />
+            </Svg>
           </View>
 
-          {/* ── Auth card ────────────────────────────────────────── */}
-          <View
-            style={[
-              styles.card,
-              {
-                backgroundColor: surface.surface1,
-                borderColor: 'rgba(255,199,3,0.28)',
-              },
-            ]}
-          >
-            {errorMsg !== null ? (
-              <ErrorRetryBanner
-                message={errorMsg}
-                retryLabel={t.retryBtn}
-                onRetry={step === 'phone' ? handleSendOtp : handleVerifyOtp}
-                mode={colorScheme}
+          {/* ── Sheet ────────────────────────────────────────────── */}
+          <View style={styles.sheet}>
+            <Text style={styles.welcome}>Welcome Back!</Text>
+            <Text style={styles.welcomeSub}>
+              {step === 'options'
+                ? 'Login to continue shopping in Makrana & Borawar'
+                : step === 'otp'
+                  ? `${t.loginHeroOtpA} +91 ${phoneDigits}`
+                  : t.loginHeroSubPhone}
+            </Text>
+            <Svg width={92} height={9} style={styles.welcomeSwoosh}>
+              <Path
+                d="M2,7 C26,2 64,2 90,6"
+                stroke={GOLD_DEEP}
+                strokeWidth={3}
+                strokeLinecap="round"
+                fill="none"
               />
+            </Svg>
+
+            {errorMsg !== null ? (
+              <View style={styles.errorWrap}>
+                <ErrorRetryBanner
+                  message={errorMsg}
+                  retryLabel={t.retryBtn}
+                  onRetry={step === 'otp' ? handleVerifyOtp : handleSendOtp}
+                  mode="light"
+                />
+              </View>
             ) : null}
 
+            {/* ── Choice cards ──────────────────────────────────── */}
+            {step === 'options' ? (
+              <>
+                <View style={styles.choiceCard}>
+                  <Pressable
+                    onPress={() => {
+                      setPasskeyNote(false);
+                      setStep('phone');
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Continue with OTP"
+                    style={({ pressed }) => [styles.choiceRow, pressed && styles.choiceRowPressed]}
+                  >
+                    <View style={styles.choiceIcon}>
+                      <ChatIcon />
+                    </View>
+                    <View style={styles.choiceTextWrap}>
+                      <Text style={styles.choiceTitle}>Continue with OTP</Text>
+                      <Text style={styles.choiceSub}>Get a secure OTP on your mobile</Text>
+                    </View>
+                    <ChevronRightIcon />
+                    <View style={styles.recommended}>
+                      <Text style={styles.recommendedText}>Recommended</Text>
+                    </View>
+                  </Pressable>
+
+                  <View style={styles.orRow}>
+                    <View style={styles.orLine} />
+                    <View style={styles.orPill}>
+                      <Text style={styles.orText}>OR</Text>
+                    </View>
+                    <View style={styles.orLine} />
+                  </View>
+
+                  <Pressable
+                    onPress={() => setPasskeyNote(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Continue with Passkey"
+                    style={({ pressed }) => [styles.choiceRow, pressed && styles.choiceRowPressed]}
+                  >
+                    <View style={styles.choiceIcon}>
+                      <FingerprintIcon />
+                    </View>
+                    <View style={styles.choiceTextWrap}>
+                      <Text style={styles.choiceTitle}>Continue with Passkey</Text>
+                      <Text style={styles.choiceSub}>Fingerprint, Face Unlock or PIN</Text>
+                    </View>
+                    <ChevronRightIcon />
+                  </Pressable>
+                </View>
+
+                {passkeyNote ? (
+                  <Text style={styles.passkeyNote}>
+                    Passkey is not set up on this device yet. Use OTP to sign in.
+                  </Text>
+                ) : null}
+              </>
+            ) : null}
+
+            {/* ── Phone step ────────────────────────────────────── */}
             {step === 'phone' ? (
-              <View style={styles.fieldGroup}>
-                <Text style={[styles.label, { color: surface.textSecondary }]}>
-                  {t.phoneLabel}
-                </Text>
+              <View style={styles.formCard}>
+                <Pressable
+                  onPress={goToOptions}
+                  accessibilityRole="button"
+                  accessibilityLabel="Back"
+                  style={styles.backLink}
+                  hitSlop={8}
+                >
+                  <ChevronLeftIcon color={INK_SOFT} />
+                  <Text style={styles.backLinkText}>Back</Text>
+                </Pressable>
+
+                <Text style={styles.fieldLabel}>{t.phoneLabel}</Text>
                 <View
                   style={[
-                    styles.phoneInputRow,
-                    {
-                      backgroundColor: surface.surface2,
-                      borderColor:
-                        errorMsg !== null
-                          ? '#EF4444'
-                          : phoneFocused
-                            ? BRAND_COLORS.goldenYellow
-                            : 'transparent',
-                      borderWidth: phoneFocused || errorMsg !== null ? 1.5 : 0,
-                      shadowColor: BRAND_COLORS.goldenYellow,
-                      shadowOpacity: phoneFocused ? 0.14 : 0,
-                      shadowRadius: 16,
-                      shadowOffset: { width: 0, height: 0 },
-                      elevation: phoneFocused ? 4 : 0,
-                    },
+                    styles.phoneRow,
+                    phoneFocused && styles.phoneRowFocused,
+                    errorMsg !== null && styles.phoneRowError,
                   ]}
                 >
-                  <Text
-                    style={[styles.countryCode, { color: surface.textPrimary }]}
-                  >
-                    🇮🇳 +91
+                  <Text style={styles.countryCode} numberOfLines={1}>
+                    +91
                   </Text>
-                  <View style={[styles.countryDivider, { backgroundColor: surface.border }]} />
+                  <View style={styles.countryDivider} />
                   <TextInput
                     value={phoneDigits}
-                    onChangeText={(txt) =>
-                      setPhoneDigits(txt.replace(/\D/g, '').slice(0, 10))
-                    }
+                    onChangeText={(txt) => setPhoneDigits(txt.replace(/\D/g, '').slice(0, 10))}
                     onFocus={() => setPhoneFocused(true)}
                     onBlur={() => setPhoneFocused(false)}
                     placeholder={t.phonePlaceholder}
-                    placeholderTextColor={surface.textMuted}
+                    placeholderTextColor={INK_SOFT}
                     keyboardType="phone-pad"
                     maxLength={10}
                     returnKeyType="done"
                     onSubmitEditing={handleSendOtp}
-                    style={[styles.input, { color: surface.textPrimary }]}
+                    style={styles.input}
                     accessibilityLabel={t.phoneLabel}
                   />
-                  {phoneDigits.length === 10 && (
-                    <Ionicons
-                      name="checkmark-circle"
-                      size={20}
-                      color={BRAND_COLORS.electricGreenLight}
-                    />
-                  )}
+                  {phoneDigits.length === 10 ? (
+                    <CheckCircleIcon />
+                  ) : null}
                 </View>
 
                 <PrimaryButton
@@ -484,52 +695,44 @@ export const LoginOtpScreen: React.FC = () => {
                   onPress={handleSendOtp}
                   loading={loading}
                   disabled={!isPhoneValid}
-                  mode={colorScheme}
+                  mode="light"
                   icon="chatbubble-ellipses-outline"
                 />
-                <Text style={[styles.stepHint, { color: surface.textMuted }]}>
-                  {t.loginHintPrivacy}
-                </Text>
+                <Text style={styles.hint}>{t.loginHintPrivacy}</Text>
                 {DEMO_OTP_ENABLED ? (
-                  <Text style={[styles.demoHint, { color: surface.textMuted }]}>
-                    Demo: 0000000000 · OTP 123456
-                  </Text>
+                  <Text style={styles.hint}>Demo: 0000000000 · OTP 123456</Text>
                 ) : null}
               </View>
-            ) : (
-              <View style={styles.fieldGroup}>
+            ) : null}
+
+            {/* ── OTP step ──────────────────────────────────────── */}
+            {step === 'otp' ? (
+              <View style={styles.formCard}>
                 <View style={styles.otpHeaderRow}>
-                  <Text style={[styles.label, { color: surface.textSecondary }]}>
+                  <Text style={styles.fieldLabel}>
                     {t.otpLabel} · {t.otpChannelLabel}
                   </Text>
                   <Pressable
-                    onPress={goToPhoneStep}
+                    onPress={() => setStep('phone')}
                     accessibilityRole="button"
                     accessibilityLabel="Change phone number"
                     style={styles.textLinkBtn}
+                    hitSlop={8}
                   >
-                    <Text
-                      style={[
-                        styles.textLinkLabel,
-                        { color: BRAND_COLORS.electricGreen },
-                      ]}
-                    >
-                      {t.changePhoneBtn}
-                    </Text>
+                    <Text style={styles.textLinkLabel}>{t.changePhoneBtn}</Text>
                   </Pressable>
                 </View>
 
-                {authMode === 'demo' && demoCode !== null && (
+                {authMode === 'demo' && demoCode !== null ? (
                   <View style={styles.demoBand}>
                     <View style={styles.demoBandLeft}>
                       <View style={styles.demoBadge}>
-                        <Ionicons name="flask-outline" size={12} color="#121416" />
+                        <FlaskIcon />
                         <Text style={styles.demoBadgeText}>DEMO</Text>
                       </View>
                       <Text style={styles.demoBandText}>
                         {t.demoCodeLabel}:{' '}
-                        <Text style={styles.demoBandCode}>{demoCode}</Text>{'  '}·{' '}
-                        {t.demoGatewayNote}
+                        <Text style={styles.demoBandCode}>{demoCode}</Text>
                       </Text>
                     </View>
                     <Pressable
@@ -542,15 +745,9 @@ export const LoginOtpScreen: React.FC = () => {
                       <Text style={styles.demoFillText}>{t.demoAutoFill}</Text>
                     </Pressable>
                   </View>
-                )}
+                ) : null}
 
-                {/* ── True 6-box OTP input ── */}
-                <View
-                  style={[
-                    styles.otpRow,
-                    errorMsg !== null && styles.otpRowError,
-                  ]}
-                >
+                <View style={styles.otpRow}>
                   {Array.from({ length: 6 }).map((_, i) => {
                     const digit = otpSlots[i];
                     const isActive = otpBoxFocus === i;
@@ -573,16 +770,8 @@ export const LoginOtpScreen: React.FC = () => {
                         autoComplete={i === 0 ? 'sms-otp' : 'off'}
                         style={[
                           styles.otpBox,
-                          {
-                            backgroundColor: surface.surface2,
-                            borderColor: isActive
-                              ? BRAND_COLORS.goldenYellow
-                              : digit
-                                ? surface.borderStrong
-                                : surface.border,
-                            color: surface.textPrimary,
-                            borderWidth: isActive ? 1.8 : 1.2,
-                          },
+                          isActive && styles.otpBoxActive,
+                          digit ? styles.otpBoxFilled : null,
                         ]}
                         accessibilityLabel={`${t.otpLabel} digit ${i + 1}`}
                       />
@@ -591,9 +780,7 @@ export const LoginOtpScreen: React.FC = () => {
                 </View>
 
                 {isOtpValid && loading ? (
-                  <Text style={[styles.autoVerifyText, { color: BRAND_COLORS.electricGreen }]}>
-                    Verifying…
-                  </Text>
+                  <Text style={styles.verifyingText}>Verifying…</Text>
                 ) : (
                   <PrimaryButton
                     label={t.verifyOtpBtn}
@@ -601,7 +788,7 @@ export const LoginOtpScreen: React.FC = () => {
                     loading={loading}
                     disabled={!isOtpValid}
                     variant="success"
-                    mode={colorScheme}
+                    mode="light"
                     icon="checkmark-circle-outline"
                   />
                 )}
@@ -611,49 +798,79 @@ export const LoginOtpScreen: React.FC = () => {
                     onPress={handleSendOtp}
                     disabled={loading || resendIn > 0}
                     accessibilityRole="button"
-                    accessibilityLabel={resendIn > 0 ? `Resend OTP available in ${resendIn} seconds` : 'Resend OTP'}
+                    accessibilityLabel={
+                      resendIn > 0
+                        ? `Resend OTP available in ${resendIn} seconds`
+                        : 'Resend OTP'
+                    }
                     style={styles.resendBtn}
                   >
-                    <Ionicons
-                      name="refresh-outline"
-                      size={15}
-                      color={resendIn > 0 ? surface.textMuted : BRAND_COLORS.goldenYellow}
-                    />
-                    <Text
-                      style={[
-                        styles.resendText,
-                        { color: resendIn > 0 ? surface.textMuted : BRAND_COLORS.goldenYellow },
-                      ]}
-                    >
-                      {resendIn > 0
-                        ? `${t.resendOtpBtn} · ${resendIn}s`
-                        : t.resendOtpBtn}
+                    <RefreshIcon color={resendIn > 0 ? INK_SOFT : GOLD_DEEP} />
+                    <Text style={[styles.resendText, resendIn > 0 && { color: INK_SOFT }]}>
+                      {resendIn > 0 ? `${t.resendOtpBtn} · ${resendIn}s` : t.resendOtpBtn}
                     </Text>
                   </Pressable>
                 </View>
               </View>
-            )}
+            ) : null}
+
+            {/* ── Trust strip ───────────────────────────────────── */}
+            <View style={styles.trustStrip}>
+              <View style={styles.trustShield}>
+                <ShieldCheckIcon />
+              </View>
+              <View style={styles.trustCopy}>
+                <Text style={styles.trustTitle}>Your data is safe with ZaffmIND Technology</Text>
+                <Text style={styles.trustSub}>— Powered by ZaffID</Text>
+              </View>
+            </View>
+
+            {/* ── Footer ────────────────────────────────────────── */}
+            <View style={styles.footer}>
+              <View style={styles.footerItem}>
+                <PinIcon />
+                <Text style={styles.footerText}>Makrana • Rajasthan • India</Text>
+              </View>
+              <View style={styles.footerDivider} />
+              <View style={styles.footerItem}>
+                <Text style={styles.footerStrong}>Innovate &amp; Dominate</Text>
+                <Svg width={64} height={7} style={styles.footerSwoosh}>
+                  <Path
+                    d="M2,5 C18,1 44,1 62,4"
+                    stroke={GOLD_DEEP}
+                    strokeWidth={2.6}
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                </Svg>
+              </View>
+            </View>
           </View>
 
-          {/* ── Trust chips ──────────────────────────────────────── */}
-          <View style={styles.trustRow}>
-            <View style={styles.trustChip}>
-              <Ionicons name="flash" size={13} color={BRAND_COLORS.goldenYellow} />
-              <Text style={styles.trustChipText}>{t.trustDelivery}</Text>
-            </View>
-            <View style={styles.trustChip}>
-              <Ionicons name="cash-outline" size={13} color={BRAND_COLORS.goldenYellow} />
-              <Text style={styles.trustChipText}>{t.trustCod}</Text>
-            </View>
-            <View style={styles.trustChip}>
-              <Ionicons name="shield-checkmark" size={13} color={BRAND_COLORS.goldenYellow} />
-              <Text style={styles.trustChipText}>{t.trustSecure}</Text>
-            </View>
+          {/* ── Bottom gold wave ───────────────────────────────── */}
+          <View style={styles.bottomWaveWrap} pointerEvents="none">
+            <LinearGradient
+              colors={['rgba(255,199,3,0.10)', 'rgba(255,199,3,0.30)']}
+              style={StyleSheet.absoluteFill}
+            />
+            <Svg width="100%" height={72} viewBox="0 0 375 72" preserveAspectRatio="none">
+              <Path
+                d="M0,30 C80,2 150,58 235,44 C300,33 340,10 375,22 L375,72 L0,72 Z"
+                fill={GOLD}
+              />
+            </Svg>
           </View>
 
-          <Text style={[styles.consentText, { color: '#94A3B8' }]}>
-            {t.privacyConsentPrefix}
-          </Text>
+          <Pressable
+            onPress={handleBack}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            style={styles.hiddenBack}
+            hitSlop={10}
+          >
+            <ChevronLeftIcon size={18} color={INK_SOFT} />
+          </Pressable>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -661,163 +878,235 @@ export const LoginOtpScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-  },
+  safe: { flex: 1, backgroundColor: CREAM },
   flex: { flex: 1 },
-  topGlow: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 340,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: SPACING.screenPadding,
-    paddingBottom: SPACING.xxxl,
-    gap: SPACING.md,
-  },
-  backRow: {
-    alignSelf: 'flex-start',
-    marginLeft: -6,
-  },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
-  },
-  headerBlock: {
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: SPACING.sm,
-  },
-  logoRing: {
-    width: 96,
-    height: 96,
-    borderRadius: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,199,3,0.10)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,199,3,0.45)',
-    marginBottom: 4,
-  },
-  masterLogo: {
-    width: 78,
-    height: 38,
-  },
-  demoHint: {
-    fontSize: 12,
-    fontWeight: '600',
-    marginTop: 4,
-    textAlign: 'center',
-  },
-  brandRow: {
+  scroll: { flexGrow: 1, paddingBottom: 0, alignItems: 'center' },
+  shell: { width: '100%', maxWidth: 470, flexGrow: 1 },
+
+  // Top bar
+  topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 6,
   },
-  brandName: {
-    color: BRAND_COLORS.softWhite,
-    fontSize: 15,
-    fontWeight: '900',
-    letterSpacing: 3,
-  },
-  brandDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-  },
-  brandTag: {
-    color: BRAND_COLORS.goldenYellow,
-    fontSize: 12.5,
-    fontWeight: '700',
-  },
-  heroTitle: {
-    color: BRAND_COLORS.softWhite,
-    fontSize: 22,
-    fontWeight: '900',
-    textAlign: 'center',
-    lineHeight: 30,
-    marginTop: 4,
-  },
-  heroTitleGold: {
-    color: BRAND_COLORS.goldenYellow,
-  },
-  heroSub: {
-    color: '#94A3B8',
-    fontSize: 12.5,
-    textAlign: 'center',
-    lineHeight: 18,
-  },
-  card: {
+  brandLockup: { flexDirection: 'row', alignItems: 'center', gap: 9, flex: 1 },
+  brandBar: { width: 4, height: 30, borderRadius: 2, backgroundColor: GOLD },
+  brandTitle: { fontSize: 15, fontWeight: '800', color: INK, letterSpacing: 0.1 },
+  brandSubtitle: { fontSize: 11.5, fontStyle: 'italic', color: '#4A4234', marginTop: 1 },
+  langPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFFDF6',
+    borderRadius: RADII.full,
     borderWidth: 1,
-    borderRadius: RADII.xl,
-    padding: SPACING.lg,
-    gap: SPACING.sm,
+    borderColor: '#EADFC4',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   },
-  fieldGroup: {
-    gap: SPACING.sm,
+  langPillText: { fontSize: 12.5, fontWeight: '700', color: INK },
+
+  langMenu: {
+    position: 'absolute',
+    top: 46,
+    right: 16,
+    zIndex: 30,
+    backgroundColor: '#FFFDF6',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#EADFC4',
+    paddingVertical: 6,
+    minWidth: 148,
+    shadowColor: '#8A6D00',
+    shadowOpacity: 0.18,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
   },
-  label: {
-    fontSize: 12.5,
-    fontWeight: '700',
+  langOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
-  stepHint: {
-    fontSize: 10.5,
+  langOptionActive: { backgroundColor: '#FFF4D2' },
+  langOptionText: { fontSize: 13.5, fontWeight: '600', color: INK },
+  langOptionTextActive: { fontWeight: '800' },
+
+  // Hero
+  hero: {
+    position: 'relative',
+    marginTop: 2,
+    justifyContent: 'flex-start',
+    overflow: 'hidden',
+  },
+  palaceBg: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 34,
+    width: '100%',
+    height: 170,
+    opacity: 1,
+  },
+  mascot: { position: 'absolute', left: -10, bottom: 18 },
+  logoBlock: {
+    position: 'absolute',
+    right: 10,
+    top: '20%',
+    alignItems: 'center',
+  },
+  logoMark: { marginBottom: 2 },
+  logoWord: {
+    fontSize: 30,
+    fontWeight: '900',
+    color: INK,
+    letterSpacing: -0.6,
+  },
+  logoWordIt: { color: GOLD_DEEP },
+  logoTag: { fontSize: 12.5, fontWeight: '600', color: INK, marginTop: 2 },
+  logoSwoosh: { marginTop: 4 },
+  heroWave: { position: 'absolute', left: 0, right: 0, bottom: -1 },
+
+  // Sheet
+  sheet: {
+    backgroundColor: CREAM_SHEET,
+    paddingHorizontal: 20,
+    paddingTop: 4,
+    paddingBottom: 26,
+    alignItems: 'center',
+  },
+  welcome: {
+    fontSize: 32,
+    fontWeight: '900',
+    color: INK,
+    letterSpacing: -0.8,
     textAlign: 'center',
   },
-  phoneInputRow: {
+  welcomeSub: {
+    fontSize: 13.5,
+    color: INK_SOFT,
+    textAlign: 'center',
+    marginTop: 6,
+    lineHeight: 19,
+    paddingHorizontal: 6,
+  },
+  welcomeSwoosh: { marginTop: 6, marginBottom: 14 },
+  errorWrap: { alignSelf: 'stretch', marginBottom: 10 },
+
+  // Choice cards
+  choiceCard: {
+    alignSelf: 'stretch',
+    backgroundColor: CARD,
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: GOLD_LINE,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+  },
+  choiceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 13,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
+    borderRadius: 16,
+  },
+  choiceRowPressed: { backgroundColor: '#FFF7DD' },
+  choiceIcon: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: GOLD,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  choiceTextWrap: { flex: 1 },
+  choiceTitle: { fontSize: 19, fontWeight: '800', color: INK, letterSpacing: -0.3 },
+  choiceSub: { fontSize: 12.5, color: INK_SOFT, marginTop: 2 },
+  recommended: {
+    position: 'absolute',
+    top: -8,
+    right: -8,
+    backgroundColor: GOLD,
+    borderTopLeftRadius: 12,
+    borderBottomLeftRadius: 12,
+    borderTopRightRadius: 16,
+    borderBottomRightRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  recommendedText: { fontSize: 11.5, fontWeight: '800', color: INK },
+  orRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
+  orLine: { flex: 1, height: 1.4, backgroundColor: '#EADFC4' },
+  orPill: {
+    backgroundColor: '#FFF1C2',
+    borderRadius: RADII.full,
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+  },
+  orText: { fontSize: 11.5, fontWeight: '800', color: '#6B5A18', letterSpacing: 0.6 },
+  passkeyNote: {
+    fontSize: 12,
+    color: '#8A5B00',
+    textAlign: 'center',
+    marginTop: 10,
+    paddingHorizontal: 12,
+    lineHeight: 17,
+  },
+
+  // Forms
+  formCard: {
+    alignSelf: 'stretch',
+    backgroundColor: CARD,
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: GOLD_LINE,
+    padding: 16,
+    gap: 12,
+  },
+  backLink: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start' },
+  backLinkText: { fontSize: 12.5, fontWeight: '700', color: INK_SOFT },
+  fieldLabel: { fontSize: 12.5, fontWeight: '800', color: '#4A4234' },
+  phoneRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    borderRadius: RADII.md,
+    borderRadius: 14,
     paddingHorizontal: 14,
-    height: TOUCH_TARGETS.primaryCtaHeight - 8,
+    height: TOUCH_TARGETS.primaryCtaHeight - 6,
+    backgroundColor: '#FFF8E4',
+    borderWidth: 1.4,
+    borderColor: '#EADFC4',
   },
-  countryCode: {
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  countryDivider: {
-    width: 1,
-    height: 22,
-  },
-  input: {
-    flex: 1,
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
+  phoneRowFocused: { borderColor: GOLD, backgroundColor: '#FFFAEC' },
+  phoneRowError: { borderColor: '#DC2626' },
+  countryCode: { fontSize: 15, fontWeight: '800', color: INK, minWidth: 34 },
+  countryDivider: { width: 1, height: 22, backgroundColor: '#E3D6B6' },
+  input: { flex: 1, fontSize: 16, fontWeight: '700', letterSpacing: 1, color: INK },
+  hint: { fontSize: 10.5, textAlign: 'center', color: INK_SOFT },
+
   otpHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
   },
-  textLinkBtn: {
-    paddingVertical: 4,
-  },
-  textLinkLabel: {
-    fontSize: 12,
-    fontWeight: '800',
-  },
+  textLinkBtn: { paddingVertical: 2 },
+  textLinkLabel: { fontSize: 12, fontWeight: '800', color: GOLD_DEEP },
+
   demoBand: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    backgroundColor: 'rgba(255,199,3,0.14)',
+    backgroundColor: '#FFF4CF',
     borderWidth: 1,
-    borderColor: 'rgba(255,199,3,0.4)',
+    borderColor: GOLD_LINE,
     borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 8,
@@ -827,86 +1116,112 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: BRAND_COLORS.goldenYellow,
+    backgroundColor: GOLD,
     borderRadius: 6,
     paddingHorizontal: 6,
     paddingVertical: 3,
   },
-  demoBadgeText: { color: BRAND_COLORS.charcoalBlack, fontSize: 9.5, fontWeight: '900', letterSpacing: 0.5 },
-  demoBandText: { flex: 1, color: '#E2E8F0', fontSize: 11.5, fontWeight: '600' },
-  demoBandCode: { color: BRAND_COLORS.goldenYellow, fontWeight: '900', letterSpacing: 2 },
+  demoBadgeText: { color: INK, fontSize: 9.5, fontWeight: '900', letterSpacing: 0.5 },
+  demoBandText: { flex: 1, color: '#4A4234', fontSize: 11.5, fontWeight: '600' },
+  demoBandCode: { color: '#8A5B00', fontWeight: '900', letterSpacing: 2 },
   demoFillBtn: {
-    backgroundColor: BRAND_COLORS.goldenYellow,
+    backgroundColor: GOLD,
     borderRadius: 9,
     paddingHorizontal: 10,
     paddingVertical: 7,
   },
-  demoFillText: { color: BRAND_COLORS.charcoalBlack, fontSize: 11, fontWeight: '900' },
-  otpRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 7,
-    marginTop: 2,
-  },
-  otpRowError: {
-    // error tint handled per-box via border color below
-  },
+  demoFillText: { color: INK, fontSize: 11, fontWeight: '900' },
+
+  otpRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 7 },
   otpBox: {
     flex: 1,
     aspectRatio: 0.82,
-    borderRadius: RADII.md,
+    borderRadius: 12,
     textAlign: 'center',
-    fontSize: 21,
+    fontSize: 20,
     fontWeight: '900',
     textAlignVertical: 'center',
     includeFontPadding: false,
+    backgroundColor: '#FFF8E4',
+    borderWidth: 1.3,
+    borderColor: '#EADFC4',
+    color: INK,
   },
-  autoVerifyText: {
+  otpBoxActive: { borderColor: GOLD, borderWidth: 1.8, backgroundColor: '#FFFAEC' },
+  otpBoxFilled: { borderColor: GOLD_LINE },
+  verifyingText: {
     fontSize: 12.5,
     fontWeight: '800',
     textAlign: 'center',
     paddingVertical: 10,
+    color: GREEN,
   },
-  resendRow: {
-    alignItems: 'center',
-  },
+  resendRow: { alignItems: 'center' },
   resendBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingVertical: 14,
+    paddingVertical: 10,
     paddingHorizontal: 12,
   },
-  resendText: {
-    fontSize: 12.5,
-    fontWeight: '800',
-  },
-  trustRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  trustChip: {
+  resendText: { fontSize: 12.5, fontWeight: '800', color: GOLD_DEEP },
+
+  // Trust strip
+  trustStrip: {
+    alignSelf: 'stretch',
+    marginTop: 16,
+    backgroundColor: TRUST_BG,
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(255,199,3,0.10)',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  trustShield: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: GREEN,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  trustCopy: { flexShrink: 1 },
+  trustTitle: { fontSize: 13, fontWeight: '800', color: '#332B18' },
+  trustSub: { fontSize: 12, fontWeight: '600', color: '#5B5035', marginTop: 1 },
+
+  // Footer
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    marginTop: 16,
+    flexWrap: 'wrap',
+  },
+  footerItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  footerText: { fontSize: 12, fontWeight: '600', color: '#4A4234' },
+  footerDivider: { width: 1, height: 16, backgroundColor: '#D9CBA6' },
+  footerStrong: { fontSize: 13, fontWeight: '800', color: INK },
+  footerSwoosh: { marginLeft: 4 },
+
+  bottomWaveWrap: {
+    marginTop: 'auto',
+    height: 72,
+    justifyContent: 'flex-end',
+  },
+  hiddenBack: {
+    position: 'absolute',
+    left: 10,
+    bottom: 54,
+    width: 30,
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 15,
+    backgroundColor: 'rgba(255,255,255,0.55)',
     borderWidth: 1,
-    borderColor: 'rgba(255,199,3,0.30)',
-    borderRadius: RADII.full,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-  },
-  trustChipText: {
-    color: '#E2E8F0',
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  consentText: {
-    fontSize: 10.5,
-    textAlign: 'center',
-    lineHeight: 15,
-    paddingHorizontal: SPACING.md,
+    borderColor: '#E9DCBE',
   },
 });
