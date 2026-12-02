@@ -72,7 +72,7 @@ already the recommended one:
   supports it — client generates one UUID per intent).
 - Auto-assignment RPC for delivery tasks (nearest ready rider by `rider_locations`,
   fallback manual) + GitHub Actions CI (typecheck + tsc on PR; free tier).
-- Admin web dashboard v1 (Expo web `/admin` route on Vercel — free hosting): orders,
+- Admin web dashboard v1 (Expo web `/admin` route on the Cloudflare Worker — free hosting): orders,
   merchants, disputes, approvals queues.
 
 **P2 — after real data:**
@@ -91,7 +91,7 @@ headers first), Sentry/PostHog (needs vendor accounts), Storybook, NativeWind mi
 | Target | Current status | Plan |
 |---|---|---|
 | Launch < 2s | Splash renders fast on prod; bundle ~single JS chunk | Hermes + lazy screens audit (P1) |
-| API p95 < 300ms | Edge fns are thin; DB queries indexed | Measure with Vercel analytics + Supabase metrics; optimize hot RPCs |
+| API p95 < 300ms | Edge fns are thin; DB queries indexed | Measure with Cloudflare Worker metrics + Supabase logs; optimize hot RPCs |
 | 60 FPS scroll | StyleSheet lists, no heavy anim layers | FlashList only if list jank observed (not before) |
 | No duplicate payments/orders | ✅ idempotency live | — |
 | Inventory consistency | ✅ + sweeper | pg_cron logs in `audit_logs` |

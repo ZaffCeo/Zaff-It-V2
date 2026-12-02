@@ -39,6 +39,7 @@ import {
 import {
   computeLocalCartTotalsPaise,
   formatPaise,
+  isUuid,
   useAppStore,
   type CartItem,
 } from '@/store/useAppStore';
@@ -108,6 +109,7 @@ export const CustomerHomeScreen: React.FC = () => {
   const navigation =
     useNavigation<BottomTabNavigationProp<CustomerTabParamList> & NativeStackNavigationProp<CustomerStackParamList>>();
   const language = useAppStore((s) => s.language);
+  const userId = useAppStore((s) => s.userId);
 
   const zone = useAppStore((s) => s.zone);
   const selectedAddressLabel = useAppStore((s) => s.selectedAddressLabel);
@@ -145,6 +147,67 @@ export const CustomerHomeScreen: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [promoIndex, setPromoIndex] = useState(0);
   const [products, setProducts] = useState<CatalogueProduct[]>(FALLBACK_PRODUCTS);
+
+  // W33 Phase 1: "Aapka Regular" — past orders ke snapshot se repeat rail.
+  // Sirf ranked ids yahan; product ka naam/price aaj ke live catalogue se
+  // aata hai, isliye purani price kabhi nahi dikhti.
+  const [regularProductIds, setRegularProductIds] = useState<string[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    if (!isSupabaseConfigured() || !isUuid(userId)) {
+      setRegularProductIds([]);
+      return;
+    }
+    const loadRegulars = async () => {
+      const { data, error } = await supabase
+        .from('orders')
+        .select('id, created_at, order_items ( product_id, qty )')
+        .eq('customer_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(12);
+      if (cancelled || error || !Array.isArray(data)) {
+        if (!cancelled) setRegularProductIds([]);
+        return;
+      }
+      // Recency-weighted tally — naya order purane se zyada weight rakhta hai.
+      const score = new Map<string, number>();
+      (data as Array<{ order_items?: Array<{ product_id?: unknown; qty?: unknown }> | null }>).forEach(
+        (row, idx) => {
+          const weight = data.length - idx;
+          (row.order_items ?? []).forEach((item) => {
+            if (typeof item.product_id !== 'string') return;
+            const qty = Math.max(1, Math.trunc(Number(item.qty ?? 1)));
+            score.set(
+              item.product_id,
+              (score.get(item.product_id) ?? 0) + weight * qty,
+            );
+          });
+        },
+      );
+      const ranked = Array.from(score.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 12)
+        .map(([productId]) => productId);
+      if (!cancelled) setRegularProductIds(ranked);
+    };
+    void loadRegulars();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  // Ids ko live catalogue se match karo — discontinued/out-of-stock items
+  // chupchaap chhod diye jaate hain, koi placeholder nahi.
+  const regularProducts = useMemo<CatalogueProduct[]>(() => {
+    if (regularProductIds.length === 0) return [];
+    const byId = new Map(products.map((p) => [p.product_id, p]));
+    return regularProductIds
+      .map((productId) => byId.get(productId))
+      .filter(
+        (p): p is CatalogueProduct => p !== undefined && p.available_to_sell > 0,
+      )
+      .slice(0, 8);
+  }, [regularProductIds, products]);
 
   // SearchBar dataset (founder design, Wave 16): live catalogue + stores +
   // categories feed the synonym-aware local suggestion engine.
@@ -1298,6 +1361,17 @@ export const CustomerHomeScreen: React.FC = () => {
           </LinearGradient>
         </Pressable>
       </View>
+
+      {/* W33 Phase 1: Aapka Regular — repeat purchase rail (Blinkit "Your
+          usuals" pattern, sirf real order history se). */}
+      {regularProducts.length > 0
+        ? renderThemedRow(
+            'Aapka Regular — Phir Se Mangao',
+            'repeat',
+            regularProducts,
+            'REPEAT',
+          )
+        : null}
 
       {/* Zaff Fresh — hamara apna fruits godown (own supply) */}
       <View style={styles.zaffFreshWrap}>

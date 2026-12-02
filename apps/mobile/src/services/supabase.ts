@@ -48,6 +48,14 @@ export const supabase: SupabaseClient = createClient(
 );
 
 export const SUPABASE_ANON_KEY = SUPABASE_ANON_KEY_VALUE;
+
+// Fail loudly instead of silently degrading to demo mode: a production build
+// with missing/placeholder config is a release blocker, not a soft state.
+if (process.env.EXPO_PUBLIC_ENV === 'production' && !isSupabaseConfigured()) {
+  throw new Error(
+    'ZAFF-IT misconfigured: EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_ANON_KEY missing in a production build.',
+  );
+}
 export const SUPABASE_FUNCTIONS_URL = `${SUPABASE_URL}/functions/v1`;
 
 export type FreshSession = {

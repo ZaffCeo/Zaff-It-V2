@@ -13,8 +13,18 @@
  * result alone is treated as UX signal, never as payment proof.
  */
 
-export const RAZORPAY_KEY_ID =
-  process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID ?? 'rzp_test_U4wgGfEVOXrjH5';
+function resolveRazorpayKeyId(): string {
+  const keyId = process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID;
+  if (keyId) return keyId;
+  if (process.env.EXPO_PUBLIC_ENV === 'production') {
+    throw new Error(
+      'ZAFF-IT misconfigured: EXPO_PUBLIC_RAZORPAY_KEY_ID missing — refusing to open checkout with a test key in production.',
+    );
+  }
+  return 'rzp_test_U4wgGfEVOXrjH5';
+}
+
+export const RAZORPAY_KEY_ID = resolveRazorpayKeyId();
 
 const CHECKOUT_SCRIPT_URL = 'https://checkout.razorpay.com/v1/checkout.js';
 
@@ -109,7 +119,6 @@ export async function openRazorpayCheckout(
       currency: input.currency ?? 'INR',
       name: 'Zaff-It',
       description: input.orderNumber ? `Order ${input.orderNumber}` : 'Hyperlocal order',
-      image: 'https://zaff-it-farzand-alis-projects.vercel.app/assets/icon.png',
       prefill: {
         name: input.prefillName,
         contact: input.prefillPhone,

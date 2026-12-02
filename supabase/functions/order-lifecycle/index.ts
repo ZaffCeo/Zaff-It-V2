@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@^2.49.0';
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@^2.49.0';
 import { z } from 'npm:zod@^3.24.0';
 
 const CORS_HEADERS = {
@@ -86,7 +86,11 @@ const lifecycleSchema = z.discriminatedUnion('action', [
   }),
 ]);
 
-type AdminClient = ReturnType<typeof createClient>;
+/** Permissive service-role client type. `ReturnType<typeof createClient>` resolves the
+ * schema generics to `never` (which also makes `.insert([...])` infer `never[]`), and the
+ * concrete instance is `SupabaseClient<any, "public", "public", any, any>` — neither is
+ * assignable to the other. This keeps `deno check` honest without the old CI exemption. */
+type AdminClient = SupabaseClient<any, any, any>;
 
 // ---------------------------------------------------------------------------
 // Event-driven in-app notifications (migration 009.notifications).

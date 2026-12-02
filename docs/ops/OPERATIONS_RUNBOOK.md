@@ -8,10 +8,10 @@
 
 | Surface | URL / access |
 |---|---|
-| Customer app (web) | https://zaff-it.vercel.app |
-| **Admin tower (web)** | https://zaff-it.vercel.app/admin → login → Admin Ops Board |
-| Merchant mode | https://zaff-it.vercel.app/merchant (or `?role=merchant`) |
-| Rider mode | https://zaff-it.vercel.app/rider (or `?role=rider`) |
+| Customer app (web) | https://zaff-it-v2.ripplebitceo.workers.dev |
+| **Admin tower (web)** | https://zaff-it-v2.ripplebitceo.workers.dev/admin → login → Admin Ops Board |
+| Merchant mode | https://zaff-it-v2.ripplebitceo.workers.dev/merchant (or `?role=merchant`) |
+| Rider mode | https://zaff-it-v2.ripplebitceo.workers.dev/rider (or `?role=rider`) |
 | Supabase dashboard | https://supabase.com/dashboard/project/mglypwlmwzktxnvlomke |
 
 Role resolution = `?role=` query **or** path prefix (both work; path form is the
@@ -38,19 +38,22 @@ Inspect runs: Supabase → Database → Extensions → pg_cron → *cron.job_run
 
 **Sentry** (crash/error tracking):
 1. Create project at sentry.io → copy DSN.
-2. Vercel env: `EXPO_PUBLIC_SENTRY_DSN`.
+2. Env: `EXPO_PUBLIC_SENTRY_DSN` — local `.env` **and** Cloudflare Worker build
+   variables (it is inlined at bundle time, so a Worker rebuild is required).
 3. `apps/mobile`: `npm i sentry-expo` → init in `App.tsx` behind the env check
    (no DSN = zero overhead, keeps free-first invariant).
 4. Edge functions: add `try/catch` → `fetch(SENTRY_INGEST_URL, ...)` breadcrumb
    util (no SDK needed for Deno).
 
 **PostHog** (product analytics):
-1. Project token from posthog.com → Vercel env `EXPO_PUBLIC_POSTHOG_KEY`.
+1. Project token from posthog.com → env `EXPO_PUBLIC_POSTHOG_KEY` (same
+   build-time inlining rule as Sentry).
 2. `npm i posthog-react-native` → init gated the same way.
 Track only: screen_view, add_to_cart, checkout_success, zaffy_query (PII nahin).
 
-**Uptime:** Vercel Analytics already on (project settings); add
-`https://zaff-it.vercel.app` to any free pinger (UptimeRobot) — 5-min interval.
+**Uptime:** Cloudflare Workers analytics are on (Worker → Metrics); add
+`https://zaff-it-v2.ripplebitceo.workers.dev` to any free pinger (UptimeRobot) —
+5-min interval.
 
 ## 4. Disaster recovery / restore drill
 
@@ -74,7 +77,7 @@ Track only: screen_view, add_to_cart, checkout_success, zaffy_query (PII nahin).
 
 | Target | Measurement |
 |---|---|
-| Launch < 2s | Vercel Analytics Web Vitals (LCP proxy); Hermes in native builds |
+| Launch < 2s | Chrome DevTools Web Vitals on the Worker URL (LCP proxy); Hermes in native builds |
 | API p95 < 300ms | Supabase logs (edge fn durations); RPC `explain analyze` on hot paths |
 | 60 FPS | React DevTools profiling on low-end Android; FlashList ONLY if jank measured |
 | No duplicate payments | Idempotency tests + `orders.idempotency_key` uniqueness (live) |
@@ -99,7 +102,7 @@ Track only: screen_view, add_to_cart, checkout_success, zaffy_query (PII nahin).
   no-LLM-category ⇒ needs_review; branded-no-image ⇒ needs_review; Commons
   images only with CC/PD license. See docs/product-data-platform.md.
 - R2 mirror activates when R2_ACCOUNT_ID/R2_ACCESS_KEY_ID/R2_SECRET_ACCESS_KEY/
-  R2_BUCKET/R2_PUBLIC_BASE secrets exist; otherwise licensed remote URLs stay.
+  R2_BUCKET_NAME/R2_PUBLIC_BASE_URL secrets exist; otherwise licensed remote URLs stay.
 - LLM chain: GROQ_API_KEY (active: llama/gpt-oss-120b free tier) → GEMINI_API_KEY
   → OPENROUTER_API_KEY. All optional; missing ⇒ source-only ingest + needs_review.
 - Health: `SELECT status, count(*) FROM catalog_ingest_queue GROUP BY 1;`

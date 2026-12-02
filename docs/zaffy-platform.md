@@ -141,7 +141,7 @@ display-only; deployed body == repo bytes (v14 ACTIVE).
   Rollback: `DROP TABLE` the 8 zaffy_* tables (additive only, no business table touched).
 - Function v14 deployed; rollback = redeploy prior body from git history
   (`git show <prev>:supabase/functions/zaffy-ai-assistant/index.ts`).
-- Mobile ships via the normal PR → merge → Vercel/EAS pipeline.
+- Mobile ships via the normal PR → merge → Cloudflare Workers (web) / EAS (native) pipeline.
 
 ## 8. Environment variables / secrets (server-side only; none committed)
 

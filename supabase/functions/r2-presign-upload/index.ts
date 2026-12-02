@@ -34,7 +34,10 @@ function toHex(buf: ArrayBuffer): string {
 
 async function hmacSha256(key: Uint8Array | string, data: string): Promise<ArrayBuffer> {
   const enc = new TextEncoder();
-  const rawKey = typeof key === 'string' ? enc.encode(key) : key;
+  // Uint8Array.from() copies into a plain ArrayBuffer, which is what
+  // crypto.subtle's BufferSource overload accepts (a bare Uint8Array<ArrayBufferLike>
+  // is rejected by deno check).
+  const rawKey = typeof key === 'string' ? enc.encode(key) : Uint8Array.from(key);
   const cryptoKey = await crypto.subtle.importKey('raw', rawKey, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return crypto.subtle.sign('HMAC', cryptoKey, enc.encode(data));
 }

@@ -26,8 +26,11 @@ jobs:
         working-directory: apps/mobile
         run: npx tsc --noEmit
 
-      - name: Shared unit tests (node --test)
-        run: node --test packages/shared/__tests__/*.test.ts
+      - name: Unit tests (node --test)
+        run: node --test apps/mobile/__tests__/*.test.ts packages/shared/__tests__/*.test.ts
+
+      - name: DB invariants (RLS enabled + SECURITY DEFINER search_path)
+        run: node scripts/check-db-invariants.mjs
 
       - name: ESLint (mobile src)
         run: npx eslint apps/mobile/src
@@ -49,18 +52,8 @@ jobs:
           fail=0
           for f in supabase/functions/*/index.ts; do
             echo "checking $f"
-            case "$f" in
-              supabase/functions/order-lifecycle/index.ts|supabase/functions/r2-presign-upload/index.ts)
-                # Known deno type-surface noise (SupabaseClient generic mismatches /
-                # crypto.subtle overloads) — both functions production-verified.
-                # Type failures here are non-blocking; any other failure fails the gate.
-                if ! deno check --config supabase/functions/deno.json "$f"; then
-                  echo "::warning::$f: known deno lib-type noise, non-blocking (production-verified)"
-                fi
-                ;;
-              *)
-                deno check --config supabase/functions/deno.json "$f" || fail=1
-                ;;
-            esac
+            # No exemptions: a type error in any function (including the 760-line
+            # order-lifecycle and the R2 presigner) fails the gate.
+            deno check --config supabase/functions/deno.json "$f" || fail=1
           done
           exit $fail

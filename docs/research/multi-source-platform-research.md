@@ -259,7 +259,7 @@ AGMARKNET daily cron (commodity+variety+grade+mandi+date matched, ₹/quintal �
 Auth: `Authorization: Bearer zp_live_…` — **stored hashed** (SHA-256, never plaintext); plans: free (60 req/min, 10k/day) / growth / commercial (redistribution contract required). Cache: CDN 5-min on public GETs + `ETag`. Versioning: URL path `/v1/`. Abuse: per-key rate limit (Postgres counter window), IP burst guard, key revocation flag, usage logs every call. Never exposed: seller costs, customer data, private inventory, unapproved source content.
 
 ## 13. Security & Abuse-Prevention Rules
-Hashed keys only · service-role isolation (RLS verified 37+ tables) · per-client quotas + daily budget · anomaly alerts (PostHog free 1M events/mo ✓) · read-only public API (writes via admin only) · attribution embedded in responses (license compliance travels with data) · rate-limit 429 + Retry-After · webhook HMAC for outbound · secrets only in Supabase/Vercel vaults, never client.
+Hashed keys only · service-role isolation (RLS verified 37+ tables) · per-client quotas + daily budget · anomaly alerts (PostHog free 1M events/mo ✓) · read-only public API (writes via admin only) · attribution embedded in responses (license compliance travels with data) · rate-limit 429 + Retry-After · webhook HMAC for outbound · secrets only in Supabase/Cloudflare vaults, never client.
 
 ## 14. Three Cost Scenarios (monthly, current official prices)
 

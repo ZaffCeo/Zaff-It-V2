@@ -76,6 +76,8 @@ module.exports = [
     // Config + harness driver scripts are plain node CJS/ESM
     files: [
       'eslint.config.js',
+      'apps/mobile/metro.config.js',
+      'scripts/**/*.mjs',
       'apps/mobile/tests/typing-harness/**/*.mjs',
       'apps/mobile/tests/typing-harness/stubs/**/*.js',
     ],

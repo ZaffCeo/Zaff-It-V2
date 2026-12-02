@@ -60,7 +60,7 @@ the cron command; cron.job readable by postgres role only).
 
 **Image mirroring (R2):** when `R2_*` secrets are set, every licensed image is
 copied into R2 (`products/<uuid>/<hash>.<ext>`) and public URLs point at
-`R2_PUBLIC_BASE`; when unset, licensed remote URLs are used — no failure, no
+`R2_PUBLIC_BASE_URL`; when unset, licensed remote URLs are used — no failure, no
 policy change. Mirroring is non-blocking and recorded in job results
 (`r2_mirrored`) and provenance.
 
@@ -79,8 +79,8 @@ policy change. Mirroring is non-blocking and recorded in job results
 1. Cloudflare dashboard → R2 → create bucket (e.g. `zaff-product-images`).
 2. R2 → API tokens → Object Read & Write token scoped to the bucket.
 3. Supabase → Edge Function secrets → set:
-   `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`,
-   `R2_PUBLIC_BASE` (custom domain e.g. `https://images.zaffit.in`, or the
+   `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`,
+   `R2_PUBLIC_BASE_URL` (custom domain e.g. `https://images.zaffit.in`, or the
    r2.dev public URL).
 4. (Recommended) Cloudflare custom domain on the bucket → CDN caching.
 5. Seed work: `INSERT INTO catalog_ingest_queue (job_type, payload, priority)

@@ -25,16 +25,16 @@
 | **XSS** | ✅ | RN-Web auto-escape (ATT-2 live-verified) |
 | **Secrets management** | ✅ | Service-role sirf Edge Functions; app me sirf public anon keys; scan clean |
 | **Audit logs** | ✅ | `audit_logs` me har critical transition + security changes |
-| **Security headers (web)** | ✅ **NEW** | `vercel.json`: HSTS, nosniff, X-Frame-Options DENY, Referrer-Policy, Permissions-Policy + immutable asset caching |
+| **Security headers (web)** | ✅ **NEW** | `worker/index.ts`: HSTS, nosniff, X-Frame-Options DENY, Referrer-Policy, Permissions-Policy + `no-cache` HTML (immutable hashed assets) |
 | **Demo-role escalation** | ✅ FIXED | `?role=admin` production builds me gated (ATT-4 live-verified) |
 
 ## 2. Infra-level features (managed platforms de rahe hain — humein alag se nahi banana)
 
 | Feature | Kahan covered | Note |
 |---|---|---|
-| **Load balancing** | ✅ Vercel edge network (web) + Supabase (DB/API) | Global anycast LB automatic — hum config nahi karte |
-| **DDoS protection / WAF** | ✅ Vercel + Supabase baseline | Heavy attack traffic ke liye Cloudflare in front (Phase-5 option) |
-| **Auto-scaling** | ✅ Vercel serverless/CDN + Supabase | Traffic ke hisaab se automatic |
+| **Load balancing** | ✅ Cloudflare edge (web) + Supabase (DB/API) | Global anycast LB automatic — hum config nahi karte |
+| **DDoS protection / WAF** | ✅ Cloudflare + Supabase baseline | WAF rules Cloudflare dashboard se Phase-5 me tighten |
+| **Auto-scaling** | ✅ Cloudflare Workers/CDN + Supabase | Traffic ke hisaab se automatic |
 | **HTTPS/TLS** | ✅ Automatic certificates | HSTS ab humne add kiya (006 round) |
 | **Backups** | 🟡 Supabase daily backups (paid tier) | Free tier pe manual dumps — Phase-5 me scheduled logical backups |
 | **Secrets rotation** | 🟡 Manual | Rotate keys quarterly — calendar item |
@@ -47,11 +47,11 @@
 2. **`order-lifecycle`** — OTP attempt lockout (5 fails → 423 LOCKED; reassignment resets)
 3. **`zaffy-ai-assistant`** — DB-backed per-user limit check (persistent), in-memory fallback intact
 4. **`LoginOtpScreen`** — 60-second resend cooldown + countdown UI
-5. **`vercel.json`** — security headers + SPA rewrites + immutable JS caching
+5. **`worker/index.ts`** — security headers + SPA fallback (`not_found_handling` wrangler me) + `no-cache` HTML
 
 ## 4. Phase-5 backlog (jab volume aaye)
 
-- Per-IP rate limiting at edge (Cloudflare Worker ya Vercel middleware) — abhi user-level coverage hai
+- Per-IP rate limiting at edge (Cloudflare WAF rate-limiting rules) — abhi user-level coverage hai
 - Redis (Upstash) for ultra-low-latency shared counters — DB RPC ~5-10ms overhead
 - Sentry + uptime monitors
 - Razorpay webhook replay-window (event age check)
