@@ -6,6 +6,7 @@
  */
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import {
+  Alert,
   Image,
   Modal,
   Platform,
@@ -133,6 +134,11 @@ export const AccountComplianceScreen: React.FC = () => {
   const [comingSoonNote, setComingSoonNote] = useState<string | null>(null);
   const [passkeyBusy, setPasskeyBusy] = useState(false);
   const [passkeyMsg, setPasskeyMsg] = useState<string | null>(null);
+  const [passkeys, setPasskeys] = useState<
+    { id: string; friendly_name?: string; created_at: string; last_used_at?: string }[]
+  >([]);
+  const [passkeysLoading, setPasskeysLoading] = useState(false);
+  const [passkeyDeletingId, setPasskeyDeletingId] = useState<string | null>(null);
 
   const initials = (profile.fullName ?? phone ?? 'Z')
     .replace(/[^a-zA-Z ]/g, ' ')
@@ -393,6 +399,58 @@ export const AccountComplianceScreen: React.FC = () => {
     signOutReset();
   };
 
+  const loadPasskeys = useCallback(async () => {
+    if (!isSupabaseConfigured() || userId === null) {
+      setPasskeys([]);
+      return;
+    }
+    setPasskeysLoading(true);
+    try {
+      const { data, error } = await supabase.auth.passkey.list();
+      if (error) {
+        setPasskeyMsg(friendlyPasskeyError(error.message, error.code));
+        return;
+      }
+      setPasskeys(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setPasskeyMsg(e instanceof Error ? friendlyPasskeyError(e.message) : 'Could not load passkeys.');
+    } finally {
+      setPasskeysLoading(false);
+    }
+  }, [userId]);
+
+  const handleDeletePasskey = async (passkeyId: string) => {
+    if (passkeyDeletingId !== null) return;
+    Alert.alert(
+      'Remove passkey?',
+      'You will no longer be able to sign in with this passkey.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: async () => {
+            setPasskeyDeletingId(passkeyId);
+            setPasskeyMsg(null);
+            try {
+              const { error } = await supabase.auth.passkey.delete({ passkeyId });
+              if (error) {
+                setPasskeyMsg(friendlyPasskeyError(error.message, error.code));
+                return;
+              }
+              setPasskeys((prev) => prev.filter((p) => p.id !== passkeyId));
+              setPasskeyMsg('Passkey removed.');
+            } catch (e) {
+              setPasskeyMsg(e instanceof Error ? friendlyPasskeyError(e.message) : 'Could not remove passkey.');
+            } finally {
+              setPasskeyDeletingId(null);
+            }
+          },
+        },
+      ],
+    );
+  };
+
   const handleRegisterPasskey = async () => {
     if (passkeyBusy) return;
     setPasskeyMsg(null);
@@ -423,7 +481,15 @@ export const AccountComplianceScreen: React.FC = () => {
     } finally {
       setPasskeyBusy(false);
     }
+    // Refresh the list after a successful registration.
+    if (isSupabaseConfigured()) {
+      void loadPasskeys();
+    }
   };
+
+  useEffect(() => {
+    void loadPasskeys();
+  }, [loadPasskeys]);
 
   const walletRupees =
     walletCoins === null ? '—' : `₹${(walletCoins / 10).toFixed(2)}`;
@@ -811,6 +877,67 @@ export const AccountComplianceScreen: React.FC = () => {
               {passkeyMsg}
             </Text>
           ) : null}
+          {passkeysLoading ? (
+            <Text style={[styles.comingNoteText, { color: surface.textSecondary, paddingHorizontal: 4 }]}>
+              Loading passkeys…
+            </Text>
+          ) : passkeys.length === 0 ? (
+            <Text style={[styles.comingNoteText, { color: surface.textSecondary, paddingHorizontal: 4 }]}>
+              No passkeys registered yet.
+            </Text>
+          ) : (
+            <View style={{ alignSelf: 'stretch', paddingHorizontal: 4, gap: 6, marginTop: 4 }}>
+              {passkeys.map((pk) => (
+                <View
+                  key={pk.id}
+                  style={[
+                    {
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 10,
+                      paddingVertical: 8,
+                      paddingHorizontal: 6,
+                    },
+                  ]}
+                >
+                  <View
+                    style={[
+                      {
+                        width: 34,
+                        height: 34,
+                        borderRadius: 10,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: BRAND_COLORS.goldSoft,
+                      },
+                    ]}
+                  >
+                    <Ionicons name="finger-print-outline" size={18} color={BRAND_COLORS.goldenYellow} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text numberOfLines={1} style={[{ fontSize: 14, fontWeight: '700' }, { color: surface.textPrimary }]}>
+                      {pk.friendly_name || 'Passkey'}
+                    </Text>
+                    <Text numberOfLines={1} style={[{ fontSize: 11.5 }, { color: surface.textMuted }]}>
+                      {pk.last_used_at
+                        ? `Last used ${new Date(pk.last_used_at).toLocaleDateString()}`
+                        : `Added ${new Date(pk.created_at).toLocaleDateString()}`}
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={() => void handleDeletePasskey(pk.id)}
+                    disabled={passkeyDeletingId === pk.id}
+                    accessibilityRole="button"
+                    accessibilityLabel="Remove passkey"
+                    hitSlop={8}
+                    style={({ pressed }) => [{ opacity: pressed || passkeyDeletingId === pk.id ? 0.5 : 1 }]}
+                  >
+                    <Ionicons name="trash-outline" size={18} color={STATUS_COLORS?.error ?? '#DC2626'} />
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          )}
           <LinkRow
             mode={mode}
             icon="location-outline"
