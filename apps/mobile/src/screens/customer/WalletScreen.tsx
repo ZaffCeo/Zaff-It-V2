@@ -34,9 +34,11 @@ import { PressableScale } from '@/components/ui/PremiumKit';
 import { PremiumToast } from '@/components/PremiumToast';
 import {
   BRAND_COLORS,
+  RADII,
   STATUS_COLORS,
   SURFACE_CREAM,
 } from '@zaff-it/shared/tokens';
+import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
 import {
@@ -106,6 +108,7 @@ export const WalletScreen: React.FC = () => {
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
   const setParchiRequestTick = useAppStore((s) => s.setParchiRequestTick);
   const userId = useAppStore((s) => s.userId);
+  const t = getTranslation(useAppStore((s) => s.language));
   /** Guest (no session): show the real zero state — never seeded coins/ledger. */
   const isGuest = userId === null;
 
@@ -427,7 +430,36 @@ export const WalletScreen: React.FC = () => {
           </Pressable>
         ) : null}
 
-        {/* Hero stash card — Stitch gold gradient */}
+        {/* Hero — a guest has no wallet yet, so the balance card is replaced
+            by an activation card. Tapping it starts signup (founder request
+            2026-12-02: "Activate Your Wallet" -> signup). */}
+        {isGuest ? (
+          <Pressable
+            onPress={() => navigation.navigate('LoginOtp')}
+            accessibilityRole="button"
+            accessibilityLabel={t.guestWalletCta}
+            style={({ pressed }) => [styles.guestHero, pressed && { opacity: 0.94 }]}
+          >
+            <LinearGradient
+              colors={['#1C1B18', '#2A2823']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.guestHeroGradient}
+            >
+              <View style={styles.guestHeroTop}>
+                <Ionicons name="wallet-outline" size={30} color={BRAND_COLORS.goldenYellow} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.guestHeroTitle}>{t.guestWalletTitle}</Text>
+                  <Text style={styles.guestHeroSub}>{t.guestWalletSubtitle}</Text>
+                </View>
+              </View>
+              <View style={styles.guestHeroCta}>
+                <Text style={styles.guestHeroCtaText}>{t.guestWalletCta}</Text>
+                <Ionicons name="arrow-forward" size={15} color="#1C1B18" />
+              </View>
+            </LinearGradient>
+          </Pressable>
+        ) : (
         <LinearGradient
           colors={[BRAND_COLORS.goldenYellowLight, BRAND_COLORS.goldenYellow, '#E0AE00']}
           start={{ x: 0, y: 0 }}
@@ -501,6 +533,7 @@ export const WalletScreen: React.FC = () => {
             </Pressable>
           </View>
         </LinearGradient>
+        )}
 
         {/* W20: payment-methods teaser (founder's gold-wallet art, Drive 2026-11-30) */}
         <View
@@ -564,7 +597,9 @@ export const WalletScreen: React.FC = () => {
               </Pressable>
             ) : tier.next ? (
               <Text style={[styles.tierNext, { color: surface.textMuted }]}>
-                {tier.coinsToNext.toLocaleString('en-IN')} coins earned aur → {tier.next.name}
+                {isGuest
+                  ? 'Sign in to start earning toward ' + tier.next.name
+                  : `${tier.coinsToNext.toLocaleString('en-IN')} more coins to ${tier.next.name}`}
               </Text>
             ) : null}
           </View>
@@ -888,11 +923,13 @@ export const WalletScreen: React.FC = () => {
             Coins Passbook
           </Text>
           <Text style={[styles.sectionSeeAll, { color: surface.textMuted }]}>
-            {ledgerState === 'error'
-              ? 'Ledger temporarily unavailable'
-              : isLive && ledgerState === 'loaded'
-                ? 'Real-time ledger'
-                : 'Demo statement'}
+            {isGuest
+              ? t.guestCoinsTitle
+              : ledgerState === 'error'
+                ? 'Ledger temporarily unavailable'
+                : isLive && ledgerState === 'loaded'
+                  ? 'Real-time ledger'
+                  : 'Demo statement'}
           </Text>
         </View>
         <ScrollView
@@ -1311,6 +1348,22 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   heroRateText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.goldInkDeep },
+  guestHero: { borderRadius: RADII.lg, overflow: 'hidden' },
+  guestHeroGradient: { padding: 18, gap: 16 },
+  guestHeroTop: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  guestHeroTitle: { fontSize: 17, fontWeight: '900', color: BRAND_COLORS.softWhite, marginBottom: 4 },
+  guestHeroSub: { fontSize: 12, color: '#C9C5B8', lineHeight: 17 },
+  guestHeroCta: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: BRAND_COLORS.goldenYellow,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: RADII.full,
+  },
+  guestHeroCtaText: { fontSize: 13, fontWeight: '900', color: '#1C1B18' },
   autoApplyRow: {
     flexDirection: 'row',
     alignItems: 'center',
