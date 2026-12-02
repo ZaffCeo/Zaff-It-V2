@@ -107,6 +107,8 @@ export const AccountComplianceScreen: React.FC = () => {
   const [nameDraft, setNameDraft] = useState('');
   const [savingName, setSavingName] = useState(false);
   const [comingSoonNote, setComingSoonNote] = useState<string | null>(null);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeyMsg, setPasskeyMsg] = useState<string | null>(null);
 
   const initials = (profile.fullName ?? phone ?? 'Z')
     .replace(/[^a-zA-Z ]/g, ' ')
@@ -365,6 +367,27 @@ export const AccountComplianceScreen: React.FC = () => {
       }
     }
     signOutReset();
+  };
+
+  const handleRegisterPasskey = async () => {
+    setPasskeyMsg(null);
+    if (!isSupabaseConfigured()) {
+      setPasskeyMsg('Backend is not configured. Passkeys need Supabase Auth.');
+      return;
+    }
+    setPasskeyBusy(true);
+    try {
+      const { error } = await supabase.auth.registerPasskey();
+      if (error) {
+        setPasskeyMsg(error.message);
+        return;
+      }
+      setPasskeyMsg('Passkey added. You can now sign in with fingerprint, face or PIN.');
+    } catch (e) {
+      setPasskeyMsg(e instanceof Error ? e.message : 'Could not add passkey. Try again.');
+    } finally {
+      setPasskeyBusy(false);
+    }
   };
 
   const walletRupees =
@@ -673,6 +696,19 @@ export const AccountComplianceScreen: React.FC = () => {
             </View>
           </Pressable>
 
+          <LinkRow
+            mode={mode}
+            icon="finger-print-outline"
+            title="Passkeys"
+            subtitle="Fingerprint, face or PIN sign-in"
+            tint={BRAND_COLORS.goldenYellow}
+            onPress={() => void handleRegisterPasskey()}
+          />
+          {passkeyMsg !== null ? (
+            <Text style={[styles.comingNoteText, { color: surface.textSecondary, paddingHorizontal: 4 }]}>
+              {passkeyBusy ? 'Adding passkey…' : passkeyMsg}
+            </Text>
+          ) : null}
           <LinkRow
             mode={mode}
             icon="location-outline"

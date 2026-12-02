@@ -156,6 +156,8 @@ export const LoginOtpScreen: React.FC = () => {
   const [resendIn, setResendIn] = useState(0);
   const [langOpen, setLangOpen] = useState(false);
   const [passkeyNote, setPasskeyNote] = useState(false);
+  const [passkeyLoading, setPasskeyLoading] = useState(false);
+  const [passkeyError, setPasskeyError] = useState<string | null>(null);
   // Auth channels (Twilio/Firebase removed — founder decision 2026-11-28):
   // 'demo'    = Demo OTP (code shown on screen; Indian SMS gateway baad me)
   // 'supabase'= Supabase native SMS (goes live with EXPO_PUBLIC_DEMO_OTP=false
@@ -330,6 +332,44 @@ export const LoginOtpScreen: React.FC = () => {
     }
   };
 
+  const handlePasskeySignIn = async () => {
+    setPasskeyError(null);
+    if (!isSupabaseConfigured()) {
+      setPasskeyNote(true);
+      return;
+    }
+    setPasskeyLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signInWithPasskey();
+      if (error) {
+        setPasskeyError(error.message);
+        setPasskeyNote(true);
+        return;
+      }
+      const user = data?.user ?? data?.session?.user;
+      if (user) {
+        const metaRole = user.app_metadata?.role as UserRole | undefined;
+        setSession(user.id, user.phone ?? '', metaRole ?? 'customer');
+        return;
+      }
+      // Some flows (e.g. conditional mediation) return no session synchronously.
+      const { data: sessData } = await supabase.auth.getSession();
+      const sessUser = sessData.session?.user;
+      if (sessUser) {
+        const metaRole = sessUser.app_metadata?.role as UserRole | undefined;
+        setSession(sessUser.id, sessUser.phone ?? '', metaRole ?? 'customer');
+        return;
+      }
+      setPasskeyError('Passkey sign-in did not return a session. Use OTP to sign in.');
+      setPasskeyNote(true);
+    } catch (e) {
+      setPasskeyError(e instanceof Error ? e.message : 'Passkey sign-in failed. Use OTP to sign in.');
+      setPasskeyNote(true);
+    } finally {
+      setPasskeyLoading(false);
+    }
+  };
+
   /**
    * Per-box OTP change handler.
    * - single digit: set slot `index`, focus next
@@ -411,6 +451,7 @@ export const LoginOtpScreen: React.FC = () => {
     setDemoCode(null);
     setErrorMsg(null);
     setPasskeyNote(false);
+    setPasskeyError(null);
   };
 
   const fillOtp = (code: string) => {
@@ -593,6 +634,7 @@ export const LoginOtpScreen: React.FC = () => {
                   <Pressable
                     onPress={() => {
                       setPasskeyNote(false);
+                      setPasskeyError(null);
                       setStep('phone');
                     }}
                     accessibilityRole="button"
@@ -621,25 +663,36 @@ export const LoginOtpScreen: React.FC = () => {
                   </View>
 
                   <Pressable
-                    onPress={() => setPasskeyNote(true)}
+                    onPress={() => {
+                      if (passkeyLoading) return;
+                      void handlePasskeySignIn();
+                    }}
+                    disabled={passkeyLoading}
                     accessibilityRole="button"
                     accessibilityLabel="Continue with Passkey"
-                    style={({ pressed }) => [styles.choiceRow, pressed && styles.choiceRowPressed]}
+                    style={({ pressed }) => [
+                      styles.choiceRow,
+                      pressed && styles.choiceRowPressed,
+                      passkeyLoading && { opacity: 0.6 },
+                    ]}
                   >
                     <View style={styles.choiceIcon}>
                       <FingerprintIcon />
                     </View>
                     <View style={styles.choiceTextWrap}>
                       <Text style={styles.choiceTitle}>Continue with Passkey</Text>
-                      <Text style={styles.choiceSub}>Fingerprint, Face Unlock or PIN</Text>
+                      <Text style={styles.choiceSub}>
+                        {passkeyLoading ? 'Opening passkey prompt…' : 'Fingerprint, Face Unlock or PIN'}
+                      </Text>
                     </View>
                     <ChevronRightIcon />
                   </Pressable>
                 </View>
 
-                {passkeyNote ? (
+                {passkeyNote || passkeyError ? (
                   <Text style={styles.passkeyNote}>
-                    Passkey is not set up on this device yet. Use OTP to sign in.
+                    {passkeyError ??
+                      'Passkey sign-in is not available on this device yet. Use OTP to sign in.'}
                   </Text>
                 ) : null}
               </>
