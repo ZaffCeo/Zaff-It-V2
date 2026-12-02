@@ -370,6 +370,7 @@ export const AccountComplianceScreen: React.FC = () => {
   };
 
   const handleRegisterPasskey = async () => {
+    if (passkeyBusy) return;
     setPasskeyMsg(null);
     if (!isSupabaseConfigured()) {
       setPasskeyMsg('Backend is not configured. Passkeys need Supabase Auth.');
@@ -700,9 +701,12 @@ export const AccountComplianceScreen: React.FC = () => {
             mode={mode}
             icon="finger-print-outline"
             title="Passkeys"
-            subtitle="Fingerprint, face or PIN sign-in"
+            subtitle={passkeyBusy ? 'Adding passkey…' : 'Fingerprint, face or PIN sign-in'}
             tint={BRAND_COLORS.goldenYellow}
-            onPress={() => void handleRegisterPasskey()}
+            onPress={() => {
+              if (passkeyBusy) return;
+              void handleRegisterPasskey();
+            }}
           />
           {passkeyMsg !== null ? (
             <Text style={[styles.comingNoteText, { color: surface.textSecondary, paddingHorizontal: 4 }]}>
