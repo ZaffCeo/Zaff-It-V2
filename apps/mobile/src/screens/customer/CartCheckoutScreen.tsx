@@ -344,6 +344,7 @@ export const CartCheckoutScreen: React.FC = () => {
     selectedAddressId,
     localTotals,
     t.errorGeneric,
+    setPromoCode,
   ]);
 
   useEffect(() => {
