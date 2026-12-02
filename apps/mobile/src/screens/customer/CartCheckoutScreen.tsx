@@ -38,6 +38,7 @@ import {
   SUPABASE_FUNCTIONS_URL,
 } from '@/services/supabase';
 import { openRazorpayCheckout } from '@/services/razorpayCheckout';
+import { UnserviceableState } from '@/components/EdgeStates';
 import {
   ErrorRetryBanner,
   LoadingSkeleton,
@@ -106,6 +107,8 @@ export const CartCheckoutScreen: React.FC = () => {
   const setActiveOrderId = useAppStore((s) => s.setActiveOrderId);
   const t = getTranslation(language);
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
+  /** Selected address sits outside the live delivery zone — no order can be placed. */
+  const outsideZone = !zone.serviceable;
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('razorpay');
   const [promoInput, setPromoInput] = useState(promoCode ?? '');
@@ -321,7 +324,20 @@ export const CartCheckoutScreen: React.FC = () => {
       return;
     }
 
+    if (outsideZone) {
+      setErrorMsg(
+        `${t.outsideServiceArea} — delivery address badal kar dobara koshish karein.`,
+      );
+      return;
+    }
+
     if (!isSupabaseConfigured()) {
+      if (!__DEV__) {
+        // Production build without Supabase env: fail loudly instead of
+        // showing a fake "order placed" celebration for an order that does not exist.
+        setErrorMsg(t.errorGeneric);
+        return;
+      }
       const mockOrderId = `ord_local_${Date.now()}`;
       setActiveOrderId(mockOrderId);
       setCelebrate({ orderNumber: null, orderId: mockOrderId });
@@ -491,6 +507,16 @@ export const CartCheckoutScreen: React.FC = () => {
         </View>
       ) : (
         <View style={styles.contentWrap}>
+        {outsideZone ? (
+          <View style={styles.emptyWrap}>
+            <UnserviceableState
+              mode="light"
+              areaLabel={selectedAddressLabel ?? undefined}
+              onAreaCheck={() => navigation.navigate('AddressBook')}
+            />
+          </View>
+        ) : (
+        <>
         <ScrollView contentContainerStyle={styles.scrollContent}>
           {errorMsg !== null ? (
             <ErrorRetryBanner
@@ -1007,6 +1033,8 @@ export const CartCheckoutScreen: React.FC = () => {
             />
           </View>
         </View>
+        </>
+        )}
         </View>
       )}
       {celebrate !== null ? (

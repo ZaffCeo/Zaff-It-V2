@@ -23,6 +23,7 @@ import {
 } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import { MAKRANA_CENTER, isMakranaServiceable } from '@/utils/serviceability';
 import {
   EmptyState,
   ErrorRetryBanner,
@@ -54,8 +55,6 @@ type GeoResult = {
   lng: number;
   type: string;
 };
-
-const MAKRANA_CENTER = { lat: 27.0419, lng: 74.7253 };
 
 const MAKRANA_FALLBACK_ADDRESSES: SavedAddress[] = [
   {
@@ -92,28 +91,6 @@ const MAKRANA_FALLBACK_ADDRESSES: SavedAddress[] = [
   },
 ];
 
-function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const r = 6371;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(lat1)) *
-      Math.cos(toRad(lat2)) *
-      Math.sin(dLng / 2) *
-      Math.sin(dLng / 2);
-  return r * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-function isMakranaServiceable(city: string, pincode: string, lat: number, lng: number): boolean {
-  const cleanCity = city.trim().toLowerCase();
-  const cleanPin = pincode.trim();
-  if (cleanPin === '341505' || cleanCity.includes('makrana')) {
-    return true;
-  }
-  return distanceKm(lat, lng, MAKRANA_CENTER.lat, MAKRANA_CENTER.lng) <= 12;
-}
 
 function formatAddressLabel(addr: Pick<SavedAddress, 'label' | 'line1' | 'city' | 'pincode'>): string {
   return `${addr.label} • ${addr.line1}, ${addr.city} ${addr.pincode}`.trim();
@@ -198,7 +175,7 @@ export const AddressBookScreen: React.FC = () => {
   }, [loadAddresses]);
 
   const handleSelectAddress = (addr: SavedAddress) => {
-    const serviceable = isMakranaServiceable(addr.city, addr.pincode, addr.lat, addr.lng);
+    const serviceable = isMakranaServiceable({ city: addr.city, pincode: addr.pincode, lat: addr.lat, lng: addr.lng });
     const labelWithInstructions =
       deliveryInstructions.trim().length > 0
         ? `${formatAddressLabel(addr)} (${deliveryInstructions.trim()})`
@@ -258,7 +235,7 @@ export const AddressBookScreen: React.FC = () => {
   };
 
   const newAddressServiceable = useMemo(
-    () => isMakranaServiceable(newCity, newPincode, newLat, newLng),
+    () => isMakranaServiceable({ city: newCity, pincode: newPincode, lat: newLat, lng: newLng }),
     [newCity, newPincode, newLat, newLng],
   );
 
@@ -432,12 +409,7 @@ export const AddressBookScreen: React.FC = () => {
         ) : (
           addresses.map((addr) => {
             const isSelected = selectedAddressId === addr.id;
-            const serviceable = isMakranaServiceable(
-              addr.city,
-              addr.pincode,
-              addr.lat,
-              addr.lng,
-            );
+            const serviceable = isMakranaServiceable({ city: addr.city, pincode: addr.pincode, lat: addr.lat, lng: addr.lng });
             return (
               <View
                 key={addr.id}

@@ -40,6 +40,10 @@ import {
 
 interface OrderItemSummary {
   id: string;
+  /** real catalogue product id — order again needs it (nullable for legacy rows) */
+  product_id?: string | null;
+  /** MRP snapshot at order time — keeps reorder pricing honest */
+  mrp_paise?: number | null;
   product_name_snapshot: string;
   unit_label_snapshot: string;
   qty: number;
@@ -50,6 +54,7 @@ interface OrderItemSummary {
 interface OrderRecord {
   id: string;
   order_number: string;
+  store_id?: string | null;
   store_name: string;
   /** single-line seller address for the invoice slip (null-safe optional) */
   store_address?: string | null;
@@ -335,6 +340,13 @@ const buildInvoiceText = (o: OrderRecord, customer: BillCustomer) => {
 export const OrdersAndSupportScreen: React.FC = () => {
   const navigation = useNavigation();
   const userId = useAppStore((s) => s.userId);
+  const addToCart = useAppStore((s) => s.addToCart);
+  /** Order-again feedback (Blinkit/Instamart pattern) — per order card. */
+  const [reorderNotice, setReorderNotice] = useState<{
+    orderId: string;
+    text: string;
+    ok: boolean;
+  } | null>(null);
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
 
   const [orders, setOrders] = useState<OrderRecord[]>([]);
@@ -434,6 +446,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
           `
           id,
           order_number,
+          store_id,
           status,
           payment_method,
           subtotal_paise,
@@ -447,9 +460,11 @@ export const OrdersAndSupportScreen: React.FC = () => {
           stores:store_id ( name, address_line1, city, pincode ),
           order_items (
             id,
+            product_id,
             product_name_snapshot,
             unit_label_snapshot,
             qty,
+            mrp_paise,
             unit_price_paise,
             line_total_paise
           )
@@ -481,6 +496,8 @@ export const OrdersAndSupportScreen: React.FC = () => {
           return {
             store_address: addrParts.length > 0 ? addrParts.join(', ') : null,
             id: String(row.id),
+            store_id:
+              typeof row.store_id === 'string' ? row.store_id : null,
             order_number: String(row.order_number),
             store_name: storeObj?.name ?? 'Makrana Store',
             status: row.status as OrderStatus,
@@ -727,6 +744,66 @@ export const OrdersAndSupportScreen: React.FC = () => {
     }
   };
 
+  // One-tap order again: rebuilds the basket from the order's own snapshot.
+  // Honest by design — items without a product id are skipped, never faked.
+  const handleReorderOrder = useCallback(
+    (order: OrderRecord) => {
+      const storeId =
+        typeof order.store_id === 'string' && order.store_id.length > 0
+          ? order.store_id
+          : null;
+      const lines = order.items.filter(
+        (item): item is OrderItemSummary & { product_id: string } =>
+          typeof item.product_id === 'string' && item.product_id.length > 0,
+      );
+
+      if (storeId === null || lines.length === 0) {
+        setReorderNotice({
+          orderId: order.id,
+          ok: false,
+          text: 'Is order ke items ab catalogue mein nahi hain — dobara add nahi ho sake.',
+        });
+        return;
+      }
+
+      let added = 0;
+      for (const line of lines) {
+        const qty = Math.min(Math.max(Math.trunc(line.qty), 1), 20);
+        const unitPricePaise = Math.trunc(line.unit_price_paise);
+        for (let i = 0; i < qty; i += 1) {
+          const result = addToCart({
+            productId: line.product_id,
+            storeId,
+            storeName: order.store_name,
+            name: line.product_name_snapshot,
+            unitLabel: line.unit_label_snapshot,
+            unitPricePaise,
+            mrpPaise: Math.trunc(line.mrp_paise ?? unitPricePaise),
+          });
+          if (result.switchedStore) {
+            setReorderNotice({
+              orderId: order.id,
+              ok: false,
+              text:
+                added > 0
+                  ? `${added} item cart mein hain. Baaki items doosre store ke hain — pehle cart khaali karein.`
+                  : 'Cart mein doosre store ka saamaan hai. Pehle cart khaali karein, phir order again dabayein.',
+            });
+            return;
+          }
+          added += 1;
+        }
+      }
+
+      setReorderNotice({
+        orderId: order.id,
+        ok: true,
+        text: `${added} item cart mein add ho gaye.`,
+      });
+    },
+    [addToCart],
+  );
+
   const openReturnForOrder = (order: OrderRecord) => {
     setReturnOrder(order);
     setReturnReason('damaged');
@@ -889,7 +966,49 @@ export const OrdersAndSupportScreen: React.FC = () => {
                   {formatPaise(order.total_paise)}
                 </Text>
 
+                {reorderNotice !== null && reorderNotice.orderId === order.id ? (
+                  <Text
+                    style={[
+                      styles.orderMeta,
+                      {
+                        color: reorderNotice.ok
+                          ? STATUS_COLORS.success
+                          : STATUS_COLORS.warning,
+                      },
+                    ]}
+                  >
+                    {reorderNotice.text}
+                  </Text>
+                ) : null}
+
                 <View style={styles.actionRow}>
+                  <Pressable
+                    onPress={() => handleReorderOrder(order)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Order again from ${order.order_number}`}
+                    style={[
+                      styles.secondaryBtn,
+                      {
+                        backgroundColor: BRAND_COLORS.goldenYellow,
+                        borderColor: BRAND_COLORS.goldenYellow,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name="repeat"
+                      size={16}
+                      color={BRAND_COLORS.charcoalBlack}
+                    />
+                    <Text
+                      style={[
+                        styles.secondaryBtnText,
+                        { color: BRAND_COLORS.charcoalBlack },
+                      ]}
+                    >
+                      Order again
+                    </Text>
+                  </Pressable>
+
                   <Pressable
                     onPress={() => {
                       setBillErr(null);
