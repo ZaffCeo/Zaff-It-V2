@@ -156,6 +156,21 @@ const allSql = readdirSync(join(ROOT, DB))
   .filter((x) => x.endsWith('.sql'))
   .map((x) => read(join(DB, x)))
   .join('\n');
+// A REVOKE that names a function signature built with parameter NAMES will
+// silently skip the function: pg_get_function_identity_arguments() returns
+// "p_cart_id uuid, p_delivery_address_id uuid, …", which can never equal a
+// type-only literal. This bit us on 2026-12-02 — two RPCs stayed anon-callable
+// after a "successful" migration. Match type-only, or use oidvectortypes().
+const namedArgSignature = /REVOKE[\s\S]{0,200}?ON\s+FUNCTION\s+public\.\w+\s*\(\s*p_\w+\s+\w/gi;
+if (namedArgSignature.test(allSql)) {
+  problems.push(
+    'GRANT-1: a REVOKE names a function with PARAMETER NAMES in the signature ' +
+      '(e.g. `public.create_checkout_order(p_cart_id uuid, …)`). Parameter names ' +
+      'never match at match-time — use types only, e.g. ' +
+      '`public.create_checkout_order(uuid, uuid, text, …)`.',
+  );
+}
+
 for (const fn of ['escalate_stale_delivery_tasks', 'create_checkout_order']) {
   // 065 revokes in a loop built from a literal array, so look for the name
   // appearing inside a REVOKE-bearing migration that also mentions PUBLIC.

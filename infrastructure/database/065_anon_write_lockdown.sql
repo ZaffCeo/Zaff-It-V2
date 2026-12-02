@@ -128,20 +128,30 @@ DECLARE
 BEGIN
   FOREACH v_fn IN ARRAY ARRAY[
     'escalate_stale_delivery_tasks()',
-    'create_checkout_order(uuid, uuid, text, text, text, boolean, jsonb)',
-    'complete_manual_refund',
-    'admin_list_returns',
-    'decide_return_request',
-    'approve_catalog_product',
-    'merchant_khata_summary',
+    'create_checkout_order(uuid,uuid,text,text,text,boolean,jsonb)',
+    'complete_manual_refund(uuid,text)',
+    'admin_list_returns(text)',
+    'decide_return_request(uuid,text,text)',
+    'approve_catalog_product(uuid,text,text)',
+    'merchant_khata_summary()',
     'rider_has_overdue_cod(uuid)'
   ] LOOP
+    -- NOTE: match on the TYPE-ONLY signature. pg_get_function_identity_arguments()
+    -- includes parameter NAMES (e.g. "p_cart_id uuid, p_delivery_address_id uuid, …")
+    -- which are fine in an identifier but will never match a type-only literal.
+    -- The first apply of this migration silently skipped create_checkout_order and
+    -- rider_has_overdue_cod because of exactly that — verified live on 2026-12-02.
     FOR v_sig IN
       SELECT format('public.%I(%s)', p.proname, pg_get_function_identity_arguments(p.oid))
       FROM pg_proc p
       JOIN pg_namespace n ON n.oid = p.pronamespace
       WHERE n.nspname = 'public'
-        AND format('public.%I(%s)', p.proname, pg_get_function_identity_arguments(p.oid)) = 'public.' || v_fn
+        AND p.proname = split_part(v_fn, '(', 1)
+        AND format(
+              'public.%I(%s)',
+              p.proname,
+              oidvectortypes(p.proargtypes)          -- types only, no names
+            ) = 'public.' || v_fn
     LOOP
       EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon;', v_sig);
       -- create_checkout_order is called by signed-in customers through the

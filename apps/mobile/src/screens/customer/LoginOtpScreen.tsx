@@ -37,8 +37,6 @@ import {
   DEMO_OTP_ENABLED,
   DEMO_LOGIN_PHONE,
   DEMO_LOGIN_OTP,
-  DEMO_LOGIN_EMAIL,
-  DEMO_LOGIN_PASSWORD,
   generateDemoOtp,
 } from '@/services/otpAuth';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
@@ -303,26 +301,14 @@ export const LoginOtpScreen: React.FC = () => {
         setErrorMsg(t.invalidOtpError);
         return;
       }
-      // Founder demo account: backend configured ho to REAL demo user me
-      // sign-in karo (orders/wallet end-to-end chalenge). Account missing
-      // ho to neeche wala local dev-session fallback hi chal jata hai.
-      if (isSupabaseConfigured()) {
-        setLoading(true);
-        try {
-          const { data, error } = await supabase.auth.signInWithPassword({
-            email: DEMO_LOGIN_EMAIL,
-            password: DEMO_LOGIN_PASSWORD,
-          });
-          if (!error && data.user) {
-            completeSignIn(data.user.id, `+91${DEMO_LOGIN_PHONE}`, 'customer');
-            return;
-          }
-        } catch {
-          // fall through to the local dev session below
-        } finally {
-          setLoading(false);
-        }
-      }
+      // SECURITY (audit 2026-12-02, CRIT-1 / cleanup): there is no backend
+      // sign-in here any more. The demo path used to call
+      // signInWithPassword() with credentials that were inlined into the
+      // public bundle, against a real Supabase user. That user has been
+      // deleted, so this now produces a purely local dev session — no token,
+      // no server row, nothing an attacker gains by reading the bundle.
+      // The whole block is unreachable in release builds (DEMO_OTP_ENABLED
+      // requires __DEV__).
       let demoRole: UserRole | null = null;
       // SECURITY (audit 2026-12-02, CRIT-1): the `?role=admin` / /admin path
       // switch is a DEV-ONLY affordance. `__DEV__` is the hard gate — a release

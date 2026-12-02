@@ -108,6 +108,34 @@ for (const t of [...tables.values()].sort((a, b) => a.name.localeCompare(b.name)
   }
 }
 
+// ── Grant hygiene ──────────────────────────────────────────────────────────
+// Two traps that silently produce a no-op migration:
+//  1. REVOKE … FROM anon without PUBLIC — the default `{=X/postgres,…}` PUBLIC
+//     grant means anon keeps EXECUTE anyway.
+//  2. A signature containing parameter NAMES (p_cart_id uuid, …) can never
+//     match at grant time. Type-only, or oidvectortypes(), is required.
+for (const f of files) {
+  const sql = strip(readFileSync(join(DIR, f), 'utf8'));
+  const revokes = sql.match(/REVOKE\s+EXECUTE\s+ON\s+FUNCTION[^;]*;/gi) ?? [];
+  for (const r of revokes) {
+    const m = /ON\s+FUNCTION\s+([^\s;]+)\s*\(([^)]*)\)/i.exec(r);
+    if (!m) continue;
+    const [, name, args] = m;
+    if (/\bFROM\b[^;]*\banon\b/i.test(r) && !/\bPUBLIC\b/i.test(r)) {
+      problems.push(
+        `${f}: REVOKE on ${name} targets anon without PUBLIC — anon inherits the ` +
+          'default PUBLIC grant, so this revoke is a no-op',
+      );
+    }
+    if (m && /(^|,)\s*p_\w+\s+\w/.test(args)) {
+      problems.push(
+        `${f}: REVOKE on ${name}() uses parameter NAMES in the signature — it will ` +
+          'never match. Use types only (uuid, text, …) or oidvectortypes()',
+      );
+    }
+  }
+}
+
 const summary =
   `${files.length} migrations · ${tables.size} tables · ` +
   `${functionCount} functions (${definerCount} SECURITY DEFINER)`;

@@ -46,21 +46,24 @@ function isDemoOtpBuild(): boolean {
 export const activeOtpChannelLabel = (): string =>
   DEMO_OTP_ENABLED ? 'Demo OTP' : 'Supabase SMS';
 
-/** Founder demo account (2026-12-02, removable): phone 0000000000 + OTP
- * 123456 signs into a REAL Supabase demo user (demo_login_account migration)
- * so orders/wallet behave end-to-end during demos. Backed by a fixed
- * email+password auth user; unreachable in any release build because
- * DEMO_OTP_ENABLED requires `__DEV__` (see the gate above).
+/** Demo login shortcut (2026-12-02): phone 0000000000 / OTP 123456.
  *
- * DELETE CHECKLIST (founder, before public launch):
- *   1. drop the auth user `demo0000000000@demo.zaff-it.app`
- *   2. remove the four DEMO_LOGIN_* constants below + the signInWithPassword
- *      call in LoginOtpScreen (handleVerifyOtp, authMode === 'demo')
- *   3. confirm EXPO_PUBLIC_DEMO_OTP is unset in every build environment */
+ * CLEANUP DONE 2026-12-02 (audit CRIT-1):
+ *   ✔ auth user `demo0000000000@demo.zaff-it.app` deleted from production
+ *   ✔ unconfirmed phone user 910000000000 deleted
+ *   ✔ the DEMO_LOGIN_EMAIL / DEMO_LOGIN_PASSWORD constants and the
+ *     signInWithPassword() call that used them are GONE from this file and
+ *     from LoginOtpScreen
+ *
+ * What remains is a purely LOCAL dev session: the code shown on screen is
+ * compared in memory and never exchanged for a token. There is no backend
+ * account to sign into any more, so the bundle no longer only *looks* safe —
+ * there is nothing to reach.
+ *
+ * Still required before public launch: confirm EXPO_PUBLIC_DEMO_OTP is unset
+ * in every build environment. */
 export const DEMO_LOGIN_PHONE = '0000000000';
 export const DEMO_LOGIN_OTP = '123456';
-export const DEMO_LOGIN_EMAIL = 'demo0000000000@demo.zaff-it.app';
-export const DEMO_LOGIN_PASSWORD = '123456';
 
 /** 6-digit numeric OTP for the demo flow (cryptographically random). */
 export const generateDemoOtp = (): string => {
