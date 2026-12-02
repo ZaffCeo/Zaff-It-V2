@@ -104,6 +104,7 @@ export const CartCheckoutScreen: React.FC = () => {
       BottomTabNavigationProp<CustomerTabParamList> & NativeStackNavigationProp<CustomerStackParamList>
     >();
   const language = useAppStore((s) => s.language);
+  const userId = useAppStore((s) => s.userId);
   const zone = useAppStore((s) => s.zone);
   const selectedAddressId = useAppStore((s) => s.selectedAddressId);
   const selectedAddressLabel = useAppStore((s) => s.selectedAddressLabel);
@@ -401,6 +402,15 @@ export const CartCheckoutScreen: React.FC = () => {
   const handlePlaceOrder = async () => {
     if (cartItems.length === 0 || cartStoreId === null) return;
     setErrorMsg(null);
+
+    // Guest browsing is allowed; ordering needs an account (orders, wallet and
+    // refunds all key off auth.users). The cart is persisted locally, so the
+    // guest returns to exactly this basket after signing in.
+    if (userId === null) {
+      setErrorMsg('Sign in to place your order. Your cart stays saved.');
+      navigation.navigate('LoginOtp');
+      return;
+    }
 
     if (selectedAddressId === null) {
       setErrorMsg('Please select a delivery address before placing your order.');

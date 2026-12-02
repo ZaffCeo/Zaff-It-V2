@@ -14,6 +14,8 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/RootNavigator';
 import { BRAND_COLORS, RADII, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import { useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 
 type ZaffIdPayload = {
   exists: boolean;
@@ -42,6 +44,12 @@ export const ZaffIdScreen: React.FC = () => {
   const navigation =
     useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
 
+  const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
+  const userId = useAppStore((s) => s.userId);
+  /** Guest (no session): the screen pitches creation and taps start signup. */
+  const isGuest = userId === null;
+
   const [payload, setPayload] = useState<ZaffIdPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -49,6 +57,11 @@ export const ZaffIdScreen: React.FC = () => {
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    if (isGuest) {
+      // No session: my_zaffid() would reject. Show the claim pitch instead.
+      setLoading(false);
+      return;
+    }
     if (!isSupabaseConfigured()) {
       setNotice('Demo mode — live identity will not load');
       setLoading(false);
@@ -68,7 +81,9 @@ export const ZaffIdScreen: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+    // isGuest must be a dependency: after a guest signs in, the same screen
+    // has to refetch the real ZaffID instead of keeping the claim pitch.
+  }, [isGuest]);
 
   React.useEffect(() => {
     void load();
@@ -181,7 +196,9 @@ export const ZaffIdScreen: React.FC = () => {
               <Text style={styles.idCardBody}>
                 {identity
                   ? 'This is your permanent Zaff identity. Future Zaff products will connect to it.'
-                  : 'Create your universal Zaff identity and connect with future Zaff products using one account.'}
+                  : isGuest
+                    ? t.guestZaffIdSubtitle
+                    : 'Create your universal Zaff identity and connect with future Zaff products using one account.'}
               </Text>
 
               {identity ? (
@@ -209,15 +226,26 @@ export const ZaffIdScreen: React.FC = () => {
               ) : (
                 <>
                   <Pressable
-                    onPress={handleCreate}
+                    onPress={() => {
+                      if (isGuest) {
+                        // Founder request: claiming a Zaff-ID starts signup.
+                        navigation.navigate('LoginOtp');
+                        return;
+                      }
+                      void handleCreate();
+                    }}
                     disabled={creating}
                     style={[styles.createBtn, { opacity: creating ? 0.6 : 1 }]}
                     accessibilityRole="button"
-                    accessibilityLabel="Create Your ZaffID"
+                    accessibilityLabel={isGuest ? t.guestZaffIdCta : 'Create Your ZaffID'}
                   >
                     <Ionicons name="id-card" size={18} color={BRAND_COLORS.charcoalBlack} />
                     <Text style={styles.createBtnText}>
-                      {creating ? 'Creating…' : 'Create Your ZaffID'}
+                      {creating
+                        ? 'Creating…'
+                        : isGuest
+                          ? t.guestZaffIdCta
+                          : 'Create Your ZaffID'}
                     </Text>
                   </Pressable>
                   <Text style={styles.idCardMeta}>Free · One-time setup</Text>

@@ -267,9 +267,9 @@ export const InviteScreen: React.FC = () => {
             How It Works — 3 Steps
           </Text>
           {[
-            { n: '1', t: 'Code share karo', d: 'WhatsApp/SMS se apna code dosto ko bhejo.' },
-            { n: '2', t: 'Woh order karte hain', d: 'Dost signup ke baad apply kare aur pehla order deliver ho.' },
-            { n: '3', t: 'Dono ko ₹50', d: 'Wallet coins auto-credit (90 din valid) + ladder rewards.' },
+            { n: '1', t: 'Share your code', d: 'Send your code to friends on WhatsApp or SMS.' },
+            { n: '2', t: 'They place their first order', d: 'They apply your code after signing up and their first order gets delivered.' },
+            { n: '3', t: '₹50 for both of you', d: 'Wallet coins credit automatically (valid 90 days) plus ladder rewards.' },
           ].map((step) => (
             <View key={step.n} style={styles.stepRow}>
               <View style={styles.stepNum}>

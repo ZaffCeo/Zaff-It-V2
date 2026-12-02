@@ -116,4 +116,29 @@ export const mr: TranslationDictionary = {
   deleteAccountSuccess:
     'अकाउंट हट गयो — थारो निजी डेटा अनाम हो गयो अर साइन-इन अकाउंट हट गयो।',
   logoutBtn: 'साइन आउट',
+  // Guest mode (browsing without an account)
+  guestModeLabel: 'पाहुणो मोड',
+  guestSignInTitle: 'साइन इन करो या खातो बणाओ',
+  guestSignInSubtitle: 'आपणो कार्ट सुरक्षित राखो, ऑर्डर करो अर हर डिलीवरी ट्रैक करो',
+  guestSignInCta: 'आगे बढ़ो',
+  guestWalletTitle: 'आपणो वॉलेट चालू करो',
+  guestWalletSubtitle:
+    'थारे Z-वॉलेट में थारे Z-कॉइन अर कॅशबैक रैवे। इसे खोलण अर हर ऑर्डर पर कमाण शुरू करण खातर साइन इन करो।',
+  guestWalletCta: 'वॉलेट चालू करो',
+  guestWalletTileLabel: 'वॉलेट चालू करो',
+  guestZaffIdTitle: 'थारी Zaff-ID लेवो',
+  guestZaffIdSubtitle:
+    'पूरे Zaff इकोसिस्टम में एक पक्की पहचान। सेटअप में 30 सेकंड लागे, यो मुफ़्त है, अर थारो फ़ोन नंबर कदे सामने कोनी आवे।',
+  guestZaffIdCta: 'मेरी Zaff-ID लेवो',
+  guestZaffIdBadge: 'कोनी ली',
+  guestZaffIdTileLabel: 'Zaff-ID लेवो',
+  guestInviteTileLabel: 'न्योतो',
+  guestProfileTileLabel: 'साइन इन',
+  guestOrdersEmptyTitle: 'अजे कोई ऑर्डर कोनी',
+  guestOrdersEmptySubtitle:
+    'थारे ऑर्डर, इनवॉइस अर डिलीवरी इतिहास एकई जगह देखण खातर साइन इन करो।',
+  guestOrdersEmptyCta: 'ऑर्डर देखण खातर साइन इन करो',
+  guestCoinsTitle: 'थारे कॉइन तैयार हैं',
+  guestCoinsSubtitle:
+    'थारो Z-कॉइन बैलेंस, पासबुक अर रिवॉर्ड देखण खातर साइन इन करो।',
 };

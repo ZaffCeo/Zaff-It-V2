@@ -25,6 +25,7 @@ import {
 } from '@zaff-it/shared/tokens';
 import type { OrderStatus, TicketCategory } from '@zaff-it/shared/types';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 import {
   isSupabaseConfigured,
   supabase,
@@ -72,66 +73,6 @@ interface OrderRecord {
   items: OrderItemSummary[];
 }
 
-const FALLBACK_ORDERS: OrderRecord[] = [
-  {
-    id: 'ord_makrana_1001',
-    order_number: 'ZAF-MK-1001',
-    store_name: 'Marwar Kirana & General Store',
-    status: 'delivered',
-    payment_method: 'razorpay',
-    subtotal_paise: 48400,
-    delivery_fee_paise: 0,
-    handling_fee_paise: 0,
-    discount_paise: 2500,
-    tax_paise: 0,
-    total_paise: 45900,
-    created_at: '2026-11-29T06:15:00Z',
-    delivered_at: '2026-11-29T06:40:00Z',
-    items: [
-      {
-        id: 'oi_1',
-        product_name_snapshot: 'India Gate Basmati Rice',
-        unit_label_snapshot: '5 kg',
-        qty: 1,
-        unit_price_paise: 45900,
-        line_total_paise: 45900,
-      },
-      {
-        id: 'oi_2',
-        product_name_snapshot: 'Fresh Hybrid Tomatoes',
-        unit_label_snapshot: '500 g',
-        qty: 1,
-        unit_price_paise: 2500,
-        line_total_paise: 2500,
-      },
-    ],
-  },
-  {
-    id: 'ord_makrana_1002',
-    order_number: 'ZAF-MK-1002',
-    store_name: 'Makrana Dairy & Fresh',
-    status: 'placed',
-    payment_method: 'cod',
-    subtotal_paise: 14500,
-    delivery_fee_paise: 1500,
-    handling_fee_paise: 500,
-    discount_paise: 0,
-    tax_paise: 0,
-    total_paise: 16000,
-    created_at: '2026-11-29T05:30:00Z',
-    delivered_at: null,
-    items: [
-      {
-        id: 'oi_3',
-        product_name_snapshot: 'Saras Gold Full Cream Milk',
-        unit_label_snapshot: '1 L',
-        qty: 2,
-        unit_price_paise: 6600,
-        line_total_paise: 13200,
-      },
-    ],
-  },
-];
 
 type ReturnReason =
   | 'damaged'
@@ -338,7 +279,10 @@ const buildInvoiceText = (o: OrderRecord, customer: BillCustomer) => {
 
 export const OrdersAndSupportScreen: React.FC = () => {
   const navigation = useNavigation();
+  const t = getTranslation(useAppStore((s) => s.language));
   const userId = useAppStore((s) => s.userId);
+  /** Guest (no session): empty states must invite signup, not support. */
+  const isGuest = userId === null;
   const addToCart = useAppStore((s) => s.addToCart);
   /** Order-again feedback (Blinkit/Instamart pattern) — per order card. */
   const [reorderNotice, setReorderNotice] = useState<{
@@ -433,7 +377,12 @@ export const OrdersAndSupportScreen: React.FC = () => {
     setErrorMsg(null);
 
     if (!isSupabaseConfigured() || userId === null) {
-      setOrders(FALLBACK_ORDERS);
+      // Honest empty state. This used to load FALLBACK_ORDERS (invented
+      // orders like ZAF-MK-1001) for every visitor — with guest browsing that
+      // meant a first-time visitor saw somebody else's order history.
+      setOrders([]);
+      setOpenReturns({});
+      setReturnsUnavailable(false);
       setLoading(false);
       return;
     }
@@ -478,7 +427,8 @@ export const OrdersAndSupportScreen: React.FC = () => {
 
       if (error) {
         setErrorMsg(error.message);
-        setOrders(FALLBACK_ORDERS);
+        // No fabricated rows on failure — the banner already says what broke.
+        setOrders([]);
       } else if (data && data.length > 0) {
         const mapped: OrderRecord[] = data.map((row) => {
           const storeObj = row.stores as unknown as {
@@ -612,8 +562,8 @@ export const OrdersAndSupportScreen: React.FC = () => {
         setOpenReturns({});
       }
     } catch {
-      setErrorMsg('Unable to fetch orders. Showing recent Makrana sample orders.');
-      setOrders(FALLBACK_ORDERS);
+      setErrorMsg('Unable to fetch your orders. Please try again.');
+      setOrders([]);
     } finally {
       setLoading(false);
     }
@@ -926,10 +876,21 @@ export const OrdersAndSupportScreen: React.FC = () => {
         ) : orders.length === 0 ? (
           <EmptyState
             icon="receipt-outline"
-            title="No orders yet"
-            subtitle="Your Makrana quick-commerce orders and receipts will appear here."
-            ctaLabel="Raise a Support Ticket"
-            onCtaPress={() => openSupportForOrder(null)}
+            title={isGuest ? t.guestOrdersEmptyTitle : 'No orders yet'}
+            subtitle={
+              isGuest
+                ? t.guestOrdersEmptySubtitle
+                : 'Your Makrana quick-commerce orders and receipts will appear here.'
+            }
+            ctaLabel={isGuest ? t.guestOrdersEmptyCta : 'Raise a Support Ticket'}
+            onCtaPress={() => {
+              if (isGuest) {
+                // Founder rule: any guest tap that needs an account starts signup.
+                (navigation as { navigate?: (n: string) => void }).navigate?.('LoginOtp');
+                return;
+              }
+              openSupportForOrder(null);
+            }}
             mode="light"
           />
         ) : (
@@ -1482,7 +1443,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
               <TextInput
                 value={ticketSubject}
                 onChangeText={setTicketSubject}
-                placeholder="Subject (e.g. Missing item in ZAF-MK-1001)"
+                placeholder="Subject (e.g. Missing item in my order)"
                 placeholderTextColor={surface.textMuted}
                 style={[
                   styles.input,

@@ -115,4 +115,29 @@ export const hi: TranslationDictionary = {
   deleteAccountSuccess:
     'अकाउंट हट गया — आपका निजी डेटा अनाम कर दिया गया और साइन-इन अकाउंट हटा दिया गया।',
   logoutBtn: 'साइन आउट',
+  // Guest mode (browsing without an account)
+  guestModeLabel: 'अतिथि मोड',
+  guestSignInTitle: 'साइन इन करें या खाता बनाएँ',
+  guestSignInSubtitle: 'अपना कार्ट सुरक्षित रखें, ऑर्डर करें और हर डिलीवरी ट्रैक करें',
+  guestSignInCta: 'आगे बढ़ें',
+  guestWalletTitle: 'अपना वॉलेट सक्रिय करें',
+  guestWalletSubtitle:
+    'आपके Z-वॉलेट में आपके Z-कॉइन और कैशबैक रहते हैं। इसे खोलने और हर ऑर्डर पर कमाना शुरू करने के लिए साइन इन करें।',
+  guestWalletCta: 'वॉलेट सक्रिय करें',
+  guestWalletTileLabel: 'वॉलेट सक्रिय करें',
+  guestZaffIdTitle: 'अपनी Zaff-ID प्राप्त करें',
+  guestZaffIdSubtitle:
+    'पूरे Zaff इकोसिस्टम में एक स्थायी पहचान। सेटअप में 30 सेकंड लगते हैं, यह निःशुल्क है, और आपका फ़ोन नंबर कभी सामने नहीं आता।',
+  guestZaffIdCta: 'मेरी Zaff-ID प्राप्त करें',
+  guestZaffIdBadge: 'प्राप्त नहीं की',
+  guestZaffIdTileLabel: 'Zaff-ID प्राप्त करें',
+  guestInviteTileLabel: 'आमंत्रण',
+  guestProfileTileLabel: 'साइन इन',
+  guestOrdersEmptyTitle: 'अभी कोई ऑर्डर नहीं',
+  guestOrdersEmptySubtitle:
+    'अपने ऑर्डर, इनवॉइस और डिलीवरी इतिहास एक ही जगह देखने के लिए साइन इन करें।',
+  guestOrdersEmptyCta: 'ऑर्डर देखने के लिए साइन इन करें',
+  guestCoinsTitle: 'आपके कॉइन तैयार हैं',
+  guestCoinsSubtitle:
+    'अपना Z-कॉइन बैलेंस, पासबुक और रिवॉर्ड देखने के लिए साइन इन करें।',
 };

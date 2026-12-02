@@ -58,6 +58,9 @@ export type RootStackParamList = {
 
 export type CustomerStackParamList = {
   CustomerTabs: undefined;
+  // Guest -> sign-in (only mounted for the customer role; merchants/riders/
+  // admins keep the root-level login wall).
+  LoginOtp: undefined;
   AddressBook: undefined;
   Wallet: undefined;
   ProductDetail: { product?: ProductDetailInput } | undefined;
@@ -173,6 +176,7 @@ const CustomerTabs: React.FC = () => {
 const CustomerStack: React.FC = () => (
   <CustomerStackNav.Navigator screenOptions={{ headerShown: false }}>
     <CustomerStackNav.Screen name="CustomerTabs" component={CustomerTabs} />
+    <CustomerStackNav.Screen name="LoginOtp" component={LoginOtpScreen} />
     <CustomerStackNav.Screen name="AddressBook" component={AddressBookScreen} />
     <CustomerStackNav.Screen name="Wallet" component={WalletScreen} />
     <CustomerStackNav.Screen name="ProductDetail" component={ProductDetailScreen} />
@@ -310,6 +314,13 @@ export const RootNavigator: React.FC = () => {
   const isAuthenticated = userId !== null;
   const activeRoleRoute = getRoleRootRoute(role);
 
+  // Guest browsing (founder decision 2026-12-02): a customer can explore the
+  // catalogue, stores, search and cart without an account. Sign-in is only
+  // demanded at checkout (CartCheckoutScreen pushes the customer-stack
+  // LoginOtp route). Merchant / rider / admin keep the hard root-level wall —
+  // their tabs expose order data and money surfaces.
+  const isGuestCustomer = !isAuthenticated && role === 'customer';
+
   return (
     <RootStack.Navigator screenOptions={{ headerShown: false }}>
       {!hasCompletedOnboarding ? (
@@ -317,7 +328,7 @@ export const RootNavigator: React.FC = () => {
           name="SplashAndOnboarding"
           component={SplashAndOnboardingScreen}
         />
-      ) : !isAuthenticated ? (
+      ) : !isAuthenticated && !isGuestCustomer ? (
         <RootStack.Screen name="LoginOtp" component={LoginOtpScreen} />
       ) : activeRoleRoute === 'MerchantRoot' ? (
         <RootStack.Screen name="MerchantRoot" component={MerchantTabs} />

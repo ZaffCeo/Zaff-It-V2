@@ -142,6 +142,31 @@ const FlaskIcon = ({ size = 12, color = INK }: IconProps) => (
   </Svg>
 );
 
+/**
+ * Passkey errors surface raw GoTrue strings ("passkey_disabled",
+ * "webauthn_disabled", "WebAuthn is not supported"). Map the ones we know to
+ * an actionable line; anything else keeps the server text so support can debug.
+ */
+const friendlyPasskeyError = (raw: string, code?: string | null): string => {
+  // Prefer the stable GoTrue error code (CR r1) — messages are user-facing
+  // prose that can change between releases, codes are the contract.
+  const key = `${code ?? ''} ${raw}`;
+  if (/passkey_disabled|webauthn_disabled|passkeys?_?not_?enabled/i.test(key)) {
+    return 'Passkeys are not enabled on Zaff-It yet. Use OTP to sign in.';
+  }
+  if (
+    /webauthn_not_supported|browser.*not.*support|not supported|unsupported|isSecureContext|NotAllowedError|SecurityError/i.test(
+      key,
+    )
+  ) {
+    return 'This device or browser cannot use passkeys right now. Use OTP to sign in.';
+  }
+  if (/previously_registered|already.*registered|duplicate|credential.*exists/i.test(key)) {
+    return 'This device already has a passkey for Zaff-It. Sign in with it or use OTP.';
+  }
+  return raw;
+};
+
 export const LoginOtpScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
   const setLanguage = useAppStore((s) => s.setLanguage);
@@ -202,6 +227,19 @@ export const LoginOtpScreen: React.FC = () => {
     const id = setInterval(() => setResendIn((s) => (s <= 1 ? 0 : s - 1)), 1000);
     return () => clearInterval(id);
   }, [resendIn]);
+
+  /**
+   * Guest flow: LoginOtp is mounted INSIDE the customer stack, so a successful
+   * sign-in does not unmount it (React Navigation keeps the route). Pop back to
+   * the tabs — the persisted cart is still there — when this screen was pushed
+   * as a second route. Root-level (non-guest) usage has nothing to pop.
+   */
+  const completeSignIn = (id: string, phone: string, nextRole: UserRole) => {
+    setSession(id, phone, nextRole);
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    }
+  };
 
   const handleSendOtp = async () => {
     setErrorMsg(null);
@@ -276,7 +314,7 @@ export const LoginOtpScreen: React.FC = () => {
             password: DEMO_LOGIN_PASSWORD,
           });
           if (!error && data.user) {
-            setSession(data.user.id, `+91${DEMO_LOGIN_PHONE}`, 'customer');
+            completeSignIn(data.user.id, `+91${DEMO_LOGIN_PHONE}`, 'customer');
             return;
           }
         } catch {
@@ -300,6 +338,7 @@ export const LoginOtpScreen: React.FC = () => {
       }
       const role: UserRole = demoRole ?? 'customer';
       setSession(`dev-${role}-makrana`, normalizedPhone, role, { allowNonUuid: true });
+      if (navigation.canGoBack()) navigation.goBack();
       return;
     }
 
@@ -323,7 +362,7 @@ export const LoginOtpScreen: React.FC = () => {
       const user = data.user;
       if (user) {
         const metaRole = user.app_metadata?.role as UserRole | undefined;
-        setSession(user.id, user.phone ?? normalizedPhone, metaRole ?? 'customer');
+        completeSignIn(user.id, user.phone ?? normalizedPhone, metaRole ?? 'customer');
       }
     } catch {
       setErrorMsg(t.errorGeneric);
@@ -348,14 +387,14 @@ export const LoginOtpScreen: React.FC = () => {
     try {
       const { data, error } = await supabase.auth.signInWithPasskey();
       if (error) {
-        setPasskeyError(error.message);
+        setPasskeyError(friendlyPasskeyError(error.message, error.code));
         setPasskeyNote(true);
         return;
       }
       const user = data?.user ?? data?.session?.user;
       if (user) {
         const metaRole = user.app_metadata?.role as UserRole | undefined;
-        setSession(user.id, user.phone ?? null, metaRole ?? 'customer');
+        completeSignIn(user.id, user.phone ?? '', metaRole ?? 'customer');
         return;
       }
       // Some flows (e.g. conditional mediation) return no session synchronously.
@@ -363,13 +402,17 @@ export const LoginOtpScreen: React.FC = () => {
       const sessUser = sessData.session?.user;
       if (sessUser) {
         const metaRole = sessUser.app_metadata?.role as UserRole | undefined;
-        setSession(sessUser.id, sessUser.phone ?? null, metaRole ?? 'customer');
+        completeSignIn(sessUser.id, sessUser.phone ?? '', metaRole ?? 'customer');
         return;
       }
       setPasskeyError('Passkey sign-in did not return a session. Use OTP to sign in.');
       setPasskeyNote(true);
     } catch (e) {
-      setPasskeyError(e instanceof Error ? e.message : 'Passkey sign-in failed. Use OTP to sign in.');
+      setPasskeyError(
+        e instanceof Error
+          ? friendlyPasskeyError(e.message)
+          : 'Passkey sign-in failed. Use OTP to sign in.',
+      );
       setPasskeyNote(true);
     } finally {
       setPasskeyLoading(false);
@@ -768,8 +811,8 @@ export const LoginOtpScreen: React.FC = () => {
             {step === 'otp' ? (
               <View style={styles.formCard}>
                 <View style={styles.otpHeaderRow}>
-                  <Text style={styles.fieldLabel}>
-                    {t.otpLabel} · {t.otpChannelLabel}
+                  <Text style={[styles.fieldLabel, styles.otpHeaderLabel]} numberOfLines={1}>
+                    {t.otpLabel}
                   </Text>
                   <Pressable
                     onPress={() => setStep('phone')}
@@ -1155,6 +1198,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
+  // Label yields width to the "Change number" link — without flexShrink the
+  // 34-char label wrapped under the link and the two texts collided (CR).
+  otpHeaderLabel: { flexShrink: 1, fontSize: 12 },
   textLinkBtn: { paddingVertical: 2 },
   textLinkLabel: { fontSize: 12, fontWeight: '800', color: GOLD_DEEP },
 
@@ -1192,8 +1238,16 @@ const styles = StyleSheet.create({
   demoFillText: { color: INK, fontSize: 11, fontWeight: '900' },
 
   otpRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 7 },
+  // minWidth 0 + explicit width: RN-web gives <input> a default ~20ch min-width
+  // and `aspectRatio` then derives height from it — six boxes rendered 280px
+  // wide inside a 338px card (founder screenshot 2026-12-02). width: 0 with
+  // flexGrow lets the row divide evenly and aspectRatio keeps the square shape.
   otpBox: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    width: 0,
     aspectRatio: 0.82,
     borderRadius: 12,
     textAlign: 'center',

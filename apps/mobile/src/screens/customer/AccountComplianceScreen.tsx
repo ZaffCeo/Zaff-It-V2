@@ -62,6 +62,29 @@ type ProfileData = {
   phone: string | null;
 };
 
+/**
+ * Passkey errors arrive as raw GoTrue codes ("passkey_disabled"). Map the
+ * known ones to an actionable line; unknown errors keep the server text.
+ */
+const friendlyPasskeyError = (raw: string, code?: string | null): string => {
+  // Stable GoTrue error codes first (CR r1), message text second.
+  const key = `${code ?? ''} ${raw}`;
+  if (/passkey_disabled|webauthn_disabled|passkeys?_?not_?enabled/i.test(key)) {
+    return 'Passkeys are not enabled on Zaff-It yet. Our team is turning them on.';
+  }
+  if (/previously_registered|already.*registered|duplicate|credential.*exists/i.test(key)) {
+    return 'This device already has a passkey for Zaff-It — try signing in with it.';
+  }
+  if (
+    /webauthn_not_supported|browser.*not.*support|not supported|unsupported|isSecureContext|NotAllowedError|SecurityError/i.test(
+      key,
+    )
+  ) {
+    return 'This device or browser cannot use passkeys right now.';
+  }
+  return raw;
+};
+
 export const AccountComplianceScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const language = useAppStore((s) => s.language);
@@ -389,12 +412,14 @@ export const AccountComplianceScreen: React.FC = () => {
     try {
       const { error } = await supabase.auth.registerPasskey();
       if (error) {
-        setPasskeyMsg(error.message);
+        setPasskeyMsg(friendlyPasskeyError(error.message, error.code));
         return;
       }
       setPasskeyMsg('Passkey added. You can now sign in with fingerprint, face or PIN.');
     } catch (e) {
-      setPasskeyMsg(e instanceof Error ? e.message : 'Could not add passkey. Try again.');
+      setPasskeyMsg(
+        e instanceof Error ? friendlyPasskeyError(e.message) : 'Could not add passkey. Try again.',
+      );
     } finally {
       setPasskeyBusy(false);
     }
@@ -402,6 +427,10 @@ export const AccountComplianceScreen: React.FC = () => {
 
   const walletRupees =
     walletCoins === null ? '—' : `₹${(walletCoins / 10).toFixed(2)}`;
+
+  /** Guest (browsing without an account) — several tiles must show an honest
+   *  sign-in prompt instead of implying data the account does not have. */
+  const isGuest = userId === null;
 
   const showComingSoon = (label: string) => {
     setComingSoonNote(`${label} is coming soon. The backend is live; the UI is on the way.`);
@@ -419,7 +448,7 @@ export const AccountComplianceScreen: React.FC = () => {
             {t.accountTitle}
           </Text>
           <Text style={[styles.phoneSub, { color: surface.textMuted }]}>
-            {profile.phone ?? phone ?? 'Makrana Customer'}
+            {profile.phone ?? phone ?? (isGuest ? t.guestModeLabel : 'Customer')}
           </Text>
         </View>
       </View>
@@ -461,6 +490,37 @@ export const AccountComplianceScreen: React.FC = () => {
           </View>
         ) : null}
 
+        {/* ── Guest call-to-action ───────────────────────────────────
+            A guest has no obvious way back to sign-in once they are browsing.
+            This card is the only entry point in the Account tab, so it must
+            state the benefit (cart + orders) and lead straight to LoginOtp. */}
+        {isGuest ? (
+          <Pressable
+            onPress={() => navigation.navigate('LoginOtp')}
+            accessibilityRole="button"
+            accessibilityLabel="Sign in or create account"
+            style={({ pressed }) => [
+              styles.guestCta,
+              {
+                backgroundColor: BRAND_COLORS.charcoalBlack,
+                borderColor: BRAND_COLORS.goldBorder,
+              },
+              pressed && { opacity: 0.9 },
+            ]}
+          >
+            <Ionicons name="person-circle-outline" size={34} color={BRAND_COLORS.goldenYellow} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.guestCtaTitle, { color: BRAND_COLORS.softWhite }]}>
+                {t.guestSignInTitle}
+              </Text>
+              <Text style={[styles.guestCtaSub, { color: '#D6D3C8' }]}>
+                {t.guestSignInSubtitle}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={BRAND_COLORS.goldenYellow} />
+          </Pressable>
+        ) : null}
+
         {/* ── Hero identity ─────────────────────────────────────────── */}
         <SectionCard mode={mode} style={styles.heroCard}>
           <View style={styles.heroRow}>
@@ -493,7 +553,7 @@ export const AccountComplianceScreen: React.FC = () => {
                   numberOfLines={1}
                   style={[styles.heroName, { color: surface.textPrimary }]}
                 >
-                  {profile.fullName ?? 'Set your name'}
+                  {profile.fullName ?? (isGuest ? t.guestProfileTileLabel : 'Set your name')}
                 </Text>
                 <Pressable
                   onPress={() => {
@@ -526,7 +586,7 @@ export const AccountComplianceScreen: React.FC = () => {
                 >
                   <Ionicons name="id-card" size={11} color="#8A6D00" />
                   <Text style={[styles.heroChipText, { color: BRAND_COLORS.goldPressedText }]}>
-                    {zaffPublicId ?? 'Create your ZaffID'}
+                    {zaffPublicId ?? (isGuest ? t.guestZaffIdTileLabel : 'Create your ZaffID')}
                   </Text>
                   {zaffStatus === 'deactivated' && (
                     <Text style={[styles.heroChipText, { color: STATUS_COLORS.error }]}>
@@ -570,18 +630,22 @@ export const AccountComplianceScreen: React.FC = () => {
           <StatTile
             mode={mode}
             icon="wallet-outline"
-            value={walletRupees}
-            label="Z-Wallet"
+            // Founder request: a guest sees "Activate Wallet" and the tap
+            // starts signup instead of opening an empty wallet.
+            value={isGuest ? '—' : walletRupees}
+            label={isGuest ? t.guestWalletTileLabel : 'Z-Wallet'}
             accent
-            onPress={() => navigation.navigate('Wallet')}
+            onPress={() => navigation.navigate(isGuest ? 'LoginOtp' : 'Wallet')}
           />
           <StatTile
             mode={mode}
             icon="gift-outline"
-            value="₹50"
-            label="Invite & Earn"
+            // ₹50 is the referral reward for a SHARED code — a guest has no
+            // code yet, so showing ₹50 would promise money they cannot have.
+            value={isGuest ? '—' : '₹50'}
+            label={isGuest ? t.guestInviteTileLabel : 'Invite & Earn'}
             accent
-            onPress={() => navigation.navigate('Invite')}
+            onPress={() => navigation.navigate(isGuest ? 'LoginOtp' : 'Invite')}
           />
           <StatTile
             mode={mode}
@@ -660,9 +724,12 @@ export const AccountComplianceScreen: React.FC = () => {
 
           {/* ZaffID dedicated space — aapka permanent identity */}
           <Pressable
-            onPress={() => navigation.navigate('ZaffId')}
+            onPress={() =>
+              // Founder rule: for a guest, claiming a Zaff-ID starts signup.
+              navigation.navigate(isGuest ? 'LoginOtp' : 'ZaffId')
+            }
             accessibilityRole="button"
-            accessibilityLabel="Open ZaffID"
+            accessibilityLabel={isGuest ? t.guestZaffIdCta : 'Open ZaffID'}
             style={[
               styles.zaffIdCard,
               { backgroundColor: surface.surface2, borderColor: BRAND_COLORS.goldBorder },
@@ -673,12 +740,14 @@ export const AccountComplianceScreen: React.FC = () => {
               <Text style={styles.zaffIdBadgeText}>ZAFF-ID</Text>
             </View>
             <Text style={[styles.zaffIdValue, { color: surface.textPrimary }]}>
-              {zaffPublicId ?? 'Apni Create your ZaffID — free'}
+              {zaffPublicId ?? (isGuest ? t.guestZaffIdTitle : 'Create your ZaffID — free')}
             </Text>
             <Text style={[styles.zaffIdExplainer, { color: surface.textSecondary }]}>
               {zaffPublicId !== null
                 ? 'One ID for the whole Zaff ecosystem — ZaffMail and ZaffMaps will use it too. A public ID is never used to sign in; it is your permanent identity label.'
-                : 'ZaffID is your permanent identity across the Zaff ecosystem. Setup takes 30 seconds, it is free, and your phone number is never exposed.'}
+                : isGuest
+                  ? t.guestZaffIdSubtitle
+                  : 'ZaffID is your permanent identity across the Zaff ecosystem. Setup takes 30 seconds, it is free, and your phone number is never exposed.'}
             </Text>
             <View style={styles.zaffIdFootRow}>
               <View
@@ -686,7 +755,11 @@ export const AccountComplianceScreen: React.FC = () => {
                   styles.zaffIdStatus,
                   {
                     backgroundColor:
-                      zaffStatus === 'deactivated' ? STATUS_COLORS.errorBgDark : BRAND_COLORS.electricGreenSurface,
+                      zaffStatus === 'deactivated'
+                        ? STATUS_COLORS.errorBgDark
+                        : zaffPublicId === null
+                          ? surface.surface2
+                          : BRAND_COLORS.electricGreenSurface,
                   },
                 ]}
               >
@@ -695,11 +768,21 @@ export const AccountComplianceScreen: React.FC = () => {
                     styles.zaffIdStatusText,
                     {
                       color:
-                        zaffStatus === 'deactivated' ? STATUS_COLORS.errorBright : BRAND_COLORS.electricGreen,
+                        zaffStatus === 'deactivated'
+                          ? STATUS_COLORS.errorBright
+                          : zaffPublicId === null
+                            ? surface.textMuted
+                            : BRAND_COLORS.electricGreen,
                     },
                   ]}
                 >
-                  {zaffStatus === 'deactivated' ? 'DEACTIVATED' : 'ACTIVE'}
+                  {zaffStatus === 'deactivated'
+                    ? 'DEACTIVATED'
+                    : zaffPublicId === null
+                      ? isGuest
+                        ? t.guestZaffIdBadge.toUpperCase()
+                        : 'NOT CREATED'
+                      : 'ACTIVE'}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={16} color={surface.textMuted} />
@@ -710,16 +793,22 @@ export const AccountComplianceScreen: React.FC = () => {
             mode={mode}
             icon="finger-print-outline"
             title="Passkeys"
-            subtitle={passkeyBusy ? 'Adding passkey…' : 'Fingerprint, face or PIN sign-in'}
+            subtitle={
+              passkeyBusy ? 'Adding passkey…' : 'Add a passkey for faster sign-in'
+            }
             tint={BRAND_COLORS.goldenYellow}
             onPress={() => {
+              // Guard double-tap: every tap runs a full WebAuthn ceremony and
+              // Supabase stores each one — repeated taps silently pile up
+              // duplicate passkeys on the account. handleRegisterPasskey also
+              // re-checks passkeyBusy so both entry points are safe.
               if (passkeyBusy) return;
               void handleRegisterPasskey();
             }}
           />
           {passkeyMsg !== null ? (
             <Text style={[styles.comingNoteText, { color: surface.textSecondary, paddingHorizontal: 4 }]}>
-              {passkeyBusy ? 'Adding passkey…' : passkeyMsg}
+              {passkeyMsg}
             </Text>
           ) : null}
           <LinkRow
@@ -1641,6 +1730,17 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.md,
     paddingHorizontal: SPACING.md,
   },
+  guestCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderRadius: RADII.lg,
+    borderWidth: 1.5,
+  },
+  guestCtaTitle: { fontSize: 15.5, fontWeight: '800' },
+  guestCtaSub: { fontSize: 12, marginTop: 3, lineHeight: 17 },
   zaffIdCard: {
     borderWidth: 1.5,
     borderRadius: RADII.lg,

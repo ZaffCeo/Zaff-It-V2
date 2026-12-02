@@ -143,8 +143,8 @@ export const OrderPlacedCelebration: React.FC<{
         <Animated.View style={{ opacity: label, alignItems: 'center' }}>
           <Text style={styles.title}>Order Placed! 🎉</Text>
           <Text style={styles.sub}>
-            {orderNumber ? `${orderNumber} · ` : ''}Rider jald assign hoga — live
-            tracking kholte hain
+            {orderNumber ? `${orderNumber} · ` : ''}A rider will be assigned shortly.
+            Let&apos;s open live tracking.
           </Text>
         </Animated.View>
       </View>

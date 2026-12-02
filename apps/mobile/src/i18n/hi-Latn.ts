@@ -116,4 +116,29 @@ export const hiLatn: TranslationDictionary = {
   deleteAccountSuccess:
     'Account delete ho gaya — aapka personal data anonymise ho gaya aur sign-in account remove ho gaya.',
   logoutBtn: 'Sign out',
+  // Guest mode (browsing without an account)
+  guestModeLabel: 'Guest mode',
+  guestSignInTitle: 'Sign in karein ya account banayein',
+  guestSignInSubtitle: 'Apna cart save rakhein, order karein aur har delivery track karein',
+  guestSignInCta: 'Aage badhein',
+  guestWalletTitle: 'Apna Wallet Activate Karein',
+  guestWalletSubtitle:
+    'Aapke Z-Wallet me aapke Z-Coins aur cashback rehte hain. Ise unlock karne aur har order par kamana shuru karne ke liye sign in karein.',
+  guestWalletCta: 'Wallet activate karein',
+  guestWalletTileLabel: 'Wallet Activate',
+  guestZaffIdTitle: 'Apni Zaff-ID Claim Karein',
+  guestZaffIdSubtitle:
+    'Poore Zaff ecosystem me ek permanent identity. Setup me 30 second lagte hain, ye free hai, aur aapka phone number kabhi expose nahi hota.',
+  guestZaffIdCta: 'Meri Zaff-ID claim karein',
+  guestZaffIdBadge: 'Claim nahi ki',
+  guestZaffIdTileLabel: 'Zaff-ID Claim',
+  guestInviteTileLabel: 'Invite',
+  guestProfileTileLabel: 'Sign in',
+  guestOrdersEmptyTitle: 'Abhi koi order nahi',
+  guestOrdersEmptySubtitle:
+    'Apne orders, invoices aur delivery history ek hi jagah dekhne ke liye sign in karein.',
+  guestOrdersEmptyCta: 'Orders dekhne ke liye sign in karein',
+  guestCoinsTitle: 'Aapke coins taiyaar hain',
+  guestCoinsSubtitle:
+    'Apna Z-Coin balance, passbook aur rewards dekhne ke liye sign in karein.',
 };
