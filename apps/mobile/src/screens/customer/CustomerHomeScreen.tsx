@@ -145,7 +145,6 @@ export const CustomerHomeScreen: React.FC = () => {
   const [homeToast, setHomeToast] = useState<string | null>(null);
   // AUDIT H5: derived from the store's promoCode — a cleared coupon can never
   // still show APPLIED (the old local flag survived external clears).
-  const couponApplied = useAppStore((s) => s.promoCode) === 'ZAFFFIRST';
   const [cartPreviewOpen, setCartPreviewOpen] = useState(false);
   const [parchiOpen, setParchiOpen] = useState(false);
   const [parchiText, setParchiText] = useState('');
@@ -537,11 +536,6 @@ export const CustomerHomeScreen: React.FC = () => {
       ...prev,
       [productId]: !prev[productId],
     }));
-  };
-
-  const applyFirstOrderCoupon = () => {
-    setPromoCode('ZAFFFIRST');
-    setHomeToast('ZAFFFIRST applied — ₹50 off on orders above ₹199 at checkout');
   };
 
   const closeParchi = () => {
@@ -1355,48 +1349,28 @@ export const CustomerHomeScreen: React.FC = () => {
         </View>
       ) : null}
 
-      {/* ZAFFFIRST launch coupon (Stitch yellow banner) */}
-      <View style={styles.couponBanner}>
-        <LinearGradient
-          colors={[BRAND_COLORS.goldenYellowLight, BRAND_COLORS.goldenYellow]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.couponGradient}
-        >
-          <View style={styles.couponLeft}>
-            <View style={styles.couponBadge}>
-              <Text style={styles.couponBadgeText}>FIRST 3 ORDERS</Text>
-            </View>
-            <Text style={styles.couponTitle}>Need it? Zaff-It!</Text>
-            <Text style={styles.couponSub}>Flat ₹50 OFF on orders above ₹199</Text>
-            <View style={styles.couponCodeRow}>
-              <View style={styles.couponCodeChip}>
-                <Text style={styles.couponCodeText}>CODE: ZAFFFIRST</Text>
-              </View>
-              <Pressable
-                onPress={applyFirstOrderCoupon}
-                accessibilityRole="button"
-                accessibilityLabel="Apply ZAFFFIRST coupon"
-                disabled={couponApplied}
-                style={({ pressed }) => [
-                  styles.couponApplyBtn,
-                  { opacity: couponApplied ? 1 : pressed ? 0.85 : 1 },
-                ]}
-              >
-                <Ionicons
-                  name={couponApplied ? 'checkmark-circle' : 'add-circle'}
-                  size={15}
-                  color={couponApplied ? BRAND_COLORS.charcoalBlack : BRAND_COLORS.greenInk}
-                />
-                <Text style={styles.couponApplyText}>
-                  {couponApplied ? 'APPLIED' : 'APPLY'}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-          <Ionicons name="flash" size={30} color="#0E2A16" />
-        </LinearGradient>
-      </View>
+      {/*
+        Welcome offers — where the ZAFFFIRST hero banner used to sit.
+
+        That banner was a single 190dp gold block that carried one offer
+        (ZAFFFIRST) with its own Apply button. It did the same job as this
+        carousel, less well: one offer instead of three, and a nested button
+        competing with the card itself. The carousel covers the same slot with
+        three offers and a single selection model, so the hero banner is gone
+        rather than duplicated.
+
+        Placement is deliberate: first decision a new customer makes on this
+        screen is "what do I get", so it comes before Ask Zaffy and before the
+        promo carousel — not after them.
+      */}
+      {showWelcomeOffers ? (
+        <View style={styles.welcomeOffersWrap}>
+          <WelcomeOffersSlider
+            selectedCode={selectedWelcomeCode}
+            onSelect={(_id, code) => handleWelcomeSelect(code)}
+          />
+        </View>
+      ) : null}
 
       {/* Warm Golden Ask Zaffy Card */}
       <View style={styles.askZaffyCard}>
@@ -1779,29 +1753,6 @@ export const CustomerHomeScreen: React.FC = () => {
           </Pressable>
         </LinearGradient>
       </View>
-
-      {/*
-        Welcome offers — first-time customers only.
-
-        Placed above the promo carousel because it is the most specific thing on
-        the screen: a brand-new customer has exactly one question ("what do I
-        get for trying this?") and this answers it before anything else asks for
-        their attention.
-
-        `onSelect` sets the code and shows a toast. It deliberately does not
-        touch the cart total — `cart-preview` recomputes the discount when the
-        basket opens, and `checkout-create-order` recomputes it again. Doing the
-        arithmetic here as well would mean three implementations that can
-        disagree, and the customer would see the wrong number win.
-      */}
-      {showWelcomeOffers ? (
-        <View style={styles.welcomeOffersWrap}>
-          <WelcomeOffersSlider
-            selectedCode={selectedWelcomeCode}
-            onSelect={(_id, code) => handleWelcomeSelect(code)}
-          />
-        </View>
-      ) : null}
 
       {/* Golden Promo Carousel — offers stack (Stitch-faithful placement) */}
       <View style={styles.promoBanner}>
@@ -2921,9 +2872,12 @@ const styles = StyleSheet.create({
   },
   welcomeOffersWrap: {
     // Negative side margin so the full-bleed slider can ignore the list's own
-    // horizontal padding and let the next card peek at the screen edge — the
-    // standard carousel affordance that says "there is more to the right".
+    // horizontal padding (SPACING.screenPadding) and let the next card peek at
+    // the screen edge — the standard carousel affordance that says "there is
+    // more to the right". The slider then applies its own, smaller gutter, so
+    // the artwork ends up wider than a normal inset card.
     marginHorizontal: -SPACING.screenPadding,
+    marginTop: SPACING.xs,
     marginBottom: SPACING.md,
   },
   promoBanner: {
@@ -3597,75 +3551,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   // ---- Parchi banner ----
-  // ---- ZAFFFIRST coupon banner ----
-  couponBanner: { marginTop: SPACING.sm },
-  couponGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: RADII.lg,
-    padding: SPACING.md,
-  },
-  couponLeft: { flex: 1, paddingRight: SPACING.sm },
-  couponBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(14,42,22,0.18)',
-    borderRadius: 6,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    marginBottom: 5,
-  },
-  couponBadgeText: {
-    fontSize: 9,
-    fontWeight: '900',
-    color: BRAND_COLORS.goldInkDeep,
-    letterSpacing: 0.6,
-  },
-  couponTitle: {
-    fontSize: TYPOGRAPHY.headlineLg.fontSize,
-    fontWeight: '900',
-    color: BRAND_COLORS.charcoalBlack,
-  },
-  couponSub: {
-    fontSize: TYPOGRAPHY.bodySm.fontSize,
-    fontWeight: '700',
-    color: BRAND_COLORS.goldInkDeep,
-    marginTop: 2,
-  },
-  couponCodeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: SPACING.sm,
-  },
-  couponCodeChip: {
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: BRAND_COLORS.goldInkDeep,
-    borderRadius: RADII.sm,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  couponCodeText: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: BRAND_COLORS.goldInkDeep,
-    letterSpacing: 0.4,
-  },
-  couponApplyBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: BRAND_COLORS.charcoalBlack,
-    borderRadius: RADII.sm,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 6,
-  },
-  couponApplyText: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: BRAND_COLORS.goldenYellow,
-    letterSpacing: 0.4,
-  },
   // ---- Shop By Category grid ----
   catGrid: {
     flexDirection: 'row',
