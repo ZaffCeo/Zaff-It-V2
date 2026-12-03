@@ -45,6 +45,7 @@ import {
 } from '@/components/StateViews';
 import { EmptyCartPremium } from '@/components/EdgeStates';
 import { OrderPlacedCelebration } from '@/components/Celebration';
+import { useAutoHideBar } from '@/components/nav/useAutoHideBar';
 import {
   FreeDeliveryProgressBar,
   SavingsChip,
@@ -104,6 +105,8 @@ export const CartCheckoutScreen: React.FC = () => {
       BottomTabNavigationProp<CustomerTabParamList> & NativeStackNavigationProp<CustomerStackParamList>
     >();
   const language = useAppStore((s) => s.language);
+  /** Bottom bar hides on forward scroll, returns on back-scroll. */
+  const onScrollChrome = useAutoHideBar();
   const userId = useAppStore((s) => s.userId);
   const zone = useAppStore((s) => s.zone);
   const selectedAddressId = useAppStore((s) => s.selectedAddressId);
@@ -610,7 +613,11 @@ export const CartCheckoutScreen: React.FC = () => {
           </View>
         ) : (
         <>
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          onScroll={onScrollChrome}
+          scrollEventThrottle={16}
+        >
           {errorMsg !== null ? (
             <ErrorRetryBanner
               message={errorMsg}

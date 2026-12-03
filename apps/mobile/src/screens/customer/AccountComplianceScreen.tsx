@@ -48,6 +48,7 @@ import {
 import { registerPushToken, unregisterPushToken } from '@/services/push';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 import { ScreenBackChip } from '@/components/Chrome';
+import { useAutoHideBar } from '@/components/nav/useAutoHideBar';
 import {
   ComingSoonCard,
   LinkRow,
@@ -89,6 +90,8 @@ const friendlyPasskeyError = (raw: string, code?: string | null): string => {
 export const AccountComplianceScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const language = useAppStore((s) => s.language);
+  /** Bottom bar hides on forward scroll, returns on back-scroll. */
+  const onScrollChrome = useAutoHideBar();
   const phone = useAppStore((s) => s.phone);
   const userId = useAppStore((s) => s.userId);
   const role = useAppStore((s) => s.role);
@@ -519,7 +522,11 @@ export const AccountComplianceScreen: React.FC = () => {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        onScroll={onScrollChrome}
+        scrollEventThrottle={16}
+      >
         {errorMsg !== null ? (
           <ErrorRetryBanner
             message={errorMsg}

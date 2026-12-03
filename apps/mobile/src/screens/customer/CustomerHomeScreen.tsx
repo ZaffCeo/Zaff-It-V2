@@ -73,6 +73,7 @@ import {
 import { AssuranceStrip, GradientBanner } from '@/components/ui/PremiumKit';
 import SearchBar, { type SearchItem } from '@/components/SearchBar';
 import { useCartFlight } from '@/components/nav/useCartFlight';
+import { useAutoHideBar } from '@/components/nav/useAutoHideBar';
 import { ComingSoonCard } from '@/components/Chrome';
 import ReorderRail from '@/components/ReorderRail';
 import type { CustomerTabParamList } from '@/navigation/RootNavigator';
@@ -521,6 +522,13 @@ export const CustomerHomeScreen: React.FC = () => {
    * the card that was tapped, not from the first card in the grid.
    */
   const cartFlight = useCartFlight();
+
+  /*
+   * Bottom bar auto-hide. One handler, handed to whichever list this platform
+   * renders (FlatList on web, FlashList on native) — both accept the same
+   * `onScroll` signature, so no branching is needed at the call site.
+   */
+  const onScrollChrome = useAutoHideBar();
 
   const handleAddItem = (item: CatalogueProduct) => {
     const payload: Omit<CartItem, 'quantity'> = {
@@ -1842,6 +1850,8 @@ export const CustomerHomeScreen: React.FC = () => {
           numColumns={2}
           keyExtractor={(item) => item.product_id}
           renderItem={renderProductCard}
+          onScroll={onScrollChrome}
+          scrollEventThrottle={16}
           ListHeaderComponent={renderListHeader()}
           ListEmptyComponent={
             !loading ? (
@@ -1863,6 +1873,8 @@ export const CustomerHomeScreen: React.FC = () => {
           numColumns={2}
           keyExtractor={(item) => item.product_id}
           renderItem={renderProductCard}
+          onScroll={onScrollChrome}
+          scrollEventThrottle={16}
           ListHeaderComponent={renderListHeader()}
           ListEmptyComponent={
             !loading ? (
