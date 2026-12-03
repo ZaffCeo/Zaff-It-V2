@@ -56,7 +56,6 @@ import {
 import { PopInView, BouncePress } from '@/screens/customer/home/HomeMotion';
 import { WelcomeOffersSlider } from '@/components/WelcomeOffersSlider';
 import { AnimatedWordmark } from '@/components/AnimatedWordmark';
-import { StickyCartProgressPill } from '@/components/StickyCartProgressPill';
 import { WELCOME_OFFERS } from '@/components/welcomeOffersConfig';
 import {
   TOP_CATEGORIES,
@@ -73,6 +72,7 @@ import {
 } from '@/screens/customer/home/homeData';
 import { AssuranceStrip, GradientBanner } from '@/components/ui/PremiumKit';
 import SearchBar, { type SearchItem } from '@/components/SearchBar';
+import { useCartFlight } from '@/components/nav/useCartFlight';
 import { ComingSoonCard } from '@/components/Chrome';
 import ReorderRail from '@/components/ReorderRail';
 import type { CustomerTabParamList } from '@/navigation/RootNavigator';
@@ -516,6 +516,12 @@ export const CustomerHomeScreen: React.FC = () => {
     return matchesCat && matchesSearch;
   });
 
+  /*
+   * Fly-to-cart wiring. The ref is registered per product so a token leaves from
+   * the card that was tapped, not from the first card in the grid.
+   */
+  const cartFlight = useCartFlight();
+
   const handleAddItem = (item: CatalogueProduct) => {
     const payload: Omit<CartItem, 'quantity'> = {
       productId: item.product_id,
@@ -529,6 +535,17 @@ export const CustomerHomeScreen: React.FC = () => {
     const res = addToCart(payload);
     if (res.switchedStore) {
       setPendingSwitchItem(payload);
+    } else {
+      /*
+       * Only fly when the item actually landed in the basket. A store switch
+       * opens a confirm sheet instead, and animating into the cart at that point
+       * would promise something the user has not agreed to yet.
+       */
+      cartFlight.launch({
+        kind: 'add',
+        productId: item.product_id,
+        glyph: pickProductArt(item.name),
+      });
     }
   };
 
@@ -945,7 +962,15 @@ export const CustomerHomeScreen: React.FC = () => {
             <PopInView key="stepper">
             <View style={styles.stepperBox}>
               <Pressable
-                onPress={() => updateItemQuantity(item.product_id, -1)}
+                ref={cartFlight.refFor(item.product_id)}
+                onPress={() => {
+                  cartFlight.launch({
+                    kind: 'remove',
+                    productId: item.product_id,
+                    glyph: pickProductArt(item.name),
+                  });
+                  updateItemQuantity(item.product_id, -1);
+                }}
                 accessibilityRole="button"
                 accessibilityLabel={`Decrease ${item.name}`}
                 style={styles.stepperBtn}
@@ -968,6 +993,7 @@ export const CustomerHomeScreen: React.FC = () => {
           ) : (
             <PopInView key="add">
               <BouncePress
+                ref={cartFlight.refFor(item.product_id)}
                 onPress={() => handleAddItem(item)}
                 accessibilityRole="button"
                 accessibilityLabel={`${t.addBtn} ${item.name}`}
@@ -1854,37 +1880,7 @@ export const CustomerHomeScreen: React.FC = () => {
         />
       )}
 
-      {/*
-        Sticky cart — one liquid pill.
-
-        This corner has now had three shapes, and the reasons matter:
-          1. free-delivery banner + full-width cart bar (two stacked bars, ate
-             ~12% of the screen, read as a second navbar)
-          2. one combined gold pill (price and delivery nudge competed for the
-             same 300dp)
-          3. separate compact pill + ambient nudge (quiet, but it still left
-             two floating elements for one idea)
-
-        Now: one capsule that says everything at once — how much is in the
-        basket, what it costs, how close free delivery is, and the way in. The
-        delivery progress is no longer a separate chip or a hairline; it is the
-        pill's own fill, so the information costs zero extra vertical space.
-
-        It opens the preview sheet rather than navigating to CartTab, so a
-        glance stays a glance.
-      */}
-      <StickyCartProgressPill
-        itemCount={totalCount}
-        subtotalPaise={totals.subtotalPaise}
-        grandTotalPaise={totals.grandTotalPaise}
-        freeDeliveryThresholdPaise={freeDeliveryThresholdPaise}
-        formatPaise={formatPaise}
-        ctaLabel={t.viewCartBtn}
-        itemsLabel={t.itemsInCart}
-        itemsLabelOne={t.itemsInCartOne}
-        onPressCta={() => setCartPreviewOpen(true)}
-        visible={totalCount > 0}
-      />
+      
 
       {/*
         Cart preview — a fast look, not the cart.

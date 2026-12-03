@@ -148,8 +148,25 @@ const CustomerTabs: React.FC = () => {
       itemCount: cartCount,
       totalPaise: totals.grandTotalPaise,
       remainingForFreePaise,
+      subtotalPaise: totals.subtotalPaise,
+      freeDeliveryThresholdPaise: Math.trunc(zone.freeDeliveryThresholdPaise),
     };
   }, [cartCount, cartItems, zone]);
+
+  /*
+   * Bumped on every basket mutation. The pill pops on it and the flight layer
+   * uses the same signal, so the token landing and the count changing are one
+   * perceived event rather than two.
+   */
+  const [cartPulseKey, setCartPulseKey] = React.useState(0);
+  const lastCartSignature = React.useRef<string>('');
+
+  React.useEffect(() => {
+    const signature = cartItems.map((i) => `${i.productId}:${i.quantity}`).join('|');
+    if (signature === lastCartSignature.current) return;
+    lastCartSignature.current = signature;
+    if (cartItems.length > 0) setCartPulseKey((k) => k + 1);
+  }, [cartItems]);
 
   const navigationForCart = React.useRef<{
     navigate: (name: 'CartTab') => void;
@@ -164,6 +181,7 @@ const CustomerTabs: React.FC = () => {
         return (
           <ZaffTabBar
             {...props}
+            cartPulseKey={cartPulseKey}
             cart={
               cartSummary
                 ? {
