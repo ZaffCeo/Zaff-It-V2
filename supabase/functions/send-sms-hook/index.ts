@@ -44,6 +44,30 @@ const toIndianDigits = (phone: string): string =>
 
 const isDryRun = (): boolean => Deno.env.get('SEND_SMS_DRY_RUN')?.trim() === 'true';
 
+/**
+ * SECURITY (audit 2026-12-02, LOW-2): never log a raw error object here.
+ *
+ * The thrown values in this file can carry the webhook body (which contains the
+ * live OTP) or an upstream response that echoes the request. Supabase function
+ * logs are readable by every project member and are retained, so an OTP in a log
+ * line is an OTP leak. Log a bounded, structured shape instead:
+ *   name + message (truncated) + phone masked to 2 + 4 digits.
+ */
+function safeLog(event: string, err: unknown, phone10?: string): void {
+  const name = err instanceof Error ? err.name : typeof err;
+  const message = err instanceof Error ? err.message : String(err);
+  // Strip anything that looks like a 4-8 digit run (an OTP) before logging.
+  const redacted = message.replace(/\b\d{4,8}\b/g, '«redacted»').slice(0, 200);
+  console.error(
+    JSON.stringify({
+      event,
+      err: name,
+      detail: redacted,
+      phone: phone10 ? `${phone10.slice(0, 2)}******${phone10.slice(-2)}` : undefined,
+    }),
+  );
+}
+
 const sendViaFast2Sms = async (phone10: string, otp: string): Promise<void> => {
   const apiKey = Deno.env.get('FAST2SMS_API_KEY')?.trim();
   if (!apiKey) throw new Error('FAST2SMS_API_KEY is not set');
@@ -112,7 +136,7 @@ Deno.serve(async (req: Request) => {
     };
     payload = new Webhook(secret).verify(rawBody, headers) as HookPayload;
   } catch (err) {
-    console.error('send-sms-hook: signature verification failed', err);
+    safeLog('signature_verification_failed', err);
     return json({ error: 'Invalid signature' }, 401);
   }
 
@@ -133,7 +157,7 @@ Deno.serve(async (req: Request) => {
     console.log(`send-sms-hook: OTP delivered to ${phone10.slice(0, 2)}******${phone10.slice(-2)}`);
     return json({});
   } catch (err) {
-    console.error('send-sms-hook: delivery failed', err);
+    safeLog('delivery_failed', err, phone10);
     return json({ error: 'SMS delivery failed' }, 502);
   }
 });

@@ -1,8 +1,9 @@
 import React, { forwardRef } from 'react';
-import { Text as RNText, TextInput as RNTextInput } from 'react-native';
+import { Text as RNText, TextInput as RNTextInput, StyleSheet } from 'react-native';
 import type { TextProps, TextInputProps } from 'react-native';
 import { useAppStore } from '@/store/useAppStore';
 import { translateText } from '@/i18n/uiText';
+import { indicFontFamilyFor } from '@/i18n/indicFont';
 
 /**
  * Localized Text / TextInput.
@@ -11,6 +12,11 @@ import { translateText } from '@/i18n/uiText';
  * React Native primitives. Static copy is looked up in `i18n/uiText.ts` and
  * rendered in the active language; dynamic values (prices, product names,
  * user data) pass through untouched because they are not catalog keys.
+ *
+ * Devanagari: Hindi / Marwari strings get the bundled Noto face (see
+ * `i18n/indicFont.ts`) so they render identically on every device and never
+ * degrade to ▯▯▯ boxes in a browser without an Indic font. English strings are
+ * returned completely untouched — no font change, no extra style object.
  */
 const localizeChildren = (children: React.ReactNode, language: string): React.ReactNode => {
   if (typeof children === 'string') {
@@ -24,11 +30,27 @@ const localizeChildren = (children: React.ReactNode, language: string): React.Re
   return children;
 };
 
+/** Joins the renderable text of a node so the font check sees the whole string. */
+const flattenText = (node: React.ReactNode): string => {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(flattenText).join('');
+  return '';
+};
+
 export const Text = forwardRef<React.ElementRef<typeof RNText>, TextProps>((props, ref) => {
   const language = useAppStore((s) => s.language);
+  const children = localizeChildren(props.children, language);
+
+  // Only Devanagari content is affected; everything else keeps the exact
+  // style object the caller passed. When a screen set its own family, Noto is
+  // appended to it rather than replacing it — see indicFont.ts.
+  const currentFamily = StyleSheet.flatten(props.style)?.fontFamily;
+  const indicFamily = indicFontFamilyFor(flattenText(children), currentFamily);
+  const style = indicFamily ? [props.style, { fontFamily: indicFamily }] : props.style;
+
   return (
-    <RNText ref={ref} {...props}>
-      {localizeChildren(props.children, language)}
+    <RNText ref={ref} {...props} style={style}>
+      {children}
     </RNText>
   );
 });

@@ -32,6 +32,11 @@ jobs:
       - name: DB invariants (RLS enabled + SECURITY DEFINER search_path)
         run: node scripts/check-db-invariants.mjs
 
+      # Regressions of verified audit findings: demo-auth gating, tokens in
+      # AsyncStorage, REVOKE-from-anon-without-PUBLIC, unguarded webhooks.
+      - name: Security regression gate
+        run: node scripts/security-check.mjs
+
       - name: ESLint (mobile src)
         run: npx eslint apps/mobile/src
 

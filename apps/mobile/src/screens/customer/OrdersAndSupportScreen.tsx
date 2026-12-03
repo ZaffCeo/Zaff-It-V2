@@ -14,6 +14,7 @@ import * as Sharing from 'expo-sharing';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
+import { escHtml } from '@/utils/escapeHtml';
 import {
   BRAND_COLORS,
   RADII,
@@ -167,9 +168,6 @@ const fmtBillDate = (iso: string) => {
 // Invoice-slip HTML (PDF on native via expo-print; print window on web)
 // Order text is customer/merchant-supplied — escape every interpolated value
 // before it enters the invoice HTML.
-const escHtml = (v: string) =>
-  v.replace(/&/g, '&').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
 interface BillCustomer {
   name: string | null;
   phone: string | null;

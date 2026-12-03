@@ -13,6 +13,17 @@
  * result alone is treated as UX signal, never as payment proof.
  */
 
+const TEST_KEY_ID = 'rzp_test_U4wgGfEVOXrjH5';
+
+/**
+ * Resolved lazily on purpose.
+ *
+ * This module is reachable from the navigator's import graph, so a throw at
+ * module scope would white-screen the whole app at boot — for a value that is
+ * only needed the moment checkout opens. Deferring keeps the fail-closed
+ * guarantee (a production build can never charge with the test key) while
+ * leaving browse, cart and order history fully usable.
+ */
 function resolveRazorpayKeyId(): string {
   const keyId = process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID;
   if (keyId) return keyId;
@@ -21,10 +32,26 @@ function resolveRazorpayKeyId(): string {
       'ZAFF-IT misconfigured: EXPO_PUBLIC_RAZORPAY_KEY_ID missing — refusing to open checkout with a test key in production.',
     );
   }
-  return 'rzp_test_U4wgGfEVOXrjH5';
+  return TEST_KEY_ID;
 }
 
-export const RAZORPAY_KEY_ID = resolveRazorpayKeyId();
+let cachedKeyId: string | null = null;
+
+/** Public key id. Throws only when a production build is missing the env key. */
+export function getRazorpayKeyId(): string {
+  if (cachedKeyId === null) cachedKeyId = resolveRazorpayKeyId();
+  return cachedKeyId;
+}
+
+/** Checkout availability without throwing — for rendering UI. */
+export function isCheckoutConfigured(): boolean {
+  try {
+    getRazorpayKeyId();
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const CHECKOUT_SCRIPT_URL = 'https://checkout.razorpay.com/v1/checkout.js';
 
@@ -113,7 +140,7 @@ export async function openRazorpayCheckout(
     };
 
     const rzp = new Ctor({
-      key: input.keyId ?? RAZORPAY_KEY_ID,
+      key: input.keyId ?? getRazorpayKeyId(),
       order_id: input.razorpayOrderId,
       amount: input.amountPaise,
       currency: input.currency ?? 'INR',

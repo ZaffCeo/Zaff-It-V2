@@ -1,9 +1,67 @@
+# Gitleaks — Zaff-It secret scan (audit 2026-12-02)
+#
+# Base: gitleaks' built-in rules. On top of those, project-specific rules cover the
+# credentials this repo actually uses and that generic rules miss.
+
 [extend]
 useDefault = true
+
+[[rules]]
+id = "zaff-supabase-service-role"
+description = "Supabase service_role JWT — full RLS bypass if leaked"
+# A service_role JWT carries "role":"service_role" in its (base64) payload.
+regex = '''"role"\s*:\s*"service_role"'''
+entropy = 3.5
+keywords = ["service_role"]
+
+[[rules]]
+id = "zaff-razorpay-live-key"
+description = "Razorpay live key id — must never reach a client bundle"
+regex = '''rzp_live_[A-Za-z0-9]{14}'''
+keywords = ["rzp_live"]
+
+[[rules]]
+id = "zaff-razorpay-webhook-secret"
+description = "Razorpay webhook signing secret assignment"
+regex = '''(?i)RAZORPAY_WEBHOOK_SECRET\s*[:=]\s*['"]?(?!\$\{|<|xxx|your)[A-Za-z0-9_\-]{12,}'''
+keywords = ["RAZORPAY_WEBHOOK_SECRET"]
+
+[[rules]]
+id = "zaff-fast2sms-key"
+description = "Fast2SMS API key (live SMS / OTP gateway)"
+regex = '''(?i)FAST2SMS_API_KEY\s*[:=]\s*['"]?(?!\$\{|<|xxx|your)[A-Za-z0-9]{20,}'''
+keywords = ["FAST2SMS_API_KEY"]
+
+[[rules]]
+id = "zaff-r2-secret"
+description = "Cloudflare R2 secret access key (product/KYC uploads)"
+regex = '''(?i)R2_SECRET_ACCESS_KEY\s*[:=]\s*['"]?(?!\$\{|<|xxx|your)[A-Za-z0-9/+=]{30,}'''
+keywords = ["R2_SECRET_ACCESS_KEY"]
 
 [allowlist]
 description = "Zaff-It allowlist"
 paths = [
+  # Templates and migration notes legitimately quote placeholder env names.
   '''\.env\.example''',
   '''infrastructure/database/''',
+  '''docs/''',
+  # Connection guide ships copy-paste commands with placeholder values.
+  '''BACKEND_CONNECT\.md''',
+  # The regression gate contains fake patterns by design.
+  '''scripts/security-check\.mjs''',
+  # This config file quotes every rule's own regex, so it always matches itself.
+  # Exempting the file is narrower than exempting the pattern text, which would
+  # have hidden a real "role":"service_role" JWT anywhere else in the tree.
+  '''\.gitleaks\.toml''',
+]
+regexes = [
+  # Deliberate placeholders used across docs and .env.example.
+  '''your-[\w-]+''',
+  '''xxxxxxxx+''',
+  '''placeholder''',
+  # Abbreviated sample JWT in BACKEND_CONNECT.md — literally `eyJhbGciOi...`
+  # followed by prose, never a usable token.
+  '''eyJhbGciOi\.\.\.''',
+  # Founder demo account: a dev-only fixture gated by __DEV__ (services/otpAuth.ts).
+  '''demo0000000000@demo\.zaff-it\.app''',
 ]

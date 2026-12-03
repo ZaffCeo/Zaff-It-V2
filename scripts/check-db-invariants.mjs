@@ -12,7 +12,7 @@
  *
  * Static analysis only (no DB connection), so it runs on every PR.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 const DIR = 'infrastructure/database';
@@ -104,6 +104,58 @@ for (const t of [...tables.values()].sort((a, b) => a.name.localeCompare(b.name)
       problems.push(
         `public.${t.name}: RLS enabled but no policy — add a policy, or add it to INTERNAL_ONLY if it is service-role/RPC only`,
       );
+    }
+  }
+}
+
+// ── Grant hygiene ──────────────────────────────────────────────────────────
+// Two traps that silently produce a no-op migration:
+//  1. REVOKE … FROM anon without PUBLIC — the default `{=X/postgres,…}` PUBLIC
+//     grant means anon keeps EXECUTE anyway.
+//  2. A signature containing parameter NAMES (p_cart_id uuid, …) can never
+//     match at grant time. Type-only, or oidvectortypes(), is required.
+for (const f of files) {
+  const sql = strip(readFileSync(join(DIR, f), 'utf8'));
+  const revokes = sql.match(/REVOKE\s+EXECUTE\s+ON\s+FUNCTION[^;]*;/gi) ?? [];
+  for (const r of revokes) {
+    const m = /ON\s+FUNCTION\s+([^\s;]+)\s*\(([^)]*)\)/i.exec(r);
+    if (!m) continue;
+    const [, name, args] = m;
+    if (/\bFROM\b[^;]*\banon\b/i.test(r) && !/\bPUBLIC\b/i.test(r)) {
+      problems.push(
+        `${f}: REVOKE on ${name} targets anon without PUBLIC — anon inherits the ` +
+          'default PUBLIC grant, so this revoke is a no-op',
+      );
+    }
+    if (m && /(^|,)\s*p_\w+\s+\w/.test(args)) {
+      problems.push(
+        `${f}: REVOKE on ${name}() uses parameter NAMES in the signature — it will ` +
+          'never match. Use types only (uuid, text, …) or oidvectortypes()',
+      );
+    }
+  }
+}
+
+// ── RLS test files must stay transaction-wrapped and self-verifying ────────
+// A test that seeds data without a ROLLBACK, or that never asserts, is worse
+// than no test: it looks like coverage and leaves rows behind.
+const TESTS = 'infrastructure/tests';
+if (existsSync(TESTS)) {
+  for (const f of readdirSync(TESTS).filter((x) => x.endsWith('.sql'))) {
+    const sql = readFileSync(join(TESTS, f), 'utf8');
+    const body = strip(sql);
+    if (!/\bROLLBACK\b/i.test(body)) {
+      problems.push(`${TESTS}/${f}: seeds rows but has no ROLLBACK — not safe against prod`);
+    }
+    if (!/RAISE\s+EXCEPTION/i.test(body)) {
+      problems.push(`${TESTS}/${f}: contains no assertion (RAISE EXCEPTION) — asserts nothing`);
+    }
+    // Any trigger disabled for the run must be re-enabled in the same file.
+    const disabled = [...body.matchAll(/DISABLE\s+TRIGGER\s+(\w+)/gi)].map((m) => m[1]);
+    for (const t of disabled) {
+      if (!new RegExp(`ENABLE\\s+TRIGGER\\s+${t}`, 'i').test(body)) {
+        problems.push(`${TESTS}/${f}: disables trigger ${t} but never re-enables it`);
+      }
     }
   }
 }

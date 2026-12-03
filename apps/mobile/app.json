@@ -18,7 +18,8 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.zafftechnology.zaffit",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "ZAFF-IT uses your location to check delivery availability in Makrana and show nearby stores."
+        "NSLocationWhenInUseUsageDescription": "ZAFF-IT uses your location to check delivery availability in Makrana and show nearby stores.",
+        "NSFaceIDUsageDescription": "ZAFF-IT uses Face ID to unlock the app and protect your wallet, orders and settlement details."
       }
     },
     "android": {
@@ -37,7 +38,8 @@
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.VIBRATE",
         "android.permission.INTERNET",
-        "android.permission.ACCESS_NETWORK_STATE"
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.USE_BIOMETRIC"
       ],
       "blockedPermissions": [
         "android.permission.ACCESS_BACKGROUND_LOCATION",
@@ -64,12 +66,21 @@
           }
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow ZAFF-IT to use Face ID to unlock the app."
+        }
+      ]
     ],
     "extra": {
       "eas": {
         "projectId": "d48d6bd3-616f-4087-a422-cf285e4f8d40"
       }
+    },
+    "web": {
+      "lang": "hi"
     }
   }
 }
