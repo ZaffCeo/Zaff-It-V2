@@ -108,27 +108,6 @@ export const FALLBACK_STORES: StoreInfo[] = [
   },
 ];
 
-export const ZAFFY_QUICK_PROMPTS = [
-  {
-    id: 'recipe',
-    label: 'Recipe Shopping',
-    icon: 'restaurant-outline' as const,
-    prompt: 'Recipe Shopping: suggest ingredients for dinner from nearby Makrana stores',
-  },
-  {
-    id: 'budget',
-    label: '₹500 Budget',
-    icon: 'basket-outline' as const,
-    prompt: '₹500 Budget: build a daily essentials basket under ₹500',
-  },
-  {
-    id: 'family',
-    label: 'For 4 people',
-    icon: 'people-outline' as const,
-    prompt: 'For 4 people: groceries and breakfast staples for a family of four',
-  },
-];
-
 export const FALLBACK_PRODUCTS: CatalogueProduct[] = [
   {
     product_id: 'prod_zf_banana',
