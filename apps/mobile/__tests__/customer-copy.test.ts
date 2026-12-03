@@ -1,0 +1,143 @@
+/**
+ * Customer-facing copy hygiene — pins the 2026-12-03 screen audit fixes.
+ *
+ * The audit found the same class of bug repeated across a dozen screens:
+ * engineering vocabulary, version numbers, placeholder tokens and Hinglish
+ * leaking into English customer UI. Each case below is a string that shipped
+ * to production and was visible on a live route.
+ *
+ * These are deliberately string-level assertions against the source files. It
+ * is a blunt tool, but it fails loudly the moment someone pastes the old copy
+ * back, and it costs nothing at runtime.
+ *
+ * Run with: node --test apps/mobile/__tests__/*.test.ts
+ */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const ROOT = join(import.meta.dirname, '..', 'src');
+const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
+
+/** Customer UI files that must never contain engineering vocabulary. */
+const CUSTOMER_UI = [
+  'screens/customer/AccountComplianceScreen.tsx',
+  'screens/customer/WalletScreen.tsx',
+  'screens/customer/ProScreen.tsx',
+  'screens/customer/AddressBookScreen.tsx',
+  'screens/customer/LoginOtpScreen.tsx',
+  'screens/customer/CategoryDeepDiveScreen.tsx',
+];
+
+/** Strips block and line comments so a code comment explaining a fix is not a
+ *  failure. Line numbers are preserved. */
+function withoutComments(src: string): string {
+  return src
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    .replace(/(^|[^:])\/\/[^\n]*/g, (m, p1: string) => p1 + ' '.repeat(m.length - p1.length));
+}
+
+test('no backend vocabulary reaches customer copy', () => {
+  const banned = [
+    'RLS-protected',
+    'Supabase Postgres',
+    'row-level security',
+    'server-side webhook',
+    'wallet ledger',
+    'Included in Checkout v',
+  ];
+  const offenders: string[] = [];
+  for (const file of CUSTOMER_UI) {
+    const src = withoutComments(read(file));
+    for (const phrase of banned) {
+      if (src.includes(phrase)) offenders.push(`${file}: "${phrase}"`);
+    }
+  }
+  assert.deepEqual(offenders, []);
+});
+
+test('"CURRENT ACTIVE" (ungrammatical) never returns', () => {
+  const src = withoutComments(read('screens/customer/AccountComplianceScreen.tsx'));
+  assert.equal(src.includes('CURRENT ACTIVE'), false);
+});
+
+test('"ZaffmIND" typo stays fixed everywhere', () => {
+  const files = [
+    'screens/customer/LoginOtpScreen.tsx',
+    'screens/customer/SplashAndOnboardingScreen.tsx',
+    'i18n/uiTextExtra.ts',
+  ];
+  for (const file of files) {
+    assert.equal(read(file).includes('ZaffmIND'), false, `${file} still says ZaffmIND`);
+  }
+});
+
+test('guest mode never shows a fake phone number or a destructive account action', () => {
+  // The demo address book seeded +91 9876543210 into a Guest's Address screen.
+  const address = read('screens/customer/AddressBookScreen.tsx');
+  assert.equal(
+    withoutComments(address).includes('9876543210'),
+    false,
+    'AddressBookScreen must not seed a placeholder phone',
+  );
+
+  // Delete/logout are meaningless without an account, and were shown anyway.
+  const account = withoutComments(read('screens/customer/AccountComplianceScreen.tsx'));
+  for (const marker of ['deleteAccountTitle', 'logoutBtn']) {
+    const idx = account.indexOf(marker);
+    assert.notEqual(idx, -1, `${marker} disappeared — update this test`);
+    const window = account.slice(Math.max(0, idx - 400), idx);
+    assert.match(
+      window,
+      /!isGuest/,
+      `${marker} must be guarded by !isGuest`,
+    );
+  }
+});
+
+test('Wallet shows an empty state instead of a blank card', () => {
+  const wallet = read('screens/customer/WalletScreen.tsx');
+  assert.match(wallet, /No transactions yet/);
+});
+
+test('the tier bar can actually read 0%', () => {
+  const wallet = read('screens/customer/WalletScreen.tsx');
+  // A floor like Math.max(6, …) painted progress at zero coins.
+  assert.equal(
+    /Math\.max\(\s*[1-9]\d*\s*,\s*Math\.round\(tier\.progress/.test(wallet),
+    false,
+    'tier progress must not have a non-zero floor',
+  );
+});
+
+test('English Pro copy carries no Hinglish', () => {
+  const pro = withoutComments(read('screens/customer/ProScreen.tsx'));
+  for (const phrase of ['har dost join', 'Iske baad', 'pehla month', 'Har order pe']) {
+    assert.equal(pro.includes(phrase), false, `ProScreen still says "${phrase}"`);
+  }
+});
+
+test('the Pro button never rests on an ellipsis', () => {
+  const pro = read('screens/customer/ProScreen.tsx');
+  assert.equal(pro.includes("? '…'"), false);
+});
+
+test('Zaffy prompt has a real question, not the ZAF placeholder', () => {
+  const zaffy = read('screens/customer/ZaffyChatScreen.tsx');
+  assert.equal(zaffy.includes('my order ZAF'), false);
+});
+
+test('localized TextInput applies the Indic face to its placeholder', () => {
+  // The ▯▯▯ bug: the placeholder was translated to Devanagari but the input
+  // applied no font, so browsers without an Indic face drew boxes.
+  const src = read('components/LocalizedText.tsx');
+  const inputBlock = src.slice(src.indexOf('export const TextInput'));
+  assert.match(inputBlock, /indicFontFamilyFor\(/, 'TextInput must resolve an Indic family');
+  assert.match(inputBlock, /style=\{style\}/, 'TextInput must apply the resolved style');
+});
+
+test('web placeholder inherits the input font', () => {
+  const html = readFileSync(join(ROOT, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /input::placeholder[\s\S]{0,120}font-family:\s*inherit/);
+});

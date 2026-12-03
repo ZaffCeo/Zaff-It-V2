@@ -17,6 +17,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { BRAND_COLORS, TYPOGRAPHY, SPACING, RADII } from '@zaff-it/shared/tokens';
 import type { CustomerStackParamList } from '@/navigation/RootNavigator';
+import { useAppStore } from '@/store/useAppStore';
 import {
   zaffyApi,
   ZaffyApiError,
@@ -41,7 +42,7 @@ interface ChatBubble {
 const SUGGESTIONS = [
   'I need 2 kg mangoes and 1 litre milk',
   'Where can I get the cheapest apple?',
-  'Where is my order ZAF?',
+  'Where is my order?',
   'Suggest fruits for today',
 ];
 
@@ -81,13 +82,21 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const [bubbles, setBubbles] = useState<ChatBubble[]>([]);
   const [input, setInput] = useState(initialQuery);
   const [sending, setSending] = useState(false);
+  // Last failed prompt, so the error bubble can offer Retry instead of dead-ending.
+  const [retryPrompt, setRetryPrompt] = useState<{ text: string; error: string } | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [mode, setMode] = useState<'user' | 'anon'>('user');
   const [limitToast, setLimitToast] = useState<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<ZaffyConversation[]>([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [locale, setLocale] = useState<ZaffyLocale>('hinglish');
+  // Start in the customer's app language. Defaulting to Hinglish meant an
+  // English user met Hindi-accented replies on their first message. Marwari has
+  // no server locale, so it falls back to Hindi (same script, understood).
+  const appLanguage = useAppStore((s) => s.language);
+  const localeForApp = (l: string): ZaffyLocale =>
+    l === 'en' ? 'en-IN' : l === 'hi-Latn' ? 'hinglish' : 'hi';
+  const [locale, setLocale] = useState<ZaffyLocale>(() => localeForApp(appLanguage));
   const [memoryEnabled, setMemoryEnabled] = useState(true);
   const [memories, setMemories] = useState<ZaffyMemory[]>([]);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
@@ -125,6 +134,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
       setLimitToast(null);
       try {
         const res = await zaffyApi.chat(query, convId ?? conversationId, locale);
+        setRetryPrompt(null);
         setMode(res.mode);
         if (res.conversation_id) setConversationId(res.conversation_id);
         pushBubble({
@@ -144,6 +154,9 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 ? 'Your sign-in expired. Please sign in again.'
                 : e.message
             : 'No network connection. Please check your internet.';
+        /* A dead-end error bubble leaves the customer with no action but typing
+           the same question again. Keep the prompt so Retry can resend it. */
+        setRetryPrompt({ text, error: msg });
         pushBubble({ id: uid(), kind: 'error', text: msg });
         if (e instanceof ZaffyApiError && e.status === 429) setLimitToast('You can send up to 10 messages per minute.');
       } finally {
@@ -286,11 +299,33 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
       );
     }
     if (item.kind === 'error') {
+      // Offer a way forward on the LAST error only — older ones are history.
+      const isLatestError = retryPrompt !== null && item.text === retryPrompt.error && item === bubbles[bubbles.length - 1];
       return (
         <View style={styles.zaffyRow}>
           <View style={styles.errorBubble}>
             <Ionicons name="alert-circle" size={14} color={BRAND_COLORS.charcoalBlack} />
             <Text style={styles.errorText}>{item.text}</Text>
+            {isLatestError && (
+              <Pressable
+                onPress={() => {
+                  const pending = retryPrompt;
+                  setRetryPrompt(null);
+                  if (pending) {
+                    // Drop the failed bubble pair before resending, so a retry
+                    // does not leave the question twice in the transcript.
+                    setBubbles((prev) => prev.slice(0, -2));
+                    void send(pending.text, conversationId);
+                  }
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Retry sending your message"
+                style={styles.retryBtn}
+              >
+                <Ionicons name="refresh" size={13} color={BRAND_COLORS.charcoalBlack} />
+                <Text style={styles.retryBtnText}>Retry</Text>
+              </Pressable>
+            )}
           </View>
         </View>
       );
@@ -501,7 +536,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
               <Text style={styles.modalTitle}>Zaffy settings</Text>
               <Text style={styles.sectionLabel}>Language</Text>
               <View style={styles.langRow}>
-                {(['hinglish', 'hi', 'en-IN'] as ZaffyLocale[]).map((l) => (
+                {(['en-IN', 'hi', 'hinglish'] as ZaffyLocale[]).map((l) => (
                   <Pressable
                     key={l}
                     onPress={() => void changeLocale(l)}
@@ -651,11 +686,27 @@ const styles = StyleSheet.create({
   errorBubble: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 6,
+    flexShrink: 1,
     backgroundColor: 'rgba(255,107,107,0.14)',
     borderRadius: RADII.md,
     paddingHorizontal: 12,
     paddingVertical: 9,
+  },
+  retryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADII.full ?? 999,
+    backgroundColor: BRAND_COLORS.goldenYellow,
+  },
+  retryBtnText: {
+    color: BRAND_COLORS.charcoalBlack,
+    fontSize: 12,
+    fontWeight: '700',
   },
   errorText: { fontSize: TYPOGRAPHY.bodySm.fontSize, color: '#FFD9D9', fontWeight: '600', flexShrink: 1 },
   systemRow: { alignItems: 'center', marginVertical: 6 },

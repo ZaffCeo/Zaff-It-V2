@@ -621,24 +621,28 @@ export const AccountComplianceScreen: React.FC = () => {
                 >
                   {profile.fullName ?? (isGuest ? t.guestProfileTileLabel : 'Set your name')}
                 </Text>
-                <Pressable
-                  onPress={() => {
-                    setNameDraft(profile.fullName ?? '');
-                    setNameModalOpen(true);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Edit name"
-                  style={[
-                    styles.nameEditBtn,
-                    { backgroundColor: surface.surface2, borderColor: surface.border },
-                  ]}
-                >
-                  <Ionicons
-                    name="pencil"
-                    size={14}
-                    color={surface.textSecondary}
-                  />
-                </Pressable>
+                {/* Guest has no profile yet — an edit pencil next to "Sign in" invites
+                    them to rename nobody. The sign-in CTA below is the action. */}
+                {!isGuest && (
+                  <Pressable
+                    onPress={() => {
+                      setNameDraft(profile.fullName ?? '');
+                      setNameModalOpen(true);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Edit name"
+                    style={[
+                      styles.nameEditBtn,
+                      { backgroundColor: surface.surface2, borderColor: surface.border },
+                    ]}
+                  >
+                    <Ionicons
+                      name="pencil"
+                      size={14}
+                      color={surface.textSecondary}
+                    />
+                  </Pressable>
+                )}
               </View>
               <Text style={[styles.heroPhone, { color: surface.textMuted }]}>
                 {profile.phone ?? phone ?? '—'}
@@ -964,7 +968,7 @@ export const AccountComplianceScreen: React.FC = () => {
               icon="medkit-outline"
               title="Medicine Delivery"
               subtitle="₹69 din · ₹99 raat (10PM–6AM)"
-              note="Included in Checkout v5"
+              note="Coming to checkout soon"
               onPress={() => showComingSoon('Medicine')}
             />
             <ComingSoonCard
@@ -1078,7 +1082,7 @@ export const AccountComplianceScreen: React.FC = () => {
                 {role === 'customer' && (
                   <View style={[styles.activePill, { backgroundColor: BRAND_COLORS.electricGreen }]}>
                     <Ionicons name="checkmark" size={11} color={BRAND_COLORS.pureWhite} />
-                    <Text style={styles.activePillText}>CURRENT ACTIVE</Text>
+                    <Text style={styles.activePillText}>CURRENTLY ACTIVE</Text>
                   </View>
                 )}
               </View>
@@ -1112,7 +1116,7 @@ export const AccountComplianceScreen: React.FC = () => {
                     <View style={[styles.activePill, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
                       <Ionicons name="checkmark" size={11} color={BRAND_COLORS.charcoalBlack} />
                       <Text style={[styles.activePillText, { color: BRAND_COLORS.charcoalBlack }]}>
-                        CURRENT ACTIVE
+                        CURRENTLY ACTIVE
                       </Text>
                     </View>
                   ) : (
@@ -1171,7 +1175,7 @@ export const AccountComplianceScreen: React.FC = () => {
                   {role === 'rider' && (
                     <View style={[styles.activePill, { backgroundColor: BRAND_COLORS.electricGreen }]}>
                       <Ionicons name="checkmark" size={11} color={BRAND_COLORS.pureWhite} />
-                      <Text style={styles.activePillText}>CURRENT ACTIVE</Text>
+                      <Text style={styles.activePillText}>CURRENTLY ACTIVE</Text>
                     </View>
                   )}
                 </View>
@@ -1216,7 +1220,7 @@ export const AccountComplianceScreen: React.FC = () => {
                   {role === 'admin' && (
                     <View style={[styles.activePill, { backgroundColor: BRAND_COLORS.electricGreen }]}>
                       <Ionicons name="checkmark" size={11} color={BRAND_COLORS.pureWhite} />
-                      <Text style={styles.activePillText}>CURRENT ACTIVE</Text>
+                      <Text style={styles.activePillText}>CURRENTLY ACTIVE</Text>
                     </View>
                   )}
                 </View>
@@ -1276,7 +1280,7 @@ export const AccountComplianceScreen: React.FC = () => {
           >
             <Ionicons name="shield-checkmark" size={15} color={BRAND_COLORS.electricGreen} />
             <Text style={[styles.trustText, { color: surface.textPrimary }]}>
-              Your data is RLS-protected · No profiling · Your phone number is never exposed
+              Only you can see your account · No profiling · Your phone number is never exposed
             </Text>
           </View>
 
@@ -1300,32 +1304,38 @@ export const AccountComplianceScreen: React.FC = () => {
             mode={mode}
             icon="server-outline"
             title="Data Safety"
-            subtitle="Supabase Postgres + row-level security + encrypted sessions"
+            subtitle="Private by default · Encrypted sessions · You can delete anytime"
             tint={BRAND_COLORS.goldenYellow}
             onPress={() => setLegalModal('privacy')}
             last
           />
-          <View style={styles.deleteWrap}>
-            <PrimaryButton
-              label={t.deleteAccountTitle}
-              variant="danger"
-              onPress={() => setDeleteModalOpen(true)}
-              mode="light"
-              icon="trash-outline"
-            />
-            <Text style={[styles.deleteFoot, { color: surface.textMuted }]}>
-              Deletion is immediate — wallet coins and your ZaffID are removed as well
-            </Text>
-          </View>
+          {/* A guest has no account to delete. Showing a red destructive button to
+              someone who never signed in is how you scare a first-time visitor off. */}
+          {!isGuest && (
+            <View style={styles.deleteWrap}>
+              <PrimaryButton
+                label={t.deleteAccountTitle}
+                variant="danger"
+                onPress={() => setDeleteModalOpen(true)}
+                mode="light"
+                icon="trash-outline"
+              />
+              <Text style={[styles.deleteFoot, { color: surface.textMuted }]}>
+                Deletion is immediate — wallet coins and your ZaffID are removed as well
+              </Text>
+            </View>
+          )}
         </SectionCard>
 
-        <PrimaryButton
-          label={t.logoutBtn}
-          variant="outline"
-          onPress={handleSignOut}
-          mode="light"
-          icon="log-out-outline"
-        />
+        {!isGuest && (
+          <PrimaryButton
+            label={t.logoutBtn}
+            variant="outline"
+            onPress={handleSignOut}
+            mode="light"
+            icon="log-out-outline"
+          />
+        )}
       </ScrollView>
 
       {/* ── Name edit modal ────────────────────────────────────────── */}
