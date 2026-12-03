@@ -51,7 +51,7 @@ import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
-import LottieView from 'lottie-react-native';
+import { LocalLottie } from '@/components/LocalLottie';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import {
   BRAND_COLORS,
@@ -256,11 +256,10 @@ const ZaffDisc: React.FC<{
             // Wrapper (not a prop) so the web renderer can never steal the tap
             // from the Pressable beneath it.
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-              <LottieView
+              <LocalLottie
                 source={require('../assets/lottie/zaff-shimmer.json')}
                 autoPlay
                 loop
-                resizeMode="cover"
                 style={styles.discLottie}
               />
             </View>
@@ -283,12 +282,11 @@ const ZaffDisc: React.FC<{
       {/* Tap flourish: expanding gold rings, 600ms, plays once per press. */}
       {!reduced && fireTick > 0 ? (
         <View pointerEvents="none" style={styles.discBurst}>
-          <LottieView
+          <LocalLottie
             key={fireTick}
             source={require('../assets/lottie/zaff-indicator.json')}
             autoPlay
             loop={false}
-            resizeMode="cover"
             style={StyleSheet.absoluteFill}
           />
         </View>
