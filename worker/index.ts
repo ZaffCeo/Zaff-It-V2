@@ -2,8 +2,7 @@
  * Zaff-It web serving worker — explicit ASSETS handler.
  * Serves the Expo web export (apps/mobile/dist) with SPA fallback
  * (wrangler.jsonc: not_found_handling = single-page-application) and the
- * security headers that used to live in vercel.json before the move to
- * Cloudflare Workers.
+ * security headers for the Cloudflare Workers deployment.
  */
 interface Env {
   ASSETS: Fetcher;

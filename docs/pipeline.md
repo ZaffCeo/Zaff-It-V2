@@ -32,4 +32,3 @@ https://zaff-it-v2.ripplebitceo.workers.dev LIVE (~2-3 min)
 
 - **Cloudflare Workers `zaff-it-v2`** — ACTIVE production web surface, Git: `ZaffCeo/Zaff-It-V2`, production branch `main`. Build/deploy settings: `docs/DEPLOY_CLOUDFLARE.md`.
 - **Supabase** (`mglypwlmwzktxnvlomke`, ap-south-1) — Postgres + RLS, Auth, Realtime, Edge Functions. Dashboard: https://supabase.com/dashboard/project/mglypwlmwzktxnvlomke
-- **Vercel** ab use nahi hota — project se hata diya gaya (hosting ab Workers par hai).

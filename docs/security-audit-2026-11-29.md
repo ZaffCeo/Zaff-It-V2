@@ -41,7 +41,7 @@ Legend: ✅ FIXED this PR · ✅ ALREADY-CLEAN (verified) · ⚠️ DEFERRED (re
 
 | Item | Status | Explanation |
 | --- | --- | --- |
-| Security headers (web) | ✅ FIXED | `worker/index.ts` now sets HSTS (2y, preload), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera/mic/geo/payment self), DNS-prefetch. (Originally via `vercel.json`; moved to the Worker when hosting moved to Cloudflare.) |
+| Security headers (web) | ✅ FIXED | `worker/index.ts` now sets HSTS (2y, preload), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera/mic/geo/payment self), DNS-prefetch. (Ships from the Worker.) |
 | Content-Security-Policy | ⚠️ DEFERRED | Expo web bundles require inline scripts/styles; a wrong CSP breaks the deployed app and cannot be verified from this sandbox (no egress to the live site). Ship CSP **after** a device-test pass; exact candidate documented in this file's section below. |
 | CORS on edge functions | ✅ ALREADY-CLEAN (documented decision) | All 15 fns send `Access-Control-Allow-Origin: *` — safe here because every state-changing fn requires a Bearer JWT / HMAC signature / secret header (CORS is not the security layer for token-authed APIs; Supabase's own hosted API does the same). Native apps send no `Origin` header and are unaffected by CORS. Restricting origins adds breakage risk (preview domains) with no real gain while tokens gate everything. |
 | Debug mode | ✅ ALREADY-CLEAN | Demo OTP double-gated (`EXPO_PUBLIC_ENV !== 'production'` && `EXPO_PUBLIC_DEMO_OTP !== 'false'`). Sandbox/preview harness stubs never ship (`tsconfig` excludes tests). |

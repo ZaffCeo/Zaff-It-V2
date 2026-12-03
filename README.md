@@ -200,8 +200,7 @@ cost hours: [`docs/DEPLOY_CLOUDFLARE.md`](docs/DEPLOY_CLOUDFLARE.md).
 
 **Native (EAS).** Profiles in `apps/mobile/eas.json`.
 
-There is no Vercel project any more — hosting moved to Cloudflare Workers, and the
-security headers that used to live in `vercel.json` now ship from `worker/index.ts`.
+Hosting runs on Cloudflare Workers; security headers ship from `worker/index.ts`.
 
 ---
 
