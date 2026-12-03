@@ -31,7 +31,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: echo "sha=$(git merge-base ${{ github.event.pull_request.base.sha }} HEAD)" >> "$GITHUB_OUTPUT"
 
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BASE_REF: ${{ steps.base.outputs.sha }}
