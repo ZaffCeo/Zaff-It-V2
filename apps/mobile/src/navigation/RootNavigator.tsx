@@ -147,11 +147,13 @@ const CustomerTabs: React.FC = () => {
           title: 'Explore',
         }}
       />
+      {/* Order matters: the tab bar raises the ZAFF medallion on the middle
+          slot, so AccountTab must stay exactly in the centre. */}
       <CustomerTab.Screen
-        name="TrackingTab"
-        component={OrdersAndSupportScreen}
+        name="AccountTab"
+        component={AccountComplianceScreen}
         options={{
-          title: 'Orders',
+          title: 'ZAFF',
         }}
       />
       <CustomerTab.Screen
@@ -163,10 +165,10 @@ const CustomerTabs: React.FC = () => {
         }}
       />
       <CustomerTab.Screen
-        name="AccountTab"
-        component={AccountComplianceScreen}
+        name="TrackingTab"
+        component={OrdersAndSupportScreen}
         options={{
-          title: 'ZAFF',
+          title: 'Orders',
         }}
       />
     </CustomerTab.Navigator>

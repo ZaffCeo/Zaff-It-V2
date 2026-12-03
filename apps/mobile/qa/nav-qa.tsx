@@ -18,9 +18,9 @@ const fakeProps = {
     routes: [
       { key: 'k-home', name: 'HomeTab' },
       { key: 'k-explore', name: 'ExploreTab' },
-      { key: 'k-tracking', name: 'TrackingTab' },
-      { key: 'k-cart', name: 'CartTab', params: undefined },
       { key: 'k-account', name: 'AccountTab' },
+      { key: 'k-cart', name: 'CartTab', params: undefined },
+      { key: 'k-tracking', name: 'TrackingTab' },
     ],
     staged: [],
     history: [],
