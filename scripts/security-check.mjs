@@ -7,8 +7,8 @@
  *
  *   AUTH-1  Demo sign-in must be gated by `__DEV__`. Gating only on
  *           EXPO_PUBLIC_ENV is fail-OPEN: a build that forgets the env var
- *           behaves like a dev build. Verified live on 2026-12-02 — the Vercel
- *           production project had neither EXPO_PUBLIC_ENV nor
+ *           behaves like a dev build. Verified live on 2026-12-02 — the production
+ *           deployment had neither EXPO_PUBLIC_ENV nor
  *           EXPO_PUBLIC_DEMO_OTP set, so the `?role=admin` path was reachable.
  *
  *   AUTH-2  The `?role=` dev session switch must never be reachable in a

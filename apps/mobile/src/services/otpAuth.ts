@@ -15,7 +15,7 @@
  *
  * The previous gate was `EXPO_PUBLIC_ENV !== 'production'`, i.e. fail-OPEN: a
  * build that simply never set EXPO_PUBLIC_ENV behaved exactly like a dev build.
- * Verified in production on 2026-12-02: the Vercel project `zaff-it` had no
+ * Verified in production on 2026-12-02: the production deployment had no
  * EXPO_PUBLIC_ENV and no EXPO_PUBLIC_DEMO_OTP, yet demo mode was reachable
  * because demo constants are inlined into the public bundle and `?role=admin`
  * is honoured by LoginOtpScreen.

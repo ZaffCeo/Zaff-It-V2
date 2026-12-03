@@ -34,8 +34,8 @@ code. Anything not ✅ is a real gate — not a note.
 |---|---|---|
 | 1 | **Get CI actually running.** PR #103/#104/#105 have **zero** GitHub Actions runs — the queue never executed them. | Every gate above is *local*. If the workflow has never run on a PR, nothing has been proven about the pipeline itself. |
 | 2 | **Rotate any secret that was ever pasted in chat or a screenshot.** | Rotation is cheap; assuming nothing leaked is not. |
-| 3 | **Confirm `EXPO_PUBLIC_DEMO_OTP` and `EXPO_PUBLIC_ENV` are unset in Vercel.** | Belt-and-braces on top of `__DEV__`. If either appears, demo mode re-arms in dev builds. |
-| 4 | **`EXPO_PUBLIC_RAZORPAY_KEY_ID` must exist before any paid launch.** | It is absent from the Vercel env today → checkout cannot open the Razorpay SDK. |
+| 3 | **Confirm `EXPO_PUBLIC_DEMO_OTP` and `EXPO_PUBLIC_ENV` are unset in the production deployment.** | Belt-and-braces on top of `__DEV__`. If either appears, demo mode re-arms in dev builds. |
+| 4 | **`EXPO_PUBLIC_RAZORPAY_KEY_ID` must exist before any paid launch.** | It is absent from the production env today → checkout cannot open the Razorpay SDK. |
 | 5 | **SMS gateway: set `FAST2SMS_API_KEY` + `SEND_SMS_HOOK_SECRET`, then flip `sms_autoconfirm` to false and `rate_limit_sms_sent` 30 → 5.** | Until then, any phone number can be "confirmed" without an OTP, and SMS-toll abuse is possible once a provider is live. |
 | 6 | **Enable passkey** in the Supabase dashboard (`passkey_enabled` + `webauthn_rp_id` + origins). | Cannot be set via the API/connector. Already on your list. |
 
