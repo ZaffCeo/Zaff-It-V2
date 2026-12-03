@@ -28,9 +28,11 @@ import {
   BRAND_GRADIENTS,
   GLOW,
   RADII,
+  SEMANTIC_RAMPS,
   SPACING,
   STATUS_COLORS,
   SURFACE_CREAM,
+  SURFACE_DARK,
   TOUCH_TARGETS,
   TYPOGRAPHY,
   pickProductArt,
@@ -1130,7 +1132,7 @@ export const CustomerHomeScreen: React.FC = () => {
           </Text>
         </View>
         <View style={[styles.etaPill, { backgroundColor: BRAND_COLORS.goldSoft }]}>
-          <Ionicons name="flash" size={13} color="#8A6D00" />
+          <Ionicons name="flash" size={13} color={BRAND_COLORS.goldInkDeep} />
           <Text style={styles.etaPillText}>25-30 MIN</Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color={surface.textSecondary} />
@@ -1377,7 +1379,7 @@ export const CustomerHomeScreen: React.FC = () => {
           style={styles.catGridTileRequest}
         >
           <LinearGradient
-            colors={['#121316', '#2A2110']}
+            colors={[SURFACE_DARK.background, BRAND_GRADIENTS.goldHalo[0]]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.catGridTileRequestGradient}
@@ -2477,7 +2479,7 @@ const styles = StyleSheet.create({
   activeFilterText: { fontSize: 12, fontWeight: '700', maxWidth: 220 },
   activeFilterClear: { marginLeft: 2 },
   taglineMuted: { fontSize: 16, fontWeight: '700', letterSpacing: 0.3 },
-  taglineHighlight: { fontSize: 16, fontWeight: '900', color: '#FFD600', letterSpacing: 0.4 },
+  taglineHighlight: { fontSize: 16, fontWeight: '900', color: BRAND_COLORS.goldenYellow, letterSpacing: 0.4 },
   speedBadge: {
     marginLeft: 8,
     backgroundColor: '#1C1F24',
@@ -2487,7 +2489,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#2D3239',
   },
-  speedBadgeText: { fontSize: 10, fontWeight: '800', color: '#FFD600', letterSpacing: 0.5 },
+  speedBadgeText: { fontSize: 10, fontWeight: '800', color: BRAND_COLORS.goldenYellow, letterSpacing: 0.5 },
   searchWrap: {
     // Full-bleed: bar spans the whole screen width (screen yaha se waha)
     marginHorizontal: 0,
@@ -2535,7 +2537,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   searchCursor: {
-    color: '#FFD600', // glowing gold caret |
+    color: BRAND_COLORS.goldenYellow, // glowing brand caret |
     fontSize: 16,
     fontWeight: '800',
     marginLeft: 2,
@@ -2557,7 +2559,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 4,
   },
   askZaffyCard: {
-    backgroundColor: '#FFF3C4',
+    backgroundColor: BRAND_COLORS.goldSoft,
     borderRadius: RADII.xl,
     borderWidth: 1,
     borderColor: BRAND_COLORS.goldenYellow,
@@ -2624,7 +2626,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   promoBanner: {
-    backgroundColor: '#FFD54F',
+    backgroundColor: BRAND_COLORS.goldMid,
     borderRadius: RADII.lg,
     padding: SPACING.sm,
     gap: SPACING.sm,
@@ -2751,7 +2753,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.md,
-    backgroundColor: '#FEF3C7',
+    backgroundColor: SEMANTIC_RAMPS.warning.surface,
     borderRadius: RADII.lg,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.md,
@@ -3111,7 +3113,7 @@ const styles = StyleSheet.create({
   couponSub: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '700',
-    color: '#3B2E06',
+    color: BRAND_COLORS.goldInkDeep,
     marginTop: 2,
   },
   couponCodeRow: {
@@ -3643,7 +3645,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 5,
-    backgroundColor: '#FFEB99',
+    backgroundColor: BRAND_COLORS.goldSoftStrong,
     borderRadius: RADII.sm,
     paddingHorizontal: SPACING.sm,
     paddingVertical: 7,

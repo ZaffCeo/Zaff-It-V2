@@ -19,8 +19,8 @@ import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 const CONFETTI_COLORS = [
   BRAND_COLORS.goldenYellow,
   BRAND_COLORS.electricGreen,
-  '#FBF8F1',
-  '#EFC94C',
+  BRAND_COLORS.cream,
+  BRAND_COLORS.goldMid,
   '#8FBF9F',
 ];
 

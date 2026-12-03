@@ -347,7 +347,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
             <Text style={styles.zaffyName}>Zaffy</Text>
             {item.degraded ? (
               <View style={styles.degradedChip}>
-                <Ionicons name="hourglass-outline" size={9} color="#8A6D00" />
+                <Ionicons name="hourglass-outline" size={9} color={BRAND_COLORS.goldInkDeep} />
                 <Text style={styles.degradedChipText}>AI busy</Text>
               </View>
             ) : null}

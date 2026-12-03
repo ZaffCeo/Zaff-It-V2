@@ -10,10 +10,18 @@
     "jsx": "react-native",
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"],
-      "@zaff-it/shared/*": ["../../packages/shared/src/*"],
-      "react-native-svg": ["node_modules/react-native-svg"]
-    }
+      "@/*": [
+        "src/*"
+      ],
+      "@zaff-it/shared/*": [
+        "../../packages/shared/src/*"
+      ],
+      "react-native-svg": [
+        "node_modules/react-native-svg"
+      ]
+    },
+    "allowImportingTsExtensions": true,
+    "noEmit": true
   },
   "include": [
     "App.tsx",
@@ -22,5 +30,8 @@
     "src/**/*.tsx",
     "../../packages/shared/src/**/*.ts"
   ],
-  "exclude": ["node_modules", "dist"]
+  "exclude": [
+    "node_modules",
+    "dist"
+  ]
 }

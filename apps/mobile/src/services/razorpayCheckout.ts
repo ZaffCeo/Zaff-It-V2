@@ -13,6 +13,8 @@
  * result alone is treated as UX signal, never as payment proof.
  */
 
+import { BRAND_COLORS } from '@zaff-it/shared/tokens';
+
 const TEST_KEY_ID = 'rzp_test_U4wgGfEVOXrjH5';
 
 /**
@@ -152,7 +154,7 @@ export async function openRazorpayCheckout(
         email: input.prefillEmail,
       },
       notes: input.orderNumber ? { order_number: input.orderNumber } : undefined,
-      theme: { color: input.themeColor ?? '#FFC703' },
+      theme: { color: input.themeColor ?? BRAND_COLORS.goldenYellow },
       // AUDIT H1: documented callback surface only — `handler` (success),
       // `modal.ondismiss` (closed) and the `payment.failed` event. The old
       // `payment.success/error/dismiss` event names are not documented and

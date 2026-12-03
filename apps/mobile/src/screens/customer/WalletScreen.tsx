@@ -3,7 +3,8 @@
  *
  * Stitch source screens: z_coins_rewards_wallet, z_coins_level_tier_status,
  * how_z_coins_work_faq_guide, zaff_vip_benefits_giveaways.
- * Brand palette: Cyber-Gold #FFC703 on charcoal #121316, fresh-green accents.
+ * Brand palette comes from `packages/shared/src/palette.ts` — one hex drives
+ * every accent here. Never hardcode a brand colour in this file.
  *
  * MVP note: coins state is client-side (demo) until a wallet_ledger table
  * ships; earn rules below mirror the Stitch blueprint (1 coin / ₹10 spent,
@@ -462,7 +463,7 @@ export const WalletScreen: React.FC = () => {
           </Pressable>
         ) : (
         <LinearGradient
-          colors={[BRAND_COLORS.goldenYellowLight, BRAND_COLORS.goldenYellow, '#E0AE00']}
+          colors={[BRAND_COLORS.goldenYellowLight, BRAND_COLORS.goldenYellow, BRAND_COLORS.goldDeep]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.hero}
@@ -486,7 +487,7 @@ export const WalletScreen: React.FC = () => {
           </View>
 
           <View style={styles.heroRateChip}>
-            <Ionicons name="swap-horizontal" size={13} color="#4A3A08" />
+            <Ionicons name="swap-horizontal" size={13} color={BRAND_COLORS.goldInkDeep} />
             <Text style={styles.heroRateText}>10 Z-Coins = ₹1 Direct Cash Discount</Text>
           </View>
 
@@ -1258,9 +1259,9 @@ const styles = StyleSheet.create({
     marginRight: 4,
   },
   heroRight: { flex: 1 },
-  heroLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, color: '#FFDF94' },
+  heroLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, color: 'BRAND_COLORS.goldMid' },
   heroBalance: { fontSize: 44, fontWeight: '900', color: BRAND_COLORS.pureWhite, lineHeight: 52 },
-  heroSub: { fontSize: 12, color: '#D2C5AB', marginTop: 2 },
+  heroSub: { fontSize: 12, color: 'SURFACE_CREAM.borderStrong', marginTop: 2 },
   card: {
     marginHorizontal: 16,
     marginTop: 14,

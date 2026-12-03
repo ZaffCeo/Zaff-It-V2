@@ -16,6 +16,7 @@ import {
   BRAND_COLORS,
   DEPTH,
   RADII,
+  SEMANTIC_RAMPS,
   SPACING,
   SURFACE_DARK,
   SURFACE_LIGHT,
@@ -37,9 +38,9 @@ const TONE_PALETTE = {
   },
   warning: {
     bgDark: 'rgba(245,158,11,0.18)',
-    bgLight: '#FEF3C7',
-    fgDark: '#F59E0B',
-    fgLight: '#92400E',
+    bgLight: SEMANTIC_RAMPS.warning.surface,
+    fgDark: SEMANTIC_RAMPS.warning.textOnDark,
+    fgLight: SEMANTIC_RAMPS.warning.textOnSurface,
   },
   error: {
     bgDark: 'rgba(220,38,38,0.18)',
@@ -57,7 +58,7 @@ const TONE_PALETTE = {
     bgDark: 'rgba(255,199,3,0.16)',
     bgLight: BRAND_COLORS.goldSoft,
     fgDark: BRAND_COLORS.goldenYellow,
-    fgLight: '#8A6D00',
+    fgLight: BRAND_COLORS.goldInkDeep,
   },
 } as const;
 
@@ -277,7 +278,7 @@ export const ComingSoonCard: React.FC<{
   width?: number;
 }> = ({ mode, icon, title, subtitle, note, onPress, width = 210 }) => {
   const surface = surfaceFor(mode);
-  const chipFg = mode === 'dark' ? BRAND_COLORS.goldenYellow : '#8A6D00';
+  const chipFg = mode === 'dark' ? BRAND_COLORS.goldenYellow : BRAND_COLORS.goldInkDeep;
   return (
     <Pressable
       onPress={onPress}
@@ -502,7 +503,7 @@ const demoBannerStyles = StyleSheet.create({
     backgroundColor: 'rgba(255,199,3,0.10)',
   },
   icon: { fontSize: 12 },
-  text: { flex: 1, fontSize: 11, fontWeight: '700', letterSpacing: 0.2, color: '#FFD600' },
+  text: { flex: 1, fontSize: 11, fontWeight: '700', letterSpacing: 0.2, color: BRAND_COLORS.goldenYellow },
 });
 
 export const DemoDataBanner: React.FC<{ note?: string }> = ({ note }) => (
@@ -545,7 +546,7 @@ export const ScreenBackChip: React.FC<{ fallback?: () => void }> = ({ fallback }
         hitSlop={8}
         style={backChipStyles.chip}
       >
-        <Ionicons name="arrow-back" size={18} color="#FFD600" />
+        <Ionicons name="arrow-back" size={18} color={BRAND_COLORS.goldenYellow} />
       </Pressable>
     </View>
   );

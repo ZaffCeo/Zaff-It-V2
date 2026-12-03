@@ -33,7 +33,7 @@ import {
   Sparkles,
 } from 'lucide-react-native';
 
-const YELLOW = '#FFC703';
+const YELLOW = BRAND_COLORS.goldenYellow;
 const BLACK = '#121416';
 const GREY = '#777777';
 
@@ -581,7 +581,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 10,
-    backgroundColor: '#FFF7D9',
+    backgroundColor: 'SURFACE_CREAM.cream',
     alignItems: 'center',
     justifyContent: 'center',
   },

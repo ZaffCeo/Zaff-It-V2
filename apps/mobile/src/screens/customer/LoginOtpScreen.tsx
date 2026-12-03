@@ -25,7 +25,7 @@ import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { RADII, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SEMANTIC, SURFACE_CREAM, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
@@ -41,17 +41,22 @@ import {
 } from '@/services/otpAuth';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 
-// Design palette (cream + gold)
-const CREAM = '#FDF8EC';
-const CREAM_SHEET = '#FCF5E4';
-const INK = '#171310';
-const INK_SOFT = '#6E6552';
-const GOLD = '#FFC703';
-const GOLD_DEEP = '#F2B100';
-const GOLD_LINE = '#F3D489';
-const CARD = '#FFFDF6';
-const TRUST_BG = '#FDF0C6';
-const GREEN = '#1E9E4A';
+// ── design palette ─────────────────────────────────────────────────────────
+// Cream + brand. Every value below is DERIVED from `palette.ts`; none is a
+// hand-picked hex. Re-brand the app and this screen follows automatically —
+// including the cream paper, the hairline rules and the deep gold accents.
+// `SEMANTIC.success` is used for the secure/verified line because that is a
+// state, and states must not move when the brand does.
+const CREAM = SURFACE_CREAM.background;
+const CREAM_SHEET = SURFACE_CREAM.cream;
+const INK = SURFACE_CREAM.textPrimary;
+const INK_SOFT = SURFACE_CREAM.textSecondary;
+const GOLD = BRAND_COLORS.goldenYellow;
+const GOLD_DEEP = BRAND_COLORS.goldInkDeep;
+const GOLD_LINE = SURFACE_CREAM.creamBorder;
+const CARD = SURFACE_CREAM.surface1;
+const TRUST_BG = SURFACE_CREAM.creamDeep;
+const GREEN = SEMANTIC.success;
 
 type Step = 'options' | 'phone' | 'otp';
 
@@ -1096,7 +1101,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFDF6',
     borderRadius: RADII.full,
     borderWidth: 1,
-    borderColor: '#EADFC4',
+    borderColor: SURFACE_CREAM.creamBorder,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
@@ -1110,10 +1115,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFDF6',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#EADFC4',
+    borderColor: SURFACE_CREAM.creamBorder,
     paddingVertical: 6,
     minWidth: 148,
-    shadowColor: '#8A6D00',
+    shadowColor: BRAND_COLORS.goldInkDeep,
     shadowOpacity: 0.18,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
@@ -1126,7 +1131,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
-  langOptionActive: { backgroundColor: '#FFF4D2' },
+  langOptionActive: { backgroundColor: SURFACE_CREAM.creamDeep },
   langOptionText: { fontSize: 13.5, fontWeight: '600', color: INK },
   langOptionTextActive: { fontWeight: '800' },
 
@@ -1209,7 +1214,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     borderRadius: 16,
   },
-  choiceRowPressed: { backgroundColor: '#FFF7DD' },
+  choiceRowPressed: { backgroundColor: SURFACE_CREAM.cream },
   choiceIcon: {
     width: 58,
     height: 58,
@@ -1235,17 +1240,17 @@ const styles = StyleSheet.create({
   },
   recommendedText: { fontSize: 11.5, fontWeight: '800', color: INK },
   orRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
-  orLine: { flex: 1, height: 1.4, backgroundColor: '#EADFC4' },
+  orLine: { flex: 1, height: 1.4, backgroundColor: SURFACE_CREAM.creamBorder },
   orPill: {
-    backgroundColor: '#FFF1C2',
+    backgroundColor: SURFACE_CREAM.creamDeep,
     borderRadius: RADII.full,
     paddingHorizontal: 14,
     paddingVertical: 5,
   },
-  orText: { fontSize: 11.5, fontWeight: '800', color: '#6B5A18', letterSpacing: 0.6 },
+  orText: { fontSize: 11.5, fontWeight: '800', color: SURFACE_CREAM.textSecondary, letterSpacing: 0.6 },
   passkeyNote: {
     fontSize: 12,
-    color: '#8A5B00',
+    color: BRAND_COLORS.goldInkDeep,
     textAlign: 'center',
     marginTop: 10,
     paddingHorizontal: 12,
@@ -1274,12 +1279,12 @@ const styles = StyleSheet.create({
     height: TOUCH_TARGETS.primaryCtaHeight - 6,
     backgroundColor: '#FFF8E4',
     borderWidth: 1.4,
-    borderColor: '#EADFC4',
+    borderColor: SURFACE_CREAM.creamBorder,
   },
   phoneRowFocused: { borderColor: GOLD, backgroundColor: '#FFFAEC' },
   phoneRowError: { borderColor: '#DC2626' },
   countryCode: { fontSize: 15, fontWeight: '800', color: INK, minWidth: 34 },
-  countryDivider: { width: 1, height: 22, backgroundColor: '#E3D6B6' },
+  countryDivider: { width: 1, height: 22, backgroundColor: SURFACE_CREAM.borderStrong },
   input: { flex: 1, fontSize: 16, fontWeight: '700', letterSpacing: 1, color: INK },
   hint: { fontSize: 10.5, textAlign: 'center', color: INK_SOFT },
 
@@ -1300,7 +1305,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    backgroundColor: '#FFF4CF',
+    backgroundColor: SURFACE_CREAM.creamDeep,
     borderWidth: 1,
     borderColor: GOLD_LINE,
     borderRadius: 12,
@@ -1319,7 +1324,7 @@ const styles = StyleSheet.create({
   },
   demoBadgeText: { color: INK, fontSize: 9.5, fontWeight: '900', letterSpacing: 0.5 },
   demoBandText: { flex: 1, color: '#4A4234', fontSize: 11.5, fontWeight: '600' },
-  demoBandCode: { color: '#8A5B00', fontWeight: '900', letterSpacing: 2 },
+  demoBandCode: { color: BRAND_COLORS.goldInkDeep, fontWeight: '900', letterSpacing: 2 },
   demoFillBtn: {
     backgroundColor: GOLD,
     borderRadius: 9,
@@ -1347,7 +1352,7 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
     backgroundColor: '#FFF8E4',
     borderWidth: 1.3,
-    borderColor: '#EADFC4',
+    borderColor: SURFACE_CREAM.creamBorder,
     color: INK,
   },
   otpBoxActive: { borderColor: GOLD, borderWidth: 1.8, backgroundColor: '#FFFAEC' },
@@ -1391,8 +1396,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   trustCopy: { flexShrink: 1 },
-  trustTitle: { fontSize: 13, fontWeight: '800', color: '#332B18' },
-  trustSub: { fontSize: 12, fontWeight: '600', color: '#5B5035', marginTop: 1 },
+  trustTitle: { fontSize: 13, fontWeight: '800', color: SURFACE_CREAM.textPrimary },
+  trustSub: { fontSize: 12, fontWeight: '600', color: SURFACE_CREAM.textSecondary, marginTop: 1 },
 
   // Footer
   footer: {
@@ -1405,7 +1410,7 @@ const styles = StyleSheet.create({
   },
   footerItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   footerText: { fontSize: 12, fontWeight: '600', color: '#4A4234' },
-  footerDivider: { width: 1, height: 16, backgroundColor: '#D9CBA6' },
+  footerDivider: { width: 1, height: 16, backgroundColor: SURFACE_CREAM.borderStrong },
   footerStrong: { fontSize: 13, fontWeight: '800', color: INK },
   footerSwoosh: { marginLeft: 4 },
 
@@ -1425,6 +1430,6 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     backgroundColor: 'rgba(255,255,255,0.55)',
     borderWidth: 1,
-    borderColor: '#E9DCBE',
+    borderColor: SURFACE_CREAM.creamBorder,
   },
 });
