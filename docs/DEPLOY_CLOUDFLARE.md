@@ -8,7 +8,7 @@
 
 | Field | Value |
 |---|---|
-| Deploy command | `cd apps/mobile && CI=1 npx expo export --platform web --output-dir dist && cd ../.. && npx wrangler deploy` |
+| Deploy command | `cd apps/mobile && CI=1 npx expo export --platform web --output-dir dist --clear && cd ../.. && npx wrangler deploy` |
 | Build command | *(empty — deploy command handles build too)* |
 | Install command | default (`npm clean-install`) |
 | Node | 22 (auto-detected) |
@@ -16,6 +16,17 @@
 > Why deploy-command-does-build: Workers Builds runs `npx wrangler deploy` as the deploy
 > step; the Expo export must produce `apps/mobile/dist` BEFORE wrangler packages assets
 > (`wrangler.jsonc` → `assets.directory: ./apps/mobile/dist`).
+
+> `wrangler` is now a pinned devDependency (`^4.170.0`). Previously it was undeclared, so
+> every build ran whatever `npx` fetched that minute — a build could change behaviour with
+> no repo change at all. Pin it, and bump it deliberately.
+>
+> **`--clear` is not optional.** Metro reuses a cached transform across builds even when
+> every `EXPO_PUBLIC_*` value has changed, so a rebuild can emit a bundle with yesterday's
+> env values baked in. Reproduced 2026-12-03: without `--clear` the export hash was
+> byte-identical to a build made with a *different* Razorpay key, and `grep` found the
+> test-key literal but not the configured value. With `--clear` the value appears
+> immediately. Same trap previously produced a build that only *looked* broken.
 
 ## Environment variables (Build → Variables and Secrets)
 
