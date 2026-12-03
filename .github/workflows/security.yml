@@ -35,6 +35,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BASE_REF: ${{ steps.base.outputs.sha }}
+          # Findings are review comments; without them the red check is opaque
+          # and we cannot tell a placeholder from a real leak.
+          GITLEAKS_ENABLE_COMMENTS: 'true'
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: 'true'
 
   codeql:
     name: CodeQL analysis
