@@ -397,3 +397,40 @@ ROLLBACK;
 -- does NOT undo anything. This file is only safe to run through a real
 -- session — `psql "$DATABASE_URL" -f …` or the SQL editor, which sends the
 -- whole script as one batch. Do not paste it statement-by-statement.
+
+-- ============================================================================
+-- CLEANUP — run ONLY if a previous attempt was interrupted and left rows.
+-- ============================================================================
+-- A connector failure mid-run can leave fixtures behind (the connector does not
+-- hold a transaction). Everything below is keyed to the `xtest-` / `zz` / `qq`
+-- prefixes used by this file, so real data is never touched. Delete children
+-- before parents; auth.users last (profiles cascade from it).
+--
+-- BEGIN;
+--   DELETE FROM public.rider_locations
+--    WHERE rider_id IN (SELECT id FROM auth.users
+--                        WHERE email LIKE 'xtest-%' OR email LIKE '%@x.test');
+--   DELETE FROM public.delivery_tasks
+--    WHERE order_id IN (SELECT id FROM public.orders
+--                        WHERE idempotency_key LIKE 'xtest-%'
+--                           OR idempotency_key ~ '^(zz|qq)');
+--   DELETE FROM public.orders
+--    WHERE idempotency_key LIKE 'xtest-%' OR idempotency_key ~ '^(zz|qq)';
+--   DELETE FROM public.inventory
+--    WHERE store_id IN (SELECT id FROM public.stores WHERE slug LIKE 'xtest-%' OR slug ~ '^(zz|qq)');
+--   DELETE FROM public.store_products
+--    WHERE store_id IN (SELECT id FROM public.stores WHERE slug LIKE 'xtest-%' OR slug ~ '^(zz|qq)');
+--   DELETE FROM public.user_roles
+--    WHERE user_id IN (SELECT id FROM auth.users
+--                       WHERE email LIKE 'xtest-%' OR email LIKE '%@x.test');
+--   DELETE FROM public.stores
+--    WHERE slug LIKE 'xtest-%' OR slug ~ '^(zz|qq)';
+--   DELETE FROM public.merchants
+--    WHERE business_name LIKE '%(xtest)' OR business_name ~ '^(zz|qq)';
+--   DELETE FROM public.products
+--    WHERE sku LIKE 'XTEST-%' OR sku ~ '^(zz|qq)';
+--   DELETE FROM public.categories
+--    WHERE slug LIKE 'xtest-%' OR slug ~ '^(zz|qq)';
+--   DELETE FROM auth.users
+--    WHERE email LIKE 'xtest-%' OR email LIKE '%@x.test' OR email LIKE 'nc-%';
+-- COMMIT;
