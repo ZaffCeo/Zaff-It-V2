@@ -74,6 +74,7 @@ import { AssuranceStrip, GradientBanner } from '@/components/ui/PremiumKit';
 import SearchBar, { type SearchItem } from '@/components/SearchBar';
 import { useCartFlight } from '@/components/nav/useCartFlight';
 import { useAutoHideBar } from '@/components/nav/useAutoHideBar';
+import { useBottomBarHeight } from '@/components/nav/ZaffTabBar';
 import { ComingSoonCard } from '@/components/Chrome';
 import ReorderRail from '@/components/ReorderRail';
 import type { CustomerTabParamList } from '@/navigation/RootNavigator';
@@ -529,6 +530,11 @@ export const CustomerHomeScreen: React.FC = () => {
    * `onScroll` signature, so no branching is needed at the call site.
    */
   const onScrollChrome = useAutoHideBar();
+  /*
+   * The dock floats over the list now, so the list has to end *below* it or the
+   * last row sits under the dock and the space under that row looks empty.
+   */
+  const bottomBarHeight = useBottomBarHeight();
 
   const handleAddItem = (item: CatalogueProduct) => {
     const payload: Omit<CartItem, 'quantity'> = {
@@ -1864,7 +1870,7 @@ export const CustomerHomeScreen: React.FC = () => {
               </View>
             ) : null
           }
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: bottomBarHeight }]}
           showsVerticalScrollIndicator={false}
         />
       ) : (
@@ -1887,7 +1893,7 @@ export const CustomerHomeScreen: React.FC = () => {
               </View>
             ) : null
           }
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: bottomBarHeight }]}
           showsVerticalScrollIndicator={false}
         />
       )}
@@ -2393,7 +2399,8 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: SPACING.screenPadding,
-    paddingBottom: 96,
+    // `paddingBottom` comes from `useBottomBarHeight()` at the call site: the
+    // dock floats, so the clearance has to match the dock's real height.
   },
   headerSections: {
     gap: SPACING.md,
