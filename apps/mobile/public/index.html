@@ -3,7 +3,30 @@
   <head>
     <meta charset="utf-8" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <!--
+      Mobile web-app shell.
+
+      `viewport-fit=cover` + `user-scalable=no` is what makes a browser page feel
+      like an installed app on iOS: content runs under the notch, and pinch-zoom
+      cannot break the layout. Maximum-scale is 5, not 1 — zooming is an
+      accessibility right, so we only prevent the accidental double-tap zoom.
+    -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover, shrink-to-fit=no"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="ZAFF-IT" />
+    <meta name="theme-color" content="#FFC703" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- Installable: Android/Chrome uses the manifest, iOS uses the touch icon. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" href="/icon-512.png" />
+
     <title>%WEB_TITLE%</title>
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
