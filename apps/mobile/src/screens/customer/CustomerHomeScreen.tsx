@@ -56,6 +56,7 @@ import {
 } from '@/components/StateViews';
 import { PopInView, BouncePress } from '@/screens/customer/home/HomeMotion';
 import { WelcomeOffersSlider } from '@/components/WelcomeOffersSlider';
+import { AnimatedWordmark } from '@/components/AnimatedWordmark';
 import { StickyCartProgressPill } from '@/components/StickyCartProgressPill';
 import { WELCOME_OFFERS } from '@/components/welcomeOffersConfig';
 import {
@@ -92,19 +93,29 @@ interface StoreRow {
 
 // ── W24 premium micro-interactions ──────────────────────────────────────────
 
-/** W29: header brand = official infinity-Z mark (transparent gold) + a
- * small static "Zaff-It" wordmark. Founder update 2026-12-01: the typewriter
- * animation is retired — simple & clean. */
+/**
+ * Header brand — the infinity-Z mark, then the founder's wordmark.
+ *
+ * The wordmark is the artwork from the brand sheet, not type: heavy condensed
+ * letterforms with a gold dash for the hyphen. It arrives as five transparent
+ * slices that assemble on mount (`AnimatedWordmark`), which is the only reason
+ * the letters are sliced at all.
+ *
+ * The mark stays first and the wordmark reads after it, left to right, the way
+ * the logo is drawn on every other surface. The old static `Text` "Zaff-It"
+ * is gone — a system-font string next to a bespoke mark was the one part of
+ * this header that looked like a placeholder.
+ */
 function HeaderBrand() {
   return (
-    <View style={styles.brandGroup} accessibilityLabel="Zaff-It">
+    <View style={styles.brandGroup}>
       <Image
         source={require('../../../assets/zaff-logo-mark.png')}
         style={styles.brandLogo}
         resizeMode="contain"
         accessibilityLabel="Zaff-It logo"
       />
-      <Text style={styles.brandWordmark}>Zaff-It</Text>
+      <AnimatedWordmark height={21} />
     </View>
   );
 }
@@ -2492,12 +2503,6 @@ const styles = StyleSheet.create({
   brandLogo: {
     width: 55,
     height: 26,
-  },
-  brandWordmark: {
-    fontSize: 20,
-    fontWeight: '900',
-    letterSpacing: -0.4,
-    color: BRAND_COLORS.charcoalBlack,
   },
   etaPill: {
     flexDirection: 'row' as const,

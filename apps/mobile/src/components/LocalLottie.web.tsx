@@ -83,6 +83,8 @@ export function LocalLottie({
   style,
 }: LocalLottieProps): React.JSX.Element {
   const hostRef = useRef<View | null>(null);
+  // The narrow `View` type is a lie on web: RNW hands us the DOM element.
+  // Widened at the cast site below rather than here, to keep native typing intact.
   const playerRef = useRef<{ destroy: () => void } | null>(null);
 
   // `require('*.json')` gives an object; dotLottie wants the data itself.
@@ -104,11 +106,28 @@ export function LocalLottie({
       const mod = loadDotLottieWeb();
       if (!mod) return;
 
-      // react-native-web gives us the DOM node under `_nativeTag`/`node`.
+      /*
+       * Get the host DOM element.
+       *
+       * react-native-web >= 0.19 changed what a `ref` receives: it used to be a
+       * component instance carrying the DOM node on `_nativeTag`, and it is now
+       * the DOM element itself. Reading only the old shape meant `node` was
+       * always undefined on this version, so `start()` returned early and the
+       * player was never constructed — no error, no canvas, no animation. Every
+       * Lottie in the app was silently missing on web.
+       *
+       * All three shapes are tried so a future RNW change cannot break it the
+       * same quiet way.
+       */
       const host = hostRef.current as unknown as
+        | HTMLElement
         | { node?: HTMLElement; _nativeTag?: HTMLElement }
         | null;
-      const node = host?.node ?? host?._nativeTag;
+      const node =
+        (host as HTMLElement | null)?.nodeType === 1
+          ? (host as HTMLElement)
+          : ((host as { node?: HTMLElement } | null)?.node ??
+            (host as { _nativeTag?: HTMLElement } | null)?._nativeTag);
       if (!node) return;
 
       const canvas = document.createElement('canvas');
