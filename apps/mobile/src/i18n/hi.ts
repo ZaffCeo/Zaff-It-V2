@@ -62,6 +62,7 @@ export const hi: TranslationDictionary = {
   outOfStock: 'स्टॉक में नहीं',
   viewCartBtn: 'कार्ट देखें',
   itemsInCart: 'आइटम',
+  itemsInCartOne: 'आइटम',
   etaUnit: 'मिनट',
 
   cartTitle: 'कार्ट और चेकआउट',

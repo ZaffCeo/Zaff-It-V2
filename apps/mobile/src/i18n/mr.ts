@@ -63,6 +63,7 @@ export const mr: TranslationDictionary = {
   outOfStock: 'स्टॉक में कोनी',
   viewCartBtn: 'कार्ट देखो',
   itemsInCart: 'आइटम',
+  itemsInCartOne: 'आइटम',
   etaUnit: 'मिनट',
 
   cartTitle: 'कार्ट अर चेकआउट',

@@ -14,14 +14,6 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withSequence,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
@@ -38,7 +30,6 @@ import {
   RADII,
   SEMANTIC_RAMPS,
   SPACING,
-  Z_INDEX,
   STATUS_COLORS,
   SURFACE_CREAM,
   SURFACE_DARK,
@@ -65,6 +56,7 @@ import {
 } from '@/components/StateViews';
 import { PopInView, BouncePress } from '@/screens/customer/home/HomeMotion';
 import { WelcomeOffersSlider } from '@/components/WelcomeOffersSlider';
+import { StickyCartProgressPill } from '@/components/StickyCartProgressPill';
 import { WELCOME_OFFERS } from '@/components/welcomeOffersConfig';
 import {
   TOP_CATEGORIES,
@@ -807,10 +799,6 @@ export const CustomerHomeScreen: React.FC = () => {
   const totalCount = cartItems.reduce((sum, i) => sum + i.quantity, 0);
   const freeDeliveryThresholdPaise = Math.trunc(zone.freeDeliveryThresholdPaise);
   const remainingForFreePaise = Math.max(0, freeDeliveryThresholdPaise - totals.subtotalPaise);
-  const freeProgressPct = Math.min(
-    1,
-    totals.subtotalPaise / Math.max(1, freeDeliveryThresholdPaise),
-  );
 
   /**
    * One place that decides whether the welcome slider appears.
@@ -831,63 +819,6 @@ export const CustomerHomeScreen: React.FC = () => {
     },
     [setPromoCode, setHomeToast],
   );
-
-  // ── Sticky cart pill motion (Reanimated, UI-thread) ─────────────────────
-  const pillOpacity = useSharedValue(0);
-  const pillTranslateY = useSharedValue(120);
-  const pillProgress = useSharedValue(freeProgressPct);
-  const countScale = useSharedValue(1);
-  const trackWidth = useSharedValue(0);
-  const pillScale = useSharedValue(1);
-
-  useEffect(() => {
-    if (totalCount > 0) {
-      pillOpacity.value = withSpring(1, { damping: 16, stiffness: 180, mass: 0.9 });
-      pillTranslateY.value = withSpring(0, { damping: 16, stiffness: 180, mass: 0.9 });
-    } else {
-      pillOpacity.value = withTiming(0, { duration: 160 });
-      pillTranslateY.value = withTiming(120, { duration: 160 });
-    }
-  }, [totalCount, pillOpacity, pillTranslateY]);
-
-  useEffect(() => {
-    pillProgress.value = withTiming(freeProgressPct, {
-      duration: 320,
-      easing: Easing.out(Easing.cubic),
-    });
-  }, [freeProgressPct, pillProgress]);
-
-  useEffect(() => {
-    if (totalCount <= 0) return;
-    countScale.value = withSequence(
-      withTiming(1.35, { duration: 110 }),
-      withSpring(1, { damping: 4, stiffness: 180 }),
-    );
-  }, [totalCount, countScale]);
-
-  useEffect(() => {
-    if (remainingForFreePaise !== 0) return;
-    pillScale.value = withSequence(
-      withTiming(1.03, { duration: 140 }),
-      withSpring(1, { damping: 5, stiffness: 200 }),
-    );
-  }, [remainingForFreePaise, pillScale]);
-
-  const pillAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: pillOpacity.value,
-    transform: [
-      { translateY: pillTranslateY.value },
-      { scale: pillScale.value },
-    ],
-  }));
-
-  const progressAnimatedStyle = useAnimatedStyle(() => ({
-    width: pillProgress.value * trackWidth.value,
-  }));
-
-  const countAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: countScale.value }],
-  }));
 
   const renderProductCard = ({ item }: { item: CatalogueProduct }) => {
     const inCart = cartItems.find((c) => c.productId === item.product_id);
@@ -1971,101 +1902,37 @@ export const CustomerHomeScreen: React.FC = () => {
         />
       )}
 
-      {/* Sticky cart pill — free-delivery progress + gold CTA (Blinkit/Zepto style) */}
-      {totalCount > 0 ? (
-        <Animated.View style={[styles.stickyCartPillWrap, pillAnimatedStyle]}>
-          <Pressable
-            onPress={() => setCartPreviewOpen(true)}
-            accessibilityRole="button"
-            accessibilityLabel={`${totalCount} items, ${formatPaise(
-              totals.grandTotalPaise,
-            )}, view cart`}
-            style={({ pressed }) => [
-              styles.stickyCartPill,
-              {
-                backgroundColor: surface.canvasLowest,
-                borderColor: surface.border,
-                opacity: pressed ? 0.96 : 1,
-                transform: [{ scale: pressed ? 0.985 : 1 }],
-              },
-            ]}
-          >
-            {/* Free-delivery progress strip */}
-            <View
-              style={[
-                styles.stickyProgressTrack,
-                { backgroundColor: surface.surface3 },
-              ]}
-              onLayout={(e) => {
-                trackWidth.value = e.nativeEvent.layout.width;
-              }}
-            >
-              <Animated.View
-                style={[
-                  styles.stickyProgressFill,
-                  {
-                    backgroundColor:
-                      remainingForFreePaise > 0
-                        ? BRAND_COLORS.goldenYellow
-                        : BRAND_COLORS.electricGreen,
-                  },
-                  progressAnimatedStyle,
-                ]}
-              />
-            </View>
+      {/*
+        Sticky cart — one liquid pill.
 
-            <View style={styles.stickyCartRow}>
-              {/* Cart icon + count badge */}
-              <View style={styles.stickyCartIconWrap}>
-                <LinearGradient
-                  colors={BRAND_GRADIENTS.gold}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.stickyCartIconBg}
-                >
-                  <Ionicons name="cart" size={18} color={BRAND_COLORS.charcoalBlack} />
-                </LinearGradient>
-                <Animated.View style={[styles.stickyCountBadge, countAnimatedStyle]}>
-                  <Text style={styles.stickyCountBadgeText}>{totalCount}</Text>
-                </Animated.View>
-              </View>
+        This corner has now had three shapes, and the reasons matter:
+          1. free-delivery banner + full-width cart bar (two stacked bars, ate
+             ~12% of the screen, read as a second navbar)
+          2. one combined gold pill (price and delivery nudge competed for the
+             same 300dp)
+          3. separate compact pill + ambient nudge (quiet, but it still left
+             two floating elements for one idea)
 
-              {/* Status + total */}
-              <View style={styles.stickyCartInfo}>
-                <Text
-                  style={[
-                    styles.stickyCartStatus,
-                    {
-                      color:
-                        remainingForFreePaise > 0
-                          ? surface.textSecondary
-                          : BRAND_COLORS.electricGreen,
-                    },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {remainingForFreePaise > 0
-                    ? `${formatPaise(remainingForFreePaise)} more for FREE delivery`
-                    : 'FREE delivery unlocked ✨'}
-                </Text>
-                <Text style={[styles.stickyCartTotal, { color: surface.textPrimary }]}>
-                  {formatPaise(totals.grandTotalPaise)}
-                </Text>
-              </View>
+        Now: one capsule that says everything at once — how much is in the
+        basket, what it costs, how close free delivery is, and the way in. The
+        delivery progress is no longer a separate chip or a hairline; it is the
+        pill's own fill, so the information costs zero extra vertical space.
 
-              {/* CTA */}
-              <View style={styles.stickyCartCta}>
-                <Text style={styles.stickyCartCtaText}>{t.viewCartBtn}</Text>
-                <Ionicons
-                  name="arrow-forward"
-                  size={16}
-                  color={BRAND_COLORS.charcoalBlack}
-                />
-              </View>
-            </View>
-          </Pressable>
-        </Animated.View>
-      ) : null}
+        It opens the preview sheet rather than navigating to CartTab, so a
+        glance stays a glance.
+      */}
+      <StickyCartProgressPill
+        itemCount={totalCount}
+        subtotalPaise={totals.subtotalPaise}
+        grandTotalPaise={totals.grandTotalPaise}
+        freeDeliveryThresholdPaise={freeDeliveryThresholdPaise}
+        formatPaise={formatPaise}
+        ctaLabel={t.viewCartBtn}
+        itemsLabel={t.itemsInCart}
+        itemsLabelOne={t.itemsInCartOne}
+        onPressCta={() => setCartPreviewOpen(true)}
+        visible={totalCount > 0}
+      />
 
       {/*
         Cart preview — a fast look, not the cart.
@@ -3186,118 +3053,6 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.captionMin.fontSize,
     fontWeight: '600',
   },
-  /**
-   * Floating layer.
-   *
-   * A centred column so both elements share one optical axis — the nudge sits
-   * above the pill like a label above a button. `bottom: 96` clears the tab-bar
-   * capsule (62dp) plus the ZAFF disc's 22dp rise plus a 12dp gap.
-   */
-  floatingLayer: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    // The screen area above the tab bar is the containing block, not the full
-    // viewport: measured 809dp tall on a 915dp window, so the tab bar already
-    // reserves 106dp below this layer. Adding 96 here put the pill 202dp off the
-    // bottom — floating in the middle of the product grid instead of hovering
-    // over it. 10dp lands it just above the capsule.
-    bottom: 10,
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: SPACING.screenPadding,
-  },
-
-  /**
-   * Free-delivery nudge.
-   *
-   * Ambient, not an action: cream surface, hairline border, no shadow. It is
-   * allowed to be quiet because it disappears the moment delivery is free —
-   * the cart pill is the thing that stays.
-   */
-  freeNudge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    alignSelf: 'center',
-    maxWidth: '100%',
-    paddingLeft: SPACING.sm,
-    paddingRight: 6,
-    paddingVertical: 7,
-    borderRadius: RADII.full,
-    borderWidth: 1,
-    borderColor: 'rgba(255,199,3,0.45)',
-    // Opaque, not the cream surface: against the product grid that cream was
-    // indistinguishable from the cards behind it and the nudge stopped reading
-    // as a floating element at all.
-    backgroundColor: '#FFFFFF',
-    // Neutral shadow, same reasoning as the cart pill: a brand-tinted one bleeds
-    // gold onto the cards underneath.
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.10,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  freeNudgeEarned: {
-    borderColor: 'rgba(22,163,74,0.28)',
-  },
-  freeNudgeText: {
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-    fontWeight: '600',
-    flexShrink: 1,
-  },
-  /** Progress hairline, top-aligned with the text rather than under it. */
-  freeNudgeTrack: {
-    width: 42,
-    height: 4,
-    borderRadius: RADII.full,
-    overflow: 'hidden',
-  },
-  freeNudgeFill: {
-    height: '100%',
-    borderRadius: RADII.full,
-    backgroundColor: BRAND_COLORS.goldDeep,
-  },
-
-  /**
-   * Compact cart pill — icon + count, nothing else.
-   *
-   * Deliberately small (48dp). It is the one element in this layer that is
-   * always present, so it earns the gold, but it does not need to shout: the
-   * count is the only information required to decide whether to open it.
-   */
-  cartPill: {
-    alignSelf: 'center',
-    borderRadius: RADII.full,
-    borderWidth: 2,
-    borderColor: 'rgba(18,20,22,0.10)',
-  },
-  cartPillGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    height: 48,
-    paddingLeft: 14,
-    paddingRight: 6,
-    borderRadius: RADII.full,
-  },
-  /** Count sits in a charcoal chip so it reads as a badge, not a label. */
-  cartPillCount: {
-    minWidth: 26,
-    height: 26,
-    borderRadius: 13,
-    paddingHorizontal: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: BRAND_COLORS.charcoalBlack,
-  },
-  cartPillCountText: {
-    color: BRAND_COLORS.goldenYellow,
-    fontSize: TYPOGRAPHY.labelLg.fontSize,
-    fontWeight: '800',
-  },
-
   /** Cart preview sheet. */
   cartPreviewHeader: {
     flexDirection: 'row',
@@ -3374,92 +3129,6 @@ const styles = StyleSheet.create({
     borderRadius: RADII.full,
   },
   cartPreviewCtaText: {
-    color: BRAND_COLORS.charcoalBlack,
-    fontSize: TYPOGRAPHY.labelLg.fontSize,
-    fontWeight: '800',
-  },
-  stickyCartPillWrap: {
-    position: 'absolute',
-    left: SPACING.screenPadding,
-    right: SPACING.screenPadding,
-    bottom: SPACING.md,
-    zIndex: Z_INDEX.floatingCart,
-  },
-  stickyCartPill: {
-    borderRadius: RADII.xl,
-    borderWidth: 1,
-    overflow: 'hidden',
-    ...GLOW.goldSoft,
-  },
-  stickyProgressTrack: {
-    height: 5,
-    width: '100%',
-    overflow: 'hidden',
-  },
-  stickyProgressFill: {
-    height: '100%',
-    borderRadius: RADII.full,
-  },
-  stickyCartRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    minHeight: TOUCH_TARGETS.primaryCtaHeight,
-  },
-  stickyCartIconWrap: {
-    position: 'relative',
-  },
-  stickyCartIconBg: {
-    width: 40,
-    height: 40,
-    borderRadius: RADII.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stickyCountBadge: {
-    position: 'absolute',
-    top: -6,
-    right: -6,
-    minWidth: 20,
-    height: 20,
-    borderRadius: RADII.full,
-    backgroundColor: BRAND_COLORS.charcoalBlack,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-    borderWidth: 2,
-    borderColor: BRAND_COLORS.pureWhite,
-  },
-  stickyCountBadgeText: {
-    color: BRAND_COLORS.goldenYellow,
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  stickyCartInfo: {
-    flex: 1,
-    gap: 2,
-  },
-  stickyCartStatus: {
-    fontSize: TYPOGRAPHY.bodySm.fontSize,
-    fontWeight: '700',
-  },
-  stickyCartTotal: {
-    fontSize: TYPOGRAPHY.titleMd.fontSize,
-    fontWeight: '800',
-  },
-  stickyCartCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    borderRadius: RADII.lg,
-    ...GLOW.goldSoft,
-  },
-  stickyCartCtaText: {
     color: BRAND_COLORS.charcoalBlack,
     fontSize: TYPOGRAPHY.labelLg.fontSize,
     fontWeight: '800',

@@ -82,6 +82,8 @@ export interface TranslationDictionary {
   outOfStock: string;
   viewCartBtn: string;
   itemsInCart: string;
+  /** Singular form, used by the cart pill when exactly one item is in the basket. */
+  itemsInCartOne: string;
   etaUnit: string;
 
   // Cart & Checkout

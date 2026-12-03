@@ -62,7 +62,8 @@ export const hiLatn: TranslationDictionary = {
   addBtn: 'Add',
   outOfStock: 'Out of stock',
   viewCartBtn: 'Cart dekhein',
-  itemsInCart: 'items',
+  itemsInCart: 'Items',
+  itemsInCartOne: 'Item',
   etaUnit: 'min',
 
   cartTitle: 'Cart aur checkout',

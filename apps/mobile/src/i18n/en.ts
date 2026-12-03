@@ -61,8 +61,9 @@ export const en: TranslationDictionary = {
   featuredProductsTitle: 'Daily essentials',
   addBtn: 'Add',
   outOfStock: 'Out of stock',
-  viewCartBtn: 'View cart',
-  itemsInCart: 'items',
+  viewCartBtn: 'View Cart',
+  itemsInCart: 'Items',
+  itemsInCartOne: 'Item',
   etaUnit: 'min',
 
   cartTitle: 'Cart and checkout',
