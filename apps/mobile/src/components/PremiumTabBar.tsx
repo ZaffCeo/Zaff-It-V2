@@ -321,11 +321,28 @@ const TabItem: React.FC<{
   const scale = useRef(new Animated.Value(1)).current;
   const focus = useRef(new Animated.Value(focused ? 1 : 0)).current;
   const badgePop = useRef(new Animated.Value(1)).current;
+  /**
+   * A one-shot bounce, fired the moment this tab becomes the active one.
+   *
+   * `focus` is a slow, well-damped spring — it is the pill blooming and the
+   * label brightening, and it should feel calm. That is the wrong curve for the
+   * icon itself: the icon is what the eye lands on when the tap registers, so it
+   * gets a separate, shorter, overshooting spring. Driving both from one value
+   * would force a compromise curve that is mediocre at both jobs.
+   */
+  const iconPop = useRef(new Animated.Value(1)).current;
+  /** Slow drift of the idle glow, so an inactive bar is never fully static. */
+  const idleBreath = useRef(new Animated.Value(0)).current;
   const prevBadge = useRef(badgeCount ?? 0);
+  const wasFocused = useRef(focused);
+  /** Increments on every added item; re-keys the burst so it replays. */
+  const [burstTick, setBurstTick] = useState(0);
 
   useEffect(() => {
     if (reduced) {
       focus.setValue(focused ? 1 : 0);
+      iconPop.setValue(1);
+      wasFocused.current = focused;
       return;
     }
     Animated.spring(focus, {
@@ -334,7 +351,54 @@ const TabItem: React.FC<{
       tension: 160,
       useNativeDriver: true,
     }).start();
-  }, [focused, focus, reduced]);
+
+    // Bounce only on the transition INTO the tab. Mounting a screen with a tab
+    // already active must not replay the pop, which would read as a glitch on
+    // every navigation.
+    if (focused && !wasFocused.current) {
+      iconPop.setValue(0.82);
+      Animated.spring(iconPop, {
+        toValue: 1,
+        friction: 4,
+        tension: 320,
+        useNativeDriver: true,
+      }).start();
+    }
+    wasFocused.current = focused;
+  }, [focused, focus, iconPop, reduced]);
+
+  /**
+   * Idle breath — one slow, low-amplitude loop behind the ACTIVE icon only.
+   *
+   * Deliberately not on every tab: four pulsing icons is a fairground. One, at
+   * 3% scale and 1.8s, reads as "this is live" rather than "this is loading".
+   * Native driver, and torn down the moment the tab loses focus.
+   */
+  useEffect(() => {
+    if (reduced || !focused) {
+      idleBreath.stopAnimation();
+      idleBreath.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(idleBreath, {
+          toValue: 1,
+          duration: 900,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(idleBreath, {
+          toValue: 0,
+          duration: 900,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [focused, idleBreath, reduced]);
 
   // Basket count changed -> one spring pop. Never loops.
   useEffect(() => {
@@ -343,9 +407,13 @@ const TabItem: React.FC<{
       prevBadge.current = next;
       return;
     }
+    const wentUp = next > prevBadge.current;
     prevBadge.current = next;
     badgePop.setValue(0.4);
     Animated.spring(badgePop, { toValue: 1, friction: 4, tension: 240, useNativeDriver: true }).start();
+    // The spark burst is celebration, so it only fires when the count grows.
+    // Removing an item is a correction; confetti for it would be tone-deaf.
+    if (wentUp) setBurstTick((t) => t + 1);
   }, [badgeCount, badgePop, reduced]);
 
   const onPressIn = () => {
@@ -371,8 +439,21 @@ const TabItem: React.FC<{
   // Focus: icon lifts 2dp, gold pill behind it blooms, label goes bold.
   const iconLift = focus.interpolate({ inputRange: [0, 1], outputRange: [0, -2] });
   const pillOpacity = focus.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
-  const pillScale = focus.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] });
+  /**
+   * The pill grows from a hairline to its full width rather than scaling up from
+   * a point: a horizontal wipe reads as a highlight travelling onto the tab,
+   * where a uniform scale reads as a bubble inflating. Width is not animatable
+   * on the native driver, so this is a scaleX on a full-width pill, which is —
+   * the layer is 34dp wide and a non-uniform transform of it is visually
+   * identical to animating its width.
+   */
+  const pillScaleX = focus.interpolate({ inputRange: [0, 1], outputRange: [0.25, 1] });
+  const pillScaleY = focus.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] });
   const labelOpacity = focus.interpolate({ inputRange: [0, 1], outputRange: [0.72, 1] });
+  const labelShift = focus.interpolate({ inputRange: [0, 1], outputRange: [2, 0] });
+  /** 3% top-out at the peak of the breath, 1.0 at rest. */
+  const breathScale = idleBreath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.03] });
+  const breathOpacity = idleBreath.interpolate({ inputRange: [0, 1], outputRange: [0, 0.35] });
 
   return (
     <Pressable
@@ -387,15 +468,38 @@ const TabItem: React.FC<{
     >
       <Animated.View style={[styles.itemInner, { transform: [{ scale }] }]}>
         <View style={styles.iconStack}>
-          {/* Gold bloom behind the active icon. */}
+          {/* Gold bloom behind the active icon — wipes open horizontally. */}
           <Animated.View
             pointerEvents="none"
             style={[
               styles.iconPill,
-              { opacity: reduced ? (focused ? 1 : 0) : pillOpacity, transform: [{ scale: reduced ? 1 : pillScale }] },
+              {
+                opacity: reduced ? (focused ? 1 : 0) : pillOpacity,
+                transform: [
+                  { scaleX: reduced ? 1 : pillScaleX },
+                  { scaleY: reduced ? 1 : pillScaleY },
+                ],
+              },
             ]}
           />
-          <Animated.View style={{ transform: [{ translateY: reduced ? (focused ? -2 : 0) : iconLift }] }}>
+          {/* Breathing halo — active tab only, torn down when it loses focus. */}
+          {focused && !reduced ? (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.iconHalo,
+                { opacity: breathOpacity, transform: [{ scale: breathScale }] },
+              ]}
+            />
+          ) : null}
+          <Animated.View
+            style={{
+              transform: [
+                { translateY: reduced ? (focused ? -2 : 0) : iconLift },
+                { scale: reduced ? 1 : iconPop },
+              ],
+            }}
+          >
             <Ionicons
               name={focused ? visual.iconActive ?? visual.icon : visual.icon}
               size={focused ? 23 : 21}
@@ -410,6 +514,25 @@ const TabItem: React.FC<{
               </Text>
             </Animated.View>
           ) : null}
+
+          {/*
+            Add-to-basket burst — eight gold sparks, 700ms, plays once.
+
+            Positioned to overflow the icon stack because that is the point: a
+            burst clipped to a 34dp pill reads as a glitch, so the container
+            deliberately has no overflow clipping. Re-keyed on `burstTick` so a
+            second add restarts it instead of being ignored as "already played".
+          */}
+          {burstTick > 0 && !reduced ? (
+            <View pointerEvents="none" style={styles.burst} key={burstTick}>
+              <LocalLottie
+                source={require('../assets/lottie/zaff-cart-burst.json')}
+                autoPlay
+                loop={false}
+                style={StyleSheet.absoluteFill}
+              />
+            </View>
+          ) : null}
         </View>
 
         <Animated.Text
@@ -419,6 +542,7 @@ const TabItem: React.FC<{
               color: focused ? tint : muted,
               fontWeight: focused ? '800' : '600',
               opacity: reduced ? 1 : labelOpacity,
+              transform: [{ translateY: reduced ? 0 : labelShift }],
             },
           ]}
           numberOfLines={1}
@@ -638,6 +762,30 @@ const styles = StyleSheet.create({
     height: 26,
     borderRadius: 13,
     backgroundColor: 'rgba(255,199,3,0.28)',
+  },
+  /**
+   * Soft ring that breathes behind the active icon. Sits one step wider than the
+   * pill so the two read as separate layers rather than one thick blob.
+   */
+  iconHalo: {
+    position: 'absolute',
+    width: 40,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,199,3,0.18)',
+  },
+  /**
+   * The spark field. Larger than the icon on purpose and NOT clipped, so the
+   * sparks can leave the tab and land on the capsule.
+   */
+  burst: {
+    position: 'absolute',
+    width: 76,
+    height: 76,
+    left: '50%',
+    top: '50%',
+    marginLeft: -38,
+    marginTop: -38,
   },
   label: {
     fontSize: 10,

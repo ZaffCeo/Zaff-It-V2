@@ -17,6 +17,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { BRAND_COLORS, RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { Text } from '@/components/LocalizedText';
+import { LocalLottie } from '@/components/LocalLottie';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import {
   WELCOME_AUTOSLIDE_MS,
   WELCOME_BANNER_SIZE,
@@ -121,6 +123,8 @@ export function WelcomeOffersSlider({
   const [index, setIndex] = useState(0);
   const [reduceMotion, setReduceMotion] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
+  /** The shared preference, distinct from this component's own OS listener. */
+  const reduced = usePrefersReducedMotion();
   const [appActive, setAppActive] = useState(
     () => AppState.currentState === 'active',
   );
@@ -343,6 +347,17 @@ export function WelcomeOffersSlider({
                   selected && styles.cardInnerSelected,
                 ]}
               >
+                {/* Subtle twinkle behind the recommended slide's badge. */}
+                {i === 0 && !reduced ? (
+                  <View pointerEvents="none" style={styles.sparkle}>
+                    <LocalLottie
+                      source={require('../assets/lottie/zaff-sparkle.json')}
+                      autoPlay
+                      loop
+                      style={StyleSheet.absoluteFill}
+                    />
+                  </View>
+                ) : null}
                 <Image
                   source={offer.bannerImage}
                   style={styles.banner}
@@ -540,6 +555,19 @@ const styles = StyleSheet.create({
   banner: {
     width: '100%',
     height: '100%',
+  },
+  /**
+   * Sits over the artwork's own "MOST POPULAR" badge, top-left. Sized to the
+   * badge, not the card — the twinkle is meant to be noticed at the corner of
+   * the eye, not to compete with the offer copy.
+   */
+  sparkle: {
+    position: 'absolute',
+    left: SPACING.sm,
+    top: SPACING.sm,
+    width: 46,
+    height: 46,
+    zIndex: 2,
   },
   checkBadge: {
     position: 'absolute',
