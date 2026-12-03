@@ -135,6 +135,7 @@ export const CustomerHomeScreen: React.FC = () => {
   // AUDIT H5: derived from the store's promoCode — a cleared coupon can never
   // still show APPLIED (the old local flag survived external clears).
   const couponApplied = useAppStore((s) => s.promoCode) === 'ZAFFFIRST';
+  const [cartPreviewOpen, setCartPreviewOpen] = useState(false);
   const [parchiOpen, setParchiOpen] = useState(false);
   const [parchiText, setParchiText] = useState('');
   const [parchiParsing, setParchiParsing] = useState(false);
@@ -1852,89 +1853,186 @@ export const CustomerHomeScreen: React.FC = () => {
       )}
 
       {/*
-        Floating cart — ONE pill, centred, Blinkit pattern.
+        Floating layer — two elements, deliberately separate.
 
-        This used to be two stacked full-width rows: a free-delivery banner and
-        a cart bar underneath it. Together they covered ~12% of a 412dp screen
-        and sat right under the raised tab-bar disc, so the bottom third of the
-        app felt like chrome instead of content. Blinkit's equivalent is a
-        single compact pill with the progress inline, so that is what this is:
+        Revision history, because this corner has churned:
+          1. free-delivery banner + full-width cart bar (two stacked bars, ~12%
+             of the screen, read as a second navbar)
+          2. one combined pill (smaller, but the price competed with the
+             delivery nudge and both wanted the same 300dp)
 
-          [ 🚲 ₹154 to free delivery ━━━─── ]  becomes   [🚲 ₹154 · 2 items · ₹70 | View cart →]
-
-        The progress bar is now a 3px sliver under the label rather than a
-        separate card, and the whole thing is horizontally centred with a max
-        width so it reads as a floating action, not a second navbar.
+        Now: the two things answer different questions, so they get different
+        shapes. The delivery nudge is *ambient* — it only matters while you are
+        still short of the threshold, so it is a quiet cream card. The cart is
+        an *action* — always tappable, so it is a compact gold pill with just an
+        icon and a count. Price moved into the preview sheet; it is not needed
+        to decide whether to open the cart.
       */}
       {totalCount > 0 ? (
-        <View style={styles.floatingCartWrap} pointerEvents="box-none">
+        <View style={styles.floatingLayer} pointerEvents="box-none">
+          {/* Ambient: how far to free delivery. Hidden once it is earned. */}
+          {remainingForFreePaise > 0 ? (
+            <View
+              style={styles.freeNudge}
+              accessibilityRole="text"
+              accessibilityLabel={`${formatPaise(remainingForFreePaise)} more for free delivery`}
+            >
+              <Ionicons name="bicycle" size={14} color={BRAND_COLORS.goldDeep} />
+              <Text style={[styles.freeNudgeText, { color: surface.textPrimary }]} numberOfLines={1}>
+                {formatPaise(remainingForFreePaise)} more for FREE delivery
+              </Text>
+              <View style={[styles.freeNudgeTrack, { backgroundColor: surface.surface2 }]}>
+                <View
+                  style={[
+                    styles.freeNudgeFill,
+                    { width: `${Math.round(freeProgressPct * 100)}%` },
+                  ]}
+                />
+              </View>
+            </View>
+          ) : (
+            <View
+              style={[styles.freeNudge, styles.freeNudgeEarned]}
+              accessibilityRole="text"
+              accessibilityLabel="You have free delivery"
+            >
+              <Ionicons name="checkmark-circle" size={14} color={BRAND_COLORS.electricGreen} />
+              <Text style={[styles.freeNudgeText, { color: surface.textPrimary }]} numberOfLines={1}>
+                FREE delivery unlocked
+              </Text>
+            </View>
+          )}
+
+          {/* Action: compact cart pill. Icon + count only. */}
           <Pressable
-            onPress={() => navigation.navigate('CartTab')}
+            onPress={() => setCartPreviewOpen(true)}
             accessibilityRole="button"
-            accessibilityLabel={`${totalCount} ${t.itemsInCart}, ${formatPaise(totals.grandTotalPaise)}. ${t.viewCartBtn}`}
+            accessibilityLabel={`${totalCount} ${t.itemsInCart}. Open cart preview`}
             style={({ pressed }) => [
-              styles.floatingCartPill,
-              { opacity: pressed ? 0.92 : 1 },
+              styles.cartPill,
+              { transform: [{ scale: pressed ? 0.96 : 1 }] },
             ]}
           >
             <LinearGradient
               colors={BRAND_GRADIENTS.gold}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
-              style={styles.floatingCartGradient}
+              style={styles.cartPillGradient}
             >
-              {/* Left: the delivery nudge, with its progress as a hairline. */}
-              <View style={styles.floatingCartLeft}>
-                <View style={styles.floatingCartNudgeRow}>
-                  <Ionicons
-                    name={remainingForFreePaise > 0 ? 'bicycle' : 'checkmark-circle'}
-                    size={12}
-                    color={BRAND_COLORS.charcoalBlack}
-                  />
-                  {/*
-                    Two words, not a sentence. The full phrasing ("₹154 to FREE
-                    delivery") is ~150dp at caption size and collided with the
-                    total on 360dp phones; Blinkit's own copy is the terse
-                    "₹154 more", which fits with room to spare.
-                  */}
-                  <Text style={styles.floatingCartNudge} numberOfLines={1}>
-                    {remainingForFreePaise > 0
-                      ? `${formatPaise(remainingForFreePaise)} more`
-                      : 'FREE delivery'}
-                  </Text>
-                </View>
-                <View style={styles.floatingCartTrack}>
-                  <View
-                    style={[
-                      styles.floatingCartFill,
-                      { width: `${Math.round(freeProgressPct * 100)}%` },
-                    ]}
-                  />
-                </View>
-              </View>
-
-              {/* Right: count, total and the action. */}
-              <View style={styles.floatingCartRight}>
-                <Text style={styles.floatingCartCount} numberOfLines={1}>
-                  {totalCount}
-                  {' '}
-                  {t.itemsInCart}
-                  {' · '}
-                  {formatPaise(totals.grandTotalPaise)}
-                </Text>
-                <View style={styles.floatingCartCta}>
-                  <Text style={styles.floatingCartCtaText}>{t.viewCartBtn}</Text>
-                  <Ionicons
-                    name="arrow-forward"
-                    size={13}
-                    color={BRAND_COLORS.charcoalBlack}
-                  />
-                </View>
+              <Ionicons name="cart" size={20} color={BRAND_COLORS.charcoalBlack} />
+              <View style={styles.cartPillCount}>
+                <Text style={styles.cartPillCountText}>{totalCount}</Text>
               </View>
             </LinearGradient>
           </Pressable>
         </View>
       ) : null}
+
+      {/*
+        Cart preview — a fast look, not the cart.
+
+        Tapping the compact pill used to jump straight to the CartTab, which is a
+        full page navigation for what is usually a glance ("what did I add? what
+        is it costing me?"). This sheet answers those two questions in place and
+        leaves the real cart one tap away at the bottom.
+      */}
+      <Modal
+        visible={cartPreviewOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setCartPreviewOpen(false)}
+      >
+        <Pressable
+          style={styles.modalOverlay}
+          onPress={() => setCartPreviewOpen(false)}
+          accessibilityRole="button"
+          accessibilityLabel="Close cart preview"
+        >
+          <Pressable
+            style={[styles.modalSheet, { backgroundColor: surface.canvasLowest }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={styles.modalGrabber} />
+
+            <View style={styles.cartPreviewHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.cartPreviewTitle, { color: surface.textPrimary }]}>
+                  {totalCount} {t.itemsInCart}
+                </Text>
+                <Text style={[styles.cartPreviewSubtitle, { color: surface.textMuted }]}>
+                  {remainingForFreePaise > 0
+                    ? `${formatPaise(remainingForFreePaise)} more for FREE delivery`
+                    : 'FREE delivery unlocked'}
+                </Text>
+              </View>
+              <Text style={[styles.cartPreviewTotal, { color: surface.textPrimary }]}>
+                {formatPaise(totals.grandTotalPaise)}
+              </Text>
+            </View>
+
+            <ScrollView style={styles.cartPreviewList} showsVerticalScrollIndicator={false}>
+              {cartItems.map((item) => (
+                <View
+                  key={`${item.storeId}:${item.productId}`}
+                  style={[styles.cartPreviewRow, { borderBottomColor: surface.border }]}
+                >
+                  <View style={[styles.cartPreviewThumb, { backgroundColor: surface.surface2 }]}>
+                    {item.imageUrl ? (
+                      <Image
+                        source={{ uri: item.imageUrl }}
+                        style={styles.cartPreviewThumbImg}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <Ionicons name="cube-outline" size={18} color={surface.textMuted} />
+                    )}
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text
+                      style={[styles.cartPreviewItemName, { color: surface.textPrimary }]}
+                      numberOfLines={1}
+                    >
+                      {item.name}
+                    </Text>
+                    <Text style={[styles.cartPreviewItemMeta, { color: surface.textMuted }]} numberOfLines={1}>
+                      {item.unitLabel} · {formatPaise(item.unitPricePaise)}
+                    </Text>
+                  </View>
+                  <Text style={[styles.cartPreviewQty, { color: surface.textPrimary }]}>
+                    ×{item.quantity}
+                  </Text>
+                  <Text style={[styles.cartPreviewLineTotal, { color: surface.textPrimary }]}>
+                    {formatPaise(item.unitPricePaise * item.quantity)}
+                  </Text>
+                </View>
+              ))}
+            </ScrollView>
+
+            <Pressable
+              onPress={() => {
+                setCartPreviewOpen(false);
+                navigation.navigate('CartTab');
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={t.viewCartBtn}
+              style={({ pressed }) => [
+                styles.cartPreviewCta,
+                { opacity: pressed ? 0.92 : 1 },
+              ]}
+            >
+              <LinearGradient
+                colors={BRAND_GRADIENTS.gold}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.cartPreviewCtaGradient}
+              >
+                <Text style={styles.cartPreviewCtaText}>{t.viewCartBtn}</Text>
+                <Ionicons name="arrow-forward" size={18} color={BRAND_COLORS.charcoalBlack} />
+              </LinearGradient>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* Home toast — real action feedback */}
       {homeToast ? (
@@ -2940,133 +3038,196 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   /**
-   * Centred floating cart.
+   * Floating layer.
    *
-   * `alignItems: 'center'` + a max width is the whole Blinkit trick: the pill
-   * hugs its content instead of spanning edge to edge, so it reads as a
-   * floating action rather than a second navigation bar. `bottom` clears the
-   * raised ZAFF disc (DISC_RISE + a few px of air).
+   * A centred column so both elements share one optical axis — the nudge sits
+   * above the pill like a label above a button. `bottom: 96` clears the tab-bar
+   * capsule (62dp) plus the ZAFF disc's 22dp rise plus a 12dp gap.
    */
-  floatingCartWrap: {
+  floatingLayer: {
     position: 'absolute',
     left: 0,
     right: 0,
-    // Clear the tab bar, not just the screen edge.
-    //
-    // The tab bar is an absolutely-positioned capsule (62dp tall) with the ZAFF
-    // disc rising 22dp above it, so its true top edge sits ~84dp off the bottom.
-    // At `bottom: SPACING.md` (12dp) the cart pill overlapped the disc — two
-    // gold shapes colliding, which is what made the bottom of this screen feel
-    // crowded. 96dp = capsule + disc rise + a 12dp gap.
-    bottom: 96,
-    // `alignItems: 'center'` alone is not enough: a View child still stretches
-    // to the row width unless it opts out, which is why the first attempt came
-    // out edge-to-edge. The pill sets `alignSelf` below.
+    // The screen area above the tab bar is the containing block, not the full
+    // viewport: measured 809dp tall on a 915dp window, so the tab bar already
+    // reserves 106dp below this layer. Adding 96 here put the pill 202dp off the
+    // bottom — floating in the middle of the product grid instead of hovering
+    // over it. 10dp lands it just above the capsule.
+    bottom: 10,
     alignItems: 'center',
+    gap: 6,
     paddingHorizontal: SPACING.screenPadding,
   },
-  floatingCartPill: {
+
+  /**
+   * Free-delivery nudge.
+   *
+   * Ambient, not an action: cream surface, hairline border, no shadow. It is
+   * allowed to be quiet because it disappears the moment delivery is free —
+   * the cart pill is the thing that stays.
+   */
+  freeNudge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
     alignSelf: 'center',
-    // `minWidth` is the difference between "fits" and "reads comfortably": at the
-    // intrinsic 205dp the total and the CTA each touched a rounded end. Blinkit's
-    // pill always has visible breathing room inside its capsule.
-    minWidth: 232,
     maxWidth: '100%',
-    borderRadius: RADII.full,
-    overflow: 'hidden',
-    // No brand-tinted shadow here.
-    //
-    // `GLOW.goldSoft` bleeds a gold halo ~24px past the pill on iOS/web, which
-    // measured as gold pixels from x=104 to x=367 on a 412dp screen — the pill
-    // looked wider on the right than the left and the "centred" intent was lost
-    // visually even though the layout box was symmetric. A neutral drop shadow
-    // separates the pill from the content without tinting the gap.
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.16,
-    shadowRadius: 8,
-    elevation: 5,
-  },
-  floatingCartGradient: {
-    minHeight: 48,
-    borderRadius: RADII.full,
-    overflow: 'hidden',
-    paddingLeft: SPACING.md,
-    paddingRight: SPACING.md,
+    paddingLeft: SPACING.sm,
+    paddingRight: 6,
     paddingVertical: 7,
-    flexDirection: 'row',
-    alignItems: 'center',
-    // Wide enough that the two halves can never collide. The previous 8px gap
-    // plus two shrinkable halves is what let the nudge text run under the
-    // total; the halves are now laid out as neighbours, not overlays.
-    gap: SPACING.md,
-  },
-  /** Delivery nudge + its progress hairline. */
-  floatingCartLeft: {
-    flexShrink: 1,
-    flexGrow: 0,
-    flexBasis: 'auto',
-    gap: 3,
-    minWidth: 0,
-  },
-  floatingCartNudgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  floatingCartNudge: {
-    color: 'rgba(18,20,22,0.80)',
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-    fontWeight: '700',
-    flexShrink: 1,
-  },
-  /** Shorter label on 360dp phones so the two halves still fit. */
-  floatingCartNudgeShort: {
-    color: 'rgba(18,20,22,0.80)',
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-    fontWeight: '700',
-  },
-  floatingCartTrack: {
-    height: 3,
     borderRadius: RADII.full,
-    backgroundColor: 'rgba(18,20,22,0.18)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,199,3,0.45)',
+    // Opaque, not the cream surface: against the product grid that cream was
+    // indistinguishable from the cards behind it and the nudge stopped reading
+    // as a floating element at all.
+    backgroundColor: '#FFFFFF',
+    // Neutral shadow, same reasoning as the cart pill: a brand-tinted one bleeds
+    // gold onto the cards underneath.
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.10,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  freeNudgeEarned: {
+    borderColor: 'rgba(22,163,74,0.28)',
+  },
+  freeNudgeText: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    fontWeight: '600',
+    flexShrink: 1,
+  },
+  /** Progress hairline, top-aligned with the text rather than under it. */
+  freeNudgeTrack: {
+    width: 42,
+    height: 4,
+    borderRadius: RADII.full,
     overflow: 'hidden',
   },
-  floatingCartFill: {
+  freeNudgeFill: {
     height: '100%',
     borderRadius: RADII.full,
-    backgroundColor: BRAND_COLORS.charcoalBlack,
+    backgroundColor: BRAND_COLORS.goldDeep,
   },
-  /** Count + total on top, the action underneath — one column, right side. */
-  floatingCartRight: {
-    alignItems: 'flex-end',
-    // Was `flexShrink: 0`, which made the half refuse to give up any width: the
-    // container reported 205dp while "View cart →" painted out to 367dp. Letting
-    // it shrink (and the text below clip) keeps the pill's box and its paint
-    // agreeing.
-    flexShrink: 1,
-    flexGrow: 0,
-    flexBasis: 'auto',
-    minWidth: 0,
-    marginLeft: 'auto',
+
+  /**
+   * Compact cart pill — icon + count, nothing else.
+   *
+   * Deliberately small (48dp). It is the one element in this layer that is
+   * always present, so it earns the gold, but it does not need to shout: the
+   * count is the only information required to decide whether to open it.
+   */
+  cartPill: {
+    alignSelf: 'center',
+    borderRadius: RADII.full,
+    borderWidth: 2,
+    borderColor: 'rgba(18,20,22,0.10)',
   },
-  floatingCartCount: {
-    color: 'rgba(18,20,22,0.78)',
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-    fontWeight: '700',
-    // Shrink + clip instead of overflowing the rounded pill.
-    flexShrink: 1,
-  },
-  floatingCartCta: {
+  cartPillGradient: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: SPACING.xs,
+    height: 48,
+    paddingLeft: 14,
+    paddingRight: 6,
+    borderRadius: RADII.full,
   },
-  floatingCartCtaText: {
+  /** Count sits in a charcoal chip so it reads as a badge, not a label. */
+  cartPillCount: {
+    minWidth: 26,
+    height: 26,
+    borderRadius: 13,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: BRAND_COLORS.charcoalBlack,
+  },
+  cartPillCountText: {
+    color: BRAND_COLORS.goldenYellow,
+    fontSize: TYPOGRAPHY.labelLg.fontSize,
+    fontWeight: '800',
+  },
+
+  /** Cart preview sheet. */
+  cartPreviewHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: SPACING.sm,
+    paddingBottom: SPACING.md,
+  },
+  cartPreviewTitle: {
+    fontSize: TYPOGRAPHY.titleMd.fontSize,
+    fontWeight: '800',
+  },
+  cartPreviewSubtitle: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  cartPreviewTotal: {
+    fontSize: TYPOGRAPHY.titleMd.fontSize,
+    fontWeight: '800',
+  },
+  cartPreviewList: {
+    maxHeight: 260,
+  },
+  cartPreviewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    paddingVertical: SPACING.sm,
+    borderBottomWidth: 1,
+  },
+  cartPreviewThumb: {
+    width: 38,
+    height: 38,
+    borderRadius: RADII.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  cartPreviewThumbImg: {
+    width: '100%',
+    height: '100%',
+  },
+  cartPreviewItemName: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    fontWeight: '700',
+  },
+  cartPreviewItemMeta: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    fontWeight: '500',
+    marginTop: 1,
+  },
+  cartPreviewQty: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    fontWeight: '700',
+    opacity: 0.7,
+  },
+  cartPreviewLineTotal: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    fontWeight: '800',
+    minWidth: 56,
+    textAlign: 'right',
+  },
+  cartPreviewCta: {
+    marginTop: SPACING.md,
+    borderRadius: RADII.full,
+    overflow: 'hidden',
+  },
+  cartPreviewCtaGradient: {
+    minHeight: TOUCH_TARGETS.primaryCtaHeight,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.xs,
+    borderRadius: RADII.full,
+  },
+  cartPreviewCtaText: {
     color: BRAND_COLORS.charcoalBlack,
     fontSize: TYPOGRAPHY.labelLg.fontSize,
     fontWeight: '800',
-    flexShrink: 1,
   },
   modalBackdrop: {
     flex: 1,
