@@ -923,10 +923,15 @@ export const CustomerHomeScreen: React.FC = () => {
             ((item.mrp_paise - item.selling_price_paise) / item.mrp_paise) * 100,
           )
         : 0;
+    // The card is tappable but is deliberately NOT announced as a button: it
+    // contains real buttons (Add / +/- stepper), and a button inside a button
+    // is invalid HTML — React logged a hydration error for every card and
+    // screen readers got two competing actions. Without `accessibilityRole` the
+    // Pressable renders as a plain tappable container on web, while the inner
+    // controls keep their own button semantics.
     return (
       <Pressable
         onPress={() => navigation.navigate('ProductDetail', { product: item })}
-        accessibilityRole="button"
         accessibilityLabel={item.name}
         style={[
           styles.rowCard,
