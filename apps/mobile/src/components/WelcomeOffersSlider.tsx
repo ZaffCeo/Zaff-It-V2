@@ -71,6 +71,15 @@ const RESUME_AFTER_TOUCH_MS = 6000;
 /** Selection border width. Also subtracts from the artwork's available width. */
 const CARD_BORDER_WIDTH = 2;
 
+/**
+ * Horizontal gutter between a slide's edge and the screen edge.
+ *
+ * Smaller than the screen padding used elsewhere on purpose: this element
+ * replaced a full-width hero banner and should keep that visual weight. 12dp is
+ * enough to show that the carousel continues without shrinking the artwork.
+ */
+const SLIDE_GUTTER = 12;
+
 export function WelcomeOffersSlider({
   selectedCode,
   onSelect,
@@ -94,8 +103,15 @@ export function WelcomeOffersSlider({
 
   // Card width: full width of the padded content area. Computed from the window
   // so the paging maths cannot drift from what is actually laid out.
-  /** Width of one slide, gutter included — this is the paging step. */
-  const cardWidth = Math.max(0, windowWidth - SPACING.screenPadding * 2);
+  /**
+   * Width of one slide, gutter included — this is the paging step.
+   *
+   * The slider replaced the ZAFFFIRST hero banner, which was full-width. An
+   * inset card in that slot reads as a secondary element, so the slide now
+   * takes almost the whole screen: `windowWidth - edgeGutter * 2` with a small
+   * 12dp gutter, leaving a sliver of the next card visible as the swipe hint.
+   */
+  const cardWidth = Math.max(0, windowWidth - SLIDE_GUTTER * 2);
   /**
    * Width the artwork actually occupies: the card's content box.
    *
@@ -106,7 +122,7 @@ export function WelcomeOffersSlider({
    */
   const artworkWidth = Math.max(
     0,
-    cardWidth - SPACING.screenPadding * 2 - CARD_BORDER_WIDTH * 2,
+    cardWidth - SLIDE_GUTTER * 2 - CARD_BORDER_WIDTH * 2,
   );
   const cardHeight =
     artworkWidth > 0
@@ -354,14 +370,19 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
   },
   card: {
-    paddingHorizontal: SPACING.screenPadding,
+    paddingHorizontal: SLIDE_GUTTER,
   },
   cardInner: {
     borderRadius: RADII.lg,
     overflow: 'hidden',
     borderWidth: CARD_BORDER_WIDTH,
-    // Transparent (not absent) so selecting does not change the layout box.
-    borderColor: 'transparent',
+    // Hairline by default, charcoal when selected (see cardInnerSelected).
+    //
+    // The artwork carries its own pale-mint background; against the cream page
+    // that reads as a soft green glow with no defined edge. The hairline gives
+    // it a card boundary. `transparent` is avoided so selecting does not change
+    // the layout box by a pixel.
+    borderColor: 'rgba(18,20,22,0.08)',
     backgroundColor: 'rgba(0,0,0,0.03)',
   },
   cardInnerSelected: {
