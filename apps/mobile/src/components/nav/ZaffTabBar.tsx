@@ -25,20 +25,20 @@
  * 2dp clearance, tangent fillets, no `NaN` at any width. See that file for why
  * each of those invariants exists.
  *
- * ## Blur, honestly
+ * ## No plate behind the bar
  *
- * `expo-blur` is not a dependency of this app, so a translucent bar cannot use a
- * real backdrop filter on native. Rather than fake it with a solid fill and
- * claim a blur that is not there:
+ * The dock used to carry a translucent cream plate (plus a white hairline and,
+ * on web, a `backdropFilter`). That plate is what read as a white layer sitting
+ * behind the navigation: over a light page it is invisible, but over content it
+ * is an opaque slab, and on web the live blur re-rasterised the whole region on
+ * every scroll frame — the single most expensive thing on screen while the bar
+ * was animating.
  *
- *   - **Web** gets a real `backdropFilter` through the platform stylesheet below.
- *   - **iOS/Android** get a high-opacity gradient of the same cream, which is
- *     what the brief's "translucent warm off-white" resolves to once there is no
- *     blur to see through. Adding `expo-blur` later is a one-line swap at the
- *     `<Svg>`'s sibling.
- *
- * Using `BlurView` from a package that is not installed would crash on mount, so
- * that is not an option at all.
+ * The surface is now **flat and derived from the page**: a solid ground that
+ * matches whatever is behind the bar, a soft top fade so content dissolves into
+ * it instead of being cut, and no blur, no hairline stroke. The silhouette is
+ * still the SVG path — the notch and corners do the shape work — so nothing is
+ * lost but the plate.
  *
  * ## Layering
  *
@@ -47,12 +47,12 @@
  * paint outside the silhouette except the disc, which is intentional.
  */
 import React, { useMemo } from 'react';
-import { Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { LinearGradient as SvgLinearGradient, Path, Stop as SvgStop } from 'react-native-svg';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import * as Haptics from 'expo-haptics';
-import { MOTION, Z_INDEX } from '@zaff-it/shared/tokens';
+import { SURFACE_CREAM, SURFACE_DARK, Z_INDEX } from '@zaff-it/shared/tokens';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { TabBarItem, type TabVisual } from './TabBarItem';
 import { ZaffDisc } from './ZaffDisc';
@@ -162,6 +162,15 @@ export interface ZaffTabBarProps extends BottomTabBarProps {
    * admin consoles have no basket).
    */
   cart?: Omit<StickyCartPillProps, 'bottomOffset'> | null;
+  /**
+   * The page tone the dock is floating over.
+   *
+   * The dock has no plate of its own any more — its ground has to *be* the page
+   * colour, or it reads as a slab again. Cream screens and the dark home hero do
+   * not share a palette, so the caller (which already knows its own surface)
+   * says which one it is; the dock picks the matching ground ramp.
+   */
+  tone?: 'cream' | 'dark';
 }
 
 export function ZaffTabBar({
@@ -171,6 +180,7 @@ export function ZaffTabBar({
   insets,
   cart,
   cartPulseKey,
+  tone = 'cream',
 }: ZaffTabBarProps): React.ReactElement {
   const reduced = usePrefersReducedMotion();
   /*
@@ -218,6 +228,13 @@ export function ZaffTabBar({
   React.useEffect(() => {
     resetScrollSignal();
   }, [focusedRouteKey]);
+  /*
+   * The dock and the pill are driven by one value on purpose, but they do not
+   * travel the same distance — see `dockTravel` / `pillTravel` below. Both are
+   * native-driver transforms, so the whole gesture runs on the UI thread: no
+   * bridge traffic per frame, no React re-render, nothing that can drop a frame
+   * while the user is flicking.
+   */
   const hideProgress = React.useRef(new Animated.Value(0)).current;
 
   React.useEffect(() => {
@@ -225,39 +242,77 @@ export function ZaffTabBar({
       hideProgress.setValue(scrollHidden ? 1 : 0);
       return;
     }
-    Animated.timing(hideProgress, {
+    /*
+     * A spring, not a timing curve, and a soft one.
+     *
+     * `springSnappy` was too eager: it covered the first third of the distance
+     * in a single frame, which on a slab this wide reads as a jump cut rather
+     * than a slide. This tuning keeps the same total travel time (~280ms) but
+     * spreads the first frames over more distance steps, so the eye can follow
+     * the bar leaving.
+     *
+     * A spring also handles interruption for free: scrolling back up mid-exit
+     * redirects from the current velocity instead of restarting from zero, which
+     * is what stops a fast scrub from looking like a stutter.
+     *
+     * `overshootClamping` on the way in: a dock that bounces past its edge on
+     * reveal looks loose.
+     */
+    Animated.spring(hideProgress, {
       toValue: scrollHidden ? 1 : 0,
-      duration: MOTION.smooth,
-      easing: scrollHidden ? Easing.in(Easing.cubic) : Easing.out(Easing.cubic),
+      damping: 26,
+      stiffness: 210,
+      mass: 1,
+      overshootClamping: true,
+      restDisplacementThreshold: 0.5,
+      restSpeedThreshold: 0.5,
       useNativeDriver: true,
     }).start();
   }, [hideProgress, reduced, scrollHidden]);
 
   /*
-   * How far the bar travels. It must clear its own height *plus* the disc's
-   * rise, or the ZAFF disc stays poking above the screen edge like a fin. The
-   * pill needs the same travel: it floats above the bar, so hiding the bar alone
-   * would leave the pill hovering over nothing.
+   * How far the dock travels: its own height, the disc's rise (or a fin of gold
+   * stays poking over the edge), the home indicator, and a little margin.
    */
-  const travel = BAR_HEIGHT + geo.discRise + bottomInset + 16;
+  const dockTravel = BAR_HEIGHT + geo.discRise + bottomInset + 16;
+
+  /*
+   * How far the pill travels.
+   *
+   * It starts floating 10dp above the dock's top edge. When the dock leaves, the
+   * pill does **not** leave with it — it drops into the space the dock vacated
+   * and parks just clear of the home indicator. That is the whole point: the
+   * dock is chrome and can go, but the basket is the user's own progress and
+   * should stay reachable, while still freeing ~50dp of page above it.
+   *
+   *   resting bottom  = BAR_HEIGHT + 10 + bottomInset   (StickyCartPill's own
+   *                                                       `bottom` style)
+   *   docked bottom   = bottomInset + 6                  (clear of the indicator)
+   *
+   * The difference is `BAR_HEIGHT + 4` regardless of inset, which is why the
+   * pill lands in exactly the dock's footprint on every device.
+   */
+  const pillRestBottom = BAR_HEIGHT + 10 + bottomInset;
+  const pillDockedBottom = bottomInset + 6;
+  const pillTravel = Math.max(0, pillRestBottom - pillDockedBottom);
+
+  /*
+   * Because the pill travels less than the dock, the gap between them only grows
+   * during the gesture — the pill can never be overtaken by the bar sliding down
+   * over it.
+   *
+   * Both values are plain translations, which the native driver can run without
+   * touching React: the dock and the pill stay in lockstep at the display's own
+   * frame rate, and an interrupted gesture picks up from the current velocity.
+   */
   const barTranslateY = hideProgress.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, travel],
+    outputRange: [0, dockTravel],
   });
-  /* The pill sits ~10dp above the bar's top edge, so it moves slightly further. */
   const pillTranslateY = hideProgress.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, travel + 8],
+    outputRange: [0, pillTravel],
   });
-  /*
-   * The bar's travel is measured from the bar, but the pill is not the same
-   * height: at the end of the slide a strip of its top edge can still sit above
-   * the screen edge. Fading it all the way out removes that remnant without
-   * needing to measure the pill, and the remaining translation keeps the motion
-   * reading as "dropping away" rather than "switching off".
-   */
-  const hideOpacity = hideProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
-
 
   const discIndex = useMemo(
     () => state.routes.findIndex((route) => DISC_ROUTES.has(route.name)),
@@ -328,7 +383,6 @@ export function ZaffTabBar({
           pulseKey={cartPulseKey}
           containerRef={pillRef}
           translateY={pillTranslateY}
-          opacity={hideOpacity}
         />
       ) : null}
 
@@ -355,7 +409,7 @@ export function ZaffTabBar({
         pointerEvents="box-none"
       >
         <View
-          style={[styles.stage, { height: BAR_HEIGHT }, Platform.OS === 'web' && styles.stageWeb]}
+          style={[styles.stage, { height: BAR_HEIGHT }]}
           pointerEvents="box-none"
         >
           {/*
@@ -375,14 +429,8 @@ export function ZaffTabBar({
             style={StyleSheet.absoluteFill}
             pointerEvents="none"
           >
-            <BarSurfaceDefs />
+            <BarSurfaceDefs tone={tone} />
             <Path d={barPath} fill="url(#barSurface)" />
-            <Path
-              d={barPath}
-              fill="none"
-              stroke="rgba(255,255,255,0.85)"
-              strokeWidth={1}
-            />
           </Svg>
 
           <View style={styles.row} pointerEvents="box-none">
@@ -428,32 +476,31 @@ export function ZaffTabBar({
  * The bar's surface gradient.
  *
  * Declared in SVG space so it fills the *path*, not the path's bounding box —
- * which is what keeps the notch and the rounded corners shaded correctly. A
- * translucent cream, top to bottom, per the brief.
- *
- * `expo-blur` is not installed, so the "subtle blur" is approximated by
- * transparency plus a hairline white top edge; on web the wrapper also sets a
- * real `backdropFilter`. See the file header.
+ * which is what keeps the notch and the rounded corners shaded correctly. Flat
+ * page cream, full strength at the bottom, transparent through the cradle rise:
+ * the dock is part of the page, not a layer over it. See the file header.
  */
-function BarSurfaceDefs(): React.ReactElement {
+function BarSurfaceDefs({ tone }: { tone: 'cream' | 'dark' }): React.ReactElement {
+  /*
+   * The ground is the *page's own* colour, never a tint on top of it. Cream
+   * screens get cream; the dark home hero gets its near-black. A single fixed
+   * cream would be invisible on a cream page and a white slab on a dark one,
+   * which is exactly the plate this change removes.
+   *
+   * Opacity ramps from 0 at the top of the box to 1 at the bottom, so:
+   *   - the disc's headroom is never painted over (it must rise into clear air);
+   *   - content scrolling behind the dock dissolves into the page colour
+   *     instead of being cut off by a hard edge;
+   *   - there is no hairline, no blur and no second surface to notice.
+   */
+  const ground = tone === 'dark' ? SURFACE_DARK.background : SURFACE_CREAM.canvasLowest;
   return (
     <>
       <SvgLinearGradient id="barSurface" x1="0" y1="0" x2="0" y2="1">
-        {/*
-          Half-transparent by design: the dock floats over content, and at full
-          opacity it read as an opaque slab bolted to the bottom of the screen.
-          At 0.5 the product cards scrolling underneath stay faintly visible, the
-          bar's silhouette still holds (the hairline stroke and the notch do the
-          shape work), and the tab labels keep their contrast because the text
-          sits on the *content*, not on the fill.
-
-          The tint is warm cream rather than white so that 50% still reads as
-          paper: white over a cream page looks grey, cream over cream looks like
-          the page continuing under glass.
-        */}
-        <SvgStop offset="0" stopColor="#FFFCF4" stopOpacity={0.52} />
-        <SvgStop offset="0.55" stopColor="#FDF8EC" stopOpacity={0.5} />
-        <SvgStop offset="1" stopColor="#F5EDDD" stopOpacity={0.5} />
+        <SvgStop offset="0" stopColor={ground} stopOpacity={0} />
+        <SvgStop offset="0.34" stopColor={ground} stopOpacity={0} />
+        <SvgStop offset="0.72" stopColor={ground} stopOpacity={0.9} />
+        <SvgStop offset="1" stopColor={ground} stopOpacity={1} />
       </SvgLinearGradient>
     </>
   );
@@ -471,18 +518,6 @@ const styles = StyleSheet.create({
     // `position: relative` is implicit in RN; the disc anchors to this box.
     justifyContent: 'flex-end',
   },
-  /**
-   * A real backdrop blur, web only.
-   *
-   * This is the one platform where the brief's `blur(12px)` can be honoured
-   * without adding a native dependency. It is applied to the stage rather than
-   * the SVG so the cream gradient inside the path still shows through; the
-   * combination is what "translucent warm off-white with backdrop blur" means.
-   */
-  stageWeb: {
-    backdropFilter: 'blur(12px)',
-    WebkitBackdropFilter: 'blur(12px)',
-  } as object,
   row: {
     position: 'absolute',
     top: 0,

@@ -182,6 +182,11 @@ const CustomerTabs: React.FC = () => {
           <ZaffTabBar
             {...props}
             cartPulseKey={cartPulseKey}
+            tone={
+              DARK_TABS.has(props.state.routes[props.state.index]?.name ?? '')
+                ? 'dark'
+                : 'cream'
+            }
             cart={
               cartSummary
                 ? {
@@ -383,6 +388,20 @@ function getRoleRootRoute(role: UserRole): keyof RootStackParamList {
       return 'CustomerRoot';
   }
 }
+
+/**
+ * Customer tabs whose page ground is dark.
+ *
+ * The dock's ground is the page colour (see `ZaffTabBar`'s `tone` prop), so this
+ * is the only place that has to know which tabs are not cream. Keep it next to
+ * the navigator rather than in the dock: a new tab should have to declare its
+ * tone where it is registered, not by matching colours somewhere else.
+ *
+ * Empty today — every customer tab renders on `SURFACE_CREAM`. The set stays
+ * because a dark tab is a real possibility (and getting this wrong is exactly
+ * what put a dark band across a cream page); when one is added, name it here.
+ */
+const DARK_TABS = new Set<string>();
 
 export const RootNavigator: React.FC = () => {
   const hasCompletedOnboarding = useAppStore((s) => s.hasCompletedOnboarding);
