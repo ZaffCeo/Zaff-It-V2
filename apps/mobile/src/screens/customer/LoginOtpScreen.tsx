@@ -582,7 +582,7 @@ export const LoginOtpScreen: React.FC = () => {
             <View style={styles.brandLockup}>
               <View style={styles.brandBar} />
               <View>
-                <Text style={styles.brandTitle}>ZaffmIND Technology</Text>
+                <Text style={styles.brandTitle}>ZaffMind Technology</Text>
                 <Text style={styles.brandSubtitle}>Innovate &amp; Dominate</Text>
               </View>
             </View>
@@ -705,10 +705,12 @@ export const LoginOtpScreen: React.FC = () => {
 
           {/* ── Sheet ────────────────────────────────────────────── */}
           <View style={[styles.sheet, isLandscape && styles.sheetLandscape]}>
-            <Text style={styles.welcome}>Welcome Back!</Text>
+            {/* "Welcome Back!" greets a first-time visitor like a returning one.
+                This screen is the only door, so most arrivals are new. */}
+            <Text style={styles.welcome}>Welcome to ZAFF-IT</Text>
             <Text style={styles.welcomeSub}>
               {step === 'options'
-                ? 'Login to continue shopping in Makrana & Borawar'
+                ? 'Sign in to continue shopping in Makrana & Borawar'
                 : step === 'otp'
                   ? `${t.loginHeroOtpA} +91 ${phoneDigits}`
                   : t.loginHeroSubPhone}
@@ -986,7 +988,7 @@ export const LoginOtpScreen: React.FC = () => {
                 <ShieldCheckIcon />
               </View>
               <View style={styles.trustCopy}>
-                <Text style={styles.trustTitle}>Your data is safe with ZaffmIND Technology</Text>
+                <Text style={styles.trustTitle}>Your data is safe with ZaffMind Technology</Text>
                 <Text style={styles.trustSub}>— Powered by ZaffID</Text>
               </View>
             </View>

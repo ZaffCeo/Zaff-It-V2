@@ -67,7 +67,26 @@ export const TextInput = forwardRef<React.ElementRef<typeof RNTextInput>, TextIn
       typeof props.placeholder === 'string'
         ? translateText(props.placeholder, language)
         : props.placeholder;
-    return <RNTextInput ref={ref} {...props} placeholder={placeholder} />;
+
+    /* The input's own value AND its placeholder both need the Indic face.
+     *
+     * This was the ▯▯▯ bug: the placeholder was translated into Devanagari and
+     * then handed to <TextInput>, which — unlike our <Text> — applied no font.
+     * A browser with no Indic face (desktop Linux, some Windows installs, kiosk
+     * webviews) drew boxes where the search hint should be.
+     *
+     * The family is chosen from the translated placeholder because that is the
+     * Devanagari that is always present; typed Latin input keeps its own face
+     * via the comma-separated fallback on web.
+     */
+    const currentFamily = StyleSheet.flatten(props.style)?.fontFamily;
+    const indicFamily = indicFontFamilyFor(
+      `${flattenText(placeholder)}${typeof props.value === 'string' ? props.value : ''}`,
+      currentFamily,
+    );
+    const style = indicFamily ? [props.style, { fontFamily: indicFamily }] : props.style;
+
+    return <RNTextInput ref={ref} {...props} style={style} placeholder={placeholder} />;
   },
 );
 TextInput.displayName = 'TextInput';

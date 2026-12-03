@@ -103,7 +103,7 @@ export const ProScreen: React.FC = () => {
       }
     }
     setNotice(
-      'Payment received. Pro activates after webhook verification (1–2 min). Reopen or refresh this screen.',
+      'Payment received. Zaff Pro activates within 1–2 minutes — reopen or refresh this screen.',
     );
   }, []);
 
@@ -198,10 +198,10 @@ export const ProScreen: React.FC = () => {
               title: 'Zaff Pro Customer',
               price:
                 status && !status.intro_price_used && !status.customer_pro_active
-                  ? '₹49 pehla month'
+                  ? '₹49 first month'
                   : '₹99 / month',
-              sub: 'Iske baad ₹99/month',
-              perks: ['Har order pe FREE delivery', 'Handling fee ₹0', 'Priority support queue'],
+              sub: 'Then ₹99/month',
+              perks: ['FREE delivery on every order', 'Zero handling fee', 'Priority support queue'],
               buyable: true,
             },
           ];
@@ -309,7 +309,7 @@ export const ProScreen: React.FC = () => {
           >
             <Ionicons name="gift" size={15} color={BRAND_COLORS.goldenYellow} />
             <Text style={[styles.rewardText, { color: surface.textPrimary }]} numberOfLines={1}>
-              Referral code {refSummary?.code ? refSummary.code : '—'} · har dost join = coins dono ko
+              Referral code {refSummary?.code ? refSummary.code : '—'} · you and your friend both earn coins
             </Text>
             <Ionicons name="chevron-forward" size={14} color={surface.textMuted} />
           </View>
@@ -367,16 +367,16 @@ export const ProScreen: React.FC = () => {
                   },
                 ]}
                 accessibilityRole="button"
-                accessibilityLabel="Buy Zaff Pro customer membership"
+                accessibilityLabel="Buy Zaff Pro membership"
               >
                 <Text style={styles.buyBtnText}>
                   {status?.customer_pro_active
-                    ? 'Pro ACTIVE'
+                    ? 'Zaff Pro is active'
                     : buying
                       ? 'Opening Razorpay…'
                       : loading
-                        ? '…'
-                        : 'Get Pro — pay with Razorpay'}
+                        ? 'Checking your plan…'
+                        : 'Get Zaff Pro — pay with Razorpay'}
                 </Text>
               </Pressable>
             ) : (
@@ -388,7 +388,7 @@ export const ProScreen: React.FC = () => {
         ))}
 
         <Text style={[styles.bodyText, { color: surface.textMuted, paddingHorizontal: 4 }]}>
-          Payment is confirmed only by the server-side webhook; the popup is a signal, not proof. Once Pro is active, free delivery and zero handling fees apply automatically at checkout.
+          Once Zaff Pro is active, free delivery and zero handling fees apply automatically at checkout.
         </Text>
       </ScrollView>
     </SafeAreaView>

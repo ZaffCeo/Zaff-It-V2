@@ -55,40 +55,6 @@ type GeoResult = {
   type: string;
 };
 
-const MAKRANA_FALLBACK_ADDRESSES: SavedAddress[] = [
-  {
-    id: '00000000-0000-4000-8000-000000000101',
-    label: 'Home',
-    recipient_name: 'Customer',
-    phone: '+91 9876543210',
-    line1: 'Station Road, Near Railway Crossing',
-    line2: 'Ward 14',
-    landmark: 'Opposite SBI ATM',
-    city: 'Makrana',
-    state: 'Rajasthan',
-    pincode: '341505',
-    lat: 27.0424,
-    lng: 74.7261,
-    is_default: true,
-    delivery_instructions: 'Call on arrival at main gate',
-  },
-  {
-    id: '00000000-0000-4000-8000-000000000102',
-    label: 'Work',
-    recipient_name: 'Customer',
-    phone: '+91 9876543210',
-    line1: 'Marble Mandi Road, Borawar Bypass',
-    line2: 'Plot 18',
-    landmark: 'Near Makrana Marble Association',
-    city: 'Makrana',
-    state: 'Rajasthan',
-    pincode: '341505',
-    lat: 27.0378,
-    lng: 74.7185,
-    is_default: false,
-    delivery_instructions: 'Deliver to front office reception',
-  },
-];
 
 
 function formatAddressLabel(addr: Pick<SavedAddress, 'label' | 'line1' | 'city' | 'pincode'>): string {
@@ -136,8 +102,12 @@ export const AddressBookScreen: React.FC = () => {
     setLoading(true);
     setErrorMsg(null);
 
+    // Guest / unconfigured: an empty book, never demo rows. Pre-loading a fake
+    // "Home" with +91 9876543210 tells a first-time visitor we already know
+    // where they live — and a signed-in customer with zero addresses saw the
+    // same phantom entries instead of the add-address prompt.
     if (!isSupabaseConfigured() || userId === null) {
-      setAddresses(MAKRANA_FALLBACK_ADDRESSES);
+      setAddresses([]);
       setLoading(false);
       return;
     }
@@ -154,16 +124,19 @@ export const AddressBookScreen: React.FC = () => {
         .order('created_at', { ascending: false });
 
       if (error) {
+        // Never substitute demo rows for a failed read — the customer would
+        // then think a stranger's address is their saved one.
         setErrorMsg(error.message);
-        setAddresses(MAKRANA_FALLBACK_ADDRESSES);
+        setAddresses([]);
       } else if (data && data.length > 0) {
         setAddresses(data as SavedAddress[]);
       } else {
-        setAddresses(MAKRANA_FALLBACK_ADDRESSES);
+        // Real account, no saved address yet: show the empty state, not demo data.
+        setAddresses([]);
       }
     } catch {
-      setErrorMsg('Unable to load saved addresses. Showing Makrana defaults.');
-      setAddresses(MAKRANA_FALLBACK_ADDRESSES);
+      setErrorMsg('Unable to load saved addresses. Pull down to retry.');
+      setAddresses([]);
     } finally {
       setLoading(false);
     }
@@ -250,7 +223,7 @@ export const AddressBookScreen: React.FC = () => {
       id: `addr_${Date.now()}`,
       label: newLabel,
       recipient_name: newRecipient.trim().length > 0 ? newRecipient.trim() : 'Customer',
-      phone: newPhone.trim().length > 0 ? newPhone.trim() : '+91 9876543210',
+      phone: newPhone.trim(),
       line1: newLine1.trim(),
       line2: null,
       landmark: newLandmark.trim().length > 0 ? newLandmark.trim() : null,

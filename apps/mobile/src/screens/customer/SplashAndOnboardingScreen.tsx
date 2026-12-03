@@ -170,7 +170,7 @@ export const SplashAndOnboardingScreen: React.FC = () => {
           />
 
           <Text style={styles.footerText}>
-            Makrana Pilot · ZaffmIND Technology
+            Makrana Pilot · ZaffMind Technology
           </Text>
         </Animated.View>
       </SafeAreaView>

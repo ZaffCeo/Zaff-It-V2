@@ -373,7 +373,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
                         styles.cardImage,
                         row.available_to_sell <= 0 ? { opacity: 0.45 } : null,
                       ]}
-                      contentFit="cover"
+                      contentFit="contain"
                       transition={120}
                       recyclingKey={row.product_id}
                     />
@@ -385,7 +385,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
                     {row.available_to_sell > 0 && row.available_to_sell <= 3 && (
                       <View style={styles.lowStockPill}>
                         <Text style={styles.lowStockText}>
-                          Sirf {row.available_to_sell} bache
+                          Only {row.available_to_sell} left
                         </Text>
                       </View>
                     )}
@@ -557,7 +557,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: SPACING.xs,
   },
-  cardImage: { width: '100%', height: 108, backgroundColor: 'rgba(0,0,0,0.06)' },
+  cardImage: { width: '100%', height: 108, backgroundColor: BRAND_COLORS.pureWhite },
   offPill: {
     position: 'absolute',
     top: 6,

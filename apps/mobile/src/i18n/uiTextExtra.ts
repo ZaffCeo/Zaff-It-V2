@@ -261,6 +261,11 @@ export const UI_TEXT_EXTRA: Record<string, UiTranslation> = {
 
   // ── Login screen ────────────────────────────────────────────────────────
   'Welcome Back!': { hi: 'वापसी पर स्वागत है!', 'hi-Latn': 'Welcome back!' },
+  'Welcome to ZAFF-IT': { hi: 'ZAFF-IT में आपका स्वागत है', 'hi-Latn': 'ZAFF-IT me aapka swagat hai' },
+  'Sign in to continue shopping in Makrana & Borawar': {
+    hi: 'मकराना और बोरावड़ में खरीदारी जारी रखने के लिए साइन इन करें',
+    'hi-Latn': 'Makrana aur Borawar me shopping jaari rakhne ke liye sign in karein',
+  },
   'Login to continue shopping in Makrana & Borawar': {
     hi: 'मकराना और बोरावड़ में खरीदारी जारी रखने के लिए लॉगिन करें',
     'hi-Latn': 'Makrana aur Borawar me shopping continue karne ke liye login karein',
@@ -280,9 +285,9 @@ export const UI_TEXT_EXTRA: Record<string, UiTranslation> = {
     hi: 'इस डिवाइस पर अभी Passkey सेट नहीं है। साइन इन के लिए OTP का इस्तेमाल करें।',
     'hi-Latn': 'Is device par abhi Passkey set nahi hai. Sign in ke liye OTP use karein.',
   },
-  'Your data is safe with ZaffmIND Technology': {
-    hi: 'आपका डेटा ZaffmIND Technology के साथ सुरक्षित है',
-    'hi-Latn': 'Aapka data ZaffmIND Technology ke saath safe hai',
+  'Your data is safe with ZaffMind Technology': {
+    hi: 'आपका डेटा ZaffMind Technology के साथ सुरक्षित है',
+    'hi-Latn': 'Aapka data ZaffMind Technology ke saath safe hai',
   },
   '— Powered by ZaffID': { hi: '— ZaffID द्वारा संचालित', 'hi-Latn': '— Powered by ZaffID' },
   'Makrana • Rajasthan • India': {

@@ -32,6 +32,7 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { PressableScale } from '@/components/ui/PremiumKit';
 import { PremiumToast } from '@/components/PremiumToast';
+import { EmptyState } from '@/components/StateViews';
 import {
   BRAND_COLORS,
   RADII,
@@ -608,7 +609,7 @@ export const WalletScreen: React.FC = () => {
               style={[
                 styles.tierFill,
                 {
-                  width: `${Math.max(6, Math.round(tier.progress * 100))}%`,
+                  width: `${Math.max(0, Math.min(100, Math.round(tier.progress * 100)))}%`,
                   backgroundColor: BRAND_COLORS.goldenYellow,
                 },
               ]}
@@ -647,7 +648,7 @@ export const WalletScreen: React.FC = () => {
           <Text style={[styles.streakSub, { color: surface.textMuted }]}>
             {isLive
               ? 'Earning days in the last 7 — your streak grows when an order is delivered'
-              : 'The live streak is read from the wallet ledger'}
+              : 'Your streak updates with every order you complete'}
           </Text>
           <View style={styles.streakRow}>
             {streakDays.map((done, i) => {
@@ -967,16 +968,27 @@ export const WalletScreen: React.FC = () => {
           })}
         </ScrollView>
         <View style={[styles.card, { backgroundColor: surface.surface1 }]}>
-          {ledger
-            .filter((e) =>
-              passbookFilter === 'all'
-                ? true
-                : passbookFilter === 'earn'
-                  ? e.kind === 'earn'
-                  : e.kind === 'redeem',
-            )
-            .slice(0, 8)
-            .map((e, i) => (
+          {/* An empty list used to render an empty card — a white box with no
+              explanation. Say what the customer is looking at instead. */}
+          {(() => {
+            const passbookRows = ledger
+              .filter((e) =>
+                passbookFilter === 'all'
+                  ? true
+                  : passbookFilter === 'earn'
+                    ? e.kind === 'earn'
+                    : e.kind === 'redeem',
+              )
+              .slice(0, 8);
+            if (passbookRows.length === 0) {
+              return <EmptyState
+                icon="receipt-outline"
+                title="No transactions yet"
+                subtitle="Earn coins on your first order and they will show up here."
+                mode="light"
+              />;
+            }
+            return passbookRows.map((e, i) => (
             <View
               key={e.id}
               style={[
@@ -1005,7 +1017,8 @@ export const WalletScreen: React.FC = () => {
                 {e.coins}
               </Text>
             </View>
-          ))}
+            ));
+          })()}
         </View>
 
         {/* How Z-Coins work FAQ */}
@@ -1041,7 +1054,7 @@ export const WalletScreen: React.FC = () => {
         <Text style={[styles.footNote, { color: surface.textMuted }]}>
           {isLive
             ? 'Z-Coins Never Expire for active ZAFF users. 100% guaranteed doorstep savings across all neighbourhoods.'
-            : 'Demo balance. Sign in to see your live statement from the wallet ledger. Earn 1 coin per ₹10 on delivery.'}
+            : 'Sample balance. Sign in to see your real coin history. Earn 1 coin per ₹10 on delivery.'}
         </Text>
       </ScrollView>
 
