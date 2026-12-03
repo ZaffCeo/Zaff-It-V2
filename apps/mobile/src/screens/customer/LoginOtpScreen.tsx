@@ -171,7 +171,7 @@ export const LoginOtpScreen: React.FC = () => {
   const setSession = useAppStore((s) => s.setSession);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const t = getTranslation(language);
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
 
   const [phoneDigits, setPhoneDigits] = useState('');
   const [step, setStep] = useState<Step>('options');
@@ -514,8 +514,54 @@ export const LoginOtpScreen: React.FC = () => {
     }
   };
 
-  const mascotWidth = Math.min(190, width * 0.44);
-  const logoWidth = Math.min(150, width * 0.36);
+  // ── Device-fit layout (founder request 2026-12-02: "content device ke hisab
+  //    se arrange ho, screen automatically fit ho") ────────────────────────────
+  //
+  // The screen used to size itself from `width` alone. That is fine on a tall
+  // phone and wrong on three devices we actually support:
+  //
+  //   • small phones (SE / older Android, ~667dp tall): a 190dp mascot plus a
+  //     170dp palace pushed the OTP boxes below the fold — the user had to
+  //     scroll to find the thing they were told to type into.
+  //   • landscape / short windows (height 375–420dp): the hero ate the whole
+  //     viewport and the buttons were unreachable.
+  //   • tablets: content already capped at 470dp wide, but the hero stayed
+  //     phone-sized and looked stranded.
+  //
+  // Two independent signals below: `isLandscape` (orientation) and `isShort`
+  // (not enough vertical room for the full hero). Both only ever SHRINK the
+  // hero — nothing that works today gets bigger, so this cannot push a working
+  // layout off-screen.
+  const isLandscape = width > height;
+  const isShort = height < 700;
+  const isVeryShort = height < 560;
+
+  // Hero scale: 1 on a normal portrait phone, tapering to 0.34 when vertical
+  // space is scarce. Never below 0.34 — the mascot must stay recognisable.
+  // Landscape gets its own layout (hero and form side by side) rather than an
+  // ever-smaller stacked one, so the hero does not need to shrink much.
+  const heroScale = isVeryShort ? 0.34 : isShort ? 0.62 : isLandscape ? 0.95 : 1;
+
+  const mascotWidth = isLandscape
+    ? Math.min(150, height * 0.34)
+    : Math.min(190, width * 0.44) * heroScale;
+  const logoWidth = isLandscape
+    ? Math.min(120, height * 0.28)
+    : Math.min(150, width * 0.36) * Math.max(heroScale, 0.72);
+
+  // In landscape the hero occupies a left rail and the form the right column.
+  // Cap the rail so the form always keeps at least ~420dp.
+  const heroRailWidth = Math.min(300, Math.round(width * 0.32));
+  // Vertical padding around the form: trim it on short screens so the OTP row
+  // and the verify button both land above the fold.
+  const shellPad = isVeryShort ? 8 : isShort ? 12 : 18;
+
+  // OTP box height. 6 boxes + 5 gaps of 7dp must fit inside the card, so the
+  // available width per box is (contentWidth - 35) / 6, capped at the shell's
+  // 470dp max and padded 2×24dp for the card. Clamped to 46–62dp: below 46 the
+  // tap target gets uncomfortable, above 62 it is just a tall empty box.
+  const otpRowWidth = Math.min(width, 470) - 48;
+  const otpBoxHeight = Math.max(46, Math.min(62, Math.round((otpRowWidth - 35) / 6 / 0.82)));
 
   const currentLangLabel = LANGUAGE_LABELS[language]?.native ?? 'English';
 
@@ -526,11 +572,11 @@ export const LoginOtpScreen: React.FC = () => {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[styles.scroll, isLandscape && styles.scrollLandscape]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.shell}>
+          <View style={[styles.shell, isLandscape && styles.shellWide]}>
           {/* ── Top bar: ZaffMIND lockup + language pill ─────────── */}
           <View style={styles.topBar}>
             <View style={styles.brandLockup}>
@@ -583,11 +629,28 @@ export const LoginOtpScreen: React.FC = () => {
             </View>
           ) : null}
 
+          <View style={isLandscape ? styles.bodyRow : undefined}>
           {/* ── Hero: palace, mascot, logo ────────────────────────── */}
-          <View style={[styles.hero, { height: mascotWidth * 1.18 }]}>
+          <View
+            style={[
+              styles.hero,
+              { height: mascotWidth * 1.18, marginTop: shellPad },
+              // Landscape: the hero becomes a fixed-width left rail that fills
+              // the row height, instead of a stacked band that eats the screen.
+              isLandscape && {
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                width: heroRailWidth,
+                height: height - 24,
+                marginTop: 0,
+                pointerEvents: 'none',
+              },
+            ]}
+          >
             <Image
               source={require('../../../assets/login-palace-bg-v2.png')}
-              style={styles.palaceBg}
+              style={[styles.palaceBg, { height: Math.round(170 * Math.max(heroScale, 0.5)) }]}
               resizeMode="cover"
               accessibilityLabel="Makrana palace skyline"
             />
@@ -598,7 +661,12 @@ export const LoginOtpScreen: React.FC = () => {
               accessibilityLabel="Zaffy mascot"
             />
 
-            <View style={[styles.logoBlock, { width: logoWidth + 14 }]}>
+            <View
+              style={[
+                styles.logoBlock,
+                { width: logoWidth + 14, top: isVeryShort ? '8%' : '20%' },
+              ]}
+            >
               <Image
                 source={require('../../../assets/zaff-logo-mark.png')}
                 style={[styles.logoMark, { width: logoWidth, height: logoWidth * 0.5 }]}
@@ -636,7 +704,7 @@ export const LoginOtpScreen: React.FC = () => {
           </View>
 
           {/* ── Sheet ────────────────────────────────────────────── */}
-          <View style={styles.sheet}>
+          <View style={[styles.sheet, isLandscape && styles.sheetLandscape]}>
             <Text style={styles.welcome}>Welcome Back!</Text>
             <Text style={styles.welcomeSub}>
               {step === 'options'
@@ -862,6 +930,12 @@ export const LoginOtpScreen: React.FC = () => {
                         autoComplete={i === 0 ? 'sms-otp' : 'off'}
                         style={[
                           styles.otpBox,
+                          // height is derived in JS rather than by aspectRatio:
+                          // six boxes across a 320dp screen give ~48dp each, and
+                          // aspectRatio 0.82 would make them 58dp tall — fine —
+                          // but on a very short screen that is 20% of the
+                          // viewport. Clamp to a 46–62dp band.
+                          { height: otpBoxHeight, fontSize: Math.min(22, otpBoxHeight * 0.42) },
                           isActive && styles.otpBoxActive,
                           digit ? styles.otpBoxFilled : null,
                         ]}
@@ -963,6 +1037,7 @@ export const LoginOtpScreen: React.FC = () => {
             <ChevronLeftIcon size={18} color={INK_SOFT} />
           </Pressable>
           </View>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -973,7 +1048,31 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: CREAM },
   flex: { flex: 1 },
   scroll: { flexGrow: 1, paddingBottom: 0, alignItems: 'center' },
+  // In landscape the row must own the full width; centring it makes flex
+  // resolve the form column to min-content (one character per line).
+  scrollLandscape: { alignItems: 'stretch' },
   shell: { width: '100%', maxWidth: 470, flexGrow: 1 },
+  // Landscape needs the full row width; the 470 cap is a portrait constraint.
+  shellWide: { maxWidth: 1180 },
+  // Landscape: hero rail on the left, form on the right. No stacked wave — the
+  // hero's bottom edge sits against the form's left edge instead.
+  // Landscape body: exactly two children — hero rail + form.
+  bodyRow: {
+    width: '100%',
+    flexGrow: 1,
+    // Only the form is in flow here; the hero is an absolutely-positioned rail.
+    paddingLeft: 0,
+  },
+  sheetLandscape: {
+    alignSelf: 'flex-start',
+    // The rail is heroRailWidth wide (never more than 300dp); keep the form
+    // clear of it and give it the rest.
+    marginLeft: '34%',
+    width: '64%',
+    maxWidth: 620,
+    borderRadius: 22,
+    paddingVertical: 14,
+  },
 
   // Top bar
   topBar: {
@@ -1238,7 +1337,6 @@ const styles = StyleSheet.create({
     flexBasis: 0,
     minWidth: 0,
     width: 0,
-    aspectRatio: 0.82,
     borderRadius: 12,
     textAlign: 'center',
     fontSize: 20,
