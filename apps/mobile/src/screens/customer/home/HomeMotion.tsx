@@ -5,6 +5,7 @@
  */
 import React, { useEffect, useRef } from 'react';
 import { Animated, Pressable } from 'react-native';
+import type { View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
 /** Pop-in on mount — ADD button / stepper entrance delight. */
@@ -24,23 +25,27 @@ export function PopInView({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Press bounce — premium button feel (scale 0.9 in, spring back out). */
-export function BouncePress({
-  onPress,
-  style,
-  children,
-  accessibilityRole,
-  accessibilityLabel,
-}: {
-  onPress: () => void;
-  style?: StyleProp<ViewStyle>;
-  children: React.ReactNode;
-  accessibilityRole?: 'button';
-  accessibilityLabel?: string;
-}) {
+/**
+ * Press bounce — premium button feel (scale 0.9 in, spring back out).
+ *
+ * `ref` is forwarded to the outer `Animated.View` so callers can measure the
+ * control in window space — the fly-to-cart animation needs the button's real
+ * position, and a ref on the inner `Pressable` would be buried behind this
+ * component's own wrapper.
+ */
+export const BouncePress = React.forwardRef<
+  View,
+  {
+    onPress: () => void;
+    style?: StyleProp<ViewStyle>;
+    children: React.ReactNode;
+    accessibilityRole?: 'button';
+    accessibilityLabel?: string;
+  }
+>(function BouncePress({ onPress, style, children, accessibilityRole, accessibilityLabel }, ref) {
   const scale = useRef(new Animated.Value(1)).current;
   return (
-    <Animated.View style={{ transform: [{ scale }] }}>
+    <Animated.View ref={ref} style={{ transform: [{ scale }] }}>
       <Pressable
         onPress={onPress}
         onPressIn={() =>
@@ -65,5 +70,5 @@ export function BouncePress({
       </Pressable>
     </Animated.View>
   );
-}
+});
 

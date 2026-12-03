@@ -62,6 +62,7 @@ import {
   notchGeometry,
 } from './notchGeometry';
 import { StickyCartPill, type StickyCartPillProps } from './StickyCartPill';
+import { CartFlightLayer } from './CartFlightLayer';
 
 /* ─────────────────────────────── geometry ─────────────────────────────── */
 
@@ -151,14 +152,31 @@ const tapHaptic = (style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackSt
 
 export interface ZaffTabBarProps extends BottomTabBarProps {
   /**
+   * Changes on every basket mutation. Forwarded to the pill so it pops in step
+   * with the flight that is landing, and used as the flight layer's cue.
+   */
+  cartPulseKey?: number;
+  /**
    * Cart summary for the floating pill. Omit to hide it (merchant, rider and
    * admin consoles have no basket).
    */
   cart?: Omit<StickyCartPillProps, 'bottomOffset'> | null;
 }
 
-export function ZaffTabBar({ state, descriptors, navigation, insets, cart }: ZaffTabBarProps): React.ReactElement {
+export function ZaffTabBar({
+  state,
+  descriptors,
+  navigation,
+  insets,
+  cart,
+  cartPulseKey,
+}: ZaffTabBarProps): React.ReactElement {
   const reduced = usePrefersReducedMotion();
+  /*
+   * The pill's measured position, captured here and read by the flight layer so
+   * tokens land exactly on the pill rather than near a hard-coded guess.
+   */
+  const pillRef = React.useRef<View | null>(null);
   const { width: windowWidth } = useWindowDimensions();
   const safeInsets = useSafeAreaInsets();
 
@@ -242,8 +260,22 @@ export function ZaffTabBar({ state, descriptors, navigation, insets, cart }: Zaf
         positioned from the bar's own top edge (85 = 72 bar + 10 gap + 3).
       */}
       {cart ? (
-        <StickyCartPill {...cart} bottomOffset={bottomInset} barHeight={BAR_HEIGHT} />
+        <StickyCartPill
+          {...cart}
+          bottomOffset={bottomInset}
+          barHeight={BAR_HEIGHT}
+          reduceMotion={reduced}
+          pulseKey={cartPulseKey}
+          containerRef={pillRef}
+        />
       ) : null}
+
+      {/*
+        Tokens fly above everything in the bar's own subtree. Rendered after the
+        pill so a token lands *over* the pill it is entering, and clipped by
+        nothing — the layer is a full-screen absolute view.
+      */}
+      {cart ? <CartFlightLayer targetRef={pillRef} reduceMotion={reduced} /> : null}
 
       <View
         style={[
@@ -345,9 +377,21 @@ function BarSurfaceDefs(): React.ReactElement {
   return (
     <>
       <SvgLinearGradient id="barSurface" x1="0" y1="0" x2="0" y2="1">
-        <SvgStop offset="0" stopColor="#FFFCF4" stopOpacity={0.97} />
-        <SvgStop offset="0.55" stopColor="#FDF8EC" stopOpacity={0.95} />
-        <SvgStop offset="1" stopColor="#F5EDDD" stopOpacity={0.96} />
+        {/*
+          Half-transparent by design: the dock floats over content, and at full
+          opacity it read as an opaque slab bolted to the bottom of the screen.
+          At 0.5 the product cards scrolling underneath stay faintly visible, the
+          bar's silhouette still holds (the hairline stroke and the notch do the
+          shape work), and the tab labels keep their contrast because the text
+          sits on the *content*, not on the fill.
+
+          The tint is warm cream rather than white so that 50% still reads as
+          paper: white over a cream page looks grey, cream over cream looks like
+          the page continuing under glass.
+        */}
+        <SvgStop offset="0" stopColor="#FFFCF4" stopOpacity={0.52} />
+        <SvgStop offset="0.55" stopColor="#FDF8EC" stopOpacity={0.5} />
+        <SvgStop offset="1" stopColor="#F5EDDD" stopOpacity={0.5} />
       </SvgLinearGradient>
     </>
   );
