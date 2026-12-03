@@ -55,6 +55,8 @@ import {
   PrimaryButton,
 } from '@/components/StateViews';
 import { PopInView, BouncePress } from '@/screens/customer/home/HomeMotion';
+import { WelcomeOffersSlider } from '@/components/WelcomeOffersSlider';
+import { WELCOME_OFFERS } from '@/components/welcomeOffersConfig';
 import {
   TOP_CATEGORIES,
   ZAFFY_QUICK_PROMPTS,
@@ -149,6 +151,63 @@ export const CustomerHomeScreen: React.FC = () => {
   const [adBanners, setAdBanners] = useState<AdBanner[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [promoIndex, setPromoIndex] = useState(0);
+  /**
+   * Which welcome offer the customer has picked, if any.
+   *
+   * This is local selection state only: picking an offer sets `promoCode` and
+   * nothing else. Eligibility, minimums, the discount itself and duplicate
+   * redemption are all decided by `cart-preview` / `checkout-create-order`.
+   */
+  const [selectedWelcomeCode, setSelectedWelcomeCode] = useState<string | null>(null);
+  /**
+   * First-order eligibility, as far as the *UI* is concerned.
+   *
+   * The welcome slider is marketing: showing it to a customer who has already
+   * ordered wastes the top of the home screen and, worse, advertises a discount
+   * they cannot get. So we ask the only question needed to decide visibility —
+   * does this customer have any order at all?
+   *
+   * This is a presentation gate, not an authorization one. A customer who is
+   * eligible here still gets their promo re-validated by `cart-preview` and
+   * `checkout-create-order`; a customer who is hidden here simply does not see
+   * the banner. Getting this wrong in the "show" direction costs a banner;
+   * getting it wrong in the "hide" direction costs a sale, so the default while
+   * loading is `hidden` and it resolves to visible only on a confirmed zero.
+   *
+   * Guests (no session) count as eligible: they cannot have ordered yet, and
+   * the CTA path leads through sign-in where the server check runs anyway.
+   */
+  const [isFirstTimeCustomer, setIsFirstTimeCustomer] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    if (!isSupabaseConfigured()) {
+      setIsFirstTimeCustomer(false);
+      return;
+    }
+    if (!isUuid(userId)) {
+      // Guest — cannot have a prior order.
+      setIsFirstTimeCustomer(true);
+      return;
+    }
+    const check = async () => {
+      const { count, error } = await supabase
+        .from('orders')
+        .select('id', { count: 'exact', head: true })
+        .eq('customer_id', userId)
+        .limit(1);
+      if (cancelled) return;
+      if (error) {
+        // Fail closed: do not advertise a first-order discount we cannot verify.
+        setIsFirstTimeCustomer(false);
+        return;
+      }
+      setIsFirstTimeCustomer((count ?? 0) === 0);
+    };
+    void check();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
   const [products, setProducts] = useState<CatalogueProduct[]>(FALLBACK_PRODUCTS);
 
   // W33 Phase 1: "Your Usuals" — past orders ke snapshot se repeat rail.
@@ -748,6 +807,26 @@ export const CustomerHomeScreen: React.FC = () => {
   const freeProgressPct = Math.min(
     1,
     totals.subtotalPaise / Math.max(1, freeDeliveryThresholdPaise),
+  );
+
+  /**
+   * One place that decides whether the welcome slider appears.
+   *
+   * Requires all three: a configured backend (otherwise eligibility is unknown
+   * and the marketing claim is unverifiable), a confirmed first-time customer,
+   * and at least one offer configured.
+   */
+  const showWelcomeOffers =
+    isSupabaseConfigured() && isFirstTimeCustomer && WELCOME_OFFERS.length > 0;
+
+  /** Select handler: sets the code locally, never computes a discount. */
+  const handleWelcomeSelect = useCallback(
+    (code: string) => {
+      setSelectedWelcomeCode(code);
+      setPromoCode(code);
+      setHomeToast(`${code} selected — discount is applied at checkout`);
+    },
+    [setPromoCode, setHomeToast],
   );
 
   const renderProductCard = ({ item }: { item: CatalogueProduct }) => {
@@ -1634,6 +1713,29 @@ export const CustomerHomeScreen: React.FC = () => {
           </Pressable>
         </LinearGradient>
       </View>
+
+      {/*
+        Welcome offers — first-time customers only.
+
+        Placed above the promo carousel because it is the most specific thing on
+        the screen: a brand-new customer has exactly one question ("what do I
+        get for trying this?") and this answers it before anything else asks for
+        their attention.
+
+        `onSelect` sets the code and shows a toast. It deliberately does not
+        touch the cart total — `cart-preview` recomputes the discount when the
+        basket opens, and `checkout-create-order` recomputes it again. Doing the
+        arithmetic here as well would mean three implementations that can
+        disagree, and the customer would see the wrong number win.
+      */}
+      {showWelcomeOffers ? (
+        <View style={styles.welcomeOffersWrap}>
+          <WelcomeOffersSlider
+            selectedCode={selectedWelcomeCode}
+            onSelect={(_id, code) => handleWelcomeSelect(code)}
+          />
+        </View>
+      ) : null}
 
       {/* Golden Promo Carousel — offers stack (Stitch-faithful placement) */}
       <View style={styles.promoBanner}>
@@ -2730,6 +2832,13 @@ const styles = StyleSheet.create({
     color: BRAND_COLORS.charcoalBlack,
     fontSize: TYPOGRAPHY.labelMd.fontSize,
     fontWeight: '700',
+  },
+  welcomeOffersWrap: {
+    // Negative side margin so the full-bleed slider can ignore the list's own
+    // horizontal padding and let the next card peek at the screen edge — the
+    // standard carousel affordance that says "there is more to the right".
+    marginHorizontal: -SPACING.screenPadding,
+    marginBottom: SPACING.md,
   },
   promoBanner: {
     backgroundColor: BRAND_COLORS.goldMid,
