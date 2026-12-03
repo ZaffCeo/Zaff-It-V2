@@ -1,6 +1,16 @@
 import { createClient } from 'npm:@supabase/supabase-js@^2.49.0';
 import { z } from 'npm:zod@^4.6.7';
 
+/**
+ * The three welcome codes and the campaign they belong to.
+ *
+ * Shared with `apps/mobile/src/components/welcomeOffersConfig.ts` by value, not
+ * by import — an Edge Function cannot import from the app bundle. If a fourth
+ * code is ever added to the slider it must be added here too, or it will be
+ * priced as an ordinary coupon with none of these rules.
+ */
+const WELCOME_CAMPAIGN_CODES = new Set(['WELCOME30', 'WELCOME50', 'WELCOMEFREE']);
+
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -366,18 +376,64 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   if (promoCode) {
     const nowIso = new Date().toISOString();
-    const { data: promo } = await adminClient
-      .from('promotions')
-      .select(
-        'id, code, discount_type, discount_value, max_discount_paise, min_order_paise, service_zone_id, store_id, usage_limit, used_count, starts_at, ends_at, is_active',
-      )
-      .ilike('code', promoCode)
-      .eq('is_active', true)
-      .lte('starts_at', nowIso)
-      .gte('ends_at', nowIso)
-      .maybeSingle();
 
-    if (!promo) {
+    /*
+     * Welcome campaign gate.
+     *
+     * The three welcome codes are not ordinary coupons — they are one campaign
+     * with three faces, and the founder's rules cannot be expressed by the
+     * `promotions` row:
+     *
+     *   • first order only      → has this customer ordered at all?
+     *   • brand new customers   → same question, same answer
+     *   • one offer for life    → has this customer redeemed ANY welcome code?
+     *
+     * That last one is why the redemption ledger is keyed on the *campaign*
+     * rather than the code. Without it a customer could take ₹30 off, then ₹50,
+     * then free delivery — the campaign would pay three times to one person.
+     *
+     * The client's copy of these rules is marketing text. A modified app can
+     * claim an offer is available; this cannot. Fail closed: an error reading
+     * either table refuses the discount rather than granting it.
+     */
+    if (WELCOME_CAMPAIGN_CODES.has(promoCode.toUpperCase())) {
+      // One call, so the rule is not restated here and in the order write. The
+      // function returns `{eligible, reason}`; `reason` is one of
+      // campaign_inactive / not_first_order / already_redeemed / no_customer.
+      const { data: gate, error: gateError } = await adminClient.rpc(
+        'welcome_offer_eligible',
+        { p_customer: userId },
+      );
+
+      if (gateError) {
+        // Cannot verify → do not grant.
+        promoError = 'Could not verify your offer eligibility. Please try again.';
+      } else if (!gate?.eligible) {
+        promoError =
+          gate?.reason === 'already_redeemed'
+            ? 'You have already used a welcome offer — only one can be used per customer, ever.'
+            : 'Welcome offers are only for your first Zaff-It order.';
+      }
+    }
+
+    // A refusal above still lets the rest of the preview run: the customer keeps
+    // their store, fees, wallet and totals; only the discount is held at zero.
+    const { data: promo } = promoError
+      ? { data: null }
+      : await adminClient
+          .from('promotions')
+          .select(
+            'id, code, discount_type, discount_value, max_discount_paise, min_order_paise, service_zone_id, store_id, usage_limit, used_count, starts_at, ends_at, is_active',
+          )
+          .ilike('code', promoCode)
+          .eq('is_active', true)
+          .lte('starts_at', nowIso)
+          .gte('ends_at', nowIso)
+          .maybeSingle();
+
+    if (promoError) {
+      // Already refused — nothing more to price.
+    } else if (!promo) {
       promoError = 'Invalid or expired promo code';
     } else if (promo.usage_limit !== null && promo.used_count >= promo.usage_limit) {
       promoError = 'Promo code usage limit reached';

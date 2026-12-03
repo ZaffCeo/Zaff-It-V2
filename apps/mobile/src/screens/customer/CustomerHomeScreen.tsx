@@ -1299,6 +1299,7 @@ export const CustomerHomeScreen: React.FC = () => {
           <WelcomeOffersSlider
             selectedCode={selectedWelcomeCode}
             onSelect={(_id, code) => handleWelcomeSelect(code)}
+            subtotalPaise={totals.subtotalPaise}
           />
         </View>
       ) : null}

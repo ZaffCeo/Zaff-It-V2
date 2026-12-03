@@ -21,6 +21,29 @@
  * and no total is recomputed client-side — the server does that on preview and
  * on order creation. If this file and the database ever disagree, the database
  * wins and the customer sees the server's number.
+ *
+ * ## The offer rules, in plain language
+ *
+ * Rules the founder asked for, and the shape they take in code:
+ *
+ * 1. **First order only.** An offer is for a customer with no completed or
+ *    in-flight order yet — not "first order using this code", literally their
+ *    first order on the platform.
+ * 2. **Brand new customers only.** An account must be new; existing customers
+ *    who have ordered before cannot claim any of the three.
+ * 3. **One offer, ever, per customer.** Of the three codes exactly one can be
+ *    redeemed. Redeeming WELCOME30 burns WELCOME50 and WELCOME FREE for that
+ *    customer permanently.
+ * 4. **One redemption per code per customer**, and the welcome campaign has a
+ *    finite budget: when the campaign's total redemptions are exhausted the
+ *    offer stops being offered.
+ * 5. **Codes do not stack** with each other or with any other promo.
+ * 6. **Thresholds are per offer, on the goods subtotal** — delivery and
+ *    handling fees do not count toward them.
+ *
+ * Rule 3 is the one that makes this a *campaign* rather than three coupons, and
+ * it is why `WELCOME_CAMPAIGN_ID` exists: the three codes share one ledger so
+ * "already used a welcome offer" is a single question with a single answer.
  */
 
 export type WelcomeOfferId = 'WELCOME30' | 'WELCOME50' | 'WELCOME FREE';
@@ -50,11 +73,26 @@ export interface WelcomeOfferSlide {
   /**
    * Free-delivery threshold for this offer in paise, when the offer includes
    * free delivery. `null` means delivery is charged as usual.
+   *
    * Display only — the server enforces the real threshold.
    */
   freeDeliveryThresholdPaise: number | null;
   /** Minimum order in paise. Display only — server enforces. */
   minOrderPaise: number;
+
+  /**
+   * What this offer gives the customer, for the terms sheet. Derived from the
+   * artwork rather than invented: the three posters differ in exactly these
+   * three axes — flat discount, delivery, threshold.
+   */
+  gives: {
+    /** Flat discount in paise. `0` when the offer is delivery-only. */
+    discountPaise: number;
+    /** Whether delivery is free, and above which subtotal. */
+    freeDelivery: boolean;
+    /** Whether handling/other fees are waived. Never claimed unless true. */
+    feeFree: boolean;
+  };
 }
 
 /**
@@ -63,6 +101,16 @@ export interface WelcomeOfferSlide {
  * banner at a different ratio only needs this constant updated.
  */
 export const WELCOME_BANNER_SIZE = { width: 1056, height: 594 } as const;
+
+/**
+ * All three codes belong to one campaign.
+ *
+ * This is the identifier the server uses to answer "has this customer already
+ * taken *any* welcome offer?" — not "has this code been used?". Without it, a
+ * customer can redeem WELCOME30, then WELCOME50, then WELCOME FREE, and the
+ * campaign pays out three times to someone who was only ever meant to get one.
+ */
+export const WELCOME_CAMPAIGN_ID = 'WELCOME_FIRST_ORDER';
 
 export const WELCOME_OFFERS: readonly WelcomeOfferSlide[] = [
   {
@@ -74,6 +122,7 @@ export const WELCOME_OFFERS: readonly WelcomeOfferSlide[] = [
     bannerImage: require('../../assets/banners/welcome30.webp'),
     freeDeliveryThresholdPaise: 29900,
     minOrderPaise: 29900,
+    gives: { discountPaise: 3000, freeDelivery: true, feeFree: false },
   },
   {
     id: 'WELCOME50',
@@ -85,6 +134,7 @@ export const WELCOME_OFFERS: readonly WelcomeOfferSlide[] = [
     // ₹50 off, but delivery is charged — so no free-delivery threshold.
     freeDeliveryThresholdPaise: null,
     minOrderPaise: 49900,
+    gives: { discountPaise: 5000, freeDelivery: false, feeFree: false },
   },
   {
     id: 'WELCOME FREE',
@@ -95,7 +145,24 @@ export const WELCOME_OFFERS: readonly WelcomeOfferSlide[] = [
     bannerImage: require('../../assets/banners/welcome_free.webp'),
     freeDeliveryThresholdPaise: 19900,
     minOrderPaise: 19900,
+    gives: { discountPaise: 0, freeDelivery: true, feeFree: false },
   },
+] as const;
+
+/**
+ * Rules rendered in the terms sheet the customer can open from the slider.
+ *
+ * These are the customer-facing statement of the same six rules described at
+ * the top of this file. They are kept here, next to the offers they describe,
+ * so a copy change and a rule change land in the same review.
+ */
+export const WELCOME_TERMS: readonly string[] = [
+  'Only for customers placing their first order on Zaff-It.',
+  'One welcome offer per customer, for life — once you use any one of the three, the other two cannot be used.',
+  'The minimum order is the value of the goods only; delivery and handling fees do not count towards it.',
+  'One code per order. Offers cannot be combined with each other or with any other coupon.',
+  'The offer is applied at checkout. Selecting a banner here only picks the code — your total updates in the cart.',
+  'Zaff-It may end the welcome campaign at any time; a code already applied to a placed order is honoured.',
 ] as const;
 
 /** How long each slide stays up, in ms. */
@@ -103,3 +170,17 @@ export const WELCOME_AUTOSLIDE_MS = 4000;
 
 /** Horizontal transition duration, in ms. */
 export const WELCOME_TRANSITION_MS = 400;
+
+/**
+ * Does a basket clear this offer's threshold?
+ *
+ * The threshold is compared against the goods subtotal only. A single helper so
+ * the slider, the terms sheet and any future caller cannot disagree about what
+ * "min. order" means.
+ */
+export function meetsWelcomeThreshold(
+  offer: WelcomeOfferSlide,
+  subtotalPaise: number,
+): boolean {
+  return subtotalPaise >= offer.minOrderPaise;
+}

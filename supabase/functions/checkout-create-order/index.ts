@@ -1,6 +1,16 @@
 import { createClient } from 'npm:@supabase/supabase-js@^2.49.0';
 import { z } from 'npm:zod@^4.6.7';
 
+/**
+ * The three welcome codes.
+ *
+ * Shared by value with `apps/mobile/src/components/welcomeOffersConfig.ts` and
+ * `supabase/functions/cart-preview/index.ts` — an Edge Function cannot import
+ * from either. A new welcome code must be added in all three places, or it is
+ * priced without the campaign's rules.
+ */
+const WELCOME_CAMPAIGN_CODES = new Set(['WELCOME30', 'WELCOME50', 'WELCOMEFREE']);
+
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, idempotency-key',
@@ -313,6 +323,46 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const orderId = rpcOrder.order_id as string;
+
+  /*
+   * Burn the welcome offer, if this order used one.
+   *
+   * `create_checkout_order` has already priced and applied the code, so the
+   * discount is real by this point; recording the redemption is what makes the
+   * next attempt refuse. `redeem_welcome_offer` inserts into a table whose
+   * partial unique index is `(campaign_id, customer_id)` — so it fails closed on
+   * a customer who has already taken any welcome code, including two concurrent
+   * checkouts racing here.
+   *
+   * Deliberately after the order exists: the redemption row references the
+   * order, and an order cannot be created without the discount it was priced
+   * with. If the insert is refused, the order stands but the campaign is not
+   * extended — and `welcome_offer_eligible` already refused the code in
+   * `cart-preview`, so a refusal here means a race, not a first use.
+   */
+  const appliedCoupon = (payload.coupon_code ?? '').toUpperCase();
+  if (WELCOME_CAMPAIGN_CODES.has(appliedCoupon)) {
+    const { data: redemption, error: redemptionError } = await adminClient.rpc(
+      'redeem_welcome_offer',
+      {
+        p_customer: customerId,
+        p_code: appliedCoupon,
+        p_order_id: orderId,
+        p_discount_paise: 0,
+      },
+    );
+    if (redemptionError || redemption?.ok !== true) {
+      // Logged, not thrown: the customer's order is already placed and paid for.
+      // Failing the request here would strand an order whose discount was
+      // applied, which is strictly worse than a campaign ledger that missed one
+      // row. Support can reconcile from the code on the order.
+      console.error(
+        'welcome redemption not recorded',
+        JSON.stringify({ orderId, code: appliedCoupon, reason: redemption?.reason ?? redemptionError?.message }),
+      );
+    }
+  }
+
   // EXTAUDIT-7 fix: persist the canonical hash with the order so every future
   // replay of this key compares full payload identity.
   await adminClient.from('orders').update({ payload_hash: payloadHash }).eq('id', orderId);
