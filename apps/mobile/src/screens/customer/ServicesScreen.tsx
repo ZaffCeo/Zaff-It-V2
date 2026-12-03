@@ -453,7 +453,7 @@ export const ServicesScreen: React.FC = () => {
             <Ionicons name="cloud-offline-outline" size={30} color={surface.textMuted} />
             <Text style={[styles.emptyText, { color: surface.textPrimary }]}>{err}</Text>
             <Pressable onPress={load} style={[styles.retryBtn, { borderColor: surface.border }]}>
-              <Text style={{ color: BRAND_COLORS.goldenYellow, fontWeight: '700' }}>Retry</Text>
+              <Text style={{ color: BRAND_COLORS.goldPressedText, fontWeight: '700' }}>Retry</Text>
             </Pressable>
           </View>
         ) : requests.length === 0 ? (
@@ -834,12 +834,12 @@ const styles = StyleSheet.create({
   jobCatWrap: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   jobCat: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.goldPressedText, textTransform: 'uppercase', letterSpacing: 0.4 },
   statusChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: RADII.full },
-  statusChipText: { fontSize: 10.5, fontWeight: '700' },
+  statusChipText: { fontSize: 11.5, fontWeight: '700' },
   jobTitle: { ...TYPOGRAPHY.bodyMd, fontWeight: '700' },
   windowText: { fontSize: 11.5 },
   quoteCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.4, borderRadius: RADII.md, padding: 10 },
   bestBadge: { marginBottom: 2 },
-  bestBadgeText: { fontSize: 9.5, fontWeight: '900', color: BRAND_COLORS.goldPressedText, letterSpacing: 0.5 },
+  bestBadgeText: { fontSize: 11.5, fontWeight: '900', color: BRAND_COLORS.goldPressedText, letterSpacing: 0.5 },
   quotePrice: { ...TYPOGRAPHY.bodyMd, fontWeight: '900' },
   quoteNote: { fontSize: 11.5, marginTop: 1 },
   acceptBtn: { backgroundColor: BRAND_COLORS.goldenYellow, borderRadius: RADII.full, paddingHorizontal: 14, paddingVertical: 9, minWidth: 72, alignItems: 'center' },
@@ -857,7 +857,7 @@ const styles = StyleSheet.create({
   explainerTitle: { ...TYPOGRAPHY.bodyMd, fontWeight: '800' },
   explainerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   explainerText: { flex: 1, fontSize: 12 },
-  explainerFine: { fontSize: 10.5, fontStyle: 'italic', lineHeight: 15 },
+  explainerFine: { fontSize: 11.5, fontStyle: 'italic', lineHeight: 15 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(10,11,12,0.55)', justifyContent: 'flex-end' },
   modalCard: { borderTopLeftRadius: RADII.xl, borderTopRightRadius: RADII.xl, borderWidth: 1, padding: SPACING.lg, gap: 6 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },

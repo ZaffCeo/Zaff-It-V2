@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   },
   liveText: {
     color: BRAND_COLORS.electricGreen,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
@@ -226,11 +226,11 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: RADII.full,
   },
-  batchChipText: { fontSize: 9, fontWeight: '800' },
+  batchChipText: { fontSize: 11, fontWeight: '800' },
   batchMeta: { color: SURFACE_DARK.textMuted, fontSize: TYPOGRAPHY.captionMin.fontSize, flexShrink: 1 },
   batchRight: { alignItems: 'flex-end', gap: 1 },
   batchNet: { color: SURFACE_DARK.textPrimary, fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '800' },
-  batchUtr: { color: SURFACE_DARK.textMuted, fontSize: 10 },
+  batchUtr: { color: SURFACE_DARK.textMuted, fontSize: 11 },
   footRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',

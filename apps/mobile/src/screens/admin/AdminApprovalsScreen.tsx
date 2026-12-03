@@ -377,7 +377,7 @@ export const AdminApprovalsScreen: React.FC = () => {
         {label}
       </Text>
       <View style={[styles.segCount, statusFilter === st && { backgroundColor: BRAND_COLORS.charcoalBlack }]}>
-        <Text style={[styles.segCountText, statusFilter === st && { color: BRAND_COLORS.goldenYellow }]}>
+        <Text style={[styles.segCountText, statusFilter === st && { /* design-ok: gold on charcoal count pill */ color: BRAND_COLORS.goldenYellow }]}>
           {counts[st]}
         </Text>
       </View>
@@ -516,7 +516,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                     <Text
                       style={{
                         color: ret.status === 'approved' ? '#0C831F' : surface.textSecondary,
-                        fontSize: 10.5,
+                        fontSize: 11.5,
                         fontWeight: '800',
                       }}
                     >
@@ -709,7 +709,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                                 color: r.status === 'approved'
                                   ? dark ? STATUS_COLORS.successBright : STATUS_COLORS.successTextLight
                                   : dark ? STATUS_COLORS.errorBright : STATUS_COLORS.errorTextLight,
-                                fontSize: 10.5,
+                                fontSize: 11.5,
                                 fontWeight: '800',
                               }}
                             >
@@ -955,11 +955,11 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
     alignItems: 'center',
   },
-  segCountText: { fontSize: 10.5, fontWeight: '900', color: '#475569' },
+  segCountText: { fontSize: 11.5, fontWeight: '900', color: '#475569' },
   kindHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2, paddingHorizontal: 2 },
   kindHeaderText: { fontSize: 11.5, fontWeight: '900', letterSpacing: 0.6, textTransform: 'uppercase' },
   kindCount: { borderRadius: 9, minWidth: 20, paddingHorizontal: 6, paddingVertical: 1, alignItems: 'center' },
-  kindCountText: { fontSize: 10.5, fontWeight: '900' },
+  kindCountText: { fontSize: 11.5, fontWeight: '900' },
   card: { borderWidth: 1, borderRadius: RADII.lg, padding: SPACING.md, gap: 10 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   avatar: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
@@ -969,7 +969,7 @@ const styles = StyleSheet.create({
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: RADII.full, paddingHorizontal: 8, paddingVertical: 4 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { borderRadius: RADII.sm, paddingHorizontal: 8, paddingVertical: 4 },
-  chipText: { fontSize: 10.5, fontWeight: '600' },
+  chipText: { fontSize: 11.5, fontWeight: '600' },
   applicantNote: { fontSize: 12, fontStyle: 'italic', lineHeight: 17 },
   actionRow: { flexDirection: 'row', gap: SPACING.sm },
   approveBtn: {

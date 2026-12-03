@@ -1190,7 +1190,7 @@ const styles = StyleSheet.create({
   countryCode: { fontSize: 15, fontWeight: '800', color: INK, minWidth: 34 },
   countryDivider: { width: 1, height: 22, backgroundColor: '#E3D6B6' },
   input: { flex: 1, fontSize: 16, fontWeight: '700', letterSpacing: 1, color: INK },
-  hint: { fontSize: 10.5, textAlign: 'center', color: INK_SOFT },
+  hint: { fontSize: 11.5, textAlign: 'center', color: INK_SOFT },
 
   otpHeaderRow: {
     flexDirection: 'row',
@@ -1226,7 +1226,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 3,
   },
-  demoBadgeText: { color: INK, fontSize: 9.5, fontWeight: '900', letterSpacing: 0.5 },
+  demoBadgeText: { color: INK, fontSize: 11.5, fontWeight: '900', letterSpacing: 0.5 },
   demoBandText: { flex: 1, color: '#4A4234', fontSize: 11.5, fontWeight: '600' },
   demoBandCode: { color: '#8A5B00', fontWeight: '900', letterSpacing: 2 },
   demoFillBtn: {

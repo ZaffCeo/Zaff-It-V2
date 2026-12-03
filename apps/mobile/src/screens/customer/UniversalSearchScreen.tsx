@@ -435,9 +435,9 @@ export const UniversalSearchScreen: React.FC = () => {
             autoFocus
             selectionColor={BRAND_COLORS.goldenYellow}
             placeholder="Need it? Zaff-It. Search anything..."
-            placeholderTextColor={BRAND_COLORS.goldenYellow}
+            placeholderTextColor={BRAND_COLORS.goldPressedText}
             returnKeyType="search"
-            style={[styles.searchInput, { color: BRAND_COLORS.goldenYellow }]}
+            style={[styles.searchInput, { color: BRAND_COLORS.goldPressedText }]}
           />
           {query.length > 0 && (
             <Pressable
@@ -501,7 +501,7 @@ export const UniversalSearchScreen: React.FC = () => {
                       AsyncStorage.removeItem(RECENTS_KEY).catch(() => undefined);
                     }}
                   >
-                    <Text style={[styles.clearText, { color: BRAND_COLORS.goldenYellow }]}>
+                    <Text style={[styles.clearText, { color: BRAND_COLORS.goldPressedText }]}>
                       Clear
                     </Text>
                   </Pressable>
@@ -629,7 +629,7 @@ export const UniversalSearchScreen: React.FC = () => {
                             backgroundColor: BRAND_COLORS.goldenYellow,
                           }}
                         >
-                          <Text style={{ fontSize: 9, fontWeight: '900', color: BRAND_COLORS.charcoalBlack }}>
+                          <Text style={{ fontSize: 11, fontWeight: '900', color: BRAND_COLORS.charcoalBlack }}>
                             SPONSORED
                           </Text>
                         </View>
@@ -1042,7 +1042,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: RADII.sm,
   },
-  offText: { fontSize: 10, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
+  offText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
   stockText: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '600' },
   modalScrim: {
     flex: 1,

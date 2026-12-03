@@ -567,7 +567,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: RADII.sm,
   },
-  offText: { fontSize: 10, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
+  offText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
   lowStockPill: {
     position: 'absolute',
     bottom: 6,
@@ -577,7 +577,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: RADII.sm,
   },
-  lowStockText: { fontSize: 10, fontWeight: '800', color: BRAND_COLORS.pureWhite },
+  lowStockText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.pureWhite },
   oosOverlay: {
     position: 'absolute',
     bottom: 0,
@@ -587,7 +587,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     alignItems: 'center',
   },
-  oosText: { fontSize: 10, fontWeight: '800', color: BRAND_COLORS.pureWhite, letterSpacing: 0.4 },
+  oosText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.pureWhite, letterSpacing: 0.4 },
   metaChips: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -605,7 +605,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: RADII.sm,
   },
-  etaText: { fontSize: 9, fontWeight: '800', color: BRAND_COLORS.electricGreen },
+  etaText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.electricGreen },
   cardBody: { padding: SPACING.sm, gap: 2 },
   cardName: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700', lineHeight: 17 },
   cardUnit: { fontSize: TYPOGRAPHY.captionMin.fontSize },

@@ -244,7 +244,18 @@ export const LinkRow: React.FC<{
         >
           {title}
           {badge !== undefined ? (
-            <Text style={[styles.linkBadge, { color: BRAND_COLORS.goldenYellow }]}>
+            /* Gold is a fill, not an ink: the light surface needs AA-safe gold. */
+            <Text
+              style={[
+                styles.linkBadge,
+                {
+                  color:
+                    mode === 'dark'
+                      ? BRAND_COLORS.goldenYellow
+                      : BRAND_COLORS.goldPressedText,
+                },
+              ]}
+            >
               {'  '}{badge}
             </Text>
           ) : null}
@@ -460,7 +471,6 @@ const styles = StyleSheet.create({
   },
   comingChipText: {
     ...TYPOGRAPHY.captionMin,
-    fontSize: 9,
     fontWeight: '900',
   },
   comingTitle: {

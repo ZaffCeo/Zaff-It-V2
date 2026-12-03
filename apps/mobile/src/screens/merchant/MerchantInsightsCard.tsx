@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   title: { fontSize: 14, fontWeight: '800', flex: 1 },
   liveDot: { width: 7, height: 7, borderRadius: 999 },
-  liveLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
+  liveLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
   metricsRow: { flexDirection: 'row', marginTop: 12 },
   metric: { flex: 1, alignItems: 'flex-start', gap: 2 },
   metricValue: { fontSize: 17, fontWeight: '900' },

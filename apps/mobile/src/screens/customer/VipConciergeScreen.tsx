@@ -152,7 +152,9 @@ export const VipConciergeScreen: React.FC = () => {
           <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
         </Pressable>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.headerKicker, { color: BRAND_COLORS.goldenYellow }]}>
+          <Text
+            style={[styles.headerKicker, { color: BRAND_COLORS.goldPressedText }]}
+          >
             MAKRANA EXPRESS
           </Text>
           <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
@@ -374,7 +376,7 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.sm,
   },
   backBtn: { padding: 4 },
-  headerKicker: { fontSize: 10, fontWeight: '900', letterSpacing: 1.1 },
+  headerKicker: { fontSize: 11, fontWeight: '900', letterSpacing: 1.1 },
   headerTitle: { fontSize: 17, fontWeight: '900' },
   statusPill: {
     flexDirection: 'row',
@@ -384,7 +386,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 999,
   },
-  statusPillText: { fontSize: 9, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
+  statusPillText: { fontSize: 11, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
   scroll: { paddingBottom: 32 },
   hero: {
     marginHorizontal: SPACING.screenPadding,
@@ -398,6 +400,7 @@ const styles = StyleSheet.create({
   heroTag: {
     fontSize: 11,
     fontWeight: '800',
+    // design-ok: hero card is a dark gradient
     color: BRAND_COLORS.goldenYellow,
     letterSpacing: 0.8,
     marginTop: 2,
@@ -488,7 +491,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: 'rgba(255,199,3,0.2)',
   },
-  runChipText: { fontSize: 8, fontWeight: '900', color: BRAND_COLORS.goldenYellow, letterSpacing: 0.6 },
+  runChipText: { fontSize: 11, fontWeight: '900', color: BRAND_COLORS.goldPressedText, letterSpacing: 0.6 },
   runSub: { fontSize: 11, marginTop: 2 },
   drawCard: {
     borderRadius: RADII.lg,
@@ -504,10 +507,10 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: BRAND_COLORS.goldenYellow,
   },
-  soonPillText: { fontSize: 9, fontWeight: '900', color: BRAND_COLORS.charcoalBlack, letterSpacing: 0.8 },
+  soonPillText: { fontSize: 11, fontWeight: '900', color: BRAND_COLORS.charcoalBlack, letterSpacing: 0.8 },
   footNote: {
     textAlign: 'center',
-    fontSize: 10,
+    fontSize: 11,
     marginTop: SPACING.lg,
     paddingHorizontal: SPACING.screenPadding,
   },

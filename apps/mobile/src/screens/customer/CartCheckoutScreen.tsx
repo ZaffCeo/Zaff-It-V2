@@ -1492,8 +1492,9 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   upiBadgeText: {
-    color: BRAND_COLORS.goldenYellow,
-    fontSize: 10,
+    // gold *ink* on a gold-tinted chip over white — goldenYellow was ~1.5:1 here
+    color: BRAND_COLORS.goldPressedText,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.3,
   },

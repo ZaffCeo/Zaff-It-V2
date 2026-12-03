@@ -742,6 +742,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   etaBoxLabel: {
+    // design-ok: etaBox background is charcoalBlack
     color: BRAND_COLORS.goldenYellow,
     fontSize: TYPOGRAPHY.captionMin.fontSize,
     fontWeight: '700',

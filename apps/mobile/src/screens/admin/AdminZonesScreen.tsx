@@ -243,6 +243,6 @@ const styles = StyleSheet.create({
   },
   zoneStatLabel: {
     ...TYPOGRAPHY.captionMin,
-    fontSize: 9,
+    fontSize: 11,
   },
 });

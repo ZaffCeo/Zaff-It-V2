@@ -90,6 +90,12 @@ export const MerchantAdsScreen: React.FC = () => {
   const colorScheme = useAppStore((s) => s.colorScheme);
   const t = getTranslation(useAppStore((s) => s.language));
   const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
+  // Merchant console supports both themes, so gold *ink* has to follow the
+  // surface: bright gold on charcoal, AA-safe gold ink on the light theme.
+  const goldInk =
+    colorScheme === 'dark'
+      ? BRAND_COLORS.goldenYellow
+      : BRAND_COLORS.goldPressedText;
 
   const [payload, setPayload] = useState<AdsPayload | null>(null);
   const [pricing, setPricing] = useState<PricingRow[]>([]);
@@ -281,7 +287,7 @@ export const MerchantAdsScreen: React.FC = () => {
         <View style={{ flex: 1 }}>
           <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
             Zaff Ads
-            <Text style={{ color: BRAND_COLORS.goldenYellow }}> · Makrana</Text>
+            <Text style={{ color: goldInk }}> · Makrana</Text>
           </Text>
           <Text style={[styles.headerSub, { color: surface.textMuted }]}>Ads Manager</Text>
         </View>
@@ -337,7 +343,7 @@ export const MerchantAdsScreen: React.FC = () => {
               {pricing.map((p) => (
                 <View key={p.pricing_key} style={styles.pricingRow}>
                   <Text style={[styles.pricingKey, { color: surface.textSecondary }]}>{p.pricing_key.replace(/_/g, ' ')}</Text>
-                  <Text style={[styles.pricingVal, { color: BRAND_COLORS.goldenYellow }]}>{formatPaise(p.price_paise)}/day</Text>
+                  <Text style={[styles.pricingVal, { color: goldInk }]}>{formatPaise(p.price_paise)}/day</Text>
                 </View>
               ))}
             </View>
@@ -385,7 +391,7 @@ export const MerchantAdsScreen: React.FC = () => {
                 </Text>
               </View>
               {c.status === 'pending_review' ? (
-                <Text style={[styles.bodyText, { color: BRAND_COLORS.goldenYellow, marginTop: 6 }]}>
+                <Text style={[styles.bodyText, { color: goldInk, marginTop: 6 }]}>
                   Admin review pending — under 90 minutes. Once approved, the ad runs in search with a Sponsored tag.
                 </Text>
               ) : null}
@@ -561,7 +567,7 @@ export const MerchantAdsScreen: React.FC = () => {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.inputLabel, { color: surface.textSecondary }]}>Preview</Text>
-                  <Text style={[styles.previewAmount, { color: BRAND_COLORS.goldenYellow }]}>
+                  <Text style={[styles.previewAmount, { color: goldInk }]}>
                     {previewAmount !== null ? formatPaise(previewAmount) : '—'}
                   </Text>
                 </View>
@@ -584,7 +590,7 @@ export const MerchantAdsScreen: React.FC = () => {
               </Pressable>
 
               {bookMsg !== null ? (
-                <Text style={[styles.bodyText, { color: BRAND_COLORS.goldenYellow }]}>{bookMsg}</Text>
+                <Text style={[styles.bodyText, { color: goldInk }]}>{bookMsg}</Text>
               ) : null}
 
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
@@ -643,10 +649,10 @@ const styles = StyleSheet.create({
   perfGrid: { flexDirection: 'row', marginTop: 10 },
   perfCell: { flex: 1, alignItems: 'center' },
   perfValue: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900' },
-  perfLabel: { fontSize: 10, fontWeight: '700', marginTop: 2 },
+  perfLabel: { fontSize: 11, fontWeight: '700', marginTop: 2 },
   campaignHeadline: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', marginTop: 8 },
   statusChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-  statusChipText: { fontSize: 10, fontWeight: '900' },
+  statusChipText: { fontSize: 11, fontWeight: '900' },
   actionBtn: {
     paddingHorizontal: 12,
     paddingVertical: 8,

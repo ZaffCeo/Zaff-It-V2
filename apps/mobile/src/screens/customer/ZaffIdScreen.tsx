@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   statusChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-  statusChipText: { fontSize: 10, fontWeight: '900' },
+  statusChipText: { fontSize: 11, fontWeight: '900' },
   idCardTagline: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: BRAND_COLORS.softWhite },
   idCardBody: { fontSize: TYPOGRAPHY.bodySm.fontSize, color: '#B7BFCC', lineHeight: 19 },
   pidRow: {
@@ -401,7 +401,7 @@ const styles = StyleSheet.create({
   },
   appName: { flex: 1, fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700', color: BRAND_COLORS.softWhite },
   appState: { fontSize: 11, fontWeight: '900' },
-  sectionFootnote: { fontSize: 10, color: BRAND_COLORS.slateMuted, lineHeight: 14 },
+  sectionFootnote: { fontSize: 11, color: BRAND_COLORS.slateMuted, lineHeight: 14 },
   settingsRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -411,5 +411,5 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   settingsText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '900' },
-  privacyFoot: { fontSize: 10, color: BRAND_COLORS.slateMuted, lineHeight: 14, textAlign: 'center' },
+  privacyFoot: { fontSize: 11, color: BRAND_COLORS.slateMuted, lineHeight: 14, textAlign: 'center' },
 });

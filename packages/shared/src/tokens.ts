@@ -111,6 +111,63 @@ export const SURFACE_CREAM = {
 } as const;
 
 
+/**
+ * v1.3 — CONTRAST-SAFE TEXT LAYER
+ *
+ * Golden Yellow (#FFC703) is a FILL colour, not an ink: on white it measures
+ * ~1.7:1, i.e. unreadable. Text that is "gold" therefore has two different
+ * correct values depending on the surface behind it:
+ *   - light / cream surfaces → TEXT_ON_LIGHT.gold   (#8A6D00, ≈5.2:1 on #FFFFFF)
+ *   - dark surfaces          → TEXT_ON_DARK.gold    (#FFC703, ≈10.3:1 on #121416)
+ * Never use BRAND_COLORS.goldenYellow as a text `color` on a cream or white
+ * surface — use TEXT_ON_LIGHT.gold.
+ */
+export const TEXT_ON_LIGHT = {
+  gold: '#8A6D00',
+  goldStrong: '#6B5400',
+  muted: '#6B7280',
+} as const;
+
+export const TEXT_ON_DARK = {
+  gold: '#FFC703',
+  muted: '#94A3B8',
+} as const;
+
+/**
+ * Typography accessibility floor. Anything smaller than 11px fails the
+ * system's own AA rule and is unreadable on a 360dp Android screen in
+ * sunlight — the Zaff-It primary context.
+ */
+export const TYPE_FLOOR = 11;
+
+/** Clamp an arbitrary size to the accessibility floor. */
+export function typeFloor(size: number): number {
+  return size < TYPE_FLOOR ? TYPE_FLOOR : size;
+}
+
+/**
+ * Section rhythm — one source of truth for how headings and their content
+ * sit on a page. Before this, every screen invented its own gap, which is
+ * why the home screen's hierarchy read as flat.
+ *   primary   → the 2-4 sections that carry the screen's job
+ *   secondary → supporting rails (Buy again, Coming soon, etc.)
+ *   meta      → eyebrow labels / grouping captions
+ */
+export const SECTION = {
+  gap: 24,
+  headerToContent: 10,
+  titlePrimary: 19,
+  titleSecondary: 15,
+  titleMeta: 12,
+} as const;
+
+/** Focus / press affordance for keyboard + switch-control users. */
+export const FOCUS = {
+  ringColor: 'rgba(255, 199, 3, 0.55)',
+  ringWidth: 2,
+  ringOffset: 2,
+} as const;
+
 export const STATUS_COLORS = {
   success: '#0C831F',
   successBright: '#16A34A',
@@ -407,6 +464,11 @@ export const THEME = {
   glow: GLOW,
   motion: MOTION,
   productArt: PRODUCT_ART,
+  textOnLight: TEXT_ON_LIGHT,
+  textOnDark: TEXT_ON_DARK,
+  section: SECTION,
+  typeFloor: TYPE_FLOOR,
+  focus: FOCUS,
 } as const;
 
 export type ZaffTheme = typeof THEME;

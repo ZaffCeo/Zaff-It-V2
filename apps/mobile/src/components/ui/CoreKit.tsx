@@ -27,8 +27,11 @@ import {
   BRAND_COLORS,
   MOTION,
   RADII,
+  SECTION,
   SPACING,
   SURFACE_CREAM,
+  TEXT_ON_LIGHT,
+  TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 
@@ -188,7 +191,7 @@ export const PriceText: React.FC<{
 export const OffBadge: React.FC<{ pct: number; small?: boolean }> = ({ pct, small }) =>
   pct > 0 ? (
     <View style={[styles.offBadge, small && { paddingHorizontal: 7, paddingVertical: 2 }]}>
-      <Text style={[styles.offBadgeText, small && { fontSize: 9 }]}>{pct}% OFF</Text>
+      <Text style={[styles.offBadgeText, small && { fontSize: 11 }]}>{pct}% OFF</Text>
     </View>
   ) : null;
 
@@ -222,7 +225,7 @@ export const StatusChip: React.FC<{
   return (
     <View style={[styles.statusChip, { backgroundColor: bg }, small && { paddingHorizontal: 7, paddingVertical: 2 }]}>
       {icon ? <Ionicons name={icon} size={12} color={fg} /> : null}
-      <Text style={[styles.statusChipText, { color: fg }, small && { fontSize: 9 }]}>{label}</Text>
+      <Text style={[styles.statusChipText, { color: fg }, small && { fontSize: 11 }]}>{label}</Text>
     </View>
   );
 };
@@ -391,8 +394,97 @@ export const ProductImage: React.FC<{
     </View>
   );
 
+/**
+ * SectionHeading — the ONE section heading of the customer language.
+ *
+ * Three deliberate levels so a screen actually has a hierarchy instead of
+ * every rail shouting at 17/900:
+ *   primary   → sections that carry the screen's job (Trending, Category)
+ *   secondary → supporting rails (Buy again, Coming soon)
+ *   meta      → eyebrow / grouping captions
+ *
+ * Uses the shared SECTION rhythm, so gaps stop drifting screen to screen.
+ */
+export const SectionHeading: React.FC<{
+  title: string;
+  level?: 'primary' | 'secondary' | 'meta';
+  actionLabel?: string;
+  onAction?: () => void;
+  style?: StyleProp<ViewStyle>;
+}> = ({ title, level = 'primary', actionLabel, onAction, style }) => (
+  <View style={[styles.sectionRow, style]}>
+    <Text
+      accessibilityRole="header"
+      numberOfLines={1}
+      style={[
+        styles.sectionTitle,
+        level === 'primary' && styles.sectionTitlePrimary,
+        level === 'secondary' && styles.sectionTitleSecondary,
+        level === 'meta' && styles.sectionTitleMeta,
+      ]}
+    >
+      {title}
+    </Text>
+    {actionLabel !== undefined && onAction !== undefined ? (
+      <Pressable
+        onPress={onAction}
+        accessibilityRole="button"
+        accessibilityLabel={`${actionLabel} — ${title}`}
+        hitSlop={TOUCH_TARGETS.hitSlopDefault}
+        style={styles.sectionAction}
+      >
+        <Text style={styles.sectionActionText}>{actionLabel}</Text>
+        <Ionicons name="chevron-forward" size={14} color={TEXT_ON_LIGHT.gold} />
+      </Pressable>
+    ) : null}
+  </View>
+);
+
 const styles = StyleSheet.create({
   fullWidth: { width: '100%' },
+  sectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: SECTION.gap,
+    marginBottom: SECTION.headerToContent,
+    minHeight: 32,
+  },
+  sectionTitle: {
+    flexShrink: 1,
+    fontWeight: '900',
+    color: SURFACE_CREAM.textPrimary,
+    letterSpacing: -0.2,
+  },
+  sectionTitlePrimary: {
+    fontSize: SECTION.titlePrimary,
+    lineHeight: 25,
+  },
+  sectionTitleSecondary: {
+    fontSize: SECTION.titleSecondary,
+    lineHeight: 21,
+  },
+  sectionTitleMeta: {
+    fontSize: SECTION.titleMeta,
+    lineHeight: 17,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+    color: SURFACE_CREAM.textMuted,
+    fontWeight: '800',
+  },
+  sectionAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xxs,
+    minHeight: TOUCH_TARGETS.minSize,
+    paddingLeft: SPACING.sm,
+  },
+  sectionActionText: {
+    fontSize: TYPOGRAPHY.labelMd.fontSize,
+    fontWeight: '800',
+    color: TEXT_ON_LIGHT.gold,
+    letterSpacing: 0.1,
+  },
   primaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -445,7 +537,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: RADII.sm,
   },
-  statusChipText: { fontSize: 10, fontWeight: '800' },
+  statusChipText: { fontSize: 11, fontWeight: '800' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   stepperBtn: {
     width: 44,
@@ -510,7 +602,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   trustText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     color: SURFACE_CREAM.textPrimary,
     textAlign: 'center',

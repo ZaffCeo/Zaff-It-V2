@@ -1776,7 +1776,7 @@ const styles = StyleSheet.create({
     marginBottom: 0,
   },
   billBandTitle: { fontSize: 16, fontWeight: '900', letterSpacing: 1.5, color: BRAND_COLORS.charcoalBlack },
-  billBandSub: { fontSize: 9.5, fontWeight: '700', letterSpacing: 0.6, color: '#5C4A00' },
+  billBandSub: { fontSize: 11.5, fontWeight: '700', letterSpacing: 0.6, color: '#5C4A00' },
   billBlock: { paddingHorizontal: SPACING.md, paddingTop: SPACING.sm },
   billStoreName: { fontSize: 14.5, fontWeight: '800' },
   billStoreAddr: { fontSize: 11, lineHeight: 16, marginTop: 2 },
@@ -1788,7 +1788,7 @@ const styles = StyleSheet.create({
     paddingTop: SPACING.sm,
   },
   billMetaCell: { width: '47%' },
-  billMetaLabel: { fontSize: 9, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
+  billMetaLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
   billMetaValue: { fontSize: 11.5, fontWeight: '700', marginTop: 2 },
   billTableHead: {
     flexDirection: 'row',
@@ -1797,9 +1797,9 @@ const styles = StyleSheet.create({
     marginHorizontal: SPACING.md,
     borderRadius: RADII.sm,
   },
-  billTableHeadCell: { fontSize: 9.5, fontWeight: '800', letterSpacing: 0.8, width: 62, textAlign: 'right' },
+  billTableHeadCell: { fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8, width: 62, textAlign: 'right' },
   billItemRow: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: SPACING.md, paddingVertical: 7, gap: 8 },
-  billUnit: { fontSize: 10, marginTop: 1 },
+  billUnit: { fontSize: 11, marginTop: 1 },
   billCellNum: { fontSize: 12, width: 62, textAlign: 'right' },
   billGrandRow: {
     flexDirection: 'row',
@@ -1810,7 +1810,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 2,
   },
   billFootnote: {
-    fontSize: 10,
+    fontSize: 11,
     textAlign: 'center',
     lineHeight: 15,
     marginHorizontal: SPACING.md,

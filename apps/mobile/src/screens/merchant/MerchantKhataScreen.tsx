@@ -163,6 +163,10 @@ export const MerchantKhataScreen: React.FC = () => {
   // merchant surfaces are dark-themed (matches the dashboard cards)
   const isDark = true;
   const surface = isDark ? SURFACE_DARK : SURFACE_LIGHT;
+  // Gold *ink* follows the surface so the light theme stays AA-readable.
+  const goldInk = isDark
+    ? BRAND_COLORS.goldenYellow
+    : BRAND_COLORS.goldPressedText;
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured()) {
@@ -254,7 +258,7 @@ export const MerchantKhataScreen: React.FC = () => {
                   Today — cash vs online
                 </Text>
                 <View style={[styles.livePill, { backgroundColor: 'rgba(255,199,3,0.14)' }]}>
-                  <Text style={[styles.liveText, { color: BRAND_COLORS.goldenYellow }]}>
+                  <Text style={[styles.liveText, { color: goldInk }]}>
                     {detail.today_orders} order{detail.today_orders === 1 ? '' : 's'}
                   </Text>
                 </View>
@@ -523,7 +527,7 @@ const styles = StyleSheet.create({
     height: 56,
   },
   bar: { width: 9, borderRadius: 3 },
-  chartLabel: { fontSize: 9, fontWeight: '600' },
+  chartLabel: { fontSize: 11, fontWeight: '600' },
   countPill: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '700' },
   ledgerEmpty: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
@@ -544,7 +548,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: RADII.sm,
   },
-  statusChipText: { fontSize: 9, fontWeight: '900', letterSpacing: 0.4 },
+  statusChipText: { fontSize: 11, fontWeight: '900', letterSpacing: 0.4 },
   ledgerKind: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700' },
   ledgerWhen: { fontSize: TYPOGRAPHY.captionMin.fontSize },
   ledgerRight: { alignItems: 'flex-end', gap: 1 },
@@ -563,7 +567,7 @@ const styles = StyleSheet.create({
   orderWhen: { fontSize: TYPOGRAPHY.captionMin.fontSize },
   orderTotal: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '900' },
   orderTags: { flexDirection: 'row', gap: 8, marginTop: 1 },
-  orderTag: { fontSize: 9, fontWeight: '800', letterSpacing: 0.4 },
+  orderTag: { fontSize: 11, fontWeight: '800', letterSpacing: 0.4 },
   emptyCard: {
     borderWidth: 1,
     borderRadius: RADII.lg,

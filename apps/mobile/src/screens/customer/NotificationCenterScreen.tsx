@@ -147,7 +147,9 @@ export const NotificationCenterScreen: React.FC = () => {
             accessibilityLabel="Mark all read"
             style={styles.markAllBtn}
           >
-            <Text style={[styles.markAllText, { color: BRAND_COLORS.goldenYellow }]}>
+            <Text
+            style={[styles.markAllText, { color: BRAND_COLORS.goldPressedText }]}
+          >
               I have read this
             </Text>
           </Pressable>

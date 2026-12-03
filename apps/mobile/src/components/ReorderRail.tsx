@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   notice: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     color: BRAND_COLORS.charcoalBlack,
     backgroundColor: BRAND_COLORS.goldenYellow,
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
   },
   artImg: { width: '100%', height: '100%', resizeMode: 'cover' },
   due: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '900',
     letterSpacing: 0.4,
     color: SURFACE_CREAM.textMuted,
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     minHeight: 32,
   },
   unit: {
-    fontSize: 10,
+    fontSize: 11,
     color: SURFACE_CREAM.textMuted,
     marginTop: 1,
   },

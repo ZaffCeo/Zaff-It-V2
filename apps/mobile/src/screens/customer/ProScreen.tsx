@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
   },
-  heroBadgeText: { fontSize: 10, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
+  heroBadgeText: { fontSize: 11, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
   heroTitle: { fontSize: 24, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
   heroSub: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,

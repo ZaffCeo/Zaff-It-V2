@@ -188,7 +188,7 @@ function buildCheckoutHtml(opts: {
     currency: opts.currency,
     name: 'ZAFF-IT',
     description: `Order ${opts.orderNumber}`,
-    theme: { color: BRAND_COLORS.goldenYellow },
+          theme: { /* design-ok: checkout chrome accent, not text */ color: BRAND_COLORS.goldenYellow },
   });
   return `<!doctype html>
 <html>
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
     borderColor: BRAND_COLORS.goldPressedText,
   },
   testChipText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '900',
     letterSpacing: 0.5,
     color: BRAND_COLORS.goldInkDeep,

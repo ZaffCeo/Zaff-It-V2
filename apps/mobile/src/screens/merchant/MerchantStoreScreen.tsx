@@ -703,7 +703,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   editHint: {
-    fontSize: 10,
+    fontSize: 11,
     lineHeight: 14,
     marginTop: 4,
   },

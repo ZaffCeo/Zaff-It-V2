@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   },
   liveText: {
     color: BRAND_COLORS.electricGreen,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.5,
   },

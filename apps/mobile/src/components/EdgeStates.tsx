@@ -195,8 +195,24 @@ export const EmptyCartPremium: React.FC<
           accessibilityLabel="Explore categories"
           style={styles.linkBtn}
         >
-          <Text style={styles.linkText}>Browse categories</Text>
-          <Ionicons name="arrow-forward" size={14} color={BRAND_COLORS.goldenYellow} />
+          <Text
+            style={[
+              styles.linkText,
+              {
+                color:
+                  mode === 'dark'
+                    ? BRAND_COLORS.goldenYellow
+                    : BRAND_COLORS.goldPressedText,
+              },
+            ]}
+          >
+            Browse categories
+          </Text>
+          <Ionicons
+            name="arrow-forward"
+            size={14}
+            color={mode === 'dark' ? BRAND_COLORS.goldenYellow : BRAND_COLORS.goldPressedText}
+          />
         </Pressable>
       ) : null}
     </View>
@@ -325,7 +341,7 @@ const styles = StyleSheet.create({
   },
   softChipText: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '700', color: BRAND_COLORS.charcoalBlack },
   linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: SPACING.sm, paddingVertical: 8 },
-  linkText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700', color: BRAND_COLORS.goldenYellow },
+  linkText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700' },
   promptWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: SPACING.xs, marginBottom: SPACING.sm },
   promptChip: {
     paddingHorizontal: SPACING.md,

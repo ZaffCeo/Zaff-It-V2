@@ -604,7 +604,7 @@ const styles = StyleSheet.create({
 
   unavailable: {
     color: '#B45309',
-    fontSize: 10,
+    fontSize: 11,
   },
 
   emptyText: {

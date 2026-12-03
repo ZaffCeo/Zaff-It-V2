@@ -489,7 +489,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  deliveredLabel: { fontSize: 10, fontWeight: '900', letterSpacing: 0.5 },
+  deliveredLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 0.5 },
   deliveredTitle: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900', marginTop: 1 },
   riderRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, borderRadius: RADII.sm, padding: SPACING.sm, marginTop: SPACING.sm },
   riderAvatar: {
@@ -513,7 +513,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   riderAvgText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
-  stepLabel: { fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+  stepLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 1 },
   stepTitle: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900', marginTop: 2 },
   starsRow: { flexDirection: 'row', gap: 10, marginTop: SPACING.md, justifyContent: 'center' },
   quickLabelWrap: { alignSelf: 'center', backgroundColor: BRAND_COLORS.goldenYellowGlow, borderRadius: RADII.lg, paddingHorizontal: 12, paddingVertical: 6, marginTop: SPACING.sm },
@@ -533,7 +533,7 @@ const styles = StyleSheet.create({
   },
   tipHeadRow: { flexDirection: 'row', alignItems: 'flex-start' },
   toRiderBadge: { backgroundColor: BRAND_COLORS.electricGreenSurface, borderRadius: RADII.sm, paddingHorizontal: 9, paddingVertical: 5 },
-  toRiderText: { fontSize: 10, fontWeight: '900', color: BRAND_COLORS.electricGreen },
+  toRiderText: { fontSize: 11, fontWeight: '900', color: BRAND_COLORS.electricGreen },
   tipNote: { fontSize: TYPOGRAPHY.bodySm.fontSize, marginTop: 6 },
   tipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: SPACING.md },
   tipCard: {
@@ -545,7 +545,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   popularBadge: { position: 'absolute', top: -8, right: 8, backgroundColor: BRAND_COLORS.charcoalBlack, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-  popularText: { fontSize: 8, fontWeight: '900', color: BRAND_COLORS.goldSoftStrong, letterSpacing: 0.5 },
+  popularText: { fontSize: 11, fontWeight: '900', color: BRAND_COLORS.goldSoftStrong, letterSpacing: 0.5 },
   tipAmount: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900' },
   tipSub: { fontSize: TYPOGRAPHY.bodySm.fontSize, marginTop: 1 },
   customTipRow: {

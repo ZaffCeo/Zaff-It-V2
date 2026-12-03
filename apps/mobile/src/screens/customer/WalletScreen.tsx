@@ -424,7 +424,7 @@ export const WalletScreen: React.FC = () => {
                 1,000 coins, valid 90 days — claim once
               </Text>
             </View>
-            <Text style={{ fontSize: 13, fontWeight: '900', color: BRAND_COLORS.goldenYellow }}>
+            <Text style={{ fontSize: 13, fontWeight: '900', color: BRAND_COLORS.goldPressedText }}>
               {first500Claiming ? '…' : 'CLAIM'}
             </Text>
           </Pressable>
@@ -571,7 +571,7 @@ export const WalletScreen: React.FC = () => {
               backgroundColor: BRAND_COLORS.goldenYellow,
             }}
           >
-            <Text style={{ fontSize: 9, fontWeight: '900', color: BRAND_COLORS.charcoalBlack }}>
+            <Text style={{ fontSize: 11, fontWeight: '900', color: BRAND_COLORS.charcoalBlack }}>
               SOON
             </Text>
           </View>
@@ -1166,7 +1166,8 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '900',
     letterSpacing: 2.5,
-    color: BRAND_COLORS.goldenYellow,
+    // celeCard is a white surface — gold ink must be the AA-safe variant
+    color: BRAND_COLORS.goldPressedText,
   },
   celeTitle: {
     fontSize: 24,
@@ -1331,7 +1332,7 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   headerTitleWrap: { flex: 1 },
-  headerKicker: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  headerKicker: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   headerCoinIcon: { width: 15, height: 15 },
   // ---- Stitch wallet: gold hero ----
   heroTopRow: { flexDirection: 'row', alignItems: 'center' },
@@ -1375,7 +1376,7 @@ const styles = StyleSheet.create({
   },
   autoApplyTextWrap: { flex: 1, paddingRight: 8 },
   autoApplyTitle: { fontSize: 13, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
-  autoApplySub: { fontSize: 10.5, color: BRAND_COLORS.goldInkDeep, marginTop: 1 },
+  autoApplySub: { fontSize: 11.5, color: BRAND_COLORS.goldInkDeep, marginTop: 1 },
   heroBtnRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
   heroBtnDark: {
     flex: 1,
@@ -1387,7 +1388,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 11,
   },
-  heroBtnDarkText: { fontSize: 13, fontWeight: '900', color: BRAND_COLORS.goldenYellow },
+  heroBtnDarkText: { fontSize: 13, fontWeight: '900', /* design-ok: dark hero button */ color: BRAND_COLORS.goldenYellow },
   heroBtnLight: {
     flex: 1,
     flexDirection: 'row',
@@ -1409,7 +1410,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  hotChipText: { fontSize: 10, fontWeight: '900', color: '#EA580C' },
+  hotChipText: { fontSize: 11, fontWeight: '900', color: '#EA580C' },
   streakSub: { fontSize: 11, marginTop: 4 },
   streakRow: {
     flexDirection: 'row',
@@ -1425,7 +1426,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  streakDayLabel: { fontSize: 9.5, fontWeight: '800' },
+  streakDayLabel: { fontSize: 11.5, fontWeight: '800' },
   streakRewardBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1451,7 +1452,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  missionHintText: { fontSize: 10, fontWeight: '800', color: BRAND_COLORS.goldenYellowPressed },
+  missionHintText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.goldenYellowPressed },
   missionCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1497,5 +1498,5 @@ const styles = StyleSheet.create({
   },
   bazaarChipText: { fontSize: 12, fontWeight: '800' },
   rewardTagRow: { marginBottom: 3 },
-  rewardTagText: { fontSize: 9, fontWeight: '900', letterSpacing: 0.5 },
+  rewardTagText: { fontSize: 11, fontWeight: '900', letterSpacing: 0.5 },
 });

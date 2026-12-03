@@ -16,6 +16,7 @@
     "lint": "eslint .",
     "test": "node --test apps/mobile/__tests__/*.test.ts packages/shared/__tests__/*.test.ts",
     "check:db": "node scripts/check-db-invariants.mjs",
+    "check:design": "node scripts/check-design-tokens.mjs",
     "db:push": "npx supabase db push",
     "db:reset": "npx supabase db reset",
     "functions:serve": "npx supabase functions serve",
@@ -34,6 +35,7 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-native": "^4.1.0",
-    "typescript-eslint": "^8.74.0"
+    "typescript-eslint": "^8.74.0",
+    "wrangler": "4.148.0"
   }
 }

@@ -605,6 +605,7 @@ export const AccountComplianceScreen: React.FC = () => {
                   style={[
                     styles.avatarText,
                     {
+                      // design-ok: avatar background is charcoalBlack
                       color: BRAND_COLORS.goldenYellow,
                     },
                   ]}
@@ -1228,7 +1229,7 @@ export const AccountComplianceScreen: React.FC = () => {
                   style={[styles.personaSwitchBtn, { backgroundColor: BRAND_COLORS.charcoalBlack }]}
                 >
                   <Ionicons name="swap-horizontal" size={15} color={BRAND_COLORS.goldenYellow} />
-                  <Text style={[styles.personaSwitchText, { color: BRAND_COLORS.goldenYellow }]}>
+                  <Text style={[styles.personaSwitchText, { /* design-ok: gold on charcoal switch */ color: BRAND_COLORS.goldenYellow }]}>
                     Open admin console
                   </Text>
                 </Pressable>
@@ -1847,6 +1848,7 @@ const styles = StyleSheet.create({
   },
   bizCtaText: {
     ...TYPOGRAPHY.labelMd,
+    // design-ok: charcoal CTA surface
     color: BRAND_COLORS.goldenYellow,
   },
   proToggleCard: {
@@ -1886,6 +1888,7 @@ const styles = StyleSheet.create({
   },
   zaffIdBadgeText: {
     ...TYPOGRAPHY.captionMin,
+    // design-ok: badge background is charcoalBlack
     color: BRAND_COLORS.goldenYellow,
     letterSpacing: 1,
   },

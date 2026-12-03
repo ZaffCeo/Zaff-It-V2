@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.sm,
     paddingVertical: 4,
   },
-  heroPillText: { ...TYPOGRAPHY.captionMin, color: BRAND_COLORS.goldenYellow },
+  heroPillText: { ...TYPOGRAPHY.captionMin, /* design-ok: pill is #121416 at 85% */ color: BRAND_COLORS.goldenYellow },
   demoCard: {
     flexDirection: 'row',
     alignItems: 'center',

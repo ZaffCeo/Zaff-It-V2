@@ -21,6 +21,7 @@ import {
   BRAND_COLORS,
   RADII,
   SPACING,
+  STATUS_COLORS,
   SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
@@ -291,8 +292,8 @@ const styles = StyleSheet.create({
   fieldLabel: { fontSize: 11.5, fontWeight: '700', marginTop: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
   input: { borderWidth: 1.2, borderRadius: RADII.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, marginTop: 6 },
   inputMulti: { minHeight: 68, textAlignVertical: 'top' },
-  qHint: { fontSize: 10.5, fontStyle: 'italic', lineHeight: 15, marginTop: 6 },
-  qErr: { color: BRAND_COLORS.goldenYellow === BRAND_COLORS.goldenYellow ? '#DC2626' : '#DC2626', fontSize: 12, fontWeight: '700', marginTop: 6 },
+  qHint: { fontSize: 11.5, fontStyle: 'italic', lineHeight: 15, marginTop: 6 },
+  qErr: { color: STATUS_COLORS.error, fontSize: 12, fontWeight: '700', marginTop: 6 },
   submitBtn: { backgroundColor: BRAND_COLORS.goldenYellow, borderRadius: RADII.full, paddingVertical: 13, marginTop: 10, alignItems: 'center' },
   submitBtnText: { color: BRAND_COLORS.charcoalBlack, fontWeight: '900', fontSize: 14 },
   toast: { position: 'absolute', bottom: 34, left: 20, right: 20, backgroundColor: BRAND_COLORS.charcoalBlack, borderRadius: RADII.md, paddingVertical: 11, paddingHorizontal: 14, elevation: 6 },

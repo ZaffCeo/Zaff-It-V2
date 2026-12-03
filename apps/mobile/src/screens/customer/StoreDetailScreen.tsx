@@ -565,7 +565,7 @@ const styles = StyleSheet.create({
     borderRadius: RADII.full,
     marginLeft: 4,
   },
-  openChipText: { fontSize: 10, fontWeight: '800' },
+  openChipText: { fontSize: 11, fontWeight: '800' },
   heroChips: { alignItems: 'flex-end', gap: 6 },
   etaChip: {
     flexDirection: 'row',
@@ -625,7 +625,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: RADII.sm,
   },
-  offText: { fontSize: 9, fontWeight: '900', color: D.offChipText },
+  offText: { fontSize: 11, fontWeight: '900', color: D.offChipText },
   lowStockPill: {
     position: 'absolute',
     bottom: 6,
@@ -635,7 +635,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: RADII.sm,
   },
-  lowStockText: { fontSize: 9, fontWeight: '800', color: D.amberChipText },
+  lowStockText: { fontSize: 11, fontWeight: '800', color: D.amberChipText },
   oosOverlay: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',

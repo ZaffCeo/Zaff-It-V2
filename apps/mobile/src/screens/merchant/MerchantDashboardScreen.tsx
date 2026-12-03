@@ -541,7 +541,7 @@ const styles = StyleSheet.create({
   },
   livePillText: {
     color: BRAND_COLORS.pureWhite,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.5,
   },

@@ -28,6 +28,7 @@ import {
   BRAND_GRADIENTS,
   GLOW,
   RADII,
+  SECTION,
   SPACING,
   STATUS_COLORS,
   SURFACE_CREAM,
@@ -70,6 +71,7 @@ import {
 import { AssuranceStrip, GradientBanner } from '@/components/ui/PremiumKit';
 import SearchBar, { type SearchItem } from '@/components/SearchBar';
 import { ComingSoonCard } from '@/components/Chrome';
+import { SectionHeading } from '@/components/ui/CoreKit';
 import ReorderRail from '@/components/ReorderRail';
 import type { CustomerTabParamList } from '@/navigation/RootNavigator';
 
@@ -1202,6 +1204,12 @@ export const CustomerHomeScreen: React.FC = () => {
         </View>
       ) : null}
 
+      {/* Buy again — q-commerce research (Zepto/Instamart/Blinkit) is
+          unambiguous: repeat purchase is most of grocery revenue, so the
+          "Usuals" rail belongs above the fold, directly under search. It
+          renders nothing for guests / first-time users, so no empty gap. */}
+      <ReorderRail />
+
       {/* ZAFFFIRST launch coupon (Stitch yellow banner) */}
       <View style={styles.couponBanner}>
         <LinearGradient
@@ -1701,7 +1709,7 @@ export const CustomerHomeScreen: React.FC = () => {
                     backgroundColor: BRAND_COLORS.goldenYellow,
                   }}
                 >
-                  <Text style={{ fontSize: 9, fontWeight: '900', color: BRAND_COLORS.charcoalBlack }}>SPONSORED</Text>
+                  <Text style={{ fontSize: 11, fontWeight: '900', color: BRAND_COLORS.charcoalBlack }}>SPONSORED</Text>
                 </View>
               </Pressable>
             ))}
@@ -1720,22 +1728,41 @@ export const CustomerHomeScreen: React.FC = () => {
         </View>
       </View>
 
-      <ReorderRail />
+      {/* Trending now — the feed's primary section: biggest type, and it is
+          the last thing before the product grid, so products land within one
+          thumb-reach of the fold instead of behind six promo blocks. */}
+      <SectionHeading
+        title="Trending now"
+        level="primary"
+        actionLabel="See all"
+        onAction={() =>
+          navigation.navigate('CategoryDeepDive', { category: undefined })
+        }
+      />
 
-      {/* Coming Soon — new verticals (W7 backend live; honest placeholders) */}
-      <View style={styles.sectionHeaderRow}>
-        <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-          Coming soon
-        </Text>
-      </View>
+      {errorMsg !== null ? (
+        <ErrorRetryBanner
+          message={errorMsg}
+          retryLabel={t.retryBtn}
+          onRetry={loadCatalogue}
+          mode="light"
+        />
+      ) : null}
+
+      {loading ? <LoadingSkeleton rows={4} mode="light" /> : null}
+    </View>
+  );
+
+  /** Below-the-fold content. A q-commerce home is a decision surface: a card
+   * the user cannot buy from must never push the product grid down. The
+   * pre-launch verticals are honest, but they belong at the end of the feed. */
+  const renderListFooter = () => (
+    <View style={styles.footerSections}>
+      <SectionHeading title="Coming soon" level="secondary" />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{
-          gap: SPACING.md,
-          paddingHorizontal: SPACING.screenPadding,
-          paddingBottom: SPACING.xs,
-        }}
+        contentContainerStyle={styles.footerRail}
       >
         <ComingSoonCard
           mode="light"
@@ -1743,9 +1770,7 @@ export const CustomerHomeScreen: React.FC = () => {
           title="Medicine Delivery"
           subtitle="₹69 din · ₹99 raat (10PM–6AM)"
           note="Included in Checkout v5"
-          onPress={() =>
-            setHomeToast('Medicine delivery is coming soon')
-          }
+          onPress={() => setHomeToast('Medicine delivery is coming soon')}
         />
         <ComingSoonCard
           mode="light"
@@ -1764,34 +1789,6 @@ export const CustomerHomeScreen: React.FC = () => {
           onPress={() => navigation.navigate('Services')}
         />
       </ScrollView>
-
-      {/* Trending Right Now Section Header */}
-      <View style={styles.sectionHeaderRow}>
-        <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-          Trending now
-        </Text>
-        <Pressable
-          onPress={() => navigation.navigate('CategoryDeepDive', { category: undefined })}
-          accessibilityRole="button"
-          style={styles.seeAllBtn}
-        >
-          <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>
-            See All
-          </Text>
-          <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
-        </Pressable>
-      </View>
-
-      {errorMsg !== null ? (
-        <ErrorRetryBanner
-          message={errorMsg}
-          retryLabel={t.retryBtn}
-          onRetry={loadCatalogue}
-          mode="light"
-        />
-      ) : null}
-
-      {loading ? <LoadingSkeleton rows={4} mode="light" /> : null}
     </View>
   );
 
@@ -1807,6 +1804,7 @@ export const CustomerHomeScreen: React.FC = () => {
           keyExtractor={(item) => item.product_id}
           renderItem={renderProductCard}
           ListHeaderComponent={renderListHeader()}
+          ListFooterComponent={renderListFooter()}
           ListEmptyComponent={
             !loading ? (
               <View style={styles.emptyPad}>
@@ -1828,6 +1826,7 @@ export const CustomerHomeScreen: React.FC = () => {
           keyExtractor={(item) => item.product_id}
           renderItem={renderProductCard}
           ListHeaderComponent={renderListHeader()}
+          ListFooterComponent={renderListFooter()}
           ListEmptyComponent={
             !loading ? (
               <View style={styles.emptyPad}>
@@ -2393,7 +2392,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   etaPillText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800' as const,
     color: BRAND_COLORS.goldPressedText,
     letterSpacing: 0.3,
@@ -2487,7 +2486,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#2D3239',
   },
-  speedBadgeText: { fontSize: 10, fontWeight: '800', color: '#FFD600', letterSpacing: 0.5 },
+  speedBadgeText: { fontSize: 11, fontWeight: '800', color: '#FFD600', letterSpacing: 0.5 },
   searchWrap: {
     // Full-bleed: bar spans the whole screen width (screen yaha se waha)
     marginHorizontal: 0,
@@ -2710,6 +2709,18 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: SPACING.xs,
   },
+  footerSections: {
+    marginTop: SECTION.gap,
+    paddingTop: SPACING.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: SURFACE_CREAM.border,
+  },
+  footerRail: {
+    gap: SPACING.md,
+    paddingHorizontal: SPACING.screenPadding,
+    paddingTop: SPACING.xs,
+    paddingBottom: SPACING.xxl,
+  },
   sectionTitle: {
     fontSize: TYPOGRAPHY.titleMd.fontSize,
     fontWeight: '800',
@@ -2814,7 +2825,7 @@ const styles = StyleSheet.create({
   },
   discountBadgeText: {
     color: BRAND_COLORS.pureWhite,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.2,
   },
@@ -2846,7 +2857,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   etaText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
   },
   productName: {
@@ -2859,7 +2870,7 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.captionMin.fontSize,
   },
   savingsText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     color: BRAND_COLORS.electricGreen,
     marginTop: -2,
@@ -3069,7 +3080,7 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND_COLORS.electricGreen,
   },
   liveDotText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '900',
     color: BRAND_COLORS.electricGreen,
     letterSpacing: 0.5,
@@ -3098,7 +3109,7 @@ const styles = StyleSheet.create({
     marginBottom: 5,
   },
   couponBadgeText: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '900',
     color: BRAND_COLORS.goldInkDeep,
     letterSpacing: 0.6,
@@ -3146,6 +3157,7 @@ const styles = StyleSheet.create({
   couponApplyText: {
     fontSize: 11,
     fontWeight: '900',
+    // design-ok: couponApplyBtn is charcoalBlack
     color: BRAND_COLORS.goldenYellow,
     letterSpacing: 0.4,
   },
@@ -3172,7 +3184,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   catGridSub: {
-    fontSize: 10,
+    fontSize: 11,
     marginTop: 1,
     textAlign: 'center',
   },
@@ -3201,6 +3213,7 @@ const styles = StyleSheet.create({
   catGridLabelGold: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '900',
+    // design-ok: Request-It tile gradient is #121316 → #2A2110
     color: BRAND_COLORS.goldenYellow,
     marginTop: 6,
     textAlign: 'center',
@@ -3213,7 +3226,7 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   catGridSpecialText: {
-    fontSize: 8,
+    fontSize: 11,
     fontWeight: '900',
     color: BRAND_COLORS.charcoalBlack,
     letterSpacing: 0.5,
@@ -3228,7 +3241,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   rowBadgeText: {
-    fontSize: 8,
+    fontSize: 11,
     fontWeight: '900',
     color: BRAND_COLORS.goldenYellowPressed,
     letterSpacing: 0.5,
@@ -3259,20 +3272,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
     paddingVertical: 2,
   },
-  rowCardBadgeText: { fontSize: 8, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
+  rowCardBadgeText: { fontSize: 11, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
   rowCardName: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '700',
     minHeight: 30,
   },
-  rowCardUnit: { fontSize: 10, marginTop: 1 },
+  rowCardUnit: { fontSize: 11, marginTop: 1 },
   rowCardPriceRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 5,
   },
   rowCardPrice: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900' },
-  rowCardMrp: { fontSize: 9, textDecorationLine: 'line-through' },
+  rowCardMrp: { fontSize: 11, textDecorationLine: 'line-through' },
   rowCardAdd: {
     width: 30,
     height: 28,
@@ -3323,15 +3336,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
-  storeOpenText: { fontSize: 8, fontWeight: '900', letterSpacing: 0.5 },
+  storeOpenText: { fontSize: 11, fontWeight: '900', letterSpacing: 0.5 },
   storeName: {
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
     fontWeight: '800',
     marginTop: 6,
   },
-  storeAddr: { fontSize: 10, marginTop: 2 },
+  storeAddr: { fontSize: 11, marginTop: 2 },
   storeMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 5 },
-  storeMetaText: { fontSize: 10, fontWeight: '600' },
+  storeMetaText: { fontSize: 11, fontWeight: '600' },
   storeCta: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -3356,8 +3369,9 @@ const styles = StyleSheet.create({
   },
   conciergeBadge: { marginBottom: 6 },
   conciergeBadgeText: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '900',
+    // design-ok: concierge card is a dark gradient
     color: BRAND_COLORS.goldenYellow,
     letterSpacing: 0.6,
   },
@@ -3560,12 +3574,12 @@ const styles = StyleSheet.create({
     marginBottom: 6,
     gap: 8,
   },
-  parchiQueryText: { fontSize: 10, fontWeight: '700' },
+  parchiQueryText: { fontSize: 11, fontWeight: '700' },
   parchiMatchName: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '800',
   },
-  parchiMatchPrice: { fontSize: 10 },
+  parchiMatchPrice: { fontSize: 11 },
   parchiNoMatch: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700' },
   parchiFooter: {
     flexDirection: 'row',
@@ -3622,7 +3636,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   zaffFreshBadgeText: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '900',
     color: BRAND_COLORS.goldSoftStrong,
     letterSpacing: 0.6,
