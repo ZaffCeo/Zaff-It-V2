@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { useAutoHideBar } from '@/components/nav/useAutoHideBar';
+import { useBottomBarHeight } from '@/components/nav/ZaffTabBar';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -281,6 +282,8 @@ export const OrdersAndSupportScreen: React.FC = () => {
   const t = getTranslation(useAppStore((s) => s.language));
   /** Bottom bar hides on forward scroll, returns on back-scroll. */
   const onScrollChrome = useAutoHideBar();
+  /* The dock floats over the page, so the scroll content must clear it. */
+  const bottomBarHeight = useBottomBarHeight();
   const userId = useAppStore((s) => s.userId);
   /** Guest (no session): empty states must invite signup, not support. */
   const isGuest = userId === null;
@@ -843,7 +846,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomBarHeight }]}
         onScroll={onScrollChrome}
         scrollEventThrottle={16}
       >

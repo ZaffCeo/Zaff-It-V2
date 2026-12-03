@@ -49,6 +49,7 @@ import { registerPushToken, unregisterPushToken } from '@/services/push';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 import { ScreenBackChip } from '@/components/Chrome';
 import { useAutoHideBar } from '@/components/nav/useAutoHideBar';
+import { useBottomBarHeight } from '@/components/nav/ZaffTabBar';
 import {
   ComingSoonCard,
   LinkRow,
@@ -92,6 +93,8 @@ export const AccountComplianceScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
   /** Bottom bar hides on forward scroll, returns on back-scroll. */
   const onScrollChrome = useAutoHideBar();
+  /* The dock floats over the page, so the scroll content must clear it. */
+  const bottomBarHeight = useBottomBarHeight();
   const phone = useAppStore((s) => s.phone);
   const userId = useAppStore((s) => s.userId);
   const role = useAppStore((s) => s.role);
@@ -523,7 +526,7 @@ export const AccountComplianceScreen: React.FC = () => {
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomBarHeight }]}
         onScroll={onScrollChrome}
         scrollEventThrottle={16}
       >

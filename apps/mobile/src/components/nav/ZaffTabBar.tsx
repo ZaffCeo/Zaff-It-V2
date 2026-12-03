@@ -487,19 +487,29 @@ function BarSurfaceDefs({ tone }: { tone: 'cream' | 'dark' }): React.ReactElemen
    * cream would be invisible on a cream page and a white slab on a dark one,
    * which is exactly the plate this change removes.
    *
-   * Opacity ramps from 0 at the top of the box to 1 at the bottom, so:
-   *   - the disc's headroom is never painted over (it must rise into clear air);
-   *   - content scrolling behind the dock dissolves into the page colour
-   *     instead of being cut off by a hard edge;
-   *   - there is no hairline, no blur and no second surface to notice.
+   * Opacity ramps from 0 at the top of the box to 1 at the bottom, in two
+   * distinct halves:
+   *
+   *   - **Top half — the dissolve.** Content scrolling behind the dock fades out
+   *     of view instead of being sliced by a hard edge. This is the part that
+   *     replaces the old plate, so it stays near zero: painting anything solid
+   *     here brings the slab back.
+   *   - **Bottom third — the reading surface.** The dock floats, so its labels
+   *     sit over whatever the page happens to have there. Without a ground the
+   *     text loses contrast against cards and images. From 0.75 down it is
+   *     nearly opaque and, because it is the page's own colour, it still reads
+   *     as the page rather than as a plate.
+   *
+   * The disc's headroom is the one place that must stay clear: it rises above
+   * this box and needs air, which is exactly what the zero stop at the top buys.
    */
   const ground = tone === 'dark' ? SURFACE_DARK.background : SURFACE_CREAM.canvasLowest;
   return (
     <>
       <SvgLinearGradient id="barSurface" x1="0" y1="0" x2="0" y2="1">
         <SvgStop offset="0" stopColor={ground} stopOpacity={0} />
-        <SvgStop offset="0.34" stopColor={ground} stopOpacity={0} />
-        <SvgStop offset="0.72" stopColor={ground} stopOpacity={0.9} />
+        <SvgStop offset="0.5" stopColor={ground} stopOpacity={0.15} />
+        <SvgStop offset="0.75" stopColor={ground} stopOpacity={0.92} />
         <SvgStop offset="1" stopColor={ground} stopOpacity={1} />
       </SvgLinearGradient>
     </>
@@ -510,7 +520,28 @@ function BarSurfaceDefs({ tone }: { tone: 'cream' | 'dark' }): React.ReactElemen
 
 const styles = StyleSheet.create({
   wrap: {
-    // Floats over content: no opaque backdrop of its own.
+    /*
+     * Float, do not occupy.
+     *
+     * The navigator renders a custom `tabBar` as a flex sibling *below* the
+     * screen container, so whatever height this view takes is taken away from
+     * every screen. That is the empty band: the dock slides away, and the strip
+     * it reserved is still there, painted only by the root's background.
+     *
+     * Absolute positioning takes it out of that flow. The screen container then
+     * fills the whole window and the dock paints on top of it. Because this view
+     * is the last child it stacks above the screens without a z-index fight;
+     * `Z_INDEX.tabBar` is kept for the cases where a screen mounts its own
+     * overlay.
+     *
+     * Note this has to live here and not in `screenOptions.tabBarStyle`:
+     * react-navigation only applies `tabBarStyle` to its own `BottomTabBar`, and
+     * a custom `tabBar` receives it as nothing but a height calculation input.
+     */
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
     backgroundColor: 'transparent',
     zIndex: Z_INDEX.tabBar,
   },
@@ -538,11 +569,22 @@ const styles = StyleSheet.create({
   },
 });
 
-/** Exported so screens can pad content by the bar's real height. */
+/**
+ * How much bottom padding a screen needs so its last row clears the dock.
+ *
+ * The dock floats over the page (see the navigator's `tabBarStyle`), so it no
+ * longer reserves a strip of the screen for itself — but it still covers the
+ * bottom ~150dp while it is up, and the disc rises above the bar's own box. A
+ * screen that just pads a fixed 96dp has its last row half-hidden behind the
+ * dock, and the gap left over is what looks like an empty band.
+ *
+ * This is the same arithmetic the bar itself uses for its travel, so the two can
+ * never disagree: bar height + disc rise + home indicator + a breathing gap.
+ */
 export function useBottomBarHeight(): number {
   const insets = useSafeAreaInsets();
   const geo = useMemo(() => notchGeometry(1, BAR_HEIGHT), []);
-  return geo.discRise + BAR_HEIGHT + Math.max(insets.bottom, 8);
+  return geo.discRise + BAR_HEIGHT + Math.max(insets.bottom, 8) + 16;
 }
 
 export { TAB_VISUALS, DISC_ROUTES, BAR_HEIGHT, BAR_GUTTER };

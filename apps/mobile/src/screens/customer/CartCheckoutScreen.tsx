@@ -46,6 +46,7 @@ import {
 import { EmptyCartPremium } from '@/components/EdgeStates';
 import { OrderPlacedCelebration } from '@/components/Celebration';
 import { useAutoHideBar } from '@/components/nav/useAutoHideBar';
+import { useBottomBarHeight } from '@/components/nav/ZaffTabBar';
 import {
   FreeDeliveryProgressBar,
   SavingsChip,
@@ -107,6 +108,8 @@ export const CartCheckoutScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
   /** Bottom bar hides on forward scroll, returns on back-scroll. */
   const onScrollChrome = useAutoHideBar();
+  /* The dock floats over the page, so the scroll content must clear it. */
+  const bottomBarHeight = useBottomBarHeight();
   const userId = useAppStore((s) => s.userId);
   const zone = useAppStore((s) => s.zone);
   const selectedAddressId = useAppStore((s) => s.selectedAddressId);
@@ -614,7 +617,7 @@ export const CartCheckoutScreen: React.FC = () => {
         ) : (
         <>
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomBarHeight }]}
           onScroll={onScrollChrome}
           scrollEventThrottle={16}
         >

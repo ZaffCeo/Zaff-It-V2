@@ -24,6 +24,7 @@ import { supabase, isSupabaseConfigured } from '@/services/supabase';
 import { LoadingSkeleton } from '@/components/StateViews';
 import { PremiumEmptyState } from '@/components/EdgeStates';
 import { useAutoHideBar } from '@/components/nav/useAutoHideBar';
+import { useBottomBarHeight } from '@/components/nav/ZaffTabBar';
 import type { CustomerStackParamList } from '@/navigation/RootNavigator';
 import type { ProductDetailInput } from '@/screens/customer/ProductDetailScreen';
 
@@ -60,6 +61,8 @@ export const CategoryDeepDiveScreen: React.FC = () => {
   const addToCart = useAppStore((s) => s.addToCart);
   /** Bottom bar hides on forward scroll, returns on back-scroll. */
   const onScrollChrome = useAutoHideBar();
+  /* The dock floats over the page, so the scroll content must clear it. */
+  const bottomBarHeight = useBottomBarHeight();
 
   const [categories, setCategories] = useState<DbCategory[]>([]);
   const [selected, setSelected] = useState<string>(route.params?.category ?? 'All');
@@ -332,7 +335,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
       ) : null}
 
       <ScrollView
-        contentContainerStyle={styles.gridWrap}
+        contentContainerStyle={[styles.gridWrap, { paddingBottom: bottomBarHeight }]}
         showsVerticalScrollIndicator={false}
         onScroll={onScrollChrome}
         scrollEventThrottle={16}

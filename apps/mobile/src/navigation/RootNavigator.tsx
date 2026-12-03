@@ -205,6 +205,12 @@ const CustomerTabs: React.FC = () => {
           />
         );
       }}
+      /*
+       * No `tabBarStyle` here: react-navigation only applies it to its own
+       * `BottomTabBar`, and this navigator passes a custom `tabBar`. The dock
+       * positions itself (see `ZaffTabBar`'s `wrap` style), and each screen pads
+       * its content by `useBottomBarHeight()`.
+       */
       screenOptions={{
         headerShown: false,
       }}
