@@ -64,13 +64,13 @@ import {
 /* ────────────────────────────  geometry  ──────────────────────────── */
 
 /** Disc diameter. Big enough to overflow the capsule the way the mock does. */
-const DISC = 74;
+const DISC = 58;
 /**
  * How far the disc's TOP edge sits above the capsule's top edge.
  * 30 on a 62dp capsule matches the reference's proportions (~0.49 x capsule
  * height); the disc therefore overlaps the capsule by 44dp and clears it by 30.
  */
-const DISC_RISE = 30;
+const DISC_RISE = 22;
 /** Capsule height (label row included). */
 const CAPSULE_H = 62;
 /** Extra room above the capsule so the disc is never clipped. */
@@ -692,10 +692,13 @@ const styles = StyleSheet.create({
   },
   discHalo: {
     position: 'absolute',
-    width: DISC + 34,
-    height: DISC + 34,
-    borderRadius: (DISC + 34) / 2,
-    backgroundColor: 'rgba(255,199,3,0.20)',
+    // Was DISC + 34 at 20% — a wide, bright ring that visually merged with the
+    // free-delivery banner sitting right above it. Now a tight 10px contact
+    // shadow at a third of the opacity: present, but no longer a light source.
+    width: DISC + 20,
+    height: DISC + 20,
+    borderRadius: (DISC + 20) / 2,
+    backgroundColor: 'rgba(255,199,3,0.07)',
   },
   disc: {
     width: DISC,
@@ -704,12 +707,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    // Brand glow under the disc.
+    // Brand glow under the disc — deliberately restrained.
+    //
+    // At 0.42 opacity / r20 this read as a bright halo bleeding over the cart
+    // banner and the last row of content, which made the tab bar feel heavier
+    // than the screen it sat on. Blinkit's equivalent bump is a crisp edge, not
+    // a glow, so the shadow now just lifts the disc off the capsule.
     shadowColor: BRAND_COLORS.goldDeep,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.42,
-    shadowRadius: 20,
-    elevation: 14,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 6,
   },
   discRim: {
     position: 'absolute',

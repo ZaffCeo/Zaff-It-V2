@@ -1851,58 +1851,29 @@ export const CustomerHomeScreen: React.FC = () => {
         />
       )}
 
-      {/* Floating Cart Bar — free-delivery progress (Blinkit pattern) + gold CTA */}
-      {totalCount > 0 ? (
-        <View style={styles.floatingCartWrap}>
-          <View
-            style={[
-              styles.freeDeliveryCard,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
-          >
-            <Ionicons
-              name={remainingForFreePaise > 0 ? 'bicycle-outline' : 'checkmark-circle'}
-              size={16}
-              color={
-                remainingForFreePaise > 0
-                  ? BRAND_COLORS.goldenYellowPressed
-                  : BRAND_COLORS.electricGreen
-              }
-            />
-            <Text
-              style={[
-                styles.freeDeliveryText,
-                { color: surface.textSecondary },
-              ]}
-              numberOfLines={1}
-            >
-              {remainingForFreePaise > 0
-                ? `${formatPaise(remainingForFreePaise)} more for FREE delivery`
-                : 'FREE delivery unlocked!'}
-            </Text>
-            <View
-              style={[styles.freeProgressTrack, { backgroundColor: surface.surface3 }]}
-            >
-              <View
-                style={[
-                  styles.freeProgressFill,
-                  {
-                    width: `${Math.round(freeProgressPct * 100)}%`,
-                    backgroundColor:
-                      remainingForFreePaise > 0
-                        ? BRAND_COLORS.goldenYellow
-                        : BRAND_COLORS.electricGreen,
-                  },
-                ]}
-              />
-            </View>
-          </View>
+      {/*
+        Floating cart — ONE pill, centred, Blinkit pattern.
 
+        This used to be two stacked full-width rows: a free-delivery banner and
+        a cart bar underneath it. Together they covered ~12% of a 412dp screen
+        and sat right under the raised tab-bar disc, so the bottom third of the
+        app felt like chrome instead of content. Blinkit's equivalent is a
+        single compact pill with the progress inline, so that is what this is:
+
+          [ 🚲 ₹154 to free delivery ━━━─── ]  becomes   [🚲 ₹154 · 2 items · ₹70 | View cart →]
+
+        The progress bar is now a 3px sliver under the label rather than a
+        separate card, and the whole thing is horizontally centred with a max
+        width so it reads as a floating action, not a second navbar.
+      */}
+      {totalCount > 0 ? (
+        <View style={styles.floatingCartWrap} pointerEvents="box-none">
           <Pressable
             onPress={() => navigation.navigate('CartTab')}
             accessibilityRole="button"
+            accessibilityLabel={`${totalCount} ${t.itemsInCart}, ${formatPaise(totals.grandTotalPaise)}. ${t.viewCartBtn}`}
             style={({ pressed }) => [
-              styles.floatingCartBar,
+              styles.floatingCartPill,
               { opacity: pressed ? 0.92 : 1 },
             ]}
           >
@@ -1912,21 +1883,53 @@ export const CustomerHomeScreen: React.FC = () => {
               end={{ x: 1, y: 1 }}
               style={styles.floatingCartGradient}
             >
-              <View>
-                <Text style={styles.floatingCartCount}>
-                  {totalCount} {t.itemsInCart}
-                </Text>
-                <Text style={styles.floatingCartTotal}>
+              {/* Left: the delivery nudge, with its progress as a hairline. */}
+              <View style={styles.floatingCartLeft}>
+                <View style={styles.floatingCartNudgeRow}>
+                  <Ionicons
+                    name={remainingForFreePaise > 0 ? 'bicycle' : 'checkmark-circle'}
+                    size={12}
+                    color={BRAND_COLORS.charcoalBlack}
+                  />
+                  {/*
+                    Two words, not a sentence. The full phrasing ("₹154 to FREE
+                    delivery") is ~150dp at caption size and collided with the
+                    total on 360dp phones; Blinkit's own copy is the terse
+                    "₹154 more", which fits with room to spare.
+                  */}
+                  <Text style={styles.floatingCartNudge} numberOfLines={1}>
+                    {remainingForFreePaise > 0
+                      ? `${formatPaise(remainingForFreePaise)} more`
+                      : 'FREE delivery'}
+                  </Text>
+                </View>
+                <View style={styles.floatingCartTrack}>
+                  <View
+                    style={[
+                      styles.floatingCartFill,
+                      { width: `${Math.round(freeProgressPct * 100)}%` },
+                    ]}
+                  />
+                </View>
+              </View>
+
+              {/* Right: count, total and the action. */}
+              <View style={styles.floatingCartRight}>
+                <Text style={styles.floatingCartCount} numberOfLines={1}>
+                  {totalCount}
+                  {' '}
+                  {t.itemsInCart}
+                  {' · '}
                   {formatPaise(totals.grandTotalPaise)}
                 </Text>
-              </View>
-              <View style={styles.floatingCartCta}>
-                <Text style={styles.floatingCartCtaText}>{t.viewCartBtn}</Text>
-                <Ionicons
-                  name="arrow-forward"
-                  size={18}
-                  color={BRAND_COLORS.charcoalBlack}
-                />
+                <View style={styles.floatingCartCta}>
+                  <Text style={styles.floatingCartCtaText}>{t.viewCartBtn}</Text>
+                  <Ionicons
+                    name="arrow-forward"
+                    size={13}
+                    color={BRAND_COLORS.charcoalBlack}
+                  />
+                </View>
               </View>
             </LinearGradient>
           </Pressable>
@@ -2936,69 +2939,134 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.captionMin.fontSize,
     fontWeight: '600',
   },
+  /**
+   * Centred floating cart.
+   *
+   * `alignItems: 'center'` + a max width is the whole Blinkit trick: the pill
+   * hugs its content instead of spanning edge to edge, so it reads as a
+   * floating action rather than a second navigation bar. `bottom` clears the
+   * raised ZAFF disc (DISC_RISE + a few px of air).
+   */
   floatingCartWrap: {
     position: 'absolute',
-    left: SPACING.screenPadding,
-    right: SPACING.screenPadding,
-    bottom: SPACING.md,
-  },
-  freeDeliveryCard: {
-    flexDirection: 'row',
+    left: 0,
+    right: 0,
+    // Clear the tab bar, not just the screen edge.
+    //
+    // The tab bar is an absolutely-positioned capsule (62dp tall) with the ZAFF
+    // disc rising 22dp above it, so its true top edge sits ~84dp off the bottom.
+    // At `bottom: SPACING.md` (12dp) the cart pill overlapped the disc — two
+    // gold shapes colliding, which is what made the bottom of this screen feel
+    // crowded. 96dp = capsule + disc rise + a 12dp gap.
+    bottom: 96,
+    // `alignItems: 'center'` alone is not enough: a View child still stretches
+    // to the row width unless it opts out, which is why the first attempt came
+    // out edge-to-edge. The pill sets `alignSelf` below.
     alignItems: 'center',
-    gap: SPACING.sm,
-    borderRadius: RADII.md,
-    borderWidth: 1,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    marginBottom: SPACING.sm,
+    paddingHorizontal: SPACING.screenPadding,
   },
-  freeDeliveryText: {
-    flex: 1,
-    fontSize: TYPOGRAPHY.bodySm.fontSize,
-    fontWeight: '700',
-  },
-  freeProgressTrack: {
-    width: 64,
-    height: 6,
+  floatingCartPill: {
+    alignSelf: 'center',
+    // `minWidth` is the difference between "fits" and "reads comfortably": at the
+    // intrinsic 205dp the total and the CTA each touched a rounded end. Blinkit's
+    // pill always has visible breathing room inside its capsule.
+    minWidth: 232,
+    maxWidth: '100%',
     borderRadius: RADII.full,
     overflow: 'hidden',
-  },
-  freeProgressFill: {
-    height: '100%',
-    borderRadius: RADII.full,
-  },
-  floatingCartBar: {
-    minHeight: TOUCH_TARGETS.primaryCtaHeight,
-    borderRadius: RADII.md,
-    overflow: 'hidden',
-    ...GLOW.goldSoft,
+    // No brand-tinted shadow here.
+    //
+    // `GLOW.goldSoft` bleeds a gold halo ~24px past the pill on iOS/web, which
+    // measured as gold pixels from x=104 to x=367 on a 412dp screen — the pill
+    // looked wider on the right than the left and the "centred" intent was lost
+    // visually even though the layout box was symmetric. A neutral drop shadow
+    // separates the pill from the content without tinting the gap.
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.16,
+    shadowRadius: 8,
+    elevation: 5,
   },
   floatingCartGradient: {
-    minHeight: TOUCH_TARGETS.primaryCtaHeight,
-    paddingHorizontal: SPACING.lg,
+    minHeight: 48,
+    borderRadius: RADII.full,
+    overflow: 'hidden',
+    paddingLeft: SPACING.md,
+    paddingRight: SPACING.md,
+    paddingVertical: 7,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    // Wide enough that the two halves can never collide. The previous 8px gap
+    // plus two shrinkable halves is what let the nudge text run under the
+    // total; the halves are now laid out as neighbours, not overlays.
+    gap: SPACING.md,
+  },
+  /** Delivery nudge + its progress hairline. */
+  floatingCartLeft: {
+    flexShrink: 1,
+    flexGrow: 0,
+    flexBasis: 'auto',
+    gap: 3,
+    minWidth: 0,
+  },
+  floatingCartNudgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  floatingCartNudge: {
+    color: 'rgba(18,20,22,0.80)',
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    fontWeight: '700',
+    flexShrink: 1,
+  },
+  /** Shorter label on 360dp phones so the two halves still fit. */
+  floatingCartNudgeShort: {
+    color: 'rgba(18,20,22,0.80)',
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    fontWeight: '700',
+  },
+  floatingCartTrack: {
+    height: 3,
+    borderRadius: RADII.full,
+    backgroundColor: 'rgba(18,20,22,0.18)',
+    overflow: 'hidden',
+  },
+  floatingCartFill: {
+    height: '100%',
+    borderRadius: RADII.full,
+    backgroundColor: BRAND_COLORS.charcoalBlack,
+  },
+  /** Count + total on top, the action underneath — one column, right side. */
+  floatingCartRight: {
+    alignItems: 'flex-end',
+    // Was `flexShrink: 0`, which made the half refuse to give up any width: the
+    // container reported 205dp while "View cart →" painted out to 367dp. Letting
+    // it shrink (and the text below clip) keeps the pill's box and its paint
+    // agreeing.
+    flexShrink: 1,
+    flexGrow: 0,
+    flexBasis: 'auto',
+    minWidth: 0,
+    marginLeft: 'auto',
   },
   floatingCartCount: {
     color: 'rgba(18,20,22,0.78)',
     fontSize: TYPOGRAPHY.captionMin.fontSize,
     fontWeight: '700',
-  },
-  floatingCartTotal: {
-    color: BRAND_COLORS.charcoalBlack,
-    fontSize: TYPOGRAPHY.titleMd.fontSize,
-    fontWeight: '800',
+    // Shrink + clip instead of overflowing the rounded pill.
+    flexShrink: 1,
   },
   floatingCartCta: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.xs,
+    gap: 4,
   },
   floatingCartCtaText: {
     color: BRAND_COLORS.charcoalBlack,
     fontSize: TYPOGRAPHY.labelLg.fontSize,
     fontWeight: '800',
+    flexShrink: 1,
   },
   modalBackdrop: {
     flex: 1,
