@@ -147,11 +147,18 @@ const CustomerTabs: React.FC = () => {
           title: 'Explore',
         }}
       />
+      {/*
+        The ZAFF/account tab is the raised centre disc (founder reference,
+        2026-12-03). Order matters: the bar renders routes in declaration
+        order and the disc lands in the middle slot, so AccountTab must sit
+        between Explore and Basket for the layout to read
+        Home · Explore · [ZAFF] · Basket · Orders.
+      */}
       <CustomerTab.Screen
-        name="TrackingTab"
-        component={OrdersAndSupportScreen}
+        name="AccountTab"
+        component={AccountComplianceScreen}
         options={{
-          title: 'Orders',
+          title: 'ZAFF',
         }}
       />
       <CustomerTab.Screen
@@ -163,10 +170,10 @@ const CustomerTabs: React.FC = () => {
         }}
       />
       <CustomerTab.Screen
-        name="AccountTab"
-        component={AccountComplianceScreen}
+        name="TrackingTab"
+        component={OrdersAndSupportScreen}
         options={{
-          title: 'ZAFF',
+          title: 'Orders',
         }}
       />
     </CustomerTab.Navigator>
