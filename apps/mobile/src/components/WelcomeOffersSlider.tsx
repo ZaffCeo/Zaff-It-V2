@@ -3,6 +3,7 @@ import {
   AccessibilityInfo,
   AppState,
   Image,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -14,11 +15,14 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { BRAND_COLORS, RADII, SPACING } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { Text } from '@/components/LocalizedText';
 import {
   WELCOME_AUTOSLIDE_MS,
   WELCOME_BANNER_SIZE,
   WELCOME_OFFERS,
+  WELCOME_TERMS,
+  meetsWelcomeThreshold,
   type WelcomeOfferId,
 } from './welcomeOffersConfig';
 
@@ -63,6 +67,13 @@ interface WelcomeOffersSliderProps {
   onSelect: (offer: WelcomeOfferId, code: string) => void;
   /** Set false to hide entirely (e.g. not a first-time customer). */
   visible?: boolean;
+  /**
+   * Current goods subtotal, in paise.
+   *
+   * Used only by the terms sheet, to say which of the three offers the basket
+   * currently clears. Display only — the server decides at checkout.
+   */
+  subtotalPaise?: number;
 }
 
 /** How long to wait after the user stops dragging before auto-slide resumes. */
@@ -72,24 +83,44 @@ const RESUME_AFTER_TOUCH_MS = 6000;
 const CARD_BORDER_WIDTH = 2;
 
 /**
- * Horizontal gutter between a slide's edge and the screen edge.
+ * Horizontal inset of the card from the screen edge. Zero, because this element
+ * occupies the slot the ZAFFFIRST hero banner used to occupy and that banner was
+ * edge-to-edge.
  *
- * Smaller than the screen padding used elsewhere on purpose: this element
- * replaced a full-width hero banner and should keep that visual weight. 12dp is
- * enough to show that the carousel continues without shrinking the artwork.
+ * It used to be 12dp, which lost the *slot* 24dp of width and the artwork 24dp
+ * more on top of that. The banner is the largest single creative on this screen
+ * and every dp it gives away is a dp the offer's own text is read at, so the
+ * only remaining reason to inset it — showing a sliver of the next card as a
+ * swipe hint — is served instead by the always-visible dots, which state the
+ * count outright.
  */
-const SLIDE_GUTTER = 12;
+const SLIDE_GUTTER = 0;
+
+/**
+ * Render paise as the rupee figure the posters print, without importing the
+ * app's locale-aware formatter.
+ *
+ * The slider is presentational and receives everything else as props; this is
+ * the one number it needs to print itself, and it is always a round rupee
+ * amount (3000 / 49900), so a plain `₹` + integer is exact rather than merely
+ * close.
+ */
+function formatShort(paise: number): string {
+  return `₹${Math.round(paise / 100).toLocaleString('en-IN')}`;
+}
 
 export function WelcomeOffersSlider({
   selectedCode,
   onSelect,
   visible = true,
+  subtotalPaise = 0,
 }: WelcomeOffersSliderProps): React.ReactElement | null {
   const { width: windowWidth } = useWindowDimensions();
   const scrollRef = useRef<ScrollView>(null);
 
   const [index, setIndex] = useState(0);
   const [reduceMotion, setReduceMotion] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   const [appActive, setAppActive] = useState(
     () => AppState.currentState === 'active',
   );
@@ -115,10 +146,16 @@ export function WelcomeOffersSlider({
   /**
    * Width the artwork actually occupies: the card's content box.
    *
-   * `cardWidth` minus the horizontal gutter (the card pads itself so the next
-   * slide can peek) minus the 2dp selection border on both sides. Deriving the
-   * height from the outer width instead over-tallies the box by ~16dp and the
-   * banner gets stretched off its 16:9 ratio.
+   * That is the card width minus the card's own horizontal padding
+   * (`SLIDE_GUTTER * 2`) minus the 2dp selection border on both sides.
+   *
+   * Subtracting the padding twice — once here and again because the card also
+   * pads itself — is what previously shrank the artwork by an extra 24dp. The
+   * two sides are now derived from the same constants so they cannot drift.
+   *
+   * The height comes from this width and the artwork's own ratio; deriving it
+   * from the outer card width instead over-tallies the box by the padding and
+   * stretches the banner off-ratio.
    */
   const artworkWidth = Math.max(
     0,
@@ -338,18 +375,130 @@ export function WelcomeOffersSlider({
       </ScrollView>
 
       {/* Pagination dots — synced to the same `index` used by auto-advance. */}
-      <View
-        style={styles.dots}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        {WELCOME_OFFERS.map((offer, i) => (
-          <View
-            key={offer.id}
-            style={[styles.dot, i === index ? styles.dotActive : null]}
-          />
-        ))}
+      <View style={styles.footerRow}>
+        <View
+          style={styles.dots}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {WELCOME_OFFERS.map((offer, i) => (
+            <View
+              key={offer.id}
+              style={[styles.dot, i === index ? styles.dotActive : null]}
+            />
+          ))}
+        </View>
+
+        {/*
+          One tap to the rules.
+
+          Each poster prints its own headline and threshold, but none of them can
+          say the thing that actually stops a customer: these three offers are
+          one offer, and taking any one of them ends the campaign for that
+          customer permanently. That rule is invisible until it is broken, which
+          is the worst time to learn it — so it is one tap away from every slide
+          rather than buried at checkout.
+        */}
+        <Pressable
+          onPress={() => {
+            lastTouchAtRef.current = Date.now();
+            setTermsOpen(true);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Offer rules and terms"
+          hitSlop={10}
+          style={styles.termsLink}
+        >
+          <Text style={styles.termsLinkText}>Rules</Text>
+        </Pressable>
       </View>
+
+      <Modal
+        visible={termsOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setTermsOpen(false)}
+      >
+        <View style={styles.termsBackdrop}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setTermsOpen(false)}
+            accessibilityLabel="Close rules"
+            accessibilityRole="button"
+          />
+          <View style={styles.termsCard}>
+            <View style={styles.termsHeader}>
+              <Text style={styles.termsTitle}>Welcome offer rules</Text>
+              <Pressable
+                onPress={() => setTermsOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                hitSlop={12}
+                style={styles.termsClose}
+              >
+                <Ionicons name="close" size={18} color={BRAND_COLORS.charcoalBlack} />
+              </Pressable>
+            </View>
+
+            {/*
+              Which of the three this basket actually clears, right now.
+
+              Without this the sheet is a wall of rules; with it, the customer
+              knows in one line whether the ₹30 offer is even available to them
+              yet. The three thresholds are different, so "yes/no" alone would be
+              wrong for two of them.
+            */}
+            <View style={styles.termsStatusBox}>
+              <Text style={styles.termsStatusTitle}>
+                Your basket: {formatShort(subtotalPaise)}
+              </Text>
+              {WELCOME_OFFERS.map((offer) => {
+                const ok = meetsWelcomeThreshold(offer, subtotalPaise);
+                return (
+                  <View key={offer.id} style={styles.termsStatusRow}>
+                    <Ionicons
+                      name={ok ? 'checkmark-circle' : 'ellipse-outline'}
+                      size={14}
+                      color={ok ? '#0E7A1F' : 'rgba(18,20,22,0.35)'}
+                    />
+                    <Text style={styles.termsStatusText}>
+                      {`${formatShort(offer.minOrderPaise)} — ${offer.headline}`}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.termsStatusTag,
+                        ok ? styles.termsStatusTagOk : styles.termsStatusTagNo,
+                      ]}
+                    >
+                      {ok ? 'Available' : 'Add more'}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+
+            <ScrollView
+              style={styles.termsList}
+              showsVerticalScrollIndicator={false}
+            >
+              {WELCOME_TERMS.map((rule, i) => (
+                <View key={rule} style={styles.termsRuleRow}>
+                  <Text style={styles.termsRuleNum}>{i + 1}</Text>
+                  <Text style={styles.termsRuleText}>{rule}</Text>
+                </View>
+              ))}
+            </ScrollView>
+
+            <Pressable
+              onPress={() => setTermsOpen(false)}
+              accessibilityRole="button"
+              style={styles.termsDone}
+            >
+              <Text style={styles.termsDoneText}>Got it</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -405,12 +554,140 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: 'rgba(255,255,255,0.9)',
   },
+  footerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: SPACING.sm,
+    paddingHorizontal: SPACING.screenPadding,
+    minHeight: 24,
+  },
   dots: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingTop: SPACING.sm,
+  },
+  /**
+   * Sits to the right of the dots, the way a carousel's "see all" does. Absolute
+   * so the dots stay optically centred on the screen rather than being pushed
+   * left by the link's width.
+   */
+  termsLink: {
+    position: 'absolute',
+    right: SPACING.screenPadding,
+    paddingVertical: 2,
+  },
+  termsLinkText: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    fontWeight: '700',
+    color: 'rgba(18,20,22,0.55)',
+    textDecorationLine: 'underline',
+  },
+  termsBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'center',
+    padding: SPACING.lg,
+  },
+  termsCard: {
+    backgroundColor: BRAND_COLORS.pureWhite,
+    borderRadius: RADII.xl,
+    padding: SPACING.lg,
+    maxHeight: '80%',
+    gap: SPACING.md,
+  },
+  termsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  termsTitle: {
+    fontSize: TYPOGRAPHY.titleMd.fontSize,
+    fontWeight: '800',
+    color: BRAND_COLORS.charcoalBlack,
+    flexShrink: 1,
+  },
+  termsClose: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(18,20,22,0.06)',
+  },
+  termsStatusBox: {
+    backgroundColor: 'rgba(18,20,22,0.04)',
+    borderRadius: RADII.lg,
+    padding: SPACING.md,
+    gap: 8,
+  },
+  termsStatusTitle: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    fontWeight: '800',
+    color: BRAND_COLORS.charcoalBlack,
+    marginBottom: 2,
+  },
+  termsStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  termsStatusText: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    color: 'rgba(18,20,22,0.75)',
+    fontWeight: '600',
+  },
+  termsStatusTag: {
+    fontSize: 10,
+    fontWeight: '800',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: RADII.full,
+    overflow: 'hidden',
+  },
+  termsStatusTagOk: {
+    backgroundColor: 'rgba(14,122,31,0.12)',
+    color: '#0B6B19',
+  },
+  termsStatusTagNo: {
+    backgroundColor: 'rgba(18,20,22,0.07)',
+    color: 'rgba(18,20,22,0.55)',
+  },
+  termsList: {
+    flexGrow: 0,
+  },
+  termsRuleRow: {
+    flexDirection: 'row',
+    gap: 10,
+    paddingVertical: 7,
+  },
+  termsRuleNum: {
+    width: 18,
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    fontWeight: '800',
+    color: 'rgba(18,20,22,0.35)',
+    fontVariant: ['tabular-nums'],
+  },
+  termsRuleText: {
+    flex: 1,
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    lineHeight: TYPOGRAPHY.captionMin.fontSize * 1.45,
+    color: 'rgba(18,20,22,0.75)',
+  },
+  termsDone: {
+    height: TOUCH_TARGETS.primaryCtaHeight,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: BRAND_COLORS.charcoalBlack,
+  },
+  termsDoneText: {
+    color: BRAND_COLORS.pureWhite,
+    fontSize: TYPOGRAPHY.labelLg.fontSize,
+    fontWeight: '800',
   },
   dot: {
     width: 6,
