@@ -14,21 +14,36 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..', 'src');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 
-/** Customer UI files that must never contain engineering vocabulary. */
-const CUSTOMER_UI = [
-  'screens/customer/AccountComplianceScreen.tsx',
-  'screens/customer/WalletScreen.tsx',
-  'screens/customer/ProScreen.tsx',
-  'screens/customer/AddressBookScreen.tsx',
-  'screens/customer/LoginOtpScreen.tsx',
-  'screens/customer/CategoryDeepDiveScreen.tsx',
-];
+/**
+ * Every customer-facing source file.
+ *
+ * This started as a hand-written list of six screens and immediately missed two
+ * real leaks — the same string in `i18n/uiTextCustomer.ts` and a duplicate
+ * "Included in Checkout v5" on the Home screen. Walk the tree instead: copy is
+ * duplicated across screens and four dictionaries, so a curated list always
+ * goes stale.
+ */
+function customerUiFiles(): string[] {
+  const out: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
+      const rel = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(rel);
+      else if (/\.tsx?$/.test(entry.name)) out.push(rel);
+    }
+  };
+  walk('screens/customer');
+  walk('screens/customer/home');
+  walk('i18n');
+  walk('components');
+  return out;
+}
 
 /** Strips block and line comments so a code comment explaining a fix is not a
  *  failure. Line numbers are preserved. */
@@ -48,7 +63,7 @@ test('no backend vocabulary reaches customer copy', () => {
     'Included in Checkout v',
   ];
   const offenders: string[] = [];
-  for (const file of CUSTOMER_UI) {
+  for (const file of customerUiFiles()) {
     const src = withoutComments(read(file));
     for (const phrase of banned) {
       if (src.includes(phrase)) offenders.push(`${file}: "${phrase}"`);
