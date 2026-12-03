@@ -14,7 +14,7 @@ import { BRAND_COLORS, SURFACE_CREAM, TYPOGRAPHY, SPACING, RADII } from '@zaff-i
 import { OrderPlacedCelebration } from '@/components/Celebration';
 import type { CustomerStackParamList } from '@/navigation/RootNavigator';
 import { useAppStore } from '@/store/useAppStore';
-import { RAZORPAY_KEY_ID } from '@/services/razorpayCheckout';
+import { getRazorpayKeyId, isCheckoutConfigured } from '@/services/razorpayCheckout';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RazorpayCheckout'>;
 
@@ -40,15 +40,20 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
     orderId = '',
   } = route.params ?? {};
   const clearCart = useAppStore((s) => s.clearCart);
+  // Resolved lazily: a production build without EXPO_PUBLIC_RAZORPAY_KEY_ID must
+  // still render this screen (with a clear banner) rather than white-screen.
+  const checkoutConfigured = isCheckoutConfigured();
+  const razorpayKeyId = checkoutConfigured ? getRazorpayKeyId() : '';
   const [outcome, setOutcome] = useState<'pending' | 'failed' | 'dismissed'>('pending');
   const [failureText, setFailureText] = useState<string>('');
   const [reloadKey, setReloadKey] = useState(0);
 
-  const html = useMemo(() => buildCheckoutHtml({ razorpayOrderId, amountPaise, currency, orderNumber }), [
+  const html = useMemo(() => buildCheckoutHtml({ razorpayOrderId, amountPaise, currency, orderNumber, keyId: razorpayKeyId }), [
     razorpayOrderId,
     amountPaise,
     currency,
     orderNumber,
+    razorpayKeyId,
   ]);
 
   const [celebrating, setCelebrating] = useState(false);
@@ -108,7 +113,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
             {orderNumber} · ₹{(amountPaise / 100).toFixed(2)}
           </Text>
         </View>
-        {RAZORPAY_KEY_ID.startsWith('rzp_test_') ? (
+        {razorpayKeyId.startsWith('rzp_test_') ? (
           // W33 honesty: test-mode keys must be unmistakable on-device
           <View style={styles.testChip} accessibilityLabel="Test payment mode">
             <Text style={styles.testChipText}>TEST PAYMENT</Text>
@@ -116,7 +121,26 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
         ) : null}
       </View>
 
-      {outcome === 'pending' ? (
+      {!checkoutConfigured ? (
+        // Fail-closed, but readable. We never open checkout with a test key in a
+        // production build — the customer gets an honest explanation instead of
+        // a crashed screen or a fake payment.
+        <View style={styles.stateWrap}>
+          <Ionicons name="alert-circle" size={54} color={BRAND_COLORS.coralRed} />
+          <Text style={styles.stateTitle}>Payments are not available yet</Text>
+          <Text style={styles.stateSub}>
+            Online payment is switched off on this build. Your order is saved — it will appear under Orders once payments are enabled.
+          </Text>
+          <Pressable
+            onPress={() => finishToTracking()}
+            style={styles.laterBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Go to order tracking"
+          >
+            <Text style={styles.laterText}>View order</Text>
+          </Pressable>
+        </View>
+      ) : outcome === 'pending' ? (
         <WebView
           key={reloadKey}
           source={{ baseUrl: 'https://checkout.razorpay.com', html }}
@@ -180,9 +204,10 @@ function buildCheckoutHtml(opts: {
   amountPaise: number;
   currency: string;
   orderNumber: string;
+  keyId: string;
 }): string {
   const payload = JSON.stringify({
-    key: RAZORPAY_KEY_ID,
+    key: opts.keyId,
     order_id: opts.razorpayOrderId,
     amount: opts.amountPaise,
     currency: opts.currency,
