@@ -70,6 +70,11 @@ interface RazorpayWebhookPayload {
   };
 }
 
+async function sha256Hex(input: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 Deno.serve(async (req: Request): Promise<Response> => {
   const requestId = `req_${crypto.randomUUID().slice(0, 12)}`;
   if (req.method !== 'POST') {
@@ -104,6 +109,54 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const adminClient = createClient(supabaseUrl, serviceKey);
   const nowIso = new Date().toISOString();
   let deduplicated = false;
+
+  // --- Event-level idempotency gate (066): retries / concurrent deliveries
+  //     of the same Razorpay event must not re-run side effects. Claim the
+  //     event row up front; a unique-constraint conflict means it was already
+  //     handled (or is being handled) by another delivery.
+  const eventType = eventBody.event;
+  const entityForId =
+    eventBody.payload?.payment?.entity ?? eventBody.payload?.refund?.entity;
+  const entityId =
+    (entityForId as { id?: string } | undefined)?.id ?? (await sha256Hex(rawBody));
+  const payloadHash = await sha256Hex(rawBody);
+  let webhookEventId: string | null = null;
+  {
+    const { data: inserted, error: insErr } = await adminClient
+      .from('webhook_events')
+      .insert({
+        provider: 'razorpay',
+        event_type: eventType,
+        entity_id: entityId,
+        payload_hash: payloadHash,
+        status: 'processing',
+      })
+      .select('id')
+      .maybeSingle();
+    if (insErr) {
+      const { data: existing } = await adminClient
+        .from('webhook_events')
+        .select('id, status')
+        .eq('provider', 'razorpay')
+        .eq('event_type', eventType)
+        .eq('entity_id', entityId)
+        .maybeSingle();
+      if (existing?.status === 'processed') {
+        return jsonResponse(200, { received: true, deduplicated: true });
+      }
+      webhookEventId = (existing as { id?: string } | null)?.id ?? null;
+      if (webhookEventId) {
+        await adminClient
+          .from('webhook_events')
+          .update({ status: 'processing', payload_hash: payloadHash })
+          .eq('id', webhookEventId);
+      }
+    } else if (inserted) {
+      webhookEventId = (inserted as { id: string }).id;
+    }
+  }
+  let processingSucceeded = false;
+  try {
 
   if (eventBody.event === 'payment.captured' && eventBody.payload?.payment?.entity) {
     const entity = eventBody.payload.payment.entity;
@@ -383,5 +436,21 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
   }
 
-  return jsonResponse(200, { received: true, deduplicated });
+    processingSucceeded = true;
+    return jsonResponse(200, { received: true, deduplicated });
+  } finally {
+    if (webhookEventId) {
+      if (processingSucceeded) {
+        await adminClient
+          .from('webhook_events')
+          .update({ status: 'processed', processed_at: nowIso })
+          .eq('id', webhookEventId);
+      } else {
+        await adminClient
+          .from('webhook_events')
+          .update({ status: 'failed' })
+          .eq('id', webhookEventId);
+      }
+    }
+  }
 });
