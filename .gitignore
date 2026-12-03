@@ -7,11 +7,10 @@ pnpm-debug.log*
 .pnpm-store/
 
 # Environment & Secrets (NEVER commit real keys)
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+# Every .env variant is ignored (not just the ones enumerated before); only the
+# committed templates stay tracked.
+.env*
+!.env.example
 *.pem
 *.key
 *.p12

@@ -13,6 +13,19 @@ function jsonResponse(status: number, body: Record<string, unknown>): Response {
   });
 }
 
+/**
+ * Security lock 12: internal/DB detail is logged here with the request id; the
+ * caller only ever receives the stable label.
+ */
+function dbFailure(
+  label: string,
+  err: { message?: string } | null | undefined,
+  requestId: string,
+): string {
+  console.error(JSON.stringify({ requestId, label, error: err?.message ?? 'unknown' }));
+  return label;
+}
+
 function hexToBytes(hex: string): Uint8Array | null {
   if (!/^[0-9a-fA-F]+$/.test(hex) || hex.length % 2 !== 0) return null;
   const out = new Uint8Array(hex.length / 2);
@@ -113,7 +126,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       .eq('razorpay_order_id', entity.order_id)
       .maybeSingle();
     if (paymentLookupErr) {
-      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `payment lookup failed: ${paymentLookupErr.message}`, request_id: requestId } });
+      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: dbFailure('payment lookup failed', paymentLookupErr, requestId), request_id: requestId } });
     }
 
     if (payment) {
@@ -143,7 +156,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           .eq('id', payment.id)
           .not('status', 'in', '("captured","refunded","partially_refunded")');
         if (payErr) {
-          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Payment update failed: ${payErr.message}`, request_id: requestId } });
+          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: dbFailure('Payment update failed', payErr, requestId), request_id: requestId } });
         }
 
         // AUDIT H7 fix: propagate update errors so Razorpay retries.
@@ -154,7 +167,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           .in('status', ['created', 'payment_pending'])
           .select('id');
         if (orderErr) {
-          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Order update failed: ${orderErr.message}`, request_id: requestId } });
+          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: dbFailure('Order update failed', orderErr, requestId), request_id: requestId } });
         }
 
         // AUDIT H8 fix: late capture (order already cancelled/expired) must not
@@ -166,7 +179,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
             .eq('id', payment.order_id)
             .maybeSingle();
     if (curOrderLookupErr) {
-      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `curOrder lookup failed: ${curOrderLookupErr.message}`, request_id: requestId } });
+      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: dbFailure('curOrder lookup failed', curOrderLookupErr, requestId), request_id: requestId } });
     }
           const { error: flagErr } = await adminClient
             .from('payments')
@@ -179,7 +192,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
             })
             .eq('id', payment.id);
           if (flagErr) {
-            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Late-capture flag failed: ${flagErr.message}`, request_id: requestId } });
+            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: dbFailure('Late-capture flag failed', flagErr, requestId), request_id: requestId } });
           }
         }
       }
@@ -191,7 +204,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         .eq('payment_ref', entity.order_id)
         .maybeSingle();
     if (proRowLookupErr) {
-      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `proRow lookup failed: ${proRowLookupErr.message}`, request_id: requestId } });
+      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: dbFailure('proRow lookup failed', proRowLookupErr, requestId), request_id: requestId } });
     }
 
       if (proRow) {
@@ -215,7 +228,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
             return jsonResponse(500, {
               error: {
                 code: 'INTERNAL_ERROR',
-                message: `Pro activation failed: ${actErr.message}`,
+                message: dbFailure('Pro activation failed', actErr, requestId),
                 request_id: requestId,
               },
             });
@@ -229,7 +242,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           .eq('rzp_order_id', entity.order_id)
           .maybeSingle();
     if (adTxLookupErr) {
-      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `adTx lookup failed: ${adTxLookupErr.message}`, request_id: requestId } });
+      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: dbFailure('adTx lookup failed', adTxLookupErr, requestId), request_id: requestId } });
     }
 
         if (adTx) {
@@ -254,7 +267,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
               return jsonResponse(500, {
                 error: {
                   code: 'INTERNAL_ERROR',
-                  message: `Ad campaign payment activation failed: ${adActErr.message}`,
+                  message: dbFailure('Ad campaign payment activation failed', adActErr, requestId),
                   request_id: requestId,
                 },
               });
@@ -293,7 +306,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       .eq('razorpay_order_id', entity.order_id)
       .maybeSingle();
     if (paymentLookupErr) {
-      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `payment lookup failed: ${paymentLookupErr.message}`, request_id: requestId } });
+      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: dbFailure('payment lookup failed', paymentLookupErr, requestId), request_id: requestId } });
     }
 
     if (payment) {
@@ -312,7 +325,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           .eq('id', payment.id)
           .not('status', 'in', '("captured","failed","refunded","partially_refunded")');
         if (failErr) {
-          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Payment failure update error: ${failErr.message}`, request_id: requestId } });
+          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: dbFailure('Payment failure update error', failErr, requestId), request_id: requestId } });
         }
       }
     }
@@ -325,7 +338,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       .eq('razorpay_refund_id', entity.id)
       .maybeSingle();
     if (refundLookupErr) {
-      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `refund lookup failed: ${refundLookupErr.message}`, request_id: requestId } });
+      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: dbFailure('refund lookup failed', refundLookupErr, requestId), request_id: requestId } });
     }
 
     if (refund) {
@@ -343,7 +356,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           .eq('id', linkedReturnId)
           .eq('status', 'refund_initiated');
         if (retErr) {
-          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Return completion failed: ${retErr.message}`, request_id: requestId } });
+          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: dbFailure('Return completion failed', retErr, requestId), request_id: requestId } });
         }
       }
 
@@ -358,7 +371,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           .eq('id', refund.id)
           .neq('status', 'processed');
         if (refundErr) {
-          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Refund update failed: ${refundErr.message}`, request_id: requestId } });
+          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: dbFailure('Refund update failed', refundErr, requestId), request_id: requestId } });
         }
 
         if (nextStatus === 'processed') {
@@ -368,7 +381,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
             .eq('id', refund.payment_id)
             .eq('status', 'captured');
           if (payRefErr) {
-            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Refund payment update failed: ${payRefErr.message}`, request_id: requestId } });
+            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: dbFailure('Refund payment update failed', payRefErr, requestId), request_id: requestId } });
           }
           const { error: ordRefErr } = await adminClient
             .from('orders')
@@ -376,7 +389,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
             .eq('id', refund.order_id)
             .neq('status', 'refunded');
           if (ordRefErr) {
-            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Refund order update failed: ${ordRefErr.message}`, request_id: requestId } });
+            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: dbFailure('Refund order update failed', ordRefErr, requestId), request_id: requestId } });
           }
         }
       }

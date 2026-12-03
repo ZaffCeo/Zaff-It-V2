@@ -2,17 +2,28 @@ import { createClient } from 'npm:@supabase/supabase-js@^2.49.0';
 import { z } from 'npm:zod@^4.6.7';
 
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
 const EXPIRES_IN_SECONDS = 120;
 
+// Security lock 15: the size limit is real, not advisory — the declared size is
+// signed into Content-Length of the presigned PUT (SigV4), so R2 rejects any
+// body whose actual length differs from it. A caller cannot ask for 1 MB and
+// then upload 10 GB.
+const MAX_UPLOAD_BYTES_BY_PURPOSE = {
+  rider_shift_selfie: 8 * 1024 * 1024,
+  merchant_kyc: 10 * 1024 * 1024,
+  product_image: 8 * 1024 * 1024,
+} as const;
+const MAX_UPLOAD_BYTES = Math.max(...Object.values(MAX_UPLOAD_BYTES_BY_PURPOSE));
+
 const uploadRequestSchema = z.object({
   purpose: z.enum(['rider_shift_selfie', 'merchant_kyc', 'product_image']),
   content_type: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
   file_ext: z.enum(['jpg', 'jpeg', 'png', 'webp', 'pdf']),
+  size_bytes: z.number().int().positive().max(MAX_UPLOAD_BYTES),
 });
 
 const ALLOWED_ROLES_BY_PURPOSE: Record<z.infer<typeof uploadRequestSchema>['purpose'], string[]> = {
@@ -50,6 +61,7 @@ async function presignR2PutUrl(params: {
   accountId: string;
   bucket: string;
   objectKey: string;
+  contentLength: number;
   accessKeyId: string;
   secretAccessKey: string;
   contentType: string;
@@ -67,17 +79,21 @@ async function presignR2PutUrl(params: {
     'X-Amz-Credential': `${params.accessKeyId}/${credentialScope}`,
     'X-Amz-Date': amzDate,
     'X-Amz-Expires': String(params.expiresInSeconds),
-    'X-Amz-SignedHeaders': 'content-type;host',
+    // content-length is signed: the uploaded body must be exactly this size.
+    'X-Amz-SignedHeaders': 'content-length;content-type;host',
   });
   query.sort();
 
-  const canonicalHeaders = `content-type:${params.contentType}\nhost:${host}\n`;
+  const canonicalHeaders =
+    `content-length:${params.contentLength}\n` +
+    `content-type:${params.contentType}\n` +
+    `host:${host}\n`;
   const canonicalRequest = [
     'PUT',
     canonicalUri,
     query.toString(),
     canonicalHeaders,
-    'content-type;host',
+    'content-length;content-type;host',
     'UNSIGNED-PAYLOAD',
   ].join('\n');
 
@@ -97,7 +113,20 @@ async function presignR2PutUrl(params: {
   return `https://${host}${canonicalUri}?${query.toString()}&X-Amz-Signature=${signature}`;
 }
 
-Deno.serve(async (req: Request): Promise<Response> => {
+// CORS origin allowlist (security lock 10): the wildcard is gone. Native apps
+// send no Origin header; only a browser needs Access-Control-Allow-Origin, so
+// it is resolved per request and never shared across requests.
+const ALLOWED_ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') ?? 'https://zaff-it.in,https://www.zaff-it.in')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+function resolveAllowedOrigin(req: Request): string {
+  const origin = req.headers.get('origin');
+  return origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+}
+
+async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
 
   const requestId = `req_${crypto.randomUUID().slice(0, 12)}`;
@@ -141,9 +170,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return jsonError(400, 'VALIDATION_ERROR', 'Invalid upload request payload', requestId);
   }
 
-  const { purpose, content_type, file_ext } = parsed.data;
+  const { purpose, content_type, file_ext, size_bytes } = parsed.data;
   if (purpose !== 'merchant_kyc' && content_type === 'application/pdf') {
     return jsonError(400, 'VALIDATION_ERROR', 'PDF uploads are only allowed for merchant_kyc', requestId);
+  }
+  if (size_bytes > MAX_UPLOAD_BYTES_BY_PURPOSE[purpose]) {
+    const maxMb = Math.round(MAX_UPLOAD_BYTES_BY_PURPOSE[purpose] / (1024 * 1024));
+    return jsonError(413, 'PAYLOAD_TOO_LARGE', `Maximum upload size is ${maxMb} MB`, requestId);
   }
 
   // Authorize caller role from user_roles
@@ -168,6 +201,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     accountId: r2AccountId,
     bucket: r2Bucket,
     objectKey,
+    contentLength: size_bytes,
     accessKeyId: r2AccessKeyId,
     secretAccessKey: r2SecretAccessKey,
     contentType: content_type,
@@ -179,8 +213,24 @@ Deno.serve(async (req: Request): Promise<Response> => {
       upload_url: uploadUrl,
       object_key: objectKey,
       public_url: purpose === 'product_image' && r2PublicBaseUrl ? `${r2PublicBaseUrl.replace(/\/$/, '')}/${objectKey}` : null,
+      size_bytes,
+      max_size_bytes: MAX_UPLOAD_BYTES_BY_PURPOSE[purpose],
       expires_in_seconds: EXPIRES_IN_SECONDS,
     }),
     { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } },
   );
+}
+
+// Every response (success or error, including the helpers above) exits through
+// this wrapper so exactly one allowlisted origin is attached per request.
+Deno.serve(async (req: Request): Promise<Response> => {
+  const res = await handle(req);
+  const headers = new Headers(res.headers);
+  headers.set('Access-Control-Allow-Origin', resolveAllowedOrigin(req));
+  headers.set('Vary', 'Origin');
+  return new Response(res.body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers,
+  });
 });

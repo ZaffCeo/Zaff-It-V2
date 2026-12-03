@@ -16,6 +16,23 @@ const SECURITY_HEADERS: Record<string, string> = {
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(self), payment=(self)',
   'X-DNS-Prefetch-Control': 'on',
+  // Security lock 11: CSP + frame-ancestors. 'unsafe-inline' is kept for the
+  // Expo web export's inline bootstrap/style tags; tighten to nonces/hashes
+  // once that export is pinned. Razorpay checkout + Supabase are allowlisted
+  // because the web build talks to both.
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data:",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.razorpay.com",
+    "frame-src https://api.razorpay.com https://checkout.razorpay.com",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
+  ].join('; '),
 };
 
 export default {
@@ -34,7 +51,10 @@ export default {
         headers,
       });
     } catch (e) {
-      return new Response(`Zaff-It serving error: ${String(e)}`, {
+      // Security lock 12: the operator gets the detail in the Worker log; the
+      // client only ever sees a generic body (no stack, paths or internals).
+      console.error(JSON.stringify({ scope: 'worker.fetch', error: String(e) }));
+      return new Response('Internal server error', {
         status: 500,
         headers: { 'content-type': 'text/plain; charset=utf-8' },
       });

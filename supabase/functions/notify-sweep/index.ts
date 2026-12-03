@@ -59,7 +59,6 @@ const MIN_REMAINING_FOR_SEND_MS = 70 * 1000;
 const EXPO_RECEIPT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
@@ -206,7 +205,20 @@ async function sendExpoBatch(
   }
 }
 
-Deno.serve(async (req: Request): Promise<Response> => {
+// CORS origin allowlist (security lock 10): the wildcard is gone. Native apps
+// send no Origin header; only a browser needs Access-Control-Allow-Origin, so
+// it is resolved per request and never shared across requests.
+const ALLOWED_ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') ?? 'https://zaff-it.in,https://www.zaff-it.in')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+function resolveAllowedOrigin(req: Request): string {
+  const origin = req.headers.get('origin');
+  return origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+}
+
+async function handle(req: Request): Promise<Response> {
   const sweepStart = Date.now();
   try {
     if (req.method === 'OPTIONS') {
@@ -251,7 +263,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
       .select('id');
     // a DB failure must surface as an error, not as a benign skip (CR r1)
     if (claimErr) {
-      return jsonError(500, 'INTERNAL_ERROR', 'debounce claim failed: ' + claimErr.message);
+      console.error(JSON.stringify({ scope: 'notify-sweep.debounce', error: claimErr.message }));
+      return jsonError(500, 'INTERNAL_ERROR', 'debounce claim failed');
     }
     if (!claimed || claimed.length === 0) {
       return jsonOk({ swept: false, reason: 'sweep_in_progress' });
@@ -374,7 +387,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
       { p_limit: MAX_ROWS_PER_SWEEP },
     );
     if (candErr) {
-      return jsonError(500, 'INTERNAL_ERROR', 'candidate selection failed: ' + candErr.message);
+      console.error(JSON.stringify({ scope: 'notify-sweep.candidates', error: candErr.message }));
+      return jsonError(500, 'INTERNAL_ERROR', 'candidate selection failed');
     }
     const candidates = (candData ?? {}) as {
       deliverable: CandidateRow[];
@@ -423,7 +437,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
       { p_pairs: candidatePairs },
     );
     if (claimRpcErr) {
-      return jsonError(500, 'INTERNAL_ERROR', 'pair claim failed: ' + claimRpcErr.message);
+      console.error(JSON.stringify({ scope: 'notify-sweep.pairClaim', error: claimRpcErr.message }));
+      return jsonError(500, 'INTERNAL_ERROR', 'pair claim failed');
     }
     const acquired = (acquiredData ?? []) as AcquiredPair[];
     const rowById = new Map(deliverable.map((r) => [r.id, r]));
@@ -816,4 +831,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
     console.error(JSON.stringify({ sweepFatal: String(err) }));
     return jsonError(500, 'INTERNAL_ERROR', 'Sweep failed');
   }
+}
+
+// Every response (success or error, including the helpers above) exits through
+// this wrapper so exactly one allowlisted origin is attached per request.
+Deno.serve(async (req: Request): Promise<Response> => {
+  const res = await handle(req);
+  const headers = new Headers(res.headers);
+  headers.set('Access-Control-Allow-Origin', resolveAllowedOrigin(req));
+  headers.set('Vary', 'Origin');
+  return new Response(res.body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers,
+  });
 });

@@ -24,7 +24,6 @@ import { AwsClient } from 'npm:aws4fetch@1.0.20';
 import { z } from 'npm:zod@^4.6.7';
 
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-ingest-token',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
@@ -306,7 +305,20 @@ async function fetchCommonsImage(query: string): Promise<{ url: string; attribut
   return null;
 }
 
-Deno.serve(async (req: Request): Promise<Response> => {
+// CORS origin allowlist (security lock 10): the wildcard is gone. Native apps
+// send no Origin header; only a browser needs Access-Control-Allow-Origin, so
+// it is resolved per request and never shared across requests.
+const ALLOWED_ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') ?? 'https://zaff-it.in,https://www.zaff-it.in')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+function resolveAllowedOrigin(req: Request): string {
+  const origin = req.headers.get('origin');
+  return origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+}
+
+async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
   if (req.method !== 'POST') return jsonError(405, 'METHOD_NOT_ALLOWED', 'POST only');
 
@@ -339,7 +351,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     .limit(body.limit)
     .select('*');
 
-  if (claimErr) return jsonError(500, 'DB', claimErr.message);
+  if (claimErr) {
+    console.error(JSON.stringify({ scope: 'catalog-ingest.claim', error: claimErr.message }));
+    return jsonError(500, 'DB', 'queue claim failed');
+  }
   if (!jobs?.length) {
     return new Response(JSON.stringify({ processed: 0, message: 'queue empty' }), {
       headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
@@ -640,5 +655,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   return new Response(JSON.stringify({ processed: results.length, results }), {
     headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+  });
+}
+
+// Every response (success or error, including the helpers above) exits through
+// this wrapper so exactly one allowlisted origin is attached per request.
+Deno.serve(async (req: Request): Promise<Response> => {
+  const res = await handle(req);
+  const headers = new Headers(res.headers);
+  headers.set('Access-Control-Allow-Origin', resolveAllowedOrigin(req));
+  headers.set('Vary', 'Origin');
+  return new Response(res.body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers,
   });
 });

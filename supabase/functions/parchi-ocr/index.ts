@@ -13,7 +13,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@^2.49.0';
 
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
@@ -37,7 +36,20 @@ Rules:
   in brackets only when the word alone would be ambiguous.
 - If nothing readable: {"items":[]}`;
 
-Deno.serve(async (req: Request) => {
+// CORS origin allowlist (security lock 10): the wildcard is gone. Native apps
+// send no Origin header; only a browser needs Access-Control-Allow-Origin, so
+// it is resolved per request and never shared across requests.
+const ALLOWED_ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') ?? 'https://zaff-it.in,https://www.zaff-it.in')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+function resolveAllowedOrigin(req: Request): string {
+  const origin = req.headers.get('origin');
+  return origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+}
+
+async function handle(req: Request) {
   const requestId = crypto.randomUUID().slice(0, 8);
   if (req.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -121,11 +133,26 @@ Deno.serve(async (req: Request) => {
     );
     if (!resp.ok) {
       const t = await resp.text();
-      return jsonError(502, 'OCR_UPSTREAM', `Gemini ${resp.status}: ${t.slice(0, 300)}`, requestId);
+      // Security lock 12: upstream body stays in the log, never in the response.
+      console.error(
+        JSON.stringify({ requestId, ocrUpstreamStatus: resp.status, ocrUpstreamBody: t.slice(0, 300) }),
+      );
+      return jsonError(
+        502,
+        'OCR_UPSTREAM',
+        'OCR service is temporarily unavailable. Please retry.',
+        requestId,
+      );
     }
     geminiJson = await resp.json();
   } catch (e) {
-    return jsonError(502, 'OCR_UPSTREAM', String(e).slice(0, 300), requestId);
+    console.error(JSON.stringify({ requestId, ocrUpstreamError: String(e).slice(0, 300) }));
+    return jsonError(
+      502,
+      'OCR_UPSTREAM',
+      'OCR service is temporarily unavailable. Please retry.',
+      requestId,
+    );
   }
 
   const text = geminiJson.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
@@ -147,4 +174,18 @@ Deno.serve(async (req: Request) => {
     JSON.stringify({ ok: true, items, provider: 'gemini-2.0-flash', request_id: requestId }),
     { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } },
   );
+}
+
+// Every response (success or error, including the helpers above) exits through
+// this wrapper so exactly one allowlisted origin is attached per request.
+Deno.serve(async (req: Request): Promise<Response> => {
+  const res = await handle(req);
+  const headers = new Headers(res.headers);
+  headers.set('Access-Control-Allow-Origin', resolveAllowedOrigin(req));
+  headers.set('Vary', 'Origin');
+  return new Response(res.body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers,
+  });
 });

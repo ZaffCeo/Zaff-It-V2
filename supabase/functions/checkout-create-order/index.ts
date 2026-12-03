@@ -2,7 +2,6 @@ import { createClient } from 'npm:@supabase/supabase-js@^2.49.0';
 import { z } from 'npm:zod@^4.6.7';
 
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, idempotency-key',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
@@ -43,7 +42,20 @@ async function sha256Hex(input: string): Promise<string> {
   return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-Deno.serve(async (req: Request): Promise<Response> => {
+// CORS origin allowlist (security lock 10): the wildcard is gone. Native apps
+// send no Origin header; only a browser needs Access-Control-Allow-Origin, so
+// it is resolved per request and never shared across requests.
+const ALLOWED_ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') ?? 'https://zaff-it.in,https://www.zaff-it.in')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+function resolveAllowedOrigin(req: Request): string {
+  const origin = req.headers.get('origin');
+  return origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+}
+
+async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
 
   const requestId = `req_${crypto.randomUUID().slice(0, 12)}`;
@@ -283,7 +295,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     .single();
 
   if (cartErr || !cartRow) {
-    return jsonError(400, 'VALIDATION_ERROR', cartErr?.message ?? 'Failed to prepare cart', requestId);
+    // Security lock 12: DB detail stays in the log.
+    console.error(JSON.stringify({ requestId, scope: 'checkout.cart', error: cartErr?.message }));
+    return jsonError(400, 'VALIDATION_ERROR', 'Failed to prepare cart', requestId);
   }
 
   // AUDIT B1 fix: cart items are rebuilt INSIDE the create_checkout_order
@@ -304,12 +318,29 @@ Deno.serve(async (req: Request): Promise<Response> => {
   });
 
   if (rpcErr || !rpcOrder) {
-    const msg = rpcErr?.message ?? 'Order creation failed';
-    if (msg.toLowerCase().includes('insufficient stock')) return jsonError(409, 'INSUFFICIENT_STOCK', msg, requestId);
-    if (msg.toLowerCase().includes('service zone')) return jsonError(422, 'OUT_OF_SERVICE_ZONE', msg, requestId);
-    if (msg.toLowerCase().includes('not found')) return jsonError(404, 'NOT_FOUND', msg, requestId);
-    if (msg.toLowerCase().includes('idempotency')) return jsonError(409, 'IDEMPOTENCY_CONFLICT', msg, requestId);
-    return jsonError(400, 'VALIDATION_ERROR', msg, requestId);
+    // The RPC message is used for CLASSIFICATION only — never echoed back
+    // (security lock 12: no DB/SQL detail in the response).
+    const msg = rpcErr?.message ?? '';
+    const lower = msg.toLowerCase();
+    if (lower.includes('insufficient stock')) {
+      return jsonError(409, 'INSUFFICIENT_STOCK', 'Some items are out of stock. Please update your cart.', requestId);
+    }
+    if (lower.includes('service zone')) {
+      return jsonError(422, 'OUT_OF_SERVICE_ZONE', 'This store cannot deliver to your selected address yet.', requestId);
+    }
+    if (lower.includes('not found')) {
+      return jsonError(404, 'NOT_FOUND', 'An item in your cart is no longer available.', requestId);
+    }
+    if (lower.includes('idempotency')) {
+      return jsonError(409, 'IDEMPOTENCY_CONFLICT', 'This checkout was already submitted with different contents.', requestId);
+    }
+    if (msg) console.error(JSON.stringify({ requestId, scope: 'checkout.rpc', error: msg.slice(0, 300) }));
+    return jsonError(
+      400,
+      'VALIDATION_ERROR',
+      'Checkout could not be completed. Please review your cart and try again.',
+      requestId,
+    );
   }
 
   const orderId = rpcOrder.order_id as string;
@@ -359,7 +390,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
       // unmatched — fail loudly. Caller should retry with the SAME
       // Idempotency-Key: the idempotent-replay path re-attempts saving the
       // Razorpay reference without reserving stock again.
-      return jsonError(500, 'INTERNAL_ERROR', `Payment reference save failed: ${payRefErr.message}`, requestId);
+      console.error(JSON.stringify({ requestId, scope: 'checkout.paymentRef', error: payRefErr.message }));
+      return jsonError(500, 'INTERNAL_ERROR', 'Payment reference could not be saved. Please retry.', requestId);
     }
   }
 
@@ -382,4 +414,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }),
     { status: 201, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } },
   );
+}
+
+// Every response (success or error, including the helpers above) exits through
+// this wrapper so exactly one allowlisted origin is attached per request.
+Deno.serve(async (req: Request): Promise<Response> => {
+  const res = await handle(req);
+  const headers = new Headers(res.headers);
+  headers.set('Access-Control-Allow-Origin', resolveAllowedOrigin(req));
+  headers.set('Vary', 'Origin');
+  return new Response(res.body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers,
+  });
 });

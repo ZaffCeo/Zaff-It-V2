@@ -34,7 +34,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     .is('image_url', null)
     .limit(LIMIT);
   if (error) {
-    return new Response(JSON.stringify({ error: error.message }), { status: 500, headers });
+    // Security lock 12: DB detail goes to the log, not to the caller.
+    console.error(JSON.stringify({ scope: 'catalog-enrich.products', error: error.message }));
+    return new Response(JSON.stringify({ error: 'db_error' }), { status: 500, headers });
   }
 
   const results: Array<Record<string, unknown>> = [];
@@ -68,7 +70,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
         results.push({ id: p.id, name: p.name, found: false });
       }
     } catch (e) {
-      results.push({ id: p.id, name: p.name, error: String(e).slice(0, 150) });
+      console.error(JSON.stringify({ scope: 'catalog-enrich.item', id: p.id, error: String(e).slice(0, 150) }));
+      results.push({ id: p.id, name: p.name, error: 'enrich_failed' });
     }
   }
 

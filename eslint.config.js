@@ -12,9 +12,6 @@ module.exports = [
       'node_modules/**', '**/node_modules/**',
       'dist/**', 'build/**', '**/dist/**', '**/build/**',
       '.expo/**', '**/.expo/**', 'web-build/**', '**/web-build/**',
-      'apps/mobile/tests/typing-harness/bundles/**',
-      'apps/mobile/tests/typing-harness/bundle.js',
-      'apps/mobile/tests/typing-harness/.gen/**',
       '.wrangler/**',
       'google_drive/**',
       'supabase/functions/**', // Deno runtime — separate toolchain, tsc-checked via deno.json
@@ -78,8 +75,6 @@ module.exports = [
       'eslint.config.js',
       'apps/mobile/metro.config.js',
       'scripts/**/*.mjs',
-      'apps/mobile/tests/typing-harness/**/*.mjs',
-      'apps/mobile/tests/typing-harness/stubs/**/*.js',
     ],
     languageOptions: { globals: { console: 'readonly', process: 'readonly', require: 'readonly', module: 'writable', __dirname: 'readonly', fetch: 'readonly', setTimeout: 'readonly', URL: 'readonly' } },
     rules: {

@@ -33,14 +33,7 @@ import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n/translations';
 import { LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n/types';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
-import {
-  DEMO_OTP_ENABLED,
-  DEMO_LOGIN_PHONE,
-  DEMO_LOGIN_OTP,
-  DEMO_LOGIN_EMAIL,
-  DEMO_LOGIN_PASSWORD,
-  generateDemoOtp,
-} from '@/services/otpAuth';
+import { DEMO_OTP_ENABLED, generateDemoOtp } from '@/services/otpAuth';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 
 // Design palette (cream + gold)
@@ -249,9 +242,9 @@ export const LoginOtpScreen: React.FC = () => {
     }
 
     // Demo OTP — Indian SMS gateway baad me; abhi code screen par dikhta hai.
-    // Founder demo account (0000000000): FIXED code 123456 — same har baar.
+    // Always random: koi fixed code / demo account nahi (security lock 1).
     if (DEMO_OTP_ENABLED) {
-      const code = phoneDigits === DEMO_LOGIN_PHONE ? DEMO_LOGIN_OTP : generateDemoOtp();
+      const code = generateDemoOtp();
       setDemoCode(code);
       setOtpSlots(Array<string>(6).fill(''));
       lastSubmittedRef.current = null;
@@ -303,26 +296,8 @@ export const LoginOtpScreen: React.FC = () => {
         setErrorMsg(t.invalidOtpError);
         return;
       }
-      // Founder demo account: backend configured ho to REAL demo user me
-      // sign-in karo (orders/wallet end-to-end chalenge). Account missing
-      // ho to neeche wala local dev-session fallback hi chal jata hai.
-      if (isSupabaseConfigured()) {
-        setLoading(true);
-        try {
-          const { data, error } = await supabase.auth.signInWithPassword({
-            email: DEMO_LOGIN_EMAIL,
-            password: DEMO_LOGIN_PASSWORD,
-          });
-          if (!error && data.user) {
-            completeSignIn(data.user.id, `+91${DEMO_LOGIN_PHONE}`, 'customer');
-            return;
-          }
-        } catch {
-          // fall through to the local dev session below
-        } finally {
-          setLoading(false);
-        }
-      }
+      // Local dev session only — demo mode never signs into a real account
+      // (hardcoded demo credentials removed, security lock 1).
       let demoRole: UserRole | null = null;
       const isDevelopmentEnv = process.env.EXPO_PUBLIC_ENV !== 'production';
       if (isDevelopmentEnv && typeof window !== 'undefined') {
@@ -350,6 +325,23 @@ export const LoginOtpScreen: React.FC = () => {
 
     setLoading(true);
     try {
+      // Server-side attempt budget + lockout (security lock 8). The guard is
+      // fail-closed: without an explicit ok we never call verifyOtp, so a
+      // blocked or unreachable guard can never be brute-forced around.
+      const guard = await supabase.functions.invoke('auth-otp-guard', {
+        body: { phone: normalizedPhone },
+      });
+      const guardStatus = (guard.error as { context?: { status?: number } } | null)?.context
+        ?.status;
+      if (guard.error || guard.data?.ok !== true) {
+        setErrorMsg(
+          guardStatus === 429
+            ? 'Bahut zyada galat attempts. 15 minute baad dobara try karein.'
+            : t.errorGeneric,
+        );
+        return;
+      }
+
       const { data, error } = await supabase.auth.verifyOtp({
         phone: normalizedPhone,
         token: code,

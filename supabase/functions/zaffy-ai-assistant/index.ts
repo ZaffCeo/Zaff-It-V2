@@ -34,7 +34,6 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@^2.
 import { z } from 'npm:zod@^4.6.7';
 
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, GET, PATCH, DELETE, OPTIONS',
 };
@@ -1226,9 +1225,17 @@ async function executeProposal(
       p_coupon_code: p.coupon_code ?? null,
     });
     if (rpcErr || !rpcOrder) {
-      const msg = rpcErr?.message ?? 'Order creation failed';
-      const code = msg.toLowerCase().includes('insufficient stock') ? 409 : msg.toLowerCase().includes('service zone') ? 422 : 400;
-      return fail(code, 'ORDER_FAILED', msg);
+      // Security lock 12: classify on the RPC text, never echo DB detail.
+      const msg = rpcErr?.message ?? '';
+      const lower = msg.toLowerCase();
+      const code = lower.includes('insufficient stock') ? 409 : lower.includes('service zone') ? 422 : 400;
+      const userMsg = lower.includes('insufficient stock')
+        ? 'Some items are out of stock. Please update your cart.'
+        : lower.includes('service zone')
+          ? 'This store cannot deliver to your selected address yet.'
+          : 'Checkout could not be completed. Please review your cart and try again.';
+      if (msg) console.error(JSON.stringify({ scope: 'zaffy.checkout', error: msg.slice(0, 300) }));
+      return fail(code, 'ORDER_FAILED', userMsg);
     }
     // Razorpay lifecycle for razorpay orders (same as checkout-create-order)
     let razorpayOrderId: string | null = null;
@@ -1349,7 +1356,20 @@ async function executeProposal(
 // ---------------------------------------------------------------------------
 // HTTP router
 // ---------------------------------------------------------------------------
-Deno.serve(async (req: Request): Promise<Response> => {
+// CORS origin allowlist (security lock 10): the wildcard is gone. Native apps
+// send no Origin header; only a browser needs Access-Control-Allow-Origin, so
+// it is resolved per request and never shared across requests.
+const ALLOWED_ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') ?? 'https://zaff-it.in,https://www.zaff-it.in')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+function resolveAllowedOrigin(req: Request): string {
+  const origin = req.headers.get('origin');
+  return origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+}
+
+async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
 
   const requestId = `req_${crypto.randomUUID().slice(0, 12)}`;
@@ -1499,7 +1519,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
     if (req.method === 'DELETE') {
       const { error } = await userClient.from('zaffy_conversations').delete().eq('id', cid);
-      if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+      if (error) {
+        console.error(JSON.stringify({ requestId, scope: 'zaffy.conversation.delete', error: error.message }));
+        return jsonError(400, 'VALIDATION_ERROR', 'Failed to delete conversation', requestId);
+      }
       return jsonOk({ deleted: true });
     }
     return jsonError(405, 'VALIDATION_ERROR', 'Method not allowed', requestId);
@@ -1518,7 +1541,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
       .insert({ user_id: userId!, memory_type: parsed.data.memory_type, memory_content: parsed.data.memory_content, source: 'user_added', user_approved: true })
       .select('id')
       .single();
-    if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+    if (error) {
+      console.error(JSON.stringify({ requestId, scope: 'zaffy.memory.create', error: error.message }));
+      return jsonError(400, 'VALIDATION_ERROR', 'Failed to save memory', requestId);
+    }
     return jsonOk({ memory: data }, 201);
   }
   const memMatch = route.match(/^memory\/([0-9a-f-]{36})$/i);
@@ -1528,12 +1554,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
       const parsed = z.object({ user_approved: z.boolean().optional(), memory_content: z.string().trim().min(3).max(200).optional() }).safeParse(await req.json().catch(() => null));
       if (!parsed.success) return jsonError(400, 'VALIDATION_ERROR', 'Invalid memory patch', requestId);
       const { error } = await userClient.from('zaffy_user_memories').update({ ...parsed.data, updated_at: new Date().toISOString() }).eq('id', mid);
-      if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+      if (error) {
+        console.error(JSON.stringify({ requestId, scope: 'zaffy.memory.update', error: error.message }));
+        return jsonError(400, 'VALIDATION_ERROR', 'Failed to update memory', requestId);
+      }
       return jsonOk({ updated: true });
     }
     if (req.method === 'DELETE') {
       const { error } = await userClient.from('zaffy_user_memories').delete().eq('id', mid);
-      if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+      if (error) {
+        console.error(JSON.stringify({ requestId, scope: 'zaffy.memory.delete', error: error.message }));
+        return jsonError(400, 'VALIDATION_ERROR', 'Failed to delete memory', requestId);
+      }
       return jsonOk({ deleted: true });
     }
     return jsonError(405, 'VALIDATION_ERROR', 'Method not allowed', requestId);
@@ -1555,7 +1587,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
       .safeParse(await req.json().catch(() => null));
     if (!parsed.success) return jsonError(400, 'VALIDATION_ERROR', 'Invalid settings payload', requestId);
     const { error } = await userClient.from('zaffy_user_settings').upsert({ user_id: userId!, ...parsed.data, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-    if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+    if (error) {
+      console.error(JSON.stringify({ requestId, scope: 'zaffy.settings.save', error: error.message }));
+      return jsonError(400, 'VALIDATION_ERROR', 'Failed to save settings', requestId);
+    }
     return jsonOk({ saved: true });
   }
 
@@ -1572,7 +1607,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
       .safeParse(await req.json().catch(() => null));
     if (!parsed.success) return jsonError(400, 'VALIDATION_ERROR', 'Invalid feedback payload', requestId);
     const { error } = await userClient.from('zaffy_feedback').insert({ user_id: userId!, ...parsed.data });
-    if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+    if (error) {
+      console.error(JSON.stringify({ requestId, scope: 'zaffy.feedback.save', error: error.message }));
+      return jsonError(400, 'VALIDATION_ERROR', 'Failed to save feedback', requestId);
+    }
     return jsonOk({ received: true }, 201);
   }
 
@@ -1597,4 +1635,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   return jsonError(404, 'NOT_FOUND', `Unknown route: ${route}`, requestId);
+}
+
+// Every response (success or error, including the helpers above) exits through
+// this wrapper so exactly one allowlisted origin is attached per request.
+Deno.serve(async (req: Request): Promise<Response> => {
+  const res = await handle(req);
+  const headers = new Headers(res.headers);
+  headers.set('Access-Control-Allow-Origin', resolveAllowedOrigin(req));
+  headers.set('Vary', 'Origin');
+  return new Response(res.body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers,
+  });
 });
