@@ -23,9 +23,9 @@ const rows: Row[] = [
   ],
   ['Become a merchant or seller — register', 'व्यापारी या विक्रेता बनें — रजिस्टर करें', 'Merchant ya seller banein — register karein'],
   [
-    'Your data is RLS-protected · No profiling · Your phone number is never exposed',
-    'आपका डेटा RLS से सुरक्षित · कोई प्रोफाइलिंग नहीं · फ़ोन नंबर कभी सार्वजनिक नहीं होता',
-    'Aapka data RLS se protected · koi profiling nahi · phone number kabhi expose nahi hota',
+    'Only you can see your account · No profiling · Your phone number is never exposed',
+    'सिर्फ़ आप ही अपना खाता देख सकते हैं · कोई प्रोफाइलिंग नहीं · फ़ोन नंबर कभी सार्वजनिक नहीं होता',
+    'Sirf aap hi apna account dekh sakte hain · koi profiling nahi · phone number kabhi expose nahi hota',
   ],
   [
     'Deletion is immediate — wallet coins and your ZaffID are removed as well',

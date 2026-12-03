@@ -1742,7 +1742,7 @@ export const CustomerHomeScreen: React.FC = () => {
           icon="medkit-outline"
           title="Medicine Delivery"
           subtitle="₹69 din · ₹99 raat (10PM–6AM)"
-          note="Included in Checkout v5"
+          note="Coming to checkout soon"
           onPress={() =>
             setHomeToast('Medicine delivery is coming soon')
           }
