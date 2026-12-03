@@ -129,6 +129,12 @@ export interface StickyCartPillProps {
   pulseKey?: number;
   /** Forwarded so the flight layer can measure where the pill actually is. */
   containerRef?: React.RefObject<View | null>;
+  /**
+   * Hide animation, owned by the bar. Passed in rather than computed here so the
+   * pill and the dock share one clock and cannot drift apart mid-gesture.
+   */
+  translateY?: Animated.AnimatedInterpolation<number> | Animated.Value;
+  opacity?: Animated.AnimatedInterpolation<number> | Animated.Value;
 }
 
 export function StickyCartPill({
@@ -150,6 +156,8 @@ export function StickyCartPill({
   reduceMotion: reduceMotionProp,
   pulseKey,
   containerRef,
+  translateY,
+  opacity: hideOpacity,
 }: StickyCartPillProps): React.ReactElement | null {
   const unlocked = remainingForFreePaise <= 0;
 
@@ -367,9 +375,14 @@ export function StickyCartPill({
   );
 
   return (
-    <View
+    <Animated.View
       ref={containerRef}
-      style={[styles.layer, { bottom: barHeight + 10 + bottomOffset }]}
+      style={[
+        styles.layer,
+        { bottom: barHeight + 10 + bottomOffset },
+        translateY ? { transform: [{ translateY }] } : null,
+        hideOpacity ? { opacity: hideOpacity } : null,
+      ]}
       // Full-width layer for the shadow's sake, but only the pill is touchable —
       // otherwise the gap above the bar is a dead strip.
       pointerEvents="box-none"
@@ -392,7 +405,7 @@ export function StickyCartPill({
           {content}
         </View>
       )}
-    </View>
+    </Animated.View>
   );
 }
 

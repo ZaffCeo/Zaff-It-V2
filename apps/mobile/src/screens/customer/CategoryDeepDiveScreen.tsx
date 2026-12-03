@@ -23,6 +23,7 @@ import { useAppStore, type CartItem } from '@/store/useAppStore';
 import { supabase, isSupabaseConfigured } from '@/services/supabase';
 import { LoadingSkeleton } from '@/components/StateViews';
 import { PremiumEmptyState } from '@/components/EdgeStates';
+import { useAutoHideBar } from '@/components/nav/useAutoHideBar';
 import type { CustomerStackParamList } from '@/navigation/RootNavigator';
 import type { ProductDetailInput } from '@/screens/customer/ProductDetailScreen';
 
@@ -57,6 +58,8 @@ export const CategoryDeepDiveScreen: React.FC = () => {
   // W29 P3: explore is a customer surface → founder-reference cream language
   const surface = SURFACE_CREAM;
   const addToCart = useAppStore((s) => s.addToCart);
+  /** Bottom bar hides on forward scroll, returns on back-scroll. */
+  const onScrollChrome = useAutoHideBar();
 
   const [categories, setCategories] = useState<DbCategory[]>([]);
   const [selected, setSelected] = useState<string>(route.params?.category ?? 'All');
@@ -328,7 +331,12 @@ export const CategoryDeepDiveScreen: React.FC = () => {
         />
       ) : null}
 
-      <ScrollView contentContainerStyle={styles.gridWrap} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.gridWrap}
+        showsVerticalScrollIndicator={false}
+        onScroll={onScrollChrome}
+        scrollEventThrottle={16}
+      >
         {loading ? (
           <LoadingSkeleton rows={6} mode="light" />
         ) : visibleRows.length === 0 ? (

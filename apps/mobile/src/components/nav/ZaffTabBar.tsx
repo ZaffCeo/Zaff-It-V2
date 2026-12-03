@@ -47,12 +47,12 @@
  * paint outside the silhouette except the disc, which is intentional.
  */
 import React, { useMemo } from 'react';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { LinearGradient as SvgLinearGradient, Path, Stop as SvgStop } from 'react-native-svg';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import * as Haptics from 'expo-haptics';
-import { Z_INDEX } from '@zaff-it/shared/tokens';
+import { MOTION, Z_INDEX } from '@zaff-it/shared/tokens';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { TabBarItem, type TabVisual } from './TabBarItem';
 import { ZaffDisc } from './ZaffDisc';
@@ -63,6 +63,7 @@ import {
 } from './notchGeometry';
 import { StickyCartPill, type StickyCartPillProps } from './StickyCartPill';
 import { CartFlightLayer } from './CartFlightLayer';
+import { resetScrollSignal, useScrollHiddenBar } from './useScrollVisibility';
 
 /* ─────────────────────────────── geometry ─────────────────────────────── */
 
@@ -177,6 +178,7 @@ export function ZaffTabBar({
    * tokens land exactly on the pill rather than near a hard-coded guess.
    */
   const pillRef = React.useRef<View | null>(null);
+
   const { width: windowWidth } = useWindowDimensions();
   const safeInsets = useSafeAreaInsets();
 
@@ -198,6 +200,64 @@ export function ZaffTabBar({
 
   const geo = useMemo(() => notchGeometry(barWidth, BAR_HEIGHT), [barWidth]);
   const barPath = useMemo(() => buildBarPath(geo), [geo]);
+
+  /*
+   * Auto-hide. The bar — dock and pill together — slides down out of the way
+   * while the user reads forward, and slides back when they scroll the other way
+   * or stop. One animated value drives both, so they can never separate.
+   */
+  const scrollHidden = useScrollHiddenBar();
+
+  /*
+   * A tab switch is a fresh page, so the scroll history must not carry over: a
+   * screen scrolled to 2000dp handing over to one at the top looks like a 2000dp
+   * backward scroll, which would pop the bar open with no gesture behind it.
+   * Tying the reset to the route index means it runs exactly once per switch.
+   */
+  const focusedRouteKey = state.routes[state.index]?.key;
+  React.useEffect(() => {
+    resetScrollSignal();
+  }, [focusedRouteKey]);
+  const hideProgress = React.useRef(new Animated.Value(0)).current;
+
+  React.useEffect(() => {
+    if (reduced) {
+      hideProgress.setValue(scrollHidden ? 1 : 0);
+      return;
+    }
+    Animated.timing(hideProgress, {
+      toValue: scrollHidden ? 1 : 0,
+      duration: MOTION.smooth,
+      easing: scrollHidden ? Easing.in(Easing.cubic) : Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [hideProgress, reduced, scrollHidden]);
+
+  /*
+   * How far the bar travels. It must clear its own height *plus* the disc's
+   * rise, or the ZAFF disc stays poking above the screen edge like a fin. The
+   * pill needs the same travel: it floats above the bar, so hiding the bar alone
+   * would leave the pill hovering over nothing.
+   */
+  const travel = BAR_HEIGHT + geo.discRise + bottomInset + 16;
+  const barTranslateY = hideProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, travel],
+  });
+  /* The pill sits ~10dp above the bar's top edge, so it moves slightly further. */
+  const pillTranslateY = hideProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, travel + 8],
+  });
+  /*
+   * The bar's travel is measured from the bar, but the pill is not the same
+   * height: at the end of the slide a strip of its top edge can still sit above
+   * the screen edge. Fading it all the way out removes that remnant without
+   * needing to measure the pill, and the remaining translation keeps the motion
+   * reading as "dropping away" rather than "switching off".
+   */
+  const hideOpacity = hideProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
+
 
   const discIndex = useMemo(
     () => state.routes.findIndex((route) => DISC_ROUTES.has(route.name)),
@@ -267,6 +327,8 @@ export function ZaffTabBar({
           reduceMotion={reduced}
           pulseKey={cartPulseKey}
           containerRef={pillRef}
+          translateY={pillTranslateY}
+          opacity={hideOpacity}
         />
       ) : null}
 
@@ -277,7 +339,7 @@ export function ZaffTabBar({
       */}
       {cart ? <CartFlightLayer targetRef={pillRef} reduceMotion={reduced} /> : null}
 
-      <View
+      <Animated.View
         style={[
           styles.wrap,
           {
@@ -285,6 +347,7 @@ export function ZaffTabBar({
             paddingHorizontal: BAR_GUTTER,
             // Enough headroom above the bar for the disc's rise plus its shadow.
             paddingTop: geo.discRise + 10,
+            transform: [{ translateY: barTranslateY }],
           },
         ]}
         // The bar's own box is mostly transparent (the disc lives above the
@@ -356,8 +419,7 @@ export function ZaffTabBar({
             </View>
           ) : null}
         </View>
-      </View>
-
+      </Animated.View>
     </>
   );
 }

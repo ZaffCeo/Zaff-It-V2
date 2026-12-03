@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
+import { useAutoHideBar } from '@/components/nav/useAutoHideBar';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -278,6 +279,8 @@ const buildInvoiceText = (o: OrderRecord, customer: BillCustomer) => {
 export const OrdersAndSupportScreen: React.FC = () => {
   const navigation = useNavigation();
   const t = getTranslation(useAppStore((s) => s.language));
+  /** Bottom bar hides on forward scroll, returns on back-scroll. */
+  const onScrollChrome = useAutoHideBar();
   const userId = useAppStore((s) => s.userId);
   /** Guest (no session): empty states must invite signup, not support. */
   const isGuest = userId === null;
@@ -839,7 +842,11 @@ export const OrdersAndSupportScreen: React.FC = () => {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        onScroll={onScrollChrome}
+        scrollEventThrottle={16}
+      >
         {statusNotice !== null ? (
           <View
             style={[
