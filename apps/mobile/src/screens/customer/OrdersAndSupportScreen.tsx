@@ -193,9 +193,9 @@ const buildInvoiceHtml = (o: OrderRecord, customer: BillCustomer) => {
   return `<!doctype html><html><head><meta charset="utf-8" />
 <style>
 body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; color: #121416; margin: 24px; }
-.band { background: #FFC703; padding: 14px 18px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; }
+.band { background: ${BRAND_COLORS.goldenYellow}; padding: 14px 18px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; }
 .band h1 { margin: 0; font-size: 18px; letter-spacing: 1px; }
-.band span { font-size: 11px; color: #5c4a00; }
+.band span { font-size: 11px; color: ${BRAND_COLORS.goldInkDeep}; }
 .block { margin-top: 14px; }
 .store { font-size: 15px; font-weight: 800; }
 .addr { font-size: 11px; color: #6a6f75; }
@@ -1048,7 +1048,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                       <Ionicons
                         name="return-down-back"
                         size={16}
-                        color="#8A6D00"
+                        color={BRAND_COLORS.goldInkDeep}
                       />
                       <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.goldPressedText }]}>
                         RETURN: {openReturns[order.id].status.toUpperCase()}
@@ -1073,7 +1073,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                       <Ionicons
                         name="return-down-back"
                         size={16}
-                        color="#8A6D00"
+                        color={BRAND_COLORS.goldInkDeep}
                       />
                       <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.goldPressedText }]}>
                         Return
@@ -1774,7 +1774,7 @@ const styles = StyleSheet.create({
     marginBottom: 0,
   },
   billBandTitle: { fontSize: 16, fontWeight: '900', letterSpacing: 1.5, color: BRAND_COLORS.charcoalBlack },
-  billBandSub: { fontSize: 9.5, fontWeight: '700', letterSpacing: 0.6, color: '#5C4A00' },
+  billBandSub: { fontSize: 9.5, fontWeight: '700', letterSpacing: 0.6, color: 'BRAND_COLORS.goldInkDeep' },
   billBlock: { paddingHorizontal: SPACING.md, paddingTop: SPACING.sm },
   billStoreName: { fontSize: 14.5, fontWeight: '800' },
   billStoreAddr: { fontSize: 11, lineHeight: 16, marginTop: 2 },

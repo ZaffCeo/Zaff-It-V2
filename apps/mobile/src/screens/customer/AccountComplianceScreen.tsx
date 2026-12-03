@@ -654,7 +654,7 @@ export const AccountComplianceScreen: React.FC = () => {
                   accessibilityLabel="Open ZaffID"
                   style={[styles.heroChip, { backgroundColor: BRAND_COLORS.goldSoft }]}
                 >
-                  <Ionicons name="id-card" size={11} color="#8A6D00" />
+                  <Ionicons name="id-card" size={11} color={BRAND_COLORS.goldInkDeep} />
                   <Text style={[styles.heroChipText, { color: BRAND_COLORS.goldPressedText }]}>
                     {zaffPublicId ?? (isGuest ? t.guestZaffIdTileLabel : 'Create your ZaffID')}
                   </Text>
@@ -663,7 +663,7 @@ export const AccountComplianceScreen: React.FC = () => {
                       · OFF
                     </Text>
                   )}
-                  <Ionicons name="chevron-forward" size={11} color="#8A6D00" />
+                  <Ionicons name="chevron-forward" size={11} color={BRAND_COLORS.goldInkDeep} />
                 </Pressable>
                 {proPlan !== null ? (
                   <View

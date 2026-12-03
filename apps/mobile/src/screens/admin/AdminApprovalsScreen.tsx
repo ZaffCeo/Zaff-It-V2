@@ -81,7 +81,7 @@ const RETURN_REASON_LABEL: Record<string, string> = {
 };
 
 const KIND_META: Record<VKind, { label: string; icon: keyof typeof Ionicons.glyphMap; tint: string }> = {
-  seller: { label: 'Seller / Shop', icon: 'storefront-outline', tint: '#8A6D00' },
+  seller: { label: 'Seller / Shop', icon: 'storefront-outline', tint: BRAND_COLORS.goldInkDeep },
   rider: { label: 'Rider', icon: 'bicycle-outline', tint: '#0B6BA8' },
   service_provider: { label: 'Service Pro', icon: 'build-outline', tint: '#7A3E00' },
 };
@@ -389,7 +389,7 @@ export const AdminApprovalsScreen: React.FC = () => {
       <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
       {/* Header — gold gradient band */}
       <LinearGradient
-        colors={['#FFD34D', '#FFC703', '#F5B800']}
+        colors={[BRAND_COLORS.goldMid, BRAND_COLORS.goldenYellow, BRAND_COLORS.goldDeep]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.hero}
@@ -488,8 +488,8 @@ export const AdminApprovalsScreen: React.FC = () => {
                 style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
               >
                 <View style={styles.cardTop}>
-                  <View style={[styles.avatar, { backgroundColor: dark ? surface.surface2 : '#FFF3C4' }]}>
-                    <Ionicons name="return-down-back" size={18} color="#8A6D00" />
+                  <View style={[styles.avatar, { backgroundColor: dark ? surface.surface2 : 'BRAND_COLORS.goldSoft' }]}>
+                    <Ionicons name="return-down-back" size={18} color={BRAND_COLORS.goldInkDeep} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.name, { color: surface.textPrimary }]} numberOfLines={1}>
@@ -674,8 +674,8 @@ export const AdminApprovalsScreen: React.FC = () => {
                       }
                     >
                       <View style={styles.cardTop}>
-                        <View style={[styles.avatar, { backgroundColor: dark ? surface.surface2 : '#FFF3C4' }]}>
-                          <Text style={[styles.avatarText, { color: '#8A6D00' }]}>{initials || 'Z'}</Text>
+                        <View style={[styles.avatar, { backgroundColor: dark ? surface.surface2 : 'BRAND_COLORS.goldSoft' }]}>
+                          <Text style={[styles.avatarText, { color: BRAND_COLORS.goldInkDeep }]}>{initials || 'Z'}</Text>
                         </View>
                         <View style={{ flex: 1 }}>
                           <Text style={[styles.name, { color: surface.textPrimary }]} numberOfLines={1}>

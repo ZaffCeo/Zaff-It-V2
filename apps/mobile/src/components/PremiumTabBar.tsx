@@ -229,7 +229,7 @@ const ZaffDisc: React.FC<{
         >
           {/* Metallic gold: three stacked gradients, not one flat fill. */}
           <LinearGradient
-            colors={['#E8B01E', '#FFC703', '#FFE07A']}
+            colors={[BRAND_COLORS.goldDeep, BRAND_COLORS.goldenYellow, BRAND_COLORS.goldSheen]}
             locations={[0, 0.52, 1]}
             start={{ x: 0.15, y: 0 }}
             end={{ x: 0.85, y: 1 }}
@@ -706,8 +706,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    // Gold glow under the disc.
-    shadowColor: '#E8A800',
+    // Brand glow under the disc.
+    shadowColor: BRAND_COLORS.goldDeep,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.42,
     shadowRadius: 20,
@@ -745,7 +745,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 20,
     // Gold-on-gold needs a dark cast to read as engraved, not printed.
-    tintColor: '#8A5A00',
+    tintColor: 'BRAND_COLORS.goldInkDeep',
     opacity: 0.9,
   },
   discWord: {
@@ -753,7 +753,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '900',
     letterSpacing: 0.6,
-    color: '#8A5A00',
+    color: 'BRAND_COLORS.goldInkDeep',
     textShadowColor: 'rgba(255,255,255,0.65)',
     textShadowOffset: { width: 0, height: 0.8 },
     textShadowRadius: 0.4,

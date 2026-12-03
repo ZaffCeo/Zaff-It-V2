@@ -9,7 +9,7 @@ import {
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { BRAND_COLORS, RADII, SURFACE_DARK, SURFACE_LIGHT, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SEMANTIC, SURFACE_DARK, SURFACE_LIGHT, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n/translations';
 import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/services/supabase';
@@ -65,7 +65,7 @@ const STATUS_COLORS: Record<string, string> = {
   active: '#1ED760',
   approved: '#1ED760',
   scheduled: '#4EA8FF',
-  pending_review: '#FFC703',
+  pending_review: SEMANTIC.warning,
   draft: '#8A94A6',
   paused: '#8A94A6',
   completed: '#8A94A6',

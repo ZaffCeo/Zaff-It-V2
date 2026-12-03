@@ -15,6 +15,7 @@ import Constants from 'expo-constants';
 import type * as NotificationsNS from 'expo-notifications';
 
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 
 const PLACEHOLDER_PROJECT_ID = 'your-expo-eas-project-uuid';
 
@@ -78,7 +79,7 @@ async function ensureAndroidChannel(): Promise<void> {
   await Notifications.setNotificationChannelAsync('orders', {
     name: 'Order updates',
     importance: Notifications.AndroidImportance.HIGH,
-    lightColor: '#FFC703',
+    lightColor: BRAND_COLORS.goldenYellow,
   });
 }
 

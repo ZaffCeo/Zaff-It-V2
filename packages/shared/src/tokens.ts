@@ -1,74 +1,112 @@
 /**
- * ZAFF-IT Design System Tokens v1.0
- * Unified across Customer, Merchant, Rider, and Admin surfaces.
- * Enforces WCAG AA contrast, 4px spacing grid, >=11px typography floor, and >=44dp touch targets.
+ * ZAFF-IT Design System Tokens v2.0
+ *
+ * ── HOW COLOUR WORKS NOW ────────────────────────────────────────────────────
+ * `palette.ts` holds ONE brand hex. `theme.ts` derives the entire theme from it
+ * in OKLCH (perceptual colour space) and enforces WCAG AA on every pair.
+ *
+ * This file is the bridge to the existing screens. It exposes the derived theme
+ * under both the new names (`THEME`, `SURFACE_*`, `SEMANTICS`) and the
+ * historical ones (`BRAND_COLORS.goldenYellow`, `STATUS_COLORS`), so 54
+ * importing files did not have to change in the same commit.
+ *
+ * The historical names are aliases, not constants: `goldenYellow` is whatever
+ * the brand currently is. Do not read the word "gold" as a promise — read
+ * `APP_THEME.brand.brand`.
+ *
+ * Naming rule going forward: a token that means ZAFF-IT comes from `brand`;
+ * a token that means a STATE comes from `SEMANTIC`. Never mix them.
  */
+import { PALETTE, SEMANTIC } from './palette.ts';
+import {
+  deriveBrand,
+  deriveCreamSurfaces,
+  deriveDarkSurfaces,
+  deriveGradients,
+  deriveGlow,
+  deriveLegacyAliases,
+  deriveLightSurfaces,
+  deriveSemantics,
+  deriveStatusColors,
+} from './theme.ts';
 
+const DERIVED = deriveLegacyAliases(PALETTE);
+const DERIVED_GRADIENTS = deriveGradients(PALETTE);
+const DERIVED_GLOW = deriveGlow(PALETTE);
+const DERIVED_LIGHT = deriveLightSurfaces(PALETTE);
+const DERIVED_DARK = deriveDarkSurfaces(PALETTE);
+const DERIVED_CREAM = deriveCreamSurfaces(PALETTE);
+const DERIVED_SEMANTICS = deriveSemantics();
+
+/**
+ * State colours as complete, contrast-safe ramps.
+ *
+ * Prefer these over a raw hex whenever a colour MEANS something:
+ * `SEMANTIC_RAMPS.success.surface` (a delivered tint),
+ * `SEMANTIC_RAMPS.warning.textOnDark` (a pending chip on charcoal).
+ * They never change when the brand does.
+ */
+export const SEMANTIC_RAMPS = DERIVED_SEMANTICS;
+const DERIVED_BRAND = deriveBrand(PALETTE);
+
+/**
+ * The legacy brand map. Every value is derived — see `palette.ts`.
+ *
+ * `greenInk` sits here rather than in `SEMANTIC` because it is the ink that
+ * goes on a green FILL (approve buttons), which is a state, not a brand.
+ */
 export const BRAND_COLORS = {
-  charcoalBlack: '#121416',
-  goldenYellow: '#FFC703',
-  goldenYellowHover: '#FFD633',
-  goldenYellowPressed: '#E0AE00',
-  goldenYellowGlow: 'rgba(255, 199, 3, 0.16)',
-  electricGreen: '#0C831F',
-  electricGreenLight: '#10B981',
-  electricGreenSurface: 'rgba(12, 131, 31, 0.14)',
-  pureWhite: '#FFFFFF',
-  softWhite: '#F8F9FA',
-  // v1.1 premium polish (additive)
-  goldSoft: '#FFF7DB',
-  goldBorder: 'rgba(255, 199, 3, 0.50)',
-  inkDeep: '#0B0C0E',
-  // W29 (PR #85) founder palette — Product Details reference + master design system
-  cream: '#FFF9E9',
-  softBg: '#F5F5F3',
-  successGreen: '#218653',
-  // W31 (audit) — semantic aliases for previously hardcoded hex in customer screens
-  goldPressedText: '#8A6D00', // ink-gold text on goldSoft/goldenYellow fills (AA)
-  goldInkDeep: '#4A3A08', // deepest gold ink (coupon fine print)
-  goldSoftStrong: '#FFE9A8', // stronger gold fill (selected chips, ETA bg)
-  goldenYellowLight: '#FFD34D', // gradient partner of goldenYellow
-  slateMuted: '#8A94A6', // neutral gray-blue caption text
-  greenInk: '#0E2A16', // deep green fill ink
-  coralRed: '#FF6B6B', // soft danger accent (payment failure states)
+  ...DERIVED,
 } as const;
 
+/**
+ * Dark surfaces — merchant, rider, admin chrome.
+ *
+ * Generated from the brand hue at low chroma, so the ramp's *temperature*
+ * follows the theme while the steps stay perceptually even. `textMuted`,
+ * `textSecondary` and `onPrimary` are contrast-enforced, not typed.
+ */
 export const SURFACE_DARK = {
-  background: '#121416',
-  canvasLowest: '#0B0C0E',
-  surface1: '#181A1E',
-  surface2: '#202328',
-  surface3: '#292D33',
-  frostedGlass: 'rgba(24, 26, 30, 0.82)',
-  border: 'rgba(255, 255, 255, 0.10)',
-  borderStrong: 'rgba(255, 255, 255, 0.18)',
-  textPrimary: '#F8F9FA',
-  textSecondary: '#CBD5E1',
-  textMuted: '#94A3B8', // >= 4.5:1 on #121416
-  onPrimary: '#121416', // Charcoal ink on Golden Yellow (>= 11.4:1 contrast)
-  onSuccess: '#FFFFFF', // White ink on Electric Green #0C831F (>= 4.8:1 contrast)
-  // v1.1 premium polish (additive)
-  borderAlt: 'rgba(255, 255, 255, 0.06)',
-  overlayScrim: 'rgba(8, 9, 11, 0.62)',
+  background: DERIVED_DARK.background,
+  canvasLowest: DERIVED_DARK.canvasLowest,
+  surface1: DERIVED_DARK.surface1,
+  surface2: DERIVED_DARK.surface2,
+  surface3: DERIVED_DARK.surface3,
+  frostedGlass: DERIVED_DARK.frostedGlass,
+  border: DERIVED_DARK.border,
+  borderStrong: DERIVED_DARK.borderStrong,
+  borderAlt: DERIVED_DARK.borderAlt,
+  textPrimary: DERIVED_DARK.textPrimary,
+  textSecondary: DERIVED_DARK.textSecondary,
+  textMuted: DERIVED_DARK.textMuted,
+  /** Ink that sits on a brand fill in dark chrome — measured, not assumed. */
+  onPrimary: DERIVED_BRAND.onBrand,
+  onSuccess: DERIVED_SEMANTICS.success.onBase,
+  overlayScrim: DERIVED_DARK.overlayScrim,
 } as const;
 
+/**
+ * Neutral light surfaces — settings, forms, table-like screens.
+ *
+ * Same derivation as the cream family; kept separate because some screens
+ * genuinely want a plain white card rather than warm paper.
+ */
 export const SURFACE_LIGHT = {
-  background: '#F8F9FA',
-  canvasLowest: '#FFFFFF',
-  surface1: '#FFFFFF',
-  surface2: '#F1F3F5',
-  surface3: '#E9ECEF',
-  frostedGlass: 'rgba(255, 255, 255, 0.88)',
-  border: '#E2E8F0',
-  borderStrong: '#CBD5E1',
-  textPrimary: '#121416',
-  textSecondary: '#334155',
-  textMuted: '#475569', // >= 7.0:1 on #F8F9FA
-  onPrimary: '#121416',
-  onSuccess: '#FFFFFF',
-  // v1.1 premium polish (additive)
-  borderAlt: '#EEF1F5',
-  overlayScrim: 'rgba(15, 17, 19, 0.50)',
+  background: DERIVED_LIGHT.background,
+  canvasLowest: DERIVED_LIGHT.canvasLowest,
+  surface1: DERIVED_LIGHT.surface1,
+  surface2: DERIVED_LIGHT.surface2,
+  surface3: DERIVED_LIGHT.surface3,
+  frostedGlass: DERIVED_LIGHT.frostedGlass,
+  border: DERIVED_LIGHT.border,
+  borderStrong: DERIVED_LIGHT.borderStrong,
+  borderAlt: DERIVED_LIGHT.borderAlt,
+  textPrimary: DERIVED_LIGHT.textPrimary,
+  textSecondary: DERIVED_LIGHT.textSecondary,
+  textMuted: DERIVED_LIGHT.textMuted,
+  onPrimary: DERIVED_BRAND.onBrand,
+  onSuccess: DERIVED_SEMANTICS.success.onBase,
+  overlayScrim: DERIVED_LIGHT.overlayScrim,
 } as const;
 
 /**
@@ -76,70 +114,69 @@ export const SURFACE_LIGHT = {
  * the founder's Product Details reference, now the standard for all
  * customer-facing screens. Merchant/rider surfaces stay dark (SURFACE_DARK).
  */
+/**
+ * CREAM surface family — the customer app's premium light language.
+ *
+ * Cream is NOT a fixed off-white: it is the brand hue at very high lightness
+ * and low chroma. A gold theme gets warm ivory, an indigo theme gets cool
+ * pearl, and both read as paper rather than as a tinted screen. The chip
+ * families at the bottom are states, so they come from `SEMANTIC` and do not
+ * move with the brand.
+ */
 export const SURFACE_CREAM = {
-  background: '#FBF8F1', // page body (warm off-white)
-  heroTop: '#F3EADA', // hero gradient top
-  heroBottom: '#FBF7EE', // hero gradient bottom
-  canvasLowest: '#FFFFFF',
-  surface1: '#FFFFFF', // cards
-  surface2: '#F1F2F4', // subtle fills (stock-grey chips)
-  surface3: '#E9ECEF', // stronger fill (pressed/segmented)
-  cream: '#FFF9E9', // warm cream chips / selected cards
-  creamDeep: '#FDF3D7', // icon cream circles
-  creamBorder: '#F2E9CF',
-  border: '#EFE9DC',
-  borderStrong: '#E2DFD8',
-  textPrimary: '#1F2937', // ink
-  textSecondary: '#4B5563',
-  textMuted: '#6B7280',
-  faint: '#9CA3AF',
-  onPrimary: '#121416', // charcoal ink on gold
-  onSuccess: '#FFFFFF',
-  selectedBorder: '#EFC94C', // gold selection ring
-  selectBorder: '#F2C94C',
-  selectText: '#B98900',
-  greenChipBg: '#E9F7EC',
-  greenChipText: '#2E7D32',
-  offChipBg: '#DCFCE7',
-  offChipText: '#15803D',
-  amberChipBg: '#FFF4D9',
-  amberChipText: '#C2410C',
-  dangerText: '#B91C1C',
-  stockGreyText: '#6B7280',
-  overlayScrim: 'rgba(15, 17, 19, 0.50)',
-  frostedGlass: 'rgba(255, 255, 255, 0.92)',
+  background: DERIVED_CREAM.background,
+  heroTop: DERIVED_CREAM.heroTop,
+  heroBottom: DERIVED_CREAM.heroBottom,
+  canvasLowest: DERIVED_CREAM.canvasLowest,
+  surface1: DERIVED_CREAM.surface1,
+  surface2: DERIVED_CREAM.surface2,
+  surface3: DERIVED_CREAM.surface3,
+  cream: DERIVED_CREAM.cream,
+  creamDeep: DERIVED_CREAM.creamDeep,
+  creamBorder: DERIVED_CREAM.creamBorder,
+  border: DERIVED_CREAM.border,
+  borderStrong: DERIVED_CREAM.borderStrong,
+  textPrimary: DERIVED_CREAM.textPrimary,
+  textSecondary: DERIVED_CREAM.textSecondary,
+  textMuted: DERIVED_CREAM.textMuted,
+  faint: DERIVED_CREAM.faint,
+  onPrimary: DERIVED_BRAND.onBrand,
+  onSuccess: DERIVED_SEMANTICS.success.onBase,
+  selectedBorder: DERIVED_CREAM.selectedBorder,
+  selectBorder: DERIVED_CREAM.selectBorder,
+  selectText: DERIVED_CREAM.selectText,
+  stockGreyText: DERIVED_CREAM.stockGreyText,
+  overlayScrim: DERIVED_CREAM.overlayScrim,
+  frostedGlass: DERIVED_CREAM.frostedGlass,
+  // ── states, not brand ──
+  greenChipBg: DERIVED_SEMANTICS.success.surface,
+  greenChipText: DERIVED_SEMANTICS.success.textOnSurface,
+  offChipBg: DERIVED_SEMANTICS.success.surface,
+  offChipText: DERIVED_SEMANTICS.success.textOnSurface,
+  amberChipBg: DERIVED_SEMANTICS.warning.surface,
+  amberChipText: DERIVED_SEMANTICS.warning.textOnSurface,
+  dangerText: DERIVED_SEMANTICS.danger.textOnLight,
 } as const;
 
 
-export const STATUS_COLORS = {
-  success: '#0C831F',
-  successBright: '#16A34A',
-  successBgDark: 'rgba(12, 131, 31, 0.18)',
-  successBgLight: '#DCFCE7',
-  successTextLight: '#0A6919',
-
-  warning: '#D97706',
-  warningBright: '#F59E0B',
-  warningBgDark: 'rgba(245, 158, 11, 0.18)',
-  warningBgLight: '#FEF3C7',
-  warningTextLight: '#92400E',
-
-  error: '#DC2626',
-  errorBright: '#EF4444',
-  errorBgDark: 'rgba(220, 38, 38, 0.18)',
-  errorBgLight: '#FEE2E2',
-  errorTextLight: '#991B1B',
-
-  info: '#2563EB',
-  infoBgDark: 'rgba(37, 99, 235, 0.18)',
-  infoBgLight: '#DBEAFE',
-  infoTextLight: '#1E40AF',
-} as const;
+/**
+ * Status colours — read from `SEMANTIC`, never from the brand.
+ *
+ * A delivered order must look delivered in a teal theme too. The ramp
+ * (base / bright / background / text) is generated per semantic colour with
+ * contrast enforced for light, tinted and dark backgrounds alike.
+ */
+export const STATUS_COLORS = deriveStatusColors();
 
 export const ORDER_STATUS_TOKENS = {
   pending: { color: STATUS_COLORS.warningBright, bgDark: STATUS_COLORS.warningBgDark, bgLight: STATUS_COLORS.warningBgLight },
   accepted: { color: STATUS_COLORS.info, bgDark: STATUS_COLORS.infoBgDark, bgLight: STATUS_COLORS.infoBgLight },
-  packing: { color: BRAND_COLORS.goldenYellow, bgDark: BRAND_COLORS.goldenYellowGlow, bgLight: '#FEF9C3' },
+  // "Packing" is a STATE, so it takes the warning ramp — not the brand colour.
+  packing: {
+    color: STATUS_COLORS.warning,
+    bgDark: STATUS_COLORS.warningBgDark,
+    bgLight: STATUS_COLORS.warningBgLight,
+  },
   dispatched: { color: BRAND_COLORS.electricGreen, bgDark: STATUS_COLORS.successBgDark, bgLight: STATUS_COLORS.successBgLight },
   delivered: { color: BRAND_COLORS.electricGreen, bgDark: STATUS_COLORS.successBgDark, bgLight: STATUS_COLORS.successBgLight },
   cancelled: { color: STATUS_COLORS.errorBright, bgDark: STATUS_COLORS.errorBgDark, bgLight: STATUS_COLORS.errorBgLight },
@@ -307,45 +344,26 @@ export const Z_INDEX = {
 } as const;
 
 /**
- * v2 Premium Brand Extensions
- * Golden gradient palettes, glow shadows, and motion timing used across
- * the premium 2026 visual refresh (splash, tab bar, promo surfaces, CTAs).
+ * Brand gradients.
+ *
+ * `gold` / `goldWarm` / `goldHalo` are historical key names; they resolve to the
+ * current brand, so an indigo app gets indigo gradients from the same keys.
+ * `charcoal` and `green` stay fixed because they are surfaces and success
+ * states, not brand. The stops come from `deriveGradients` in `theme.ts`.
  */
 export const BRAND_GRADIENTS = {
-  /** Signature golden CTA gradient (light → deep gold) */
-  gold: ['#FFD633', '#FFC703', '#F2B705'] as const,
-  /** Warm cream → gold for promo banners / Ask Zaffy card */
-  goldWarm: ['#FFF3C4', '#FFD633'] as const,
-  /** Deep charcoal → pure black for dark hero surfaces */
-  charcoal: ['#1A1D21', '#0B0C0E'] as const,
-  /** Golden glow halo for splash / dark headers */
-  goldHalo: ['#2A2308', '#121416'] as const,
-  /** Emerald gradient for success / online states */
-  green: ['#16A34A', '#0C831F'] as const,
+  gold: DERIVED_GRADIENTS.brand,
+  goldWarm: DERIVED_GRADIENTS.brandWarm,
+  charcoal: DERIVED_GRADIENTS.charcoal,
+  goldHalo: DERIVED_GRADIENTS.brandHalo,
+  green: DERIVED_GRADIENTS.green,
 } as const;
 
+/** Shadows tinted with the brand colour, derived like everything else. */
 export const GLOW = {
-  gold: {
-    shadowColor: '#FFC703',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.38,
-    shadowRadius: 16,
-    elevation: 10,
-  },
-  goldSoft: {
-    shadowColor: '#FFC703',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
-    shadowRadius: 10,
-    elevation: 6,
-  },
-  green: {
-    shadowColor: '#0C831F',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.30,
-    shadowRadius: 12,
-    elevation: 8,
-  },
+  gold: DERIVED_GLOW.brand,
+  goldSoft: DERIVED_GLOW.brandSoft,
+  green: DERIVED_GLOW.green,
   dark: {
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 10 },
@@ -390,10 +408,20 @@ export function pickProductArt(name: string): string {
   return '🛒';
 }
 
+/**
+ * The whole design system in one object.
+ *
+ * `brand` / `dark` / `light` are the historical names and still work. New code
+ * should reach for `semantics` (states) and `cream` (the customer surface)
+ * instead of a hex, and for `brand.brand` instead of `goldenYellow`.
+ */
 export const THEME = {
   brand: BRAND_COLORS,
   dark: SURFACE_DARK,
   light: SURFACE_LIGHT,
+  cream: SURFACE_CREAM,
+  /** State colours as complete ramps: base, surface, border, ink per context. */
+  semantics: DERIVED_SEMANTICS,
   status: STATUS_COLORS,
   orderStatus: ORDER_STATUS_TOKENS,
   fonts: FONT_FAMILIES,
@@ -410,6 +438,29 @@ export const THEME = {
 } as const;
 
 export type ZaffTheme = typeof THEME;
+
+/**
+ * ── THE PREFERRED IMPORT ────────────────────────────────────────────────────
+ *
+ * ```ts
+ * import { APP_THEME } from '@zaff-it/shared/tokens';
+ *
+ * APP_THEME.brand.brand          // the brand colour
+ * APP_THEME.brand.onBrand        // ink that is guaranteed readable on it
+ * APP_THEME.semantics.success    // { base, surface, textOnSurface, … }
+ * APP_THEME.cream.background     // customer page
+ * APP_THEME.dark.surface1        // merchant/rider card
+ * ```
+ *
+ * Same object as `THEME`, under a name that does not imply "the old tokens".
+ */
+export const APP_THEME = THEME;
+
+/** The one brand colour everything is derived from — for debugging/telemetry. */
+export const ACTIVE_BRAND = PALETTE.brand;
+
+/** Re-exported so screens can talk about states without importing palette. */
+export { SEMANTIC };
 export type ColorSchemeMode = 'dark' | 'light';
 
 /**

@@ -226,7 +226,7 @@ export const ProScreen: React.FC = () => {
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <LinearGradient
-          colors={[BRAND_COLORS.goldenYellowLight, BRAND_COLORS.goldenYellow, '#E0AE00']}
+          colors={[BRAND_COLORS.goldenYellowLight, BRAND_COLORS.goldenYellow, BRAND_COLORS.goldDeep]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.hero}
@@ -280,7 +280,7 @@ export const ProScreen: React.FC = () => {
                 { backgroundColor: BRAND_COLORS.goldSoft, borderColor: BRAND_COLORS.goldBorder },
               ]}
             >
-              <Ionicons name="wallet" size={18} color="#8A6D00" />
+              <Ionicons name="wallet" size={18} color={BRAND_COLORS.goldInkDeep} />
               <Text style={[styles.moneyValue, { color: BRAND_COLORS.goldPressedText }]}>
                 {walletCoins === null ? '—' : `₹${(walletCoins / 10).toFixed(2)}`}
               </Text>

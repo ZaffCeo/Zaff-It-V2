@@ -383,8 +383,8 @@ export const ServicesScreen: React.FC = () => {
       </View>
 
       {/* Trust strip */}
-      <View style={[styles.trustStrip, { backgroundColor: dark ? 'rgba(255,199,3,0.08)' : '#FFF7DC' }]}>
-        <Ionicons name="shield-checkmark" size={14} color="#8A6D00" />
+      <View style={[styles.trustStrip, { backgroundColor: dark ? 'rgba(255,199,3,0.08)' : 'SURFACE_CREAM.cream' }]}>
+        <Ionicons name="shield-checkmark" size={14} color={BRAND_COLORS.goldInkDeep} />
         <Text style={styles.trustText}>
           Payment is captured after the job is marked complete — the booking is confirmed first
         </Text>
@@ -409,7 +409,7 @@ export const ServicesScreen: React.FC = () => {
             <Ionicons name="chevron-forward" size={16} color={surface.textMuted} />
           </Pressable>
           {applyPending && (
-            <View style={[styles.pendingChip, { backgroundColor: dark ? 'rgba(245,158,11,0.15)' : '#FEF3C7' }]}>
+            <View style={[styles.pendingChip, { backgroundColor: dark ? 'rgba(245,158,11,0.15)' : 'SEMANTIC_RAMPS.warning.surface' }]}>
               <Ionicons name="hourglass-outline" size={13} color="#92400E" />
               <Text style={[styles.pendingChipText, { color: '#92400E' }]}>
                 Your verification is pending with our team — 24–48 hours
@@ -482,7 +482,7 @@ export const ServicesScreen: React.FC = () => {
                     <Ionicons
                       name={(CATEGORIES.find((c) => c.key === r.category)?.icon ?? 'construct-outline') as keyof typeof Ionicons.glyphMap}
                       size={15}
-                      color="#8A6D00"
+                      color={BRAND_COLORS.goldInkDeep}
                     />
                     <Text style={styles.jobCat}>
                       {CATEGORIES.find((c) => c.key === r.category)?.label ?? r.category}

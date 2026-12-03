@@ -127,7 +127,7 @@ export function GlowButton({
 
   const palette: readonly [string, string] =
     variant === 'gold'
-      ? [BRAND_COLORS.goldenYellow, '#FFD633']
+      ? [BRAND_COLORS.goldenYellow, BRAND_COLORS.goldMid]
       : variant === 'green'
         ? [BRAND_COLORS.electricGreen, '#0DA626']
         : ['#2A2E33', '#1C1F23'];

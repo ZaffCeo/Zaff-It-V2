@@ -635,7 +635,7 @@ export const ProductDetailScreen: React.FC = () => {
             items={[
               { icon: 'storefront-outline', label: 'Local Shop Sourced', color: '#16A34A' },
               { icon: 'bicycle-outline', label: '25-30 MIN', color: '#EA580C' },
-              { icon: 'return-up-back-outline', label: 'Easy Returns', color: '#B98900' },
+              { icon: 'return-up-back-outline', label: 'Easy Returns', color: 'SURFACE_CREAM.selectText' },
             ]}
           />
 
