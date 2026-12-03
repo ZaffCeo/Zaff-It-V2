@@ -3,6 +3,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { PremiumTabBar } from '@/components/PremiumTabBar';
+import { ZaffTabBar } from '@/components/nav/ZaffTabBar';
+import { computeLocalCartTotalsPaise, formatPaise } from '@/store/useAppStore';
 import { SplashAndOnboardingScreen } from '@/screens/customer/SplashAndOnboardingScreen';
 import { LoginOtpScreen } from '@/screens/customer/LoginOtpScreen';
 import { CustomerHomeScreen } from '@/screens/customer/CustomerHomeScreen';
@@ -122,13 +124,64 @@ const RiderTab = createBottomTabNavigator<RiderTabParamList>();
 const AdminTab = createBottomTabNavigator<AdminTabParamList>();
 
 const CustomerTabs: React.FC = () => {
+  const cartItems = useAppStore((s) => s.cartItems);
+  const zone = useAppStore((s) => s.zone);
   const cartCount = useAppStore((s) =>
     s.cartItems.reduce((sum, item) => sum + item.quantity, 0),
   );
 
+  /*
+   * The floating cart pill needs three numbers: how many items, what they cost,
+   * and how far the basket is from free delivery. All three are derived from the
+   * same local estimate the cart screen uses (`computeLocalCartTotalsPaise`), so
+   * the pill and the cart can never disagree by a rupee. Server pricing from
+   * `cart-preview` remains authoritative at checkout.
+   */
+  const cartSummary = React.useMemo(() => {
+    if (cartCount <= 0) return null;
+    const totals = computeLocalCartTotalsPaise(cartItems, zone);
+    const remainingForFreePaise = Math.max(
+      0,
+      Math.trunc(zone.freeDeliveryThresholdPaise) - totals.subtotalPaise,
+    );
+    return {
+      itemCount: cartCount,
+      totalPaise: totals.grandTotalPaise,
+      remainingForFreePaise,
+    };
+  }, [cartCount, cartItems, zone]);
+
+  const navigationForCart = React.useRef<{
+    navigate: (name: 'CartTab') => void;
+  } | null>(null);
+
   return (
     <CustomerTab.Navigator
-      tabBar={(props) => <PremiumTabBar {...props} />}
+      tabBar={(props) => {
+        navigationForCart.current = props.navigation as unknown as {
+          navigate: (name: 'CartTab') => void;
+        };
+        return (
+          <ZaffTabBar
+            {...props}
+            cart={
+              cartSummary
+                ? {
+                    ...cartSummary,
+                    formatPaise,
+                    itemsLabel: cartSummary.itemCount === 1 ? 'Item' : 'Items',
+                    deliveryHint: `Add ${formatPaise(cartSummary.remainingForFreePaise)} for Free Delivery`,
+                    deliveryUnlockedLabel: 'Free delivery unlocked',
+                    ctaLabel: 'Basket →',
+                    onPressCta: () =>
+                      navigationForCart.current?.navigate('CartTab'),
+                    onPress: () => navigationForCart.current?.navigate('CartTab'),
+                  }
+                : null
+            }
+          />
+        );
+      }}
       screenOptions={{
         headerShown: false,
       }}
