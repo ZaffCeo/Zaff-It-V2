@@ -20,18 +20,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { BRAND_COLORS, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
 
-import {
-  Search,
-  Mic,
-  ScanText,
-  X,
-  Clock3,
-  ArrowUpLeft,
-  ShoppingBag,
-  Store,
-  Wrench,
-  Sparkles,
-} from 'lucide-react-native';
+import { Search, Mic, ScanText, X, Clock3, ArrowUpLeft, ShoppingBag, Store, Wrench, Sparkles } from 'lucide-react-native';
 
 const YELLOW = BRAND_COLORS.goldenYellow;
 const BLACK = '#121416';
@@ -58,6 +47,16 @@ type Props = {
   onSelectItem?: (item: SearchItem) => void;
   onVoicePress: () => void;
   onParchiPress: () => void;
+  /**
+   * Opens the Ask Zaffy assistant.
+   *
+   * This exists because the assistant used to have a large banner on the home
+   * screen. Removing that banner reclaimed most of a fold, but it also removed
+   * the only thing that told a customer the assistant existed — the remaining
+   * paths were two promo slides that only appear on a timer. One 40dp button on
+   * the control rail keeps it discoverable without the vertical cost.
+   */
+  onZaffyPress?: () => void;
   loading?: boolean;
   placeholder?: string;
 };
@@ -145,6 +144,7 @@ export default function SearchBar({
   onSelectItem,
   onVoicePress,
   onParchiPress,
+  onZaffyPress,
   loading = false,
   placeholder,
 }: Props) {
@@ -322,6 +322,19 @@ export default function SearchBar({
         >
           <ScanText size={22} color={BLACK} strokeWidth={2.1} />
         </Pressable>
+
+        {/* ASK ZAFFY — the banner's replacement, at 1/40th the height. */}
+        {onZaffyPress ? (
+          <Pressable
+            style={styles.zaffyButton}
+            onPress={onZaffyPress}
+            accessibilityRole="button"
+            accessibilityLabel="Ask Zaffy"
+            hitSlop={5}
+          >
+            <Sparkles size={19} color={BLACK} strokeWidth={2.1} />
+          </Pressable>
+        ) : null}
       </View>
 
       {/* FILTER CHIPS */}
@@ -505,6 +518,16 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
 
+  /**
+   * Same footprint and touch area as the scan button it sits next to, so the
+   * control rail stays a row of equals rather than one emphasised action.
+   */
+  zaffyButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   parchiButton: {
     width: 48,
     height: 48,

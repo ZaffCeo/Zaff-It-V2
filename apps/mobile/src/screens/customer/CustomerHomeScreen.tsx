@@ -26,7 +26,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import {
   BRAND_COLORS,
   BRAND_GRADIENTS,
-  GLOW,
   RADII,
   SEMANTIC_RAMPS,
   SPACING,
@@ -61,7 +60,6 @@ import { StickyCartProgressPill } from '@/components/StickyCartProgressPill';
 import { WELCOME_OFFERS } from '@/components/welcomeOffersConfig';
 import {
   TOP_CATEGORIES,
-  ZAFFY_QUICK_PROMPTS,
   FALLBACK_STORES,
   FALLBACK_PRODUCTS,
   PROMO_SLIDES,
@@ -1264,6 +1262,7 @@ export const CustomerHomeScreen: React.FC = () => {
           setParchiTab('photo');
           setParchiOpen(true);
         }}
+        onZaffyPress={() => openZaffyWithPrompt('')}
       />
 
       {/* Active text filter chip — searchbar removed, but store/sponsored taps
@@ -1314,65 +1313,6 @@ export const CustomerHomeScreen: React.FC = () => {
           />
         </View>
       ) : null}
-
-      {/* Warm Golden Ask Zaffy Card */}
-      <View style={styles.askZaffyCard}>
-        <View style={styles.askZaffyTopRow}>
-          <View style={styles.zaffyMascotBadge}>
-            <Image
-              source={require('../../../assets/zaffy-mascot-v2.png')}
-              style={styles.zaffyMascotImage}
-              resizeMode="contain"
-              accessibilityLabel="Zaffy AI Mascot"
-            />
-          </View>
-          <View style={styles.askZaffyTitleWrap}>
-            <Text style={styles.askZaffyTitle}>Ask Zaffy</Text>
-            <Text style={styles.askZaffySub}>{t.askZaffySubtitle}</Text>
-          </View>
-          <Pressable
-            onPress={() => openZaffyWithPrompt('')}
-            accessibilityRole="button"
-            accessibilityLabel="Open Ask Zaffy"
-            style={({ pressed }) => [
-              styles.askZaffyGoBtn,
-              { opacity: pressed ? 0.85 : 1 },
-            ]}
-          >
-            <Ionicons
-              name="arrow-forward"
-              size={20}
-              color={BRAND_COLORS.pureWhite}
-            />
-          </Pressable>
-        </View>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.quickPromptsRow}
-        >
-          {ZAFFY_QUICK_PROMPTS.map((chip) => (
-            <Pressable
-              key={chip.id}
-              onPress={() => openZaffyWithPrompt(chip.prompt)}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.quickPromptChip,
-                { opacity: pressed ? 0.85 : 1 },
-              ]}
-            >
-              <Ionicons
-                name={chip.icon}
-                size={15}
-                color={BRAND_COLORS.charcoalBlack}
-              />
-              <Text style={styles.quickPromptText}>{chip.label}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-      </View>
-
 
       {/* Shop By Category — Stitch 2x3 grid */}
       <View style={styles.sectionHeaderRow}>
@@ -2675,73 +2615,6 @@ const styles = StyleSheet.create({
     height: 20,
     backgroundColor: '#2E343D', // ultra-thin divider (design)
     marginHorizontal: 4,
-  },
-  askZaffyCard: {
-    backgroundColor: BRAND_COLORS.goldSoft,
-    borderRadius: RADII.xl,
-    borderWidth: 1,
-    borderColor: BRAND_COLORS.goldenYellow,
-    padding: SPACING.md,
-    gap: SPACING.md,
-    overflow: 'hidden',
-    ...GLOW.goldSoft,
-  },
-  askZaffyTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-  },
-  zaffyMascotBadge: {
-    width: 52,
-    height: 52,
-    borderRadius: RADII.md,
-    backgroundColor: 'rgba(255,255,255,0.55)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  zaffyMascotImage: {
-    width: 46,
-    height: 46,
-  },
-  askZaffyTitleWrap: {
-    flex: 1,
-  },
-  askZaffyTitle: {
-    color: BRAND_COLORS.charcoalBlack,
-    fontSize: TYPOGRAPHY.headlineMd.fontSize,
-    fontWeight: '800',
-  },
-  askZaffySub: {
-    color: '#334155',
-    fontSize: TYPOGRAPHY.bodyMd.fontSize,
-    fontWeight: '600',
-  },
-  askZaffyGoBtn: {
-    width: TOUCH_TARGETS.minSize,
-    height: TOUCH_TARGETS.minSize,
-    borderRadius: RADII.full,
-    backgroundColor: BRAND_COLORS.charcoalBlack,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  quickPromptsRow: {
-    gap: SPACING.sm,
-  },
-  quickPromptChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    backgroundColor: BRAND_COLORS.pureWhite,
-    borderRadius: RADII.full,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    minHeight: TOUCH_TARGETS.minSize,
-    paddingHorizontal: SPACING.md,
-  },
-  quickPromptText: {
-    color: BRAND_COLORS.charcoalBlack,
-    fontSize: TYPOGRAPHY.labelMd.fontSize,
-    fontWeight: '700',
   },
   welcomeOffersWrap: {
     // Negative side margin so the full-bleed slider can ignore the list's own
