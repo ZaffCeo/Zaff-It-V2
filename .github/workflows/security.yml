@@ -31,12 +31,6 @@ jobs:
         if: github.event_name == 'pull_request'
         run: echo "sha=$(git merge-base ${{ github.event.pull_request.base.sha }} HEAD)" >> "$GITHUB_OUTPUT"
 
-      # v3 is the first release that requires GITLEAKS_LICENSE for accounts and
-      # organisations (individual repos stay free). Without it the action exits
-      # non-zero before scanning — which is why this job has been red with zero
-      # findings, no annotations and a passing "Complete job" step. Pinning to v2,
-      # which is Apache-2.0 and needs no licence, makes the gate report what it
-      # actually found instead of a licence error we cannot fix from here.
       # Run the CLI instead of gitleaks/gitleaks-action.
       #
       # Both action majors are unusable here and neither failure says so:
@@ -79,10 +73,13 @@ jobs:
             RANGE="HEAD~1..HEAD"
           fi
           echo "scanning $RANGE"
+          # Flags go before the subcommand; --log-opts is a `git`-only flag and
+          # must precede the path. Getting this wrong exits 2 (usage error),
+          # which reads exactly like a failure but scans nothing.
           /tmp/gitleaks git --redact --no-banner --verbose \
             --log-opts="--first-parent $RANGE" .
-        # exit 1 = leaks found, which is the signal we want; anything else is a
-        # broken tool and must not be mistaken for a clean scan.
+        # 0 = clean, 1 = leaks found (the signal). Exit 2 is a usage/config error
+        # and must never be read as either — make it loud and distinct.
         continue-on-error: false
 
   codeql:
