@@ -545,6 +545,13 @@ export const CustomerHomeScreen: React.FC = () => {
       unitLabel: item.unit_label,
       unitPricePaise: item.selling_price_paise,
       mrpPaise: item.mrp_paise,
+      /*
+       * Carried into the basket so the pill's thumbnail can show the real product
+       * instead of the emoji fallback. Every other add path already sends it;
+       * home and category were the two that dropped it, which is why the same
+       * product looked like a photo on Explore and a banana emoji at home.
+       */
+      imageUrl: item.image_url ?? null,
     };
     const res = addToCart(payload);
     if (res.switchedStore) {

@@ -3,7 +3,9 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { PremiumTabBar } from '@/components/PremiumTabBar';
+import { useNavigationState } from '@react-navigation/native';
 import { ZaffTabBar } from '@/components/nav/ZaffTabBar';
+import { useCartThumbnails } from '@/components/nav/useCartThumbnails';
 import { computeLocalCartTotalsPaise, formatPaise } from '@/store/useAppStore';
 import { SplashAndOnboardingScreen } from '@/screens/customer/SplashAndOnboardingScreen';
 import { LoginOtpScreen } from '@/screens/customer/LoginOtpScreen';
@@ -124,6 +126,23 @@ const RiderTab = createBottomTabNavigator<RiderTabParamList>();
 const AdminTab = createBottomTabNavigator<AdminTabParamList>();
 
 const CustomerTabs: React.FC = () => {
+  /*
+   * The deepest focused route *above* these tabs.
+   *
+   * The tab bar is rendered by this navigator, so it can only ever say which tab
+   * is selected — never that `LoginOtp` or `RazorpayCheckout` was pushed over the
+   * whole tab set. Reading the parent stack's state is the only correct source
+   * for "what is the user actually looking at", and it is what lets the cart pill
+   * hide on checkout without hiding on Explore.
+   *
+   * Only the top route's *name* is read, so this re-renders on navigation and not
+   * on every state change inside a screen.
+   */
+  const focusedRouteName = useNavigationState((navState) => {
+    const top = navState.routes[navState.index];
+    return top?.name ?? undefined;
+  });
+
   const cartItems = useAppStore((s) => s.cartItems);
   const zone = useAppStore((s) => s.zone);
   const cartCount = useAppStore((s) =>
@@ -158,6 +177,13 @@ const CustomerTabs: React.FC = () => {
    * uses the same signal, so the token landing and the count changing are one
    * perceived event rather than two.
    */
+  /*
+   * The pill's thumbnail track. Lives here rather than in the pill because it is
+   * derived from the basket, and the basket is already read at this level for the
+   * summary — one subscription instead of two, and the pill stays a pure view.
+   */
+  const cartThumbnails = useCartThumbnails();
+
   const [cartPulseKey, setCartPulseKey] = React.useState(0);
   const lastCartSignature = React.useRef<string>('');
 
@@ -182,6 +208,12 @@ const CustomerTabs: React.FC = () => {
           <ZaffTabBar
             {...props}
             cartPulseKey={cartPulseKey}
+            /*
+             * `CustomerTabs` is the only route that means "the tabs are showing";
+             * anything else is a screen pushed over them and gets to decide
+             * whether a cart belongs there (see `cartVisibility.ts`).
+             */
+            focusedRouteName={focusedRouteName === 'CustomerTabs' ? undefined : focusedRouteName}
             tone={
               DARK_TABS.has(props.state.routes[props.state.index]?.name ?? '')
                 ? 'dark'
@@ -199,6 +231,7 @@ const CustomerTabs: React.FC = () => {
                     onPressCta: () =>
                       navigationForCart.current?.navigate('CartTab'),
                     onPress: () => navigationForCart.current?.navigate('CartTab'),
+                    thumbnails: cartThumbnails,
                   }
                 : null
             }

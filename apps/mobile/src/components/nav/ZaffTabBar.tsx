@@ -64,6 +64,7 @@ import {
 import { StickyCartPill, type StickyCartPillProps } from './StickyCartPill';
 import { CartFlightLayer } from './CartFlightLayer';
 import { resetScrollSignal, useScrollHiddenBar } from './useScrollVisibility';
+import { isCartVisibleOn } from './cartVisibility';
 
 /* ─────────────────────────────── geometry ─────────────────────────────── */
 
@@ -175,6 +176,16 @@ export interface ZaffTabBarProps extends BottomTabBarProps {
    */
   cart?: Omit<StickyCartPillProps, 'bottomOffset'> | null;
   /**
+   * Name of the deepest focused route in the *stack* above the tabs.
+   *
+   * The bar only knows which tab is selected; it cannot see that a full-screen
+   * route (login, payment, Zaffy chat) was pushed over it. The caller reads that
+   * from the navigation state and passes it here so the pill can decide whether a
+   * cart belongs on this screen. `undefined` means "nothing pushed": the current
+   * tab owns the screen.
+   */
+  focusedRouteName?: string;
+  /**
    * The page tone the dock is floating over.
    *
    * The dock has no plate of its own any more — its ground has to *be* the page
@@ -193,6 +204,7 @@ export function ZaffTabBar({
   cart,
   cartPulseKey,
   tone = 'cream',
+  focusedRouteName,
 }: ZaffTabBarProps): React.ReactElement {
   const reduced = usePrefersReducedMotion();
   /*
@@ -386,7 +398,15 @@ export function ZaffTabBar({
         Cart pill. Rendered before the bar so it stacks beneath the disc, and
         positioned from the bar's own top edge (85 = 72 bar + 10 gap + 3).
       */}
-      {cart ? (
+      {/*
+        The pill's own visibility, independent of the dock's (see the brief's
+        rule that the two have separate controllers). Two inputs, in order:
+        the *basket* (empty ⇒ nothing to show, which the pill itself enforces via
+        `itemCount`) and the *route* (a login, payment or Zaffy screen must never
+        show it). The dock hiding on scroll does not hide the pill — that is
+        handled by `pillTranslateY`, which parks it lower instead.
+      */}
+      {cart && isCartVisibleOn(focusedRouteName) ? (
         <StickyCartPill
           {...cart}
           bottomOffset={bottomInset}
@@ -403,7 +423,9 @@ export function ZaffTabBar({
         pill so a token lands *over* the pill it is entering, and clipped by
         nothing — the layer is a full-screen absolute view.
       */}
-      {cart ? <CartFlightLayer targetRef={pillRef} reduceMotion={reduced} /> : null}
+      {cart && isCartVisibleOn(focusedRouteName) ? (
+        <CartFlightLayer targetRef={pillRef} reduceMotion={reduced} />
+      ) : null}
 
       <Animated.View
         style={[
