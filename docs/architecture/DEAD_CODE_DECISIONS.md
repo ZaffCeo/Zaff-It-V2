@@ -45,3 +45,41 @@ rows, RLS policies and a dashboard RPC) and the screen is the customer-side
 counterpart of a backend that already exists. Deleting it would mean rewriting
 852 lines of already-Hindi-translated UI; the remaining work is a route and a
 role gate, not the screen.
+
+## Accepted unused exports (pinned by a test)
+
+A repeatable sweep of exported values — not types, not modules — found nine
+symbols nothing imports. `apps/mobile/__tests__/dead-exports.test.ts` now pins
+that list, so a *new* unused export fails CI and has to be classified here. The
+test also fails when an entry stops being unused, so this list cannot rot.
+
+One sweep result was wrong and is worth remembering: `useIndicFonts` and
+`configureDotLottieWasm` looked unused because the first version of the sweep
+did not read `apps/mobile/App.tsx`, which imports and calls both. Anything the
+app entry point uses is live; the test now includes it.
+
+### Kept: design-system surface
+
+| Symbol | Where | Why it stays |
+| --- | --- | --- |
+| `SecondaryButton` | `shared/ui/CoreKit.tsx` | The outline counterpart to `PrimaryButton`, which is used everywhere. Screens currently hand-roll the outline button; deleting this would mean writing it a fourth time. |
+| `PriceText` | `shared/ui/CoreKit.tsx` | Renders a price with a struck-through MRP — the pattern every product card and the PDP implement by hand today. Same reasoning. |
+| `NoInternetState` | `components/EdgeStates.tsx` | The sibling of the `EmptyState`/`ErrorState` pair already in use. Offline detection is not wired yet. |
+
+These three are the only ones that are API rather than leftovers.
+
+### Kept: documented, waiting on a product decision
+
+| Symbol | Where | Why it stays |
+| --- | --- | --- |
+| `APP_LOCK_STORAGE_KEY` | `core/security/appLock.ts` | The whole module is deliberately unwired (see above); this re-export is part of its surface for the screen that turns the lock on. |
+| `WELCOME_TRANSITION_MS` | `components/welcomeOffersConfig.ts` | The slide duration for the welcome-offer carousel. The carousel animates, but the number is inlined at the call site; this is the constant that should have been used. Left as-is rather than re-plumbed during a refactor. |
+
+### Genuinely dead — delete on the next sweep of their file
+
+| Symbol | Where | Why it is dead |
+| --- | --- | --- |
+| `SUPABASE_ANON_KEY` | `core/api/supabase.ts` | Exports the anon key as a value. Nothing needs it: the client is already constructed with it, and exporting a key invites someone to log it. **This one should be removed, not kept** — it is listed here so the test does not fail while the file is untouched. |
+| `activeOtpChannelLabel` | `core/auth/otpAuth.ts` | Returned "Demo OTP" / "Supabase SMS" for a caption the login screen no longer renders. |
+| `revealBar` | `core/navigation/useScrollVisibility.ts` | Force-shows the bottom bar when a modal opens. The modals added since own their own backdrop and never needed it. |
+| `isBannerRow` | `features/home/homeRows.ts` | A type guard for the banner row; `buildHomeRows` constructs the banner and its consumer switches on `row.kind` directly. |
