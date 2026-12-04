@@ -488,7 +488,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                 style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
               >
                 <View style={styles.cardTop}>
-                  <View style={[styles.avatar, { backgroundColor: dark ? surface.surface2 : 'BRAND_COLORS.goldSoft' }]}>
+                  <View style={[styles.avatar, { backgroundColor: dark ? surface.surface2 : BRAND_COLORS.goldSoft }]}>
                     <Ionicons name="return-down-back" size={18} color={BRAND_COLORS.goldInkDeep} />
                   </View>
                   <View style={{ flex: 1 }}>
@@ -674,7 +674,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                       }
                     >
                       <View style={styles.cardTop}>
-                        <View style={[styles.avatar, { backgroundColor: dark ? surface.surface2 : 'BRAND_COLORS.goldSoft' }]}>
+                        <View style={[styles.avatar, { backgroundColor: dark ? surface.surface2 : BRAND_COLORS.goldSoft }]}>
                           <Text style={[styles.avatarText, { color: BRAND_COLORS.goldInkDeep }]}>{initials || 'Z'}</Text>
                         </View>
                         <View style={{ flex: 1 }}>

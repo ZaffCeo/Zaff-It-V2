@@ -899,7 +899,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 20,
     // Gold-on-gold needs a dark cast to read as engraved, not printed.
-    tintColor: 'BRAND_COLORS.goldInkDeep',
+    tintColor: BRAND_COLORS.goldInkDeep,
     opacity: 0.9,
   },
   discWord: {
@@ -907,7 +907,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '900',
     letterSpacing: 0.6,
-    color: 'BRAND_COLORS.goldInkDeep',
+    color: BRAND_COLORS.goldInkDeep,
     textShadowColor: 'rgba(255,255,255,0.65)',
     textShadowOffset: { width: 0, height: 0.8 },
     textShadowRadius: 0.4,
