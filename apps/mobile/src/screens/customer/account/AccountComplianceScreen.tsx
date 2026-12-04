@@ -12,7 +12,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   View,
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
@@ -25,13 +24,12 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   BRAND_COLORS,
   BRAND_GRADIENTS,
-  RADII,
-  SPACING,
   STATUS_COLORS,
   SURFACE_CREAM,
-  TOUCH_TARGETS,
-  TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+
+import { styles } from './styles';
+import { useProfileName } from './useProfileName';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppStore } from '@/store/useAppStore';
 import {
@@ -131,12 +129,20 @@ export const AccountComplianceScreen: React.FC = () => {
   const [zaffPublicId, setZaffPublicId] = useState<string | null>(null);
   const [zaffStatus, setZaffStatus] = useState<string | null>(null);
   const [proPlan, setProPlan] = useState<string | null>(null);
-  const [nameModalOpen, setNameModalOpen] = useState(false);
-  const [nameChangesUsed, setNameChangesUsed] = useState(0);
-  const [nameNextAt, setNameNextAt] = useState<string | null>(null);
-  const [nameError, setNameError] = useState<string | null>(null);
-  const [nameDraft, setNameDraft] = useState('');
-  const [savingName, setSavingName] = useState(false);
+  /*
+   * Name editing owns six pieces of state and one async command. It lived here
+   * inline; it now lives in ./useProfileName so the cooldown rules can be read
+   * without scrolling past the rest of this screen.
+   */
+  const nameEditor = useProfileName({
+    userId,
+    currentName: profile.fullName ?? '',
+    initialChangesUsed: 0,
+    initialNextChangeAt: null,
+    onSaved: (fullName) => setProfile((p) => ({ ...p, fullName })),
+    setScreenError: setErrorMsg,
+  });
+
   const [comingSoonNote, setComingSoonNote] = useState<string | null>(null);
   const [passkeyBusy, setPasskeyBusy] = useState(false);
   const [passkeyMsg, setPasskeyMsg] = useState<string | null>(null);
@@ -184,14 +190,14 @@ export const AccountComplianceScreen: React.FC = () => {
           .maybeSingle();
         if (profRow) {
           const used = Number(profRow.name_change_count ?? 0);
-          setNameChangesUsed(used);
           // BUGFIX: the modal needs the NEXT allowed date (last change + 30d),
           // not the past last-change date — the old code displayed a date in
           // the past, making the working cooldown look like a broken feature.
           const last = profRow.last_name_change_at
             ? new Date(String(profRow.last_name_change_at))
             : null;
-          setNameNextAt(
+          nameEditor.hydrate(
+            used,
             last && used >= 2
               ? new Date(last.getTime() + 30 * 86_400_000).toISOString()
               : null,
@@ -292,59 +298,6 @@ export const AccountComplianceScreen: React.FC = () => {
     }
   };
 
-  const handleSaveName = async () => {
-    const trimmed = nameDraft.trim();
-    if (trimmed.length < 2 || trimmed.length > 60) return;
-    setSavingName(true);
-    setErrorMsg(null);
-    setNameError(null);
-    try {
-      if (isSupabaseConfigured() && userId !== null) {
-        // 039: server-enforced — 2 free changes, then 30-day cooldown
-        const { data, error } = await supabase.rpc('update_my_profile_name', {
-          p_full_name: trimmed,
-        });
-        if (error) {
-          // BUGFIX: translate the server's cooldown rejection into a dated,
-          // actionable message. The 047 RPC embeds the authoritative date
-          // ("… next name change after DD Mon YYYY …") — parse THAT first;
-          // the cached nameNextAt is only a fallback when no date is present.
-          if (/limit|30-day/i.test(error.message)) {
-            const m = error.message.match(/agla naam change ([0-9]{2} [A-Za-z]+ [0-9]{4})/);
-            if (m) {
-              setNameError(`You cannot change your name yet — next change after ${m[1]}.`);
-            } else if (nameNextAt) {
-              setNameError(
-                `You cannot change your name yet — next change after ${new Date(nameNextAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}.`,
-              );
-            } else {
-              setNameError('Name change limit reached — a name can be changed once every 30 days.');
-            }
-          } else {
-            setNameError(error.message);
-          }
-          return;
-        }
-        const res = (data ?? {}) as {
-          changes_used?: number;
-          next_change_at?: string | null;
-        };
-        const usedNow = res.changes_used ?? nameChangesUsed + 1;
-        setNameChangesUsed(usedNow);
-        // Server returns next_change_at when the cooldown arms itself.
-        setNameNextAt(res.next_change_at ?? null);
-        setProfile((p) => ({ ...p, fullName: trimmed }));
-        setNameModalOpen(false);
-      } else {
-        setProfile((p) => ({ ...p, fullName: trimmed }));
-        setNameModalOpen(false);
-      }
-    } catch {
-      setNameError('Could not save. Please try again.');
-    } finally {
-      setSavingName(false);
-    }
-  };
 
   const handleDeleteAccount = async () => {
     setErrorMsg(null);
@@ -636,8 +589,7 @@ export const AccountComplianceScreen: React.FC = () => {
                 {!isGuest && (
                   <Pressable
                     onPress={() => {
-                      setNameDraft(profile.fullName ?? '');
-                      setNameModalOpen(true);
+                      nameEditor.open();
                     }}
                     accessibilityRole="button"
                     accessibilityLabel="Edit name"
@@ -1350,14 +1302,14 @@ export const AccountComplianceScreen: React.FC = () => {
 
       {/* ── Name edit modal ────────────────────────────────────────── */}
       <Modal
-        visible={nameModalOpen}
+        visible={nameEditor.modalOpen}
         transparent
         animationType="fade"
-        onRequestClose={() => setNameModalOpen(false)}
+        onRequestClose={nameEditor.close}
       >
         <Pressable
           style={[styles.modalScrim, { backgroundColor: surface.overlayScrim }]}
-          onPress={() => setNameModalOpen(false)}
+          onPress={() => nameEditor.close()}
         >
           <Pressable
             style={[
@@ -1379,19 +1331,19 @@ export const AccountComplianceScreen: React.FC = () => {
             >
               <Ionicons name="information-circle-outline" size={14} color={surface.textMuted} />
               <Text style={[styles.nameLimitText, { color: surface.textSecondary }]}>
-                {nameChangesUsed < 2
-                  ? `${2 - nameChangesUsed} free changes left — after that, once every 30 days`
-                  : nameNextAt
-                    ? `30-day rule: next change after ${new Date(nameNextAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}.`
+                {nameEditor.changesUsed < 2
+                  ? `${2 - nameEditor.changesUsed} free changes left — after that, once every 30 days`
+                  : nameEditor.nextChangeAt
+                    ? `30-day rule: next change after ${new Date(nameEditor.nextChangeAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}.`
                     : 'Changes limited — once every 30 days'}
               </Text>
             </View>
-            {nameError ? (
-              <Text style={[styles.nameErrorText, { color: STATUS_COLORS.error }]}>{nameError}</Text>
+            {nameEditor.error ? (
+              <Text style={[styles.nameErrorText, { color: STATUS_COLORS.error }]}>{nameEditor.error}</Text>
             ) : null}
             <TextInput
-              value={nameDraft}
-              onChangeText={setNameDraft}
+              value={nameEditor.draft}
+              onChangeText={nameEditor.setDraft}
               placeholder="Full name"
               placeholderTextColor={surface.textMuted}
               maxLength={60}
@@ -1406,7 +1358,7 @@ export const AccountComplianceScreen: React.FC = () => {
             />
             <View style={styles.modalBtnRow}>
               <Pressable
-                onPress={() => setNameModalOpen(false)}
+                onPress={() => nameEditor.close()}
                 style={[styles.modalCancel, { borderColor: surface.borderStrong }]}
               >
                 <Text style={[styles.modalCancelText, { color: surface.textSecondary }]}>
@@ -1414,18 +1366,18 @@ export const AccountComplianceScreen: React.FC = () => {
                 </Text>
               </Pressable>
               <Pressable
-                onPress={handleSaveName}
-                disabled={savingName || nameDraft.trim().length < 2}
+                onPress={nameEditor.save}
+                disabled={nameEditor.saving || nameEditor.draft.trim().length < 2}
                 style={[
                   styles.modalSave,
                   {
                     backgroundColor: BRAND_COLORS.goldenYellow,
-                    opacity: savingName || nameDraft.trim().length < 2 ? 0.5 : 1,
+                    opacity: nameEditor.saving || nameEditor.draft.trim().length < 2 ? 0.5 : 1,
                   },
                 ]}
               >
                 <Text style={[styles.modalSaveText, { color: BRAND_COLORS.charcoalBlack }]}>
-                  {savingName ? 'Saving…' : t.confirmBtn}
+                  {nameEditor.saving ? 'Saving…' : t.confirmBtn}
                 </Text>
               </Pressable>
             </View>
@@ -1543,427 +1495,3 @@ export const AccountComplianceScreen: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.screenPadding,
-    paddingVertical: SPACING.md,
-    borderBottomWidth: 1,
-  },
-  headerTitle: {
-    ...TYPOGRAPHY.headlineMd,
-  },
-  phoneSub: {
-    ...TYPOGRAPHY.bodySm,
-    marginTop: 1,
-  },
-  scrollContent: {
-    padding: SPACING.screenPadding,
-    gap: SPACING.md,
-    paddingBottom: SPACING.xxxl,
-  },
-  successBanner: {
-    borderRadius: RADII.md,
-    padding: SPACING.md,
-  },
-  successBannerText: {
-    ...TYPOGRAPHY.bodyMd,
-    fontWeight: '600',
-  },
-  heroCard: {
-    padding: SPACING.lg,
-  },
-  heroRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.lg,
-  },
-  avatar: {
-    width: 72,
-    height: 72,
-    borderRadius: RADII.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarImg: {
-    width: 72,
-    height: 72,
-    borderRadius: RADII.full,
-  },
-  avatarText: {
-    ...TYPOGRAPHY.displayLg,
-    fontWeight: '900',
-  },
-  heroTextWrap: {
-    flex: 1,
-    gap: 3,
-  },
-  heroNameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-  heroName: {
-    ...TYPOGRAPHY.headlineMd,
-    flexShrink: 1,
-  },
-  nameEditBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: RADII.sm,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroPhone: {
-    ...TYPOGRAPHY.bodySm,
-  },
-  heroChips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.xs,
-    marginTop: 3,
-  },
-  heroChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: RADII.full,
-  },
-  heroChipText: {
-    ...TYPOGRAPHY.captionMin,
-    fontWeight: '800',
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: SPACING.sm,
-  },
-  groupCard: {
-    gap: SPACING.xs,
-    paddingTop: SPACING.cardPadding,
-  },
-  groupTitle: {
-    ...TYPOGRAPHY.captionMin,
-    fontWeight: '800',
-    marginBottom: SPACING.xs,
-  },
-  comingSection: {
-    gap: SPACING.xs,
-  },
-  comingScroll: {
-    gap: SPACING.md,
-    paddingRight: SPACING.screenPadding,
-  },
-  comingNoteBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    borderRadius: RADII.md,
-    borderWidth: 1,
-    padding: SPACING.md,
-    marginTop: SPACING.xs,
-  },
-  comingNoteText: {
-    ...TYPOGRAPHY.bodySm,
-    flex: 1,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
-  },
-  choiceChip: {
-    minHeight: TOUCH_TARGETS.minSize - 8,
-    paddingHorizontal: SPACING.lg,
-    borderRadius: RADII.full,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  choiceChipText: {
-    ...TYPOGRAPHY.labelMd,
-  },
-  roleGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
-  },
-  roleChip: {
-    minHeight: TOUCH_TARGETS.minSize - 8,
-    paddingHorizontal: SPACING.lg,
-    borderRadius: RADII.full,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  deleteWrap: {
-    marginTop: SPACING.sm,
-  },
-  modalScrim: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: SPACING.xl,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 420,
-    borderRadius: RADII.xl,
-    borderWidth: 1,
-    padding: SPACING.xl,
-    gap: SPACING.md,
-  },
-  modalTitle: {
-    ...TYPOGRAPHY.headlineMd,
-  },
-  nameInput: {
-    minHeight: 48,
-    borderRadius: RADII.md,
-    borderWidth: 1.5,
-    paddingHorizontal: SPACING.md,
-    ...TYPOGRAPHY.bodyLg,
-  },
-  modalBtnRow: {
-    flexDirection: 'row',
-    gap: SPACING.sm,
-    justifyContent: 'flex-end',
-  },
-  modalCancel: {
-    minHeight: TOUCH_TARGETS.minSize,
-    paddingHorizontal: SPACING.lg,
-    borderRadius: RADII.md,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalCancelText: {
-    ...TYPOGRAPHY.labelMd,
-  },
-  modalSave: {
-    minHeight: TOUCH_TARGETS.minSize,
-    paddingHorizontal: SPACING.xl,
-    borderRadius: RADII.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalDelete: {
-    minHeight: TOUCH_TARGETS.minSize,
-    paddingHorizontal: SPACING.lg,
-    borderRadius: RADII.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalSaveText: {
-    ...TYPOGRAPHY.labelMd,
-  },
-  legalBody: {
-    maxHeight: 260,
-  },
-  legalText: {
-    ...TYPOGRAPHY.bodyMd,
-    marginBottom: SPACING.sm,
-    lineHeight: 20,
-  },
-  personaCard: {
-    borderWidth: 1,
-    borderRadius: RADII.md,
-    padding: SPACING.md,
-    marginBottom: SPACING.sm,
-    gap: SPACING.xs,
-  },
-  personaTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-  personaIconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: RADII.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  personaTitleCol: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    flexWrap: 'wrap',
-  },
-  personaTitle: {
-    ...TYPOGRAPHY.labelLg,
-  },
-  personaSub: {
-    ...TYPOGRAPHY.captionMin,
-  },
-  activePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    borderRadius: RADII.full,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 3,
-  },
-  activePillText: {
-    ...TYPOGRAPHY.captionMin,
-    color: BRAND_COLORS.pureWhite,
-  },
-  personaDesc: {
-    ...TYPOGRAPHY.bodySm,
-    lineHeight: 19,
-  },
-  personaSwitchBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: SPACING.xs,
-    borderRadius: RADII.full,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    marginTop: SPACING.xs,
-  },
-  personaSwitchText: {
-    ...TYPOGRAPHY.labelMd,
-  },
-  bizBanner: {
-    borderRadius: RADII.lg,
-    padding: SPACING.lg,
-    gap: SPACING.sm,
-    marginBottom: SPACING.md,
-  },
-  bizTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-  bizTitle: {
-    ...TYPOGRAPHY.titleMd,
-    color: BRAND_COLORS.charcoalBlack,
-    flex: 1,
-  },
-  bizSub: {
-    ...TYPOGRAPHY.bodySm,
-    color: BRAND_COLORS.charcoalBlack,
-    opacity: 0.8,
-    lineHeight: 19,
-  },
-  bizCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: SPACING.xs,
-    backgroundColor: BRAND_COLORS.charcoalBlack,
-    borderRadius: RADII.full,
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.sm,
-    marginTop: SPACING.xs,
-  },
-  bizCtaText: {
-    ...TYPOGRAPHY.labelMd,
-    color: BRAND_COLORS.goldenYellow,
-  },
-  proToggleCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: RADII.lg,
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.md,
-  },
-  guestCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    borderRadius: RADII.lg,
-    borderWidth: 1.5,
-  },
-  guestCtaTitle: { fontSize: 15.5, fontWeight: '800' },
-  guestCtaSub: { fontSize: 12, marginTop: 3, lineHeight: 17 },
-  zaffIdCard: {
-    borderWidth: 1.5,
-    borderRadius: RADII.lg,
-    padding: SPACING.md,
-    marginBottom: SPACING.sm,
-    gap: SPACING.xs,
-  },
-  zaffIdBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 5,
-    borderRadius: RADII.full,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 4,
-  },
-  zaffIdBadgeText: {
-    ...TYPOGRAPHY.captionMin,
-    color: BRAND_COLORS.goldenYellow,
-    letterSpacing: 1,
-  },
-  zaffIdValue: {
-    ...TYPOGRAPHY.titleMd,
-  },
-  zaffIdExplainer: {
-    ...TYPOGRAPHY.bodySm,
-    lineHeight: 18,
-  },
-  zaffIdFootRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: SPACING.xs,
-  },
-  zaffIdStatus: {
-    borderRadius: RADII.full,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 3,
-  },
-  zaffIdStatusText: {
-    ...TYPOGRAPHY.captionMin,
-  },
-  trustStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    borderWidth: 1,
-    borderRadius: RADII.md,
-    padding: SPACING.sm,
-    marginBottom: SPACING.sm,
-  },
-  trustText: {
-    ...TYPOGRAPHY.bodySm,
-    flex: 1,
-    lineHeight: 18,
-  },
-  deleteFoot: {
-    ...TYPOGRAPHY.bodySm,
-    marginTop: SPACING.xs,
-    lineHeight: 17,
-    textAlign: 'center',
-  },
-  nameLimitBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    borderWidth: 1,
-    borderRadius: RADII.sm,
-    padding: SPACING.sm,
-  },
-  nameLimitText: {
-    ...TYPOGRAPHY.bodySm,
-    flex: 1,
-    lineHeight: 17,
-  },
-  nameErrorText: {
-    ...TYPOGRAPHY.bodySm,
-  },
-});
