@@ -12,40 +12,58 @@ history ek secret store nahi hai.
 
 ## A. Abhi chahiye (launch blockers)
 
-| # | Key | Kahan | Kaunsi cheez band hai bina iske | Kaise milega |
-|---|-----|-------|--------------------------------|--------------|
-| 1 | `CLOUDFLARE_API_TOKEN` | GitHub → Settings → Secrets → Actions | Deploy workflow (`deploy-workers.yml`) fail hota hai. Deploy GitHub actions se hota hai. Scope: **Workers Scripts:Edit**, **Account:Read**. | Cloudflare dashboard → My Profile → API Tokens → Create Token |
-| 2 | `CLOUDFLARE_ACCOUNT_ID` | same | same | Cloudflare dashboard → Workers & Pages → Account ID (`cc18cdda6434975d1b2f11054a47b2c1`) |
-| 3 | Founder ka OTP configure | Supabase Dashboard → Auth → Providers → Phone | **Aapka 8320070695 login nahi hoga.** App me demo mode nahi hai ab — sirf real OTP. | Phone provider ON karo, phir Test OTP: `8320070695 = 246810` (valid till 2026-12-06) |
-| 4 | `RAZORPAY_KEY_ID` + `RAZORPAY_KEY_SECRET` | Supabase → Edge Functions → Secrets | UPI/card checkout band. COD chalta hai. | Razorpay dashboard → Settings → API Keys (live mode; KYC complete hona chahiye) |
-| 5 | `RAZORPAY_WEBHOOK_SECRET` | same | Payment confirm hone ke baad order state update nahi hoga. **Silently** — order 'payment_pending' me atka rahega. | Razorpay → Webhooks → add endpoint `…/functions/v1/razorpay-webhook` → secret copy karo |
-| 6 | `EXPO_PUBLIC_RAZORPAY_KEY_ID` | `apps/mobile/.env.production` (**rebuild chahiye**) | Checkout screen live key nahi jaanta; abhi test/absent hone par clear error deta hai. | same Razorpay public key id (`rzp_live_…`) |
+| # | Key | Kahan | Kaunsi cheez band hai bina iske |
+|---|-----|-------|--------------------------------|
+| 1 | `CLOUDFLARE_API_TOKEN` | GitHub → Settings → Secrets → Actions → **Repository** secrets | Deploy workflow. **Ye aaj check kiya: secret `Cloudflare` environment me hai par wahan koi value nahi pahunchi — runner ko aathon naam empty mile.** |
+| 2 | `CLOUDFLARE_ACCOUNT_ID` | same | same (`cc18cdda6434975d1b2f11054a47b2c1`) |
+| 3 | Founder OTP | Supabase Dashboard → Auth → Providers → Phone → Test OTP | **8320070695 ka login.** App me demo mode nahi hai — real OTP hi ek raasta hai. Test OTP: `8320070695 = 246810` (valid till 2026-12-06) |
+| 4 | `FAST2SMS_API_KEY` | Supabase → Edge Functions → Secrets | Kisi bhi customer ko SMS OTP nahi jaayega. Ye **aaj** shuru karna hai. |
+| 5 | `FAST2SMS_SENDER_ID`, `FAST2SMS_ROUTE`, `FAST2SMS_OTP_TEMPLATE` | same | DLT approval 1–2 hafte leta hai; bina DLT ke SMS block hoga |
 
-## B. Launched features ke liye chahiye (ina bina feature adhoora dikhega)
+### Cloudflare secret ka exact fix (30 second)
+
+Runner ne aaj **aathon** possible naam empty paaye (`CLOUDFLARE_API_TOKEN`,
+`CLOUDFLARE_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_ACCOUNT_ID`, `CLOUDFLARE_TOKEN`,
+`CLOUDFLARE_ACCOUNT`, `CF_TOKEN`, `CF_ACCOUNT`). Matlab value kahin pahunchi hi
+nahi. Do me se koi ek karo:
+
+- **Aasan:** GitHub → Settings → Secrets and variables → Actions →
+  **Repository secrets** → `New repository secret` →
+  `CLOUDFLARE_API_TOKEN` = naya token (Workers Scripts:Edit), aur
+  `CLOUDFLARE_ACCOUNT_ID` = `cc18cdda6434975d1b2f11054a47b2c1`.
+  Phir `deploy-web.yml` se `environment: Cloudflare` line hata do.
+- **Wahi jo abhi hai:** Settings → Environments → `Cloudflare` → *
+  Environment secrets* → dono naam wahan add karo (value ke saath).
+
+Token rotate karo pehle — purana chat me paste ho chuka hai.
+
+## B. Launched features jo **pehle se ready** hain
+
+Ye keys production me **already set** hain (aaj verify kiya) — inpe kuch
+karna nahi hai, sirf jaanna hai ki ye chal rahi hain:
+
+| Key | Kya chalta hai |
+|-----|----------------|
+| `GEMINI_API_KEY` + `GROQ_API_KEY` + `OPENROUTER_API_KEY` | Zaffy AI assistant (teen providers, fallback chain) |
+| `RAZORPAY_KEY_ID` + `RAZORPAY_KEY_SECRET` | UPI/card checkout |
+| `RAZORPAY_WEBHOOK_SECRET` | Payment ke baad order state update |
+| `NOTIFY_SWEEP_SECRET` | Push notification sweep |
+| `EXPO_PROJECT_ID` | Expo push tokens |
+| `CATALOG_INGEST_TOKEN`, `ENRICH_TOKEN` | Bulk catalog import |
+| `SUPABASE_*` | Automatically injected — kabhi manually set nahi karna |
+
+**Check karna baaki:** Razorpay live mode me hai ya test mode me. Dashboard →
+Settings → API Keys → agar key `rzp_test_…` se shuru hoti hai to **live KYC
+complete karna hoga**, warna launch din asli payment nahi hoga. Ye app se check
+nahi ho sakta — key value hi batayegi.
+
+## C. Sirf do cheezein genuinely missing hain
 
 | # | Key | Kahan | Kaunsi cheez band hai |
 |---|-----|-------|------------------------|
-| 7 | `FAST2SMS_API_KEY` | Supabase Edge Function secrets | Real SMS. **Ye sabse important hai** — bina iske kisi bhi customer ke phone par OTP nahi jaayega. Abhi sirf Supabase ka Test OTP kaam karta hai (sirf listed numbers). |
-| 8 | `FAST2SMS_SENDER_ID`, `FAST2SMS_ROUTE`, `FAST2SMS_OTP_TEMPLATE` | same | DLT-approved template. India me DLT registration ke bina SMS block hota hai — **ye 1–2 hafte leta hai, aaj shuru karo**. |
-| 9 | `SEND_SMS_HOOK_SECRET` | same | Supabase Auth → Send SMS hook verify karta hai. |
-| 10 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `R2_PUBLIC_BASE_URL` | same | Prescription photo upload, product images, Zaffy chat media. Bina iske upload 500 dega. |
-| 11 | `EXPO_PUBLIC_MEDIA_BASE_URL` | `.env.production` (**rebuild**) | Images render nahi hongi. |
-
-## C. AI / Zaffy ke liye
-
-| # | Key | Kahan | Kaunsi cheez band hai |
-|---|-----|-------|------------------------|
-| 12 | `GEMINI_API_KEY` **ya** `GROQ_API_KEY` **ya** `OPENROUTER_API_KEY` | Edge Function secrets | Zaffy assistant. `AI_DEFAULT_PROVIDER` se choose hota hai. Ek hi kaafi hai. |
-
-## D. Ops / admin tools
-
-| # | Key | Kahan | Kaunsi cheez band hai |
-|---|-----|-------|------------------------|
-| 13 | `NOTIFY_SWEEP_SECRET` | Edge Function secrets + cron | Push notification sweep. Bina iske order updates ka push nahi jaayega. |
-| 14 | `CATALOG_INGEST_TOKEN`, `ENRICH_TOKEN` | same | Bulk catalog import (admin tool). |
-| 15 | `DATA_GOV_IN_API_KEY` | same | Address geocoding (Indian pincodes). Bina iske pincode se lat/lng nahi milega. |
-| 16 | `EXPO_PROJECT_ID` | same | Expo push tokens. |
-| 17 | `SEND_SMS_DRY_RUN` | same | `true` rakho jab tak DLT approve na ho — SMS log hoga, bhejega nahi. |
+| 6 | `FAST2SMS_*` (upar A4/A5) | Edge secrets | SMS OTP — sabse bada blocker |
+| 7 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `R2_PUBLIC_BASE_URL` | Edge secrets | Prescription photo upload, product images, Zaffy chat media. Bina iske upload 500 dega. |
+| 8 | `EXPO_PUBLIC_RAZORPAY_KEY_ID` | `apps/mobile/.env.production` (**rebuild chahiye**) | Checkout screen live key nahi jaanta. Public key id hai — secret nahi. |
 
 ---
 

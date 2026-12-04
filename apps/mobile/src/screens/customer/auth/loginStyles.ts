@@ -335,6 +335,16 @@ export const styles = StyleSheet.create({
   resendText: { fontSize: 12.5, fontWeight: '800', color: GOLD_DEEP },
 
   // Trust strip
+  noSmsCard: {
+    marginTop: 12,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.08)',
+    backgroundColor: 'rgba(0,0,0,0.02)',
+  },
+  noSmsTitle: { fontSize: 12, fontWeight: '800' },
+  noSmsBody: { fontSize: 11, lineHeight: 16, marginTop: 4, opacity: 0.75 },
   trustStrip: {
     alignSelf: 'stretch',
     marginTop: 16,

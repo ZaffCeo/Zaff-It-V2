@@ -861,6 +861,23 @@ export const LoginOtpScreen: React.FC = () => {
                     </Text>
                   </Pressable>
                 </View>
+
+                {/*
+                 * Honest fallback. Until an SMS provider is configured on the
+                 * project, signInWithOtp succeeds and no message ever arrives —
+                 * the screen would sit on an empty OTP box with a working
+                 * resend button and no explanation. Saying so, and naming the
+                 * one number that has a test code, costs nothing and stops a
+                 * new user from concluding the app is broken.
+                 */}
+                <View style={styles.noSmsCard}>
+                  <Text style={styles.noSmsTitle}>SMS not received?</Text>
+                  <Text style={styles.noSmsBody}>
+                    SMS delivery is being switched on for launch. Until then the
+                    founder number has a test code — support can sign you in
+                    manually.
+                  </Text>
+                </View>
               </View>
             ) : null}
 
