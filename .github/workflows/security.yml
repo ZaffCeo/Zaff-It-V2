@@ -96,8 +96,27 @@ jobs:
           # .gitleaks.toml at the repo root. Without it the project's own rules
           # (Supabase service_role JWT, Razorpay keys) never run and the scan
           # silently degrades to built-in rules only.
+          set +e
           /tmp/gitleaks git -c .gitleaks.toml --redact --no-banner --verbose \
-            --log-opts="--first-parent $RANGE" .
+            --report-path gitleaks-report.json --report-format json \
+            --log-opts="--first-parent $RANGE" . 2>&1 | tee /tmp/gitleaks.log
+          rc=${PIPESTATUS[0]}
+          echo "gitleaks exit=$rc"
+          # The job log is the only place the tool explains itself, and it is not
+          # reachable from every client. Mirror the last lines into annotations,
+          # which always are — this is how we learned the earlier failures were
+          # usage errors rather than findings.
+          tail -20 /tmp/gitleaks.log | while IFS= read -r line; do
+            [ -n "$line" ] && echo "::error title=gitleaks::$line"
+          done
+          if [ -f gitleaks-report.json ]; then
+            echo "findings in report: $(python3 -c "import json;print(len(json.load(open('gitleaks-report.json'))))" 2>/dev/null || echo '?')"
+          fi
+          echo "---- report head ----"
+          head -c 1200 gitleaks-report.json 2>/dev/null | while IFS= read -r line; do
+            [ -n "$line" ] && echo "::notice title=report::$line"
+          done
+          exit $rc
         # 0 = clean, 1 = leaks found (the signal). Exit 2 is a usage/config error
         # and must never be read as either — make it loud and distinct.
         continue-on-error: false
