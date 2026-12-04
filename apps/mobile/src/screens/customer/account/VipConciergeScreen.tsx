@@ -204,7 +204,7 @@ export const VipConciergeScreen: React.FC = () => {
               )}
             </View>
             <Image
-              source={require('../../../assets/zaffcoin.png')}
+              source={require('../../../../assets/zaffcoin.png')}
               style={styles.heroCoin}
               resizeMode="contain"
               accessibilityLabel="ZaffCoin"

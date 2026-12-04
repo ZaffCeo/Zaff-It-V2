@@ -38,7 +38,7 @@ import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { NoResultsState } from '@/components/EdgeStates';
 import type { CustomerStackParamList } from '@/navigation/types';
-import type { ProductDetailInput } from '@/screens/customer/ProductDetailScreen';
+import type { ProductDetailInput } from '@/screens/customer/discovery/ProductDetailScreen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const RECENTS_KEY = 'zaff_search_recents_v1';
@@ -547,7 +547,7 @@ export const UniversalSearchScreen: React.FC = () => {
 
             <View style={styles.mascotBlock}>
               <Image
-                source={require('../../../assets/zaffy-mascot-v2.png')}
+                source={require('../../../../assets/zaffy-mascot-v2.png')}
                 style={styles.mascotImage}
                 resizeMode="contain"
               />

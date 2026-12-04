@@ -92,14 +92,14 @@ test('no backend vocabulary reaches customer copy', () => {
 });
 
 test('"CURRENT ACTIVE" (ungrammatical) never returns', () => {
-  const src = withoutComments(read('screens/customer/AccountComplianceScreen.tsx'));
+  const src = withoutComments(read('screens/customer/account/AccountComplianceScreen.tsx'));
   assert.equal(src.includes('CURRENT ACTIVE'), false);
 });
 
 test('"ZaffmIND" typo stays fixed everywhere', () => {
   const files = [
-    'screens/customer/LoginOtpScreen.tsx',
-    'screens/customer/SplashAndOnboardingScreen.tsx',
+    'screens/customer/auth/LoginOtpScreen.tsx',
+    'screens/customer/auth/SplashAndOnboardingScreen.tsx',
     'i18n/uiTextExtra.ts',
   ];
   for (const file of files) {
@@ -109,7 +109,7 @@ test('"ZaffmIND" typo stays fixed everywhere', () => {
 
 test('guest mode never shows a fake phone number or a destructive account action', () => {
   // The demo address book seeded +91 9876543210 into a Guest's Address screen.
-  const address = read('screens/customer/AddressBookScreen.tsx');
+  const address = read('screens/customer/account/AddressBookScreen.tsx');
   assert.equal(
     withoutComments(address).includes('9876543210'),
     false,
@@ -117,7 +117,7 @@ test('guest mode never shows a fake phone number or a destructive account action
   );
 
   // Delete/logout are meaningless without an account, and were shown anyway.
-  const account = withoutComments(read('screens/customer/AccountComplianceScreen.tsx'));
+  const account = withoutComments(read('screens/customer/account/AccountComplianceScreen.tsx'));
   for (const marker of ['deleteAccountTitle', 'logoutBtn']) {
     const idx = account.indexOf(marker);
     assert.notEqual(idx, -1, `${marker} disappeared — update this test`);
@@ -127,12 +127,12 @@ test('guest mode never shows a fake phone number or a destructive account action
 });
 
 test('Wallet shows an empty state instead of a blank card', () => {
-  const wallet = read('screens/customer/WalletScreen.tsx');
+  const wallet = read('screens/customer/account/WalletScreen.tsx');
   assert.match(wallet, /No transactions yet/);
 });
 
 test('the tier bar can actually read 0%', () => {
-  const wallet = read('screens/customer/WalletScreen.tsx');
+  const wallet = read('screens/customer/account/WalletScreen.tsx');
   // A floor like Math.max(6, …) painted progress at zero coins.
   assert.equal(
     /Math\.max\(\s*[1-9]\d*\s*,\s*Math\.round\(tier\.progress/.test(wallet),
@@ -142,19 +142,19 @@ test('the tier bar can actually read 0%', () => {
 });
 
 test('English Pro copy carries no Hinglish', () => {
-  const pro = withoutComments(read('screens/customer/ProScreen.tsx'));
+  const pro = withoutComments(read('screens/customer/account/ProScreen.tsx'));
   for (const phrase of ['har dost join', 'Iske baad', 'pehla month', 'Har order pe']) {
     assert.equal(pro.includes(phrase), false, `ProScreen still says "${phrase}"`);
   }
 });
 
 test('the Pro button never rests on an ellipsis', () => {
-  const pro = read('screens/customer/ProScreen.tsx');
+  const pro = read('screens/customer/account/ProScreen.tsx');
   assert.equal(pro.includes("? '…'"), false);
 });
 
 test('Zaffy prompt has a real question, not the ZAF placeholder', () => {
-  const zaffy = read('screens/customer/ZaffyChatScreen.tsx');
+  const zaffy = read('screens/customer/support/ZaffyChatScreen.tsx');
   assert.equal(zaffy.includes('my order ZAF'), false);
 });
 

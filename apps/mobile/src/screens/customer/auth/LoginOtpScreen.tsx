@@ -654,13 +654,13 @@ export const LoginOtpScreen: React.FC = () => {
             ]}
           >
             <Image
-              source={require('../../../assets/login-palace-bg-v2.png')}
+              source={require('../../../../assets/login-palace-bg-v2.png')}
               style={[styles.palaceBg, { height: Math.round(170 * Math.max(heroScale, 0.5)) }]}
               resizeMode="cover"
               accessibilityLabel="Makrana palace skyline"
             />
             <Image
-              source={require('../../../assets/login-mascot-cheetah-v2.png')}
+              source={require('../../../../assets/login-mascot-cheetah-v2.png')}
               style={[styles.mascot, { width: mascotWidth, height: mascotWidth * 1.09 }]}
               resizeMode="contain"
               accessibilityLabel="Zaffy mascot"
@@ -673,7 +673,7 @@ export const LoginOtpScreen: React.FC = () => {
               ]}
             >
               <Image
-                source={require('../../../assets/zaff-logo-mark.png')}
+                source={require('../../../../assets/zaff-logo-mark.png')}
                 style={[styles.logoMark, { width: logoWidth, height: logoWidth * 0.5 }]}
                 resizeMode="contain"
                 accessibilityLabel="Zaff-It logo"

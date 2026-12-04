@@ -381,7 +381,7 @@ export const WalletScreen: React.FC = () => {
         <View style={styles.headerChip}>
           <Ionicons name="help-circle-outline" size={13} color={BRAND_COLORS.charcoalBlack} />
           <Image
-            source={require('../../../assets/zaffcoin-v2.png')}
+            source={require('../../../../assets/zaffcoin-v2.png')}
             style={styles.headerCoinIcon}
             resizeMode="contain"
           />
@@ -476,7 +476,7 @@ export const WalletScreen: React.FC = () => {
               </Text>
             </View>
             <Image
-              source={require('../../../assets/zaffcoin-v2.png')}
+              source={require('../../../../assets/zaffcoin-v2.png')}
               style={styles.coinFaceImage}
               resizeMode="contain"
               accessibilityLabel="ZaffCoin"
@@ -550,7 +550,7 @@ export const WalletScreen: React.FC = () => {
           accessibilityLabel="Debit and credit cards coming soon"
         >
           <Image
-            source={require('../../../assets/wallet-hero.png')}
+            source={require('../../../../assets/wallet-hero.png')}
             style={{ width: 78, height: 68 }}
             resizeMode="contain"
           />
@@ -897,7 +897,7 @@ export const WalletScreen: React.FC = () => {
                 >
                   <View style={styles.rewardCoinInner}>
                     <Image
-                      source={require('../../../assets/zaffcoin-v2.png')}
+                      source={require('../../../../assets/zaffcoin-v2.png')}
                       style={styles.miniCoinIcon}
                       resizeMode="contain"
                     />
@@ -1098,7 +1098,7 @@ export const WalletScreen: React.FC = () => {
                   ]}
                 >
                   <Image
-                    source={require('../../../assets/zaffcoin-v2.png')}
+                    source={require('../../../../assets/zaffcoin-v2.png')}
                     style={{ width: size, height: size }}
                     resizeMode="contain"
                   />

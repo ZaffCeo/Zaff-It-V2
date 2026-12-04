@@ -27,7 +27,7 @@ import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useCartFlight } from '@/core/navigation/useCartFlight';
 import { useBottomBarHeight } from '@/core/navigation/components/ZaffTabBar';
 import type { CustomerStackParamList } from '@/navigation/types';
-import type { ProductDetailInput } from '@/screens/customer/ProductDetailScreen';
+import type { ProductDetailInput } from '@/screens/customer/discovery/ProductDetailScreen';
 
 type DbCategory = { id: string; name: string };
 

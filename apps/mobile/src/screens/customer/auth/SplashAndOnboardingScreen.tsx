@@ -81,7 +81,7 @@ export const SplashAndOnboardingScreen: React.FC = () => {
         ]}
       >
         <Image
-          source={require('../../../assets/splash-rider-hero.jpg')}
+          source={require('../../../../assets/splash-rider-hero.jpg')}
           style={styles.heroImage}
           resizeMode="cover"
           accessibilityLabel="ZAFF-IT — Need It? Zaff-It"
