@@ -76,6 +76,7 @@ import { useCartFlight } from '@/components/nav/useCartFlight';
 import { useAutoHideBar } from '@/components/nav/useAutoHideBar';
 import { useBottomBarHeight } from '@/components/nav/ZaffTabBar';
 import { ComingSoonCard } from '@/components/Chrome';
+import { AskZaffyBanner } from '@/components/AskZaffyBanner';
 import ReorderRail from '@/components/ReorderRail';
 import type { CustomerTabParamList } from '@/navigation/RootNavigator';
 
@@ -92,6 +93,30 @@ interface StoreRow {
 }
 
 // ── W24 premium micro-interactions ──────────────────────────────────────────
+
+/**
+ * Depth of the Ask Zaffy CTA, in grid rows.
+ *
+ * Founder spec: the banner has to arrive "4–5 scrolls in" — the depth where a
+ * user who has not found anything is ready to be offered help instead of more
+ * products. A grid row is ~200dp (96dp visual box + name, price, stepper) and
+ * the list header is ~2.1 screens tall, so four rows of grid puts the card
+ * around the fifth screenful. Expressed in rows, not pixels, so it survives a
+ * card-height change.
+ */
+const ASK_ZAFFY_AFTER_ROWS = 4;
+
+/**
+ * One item in the home list.
+ *
+ * The product grid is two columns, so the list renders *rows*: a `pair` holds
+ * the products for one row, and `banner` is a full-width break. A bare
+ * full-width child inside `numColumns={2}` would be squeezed into half a
+ * column, which is why the chunking happens before the list.
+ */
+type HomeRow =
+  | { kind: 'pair'; key: string; items: CatalogueProduct[] }
+  | { kind: 'banner'; key: string };
 
 /**
  * Header brand — the infinity-Z mark, then the founder's wordmark.
@@ -519,7 +544,32 @@ export const CustomerHomeScreen: React.FC = () => {
   });
 
   /*
-   * Fly-to-cart wiring. The ref is registered per product so a token leaves from
+   * Chunk the catalogue into grid rows and break for the Ask Zaffy CTA.
+   *
+   * The break is placed once, at `ASK_ZAFFY_AFTER_ROWS`, and only when the
+   * catalogue actually continues below it — a CTA followed by nothing is a dead
+   * end. Fewer products than that depth means no banner at all, which is
+   * correct: a user who has seen everything does not need help searching.
+   */
+  const homeRows = useMemo<HomeRow[]>(() => {
+    const rows: HomeRow[] = [];
+    for (let i = 0; i < filteredProducts.length; i += 2) {
+      rows.push({
+        kind: 'pair',
+        key: `row-${filteredProducts[i].product_id}`,
+        items: filteredProducts.slice(i, i + 2),
+      });
+      // Inject once, at the requested depth, and only when catalogue continues
+      // below it — a CTA followed by nothing is a dead end.
+      const hasMoreBelow = i + 2 < filteredProducts.length;
+      if (rows.length === ASK_ZAFFY_AFTER_ROWS && hasMoreBelow) {
+        rows.push({ kind: 'banner', key: 'ask-zaffy-banner' });
+      }
+    }
+    return rows;
+  }, [filteredProducts]);
+
+  /* Fly-to-cart wiring. The ref is registered per product so a token leaves from
    * the card that was tapped, not from the first card in the grid.
    */
   const cartFlight = useCartFlight();
@@ -1032,6 +1082,37 @@ export const CustomerHomeScreen: React.FC = () => {
             You save {formatPaise(savingsPaise)}
           </Text>
         ) : null}
+      </View>
+    );
+  };
+
+  /**
+   * One row of the home list.
+   *
+   * A `pair` is a normal grid row: two cards with `flex: 1`, so the row fills
+   * the content width and a lone last card keeps its half. A `banner` row is
+   * the full-width Ask Zaffy CTA — it is the reason the grid is chunked into
+   * rows instead of using `numColumns`.
+   */
+  const renderHomeRow = ({ item }: { item: HomeRow }) => {
+    if (item.kind === 'banner') {
+      return (
+        <AskZaffyBanner
+          onPress={() => openZaffyWithPrompt('Mujhe ye chahiye')}
+        />
+      );
+    }
+    return (
+      <View style={styles.gridRow}>
+        {item.items.map((product) => (
+          <React.Fragment key={product.product_id}>
+            {renderProductCard({ item: product })}
+          </React.Fragment>
+        ))}
+        {/* Odd catalogue: the last row holds one card. Without a spacer it
+            would stretch to the full width, which `numColumns={2}` never did —
+            grid rhythm breaks on the final row only. */}
+        {item.items.length === 1 ? <View style={styles.gridSpacer} /> : null}
       </View>
     );
   };
@@ -1859,10 +1940,9 @@ export const CustomerHomeScreen: React.FC = () => {
     >
       {Platform.OS === 'web' ? (
         <FlatList
-          data={loading ? [] : filteredProducts}
-          numColumns={2}
-          keyExtractor={(item) => item.product_id}
-          renderItem={renderProductCard}
+          data={loading ? [] : homeRows}
+          keyExtractor={(item) => item.key}
+          renderItem={renderHomeRow}
           onScroll={onScrollChrome}
           scrollEventThrottle={16}
           ListHeaderComponent={renderListHeader()}
@@ -1882,10 +1962,9 @@ export const CustomerHomeScreen: React.FC = () => {
         />
       ) : (
         <FlashList
-          data={loading ? [] : filteredProducts}
-          numColumns={2}
-          keyExtractor={(item) => item.product_id}
-          renderItem={renderProductCard}
+          data={loading ? [] : homeRows}
+          keyExtractor={(item) => item.key}
+          renderItem={renderHomeRow}
           onScroll={onScrollChrome}
           scrollEventThrottle={16}
           ListHeaderComponent={renderListHeader()}
@@ -2804,6 +2883,22 @@ const styles = StyleSheet.create({
   },
   emptyPad: {
     paddingVertical: SPACING.lg,
+  },
+  /**
+   * One row of the two-column product grid.
+   *
+   * The list is chunked into rows (see `homeRows`) so a full-width banner can
+   * sit between them. `alignItems: stretch` keeps both cards the same height
+   * when one name wraps to two lines, exactly as `numColumns={2}` did.
+   */
+  gridRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
+  /** Holds the empty half of an odd last row so the lone card keeps half width. */
+  gridSpacer: {
+    flex: 1,
+    margin: 4,
   },
   productCard: {
     flex: 1,
