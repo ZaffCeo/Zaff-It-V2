@@ -31,7 +31,33 @@ jobs:
     # the confusion this workflow exists to remove.
     environment: Cloudflare
     steps:
-      - name: Report secret presence (length + prefix only)
+      # Every plausible spelling. A secret named CF_API_TOKEN (or with a trailing
+      # space) is invisible to a job that asks for CLOUDFLARE_API_TOKEN, and the
+      # only symptom is "empty" — so the names are enumerated rather than guessed.
+      - name: Report which of the candidate names resolve
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_TOKEN }}
+          CLOUDFLARE_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT }}
+          CF_TOKEN: ${{ secrets.CF_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CF_ACCOUNT }}
+        run: |
+          for NAME in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CF_API_TOKEN \
+                      CF_ACCOUNT_ID CLOUDFLARE_TOKEN CLOUDFLARE_ACCOUNT CF_TOKEN CF_ACCOUNT; do
+            VALUE=$(eval "printf '%s' \"\$$NAME\"")
+            if [ -n "$VALUE" ]; then
+              echo "FOUND    $NAME — length ${#VALUE}, starts '$(printf '%s' "$VALUE" | cut -c1-4)…'"
+              echo "- ✅ \`$NAME\` resolves (length ${#VALUE})" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "EMPTY    $NAME"
+              echo "- ❌ \`$NAME\` is empty" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+
+      - name: Fail if the two the workflow needs are not usable
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
