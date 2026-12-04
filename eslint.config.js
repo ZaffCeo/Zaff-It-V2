@@ -11,6 +11,11 @@ module.exports = [
     ignores: [
       'node_modules/**', '**/node_modules/**',
       'dist/**', 'build/**', '**/dist/**', '**/build/**',
+      // `dist-mock` is a second static export used for the live demo build.
+      // It is the same 6.6 MB minified bundle as `dist`, and because the name
+      // is not `dist` the pattern above missed it: `npm run lint` parsed the
+      // whole bundle and died with a Node heap OOM instead of reporting lint.
+      '**/dist-mock/**',
       '.expo/**', '**/.expo/**', 'web-build/**', '**/web-build/**',
       'apps/mobile/tests/typing-harness/bundles/**',
       'apps/mobile/tests/typing-harness/bundle.js',
