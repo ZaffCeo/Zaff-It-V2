@@ -159,7 +159,7 @@ export const en: TranslationDictionary = {
   homeStealDealsTitle: 'Steal Deals — Under ₹99 Store',
   homeFastMovingBadge: 'FAST MOVING',
   homeStoresNearYou: 'Stores near you',
-  homeComingSoon: 'Coming soon',
+  homeMoreServices: 'More services',
   homeTrendingNow: 'Trending now',
   homeRequestProduct: 'Request a product now',
   homeBulkConciergeBody:

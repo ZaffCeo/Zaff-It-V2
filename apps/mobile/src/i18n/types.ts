@@ -177,7 +177,7 @@ export interface TranslationDictionary {
   homeStealDealsTitle: string;
   homeFastMovingBadge: string;
   homeStoresNearYou: string;
-  homeComingSoon: string;
+  homeMoreServices: string;
   homeTrendingNow: string;
   homeRequestProduct: string;
   homeBulkConciergeBody: string;

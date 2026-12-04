@@ -737,10 +737,16 @@ function HeaderBrand() {
 
             <ReorderRail />
 
-            {/* Coming Soon — new verticals (W7 backend live; honest placeholders) */}
+            {/*
+              More services. All three cards here are LIVE (Medicine, Laundry,
+              Home Services) — the heading said "Coming soon" because the
+              backend shipped after the heading did, and a live service
+              advertised as unavailable looks dead on the first screen anyone
+              sees. Each card also carries its own LIVE chip.
+            */}
             <View style={styles.sectionHeaderRow}>
               <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-                {t.homeComingSoon}
+                {t.homeMoreServices}
               </Text>
             </View>
             <ScrollView

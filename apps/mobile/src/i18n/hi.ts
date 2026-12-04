@@ -155,7 +155,7 @@ export const hi: TranslationDictionary = {
   homeStealDealsTitle: 'सस्ते सौदे — ₹99 से कम',
   homeFastMovingBadge: 'तेज़ बिकने वाला',
   homeStoresNearYou: 'आपके पास की दुकानें',
-  homeComingSoon: 'जल्द आ रहा है',
+  homeMoreServices: 'और सेवाएँ',
   homeTrendingNow: 'अभी ट्रेंडिंग',
   homeRequestProduct: 'अभी सामान का अनुरोध करें',
   homeBulkConciergeBody:

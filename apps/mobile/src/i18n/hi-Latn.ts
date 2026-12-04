@@ -160,7 +160,7 @@ export const hiLatn: TranslationDictionary = {
   homeStealDealsTitle: 'Steal deals — ₹99 se kam',
   homeFastMovingBadge: 'FAST MOVING',
   homeStoresNearYou: 'Aapke paas ki dukaanein',
-  homeComingSoon: 'Jald aa raha hai',
+  homeMoreServices: 'Aur services',
   homeTrendingNow: 'Abhi trending',
   homeRequestProduct: 'Abhi product request karein',
   homeBulkConciergeBody:
