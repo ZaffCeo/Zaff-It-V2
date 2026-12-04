@@ -286,7 +286,7 @@ const MerchantTabs: React.FC = () => (
       name="MerchantOrders"
       options={{ title: 'Orders' }}
     >
-      {() => <MerchantOrdersScreen initialState="ready" />}
+      {() => <MerchantOrdersScreen />}
     </MerchantTab.Screen>
     <MerchantTab.Screen
       name="MerchantCatalog"

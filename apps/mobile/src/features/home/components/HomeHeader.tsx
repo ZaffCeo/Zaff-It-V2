@@ -768,6 +768,7 @@ function HeaderBrand() {
                 title={t.homeLaundryTitle}
                 subtitle="₹40 jodi · ₹20 single · ₹10 press"
                 note="Wash + Press included · free pickup"
+                status="live"
                 onPress={() => navigation.navigate('Laundry')}
               />
               <ComingSoonCard
@@ -776,6 +777,7 @@ function HeaderBrand() {
                 title={t.homeServiceTitle}
                 subtitle={t.homeServiceSubtitle}
                 note={t.homeServiceNote}
+                status="live"
                 onPress={() => navigation.navigate('Services')}
               />
             </ScrollView>

@@ -43,9 +43,7 @@ export const hi: TranslationDictionary = {
   invalidPhoneError: 'सही 10 अंकों का मोबाइल नंबर दर्ज करें।',
   invalidOtpError: 'फ़ोन पर भेजा गया 6 अंकों का कोड दर्ज करें।',
   loginHintPrivacy: 'कोड SMS से आता है। किसी के साथ साझा न करें।',
-  demoCodeLabel: 'डेमो कोड',
   demoGatewayNote: 'SMS सेवा अभी शुरू नहीं हुई',
-  demoAutoFill: 'भर दें',
   privacyConsentPrefix: 'आगे बढ़ने पर आप हमारी गोपनीयता नीति और सेवा की शर्तों से सहमत होते हैं।',
 
   deliveringTo: 'डिलीवरी पता',

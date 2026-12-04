@@ -62,9 +62,7 @@ export interface TranslationDictionary {
   invalidPhoneError: string;
   invalidOtpError: string;
   loginHintPrivacy: string;
-  demoCodeLabel: string;
   demoGatewayNote: string;
-  demoAutoFill: string;
   privacyConsentPrefix: string;
 
   // Home

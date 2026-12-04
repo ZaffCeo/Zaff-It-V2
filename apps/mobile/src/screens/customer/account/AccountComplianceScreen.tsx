@@ -801,10 +801,15 @@ export const AccountComplianceScreen: React.FC = () => {
           />
         </SectionCard>
 
-        {/* ── Coming soon (honest placeholders) ────────────────────── */}
+        {/*
+          More services. Two of the three are LIVE (Laundry, Home Services —
+          both routed, both backed by RPCs), so the section heading must not say
+          "COMING SOON" above them; each card carries its own honest chip
+          instead.
+        */}
         <View style={styles.comingSection}>
           <Text style={[styles.groupTitle, { color: surface.textMuted }]}>
-            COMING SOON
+            MORE SERVICES
           </Text>
           <ScrollView
             horizontal
@@ -825,6 +830,7 @@ export const AccountComplianceScreen: React.FC = () => {
               title="Laundry Pickup"
               subtitle="₹40 jodi · ₹20 single · ₹10 press"
               note="Wash + Press included · free pickup"
+              status="live"
               onPress={() => navigation.navigate('Laundry')}
             />
             <ComingSoonCard
@@ -833,7 +839,8 @@ export const AccountComplianceScreen: React.FC = () => {
               title="Home Services"
               subtitle="Quotes from verified professionals"
               note="Repair · Cleaning · Appliance"
-              onPress={() => showComingSoon('Home Services')}
+              status="live"
+              onPress={() => navigation.navigate('Services')}
             />
           </ScrollView>
           {comingSoonNote !== null ? (

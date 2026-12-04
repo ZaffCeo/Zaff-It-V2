@@ -33,10 +33,6 @@ import { getTranslation } from '@/i18n/translations';
 import { LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n/types';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import {
-  DEMO_OTP_ENABLED,
-  DEMO_LOGIN_PHONE,
-  DEMO_LOGIN_OTP,
-  generateDemoOtp,
 } from '@/core/auth/otpAuth';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 import { CREAM_SHEET, GOLD, GOLD_DEEP, GREEN, INK, INK_SOFT } from './authPalette';
@@ -124,12 +120,6 @@ const CheckCircleIcon = ({ size = 20, color = GREEN }: IconProps) => (
   </Svg>
 );
 
-const FlaskIcon = ({ size = 12, color = INK }: IconProps) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path d="M9 3h6M10 3v5L5.6 18a2 2 0 0 0 1.8 2.9h9.2A2 2 0 0 0 18.4 18L14 8V3" stroke={color} strokeWidth={1.9} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-  </Svg>
-);
-
 /**
  * Passkey errors surface raw GoTrue strings ("passkey_disabled",
  * "webauthn_disabled", "WebAuthn is not supported"). Map the ones we know to
@@ -171,14 +161,6 @@ export const LoginOtpScreen: React.FC = () => {
   const [passkeyNote, setPasskeyNote] = useState(false);
   const [passkeyLoading, setPasskeyLoading] = useState(false);
   const [passkeyError, setPasskeyError] = useState<string | null>(null);
-  // Auth channels (Twilio/Firebase removed — founder decision 2026-11-28):
-  // 'demo'    = Demo OTP (code shown on screen; Indian SMS gateway baad me)
-  // 'supabase'= Supabase native SMS (goes live with EXPO_PUBLIC_DEMO_OTP=false
-  //             after the Indian gateway is configured in Supabase Auth)
-  const [authMode, setAuthMode] = useState<'demo' | 'supabase'>(
-    DEMO_OTP_ENABLED ? 'demo' : 'supabase',
-  );
-  const [demoCode, setDemoCode] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [phoneFocused, setPhoneFocused] = useState(false);
 
@@ -236,26 +218,11 @@ export const LoginOtpScreen: React.FC = () => {
       return;
     }
 
-    // Demo OTP — Indian SMS gateway baad me; abhi code screen par dikhta hai.
-    // Founder demo account (0000000000): FIXED code 123456 — same har baar.
-    if (DEMO_OTP_ENABLED) {
-      const code = phoneDigits === DEMO_LOGIN_PHONE ? DEMO_LOGIN_OTP : generateDemoOtp();
-      setDemoCode(code);
-      setOtpSlots(Array<string>(6).fill(''));
-      lastSubmittedRef.current = null;
-      setAuthMode('demo');
-      setResendIn(30);
-      setErrorMsg(null);
-      setStep('otp');
-      return;
-    }
-
-    // Real path — Supabase native SMS (Indian gateway configured).
+    // One path: Supabase native SMS (the only auth provider).
     if (!isSupabaseConfigured()) {
       setErrorMsg('Backend is not configured. Set EXPO_PUBLIC_SUPABASE_URL.');
       return;
     }
-    setAuthMode('supabase');
     setResendIn(60); // server-side OTP resend windows (Supabase) + client spam guard
     setLoading(true);
     try {
@@ -281,44 +248,6 @@ export const LoginOtpScreen: React.FC = () => {
     const code = (typeof overrideOtp === 'string' ? overrideOtp : otpJoined).trim();
     if (code.length !== 6) {
       setErrorMsg(t.invalidOtpError);
-      return;
-    }
-
-    // Demo path: local code match -> session. AUD-LOW-6: demo role switch
-    // allowed ONLY in development builds — never EXPO_PUBLIC_ENV=production.
-    if (authMode === 'demo') {
-      if (code !== demoCode) {
-        setErrorMsg(t.invalidOtpError);
-        return;
-      }
-      // SECURITY (audit 2026-12-02, CRIT-1 / cleanup): there is no backend
-      // sign-in here any more. The demo path used to call
-      // signInWithPassword() with credentials that were inlined into the
-      // public bundle, against a real Supabase user. That user has been
-      // deleted, so this now produces a purely local dev session — no token,
-      // no server row, nothing an attacker gains by reading the bundle.
-      // The whole block is unreachable in release builds (DEMO_OTP_ENABLED
-      // requires __DEV__).
-      let demoRole: UserRole | null = null;
-      // SECURITY (audit 2026-12-02, CRIT-1): the `?role=admin` / /admin path
-      // switch is a DEV-ONLY affordance. `__DEV__` is the hard gate — a release
-      // bundle can never satisfy it regardless of EXPO_PUBLIC_ENV, so a shipped
-      // web build cannot be walked into an admin UI by URL.
-      const isDevelopmentEnv = __DEV__ && process.env.EXPO_PUBLIC_ENV !== 'production';
-      if (isDevelopmentEnv && typeof window !== 'undefined') {
-        // Role comes from ?role=<x> OR path deep-link /admin /merchant /rider
-        // (the web admin tower entry: zaff-it.../admin).
-        const param =
-          new URLSearchParams(window.location.search).get('role') ??
-          window.location.pathname.match(/^\/(merchant|rider|admin)\b/i)?.[1]?.toLowerCase() ??
-          null;
-        if (param === 'merchant' || param === 'rider' || param === 'admin') {
-          demoRole = param;
-        }
-      }
-      const role: UserRole = demoRole ?? 'customer';
-      setSession(`dev-${role}-makrana`, normalizedPhone, role, { allowNonUuid: true });
-      if (navigation.canGoBack()) navigation.goBack();
       return;
     }
 
@@ -477,19 +406,9 @@ export const LoginOtpScreen: React.FC = () => {
     setStep('options');
     setOtpSlots(Array<string>(6).fill(''));
     lastSubmittedRef.current = null;
-    setDemoCode(null);
     setErrorMsg(null);
     setPasskeyNote(false);
     setPasskeyError(null);
-  };
-
-  const fillOtp = (code: string) => {
-    setOtpSlots(code.slice(0, 6).split(''));
-    otpRefs.current.forEach((r) => r?.blur());
-    if (!loading && code !== lastSubmittedRef.current) {
-      lastSubmittedRef.current = code;
-      handleVerifyOtp(code);
-    }
   };
 
   const handleBack = () => {
@@ -851,9 +770,6 @@ export const LoginOtpScreen: React.FC = () => {
                   icon="chatbubble-ellipses-outline"
                 />
                 <Text style={styles.hint}>{t.loginHintPrivacy}</Text>
-                {DEMO_OTP_ENABLED ? (
-                  <Text style={styles.hint}>Demo: 0000000000 · OTP 123456</Text>
-                ) : null}
               </View>
             ) : null}
 
@@ -874,30 +790,6 @@ export const LoginOtpScreen: React.FC = () => {
                     <Text style={styles.textLinkLabel}>{t.changePhoneBtn}</Text>
                   </Pressable>
                 </View>
-
-                {authMode === 'demo' && demoCode !== null ? (
-                  <View style={styles.demoBand}>
-                    <View style={styles.demoBandLeft}>
-                      <View style={styles.demoBadge}>
-                        <FlaskIcon />
-                        <Text style={styles.demoBadgeText}>DEMO</Text>
-                      </View>
-                      <Text style={styles.demoBandText}>
-                        {t.demoCodeLabel}:{' '}
-                        <Text style={styles.demoBandCode}>{demoCode}</Text>
-                      </Text>
-                    </View>
-                    <Pressable
-                      onPress={() => fillOtp(demoCode)}
-                      accessibilityRole="button"
-                      accessibilityLabel="Auto-fill demo OTP"
-                      style={styles.demoFillBtn}
-                      hitSlop={6}
-                    >
-                      <Text style={styles.demoFillText}>{t.demoAutoFill}</Text>
-                    </Pressable>
-                  </View>
-                ) : null}
 
                 <View style={styles.otpRow}>
                   {Array.from({ length: 6 }).map((_, i) => {

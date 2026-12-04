@@ -44,9 +44,7 @@ export const en: TranslationDictionary = {
   invalidPhoneError: 'Enter a valid 10-digit mobile number.',
   invalidOtpError: 'Enter the 6-digit code sent to your phone.',
   loginHintPrivacy: 'The code arrives by SMS. Never share it.',
-  demoCodeLabel: 'Demo code',
   demoGatewayNote: 'SMS delivery is not live yet',
-  demoAutoFill: 'Auto-fill',
   privacyConsentPrefix: 'By continuing you agree to our Privacy Policy and Terms of Service.',
 
   deliveringTo: 'Deliver to',

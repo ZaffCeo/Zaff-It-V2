@@ -44,9 +44,7 @@ export const mr: TranslationDictionary = {
   invalidPhoneError: 'सही 10 अंकां रो मोबाइल नंबर भरो।',
   invalidOtpError: 'फोन पर भेज्यो 6 अंकां रो कोड भरो।',
   loginHintPrivacy: 'कोड SMS सूं आवै है। किणी साथै साझा मत करो।',
-  demoCodeLabel: 'डेमो कोड',
   demoGatewayNote: 'SMS सेवा अजे शुरू कोनी हुई',
-  demoAutoFill: 'भर दो',
   privacyConsentPrefix: 'आगै बढ़वा सूं थे गोपनीयता नीति अर सेवा री शर्तां साथै सहमत होवो छो।',
 
   deliveringTo: 'डिलीवरी पतो',

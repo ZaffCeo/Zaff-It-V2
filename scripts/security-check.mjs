@@ -5,11 +5,10 @@
  * These are the invariants that a previous audit found broken in production.
  * Each one is a real, verified incident, not a hypothetical:
  *
- *   AUTH-1  Demo sign-in must be gated by `__DEV__`. Gating only on
- *           EXPO_PUBLIC_ENV is fail-OPEN: a build that forgets the env var
- *           behaves like a dev build. Verified live on 2026-12-02 — the production
- *           deployment had neither EXPO_PUBLIC_ENV nor
- *           EXPO_PUBLIC_DEMO_OTP set, so the `?role=admin` path was reachable.
+ *   AUTH-1  Demo sign-in must not exist. It was gated by `__DEV__` after the
+ *           2026-12-02 incident (a production build with no env vars still
+ *           exposed the `?role=admin` path), and deleted outright for launch on
+ *           2026-12-04. The check now fails if any demo-auth marker reappears.
  *
  *   AUTH-2  The `?role=` dev session switch must never be reachable in a
  *           release bundle.
@@ -86,17 +85,39 @@ const codeOnly = (src) =>
     .replace(/'(?:[^'\\\n]|\\.)*'/g, (m) => "'" + ' '.repeat(Math.max(0, m.length - 2)) + "'");
 
 // ── AUTH-1 / AUTH-2 ────────────────────────────────────────────────────────
+//
+// AUTH-1 used to require that demo OTP be *gated* by __DEV__. The feature has
+// since been deleted outright (launch decision 2026-12-04: real app only, no
+// demo mode), so the rule inverts: demo sign-in must not exist in the source at
+// all. A gate is always one env var away from being a bypass; absence is not.
+// The old rule is kept as a second check so a re-introduced demo path cannot
+// pass by being "properly gated".
 const otp = codeOnly(read('apps/mobile/src/core/auth/otpAuth.ts'));
-if (!/__DEV__\s*&&/.test(otp)) {
+const DEMO_AUTH_MARKERS = [
+  [/DEMO_OTP_ENABLED/, 'DEMO_OTP_ENABLED'],
+  [/generateDemoOtp/, 'generateDemoOtp'],
+  [/DEMO_LOGIN_(PHONE|OTP|EMAIL|PASSWORD)/, 'DEMO_LOGIN_* constants'],
+];
+for (const [re, label] of DEMO_AUTH_MARKERS) {
+  if (re.test(otp)) {
+    problems.push(
+      `AUTH-1 core/auth/otpAuth.ts: ${label} is back. Demo sign-in was removed for launch ` +
+        '(2026-12-04) — the app signs in only through Supabase SMS. If a dev shortcut is ' +
+        'needed, use a real test account, not code-on-screen.',
+    );
+  }
+}
+if (/EXPO_PUBLIC_DEMO_OTP/.test(otp)) {
   problems.push(
-    'AUTH-1 core/auth/otpAuth.ts: DEMO_OTP_ENABLED is not gated by __DEV__. ' +
-      'Gating on EXPO_PUBLIC_ENV alone is fail-open — set `export const DEMO_OTP_ENABLED = __DEV__ && …`.',
+    'AUTH-1 core/auth/otpAuth.ts: EXPO_PUBLIC_DEMO_OTP is back. The demo channel is deleted; ' +
+      'an env var must not be able to re-open a sign-in bypass.',
   );
 }
+// Belt and braces: the old fail-open patterns must never reappear anywhere.
 if (/EXPO_PUBLIC_ENV\s*!==\s*['"]production['"]/.test(otp)) {
   problems.push(
     'AUTH-1 core/auth/otpAuth.ts: fail-open comparison `EXPO_PUBLIC_ENV !== "production"` is back. ' +
-      'An unset env var must NOT enable demo mode.',
+      'An unset env var must NOT enable a dev session.',
   );
 }
 for (const f of SRC) {
