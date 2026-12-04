@@ -68,11 +68,16 @@ export const hi: TranslationDictionary = {
   cartTitle: 'कार्ट और चेकआउट',
   storeIssueTitle: 'अभी ऑर्डर नहीं ले रही',
   storeIssueClosedNote: 'दुकान बंद है या सेवा समय के बाहर है। कृपया थोड़ी देर बाद कोशिश करें।',
-  storeIssueZoneNote:
-    'यह दुकान अभी इस पते पर डिलीवरी नहीं करती। दूसरा पता चुनें या दूसरी दुकान देखें।',
+  storeIssueZoneNote: 'यह दुकान अभी इस पते पर डिलीवरी नहीं करती। दूसरा पता चुनें या दूसरी दुकान देखें।',
   storeIssueBrowse: 'देखें',
   emptyCartTitle: 'आपका कार्ट खाली है',
   emptyCartSubtitle: 'शुरू करने के लिए मकराना की किसी दुकान से सामान जोड़ें।',
+  emptyCatalogueTitle: 'अभी कोई सामान उपलब्ध नहीं',
+  emptyCatalogueSubtitle:
+    'इस दुकान में इस समय कोई सामान उपलब्ध नहीं है। थोड़ी देर बाद कोशिश करें, या दूसरी दुकान देखें।',
+  emptyCatalogueCta: 'फिर कोशिश करें',
+  noResultsTitle: 'कुछ नहीं मिला',
+  noResultsSubtitle: 'इस खोज या श्रेणी से कुछ नहीं मिला। दूसरा शब्द आज़माएँ या फ़िल्टर हटाएँ।',
   browseStoresBtn: 'दुकानें देखें',
   billSummaryTitle: 'बिल सारांश',
   subtotalLabel: 'सामान का कुल',
@@ -135,10 +140,8 @@ export const hi: TranslationDictionary = {
   guestInviteTileLabel: 'आमंत्रण',
   guestProfileTileLabel: 'साइन इन',
   guestOrdersEmptyTitle: 'अभी कोई ऑर्डर नहीं',
-  guestOrdersEmptySubtitle:
-    'अपने ऑर्डर, इनवॉइस और डिलीवरी इतिहास एक ही जगह देखने के लिए साइन इन करें।',
+  guestOrdersEmptySubtitle: 'अपने ऑर्डर, इनवॉइस और डिलीवरी इतिहास एक ही जगह देखने के लिए साइन इन करें।',
   guestOrdersEmptyCta: 'ऑर्डर देखने के लिए साइन इन करें',
   guestCoinsTitle: 'आपके कॉइन तैयार हैं',
-  guestCoinsSubtitle:
-    'अपना Z-कॉइन बैलेंस, पासबुक और रिवॉर्ड देखने के लिए साइन इन करें।',
+  guestCoinsSubtitle: 'अपना Z-कॉइन बैलेंस, पासबुक और रिवॉर्ड देखने के लिए साइन इन करें।',
 };

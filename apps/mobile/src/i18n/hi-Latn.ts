@@ -47,7 +47,8 @@ export const hiLatn: TranslationDictionary = {
   demoCodeLabel: 'Demo code',
   demoGatewayNote: 'SMS service abhi live nahi hai',
   demoAutoFill: 'Auto-fill',
-  privacyConsentPrefix: 'Aage badhne par aap hamari Privacy Policy aur Terms of Service se sehmat hain.',
+  privacyConsentPrefix:
+    'Aage badhne par aap hamari Privacy Policy aur Terms of Service se sehmat hain.',
 
   deliveringTo: 'Delivery address',
   makranaServiceable: 'Deliverable • Makrana Central',
@@ -74,6 +75,13 @@ export const hiLatn: TranslationDictionary = {
   storeIssueBrowse: 'Browse',
   emptyCartTitle: 'Aapka cart khali hai',
   emptyCartSubtitle: 'Shuru karne ke liye Makrana ki kisi dukan se saman add karein.',
+  emptyCatalogueTitle: 'Abhi koi saman available nahi',
+  emptyCatalogueSubtitle:
+    'Is dukan me is waqt koi saman available nahi hai. Thodi der baad try karein, ya doosri dukan dekhein.',
+  emptyCatalogueCta: 'Phir try karein',
+  noResultsTitle: 'Kuch nahi mila',
+  noResultsSubtitle:
+    'Is search ya category se kuch nahi mila. Doosra word try karein ya filter hataayein.',
   browseStoresBtn: 'Dukanein dekhein',
   billSummaryTitle: 'Bill summary',
   subtotalLabel: 'Item subtotal',
@@ -140,6 +148,5 @@ export const hiLatn: TranslationDictionary = {
     'Apne orders, invoices aur delivery history ek hi jagah dekhne ke liye sign in karein.',
   guestOrdersEmptyCta: 'Orders dekhne ke liye sign in karein',
   guestCoinsTitle: 'Aapke coins taiyaar hain',
-  guestCoinsSubtitle:
-    'Apna Z-Coin balance, passbook aur rewards dekhne ke liye sign in karein.',
+  guestCoinsSubtitle: 'Apna Z-Coin balance, passbook aur rewards dekhne ke liye sign in karein.',
 };

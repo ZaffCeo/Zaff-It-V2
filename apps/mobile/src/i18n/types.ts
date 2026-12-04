@@ -94,6 +94,13 @@ export interface TranslationDictionary {
   storeIssueBrowse: string;
   emptyCartTitle: string;
   emptyCartSubtitle: string;
+  /* Home grid has nothing to show: distinct from an empty cart. */
+  emptyCatalogueTitle: string;
+  emptyCatalogueSubtitle: string;
+  emptyCatalogueCta: string;
+  /* A filter or search is active and matched nothing — different fix. */
+  noResultsTitle: string;
+  noResultsSubtitle: string;
   browseStoresBtn: string;
   billSummaryTitle: string;
   subtotalLabel: string;

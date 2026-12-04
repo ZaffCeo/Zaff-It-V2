@@ -76,6 +76,11 @@ import {
  */
 import { buildHomeRows, filterCatalogue, type HomeRow } from '@/screens/customer/home/homeRows';
 import { AssuranceStrip, GradientBanner } from '@/shared/ui/PremiumKit';
+import {
+  loadCatalogue as loadCatalogueFromClient,
+  wasAborted,
+} from '@/features/home/catalogueLoader';
+import { shouldShowEmptyShelf } from '@/features/home/shelfState';
 import SearchBar, { type SearchItem } from '@/components/SearchBar';
 import { useCartFlight } from '@/core/navigation/useCartFlight';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
@@ -84,18 +89,6 @@ import { ComingSoonCard } from '@/components/Chrome';
 import { AskZaffyBanner } from '@/components/AskZaffyBanner';
 import ReorderRail from '@/components/ReorderRail';
 import type { CustomerTabParamList } from '@/navigation/types';
-
-interface StoreRow {
-  id: string;
-  name: string;
-  // AUDIT H17: live stores table has no store_type / eta_* columns — it has
-  // prep_time_minutes. Kwick window stays 25-30 at render.
-  store_type?: string;
-  is_open: boolean;
-  prep_time_minutes?: number | null;
-  eta_min_minutes?: number;
-  eta_max_minutes?: number;
-}
 
 /**
  * Header brand — the infinity-Z mark, then the founder's wordmark.
@@ -335,73 +328,62 @@ export const CustomerHomeScreen: React.FC = () => {
   const [zaffyReply, setZaffyReply] = useState<string | null>(null);
   const [zaffyLoading, setZaffyLoading] = useState(false);
 
+  /*
+   * Catalogue load.
+   *
+   * The fetch, the coercion and the failure branches live in
+   * `features/home/catalogueLoader.ts`, where they are tested without a renderer.
+   * This callback only maps a result to state.
+   *
+   * Three defects this shape fixes (each pinned by home-catalogue.test.ts):
+   *  - a live store with no stock used to fall back to invented products
+   *  - an RPC failure set the banner but left the previous rows on screen
+   *  - a superseded load could overwrite a newer one (language switch)
+   */
+  const loadSeqRef = React.useRef(0);
   const loadCatalogue = useCallback(async () => {
+    // Only the newest load may write. Every await inside the loader checks this.
+    const seq = ++loadSeqRef.current;
+    const isCancelled = () => seq !== loadSeqRef.current;
+
     if (!isSupabaseConfigured()) {
       setProducts(FALLBACK_PRODUCTS);
       setErrorMsg(null);
+      setLoading(false);
       return;
     }
 
     setLoading(true);
     setErrorMsg(null);
+
     try {
-      const { data: storesData, error: storesError } = await supabase
-        .from('stores')
-        .select('id, name, is_open, prep_time_minutes, min_order_paise')
-        .eq('is_active', true)
-        .limit(5);
+      const result = await loadCatalogueFromClient(supabase, { isCancelled });
+      if (wasAborted(result)) return;
 
-      if (storesError) {
-        setErrorMsg(storesError.message);
-        return;
+      switch (result.kind) {
+        case 'ready':
+          setProducts(result.products);
+          break;
+        case 'empty':
+          // Honest empty shelf: no invented products, no error banner. The
+          // list renders its own empty state.
+          setProducts([]);
+          break;
+        case 'error':
+          // No stale rows under an error banner — the grid must not look fine.
+          setProducts([]);
+          setErrorMsg(result.message);
+          break;
+        case 'unconfigured':
+          setProducts(FALLBACK_PRODUCTS);
+          break;
       }
-
-      const activeStores = (storesData ?? []) as StoreRow[];
-      if (activeStores.length === 0) {
-        setProducts(FALLBACK_PRODUCTS);
-        return;
-      }
-
-      const primaryStore = activeStores[0];
-      const { data: rpcData, error: rpcError } = await supabase.rpc(
-        'get_store_catalogue',
-        {
-          p_store_id: primaryStore.id,
-          p_category_id: null,
-          p_search: null,
-          p_limit: 30,
-          p_offset: 0,
-        },
-      );
-
-      if (rpcError) {
-        setErrorMsg(rpcError.message);
-        return;
-      }
-
-      const mapped: CatalogueProduct[] = ((rpcData ?? []) as Array<Record<string, unknown>>).map(
-        (row) => ({
-          product_id: String(row.product_id),
-          store_id: primaryStore.id,
-          store_name: primaryStore.name,
-          name: String(row.name),
-          category_name: String(row.category_name ?? 'Groceries'),
-          mrp_paise: Math.trunc(Number(row.mrp_paise ?? 0)),
-          selling_price_paise: Math.trunc(Number(row.selling_price_paise ?? 0)),
-          available_to_sell: Math.trunc(Number(row.available_to_sell ?? 0)),
-          unit_label: String(row.unit_label ?? '1 unit'),
-          // Zaff Kwick promise (founder rule) — live stores carry prep time,
-          // not ETA columns; render the 25-30 window.
-          eta_min_minutes: primaryStore.eta_min_minutes ?? 25,
-          eta_max_minutes: primaryStore.eta_max_minutes ?? 30,
-          image_url: typeof row.image_url === 'string' && row.image_url.length > 0 ? row.image_url : null,
-        }),
-      );
-      setProducts(mapped);
     } catch {
+      if (isCancelled()) return;
+      setProducts([]);
       setErrorMsg(t.errorGeneric);
     } finally {
-      setLoading(false);
+      if (!isCancelled()) setLoading(false);
     }
   }, [t.errorGeneric]);
 
@@ -508,6 +490,13 @@ export const CustomerHomeScreen: React.FC = () => {
     loadCatalogue();
   }, [loadCatalogue]);
 
+  /*
+   * Is the customer looking at a filtered view? Decides which empty state to
+   * show: "nothing in stock" (no stock at all) versus "no matches" (the
+   * filter found nothing). Undefined filter props mean "no filter".
+   */
+  const hasActiveFilter = selectedCategory !== 'All' || searchQuery.trim() !== '';
+
   /* Category chip + search box, loose in both directions (see homeRows.ts). */
   const filteredProducts = useMemo(
     () => filterCatalogue(products, selectedCategory, searchQuery),
@@ -589,6 +578,19 @@ export const CustomerHomeScreen: React.FC = () => {
 
   // Voice typing — web SpeechRecognition (Chrome/Edge/Android), graceful fallback.
   const [voiceListening, setVoiceListening] = useState(false);
+  /*
+   * Which recogniser is live, read at call time.
+   *
+   * This used to be `if (voiceListening) return`, i.e. the value captured at the
+   * last render. Two taps inside one frame both saw `false` and both started a
+   * recogniser, so the mic stayed hot, text arrived twice, and the UI could not
+   * show which one was running. A ref is the truth the call needs.
+   */
+  const voiceActiveRef = React.useRef(false);
+  const releaseVoice = () => {
+    voiceActiveRef.current = false;
+    setVoiceListening(false);
+  };
   const startVoice = (onText: (t: string) => void, onFail?: (msg: string) => void) => {
     const W = globalThis as unknown as {
       SpeechRecognition?: new () => SpeechRecognitionLike;
@@ -599,22 +601,30 @@ export const CustomerHomeScreen: React.FC = () => {
       onFail?.('Voice typing is not available in this browser — try Chrome.');
       return;
     }
-    if (voiceListening) return;
+    if (voiceActiveRef.current) return;
     const rec = new SR();
     rec.lang = 'hi-IN';
     rec.interimResults = false;
     rec.maxAlternatives = 1;
     rec.onstart = () => setVoiceListening(true);
-    rec.onend = () => setVoiceListening(false);
+    rec.onend = releaseVoice;
     rec.onerror = () => {
-      setVoiceListening(false);
+      releaseVoice();
       onFail?.('The voice could not be heard — try speaking again.');
     };
     rec.onresult = (e) => {
       const text = String(e.results?.[0]?.[0]?.transcript ?? '').trim();
       if (text) onText(text);
     };
-    rec.start();
+    // Take the lock before starting: `start()` can throw synchronously when the
+    // mic is blocked, and a throw would otherwise leave the lock held forever.
+    voiceActiveRef.current = true;
+    try {
+      rec.start();
+    } catch {
+      releaseVoice();
+      onFail?.('Microphone permission was blocked — allow it and try again.');
+    }
   };
 
   // Parchi photo → Gemini OCR (parchi-ocr edge function) → item text
@@ -1902,11 +1912,23 @@ export const CustomerHomeScreen: React.FC = () => {
           scrollEventThrottle={16}
           ListHeaderComponent={renderListHeader()}
           ListEmptyComponent={
-            !loading ? (
+            // One message per event: the banner owns failures, the card owns
+            // a genuinely empty shelf.
+            shouldShowEmptyShelf({ loading, errorMsg }) ? (
               <View style={styles.emptyPad}>
+                {/*
+                 * The home grid, not the cart. This used to render the cart's
+                 * empty copy ("Your cart is empty") on a screen that has no
+                 * cart, whenever the catalogue came back empty.
+                 */}
                 <EmptyState
-                  title={t.emptyCartTitle}
-                  subtitle={t.emptyCartSubtitle}
+                  icon={
+                    hasActiveFilter ? 'search-outline' : 'storefront-outline'
+                  }
+                  title={hasActiveFilter ? t.noResultsTitle : t.emptyCatalogueTitle}
+                  subtitle={hasActiveFilter ? t.noResultsSubtitle : t.emptyCatalogueSubtitle}
+                  ctaLabel={hasActiveFilter ? undefined : t.emptyCatalogueCta}
+                  onCtaPress={hasActiveFilter ? undefined : loadCatalogue}
                   mode="light"
                 />
               </View>
@@ -1924,11 +1946,23 @@ export const CustomerHomeScreen: React.FC = () => {
           scrollEventThrottle={16}
           ListHeaderComponent={renderListHeader()}
           ListEmptyComponent={
-            !loading ? (
+            // One message per event: the banner owns failures, the card owns
+            // a genuinely empty shelf.
+            shouldShowEmptyShelf({ loading, errorMsg }) ? (
               <View style={styles.emptyPad}>
+                {/*
+                 * The home grid, not the cart. This used to render the cart's
+                 * empty copy ("Your cart is empty") on a screen that has no
+                 * cart, whenever the catalogue came back empty.
+                 */}
                 <EmptyState
-                  title={t.emptyCartTitle}
-                  subtitle={t.emptyCartSubtitle}
+                  icon={
+                    hasActiveFilter ? 'search-outline' : 'storefront-outline'
+                  }
+                  title={hasActiveFilter ? t.noResultsTitle : t.emptyCatalogueTitle}
+                  subtitle={hasActiveFilter ? t.noResultsSubtitle : t.emptyCatalogueSubtitle}
+                  ctaLabel={hasActiveFilter ? undefined : t.emptyCatalogueCta}
+                  onCtaPress={hasActiveFilter ? undefined : loadCatalogue}
                   mode="light"
                 />
               </View>

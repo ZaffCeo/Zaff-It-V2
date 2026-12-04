@@ -69,11 +69,16 @@ export const mr: TranslationDictionary = {
   cartTitle: 'कार्ट अर चेकआउट',
   storeIssueTitle: 'अबे ऑर्डर कोनी ले रई',
   storeIssueClosedNote: 'दुकान बंद है या सेवा समय सूं बाहर। थोड़ी देर बाद कोशिश करो।',
-  storeIssueZoneNote:
-    'ई दुकान अबे ई पते पर डिलीवरी कोनी करै। दूसरो पतो चुणो या दूसरी दुकान देखो।',
+  storeIssueZoneNote: 'ई दुकान अबे ई पते पर डिलीवरी कोनी करै। दूसरो पतो चुणो या दूसरी दुकान देखो।',
   storeIssueBrowse: 'देखो',
   emptyCartTitle: 'थारो कार्ट खाली है',
   emptyCartSubtitle: 'शुरू करण खातिर मकराना री किणी दुकान सूं सामान जोड़ो।',
+  emptyCatalogueTitle: 'अजे कोई सामान उपलब्ध नीं',
+  emptyCatalogueSubtitle:
+    'इण दुकान में अजे कोई सामान उपलब्ध नीं। थोड़ी वार पछे कोशिश करो, या बीजी दुकान देखो।',
+  emptyCatalogueCta: 'फेर कोशिश करो',
+  noResultsTitle: 'कांई नीं मिल्यो',
+  noResultsSubtitle: 'इण खोज या श्रेणी सूं कांई नीं मिल्यो। बीजो शब्द आज़माओ या फ़िल्टर हटाओ।',
   browseStoresBtn: 'दुकानां देखो',
   billSummaryTitle: 'बिल रो सारांश',
   subtotalLabel: 'सामान रो जोड़',
@@ -114,8 +119,7 @@ export const mr: TranslationDictionary = {
   deleteAccountWarning:
     'हटावणो तुरंत होवै है: नाम, फोन अर ईमेल अनाम हो ज्यां, सेव कराया पता हट ज्यां अर साइन-इन अकाउंट हट ज्यो (DPDP अधिनियम 2023)। ई वापस कोनी होवै।',
   deleteAccountConfirmBtn: 'म्हारो अकाउंट हटाओ',
-  deleteAccountSuccess:
-    'अकाउंट हट गयो — थारो निजी डेटा अनाम हो गयो अर साइन-इन अकाउंट हट गयो।',
+  deleteAccountSuccess: 'अकाउंट हट गयो — थारो निजी डेटा अनाम हो गयो अर साइन-इन अकाउंट हट गयो।',
   logoutBtn: 'साइन आउट',
   // Guest mode (browsing without an account)
   guestModeLabel: 'पाहुणो मोड',
@@ -136,10 +140,8 @@ export const mr: TranslationDictionary = {
   guestInviteTileLabel: 'न्योतो',
   guestProfileTileLabel: 'साइन इन',
   guestOrdersEmptyTitle: 'अजे कोई ऑर्डर कोनी',
-  guestOrdersEmptySubtitle:
-    'थारे ऑर्डर, इनवॉइस अर डिलीवरी इतिहास एकई जगह देखण खातर साइन इन करो।',
+  guestOrdersEmptySubtitle: 'थारे ऑर्डर, इनवॉइस अर डिलीवरी इतिहास एकई जगह देखण खातर साइन इन करो।',
   guestOrdersEmptyCta: 'ऑर्डर देखण खातर साइन इन करो',
   guestCoinsTitle: 'थारे कॉइन तैयार हैं',
-  guestCoinsSubtitle:
-    'थारो Z-कॉइन बैलेंस, पासबुक अर रिवॉर्ड देखण खातर साइन इन करो।',
+  guestCoinsSubtitle: 'थारो Z-कॉइन बैलेंस, पासबुक अर रिवॉर्ड देखण खातर साइन इन करो।',
 };

@@ -74,6 +74,13 @@ export const en: TranslationDictionary = {
   storeIssueBrowse: 'Browse',
   emptyCartTitle: 'Your cart is empty',
   emptyCartSubtitle: 'Add groceries or daily essentials from a Makrana store to get started.',
+  emptyCatalogueTitle: 'Nothing in stock right now',
+  emptyCatalogueSubtitle:
+    'This store has no items available at the moment. Try again shortly, or browse another store.',
+  emptyCatalogueCta: 'Try again',
+  noResultsTitle: 'No matches',
+  noResultsSubtitle:
+    'Nothing matched this search or category. Try a different word or clear the filter.',
   browseStoresBtn: 'Browse stores',
   billSummaryTitle: 'Bill summary',
   subtotalLabel: 'Item subtotal',
@@ -140,6 +147,5 @@ export const en: TranslationDictionary = {
     'Sign in to see your orders, invoices and delivery history in one place.',
   guestOrdersEmptyCta: 'Sign in to view orders',
   guestCoinsTitle: 'Your coins are waiting',
-  guestCoinsSubtitle:
-    'Sign in to see your Z-Coin balance, passbook and rewards.',
+  guestCoinsSubtitle: 'Sign in to see your Z-Coin balance, passbook and rewards.',
 };
