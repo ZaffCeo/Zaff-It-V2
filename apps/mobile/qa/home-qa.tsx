@@ -7,7 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-import { CustomerHomeScreen } from '../src/screens/customer/CustomerHomeScreen';
+import { CustomerHomeScreen } from '../src/screens/customer/home/CustomerHomeScreen';
 
 const Stack = createNativeStackNavigator();
 

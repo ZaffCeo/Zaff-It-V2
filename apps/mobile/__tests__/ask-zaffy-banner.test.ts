@@ -37,7 +37,7 @@ const ROOT = join(import.meta.dirname, '..', 'src');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 
 const BANNER = read('components/AskZaffyBanner.tsx');
-const HOME = read('screens/customer/CustomerHomeScreen.tsx');
+const HOME = read('screens/customer/home/CustomerHomeScreen.tsx');
 
 /**
  * A catalogue of `n` distinct products.

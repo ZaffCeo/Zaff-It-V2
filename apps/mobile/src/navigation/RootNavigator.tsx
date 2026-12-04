@@ -9,7 +9,7 @@ import { useCartThumbnails } from '@/core/navigation/useCartThumbnails';
 import { computeLocalCartTotalsPaise, formatPaise } from '@/store/useAppStore';
 import { SplashAndOnboardingScreen } from '@/screens/customer/auth/SplashAndOnboardingScreen';
 import { LoginOtpScreen } from '@/screens/customer/auth/LoginOtpScreen';
-import { CustomerHomeScreen } from '@/screens/customer/CustomerHomeScreen';
+import { CustomerHomeScreen } from '@/screens/customer/home/CustomerHomeScreen';
 import { OrdersAndSupportScreen } from '@/screens/customer/orders/OrdersAndSupportScreen';
 import { CartCheckoutScreen } from '@/screens/customer/cart/CartCheckoutScreen';
 import { AccountComplianceScreen } from '@/screens/customer/account/AccountComplianceScreen';
@@ -23,7 +23,7 @@ import { NotificationCenterScreen } from '@/screens/customer/account/Notificatio
 import { RequestItScreen } from '@/screens/customer/orders/RequestItScreen';
 import { VipConciergeScreen } from '@/screens/customer/account/VipConciergeScreen';
 import { ZaffyChatScreen } from '@/screens/customer/support/ZaffyChatScreen';
-import { RazorpayCheckoutScreen } from '@/screens/customer/RazorpayCheckoutScreen';
+import { RazorpayCheckoutScreen } from '@/screens/customer/cart/RazorpayCheckoutScreen';
 import { RatingTipScreen } from '@/screens/customer/orders/RatingTipScreen';
 import { InviteScreen } from '@/screens/customer/account/InviteScreen';
 import { ProScreen } from '@/screens/customer/account/ProScreen';

@@ -198,7 +198,7 @@ test('the medicine tile does not promise checkout it cannot reach', () => {
 test('the replace-basket modal uses its own button labels', () => {
   // homeReplaceBasketCancel / Confirm were declared in all four locales and
   // never rendered: the modal fell back to the generic Cancel / Confirm.
-  const src = read('screens/customer/CustomerHomeScreen.tsx');
+  const src = read('screens/customer/home/CustomerHomeScreen.tsx');
   assert.match(src, /label=\{t\.homeReplaceBasketCancel\}/);
   assert.match(src, /label=\{t\.homeReplaceBasketConfirm\}/);
 });

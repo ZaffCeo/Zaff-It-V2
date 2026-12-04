@@ -87,6 +87,20 @@ module.exports = {
       to: { path: '(^|/)features/' },
     },
     {
+      // Every customer screen lives under a domain folder (account, auth, cart,
+      // discovery, home, orders, services, support). Two used to sit loose in
+      // screens/customer/ itself, which made the structure read as half-done.
+      // Exceptions are domains of exactly one: root-level role screens
+      // (merchant/, rider/, admin/) are already grouped.
+      name: 'customer-screens-live-in-a-domain-folder',
+      comment:
+        'A screen directly in screens/customer/ has no domain. Put it in the ' +
+        'folder for the part of the app it belongs to.',
+      severity: 'error',
+      from: { path: '^apps/mobile/src/screens/customer/[^/]+\\.tsx$' },
+      to: { path: '$' },
+    },
+    {
       name: 'no-screens-importing-screens',
       comment:
         'Screens must stay independent: navigation links them, not each other. ' +

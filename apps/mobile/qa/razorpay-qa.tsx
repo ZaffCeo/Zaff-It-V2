@@ -9,7 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-import { RazorpayCheckoutScreen } from '../src/screens/customer/RazorpayCheckoutScreen';
+import { RazorpayCheckoutScreen } from '../src/screens/customer/cart/RazorpayCheckoutScreen';
 
 const Stack = createNativeStackNavigator();
 
