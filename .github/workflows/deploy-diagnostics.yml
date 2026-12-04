@@ -56,6 +56,28 @@ jobs:
             fi
           done
 
+      - name: Were they saved as Variables instead
+        env:
+          V_TOKEN: ${{ vars.CLOUDFLARE_API_TOKEN }}
+          V_ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          found=0
+          for pair in "CLOUDFLARE_API_TOKEN|$V_TOKEN" "CLOUDFLARE_ACCOUNT_ID|$V_ACCOUNT"; do
+            name=${pair%%|*}; val=${pair#*|}
+            if [ -n "$val" ]; then
+              found=1
+              echo "::warning title=found as a VARIABLE, not a secret::$name exists in vars.*"
+            fi
+          done
+          if [ "$found" = "1" ]; then
+            echo ""
+            echo "These are Variables, not Secrets. Either move them to the Secrets"
+            echo "tab, or change the workflow to read vars.CLOUDFLARE_API_TOKEN —"
+            echo "but a deploy token should be a secret, so moving them is correct."
+          else
+            echo "::notice title=not variables::vars.CLOUDFLARE_* are also empty"
+          fi
+
       - name: Fail if the two the workflow needs are not usable
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -128,24 +150,3 @@ jobs:
       # through `vars.*` — a different context that `secrets.*` never sees. That
       # mistake is invisible everywhere else: the log says EMPTY, the UI says
       # the value is saved, and both are true.
-      - name: Were they saved as Variables instead
-        env:
-          V_TOKEN: ${{ vars.CLOUDFLARE_API_TOKEN }}
-          V_ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          found=0
-          for pair in "CLOUDFLARE_API_TOKEN|$V_TOKEN" "CLOUDFLARE_ACCOUNT_ID|$V_ACCOUNT"; do
-            name=${pair%%|*}; val=${pair#*|}
-            if [ -n "$val" ]; then
-              found=1
-              echo "::warning title=found as a VARIABLE, not a secret::$name exists in vars.*"
-            fi
-          done
-          if [ "$found" = "1" ]; then
-            echo ""
-            echo "These are Variables, not Secrets. Either move them to the Secrets"
-            echo "tab, or change the workflow to read vars.CLOUDFLARE_API_TOKEN —"
-            echo "but a deploy token should be a secret, so moving them is correct."
-          else
-            echo "::notice title=not variables::vars.CLOUDFLARE_* are also empty"
-          fi
