@@ -77,6 +77,23 @@ test('the grid keeps two columns and the banner row is full width', () => {
   assert.match(home, /item\.items\.length === 1 \? <View style=\{styles\.gridSpacer\} \/> : null/);
 });
 
+test('a short catalogue still gets the banner (production regression)', () => {
+  /*
+   * The first version required more than `ASK_ZAFFY_AFTER_ROWS * 2` products,
+   * so a 6-item catalogue — exactly what production serves, because the home
+   * screen loads a single store — rendered no banner at all. The CTA was
+   * invisible where it mattered. This pins the fix: depth is a minimum, and a
+   * short grid gets the card at its end.
+   */
+  const home = code(HOME);
+  const chunker = home.slice(home.indexOf('const homeRows'), home.indexOf('const homeRows') + 1600);
+  assert.equal(/hasMoreBelow/.test(chunker), false, 'the has-more-below gate is back — short catalogues lose the banner');
+  assert.match(chunker, /Math\.min\(ASK_ZAFFY_AFTER_ROWS, rows\.length\)/);
+  assert.match(chunker, /rows\.splice\(insertAt, 0, \{ kind: 'banner'/);
+  // Only an empty catalogue is allowed to skip the card.
+  assert.match(chunker, /if \(rows\.length === 0\) return rows;/);
+});
+
 test('motion stays on the native driver and animates only transform/opacity', () => {
   const banner = code(BANNER);
   // Every timing/spring call site in the file, split on the call keyword.
