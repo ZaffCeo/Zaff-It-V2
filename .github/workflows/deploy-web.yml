@@ -106,6 +106,32 @@ jobs:
             fi
           done
 
+      # Reports the three scopes the value could be sitting in, with lengths and
+      # a 4-character prefix only. Added after the value was added under
+      # Settings -> Environments -> Cloudflare and again under repository
+      # secrets, and the deploy job still saw all eight names empty with no
+      # environment reference — which should be impossible if either write
+      # landed. Distinguishing 'written to a scope this job cannot read' from
+      # 'never written' needs this, because the API refuses to list secrets.
+      - name: Where is the value actually
+        env:
+          REPO_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ENV_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          REPO: ${{ github.repository }}
+          EVENT_REF: ${{ github.ref }}
+        run: |
+          report () {
+            if [ -n "$2" ]; then
+              echo "::notice title=$1::RESOLVES length ${#2} prefix ${2:0:4}"
+            else
+              echo "::notice title=$1::EMPTY"
+            fi
+          }
+          report "repository scope, CLOUDFLARE_API_TOKEN" "$REPO_TOKEN"
+          report "run context, CLOUDFLARE_API_TOKEN" "$ENV_TOKEN"
+          echo "::notice title=run context::actor=$ACTOR repo=$REPO ref=$EVENT_REF"
+
       - name: Check deploy credentials
         id: creds
         run: |
