@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -20,6 +20,7 @@ import {
 import { useAppStore } from '@/store/useAppStore';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { EmptyState, ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
+import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import type { CustomerStackParamList } from '@/navigation/types';
 
 type NotificationRow = {
@@ -57,54 +58,44 @@ export const NotificationCenterScreen: React.FC = () => {
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
   const setUnreadCount = useAppStore((s) => s.setUnreadNotificationCount);
 
-  const [rows, setRows] = useState<NotificationRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const syncUnread = useCallback(
+    (list: NotificationRow[]) => {
+      setUnreadCount(list.filter((r) => r.read_at === null).length);
+    },
+    [setUnreadCount],
+  );
 
-  const syncUnread = useCallback((list: NotificationRow[]) => {
-    setUnreadCount(list.filter((r) => r.read_at === null).length);
-  }, [setUnreadCount]);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setErrorMsg(null);
-    try {
+  const notifications = useAsyncData<NotificationRow[]>({
+    initial: [],
+    load: useCallback(async () => {
       if (!isSupabaseConfigured()) {
-        setErrorMsg('Backend unavailable. Please check your internet connection.');
-        return;
+        throw new Error('Backend unavailable. Please check your internet connection.');
       }
       const { data, error } = await supabase
         .from('notifications')
         .select('id, kind, title, body, data, read_at, created_at')
         .order('created_at', { ascending: false })
         .limit(60);
-      if (error) {
-        setErrorMsg(error.message);
-        return;
-      }
+      // Supabase resolves with { error } rather than rejecting; rethrow so the
+      // hook owns the failure path like it does for anything else.
+      if (error) throw error;
       const list = (data ?? []) as NotificationRow[];
-      setRows(list);
       syncUnread(list);
-    } catch {
-      setErrorMsg('Could not load. Please retry.');
-    } finally {
-      setLoading(false);
-    }
-  }, [syncUnread]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+      return list;
+    }, [syncUnread]),
+  });
+  const rows = notifications.data;
+  const loading = notifications.loading;
+  const errorMsg = notifications.error;
+  const setRows = notifications.setData;
 
   const markRead = async (row: NotificationRow) => {
     if (row.read_at !== null) return;
-    setRows((prev) => {
-      const next = prev.map((r) =>
-        r.id === row.id ? { ...r, read_at: new Date().toISOString() } : r,
-      );
-      syncUnread(next);
-      return next;
-    });
+    const next = rows.map((r) =>
+      r.id === row.id ? { ...r, read_at: new Date().toISOString() } : r,
+    );
+    setRows(next);
+    syncUnread(next);
     await supabase
       .from('notifications')
       .update({ read_at: new Date().toISOString() })
@@ -113,11 +104,9 @@ export const NotificationCenterScreen: React.FC = () => {
 
   const markAllRead = async () => {
     const nowIso = new Date().toISOString();
-    setRows((prev) => {
-      const next = prev.map((r) => ({ ...r, read_at: r.read_at ?? nowIso }));
-      syncUnread(next);
-      return next;
-    });
+    const next = rows.map((r) => ({ ...r, read_at: r.read_at ?? nowIso }));
+    setRows(next);
+    syncUnread(next);
     await supabase
       .from('notifications')
       .update({ read_at: nowIso })
@@ -155,7 +144,7 @@ export const NotificationCenterScreen: React.FC = () => {
       </View>
 
       {errorMsg ? (
-        <ErrorRetryBanner message={errorMsg} retryLabel="Retry" onRetry={load} mode="light" />
+        <ErrorRetryBanner message={errorMsg} retryLabel="Retry" onRetry={() => void notifications.reload()} mode="light" />
       ) : null}
 
       <ScrollView contentContainerStyle={styles.listWrap} showsVerticalScrollIndicator={false}>

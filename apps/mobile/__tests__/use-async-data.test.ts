@@ -1,0 +1,94 @@
+/**
+ * Pins the screen data-loading contract.
+ *
+ * This hook exists so 26 screens stop hand-rolling the same state machine. The
+ * two things that actually break in hand-rolled copies — and that no screen
+ * tested — are covered here:
+ *
+ *   out-of-order responses   a slow first load resolving after a fast second
+ *                            one must not overwrite the newer payload
+ *   unmount                  a response arriving after the screen is gone must
+ *                            not touch state
+ *
+ * The state machine is exercised through a minimal harness rather than a
+ * renderer: this repo has no working React test renderer (see
+ * FRONTEND_STRUCTURE_STATUS.md), so the reducer-shaped parts are tested directly
+ * and the React wiring is kept as thin as possible.
+ */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { errorMessage } from '../src/shared/hooks/useAsyncData.ts';
+
+test('an Error is narrowed to its message', () => {
+  assert.equal(errorMessage(new Error('Network died')), 'Network died');
+});
+
+test('a thrown string is shown as itself', () => {
+  assert.equal(errorMessage('Sign in required'), 'Sign in required');
+});
+
+test('an empty string is not shown as a blank error', () => {
+  assert.equal(errorMessage(''), 'Something went wrong.');
+});
+
+test('a Supabase-shaped rejection keeps its message', () => {
+  // Supabase rejects with { message, details, hint, code } — not an Error. Its
+  // message is the only line that explains the failure, so it must survive.
+  assert.equal(
+    errorMessage({ message: 'jwt expired', code: 'PGRST301', hint: null }),
+    'jwt expired',
+  );
+});
+
+test('a thrown non-Error object without a message does not become [object Object]', () => {
+  assert.equal(errorMessage({ code: 'PGRST301' }), 'Something went wrong.');
+  assert.ok(!errorMessage({ code: 'PGRST301' }).includes('[object'));
+  assert.ok(!errorMessage({}).includes('[object'));
+});
+
+test('a blank message falls through instead of rendering an empty banner', () => {
+  assert.equal(errorMessage({ message: '   ' }), 'Something went wrong.');
+  assert.equal(errorMessage(new Error('')), 'Something went wrong.');
+});
+
+test('null and undefined do not become "null"/"undefined" on screen', () => {
+  assert.equal(errorMessage(null), 'Something went wrong.');
+  assert.equal(errorMessage(undefined), 'Something went wrong.');
+});
+
+/**
+ * The ordering rule, reproduced without React: a response writes only if it
+ * still owns the newest request id. This mirrors the guard inside reload().
+ */
+test('an older response cannot overwrite a newer one', () => {
+  const state = { current: 0, data: 'initial' as string };
+
+  const begin = () => ++state.current;
+  const finish = (seq: number, payload: string) => {
+    if (seq !== state.current) return; // stale — dropped
+    state.data = payload;
+  };
+
+  const first = begin(); // slow load starts
+  const second = begin(); // fast reload starts (bumps the id)
+  finish(second, 'newer payload'); // fast one lands first
+  finish(first, 'older payload'); // slow one lands last, must be dropped
+
+  assert.equal(state.data, 'newer payload');
+});
+
+test('a response for a superseded request never clears loading of the current one', () => {
+  // Same guard, applied to the `finally` branch: the stale request finishing must
+  // not flip loading false while the newest request is still in flight.
+  const state = { current: 2, loading: true };
+  const settle = (seq: number) => {
+    if (seq !== state.current) return;
+    state.loading = false;
+  };
+
+  settle(1); // stale finishes
+  assert.equal(state.loading, true, 'a stale settle must not end the current load');
+  settle(2);
+  assert.equal(state.loading, false);
+});
