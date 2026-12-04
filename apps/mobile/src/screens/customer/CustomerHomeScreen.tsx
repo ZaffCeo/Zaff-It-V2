@@ -1265,13 +1265,14 @@ export const CustomerHomeScreen: React.FC = () => {
 
       {/* Stores near you — real stores */}
       <View style={styles.rowSection}>
-        <View style={styles.sectionHeaderRow}>
-          <View style={styles.rowTitleWrap}>
-            <Ionicons name="storefront-outline" size={16} color={BRAND_COLORS.goldenYellowPressed} />
-            <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-              {t.homeStoresNearYou}
-            </Text>
-          </View>
+        {/* A plain block, not `sectionHeaderRow`: that row is `space-between`
+            and existed only to hold the count on the opposite side. With the
+            count moved below, a single-child row pushes the count away. */}
+        <View style={styles.rowTitleWrap}>
+          <Ionicons name="storefront-outline" size={16} color={BRAND_COLORS.goldenYellowPressed} />
+          <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
+            {t.homeStoresNearYou}
+          </Text>
         </View>
         {/*
           Moved out of the title row: in Hindi the section title is far longer

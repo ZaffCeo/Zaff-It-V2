@@ -29,8 +29,30 @@ const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
  * duplicated across screens and four dictionaries, so a curated list always
  * goes stale.
  */
+const SCANNED_DIRS = [
+  'screens/customer',
+  // Stage 3 moved the home screen's rows, cards and data into the feature
+  // folder. This list used to point at `screens/customer/home`, which no
+  // longer exists — and `readdirSync` threw, which is the good outcome. If a
+  // future move leaves a stale path here, the test must fail rather than
+  // quietly scan fewer files and pass.
+  'features/home',
+  'i18n',
+  'components',
+];
+
 function customerUiFiles(): string[] {
   const out: string[] = [];
+  for (const dir of SCANNED_DIRS) {
+    try {
+      readdirSync(join(ROOT, dir), { withFileTypes: true });
+    } catch {
+      throw new Error(
+        `customer-copy test: scanned directory "${dir}" does not exist. ` +
+          `If the code moved, update SCANNED_DIRS — do not delete the entry.`,
+      );
+    }
+  }
   const walk = (dir: string) => {
     for (const entry of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
       const rel = `${dir}/${entry.name}`;
@@ -38,10 +60,7 @@ function customerUiFiles(): string[] {
       else if (/\.tsx?$/.test(entry.name)) out.push(rel);
     }
   };
-  walk('screens/customer');
-  walk('screens/customer/home');
-  walk('i18n');
-  walk('components');
+  for (const dir of SCANNED_DIRS) walk(dir);
   return out;
 }
 
@@ -103,11 +122,7 @@ test('guest mode never shows a fake phone number or a destructive account action
     const idx = account.indexOf(marker);
     assert.notEqual(idx, -1, `${marker} disappeared — update this test`);
     const window = account.slice(Math.max(0, idx - 400), idx);
-    assert.match(
-      window,
-      /!isGuest/,
-      `${marker} must be guarded by !isGuest`,
-    );
+    assert.match(window, /!isGuest/, `${marker} must be guarded by !isGuest`);
   }
 });
 
