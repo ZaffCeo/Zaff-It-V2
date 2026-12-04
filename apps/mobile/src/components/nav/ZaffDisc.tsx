@@ -1,135 +1,218 @@
 /**
- * The raised ZAFF disc.
+ * The raised ZAFF disc — the centre action of the bottom bar.
  *
- * ## What the reference shows
+ * ## Layers, bottom to top
  *
- * A gold sphere, not a flat gold circle. Its light comes from the upper left: the
- * top-left quadrant is a bright `#F5C518`-ish gold and the bottom right falls to a
- * deep amber `#C98A05`. There is a soft specular highlight at about 10 o'clock,
- * just inside the ring. The mark on it (the infinity over "ZAFF") is a dark
- * chocolate `#3D2A00`, not black — on a saturated gold, black reads as a hole and
- * the reference's mark clearly has warmth to it.
+ *   1. Ambient gold shadow, painted by the disc's own `shadow*` props.
+ *   2. A 66dp circle filled with the brand gradient (`#FFD600 → #FFC703`).
+ *   3. A 3dp white rim, drawn as an *inset* border so the disc's outer diameter
+ *      stays exactly 66dp — which is what the cradle geometry is cut for.
+ *   4. The infinity mark, then the "ZAFF" wordmark.
  *
- * Around the gold sits a **pure white ring, 3dp wide**. Outside that, a wide warm
- * bloom. The bloom is not a traditional drop shadow: it is a radial gold haze that
- * reaches a good 26dp past the ring and visibly tints the petal's glass around the
- * disc. That haze is separate from the disc (see `DISC_BLOOM` below) because it has
- * to paint *over* the petal while the disc paints over the bloom.
+ * ## Two things that are easy to get wrong
  *
- * ## Why the disc is its own component
+ * **The rim is inset.** React Native's `borderWidth` grows inward. Drawing the
+ * rim as an absolutely-positioned overlay circle of `DISC_SIZE + 6` would make
+ * the disc 72dp in the layout while the notch was cut for 66 — and the disc
+ * would overlap the bar's edge. One number (`DISC_SIZE`) governs both here.
  *
- * It is the only element in the dock that overlaps two surfaces — the page above
- * the petal and the petal itself. Keeping it separate from the bar means the bar's
- * layout never has to know the disc's size, and the bar can be a plain stadium with
- * no notch cut into it.
+ * **`overflow: 'hidden'` is required for the rim to be round on Android.** A
+ * bordered circle without it renders the border as a rounded square on some
+ * devices; the descendants are just the mark and text, neither of which is
+ * clipped by the curve.
+ *
+ * ## Motion
+ *
+ * Press scales to 0.94 and back on a spring; the active state lifts the disc 2dp
+ * and deepens its halo. Both are `transform`/`opacity` only, so they run on the
+ * UI thread and cannot be starved while a product list is still virtualising.
+ * Reduce-motion is honoured: the springs snap and the halo holds a fixed value.
  */
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useRef } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Text } from '@/components/LocalizedText';
+import { MOTION } from '@zaff-it/shared/tokens';
 import { ZaffDiscMark } from './ZaffDiscMark';
-import { DISC_RING, DISC_SIZE } from './navMetrics';
+import { DISC_RIM, DISC_SIZE } from './notchGeometry';
 
-/** The gold's light end (upper left) — sampled from the reference at 1 o'clock. */
-const GOLD_LIGHT = '#F7CE22';
-/** The gold's mid tone, which is most of the sphere. */
-const GOLD = '#F0B90B';
-/** The gold's dark end (lower right). */
-const GOLD_DEEP = '#D29105';
-/** The mark's ink. Warm chocolate, sampled from the reference's "ZAFF". */
-export const DISC_INK = '#3D2A00';
+/**
+ * Gradient stops, exactly as specified. These are the two brand yellows; they
+ * are written as literals rather than tokens because the disc is the one place
+ * in the app where the *falloff* is part of the identity (a single flat brand
+ * fill reads as plastic, two stops read as metal).
+ */
+const GRADIENT_FROM = '#FFD600';
+const GRADIENT_TO = '#FFC703';
+
+/**
+ * Ink for the mark and wordmark. Near-black with a warm bias, so it reads as
+ * engraved into the gold rather than printed on top of it.
+ */
+const DISC_INK = '#2A1F00';
 
 export interface ZaffDiscProps {
-  /** Diameter including the white ring. Defaults to the measured 106dp. */
-  size?: number;
+  /** Whether the route this disc opens is currently focused. */
+  focused: boolean;
+  onPress: () => void;
+  onLongPress: () => void;
+  /** Hint for screen readers; the route's own label. */
+  accessibilityLabel: string;
+  /** Haptics / celebration hook. Called on every press, before `onPress`. */
+  onPressFeedback?: () => void;
+  /** Snap all motion to its end state. */
+  reduceMotion?: boolean;
 }
 
-export function ZaffDisc({ size = DISC_SIZE }: ZaffDiscProps): React.ReactElement {
+export function ZaffDisc({
+  focused,
+  onPress,
+  onLongPress,
+  accessibilityLabel,
+  onPressFeedback,
+  reduceMotion = false,
+}: ZaffDiscProps): React.ReactElement {
+  const press = useRef(new Animated.Value(1)).current;
+  const lift = useRef(new Animated.Value(focused ? 1 : 0)).current;
+
   /*
-   * The gold's diameter is the outer size minus both sides of the ring.
-   *
-   * The ring is drawn as the container's `backgroundColor` and the gold is an
-   * inset child, so the two are concentric by construction. Drawing the ring as a
-   * `borderWidth` would also work but React Native insets borders, which makes
-   * the arithmetic for "gold diameter" depend on the platform's box model — and
-   * the mark's size is derived from the gold diameter.
+   * `focused` can change from outside a press (deep link, programmatic
+   * navigation, the back gesture). The effect is a spring rather than a
+   * `setValue` so the disc eases into a new state instead of jumping.
    */
-  const goldSize = size - DISC_RING * 2;
-  const markSize = Math.round(goldSize * 0.34);
+  React.useEffect(() => {
+    if (reduceMotion) {
+      lift.setValue(focused ? 1 : 0);
+      return;
+    }
+    Animated.spring(lift, {
+      toValue: focused ? 1 : 0,
+      damping: MOTION.spring.damping,
+      stiffness: MOTION.spring.stiffness,
+      mass: MOTION.spring.mass,
+      useNativeDriver: true,
+    }).start();
+  }, [focused, lift, reduceMotion]);
+
+  const handlePressIn = useCallback(() => {
+    if (reduceMotion) return;
+    Animated.timing(press, {
+      toValue: 0.94,
+      duration: MOTION.fast,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start();
+  }, [press, reduceMotion]);
+
+  const handlePressOut = useCallback(() => {
+    if (reduceMotion) return;
+    Animated.spring(press, {
+      toValue: 1,
+      damping: MOTION.springSnappy.damping,
+      stiffness: MOTION.springSnappy.stiffness,
+      mass: MOTION.springSnappy.mass,
+      useNativeDriver: true,
+    }).start();
+  }, [press, reduceMotion]);
+
+  const handlePress = useCallback(() => {
+    onPressFeedback?.();
+    onPress();
+  }, [onPress, onPressFeedback]);
+
+  const translateY = lift.interpolate({ inputRange: [0, 1], outputRange: [0, -2] });
 
   return (
-    <View
-      style={[styles.ring, { width: size, height: size, borderRadius: size / 2 }]}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <LinearGradient
-        /*
-         * Diagonal, top-left to bottom-right. `start`/`end` are fractions of the
-         * box, and 0.15/0.1 → 0.85/0.9 keeps the brightest part of the ramp off the
-         * very edge, so the gold does not look like it has a lit rim of its own.
-         */
-        start={{ x: 0.15, y: 0.1 }}
-        end={{ x: 0.85, y: 0.9 }}
-        colors={[GOLD_LIGHT, GOLD, GOLD_DEEP]}
-        locations={[0, 0.55, 1]}
-        style={[styles.gold, { width: goldSize, height: goldSize, borderRadius: goldSize / 2 }]}
+    <Animated.View style={{ transform: [{ translateY }, { scale: press }] }}>
+      <Pressable
+        onPress={handlePress}
+        onLongPress={onLongPress}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={focused ? { selected: true } : {}}
+        // The disc is the largest target in the bar; a little horizontal slop
+        // makes it forgiving without stealing taps from its neighbours.
+        hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+        style={styles.disc}
       >
-        {/*
-          The specular. A small, very soft white wash in the upper left, drawn
-          under the mark. Without it the gradient alone reads as a flat vignette;
-          with it the sphere looks lit from outside the screen.
-        */}
         <LinearGradient
-          pointerEvents="none"
-          start={{ x: 0.1, y: 0 }}
-          end={{ x: 0.6, y: 0.7 }}
-          colors={['rgba(255,255,255,0.42)', 'rgba(255,255,255,0.06)', 'rgba(255,255,255,0)']}
-          locations={[0, 0.45, 1]}
-          style={[StyleSheet.absoluteFill, { borderRadius: goldSize / 2 }]}
+          colors={[GRADIENT_FROM, GRADIENT_TO]}
+          start={{ x: 0.15, y: 0 }}
+          end={{ x: 0.85, y: 1 }}
+          style={StyleSheet.absoluteFill}
         />
 
         {/*
-          The reference stacks two things on the gold: the infinity loop, then the
-          wordmark "ZAFF" beneath it. The loop alone (which an earlier revision
-          shipped) reads as a generic brand mark — the wordmark is what makes the
-          button say which app it belongs to.
-
-          Both are drawn at sizes derived from the gold's diameter so they scale as
-          one lockup: the loop is 34% of the gold and the word is 19% of it.
+          A single soft specular sweep across the upper-left. Two stops only —
+          more banding at this size than a highlight is worth.
         */}
-        <ZaffDiscMark size={markSize} color={DISC_INK} />
-        <Text
-          style={[styles.wordmark, { fontSize: Math.round(goldSize * 0.135) }]}
-          allowFontScaling={false}
-        >
-          ZAFF
-        </Text>
-      </LinearGradient>
-    </View>
+        <LinearGradient
+          colors={['rgba(255,255,255,0.42)', 'rgba(255,255,255,0)']}
+          start={{ x: 0.1, y: 0 }}
+          end={{ x: 0.55, y: 0.6 }}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+        />
+
+        <View style={styles.content} pointerEvents="none">
+          <ZaffDiscMark size={26} color={DISC_INK} />
+          <Text style={styles.wordmark} allowFontScaling={false}>
+            ZAFF
+          </Text>
+        </View>
+      </Pressable>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  ring: {
-    backgroundColor: '#FFFFFF',
+  disc: {
+    width: DISC_SIZE,
+    height: DISC_SIZE,
+    borderRadius: DISC_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  gold: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    // White rim. Inset, so the outer diameter stays DISC_SIZE.
+    borderWidth: DISC_RIM,
+    borderColor: '#FFFFFF',
+    // Required for a round border on Android (see the file header).
     overflow: 'hidden',
+    /*
+     * The ambient golden bloom.
+     *
+     * 24 / 0.55, up from 10 / 0.42. The reference's disc does not sit on the bar
+     * with a small lift underneath it — it throws a wide, warm haze that reaches
+     * roughly half the bar's height and visibly tints the glass around the cradle.
+     * That haze is most of why the disc reads as a light source rather than as a
+     * sticker, so it is worth the wider radius.
+     *
+     * The earlier, tighter value existed because a strong shadow on the *old*
+     * opaque plate pooled against the notch wall and read as a seam. The plate is
+     * gone and the ground is now glass, which diffuses the shadow instead of
+     * trapping it.
+     */
+    shadowColor: '#FFB020',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.55,
+    shadowRadius: 24,
+    elevation: 14,
   },
-  /*
-   * The wordmark. Heavy and tightly tracked — the reference's "ZAFF" is unspaced
-   * enough that the four letters read as one block, and its weight matches the loop's
-   * stem so the lockup looks drawn rather than typed on.
-   */
+  content: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   wordmark: {
-    color: DISC_INK,
-    fontWeight: '800',
+    // 9.5dp at 900 weight is the smallest size at which "ZAFF" stays four
+    // separate letters on a 66dp disc. Below this it reads as a bar.
+    fontSize: 9.5,
+    lineHeight: 11,
+    fontWeight: '900',
     letterSpacing: 0.5,
+    color: DISC_INK,
     marginTop: 1,
-    includeFontPadding: false,
   },
 });
+
+export default ZaffDisc;

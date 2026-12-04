@@ -1,14 +1,10 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { PremiumTabBar } from '@/components/PremiumTabBar';
 import { useNavigationState } from '@react-navigation/native';
-import { ZaffTabBar, type DockTab } from '@/components/nav/ZaffTabBar';
-import { StickyCartPill } from '@/components/nav/StickyCartPill';
-import { isCartVisibleOn } from '@/components/nav/cartVisibility';
-import { PETAL_BOTTOM, PETAL_HEIGHT, PILL_GAP } from '@/components/nav/navMetrics';
+import { ZaffTabBar } from '@/components/nav/ZaffTabBar';
 import { useCartThumbnails } from '@/components/nav/useCartThumbnails';
 import { computeLocalCartTotalsPaise, formatPaise } from '@/store/useAppStore';
 import { SplashAndOnboardingScreen } from '@/screens/customer/SplashAndOnboardingScreen';
@@ -188,6 +184,16 @@ const CustomerTabs: React.FC = () => {
    */
   const cartThumbnails = useCartThumbnails();
 
+  const [cartPulseKey, setCartPulseKey] = React.useState(0);
+  const lastCartSignature = React.useRef<string>('');
+
+  React.useEffect(() => {
+    const signature = cartItems.map((i) => `${i.productId}:${i.quantity}`).join('|');
+    if (signature === lastCartSignature.current) return;
+    lastCartSignature.current = signature;
+    if (cartItems.length > 0) setCartPulseKey((k) => k + 1);
+  }, [cartItems]);
+
   const navigationForCart = React.useRef<{
     navigate: (name: 'CartTab') => void;
   } | null>(null);
@@ -198,82 +204,47 @@ const CustomerTabs: React.FC = () => {
         navigationForCart.current = props.navigation as unknown as {
           navigate: (name: 'CartTab') => void;
         };
-
-        /*
-         * The five routes, in the order the dock paints them. The ZAFF/account
-         * route is kept in the middle so the disc lands between Explore and Basket,
-         * which is the reference's arrangement (Home · Explore · ZAFF · Basket ·
-         * Orders).
-         *
-         * The disc itself is not one of the four tabs — it is a separate control
-         * that opens the account route. `activeIndex` therefore maps the *selected*
-         * route onto the four-label order, and the account route is not one of them.
-         */
-        const tabs: DockTab[] = [
-          { key: 'HomeTab', label: 'Home', icon: 'home-outline', iconActive: 'home' },
-          { key: 'ExploreTab', label: 'Explore', icon: 'compass-outline', iconActive: 'compass' },
-          {
-            key: 'CartTab',
-            label: 'Basket',
-            icon: 'basket-outline',
-            iconActive: 'basket',
-            badge: cartCount > 0 ? cartCount : undefined,
-          },
-          { key: 'TrackingTab', label: 'Orders', icon: 'receipt-outline', iconActive: 'receipt' },
-        ];
-
-        const routeName = props.state.routes[props.state.index]?.name ?? 'HomeTab';
-        const dockIndex = Math.max(
-          0,
-          tabs.findIndex((t) => t.key === routeName),
-        );
-
-        const onSelect = (index: number) => {
-          const target = tabs[index];
-          if (target) props.navigation.navigate(target.key as never);
-        };
-
         return (
-          <View style={styles.dockHost} pointerEvents="box-none">
-            {/*
-              The pill floats above the dock. It is rendered here — by the same
-              navigator that owns the dock — so both share one hide/show signal and
-              can never slide out of step.
-
-              `cartVisibility` decides whether a basket belongs on the current
-              screen; the pill simply renders nothing when it does not.
-            */}
-            {cartSummary && isCartVisibleOn(focusedRouteName) ? (
-              <StickyCartPill
-                itemCount={cartSummary.itemCount}
-                totalPaise={cartSummary.totalPaise}
-                remainingForFreePaise={cartSummary.remainingForFreePaise}
-                formatPaise={formatPaise}
-                itemsLabel={cartSummary.itemCount === 1 ? 'Item' : 'Items'}
-                deliveryHint={`Add ${formatPaise(cartSummary.remainingForFreePaise)} for Free Delivery`}
-                deliveryUnlockedLabel="Free delivery unlocked"
-                ctaLabel="Basket →"
-                onPressCta={() => navigationForCart.current?.navigate('CartTab')}
-                onPress={() => navigationForCart.current?.navigate('CartTab')}
-                thumbnails={cartThumbnails.visible}
-                overflowCount={cartThumbnails.overflow}
-                /*
-                 * Sitting this far above the dock's own box: the dock is
-                 * `PETAL_HEIGHT + PETAL_BOTTOM + inset` tall and the pill needs
-                 * `PILL_GAP` of clear page above the petal's top edge.
-                 */
-                bottomOffset={PETAL_HEIGHT + PETAL_BOTTOM + PILL_GAP}
-              />
-            ) : null}
-
-            <ZaffTabBar
-              tabs={tabs}
-              activeIndex={dockIndex}
-              onSelect={onSelect}
-            />
-          </View>
+          <ZaffTabBar
+            {...props}
+            cartPulseKey={cartPulseKey}
+            /*
+             * `CustomerTabs` is the only route that means "the tabs are showing";
+             * anything else is a screen pushed over them and gets to decide
+             * whether a cart belongs there (see `cartVisibility.ts`).
+             */
+            focusedRouteName={focusedRouteName === 'CustomerTabs' ? undefined : focusedRouteName}
+            tone={
+              DARK_TABS.has(props.state.routes[props.state.index]?.name ?? '')
+                ? 'dark'
+                : 'cream'
+            }
+            cart={
+              cartSummary
+                ? {
+                    ...cartSummary,
+                    formatPaise,
+                    itemsLabel: cartSummary.itemCount === 1 ? 'Item' : 'Items',
+                    deliveryHint: `Add ${formatPaise(cartSummary.remainingForFreePaise)} for Free Delivery`,
+                    deliveryUnlockedLabel: 'Free delivery unlocked',
+                    ctaLabel: 'Basket →',
+                    onPressCta: () =>
+                      navigationForCart.current?.navigate('CartTab'),
+                    onPress: () => navigationForCart.current?.navigate('CartTab'),
+                    thumbnails: cartThumbnails.visible,
+                    overflowCount: cartThumbnails.overflow,
+                  }
+                : null
+            }
+          />
         );
       }}
+      /*
+       * No `tabBarStyle` here: react-navigation only applies it to its own
+       * `BottomTabBar`, and this navigator passes a custom `tabBar`. The dock
+       * positions itself (see `ZaffTabBar`'s `wrap` style), and each screen pads
+       * its content by `useBottomBarHeight()`.
+       */
       screenOptions={{
         headerShown: false,
       }}
@@ -458,6 +429,20 @@ function getRoleRootRoute(role: UserRole): keyof RootStackParamList {
   }
 }
 
+/**
+ * Customer tabs whose page ground is dark.
+ *
+ * The dock's ground is the page colour (see `ZaffTabBar`'s `tone` prop), so this
+ * is the only place that has to know which tabs are not cream. Keep it next to
+ * the navigator rather than in the dock: a new tab should have to declare its
+ * tone where it is registered, not by matching colours somewhere else.
+ *
+ * Empty today — every customer tab renders on `SURFACE_CREAM`. The set stays
+ * because a dark tab is a real possibility (and getting this wrong is exactly
+ * what put a dark band across a cream page); when one is added, name it here.
+ */
+const DARK_TABS = new Set<string>();
+
 export const RootNavigator: React.FC = () => {
   const hasCompletedOnboarding = useAppStore((s) => s.hasCompletedOnboarding);
   const userId = useAppStore((s) => s.userId);
@@ -494,18 +479,3 @@ export const RootNavigator: React.FC = () => {
     </RootStack.Navigator>
   );
 };
-
-const styles = StyleSheet.create({
-  /*
-   * The pill and the dock are both absolutely positioned, so this host only needs
-   * to be a transparent full-size box that lets touches through to the screen
-   * behind it. `pointerEvents="box-none"` on the element itself does that.
-   */
-  dockHost: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    top: 0,
-  },
-});
