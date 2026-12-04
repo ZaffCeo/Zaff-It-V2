@@ -5,15 +5,7 @@
  * preferences, legal & DPDP account deletion.
  */
 import React, { useCallback, useEffect, useState, useRef } from 'react';
-import {
-  Alert,
-  Image,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  View,
-} from 'react-native';
+import { Image, Modal, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -29,6 +21,7 @@ import {
 } from '@zaff-it/shared/tokens';
 
 import { styles } from './styles';
+import { usePasskeys } from './usePasskeys';
 import { useProfileName } from './useProfileName';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppStore } from '@/store/useAppStore';
@@ -63,28 +56,6 @@ type ProfileData = {
   phone: string | null;
 };
 
-/**
- * Passkey errors arrive as raw GoTrue codes ("passkey_disabled"). Map the
- * known ones to an actionable line; unknown errors keep the server text.
- */
-const friendlyPasskeyError = (raw: string, code?: string | null): string => {
-  // Stable GoTrue error codes first (CR r1), message text second.
-  const key = `${code ?? ''} ${raw}`;
-  if (/passkey_disabled|webauthn_disabled|passkeys?_?not_?enabled/i.test(key)) {
-    return 'Passkeys are not enabled on Zaff-It yet. Our team is turning them on.';
-  }
-  if (/previously_registered|already.*registered|duplicate|credential.*exists/i.test(key)) {
-    return 'This device already has a passkey for Zaff-It — try signing in with it.';
-  }
-  if (
-    /webauthn_not_supported|browser.*not.*support|not supported|unsupported|isSecureContext|NotAllowedError|SecurityError/i.test(
-      key,
-    )
-  ) {
-    return 'This device or browser cannot use passkeys right now.';
-  }
-  return raw;
-};
 
 export const AccountComplianceScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
@@ -144,13 +115,16 @@ export const AccountComplianceScreen: React.FC = () => {
   });
 
   const [comingSoonNote, setComingSoonNote] = useState<string | null>(null);
-  const [passkeyBusy, setPasskeyBusy] = useState(false);
-  const [passkeyMsg, setPasskeyMsg] = useState<string | null>(null);
-  const [passkeys, setPasskeys] = useState<
-    { id: string; friendly_name?: string; created_at: string; last_used_at?: string }[]
-  >([]);
-  const [passkeysLoading, setPasskeysLoading] = useState(false);
-  const [passkeyDeletingId, setPasskeyDeletingId] = useState<string | null>(null);
+
+  // Passkeys are self-contained: the hook owns its list, busy and message state.
+  const passkeysHook = usePasskeys({ userId });
+  const passkeyBusy = passkeysHook.busy;
+  const passkeyMsg = passkeysHook.message;
+  const passkeys = passkeysHook.passkeys;
+  const passkeysLoading = passkeysHook.loading;
+  const passkeyDeletingId = passkeysHook.deletingId;
+  const handleRegisterPasskey = passkeysHook.register;
+  const handleDeletePasskey = passkeysHook.remove;
 
   const initials = (profile.fullName ?? phone ?? 'Z')
     .replace(/[^a-zA-Z ]/g, ' ')
@@ -358,97 +332,9 @@ export const AccountComplianceScreen: React.FC = () => {
     signOutReset();
   };
 
-  const loadPasskeys = useCallback(async () => {
-    if (!isSupabaseConfigured() || userId === null) {
-      setPasskeys([]);
-      return;
-    }
-    setPasskeysLoading(true);
-    try {
-      const { data, error } = await supabase.auth.passkey.list();
-      if (error) {
-        setPasskeyMsg(friendlyPasskeyError(error.message, error.code));
-        return;
-      }
-      setPasskeys(Array.isArray(data) ? data : []);
-    } catch (e) {
-      setPasskeyMsg(e instanceof Error ? friendlyPasskeyError(e.message) : 'Could not load passkeys.');
-    } finally {
-      setPasskeysLoading(false);
-    }
-  }, [userId]);
 
-  const handleDeletePasskey = async (passkeyId: string) => {
-    if (passkeyDeletingId !== null) return;
-    Alert.alert(
-      'Remove passkey?',
-      'You will no longer be able to sign in with this passkey.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: async () => {
-            setPasskeyDeletingId(passkeyId);
-            setPasskeyMsg(null);
-            try {
-              const { error } = await supabase.auth.passkey.delete({ passkeyId });
-              if (error) {
-                setPasskeyMsg(friendlyPasskeyError(error.message, error.code));
-                return;
-              }
-              setPasskeys((prev) => prev.filter((p) => p.id !== passkeyId));
-              setPasskeyMsg('Passkey removed.');
-            } catch (e) {
-              setPasskeyMsg(e instanceof Error ? friendlyPasskeyError(e.message) : 'Could not remove passkey.');
-            } finally {
-              setPasskeyDeletingId(null);
-            }
-          },
-        },
-      ],
-    );
-  };
 
-  const handleRegisterPasskey = async () => {
-    if (passkeyBusy) return;
-    setPasskeyMsg(null);
-    if (Platform.OS !== 'web') {
-      setPasskeyMsg('Passkeys are only supported in the web browser. Use OTP sign-in on this device.');
-      return;
-    }
-    if (userId === null) {
-      setPasskeyMsg('Sign in first to add a passkey.');
-      return;
-    }
-    if (!isSupabaseConfigured()) {
-      setPasskeyMsg('Backend is not configured. Passkeys need Supabase Auth.');
-      return;
-    }
-    setPasskeyBusy(true);
-    try {
-      const { error } = await supabase.auth.registerPasskey();
-      if (error) {
-        setPasskeyMsg(friendlyPasskeyError(error.message, error.code));
-        return;
-      }
-      setPasskeyMsg('Passkey added. You can now sign in with fingerprint, face or PIN.');
-    } catch (e) {
-      setPasskeyMsg(
-        e instanceof Error ? friendlyPasskeyError(e.message) : 'Could not add passkey. Try again.',
-      );
-    } finally {
-      setPasskeyBusy(false);
-    }
-    // Refresh the list after a successful registration.
-    if (isSupabaseConfigured()) {
-      void loadPasskeys();
-    }
-  };
 
-  useEffect(() => {
-    void loadPasskeys();
-  }, [loadPasskeys]);
 
   const walletRupees =
     walletCoins === null ? '—' : `₹${(walletCoins / 10).toFixed(2)}`;
