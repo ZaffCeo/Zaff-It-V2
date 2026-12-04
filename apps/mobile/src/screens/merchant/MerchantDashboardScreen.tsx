@@ -23,9 +23,9 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-import { MerchantInsightsCard } from '@/screens/merchant/MerchantInsightsCard';
-import { MerchantKhataCard } from '@/screens/merchant/MerchantKhataCard';
-import { MerchantSettlementCard } from '@/screens/merchant/MerchantSettlementCard';
+import { MerchantInsightsCard } from '@/features/merchant/components/MerchantInsightsCard';
+import { MerchantKhataCard } from '@/features/merchant/components/MerchantKhataCard';
+import { MerchantSettlementCard } from '@/features/merchant/components/MerchantSettlementCard';
 import { DemoDataBanner } from '@/components/Chrome';
 
 export type ScreenLoadState = 'ready' | 'loading' | 'empty' | 'error';

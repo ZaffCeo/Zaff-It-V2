@@ -91,8 +91,10 @@ module.exports = {
       comment:
         'Screens must stay independent: navigation links them, not each other. ' +
         'When this was violated, a shared component was buried inside ' +
-        'ProductDetailScreen and imported by two other screens.',
-      severity: 'warn',
+        'ProductDetailScreen and imported by two other screens. The merchant ' +
+        'cards were the last five violations; they now live in ' +
+        'features/merchant/components, so this is blocking.',
+      severity: 'error',
       from: { path: '(^|/)screens/[^/]+/[^/]+\\.tsx$' },
       to: { path: '(^|/)screens/[^/]+/[^/]+\\.tsx$' },
     },

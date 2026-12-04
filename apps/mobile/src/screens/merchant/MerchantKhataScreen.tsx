@@ -33,8 +33,8 @@ import {
 
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
-import { MerchantKhataCard } from '@/screens/merchant/MerchantKhataCard';
-import { MerchantSettlementCard } from '@/screens/merchant/MerchantSettlementCard';
+import { MerchantKhataCard } from '@/features/merchant/components/MerchantKhataCard';
+import { MerchantSettlementCard } from '@/features/merchant/components/MerchantSettlementCard';
 
 type KhataDetail = {
   bound: boolean;
