@@ -43,8 +43,17 @@ jobs:
         run: npm run arch:check
 
 
+      # The gate must be the same lint the developers run, resolved from the
+      # lockfile. CI once failed here while `npm run lint` was green locally;
+      # the cause was a lockfile that no longer matched package.json, so `npm ci`
+      # installed a different @eslint/js than the one the repo was written for
+      # (10.x's recommended set adds no-useless-assignment and two others).
+      # Pinning the check to the locked version means a future drift shows up as
+      # a clear version mismatch in the log instead of a mystery lint failure.
       - name: ESLint (mobile src)
-        run: npx eslint apps/mobile/src
+        run: |
+          node -e "const v=require('@eslint/js/package.json').version; console.log('@eslint/js', v); if(!v.startsWith('9.')) { console.error('Expected the locked @eslint/js 9.x — run npm ci from the committed lockfile'); process.exit(1); }"
+          npx eslint apps/mobile/src
 
       # Renders the web export and asserts the feed geometry plus that all four
       # bottom tabs actually switch. This is the only check that can see a broken
