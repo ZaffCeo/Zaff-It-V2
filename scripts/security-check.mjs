@@ -39,7 +39,19 @@ const ROOT = process.cwd();
 const problems = [];
 const notes = [];
 
-const read = (p) => readFileSync(join(ROOT, p), 'utf8');
+/**
+ * A gate that reads a moved file crashes with ENOENT and the whole check exits
+ * non-zero with a stack trace, which reads as "security regression" in CI. Fail
+ * with the path instead, so a refactor is fixed by editing one line here.
+ */
+const read = (p) => {
+  try {
+    return readFileSync(join(ROOT, p), 'utf8');
+  } catch {
+    problems.push(`SEC-CHECK-FILE: ${p} is missing — the gate follows a file that moved. Update this script.`);
+    return '';
+  }
+};
 const walk = (dir, out = []) => {
   let entries;
   try {
@@ -74,16 +86,16 @@ const codeOnly = (src) =>
     .replace(/'(?:[^'\\\n]|\\.)*'/g, (m) => "'" + ' '.repeat(Math.max(0, m.length - 2)) + "'");
 
 // ── AUTH-1 / AUTH-2 ────────────────────────────────────────────────────────
-const otp = codeOnly(read('apps/mobile/src/services/otpAuth.ts'));
+const otp = codeOnly(read('apps/mobile/src/core/auth/otpAuth.ts'));
 if (!/__DEV__\s*&&/.test(otp)) {
   problems.push(
-    'AUTH-1 services/otpAuth.ts: DEMO_OTP_ENABLED is not gated by __DEV__. ' +
+    'AUTH-1 core/auth/otpAuth.ts: DEMO_OTP_ENABLED is not gated by __DEV__. ' +
       'Gating on EXPO_PUBLIC_ENV alone is fail-open — set `export const DEMO_OTP_ENABLED = __DEV__ && …`.',
   );
 }
 if (/EXPO_PUBLIC_ENV\s*!==\s*['"]production['"]/.test(otp)) {
   problems.push(
-    'AUTH-1 services/otpAuth.ts: fail-open comparison `EXPO_PUBLIC_ENV !== "production"` is back. ' +
+    'AUTH-1 core/auth/otpAuth.ts: fail-open comparison `EXPO_PUBLIC_ENV !== "production"` is back. ' +
       'An unset env var must NOT enable demo mode.',
   );
 }
@@ -202,6 +214,17 @@ const OPEN_BY_DESIGN = new Set([
   'geocode-makrana', // auth.getUser()
 ]);
 for (const fn of readdirSync(join(ROOT, FN))) {
+  // Only directories are functions. `supabase/functions/` also holds deno.json,
+  // which is not a function and has no index.ts — treating it as one made this
+  // gate report a missing file.
+  let isDir = false;
+  try {
+    isDir = statSync(join(ROOT, FN, fn)).isDirectory();
+  } catch {
+    continue;
+  }
+  if (!isDir) continue;
+
   const p = join(FN, fn, 'index.ts');
   let src;
   try {
