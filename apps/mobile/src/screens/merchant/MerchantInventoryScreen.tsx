@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { lookupBarcodeAny } from '@/services/productLookup';
+import { lookupBarcodeAny } from '@/features/catalogue/services/productLookup';
 import {
   BRAND_COLORS,
   RADII,

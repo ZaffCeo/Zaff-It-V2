@@ -1,0 +1,366 @@
+/**
+ * Styles for the cart / checkout screen.
+ *
+ * Extracted verbatim from a 1,572-line file. Nothing here reads state, so the
+ * only way this can change behaviour is a token change — which is the point of
+ * separating it.
+ */
+import { StyleSheet } from 'react-native';
+
+import {
+  BRAND_COLORS,
+  RADII,
+  SPACING,
+  TOUCH_TARGETS,
+  TYPOGRAPHY
+} from '@zaff-it/shared/tokens';
+
+export const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: SPACING.screenPadding,
+    paddingVertical: SPACING.md,
+    borderBottomWidth: 1,
+  },
+  headerTextCol: {
+    flex: 1,
+  },
+  cartCloseBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    fontSize: TYPOGRAPHY.headlineMd.fontSize,
+    fontWeight: '700',
+  },
+  storeSub: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    marginTop: 2,
+  },
+  emptyWrap: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: SPACING.screenPadding,
+  },
+  scrollContent: {
+    padding: SPACING.screenPadding,
+    gap: SPACING.md,
+    paddingBottom: SPACING.xxl,
+  },
+  addressCard: {
+    minHeight: TOUCH_TARGETS.primaryCtaHeight,
+    padding: SPACING.md,
+    borderRadius: RADII.lg,
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+  },
+  addressIconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: RADII.full,
+    backgroundColor: BRAND_COLORS.goldenYellowGlow,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addressTextWrap: {
+    flex: 1,
+  },
+  addressLabelTitle: {
+    fontSize: TYPOGRAPHY.labelLg.fontSize,
+    fontWeight: '700',
+  },
+  addressSubText: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    marginTop: 2,
+  },
+  storeIssueBrowseBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: RADII.full,
+    backgroundColor: BRAND_COLORS.goldenYellow,
+  },
+  storeIssueActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  storeIssueBrowseText: {
+    color: BRAND_COLORS.charcoalBlack,
+    fontWeight: '800',
+    fontSize: 12,
+  },
+  changeLinkText: {
+    fontSize: TYPOGRAPHY.labelLg.fontSize,
+    fontWeight: '800',
+    color: BRAND_COLORS.electricGreen,
+  },
+  sectionCard: {
+    padding: SPACING.lg,
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    gap: SPACING.md,
+  },
+  sectionTitle: {
+    fontSize: TYPOGRAPHY.titleMd.fontSize,
+    fontWeight: '700',
+  },
+  promoRow: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+  },
+  promoInput: {
+    flex: 1,
+    minHeight: TOUCH_TARGETS.recommendedSize,
+    borderWidth: 1,
+    borderRadius: RADII.md,
+    paddingHorizontal: SPACING.md,
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+    fontWeight: '600',
+  },
+  promoBtn: {
+    minWidth: 88,
+    minHeight: TOUCH_TARGETS.recommendedSize,
+    borderRadius: RADII.md,
+    paddingHorizontal: SPACING.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  promoBtnText: {
+    fontSize: TYPOGRAPHY.labelLg.fontSize,
+    fontWeight: '700',
+  },
+  promoFeedback: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    fontWeight: '600',
+  },
+  cartItemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  itemText: {
+    flex: 1,
+  },
+  itemName: {
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+    fontWeight: '600',
+  },
+  itemMeta: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    marginTop: 2,
+  },
+  stepperBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: BRAND_COLORS.electricGreen,
+    borderRadius: RADII.sm,
+    minHeight: TOUCH_TARGETS.minSize,
+  },
+  stepperBtn: {
+    minWidth: TOUCH_TARGETS.minSize,
+    minHeight: TOUCH_TARGETS.minSize,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepperQty: {
+    color: BRAND_COLORS.pureWhite,
+    fontSize: TYPOGRAPHY.labelMd.fontSize,
+    fontWeight: '800',
+    minWidth: 18,
+    textAlign: 'center',
+  },
+  lineTotal: {
+    minWidth: 56,
+    textAlign: 'right',
+    fontSize: TYPOGRAPHY.labelLg.fontSize,
+    fontWeight: '700',
+  },
+  billHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
+  },
+  verifiedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: BRAND_COLORS.electricGreenSurface,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 4,
+    borderRadius: RADII.full,
+  },
+  verifiedText: {
+    color: BRAND_COLORS.electricGreen,
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    fontWeight: '700',
+  },
+  billLine: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  billLabel: {
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+  },
+  billValue: {
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+    fontWeight: '600',
+  },
+  totalDivider: {
+    height: 1,
+  },
+  contentWrap: {
+    flex: 1,
+  },
+  itemThumb: {
+    width: 56,
+    height: 56,
+    borderRadius: RADII.sm,
+    backgroundColor: 'rgba(0,0,0,0.03)',
+  },
+  itemThumbFallback: {
+    width: 56,
+    height: 56,
+    borderRadius: RADII.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  itemThumbEmoji: {
+    fontSize: 30,
+  },
+  bottomBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.md,
+    borderTopWidth: 1,
+    paddingHorizontal: SPACING.screenPadding,
+    paddingVertical: SPACING.md,
+  },
+  bottomTotalWrap: {
+    flexShrink: 1,
+  },
+  bottomTotalLabel: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    fontWeight: '600',
+  },
+  bottomTotalValue: {
+    fontSize: TYPOGRAPHY.headlineMd.fontSize,
+    fontWeight: '800',
+    letterSpacing: TYPOGRAPHY.headlineMd.letterSpacing,
+  },
+  bottomCtaWrap: {
+    flex: 1,
+    maxWidth: 220,
+  },
+  grandLabel: {
+    fontSize: TYPOGRAPHY.titleMd.fontSize,
+    fontWeight: '700',
+  },
+  grandValue: {
+    fontSize: TYPOGRAPHY.headlineMd.fontSize,
+    fontWeight: '800',
+  },
+  paymentOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: TOUCH_TARGETS.primaryCtaHeight,
+    padding: SPACING.md,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    gap: SPACING.md,
+  },
+  paymentTextWrap: {
+    flex: 1,
+  },
+  paymentTitle: {
+    fontSize: TYPOGRAPHY.labelLg.fontSize,
+    fontWeight: '700',
+  },
+  upiBadge: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+    backgroundColor: 'rgba(255,199,3,0.12)',
+    borderColor: 'rgba(255,199,3,0.4)',
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  upiBadgeText: {
+    color: BRAND_COLORS.goldenYellow,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.3,
+  },
+  paymentSub: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    marginTop: 2,
+  },
+  idempotencyCaption: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    textAlign: 'center',
+  },
+  forgotSub: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    marginTop: 2,
+  },
+  forgotScroll: {
+    gap: SPACING.sm,
+    paddingTop: SPACING.sm,
+    paddingRight: SPACING.sm,
+  },
+  forgotCard: {
+    width: 116,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    padding: SPACING.sm,
+    gap: 2,
+  },
+  forgotThumb: {
+    width: '100%',
+    height: 52,
+    borderRadius: RADII.sm,
+    backgroundColor: 'rgba(0,0,0,0.03)',
+  },
+  forgotThumbEmoji: {
+    fontSize: 30,
+    textAlign: 'center',
+    height: 52,
+  },
+  forgotName: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    fontWeight: '600',
+    minHeight: 32,
+  },
+  forgotMeta: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+  },
+  forgotBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 2,
+  },
+  forgotPrice: {
+    fontSize: TYPOGRAPHY.labelLg.fontSize,
+    fontWeight: '700',
+  },
+  forgotAddBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: RADII.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: BRAND_COLORS.goldenYellow,
+  },
+});

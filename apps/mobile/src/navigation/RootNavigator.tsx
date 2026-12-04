@@ -2,39 +2,36 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
-import { PremiumTabBar } from '@/components/PremiumTabBar';
+import { PremiumTabBar } from '@/core/navigation/PremiumTabBar';
 import { useNavigationState } from '@react-navigation/native';
-import { ZaffTabBar } from '@/components/nav/ZaffTabBar';
-import { useCartThumbnails } from '@/components/nav/useCartThumbnails';
+import { ZaffTabBar } from '@/core/navigation/components/ZaffTabBar';
+import { useCartThumbnails } from '@/core/navigation/useCartThumbnails';
 import { computeLocalCartTotalsPaise, formatPaise } from '@/store/useAppStore';
-import { SplashAndOnboardingScreen } from '@/screens/customer/SplashAndOnboardingScreen';
-import { LoginOtpScreen } from '@/screens/customer/LoginOtpScreen';
-import { CustomerHomeScreen } from '@/screens/customer/CustomerHomeScreen';
-import { OrdersAndSupportScreen } from '@/screens/customer/OrdersAndSupportScreen';
-import { CartCheckoutScreen } from '@/screens/customer/CartCheckoutScreen';
-import { AccountComplianceScreen } from '@/screens/customer/AccountComplianceScreen';
-import { AddressBookScreen } from '@/screens/customer/AddressBookScreen';
-import {
-  ProductDetailScreen,
-  type ProductDetailInput,
-} from '@/screens/customer/ProductDetailScreen';
-import { OrderTrackingScreen } from '@/screens/customer/OrderTrackingScreen';
-import { UniversalSearchScreen } from '@/screens/customer/UniversalSearchScreen';
-import { CategoryDeepDiveScreen } from '@/screens/customer/CategoryDeepDiveScreen';
-import { StoreDetailScreen } from '@/screens/customer/StoreDetailScreen';
-import { NotificationCenterScreen } from '@/screens/customer/NotificationCenterScreen';
-import { RequestItScreen } from '@/screens/customer/RequestItScreen';
-import { VipConciergeScreen } from '@/screens/customer/VipConciergeScreen';
-import { ZaffyChatScreen } from '@/screens/customer/ZaffyChatScreen';
-import { RazorpayCheckoutScreen } from '@/screens/customer/RazorpayCheckoutScreen';
-import { RatingTipScreen } from '@/screens/customer/RatingTipScreen';
-import { InviteScreen } from '@/screens/customer/InviteScreen';
-import { ProScreen } from '@/screens/customer/ProScreen';
-import { ZaffIdScreen } from '@/screens/customer/ZaffIdScreen';
-import { LaundryScreen } from '@/screens/customer/LaundryScreen';
-import { ServicesScreen } from '@/screens/customer/ServicesScreen';
-import { ServiceJobsScreen } from '@/screens/customer/ServiceJobsScreen';
-import { MerchantRegistrationScreen } from '@/screens/customer/MerchantRegistrationScreen';
+import { SplashAndOnboardingScreen } from '@/screens/customer/auth/SplashAndOnboardingScreen';
+import { LoginOtpScreen } from '@/screens/customer/auth/LoginOtpScreen';
+import { CustomerHomeScreen } from '@/screens/customer/home/CustomerHomeScreen';
+import { OrdersAndSupportScreen } from '@/screens/customer/orders/OrdersAndSupportScreen';
+import { CartCheckoutScreen } from '@/screens/customer/cart/CartCheckoutScreen';
+import { AccountComplianceScreen } from '@/screens/customer/account/AccountComplianceScreen';
+import { AddressBookScreen } from '@/screens/customer/account/AddressBookScreen';
+import { ProductDetailScreen } from '@/screens/customer/discovery/ProductDetailScreen';
+import { OrderTrackingScreen } from '@/screens/customer/orders/OrderTrackingScreen';
+import { UniversalSearchScreen } from '@/screens/customer/discovery/UniversalSearchScreen';
+import { CategoryDeepDiveScreen } from '@/screens/customer/discovery/CategoryDeepDiveScreen';
+import { StoreDetailScreen } from '@/screens/customer/discovery/StoreDetailScreen';
+import { NotificationCenterScreen } from '@/screens/customer/account/NotificationCenterScreen';
+import { RequestItScreen } from '@/screens/customer/orders/RequestItScreen';
+import { VipConciergeScreen } from '@/screens/customer/account/VipConciergeScreen';
+import { ZaffyChatScreen } from '@/screens/customer/support/ZaffyChatScreen';
+import { RazorpayCheckoutScreen } from '@/screens/customer/cart/RazorpayCheckoutScreen';
+import { RatingTipScreen } from '@/screens/customer/orders/RatingTipScreen';
+import { InviteScreen } from '@/screens/customer/account/InviteScreen';
+import { ProScreen } from '@/screens/customer/account/ProScreen';
+import { ZaffIdScreen } from '@/screens/customer/account/ZaffIdScreen';
+import { LaundryScreen } from '@/screens/customer/services/LaundryScreen';
+import { ServicesScreen } from '@/screens/customer/services/ServicesScreen';
+import { ServiceJobsScreen } from '@/screens/customer/services/ServiceJobsScreen';
+import { MerchantRegistrationScreen } from '@/screens/customer/merchant/MerchantRegistrationScreen';
 import { MerchantKhataScreen } from '@/screens/merchant/MerchantKhataScreen';
 import { MerchantInventoryScreen } from '@/screens/merchant/MerchantInventoryScreen';
 import { MerchantOrdersScreen } from '@/screens/merchant/MerchantOrdersScreen';
@@ -49,74 +46,31 @@ import { AdminVaultScreen } from '@/screens/admin/AdminVaultScreen';
 import { AdminMerchantsScreen } from '@/screens/admin/AdminMerchantsScreen';
 import { AdminZonesScreen } from '@/screens/admin/AdminZonesScreen';
 import { MerchantStoreScreen } from '@/screens/merchant/MerchantStoreScreen';
-import { WalletScreen } from '@/screens/customer/WalletScreen';
+import { WalletScreen } from '@/screens/customer/account/WalletScreen';
 
-export type RootStackParamList = {
-  SplashAndOnboarding: undefined;
-  LoginOtp: undefined;
-  CustomerRoot: undefined;
-  MerchantRoot: undefined;
-  RiderRoot: undefined;
-  AdminRoot: undefined;
+/*
+ * Route types live in ./types (see the note there). Imported for use in this
+ * file's navigator generics and re-exported so existing `from '@/navigation/
+ * RootNavigator'` imports across the app keep working unchanged.
+ */
+import type {
+  RootStackParamList,
+  CustomerStackParamList,
+  CustomerTabParamList,
+  MerchantTabParamList,
+  RiderTabParamList,
+  AdminTabParamList,
+} from './types';
+
+export type {
+  RootStackParamList,
+  CustomerStackParamList,
+  CustomerTabParamList,
+  MerchantTabParamList,
+  RiderTabParamList,
+  AdminTabParamList,
 };
 
-export type CustomerStackParamList = {
-  CustomerTabs: undefined;
-  // Guest -> sign-in (only mounted for the customer role; merchants/riders/
-  // admins keep the root-level login wall).
-  LoginOtp: undefined;
-  AddressBook: undefined;
-  Wallet: undefined;
-  ProductDetail: { product?: ProductDetailInput } | undefined;
-  OrderTracking: { orderId?: string } | undefined;
-  UniversalSearch: { initialQuery?: string; initialStoreId?: string } | undefined;
-  CategoryDeepDive: { category?: string } | undefined;
-  StoreDetail: { storeId: string; storeName?: string } | undefined;
-  NotificationCenter: undefined;
-  RequestIt: { initialRequest?: string } | undefined;
-  VipConcierge: undefined;
-  ZaffyChat: { initialQuery?: string } | undefined;
-  RazorpayCheckout: { razorpayOrderId: string; amountPaise: number; currency: string; orderNumber: string; orderId: string } | undefined;
-  RatingTip: { orderId: string } | undefined;
-  Invite: undefined;
-  Pro: undefined;
-  ZaffId: undefined;
-  Laundry: undefined;
-  Services: undefined;
-  ServiceJobs: undefined;
-  MerchantRegister: undefined;
-};
-
-export type CustomerTabParamList = {
-  HomeTab: undefined;
-  ExploreTab: undefined;
-  TrackingTab: { orderId?: string } | undefined;
-  CartTab: undefined;
-  AccountTab: undefined;
-};
-
-export type MerchantTabParamList = {
-  MerchantOrders: undefined;
-  MerchantAds: undefined;
-  MerchantCatalog: undefined;
-  MerchantKhata: undefined;
-  MerchantStore: undefined;
-};
-
-export type RiderTabParamList = {
-  RiderDuty: undefined;
-  RiderEarnings: undefined;
-  RiderProfile: undefined;
-};
-
-export type AdminTabParamList = {
-  AdminApprovals: undefined;
-  AdminRadar: undefined;
-  AdminCatalog: undefined;
-  AdminMerchants: undefined;
-  AdminVault: undefined;
-  AdminGeofence: undefined;
-};
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const CustomerStackNav = createNativeStackNavigator<CustomerStackParamList>();

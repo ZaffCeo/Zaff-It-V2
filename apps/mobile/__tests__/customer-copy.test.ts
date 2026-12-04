@@ -29,8 +29,30 @@ const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
  * duplicated across screens and four dictionaries, so a curated list always
  * goes stale.
  */
+const SCANNED_DIRS = [
+  'screens/customer',
+  // Stage 3 moved the home screen's rows, cards and data into the feature
+  // folder. This list used to point at `screens/customer/home`, which no
+  // longer exists — and `readdirSync` threw, which is the good outcome. If a
+  // future move leaves a stale path here, the test must fail rather than
+  // quietly scan fewer files and pass.
+  'features/home',
+  'i18n',
+  'components',
+];
+
 function customerUiFiles(): string[] {
   const out: string[] = [];
+  for (const dir of SCANNED_DIRS) {
+    try {
+      readdirSync(join(ROOT, dir), { withFileTypes: true });
+    } catch {
+      throw new Error(
+        `customer-copy test: scanned directory "${dir}" does not exist. ` +
+          `If the code moved, update SCANNED_DIRS — do not delete the entry.`,
+      );
+    }
+  }
   const walk = (dir: string) => {
     for (const entry of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
       const rel = `${dir}/${entry.name}`;
@@ -38,10 +60,7 @@ function customerUiFiles(): string[] {
       else if (/\.tsx?$/.test(entry.name)) out.push(rel);
     }
   };
-  walk('screens/customer');
-  walk('screens/customer/home');
-  walk('i18n');
-  walk('components');
+  for (const dir of SCANNED_DIRS) walk(dir);
   return out;
 }
 
@@ -73,14 +92,14 @@ test('no backend vocabulary reaches customer copy', () => {
 });
 
 test('"CURRENT ACTIVE" (ungrammatical) never returns', () => {
-  const src = withoutComments(read('screens/customer/AccountComplianceScreen.tsx'));
+  const src = withoutComments(read('screens/customer/account/AccountComplianceScreen.tsx'));
   assert.equal(src.includes('CURRENT ACTIVE'), false);
 });
 
 test('"ZaffmIND" typo stays fixed everywhere', () => {
   const files = [
-    'screens/customer/LoginOtpScreen.tsx',
-    'screens/customer/SplashAndOnboardingScreen.tsx',
+    'screens/customer/auth/LoginOtpScreen.tsx',
+    'screens/customer/auth/SplashAndOnboardingScreen.tsx',
     'i18n/uiTextExtra.ts',
   ];
   for (const file of files) {
@@ -90,7 +109,7 @@ test('"ZaffmIND" typo stays fixed everywhere', () => {
 
 test('guest mode never shows a fake phone number or a destructive account action', () => {
   // The demo address book seeded +91 9876543210 into a Guest's Address screen.
-  const address = read('screens/customer/AddressBookScreen.tsx');
+  const address = read('screens/customer/account/AddressBookScreen.tsx');
   assert.equal(
     withoutComments(address).includes('9876543210'),
     false,
@@ -98,26 +117,22 @@ test('guest mode never shows a fake phone number or a destructive account action
   );
 
   // Delete/logout are meaningless without an account, and were shown anyway.
-  const account = withoutComments(read('screens/customer/AccountComplianceScreen.tsx'));
+  const account = withoutComments(read('screens/customer/account/AccountComplianceScreen.tsx'));
   for (const marker of ['deleteAccountTitle', 'logoutBtn']) {
     const idx = account.indexOf(marker);
     assert.notEqual(idx, -1, `${marker} disappeared — update this test`);
     const window = account.slice(Math.max(0, idx - 400), idx);
-    assert.match(
-      window,
-      /!isGuest/,
-      `${marker} must be guarded by !isGuest`,
-    );
+    assert.match(window, /!isGuest/, `${marker} must be guarded by !isGuest`);
   }
 });
 
 test('Wallet shows an empty state instead of a blank card', () => {
-  const wallet = read('screens/customer/WalletScreen.tsx');
+  const wallet = read('screens/customer/account/WalletScreen.tsx');
   assert.match(wallet, /No transactions yet/);
 });
 
 test('the tier bar can actually read 0%', () => {
-  const wallet = read('screens/customer/WalletScreen.tsx');
+  const wallet = read('screens/customer/account/WalletScreen.tsx');
   // A floor like Math.max(6, …) painted progress at zero coins.
   assert.equal(
     /Math\.max\(\s*[1-9]\d*\s*,\s*Math\.round\(tier\.progress/.test(wallet),
@@ -127,19 +142,19 @@ test('the tier bar can actually read 0%', () => {
 });
 
 test('English Pro copy carries no Hinglish', () => {
-  const pro = withoutComments(read('screens/customer/ProScreen.tsx'));
+  const pro = withoutComments(read('screens/customer/account/ProScreen.tsx'));
   for (const phrase of ['har dost join', 'Iske baad', 'pehla month', 'Har order pe']) {
     assert.equal(pro.includes(phrase), false, `ProScreen still says "${phrase}"`);
   }
 });
 
 test('the Pro button never rests on an ellipsis', () => {
-  const pro = read('screens/customer/ProScreen.tsx');
+  const pro = read('screens/customer/account/ProScreen.tsx');
   assert.equal(pro.includes("? '…'"), false);
 });
 
 test('Zaffy prompt has a real question, not the ZAF placeholder', () => {
-  const zaffy = read('screens/customer/ZaffyChatScreen.tsx');
+  const zaffy = read('screens/customer/support/ZaffyChatScreen.tsx');
   assert.equal(zaffy.includes('my order ZAF'), false);
 });
 
@@ -155,4 +170,35 @@ test('localized TextInput applies the Indic face to its placeholder', () => {
 test('web placeholder inherits the input font', () => {
   const html = readFileSync(join(ROOT, '..', 'public', 'index.html'), 'utf8');
   assert.match(html, /input::placeholder[\s\S]{0,120}font-family:\s*inherit/);
+});
+
+test('a coming-soon tile never says "LIVE"', () => {
+  // The Services tile sits under a "Coming Soon" heading. Its note read
+  // "LIVE · Repair · Cleaning · Appliance" — the word LIVE next to a
+  // direction the customer cannot actually order from yet.
+  for (const lang of ['en', 'hi', 'hi-Latn', 'mr']) {
+    const src = read(`i18n/${lang}.ts`);
+    const m = src.match(/homeServiceNote:\s*'([^']*)'/);
+    assert.ok(m, `${lang} is missing homeServiceNote`);
+    assert.equal(/\bLIVE\b/i.test(m![1]), false, `${lang} promises LIVE: "${m![1]}"`);
+  }
+});
+
+test('the medicine tile does not promise checkout it cannot reach', () => {
+  // "Coming to checkout soon" read as a promise about an existing checkout
+  // flow; the tile itself is a placeholder that only raises a toast.
+  for (const lang of ['en', 'hi', 'hi-Latn', 'mr']) {
+    const src = read(`i18n/${lang}.ts`);
+    const m = src.match(/homeMedicineNote:\s*'([^']*)'/);
+    assert.ok(m, `${lang} is missing homeMedicineNote`);
+    assert.doesNotMatch(m![1], /coming to checkout/i, `${lang} still says "${m![1]}"`);
+  }
+});
+
+test('the replace-basket modal uses its own button labels', () => {
+  // homeReplaceBasketCancel / Confirm were declared in all four locales and
+  // never rendered: the modal fell back to the generic Cancel / Confirm.
+  const src = read('screens/customer/home/CustomerHomeScreen.tsx');
+  assert.match(src, /label=\{t\.homeReplaceBasketCancel\}/);
+  assert.match(src, /label=\{t\.homeReplaceBasketConfirm\}/);
 });

@@ -14,7 +14,7 @@ import {
 import { Text } from '@/components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { BRAND_COLORS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
-import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 
 const CONFETTI_COLORS = [
   BRAND_COLORS.goldenYellow,

@@ -21,7 +21,7 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { DemoDataBanner, ScreenBackChip } from '@/components/Chrome';
 import { useAppStore } from '@/store/useAppStore';
 

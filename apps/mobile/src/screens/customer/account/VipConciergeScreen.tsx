@@ -1,0 +1,514 @@
+import React, { useCallback, useState } from 'react';
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { Text, TextInput } from '@/components/LocalizedText';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { CustomerStackParamList } from '@/navigation/types';
+import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { useAppStore } from '@/store/useAppStore';
+import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+
+type ProStatus = {
+  customer_pro_active: boolean;
+  expires_at: string | null;
+  next_price_paise: number;
+};
+
+/**
+ * Wave 21 — #8 Zaff VIP Concierge / FastPass (Stitch: zaff_vip_concierge_fast_pass
+ * + zaff_vip_benefits_giveaways). Member lounge surface over the W4b pro_memberships
+ * backend: live membership card, real pricing-engine perks, concierge runner dispatch
+ * via the existing Request-It flow. Honest by design: giveaways that have no DB
+ * surface yet render as Coming Soon — no fabricated tickets/countdowns.
+ */
+export const VipConciergeScreen: React.FC = () => {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+  const userId = useAppStore((s) => s.userId);
+  const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
+
+  const [status, setStatus] = useState<ProStatus | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [runText, setRunText] = useState('');
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!isSupabaseConfigured()) {
+      setLoading(false);
+      return;
+    }
+    try {
+      const { data } = await supabase.rpc('my_pro_status');
+      if (data && typeof data === 'object') {
+        setStatus({
+          customer_pro_active: Boolean(
+            (data as { customer_pro_active?: boolean }).customer_pro_active,
+          ),
+          expires_at:
+            (data as { expires_at?: string | null }).expires_at ?? null,
+          next_price_paise: Number(
+            (data as { next_price_paise?: number }).next_price_paise ?? 0,
+          ),
+        });
+      }
+    } catch {
+      // non-member / demo fallback: upsell state renders
+    }
+    setLoading(false);
+  }, []);
+
+  React.useEffect(() => {
+    void load();
+  }, [load]);
+
+  const isVip = status?.customer_pro_active === true;
+  const memberTag = isVip && userId ? `#ZAF-VIP-${userId.slice(0, 4).toUpperCase()}` : null;
+
+  const dispatchRun = (preset?: string) => {
+    const text = (preset ?? runText).trim();
+    if (text.length < 10) {
+      setNotice('Describe your request in at least 10 characters');
+      return;
+    }
+    setNotice(null);
+    navigation.navigate('RequestIt', { initialRequest: text });
+  };
+
+  const QUICK_RUNS: Array<{ icon: string; title: string; sub: string; preset: string; chip: string }> = [
+    {
+      icon: 'medical-services',
+      title: 'Emergency Meds',
+      sub: 'Station Road chemist prescription pickup',
+      preset: 'Emergency medicine run: pick up prescription medicines from Station Road Chemist and deliver them',
+      chip: 'EXPRESS',
+    },
+    {
+      icon: 'construct',
+      title: 'VIP Run — Marble Hardware',
+      sub: 'Emery grit #80 & diamond-cut blades direct fetch',
+      preset: 'Marble hardware run: fetch Emery Grit #80 and diamond-cut blades from the Makrana hardware market',
+      chip: 'EXPRESS',
+    },
+    {
+      icon: 'nutrition',
+      title: 'Mandi Pure',
+      sub: 'Fresh vegetables and dairy lot from Nagaur mandi',
+      preset: 'Mandi run: fetch a wholesale lot of fresh vegetables, onions and dairy from Nagaur mandi and deliver it',
+      chip: 'MANDI',
+    },
+  ];
+
+  const PERKS: Array<{ icon: string; title: string; sub: string }> = [
+    {
+      icon: 'electric-bolt',
+      title: '100% Free Priority Delivery',
+      sub: 'Unlimited Makrana orders · ₹0 surge, ₹0 handling',
+    },
+    {
+      icon: 'wallet-outline',
+      title: 'Instant Wallet Benefits',
+      sub: 'Pro savings go straight to your Z-Coins wallet',
+    },
+    {
+      icon: 'agriculture',
+      title: 'Wholesale Mandi Rates',
+      sub: 'Nagaur mandi direct price — sabzi, dairy, dry fruits',
+    },
+    {
+      icon: 'quick-reply',
+      title: '0-Minute Runner Priority',
+      sub: 'Request-It tenders pe instant dispatch queue',
+    },
+    {
+      icon: 'shield-checkmark',
+      title: 'Fast Refund / Replace',
+      sub: 'Fresh produce exchange — minimal verification',
+    },
+  ];
+
+  return (
+    <SafeAreaView
+      style={[styles.safe, { backgroundColor: surface.canvasLowest }]}
+      edges={['top', 'left', 'right']}
+    >
+      {/* Header */}
+      <View style={styles.header}>
+        <Pressable
+          onPress={() => navigation.goBack()}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          style={styles.backBtn}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
+          <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.headerKicker, { color: BRAND_COLORS.goldenYellow }]}>
+            MAKRANA EXPRESS
+          </Text>
+          <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
+            Zaff Concierge VIP
+          </Text>
+        </View>
+        <View
+          style={[
+            styles.statusPill,
+            { backgroundColor: isVip ? BRAND_COLORS.goldenYellow : surface.surface2 },
+          ]}
+        >
+          <Ionicons
+            name={isVip ? 'checkmark-circle' : 'star-outline'}
+            size={12}
+            color={BRAND_COLORS.charcoalBlack}
+          />
+          <Text style={styles.statusPillText}>
+            {loading ? '…' : isVip ? 'ACTIVE VIP' : 'NOT MEMBER'}
+          </Text>
+        </View>
+      </View>
+
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        {/* Hero membership card */}
+        <LinearGradient
+          colors={['#141416', '#1C1F23', '#0B0B0D']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.hero}
+        >
+          <View style={styles.heroTopRow}>
+            <View style={{ flex: 1 }}>
+              <Ionicons name="diamond" size={26} color={BRAND_COLORS.goldenYellow} />
+              <Text style={styles.heroTitle}>
+                {isVip ? 'ZAFF Gold Member' : 'ZAFF VIP Lounge'}
+              </Text>
+              <Text style={styles.heroTag}>
+                {memberTag ?? '#ZAF-VIP-••••'}
+              </Text>
+              {isVip && status?.expires_at ? (
+                <Text style={styles.heroSub}>
+                  Valid till {new Date(status.expires_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                </Text>
+              ) : (
+                <Text style={styles.heroSub}>
+                  Ultra-fast hyperlocal privilege lounge — Makrana
+                </Text>
+              )}
+            </View>
+            <Image
+              source={require('../../../../assets/zaffcoin.png')}
+              style={styles.heroCoin}
+              resizeMode="contain"
+              accessibilityLabel="ZaffCoin"
+            />
+          </View>
+          {!isVip && !loading ? (
+            <Pressable
+              onPress={() => navigation.navigate('Pro')}
+              accessibilityRole="button"
+              accessibilityLabel="Join Zaff VIP"
+              style={styles.joinBtn}
+            >
+              <Ionicons name="flash" size={15} color={BRAND_COLORS.charcoalBlack} />
+              <Text style={styles.joinBtnText}>
+                Join VIP
+                {status?.next_price_paise
+                  ? ` — ₹${Math.round(status.next_price_paise / 100)}`
+                  : ''}
+              </Text>
+              <Ionicons name="arrow-forward" size={14} color={BRAND_COLORS.charcoalBlack} />
+            </Pressable>
+          ) : null}
+        </LinearGradient>
+
+        {/* Perks */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
+            Your VIP Privileges
+          </Text>
+          <Text style={[styles.sectionSub, { color: surface.textMuted }]}>
+            {isVip ? 'All 5 active on your account' : 'Everything activates as soon as you become a member'}
+          </Text>
+          {PERKS.map((p) => (
+            <View
+              key={p.title}
+              style={[styles.perkRow, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+            >
+              <View style={styles.perkIconWrap}>
+                <Ionicons name={p.icon as keyof typeof Ionicons.glyphMap} size={16} color={BRAND_COLORS.goldenYellow} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.perkTitle, { color: surface.textPrimary }]}>{p.title}</Text>
+                <Text style={[styles.perkSub, { color: surface.textMuted }]}>{p.sub}</Text>
+              </View>
+              {isVip ? (
+                <Ionicons name="checkmark-circle" size={16} color="#16A34A" />
+              ) : (
+                <Ionicons name="lock-closed-outline" size={14} color={surface.textMuted} />
+              )}
+            </View>
+          ))}
+        </View>
+
+        {/* Concierge runner composer */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
+            Instant Concierge
+          </Text>
+          <Text style={[styles.sectionSub, { color: surface.textMuted }]}>
+            Need anything in Makrana? A local runner fetches and delivers it — Hindi / Marwari / English
+          </Text>
+          <View
+            style={[
+              styles.composer,
+              { backgroundColor: surface.surface1, borderColor: isVip ? BRAND_COLORS.goldenYellow : surface.border },
+            ]}
+          >
+            <TextInput
+              value={runText}
+              onChangeText={setRunText}
+              placeholder="What would you like to order? (e.g. medicines from Station Road)"
+              placeholderTextColor={surface.textMuted}
+              multiline
+              style={[styles.composerInput, { color: surface.textPrimary }]}
+              accessibilityLabel="Concierge request"
+            />
+            <Pressable
+              onPress={() => dispatchRun()}
+              disabled={runText.trim().length < 10}
+              accessibilityRole="button"
+              accessibilityLabel="Dispatch runner"
+              style={({ pressed }) => [
+                styles.dispatchBtn,
+                { opacity: runText.trim().length < 10 ? 0.45 : pressed ? 0.9 : 1 },
+              ]}
+            >
+              <Ionicons name="send" size={14} color={BRAND_COLORS.charcoalBlack} />
+              <Text style={styles.dispatchBtnText}>Dispatch Runner</Text>
+            </Pressable>
+          </View>
+          {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+        </View>
+
+        {/* Curated quick runs */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
+            Curated Quick Runs
+          </Text>
+          <Text style={[styles.sectionSub, { color: surface.textMuted }]}>
+            1-tap dispatch — Request-It pe prefilled
+          </Text>
+          {QUICK_RUNS.map((q) => (
+            <Pressable
+              key={q.title}
+              onPress={() => dispatchRun(q.preset)}
+              accessibilityRole="button"
+              accessibilityLabel={`Quick run: ${q.title}`}
+              style={[styles.runCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+            >
+              <View style={styles.runIconWrap}>
+                <Ionicons name={q.icon as keyof typeof Ionicons.glyphMap} size={18} color={BRAND_COLORS.goldenYellow} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={[styles.runTitle, { color: surface.textPrimary }]}>{q.title}</Text>
+                  <View style={styles.runChip}>
+                    <Text style={styles.runChipText}>{q.chip}</Text>
+                  </View>
+                </View>
+                <Text style={[styles.runSub, { color: surface.textMuted }]} numberOfLines={2}>
+                  {q.sub}
+                </Text>
+              </View>
+              <Ionicons name="add-circle" size={22} color={BRAND_COLORS.goldenYellow} />
+            </Pressable>
+          ))}
+        </View>
+
+        {/* Giveaways — honest Coming Soon (no draws table yet) */}
+        <View style={styles.section}>
+          <View
+            style={[
+              styles.drawCard,
+              { backgroundColor: surface.surface1, borderColor: 'rgba(255,199,3,0.45)' },
+            ]}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Ionicons name="gift-outline" size={18} color={BRAND_COLORS.goldenYellow} />
+              <Text style={[styles.sectionTitle, { color: surface.textPrimary, marginBottom: 0 }]}>
+                VIP Lucky Draw
+              </Text>
+            </View>
+            <Text style={[styles.drawSub, { color: surface.textMuted }]}>
+              Weekly jackpot and giveaway tickets are coming soon. A ticket is added for every ₹500 spent; details at launch.
+            </Text>
+            <View style={styles.soonPill}>
+              <Text style={styles.soonPillText}>COMING SOON</Text>
+            </View>
+          </View>
+        </View>
+
+        <Text style={[styles.footNote, { color: surface.textMuted }]}>
+          Zaff VIP — Makrana Express priority lounge · Express runs, mandi rates, ₹0 surge
+        </Text>
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  safe: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    paddingHorizontal: SPACING.screenPadding,
+    paddingVertical: SPACING.sm,
+  },
+  backBtn: { padding: 4 },
+  headerKicker: { fontSize: 10, fontWeight: '900', letterSpacing: 1.1 },
+  headerTitle: { fontSize: 17, fontWeight: '900' },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  statusPillText: { fontSize: 9, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
+  scroll: { paddingBottom: 32 },
+  hero: {
+    marginHorizontal: SPACING.screenPadding,
+    borderRadius: RADII.xl,
+    padding: SPACING.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(255,199,3,0.5)',
+  },
+  heroTopRow: { flexDirection: 'row', gap: SPACING.md, alignItems: 'center' },
+  heroTitle: { fontSize: 24, fontWeight: '900', color: BRAND_COLORS.pureWhite, marginTop: 6 },
+  heroTag: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: BRAND_COLORS.goldenYellow,
+    letterSpacing: 0.8,
+    marginTop: 2,
+  },
+  heroSub: { fontSize: 12, color: '#B9BDC4', marginTop: 4 },
+  heroCoin: { width: 72, height: 72 },
+  joinBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: SPACING.md,
+    backgroundColor: BRAND_COLORS.goldenYellow,
+    paddingVertical: 11,
+    borderRadius: RADII.md,
+  },
+  joinBtnText: { fontSize: 14, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
+  section: { marginTop: SPACING.lg, paddingHorizontal: SPACING.screenPadding },
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: '900',
+    marginBottom: 2,
+  },
+  sectionSub: { fontSize: 12, marginBottom: SPACING.sm },
+  perkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    padding: SPACING.sm + 2,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    marginBottom: SPACING.xs,
+  },
+  perkIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255,199,3,0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  perkTitle: { fontSize: 13, fontWeight: '800' },
+  perkSub: { fontSize: 11, marginTop: 1 },
+  composer: {
+    borderRadius: RADII.lg,
+    borderWidth: 1.5,
+    padding: SPACING.sm,
+  },
+  composerInput: {
+    minHeight: 56,
+    fontSize: 13,
+    textAlignVertical: 'top',
+    padding: 0,
+  },
+  dispatchBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: BRAND_COLORS.goldenYellow,
+    paddingVertical: 10,
+    borderRadius: RADII.md,
+    marginTop: 6,
+  },
+  dispatchBtnText: { fontSize: 13, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
+  notice: { fontSize: 12, fontWeight: '700', color: '#EF4444', marginTop: 6 },
+  runCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    padding: SPACING.sm + 2,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    marginBottom: SPACING.xs,
+  },
+  runIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,199,3,0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  runTitle: { fontSize: 13, fontWeight: '900' },
+  runChip: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,199,3,0.2)',
+  },
+  runChipText: { fontSize: 8, fontWeight: '900', color: BRAND_COLORS.goldenYellow, letterSpacing: 0.6 },
+  runSub: { fontSize: 11, marginTop: 2 },
+  drawCard: {
+    borderRadius: RADII.lg,
+    borderWidth: 1.5,
+    padding: SPACING.md,
+  },
+  drawSub: { fontSize: 12, marginTop: 6, lineHeight: 17 },
+  soonPill: {
+    alignSelf: 'flex-start',
+    marginTop: SPACING.sm,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: BRAND_COLORS.goldenYellow,
+  },
+  soonPillText: { fontSize: 9, fontWeight: '900', color: BRAND_COLORS.charcoalBlack, letterSpacing: 0.8 },
+  footNote: {
+    textAlign: 'center',
+    fontSize: 10,
+    marginTop: SPACING.lg,
+    paddingHorizontal: SPACING.screenPadding,
+  },
+});

@@ -20,8 +20,8 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-import { supabase, isSupabaseConfigured } from '@/services/supabase';
-import { registerPushToken } from '@/services/push';
+import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
+import { registerPushToken } from '@/integrations/notifications/push';
 import { DemoDataBanner, ScreenBackChip } from '@/components/Chrome';
 import { RiderSosModal, type SosResultUi } from '@/components/RiderSosModal';
 import { useAppStore } from '@/store/useAppStore';

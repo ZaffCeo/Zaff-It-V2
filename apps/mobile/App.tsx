@@ -5,10 +5,10 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { RootNavigator } from '@/navigation/RootNavigator';
-import { supabase } from '@/services/supabase';
+import { supabase } from '@/core/api/supabase';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { useIndicFonts } from '@/i18n/indicFont';
-import { configureDotLottieWasm } from '@/services/dotlottieWasm';
+import { configureDotLottieWasm } from '@/core/platform/dotlottieWasm';
 
 export default function App(): React.JSX.Element {
   // One-time load of the bundled Devanagari face (web: CSS @font-face, native: expo-font).

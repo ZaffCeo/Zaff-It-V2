@@ -1,0 +1,138 @@
+/**
+ * The horizontal-scroll product card used by the home rows
+ * (Taaza Mandi / Essentials / Steal Deals).
+ *
+ * Extracted from `CustomerHomeScreen` unchanged in behaviour. Two things about
+ * this card are deliberate and were nearly lost in the move, so they are
+ * recorded here:
+ *
+ *  **It is not announced as a button.** The whole card is tappable (it opens
+ *  product detail), but it contains real buttons — the add control and the
+ *  stepper. A button inside a button is invalid HTML, which logged a hydration
+ *  error on every card, and screen readers saw two competing actions. Without
+ *  `accessibilityRole` the outer `Pressable` stays a plain tappable container
+ *  while the inner controls keep their own semantics.
+ *
+ *  **The add control is `onAdd`, not a raw quantity call.** `addToCart` already
+ *  increments an existing line (`quantity + 1`), so the same handler serves both
+ *  "first add" and "add another". Routing it through the screen's `onAdd` keeps
+ *  the store-switch confirmation and the fly-to-cart animation working — a bare
+ *  `updateItemQuantity(..., +1)` here would silently skip both.
+ */
+import React from 'react';
+import { Image, Pressable, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Text } from '@/components/LocalizedText';
+import { BRAND_COLORS, SURFACE_CREAM, TOUCH_TARGETS, pickProductArt } from '@zaff-it/shared/tokens';
+import { formatPaise } from '@/store/useAppStore';
+import type { CatalogueProduct } from '@zaff-it/shared/types';
+import type { ProductCardCartLine } from '@/features/home/components/ProductCard';
+import { styles } from '@/features/home/homeStyles';
+
+export interface CompactProductCardProps {
+  item: CatalogueProduct;
+  /** Resolved by the caller: the cart line for `item`, if any. */
+  inCart: ProductCardCartLine | undefined;
+  onAdd: (item: CatalogueProduct) => void;
+  onChangeQuantity: (productId: string, delta: number) => void;
+  onOpenDetail: (item: CatalogueProduct) => void;
+  surface?: typeof SURFACE_CREAM;
+}
+
+export const CompactProductCard: React.FC<CompactProductCardProps> = ({
+  item,
+  inCart,
+  onAdd,
+  onChangeQuantity,
+  onOpenDetail,
+  surface = SURFACE_CREAM,
+}) => {
+  const outOfStock = item.available_to_sell <= 0;
+  const imageUrl =
+    typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
+  const discountPct =
+    item.mrp_paise > item.selling_price_paise
+      ? Math.round(((item.mrp_paise - item.selling_price_paise) / item.mrp_paise) * 100)
+      : 0;
+
+  return (
+    <Pressable
+      onPress={() => onOpenDetail(item)}
+      accessibilityLabel={item.name}
+      style={[styles.rowCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+    >
+      <View style={[styles.rowCardVisual, { backgroundColor: surface.surface2 }]}>
+        {imageUrl ? (
+          <Image
+            source={{ uri: imageUrl }}
+            style={styles.rowCardImage}
+            resizeMode="contain"
+            accessibilityLabel={item.name}
+          />
+        ) : (
+          <Text style={styles.rowCardArt} accessibilityLabel={item.name}>
+            {pickProductArt(item.name)}
+          </Text>
+        )}
+        {discountPct > 0 ? (
+          <View style={styles.rowCardBadge}>
+            <Text style={styles.rowCardBadgeText}>{discountPct}% OFF</Text>
+          </View>
+        ) : null}
+      </View>
+      <Text style={[styles.rowCardName, { color: surface.textPrimary }]} numberOfLines={2}>
+        {item.name}
+      </Text>
+      <Text style={[styles.rowCardUnit, { color: surface.textMuted }]}>{item.unit_label}</Text>
+      <View style={styles.rowCardPriceRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.rowCardPrice, { color: surface.textPrimary }]}>
+            {formatPaise(item.selling_price_paise)}
+          </Text>
+          {item.mrp_paise > item.selling_price_paise ? (
+            <Text style={[styles.rowCardMrp, { color: surface.textMuted }]}>
+              {formatPaise(item.mrp_paise)}
+            </Text>
+          ) : null}
+        </View>
+        {outOfStock ? (
+          <View style={[styles.rowCardAdd, { backgroundColor: surface.surface3 }]}>
+            <Ionicons name="snow-outline" size={14} color={surface.textMuted} />
+          </View>
+        ) : inCart && inCart.quantity > 0 ? (
+          <View style={[styles.rowCardStepper, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
+            <Pressable
+              onPress={() => onChangeQuantity(item.product_id, -1)}
+              accessibilityRole="button"
+              accessibilityLabel={`Reduce ${item.name}`}
+              style={styles.rowCardStepBtn}
+              hitSlop={TOUCH_TARGETS.hitSlopDefault}
+            >
+              <Ionicons name="remove" size={13} color={BRAND_COLORS.charcoalBlack} />
+            </Pressable>
+            <Text style={styles.rowCardStepQty}>{inCart.quantity}</Text>
+            <Pressable
+              onPress={() => onAdd(item)}
+              accessibilityRole="button"
+              accessibilityLabel={`Add ${item.name}`}
+              style={styles.rowCardStepBtn}
+              hitSlop={TOUCH_TARGETS.hitSlopDefault}
+            >
+              <Ionicons name="add" size={13} color={BRAND_COLORS.charcoalBlack} />
+            </Pressable>
+          </View>
+        ) : (
+          <Pressable
+            onPress={() => onAdd(item)}
+            accessibilityRole="button"
+            accessibilityLabel={`Add ${item.name}`}
+            style={[styles.rowCardAdd, { backgroundColor: BRAND_COLORS.goldenYellow }]}
+            hitSlop={TOUCH_TARGETS.hitSlopDefault}
+          >
+            <Ionicons name="add" size={16} color={BRAND_COLORS.charcoalBlack} />
+          </Pressable>
+        )}
+      </View>
+    </Pressable>
+  );
+};

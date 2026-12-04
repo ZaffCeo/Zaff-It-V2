@@ -20,9 +20,9 @@ import test from 'node:test';
 
 const ENV = process.env as Record<string, string | undefined>;
 const KEYS = ['EXPO_PUBLIC_RAZORPAY_KEY_ID', 'EXPO_PUBLIC_ENV'] as const;
-const MODULE = '../src/services/razorpayCheckout.ts';
+const MODULE = '../src/integrations/razorpay/checkout.ts';
 
-type RazorpayModule = typeof import('../src/services/razorpayCheckout.ts');
+type RazorpayModule = typeof import('../src/integrations/razorpay/checkout.ts');
 
 let seq = 0;
 /** Fresh copy of the module for the current env (ES modules are memoised). */

@@ -22,7 +22,7 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-import { supabase, isSupabaseConfigured } from '@/services/supabase';
+import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 
 /**
  * Admin Catalog Review — closes the catalog autonomy loop.

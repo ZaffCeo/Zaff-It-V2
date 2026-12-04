@@ -1,0 +1,257 @@
+/**
+ * Styles for the orders / support screen.
+ *
+ * Extracted verbatim from the screen (240 of its 1,878 lines). Nothing here
+ * reads component state, so this is a pure move: the only way it can change
+ * behaviour is if a token changes, which is the point of keeping it separate.
+ */
+import { StyleSheet } from 'react-native';
+
+import {
+  BRAND_COLORS,
+  RADII,
+  SPACING,
+  TOUCH_TARGETS,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
+
+export const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: SPACING.screenPadding,
+    paddingVertical: SPACING.md,
+    borderBottomWidth: 1,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  headerTextWrap: {
+    flex: 1,
+  },
+  headerTitle: {
+    fontSize: TYPOGRAPHY.headlineMd.fontSize,
+    fontWeight: '700',
+  },
+  headerSub: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    marginTop: 2,
+  },
+  iconBtn: {
+    minWidth: TOUCH_TARGETS.minSize,
+    minHeight: TOUCH_TARGETS.minSize,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  supportTopBtn: {
+    minWidth: TOUCH_TARGETS.minSize,
+    minHeight: TOUCH_TARGETS.minSize,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.md,
+    backgroundColor: BRAND_COLORS.goldenYellow,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.xs,
+  },
+  supportTopText: {
+    fontSize: TYPOGRAPHY.labelLg.fontSize,
+    fontWeight: '700',
+    color: BRAND_COLORS.charcoalBlack,
+  },
+  scrollContent: {
+    padding: SPACING.screenPadding,
+    gap: SPACING.md,
+    paddingBottom: SPACING.xxl,
+  },
+  noticeBanner: {
+    padding: SPACING.md,
+    borderRadius: RADII.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  noticeText: {
+    flex: 1,
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+    fontWeight: '600',
+  },
+  card: {
+    padding: SPACING.lg,
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    gap: SPACING.sm,
+  },
+  orderTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
+  },
+  orderTitleWrap: {
+    flex: 1,
+  },
+  orderNum: {
+    fontSize: TYPOGRAPHY.titleMd.fontSize,
+    fontWeight: '800',
+  },
+  storeName: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    marginTop: 2,
+  },
+  statusPill: {
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 4,
+    borderRadius: RADII.full,
+  },
+  statusPillText: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    fontWeight: '800',
+  },
+  orderMeta: {
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+    fontWeight: '600',
+  },
+  actionRow: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+    marginTop: SPACING.xs,
+  },
+  secondaryBtn: {
+    flex: 1,
+    minHeight: TOUCH_TARGETS.minSize,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.xs,
+  },
+  secondaryBtnText: {
+    fontSize: TYPOGRAPHY.labelLg.fontSize,
+    fontWeight: '700',
+  },
+  divider: {
+    height: 1,
+    marginVertical: SPACING.xs,
+  },
+  invoiceRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  invoiceItem: {
+    flex: 1,
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+  },
+  invoiceLabel: {
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+  },
+  billBand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: RADII.md,
+    margin: SPACING.md,
+    marginBottom: 0,
+  },
+  billBandTitle: { fontSize: 16, fontWeight: '900', letterSpacing: 1.5, color: BRAND_COLORS.goldInkDeep },
+  billBandSub: { fontSize: 9.5, fontWeight: '700', letterSpacing: 0.6, color: BRAND_COLORS.goldInkDeep },
+  billBlock: { paddingHorizontal: SPACING.md, paddingTop: SPACING.sm },
+  billStoreName: { fontSize: 14.5, fontWeight: '800' },
+  billStoreAddr: { fontSize: 11, lineHeight: 16, marginTop: 2 },
+  billMetaGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.sm,
+  },
+  billMetaCell: { width: '47%' },
+  billMetaLabel: { fontSize: 9, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
+  billMetaValue: { fontSize: 11.5, fontWeight: '700', marginTop: 2 },
+  billTableHead: {
+    flexDirection: 'row',
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 7,
+    marginHorizontal: SPACING.md,
+    borderRadius: RADII.sm,
+  },
+  billTableHeadCell: { fontSize: 9.5, fontWeight: '800', letterSpacing: 0.8, width: 62, textAlign: 'right' },
+  billItemRow: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: SPACING.md, paddingVertical: 7, gap: 8 },
+  billUnit: { fontSize: 10, marginTop: 1 },
+  billCellNum: { fontSize: 12, width: 62, textAlign: 'right' },
+  billGrandRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 10,
+    borderTopWidth: 2,
+  },
+  billFootnote: {
+    fontSize: 10,
+    textAlign: 'center',
+    lineHeight: 15,
+    marginHorizontal: SPACING.md,
+    marginBottom: SPACING.md,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderStyle: 'dashed',
+  },
+  invoiceVal: {
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+    fontWeight: '700',
+  },
+  grandLabel: {
+    fontSize: TYPOGRAPHY.titleMd.fontSize,
+    fontWeight: '800',
+  },
+  grandVal: {
+    fontSize: TYPOGRAPHY.headlineMd.fontSize,
+    fontWeight: '800',
+  },
+  sectionLabel: {
+    fontSize: TYPOGRAPHY.titleMd.fontSize,
+    fontWeight: '700',
+  },
+  chipWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
+  },
+  catChip: {
+    minHeight: TOUCH_TARGETS.chipMinHeight,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  catChipText: {
+    fontSize: TYPOGRAPHY.labelMd.fontSize,
+    fontWeight: '700',
+  },
+  input: {
+    minHeight: TOUCH_TARGETS.recommendedSize,
+    borderWidth: 1,
+    borderRadius: RADII.md,
+    paddingHorizontal: SPACING.md,
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+  },
+  textArea: {
+    minHeight: 112,
+    borderWidth: 1,
+    borderRadius: RADII.md,
+    padding: SPACING.md,
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+  },
+});

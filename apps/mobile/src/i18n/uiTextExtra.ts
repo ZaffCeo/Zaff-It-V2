@@ -1,4 +1,4 @@
-import type { UiTranslation } from './uiText';
+import type { UiTranslation } from './types';
 
 /** Second batch of source-text translations, merged over the base catalog. */
 export const UI_TEXT_EXTRA: Record<string, UiTranslation> = {

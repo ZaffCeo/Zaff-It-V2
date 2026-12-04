@@ -23,6 +23,7 @@ GoogleService-Info.plist
 .expo/
 .expo-shared/
 dist/
+dist-mock/
 web-build/
 expo-env.d.ts
 *.tsbuildinfo

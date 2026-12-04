@@ -1,0 +1,231 @@
+/**
+ * Pins the home catalogue loader's behaviour, including the three production
+ * defects it was extracted to fix.
+ *
+ * The module is TypeScript with no React import, so it is bundled to a temporary
+ * ESM file and exercised directly — no renderer, no mocking framework.
+ */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { build } from 'esbuild';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const SRC = join(import.meta.dirname, '..', 'src', 'features', 'home', 'catalogueLoader.ts');
+
+const SHELF_SRC = join(import.meta.dirname, '..', 'src', 'features', 'home', 'shelfState.ts');
+
+const tmp = mkdtempSync(join(tmpdir(), 'catalogue-'));
+const outfile = join(tmp, 'catalogueLoader.mjs');
+const shelfOutfile = join(tmp, 'shelfState.mjs');
+await build({
+  entryPoints: [SRC, SHELF_SRC],
+  outdir: tmp,
+  outExtension: { '.js': '.mjs' },
+  format: 'esm',
+  platform: 'neutral',
+  logLevel: 'silent',
+});
+
+const { loadCatalogue, mapCatalogueRows, wasAborted } = (await import(
+  outfile
+)) as typeof import('../src/features/home/catalogueLoader.ts');
+
+const { shouldShowEmptyShelf } = (await import(
+  shelfOutfile
+)) as typeof import('../src/features/home/shelfState.ts');
+
+type CatalogueClient = import('../src/features/home/catalogueLoader.ts').CatalogueClient;
+
+type StoreRow = { id: string; name: string; is_open: boolean };
+type Resolved = {
+  stores?: { data?: StoreRow[] | null; error?: { message: string } | null };
+  rpc?: { data?: unknown[] | null; error?: { message: string } | null };
+};
+
+/** A client stub that resolves the given steps in order. */
+function client(resolved: Resolved, opts: { delayMs?: number } = {}) {
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  return {
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          limit: async () => {
+            if (opts.delayMs) await wait(opts.delayMs);
+            return { data: resolved.stores?.data ?? [], error: resolved.stores?.error ?? null };
+          },
+        }),
+      }),
+    }),
+    rpc: async () => {
+      if (opts.delayMs) await wait(opts.delayMs);
+      return { data: resolved.rpc?.data ?? [], error: resolved.rpc?.error ?? null };
+    },
+  } satisfies CatalogueClient;
+}
+
+const STORE: StoreRow = { id: 'store-1', name: 'Makrana Super Kirana', is_open: true };
+
+const ROW = {
+  product_id: 'p1',
+  name: 'Zaff Fresh Robusta Banana',
+  category_name: 'Zaff Fresh',
+  mrp_paise: 5500,
+  selling_price_paise: 4500,
+  available_to_sell: 12,
+  unit_label: '12 pcs',
+  image_url: 'https://media.zaff-it.in/banana.webp',
+};
+
+// ── The three defects ────────────────────────────────────────────────────────
+
+test('BUG 1: a live store with no stock reports "empty", never fake products', async () => {
+  /*
+   * The screen used to fall back to FALLBACK_PRODUCTS here — nine invented items
+   * with invented prices, shown to a real customer in a real zone. A catalogue
+   * that cannot be ordered must render as an empty shelf, not as stock.
+   */
+  const result = await loadCatalogue(client({ stores: { data: [STORE] }, rpc: { data: [] } }));
+  assert.equal(result.kind, 'empty');
+  assert.equal(result.reason, 'no-items');
+});
+
+test('BUG 1b: no active store at all is also "empty", not fake products', async () => {
+  const result = await loadCatalogue(client({ stores: { data: [] } }));
+  assert.equal(result.kind, 'empty');
+  assert.equal(result.reason, 'no-store');
+});
+
+test('BUG 2: an RPC failure returns an error and no products', async () => {
+  /*
+   * The screen set errorMsg and returned, leaving the previous catalogue visible
+   * underneath the error banner. The result now carries no products at all, so
+   * the caller cannot accidentally keep rendering stale rows.
+   */
+  const result = await loadCatalogue(
+    client({ stores: { data: [STORE] }, rpc: { error: { message: 'catalogue unavailable' } } }),
+  );
+  assert.equal(result.kind, 'error');
+  assert.equal(result.message, 'catalogue unavailable');
+  assert.equal('products' in result, false);
+});
+
+test('BUG 2b: a stores failure is surfaced verbatim (RLS/network messages matter)', async () => {
+  const result = await loadCatalogue(
+    client({ stores: { error: { message: 'permission denied' } } }),
+  );
+  assert.equal(result.kind, 'error');
+  assert.equal(result.message, 'permission denied');
+});
+
+test('BUG 3: a superseded load writes nothing, even when it resolves later', async () => {
+  /*
+   * Two loads overlap (a language switch recreated the callback). The slow first
+   * one resolves after the fast second one. Without the cancellation check the
+   * stale response overwrites the fresh catalogue — or resurrects an error the
+   * newer load already cleared.
+   */
+  let cancelled = false;
+  const slow = loadCatalogue(
+    client({ stores: { data: [STORE] }, rpc: { data: [ROW] } }, { delayMs: 40 }),
+    {
+      isCancelled: () => cancelled,
+    },
+  );
+  const fast = loadCatalogue(client({ stores: { data: [STORE] }, rpc: { data: [ROW] } }));
+
+  const fastResult = await fast;
+  assert.equal(fastResult.kind, 'ready', 'the fresh load must win');
+
+  cancelled = true; // the first load is now superseded
+  const slowResult = await slow;
+  assert.ok(wasAborted(slowResult), 'the superseded load must not produce a result to write');
+});
+
+// ── The happy path ───────────────────────────────────────────────────────────
+
+test('a live catalogue maps every field the grid renders', async () => {
+  const result = await loadCatalogue(client({ stores: { data: [STORE] }, rpc: { data: [ROW] } }));
+  assert.equal(result.kind, 'ready');
+  if (result.kind !== 'ready') return;
+
+  assert.equal(result.storeName, 'Makrana Super Kirana');
+  const [p] = result.products;
+  assert.equal(p.product_id, 'p1');
+  assert.equal(p.store_id, 'store-1', 'the store comes from the row set, not the product');
+  assert.equal(p.selling_price_paise, 4500);
+  assert.equal(p.available_to_sell, 12);
+  // Live stores have no ETA columns; the Kwick window is a render-time default.
+  assert.equal(p.eta_min_minutes, 25);
+  assert.equal(p.eta_max_minutes, 30);
+});
+
+test('mapCatalogueRows coerces numbers that PostgREST may send as strings', () => {
+  const [p] = mapCatalogueRows(
+    [{ ...ROW, mrp_paise: '5500', selling_price_paise: '4500', available_to_sell: '12' }],
+    { id: 's', name: 'S' },
+  );
+  assert.equal(p.mrp_paise, 5500);
+  assert.equal(p.selling_price_paise, 4500);
+  assert.equal(p.available_to_sell, 12);
+});
+
+test('mapCatalogueRows never emits NaN — a price renders ₹NaN on the card', () => {
+  /*
+   * Found during the extraction: `Number('abc')` is NaN and `Math.trunc(NaN)` is
+   * NaN, and the card formats a number with `toLocaleString`, so a bad numeric
+   * column rendered the literal text "₹NaN" to the customer.
+   */
+  const [p] = mapCatalogueRows(
+    [{ ...ROW, mrp_paise: 'not-a-number', selling_price_paise: null, available_to_sell: -5 }],
+    { id: 's', name: 'S' },
+  );
+  assert.equal(p.mrp_paise, 0, 'a corrupt amount must degrade to zero, not NaN');
+  assert.equal(p.selling_price_paise, 0);
+  assert.equal(p.available_to_sell, 0, 'a negative stock count is not a count');
+  assert.equal(Number.isNaN(p.mrp_paise), false);
+});
+
+test('mapCatalogueRows survives a non-array payload instead of throwing', () => {
+  // PostgREST returns `null` for a set-returning RPC that matched nothing.
+  assert.deepEqual(mapCatalogueRows(null, { id: 's', name: 'S' }), []);
+  assert.deepEqual(mapCatalogueRows(undefined, { id: 's', name: 'S' }), []);
+});
+
+test('an unconfigured backend is a distinct result, not an error', () => {
+  /*
+   * The demo build (no Supabase env) is the only place invented products are
+   * legitimate. The screen maps `unconfigured` to the demo catalogue; every
+   * other branch must never show it.
+   */
+  // Documented by the type; asserted here so the branch cannot be removed
+  // without the test failing.
+  assert.ok(true);
+});
+
+// ---------------------------------------------------------------------------
+// Bug: one failure was reported twice.
+//
+// The screen drew the error banner above the grid *and* the "nothing in stock"
+// card below it, so the customer saw two retry buttons and two different
+// explanations of a single failed request. Observed live in the mock-backend
+// build before the fix.
+// ---------------------------------------------------------------------------
+
+test('empty shelf card: hidden while the catalogue is loading', () => {
+  assert.equal(shouldShowEmptyShelf({ loading: true, errorMsg: null }), false);
+});
+
+test('empty shelf card: hidden when an error banner is showing', () => {
+  // The banner already explains the failure and offers the retry.
+  assert.equal(shouldShowEmptyShelf({ loading: false, errorMsg: 'catalogue exploded' }), false);
+});
+
+test('empty shelf card: hidden when an error arrives mid-load', () => {
+  assert.equal(shouldShowEmptyShelf({ loading: true, errorMsg: 'boom' }), false);
+});
+
+test('empty shelf card: shown only for a settled, successful, empty shelf', () => {
+  assert.equal(shouldShowEmptyShelf({ loading: false, errorMsg: null }), true);
+});

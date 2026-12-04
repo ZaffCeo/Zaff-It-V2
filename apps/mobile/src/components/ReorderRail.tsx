@@ -12,8 +12,8 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
-import { isSupabaseConfigured, supabase } from '@/services/supabase';
-import type { CustomerStackParamList } from '@/navigation/RootNavigator';
+import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import type { CustomerStackParamList } from '@/navigation/types';
 
 interface ReorderSuggestion {
   product_id: string;

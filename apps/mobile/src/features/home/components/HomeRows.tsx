@@ -1,0 +1,157 @@
+/**
+ * The row shapes the home list renders: a two-up grid row, a horizontal themed
+ * row, and the Ask Zaffy banner row.
+ *
+ * These were three inline closures at the bottom of a 2,300-line screen. The
+ * grid row in particular hid a real layout decision in a comment — see
+ * `GridRow` below — which is the kind of detail that disappears the moment
+ * someone rewrites the list.
+ */
+import React from 'react';
+import { ScrollView, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Text } from '@/components/LocalizedText';
+import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { AskZaffyBanner } from '@/components/AskZaffyBanner';
+import type { CatalogueProduct } from '@zaff-it/shared/types';
+import type { HomeRow } from '@/features/home/homeRows';
+import type { CartFlight } from '@/core/navigation/useCartFlight';
+import type { TranslationDictionary } from '@/i18n';
+import { CompactProductCard } from '@/features/home/components/CompactProductCard';
+import { ProductCard, type ProductCardCartLine } from '@/features/home/components/ProductCard';
+import { styles } from '@/features/home/homeStyles';
+
+/** Resolves the cart line for a product — passed in, so rows have no cart shape. */
+export type CartLineLookup = (productId: string) => ProductCardCartLine | undefined;
+
+export interface GridRowProps {
+  items: CatalogueProduct[];
+  cartLine: CartLineLookup;
+  wishlistIds: Record<string, boolean>;
+  onToggleWishlist: (productId: string) => void;
+  onAdd: (item: CatalogueProduct) => void;
+  onChangeQuantity: (productId: string, delta: number) => void;
+  cartFlight: CartFlight;
+  t: TranslationDictionary;
+  surface?: typeof SURFACE_CREAM;
+}
+
+/**
+ * One grid row: two cards with `flex: 1`.
+ *
+ * An odd catalogue leaves one card on the last row. Without the spacer it
+ * stretches to whatever flex leaves it, so the grid rhythm breaks on the final
+ * row only — the sort of thing `numColumns={2}` would have handled, and the
+ * reason the list is chunked into rows instead.
+ */
+export const GridRow: React.FC<GridRowProps> = ({
+  items,
+  cartLine,
+  wishlistIds,
+  onToggleWishlist,
+  onAdd,
+  onChangeQuantity,
+  cartFlight,
+  t,
+  surface = SURFACE_CREAM,
+}) => (
+  <View style={styles.gridRow}>
+    {items.map((product) => (
+      <ProductCard
+        key={product.product_id}
+        item={product}
+        inCart={cartLine(product.product_id)}
+        isWishlisted={Boolean(wishlistIds[product.product_id])}
+        onToggleWishlist={onToggleWishlist}
+        onAdd={onAdd}
+        onChangeQuantity={onChangeQuantity}
+        cartFlight={cartFlight}
+        t={t}
+        surface={surface}
+      />
+    ))}
+    {items.length === 1 ? <View style={styles.gridSpacer} /> : null}
+  </View>
+);
+
+export interface ThemedRowProps {
+  title: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  items: CatalogueProduct[];
+  badge?: string;
+  /** Product ids in the cart, resolved by the caller. */
+  cartLine: CartLineLookup;
+  onAdd: (item: CatalogueProduct) => void;
+  onChangeQuantity: (productId: string, delta: number) => void;
+  onOpenDetail: (item: CatalogueProduct) => void;
+  /**
+   * Shown when a themed row has no items.
+   *
+   * This was the literal string "Items in this section are coming soon" — the
+   * only English sentence left in an otherwise translated screen, so a Hindi or
+   * Marwari customer saw one stray English line in the middle of the feed. It is
+   * a prop now, fed from the translation dictionary.
+   */
+  emptyLabel: string;
+  surface?: typeof SURFACE_CREAM;
+}
+
+/** Horizontal themed row: title + icon + optional badge + scrolling cards. */
+export const ThemedRow: React.FC<ThemedRowProps> = ({
+  title,
+  icon,
+  items,
+  badge,
+  cartLine,
+  onAdd,
+  onChangeQuantity,
+  onOpenDetail,
+  emptyLabel,
+  surface = SURFACE_CREAM,
+}) => (
+  <View style={styles.rowSection}>
+    <View style={styles.sectionHeaderRow}>
+      <View style={styles.rowTitleWrap}>
+        <Ionicons name={icon} size={16} color={BRAND_COLORS.goldenYellowPressed} />
+        <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>{title}</Text>
+      </View>
+      {badge ? (
+        <View style={styles.rowBadge}>
+          <Text style={styles.rowBadgeText}>{badge}</Text>
+        </View>
+      ) : null}
+    </View>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.rowScroll}
+    >
+      {items.map((pr) => (
+        <View key={pr.product_id} style={styles.rowCardWrap}>
+          <CompactProductCard
+            item={pr}
+            inCart={cartLine(pr.product_id)}
+            onAdd={onAdd}
+            onChangeQuantity={onChangeQuantity}
+            onOpenDetail={onOpenDetail}
+            surface={surface}
+          />
+        </View>
+      ))}
+      {items.length === 0 ? (
+        <Text style={[styles.rowEmpty, { color: surface.textMuted }]}>{emptyLabel}</Text>
+      ) : null}
+    </ScrollView>
+  </View>
+);
+
+export interface BannerRowProps {
+  onPress: () => void;
+}
+
+/** The full-width Ask Zaffy CTA that sits between grid rows. */
+export const BannerRow: React.FC<BannerRowProps> = ({ onPress }) => (
+  <AskZaffyBanner onPress={onPress} />
+);
+
+export type { HomeRow };

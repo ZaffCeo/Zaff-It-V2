@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { BRAND_COLORS, ELEVATION, RADII } from '@zaff-it/shared/tokens';
-import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 
 export const PremiumToast: React.FC<{ message: string | null }> = ({
   message,

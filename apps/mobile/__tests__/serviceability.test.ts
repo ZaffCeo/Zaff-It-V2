@@ -17,7 +17,7 @@ import {
   distanceKm,
   isMakranaServiceable,
   zoneForPoint,
-} from '../src/utils/serviceability.ts';
+} from '../src/shared/utils/serviceability.ts';
 
 test('the zone list matches the live service_zones rows', () => {
   assert.deepEqual(

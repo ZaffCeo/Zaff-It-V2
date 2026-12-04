@@ -1,0 +1,799 @@
+import React, { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '@/components/LocalizedText';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
+import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { useAppStore } from '@/store/useAppStore';
+import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { useAsyncData } from '@/shared/hooks/useAsyncData';
+import { MAKRANA_CENTER, isMakranaServiceable } from '@/shared/utils/serviceability';
+import {
+  EmptyState,
+  ErrorRetryBanner,
+  LoadingSkeleton,
+  PrimaryButton,
+} from '@/components/StateViews';
+import { styles } from './addressBookStyles';
+
+interface SavedAddress {
+  id: string;
+  label: string;
+  recipient_name: string;
+  phone: string;
+  line1: string;
+  line2: string | null;
+  landmark: string | null;
+  city: string;
+  state: string;
+  pincode: string;
+  lat: number;
+  lng: number;
+  is_default: boolean;
+  delivery_instructions?: string | null;
+}
+
+type GeoResult = {
+  name: string;
+  full: string;
+  lat: number;
+  lng: number;
+  type: string;
+};
+
+
+
+function formatAddressLabel(addr: Pick<SavedAddress, 'label' | 'line1' | 'city' | 'pincode'>): string {
+  return `${addr.label} • ${addr.line1}, ${addr.city} ${addr.pincode}`.trim();
+}
+
+export const AddressBookScreen: React.FC = () => {
+  const navigation = useNavigation();
+  const userId = useAppStore((s) => s.userId);
+  const phone = useAppStore((s) => s.phone);
+  const zone = useAppStore((s) => s.zone);
+  const selectedAddressId = useAppStore((s) => s.selectedAddressId);
+  const setSelectedAddress = useAppStore((s) => s.setSelectedAddress);
+  const setZone = useAppStore((s) => s.setZone);
+
+  const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
+
+  const [deliveryInstructions, setDeliveryInstructions] = useState('');
+
+  // Add Address Modal + OSM Nominatim Search
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchingGeo, setSearchingGeo] = useState(false);
+  const [geoResults, setGeoResults] = useState<GeoResult[]>([]);
+  const [geoError, setGeoError] = useState<string | null>(null);
+
+  const [newLabel, setNewLabel] = useState<'Home' | 'Work' | 'Other'>('Home');
+  const [newRecipient, setNewRecipient] = useState('');
+  const [newPhone, setNewPhone] = useState(phone ?? '');
+  const [newLine1, setNewLine1] = useState('');
+  const [newLandmark, setNewLandmark] = useState('');
+  const [newCity, setNewCity] = useState('Makrana');
+  const [newState, setNewState] = useState('Rajasthan');
+  const [newPincode, setNewPincode] = useState('341505');
+  const [newLat, setNewLat] = useState(MAKRANA_CENTER.lat);
+  const [newLng, setNewLng] = useState(MAKRANA_CENTER.lng);
+  const [newInstructions, setNewInstructions] = useState('');
+  const [saving, setSaving] = useState(false);
+
+
+  /**
+   * The book loads as one list, and a failed read must leave it EMPTY rather
+   * than show demo rows — a customer would otherwise think a stranger's address
+   * is their saved one. `initial: []` plus a throw gives exactly that: an error
+   * never sits next to entries that do not belong to this account.
+   */
+  const book = useAsyncData<SavedAddress[]>({
+    initial: [],
+    load: useCallback(async () => {
+      // Guest / unconfigured: an empty book, never demo rows. Pre-loading a fake
+      // "Home" with +91 9876543210 tells a first-time visitor we already know
+      // where they live — and a signed-in customer with zero addresses saw the
+      // same phantom entries instead of the add-address prompt.
+      if (!isSupabaseConfigured() || userId === null) return [];
+
+      // AUDIT B3: demo/dev ids never reach uuid-filtered queries.
+      const uuidOk = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId);
+      const { data } = await supabase
+        .from('addresses')
+        .select(
+          'id, label, recipient_name, phone, line1, line2, landmark, city, state, pincode, lat, lng, is_default',
+        )
+        .eq('user_id', uuidOk ? userId : '00000000-0000-0000-0000-000000000000')
+        .order('is_default', { ascending: false })
+        .order('created_at', { ascending: false })
+        .throwOnError();
+
+      // Real account with no saved address yet arrives as [] here — the empty
+      // state, not demo data.
+      return (data ?? []) as SavedAddress[];
+    }, [userId]),
+  });
+  const addresses = book.data;
+  const loading = book.loading;
+  const errorMsg = book.error;
+  const { setData: setAddresses } = book;
+  const loadAddresses = book.reload;
+
+  const handleSelectAddress = (addr: SavedAddress) => {
+    const serviceable = isMakranaServiceable({ city: addr.city, pincode: addr.pincode, lat: addr.lat, lng: addr.lng });
+    const labelWithInstructions =
+      deliveryInstructions.trim().length > 0
+        ? `${formatAddressLabel(addr)} (${deliveryInstructions.trim()})`
+        : formatAddressLabel(addr);
+
+    setSelectedAddress(addr.id, labelWithInstructions);
+    setZone({
+      ...zone,
+      city: addr.city,
+      serviceable,
+      formattedAddress: `${addr.line1}, ${addr.city}, ${addr.state} ${addr.pincode}`,
+    });
+
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    }
+  };
+
+  const handleSearchNominatim = async () => {
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 3) {
+      setGeoError('Enter at least 3 characters — e.g. Station Road, Marble Mandi.');
+      return;
+    }
+
+    setSearchingGeo(true);
+    setGeoError(null);
+    try {
+      // geocode-makrana edge fn: server-side OSM Nominatim (proper UA, Makrana-bounded,
+      // 30-day cache) + fallback to our own verified stores — browser CORS/rate-limit safe.
+      const { data, error } = await supabase.functions.invoke('geocode-makrana', {
+        body: { query: trimmed },
+      });
+      if (error) {
+        throw new Error(error.message ?? 'search failed');
+      }
+      const res = (data ?? {}) as { results?: GeoResult[] };
+      setGeoResults(res.results ?? []);
+      if (!res.results || res.results.length === 0) {
+        setGeoError('No match found. Try the street or locality name, or enter the address manually below.');
+      }
+    } catch {
+      setGeoError('Location lookup is unavailable right now. Enter the street details manually below.');
+      setGeoResults([]);
+    } finally {
+      setSearchingGeo(false);
+    }
+  };
+
+  const applyGeoResult = (item: GeoResult) => {
+    setNewLine1(item.name);
+    setNewCity('Makrana');
+    setNewState('Rajasthan');
+    setNewLat(Number(item.lat.toFixed(6)));
+    setNewLng(Number(item.lng.toFixed(6)));
+    setGeoResults([]);
+  };
+
+  const newAddressServiceable = useMemo(
+    () => isMakranaServiceable({ city: newCity, pincode: newPincode, lat: newLat, lng: newLng }),
+    [newCity, newPincode, newLat, newLng],
+  );
+
+  const handleSaveNewAddress = async () => {
+    if (newLine1.trim().length < 4) {
+      setGeoError('Please enter house/shop number and street name.');
+      return;
+    }
+    setSaving(true);
+    setGeoError(null);
+
+    const localCandidate: SavedAddress = {
+      id: `addr_${Date.now()}`,
+      label: newLabel,
+      recipient_name: newRecipient.trim().length > 0 ? newRecipient.trim() : 'Customer',
+      phone: newPhone.trim(),
+      line1: newLine1.trim(),
+      line2: null,
+      landmark: newLandmark.trim().length > 0 ? newLandmark.trim() : null,
+      city: newCity.trim() || 'Makrana',
+      state: newState.trim() || 'Rajasthan',
+      pincode: newPincode.trim() || '341505',
+      lat: newLat,
+      lng: newLng,
+      is_default: addresses.length === 0,
+      delivery_instructions:
+        newInstructions.trim().length > 0 ? newInstructions.trim() : null,
+    };
+
+    try {
+      if (isSupabaseConfigured() && userId !== null) {
+        const { data, error } = await supabase
+          .from('addresses')
+          .insert({
+            user_id: userId,
+            label: localCandidate.label,
+            recipient_name: localCandidate.recipient_name,
+            phone: localCandidate.phone,
+            line1: localCandidate.line1,
+            landmark: localCandidate.landmark,
+            city: localCandidate.city,
+            state: localCandidate.state,
+            pincode: localCandidate.pincode,
+            lat: localCandidate.lat,
+            lng: localCandidate.lng,
+            is_default: localCandidate.is_default,
+          })
+          .select(
+            'id, label, recipient_name, phone, line1, line2, landmark, city, state, pincode, lat, lng, is_default',
+          )
+          .single();
+
+        if (error) {
+          setGeoError(error.message);
+          setSaving(false);
+          return;
+        }
+        if (data) {
+          const inserted = {
+            ...(data as SavedAddress),
+            delivery_instructions: localCandidate.delivery_instructions,
+          };
+          setAddresses((prev) => [inserted, ...prev]);
+          setSelectedAddress(inserted.id, formatAddressLabel(inserted));
+        }
+      } else {
+        setAddresses((prev) => [localCandidate, ...prev]);
+        setSelectedAddress(localCandidate.id, formatAddressLabel(localCandidate));
+      }
+
+      if (newInstructions.trim().length > 0) {
+        setDeliveryInstructions(newInstructions.trim());
+      }
+      setAddModalOpen(false);
+      setNewLine1('');
+      setNewLandmark('');
+      setNewInstructions('');
+      setSearchQuery('');
+    } catch {
+      setGeoError('Could not save address. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <SafeAreaView
+      style={[styles.safe, { backgroundColor: surface.background }]}
+      edges={['top', 'left', 'right']}
+    >
+      <View style={[styles.header, { borderBottomColor: surface.border }]}>
+        <View style={styles.headerRow}>
+          {navigation.canGoBack() ? (
+            <Pressable
+              onPress={() => navigation.goBack()}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              style={[styles.backBtn, { borderColor: surface.border }]}
+            >
+              <Ionicons name="arrow-back" size={20} color={surface.textPrimary} />
+            </Pressable>
+          ) : null}
+          <View style={styles.headerTextWrap}>
+            <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
+              Delivery Addresses
+            </Text>
+            <Text style={[styles.headerSub, { color: surface.textMuted }]}>
+              Makrana Pilot Zone • 20–30 min delivery
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => setAddModalOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Add new address"
+            style={styles.addTopBtn}
+          >
+            <Ionicons name="add" size={18} color={BRAND_COLORS.charcoalBlack} />
+            <Text style={styles.addTopBtnText}>Add</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        {errorMsg !== null ? (
+          <ErrorRetryBanner
+            message={errorMsg}
+            retryLabel="Retry"
+            onRetry={loadAddresses}
+            mode="light"
+          />
+        ) : null}
+
+        {/* Delivery Instructions Card */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: surface.surface1, borderColor: surface.border },
+          ]}
+        >
+          <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
+            Delivery Instructions (Optional)
+          </Text>
+          <TextInput
+            value={deliveryInstructions}
+            onChangeText={setDeliveryInstructions}
+            placeholder="e.g. Call on arrival, leave at gate, near Jama Masjid"
+            placeholderTextColor={surface.textMuted}
+            maxLength={200}
+            style={[
+              styles.input,
+              {
+                backgroundColor: surface.surface2,
+                borderColor: surface.border,
+                color: surface.textPrimary,
+              },
+            ]}
+          />
+        </View>
+
+        {loading ? (
+          <LoadingSkeleton rows={3} mode="light" />
+        ) : addresses.length === 0 ? (
+          <EmptyState
+            icon="location-outline"
+            title="No saved addresses yet"
+            subtitle="Add your home or shop address in Makrana to start ordering."
+            ctaLabel="Add Address"
+            onCtaPress={() => setAddModalOpen(true)}
+            mode="light"
+          />
+        ) : (
+          addresses.map((addr) => {
+            const isSelected = selectedAddressId === addr.id;
+            const serviceable = isMakranaServiceable({ city: addr.city, pincode: addr.pincode, lat: addr.lat, lng: addr.lng });
+            return (
+              <View
+                key={addr.id}
+                style={[
+                  styles.card,
+                  {
+                    backgroundColor: surface.surface1,
+                    borderColor: isSelected
+                      ? BRAND_COLORS.electricGreen
+                      : surface.border,
+                    borderWidth: isSelected ? 2 : 1,
+                  },
+                ]}
+              >
+                <View style={styles.addrTopRow}>
+                  <View style={styles.addrLabelRow}>
+                    <Ionicons
+                      name={
+                        addr.label.toLowerCase() === 'work'
+                          ? 'briefcase-outline'
+                          : 'home-outline'
+                      }
+                      size={18}
+                      color={BRAND_COLORS.charcoalBlack}
+                    />
+                    <Text style={[styles.addrLabel, { color: surface.textPrimary }]}>
+                      {addr.label}
+                    </Text>
+                    {addr.is_default ? (
+                      <View style={styles.defaultPill}>
+                        <Text style={styles.defaultPillText}>DEFAULT</Text>
+                      </View>
+                    ) : null}
+                  </View>
+
+                  <View
+                    style={[
+                      styles.serviceBadge,
+                      {
+                        backgroundColor: serviceable
+                          ? STATUS_COLORS.successBgLight
+                          : STATUS_COLORS.warningBgLight,
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={serviceable ? 'checkmark-circle' : 'alert-circle'}
+                      size={14}
+                      color={
+                        serviceable
+                          ? STATUS_COLORS.successTextLight
+                          : STATUS_COLORS.warningTextLight
+                      }
+                    />
+                    <Text
+                      style={[
+                        styles.serviceBadgeText,
+                        {
+                          color: serviceable
+                            ? STATUS_COLORS.successTextLight
+                            : STATUS_COLORS.warningTextLight,
+                        },
+                      ]}
+                    >
+                      {serviceable ? 'Serviceable' : 'Outside Zone'}
+                    </Text>
+                  </View>
+                </View>
+
+                <Text style={[styles.addrLine, { color: surface.textPrimary }]}>
+                  {addr.line1}
+                  {addr.line2 !== null && addr.line2 !== '' ? `, ${addr.line2}` : ''}
+                </Text>
+                {addr.landmark !== null && addr.landmark !== '' ? (
+                  <Text style={[styles.addrMeta, { color: surface.textMuted }]}>
+                    Landmark: {addr.landmark}
+                  </Text>
+                ) : null}
+                <Text style={[styles.addrMeta, { color: surface.textMuted }]}>
+                  {addr.city}, {addr.state} — {addr.pincode} • {addr.phone}
+                </Text>
+
+                <Pressable
+                  onPress={() => handleSelectAddress(addr)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Select ${addr.label} address`}
+                  style={({ pressed }) => [
+                    styles.selectBtn,
+                    {
+                      backgroundColor: isSelected
+                        ? BRAND_COLORS.electricGreen
+                        : BRAND_COLORS.goldenYellow,
+                      opacity: pressed ? 0.88 : 1,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name={isSelected ? 'checkmark-done' : 'location-sharp'}
+                    size={18}
+                    color={
+                      isSelected
+                        ? BRAND_COLORS.pureWhite
+                        : BRAND_COLORS.charcoalBlack
+                    }
+                  />
+                  <Text
+                    style={[
+                      styles.selectBtnText,
+                      {
+                        color: isSelected
+                          ? BRAND_COLORS.pureWhite
+                          : BRAND_COLORS.charcoalBlack,
+                      },
+                    ]}
+                  >
+                    {isSelected ? 'Selected for Delivery' : 'Deliver Here'}
+                  </Text>
+                </Pressable>
+              </View>
+            );
+          })
+        )}
+
+        <PrimaryButton
+          label="Add New Makrana Address"
+          onPress={() => setAddModalOpen(true)}
+          variant="outline"
+          icon="add-circle-outline"
+          mode="light"
+        />
+      </ScrollView>
+
+      {/* Add Address Modal with OSM Nominatim Geocoding */}
+      <Modal
+        visible={addModalOpen}
+        animationType="slide"
+        onRequestClose={() => setAddModalOpen(false)}
+      >
+        <SafeAreaView
+          style={[styles.safe, { backgroundColor: surface.background }]}
+          edges={['top', 'bottom', 'left', 'right']}
+        >
+          <View style={[styles.header, { borderBottomColor: surface.border }]}>
+            <View style={styles.headerRow}>
+              <Text style={[styles.headerTitle, { color: surface.textPrimary, flex: 1 }]}>
+                Add Delivery Address
+              </Text>
+              <Pressable
+                onPress={() => setAddModalOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Close add address modal"
+                style={[styles.backBtn, { borderColor: surface.border }]}
+              >
+                <Ionicons name="close" size={22} color={surface.textPrimary} />
+              </Pressable>
+            </View>
+          </View>
+
+          <ScrollView contentContainerStyle={styles.scrollContent}>
+            {/* OSM Nominatim Search */}
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: surface.surface1, borderColor: surface.border },
+              ]}
+            >
+              <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
+                Search Area (OpenStreetMap Nominatim)
+              </Text>
+              <View style={styles.searchRow}>
+                <TextInput
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  placeholder="e.g. Station Road, Marble Mandi, Borawar"
+                  placeholderTextColor={surface.textMuted}
+                  returnKeyType="search"
+                  onSubmitEditing={handleSearchNominatim}
+                  style={[
+                    styles.input,
+                    styles.searchInput,
+                    {
+                      backgroundColor: surface.surface2,
+                      borderColor: surface.border,
+                      color: surface.textPrimary,
+                    },
+                  ]}
+                />
+                <Pressable
+                  onPress={handleSearchNominatim}
+                  disabled={searchingGeo}
+                  accessibilityRole="button"
+                  accessibilityLabel="Search address on OpenStreetMap"
+                  style={styles.searchBtn}
+                >
+                  {searchingGeo ? (
+                    <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
+                  ) : (
+                    <Ionicons name="search" size={20} color={BRAND_COLORS.charcoalBlack} />
+                  )}
+                </Pressable>
+              </View>
+
+              {geoError !== null ? (
+                <Text style={[styles.errorText, { color: STATUS_COLORS.error }]}>
+                  {geoError}
+                </Text>
+              ) : null}
+
+              {geoResults.length > 0 ? (
+                <View style={styles.geoList}>
+                  {geoResults.map((item, idx) => (
+                    <Pressable
+                      key={`${item.name}-${idx}`}
+                      onPress={() => applyGeoResult(item)}
+                      accessibilityRole="button"
+                      style={[
+                        styles.geoRow,
+                        {
+                          backgroundColor: surface.surface2,
+                          borderColor: surface.border,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name={item.type === 'store' ? 'storefront-outline' : 'pin-outline'}
+                        size={18}
+                        color={BRAND_COLORS.electricGreen}
+                      />
+                      <View style={{ flex: 1 }}>
+                        <Text
+                          style={[styles.geoText, { color: surface.textPrimary }]}
+                          numberOfLines={1}
+                        >
+                          {item.name}
+                        </Text>
+                        <Text style={[styles.geoTextSub, { color: surface.textMuted }]} numberOfLines={1}>
+                          {item.full}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+
+            {/* Address Form */}
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: surface.surface1, borderColor: surface.border },
+              ]}
+            >
+              <View style={styles.addrTopRow}>
+                <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
+                  Address Details
+                </Text>
+                <View
+                  style={[
+                    styles.serviceBadge,
+                    {
+                      backgroundColor: newAddressServiceable
+                        ? STATUS_COLORS.successBgLight
+                        : STATUS_COLORS.warningBgLight,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.serviceBadgeText,
+                      {
+                        color: newAddressServiceable
+                          ? STATUS_COLORS.successTextLight
+                          : STATUS_COLORS.warningTextLight,
+                      },
+                    ]}
+                  >
+                    {newAddressServiceable ? 'Makrana Serviceable' : 'Check Zone'}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.chipRow}>
+                {(['Home', 'Work', 'Other'] as const).map((lbl) => {
+                  const active = newLabel === lbl;
+                  return (
+                    <Pressable
+                      key={lbl}
+                      onPress={() => setNewLabel(lbl)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: active }}
+                      style={[
+                        styles.labelChip,
+                        {
+                          backgroundColor: active
+                            ? BRAND_COLORS.goldenYellow
+                            : surface.surface2,
+                          borderColor: active
+                            ? BRAND_COLORS.goldenYellowPressed
+                            : surface.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.labelChipText,
+                          {
+                            color: active
+                              ? BRAND_COLORS.charcoalBlack
+                              : surface.textPrimary,
+                          },
+                        ]}
+                      >
+                        {lbl}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <TextInput
+                value={newRecipient}
+                onChangeText={setNewRecipient}
+                placeholder="Recipient Name"
+                placeholderTextColor={surface.textMuted}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: surface.surface2,
+                    borderColor: surface.border,
+                    color: surface.textPrimary,
+                  },
+                ]}
+              />
+              <TextInput
+                value={newPhone}
+                onChangeText={setNewPhone}
+                placeholder="Phone (+91...)"
+                placeholderTextColor={surface.textMuted}
+                keyboardType="phone-pad"
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: surface.surface2,
+                    borderColor: surface.border,
+                    color: surface.textPrimary,
+                  },
+                ]}
+              />
+              <TextInput
+                value={newLine1}
+                onChangeText={setNewLine1}
+                placeholder="House / Shop No., Street, Mohalla *"
+                placeholderTextColor={surface.textMuted}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: surface.surface2,
+                    borderColor: surface.border,
+                    color: surface.textPrimary,
+                  },
+                ]}
+              />
+              <TextInput
+                value={newLandmark}
+                onChangeText={setNewLandmark}
+                placeholder="Nearby Landmark (optional)"
+                placeholderTextColor={surface.textMuted}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: surface.surface2,
+                    borderColor: surface.border,
+                    color: surface.textPrimary,
+                  },
+                ]}
+              />
+              <View style={styles.splitRow}>
+                <TextInput
+                  value={newCity}
+                  onChangeText={setNewCity}
+                  placeholder="City"
+                  placeholderTextColor={surface.textMuted}
+                  style={[
+                    styles.input,
+                    styles.splitInput,
+                    {
+                      backgroundColor: surface.surface2,
+                      borderColor: surface.border,
+                      color: surface.textPrimary,
+                    },
+                  ]}
+                />
+                <TextInput
+                  value={newPincode}
+                  onChangeText={setNewPincode}
+                  placeholder="Pincode"
+                  placeholderTextColor={surface.textMuted}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  style={[
+                    styles.input,
+                    styles.splitInput,
+                    {
+                      backgroundColor: surface.surface2,
+                      borderColor: surface.border,
+                      color: surface.textPrimary,
+                    },
+                  ]}
+                />
+              </View>
+              <TextInput
+                value={newInstructions}
+                onChangeText={setNewInstructions}
+                placeholder="Delivery instructions (e.g. Ring bell twice)"
+                placeholderTextColor={surface.textMuted}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: surface.surface2,
+                    borderColor: surface.border,
+                    color: surface.textPrimary,
+                  },
+                ]}
+              />
+            </View>
+
+            <PrimaryButton
+              label="Save & Use Address"
+              onPress={handleSaveNewAddress}
+              loading={saving}
+              variant="success"
+              icon="checkmark-circle-outline"
+              mode="light"
+            />
+          </ScrollView>
+        </SafeAreaView>
+      </Modal>
+    </SafeAreaView>
+  );
+};
+

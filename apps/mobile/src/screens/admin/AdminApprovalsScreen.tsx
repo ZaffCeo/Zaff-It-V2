@@ -15,7 +15,6 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  StyleSheet,
   View,
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
@@ -24,17 +23,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   BRAND_COLORS,
-  RADII,
   SPACING,
   STATUS_COLORS,
   SURFACE_DARK,
   SURFACE_LIGHT,
-  TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
-import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/services/supabase';
+import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import { formatPaise } from '@/store/useAppStore';
 import { ScreenBackChip } from '@/components/Chrome';
+import { styles } from './adminApprovalsStyles';
 
 type VKind = 'seller' | 'rider' | 'service_provider';
 type VStatus = 'pending' | 'approved' | 'rejected';
@@ -488,7 +486,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                 style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
               >
                 <View style={styles.cardTop}>
-                  <View style={[styles.avatar, { backgroundColor: dark ? surface.surface2 : 'BRAND_COLORS.goldSoft' }]}>
+                  <View style={[styles.avatar, { backgroundColor: dark ? surface.surface2 : BRAND_COLORS.goldSoft }]}>
                     <Ionicons name="return-down-back" size={18} color={BRAND_COLORS.goldInkDeep} />
                   </View>
                   <View style={{ flex: 1 }}>
@@ -674,7 +672,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                       }
                     >
                       <View style={styles.cardTop}>
-                        <View style={[styles.avatar, { backgroundColor: dark ? surface.surface2 : 'BRAND_COLORS.goldSoft' }]}>
+                        <View style={[styles.avatar, { backgroundColor: dark ? surface.surface2 : BRAND_COLORS.goldSoft }]}>
                           <Text style={[styles.avatarText, { color: BRAND_COLORS.goldInkDeep }]}>{initials || 'Z'}</Text>
                         </View>
                         <View style={{ flex: 1 }}>
@@ -886,132 +884,3 @@ export const AdminApprovalsScreen: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  hero: {
-    paddingHorizontal: SPACING.screenPadding,
-    paddingTop: SPACING.md,
-    paddingBottom: SPACING.md,
-    borderBottomLeftRadius: RADII.xl,
-    borderBottomRightRadius: RADII.xl,
-  },
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  heroIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(18,20,22,0.14)',
-  },
-  heroTitle: { ...TYPOGRAPHY.headlineMd, color: BRAND_COLORS.charcoalBlack },
-  heroSub: { ...TYPOGRAPHY.bodySm, color: BRAND_COLORS.charcoalBlack, opacity: 0.78, marginTop: 2 },
-  heroRefresh: {
-    width: 40,
-    height: 40,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(18,20,22,0.10)',
-  },
-  pendingNudge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 10,
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(18,20,22,0.14)',
-    borderRadius: RADII.full,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  pendingNudgeText: { color: BRAND_COLORS.charcoalBlack, fontSize: 11.5, fontWeight: '800' },
-  segRow: {
-    flexDirection: 'row',
-    gap: 6,
-    marginHorizontal: SPACING.screenPadding,
-    marginTop: SPACING.md,
-    marginBottom: SPACING.sm,
-    borderRadius: RADII.full,
-    padding: 4,
-  },
-  segBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 9,
-    borderRadius: RADII.full,
-  },
-  segBtnActive: { backgroundColor: BRAND_COLORS.goldenYellow },
-  segText: { fontSize: 12.5, fontWeight: '700', color: '#475569' },
-  segTextActive: { color: BRAND_COLORS.charcoalBlack },
-  segCount: {
-    backgroundColor: 'rgba(18,20,22,0.10)',
-    borderRadius: 9,
-    minWidth: 20,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    alignItems: 'center',
-  },
-  segCountText: { fontSize: 10.5, fontWeight: '900', color: '#475569' },
-  kindHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2, paddingHorizontal: 2 },
-  kindHeaderText: { fontSize: 11.5, fontWeight: '900', letterSpacing: 0.6, textTransform: 'uppercase' },
-  kindCount: { borderRadius: 9, minWidth: 20, paddingHorizontal: 6, paddingVertical: 1, alignItems: 'center' },
-  kindCountText: { fontSize: 10.5, fontWeight: '900' },
-  card: { borderWidth: 1, borderRadius: RADII.lg, padding: SPACING.md, gap: 10 },
-  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  avatar: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: 15, fontWeight: '900' },
-  name: { ...TYPOGRAPHY.bodyMd, fontWeight: '800' },
-  sub: { fontSize: 11.5, marginTop: 1 },
-  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: RADII.full, paddingHorizontal: 8, paddingVertical: 4 },
-  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { borderRadius: RADII.sm, paddingHorizontal: 8, paddingVertical: 4 },
-  chipText: { fontSize: 10.5, fontWeight: '600' },
-  applicantNote: { fontSize: 12, fontStyle: 'italic', lineHeight: 17 },
-  actionRow: { flexDirection: 'row', gap: SPACING.sm },
-  approveBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    borderRadius: RADII.full,
-    paddingVertical: 11,
-  },
-  approveText: { color: BRAND_COLORS.charcoalBlack, fontWeight: '900', fontSize: 13 },
-  rejectBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    borderWidth: 1.4,
-    borderRadius: RADII.full,
-    paddingVertical: 11,
-  },
-  rejectText: { fontWeight: '800', fontSize: 13 },
-  reviewNoteBox: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: RADII.md, paddingHorizontal: 10, paddingVertical: 8 },
-  reviewNoteText: { flex: 1, fontSize: 11.5 },
-  skeletonCard: { borderRadius: RADII.lg, borderWidth: 1, borderColor: 'rgba(0,0,0,0.04)', padding: SPACING.md, gap: 10 },
-  skeletonRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  skelAvatar: { width: 42, height: 42, borderRadius: 21 },
-  skelLine: { height: 10, borderRadius: 5 },
-  emptyCard: { borderWidth: 1, borderRadius: RADII.lg, padding: SPACING.lg, alignItems: 'center', gap: 8 },
-  emptyTitle: { ...TYPOGRAPHY.bodyMd, fontWeight: '800', textAlign: 'center' },
-  emptyText: { fontSize: 12, textAlign: 'center', lineHeight: 18 },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(10,11,12,0.55)', justifyContent: 'flex-end' },
-  modalCard: { borderTopLeftRadius: RADII.xl, borderTopRightRadius: RADII.xl, borderWidth: 1, padding: SPACING.lg, gap: 8 },
-  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  modalTitle: { ...TYPOGRAPHY.titleMd, fontWeight: '800' },
-  modalSub: { fontSize: 12 },
-  noteInput: { borderWidth: 1.2, borderRadius: RADII.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, minHeight: 84, textAlignVertical: 'top', marginTop: 4 },
-  rejectErr: { color: '#DC2626', fontSize: 12, fontWeight: '700' },
-  rejectConfirm: { backgroundColor: '#DC2626', borderRadius: RADII.full, paddingVertical: 12, alignItems: 'center', marginTop: 6 },
-  rejectConfirmText: { color: '#FFFFFF', fontWeight: '900', fontSize: 13.5 },
-  toast: { position: 'absolute', bottom: 34, left: 20, right: 20, backgroundColor: '#121416', borderRadius: RADII.md, paddingVertical: 11, paddingHorizontal: 14, elevation: 6 },
-  toastText: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '700', textAlign: 'center' },
-});

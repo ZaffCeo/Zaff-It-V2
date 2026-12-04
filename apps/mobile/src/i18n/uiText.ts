@@ -1,4 +1,4 @@
-import type { AppLanguage } from './types';
+import type { AppLanguage, UiTranslation } from './types';
 import { UI_TEXT_EXTRA } from './uiTextExtra';
 import { UI_TEXT_CUSTOMER } from './uiTextCustomer';
 import { UI_TEXT_OPS } from './uiTextOps';
@@ -18,7 +18,7 @@ import { UI_TEXT_OPS } from './uiTextOps';
  *  - Hindi is standard, polite written Hindi; Hinglish is everyday Indian
  *    English in Roman script. Both keep a professional, app-grade tone.
  */
-export type UiTranslation = { hi: string; 'hi-Latn': string; mr?: string };
+export type { UiTranslation } from './types';
 
 export const UI_TEXT: Record<string, UiTranslation> = {
   // ── Common actions & states ────────────────────────────────────────────────

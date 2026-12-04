@@ -18,7 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { BRAND_COLORS, RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { Text } from '@/components/LocalizedText';
 import { LocalLottie } from '@/components/LocalLottie';
-import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import {
   WELCOME_AUTOSLIDE_MS,
   WELCOME_BANNER_SIZE,

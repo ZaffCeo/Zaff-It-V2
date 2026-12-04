@@ -23,11 +23,55 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import {
+  ASK_ZAFFY_AFTER_ROWS,
+  ASK_ZAFFY_ROW_KEY,
+  GRID_COLUMNS,
+  buildHomeRows,
+  filterCatalogue,
+  type HomeRow,
+} from '../src/features/home/homeRows.ts';
+import type { CatalogueProduct } from '../../../packages/shared/src/types.ts';
+
 const ROOT = join(import.meta.dirname, '..', 'src');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 
 const BANNER = read('components/AskZaffyBanner.tsx');
-const HOME = read('screens/customer/CustomerHomeScreen.tsx');
+const HOME = read('screens/customer/home/CustomerHomeScreen.tsx');
+
+/**
+ * A catalogue of `n` distinct products.
+ *
+ * Production's primary store serves six, which is the size that exposed the
+ * original bug, so the boundary cases below are 0/1/2/5/6/7/8/9.
+ */
+function catalogue(n: number): CatalogueProduct[] {
+  return Array.from({ length: n }, (_, i) => ({
+    product_id: `p${i + 1}`,
+    store_id: 's1',
+    store_name: 'Makrana Super Kirana',
+    name: `Product ${i + 1}`,
+    category_name: 'Zaff Mart',
+    mrp_paise: 10_000,
+    selling_price_paise: 9_000,
+    available_to_sell: 5,
+    unit_label: '1 kg',
+    eta_min_minutes: 25,
+    eta_max_minutes: 30,
+  }));
+}
+
+const bannerRows = (rows: HomeRow[]) => rows.filter((r) => r.kind === 'banner');
+const pairRows = (rows: HomeRow[]) => rows.filter((r) => r.kind === 'pair');
+/** How many concrete products sit above the CTA. */
+function productsAboveBanner(rows: HomeRow[]): number {
+  let count = 0;
+  for (const row of rows) {
+    if (row.kind === 'banner') return count;
+    count += row.items.length;
+  }
+  return -1; // no banner
+}
 
 /** Strips comments so documentation about a rule cannot satisfy it. */
 function code(src: string): string {
@@ -55,43 +99,81 @@ test('all three founder assets are wired in', () => {
   assert.match(banner, /<Animated\.Image[\s\S]{0,200}source=\{MASCOT\}/);
 });
 
-test('the banner sits inside the product grid, not in the header or footer', () => {
-  const home = code(HOME);
-  // Injected while chunking rows, not in renderListHeader and not in a footer.
-  const chunker = home.slice(home.indexOf('const homeRows'), home.indexOf('const homeRows') + 1200);
-  assert.match(chunker, /kind: 'banner'/);
-  assert.match(home, /const ASK_ZAFFY_AFTER_ROWS = 4/);
-  // The list must render rows, and the banner row must be reachable from the
-  // row renderer — otherwise the chunker is dead code.
-  assert.match(home, /renderItem=\{renderHomeRow\}/);
-  assert.match(home, /item\.kind === 'banner'/);
-  // No ListFooterComponent carrying the banner.
-  assert.equal(/ListFooterComponent[^\n]{0,200}AskZaffyBanner/.test(home), false);
+test('the grid keeps two columns and every row pairs products', () => {
+  // numColumns={2} would squeeze a full-width row into half a column, which is
+  // why the chunking is done here and a lone last card gets a spacer.
+  assert.equal(GRID_COLUMNS, 2);
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 30]) {
+    const rows = pairRows(buildHomeRows(catalogue(n)));
+    for (const row of rows) {
+      assert.ok(row.items.length >= 1 && row.items.length <= 2, `row of ${row.items.length} at n=${n}`);
+    }
+    assert.equal(rows.flatMap((r) => r.items).length, n, `products lost at n=${n}`);
+  }
 });
 
-test('the grid keeps two columns and the banner row is full width', () => {
-  const home = code(HOME);
-  // numColumns would squeeze a full-width row into half a column.
-  assert.equal(/numColumns=\{2\}/.test(home), false, 'numColumns and full-width rows cannot coexist');
-  // A lone last card must not stretch: the spacer keeps the half-width rhythm.
-  assert.match(home, /item\.items\.length === 1 \? <View style=\{styles\.gridSpacer\} \/> : null/);
+test('the banner arrives after the products, exactly once, at the designed depth', () => {
+  for (const n of [1, 2, 5, 6, 7, 8, 9, 12, 30]) {
+    const rows = buildHomeRows(catalogue(n));
+    const banners = bannerRows(rows);
+    assert.equal(banners.length, 1, `expected exactly one banner at n=${n}`);
+    assert.equal(banners[0].key, ASK_ZAFFY_ROW_KEY);
+
+    // Never above the fold: the card's whole premise is that the user has
+    // already looked at products.
+    const above = productsAboveBanner(rows);
+    assert.ok(above >= 1, `banner before any product at n=${n}`);
+    assert.ok(above <= ASK_ZAFFY_AFTER_ROWS * 2, `banner too deep at n=${n}`);
+
+    // It is not in the header or the footer: the last row is products, not CTA.
+    assert.equal(rows[rows.length - 1].kind, n > ASK_ZAFFY_AFTER_ROWS * 2 ? 'pair' : 'banner');
+  }
 });
 
-test('a short catalogue still gets the banner (production regression)', () => {
+test('a short catalogue still gets the banner (the production regression)', () => {
   /*
    * The first version required more than `ASK_ZAFFY_AFTER_ROWS * 2` products,
    * so a 6-item catalogue — exactly what production serves, because the home
    * screen loads a single store — rendered no banner at all. The CTA was
-   * invisible where it mattered. This pins the fix: depth is a minimum, and a
-   * short grid gets the card at its end.
+   * invisible where it mattered.
    */
-  const home = code(HOME);
-  const chunker = home.slice(home.indexOf('const homeRows'), home.indexOf('const homeRows') + 1600);
-  assert.equal(/hasMoreBelow/.test(chunker), false, 'the has-more-below gate is back — short catalogues lose the banner');
-  assert.match(chunker, /Math\.min\(ASK_ZAFFY_AFTER_ROWS, rows\.length\)/);
-  assert.match(chunker, /rows\.splice\(insertAt, 0, \{ kind: 'banner'/);
-  // Only an empty catalogue is allowed to skip the card.
-  assert.match(chunker, /if \(rows\.length === 0\) return rows;/);
+  const six = buildHomeRows(catalogue(6));
+  assert.equal(bannerRows(six).length, 1, 'a six-item catalogue lost the banner again');
+  assert.equal(productsAboveBanner(six), 6, 'every product should be above the CTA');
+  // 6 products -> 3 rows, so the card is the last row: "at the end, not absent".
+  assert.equal(six[six.length - 1].kind, 'banner');
+
+  // An empty catalogue is the only case that skips it — nothing to have missed.
+  assert.deepEqual(buildHomeRows([]), []);
+});
+
+test('category and search filtering is loose in both directions', () => {
+  const items = catalogue(3);
+  const [a, b, c] = items;
+  a.category_name = 'Zaff Mart';
+  b.category_name = 'Kirana & Atta';
+  c.category_name = 'Snacks & Cold';
+
+  assert.equal(filterCatalogue(items, 'All', '').length, 3);
+  assert.equal(filterCatalogue(items, '', '').length, 3, 'empty category means all');
+
+  assert.equal(filterCatalogue(items, 'zaff mart', '').length, 1);
+  assert.equal(filterCatalogue(items, 'kirana', '').length, 1);
+
+  /*
+   * The looseness that must survive: a chip label is not a row label. The chip
+   * says "Zaff Mart", the row says "Kirana & Atta" — matching runs in both
+   * directions so the shorter string wins either way round. Tightening this to
+   * equality silently empties category browsing.
+   */
+  const broad = [...catalogue(1), { ...catalogue(1)[0], product_id: 'x', category_name: 'Zaff Mart & Kirana' }];
+  assert.equal(filterCatalogue(broad, 'zaff mart', '').length, 2,
+    'a parent category chip must still match a longer row label');
+
+  assert.equal(filterCatalogue(items, 'All', 'product 2').length, 1);
+  assert.equal(filterCatalogue(items, 'All', 'makrana super').length, 3, 'store name is searchable');
+  assert.equal(filterCatalogue(items, 'All', 'snacks').length, 1, 'category name is searchable');
+  assert.equal(filterCatalogue(items, 'All', 'nothing-matches').length, 0);
 });
 
 test('motion stays on the native driver and animates only transform/opacity', () => {
@@ -105,7 +187,7 @@ test('motion stays on the native driver and animates only transform/opacity', ()
   // Loops are what make it alive; a banner with no loop is a still image.
   assert.ok((banner.match(/Animated\.loop\(/g) ?? []).length >= 3, 'expected the banner loops');
   // Nothing that costs a layout pass may be interpolated.
-  const animatedStyleBlocks = banner.match(/(cardIn|orbA|orbB|sheenStyle|haloStyle|mascotStyle|waveStyle)\s*=\s*\{[\s\S]*?\n  \};/g) ?? [];
+  const animatedStyleBlocks = banner.match(/(cardIn|orbA|orbB|sheenStyle|haloStyle|mascotStyle|waveStyle)\s*=\s*\{[\s\S]*?\n {2}\};/g) ?? [];
   assert.ok(animatedStyleBlocks.length >= 6, 'animated style blocks moved — update this test');
   for (const block of animatedStyleBlocks) {
     assert.equal(/(height|width|marginTop|paddingTop|backgroundColor)\s*:/.test(block), false,
@@ -139,4 +221,15 @@ test('the mascot asset is a transparent cut-out, not a photo with a backdrop', (
     assert.ok(asset.includes(Buffer.from('tRNS', 'ascii')), 'palette PNG has no transparency chunk');
   }
   assert.notEqual(colourType, 2, 'truecolour without alpha means the backdrop was baked in');
+});
+
+test('the screen renders the chunker output rather than re-implementing it', () => {
+  const home = code(HOME);
+  // The rule lives in homeRows.ts now; the screen may only consume it. If a
+  // future edit re-inlines the chunking, the behavioural tests above go blind.
+  assert.match(home, /buildHomeRows\(filteredProducts\)/);
+  assert.match(home, /renderItem=\{renderHomeRow\}/);
+  assert.match(home, /item\.kind === 'banner'/);
+  assert.equal(/ListFooterComponent[^\n]{0,200}AskZaffyBanner/.test(home), false,
+    'no ListFooterComponent carrying the banner');
 });

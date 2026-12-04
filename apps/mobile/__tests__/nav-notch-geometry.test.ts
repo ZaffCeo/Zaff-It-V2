@@ -29,8 +29,8 @@ const SRC = join(
   import.meta.dirname,
   '..',
   'src',
-  'components',
-  'nav',
+  'core',
+  'navigation',
   'notchGeometry.ts',
 );
 
