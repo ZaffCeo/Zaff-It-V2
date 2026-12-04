@@ -60,6 +60,50 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Which names resolve? A secret called CF_API_TOKEN, or one saved with a
+      # trailing space, is invisible to a job asking for CLOUDFLARE_API_TOKEN and
+      # the only symptom is "empty". Lengths and 4-character prefixes only —
+      # never a value. Folded in here rather than a separate workflow so it runs
+      # on the same dispatch as the thing it diagnoses (a workflow_dispatch-only
+      # file in .github/workflows was not being registered on this branch).
+      - name: Which deploy secret names resolve
+        env:
+          N1: CLOUDFLARE_API_TOKEN
+          N2: CLOUDFLARE_ACCOUNT_ID
+          V1: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          V2: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          X1: ${{ secrets.CF_API_TOKEN }}
+          X2: ${{ secrets.CF_ACCOUNT_ID }}
+          X3: ${{ secrets.CLOUDFLARE_TOKEN }}
+          X4: ${{ secrets.CLOUDFLARE_ACCOUNT }}
+          X5: ${{ secrets.CF_TOKEN }}
+          X6: ${{ secrets.CF_ACCOUNT }}
+        run: |
+          {
+            echo "| name | resolves | length | prefix |"
+            echo "|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for I in 1 2 3 4 5 6 7 8; do
+            case $I in
+              1) NAME=$N1; VALUE=$V1 ;;
+              2) NAME=$N2; VALUE=$V2 ;;
+              3) NAME=CF_API_TOKEN; VALUE=$X1 ;;
+              4) NAME=CF_ACCOUNT_ID; VALUE=$X2 ;;
+              5) NAME=CLOUDFLARE_TOKEN; VALUE=$X3 ;;
+              6) NAME=CLOUDFLARE_ACCOUNT; VALUE=$X4 ;;
+              7) NAME=CF_TOKEN; VALUE=$X5 ;;
+              8) NAME=CF_ACCOUNT; VALUE=$X6 ;;
+            esac
+            if [ -n "$VALUE" ]; then
+              PREFIX=$(printf '%s' "$VALUE" | cut -c1-4)
+              echo "RESOLVES $NAME (length ${#VALUE}, starts '${PREFIX}…')"
+              echo "| $NAME | yes | ${#VALUE} | \`${PREFIX}…\` |" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "empty    $NAME"
+              echo "| $NAME | no | — | — |" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+
       - name: Check deploy credentials
         id: creds
         run: |
