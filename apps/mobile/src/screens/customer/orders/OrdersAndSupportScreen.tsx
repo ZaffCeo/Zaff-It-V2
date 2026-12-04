@@ -5,7 +5,6 @@ import {
   Pressable,
   ScrollView,
   Share as RNShare,
-  StyleSheet,
   View,
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
@@ -23,10 +22,13 @@ import {
   SPACING,
   STATUS_COLORS,
   SURFACE_CREAM,
-  TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-import type { OrderStatus, TicketCategory } from '@zaff-it/shared/types';
+
+import { styles } from './styles';
+import { RETURN_REASONS, useOrderReturn } from './useOrderReturn';
+import { TICKET_CATEGORIES, useSupportTicket } from './useSupportTicket';
+import type { OrderStatus } from '@zaff-it/shared/types';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import {
@@ -77,34 +79,8 @@ interface OrderRecord {
 }
 
 
-type ReturnReason =
-  | 'damaged'
-  | 'wrong_item'
-  | 'missing_item'
-  | 'quality'
-  | 'not_as_described'
-  | 'late'
-  | 'other';
-
-const RETURN_REASONS: Array<{ id: ReturnReason; label: string }> = [
-  { id: 'damaged', label: 'Damaged / broken' },
-  { id: 'wrong_item', label: 'Wrong item' },
-  { id: 'missing_item', label: 'Item missing' },
-  { id: 'quality', label: 'Poor quality' },
-  { id: 'not_as_described', label: 'Not as described' },
-  { id: 'late', label: 'Very late' },
-  { id: 'other', label: 'Other' },
-];
-
 const RETURN_WINDOW_MS = 48 * 60 * 60 * 1000;
 
-const TICKET_CATEGORIES: Array<{ id: TicketCategory; label: string }> = [
-  { id: 'order_issue', label: 'Order Issue' },
-  { id: 'missing_item', label: 'Missing Item' },
-  { id: 'payment_refund', label: 'Payment / Refund' },
-  { id: 'delivery_delay', label: 'Delivery Delay' },
-  { id: 'other', label: 'Other' },
-];
 
 function getStatusPillStyle(status: OrderStatus): {
   label: string;
@@ -312,21 +288,8 @@ export const OrdersAndSupportScreen: React.FC = () => {
   const [lifecycleBusy, setLifecycleBusy] = useState(false);
 
   // Support Ticket Modal
-  const [supportModalOpen, setSupportModalOpen] = useState(false);
-  const [ticketOrderId, setTicketOrderId] = useState<string | null>(null);
-  const [ticketCategory, setTicketCategory] =
-    useState<TicketCategory>('order_issue');
-  const [ticketSubject, setTicketSubject] = useState('');
-  const [ticketDescription, setTicketDescription] = useState('');
-  const [submittingTicket, setSubmittingTicket] = useState(false);
 
   // Returns & Disputes (048): item-level return flow on delivered orders
-  const [returnModalOpen, setReturnModalOpen] = useState(false);
-  const [returnOrder, setReturnOrder] = useState<OrderRecord | null>(null);
-  const [returnReason, setReturnReason] = useState<ReturnReason>('damaged');
-  const [returnDesc, setReturnDesc] = useState('');
-  const [submittingReturn, setSubmittingReturn] = useState(false);
-  const [returnError, setReturnError] = useState<string | null>(null);
   const [openReturns, setOpenReturns] = useState<
     Record<string, { status: string; createdAt: string }>
   >({});
@@ -654,48 +617,24 @@ export const OrdersAndSupportScreen: React.FC = () => {
     }
   };
 
-  const openSupportForOrder = (orderId: string | null) => {
-    setTicketOrderId(orderId);
-    setSupportModalOpen(true);
-  };
+  const openSupportForOrder = (orderId: string | null) => supportTicket.open(orderId);
 
-  const handleCreateSupportTicket = async () => {
-    if (ticketSubject.trim().length < 4 || ticketDescription.trim().length < 8) {
-      setErrorMsg('Please enter a subject and brief description for your ticket.');
-      return;
-    }
-    setSubmittingTicket(true);
-    setErrorMsg(null);
 
-    try {
-      if (isSupabaseConfigured() && userId !== null) {
-        const { error } = await supabase.from('support_tickets').insert({
-          ticket_number: `TKT-SUP-${Date.now().toString(36).toUpperCase()}`,
-          user_id: userId,
-          order_id: ticketOrderId,
-          category: ticketCategory,
-          subject: ticketSubject.trim(),
-          description: ticketDescription.trim(),
-          priority: 'normal',
-        });
-        if (error) {
-          setErrorMsg(error.message);
-          setSubmittingTicket(false);
-          return;
-        }
-      }
+  const orderReturn = useOrderReturn({
+    userId,
+    onRequested: (orderId) =>
+      setOpenReturns((prev) => ({
+        ...prev,
+        [orderId]: { status: 'requested', createdAt: new Date().toISOString() },
+      })),
+    onNotice: setStatusNotice,
+  });
 
-      setStatusNotice('Support ticket submitted. Our Makrana desk will respond shortly.');
-      setSupportModalOpen(false);
-      setTicketSubject('');
-      setTicketDescription('');
-      setTicketOrderId(null);
-    } catch {
-      setErrorMsg('Failed to submit support ticket.');
-    } finally {
-      setSubmittingTicket(false);
-    }
-  };
+  const supportTicket = useSupportTicket({
+    userId,
+    setScreenError: setErrorMsg,
+    onNotice: setStatusNotice,
+  });
 
   // One-tap order again: rebuilds the basket from the order's own snapshot.
   // Honest by design — items without a product id are skipped, never faked.
@@ -757,55 +696,8 @@ export const OrdersAndSupportScreen: React.FC = () => {
     [addToCart],
   );
 
-  const openReturnForOrder = (order: OrderRecord) => {
-    setReturnOrder(order);
-    setReturnReason('damaged');
-    setReturnDesc('');
-    setReturnError(null);
-    setReturnModalOpen(true);
-  };
+  const openReturnForOrder = (order: OrderRecord) => orderReturn.openFor(order);
 
-  const handleRequestReturn = async () => {
-    if (returnOrder === null) return;
-    setSubmittingReturn(true);
-    setReturnError(null);
-    try {
-      if (isSupabaseConfigured() && userId !== null) {
-        const { data, error } = await supabase.rpc('request_order_return', {
-          p_order_id: returnOrder.id,
-          p_reason: returnReason,
-          p_description: returnDesc.trim() || null,
-        });
-        if (error) {
-          // 048 RPC messages are user-facing Hinglish already — surface them.
-          setReturnError(error.message);
-          return;
-        }
-        const res = (data ?? {}) as { ok?: boolean };
-        if (!res.ok) {
-          setReturnError('Return request failed. Please try again.');
-          return;
-        }
-      }
-      setOpenReturns((prev) => ({
-        ...prev,
-        [returnOrder.id]: {
-          status: 'requested',
-          createdAt: new Date().toISOString(),
-        },
-      }));
-      setStatusNotice(
-        `Return request bhej diya — ${returnOrder.order_number}. Merchant/admin jald decide karega.`,
-      );
-      setReturnModalOpen(false);
-      setReturnOrder(null);
-      setReturnDesc('');
-    } catch {
-      setReturnError('Network error. Please try again.');
-    } finally {
-      setSubmittingReturn(false);
-    }
-  };
 
 
   return (
@@ -1376,9 +1268,9 @@ export const OrdersAndSupportScreen: React.FC = () => {
 
       {/* Support Ticket Creation Modal */}
       <Modal
-        visible={supportModalOpen}
+        visible={supportTicket.modalOpen}
         animationType="slide"
-        onRequestClose={() => setSupportModalOpen(false)}
+        onRequestClose={() => supportTicket.close()}
       >
         <SafeAreaView
           style={[styles.safe, { backgroundColor: surface.background }]}
@@ -1390,7 +1282,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                 Create Support Ticket
               </Text>
               <Pressable
-                onPress={() => setSupportModalOpen(false)}
+                onPress={() => supportTicket.close()}
                 accessibilityRole="button"
                 accessibilityLabel="Close support ticket modal"
                 style={[styles.iconBtn, { borderColor: surface.border }]}
@@ -1412,11 +1304,11 @@ export const OrdersAndSupportScreen: React.FC = () => {
               </Text>
               <View style={styles.chipWrap}>
                 {TICKET_CATEGORIES.map((cat) => {
-                  const selected = ticketCategory === cat.id;
+                  const selected = supportTicket.category === cat.id;
                   return (
                     <Pressable
                       key={cat.id}
-                      onPress={() => setTicketCategory(cat.id)}
+                      onPress={() => supportTicket.setCategory(cat.id)}
                       accessibilityRole="radio"
                       accessibilityState={{ checked: selected }}
                       style={[
@@ -1449,8 +1341,8 @@ export const OrdersAndSupportScreen: React.FC = () => {
               </View>
 
               <TextInput
-                value={ticketSubject}
-                onChangeText={setTicketSubject}
+                value={supportTicket.subject}
+                onChangeText={supportTicket.setSubject}
                 placeholder="Subject (e.g. Missing item in my order)"
                 placeholderTextColor={surface.textMuted}
                 style={[
@@ -1463,8 +1355,8 @@ export const OrdersAndSupportScreen: React.FC = () => {
                 ]}
               />
               <TextInput
-                value={ticketDescription}
-                onChangeText={setTicketDescription}
+                value={supportTicket.description}
+                onChangeText={supportTicket.setDescription}
                 placeholder="Describe what happened so our Makrana team can help quickly..."
                 placeholderTextColor={surface.textMuted}
                 multiline
@@ -1483,8 +1375,8 @@ export const OrdersAndSupportScreen: React.FC = () => {
 
             <PrimaryButton
               label="Submit Support Ticket"
-              onPress={handleCreateSupportTicket}
-              loading={submittingTicket}
+              onPress={supportTicket.submit}
+              loading={supportTicket.submitting}
               variant="success"
               icon="send-outline"
               mode="light"
@@ -1495,9 +1387,9 @@ export const OrdersAndSupportScreen: React.FC = () => {
 
       {/* Return Request Modal */}
       <Modal
-        visible={returnModalOpen}
+        visible={orderReturn.modalOpen}
         animationType="slide"
-        onRequestClose={() => setReturnModalOpen(false)}
+        onRequestClose={() => orderReturn.close()}
       >
         <SafeAreaView
           style={[styles.safe, { backgroundColor: surface.background }]}
@@ -1509,7 +1401,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                 Return Request
               </Text>
               <Pressable
-                onPress={() => setReturnModalOpen(false)}
+                onPress={() => orderReturn.close()}
                 accessibilityRole="button"
                 accessibilityLabel="Close return modal"
                 style={[styles.iconBtn, { borderColor: surface.border }]}
@@ -1527,7 +1419,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
               ]}
             >
               <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
-                {returnOrder?.order_number ?? ''} • {formatPaise(returnOrder?.total_paise ?? 0)}
+                {orderReturn.order?.order_number ?? ''} • {formatPaise(orderReturn.order?.total_paise ?? 0)}
               </Text>
               <Text style={[styles.storeName, { color: surface.textMuted }]}>
                 You can request a return within 48 hours of delivery. The merchant or admin decides; approved refunds are settled with the store.
@@ -1540,11 +1432,11 @@ export const OrdersAndSupportScreen: React.FC = () => {
               </Text>
               <View style={styles.chipWrap}>
                 {RETURN_REASONS.map((r) => {
-                  const selected = returnReason === r.id;
+                  const selected = orderReturn.reason === r.id;
                   return (
                     <Pressable
                       key={r.id}
-                      onPress={() => setReturnReason(r.id)}
+                      onPress={() => orderReturn.setReason(r.id)}
                       accessibilityRole="radio"
                       accessibilityState={{ checked: selected }}
                       style={[
@@ -1577,8 +1469,8 @@ export const OrdersAndSupportScreen: React.FC = () => {
               </View>
 
               <TextInput
-                value={returnDesc}
-                onChangeText={setReturnDesc}
+                value={orderReturn.description}
+                onChangeText={orderReturn.setDescription}
                 placeholder="Add details (optional) — what went wrong?"
                 placeholderTextColor={surface.textMuted}
                 multiline
@@ -1594,7 +1486,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                 ]}
               />
 
-              {returnError !== null ? (
+              {orderReturn.error !== null ? (
                 <Text
                   style={{
                     color: STATUS_COLORS.error,
@@ -1603,13 +1495,13 @@ export const OrdersAndSupportScreen: React.FC = () => {
                     fontWeight: '600',
                   }}
                 >
-                  {returnError}
+                  {orderReturn.error}
                 </Text>
               ) : null}
 
               <Pressable
-                onPress={handleRequestReturn}
-                disabled={submittingReturn}
+                onPress={orderReturn.submit}
+                disabled={orderReturn.submitting}
                 accessibilityRole="button"
                 accessibilityLabel="Submit return request"
                 style={[
@@ -1618,13 +1510,13 @@ export const OrdersAndSupportScreen: React.FC = () => {
                     backgroundColor: BRAND_COLORS.goldenYellow,
                     borderColor: BRAND_COLORS.goldenYellowPressed,
                     marginTop: SPACING.md,
-                    opacity: submittingReturn ? 0.6 : 1,
+                    opacity: orderReturn.submitting ? 0.6 : 1,
                   },
                 ]}
               >
                 <Ionicons name="return-down-back" size={16} color={BRAND_COLORS.charcoalBlack} />
                 <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.charcoalBlack }]}>
-                  {submittingReturn ? 'Sending…' : 'Send return request'}
+                  {orderReturn.submitting ? 'Sending…' : 'Send return request'}
                 </Text>
               </Pressable>
             </View>
@@ -1635,243 +1527,3 @@ export const OrdersAndSupportScreen: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-  },
-  header: {
-    paddingHorizontal: SPACING.screenPadding,
-    paddingVertical: SPACING.md,
-    borderBottomWidth: 1,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-  headerTextWrap: {
-    flex: 1,
-  },
-  headerTitle: {
-    fontSize: TYPOGRAPHY.headlineMd.fontSize,
-    fontWeight: '700',
-  },
-  headerSub: {
-    fontSize: TYPOGRAPHY.bodySm.fontSize,
-    marginTop: 2,
-  },
-  iconBtn: {
-    minWidth: TOUCH_TARGETS.minSize,
-    minHeight: TOUCH_TARGETS.minSize,
-    borderRadius: RADII.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  supportTopBtn: {
-    minWidth: TOUCH_TARGETS.minSize,
-    minHeight: TOUCH_TARGETS.minSize,
-    paddingHorizontal: SPACING.md,
-    borderRadius: RADII.md,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.xs,
-  },
-  supportTopText: {
-    fontSize: TYPOGRAPHY.labelLg.fontSize,
-    fontWeight: '700',
-    color: BRAND_COLORS.charcoalBlack,
-  },
-  scrollContent: {
-    padding: SPACING.screenPadding,
-    gap: SPACING.md,
-    paddingBottom: SPACING.xxl,
-  },
-  noticeBanner: {
-    padding: SPACING.md,
-    borderRadius: RADII.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-  noticeText: {
-    flex: 1,
-    fontSize: TYPOGRAPHY.bodyMd.fontSize,
-    fontWeight: '600',
-  },
-  card: {
-    padding: SPACING.lg,
-    borderRadius: RADII.lg,
-    borderWidth: 1,
-    gap: SPACING.sm,
-  },
-  orderTopRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: SPACING.sm,
-  },
-  orderTitleWrap: {
-    flex: 1,
-  },
-  orderNum: {
-    fontSize: TYPOGRAPHY.titleMd.fontSize,
-    fontWeight: '800',
-  },
-  storeName: {
-    fontSize: TYPOGRAPHY.bodySm.fontSize,
-    marginTop: 2,
-  },
-  statusPill: {
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 4,
-    borderRadius: RADII.full,
-  },
-  statusPillText: {
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-    fontWeight: '800',
-  },
-  orderMeta: {
-    fontSize: TYPOGRAPHY.bodyMd.fontSize,
-    fontWeight: '600',
-  },
-  actionRow: {
-    flexDirection: 'row',
-    gap: SPACING.sm,
-    marginTop: SPACING.xs,
-  },
-  secondaryBtn: {
-    flex: 1,
-    minHeight: TOUCH_TARGETS.minSize,
-    borderRadius: RADII.md,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.xs,
-  },
-  secondaryBtnText: {
-    fontSize: TYPOGRAPHY.labelLg.fontSize,
-    fontWeight: '700',
-  },
-  divider: {
-    height: 1,
-    marginVertical: SPACING.xs,
-  },
-  invoiceRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-  invoiceItem: {
-    flex: 1,
-    fontSize: TYPOGRAPHY.bodyMd.fontSize,
-  },
-  invoiceLabel: {
-    fontSize: TYPOGRAPHY.bodyMd.fontSize,
-  },
-  billBand: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: RADII.md,
-    margin: SPACING.md,
-    marginBottom: 0,
-  },
-  billBandTitle: { fontSize: 16, fontWeight: '900', letterSpacing: 1.5, color: BRAND_COLORS.charcoalBlack },
-  billBandSub: { fontSize: 9.5, fontWeight: '700', letterSpacing: 0.6, color: 'BRAND_COLORS.goldInkDeep' },
-  billBlock: { paddingHorizontal: SPACING.md, paddingTop: SPACING.sm },
-  billStoreName: { fontSize: 14.5, fontWeight: '800' },
-  billStoreAddr: { fontSize: 11, lineHeight: 16, marginTop: 2 },
-  billMetaGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    paddingHorizontal: SPACING.md,
-    paddingTop: SPACING.sm,
-  },
-  billMetaCell: { width: '47%' },
-  billMetaLabel: { fontSize: 9, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
-  billMetaValue: { fontSize: 11.5, fontWeight: '700', marginTop: 2 },
-  billTableHead: {
-    flexDirection: 'row',
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 7,
-    marginHorizontal: SPACING.md,
-    borderRadius: RADII.sm,
-  },
-  billTableHeadCell: { fontSize: 9.5, fontWeight: '800', letterSpacing: 0.8, width: 62, textAlign: 'right' },
-  billItemRow: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: SPACING.md, paddingVertical: 7, gap: 8 },
-  billUnit: { fontSize: 10, marginTop: 1 },
-  billCellNum: { fontSize: 12, width: 62, textAlign: 'right' },
-  billGrandRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 10,
-    borderTopWidth: 2,
-  },
-  billFootnote: {
-    fontSize: 10,
-    textAlign: 'center',
-    lineHeight: 15,
-    marginHorizontal: SPACING.md,
-    marginBottom: SPACING.md,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderStyle: 'dashed',
-  },
-  invoiceVal: {
-    fontSize: TYPOGRAPHY.bodyMd.fontSize,
-    fontWeight: '700',
-  },
-  grandLabel: {
-    fontSize: TYPOGRAPHY.titleMd.fontSize,
-    fontWeight: '800',
-  },
-  grandVal: {
-    fontSize: TYPOGRAPHY.headlineMd.fontSize,
-    fontWeight: '800',
-  },
-  sectionLabel: {
-    fontSize: TYPOGRAPHY.titleMd.fontSize,
-    fontWeight: '700',
-  },
-  chipWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
-  },
-  catChip: {
-    minHeight: TOUCH_TARGETS.chipMinHeight,
-    paddingHorizontal: SPACING.md,
-    borderRadius: RADII.full,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  catChipText: {
-    fontSize: TYPOGRAPHY.labelMd.fontSize,
-    fontWeight: '700',
-  },
-  input: {
-    minHeight: TOUCH_TARGETS.recommendedSize,
-    borderWidth: 1,
-    borderRadius: RADII.md,
-    paddingHorizontal: SPACING.md,
-    fontSize: TYPOGRAPHY.bodyMd.fontSize,
-  },
-  textArea: {
-    minHeight: 112,
-    borderWidth: 1,
-    borderRadius: RADII.md,
-    padding: SPACING.md,
-    fontSize: TYPOGRAPHY.bodyMd.fontSize,
-  },
-});
