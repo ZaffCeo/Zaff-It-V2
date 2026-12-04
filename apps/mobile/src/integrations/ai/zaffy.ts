@@ -3,7 +3,7 @@
  * edge function (orchestrator v14). Handles fresh-session tokens, consistent
  * error surfacing and the proposal confirmation lifecycle.
  */
-import { SUPABASE_FUNCTIONS_URL, ensureFreshSession } from './supabase';
+import { SUPABASE_FUNCTIONS_URL, ensureFreshSession } from '@/core/api/supabase';
 
 const FN = `${SUPABASE_FUNCTIONS_URL}/zaffy-ai-assistant`;
 

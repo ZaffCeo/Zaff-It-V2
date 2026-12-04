@@ -34,7 +34,7 @@ type SpeechRecognitionLike = {
   onerror: ((e: unknown) => void) | null;
   onresult: ((e: { results?: ArrayLike<ArrayLike<{ transcript?: string }>> }) => void) | null;
 };
-import { supabase, isSupabaseConfigured } from '@/services/supabase';
+import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { NoResultsState } from '@/components/EdgeStates';
 import type { CustomerStackParamList } from '@/navigation/types';

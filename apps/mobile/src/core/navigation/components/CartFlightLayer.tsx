@@ -32,7 +32,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Platform, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
-import { onCartFlight, type CartFlightEvent } from './cartFlightBus';
+import { onCartFlight, type CartFlightEvent } from '../cartFlightBus';
 
 /** Token diameter. Small enough to feel like an item, large enough to see. */
 const TOKEN = 34;

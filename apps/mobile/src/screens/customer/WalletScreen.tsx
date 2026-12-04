@@ -31,7 +31,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { PressableScale } from '@/components/ui/PremiumKit';
+import { PressableScale } from '@/shared/ui/PremiumKit';
 import { PremiumToast } from '@/components/PremiumToast';
 import { EmptyState } from '@/components/StateViews';
 import {
@@ -42,12 +42,12 @@ import {
 } from '@zaff-it/shared/tokens';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
-import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import {
   ZCOIN_TIERS,
   tierProgressFor,
   shouldCelebrate,
-} from '@/utils/zCoinTiers';
+} from '@/shared/utils/zCoinTiers';
 import type { CustomerStackParamList, CustomerTabParamList } from '@/navigation/types';
 
 type LedgerEntry = {

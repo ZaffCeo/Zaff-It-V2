@@ -47,7 +47,7 @@
  */
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
-import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 
 /**
  * The five slices, in reading order.

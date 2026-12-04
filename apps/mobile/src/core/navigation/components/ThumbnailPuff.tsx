@@ -27,7 +27,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { pickProductArt } from '@zaff-it/shared/tokens';
-import type { ThumbnailEntry } from './cartThumbnails';
+import type { ThumbnailEntry } from '../cartThumbnails';
 
 /** Must match the pill's thumbnail diameter so the ghost lines up exactly. */
 const THUMB = 30;

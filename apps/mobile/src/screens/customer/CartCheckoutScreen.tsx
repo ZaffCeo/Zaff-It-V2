@@ -35,8 +35,8 @@ import {
   isSupabaseConfigured,
   supabase,
   SUPABASE_FUNCTIONS_URL,
-} from '@/services/supabase';
-import { openRazorpayCheckout } from '@/services/razorpayCheckout';
+} from '@/core/api/supabase';
+import { openRazorpayCheckout } from '@/integrations/razorpay/checkout';
 import { UnserviceableState } from '@/components/EdgeStates';
 import {
   ErrorRetryBanner,
@@ -45,12 +45,12 @@ import {
 } from '@/components/StateViews';
 import { EmptyCartPremium } from '@/components/EdgeStates';
 import { OrderPlacedCelebration } from '@/components/Celebration';
-import { useAutoHideBar } from '@/components/nav/useAutoHideBar';
-import { useBottomBarHeight } from '@/components/nav/ZaffTabBar';
+import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
+import { useBottomBarHeight } from '@/core/navigation/components/ZaffTabBar';
 import {
   FreeDeliveryProgressBar,
   SavingsChip,
-} from '@/components/ui/PremiumKit';
+} from '@/shared/ui/PremiumKit';
 import type { CustomerTabParamList } from '@/navigation/types';
 
 type PaymentMethod = 'razorpay' | 'cod';

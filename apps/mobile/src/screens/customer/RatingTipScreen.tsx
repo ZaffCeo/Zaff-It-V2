@@ -18,7 +18,7 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import type { CustomerStackParamList } from '@/navigation/types';
-import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RatingTip'>;
 

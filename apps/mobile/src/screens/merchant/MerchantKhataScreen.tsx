@@ -31,7 +31,7 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 
-import { supabase, isSupabaseConfigured } from '@/services/supabase';
+import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { MerchantKhataCard } from '@/screens/merchant/MerchantKhataCard';
 import { MerchantSettlementCard } from '@/screens/merchant/MerchantSettlementCard';

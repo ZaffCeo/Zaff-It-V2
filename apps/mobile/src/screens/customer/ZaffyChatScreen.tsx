@@ -25,7 +25,7 @@ import {
   type ZaffyMemory,
   type ZaffyProposal,
   type ZaffyConversation,
-} from '@/services/zaffy';
+} from '@/integrations/ai/zaffy';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'ZaffyChat'>;
 

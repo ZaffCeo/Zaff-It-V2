@@ -49,7 +49,7 @@ import { AccessibilityInfo, Animated, Easing, Image, Platform, Pressable, StyleS
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/LocalizedText';
 import { MOTION, RADII, pickProductArt } from '@zaff-it/shared/tokens';
-import { THUMBNAIL_LIMIT, type ThumbnailEntry } from './cartThumbnails';
+import { THUMBNAIL_LIMIT, type ThumbnailEntry } from '../cartThumbnails';
 import { ThumbnailPuff } from './ThumbnailPuff';
 
 /* ─────────────────────────────── palette ─────────────────────────────── */

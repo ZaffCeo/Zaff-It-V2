@@ -16,8 +16,8 @@ import type { CustomerStackParamList } from '@/navigation/types';
 import { BRAND_COLORS, RADII, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n/translations';
-import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/services/supabase';
-import { openRazorpayCheckout } from '@/services/razorpayCheckout';
+import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
+import { openRazorpayCheckout } from '@/integrations/razorpay/checkout';
 
 interface ProStatus {
   customer_pro_active: boolean;

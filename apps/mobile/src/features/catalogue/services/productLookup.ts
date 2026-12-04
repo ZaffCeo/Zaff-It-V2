@@ -1,7 +1,7 @@
 import {
   lookupBarcodeOpenFoodFacts,
   type OpenFoodFactsProduct,
-} from '@/services/openFoodFacts';
+} from '@/features/catalogue/services/openFoodFacts';
 
 export type ProductLookupResult = OpenFoodFactsProduct;
 

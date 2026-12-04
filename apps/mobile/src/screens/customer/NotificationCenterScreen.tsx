@@ -18,7 +18,7 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
-import { supabase, isSupabaseConfigured } from '@/services/supabase';
+import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { EmptyState, ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import type { CustomerStackParamList } from '@/navigation/types';
 

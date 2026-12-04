@@ -16,7 +16,7 @@ import {
   resolveThumbnails,
   seedRecency,
   touchProduct,
-} from '../src/components/nav/cartThumbnails.ts';
+} from '../src/core/navigation/cartThumbnails.ts';
 import type { CartItem } from '../src/store/useAppStore.ts';
 
 function item(productId: string, overrides: Partial<CartItem> = {}): CartItem {

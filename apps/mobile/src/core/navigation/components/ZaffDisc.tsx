@@ -34,7 +34,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/LocalizedText';
 import { MOTION } from '@zaff-it/shared/tokens';
 import { ZaffDiscMark } from './ZaffDiscMark';
-import { DISC_RIM, DISC_SIZE } from './notchGeometry';
+import { DISC_RIM, DISC_SIZE } from '../notchGeometry';
 
 /**
  * Gradient stops, exactly as specified. These are the two brand yellows; they

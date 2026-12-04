@@ -238,7 +238,7 @@ export type AdBanner = {
   store_city: string;
 };
 
-export type PromoSlide = import('@/components/ui/PremiumKit').BannerSlide & {
+export type PromoSlide = import('@/shared/ui/PremiumKit').BannerSlide & {
   image?: number;
   category: string;
   /** W20: explicit destination for the CTA — 'request' opens Request-It

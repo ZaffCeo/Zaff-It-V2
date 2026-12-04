@@ -53,18 +53,18 @@ import Svg, { LinearGradient as SvgLinearGradient, Path, Stop as SvgStop } from 
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import * as Haptics from 'expo-haptics';
 import { SURFACE_CREAM, SURFACE_DARK, Z_INDEX } from '@zaff-it/shared/tokens';
-import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { TabBarItem, type TabVisual } from './TabBarItem';
 import { ZaffDisc } from './ZaffDisc';
 import {
   DISC_SIZE,
   buildBarPath,
   notchGeometry,
-} from './notchGeometry';
+} from '../notchGeometry';
 import { StickyCartPill, type StickyCartPillProps } from './StickyCartPill';
 import { CartFlightLayer } from './CartFlightLayer';
-import { resetScrollSignal, useScrollHiddenBar } from './useScrollVisibility';
-import { isCartVisibleOn } from './cartVisibility';
+import { resetScrollSignal, useScrollHiddenBar } from '../useScrollVisibility';
+import { isCartVisibleOn } from '../cartVisibility';
 
 /* ─────────────────────────────── geometry ─────────────────────────────── */
 

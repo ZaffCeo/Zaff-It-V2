@@ -14,7 +14,7 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import type * as NotificationsNS from 'expo-notifications';
 
-import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 
 const PLACEHOLDER_PROJECT_ID = 'your-expo-eas-project-uuid';

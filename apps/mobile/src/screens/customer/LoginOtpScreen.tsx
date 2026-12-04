@@ -32,13 +32,13 @@ import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n/translations';
 import { LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n/types';
-import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import {
   DEMO_OTP_ENABLED,
   DEMO_LOGIN_PHONE,
   DEMO_LOGIN_OTP,
   generateDemoOtp,
-} from '@/services/otpAuth';
+} from '@/core/auth/otpAuth';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 
 // ── design palette ─────────────────────────────────────────────────────────

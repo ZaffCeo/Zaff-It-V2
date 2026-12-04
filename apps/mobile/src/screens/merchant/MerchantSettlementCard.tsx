@@ -13,7 +13,7 @@ import {
   SURFACE_DARK,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-import { supabase, isSupabaseConfigured } from '@/services/supabase';
+import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 
 type SettlementRow = {
   id: string;

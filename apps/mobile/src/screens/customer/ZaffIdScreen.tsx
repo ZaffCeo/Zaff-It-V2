@@ -13,7 +13,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { BRAND_COLORS, RADII, TYPOGRAPHY } from '@zaff-it/shared/tokens';
-import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 

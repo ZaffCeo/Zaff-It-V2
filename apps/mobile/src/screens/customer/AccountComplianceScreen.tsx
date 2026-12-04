@@ -44,12 +44,12 @@ import {
   isSupabaseConfigured,
   supabase,
   SUPABASE_FUNCTIONS_URL,
-} from '@/services/supabase';
-import { registerPushToken, unregisterPushToken } from '@/services/push';
+} from '@/core/api/supabase';
+import { registerPushToken, unregisterPushToken } from '@/integrations/notifications/push';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 import { ScreenBackChip } from '@/components/Chrome';
-import { useAutoHideBar } from '@/components/nav/useAutoHideBar';
-import { useBottomBarHeight } from '@/components/nav/ZaffTabBar';
+import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
+import { useBottomBarHeight } from '@/core/navigation/components/ZaffTabBar';
 import {
   ComingSoonCard,
   LinkRow,

@@ -14,7 +14,7 @@ import { BRAND_COLORS, SURFACE_CREAM, TYPOGRAPHY, SPACING, RADII } from '@zaff-i
 import { OrderPlacedCelebration } from '@/components/Celebration';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
-import { getRazorpayKeyId, isCheckoutConfigured } from '@/services/razorpayCheckout';
+import { getRazorpayKeyId, isCheckoutConfigured } from '@/integrations/razorpay/checkout';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RazorpayCheckout'>;
 

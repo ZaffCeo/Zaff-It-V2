@@ -31,7 +31,7 @@ import {
 } from '@zaff-it/shared/tokens';
 import { useNavigation } from '@react-navigation/native';
 import { useAppStore } from '@/store/useAppStore';
-import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 
 type RateItem = {
   item_key: string;

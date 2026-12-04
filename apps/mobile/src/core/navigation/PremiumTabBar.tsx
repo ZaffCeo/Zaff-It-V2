@@ -52,7 +52,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { LocalLottie } from '@/components/LocalLottie';
-import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import {
   BRAND_COLORS,
   ELEVATION,
@@ -257,7 +257,7 @@ const ZaffDisc: React.FC<{
             // from the Pressable beneath it.
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
               <LocalLottie
-                source={require('../assets/lottie/zaff-shimmer.json')}
+                source={require('../../assets/lottie/zaff-shimmer.json')}
                 autoPlay
                 loop
                 style={styles.discLottie}
@@ -267,7 +267,7 @@ const ZaffDisc: React.FC<{
 
           <View style={styles.discContent} pointerEvents="none">
             <Image
-              source={require('../../assets/zaff-logo-mark.png')}
+              source={require('../../../assets/zaff-logo-mark.png')}
               style={styles.discLogo}
               resizeMode="contain"
               accessibilityIgnoresInvertColors
@@ -284,7 +284,7 @@ const ZaffDisc: React.FC<{
         <View pointerEvents="none" style={styles.discBurst}>
           <LocalLottie
             key={fireTick}
-            source={require('../assets/lottie/zaff-indicator.json')}
+            source={require('../../assets/lottie/zaff-indicator.json')}
             autoPlay
             loop={false}
             style={StyleSheet.absoluteFill}
@@ -526,7 +526,7 @@ const TabItem: React.FC<{
           {burstTick > 0 && !reduced ? (
             <View pointerEvents="none" style={styles.burst} key={burstTick}>
               <LocalLottie
-                source={require('../assets/lottie/zaff-cart-burst.json')}
+                source={require('../../assets/lottie/zaff-cart-burst.json')}
                 autoPlay
                 loop={false}
                 style={StyleSheet.absoluteFill}

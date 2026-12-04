@@ -44,8 +44,8 @@ import {
   type CartItem,
 } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n/translations';
-import { registerPushToken } from '@/services/push';
-import { ensureFreshSession, isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/services/supabase';
+import { registerPushToken } from '@/integrations/notifications/push';
+import { ensureFreshSession, isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import * as ImagePicker from 'expo-image-picker';
 import {
   EmptyState,
@@ -75,11 +75,11 @@ import {
  * can be unit-tested without React. This screen only consumes them.
  */
 import { buildHomeRows, filterCatalogue, type HomeRow } from '@/screens/customer/home/homeRows';
-import { AssuranceStrip, GradientBanner } from '@/components/ui/PremiumKit';
+import { AssuranceStrip, GradientBanner } from '@/shared/ui/PremiumKit';
 import SearchBar, { type SearchItem } from '@/components/SearchBar';
-import { useCartFlight } from '@/components/nav/useCartFlight';
-import { useAutoHideBar } from '@/components/nav/useAutoHideBar';
-import { useBottomBarHeight } from '@/components/nav/ZaffTabBar';
+import { useCartFlight } from '@/core/navigation/useCartFlight';
+import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
+import { useBottomBarHeight } from '@/core/navigation/components/ZaffTabBar';
 import { ComingSoonCard } from '@/components/Chrome';
 import { AskZaffyBanner } from '@/components/AskZaffyBanner';
 import ReorderRail from '@/components/ReorderRail';

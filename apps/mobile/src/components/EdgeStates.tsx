@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
-import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { Ionicons } from '@expo/vector-icons';
 import {
   BRAND_COLORS,

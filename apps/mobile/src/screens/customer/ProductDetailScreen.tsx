@@ -24,7 +24,7 @@ import {
 } from '@zaff-it/shared/tokens';
 
 import { formatPaise, useAppStore } from '@/store/useAppStore';
-import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { LoadingSkeleton } from '@/components/StateViews';
 import {
@@ -36,7 +36,7 @@ import {
   ShopRow,
   StatusChip,
   TrustStrip,
-} from '@/components/ui/CoreKit';
+} from '@/shared/ui/CoreKit';
 import type { ProductDetailInput } from '@zaff-it/shared/types';
 
 export type SubstitutionPolicy = 'call_me' | 'best_substitute' | 'refund_item';

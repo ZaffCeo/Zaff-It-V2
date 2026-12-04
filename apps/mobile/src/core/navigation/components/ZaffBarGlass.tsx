@@ -23,8 +23,8 @@
 import React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
-import type { NotchGeometry } from './notchGeometry';
-import { buildBarPath } from './notchGeometry';
+import type { NotchGeometry } from '../notchGeometry';
+import { buildBarPath } from '../notchGeometry';
 
 /**
  * Blur strength, in expo-blur's intensity units (web: ~0.2px per unit).

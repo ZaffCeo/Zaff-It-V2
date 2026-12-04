@@ -35,7 +35,7 @@ import {
 } from '@zaff-it/shared/tokens';
 
 import { useAppStore, type CartItem } from '@/store/useAppStore';
-import { supabase, isSupabaseConfigured } from '@/services/supabase';
+import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { LoadingSkeleton } from '@/components/StateViews';
 import { PremiumEmptyState } from '@/components/EdgeStates';
 import type { CustomerStackParamList } from '@/navigation/types';

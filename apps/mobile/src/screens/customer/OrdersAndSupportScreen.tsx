@@ -9,14 +9,14 @@ import {
   View,
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
-import { useAutoHideBar } from '@/components/nav/useAutoHideBar';
-import { useBottomBarHeight } from '@/components/nav/ZaffTabBar';
+import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
+import { useBottomBarHeight } from '@/core/navigation/components/ZaffTabBar';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import { escHtml } from '@/utils/escapeHtml';
+import { escHtml } from '@/shared/utils/escapeHtml';
 import {
   BRAND_COLORS,
   RADII,
@@ -33,7 +33,7 @@ import {
   isSupabaseConfigured,
   supabase,
   SUPABASE_FUNCTIONS_URL,
-} from '@/services/supabase';
+} from '@/core/api/supabase';
 import {
   EmptyState,
   ErrorRetryBanner,

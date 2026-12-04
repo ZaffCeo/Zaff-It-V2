@@ -21,8 +21,8 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
-import { isSupabaseConfigured, supabase } from '@/services/supabase';
-import { MAKRANA_CENTER, isMakranaServiceable } from '@/utils/serviceability';
+import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { MAKRANA_CENTER, isMakranaServiceable } from '@/shared/utils/serviceability';
 import {
   EmptyState,
   ErrorRetryBanner,

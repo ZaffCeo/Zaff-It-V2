@@ -23,14 +23,14 @@ import {
 } from '@zaff-it/shared/tokens';
 import { formatPaise, useAppStore, type OrderStatus } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n/translations';
-import { isSupabaseConfigured, supabase } from '@/services/supabase';
-import { SUPABASE_FUNCTIONS_URL } from '@/services/supabase';
+import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import {
   EmptyState,
   ErrorRetryBanner,
   LoadingSkeleton,
 } from '@/components/StateViews';
-import { PulsingDot } from '@/components/ui/PremiumKit';
+import { PulsingDot } from '@/shared/ui/PremiumKit';
 import type { CustomerTabParamList } from '@/navigation/types';
 
 interface TrackedOrder {

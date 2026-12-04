@@ -10,7 +10,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { escHtml, escapeHtml } from '../src/utils/escapeHtml.ts';
+import { escHtml, escapeHtml } from '../src/shared/utils/escapeHtml.ts';
 
 test('escapes every HTML metacharacter, ampersand first', () => {
   assert.equal(escapeHtml('a & b'), 'a &amp; b');
