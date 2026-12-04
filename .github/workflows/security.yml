@@ -17,7 +17,7 @@ jobs:
     name: Secret scan (Gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       # On pull_request the action runs
@@ -47,7 +47,7 @@ jobs:
     # both doubled the job cost for an identical analysis. One language, wider
     # query pack.
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: github/codeql-action/init@v3
         with:
           languages: javascript-typescript
@@ -61,7 +61,7 @@ jobs:
     container:
       image: semgrep/semgrep
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # `semgrep ci` needs SEMGREP_APP_TOKEN and exits 1 without it, which left
       # this gate permanently red. Run the standalone registry ruleset instead
@@ -84,7 +84,7 @@ jobs:
     name: Trivy filesystem scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: aquasecurity/trivy-action@master
         with:
           scan-type: "fs"
