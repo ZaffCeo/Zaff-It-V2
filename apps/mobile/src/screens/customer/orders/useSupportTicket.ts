@@ -67,9 +67,19 @@ export function useSupportTicket({
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  /**
+   * Opening the modal does not clear the form.
+   *
+   * That looks like a bug and is not: the screen before the extraction opened
+   * it the same way, and its fields survive close/reopen until a successful
+   * submit clears them (see `submit`). Resetting on open would silently discard
+   * whatever the customer had already typed if they backed out to check their
+   * order — a behaviour change no one asked for. `preset` is only applied when
+   * a caller passes one.
+   */
   const openModal = (forOrderId: string | null = null, preset?: TicketCategory) => {
     setOrderId(forOrderId);
-    setCategory(preset ?? 'order_issue');
+    if (preset) setCategory(preset);
     setOpen(true);
   };
 
