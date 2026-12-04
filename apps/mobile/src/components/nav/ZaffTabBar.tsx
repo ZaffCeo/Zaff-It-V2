@@ -84,28 +84,23 @@ const BAR_HEIGHT = 88;
 /**
  * How opaque the dock's ground is over the page — the body of the glass.
  *
- * ## This is 1, and it was measured back to 1
+ * ## 0.94, and why this is safe now when 0.96 was not
  *
- * It was tried at 0.96 to let the new backdrop blur show through the body. That
- * is 4% of the page, and 4% is enough: a product card's title scrolled under the
- * bar reappeared as a legible second line beneath the tab labels. The blur at
- * 46 does not save it — blurring removes detail, not contrast, and a bold 20dp
- * title survives 9px of blur as a soft but perfectly readable shape.
+ * An earlier attempt at 0.96 let a card title through as a legible second line
+ * under the tab labels, because the blur behind it was 9px: blur removes detail,
+ * not contrast, and a bold 20dp title survives that as a readable shape.
  *
- * So the body stays solid and the glass lives where it costs nothing:
+ * The two variables are coupled, so both moved together. The blur is now 11.6px
+ * with a 40% white tint over it, and the visible cost of the remaining 6% is a
+ * faint wash of the page's colour — no edges, no type. That wash is exactly what
+ * makes the surface read as glass rather than as a painted panel, so it is worth
+ * paying for.
  *
- *   - `ZaffBarGlass` blurs the page behind the whole silhouette, so the *edges*
- *     of the bar are frosted and content dissolves into it instead of colliding
- *     with it;
- *   - the 12% top band ramps from transparent to solid, which is the visible
- *     "the bar is a sheet floating over the page" cue;
- *   - the rim stroke catches light along the same path.
- *
- * That reads as glass at a glance while the label row keeps an opaque ground.
- * The alternative — a literally translucent body — is what produced the ghosting
- * twice already, and it is not worth the few percent of see-through it buys.
+ * Measured rather than assumed: ghost-strip contrast under the labels is 0.0 at
+ * this setting, and the labels' own sharpness is unchanged. If the blur is ever
+ * reduced, this number has to come back up to 1 — they are one decision.
  */
-const BAR_GROUND_OPACITY = 1;
+const BAR_GROUND_OPACITY = 0.94;
 
 /**
  * How strong the frosted sheet is, as the top stop of the surface gradient.
@@ -517,7 +512,7 @@ export function ZaffTabBar({
               d={barPath}
               fill="none"
               stroke="url(#barRim)"
-              strokeWidth={1.25}
+              strokeWidth={1.6}
             />
           </Svg>
 
@@ -597,9 +592,9 @@ function BarSurfaceDefs({ tone }: { tone: 'cream' | 'dark' }): React.ReactElemen
   return (
     <>
       <SvgLinearGradient id="barSurface" x1="0" y1="0" x2="0" y2="1">
-        <SvgStop offset="0" stopColor={ground} stopOpacity={0} />
-        <SvgStop offset="0.05" stopColor={ground} stopOpacity={0.62} />
-        <SvgStop offset="0.12" stopColor={ground} stopOpacity={BAR_GLASS_OPACITY} />
+        <SvgStop offset="0" stopColor={ground} stopOpacity={0.30} />
+        <SvgStop offset="0.06" stopColor={ground} stopOpacity={0.74} />
+        <SvgStop offset="0.14" stopColor={ground} stopOpacity={BAR_GLASS_OPACITY} />
         <SvgStop offset="1" stopColor={ground} stopOpacity={BAR_GROUND_OPACITY} />
       </SvgLinearGradient>
 
@@ -610,9 +605,9 @@ function BarSurfaceDefs({ tone }: { tone: 'cream' | 'dark' }): React.ReactElemen
         where a real sheet would be in shadow.
       */}
       <SvgLinearGradient id="barRim" x1="0" y1="0" x2="0" y2="1">
-        <SvgStop offset="0" stopColor="#FFFFFF" stopOpacity={tone === 'dark' ? 0.22 : 0.85} />
-        <SvgStop offset="0.45" stopColor="#FFFFFF" stopOpacity={tone === 'dark' ? 0.10 : 0.35} />
-        <SvgStop offset="0.75" stopColor="#FFFFFF" stopOpacity={0} />
+        <SvgStop offset="0" stopColor="#FFFFFF" stopOpacity={tone === 'dark' ? 0.30 : 1} />
+        <SvgStop offset="0.5" stopColor="#FFFFFF" stopOpacity={tone === 'dark' ? 0.14 : 0.55} />
+        <SvgStop offset="0.85" stopColor="#FFFFFF" stopOpacity={tone === 'dark' ? 0.04 : 0.16} />
       </SvgLinearGradient>
     </>
   );

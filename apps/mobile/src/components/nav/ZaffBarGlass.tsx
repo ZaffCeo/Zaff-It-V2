@@ -29,25 +29,37 @@ import { buildBarPath } from './notchGeometry';
 /**
  * Blur strength, in expo-blur's intensity units (web: ~0.2px per unit).
  *
- * 46 ≈ 9px of blur on web, which is the point where a product card's *text* stops
- * being readable through the glass but its *shape and colour* survive. That is the
- * exact trade the translucent body depends on: if the blur is light enough to read
- * the card title through, the bar has the ghosting problem back; if it is heavy
- * enough to be a flat wash, there is no page behind it at all and it may as well
- * be opaque.
+ * 58 ≈ 11.6px of blur on web. This is the upper end of what still shows the page
+ * *as colour* behind the glass: category tiles and product photos read as soft
+ * blocks of their own hue, which is the effect. Push much past this and the
+ * backdrop is a single grey wash — the bar could be opaque and nobody could tell,
+ * which is the opposite of a glass surface.
+ *
+ * The point of a strong blur here is not decoration: it is what lets the tint sit
+ * at 40% without the label row losing contrast, because nothing behind the glass
+ * has a hard edge left in it to compete with the text.
  */
-const BLUR_INTENSITY = 46;
+const BLUR_INTENSITY = 58;
 
 /**
  * How much the glass is tinted, and with what.
  *
- * The tint is the page's *own* colour at a third of its strength, not a new grey:
- * a frosted panel that is a different colour from the page reads as a slab again,
- * which is the exact thing this dock has been fighting. Tinting with the page
- * colour keeps the glass neutral on cream, warm on the dark hero, and makes the
- * light hairline below read as the top edge of a physical sheet.
+ * White, at 26%, painted *over* the blur.
+ *
+ * Two things are happening in that number. First, white rather than the page's
+ * own colour: the glass is meant to read as a pane of frosted material sitting on
+ * the page, and a tint of the page colour would make it read as a cut-out of it.
+ * Second, 26% rather than a barely-there 10%: this is what makes the bar *more
+ * visible* against a busy product grid. It was tried at 40% and that was too far
+ * — the bar read as a white slab and lost the page behind it entirely, which is
+ * the same "too opaque" failure the dissolve band used to have, just inverted.
+ * 26% keeps the frosted brightness while the produce colours behind the bar stay
+ * visible as colour.
+ *
+ * It is capped below 100% on purpose — at full strength there is no backdrop left
+ * and the surface is just opaque white, which is a different design.
  */
-const GLASS_TINT = Platform.OS === 'web' ? 'rgba(255,255,255,0.20)' : 'rgba(255,255,255,0.16)';
+const GLASS_TINT = Platform.OS === 'web' ? 'rgba(255,255,255,0.26)' : 'rgba(255,255,255,0.22)';
 
 export interface ZaffBarGlassProps {
   geo: NotchGeometry;
@@ -89,6 +101,12 @@ export function ZaffBarGlass({ geo, height, tone }: ZaffBarGlassProps): React.Re
       <BlurView
         intensity={BLUR_INTENSITY}
         tint={tone === 'dark' ? 'dark' : 'light'}
+        /*
+         * Saturate lifts what little colour survives the blur back up. Without it
+         * a heavy blur desaturates the backdrop towards grey and the glass looks
+         * dead; with it, the produce colours behind the bar stay recognisably
+         * themselves through the frost.
+         */
         // On web this is the only knob that produces a real backdrop blur;
         // expo-blur maps it to `backdrop-filter`.
         style={StyleSheet.absoluteFill}

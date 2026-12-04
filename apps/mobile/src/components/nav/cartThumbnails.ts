@@ -40,6 +40,21 @@ export interface ThumbnailEntry {
 }
 
 /**
+ * The thumbnail track plus the count the pill cannot show.
+ *
+ * The pill shows three discs and then a "+N" chip for the rest. That number is
+ * *unique products*, not quantity: three discs plus "+4" means seven different
+ * things in the basket, which is what the chip reads as. A quantity total would
+ * say "+11" next to three products and read as eleven more products.
+ */
+export interface ThumbnailTrack {
+  /** Up to three entries, newest first — what the discs render. */
+  visible: ThumbnailEntry[];
+  /** Unique products in the basket that do not fit in `visible`. */
+  overflow: number;
+}
+
+/**
  * Records that `productId` was just touched.
  *
  * Returns a new array with the id at the front. Ids are de-duplicated, so
@@ -113,4 +128,24 @@ export function resolveThumbnails(
       imageUrl: item.imageUrl ?? null,
       quantity: item.quantity,
     }));
+}
+
+/**
+ * The discs plus how many unique products they leave out.
+ *
+ * Overflow is counted from the *basket*, not from a recency list that might be
+ * shorter than the basket: a product can be in the basket without having been
+ * touched since mount (a rehydrate that seeded only three ids). Measuring the
+ * track against itself would then report "+0" while the basket clearly holds
+ * more, so the basket's own unique count is the baseline.
+ */
+export function resolveThumbnailTrack(
+  track: readonly ThumbnailEntry[],
+  cartItems: readonly CartItem[],
+): ThumbnailTrack {
+  const uniqueInCart = new Set(cartItems.map((item) => item.productId)).size;
+  return {
+    visible: [...track],
+    overflow: Math.max(0, uniqueInCart - track.length),
+  };
 }

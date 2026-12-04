@@ -231,7 +231,8 @@ const CustomerTabs: React.FC = () => {
                     onPressCta: () =>
                       navigationForCart.current?.navigate('CartTab'),
                     onPress: () => navigationForCart.current?.navigate('CartTab'),
-                    thumbnails: cartThumbnails,
+                    thumbnails: cartThumbnails.visible,
+                    overflowCount: cartThumbnails.overflow,
                   }
                 : null
             }

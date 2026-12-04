@@ -12,8 +12,8 @@
  *
  * ## Telling a touch from a reshuffle
  *
- * The store has no "last touched" field, so it is inferred by diffing against
- * the previous snapshot:
+ * The store has no "last touched" field, so it is inferred by diffing against the
+ * previous snapshot:
  *
  *   - **quantity went up** on a product → that product was touched (added or
  *     stepper-plus). This is the common case and covers the brief's rule that a
@@ -27,18 +27,61 @@
  * A decrement that *drops* a line is handled by the reconcile step in
  * `resolveThumbnails`: the id leaves the basket, so it leaves the track.
  *
- * ## Why state and not a ref
+ * ## Why the diff happens during render and not in an effect
  *
- * The track has to survive re-renders and drive the pill's diff (which thumbnail
- * is new, which moved). A ref would not re-render; a selector in the store would
- * mean persisting ephemeral UI order into the saved basket, which is data the
- * backend does not have and must not be asked about.
+ * This is the one subtle part, and it was a real bug: **eight adds produced one
+ * thumbnail.**
+ *
+ * The first version diffed inside `useEffect`, storing the previous basket in a
+ * ref that the effect advanced. React 18 batches state updates, so a burst of
+ * adds commits a *single* re-render whose `useEffect` sees only the newest
+ * snapshot. Everything added in between was never compared against anything, so
+ * only the last product was recorded as touched.
+ *
+ * Diffing in `useMemo` fixes it by construction: the memo runs once per committed
+ * render, so *every* basket snapshot is compared with the one before it, no
+ * matter how many updates React collapses into that render. The effect then only
+ * commits the result to state, which is idempotent.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppStore, type CartItem } from '@/store/useAppStore';
-import { resolveThumbnails, seedRecency, touchProduct } from './cartThumbnails';
+import {
+  resolveThumbnailTrack,
+  resolveThumbnails,
+  seedRecency,
+  touchProduct,
+  type ThumbnailTrack,
+} from './cartThumbnails';
 
-export function useCartThumbnails(): ReturnType<typeof resolveThumbnails> {
+/**
+ * Which product ids were touched between two basket snapshots.
+ *
+ * Newest-last, because the caller folds them onto a recency list: the final
+ * element ends up at the front, and in a batched snapshot the basket's own order
+ * is the order they were added.
+ */
+function touchedSince(
+  before: readonly CartItem[],
+  after: readonly CartItem[],
+): string[] {
+  const previousQty = new Map(before.map((item) => [item.productId, item.quantity]));
+  const touched: string[] = [];
+  for (const item of after) {
+    const previous = previousQty.get(item.productId);
+    // Appeared, or grew. A shrink is not a touch.
+    if (previous === undefined || item.quantity > previous) touched.push(item.productId);
+  }
+  return touched;
+}
+
+/**
+ * Returns the discs *and* the overflow count together.
+ *
+ * They are resolved in one call so the pill can never render three discs and a
+ * chip computed from a different snapshot: both come out of the same memo, which
+ * is what keeps "3 discs + 4 = 7 items" arithmetically true on every frame.
+ */
+export function useCartThumbnails(): ThumbnailTrack {
   const cartItems = useAppStore((s) => s.cartItems);
 
   /*
@@ -48,57 +91,67 @@ export function useCartThumbnails(): ReturnType<typeof resolveThumbnails> {
    */
   const [recency, setRecency] = useState<string[]>(() => seedRecency(cartItems));
 
-  const previous = useRef<CartItem[]>(cartItems);
   /*
-   * Whether the seed still describes this basket. Only the very first snapshot
-   * is seeded: after that the track is owned by touches, so seeding again would
-   * reset the order the user has been building.
+   * The last basket this track has already diffed, plus what that diff found.
+   *
+   * Storing both together is what makes the computation idempotent, which matters
+   * because React may render the same component twice for one state (StrictMode,
+   * and any concurrent re-render): the second pass sees `snapshot === cartItems`
+   * and returns the answer already computed instead of diffing the basket against
+   * itself and concluding nothing happened.
+   *
+   * This replaced an effect-based diff that advanced a "previous basket" ref
+   * inside the effect. That version was correct for one update per render and
+   * silently wrong for several: React 18 batches, so a burst of adds commits one
+   * render whose effect sees only the newest snapshot, and every product added in
+   * between was never compared against anything.
    */
-  const seeded = useRef(true);
+  const diff = useRef<{ snapshot: readonly CartItem[]; ids: string[] }>({
+    snapshot: cartItems,
+    ids: [],
+  });
 
-  useEffect(() => {
-    const before = previous.current;
-    previous.current = cartItems;
-
-    if (!seeded.current) {
-      seeded.current = true;
-      setRecency(seedRecency(cartItems));
-      return;
-    }
-
-    if (cartItems.length === 0) {
-      // Emptied (or signed out). Nothing to remember.
-      setRecency((current) => (current.length === 0 ? current : []));
-      return;
-    }
-
-    const beforeById = new Map(before.map((item) => [item.productId, item.quantity]));
-
-    /*
-     * Collect every product that qualifies in this diff, then apply them oldest
-     * first so the *last* touch ends up at the front of the track. A single
-     * snapshot can hold several (a store switch replaces the whole basket); the
-     * basket's own order is the only ordering information available, and it is
-     * the right one — it is the order they were added.
-     */
-    const touched: string[] = [];
-    for (const item of cartItems) {
-      const previousQty = beforeById.get(item.productId);
-      if (previousQty === undefined || item.quantity > previousQty) {
-        touched.push(item.productId);
-      }
-    }
-
-    if (touched.length === 0) return;
-    setRecency((current) => touched.reduce((track, id) => touchProduct(track, id), current));
+  /*
+   * Products touched by the most recent committed render.
+   *
+   * An empty array means "nothing changed this render" and costs no state update
+   * at all, which is the common case while scrolling.
+   */
+  const touched = useMemo(() => {
+    if (diff.current.snapshot === cartItems) return diff.current.ids;
+    const ids = cartItems.length === 0 ? [] : touchedSince(diff.current.snapshot, cartItems);
+    diff.current = { snapshot: cartItems, ids };
+    return ids;
   }, [cartItems]);
+
+  /*
+   * Fold the touched ids onto the track. Separate from the diff because it is
+   * the only part that has to touch state, and skipping it when nothing changed
+   * is what keeps the pill from re-rendering on unrelated basket updates (a
+   * quantity going *down*, for instance).
+   */
+  useEffect(() => {
+    if (touched.length === 0) {
+      // Empty basket: clear the track so a later add starts clean rather than
+      // resurrecting order from a basket the user already emptied.
+      if (cartItems.length === 0) setRecency((current) => (current.length === 0 ? current : []));
+      return;
+    }
+    setRecency((current) => touched.reduce((track, id) => touchProduct(track, id), current));
+    // `touched` is derived from `cartItems` in the same render, so this runs
+    // exactly once per basket change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [touched]);
 
   /*
    * Membership is always derived at read time, so a line removed by any path
    * (including one this hook never observes, like a rehydrate) cannot leave a
    * thumbnail behind. Memoised on the two inputs that can change the result.
    */
-  return useMemo(() => resolveThumbnails(recency, cartItems), [recency, cartItems]);
+  return useMemo(
+    () => resolveThumbnailTrack(resolveThumbnails(recency, cartItems), cartItems),
+    [recency, cartItems],
+  );
 }
 
 export default useCartThumbnails;
