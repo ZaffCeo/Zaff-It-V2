@@ -29,7 +29,6 @@ jobs:
     # Must reference the same environment the deploy job does, or it would
     # report "missing" for secrets that are perfectly well configured — exactly
     # the confusion this workflow exists to remove.
-    environment: Cloudflare
     steps:
       # Every plausible spelling. A secret named CF_API_TOKEN (or with a trailing
       # space) is invisible to a job that asks for CLOUDFLARE_API_TOKEN, and the
