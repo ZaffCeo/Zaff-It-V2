@@ -38,6 +38,14 @@
 --   7. cancel_medicine_order  — customer cancel before pickup
 --   8. ops_vertical_config    — medicine row (visibility for ops screens)
 --
+-- ## Fixed after review (2026-12-04)
+--
+-- set_medicine_status first shipped as `public.is_admin() or v_order.rider_id =
+-- auth.uid()`. With rider_id NULL (every order before dispatch) the second
+-- operand is NULL, the expression is NULL, and `if not v_is_staff` does not
+-- execute — a customer fell through to the staff branch. Every OR-chain whose
+-- operands can be NULL needs an explicit coalesce/false.
+--
 -- ROLLBACK:
 --   DROP FUNCTION IF EXISTS public.cancel_medicine_order(uuid);
 --   DROP FUNCTION IF EXISTS public.set_medicine_status(uuid, text);
@@ -365,7 +373,14 @@ begin
 
   -- is_rider_for_order() is defined against `orders`, so it cannot answer for a
   -- medicine order; this vertical checks its own rider column instead.
-  v_is_staff := public.is_admin() or v_order.rider_id = auth.uid();
+  --
+  -- COALESCE IS LOAD-BEARING. `v_order.rider_id = auth.uid()` is NULL whenever
+  -- nobody is assigned yet, and `false OR NULL` is NULL, not false. `if not
+  -- v_is_staff` does not fire on NULL — so a plain customer fell through to the
+  -- staff branch and could confirm or dispatch their own order. Reproduced
+  -- against production on 2026-12-04 before the fix below.
+  v_is_staff := coalesce(public.is_admin(), false)
+                or (v_order.rider_id is not null and v_order.rider_id = auth.uid());
 
   -- Customers may only cancel, and only before the rider is moving.
   if v_order.customer_id = auth.uid() and not v_is_staff then
