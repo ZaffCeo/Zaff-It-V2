@@ -28,14 +28,11 @@ import {
 import { styles } from './styles';
 import { RETURN_REASONS, useOrderReturn } from './useOrderReturn';
 import { TICKET_CATEGORIES, useSupportTicket } from './useSupportTicket';
+import { useOrderLifecycle } from './useOrderLifecycle';
 import type { OrderStatus } from '@zaff-it/shared/types';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
-import {
-  isSupabaseConfigured,
-  supabase,
-  SUPABASE_FUNCTIONS_URL,
-} from '@/core/api/supabase';
+import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import {
   EmptyState,
   ErrorRetryBanner,
@@ -285,7 +282,6 @@ export const OrdersAndSupportScreen: React.FC = () => {
 
   // Invoice Modal
   const [selectedOrder, setSelectedOrder] = useState<OrderRecord | null>(null);
-  const [lifecycleBusy, setLifecycleBusy] = useState(false);
 
   // Support Ticket Modal
 
@@ -540,82 +536,19 @@ export const OrdersAndSupportScreen: React.FC = () => {
     loadOrders();
   }, [loadOrders]);
 
-  const triggerOrderLifecycle = async (
-    order: OrderRecord,
-    action: 'cancel' | 'request_refund',
-  ) => {
-    setLifecycleBusy(true);
-    setErrorMsg(null);
-    setStatusNotice(null);
 
-    const nextStatus: OrderStatus =
-      action === 'cancel' ? 'cancelled' : 'refund_pending';
-
-    if (!isSupabaseConfigured()) {
-      setOrders((prev) =>
-        prev.map((o) => (o.id === order.id ? { ...o, status: nextStatus } : o)),
-      );
+  // Cancel / refund lives in its own module; the screen only says where the
+  // resolved status goes.
+  const orderLifecycle = useOrderLifecycle({
+    onStatusResolved: (orderId, status) => {
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
       setSelectedOrder((prev) =>
-        prev !== null && prev.id === order.id ? { ...prev, status: nextStatus } : prev,
+        prev !== null && prev.id === orderId ? { ...prev, status } : prev,
       );
-      setStatusNotice(
-        action === 'cancel'
-          ? `Order ${order.order_number} cancelled.`
-          : `Refund requested for ${order.order_number}.`,
-      );
-      setLifecycleBusy(false);
-      return;
-    }
-
-    try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData.session?.access_token ?? '';
-      const res = await fetch(`${SUPABASE_FUNCTIONS_URL}/order-lifecycle`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          order_id: order.id,
-          action,
-          reason:
-            action === 'cancel'
-              ? 'Customer requested cancellation'
-              : 'Customer requested refund',
-        }),
-      });
-      const json = (await res.json()) as {
-        status?: OrderStatus;
-        error?: { message?: string };
-      };
-      if (!res.ok) {
-        setErrorMsg(json.error?.message ?? 'Could not update order status.');
-        return;
-      }
-
-      const resolvedStatus = json.status ?? nextStatus;
-      setOrders((prev) =>
-        prev.map((o) =>
-          o.id === order.id ? { ...o, status: resolvedStatus } : o,
-        ),
-      );
-      setSelectedOrder((prev) =>
-        prev !== null && prev.id === order.id
-          ? { ...prev, status: resolvedStatus }
-          : prev,
-      );
-      setStatusNotice(
-        action === 'cancel'
-          ? `Order ${order.order_number} cancelled.`
-          : `Refund initiated for ${order.order_number}.`,
-      );
-    } catch {
-      setErrorMsg('Network error calling order-lifecycle.');
-    } finally {
-      setLifecycleBusy(false);
-    }
-  };
+    },
+    onError: setErrorMsg,
+    onNotice: setStatusNotice,
+  });
 
   const openSupportForOrder = (orderId: string | null) => supportTicket.open(orderId);
 
@@ -1241,8 +1174,8 @@ export const OrdersAndSupportScreen: React.FC = () => {
               {canCancelOrder(selectedOrder.status) ? (
                 <PrimaryButton
                   label="Cancel Order"
-                  onPress={() => triggerOrderLifecycle(selectedOrder, 'cancel')}
-                  loading={lifecycleBusy}
+                  onPress={() => orderLifecycle.trigger(selectedOrder, 'cancel')}
+                  loading={orderLifecycle.busy}
                   variant="danger"
                   icon="close-circle-outline"
                   mode="light"
@@ -1253,9 +1186,9 @@ export const OrdersAndSupportScreen: React.FC = () => {
                 <PrimaryButton
                   label="Request Refund"
                   onPress={() =>
-                    triggerOrderLifecycle(selectedOrder, 'request_refund')
+                    orderLifecycle.trigger(selectedOrder, 'request_refund')
                   }
-                  loading={lifecycleBusy}
+                  loading={orderLifecycle.busy}
                   variant="outline"
                   icon="refresh-circle-outline"
                   mode="light"
