@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -21,6 +21,7 @@ import {
 } from '@zaff-it/shared/tokens';
 import { useAppStore, type CartItem } from '@/store/useAppStore';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
+import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { LoadingSkeleton } from '@/components/StateViews';
 import { PremiumEmptyState } from '@/components/EdgeStates';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
@@ -72,35 +73,32 @@ export const CategoryDeepDiveScreen: React.FC = () => {
   /* The dock floats over the page, so the scroll content must clear it. */
   const bottomBarHeight = useBottomBarHeight();
 
-  const [categories, setCategories] = useState<DbCategory[]>([]);
   const [selected, setSelected] = useState<string>(route.params?.category ?? 'All');
-  const [rows, setRows] = useState<CatalogueRow[]>([]);
+
   const [localQuery, setLocalQuery] = useState('');
   const [sortMode, setSortMode] = useState<SortMode>('suggested');
-  const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [addedId, setAddedId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setErrorMsg(null);
-    try {
+  /**
+   * Catalogue + category chips come from three reads that only make sense
+   * together, so they load as one payload: chips without rows and rows without
+   * chips are both half a screen.
+   */
+  type DiveData = { categories: DbCategory[]; rows: CatalogueRow[] };
+
+  const dive = useAsyncData<DiveData>({
+    initial: { categories: [], rows: [] },
+    load: useCallback(async () => {
       if (!isSupabaseConfigured()) {
-        setErrorMsg('Backend unavailable. Please check your internet connection.');
-        setRows([]);
-        return;
+        throw new Error('Backend unavailable. Please check your internet connection.');
       }
-      const { data: cats, error: catsErr } = await supabase
+      const { data: cats } = await supabase
         .from('categories')
         .select('id, name')
         .eq('is_active', true)
-        .order('sort_order', { ascending: true });
-
-      if (catsErr) {
-        setErrorMsg(catsErr.message);
-        return;
-      }
-      setCategories((cats ?? []) as DbCategory[]);
+        .order('sort_order', { ascending: true })
+        .throwOnError();
+      const categories = (cats ?? []) as DbCategory[];
 
       const { data: storesData } = await supabase
         .from('stores')
@@ -119,29 +117,26 @@ export const CategoryDeepDiveScreen: React.FC = () => {
             prep_time_minutes: number | null;
           }
         | undefined;
-      if (!primaryStore) {
-        setRows([]);
-        return;
-      }
+      // No store onboarded yet: chips still render, the grid stays empty.
+      if (!primaryStore) return { categories, rows: [] };
 
-      const matchedCat = ((cats ?? []) as DbCategory[]).find(
+      const matchedCat = categories.find(
         (c) => c.name.toLowerCase() === (route.params?.category ?? '').toLowerCase(),
       );
 
-      const { data: rpcData, error: rpcErr } = await supabase.rpc('get_store_catalogue', {
-        p_store_id: primaryStore.id,
-        p_category_id: matchedCat?.id ?? null,
-        p_search: null,
-        p_limit: 60,
-        p_offset: 0,
-      });
-      if (rpcErr) {
-        setErrorMsg(rpcErr.message);
-        return;
-      }
+      const { data: rpcData } = await supabase
+        .rpc('get_store_catalogue', {
+          p_store_id: primaryStore.id,
+          p_category_id: matchedCat?.id ?? null,
+          p_search: null,
+          p_limit: 60,
+          p_offset: 0,
+        })
+        .throwOnError();
 
-      setRows(
-        ((rpcData ?? []) as Array<Record<string, unknown>>).map((row) => ({
+      return {
+        categories,
+        rows: ((rpcData ?? []) as Array<Record<string, unknown>>).map((row) => ({
           product_id: String(row.product_id),
           store_id: primaryStore.id,
           store_name: primaryStore.name,
@@ -155,17 +150,14 @@ export const CategoryDeepDiveScreen: React.FC = () => {
           selling_price_paise: Math.trunc(Number(row.selling_price_paise ?? 0)),
           available_to_sell: Math.trunc(Number(row.available_to_sell ?? 0)),
         })),
-      );
-    } catch {
-      setErrorMsg('Could not load. Please retry.');
-    } finally {
-      setLoading(false);
-    }
-  }, [route.params?.category]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+      };
+    }, [route.params?.category]),
+  });
+  const categories = dive.data.categories;
+  const rows = dive.data.rows;
+  const loading = dive.loading;
+  const errorMsg = dive.error;
+  const load = dive.reload;
 
   const visibleRows = useMemo(() => {
     let list = rows;
