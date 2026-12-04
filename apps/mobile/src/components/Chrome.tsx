@@ -265,8 +265,20 @@ export const LinkRow: React.FC<{
 };
 
 // ---------------------------------------------------------------------------
-// ComingSoonCard — HONEST placeholder for pre-launch verticals.
-// Clearly labelled "COMING SOON" — never presented as functional.
+// ComingSoonCard — the horizontal service card on home.
+//
+// Two states, and the chip must tell the truth in both:
+//
+//   'coming-soon' (default)  the vertical is not built. Chip reads COMING SOON.
+//   'live'                   the vertical IS built and the tap navigates to it.
+//                            Chip reads LIVE.
+//
+// The second state exists because Laundry and Home Services shipped before the
+// label did: their screens, RPCs (create_laundry_order, create_service_request,
+// accept_service_quote) and navigation routes were all live while the home card
+// still promised they were coming. Telling a customer a working feature is
+// unavailable is the same kind of dishonesty as the reverse, and it was the
+// reason a live service looked dead on the first screen anyone sees.
 // ---------------------------------------------------------------------------
 export const ComingSoonCard: React.FC<{
   mode: ChromeMode;
@@ -276,9 +288,12 @@ export const ComingSoonCard: React.FC<{
   note?: string;
   onPress?: () => void;
   width?: number;
-}> = ({ mode, icon, title, subtitle, note, onPress, width = 210 }) => {
+  /** 'live' when the tap opens a working screen; defaults to the honest placeholder. */
+  status?: 'coming-soon' | 'live';
+}> = ({ mode, icon, title, subtitle, note, onPress, width = 210, status = 'coming-soon' }) => {
   const surface = surfaceFor(mode);
   const chipFg = mode === 'dark' ? BRAND_COLORS.goldenYellow : BRAND_COLORS.goldInkDeep;
+  const isLive = status === 'live';
   return (
     <Pressable
       onPress={onPress}
@@ -296,8 +311,15 @@ export const ComingSoonCard: React.FC<{
         <View style={styles.comingIcon}>
           <Ionicons name={icon} size={20} color={BRAND_COLORS.charcoalBlack} />
         </View>
-        <View style={styles.comingChip}>
-          <Text style={[styles.comingChipText, { color: chipFg }]}>COMING SOON</Text>
+        <View
+          style={[
+            styles.comingChip,
+            isLive ? { backgroundColor: BRAND_COLORS.electricGreen, borderColor: BRAND_COLORS.electricGreen } : null,
+          ]}
+        >
+          <Text style={[styles.comingChipText, { color: isLive ? BRAND_COLORS.charcoalBlack : chipFg }]}>
+            {isLive ? 'LIVE' : 'COMING SOON'}
+          </Text>
         </View>
       </View>
       <Text
@@ -484,36 +506,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 });
-
-/** AUDIT Wave B (H13/H14): visible DEMO label for sample-data surfaces —
-    founder honesty rule: koi screen live data ka illusion nahi de sakti. */
-const demoBannerStyles = StyleSheet.create({
-  wrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginHorizontal: 16,
-    marginTop: 8,
-    marginBottom: 4,
-    paddingVertical: 7,
-    paddingHorizontal: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(255,199,3,0.45)',
-    backgroundColor: 'rgba(255,199,3,0.10)',
-  },
-  icon: { fontSize: 12 },
-  text: { flex: 1, fontSize: 11, fontWeight: '700', letterSpacing: 0.2, color: BRAND_COLORS.goldenYellow },
-});
-
-export const DemoDataBanner: React.FC<{ note?: string }> = ({ note }) => (
-  <View style={demoBannerStyles.wrap} accessibilityLabel="Demo data notice">
-    <Text style={demoBannerStyles.icon}>🧪</Text>
-    <Text style={demoBannerStyles.text} numberOfLines={2}>
-      {note ?? 'Demo data — live backend coming soon'}
-    </Text>
-  </View>
-);
 
 /** AUDIT Wave B6: founder rule — EVERY screen has a back affordance.
     goBack when a stack entry exists; role-tab roots fall back to the

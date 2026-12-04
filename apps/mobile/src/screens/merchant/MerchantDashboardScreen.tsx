@@ -26,29 +26,11 @@ import {
 import { MerchantInsightsCard } from '@/features/merchant/components/MerchantInsightsCard';
 import { MerchantKhataCard } from '@/features/merchant/components/MerchantKhataCard';
 import { MerchantSettlementCard } from '@/features/merchant/components/MerchantSettlementCard';
-import { DemoDataBanner } from '@/components/Chrome';
+import { useMerchantDashboard } from '@/features/merchant/hooks/useMerchantDashboard';
 
-export type ScreenLoadState = 'ready' | 'loading' | 'empty' | 'error';
-
-export interface MerchantDashboardMetrics {
-  storeId: string;
-  storeName: string;
-  locality: string;
-  isOpen: boolean;
-  todayOrdersTotal: number;
-  pendingOrdersCount: number;
-  packingOrdersCount: number;
-  dispatchedOrdersCount: number;
-  deliveredOrdersCount: number;
-  todayRevenuePaise: number;
-  upiRevenuePaise: number;
-  codRevenuePaise: number;
-  activeSlaSecondsRemaining: number;
-  targetPrepMinutes: number;
-  dynamicEtaMin: number;
-  dynamicEtaMax: number;
-  lastUpdatedLabel: string;
-}
+// Shared with the data layer (features -> screens would be a cycle).
+export type { ScreenLoadState, MerchantDashboardMetrics } from '@/features/merchant/types';
+import type { MerchantDashboardMetrics, ScreenLoadState } from '@/features/merchant/types';
 
 export interface MerchantDashboardScreenProps {
   initialState?: ScreenLoadState;
@@ -59,24 +41,24 @@ export interface MerchantDashboardScreenProps {
   onRefresh?: () => Promise<MerchantDashboardMetrics | void> | void;
 }
 
-const DEFAULT_METRICS: MerchantDashboardMetrics = {
-  storeId: 'store_mkr_001',
-  storeName: 'Makrana Supermart & Kirana',
-  locality: 'Station Road, Makrana',
-  isOpen: true,
-  todayOrdersTotal: 42,
-  pendingOrdersCount: 3,
-  packingOrdersCount: 4,
-  dispatchedOrdersCount: 2,
-  deliveredOrdersCount: 33,
-  todayRevenuePaise: 1845250,
-  upiRevenuePaise: 1210000,
-  codRevenuePaise: 635250,
-  activeSlaSecondsRemaining: 522, // 08:42
+const EMPTY_METRICS: MerchantDashboardMetrics = {
+  storeId: '',
+  storeName: 'Your store',
+  locality: '',
+  isOpen: false,
+  todayOrdersTotal: 0,
+  pendingOrdersCount: 0,
+  packingOrdersCount: 0,
+  dispatchedOrdersCount: 0,
+  deliveredOrdersCount: 0,
+  todayRevenuePaise: 0,
+  upiRevenuePaise: 0,
+  codRevenuePaise: 0,
+  activeSlaSecondsRemaining: 0,
   targetPrepMinutes: 12,
   dynamicEtaMin: 22,
   dynamicEtaMax: 28,
-  lastUpdatedLabel: 'Just now',
+  lastUpdatedLabel: 'Never',
 };
 
 function formatPaiseToINR(paise: number): string {
@@ -100,9 +82,13 @@ function formatCountdown(totalSeconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-export const MerchantDashboardScreen: React.FC<MerchantDashboardScreenProps> = ({
+/**
+ * Presentational view — prop-driven so loading/error/empty states stay
+ * reachable without a backend.
+ */
+export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
   initialState = 'ready',
-  initialMetrics = DEFAULT_METRICS,
+  initialMetrics = EMPTY_METRICS,
   onToggleStore,
   onOpenOrders,
   onOpenInventory,
@@ -264,7 +250,6 @@ export const MerchantDashboardScreen: React.FC<MerchantDashboardScreenProps> = (
           />
         }
       >
-        <DemoDataBanner note="Demo data — metrics are samples; the store toggle is local too" />
         {/* Store Header + Open/Close Toggle */}
         <View style={styles.headerCard}>
           <View style={styles.headerLogoTile}>
@@ -278,7 +263,7 @@ export const MerchantDashboardScreen: React.FC<MerchantDashboardScreenProps> = (
           <View style={styles.headerTextCol}>
             <View style={styles.headerTitleRow}>
               <Text style={styles.storeName} numberOfLines={1}>
-                ZAFF Partner
+                {metrics.storeName}
               </Text>
               {metrics.isOpen ? (
                 <View style={styles.livePill}>
@@ -848,5 +833,30 @@ const styles = StyleSheet.create({
     color: BRAND_COLORS.pureWhite,
   },
 });
+
+/**
+ * The screen the merchant tab mounts.
+ *
+ * `MerchantDashboardView` renders whatever metrics it is handed. Nothing handed
+ * it any, so it showed `DEFAULT_METRICS` — 42 orders, ₹18,452.50 revenue, and a
+ * hardcoded "ZAFF Partner" heading that ignored the store's real name — under a
+ * banner admitting the numbers were samples. A shop cannot run on samples.
+ */
+export const MerchantDashboardScreen: React.FC = () => {
+  const feed = useMerchantDashboard();
+
+  return (
+    <MerchantDashboardView
+      initialState={feed.loading ? 'loading' : feed.error !== null ? 'error' : 'ready'}
+      initialMetrics={feed.metrics}
+      onToggleStore={async (nextOpen) => {
+        await feed.toggleStore(nextOpen);
+      }}
+      onRefresh={async () => {
+        await feed.reload();
+      }}
+    />
+  );
+};
 
 export default MerchantDashboardScreen;

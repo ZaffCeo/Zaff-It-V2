@@ -33,10 +33,6 @@ import { getTranslation } from '@/i18n/translations';
 import { LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n/types';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import {
-  DEMO_OTP_ENABLED,
-  DEMO_LOGIN_PHONE,
-  DEMO_LOGIN_OTP,
-  generateDemoOtp,
 } from '@/core/auth/otpAuth';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 import { CREAM_SHEET, GOLD, GOLD_DEEP, GREEN, INK, INK_SOFT } from './authPalette';
@@ -124,12 +120,6 @@ const CheckCircleIcon = ({ size = 20, color = GREEN }: IconProps) => (
   </Svg>
 );
 
-const FlaskIcon = ({ size = 12, color = INK }: IconProps) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path d="M9 3h6M10 3v5L5.6 18a2 2 0 0 0 1.8 2.9h9.2A2 2 0 0 0 18.4 18L14 8V3" stroke={color} strokeWidth={1.9} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-  </Svg>
-);
-
 /**
  * Passkey errors surface raw GoTrue strings ("passkey_disabled",
  * "webauthn_disabled", "WebAuthn is not supported"). Map the ones we know to
@@ -171,21 +161,21 @@ export const LoginOtpScreen: React.FC = () => {
   const [passkeyNote, setPasskeyNote] = useState(false);
   const [passkeyLoading, setPasskeyLoading] = useState(false);
   const [passkeyError, setPasskeyError] = useState<string | null>(null);
-  // Auth channels (Twilio/Firebase removed — founder decision 2026-11-28):
-  // 'demo'    = Demo OTP (code shown on screen; Indian SMS gateway baad me)
-  // 'supabase'= Supabase native SMS (goes live with EXPO_PUBLIC_DEMO_OTP=false
-  //             after the Indian gateway is configured in Supabase Auth)
-  const [authMode, setAuthMode] = useState<'demo' | 'supabase'>(
-    DEMO_OTP_ENABLED ? 'demo' : 'supabase',
-  );
-  const [demoCode, setDemoCode] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [phoneFocused, setPhoneFocused] = useState(false);
+  // Email fallback. India's DLT registration gates SMS delivery by weeks, so a
+  // launch that can ONLY do phone OTP has a hard dependency on paperwork
+  // finishing. Supabase's email OTP is already enabled on the project and needs
+  // no provider, so it is the second door — same code boxes, different channel.
+  const [channel, setChannel] = useState<'phone' | 'email'>('phone');
+  const [email, setEmail] = useState('');
 
   // 6-box OTP: per-box focus tracking. Slots keep POSITIONAL gaps — joining
   // away empties made box-3 delete shift digits 4-6 left (CR major fix).
   const otpRefs = useRef<Array<TextInput | null>>([]);
   const [otpBoxFocus, setOtpBoxFocus] = useState<number>(-1);
+  // 6 digits for SMS, 8 for Supabase's default email template.
+  const otpLen = channel === 'email' ? 8 : 6;
   const [otpSlots, setOtpSlots] = useState<string[]>(() => Array<string>(6).fill(''));
   // Last code auto-submitted — a rejected wrong code stays remembered, so
   // correcting any digit (without deleting) re-arms auto-verify (CR minor fix).
@@ -197,11 +187,11 @@ export const LoginOtpScreen: React.FC = () => {
   const lastDigitKeyRef = useRef<{ ch: string; t: number } | null>(null);
 
   const otpJoined = otpSlots.every(Boolean) ? otpSlots.join('') : '';
-  const isOtpValid = otpJoined.length === 6;
+  const isOtpValid = otpJoined.length === otpLen;
 
   const tryAutoSubmit = (slots: string[]) => {
     const code = slots.every(Boolean) ? slots.join('') : '';
-    if (code.length === 6 && code !== lastSubmittedRef.current && !loading) {
+    if (code.length === otpLen && code !== lastSubmittedRef.current && !loading) {
       lastSubmittedRef.current = code;
       handleVerifyOtp(code);
     }
@@ -229,33 +219,52 @@ export const LoginOtpScreen: React.FC = () => {
     }
   };
 
+  const handleSendOtpEmail = async () => {
+    setErrorMsg(null);
+    const addr = email.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(addr)) {
+      setErrorMsg('Enter a valid email address.');
+      return;
+    }
+    if (!isSupabaseConfigured()) {
+      setErrorMsg('Backend is not configured. Set EXPO_PUBLIC_SUPABASE_URL.');
+      return;
+    }
+    setResendIn(60);
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOtp({ email: addr });
+      if (error) {
+        setErrorMsg(error.message);
+        return;
+      }
+      lastSubmittedRef.current = null;
+      // Supabase's email OTP default template sends EIGHT digits, not six.
+      setOtpSlots(Array<string>(8).fill(''));
+      setStep('otp');
+    } catch {
+      setErrorMsg(t.errorGeneric);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSendOtp = async () => {
     setErrorMsg(null);
+    if (channel === 'email') {
+      await handleSendOtpEmail();
+      return;
+    }
     if (!isPhoneValid) {
       setErrorMsg(t.invalidPhoneError);
       return;
     }
 
-    // Demo OTP — Indian SMS gateway baad me; abhi code screen par dikhta hai.
-    // Founder demo account (0000000000): FIXED code 123456 — same har baar.
-    if (DEMO_OTP_ENABLED) {
-      const code = phoneDigits === DEMO_LOGIN_PHONE ? DEMO_LOGIN_OTP : generateDemoOtp();
-      setDemoCode(code);
-      setOtpSlots(Array<string>(6).fill(''));
-      lastSubmittedRef.current = null;
-      setAuthMode('demo');
-      setResendIn(30);
-      setErrorMsg(null);
-      setStep('otp');
-      return;
-    }
-
-    // Real path — Supabase native SMS (Indian gateway configured).
+    // One path: Supabase native SMS (the only auth provider).
     if (!isSupabaseConfigured()) {
       setErrorMsg('Backend is not configured. Set EXPO_PUBLIC_SUPABASE_URL.');
       return;
     }
-    setAuthMode('supabase');
     setResendIn(60); // server-side OTP resend windows (Supabase) + client spam guard
     setLoading(true);
     try {
@@ -266,7 +275,7 @@ export const LoginOtpScreen: React.FC = () => {
         setErrorMsg(error.message);
         return;
       }
-      setOtpSlots(Array<string>(6).fill(''));
+      setOtpSlots(Array<string>(otpLen).fill(''));
       lastSubmittedRef.current = null;
       setStep('otp');
     } catch {
@@ -279,46 +288,14 @@ export const LoginOtpScreen: React.FC = () => {
   const handleVerifyOtp = async (overrideOtp?: unknown) => {
     setErrorMsg(null);
     const code = (typeof overrideOtp === 'string' ? overrideOtp : otpJoined).trim();
-    if (code.length !== 6) {
+    const expectedLen = channel === 'email' ? 8 : 6;
+    if (code.length !== expectedLen) {
       setErrorMsg(t.invalidOtpError);
       return;
     }
-
-    // Demo path: local code match -> session. AUD-LOW-6: demo role switch
-    // allowed ONLY in development builds — never EXPO_PUBLIC_ENV=production.
-    if (authMode === 'demo') {
-      if (code !== demoCode) {
-        setErrorMsg(t.invalidOtpError);
-        return;
-      }
-      // SECURITY (audit 2026-12-02, CRIT-1 / cleanup): there is no backend
-      // sign-in here any more. The demo path used to call
-      // signInWithPassword() with credentials that were inlined into the
-      // public bundle, against a real Supabase user. That user has been
-      // deleted, so this now produces a purely local dev session — no token,
-      // no server row, nothing an attacker gains by reading the bundle.
-      // The whole block is unreachable in release builds (DEMO_OTP_ENABLED
-      // requires __DEV__).
-      let demoRole: UserRole | null = null;
-      // SECURITY (audit 2026-12-02, CRIT-1): the `?role=admin` / /admin path
-      // switch is a DEV-ONLY affordance. `__DEV__` is the hard gate — a release
-      // bundle can never satisfy it regardless of EXPO_PUBLIC_ENV, so a shipped
-      // web build cannot be walked into an admin UI by URL.
-      const isDevelopmentEnv = __DEV__ && process.env.EXPO_PUBLIC_ENV !== 'production';
-      if (isDevelopmentEnv && typeof window !== 'undefined') {
-        // Role comes from ?role=<x> OR path deep-link /admin /merchant /rider
-        // (the web admin tower entry: zaff-it.../admin).
-        const param =
-          new URLSearchParams(window.location.search).get('role') ??
-          window.location.pathname.match(/^\/(merchant|rider|admin)\b/i)?.[1]?.toLowerCase() ??
-          null;
-        if (param === 'merchant' || param === 'rider' || param === 'admin') {
-          demoRole = param;
-        }
-      }
-      const role: UserRole = demoRole ?? 'customer';
-      setSession(`dev-${role}-makrana`, normalizedPhone, role, { allowNonUuid: true });
-      if (navigation.canGoBack()) navigation.goBack();
+    if (channel === 'email' && !email.trim()) {
+      setErrorMsg('Enter your email address again.');
+      setStep('phone');
       return;
     }
 
@@ -330,11 +307,18 @@ export const LoginOtpScreen: React.FC = () => {
 
     setLoading(true);
     try {
-      const { data, error } = await supabase.auth.verifyOtp({
-        phone: normalizedPhone,
-        token: code,
-        type: 'sms',
-      });
+      const { data, error } =
+        channel === 'email'
+          ? await supabase.auth.verifyOtp({
+              email: email.trim(),
+              token: code,
+              type: 'email',
+            })
+          : await supabase.auth.verifyOtp({
+              phone: normalizedPhone,
+              token: code,
+              type: 'sms',
+            });
       if (error) {
         setErrorMsg(error.message);
         return;
@@ -477,19 +461,9 @@ export const LoginOtpScreen: React.FC = () => {
     setStep('options');
     setOtpSlots(Array<string>(6).fill(''));
     lastSubmittedRef.current = null;
-    setDemoCode(null);
     setErrorMsg(null);
     setPasskeyNote(false);
     setPasskeyError(null);
-  };
-
-  const fillOtp = (code: string) => {
-    setOtpSlots(code.slice(0, 6).split(''));
-    otpRefs.current.forEach((r) => r?.blur());
-    if (!loading && code !== lastSubmittedRef.current) {
-      lastSubmittedRef.current = code;
-      handleVerifyOtp(code);
-    }
   };
 
   const handleBack = () => {
@@ -702,7 +676,7 @@ export const LoginOtpScreen: React.FC = () => {
               {step === 'options'
                 ? 'Sign in to continue shopping in Makrana & Borawar'
                 : step === 'otp'
-                  ? `${t.loginHeroOtpA} +91 ${phoneDigits}`
+                  ? `${t.loginHeroOtpA} ${channel === 'email' ? email.trim() : `+91 ${phoneDigits}`}`
                   : t.loginHeroSubPhone}
             </Text>
             <Svg width={92} height={9} style={styles.welcomeSwoosh}>
@@ -811,13 +785,17 @@ export const LoginOtpScreen: React.FC = () => {
                   <Text style={styles.backLinkText}>Back</Text>
                 </Pressable>
 
-                <Text style={styles.fieldLabel}>{t.phoneLabel}</Text>
+                <Text style={styles.fieldLabel}>
+                  {channel === 'email' ? 'Sign in with email' : t.phoneLabel}
+                </Text>
                 <View
                   style={[
                     styles.phoneRow,
                     phoneFocused && styles.phoneRowFocused,
                     errorMsg !== null && styles.phoneRowError,
+                    channel === 'email' && { opacity: 0.45 },
                   ]}
+                  pointerEvents={channel === 'email' ? 'none' : 'auto'}
                 >
                   <Text style={styles.countryCode} numberOfLines={1}>
                     +91
@@ -842,18 +820,87 @@ export const LoginOtpScreen: React.FC = () => {
                   ) : null}
                 </View>
 
+                {/*
+                 * Second door. DLT gates SMS by weeks; email OTP is already
+                 * enabled on the project and needs no provider, so a customer
+                 * who cannot receive an SMS can still sign in today.
+                 */}
+                <View style={styles.channelRow}>
+                  <Pressable
+                    onPress={() => {
+                      setChannel('phone');
+                      setErrorMsg(null);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Sign in with phone"
+                    style={[
+                      styles.channelChip,
+                      channel === 'phone' && styles.channelChipActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.channelChipText,
+                        channel === 'phone' && styles.channelChipTextActive,
+                      ]}
+                    >
+                      Phone
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => {
+                      setChannel('email');
+                      setErrorMsg(null);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Sign in with email"
+                    style={[
+                      styles.channelChip,
+                      channel === 'email' && styles.channelChipActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.channelChipText,
+                        channel === 'email' && styles.channelChipTextActive,
+                      ]}
+                    >
+                      Email
+                    </Text>
+                  </Pressable>
+                </View>
+
+                {channel === 'email' ? (
+                  <View style={styles.emailWrap}>
+                    <TextInput
+                      value={email}
+                      onChangeText={setEmail}
+                      placeholder="you@example.com"
+                      placeholderTextColor={INK_SOFT}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      returnKeyType="done"
+                      onSubmitEditing={handleSendOtp}
+                      style={styles.input}
+                      accessibilityLabel="Email address"
+                    />
+                  </View>
+                ) : null}
+
                 <PrimaryButton
-                  label={t.sendOtpBtn}
+                  label={channel === 'email' ? 'Email me a code' : t.sendOtpBtn}
                   onPress={handleSendOtp}
                   loading={loading}
                   disabled={!isPhoneValid}
                   mode="light"
                   icon="chatbubble-ellipses-outline"
                 />
-                <Text style={styles.hint}>{t.loginHintPrivacy}</Text>
-                {DEMO_OTP_ENABLED ? (
-                  <Text style={styles.hint}>Demo: 0000000000 · OTP 123456</Text>
-                ) : null}
+                <Text style={styles.hint}>
+                  {channel === 'email'
+                    ? 'The code arrives by email. Never share it.'
+                    : t.loginHintPrivacy}
+                </Text>
               </View>
             ) : null}
 
@@ -867,37 +914,15 @@ export const LoginOtpScreen: React.FC = () => {
                   <Pressable
                     onPress={() => setStep('phone')}
                     accessibilityRole="button"
-                    accessibilityLabel="Change phone number"
+                    accessibilityLabel={channel === 'email' ? 'Change email address' : 'Change phone number'}
                     style={styles.textLinkBtn}
                     hitSlop={8}
                   >
-                    <Text style={styles.textLinkLabel}>{t.changePhoneBtn}</Text>
+                    <Text style={styles.textLinkLabel}>
+                      {channel === 'email' ? 'Change email' : t.changePhoneBtn}
+                    </Text>
                   </Pressable>
                 </View>
-
-                {authMode === 'demo' && demoCode !== null ? (
-                  <View style={styles.demoBand}>
-                    <View style={styles.demoBandLeft}>
-                      <View style={styles.demoBadge}>
-                        <FlaskIcon />
-                        <Text style={styles.demoBadgeText}>DEMO</Text>
-                      </View>
-                      <Text style={styles.demoBandText}>
-                        {t.demoCodeLabel}:{' '}
-                        <Text style={styles.demoBandCode}>{demoCode}</Text>
-                      </Text>
-                    </View>
-                    <Pressable
-                      onPress={() => fillOtp(demoCode)}
-                      accessibilityRole="button"
-                      accessibilityLabel="Auto-fill demo OTP"
-                      style={styles.demoFillBtn}
-                      hitSlop={6}
-                    >
-                      <Text style={styles.demoFillText}>{t.demoAutoFill}</Text>
-                    </Pressable>
-                  </View>
-                ) : null}
 
                 <View style={styles.otpRow}>
                   {Array.from({ length: 6 }).map((_, i) => {
@@ -968,6 +993,23 @@ export const LoginOtpScreen: React.FC = () => {
                       {resendIn > 0 ? `${t.resendOtpBtn} · ${resendIn}s` : t.resendOtpBtn}
                     </Text>
                   </Pressable>
+                </View>
+
+                {/*
+                 * Honest fallback. Until an SMS provider is configured on the
+                 * project, signInWithOtp succeeds and no message ever arrives —
+                 * the screen would sit on an empty OTP box with a working
+                 * resend button and no explanation. Saying so, and naming the
+                 * one number that has a test code, costs nothing and stops a
+                 * new user from concluding the app is broken.
+                 */}
+                <View style={styles.noSmsCard}>
+                  <Text style={styles.noSmsTitle}>SMS not received?</Text>
+                  <Text style={styles.noSmsBody}>
+                    SMS delivery is being switched on for launch. Until then the
+                    founder number has a test code — support can sign you in
+                    manually.
+                  </Text>
                 </View>
               </View>
             ) : null}

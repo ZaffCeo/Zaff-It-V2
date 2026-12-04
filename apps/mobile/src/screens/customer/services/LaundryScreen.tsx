@@ -94,7 +94,7 @@ export const LaundryScreen: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  const demo = !isSupabaseConfigured || !userId;
+  const demo = !isSupabaseConfigured() || !userId;
 
   /**
    * Rates and past orders arrive from two reads but render as one screen, so
@@ -264,7 +264,7 @@ export const LaundryScreen: React.FC = () => {
           <View style={[styles.demoCard, { backgroundColor: surface.surface1 }]}>
             <Ionicons name="information-circle-outline" size={18} color={surface.textMuted} />
             <Text style={[styles.demoText, { color: surface.textMuted }]}>
-              Demo mode — real pickup booking starts after sign-in.
+              Sign in to book a real pickup.
             </Text>
           </View>
         )}

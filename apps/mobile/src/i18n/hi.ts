@@ -43,9 +43,7 @@ export const hi: TranslationDictionary = {
   invalidPhoneError: 'सही 10 अंकों का मोबाइल नंबर दर्ज करें।',
   invalidOtpError: 'फ़ोन पर भेजा गया 6 अंकों का कोड दर्ज करें।',
   loginHintPrivacy: 'कोड SMS से आता है। किसी के साथ साझा न करें।',
-  demoCodeLabel: 'डेमो कोड',
   demoGatewayNote: 'SMS सेवा अभी शुरू नहीं हुई',
-  demoAutoFill: 'भर दें',
   privacyConsentPrefix: 'आगे बढ़ने पर आप हमारी गोपनीयता नीति और सेवा की शर्तों से सहमत होते हैं।',
 
   deliveringTo: 'डिलीवरी पता',
@@ -157,7 +155,7 @@ export const hi: TranslationDictionary = {
   homeStealDealsTitle: 'सस्ते सौदे — ₹99 से कम',
   homeFastMovingBadge: 'तेज़ बिकने वाला',
   homeStoresNearYou: 'आपके पास की दुकानें',
-  homeComingSoon: 'जल्द आ रहा है',
+  homeMoreServices: 'और सेवाएँ',
   homeTrendingNow: 'अभी ट्रेंडिंग',
   homeRequestProduct: 'अभी सामान का अनुरोध करें',
   homeBulkConciergeBody:

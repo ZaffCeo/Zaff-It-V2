@@ -44,9 +44,7 @@ export const mr: TranslationDictionary = {
   invalidPhoneError: 'सही 10 अंकां रो मोबाइल नंबर भरो।',
   invalidOtpError: 'फोन पर भेज्यो 6 अंकां रो कोड भरो।',
   loginHintPrivacy: 'कोड SMS सूं आवै है। किणी साथै साझा मत करो।',
-  demoCodeLabel: 'डेमो कोड',
   demoGatewayNote: 'SMS सेवा अजे शुरू कोनी हुई',
-  demoAutoFill: 'भर दो',
   privacyConsentPrefix: 'आगै बढ़वा सूं थे गोपनीयता नीति अर सेवा री शर्तां साथै सहमत होवो छो।',
 
   deliveringTo: 'डिलीवरी पतो',
@@ -157,7 +155,7 @@ export const mr: TranslationDictionary = {
   homeStealDealsTitle: 'सस्ता सौदो — ₹99 सूं कम',
   homeFastMovingBadge: 'तेज़ बिकण वालो',
   homeStoresNearYou: 'थारै कने की दुकानां',
-  homeComingSoon: 'जल्दी आवैलो है',
+  homeMoreServices: 'अधिक सेवा',
   homeTrendingNow: 'अबै ट्रेंडिंग',
   homeRequestProduct: 'अबै सामान री माँग करो',
   homeBulkConciergeBody:

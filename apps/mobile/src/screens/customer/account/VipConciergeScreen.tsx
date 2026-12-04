@@ -348,7 +348,9 @@ export const VipConciergeScreen: React.FC = () => {
               </Text>
             </View>
             <Text style={[styles.drawSub, { color: surface.textMuted }]}>
-              Weekly jackpot and giveaway tickets are coming soon. A ticket is added for every ₹500 spent; details at launch.
+              Not part of the 31 Dec launch — a draw needs published rules and a
+              licence before money is involved, and neither is signed yet. Your VIP
+              benefits above are live today and need nothing extra.
             </Text>
             <View style={styles.soonPill}>
               <Text style={styles.soonPillText}>COMING SOON</Text>

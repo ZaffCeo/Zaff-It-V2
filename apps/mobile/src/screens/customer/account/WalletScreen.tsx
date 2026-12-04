@@ -509,7 +509,7 @@ export const WalletScreen: React.FC = () => {
             borderWidth: 1,
             borderColor: 'rgba(255,199,3,0.45)',
           }}
-          accessibilityLabel="Debit and credit cards coming soon"
+          accessibilityLabel="Debit and credit cards are not part of the launch"
         >
           <Image
             source={require('../../../../assets/wallet-hero.png')}
@@ -518,10 +518,11 @@ export const WalletScreen: React.FC = () => {
           />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 14, fontWeight: '900', color: surface.textPrimary }}>
-              Debit & Credit Cards — Coming Soon
+              Debit & Credit Cards — Later
             </Text>
             <Text style={{ fontSize: 12, color: surface.textMuted, marginTop: 2 }}>
-              Top-ups and cards are coming. Z-Coins already work at checkout.
+              Cards need a banking partner, so this is not in the 31 Dec launch.
+              Z-Coins, wallet balance and COD all work today.
             </Text>
           </View>
           <View

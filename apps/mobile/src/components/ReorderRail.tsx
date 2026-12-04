@@ -47,7 +47,7 @@ export default function ReorderRail() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (isGuest || !isSupabaseConfigured) return;
+    if (isGuest || !isSupabaseConfigured()) return;
     const { data, error } = await supabase.rpc('customer_reorder_reminders', {
       p_limit: 8,
     });

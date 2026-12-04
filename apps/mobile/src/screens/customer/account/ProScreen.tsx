@@ -54,7 +54,7 @@ export const ProScreen: React.FC = () => {
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured()) {
-      setErrorMsg('Demo mode — live Pro status will not load');
+      setErrorMsg('Pro status needs the Zaff-It backend. Check your connection and try again.');
       setLoading(false);
       return;
     }

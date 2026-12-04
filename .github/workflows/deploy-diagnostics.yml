@@ -1,0 +1,97 @@
+# Reports whether the deploy secrets are visible to Actions — WITHOUT printing
+# their values.
+#
+# ## Why this exists
+#
+# On 2026-12-04 the deploy workflow went green in 7 seconds having deployed
+# nothing: `CLOUDFLARE_API_TOKEN` was empty in the runner, so every later step
+# was `if:`-gated away. The founder had added the secret, so "the secret is
+# missing" was the last explanation anyone expected.
+#
+# A secret can be set and still not arrive here: added at the organisation level
+# instead of the repository, added but never saved, or added to an environment
+# that this job does not reference. None of those show up anywhere else.
+#
+# This prints a length and a 4-character prefix only. A prefix is enough to tell
+# "the token arrived" from "the account id arrived" and far too little to use a
+# value that is meant to be revoked anyway (it was pasted into a chat).
+#
+# Run from the Actions tab: Deploy diagnostics → Run workflow.
+name: Deploy diagnostics
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    name: Are the deploy secrets visible?
+    runs-on: ubuntu-latest
+    # Must reference the same environment the deploy job does, or it would
+    # report "missing" for secrets that are perfectly well configured — exactly
+    # the confusion this workflow exists to remove.
+    environment: Cloudflare
+    steps:
+      # Every plausible spelling. A secret named CF_API_TOKEN (or with a trailing
+      # space) is invisible to a job that asks for CLOUDFLARE_API_TOKEN, and the
+      # only symptom is "empty" — so the names are enumerated rather than guessed.
+      - name: Report which of the candidate names resolve
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_TOKEN }}
+          CLOUDFLARE_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT }}
+          CF_TOKEN: ${{ secrets.CF_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CF_ACCOUNT }}
+        run: |
+          for NAME in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CF_API_TOKEN \
+                      CF_ACCOUNT_ID CLOUDFLARE_TOKEN CLOUDFLARE_ACCOUNT CF_TOKEN CF_ACCOUNT; do
+            VALUE=$(eval "printf '%s' \"\$$NAME\"")
+            if [ -n "$VALUE" ]; then
+              echo "FOUND    $NAME — length ${#VALUE}, starts '$(printf '%s' "$VALUE" | cut -c1-4)…'"
+              echo "- ✅ \`$NAME\` resolves (length ${#VALUE})" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "EMPTY    $NAME"
+              echo "- ❌ \`$NAME\` is empty" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+
+      - name: Fail if the two the workflow needs are not usable
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          report () {
+            NAME="$1"; VALUE="$2"
+            if [ -z "$VALUE" ]; then
+              echo "MISSING  $NAME — not visible to this job"
+              echo "### ❌ $NAME missing" >> "$GITHUB_STEP_SUMMARY"
+              return 1
+            fi
+            PREFIX=$(printf '%s' "$VALUE" | cut -c1-4)
+            echo "OK       $NAME — length ${#VALUE}, starts '${PREFIX}…'"
+            echo "### ✅ $NAME present (length ${#VALUE}, starts \`${PREFIX}…\`)" >> "$GITHUB_STEP_SUMMARY"
+            return 0
+          }
+
+          FAIL=0
+          report CLOUDFLARE_API_TOKEN "$CF_TOKEN" || FAIL=1
+          report CLOUDFLARE_ACCOUNT_ID "$CF_ACCOUNT" || FAIL=1
+
+          if [ "$FAIL" = "1" ]; then
+            echo "::error::At least one deploy secret is not visible. See the summary."
+            cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+
+          **Fix:** Settings → Secrets and variables → **Actions** → *Repository*
+          secrets (not Environment, not Organisation). Names must match exactly:
+
+          - `CLOUDFLARE_API_TOKEN`
+          - `CLOUDFLARE_ACCOUNT_ID`
+
+          Then re-run **Deploy web**.
+          EOF
+            exit 1
+          fi
+
+          echo "Both deploy secrets are visible to Actions."

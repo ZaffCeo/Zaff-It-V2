@@ -3,8 +3,12 @@
  *
  * Real flow: customer describes the item (bulk paani ki bottles, marble tools,
  * special kirana) → a support ticket (category 'request_it') is created and
- * the ops team procures it from the market. In demo mode (no backend) the
- * screen states clearly that nothing was submitted.
+ * the ops team procures it from the market.
+ *
+ * There is no local-only path. The old one showed a success screen with the
+ * reference "DEMO-REQUEST" when the backend was unreachable, so a customer
+ * believed an item had been requested that nobody would ever source. A failed
+ * submit now says so, and a signed-out submit asks for sign-in.
  */
 import React, { useState } from 'react';
 import {
@@ -40,7 +44,7 @@ interface RequestItScreenProps {
 type SubmitState =
   | { phase: 'idle' }
   | { phase: 'submitting' }
-  | { phase: 'done'; ref: string; demo: boolean }
+  | { phase: 'done'; ref: string }
   | { phase: 'error'; message: string };
 
 export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, route }) => {
@@ -70,15 +74,14 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
       .filter(Boolean)
       .join('\n');
 
-    if (!isSupabaseConfigured() || userId === null) {
-      // Demo mode — be honest: nothing is stored server-side.
-      setTimeout(() => {
-        setState({
-          phase: 'done',
-          ref: 'DEMO-REQUEST',
-          demo: true,
-        });
-      }, 700);
+    if (!isSupabaseConfigured()) {
+      setState({ phase: 'error', message: 'Request-It needs the Zaff-It backend. Check your connection.' });
+      return;
+    }
+    if (userId === null) {
+      // A request with no owner is a ticket nobody will ever call back. Ask for
+      // sign-in instead of showing a reference number that leads nowhere.
+      setState({ phase: 'error', message: 'Sign in to send us a request — we need your number to call you.' });
       return;
     }
 
@@ -103,7 +106,6 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
     setState({
       phase: 'done',
       ref: data?.ticket_number ?? `TKT-REQ-${stamp}`,
-      demo: false,
     });
   };
 
@@ -115,19 +117,11 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
       >
         <View style={styles.doneWrap}>
           <View style={styles.doneIcon}>
-            <Ionicons
-              name={state.demo ? 'build-outline' : 'checkmark-circle'}
-              size={54}
-              color={state.demo ? BRAND_COLORS.goldenYellowPressed : BRAND_COLORS.electricGreen}
-            />
+            <Ionicons name="checkmark-circle" size={54} color={BRAND_COLORS.electricGreen} />
           </View>
-          <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>
-            {state.demo ? 'Demo mode — the request was not saved' : 'Request received'}
-          </Text>
+          <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>Request received</Text>
           <Text style={[styles.doneSub, { color: surface.textMuted }]}>
-            {state.demo
-              ? 'The backend is in demo mode. In production the request is filed as a real ticket.'
-              : 'Our team will source the item and send you a price quote. You will be notified when it is ready.'}
+            Our team will source the item and send you a price quote. You will be notified when it is ready.
           </Text>
           <View style={[styles.refChip, { backgroundColor: surface.surface1 }]}>
             <Text style={[styles.refLabel, { color: surface.textMuted }]}>REFERENCE</Text>

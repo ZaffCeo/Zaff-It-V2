@@ -19,34 +19,23 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-import { DemoDataBanner, ScreenBackChip } from '@/components/Chrome';
+import { ScreenBackChip } from '@/components/Chrome';
+import { ErrorRetryBanner } from '@/components/StateViews';
 import { useAppStore } from '@/store/useAppStore';
+import { useMerchantOrders } from '@/features/merchant/hooks/useMerchantOrders';
 
-export type OrdersLoadState = 'ready' | 'loading' | 'empty' | 'error';
-export type MerchantOrderStatus =
-  | 'pending'
-  | 'accepted'
-  | 'packing'
-  | 'ready_for_pickup'
-  | 'cancelled';
-
-export interface MerchantOrderItemLine {
-  name: string;
-  qty: number;
-  unitLabel: string;
-}
-
-export interface MerchantOrderRecord {
-  id: string;
-  orderCode: string;
-  status: MerchantOrderStatus;
-  customerLocality: string;
-  paymentMode: 'UPI' | 'COD';
-  totalPaise: number;
-  prepMinutesRemaining: number;
-  items: MerchantOrderItemLine[];
-  rejectReason?: string;
-}
+// Shared with the data layer, which must not import from screens/ (that would
+// be a features -> screens cycle; the arch guard catches it).
+export type {
+  OrdersLoadState,
+  MerchantOrderStatus,
+  MerchantOrderItemLine,
+  MerchantOrderRecord,
+} from '@/features/merchant/types';
+import type {
+  MerchantOrderRecord,
+  OrdersLoadState,
+} from '@/features/merchant/types';
 
 export interface MerchantOrdersScreenProps {
   initialState?: OrdersLoadState;
@@ -58,6 +47,16 @@ export interface MerchantOrdersScreenProps {
     nextStatus: 'packing' | 'ready_for_pickup'
   ) => Promise<void> | void;
   onRefresh?: () => Promise<MerchantOrderRecord[] | void> | void;
+  /**
+   * When present, the view renders the live feed's errors and lets the
+   * connected wrapper own the data. Omitted in the prop-driven states.
+   */
+  feed?: {
+    error: string | null;
+    actionError: string | null;
+    reload: () => Promise<void>;
+    clearActionError: () => void;
+  };
 }
 
 const REJECT_REASONS = [
@@ -65,42 +64,6 @@ const REJECT_REASONS = [
   'Store Closing Soon',
   'High Rush / Cannot Meet Prep SLA',
   'Customer Unreachable / Address Issue',
-];
-
-const DEFAULT_ORDERS: MerchantOrderRecord[] = [
-  {
-    id: 'ord_1042',
-    orderCode: 'MKR-1042',
-    status: 'pending',
-    customerLocality: 'Jain Nagar, Makrana',
-    paymentMode: 'UPI',
-    totalPaise: 34200,
-    prepMinutesRemaining: 10,
-    items: [
-      { name: 'Amul Taaza Toned Milk', qty: 2, unitLabel: '500 ml' },
-      { name: 'Aashirvaad Chakki Atta', qty: 1, unitLabel: '5 kg' },
-    ],
-  },
-  {
-    id: 'ord_1041',
-    orderCode: 'MKR-1041',
-    status: 'accepted',
-    customerLocality: 'Byepass Road, Makrana',
-    paymentMode: 'COD',
-    totalPaise: 18500,
-    prepMinutesRemaining: 7,
-    items: [{ name: 'Fortune Refined Oil', qty: 1, unitLabel: '1 L' }],
-  },
-  {
-    id: 'ord_1039',
-    orderCode: 'MKR-1039',
-    status: 'packing',
-    customerLocality: 'Charbhuja Colony, Makrana',
-    paymentMode: 'UPI',
-    totalPaise: 9800,
-    prepMinutesRemaining: 3,
-    items: [{ name: 'Classic Rozana Basmati Rice', qty: 1, unitLabel: '1 kg' }],
-  },
 ];
 
 function formatPaiseToINR(paise: number): string {
@@ -117,13 +80,19 @@ function formatPaiseToINR(paise: number): string {
   }
 }
 
-export const MerchantOrdersScreen: React.FC<MerchantOrdersScreenProps> = ({
+/**
+ * Presentational view. Kept exported (and prop-driven) so it stays testable and
+ * so the storybook-style states — loading, empty, error — remain reachable
+ * without a backend.
+ */
+export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
   initialState = 'ready',
-  initialOrders = DEFAULT_ORDERS,
+  initialOrders = [],
   onAcceptOrder,
   onRejectOrder,
   onTransitionOrder,
   onRefresh,
+  feed,
 }) => {
   const [loadState, setLoadState] = useState<OrdersLoadState>(initialState);
   const [orders, setOrders] = useState<MerchantOrderRecord[]>(initialOrders);
@@ -223,8 +192,13 @@ export const MerchantOrdersScreen: React.FC<MerchantOrdersScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <DemoDataBanner note="Demo data — the live merchant order feed is coming with the backend" />
       <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
+      {feed?.error != null ? (
+        <ErrorRetryBanner message={feed.error} retryLabel="Retry" onRetry={() => void feed.reload()} mode="dark" />
+      ) : null}
+      {feed?.actionError != null ? (
+        <ErrorRetryBanner message={feed.actionError} retryLabel="Dismiss" onRetry={feed.clearActionError} mode="dark" />
+      ) : null}
       <View style={styles.topHeader}>
         <Text style={styles.screenTitle}>Live Orders & Prep</Text>
         <View style={styles.tabRow}>
@@ -592,4 +566,52 @@ const styles = StyleSheet.create({
   modalConfirmRejectText: { ...TYPOGRAPHY.labelLg, color: BRAND_COLORS.pureWhite },
 });
 
-export default MerchantOrdersScreen;
+/**
+ * The screen the navigator mounts.
+ *
+ * `MerchantOrdersView` above is deliberately dumb — it renders whatever rows it
+ * is handed and reports taps. This wrapper is the only place that knows where
+ * rows come from. Before it existed, nothing passed any props, so the view fell
+ * back to `DEFAULT_ORDERS`: three invented orders shown to every merchant under
+ * a "Demo data" banner.
+ */
+export const MerchantOrdersScreen: React.FC = () => {
+  const feed = useMerchantOrders();
+
+  if (feed.loading && feed.orders.length === 0) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
+        <View style={styles.skeletonWrap}>
+          <View style={styles.skeletonCard} />
+          <View style={styles.skeletonCard} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <MerchantOrdersView
+      initialState={feed.orders.length === 0 ? 'empty' : 'ready'}
+      initialOrders={feed.orders}
+      feed={{
+        error: feed.error,
+        actionError: feed.actionError,
+        reload: feed.reload,
+        clearActionError: () => void 0,
+      }}
+      onAcceptOrder={async (id) => {
+        await feed.accept(id);
+      }}
+      onRejectOrder={async (id, reason) => {
+        await feed.reject(id, reason);
+      }}
+      onTransitionOrder={async (id, next) => {
+        await feed.transition(id, next);
+      }}
+      onRefresh={async () => {
+        await feed.reload();
+      }}
+    />
+  );
+};

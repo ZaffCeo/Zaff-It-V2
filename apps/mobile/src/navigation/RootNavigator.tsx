@@ -29,11 +29,13 @@ import { InviteScreen } from '@/screens/customer/account/InviteScreen';
 import { ProScreen } from '@/screens/customer/account/ProScreen';
 import { ZaffIdScreen } from '@/screens/customer/account/ZaffIdScreen';
 import { LaundryScreen } from '@/screens/customer/services/LaundryScreen';
+import { MedicineScreen } from '@/screens/customer/services/MedicineScreen';
 import { ServicesScreen } from '@/screens/customer/services/ServicesScreen';
 import { ServiceJobsScreen } from '@/screens/customer/services/ServiceJobsScreen';
 import { MerchantRegistrationScreen } from '@/screens/customer/merchant/MerchantRegistrationScreen';
 import { MerchantKhataScreen } from '@/screens/merchant/MerchantKhataScreen';
 import { MerchantInventoryScreen } from '@/screens/merchant/MerchantInventoryScreen';
+import { MerchantDashboardScreen } from '@/screens/merchant/MerchantDashboardScreen';
 import { MerchantOrdersScreen } from '@/screens/merchant/MerchantOrdersScreen';
 import { MerchantAdsScreen } from '@/screens/merchant/MerchantAdsScreen';
 import { RiderShiftKycScreen } from '@/screens/rider/RiderShiftKycScreen';
@@ -271,6 +273,7 @@ const CustomerStack: React.FC = () => (
     <CustomerStackNav.Screen name="Pro" component={ProScreen} />
     <CustomerStackNav.Screen name="ZaffId" component={ZaffIdScreen} />
     <CustomerStackNav.Screen name="Laundry" component={LaundryScreen} />
+    <CustomerStackNav.Screen name="Medicine" component={MedicineScreen} />
     <CustomerStackNav.Screen name="Services" component={ServicesScreen} />
     <CustomerStackNav.Screen name="ServiceJobs" component={ServiceJobsScreen} />
     <CustomerStackNav.Screen name="MerchantRegister" component={MerchantRegistrationScreen} />
@@ -282,17 +285,30 @@ const MerchantTabs: React.FC = () => (
     tabBar={(props) => <PremiumTabBar {...props} />}
     screenOptions={{ headerShown: false }}
   >
+    {/*
+      "Today" is the merchant's first screen. A shopkeeper opening the app in
+      the morning wants one question answered — what is today doing, and is
+      anything late? — before a list of individual orders. The dashboard was
+      fully built (852 lines) and never mounted anywhere, so this is also the
+      only place that data could have appeared.
+    */}
+    <MerchantTab.Screen
+      name="MerchantDashboard"
+      options={{ title: 'Today' }}
+    >
+      {() => <MerchantDashboardScreen />}
+    </MerchantTab.Screen>
     <MerchantTab.Screen
       name="MerchantOrders"
       options={{ title: 'Orders' }}
     >
-      {() => <MerchantOrdersScreen initialState="ready" />}
+      {() => <MerchantOrdersScreen />}
     </MerchantTab.Screen>
     <MerchantTab.Screen
       name="MerchantCatalog"
       options={{ title: 'Inventory' }}
     >
-      {() => <MerchantInventoryScreen initialState="ready" />}
+      {() => <MerchantInventoryScreen />}
     </MerchantTab.Screen>
     <MerchantTab.Screen
       name="MerchantKhata"
@@ -322,23 +338,16 @@ const RiderTabs: React.FC = () => (
   >
     <RiderTab.Screen name="RiderDuty" options={{ title: 'Duty' }}>
       {({ navigation }) => (
-        <RiderTasksScreen
-          initialState="ready"
-          initialOnline
-          onProceedToOtp={() => navigation.navigate('RiderEarnings')}
-        />
+        <RiderTasksScreen onProceedToOtp={() => navigation.navigate('RiderEarnings')} />
       )}
     </RiderTab.Screen>
     <RiderTab.Screen name="RiderEarnings" options={{ title: 'Handover' }}>
       {({ navigation }) => (
-        <RiderDeliveryOtpScreen
-          initialState="ready"
-          onFinishHandover={() => navigation.navigate('RiderDuty')}
-        />
+        <RiderDeliveryOtpScreen onFinishHandover={() => navigation.navigate('RiderDuty')} />
       )}
     </RiderTab.Screen>
     <RiderTab.Screen name="RiderProfile" options={{ title: 'KYC' }}>
-      {() => <RiderShiftKycScreen initialState="ready" />}
+      {() => <RiderShiftKycScreen />}
     </RiderTab.Screen>
   </RiderTab.Navigator>
 );
@@ -352,7 +361,7 @@ const AdminTabs: React.FC = () => (
       {() => <AdminApprovalsScreen />}
     </AdminTab.Screen>
     <AdminTab.Screen name="AdminRadar" options={{ title: 'Radar' }}>
-      {() => <AdminOpsBoardScreen initialState="ready" />}
+      {() => <AdminOpsBoardScreen />}
     </AdminTab.Screen>
     <AdminTab.Screen name="AdminCatalog" options={{ title: 'Catalog' }}>
       {() => <CatalogReviewScreen />}

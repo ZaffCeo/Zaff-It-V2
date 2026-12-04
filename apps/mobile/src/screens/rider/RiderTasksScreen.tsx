@@ -22,32 +22,15 @@ import {
 } from '@zaff-it/shared/tokens';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { registerPushToken } from '@/integrations/notifications/push';
-import { DemoDataBanner, ScreenBackChip } from '@/components/Chrome';
+import { ScreenBackChip } from '@/components/Chrome';
+import { useRiderTask } from '@/features/rider/hooks/useRiderTask';
 import { RiderSosModal, type SosResultUi } from '@/components/RiderSosModal';
 import { useAppStore } from '@/store/useAppStore';
 
-export type RiderTasksLoadState = 'ready' | 'loading' | 'empty' | 'error';
-export type TaskPhase = 'offer' | 'pickup_en_route' | 'picked_up' | 'handover_ready';
-
-export interface RiderAssignment {
-  taskId: string;
-  orderCode: string;
-  phase: TaskPhase;
-  offerSecondsLeft: number;
-  payoutPaise: number;
-  distanceKm: number;
-  etaMin: number;
-  etaMax: number;
-  paymentMode: 'UPI' | 'COD';
-  codAmountPaise: number;
-  storeName: string;
-  storeAddress: string;
-  storeLat: number;
-  storeLng: number;
-  customerLocality: string;
-  customerLat: number;
-  customerLng: number;
-}
+// Shared with the data layer: features -> screens would be a cycle (the arch
+// guard rejects it), and the hook needs exactly this vocabulary.
+export type { RiderTasksLoadState, TaskPhase, RiderAssignment } from '@/features/rider/types';
+import type { RiderAssignment, RiderTasksLoadState } from '@/features/rider/types';
 
 export interface RiderTasksScreenProps {
   initialState?: RiderTasksLoadState;
@@ -60,26 +43,6 @@ export interface RiderTasksScreenProps {
   onProceedToOtp?: (assignment: RiderAssignment) => void;
   onRefresh?: () => Promise<RiderAssignment | null | void> | void;
 }
-
-const DEFAULT_ASSIGNMENT: RiderAssignment = {
-  taskId: 'tsk_mkr_701',
-  orderCode: 'MKR-1042',
-  phase: 'offer',
-  offerSecondsLeft: 38,
-  payoutPaise: 4200,
-  distanceKm: 2.4,
-  etaMin: 22,
-  etaMax: 28,
-  paymentMode: 'COD',
-  codAmountPaise: 34200,
-  storeName: 'Makrana Supermart & Kirana',
-  storeAddress: 'Station Road, Near Railway Crossing, Makrana',
-  storeLat: 27.0418,
-  storeLng: 74.7186,
-  customerLocality: 'Jain Nagar, Ward 14, Makrana',
-  customerLat: 27.0485,
-  customerLng: 74.7261,
-};
 
 function formatPaiseToINR(paise: number): string {
   const rupees = paise / 100;
@@ -95,10 +58,14 @@ function formatPaiseToINR(paise: number): string {
   }
 }
 
-export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
+/**
+ * Presentational view — prop-driven so its offer/pickup/handover states stay
+ * reachable in tests without a backend.
+ */
+export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
   initialState = 'ready',
   initialOnline = true,
-  initialAssignment = DEFAULT_ASSIGNMENT,
+  initialAssignment = null,
   onToggleOnline,
   onAcceptOffer,
   onDeclineOffer,
@@ -379,7 +346,6 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
           />
         }
       >
-        <DemoDataBanner note="Demo data — live duty and dispatch are coming" />
         <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         {/* Online / Offline Duty Toggle Bar */}
         <View style={styles.dutyBar}>
@@ -732,5 +698,36 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
 });
+
+/**
+ * The screen the navigator mounts.
+ *
+ * `RiderTasksView` renders whatever assignment it is given. Before this
+ * wrapper existed nothing gave it one, so every rider saw the same invented
+ * task (tsk_mkr_701 / MKR-1042) while their duty toggle and SOS button were
+ * already talking to the real database — a mock that looked live.
+ */
+export const RiderTasksScreen: React.FC<{ onProceedToOtp?: (a: RiderAssignment) => void }> = ({
+  onProceedToOtp,
+}) => {
+  const feed = useRiderTask();
+
+  return (
+    <RiderTasksView
+      initialState={feed.assignment === null ? 'empty' : 'ready'}
+      initialAssignment={feed.assignment}
+      onProceedToOtp={onProceedToOtp}
+      onAcceptOffer={async (id) => {
+        await feed.acceptOffer(id);
+      }}
+      onConfirmPickup={async (id) => {
+        await feed.confirmPickup(id);
+      }}
+      onRefresh={async () => {
+        await feed.reload();
+      }}
+    />
+  );
+};
 
 export default RiderTasksScreen;

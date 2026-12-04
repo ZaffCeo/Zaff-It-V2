@@ -737,10 +737,16 @@ function HeaderBrand() {
 
             <ReorderRail />
 
-            {/* Coming Soon — new verticals (W7 backend live; honest placeholders) */}
+            {/*
+              More services. All three cards here are LIVE (Medicine, Laundry,
+              Home Services) — the heading said "Coming soon" because the
+              backend shipped after the heading did, and a live service
+              advertised as unavailable looks dead on the first screen anyone
+              sees. Each card also carries its own LIVE chip.
+            */}
             <View style={styles.sectionHeaderRow}>
               <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-                {t.homeComingSoon}
+                {t.homeMoreServices}
               </Text>
             </View>
             <ScrollView
@@ -758,9 +764,8 @@ function HeaderBrand() {
                 title={t.homeMedicineTitle}
                 subtitle="₹69 din · ₹99 raat (10PM–6AM)"
                 note={t.homeMedicineNote}
-                onPress={() =>
-                  setHomeToast(t.homeMedicineToast)
-                }
+                status="live"
+                onPress={() => navigation.navigate('Medicine')}
               />
               <ComingSoonCard
                 mode="light"
@@ -768,6 +773,7 @@ function HeaderBrand() {
                 title={t.homeLaundryTitle}
                 subtitle="₹40 jodi · ₹20 single · ₹10 press"
                 note="Wash + Press included · free pickup"
+                status="live"
                 onPress={() => navigation.navigate('Laundry')}
               />
               <ComingSoonCard
@@ -776,6 +782,7 @@ function HeaderBrand() {
                 title={t.homeServiceTitle}
                 subtitle={t.homeServiceSubtitle}
                 note={t.homeServiceNote}
+                status="live"
                 onPress={() => navigation.navigate('Services')}
               />
             </ScrollView>

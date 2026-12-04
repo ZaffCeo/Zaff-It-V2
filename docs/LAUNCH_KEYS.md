@@ -1,0 +1,121 @@
+# Launch keys — jo chahiye, kahan daalna hai, aur kya chalta hai bina uske
+
+Launch: **31 Dec 2026**. Ye page sirf ek kaam karta hai: batana ki kaunsi key
+missing hai aur missing key se kya band rehta hai. Jo key aa gayi, uska status
+badal do — app ka code change nahi karna padta (do exceptions ke liye rebuild
+chahiye, wo neeche marked hain).
+
+**Bhoolna mat:** jo bhi key chat me paste ki gayi ho, use **rotate** karo. Chat
+history ek secret store nahi hai.
+
+---
+
+## A. Abhi chahiye (launch blockers)
+
+| # | Key | Kahan | Kaunsi cheez band hai bina iske |
+|---|-----|-------|--------------------------------|
+| 1 | `CLOUDFLARE_API_TOKEN` | GitHub → Settings → Secrets → Actions → **Repository** secrets | Deploy workflow. **Ye aaj check kiya: secret `Cloudflare` environment me hai par wahan koi value nahi pahunchi — runner ko aathon naam empty mile.** |
+| 2 | `CLOUDFLARE_ACCOUNT_ID` | same | same (`cc18cdda6434975d1b2f11054a47b2c1`) |
+| 3 | Founder login | Dashboard → Auth → Providers → Phone → Test OTP **YA** app me Email chip | **8320070695 ka login.** Demo mode nahi hai. Do raaste: (a) test OTP `8320070695 = 246810` (valid till 2026-12-06), (b) login screen ka **Email** chip — apna email daalo, code aa jaayega (ye aaj verify kiya: 29/29 accounts email-confirmed) |
+| 4 | `FAST2SMS_API_KEY` | Supabase Auth → Providers → SMS (ya Edge secrets) | **Sirf phone-OTP.** Email OTP already chalta hai (29 accounts confirmed), isliye ye launch blocker **nahi** hai — par SMS ke bina har customer ko email daalna padega. |
+| 5 | `FAST2SMS_SENDER_ID`, `FAST2SMS_ROUTE`, `FAST2SMS_OTP_TEMPLATE` | same | DLT approval 1–2 hafte leta hai. Aaj shuru karo to launch tak pahunch sakta hai; email fallback tab tak kaam karta rahega |
+
+**Phone OTP kaise chalu hota hai (do raaste):**
+- **Aasan:** Supabase → Auth → Providers → Phone → Twilio credentials daalo. 10 minute, koi DLT nahi, par per-SMS kharcha aur India me delivery patchy.
+- **Sahi:** `hook_send_sms` enable karo aur ek edge function likho jo Fast2SMS ko call kare (DLT template ke saath). India ke liye sasta aur reliable, par DLT 1–2 hafte leta hai.
+
+**Aaj ki state:** `hook_send_sms_enabled = false`, `sms_provider = twilio` aur `sms_twilio_*` sab null — matlab abhi koi SMS kisi ko nahi jaata. Email OTP isliye add kiya gaya hai.
+
+### Cloudflare secret ka exact fix (30 second)
+
+Runner ne aaj **aathon** possible naam empty paaye (`CLOUDFLARE_API_TOKEN`,
+`CLOUDFLARE_ACCOUNT_ID`, `CF_API_TOKEN`, `CF_ACCOUNT_ID`, `CLOUDFLARE_TOKEN`,
+`CLOUDFLARE_ACCOUNT`, `CF_TOKEN`, `CF_ACCOUNT`). Matlab value kahin pahunchi hi
+nahi. Do me se koi ek karo:
+
+- **Aasan:** GitHub → Settings → Secrets and variables → Actions →
+  **Repository secrets** → `New repository secret` →
+  `CLOUDFLARE_API_TOKEN` = naya token (Workers Scripts:Edit), aur
+  `CLOUDFLARE_ACCOUNT_ID` = `cc18cdda6434975d1b2f11054a47b2c1`.
+  Phir `deploy-web.yml` se `environment: Cloudflare` line hata do.
+- **Wahi jo abhi hai:** Settings → Environments → `Cloudflare` → *
+  Environment secrets* → dono naam wahan add karo (value ke saath).
+
+Token rotate karo pehle — purana chat me paste ho chuka hai.
+
+### Email OTP ki apni limit — ye launch din toot sakti hai
+
+`rate_limit_email_sent = 2` per hour (Supabase built-in mailer) aur koi custom
+SMTP set nahi hai. Matlab **ghante me sirf 2 log email OTP se sign in kar
+paayenge**. Makrana me launch din 50 log aaye to 48 ko "code nahi aaya" dikhega.
+
+| Fix | Kya chahiye | Time |
+|---|---|---|
+| **Resend SMTP** (recommended) | [resend.com](https://resend.com) pe free account → API key → Supabase → Auth → SMTP Settings → host `smtp.resend.com`, port 465, user `resend`, password = API key. Supabase ka free tier ~2 emails/hour deta hai, Resend 3000/month | 10 min |
+| Twilio SendGrid | Same jagah, SendGrid SMTP creds | 15 min |
+
+Iske baad Supabase → Auth → Rate Limits → "Emails per hour" badha do
+(Resend ke saath 30–50 safe hai).
+
+## B. Launched features jo **pehle se ready** hain
+
+Ye keys production me **already set** hain (aaj verify kiya) — inpe kuch
+karna nahi hai, sirf jaanna hai ki ye chal rahi hain:
+
+| Key | Kya chalta hai |
+|-----|----------------|
+| `GEMINI_API_KEY` + `GROQ_API_KEY` + `OPENROUTER_API_KEY` | Zaffy AI assistant (teen providers, fallback chain) |
+| `RAZORPAY_KEY_ID` + `RAZORPAY_KEY_SECRET` | UPI/card checkout |
+| `RAZORPAY_WEBHOOK_SECRET` | Payment ke baad order state update |
+| `NOTIFY_SWEEP_SECRET` | Push notification sweep |
+| `EXPO_PROJECT_ID` | Expo push tokens |
+| `CATALOG_INGEST_TOKEN`, `ENRICH_TOKEN` | Bulk catalog import |
+| `SUPABASE_*` | Automatically injected — kabhi manually set nahi karna |
+
+**Check karna baaki:** Razorpay live mode me hai ya test mode me. Dashboard →
+Settings → API Keys → agar key `rzp_test_…` se shuru hoti hai to **live KYC
+complete karna hoga**, warna launch din asli payment nahi hoga. Ye app se check
+nahi ho sakta — key value hi batayegi.
+
+## C. Sirf do cheezein genuinely missing hain
+
+| # | Key | Kahan | Kaunsi cheez band hai |
+|---|-----|-------|------------------------|
+| 6 | `FAST2SMS_*` (upar A4/A5) | Edge secrets | SMS OTP — sabse bada blocker |
+| 7 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `R2_PUBLIC_BASE_URL` | Edge secrets | Prescription photo upload, product images, Zaffy chat media. Bina iske upload 500 dega. |
+| 8 | `EXPO_PUBLIC_RAZORPAY_KEY_ID` | `apps/mobile/.env.production` (**rebuild chahiye**) | Checkout screen live key nahi jaanta. Public key id hai — secret nahi. |
+
+---
+
+## Jo aapko *nahi* dena
+
+- `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` — Supabase
+  Edge Functions me **automatically** available hain. Manually set karne ki
+  zaroorat nahi (aur service role key chat me paste karna khatra hai).
+- Supabase `anon` key already `.env.production` me committed hai — wo public
+  hone ke liye bani hai, RLS sab kuch protect karta hai.
+
+## Abhi kya chalta hai **bina** kisi new key
+
+Yeh sab aaj live hai aur kisi key ka intezaar nahi:
+
+- Grocery browse → cart → COD order → rider tracking
+- Laundry (per-piece, server-priced) — booking, status, cancel
+- Home Services — request, quotes, accept, satisfaction
+- Medicine — order type karo, ₹69 din / ₹99 raat (22:00–06:00 IST) server-side
+  price, pharmacy confirm karta hai, cancel before packing
+- Merchant: orders accept/reject/pack/ready (real feed), khata, insights,
+  store, ads
+- Rider: duty toggle, task claim, SOS, earnings
+- Wallet, Zaff ID, referrals, Pro, support tickets, returns, notifications
+
+Sirf do cheezein blocking hain: **(3) founder OTP** aur **(7) SMS gateway**.
+
+---
+
+## Rotate karo
+
+Ye keys is workspace ki chat me paste ho chuki hain — treat as compromised:
+
+- Cloudflare API token (`cfut_…`): Cloudflare → API Tokens → Roll.
+  Naya token GitHub secret `CLOUDFLARE_API_TOKEN` me daalo.

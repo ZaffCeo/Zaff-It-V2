@@ -44,9 +44,7 @@ export const hiLatn: TranslationDictionary = {
   invalidPhoneError: 'Sahi 10-digit mobile number daalein.',
   invalidOtpError: 'Phone par bheja gaya 6-digit code daalein.',
   loginHintPrivacy: 'Code SMS se aata hai. Kisi ke saath share na karein.',
-  demoCodeLabel: 'Demo code',
   demoGatewayNote: 'SMS service abhi live nahi hai',
-  demoAutoFill: 'Auto-fill',
   privacyConsentPrefix:
     'Aage badhne par aap hamari Privacy Policy aur Terms of Service se sehmat hain.',
 
@@ -162,7 +160,7 @@ export const hiLatn: TranslationDictionary = {
   homeStealDealsTitle: 'Steal deals — ₹99 se kam',
   homeFastMovingBadge: 'FAST MOVING',
   homeStoresNearYou: 'Aapke paas ki dukaanein',
-  homeComingSoon: 'Jald aa raha hai',
+  homeMoreServices: 'Aur services',
   homeTrendingNow: 'Abhi trending',
   homeRequestProduct: 'Abhi product request karein',
   homeBulkConciergeBody:

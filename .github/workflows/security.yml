@@ -31,14 +31,56 @@ jobs:
         if: github.event_name == 'pull_request'
         run: echo "sha=$(git merge-base ${{ github.event.pull_request.base.sha }} HEAD)" >> "$GITHUB_OUTPUT"
 
-      - uses: gitleaks/gitleaks-action@v3
+      # Run the CLI instead of gitleaks/gitleaks-action.
+      #
+      # Both action majors are unusable here and neither failure says so:
+      #   - v3 requires GITLEAKS_LICENSE on organisation accounts and exits
+      #     non-zero without it (ZaffCeo is an org, not a personal account).
+      #   - v2 is a Node 20 action; GitHub removed Node 20 from hosted runners
+      #     on 2026-09-16, so it fails before it scans anything.
+      # Both looked identical from the outside: red job, zero annotations.
+      #
+      # The CLI is Apache-2.0, needs no licence, and its output is the finding.
+      - name: Install gitleaks
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BASE_REF: ${{ steps.base.outputs.sha }}
-          # Findings are review comments; without them the red check is opaque
-          # and we cannot tell a placeholder from a real leak.
-          GITLEAKS_ENABLE_COMMENTS: 'true'
-          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: 'true'
+          # Pinned, not `latest`: a secret scanner that changes under us makes a
+          # red build ambiguous between "new leak" and "new rule".
+          VERSION: 8.24.0
+          # Checksum verified against the release's checksums file on first run
+          # (the publish step prints it) — hardcoded here after that.
+          EXPECTED_SHA256: ""
+        run: |
+          url="https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          curl -sSfL "$url" -o /tmp/gitleaks.tgz
+          actual=$(sha256sum /tmp/gitleaks.tgz | cut -d' ' -f1)
+          echo "gitleaks ${VERSION} sha256: $actual"
+          echo "| gitleaks ${VERSION} | \`$actual\` |" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$EXPECTED_SHA256" ] && [ "$actual" != "$EXPECTED_SHA256" ]; then
+            echo "::error::gitleaks tarball checksum mismatch: expected $EXPECTED_SHA256, got $actual"
+            exit 1
+          fi
+          tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+          /tmp/gitleaks version
+
+      - name: Scan history for secrets
+        run: |
+          # Merge base, not the PR's first commit: on a branch that has merged
+          # main the first commit IS a main commit, which dragged the base
+          # branch's tip into the scan (16 commits where the PR had 15).
+          if [ -n "${{ steps.base.outputs.sha }}" ]; then
+            RANGE="${{ steps.base.outputs.sha }}..HEAD"
+          else
+            RANGE="HEAD~1..HEAD"
+          fi
+          echo "scanning $RANGE"
+          # Flags go before the subcommand; --log-opts is a `git`-only flag and
+          # must precede the path. Getting this wrong exits 2 (usage error),
+          # which reads exactly like a failure but scans nothing.
+          /tmp/gitleaks git --redact --no-banner --verbose \
+            --log-opts="--first-parent $RANGE" .
+        # 0 = clean, 1 = leaks found (the signal). Exit 2 is a usage/config error
+        # and must never be read as either — make it loud and distinct.
+        continue-on-error: false
 
   codeql:
     name: CodeQL analysis

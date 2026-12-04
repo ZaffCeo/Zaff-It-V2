@@ -18,22 +18,14 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-import { DemoDataBanner, ScreenBackChip } from '@/components/Chrome';
+import { ScreenBackChip } from '@/components/Chrome';
+import { useMerchantInventory } from '@/features/merchant/hooks/useMerchantInventory';
 import { useAppStore } from '@/store/useAppStore';
 
 export type InventoryLoadState = 'ready' | 'loading' | 'empty' | 'error';
-export type StockFilter = 'all' | 'low_stock' | 'out_of_stock';
-
-export interface StoreProductItem {
-  id: string;
-  sku: string;
-  name: string;
-  unitLabel: string;
-  pricePaise: number;
-  on_hand: number;
-  reserved: number;
-  lowStockThreshold: number;
-}
+// Shared with the data layer (features -> screens would be a cycle).
+export type { StockFilter, StoreProductItem } from '@/features/merchant/types';
+import type { StockFilter, StoreProductItem } from '@/features/merchant/types';
 
 export interface MerchantInventoryScreenProps {
   initialState?: InventoryLoadState;
@@ -42,48 +34,6 @@ export interface MerchantInventoryScreenProps {
   onRefresh?: () => Promise<StoreProductItem[] | void> | void;
 }
 
-const DEFAULT_PRODUCTS: StoreProductItem[] = [
-  {
-    id: 'sp_01',
-    sku: 'DAIRY-AMUL-500',
-    name: 'Amul Taaza Toned Milk',
-    unitLabel: '500 ml pouch',
-    pricePaise: 2700,
-    on_hand: 24,
-    reserved: 4,
-    lowStockThreshold: 6,
-  },
-  {
-    id: 'sp_02',
-    sku: 'ATTA-AASH-5KG',
-    name: 'Aashirvaad Shudh Chakki Atta',
-    unitLabel: '5 kg bag',
-    pricePaise: 24500,
-    on_hand: 5,
-    reserved: 2,
-    lowStockThreshold: 5,
-  },
-  {
-    id: 'sp_03',
-    sku: 'OIL-FORT-1L',
-    name: 'Fortune Sunlite Refined Oil',
-    unitLabel: '1 L pouch',
-    pricePaise: 13800,
-    on_hand: 16,
-    reserved: 1,
-    lowStockThreshold: 4,
-  },
-  {
-    id: 'sp_04',
-    sku: 'RICE-BSM-1KG',
-    name: 'Classic Rozana Basmati Rice',
-    unitLabel: '1 kg pack',
-    pricePaise: 9800,
-    on_hand: 2,
-    reserved: 2,
-    lowStockThreshold: 5,
-  },
-];
 
 function formatPaiseToINR(paise: number): string {
   const rupees = paise / 100;
@@ -99,9 +49,13 @@ function formatPaiseToINR(paise: number): string {
   }
 }
 
-export const MerchantInventoryScreen: React.FC<MerchantInventoryScreenProps> = ({
+/**
+ * Presentational view — prop-driven so its filter/empty/error states stay
+ * reachable without a backend.
+ */
+export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
   initialState = 'ready',
-  initialProducts = DEFAULT_PRODUCTS,
+  initialProducts = [],
   onAdjustStock,
   onRefresh,
 }) => {
@@ -229,7 +183,6 @@ export const MerchantInventoryScreen: React.FC<MerchantInventoryScreenProps> = (
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <DemoDataBanner note="Demo data — live inventory sync is coming with the backend" />
       <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
       <View style={styles.headerBlock}>
         <Text style={styles.screenTitle}>Store Inventory</Text>
@@ -665,5 +618,30 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.captionMin.fontSize,
   },
 });
+
+/**
+ * The screen the navigator mounts.
+ *
+ * `MerchantInventoryView` renders whatever shelf it is handed. Nothing ever
+ * handed it one, so it fell back to `DEFAULT_PRODUCTS` — eight invented SKUs
+ * (Amul Taaza ₹27, Aashirvaad Atta ₹245, expiry dates, barcodes) that a shop
+ * owner could step up and down and believe were their own stock.
+ */
+export const MerchantInventoryScreen: React.FC = () => {
+  const feed = useMerchantInventory();
+
+  return (
+    <MerchantInventoryView
+      initialState={feed.products.length === 0 ? 'empty' : 'ready'}
+      initialProducts={feed.products}
+      onAdjustStock={async (inventoryId, nextOnHand) => {
+        await feed.adjustStock(inventoryId, nextOnHand);
+      }}
+      onRefresh={async () => {
+        await feed.reload();
+      }}
+    />
+  );
+};
 
 export default MerchantInventoryScreen;
