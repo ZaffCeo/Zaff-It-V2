@@ -32,6 +32,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { useAsyncData } from '@/shared/hooks/useAsyncData';
 
 type RateItem = {
   item_key: string;
@@ -87,24 +88,27 @@ export const LaundryScreen: React.FC = () => {
   const dark = false;
   const surface = SURFACE_CREAM;
 
-  const [rates, setRates] = useState<RateItem[]>([]);
   const [qtys, setQtys] = useState<Record<string, number>>({});
   const [slot, setSlot] = useState('today_evening');
   const [notes, setNotes] = useState('');
-  const [orders, setOrders] = useState<LaundryOrder[]>([]);
-  const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const demo = !isSupabaseConfigured || !userId;
 
-  const fetchData = useCallback(async () => {
-    if (demo) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
+  /**
+   * Rates and past orders arrive from two reads but render as one screen, so
+   * they load as one payload. Note the pre-refactor behaviour this keeps: a
+   * failed read was swallowed (`finally` only), so the screen showed its normal
+   * empty state rather than an error. Both results are optional here for the
+   * same reason — `?? []` matches the old `if (res.data)` guard.
+   */
+  type LaundryData = { rates: RateItem[]; orders: LaundryOrder[] };
+
+  const laundry = useAsyncData<LaundryData>({
+    initial: { rates: [], orders: [] },
+    load: useCallback(async () => {
+      if (demo) return { rates: [], orders: [] };
       const [ratesRes, ordersRes] = await Promise.all([
         supabase
           .from('laundry_item_rates')
@@ -113,16 +117,16 @@ export const LaundryScreen: React.FC = () => {
           .order('sort_order'),
         supabase.rpc('my_laundry_orders'),
       ]);
-      if (ratesRes.data) setRates(ratesRes.data as RateItem[]);
-      if (ordersRes.data) setOrders(ordersRes.data as LaundryOrder[]);
-    } finally {
-      setLoading(false);
-    }
-  }, [demo]);
-
-  useEffect(() => {
-    void fetchData();
-  }, [fetchData]);
+      return {
+        rates: (ratesRes.data ?? []) as RateItem[],
+        orders: (ordersRes.data ?? []) as LaundryOrder[],
+      };
+    }, [demo]),
+  });
+  const rates = laundry.data.rates;
+  const orders = laundry.data.orders;
+  const loading = laundry.loading;
+  const fetchData = laundry.reload;
 
   useEffect(() => {
     if (!toast) return;

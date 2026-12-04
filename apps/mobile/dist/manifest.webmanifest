@@ -1,0 +1,27 @@
+{
+  "name": "ZAFF-IT — Need It? Zaff It!",
+  "short_name": "ZAFF-IT",
+  "description": "Local delivery in Makrana — groceries, shops and services in 25-30 minutes.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B0C0E",
+  "theme_color": "#FFC703",
+  "lang": "hi",
+  "categories": ["shopping", "food", "lifestyle"],
+  "icons": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
