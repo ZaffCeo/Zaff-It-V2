@@ -29,7 +29,16 @@ jobs:
       - name: Compute merge base
         id: base
         if: github.event_name == 'pull_request'
-        run: echo "sha=$(git merge-base ${{ github.event.pull_request.base.sha }} HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          # fetch-depth: 0 gives a full checkout, but the base ref is a
+          # pull_request payload SHA that may not be an object in this clone
+          # until it is fetched explicitly. git merge-base then fails, the GITHUB
+          # output stays empty, and the scan silently falls back to a range that
+          # does not exist — exit 2 from git, not from gitleaks.
+          git fetch --no-tags --quiet origin "${{ github.event.pull_request.base.ref }}"
+          BASE=$(git merge-base "origin/${{ github.event.pull_request.base.ref }}" HEAD)
+          echo "base=$BASE"
+          echo "sha=$BASE" >> "$GITHUB_OUTPUT"
 
       # Run the CLI instead of gitleaks/gitleaks-action.
       #
@@ -67,16 +76,27 @@ jobs:
           # Merge base, not the PR's first commit: on a branch that has merged
           # main the first commit IS a main commit, which dragged the base
           # branch's tip into the scan (16 commits where the PR had 15).
-          if [ -n "${{ steps.base.outputs.sha }}" ]; then
-            RANGE="${{ steps.base.outputs.sha }}..HEAD"
+          BASE="${{ steps.base.outputs.sha }}"
+          if [ -n "$BASE" ]; then
+            RANGE="$BASE..HEAD"
           else
-            RANGE="HEAD~1..HEAD"
+            # push / schedule: scan the commit that just landed, not a synthetic
+            # range. HEAD~1 does not exist on a single-commit branch.
+            RANGE="$(git rev-parse HEAD)^!"
           fi
-          echo "scanning $RANGE"
+          git rev-list --count --first-parent "$RANGE" >/dev/null || {
+            echo "::error::cannot resolve scan range $RANGE"
+            exit 2
+          }
+          echo "scanning $RANGE ($(git rev-list --count --first-parent "$RANGE") commits)"
           # Flags go before the subcommand; --log-opts is a `git`-only flag and
           # must precede the path. Getting this wrong exits 2 (usage error),
           # which reads exactly like a failure but scans nothing.
-          /tmp/gitleaks git --redact --no-banner --verbose \
+          # -c is required: the CLI, unlike the action, does not auto-discover
+          # .gitleaks.toml at the repo root. Without it the project's own rules
+          # (Supabase service_role JWT, Razorpay keys) never run and the scan
+          # silently degrades to built-in rules only.
+          /tmp/gitleaks git -c .gitleaks.toml --redact --no-banner --verbose \
             --log-opts="--first-parent $RANGE" .
         # 0 = clean, 1 = leaks found (the signal). Exit 2 is a usage/config error
         # and must never be read as either — make it loud and distinct.
