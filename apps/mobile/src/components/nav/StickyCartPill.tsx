@@ -54,9 +54,11 @@
  * that, the 10dp gap above the bar becomes a dead strip.
  */
 import React, { useEffect, useMemo, useRef } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
-import { MOTION, RADII } from '@zaff-it/shared/tokens';
+import { MOTION, RADII, pickProductArt } from '@zaff-it/shared/tokens';
+import { THUMBNAIL_LIMIT, type ThumbnailEntry } from './cartThumbnails';
+import { ThumbnailPuff } from './ThumbnailPuff';
 
 /* ─────────────────────────────── palette ─────────────────────────────── */
 
@@ -136,7 +138,158 @@ export interface StickyCartPillProps {
    * so the basket survives the gesture.
    */
   translateY?: Animated.AnimatedInterpolation<number> | Animated.Value;
+  /**
+   * The most recently touched products, newest first, at most three.
+   *
+   * Resolved by the caller from the *basket* (see `cartThumbnails.ts`): the pill
+   * never decides membership, it only draws what the basket says is there and in
+   * what order. An empty array leaves the layout exactly as it was before this
+   * feature, so a basket of products with no thumbnails still looks right.
+   */
+  thumbnails?: readonly ThumbnailEntry[];
 }
+
+/* ────────────────────────────── thumbnails ────────────────────────────── */
+
+/**
+ * Diameter of one thumbnail. 30dp keeps three of them inside the pill's 56dp
+ * min-height with room for the ring, and still reads as "that product" next to
+ * a 14px label. These are not product tiles — they are a receipt of what the
+ * user touched last, so they are deliberately small.
+ */
+const THUMB = 30;
+
+/** Overlap between stacked thumbnails, so three fit where two would look sparse. */
+const THUMB_OVERLAP = 9;
+
+/**
+ * The newest thumbnail rides the rightmost slot and the stack grows leftwards.
+ * That direction is what makes the enter/exit motion read correctly: a new item
+ * arrives from the side the basket is on (the CTA), and the oldest leaves off
+ * the far edge — away from the text, which it must never collide with.
+ */
+function ThumbnailStack({
+  thumbnails,
+  reduceMotion,
+  puffs,
+  onPuffDone,
+}: {
+  thumbnails: readonly ThumbnailEntry[];
+  reduceMotion: boolean;
+  /** Products that just left the basket, still playing their puff. */
+  puffs: readonly ThumbnailEntry[];
+  onPuffDone: (productId: string) => void;
+}): React.ReactElement | null {
+  /*
+   * Each slot owns its own enter animation. Keyed by product id, so:
+   *   - a *new* product mounts a fresh row (and therefore animates in),
+   *   - an existing product that merely changed position is the same element
+   *     and only its transform moves — no flicker, no second entrance.
+   *
+   * This is the whole reason the list is keyed by id and never by index: with
+   * index keys adding a product would re-key the entire row and every thumbnail
+   * would replay its entrance.
+   */
+  if (thumbnails.length === 0 && puffs.length === 0) return null;
+
+  return (
+    <View style={styles.thumbRow} pointerEvents="none">
+      {thumbnails.map((entry, index) => (
+        <Thumbnail
+          key={entry.productId}
+          entry={entry}
+          index={index}
+          total={thumbnails.length}
+          reduceMotion={reduceMotion}
+        />
+      ))}
+
+      {/*
+        Ghosts for products that just left. They are *not* in the row's flow —
+        each is absolutely positioned over the slot it used to occupy, so the
+        remaining thumbnails close the gap immediately (that closing slash is what
+        sells the removal) while the ghost puffs out on top of the new layout.
+      */}
+      {puffs.map((entry) => (
+        <View key={`puff-${entry.productId}`} style={styles.puffSlot}>
+          <ThumbnailPuff
+            entry={entry}
+            reduceMotion={reduceMotion}
+            onDone={() => onPuffDone(entry.productId)}
+          />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Thumbnail({
+  entry,
+  index,
+  total,
+  reduceMotion,
+}: {
+  entry: ThumbnailEntry;
+  index: number;
+  total: number;
+  reduceMotion: boolean;
+}): React.ReactElement {
+  const appear = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    Animated.spring(appear, {
+      toValue: 1,
+      damping: MOTION.springSnappy.damping,
+      stiffness: MOTION.springSnappy.stiffness,
+      mass: MOTION.springSnappy.mass,
+      useNativeDriver: true,
+    }).start();
+    return () => appear.stopAnimation();
+  }, [appear, reduceMotion]);
+
+  /*
+   * A new thumbnail arrives from *under the CTA*: it scales up from 0.6 and
+   * slides in from the right, which is the direction a token just flew. It is
+   * not a fade alone — a fade would look like the pill re-rendering rather than
+   * a product arriving.
+   */
+  const scale = appear.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] });
+  const translateX = appear.interpolate({ inputRange: [0, 1], outputRange: [14, 0] });
+
+  /*
+   * Fallback art. Most of the catalogue has no image, so the fallback is the
+   * *same* emoji art the product card renders (`pickProductArt`) — the thumbnail
+   * then matches the tile the user just tapped instead of showing a generic
+   * placeholder, and one product can never look like two different things on the
+   * same screen.
+   */
+  return (
+    <Animated.View
+      style={[
+        styles.thumb,
+        {
+          marginLeft: index === 0 ? 0 : -THUMB_OVERLAP,
+          // Newer slots sit above older ones, so the newest image is never
+          // clipped by the stack — it is the one the eye should land on.
+          zIndex: total - index,
+          opacity: reduceMotion ? 1 : appear,
+          transform: [{ scale }, { translateX }],
+        },
+      ]}
+    >
+      {entry.imageUrl ? (
+        <Image source={{ uri: entry.imageUrl }} style={styles.thumbImage} resizeMode="cover" />
+      ) : (
+        <Text style={styles.thumbGlyph} allowFontScaling={false}>
+          {pickProductArt(entry.name)}
+        </Text>
+      )}
+    </Animated.View>
+  );
+}
+
+
 
 export function StickyCartPill({
   itemCount,
@@ -158,6 +311,7 @@ export function StickyCartPill({
   pulseKey,
   containerRef,
   translateY,
+  thumbnails = [],
 }: StickyCartPillProps): React.ReactElement | null {
   const unlocked = remainingForFreePaise <= 0;
 
@@ -217,17 +371,32 @@ export function StickyCartPill({
     }).start();
   }, [progress, reduceMotion, targetProgress]);
 
-  /* Summary pop on every basket change. */
+  /*
+   * Landing response.
+   *
+   * When a token lands, the pill *compresses* and springs back — it is the thing
+   * that was hit. That is why this is a squash (scale down) rather than a pop
+   * (scale up): a pop reads as the pill celebrating, a compression reads as the
+   * pill absorbing the item, which is the story the flight tells.
+   *
+   * Driven by `pulseKey`, which the navigator bumps on every basket mutation, so
+   * the landing is simultaneous with the count change rather than queued behind
+   * it. 180–250ms per the brief: `springSnappy` settles in ~200ms.
+   *
+   * The `pulseKey` guard matters: this effect also runs on the first render and
+   * on every reduce-motion change, and neither should squash the pill.
+   */
   useEffect(() => {
     if (previousPulseKey.current === pulseKey) return;
     previousPulseKey.current = pulseKey;
     if (reduceMotion) return;
-    pulse.setValue(0.94);
+    pulse.setValue(0.955);
     Animated.spring(pulse, {
       toValue: 1,
       damping: MOTION.springSnappy.damping,
       stiffness: MOTION.springSnappy.stiffness,
       mass: MOTION.springSnappy.mass,
+      overshootClamping: true,
       useNativeDriver: true,
     }).start();
   }, [pulse, pulseKey, reduceMotion]);
@@ -259,7 +428,77 @@ export function StickyCartPill({
     [formatPaise, itemCount, itemsLabel, totalPaise],
   );
 
-  if (!visible || itemCount <= 0) return null;
+  /*
+   * Puff ghosts. A product that leaves the basket is remembered here for the
+   * duration of its animation — it is no longer in `thumbnails`, because the
+   * basket no longer has it, so the ghost needs its own copy of the data.
+   *
+   * Only removals *from the visible track* are recorded: a product that was
+   * never shown (a fourth item, or a line removed from inside the basket screen)
+   * has no thumbnail to puff, and inventing one would animate something the user
+   * cannot see disappear.
+   *
+   * The rule from the brief is enforced here and nowhere else: a quantity change
+   * that leaves the line in the basket does not remove it from `thumbnails`, so
+   * nothing puffs. Only quantity 1 → 0 drops the id from the basket, which is the
+   * only event that reaches this diff.
+   */
+  const [puffs, setPuffs] = React.useState<ThumbnailEntry[]>([]);
+  const previousThumbnails = useRef(thumbnails);
+
+  useEffect(() => {
+    const before = previousThumbnails.current;
+    previousThumbnails.current = thumbnails;
+
+    const nowIds = new Set(thumbnails.map((entry) => entry.productId));
+    const gone = before.filter((entry) => !nowIds.has(entry.productId));
+    if (gone.length === 0) return;
+
+    setPuffs((current) => {
+      // Never stack two ghosts for the same product: a fast tap-tap on minus can
+      // remove and re-add inside one frame budget.
+      const deduped = current.filter((entry) => !gone.some((g) => g.productId === entry.productId));
+      return [...deduped, ...gone];
+    });
+  }, [thumbnails]);
+
+  const clearPuff = React.useCallback((productId: string) => {
+    setPuffs((current) => current.filter((entry) => entry.productId !== productId));
+  }, []);
+
+  /*
+   * Entrance and exit.
+   *
+   * The pill does not mount and unmount on an empty basket — it stays mounted so
+   * it can animate *out*. A hard unmount is a pop: the basket empties and the
+   * pill is simply gone between frames, with no story about where it went.
+   *
+   * `presence` runs 0 → 1 on the first product and back to 0 when the last one
+   * leaves; only after the exit completes is the pill allowed to render nothing.
+   * The slide is 24dp — enough to read as movement, short enough that the pill
+   * never looks like it flew in from off-screen.
+   */
+  const [presence, setPresence] = React.useState(itemCount > 0 ? 1 : 0);
+  const presenceAnim = useRef(new Animated.Value(itemCount > 0 ? 1 : 0)).current;
+
+  useEffect(() => {
+    const target = itemCount > 0 ? 1 : 0;
+    if (reduceMotion) {
+      presenceAnim.setValue(target);
+      setPresence(target);
+      return;
+    }
+    Animated.timing(presenceAnim, {
+      toValue: target,
+      duration: target === 1 ? MOTION.base : MOTION.smooth,
+      easing: target === 1 ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (finished) setPresence(target);
+    });
+  }, [itemCount, presenceAnim, reduceMotion]);
+
+  if (!visible || (itemCount <= 0 && presence <= 0)) return null;
 
   /*
    * The panel slides from one full width to the left. `useNativeDriver` cannot
@@ -359,6 +598,23 @@ export function StickyCartPill({
           </Text>
         </View>
 
+        {/*
+          Thumbnails sit to the RIGHT of the text and immediately before the CTA.
+          Two reasons for that position and not the left edge:
+            - the summary ("3 Items • ₹269") is the pill's primary read and must
+              not move; the text column keeps the same start edge it always had.
+            - the stack is a receipt of what is being added, so it belongs next to
+              the button that does the adding — the same side the flying token
+              arrives from.
+          The row is `space-between`, so the stack simply takes its 3×21dp out of
+          the middle; the text column shrinks instead of the stack overflowing.
+        */}
+        <ThumbnailStack
+          thumbnails={thumbnails}
+          reduceMotion={reduceMotion}
+          puffs={puffs}
+          onPuffDone={clearPuff}
+        />
         <Pressable
           onPress={onPressCta}
           accessibilityRole="button"
@@ -370,6 +626,7 @@ export function StickyCartPill({
             {ctaLabel}
           </Text>
         </Pressable>
+
       </Animated.View>
     </>
   );
@@ -379,8 +636,22 @@ export function StickyCartPill({
       ref={containerRef}
       style={[
         styles.layer,
-        { bottom: barHeight + 10 + bottomOffset },
-        translateY ? { transform: [{ translateY }] } : null,
+        {
+          bottom: barHeight + 10 + bottomOffset,
+          /*
+           * Two transforms, composed: `presence`'s entrance slide (owned here,
+           * because only the pill knows whether it just appeared) and the bar's
+           * `translateY` (owned by the bar, because it shares the dock's clock).
+           * They cannot be merged into one value — the entrance happens once per
+           * basket, the dock moves on every scroll — so the order is fixed:
+           * park, then slide in.
+           */
+          opacity: presenceAnim,
+          transform: [
+            { translateY: presenceAnim.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) },
+            ...(translateY ? [{ translateY }] : []),
+          ],
+        },
       ]}
       // Full-width layer for the shadow's sake, but only the pill is touchable —
       // otherwise the gap above the bar is a dead strip.
@@ -499,6 +770,64 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  /*
+   * The stack. Fixed height, no flex: three 30dp discs must not stretch the pill
+   * past its 56dp min-height, and the row is centre-aligned so they sit on the
+   * same optical line as the summary text.
+   */
+  thumbRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: 10,
+  },
+  thumb: {
+    width: THUMB,
+    height: THUMB,
+    borderRadius: THUMB / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    /*
+     * The ring that separates one disc from the one behind it is a translucent
+     * WHITE, not the pill's shell colour.
+     *
+     * The shell works while the pill is dark, but the pill is not always dark: it
+     * turns emerald the moment free delivery unlocks. A ring in the shell colour
+     * then draws a hard black outline around every thumbnail on a green pill —
+     * which is exactly what happened. White at 30% separates the discs on both
+     * backgrounds, because the pill's own fill is always dark enough (charcoal or
+     * the darkened progress bands) to make a light hairline read as an edge.
+     */
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.30)',
+    // Same reason: a white wash lifts the emoji off the fill it sits on without
+    // competing with the green or the gold CTA.
+    backgroundColor: 'rgba(255,255,255,0.12)',
+  },
+  thumbImage: {
+    width: THUMB,
+    height: THUMB,
+  },
+  thumbGlyph: {
+    // Big enough to read at 30dp; the emoji carries no padding of its own.
+    fontSize: 16,
+    lineHeight: 20,
+  },
+  /*
+   * Zero-width slot for a puff ghost. It occupies no layout at all — the row is
+   * already re-laid out without the removed product — but gives the absolutely
+   * positioned ghost an origin at the stack's end, which is where the removed
+   * item always was (removals can only come from the visible stack).
+   */
+  puffSlot: {
+    position: 'absolute',
+    right: 0,
+    width: 0,
+    height: THUMB,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: THUMBNAIL_LIMIT + 2,
   },
   textCol: {
     flex: 1,

@@ -364,6 +364,7 @@ export const UniversalSearchScreen: React.FC = () => {
       // Alert.alert is a no-op on react-native-web (CR r1) — the replace
       // decision uses a real cross-platform Modal instead
       setReplaceConfirm({ payload, storeName: row.store_name });
+      return;
     }
   };
 

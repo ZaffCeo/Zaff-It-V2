@@ -24,6 +24,7 @@ import { supabase, isSupabaseConfigured } from '@/services/supabase';
 import { LoadingSkeleton } from '@/components/StateViews';
 import { PremiumEmptyState } from '@/components/EdgeStates';
 import { useAutoHideBar } from '@/components/nav/useAutoHideBar';
+import { useCartFlight } from '@/components/nav/useCartFlight';
 import { useBottomBarHeight } from '@/components/nav/ZaffTabBar';
 import type { CustomerStackParamList } from '@/navigation/RootNavigator';
 import type { ProductDetailInput } from '@/screens/customer/ProductDetailScreen';
@@ -59,6 +60,13 @@ export const CategoryDeepDiveScreen: React.FC = () => {
   // W29 P3: explore is a customer surface → founder-reference cream language
   const surface = SURFACE_CREAM;
   const addToCart = useAppStore((s) => s.addToCart);
+  /*
+   * The flight. Measured from the button that was pressed (not from the card and
+   * not from a fixed point), so the token leaves from the control the user
+   * actually touched — which is the whole difference between "the item moved" and
+   * "an animation played".
+   */
+  const cartFlight = useCartFlight();
   /** Bottom bar hides on forward scroll, returns on back-scroll. */
   const onScrollChrome = useAutoHideBar();
   /* The dock floats over the page, so the scroll content must clear it. */
@@ -190,8 +198,17 @@ export const CategoryDeepDiveScreen: React.FC = () => {
       unitLabel: row.unit_label,
       unitPricePaise: row.selling_price_paise,
       mrpPaise: row.mrp_paise,
+      // Carried through for the pill's thumbnail — see CustomerHomeScreen.
+      imageUrl: row.image_url ?? null,
     };
-    addToCart(payload);
+    const result = addToCart(payload);
+    if (result.switchedStore) return; // a store switch asks first; nothing landed
+    cartFlight.launch({
+      kind: 'add',
+      productId: row.product_id,
+      imageUri: row.image_url ?? null,
+      glyph: pickProductArt(row.name),
+    });
     setAddedId(row.product_id);
     setTimeout(() => setAddedId(null), 900);
   };
@@ -449,6 +466,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
                     </View>
                   </Pressable>
                   <Pressable
+                    ref={cartFlight.refFor(row.product_id)}
                     onPress={() => quickAdd(row)}
                     disabled={row.available_to_sell <= 0}
                     accessibilityRole="button"
