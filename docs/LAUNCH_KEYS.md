@@ -16,9 +16,15 @@ history ek secret store nahi hai.
 |---|-----|-------|--------------------------------|
 | 1 | `CLOUDFLARE_API_TOKEN` | GitHub → Settings → Secrets → Actions → **Repository** secrets | Deploy workflow. **Ye aaj check kiya: secret `Cloudflare` environment me hai par wahan koi value nahi pahunchi — runner ko aathon naam empty mile.** |
 | 2 | `CLOUDFLARE_ACCOUNT_ID` | same | same (`cc18cdda6434975d1b2f11054a47b2c1`) |
-| 3 | Founder OTP | Supabase Dashboard → Auth → Providers → Phone → Test OTP | **8320070695 ka login.** App me demo mode nahi hai — real OTP hi ek raasta hai. Test OTP: `8320070695 = 246810` (valid till 2026-12-06) |
-| 4 | `FAST2SMS_API_KEY` | Supabase → Edge Functions → Secrets | Kisi bhi customer ko SMS OTP nahi jaayega. Ye **aaj** shuru karna hai. |
-| 5 | `FAST2SMS_SENDER_ID`, `FAST2SMS_ROUTE`, `FAST2SMS_OTP_TEMPLATE` | same | DLT approval 1–2 hafte leta hai; bina DLT ke SMS block hoga |
+| 3 | Founder login | Dashboard → Auth → Providers → Phone → Test OTP **YA** app me Email chip | **8320070695 ka login.** Demo mode nahi hai. Do raaste: (a) test OTP `8320070695 = 246810` (valid till 2026-12-06), (b) login screen ka **Email** chip — apna email daalo, code aa jaayega (ye aaj verify kiya: 29/29 accounts email-confirmed) |
+| 4 | `FAST2SMS_API_KEY` | Supabase Auth → Providers → SMS (ya Edge secrets) | **Sirf phone-OTP.** Email OTP already chalta hai (29 accounts confirmed), isliye ye launch blocker **nahi** hai — par SMS ke bina har customer ko email daalna padega. |
+| 5 | `FAST2SMS_SENDER_ID`, `FAST2SMS_ROUTE`, `FAST2SMS_OTP_TEMPLATE` | same | DLT approval 1–2 hafte leta hai. Aaj shuru karo to launch tak pahunch sakta hai; email fallback tab tak kaam karta rahega |
+
+**Phone OTP kaise chalu hota hai (do raaste):**
+- **Aasan:** Supabase → Auth → Providers → Phone → Twilio credentials daalo. 10 minute, koi DLT nahi, par per-SMS kharcha aur India me delivery patchy.
+- **Sahi:** `hook_send_sms` enable karo aur ek edge function likho jo Fast2SMS ko call kare (DLT template ke saath). India ke liye sasta aur reliable, par DLT 1–2 hafte leta hai.
+
+**Aaj ki state:** `hook_send_sms_enabled = false`, `sms_provider = twilio` aur `sms_twilio_*` sab null — matlab abhi koi SMS kisi ko nahi jaata. Email OTP isliye add kiya gaya hai.
 
 ### Cloudflare secret ka exact fix (30 second)
 
@@ -36,6 +42,20 @@ nahi. Do me se koi ek karo:
   Environment secrets* → dono naam wahan add karo (value ke saath).
 
 Token rotate karo pehle — purana chat me paste ho chuka hai.
+
+### Email OTP ki apni limit — ye launch din toot sakti hai
+
+`rate_limit_email_sent = 2` per hour (Supabase built-in mailer) aur koi custom
+SMTP set nahi hai. Matlab **ghante me sirf 2 log email OTP se sign in kar
+paayenge**. Makrana me launch din 50 log aaye to 48 ko "code nahi aaya" dikhega.
+
+| Fix | Kya chahiye | Time |
+|---|---|---|
+| **Resend SMTP** (recommended) | [resend.com](https://resend.com) pe free account → API key → Supabase → Auth → SMTP Settings → host `smtp.resend.com`, port 465, user `resend`, password = API key. Supabase ka free tier ~2 emails/hour deta hai, Resend 3000/month | 10 min |
+| Twilio SendGrid | Same jagah, SendGrid SMTP creds | 15 min |
+
+Iske baad Supabase → Auth → Rate Limits → "Emails per hour" badha do
+(Resend ke saath 30–50 safe hai).
 
 ## B. Launched features jo **pehle se ready** hain
 
