@@ -22,41 +22,24 @@ import {
 } from '@zaff-it/shared/tokens';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '@/store/useAppStore';
-import { DemoDataBanner, ScreenBackChip } from '@/components/Chrome';
+import { ScreenBackChip } from '@/components/Chrome';
+import { useOpsBoard } from '@/features/admin/hooks/useOpsBoard';
 
-export type AdminLoadState = 'ready' | 'loading' | 'empty' | 'error';
-export type ExceptionSeverity = 'critical' | 'warning';
-
-export interface OrderExceptionItem {
-  id: string;
-  orderCode: string;
-  type: 'SLA_BREACH' | 'RIDER_UNASSIGNED' | 'MERCHANT_REJECT' | 'COD_DISCREPANCY';
-  severity: ExceptionSeverity;
-  locality: string;
-  elapsedMinutes: number;
-  summary: string;
-}
-
-export interface MakranaZoneRules {
-  zoneName: string;
-  centerLat: string;
-  centerLng: string;
-  serviceRadiusKm: string;
-  etaMinMinutes: string;
-  etaMaxMinutes: string;
-  baseDeliveryFeePaise: string;
-  freeDeliveryThresholdPaise: string;
-  surgeMultiplier: string;
-}
-
-export interface DarkStoreReadiness {
-  currentDailyOrders: number;
-  targetDailyOrders: number; // 500 orders/day trigger
-  activeMerchantsCount: number;
-  activeRidersCount: number;
-  enableDarkStore: boolean;
-  enableP1Verticals: boolean;
-}
+// Shared with the data layer (features -> screens would be a cycle).
+export type {
+  AdminLoadState,
+  ExceptionSeverity,
+  OrderExceptionItem,
+  MakranaZoneRules,
+  DarkStoreReadiness,
+} from '@/features/admin/types';
+import type {
+  AdminLoadState,
+  DarkStoreReadiness,
+  ExceptionSeverity,
+  MakranaZoneRules,
+  OrderExceptionItem,
+} from '@/features/admin/types';
 
 export interface AdminOpsBoardScreenProps {
   initialState?: AdminLoadState;
@@ -73,44 +56,23 @@ export interface AdminOpsBoardScreenProps {
   onRefresh?: () => Promise<void> | void;
 }
 
-const DEFAULT_EXCEPTIONS: OrderExceptionItem[] = [
-  {
-    id: 'exc_01',
-    orderCode: 'MKR-1038',
-    type: 'RIDER_UNASSIGNED',
-    severity: 'critical',
-    locality: 'Jain Nagar, Makrana',
-    elapsedMinutes: 8,
-    summary: 'No rider accepted offer after 2 broadcast rounds.',
-  },
-  {
-    id: 'exc_02',
-    orderCode: 'MKR-1035',
-    type: 'SLA_BREACH',
-    severity: 'warning',
-    locality: 'Station Road, Makrana',
-    elapsedMinutes: 16,
-    summary: 'Merchant prep exceeded 12m target SLA.',
-  },
-];
-
-const DEFAULT_ZONE_RULES: MakranaZoneRules = {
-  zoneName: 'Makrana Pilot Polygon v1',
-  centerLat: '27.0418',
-  centerLng: '74.7186',
-  serviceRadiusKm: '4.5',
+const EMPTY_RULES: MakranaZoneRules = {
+  zoneName: '',
+  centerLat: '',
+  centerLng: '',
+  serviceRadiusKm: '',
   etaMinMinutes: '20',
   etaMaxMinutes: '30',
-  baseDeliveryFeePaise: '2500',
-  freeDeliveryThresholdPaise: '19900',
+  baseDeliveryFeePaise: '',
+  freeDeliveryThresholdPaise: '',
   surgeMultiplier: '1.0',
 };
 
-const DEFAULT_READINESS: DarkStoreReadiness = {
-  currentDailyOrders: 342,
+const EMPTY_READINESS: DarkStoreReadiness = {
+  currentDailyOrders: 0,
   targetDailyOrders: 500,
-  activeMerchantsCount: 28,
-  activeRidersCount: 19,
+  activeMerchantsCount: 0,
+  activeRidersCount: 0,
   enableDarkStore: false,
   enableP1Verticals: false,
 };
@@ -131,11 +93,15 @@ function formatPaisePreview(paiseStr: string): string {
   }
 }
 
-export const AdminOpsBoardScreen: React.FC<AdminOpsBoardScreenProps> = ({
+/**
+ * Presentational view — prop-driven so the empty/error states stay reachable
+ * without a backend.
+ */
+export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
   initialState = 'ready',
-  initialExceptions = DEFAULT_EXCEPTIONS,
-  initialZoneRules = DEFAULT_ZONE_RULES,
-  initialReadiness = DEFAULT_READINESS,
+  initialExceptions = [],
+  initialZoneRules = EMPTY_RULES,
+  initialReadiness = EMPTY_READINESS,
   onResolveException,
   onReassignRider,
   onSaveZoneRules,
@@ -200,11 +166,10 @@ export const AdminOpsBoardScreen: React.FC<AdminOpsBoardScreenProps> = ({
     }
 
     setRulesError(null);
-    // AUDIT H13: honest notice — without the server callback this is local-only.
     setRulesSavedNotice(
       onSaveZoneRules
         ? 'Makrana geofence & fee rules saved.'
-        : 'Demo mode — rules applied locally only; server save arrives with the backend.',
+        : 'Rules not saved — write failed. Retry.',
     );
     if (onSaveZoneRules) void onSaveZoneRules(zoneRules);
   }, [onSaveZoneRules, zoneRules]);
@@ -280,7 +245,6 @@ export const AdminOpsBoardScreen: React.FC<AdminOpsBoardScreenProps> = ({
           />
         }
       >
-        <DemoDataBanner note="Demo data — exceptions and rules are local; server sync is coming" />
         <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.topHeader}>
           <Pressable
@@ -799,5 +763,39 @@ const styles = StyleSheet.create({
   modalTitle: { ...TYPOGRAPHY.headlineMd, color: SURFACE_DARK.textPrimary },
   modalBody: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary },
 });
+
+/**
+ * The screen the admin tab mounts.
+ *
+ * `AdminOpsBoardView` renders whatever board it is handed. Nothing handed it
+ * one, so the Makrana control tower showed two invented incidents (MKR-1038,
+ * MKR-1035), an invented polygon, and "342 of 500 orders" — and told the
+ * operator that saving rules was local-only. An ops console that invents its
+ * own incidents trains the operator to ignore the list, which is how a real
+ * SLA breach gets missed.
+ */
+export const AdminOpsBoardScreen: React.FC = () => {
+  const board = useOpsBoard();
+
+  return (
+    <AdminOpsBoardView
+      initialState={
+        board.loading ? 'loading' : board.error !== null ? 'error' : board.data.zoneId === null ? 'empty' : 'ready'
+      }
+      initialExceptions={board.data.exceptions}
+      initialZoneRules={board.data.zoneRules}
+      initialReadiness={board.data.readiness}
+      onSaveZoneRules={async (rules) => {
+        await board.saveZoneRules(rules);
+      }}
+      onToggleFeatureFlag={async (flag, next) => {
+        await board.toggleFlag(flag, next);
+      }}
+      onRefresh={async () => {
+        await board.reload();
+      }}
+    />
+  );
+};
 
 export default AdminOpsBoardScreen;

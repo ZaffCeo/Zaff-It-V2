@@ -22,27 +22,13 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
-import { DemoDataBanner, ScreenBackChip } from '@/components/Chrome';
+import { ScreenBackChip } from '@/components/Chrome';
+import { useRiderKyc } from '@/features/rider/hooks/useRiderKyc';
 import { useAppStore } from '@/store/useAppStore';
 
-export type KycLoadState = 'ready' | 'loading' | 'empty' | 'error';
-export type DocVerifyStatus = 'verified' | 'pending' | 'rejected';
-
-export interface RiderKycProfile {
-  riderId: string;
-  riderName: string;
-  vehicleNumber: string;
-  zoneName: string;
-  documents: {
-    id: string;
-    label: string;
-    detail: string;
-    status: DocVerifyStatus;
-  }[];
-  shiftSelfieVerified: boolean;
-  shiftSelfieTimestamp: string | null;
-  isOnline: boolean;
-}
+// Shared with the data layer (features -> screens would be a cycle).
+export type { KycLoadState, DocVerifyStatus, RiderKycProfile } from '@/features/rider/kyc-types';
+import type { KycLoadState, RiderKycProfile } from '@/features/rider/kyc-types';
 
 export interface RiderShiftKycScreenProps {
   initialState?: KycLoadState;
@@ -52,17 +38,12 @@ export interface RiderShiftKycScreenProps {
   onRefresh?: () => Promise<RiderKycProfile | void> | void;
 }
 
-const DEFAULT_PROFILE: RiderKycProfile = {
-  riderId: 'rdr_mkr_014',
-  riderName: 'Imran Ansari',
-  vehicleNumber: 'RJ-21-SB-4821',
-  zoneName: 'Makrana Central Zone',
-  documents: [
-    { id: 'dl', label: 'Driving License (DL)', detail: 'Valid till Oct 2031', status: 'verified' },
-    { id: 'rc', label: 'Vehicle RC', detail: 'RJ-21-SB-4821 · Verified', status: 'verified' },
-    { id: 'id', label: 'Aadhaar e-KYC', detail: 'Masked ID verified', status: 'verified' },
-    { id: 'upi', label: 'UPI / Bank Penny-Drop', detail: 'imran.upi@okaxis', status: 'verified' },
-  ],
+const EMPTY_PROFILE: RiderKycProfile = {
+  riderId: '',
+  riderName: '',
+  vehicleNumber: '',
+  zoneName: 'Makrana Zone',
+  documents: [],
   shiftSelfieVerified: false,
   shiftSelfieTimestamp: null,
   isOnline: false,
@@ -223,9 +204,13 @@ const earningsStyles = StyleSheet.create({
   },
 });
 
-export const RiderShiftKycScreen: React.FC<RiderShiftKycScreenProps> = ({
+/**
+ * Presentational view — prop-driven so the pending/rejected/verified states
+ * stay reachable without a backend.
+ */
+export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
   initialState = 'ready',
-  initialProfile = DEFAULT_PROFILE,
+  initialProfile = EMPTY_PROFILE,
   onCaptureSelfie,
   onGoOnline,
   onRefresh,
@@ -362,7 +347,6 @@ export const RiderShiftKycScreen: React.FC<RiderShiftKycScreenProps> = ({
           />
         }
       >
-        <DemoDataBanner note="Demo data — KYC verification is coming with the backend" />
         <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         {/* Rider Identity Header */}
         <View style={styles.headerCard}>
@@ -655,5 +639,37 @@ const styles = StyleSheet.create({
   skeletonWrap: { padding: SPACING.screenPadding, gap: SPACING.md },
   skeletonCard: { height: 140, borderRadius: RADII.lg, backgroundColor: SURFACE_DARK.surface2 },
 });
+
+/**
+ * The screen the rider KYC tab mounts.
+ *
+ * `RiderShiftKycView` gates "go online" on verified documents and a shift
+ * selfie. Its fallback profile was `DEFAULT_PROFILE` — Imran Ansari, four green
+ * documents — so `allDocsVerified` was always true and the gate reduced to a
+ * selfie checkbox. A rider with no submitted documents could go online and
+ * carry cash.
+ */
+export const RiderShiftKycScreen: React.FC = () => {
+  const feed = useRiderKyc();
+
+  return (
+    <RiderShiftKycView
+      initialState={
+        feed.loading ? 'loading' : feed.error !== null ? 'error' : feed.profile.documents.length === 0 ? 'empty' : 'ready'
+      }
+      initialProfile={feed.profile}
+      onCaptureSelfie={async () => {
+        const res = await feed.captureSelfie();
+        return res ?? { verified: false, timestamp: new Date().toISOString() };
+      }}
+      onGoOnline={async () => {
+        await feed.goOnline();
+      }}
+      onRefresh={async () => {
+        await feed.reload();
+      }}
+    />
+  );
+};
 
 export default RiderShiftKycScreen;

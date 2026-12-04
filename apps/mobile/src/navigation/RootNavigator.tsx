@@ -347,7 +347,7 @@ const RiderTabs: React.FC = () => (
       )}
     </RiderTab.Screen>
     <RiderTab.Screen name="RiderProfile" options={{ title: 'KYC' }}>
-      {() => <RiderShiftKycScreen initialState="ready" />}
+      {() => <RiderShiftKycScreen />}
     </RiderTab.Screen>
   </RiderTab.Navigator>
 );
@@ -361,7 +361,7 @@ const AdminTabs: React.FC = () => (
       {() => <AdminApprovalsScreen />}
     </AdminTab.Screen>
     <AdminTab.Screen name="AdminRadar" options={{ title: 'Radar' }}>
-      {() => <AdminOpsBoardScreen initialState="ready" />}
+      {() => <AdminOpsBoardScreen />}
     </AdminTab.Screen>
     <AdminTab.Screen name="AdminCatalog" options={{ title: 'Catalog' }}>
       {() => <CatalogReviewScreen />}
