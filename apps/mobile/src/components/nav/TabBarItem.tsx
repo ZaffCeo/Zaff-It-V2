@@ -3,15 +3,24 @@
  *
  * ## States
  *
- * | state    | icon          | label           | under-icon          |
- * |----------|---------------|-----------------|---------------------|
- * | active   | filled        | carbon `#121416`| soft dark pill glow |
- * | inactive | 1.8px outline | slate `#7A7E85` | none                |
+ * | state    | icon          | label           | behind icon+label     |
+ * |----------|---------------|-----------------|-----------------------|
+ * | active   | filled        | carbon `#121416`| warm cream capsule    |
+ * | inactive | 1.8px outline | slate `#7A7E85` | none                  |
  *
- * The "soft pill-glow under the icon" in the brief is realised as a dark,
- * low-opacity capsule behind the icon that fades in with the active state. It is
- * deliberately *not* a gold fill: the disc already owns the gold in this bar, and
- * a second saturated element in the row splits attention away from it.
+ * ## The active capsule
+ *
+ * The active tab sits on a soft cream capsule that wraps both the icon and its
+ * label (see `styles.capsule`). An earlier version glowed only behind the icon,
+ * which made the active state read as "this icon is lit" rather than "this is the
+ * tab you are on": the label — the part people actually read — stayed identical
+ * across states. Wrapping both is what makes the selection legible at a glance on
+ * a frosted bar, where a subtle icon glow is simply not enough contrast.
+ *
+ * The capsule is warm cream, not gold, and not a tint of the bar's own glass: the
+ * disc already owns the gold in this bar, and a second saturated element in the
+ * row splits attention away from it. Cream on frosted white is the same value
+ * relationship the rest of the app uses for a selected surface.
  *
  * ## Motion
  *
@@ -31,14 +40,21 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '@/components/LocalizedText';
-import { MOTION } from '@zaff-it/shared/tokens';
+import { MOTION, RADII } from '@zaff-it/shared/tokens';
 
 /** Active label + icon ink. High-contrast carbon, per spec. */
 const INK_ACTIVE = '#121416';
 /** Inactive label + icon ink. Slate, per spec. */
 const INK_INACTIVE = '#7A7E85';
-/** The soft glow behind the active icon. */
-const GLOW = 'rgba(18, 20, 22, 0.07)';
+/**
+ * The active capsule's fill.
+ *
+ * Warm cream at high opacity — it has to read as a surface *on* the frosted bar,
+ * which is itself near-white, so a translucent tint would disappear into it. It
+ * is deliberately several steps warmer than the bar so the two are distinguishable
+ * without a border.
+ */
+const CAPSULE_BG = 'rgba(252, 238, 208, 0.92)';
 /** Badge shell. Red is the shopping convention; the spec allows red/dark. */
 const BADGE_BG = '#E5484D';
 
@@ -164,15 +180,22 @@ export function TabBarItem({
       style={styles.slot}
     >
       <Animated.View style={[styles.inner, { transform: [{ scale: press }] }]}>
+        {/*
+          The active capsule wraps icon *and* label: the selection has to be
+          readable at a glance, and a glow behind only the icon is not enough
+          contrast on a frosted bar. It is positioned behind the content rather
+          than around it so its size can grow from the same spring that scales
+          the press, without re-laying-out the row.
+        */}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.capsule,
+            { opacity: glowOpacity, transform: [{ scale: glowScale }] },
+          ]}
+        />
+
         <View style={styles.iconStack}>
-          {/* Soft pill-glow behind the active icon. */}
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.iconGlow,
-              { opacity: glowOpacity, transform: [{ scale: glowScale }] },
-            ]}
-          />
           <Ionicons name={focused ? visual.iconActive : visual.icon} size={iconSize} color={color} />
 
           {badgeText ? (
@@ -213,19 +236,37 @@ const styles = StyleSheet.create({
   inner: {
     alignItems: 'center',
     justifyContent: 'center',
+    /**
+     * The capsule's geometry *is* this padding: it hugs the icon and label with a
+     * fixed inset, so it grows and shrinks with the content. The label is
+     * localised — "Explore" is five glyphs in English and something else
+     * entirely in Marathi — so a capsule with a fixed width would clip one locale
+     * and float in another. Padding sidesteps knowing the text's width at all.
+     */
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADII.full,
+    overflow: 'hidden',
+  },
+  capsule: {
+    /**
+     * Fills `inner` (absolute inset 0) rather than being sized: the parent's
+     * padding already describes the capsule's box, and duplicating that here
+     * would be two places to keep in sync.
+     */
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: RADII.full,
+    backgroundColor: CAPSULE_BG,
   },
   iconStack: {
     width: 40,
     height: 26,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  iconGlow: {
-    position: 'absolute',
-    width: 38,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: GLOW,
   },
   label: {
     marginTop: 2,
