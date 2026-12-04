@@ -69,7 +69,7 @@ export const ZaffIdScreen: React.FC = () => {
     enabled: !isGuest,
     load: useCallback(async () => {
       if (!isSupabaseConfigured()) {
-        throw new Error('Demo mode — live identity will not load');
+        throw new Error('Identity needs the Zaff-It backend. Check your connection and try again.');
       }
       const { data } = await supabase.rpc('my_zaffid').throwOnError();
       // `my_zaffid` returns no row for an identity that was never created;

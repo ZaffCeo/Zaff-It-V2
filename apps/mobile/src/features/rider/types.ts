@@ -13,6 +13,11 @@ export type TaskPhase = 'offer' | 'pickup_en_route' | 'picked_up' | 'handover_re
 
 export interface RiderAssignment {
   taskId: string;
+  /**
+   * The order this task delivers. Handover verification and the lifecycle
+   * function key off the ORDER id; sending the task id would 404.
+   */
+  orderId: string;
   orderCode: string;
   phase: TaskPhase;
   offerSecondsLeft: number;

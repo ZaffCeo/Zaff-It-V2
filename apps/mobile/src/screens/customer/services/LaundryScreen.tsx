@@ -264,7 +264,7 @@ export const LaundryScreen: React.FC = () => {
           <View style={[styles.demoCard, { backgroundColor: surface.surface1 }]}>
             <Ionicons name="information-circle-outline" size={18} color={surface.textMuted} />
             <Text style={[styles.demoText, { color: surface.textMuted }]}>
-              Demo mode — real pickup booking starts after sign-in.
+              Sign in to book a real pickup.
             </Text>
           </View>
         )}

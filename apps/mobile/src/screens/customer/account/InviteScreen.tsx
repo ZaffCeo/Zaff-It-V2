@@ -61,7 +61,7 @@ export const InviteScreen: React.FC = () => {
     initial: { summary: null, rewards: [] },
     load: useCallback(async () => {
       if (!isSupabaseConfigured()) {
-        throw new Error('Demo mode — live data will not load');
+        throw new Error('Invites need the Zaff-It backend. Check your connection and try again.');
       }
       const { data, error } = await supabase.rpc('my_referral_summary');
       // Same user-facing line the screen showed before this refactor.

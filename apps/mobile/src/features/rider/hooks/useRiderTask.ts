@@ -113,6 +113,7 @@ function mapRow(row: DeliveryTaskRow): RiderAssignment | null {
 
   return {
     taskId: String(row.id),
+    orderId: String(row.order_id),
     orderCode: order?.order_number ?? '—',
     phase,
     // An offer that arrived more than 45s ago has expired server-side; showing

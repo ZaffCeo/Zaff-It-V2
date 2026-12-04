@@ -417,7 +417,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>Zaffy AI</Text>
             <Text style={styles.headerSub}>
-              {mode === 'anon' ? 'Demo mode · sign-in for full power' : personalityHint}
+              {mode === 'anon' ? 'Guest mode · sign in for full power' : personalityHint}
             </Text>
           </View>
           <Pressable onPress={() => void openHistory()} style={styles.headerBtn} accessibilityLabel="Chat history">

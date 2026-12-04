@@ -343,10 +343,7 @@ const RiderTabs: React.FC = () => (
     </RiderTab.Screen>
     <RiderTab.Screen name="RiderEarnings" options={{ title: 'Handover' }}>
       {({ navigation }) => (
-        <RiderDeliveryOtpScreen
-          initialState="ready"
-          onFinishHandover={() => navigation.navigate('RiderDuty')}
-        />
+        <RiderDeliveryOtpScreen onFinishHandover={() => navigation.navigate('RiderDuty')} />
       )}
     </RiderTab.Screen>
     <RiderTab.Screen name="RiderProfile" options={{ title: 'KYC' }}>

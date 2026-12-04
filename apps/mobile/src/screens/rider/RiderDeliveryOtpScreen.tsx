@@ -20,7 +20,9 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-import { DemoDataBanner, ScreenBackChip } from '@/components/Chrome';
+import { ScreenBackChip } from '@/components/Chrome';
+import { useRiderHandover } from '@/features/rider/hooks/useRiderHandover';
+import { useRiderTask } from '@/features/rider/hooks/useRiderTask';
 
 export type HandoverLoadState = 'ready' | 'loading' | 'empty' | 'error';
 
@@ -45,19 +47,6 @@ export interface RiderDeliveryOtpScreenProps {
   onRetryLoad?: () => Promise<void> | void;
 }
 
-const DEFAULT_ORDER: HandoverOrderContext = {
-  orderId: 'ord_1042',
-  orderCode: 'MKR-1042',
-  customerLocality: 'Jain Nagar, Ward 14, Makrana',
-  paymentMode: 'COD',
-  codAmountPaise: 34200,
-  baseFeePaise: 3000,
-  distanceBonusPaise: 1200,
-  tipPaise: 1000,
-  shiftCodCashInHandPaise: 89500,
-  shiftTotalEarningsPaise: 24600,
-};
-
 function formatPaiseToINR(paise: number): string {
   const rupees = paise / 100;
   try {
@@ -72,9 +61,13 @@ function formatPaiseToINR(paise: number): string {
   }
 }
 
-export const RiderDeliveryOtpScreen: React.FC<RiderDeliveryOtpScreenProps> = ({
+/**
+ * Presentational view — prop-driven so the OTP-entry, COD and error states are
+ * reachable in tests without a backend.
+ */
+export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
   initialState = 'ready',
-  order = DEFAULT_ORDER,
+  order = null,
   onVerifyOtp,
   onFinishHandover,
   onRetryLoad,
@@ -182,7 +175,6 @@ export const RiderDeliveryOtpScreen: React.FC<RiderDeliveryOtpScreenProps> = ({
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.container}>
-        <DemoDataBanner note="Demo handover — server OTP verification is coming" />
         <View style={styles.headerCard}>
           <Pressable
             onPress={() => navigation.goBack()}
@@ -513,5 +505,61 @@ const styles = StyleSheet.create({
   skeletonWrap: { padding: SPACING.screenPadding, gap: SPACING.md },
   skeletonCard: { height: 160, borderRadius: RADII.lg, backgroundColor: SURFACE_DARK.surface2 },
 });
+
+/**
+ * The screen the navigator mounts.
+ *
+ * `RiderDeliveryOtpView` renders the handover for whatever order it is handed.
+ * Nothing handed it one, so it used `DEFAULT_ORDER` — order MKR-1042, ₹342 COD,
+ * "Jain Nagar, Ward 14" — and accepted ANY four digits as a completed handover,
+ * because `onVerifyOtp` was undefined and the view treats that as success.
+ *
+ * The server was never the problem: `order-lifecycle` verifies the OTP against
+ * `delivery_handover_otps` (deny-all RLS), counts failed attempts and locks the
+ * task. This wrapper is the call that was missing.
+ */
+export const RiderDeliveryOtpScreen: React.FC<{ onFinishHandover?: () => void }> = ({
+  onFinishHandover,
+}) => {
+  const task = useRiderTask();
+  const handover = useRiderHandover();
+
+  const assignment = task.assignment;
+  const context: HandoverOrderContext | null =
+    assignment === null
+      ? null
+      : {
+          orderId: assignment.orderId,
+          orderCode: assignment.orderCode,
+          customerLocality: assignment.customerLocality,
+          paymentMode: assignment.paymentMode,
+          codAmountPaise: assignment.codAmountPaise,
+          // The payout is split for display only; the server records the real
+          // amount with the payout ledger. Showing a made-up split would be the
+          // same lie this screen is being fixed for.
+          baseFeePaise: assignment.payoutPaise,
+          distanceBonusPaise: 0,
+          tipPaise: 0,
+          shiftCodCashInHandPaise: assignment.codAmountPaise,
+          shiftTotalEarningsPaise: assignment.payoutPaise,
+        };
+
+  return (
+    <RiderDeliveryOtpView
+      initialState={
+        task.loading ? 'loading' : task.error !== null ? 'error' : assignment === null ? 'empty' : 'ready'
+      }
+      order={context}
+      onVerifyOtp={async (orderId, otp, codConfirmed) => {
+        const result = await handover.verify(orderId, otp, codConfirmed, assignment?.codAmountPaise ?? 0);
+        return result.ok;
+      }}
+      onFinishHandover={onFinishHandover}
+      onRetryLoad={async () => {
+        await task.reload();
+      }}
+    />
+  );
+};
 
 export default RiderDeliveryOtpScreen;

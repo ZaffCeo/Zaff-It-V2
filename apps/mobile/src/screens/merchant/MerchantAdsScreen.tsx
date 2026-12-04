@@ -123,7 +123,7 @@ export const MerchantAdsScreen: React.FC = () => {
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured()) {
-      setErrorMsg('Demo mode — live data will not load');
+      setErrorMsg('Ad campaigns need the Zaff-It backend. Check your connection and try again.');
       setLoading(false);
       return;
     }
