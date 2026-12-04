@@ -14,6 +14,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { BRAND_COLORS, RADII, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { useScreenLoad } from '@/shared/hooks/useScreenLoad';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 
@@ -50,78 +51,69 @@ export const ZaffIdScreen: React.FC = () => {
   /** Guest (no session): the screen pitches creation and taps start signup. */
   const isGuest = userId === null;
 
-  const [payload, setPayload] = useState<ZaffIdPayload | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [creating, setCreating] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    if (isGuest) {
-      // No session: my_zaffid() would reject. Show the claim pitch instead.
-      setLoading(false);
-      return;
-    }
-    if (!isSupabaseConfigured()) {
-      setNotice('Demo mode — live identity will not load');
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      const { data, error } = await supabase.rpc('my_zaffid');
-      if (error || !data) {
-        setNotice(error?.message ?? 'Could not load your identity');
-      } else {
-        setPayload(data as unknown as ZaffIdPayload);
-        setNotice(null);
+  /**
+   * Loading the identity and changing it are two different things, and before
+   * this they shared one `notice` string: a failed `my_zaffid()` read and a
+   * failed "Create Your ZaffID" tap wrote to the same line. They now have their
+   * own channels (`load.error` vs `actionError`), so a retry can clear the
+   * former without erasing the latter.
+   *
+   * `isGuest` stays a loader dependency on purpose: after a guest signs in, the
+   * same screen has to refetch the real ZaffID instead of keeping the claim
+   * pitch.
+   */
+  const zaffId = useScreenLoad<ZaffIdPayload | null>({
+    initial: null,
+    enabled: !isGuest,
+    load: useCallback(async () => {
+      if (!isSupabaseConfigured()) {
+        throw new Error('Demo mode — live identity will not load');
       }
-    } catch {
-      setNotice('Could not load your identity');
-    } finally {
-      setLoading(false);
-    }
-    // isGuest must be a dependency: after a guest signs in, the same screen
-    // has to refetch the real ZaffID instead of keeping the claim pitch.
-  }, [isGuest]);
-
-  React.useEffect(() => {
-    void load();
-  }, [load]);
+      const { data } = await supabase.rpc('my_zaffid').throwOnError();
+      // `my_zaffid` returns no row for an identity that was never created;
+      // that is the claim pitch, not a failure.
+      return (data ?? null) as unknown as ZaffIdPayload | null;
+    }, []),
+  });
+  const payload = zaffId.data;
+  const loading = zaffId.loading;
+  const load = zaffId.reload;
+  /**
+   * A read failure has no dedicated UI on this screen, so it is rendered in the
+   * same notice line the actions use. Reading it through this name keeps the
+   * JSX unchanged while the two causes stay separate in state.
+   */
+  const notice = zaffId.error ?? zaffId.actionError;
+  const creating = zaffId.actionBusy;
 
   const handleCreate = useCallback(async () => {
     if (creating) return;
-    setCreating(true);
-    setNotice(null);
-    try {
-      const { error } = await supabase.rpc('get_or_create_my_zaffid');
-      if (error) {
-        setNotice(error.message);
-      } else {
-        await load();
+    const result = await zaffId.run(async () => {
+      try {
+        // throwOnError keeps a real server failure (RLS, missing function);
+        // the catch below replaces its raw PostgREST text with this screen's
+        // own copy, which is what the user saw before this refactor.
+        await supabase.rpc('get_or_create_my_zaffid').throwOnError();
+      } catch {
+        throw new Error('Could not create. Please try again.');
       }
-    } catch {
-      setNotice('Could not create. Please try again.');
-    } finally {
-      setCreating(false);
-    }
-  }, [creating, load]);
+    });
+    if (result.ok) await load();
+  }, [creating, zaffId, load]);
 
   const handleToggleActive = useCallback(async () => {
     const active = payload?.identity?.status === 'active';
-    try {
-      const { error } = await supabase.rpc('set_my_zaffid_status', {
-        p_reactivate: !active,
-      });
-      if (error) {
-        setNotice(error.message);
-      } else {
-        await load();
+    const result = await zaffId.run(async () => {
+      try {
+        await supabase.rpc('set_my_zaffid_status', { p_reactivate: !active }).throwOnError();
+      } catch {
+        throw new Error('Could not update the status');
       }
-    } catch {
-      setNotice('Could not update the status');
-    }
-  }, [payload, load]);
+    });
+    if (result.ok) await load();
+  }, [payload, zaffId, load]);
 
   const handleCopy = useCallback(async () => {
     const pid = payload?.identity?.public_id;
