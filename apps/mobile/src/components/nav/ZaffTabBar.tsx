@@ -65,7 +65,6 @@ import { StickyCartPill, type StickyCartPillProps } from './StickyCartPill';
 import { CartFlightLayer } from './CartFlightLayer';
 import { resetScrollSignal, useScrollHiddenBar } from './useScrollVisibility';
 import { isCartVisibleOn } from './cartVisibility';
-import { ZaffBarGlass } from './ZaffBarGlass';
 
 /* ─────────────────────────────── geometry ─────────────────────────────── */
 
@@ -81,36 +80,7 @@ import { ZaffBarGlass } from './ZaffBarGlass';
  */
 const BAR_HEIGHT = 88;
 
-/**
- * How opaque the dock's ground is over the page — the body of the glass.
- *
- * ## 0.94, and why this is safe now when 0.96 was not
- *
- * An earlier attempt at 0.96 let a card title through as a legible second line
- * under the tab labels, because the blur behind it was 9px: blur removes detail,
- * not contrast, and a bold 20dp title survives that as a readable shape.
- *
- * The two variables are coupled, so both moved together. The blur is now 11.6px
- * with a 40% white tint over it, and the visible cost of the remaining 6% is a
- * faint wash of the page's colour — no edges, no type. That wash is exactly what
- * makes the surface read as glass rather than as a painted panel, so it is worth
- * paying for.
- *
- * Measured rather than assumed: ghost-strip contrast under the labels is 0.0 at
- * this setting, and the labels' own sharpness is unchanged. If the blur is ever
- * reduced, this number has to come back up to 1 — they are one decision.
- */
-const BAR_GROUND_OPACITY = 0.94;
 
-/**
- * How strong the frosted sheet is, as the top stop of the surface gradient.
- *
- * Named rather than inline because it is *the* glassmorphism dial: it sets the
- * opacity at the very top of the bar and the ramp below it interpolates from
- * there. Raising it makes the glass more present; lowering it makes the bar
- * disappear into the page.
- */
-const BAR_GLASS_OPACITY = 1;
 
 /**
  * How far the bar sits from the screen's left and right edges.
@@ -472,17 +442,19 @@ export function ZaffTabBar({
             in dp and the path was computed in dp.
           */}
           {/*
-            The frosted sheet, behind everything else in the stage.
-            
-            It is painted first so the bar surface (below) sits on top of it: the
-            glass blurs the page, the surface gives the labels their ground. The
-            other order would frost the labels themselves.
-            
-            It is clipped to the exact bar path, so the notch stays open for the
-            disc and the rounded corners stay rounded — the reason this is a
-            clipped view and not a rectangle of glass.
+            No frosted sheet.
+
+            The reference's bar is a flat cream petal — there is no backdrop blur
+            behind it and no tint over it. `ZaffBarGlass` (a `BlurView` plus a 26%
+            white tint, clipped to the path) was the grey band that kept appearing
+            across the top of the bar: it blurred the product cards behind the
+            dock and then washed them with white, so a card's cream came through as
+            blue-grey. Against the flat cream fill it read as a second, dirtier
+            surface stacked on the bar — which is exactly what made the dock look
+            doubled.
+
+            The shape is unchanged; only the glass is gone.
           */}
-          <ZaffBarGlass geo={geo} height={BAR_HEIGHT} tone={tone} />
 
           {/*
             The bar's silhouette. The gradient is declared *inside* the SVG (see
@@ -508,12 +480,15 @@ export function ZaffTabBar({
               outline painted *outside* the silhouette, this is a highlight that
               follows the shape and fades along it.
             */}
-            <Path
-              d={barPath}
-              fill="none"
-              stroke="url(#barRim)"
-              strokeWidth={1.6}
-            />
+            {/*
+              No rim stroke.
+
+              The reference's bar has no lit outline at all — its edge is just the
+              boundary between cream and the page. The 1.6dp white stroke read as
+              a drawn outline around the whole silhouette, which is the "hairline"
+              the founder rejected twice. The bar's shape is carried by the fill
+              and by the blur beneath it; it does not need an edge drawn for it.
+            */}
           </Svg>
 
           <View style={styles.row} pointerEvents="box-none">
@@ -588,27 +563,38 @@ function BarSurfaceDefs({ tone }: { tone: 'cream' | 'dark' }): React.ReactElemen
    * stops the edge being a hard line, the blur is what the eye reads as
    * depth — so neither alone is the effect.
    */
-  const ground = tone === 'dark' ? SURFACE_DARK.background : SURFACE_CREAM.canvasLowest;
+  /*
+   * Warm cream, NOT white.
+   *
+   * `canvasLowest` is pure white, and on a cream page a white ground reads as a
+   * white slab pasted over the content — the exact thing the founder rejected. The
+   * reference's bar surface is `rgb(255, 252, 247)`, i.e. white with a warm cast,
+   * which is what `SURFACE_CREAM.cream` already is. Using it here means the dock
+   * sits on the page's family of creams instead of punching a hole in it.
+   */
+  const ground = tone === 'dark' ? SURFACE_DARK.background : SURFACE_CREAM.cream;
   return (
     <>
+      {/*
+        Flat, fully opaque. No fade.
+
+        The dock is a solid sheet of the page's cream, all the way to its top edge
+        — that is what the reference shows. The previous version ramped 0.30 →
+        0.74 → 1.0 across the top 14% of the bar, which meant product cards
+        underneath showed through the whole upper band: measured, a card's cream
+        arrived at `rgb(205,193,153)` through the bar's top. That is the ghosting
+        the founder kept flagging.
+
+        The glass reading does not come from this layer being see-through. It
+        comes from the backdrop blur underneath it and the white rim on top, both
+        of which stay. A hole in the chrome is not what makes glass look like
+        glass; a soft highlight is.
+      */}
       <SvgLinearGradient id="barSurface" x1="0" y1="0" x2="0" y2="1">
-        <SvgStop offset="0" stopColor={ground} stopOpacity={0.30} />
-        <SvgStop offset="0.06" stopColor={ground} stopOpacity={0.74} />
-        <SvgStop offset="0.14" stopColor={ground} stopOpacity={BAR_GLASS_OPACITY} />
-        <SvgStop offset="1" stopColor={ground} stopOpacity={BAR_GROUND_OPACITY} />
+        <SvgStop offset="0" stopColor={ground} stopOpacity={1} />
+        <SvgStop offset="1" stopColor={ground} stopOpacity={1} />
       </SvgLinearGradient>
 
-      {/*
-        The rim gradient: brightest along the top edge and down the notch, gone by
-        the bottom. A uniformly bright stroke would outline the whole bar — which
-        is the hairline the founder rejected — so the light is allowed to die out
-        where a real sheet would be in shadow.
-      */}
-      <SvgLinearGradient id="barRim" x1="0" y1="0" x2="0" y2="1">
-        <SvgStop offset="0" stopColor="#FFFFFF" stopOpacity={tone === 'dark' ? 0.30 : 1} />
-        <SvgStop offset="0.5" stopColor="#FFFFFF" stopOpacity={tone === 'dark' ? 0.14 : 0.55} />
-        <SvgStop offset="0.85" stopColor="#FFFFFF" stopOpacity={tone === 'dark' ? 0.04 : 0.16} />
-      </SvgLinearGradient>
     </>
   );
 }

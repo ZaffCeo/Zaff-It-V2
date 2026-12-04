@@ -3,48 +3,39 @@
  *
  * ```
  *   ┌────────────────────────────────────────────────┐
- *   │░▒▓▓▓▓▓▓▓▓▓▓▓▓░░░░░ ┌───────────────┐░░░░░░░░░░░│  ← fill = free-delivery progress
- *   │ 2 Items • ₹240      │  Basket →     │           │
- *   │ Add ₹59 for Free    └───────────────┘           │
+ *   │ 2 Items • ₹240      ⬤⬤⬤  +4  ┌───────────────┐│
+ *   │ Add ₹59 for Free Delivery    │  Basket →     ││
+ *   │                              └───────────────┘│
  *   └────────────────────────────────────────────────┘
  * ```
  *
- * ## The progress fill
+ * ## What this is, and what it deliberately is not
  *
- * The pill *is* the progress bar. A panel slides in from the left as the basket
- * approaches the zone's free-delivery threshold; the copy underneath stays
- * legible over it because the fill is a dark, saturated colour rather than a pale
- * tint.
+ * It is a **solid navy capsule** carrying the basket summary, the last few
+ * thumbnails, and the Basket CTA. That is the whole of it.
  *
- * The fill is animated by **transform only** (`translateX`), never by `width`.
- * Width animation is a layout pass on every frame and drops frames on mid-range
- * Android; a full-width panel translated on X is one compositor property and runs
- * on the UI thread. That distinction is the whole reason this is cheap enough to
- * sit above a scrolling product list.
+ * An earlier revision treated the pill as a progress bar: a panel slid in from
+ * the left as the basket neared the free-delivery threshold, moving through
+ * emerald → amber → gold and carrying a shimmer, a travelling sheen and a
+ * progress head. Every one of those is gone. None of them is in the reference,
+ * and the fill in particular was actively harmful: at full progress the pill's
+ * whole body turned green, and because the home screen's promo card above it is
+ * also green the two merged into one slab that read as *two stacked pills*. The
+ * free-delivery state is now carried by the subline's tick and wording alone,
+ * which is what the reference does.
  *
- * ## Why the colour changes as it fills
+ * The thresholds still exist — `unlocked` is computed from `remainingForFreePaise`
+ * and swaps the subline copy. Only the painting is gone.
  *
- * A single fill colour makes the pill look like it is loading. Instead the panel
- * moves through three stops, so the *colour itself* is a second, pre-attentive
- * read of progress:
+ * ## Why the row is `flex-start` and the text column is `flexBasis: 'auto'`
  *
- *   - **Emerald** (empty → ~45%): "keep going", the same green the app already
- *     uses for success and savings.
- *   - **Amber** (45% → 85%): "nearly there" — warm, and it does not collide with
- *     the brand gold sitting right next to it in the CTA.
- *   - **Brand gold** (85% → full): "you made it", handing off to the gold of the
- *     free-delivery state so the two read as one story rather than two.
- *
- * The stops crossfade rather than snap: two stacked panels whose opacities are
- * driven by the same `progress` value, so a basket that jumps from 40% to 90% in
- * one add fades between bands instead of blinking.
- *
- * ## The shimmer
- *
- * While the fill is growing, a slow highlight sweeps across it. It is a single
- * `translateX` on a soft white gradient, it runs only when there is room left to
- * fill, and it stops the moment delivery is unlocked — a "completed" bar does not
- * need to advertise. Under reduce-motion it is not rendered at all.
+ * Two layout bugs, both fixed here and both worth remembering:
+ *   - `space-between` distributes *leftover* space into the gaps between
+ *     children, so the summary was given 112dp while 108dp sat empty beside it.
+ *   - React Native's `flex: 1` is `flex-basis: 0%`, which sizes a column from its
+ *     available space rather than from its content, so it truncated instead of
+ *     asking for the width it needed. `flexBasis: 'auto'` + `minWidth: 0` sizes
+ *     it from the content and lets it shrink only when the row truly runs out.
  *
  * ## Propagation of presses
  *
@@ -55,6 +46,7 @@
  */
 import React, { useEffect, useMemo, useRef } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/LocalizedText';
 import { MOTION, RADII, pickProductArt } from '@zaff-it/shared/tokens';
 import { THUMBNAIL_LIMIT, type ThumbnailEntry } from './cartThumbnails';
@@ -63,11 +55,25 @@ import { ThumbnailPuff } from './ThumbnailPuff';
 /* ─────────────────────────────── palette ─────────────────────────────── */
 
 /**
- * Pill shell. A deep, slightly blue-shifted charcoal rather than pure black:
- * pure black on a cream app reads as a hole, and it kills the fill's contrast
- * because the fill has nowhere darker to go.
+ * Pill shell, sampled from the reference: `rgb(38, 40, 52)`.
+ *
+ * A deep blue-shifted navy rather than pure black. Pure black on a cream app
+ * reads as a hole. The reference's navy also picks up the bar's frosted cool
+ * tint, which is what makes the two chrome elements look like one family.
  */
-const SHELL = '#15181D';
+const SHELL = '#262834';
+/** The capsule's top edge — a hair lifted, as the reference's fall is. */
+const SHELL_TOP = '#2F3140';
+/** The foot of the capsule, deeper than the body. */
+const SHELL_BOTTOM = '#1F2129';
+
+/**
+ * Vertical gap between the pill's bottom edge and the bar's top edge.
+ *
+ * The reference separates the two capsules by a visible band of page; at 10dp
+ * they visually merged. See the `layer` style for the measurement.
+ */
+const PILL_GAP = 26;
 
 /** The CTA. Brand gold — the only saturated element in the bar's neighbourhood. */
 const ACCENT = '#FFC703';
@@ -76,16 +82,6 @@ const ACCENT_INK = '#1A1200';
 
 const TEXT_PRIMARY = '#FFFFFF';
 const TEXT_MUTED = 'rgba(255,255,255,0.60)';
-
-/** Progress bands. Index 0 is the earliest stage. */
-const BANDS = [
-  { from: '#1B7F4B', to: '#0E6B3C' }, // emerald — "keep going"
-  { from: '#8A5A12', to: '#6E4610' }, // amber — "nearly there"
-  { from: '#8A6E00', to: '#6B5500' }, // brand gold, held dark enough for white text
-] as const;
-
-/** Unlocked state. A bright emerald that reads as a full bar, not a band. */
-const UNLOCKED_FROM = '#12915A';
 
 /* ─────────────────────────────── props ─────────────────────────────── */
 
@@ -97,8 +93,15 @@ export interface StickyCartPillProps {
   /** Amount still needed for free delivery, in integer paise. 0 = unlocked. */
   remainingForFreePaise: number;
   /** Basket subtotal in integer paise. Drives the fill. */
+  /**
+   * Basket subtotal. No longer paints anything — the progress fill it used to
+   * size was removed (see the file header). Kept in the contract so the
+   * navigator's summary object keeps one shape, and so a future progress
+   * treatment has the number it needs without a prop-drilling change.
+   */
   subtotalPaise: number;
   /** Free-delivery threshold in integer paise. */
+  /** The zone's free-delivery threshold. See `subtotalPaise`. */
   freeDeliveryThresholdPaise: number;
   /** Formats paise for display — injected so the caller owns currency/locale. */
   formatPaise: (paise: number) => string;
@@ -122,7 +125,6 @@ export interface StickyCartPillProps {
    * Passing it in keeps the pill glued to the bar if the bar's height changes.
    */
   barHeight?: number;
-  /** Snap the fill and drop the shimmer. */
   reduceMotion?: boolean;
   /**
    * Pop the summary when the item count changes. Driven by the same store value
@@ -168,7 +170,7 @@ export interface StickyCartPillProps {
  * inside the pill's 56dp min-height with the ring, and it is the size at which a
  * product photo is recognisable rather than a coloured dot.
  */
-const THUMB = 34;
+const THUMB = 36;
 
 /**
  * Overlap between stacked thumbnails.
@@ -179,7 +181,7 @@ const THUMB = 34;
  * to stop truncating — and they still read as a tucked-in stack rather than as a
  * pile, because 21dp of each 34dp disc stays visible.
  */
-const THUMB_OVERLAP = 13;
+const THUMB_OVERLAP = 12;
 
 /**
  * The newest thumbnail rides the rightmost slot and the stack grows leftwards.
@@ -337,8 +339,6 @@ export function StickyCartPill({
   itemCount,
   totalPaise,
   remainingForFreePaise,
-  subtotalPaise,
-  freeDeliveryThresholdPaise,
   formatPaise,
   itemsLabel,
   deliveryHint,
@@ -374,45 +374,8 @@ export function StickyCartPill({
   }, [reduceMotionProp]);
   const reduceMotion = reduceMotionProp ?? systemReduced;
 
-  /**
-   * 0 = nothing filled, 1 = threshold met.
-   *
-   * Clamped at both ends: an empty basket must not produce a negative fraction
-   * and an oversized one must not overshoot the panel off the right edge. A
-   * threshold of 0 or less would divide by zero, so it is floored at 1 paise.
-   */
-  const targetProgress = useMemo(() => {
-    if (unlocked) return 1;
-    const threshold = Math.max(1, Math.trunc(freeDeliveryThresholdPaise));
-    const spent = Math.max(0, Math.trunc(subtotalPaise));
-    return Math.max(0, Math.min(1, spent / threshold));
-  }, [freeDeliveryThresholdPaise, subtotalPaise, unlocked]);
-
-  /**
-   * Measured pill width. The fill panel is exactly this wide and slides by it, so
-   * at 0 the panel's right edge sits on the pill's left edge — a clean empty
-   * state with no sliver of colour already showing.
-   */
-  const [pillWidth, setPillWidth] = React.useState(0);
-
-  const progress = useRef(new Animated.Value(targetProgress)).current;
   const pulse = useRef(new Animated.Value(1)).current;
-  const shimmer = useRef(new Animated.Value(0)).current;
   const previousPulseKey = useRef(pulseKey);
-
-  /* Fill movement. */
-  useEffect(() => {
-    if (reduceMotion) {
-      progress.setValue(targetProgress);
-      return;
-    }
-    Animated.timing(progress, {
-      toValue: targetProgress,
-      duration: 520,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
-  }, [progress, reduceMotion, targetProgress]);
 
   /*
    * Landing response.
@@ -443,68 +406,6 @@ export function StickyCartPill({
       useNativeDriver: true,
     }).start();
   }, [pulse, pulseKey, reduceMotion]);
-
-  /*
-   * The sheen: a soft diagonal highlight that travels across the pill's face.
-   *
-   * This is the "glass" cue on the pill itself — the pill is charcoal or emerald,
-   * not glass, so it borrows the language from the bar: a band of light crossing a
-   * surface reads as a reflective plane rather than as a flat fill.
-   *
-   * It runs *always*, not only while filling: unlike the progress shimmer (which
-   * stops at the threshold because a finished bar has nothing to advertise), this
-   * is what the surface is made of. It is slow — 4.2s a pass, with a long rest
-   * between — because a highlight that crosses too often becomes a loading state.
-   */
-  const sheen = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (reduceMotion) {
-      sheen.setValue(0);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(sheen, {
-          toValue: 1,
-          duration: 4200,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-        // Rest well outside the pill before the next pass.
-        Animated.timing(sheen, {
-          toValue: 1,
-          duration: 2600,
-          easing: Easing.linear,
-          useNativeDriver: true,
-        }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [reduceMotion, sheen]);
-
-  /* Shimmer, only while there is progress left to make. */
-  useEffect(() => {
-    if (reduceMotion || unlocked) {
-      shimmer.stopAnimation();
-      shimmer.setValue(0);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.timing(shimmer, {
-        toValue: 1,
-        duration: 2400,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      }),
-    );
-    loop.start();
-    return () => {
-      loop.stop();
-      shimmer.setValue(0);
-    };
-  }, [reduceMotion, shimmer, unlocked]);
 
   const summary = useMemo(
     () => `${itemCount} ${itemsLabel} • ${formatPaise(totalPaise)}`,
@@ -583,111 +484,21 @@ export function StickyCartPill({
 
   if (!visible || (itemCount <= 0 && presence <= 0)) return null;
 
-  /*
-   * The panel slides from one full width to the left. `useNativeDriver` cannot
-   * read `-100%`, so the distance is the measured pill width in dp. Until the
-   * first layout lands the width is 0, which parks the panel off-view and shows
-   * nothing — the correct first-frame appearance for an empty basket.
-   */
-  const FILL_TRAVEL = Math.max(1, pillWidth);
-
-  const translateX = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [-FILL_TRAVEL, 0],
-  });
-
-  /*
-   * Band crossfades. Each panel is fully opaque at its own stage and fades out
-   * as the next takes over, so a single large jump interpolates smoothly instead
-   * of snapping between colours.
-   */
-  const emeraldOpacity = progress.interpolate({
-    inputRange: [0, 0.42, 0.52],
-    outputRange: [1, 1, 0],
-    extrapolate: 'clamp',
-  });
-  const amberOpacity = progress.interpolate({
-    inputRange: [0.42, 0.52, 0.8, 0.9],
-    outputRange: [0, 1, 1, 0],
-    extrapolate: 'clamp',
-  });
-  const goldOpacity = progress.interpolate({
-    inputRange: [0.8, 0.9, 1],
-    outputRange: [0, 1, 1],
-    extrapolate: 'clamp',
-  });
-
-  const shimmerTranslate = shimmer.interpolate({
-    inputRange: [0, 1],
-    outputRange: [-160, FILL_TRAVEL],
-  });
-
-  /*
-   * The progress head rides the fill's leading edge: the panel's right edge is at
-   * `translateX + pillWidth`, so the head shares the same translation and is
-   * offset by the panel width.
-   */
-  const headTranslateX = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, FILL_TRAVEL],
-  });
-
   const content = (
     <>
-      {/* ── the fill ────────────────────────────────────────────────────── */}
-      <View style={styles.fillLayer} pointerEvents="none">
-        <Animated.View
-          style={[
-            styles.fillPanel,
-            { width: FILL_TRAVEL, transform: [{ translateX }] },
-          ]}
-        >
-          <Animated.View style={[StyleSheet.absoluteFill, styles.bandEmerald, { opacity: emeraldOpacity }]} />
-          <Animated.View style={[StyleSheet.absoluteFill, styles.bandAmber, { opacity: amberOpacity }]} />
-          <Animated.View style={[StyleSheet.absoluteFill, styles.bandGold, { opacity: goldOpacity }]} />
-
-          {/* Unlocked: one solid panel, no banding. */}
-          {unlocked ? <View style={[StyleSheet.absoluteFill, styles.bandUnlocked]} /> : null}
-
-          {/* Sweeping highlight, only while filling. */}
-          {!unlocked && !reduceMotion ? (
-            <Animated.View
-              style={[styles.shimmer, { transform: [{ translateX: shimmerTranslate }] }]}
-            />
-          ) : null}
-        </Animated.View>
-      </View>
-
       {/*
-        The sheen band. Drawn over the fill and under the content so it can never
-        wash out the summary text or the CTA. It is a 40%-white band with
-        transparent borders, i.e. a soft stripe with feathered edges rather than a
-        hard one — a hard-edged highlight looks like a rendering artefact.
+        The shell's own shading: a subtle top-to-bottom fall from a lifted navy to
+        a deeper one, plus a very soft dark at the foot so the capsule reads as a
+        solid object rather than a flat rectangle. This is the only decoration on
+        the pill and it is *shading*, not an animation — the reference's capsule
+        has exactly this kind of vertical fall and nothing else moving on it.
       */}
-      {!reduceMotion ? (
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            styles.sheen,
-            {
-              transform: [
-                { translateX: sheen.interpolate({ inputRange: [0, 1], outputRange: [-220, 520] }) },
-                // The tilt is what makes it read as a reflection rather than a
-                // wipe: it leans the way light would fall across a curved sheet.
-                { rotate: '-18deg' },
-              ],
-            },
-          ]}
-        />
-      ) : null}
-
-      {/* Hairline that traces the fill's leading edge — the "progress head". */}
-      {unlocked ? null : (
-        <Animated.View
-          style={[styles.fillHead, { transform: [{ translateX: headTranslateX }] }]}
-          pointerEvents="none"
-        />
-      )}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[SHELL_TOP, SHELL, SHELL_BOTTOM]}
+        locations={[0, 0.55, 1]}
+        style={[StyleSheet.absoluteFill, { borderRadius: 24 }]}
+      />
 
       {/* ── the content ─────────────────────────────────────────────────── */}
       <Animated.View style={[styles.row, { transform: [{ scale: pulse }] }]}>
@@ -736,7 +547,6 @@ export function StickyCartPill({
           hitSlop={8}
           style={({ pressed }) => [
             styles.cta,
-            Platform.OS === 'web' && styles.ctaWeb,
             pressed && styles.ctaPressed,
           ]}
         >
@@ -755,7 +565,17 @@ export function StickyCartPill({
       style={[
         styles.layer,
         {
-          bottom: barHeight + 10 + bottomOffset,
+          /*
+           * 26, not 10.
+           *
+           * The reference leaves a clear band of page between the pill's bottom
+           * edge and the bar's top edge — measured at 153px of a 1618px tall frame,
+           * i.e. ~9.5% of the screen, which is ~29dp on a 385x850 phone. At 10dp
+           * the two capsules touched, and since both are pale-on-cream rounded
+           * forms the gap read as a seam *inside one doubled object* rather than as
+           * space between two. That is what made the dock look duplicated.
+           */
+          bottom: barHeight + PILL_GAP + bottomOffset,
           /*
            * Two transforms, composed: `presence`'s entrance slide (owned here,
            * because only the pill knows whether it just appeared) and the bar's
@@ -771,7 +591,7 @@ export function StickyCartPill({
           ],
         },
       ]}
-      // Full-width layer for the shadow's sake, but only the pill is touchable —
+      // Full-width layer, but only the pill is touchable —
       // otherwise the gap above the bar is a dead strip.
       pointerEvents="box-none"
     >
@@ -780,15 +600,13 @@ export function StickyCartPill({
           onPress={onPress}
           accessibilityRole="summary"
           accessibilityLabel={`${summary}. ${unlocked ? deliveryUnlockedLabel : deliveryHint}`}
-          style={[styles.pill, Platform.OS === 'web' && styles.pillWeb]}
-          onLayout={(e) => setPillWidth(e.nativeEvent.layout.width)}
+          style={styles.pill}
         >
           {content}
         </Pressable>
       ) : (
         <View
-          style={[styles.pill, Platform.OS === 'web' && styles.pillWeb]}
-          onLayout={(e) => setPillWidth(e.nativeEvent.layout.width)}
+          style={styles.pill}
         >
           {content}
         </View>
@@ -809,126 +627,38 @@ const styles = StyleSheet.create({
      * the text by trimming 4dp off each side, and at this size the pill still
      * reads as inset from the bar's own 16dp edge rather than as full-bleed.
      */
-    left: 12,
-    right: 12,
+    left: 10,
+    right: 10,
     // Below the disc in stacking order: the disc must overlap the pill, never
     // the other way round.
     zIndex: 5,
   },
   pill: {
     backgroundColor: SHELL,
-    borderRadius: 20,
+    /*
+     * 24, not 20: the reference's pill is a soft capsule rather than a rounded
+     * rectangle, and at its 56dp min-height a 24dp radius is what makes the ends
+     * read as semicircles. Below ~22 the corners flatten into a card shape and the
+     * pill stops looking like a floating object.
+     */
+    borderRadius: 24,
     paddingVertical: 10,
     // Trimmed from 16/10 to make room for the 34dp discs: the pill's width is the
     // screen minus the section gutter, and it is not a number this file can grow.
     // Every dp taken here is a dp the summary keeps.
-    paddingLeft: 14,
+    paddingLeft: 12,
     paddingRight: 8,
-    minHeight: 56,
+    minHeight: 72,
     justifyContent: 'center',
-    // Clips the fill panel and its shimmer to the pill's own rounded shape.
+    // Clips the shell gradient to the pill's own rounded shape.
     // Without this the panel is a rectangle poking past the corners.
     overflow: 'hidden',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.22,
-    shadowRadius: 14,
-    elevation: 6,
-  },
-  pillWeb: {
-    // RN's native shadow* props do not paint on React Native Web, so an explicit
-    // box-shadow is the only way the pill gets depth in the browser build.
-    boxShadow: '0 6px 22px rgba(0,0,0,0.24)',
-  } as object,
-  /** Same reason, for the CTA's gold bloom. */
-  ctaWeb: {
-    boxShadow: '0 0 18px rgba(255,199,3,0.55)',
-  } as object,
 
-  /* Fill */
-  fillLayer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    // The panel is oversized and translated; clipping happens here so the
-    // shimmer can never paint outside the pill.
-    overflow: 'hidden',
-  },
-  fillPanel: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-  },
-  bandEmerald: {
-    backgroundColor: BANDS[0].from,
-  },
-  bandAmber: {
-    backgroundColor: BANDS[1].from,
-  },
-  bandGold: {
-    backgroundColor: BANDS[2].from,
-  },
-  bandUnlocked: {
-    backgroundColor: UNLOCKED_FROM,
-  },
-  shimmer: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    width: 120,
-    backgroundColor: 'rgba(255,255,255,0.10)',
-    // A soft edge rather than a hard stripe: 12dp of transparent padding either
-    // side is enough to read as light, not as a moving bar of its own.
-    borderLeftWidth: 30,
-    borderRightWidth: 30,
-    borderColor: 'transparent',
-  },
-  /**
-   * The bright leading edge of the fill. One 2dp line at the panel's right edge
-   * is what separates "a background that changes colour" from "a progress bar".
-   */
-  fillHead: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    width: 2,
-    backgroundColor: 'rgba(255,255,255,0.55)',
-  },
-
-  /* Content */
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    /**
-     * No `justifyContent` and no gaps: the three children are laid out in order
-     * and the text column is the only flexible one, so it absorbs everything the
-     * fixed-width children leave.
-     *
-     * The earlier `space-between` was the bug. It divided the row's *leftover*
-     * space into the gaps between children — so the summary was sized from its
-     * own basis and 108dp of empty gap sat beside it, which is why "7 Items •
-     * ₹221" clipped to "7 Items • ₹2…" with room to spare on the same line.
-     */
-    justifyContent: 'flex-start',
   },
   /**
    * Wide enough to cross the pill on a diagonal without its ends appearing, and
    * taller than the pill so the tilt does not cut a corner off it.
    */
-  sheen: {
-    position: 'absolute',
-    top: -40,
-    bottom: -40,
-    width: 120,
-    backgroundColor: 'rgba(255,255,255,0.10)',
-    borderLeftWidth: 40,
-    borderRightWidth: 40,
-    borderColor: 'transparent',
-  },
   /*
    * The stack. Fixed height, no flex: three 34dp discs must not stretch the pill
    * past its 56dp min-height, and the row is centre-aligned so they sit on the
@@ -992,7 +722,7 @@ const styles = StyleSheet.create({
   },
   overflowText: {
     color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: -0.2,
   },
@@ -1011,6 +741,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: THUMBNAIL_LIMIT + 2,
   },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    /**
+     * No `justifyContent` and no gaps: the three children are laid out in order
+     * and the text column is the only flexible one, so it absorbs everything the
+     * fixed-width children leave.
+     *
+     * The earlier `space-between` was the bug. It divided the row's *leftover*
+     * space into the gaps between children — so the summary was sized from its
+     * own basis and 108dp of empty gap sat beside it, which is why "7 Items •
+     * ₹221" clipped to "7 Items • ₹2…" with room to spare on the same line.
+     */
+    justifyContent: 'flex-start',
+  },
+
   textCol: {
     /**
      * The summary is the primary read: it takes the row's leftover width and
@@ -1039,13 +785,26 @@ const styles = StyleSheet.create({
     // three 34dp discs and a 150dp CTA at 385dp of width. At 14 the total clipped
     // on the reference's own figures ("7 Items • ₹530"); 13.5 fits it whole,
     // which is the only thing that matters for a number the user is reading.
-    fontSize: 13.5,
+    fontSize: 15,
     fontWeight: '700',
     letterSpacing: 0.05,
     fontVariant: ['tabular-nums'],
   },
   subline: {
     color: TEXT_MUTED,
+    /*
+     * 11, sized from the hard measurement rather than by eye.
+     *
+     * On a 385dp screen the pill is 365dp wide; the disc takes 84dp of the row
+     * and the CTA 90dp, which leaves the text column 163dp. "✓ Free delivery
+     * unlocked" at the previous 12px needs 167.8dp — an 14.8dp deficit that
+     * truncated the line to "Free delivery unloc…". At 11px the same string needs
+     * ~154dp and fits with room to spare.
+     *
+     * Shrinking the type is the honest fix here: the alternatives were dropping
+     * the ✓ (loses the state cue), shortening the copy (the founder's copy is
+     * fixed), or clipping a thumbnail (loses an item from the receipt).
+     */
     fontSize: 11,
     fontWeight: '500',
     marginTop: 2,
@@ -1073,8 +832,8 @@ const styles = StyleSheet.create({
      * more to add. The label keeps its own 44dp touch height, so nothing about
      * targetability changes.
      */
-    paddingHorizontal: 11,
-    height: 40,
+    paddingHorizontal: 10,
+    height: 50,
     // Fixed: the CTA's width must not be negotiated with the text beside it.
     flexShrink: 0,
     alignItems: 'center',
@@ -1085,11 +844,7 @@ const styles = StyleSheet.create({
      * on an otherwise matte surface. Same-hue shadow, not black: a dark shadow
      * would drop it into the pill, a gold one lifts it off.
      */
-    shadowColor: ACCENT,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.55,
-    shadowRadius: 12,
-    elevation: 8,
+
     ...Platform.select({
       web: { transitionDuration: `${MOTION.fast}ms` } as object,
       default: {},
@@ -1101,7 +856,7 @@ const styles = StyleSheet.create({
   },
   ctaText: {
     color: ACCENT_INK,
-    fontSize: 12.5,
+    fontSize: 13,
     fontWeight: '800',
     letterSpacing: 0.1,
   },
