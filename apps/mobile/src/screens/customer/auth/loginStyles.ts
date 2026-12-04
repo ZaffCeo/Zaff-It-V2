@@ -335,6 +335,18 @@ export const styles = StyleSheet.create({
   resendText: { fontSize: 12.5, fontWeight: '800', color: GOLD_DEEP },
 
   // Trust strip
+  channelRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  channelChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.12)',
+  },
+  channelChipActive: { borderColor: '#B8860B', backgroundColor: 'rgba(184,134,11,0.10)' },
+  channelChipText: { fontSize: 12, fontWeight: '700', opacity: 0.6 },
+  channelChipTextActive: { opacity: 1 },
+  emailWrap: { marginTop: 10 },
   noSmsCard: {
     marginTop: 12,
     padding: 12,

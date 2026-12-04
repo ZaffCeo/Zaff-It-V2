@@ -163,11 +163,19 @@ export const LoginOtpScreen: React.FC = () => {
   const [passkeyError, setPasskeyError] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [phoneFocused, setPhoneFocused] = useState(false);
+  // Email fallback. India's DLT registration gates SMS delivery by weeks, so a
+  // launch that can ONLY do phone OTP has a hard dependency on paperwork
+  // finishing. Supabase's email OTP is already enabled on the project and needs
+  // no provider, so it is the second door — same code boxes, different channel.
+  const [channel, setChannel] = useState<'phone' | 'email'>('phone');
+  const [email, setEmail] = useState('');
 
   // 6-box OTP: per-box focus tracking. Slots keep POSITIONAL gaps — joining
   // away empties made box-3 delete shift digits 4-6 left (CR major fix).
   const otpRefs = useRef<Array<TextInput | null>>([]);
   const [otpBoxFocus, setOtpBoxFocus] = useState<number>(-1);
+  // 6 digits for SMS, 8 for Supabase's default email template.
+  const otpLen = channel === 'email' ? 8 : 6;
   const [otpSlots, setOtpSlots] = useState<string[]>(() => Array<string>(6).fill(''));
   // Last code auto-submitted — a rejected wrong code stays remembered, so
   // correcting any digit (without deleting) re-arms auto-verify (CR minor fix).
@@ -179,11 +187,11 @@ export const LoginOtpScreen: React.FC = () => {
   const lastDigitKeyRef = useRef<{ ch: string; t: number } | null>(null);
 
   const otpJoined = otpSlots.every(Boolean) ? otpSlots.join('') : '';
-  const isOtpValid = otpJoined.length === 6;
+  const isOtpValid = otpJoined.length === otpLen;
 
   const tryAutoSubmit = (slots: string[]) => {
     const code = slots.every(Boolean) ? slots.join('') : '';
-    if (code.length === 6 && code !== lastSubmittedRef.current && !loading) {
+    if (code.length === otpLen && code !== lastSubmittedRef.current && !loading) {
       lastSubmittedRef.current = code;
       handleVerifyOtp(code);
     }
@@ -211,8 +219,42 @@ export const LoginOtpScreen: React.FC = () => {
     }
   };
 
+  const handleSendOtpEmail = async () => {
+    setErrorMsg(null);
+    const addr = email.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(addr)) {
+      setErrorMsg('Enter a valid email address.');
+      return;
+    }
+    if (!isSupabaseConfigured()) {
+      setErrorMsg('Backend is not configured. Set EXPO_PUBLIC_SUPABASE_URL.');
+      return;
+    }
+    setResendIn(60);
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOtp({ email: addr });
+      if (error) {
+        setErrorMsg(error.message);
+        return;
+      }
+      lastSubmittedRef.current = null;
+      // Supabase's email OTP default template sends EIGHT digits, not six.
+      setOtpSlots(Array<string>(8).fill(''));
+      setStep('otp');
+    } catch {
+      setErrorMsg(t.errorGeneric);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSendOtp = async () => {
     setErrorMsg(null);
+    if (channel === 'email') {
+      await handleSendOtpEmail();
+      return;
+    }
     if (!isPhoneValid) {
       setErrorMsg(t.invalidPhoneError);
       return;
@@ -233,7 +275,7 @@ export const LoginOtpScreen: React.FC = () => {
         setErrorMsg(error.message);
         return;
       }
-      setOtpSlots(Array<string>(6).fill(''));
+      setOtpSlots(Array<string>(otpLen).fill(''));
       lastSubmittedRef.current = null;
       setStep('otp');
     } catch {
@@ -246,8 +288,14 @@ export const LoginOtpScreen: React.FC = () => {
   const handleVerifyOtp = async (overrideOtp?: unknown) => {
     setErrorMsg(null);
     const code = (typeof overrideOtp === 'string' ? overrideOtp : otpJoined).trim();
-    if (code.length !== 6) {
+    const expectedLen = channel === 'email' ? 8 : 6;
+    if (code.length !== expectedLen) {
       setErrorMsg(t.invalidOtpError);
+      return;
+    }
+    if (channel === 'email' && !email.trim()) {
+      setErrorMsg('Enter your email address again.');
+      setStep('phone');
       return;
     }
 
@@ -259,11 +307,18 @@ export const LoginOtpScreen: React.FC = () => {
 
     setLoading(true);
     try {
-      const { data, error } = await supabase.auth.verifyOtp({
-        phone: normalizedPhone,
-        token: code,
-        type: 'sms',
-      });
+      const { data, error } =
+        channel === 'email'
+          ? await supabase.auth.verifyOtp({
+              email: email.trim(),
+              token: code,
+              type: 'email',
+            })
+          : await supabase.auth.verifyOtp({
+              phone: normalizedPhone,
+              token: code,
+              type: 'sms',
+            });
       if (error) {
         setErrorMsg(error.message);
         return;
@@ -621,7 +676,7 @@ export const LoginOtpScreen: React.FC = () => {
               {step === 'options'
                 ? 'Sign in to continue shopping in Makrana & Borawar'
                 : step === 'otp'
-                  ? `${t.loginHeroOtpA} +91 ${phoneDigits}`
+                  ? `${t.loginHeroOtpA} ${channel === 'email' ? email.trim() : `+91 ${phoneDigits}`}`
                   : t.loginHeroSubPhone}
             </Text>
             <Svg width={92} height={9} style={styles.welcomeSwoosh}>
@@ -730,13 +785,17 @@ export const LoginOtpScreen: React.FC = () => {
                   <Text style={styles.backLinkText}>Back</Text>
                 </Pressable>
 
-                <Text style={styles.fieldLabel}>{t.phoneLabel}</Text>
+                <Text style={styles.fieldLabel}>
+                  {channel === 'email' ? 'Sign in with email' : t.phoneLabel}
+                </Text>
                 <View
                   style={[
                     styles.phoneRow,
                     phoneFocused && styles.phoneRowFocused,
                     errorMsg !== null && styles.phoneRowError,
+                    channel === 'email' && { opacity: 0.45 },
                   ]}
+                  pointerEvents={channel === 'email' ? 'none' : 'auto'}
                 >
                   <Text style={styles.countryCode} numberOfLines={1}>
                     +91
@@ -761,15 +820,87 @@ export const LoginOtpScreen: React.FC = () => {
                   ) : null}
                 </View>
 
+                {/*
+                 * Second door. DLT gates SMS by weeks; email OTP is already
+                 * enabled on the project and needs no provider, so a customer
+                 * who cannot receive an SMS can still sign in today.
+                 */}
+                <View style={styles.channelRow}>
+                  <Pressable
+                    onPress={() => {
+                      setChannel('phone');
+                      setErrorMsg(null);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Sign in with phone"
+                    style={[
+                      styles.channelChip,
+                      channel === 'phone' && styles.channelChipActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.channelChipText,
+                        channel === 'phone' && styles.channelChipTextActive,
+                      ]}
+                    >
+                      Phone
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => {
+                      setChannel('email');
+                      setErrorMsg(null);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Sign in with email"
+                    style={[
+                      styles.channelChip,
+                      channel === 'email' && styles.channelChipActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.channelChipText,
+                        channel === 'email' && styles.channelChipTextActive,
+                      ]}
+                    >
+                      Email
+                    </Text>
+                  </Pressable>
+                </View>
+
+                {channel === 'email' ? (
+                  <View style={styles.emailWrap}>
+                    <TextInput
+                      value={email}
+                      onChangeText={setEmail}
+                      placeholder="you@example.com"
+                      placeholderTextColor={INK_SOFT}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      returnKeyType="done"
+                      onSubmitEditing={handleSendOtp}
+                      style={styles.input}
+                      accessibilityLabel="Email address"
+                    />
+                  </View>
+                ) : null}
+
                 <PrimaryButton
-                  label={t.sendOtpBtn}
+                  label={channel === 'email' ? 'Email me a code' : t.sendOtpBtn}
                   onPress={handleSendOtp}
                   loading={loading}
                   disabled={!isPhoneValid}
                   mode="light"
                   icon="chatbubble-ellipses-outline"
                 />
-                <Text style={styles.hint}>{t.loginHintPrivacy}</Text>
+                <Text style={styles.hint}>
+                  {channel === 'email'
+                    ? 'The code arrives by email. Never share it.'
+                    : t.loginHintPrivacy}
+                </Text>
               </View>
             ) : null}
 
@@ -783,11 +914,13 @@ export const LoginOtpScreen: React.FC = () => {
                   <Pressable
                     onPress={() => setStep('phone')}
                     accessibilityRole="button"
-                    accessibilityLabel="Change phone number"
+                    accessibilityLabel={channel === 'email' ? 'Change email address' : 'Change phone number'}
                     style={styles.textLinkBtn}
                     hitSlop={8}
                   >
-                    <Text style={styles.textLinkLabel}>{t.changePhoneBtn}</Text>
+                    <Text style={styles.textLinkLabel}>
+                      {channel === 'email' ? 'Change email' : t.changePhoneBtn}
+                    </Text>
                   </Pressable>
                 </View>
 
