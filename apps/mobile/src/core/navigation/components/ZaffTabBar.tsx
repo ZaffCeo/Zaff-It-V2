@@ -445,13 +445,14 @@ export function ZaffTabBar({
             No frosted sheet.
 
             The reference's bar is a flat cream petal — there is no backdrop blur
-            behind it and no tint over it. `ZaffBarGlass` (a `BlurView` plus a 26%
-            white tint, clipped to the path) was the grey band that kept appearing
-            across the top of the bar: it blurred the product cards behind the
-            dock and then washed them with white, so a card's cream came through as
-            blue-grey. Against the flat cream fill it read as a second, dirtier
-            surface stacked on the bar — which is exactly what made the dock look
-            doubled.
+            behind it and no tint over it. An earlier frosted sheet (a `BlurView`
+            plus a 26% white tint, clipped to the path) was the grey band that kept
+            appearing across the top of the bar: it blurred the product cards
+            behind the dock and then washed them with white, so a card's cream came
+            through as blue-grey. Against the flat cream fill it read as a second,
+            dirtier surface stacked on the bar — which is exactly what made the dock
+            look doubled. That component is gone; this comment is the record of why
+            the blur does not come back.
 
             The shape is unchanged; only the glass is gone.
           */}
@@ -558,10 +559,9 @@ function BarSurfaceDefs({ tone }: { tone: 'cream' | 'dark' }): React.ReactElemen
    * but the bar reads as a solid sheet with a feathered top rather than as a
    * gradient. Anything above 12% is the reading surface and stays solid.
    *
-   * Behind the band sits `ZaffBarGlass`: a real backdrop blur clipped to this
-   * same path. The fade and the blur are what make it read as glass — the fade
-   * stops the edge being a hard line, the blur is what the eye reads as
-   * depth — so neither alone is the effect.
+   * Nothing sits behind the band: no blur layer, no tint. The fade alone is the
+   * edge treatment — it stops the top of the bar being a hard horizontal line
+   * where it meets the feed.
    */
   /*
    * Warm cream, NOT white.
