@@ -160,7 +160,20 @@ export const OrdersAndSupportScreen: React.FC = () => {
 
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  /**
+   * Two failures, two channels — see `useScreenLoad` for the reasoning.
+   *
+   * `loadErrorMsg` is written only by `loadOrders`. `actionErrorMsg` is written
+   * by the order lifecycle (cancel/refund), the support-ticket hook and the
+   * return-request hook, which is what their `setScreenError` prop is.
+   *
+   * Before this split, one string carried both: cancelling an order showed its
+   * failure in the same banner as "orders could not load", and a successful
+   * refresh wiped a failure the customer still needed to read.
+   */
+  const [loadErrorMsg, setLoadErrorMsg] = useState<string | null>(null);
+  const [actionErrorMsg, setActionErrorMsg] = useState<string | null>(null);
+  const setErrorMsg = setActionErrorMsg;
   // Session phone first (instant, offline-safe); profile fetch only refines it.
   const [billCustomer, setBillCustomer] = useState<BillCustomer>({
     name: null,
@@ -226,7 +239,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
-    setErrorMsg(null);
+    setLoadErrorMsg(null);
 
     if (!isSupabaseConfigured() || userId === null) {
       // Honest empty state. This used to load FALLBACK_ORDERS (invented
@@ -278,7 +291,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
         .limit(25);
 
       if (error) {
-        setErrorMsg(error.message);
+        setLoadErrorMsg(error.message);
         // No fabricated rows on failure — the banner already says what broke.
         setOrders([]);
       } else if (data && data.length > 0) {
@@ -414,7 +427,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
         setOpenReturns({});
       }
     } catch {
-      setErrorMsg('Unable to fetch your orders. Please try again.');
+      setLoadErrorMsg('Unable to fetch your orders. Please try again.');
       setOrders([]);
     } finally {
       setLoading(false);
@@ -584,11 +597,26 @@ export const OrdersAndSupportScreen: React.FC = () => {
           </View>
         ) : null}
 
-        {errorMsg !== null ? (
+        {/*
+          Load failure: explains why the list is empty, so it carries the retry.
+          Action failure: something the customer tapped did not go through; it
+          does not make the (possibly fine) list wrong and must not offer
+          "Retry" as if re-reading orders would fix a failed cancellation.
+        */}
+        {loadErrorMsg !== null ? (
           <ErrorRetryBanner
-            message={errorMsg}
+            message={loadErrorMsg}
             retryLabel="Retry"
             onRetry={loadOrders}
+            mode="light"
+          />
+        ) : null}
+
+        {actionErrorMsg !== null ? (
+          <ErrorRetryBanner
+            message={actionErrorMsg}
+            retryLabel="Dismiss"
+            onRetry={() => setActionErrorMsg(null)}
             mode="light"
           />
         ) : null}
