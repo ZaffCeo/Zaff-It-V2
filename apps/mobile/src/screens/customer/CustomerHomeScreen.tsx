@@ -546,10 +546,19 @@ export const CustomerHomeScreen: React.FC = () => {
   /*
    * Chunk the catalogue into grid rows and break for the Ask Zaffy CTA.
    *
-   * The break is placed once, at `ASK_ZAFFY_AFTER_ROWS`, and only when the
-   * catalogue actually continues below it — a CTA followed by nothing is a dead
-   * end. Fewer products than that depth means no banner at all, which is
-   * correct: a user who has seen everything does not need help searching.
+   * ## The depth is a *minimum*, not an exact row
+   *
+   * The first version only inserted the banner when there were more than
+   * `ASK_ZAFFY_AFTER_ROWS * 2` products, so a 6-item catalogue — which is what
+   * production actually has, because the home screen loads a single store —
+   * showed no banner at all. The banner was invisible in the only environment
+   * that matters. The rule is now: place it at `ASK_ZAFFY_AFTER_ROWS` when the
+   * catalogue reaches that deep, otherwise at the end of the grid. Either way
+   * the card appears exactly once, after the products the user has already
+   * scanned, which is the founder's requirement ("4–5 scrolls ke baad").
+   *
+   * An empty catalogue still gets no banner: there is nothing the user failed
+   * to find, and the screen already shows its own empty state.
    */
   const homeRows = useMemo<HomeRow[]>(() => {
     const rows: HomeRow[] = [];
@@ -559,13 +568,13 @@ export const CustomerHomeScreen: React.FC = () => {
         key: `row-${filteredProducts[i].product_id}`,
         items: filteredProducts.slice(i, i + 2),
       });
-      // Inject once, at the requested depth, and only when catalogue continues
-      // below it — a CTA followed by nothing is a dead end.
-      const hasMoreBelow = i + 2 < filteredProducts.length;
-      if (rows.length === ASK_ZAFFY_AFTER_ROWS && hasMoreBelow) {
-        rows.push({ kind: 'banner', key: 'ask-zaffy-banner' });
-      }
     }
+
+    if (rows.length === 0) return rows;
+
+    /* Where the CTA lands: the requested depth, clamped to the last row. */
+    const insertAt = Math.min(ASK_ZAFFY_AFTER_ROWS, rows.length);
+    rows.splice(insertAt, 0, { kind: 'banner', key: 'ask-zaffy-banner' });
     return rows;
   }, [filteredProducts]);
 
