@@ -26,6 +26,10 @@ jobs:
   check:
     name: Are the deploy secrets visible?
     runs-on: ubuntu-latest
+    # Must reference the same environment the deploy job does, or it would
+    # report "missing" for secrets that are perfectly well configured — exactly
+    # the confusion this workflow exists to remove.
+    environment: Cloudflare
     steps:
       - name: Report secret presence (length + prefix only)
         env:
