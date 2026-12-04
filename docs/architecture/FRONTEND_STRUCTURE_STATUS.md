@@ -94,15 +94,28 @@ should be its own approved stage, screen by screen — not a repo-wide sweep.
 ## Testing reality
 
 `node --test` over pure logic and source-string assertions: **134 tests**.
-Jest + React Native Testing Library are **not installed**, so there are **no
-render tests**. That is the structural weak point of this codebase: a refactor
-that breaks a screen's render tree cannot be caught by the suite.
+There are still **no render tests**, and that remains the structural weak point:
+a refactor that breaks a screen's render tree cannot be caught by the suite.
 
-The compensating control used during the home-screen stages was a live browser
-harness (headless Chromium at 385×850, measuring offsets and tab contents).
-It is the reason the layout was provably unchanged at `off 3630 / sh 4215` after
-every step. It is not in the repo yet; putting render tests in its place is the
-top testing priority.
+**Jest was attempted and abandoned.** `jest-expo@58` works, but the hoisted
+`react-native@0.86.3` install in this workspace is incomplete — `node_modules/
+react-native/src/` contains only `private/` and `types/`, so
+`@react-native/jest-preset` cannot resolve `react-native/asset-registry` or
+`react-native/setup-env`. That is an install/dedup problem, not a code problem,
+and fixing it is its own task.
+
+**What replaced it: `scripts/smoke-web.mjs`.** The browser harness that verified
+every home-screen stage now lives in the repo, wired to `npm run smoke:web` and
+in CI as a non-blocking job. It renders the static export at 385×850 and asserts:
+
+- the feed's offset inside the scroller (3630 baseline, tolerance ±50),
+- total scroll height,
+- **that all four bottom tabs actually switch**, not just that they exist.
+
+That last assertion is the one the unit suite structurally cannot make. It was
+proven to work: removing all four `box-none` layers from the dock made three of
+four tabs dead, and the harness reported exactly that and nothing else —
+`only 1/4 tabs switched`.
 
 ## Guardrails that exist
 

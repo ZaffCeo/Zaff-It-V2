@@ -28,7 +28,8 @@
     "arch:report": "depcruise apps/mobile/src packages/shared/src --config .dependency-cruiser.cjs --output-type err-long",
     "arch:graph": "depcruise apps/mobile/src --config .dependency-cruiser.cjs --output-type dot | dot -T svg > docs/architecture/dependency-graph.svg",
     "format:check": "prettier --check \"apps/mobile/src/**/*.{ts,tsx}\" \"packages/shared/src/**/*.ts\"",
-    "format:write": "prettier --write \"apps/mobile/src/**/*.{ts,tsx}\" \"packages/shared/src/**/*.ts\""
+    "format:write": "prettier --write \"apps/mobile/src/**/*.{ts,tsx}\" \"packages/shared/src/**/*.ts\"",
+    "smoke:web": "node scripts/smoke-web.mjs"
   },
   "engines": {
     "node": ">=20.0.0"
