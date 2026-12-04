@@ -18,7 +18,7 @@ import { Text, TextInput } from '@/components/LocalizedText';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { BRAND_COLORS, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SURFACE_CREAM, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
 
 import { Search, Mic, ScanText, X, Clock3, ArrowUpLeft, ShoppingBag, Store, Wrench, Sparkles } from 'lucide-react-native';
 
@@ -604,7 +604,9 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 10,
-    backgroundColor: 'SURFACE_CREAM.cream',
+    // Was the quoted string 'SURFACE_CREAM.cream', which RN silently dropped:
+    // an unparseable colour, so the icon chip had no background at all.
+    backgroundColor: SURFACE_CREAM.cream,
     alignItems: 'center',
     justifyContent: 'center',
   },

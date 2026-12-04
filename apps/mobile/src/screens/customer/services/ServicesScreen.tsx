@@ -383,7 +383,7 @@ export const ServicesScreen: React.FC = () => {
       </View>
 
       {/* Trust strip */}
-      <View style={[styles.trustStrip, { backgroundColor: dark ? 'rgba(255,199,3,0.08)' : 'SURFACE_CREAM.cream' }]}>
+      <View style={[styles.trustStrip, { backgroundColor: dark ? 'rgba(255,199,3,0.08)' : SURFACE_CREAM.cream }]}>
         <Ionicons name="shield-checkmark" size={14} color={BRAND_COLORS.goldInkDeep} />
         <Text style={styles.trustText}>
           Payment is captured after the job is marked complete — the booking is confirmed first
