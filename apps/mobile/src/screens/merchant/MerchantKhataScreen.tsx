@@ -11,7 +11,7 @@
  * no credit ledger surface, so the screen shows only what the platform truly
  * tracks (payment-mode split + settlement ledger states).
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -32,6 +32,7 @@ import {
 } from '@zaff-it/shared/tokens';
 
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
+import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { MerchantKhataCard } from '@/features/merchant/components/MerchantKhataCard';
 import { MerchantSettlementCard } from '@/features/merchant/components/MerchantSettlementCard';
@@ -157,41 +158,32 @@ const SplitBars: React.FC<{
 };
 
 export const MerchantKhataScreen: React.FC = () => {
-  const [detail, setDetail] = useState<KhataDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   // merchant surfaces are dark-themed (matches the dashboard cards)
   const isDark = true;
   const surface = isDark ? SURFACE_DARK : SURFACE_LIGHT;
 
-  const load = useCallback(async () => {
-    if (!isSupabaseConfigured()) {
-      setErrorMsg('Khata needs the Zaff-It backend. Check your connection.');
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setErrorMsg(null);
-    try {
-      const { data, error } = await supabase.rpc('merchant_khata_detail', {
-        p_days: 7,
-      });
-      if (error) {
-        setErrorMsg(error.message);
-        setDetail(null);
-        return;
+  /**
+   * `detail` stays null on every failure path: the screen only shows the ledger
+   * once it has one, so an error never sits on top of stale figures.
+   */
+  const khata = useAsyncData<KhataDetail | null>({
+    initial: null,
+    load: useCallback(async () => {
+      if (!isSupabaseConfigured()) {
+        throw new Error('Khata needs the Zaff-It backend. Check your connection.');
       }
-      setDetail((data ?? null) as KhataDetail | null);
-    } catch {
-      setErrorMsg('Something went wrong. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+      // throwOnError keeps the server's own line ("permission denied for
+      // function merchant_khata_detail") instead of flattening it.
+      const { data } = await supabase
+        .rpc('merchant_khata_detail', { p_days: 7 })
+        .throwOnError();
+      return (data ?? null) as KhataDetail | null;
+    }, []),
+  });
+  const detail = khata.data;
+  const loading = khata.loading;
+  const errorMsg = khata.error;
+  const { reload: load } = khata;
 
   const headerTitle = 'Khata Ledger';
   const todayTotal = detail ? detail.today_cash_paise + detail.today_online_paise : 0;

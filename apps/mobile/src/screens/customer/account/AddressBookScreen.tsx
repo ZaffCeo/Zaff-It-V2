@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,6 +7,7 @@ import { useNavigation } from '@react-navigation/native';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { MAKRANA_CENTER, isMakranaServiceable } from '@/shared/utils/serviceability';
 import {
   EmptyState,
@@ -58,9 +59,6 @@ export const AddressBookScreen: React.FC = () => {
 
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
 
-  const [addresses, setAddresses] = useState<SavedAddress[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [deliveryInstructions, setDeliveryInstructions] = useState('');
 
   // Add Address Modal + OSM Nominatim Search
@@ -84,53 +82,43 @@ export const AddressBookScreen: React.FC = () => {
   const [saving, setSaving] = useState(false);
 
 
-  const loadAddresses = useCallback(async () => {
-    setLoading(true);
-    setErrorMsg(null);
+  /**
+   * The book loads as one list, and a failed read must leave it EMPTY rather
+   * than show demo rows — a customer would otherwise think a stranger's address
+   * is their saved one. `initial: []` plus a throw gives exactly that: an error
+   * never sits next to entries that do not belong to this account.
+   */
+  const book = useAsyncData<SavedAddress[]>({
+    initial: [],
+    load: useCallback(async () => {
+      // Guest / unconfigured: an empty book, never demo rows. Pre-loading a fake
+      // "Home" with +91 9876543210 tells a first-time visitor we already know
+      // where they live — and a signed-in customer with zero addresses saw the
+      // same phantom entries instead of the add-address prompt.
+      if (!isSupabaseConfigured() || userId === null) return [];
 
-    // Guest / unconfigured: an empty book, never demo rows. Pre-loading a fake
-    // "Home" with +91 9876543210 tells a first-time visitor we already know
-    // where they live — and a signed-in customer with zero addresses saw the
-    // same phantom entries instead of the add-address prompt.
-    if (!isSupabaseConfigured() || userId === null) {
-      setAddresses([]);
-      setLoading(false);
-      return;
-    }
-
-    try {
-      const { data, error } = await supabase
+      // AUDIT B3: demo/dev ids never reach uuid-filtered queries.
+      const uuidOk = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId);
+      const { data } = await supabase
         .from('addresses')
         .select(
           'id, label, recipient_name, phone, line1, line2, landmark, city, state, pincode, lat, lng, is_default',
         )
-        // AUDIT B3: demo/dev ids never reach uuid-filtered queries.
-        .eq('user_id', /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId) ? userId : '00000000-0000-0000-0000-000000000000')
+        .eq('user_id', uuidOk ? userId : '00000000-0000-0000-0000-000000000000')
         .order('is_default', { ascending: false })
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .throwOnError();
 
-      if (error) {
-        // Never substitute demo rows for a failed read — the customer would
-        // then think a stranger's address is their saved one.
-        setErrorMsg(error.message);
-        setAddresses([]);
-      } else if (data && data.length > 0) {
-        setAddresses(data as SavedAddress[]);
-      } else {
-        // Real account, no saved address yet: show the empty state, not demo data.
-        setAddresses([]);
-      }
-    } catch {
-      setErrorMsg('Unable to load saved addresses. Pull down to retry.');
-      setAddresses([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    loadAddresses();
-  }, [loadAddresses]);
+      // Real account with no saved address yet arrives as [] here — the empty
+      // state, not demo data.
+      return (data ?? []) as SavedAddress[];
+    }, [userId]),
+  });
+  const addresses = book.data;
+  const loading = book.loading;
+  const errorMsg = book.error;
+  const { setData: setAddresses } = book;
+  const loadAddresses = book.reload;
 
   const handleSelectAddress = (addr: SavedAddress) => {
     const serviceable = isMakranaServiceable({ city: addr.city, pincode: addr.pincode, lat: addr.lat, lng: addr.lng });

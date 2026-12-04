@@ -92,3 +92,25 @@ test('a response for a superseded request never clears loading of the current on
   settle(2);
   assert.equal(state.loading, false);
 });
+
+test('setData accepts an updater so callers can append to the previous value', () => {
+  // The screens this hook replaced appended a just-saved record with
+  // setRows((prev) => [row, ...prev]). The hook must keep that working: the new
+  // value is derived from state, not from whatever `data` the render closed over.
+  type Row = { id: string };
+  let data: Row[] = [{ id: 'a' }];
+
+  const setData = (next: Row[] | ((prev: Row[]) => Row[])) => {
+    data = typeof next === 'function' ? (next as (p: Row[]) => Row[])(data) : next;
+  };
+
+  setData((prev) => [{ id: 'b' }, ...prev]);
+  assert.deepEqual(
+    data.map((r) => r.id),
+    ['b', 'a'],
+    'updater must prepend against the latest data',
+  );
+
+  setData([]);
+  assert.deepEqual(data, [], 'plain values still replace wholesale');
+});

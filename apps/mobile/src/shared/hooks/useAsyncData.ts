@@ -54,8 +54,16 @@ export type AsyncData<T> = {
   error: string | null;
   /** Re-run `load`. Never throws: failures land in `error`. */
   reload: () => Promise<void>;
-  /** Replace `data` locally (optimistic update) without touching the loader. */
-  setData: (next: T) => void;
+  /**
+   * Replace `data` locally (optimistic update) without touching the loader.
+   *
+   * Accepts an updater function the same way `useState` does, because the
+   * screens this replaced used `setRows((prev) => [row, ...prev])` — appending a
+   * just-saved record. Taking the previous value from state instead of from the
+   * render's closure keeps that append correct when the save resolves after
+   * another render has already changed the list.
+   */
+  setData: (next: T | ((prev: T) => T)) => void;
   /** Clear the error without reloading — for dismissible banners. */
   clearError: () => void;
 };
@@ -150,7 +158,9 @@ export function useAsyncData<T>({
     // what makes a re-created loader (a new `userId`, say) refetch.
   }, [reload]);
 
-  const setData = useCallback((next: T) => setDataState(next), []);
+  const setData = useCallback((next: T | ((prev: T) => T)) => {
+    setDataState((prev) => (typeof next === 'function' ? (next as (p: T) => T)(prev) : next));
+  }, []);
   const clearError = useCallback(() => setError(null), []);
 
   return { data, loading, error, reload, setData, clearError };
