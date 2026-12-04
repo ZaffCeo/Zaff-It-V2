@@ -35,6 +35,7 @@ import { ServiceJobsScreen } from '@/screens/customer/services/ServiceJobsScreen
 import { MerchantRegistrationScreen } from '@/screens/customer/merchant/MerchantRegistrationScreen';
 import { MerchantKhataScreen } from '@/screens/merchant/MerchantKhataScreen';
 import { MerchantInventoryScreen } from '@/screens/merchant/MerchantInventoryScreen';
+import { MerchantDashboardScreen } from '@/screens/merchant/MerchantDashboardScreen';
 import { MerchantOrdersScreen } from '@/screens/merchant/MerchantOrdersScreen';
 import { MerchantAdsScreen } from '@/screens/merchant/MerchantAdsScreen';
 import { RiderShiftKycScreen } from '@/screens/rider/RiderShiftKycScreen';
@@ -284,6 +285,19 @@ const MerchantTabs: React.FC = () => (
     tabBar={(props) => <PremiumTabBar {...props} />}
     screenOptions={{ headerShown: false }}
   >
+    {/*
+      "Today" is the merchant's first screen. A shopkeeper opening the app in
+      the morning wants one question answered — what is today doing, and is
+      anything late? — before a list of individual orders. The dashboard was
+      fully built (852 lines) and never mounted anywhere, so this is also the
+      only place that data could have appeared.
+    */}
+    <MerchantTab.Screen
+      name="MerchantDashboard"
+      options={{ title: 'Today' }}
+    >
+      {() => <MerchantDashboardScreen />}
+    </MerchantTab.Screen>
     <MerchantTab.Screen
       name="MerchantOrders"
       options={{ title: 'Orders' }}
@@ -294,7 +308,7 @@ const MerchantTabs: React.FC = () => (
       name="MerchantCatalog"
       options={{ title: 'Inventory' }}
     >
-      {() => <MerchantInventoryScreen initialState="ready" />}
+      {() => <MerchantInventoryScreen />}
     </MerchantTab.Screen>
     <MerchantTab.Screen
       name="MerchantKhata"

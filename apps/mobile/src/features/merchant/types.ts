@@ -34,3 +34,40 @@ export interface MerchantOrderRecord {
   items: MerchantOrderItemLine[];
   rejectReason?: string;
 }
+
+// ── Inventory ────────────────────────────────────────────────────────────────
+
+export type StockFilter = 'all' | 'low_stock' | 'out_of_stock';
+
+export interface StoreProductItem {
+  id: string;
+  sku: string;
+  name: string;
+  unitLabel: string;
+  pricePaise: number;
+  on_hand: number;
+  reserved: number;
+  lowStockThreshold: number;
+}
+export type ScreenLoadState = 'ready' | 'loading' | 'empty' | 'error';
+
+export interface MerchantDashboardMetrics {
+  storeId: string;
+  storeName: string;
+  locality: string;
+  isOpen: boolean;
+  todayOrdersTotal: number;
+  pendingOrdersCount: number;
+  packingOrdersCount: number;
+  dispatchedOrdersCount: number;
+  deliveredOrdersCount: number;
+  todayRevenuePaise: number;
+  upiRevenuePaise: number;
+  codRevenuePaise: number;
+  activeSlaSecondsRemaining: number;
+  targetPrepMinutes: number;
+  dynamicEtaMin: number;
+  dynamicEtaMax: number;
+  lastUpdatedLabel: string;
+}
+

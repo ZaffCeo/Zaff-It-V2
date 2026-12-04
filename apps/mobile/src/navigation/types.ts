@@ -58,6 +58,7 @@ export type CustomerTabParamList = {
 };
 
 export type MerchantTabParamList = {
+  MerchantDashboard: undefined;
   MerchantOrders: undefined;
   MerchantAds: undefined;
   MerchantCatalog: undefined;
