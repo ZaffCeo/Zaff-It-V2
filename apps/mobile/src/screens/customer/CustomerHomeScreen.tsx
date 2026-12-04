@@ -38,7 +38,7 @@ import {
 } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n/translations';
 import { registerPushToken } from '@/integrations/notifications/push';
-import { ensureFreshSession, isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
+import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import {
   EmptyState,
   PrimaryButton,
@@ -274,10 +274,6 @@ export const CustomerHomeScreen: React.FC = () => {
   > | null>(null);
 
   // Ask Zaffy AI modal state
-  const [zaffyOpen, setZaffyOpen] = useState(false);
-  const [zaffyPrompt, setZaffyPrompt] = useState('');
-  const [zaffyReply, setZaffyReply] = useState<string | null>(null);
-  const [zaffyLoading, setZaffyLoading] = useState(false);
 
   /*
    * Catalogue load.
@@ -555,86 +551,6 @@ export const CustomerHomeScreen: React.FC = () => {
     navigation.navigate('ZaffyChat', { initialQuery: presetPrompt || undefined });
   };
 
-  const handleAskZaffy = async () => {
-    const trimmed = zaffyPrompt.trim();
-    if (trimmed.length === 0) return;
-
-    if (!isSupabaseConfigured()) {
-      setZaffyReply(
-        t.homeZaffyDemoReply,
-      );
-      return;
-    }
-
-    setZaffyLoading(true);
-    try {
-      // Guarantee a fresh bearer: refresh proactively when the stored access
-      // token is expired or about to expire (root-cause fix for the reported
-      // "Invalid or expired Supabase JWT" error on Zaffy).
-      const fresh = await ensureFreshSession();
-      const response = await fetch(`${SUPABASE_FUNCTIONS_URL}/zaffy-ai-assistant`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${fresh.token}`,
-        },
-        body: JSON.stringify({
-          query: trimmed,
-          // Backend zod enum: 'en-IN' | 'hi' | 'hinglish'. (Earlier code sent
-          // 'hi-IN', which the backend rejected with 400 for Hindi users.)
-          locale: language === 'hi' ? 'hi' : language === 'hi-Latn' ? 'hinglish' : 'en-IN',
-          ...(products[0]?.store_id ? { store_id: products[0].store_id } : {}),
-        }),
-      });
-      const json = (await response.json()) as { reply?: string; error?: { message?: string } };
-
-      if (response.status === 401) {
-        // One explicit refresh + retry; if it still 401s, the session is dead —
-        // guide re-login instead of showing a raw token error.
-        if (fresh.mode === 'user') {
-          try {
-            const { data: refreshed } = await supabase.auth.refreshSession();
-            const retryToken = refreshed.session?.access_token;
-            if (retryToken) {
-              const retry = await fetch(`${SUPABASE_FUNCTIONS_URL}/zaffy-ai-assistant`, {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${retryToken}`,
-                },
-                body: JSON.stringify({
-                  query: trimmed,
-                  locale: language === 'hi' ? 'hi' : language === 'hi-Latn' ? 'hinglish' : 'en-IN',
-                  ...(products[0]?.store_id ? { store_id: products[0].store_id } : {}),
-                }),
-              });
-              if (retry.ok) {
-                const retryJson = (await retry.json()) as { reply?: string };
-                if (retryJson.reply) {
-                  setZaffyReply(retryJson.reply);
-                  return;
-                }
-              }
-            }
-          } catch {
-            // fall through to re-auth guidance
-          }
-          setZaffyReply(
-            t.homeZaffySessionExpired,
-          );
-          return;
-        }
-        setZaffyReply(json.reply ?? json.error?.message ?? t.errorGeneric);
-        return;
-      }
-
-      setZaffyReply(json.reply ?? json.error?.message ?? t.errorGeneric);
-    } catch {
-      setZaffyReply(t.errorGeneric);
-    } finally {
-      setZaffyLoading(false);
-    }
-  };
 
   const totals = computeLocalCartTotalsPaise(cartItems, zone);
   const totalCount = cartItems.reduce((sum, i) => sum + i.quantity, 0);
@@ -1260,73 +1176,6 @@ export const CustomerHomeScreen: React.FC = () => {
         </View>
       </Modal>
 
-      {/* Ask Zaffy AI Modal */}
-      <Modal
-        visible={zaffyOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setZaffyOpen(false)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View
-            style={[
-              styles.modalCard,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
-          >
-            <View style={styles.zaffyModalHeader}>
-              <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
-                {t.askZaffyTitle}
-              </Text>
-              <Pressable
-                onPress={() => setZaffyOpen(false)}
-                accessibilityRole="button"
-                accessibilityLabel="Close"
-                style={styles.closeBtn}
-              >
-                <Ionicons name="close" size={22} color={surface.textPrimary} />
-              </Pressable>
-            </View>
-
-            <TextInput
-              value={zaffyPrompt}
-              onChangeText={setZaffyPrompt}
-              placeholder="Ask about atta, milk prices, or order status..."
-              placeholderTextColor={surface.textMuted}
-              multiline
-              style={[
-                styles.zaffyInput,
-                {
-                  backgroundColor: surface.surface2,
-                  borderColor: surface.borderStrong,
-                  color: surface.textPrimary,
-                },
-              ]}
-            />
-
-            {zaffyReply !== null ? (
-              <View
-                style={[
-                  styles.zaffyReplyBox,
-                  { backgroundColor: surface.surface2 },
-                ]}
-              >
-                <Text style={[styles.zaffyReplyText, { color: surface.textPrimary }]}>
-                  {zaffyReply}
-                </Text>
-              </View>
-            ) : null}
-
-            <PrimaryButton
-              label={t.askZaffyTitle}
-              onPress={handleAskZaffy}
-              loading={zaffyLoading}
-              mode="light"
-              icon="sparkles"
-            />
-          </View>
-        </View>
-      </Modal>
     </SafeAreaView>
   );
 };
