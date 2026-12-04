@@ -29,7 +29,6 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..', '..', '..');
-const SRC = join(repoRoot, 'apps/mobile/src');
 
 /* Every .ts/.tsx under src/ and __tests__/, plus the entry point outside them. */
 import { execFileSync } from 'node:child_process';
@@ -43,6 +42,9 @@ const listFiles = (): string[] => {
     .filter(Boolean);
   return tracked
     .filter((f) => f.endsWith('.ts') || f.endsWith('.tsx'))
+    // This file names every "unused" symbol in KNOWN_UNUSED, so scanning it
+    // would make each entry look used. Exclude it by its own path.
+    .filter((f) => !f.endsWith('__tests__/dead-exports.test.ts'))
     .map((f) => join(repoRoot, f));
 };
 
