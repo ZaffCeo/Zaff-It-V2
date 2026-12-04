@@ -1238,14 +1238,14 @@ export const CustomerHomeScreen: React.FC = () => {
             </Text>
             <View style={styles.modalActions}>
               <PrimaryButton
-                label={t.cancelBtn}
+                label={t.homeReplaceBasketCancel}
                 variant="outline"
                 onPress={() => setPendingSwitchItem(null)}
                 mode="light"
                 style={styles.modalBtn}
               />
               <PrimaryButton
-                label={t.confirmBtn}
+                label={t.homeReplaceBasketConfirm}
                 onPress={() => {
                   if (pendingSwitchItem !== null) {
                     replaceCartWithItem(pendingSwitchItem);
