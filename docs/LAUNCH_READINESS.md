@@ -28,9 +28,29 @@ Last verified: **2026-12-04**
 |---|---|---|---|
 | 1 | **GitHub deploy secrets** | Runner ko aathon possible naam empty mile. Cloudflare khud deploy kar raha hai, isliye **site live hai** — par GitHub ka gate, byte-verification aur smoke test band hain. | 2 min |
 | 2 | **Email rate limit: 2/hour** | `rate_limit_email_sent = 2`, koi custom SMTP nahi. Launch din 50 log aaye to 48 ko code nahi milega. | 10 min (Resend SMTP) |
-| 3 | **SMS provider nahi** | `sms_provider = twilio` par saare `sms_twilio_*` null, `hook_send_sms` off. Phone OTP **kisi ko nahi** jaata. | DLT 1–2 hafte / Twilio 10 min |
+| 3 | **SMS provider nahi** | `send-sms-hook` edge function **already deployed hai** (Fast2SMS, DLT-free quick route ke saath). Sirf do cheezein baaki: `FAST2SMS_API_KEY` secret, aur Auth me hook enable karna. **DLT ki zaroorat nahi** — function ka `route=q` bina DLT ke turant chalta hai. | 10 min |
 | 4 | **Razorpay live vs test** | Key set hai par mode pata nahi. `rzp_test_…` hui to launch din asli paisa nahi aayega. | 2 min (dashboard) |
 | 5 | **R2 storage** | `R2_*` keys nahi hain. Prescription upload, product images, chat media — sab 500 denge (`INTERNAL_ERROR`, clean error, silent fail nahi). | 20 min |
+
+### Deploy secret ke baare me jo pata chala (aaj)
+
+Teen run ke baad, har scope test karke:
+
+| Kahan daala | Kya dikha |
+|---|---|
+| Environment "Cloudflare" | **Kuch nahi** — personal account par environment secrets store hi nahi hote |
+| Repository secrets | **Kuch nahi** |
+| Repository variables | **Kuch nahi** |
+
+Aathon possible naam dono contexts me empty hain, aur `vars.*` bhi. Iska matlab
+value GitHub tak pahunchi hi nahi — naam galat nahi hai, jagah galat nahi hai,
+save hi nahi hua. Sabse common wajah: naam type kar ke page chhod dena bina
+**Add secret** dabaye.
+
+**Isliye:** site phir bhi live hai, kyunki Cloudflare ka apna **Workers Builds**
+GitHub se connect hai aur khud deploy kar raha hai. GitHub Actions ka deploy gate
+band hai, deployment nahi.
+
 
 ---
 
@@ -45,11 +65,11 @@ Last verified: **2026-12-04**
 
 ## 4. Jo founder ko abhi karna hai (priority order)
 
-1. **Cloudflare secrets** → GitHub repo secrets me dono naam. `deploy-web.yml` se `environment: Cloudflare` line hata do. Phir Deploy web re-run.
+1. **Cloudflare secrets** → Settings → Secrets and variables → **Actions** → **Secrets** tab (Variables nahi, Environments nahi) → dono naam → **Add secret** dabao. `environment:` line hata di gayi hai, to repo scope seedha kaam karega.
 2. **Resend SMTP** → Supabase → Auth → SMTP Settings. Iske baad Auth → Rate Limits me emails/hour 30–50 kar do.
 3. **Razorpay** → dashboard → API Keys → key `rzp_live_` se shuru hoti hai ya `rzp_test_`.
 4. **R2** → Cloudflare dashboard → R2 → 5 values Supabase edge secrets me.
-5. **Fast2SMS + DLT** → aaj file karo, 1–2 hafte lagenge. Tab tak email OTP kaam karta rahega.
+5. **Fast2SMS** → Supabase → Edge Functions → Secrets → `FAST2SMS_API_KEY`. Phir Auth → Hooks → Send SMS → `send-sms-hook` enable. **DLT nahi chahiye** (`route=q`), 10 minute ka kaam.
 
 ---
 
