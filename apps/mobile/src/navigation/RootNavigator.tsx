@@ -29,6 +29,7 @@ import { InviteScreen } from '@/screens/customer/account/InviteScreen';
 import { ProScreen } from '@/screens/customer/account/ProScreen';
 import { ZaffIdScreen } from '@/screens/customer/account/ZaffIdScreen';
 import { LaundryScreen } from '@/screens/customer/services/LaundryScreen';
+import { MedicineScreen } from '@/screens/customer/services/MedicineScreen';
 import { ServicesScreen } from '@/screens/customer/services/ServicesScreen';
 import { ServiceJobsScreen } from '@/screens/customer/services/ServiceJobsScreen';
 import { MerchantRegistrationScreen } from '@/screens/customer/merchant/MerchantRegistrationScreen';
@@ -271,6 +272,7 @@ const CustomerStack: React.FC = () => (
     <CustomerStackNav.Screen name="Pro" component={ProScreen} />
     <CustomerStackNav.Screen name="ZaffId" component={ZaffIdScreen} />
     <CustomerStackNav.Screen name="Laundry" component={LaundryScreen} />
+    <CustomerStackNav.Screen name="Medicine" component={MedicineScreen} />
     <CustomerStackNav.Screen name="Services" component={ServicesScreen} />
     <CustomerStackNav.Screen name="ServiceJobs" component={ServiceJobsScreen} />
     <CustomerStackNav.Screen name="MerchantRegister" component={MerchantRegistrationScreen} />

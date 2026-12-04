@@ -114,7 +114,6 @@ export const AccountComplianceScreen: React.FC = () => {
     setScreenError: setErrorMsg,
   });
 
-  const [comingSoonNote, setComingSoonNote] = useState<string | null>(null);
 
   // Passkeys are self-contained: the hook owns its list, busy and message state.
   const passkeysHook = usePasskeys({ userId });
@@ -342,10 +341,6 @@ export const AccountComplianceScreen: React.FC = () => {
   /** Guest (browsing without an account) — several tiles must show an honest
    *  sign-in prompt instead of implying data the account does not have. */
   const isGuest = userId === null;
-
-  const showComingSoon = (label: string) => {
-    setComingSoonNote(`${label} is coming soon. The backend is live; the UI is on the way.`);
-  };
 
   return (
     <SafeAreaView
@@ -821,8 +816,9 @@ export const AccountComplianceScreen: React.FC = () => {
               icon="medkit-outline"
               title="Medicine Delivery"
               subtitle="₹69 din · ₹99 raat (10PM–6AM)"
-              note="Coming to checkout soon"
-              onPress={() => showComingSoon('Medicine')}
+              note="Licensed pharmacy · rider to your door"
+              status="live"
+              onPress={() => navigation.navigate('Medicine')}
             />
             <ComingSoonCard
               mode={mode}
@@ -843,26 +839,7 @@ export const AccountComplianceScreen: React.FC = () => {
               onPress={() => navigation.navigate('Services')}
             />
           </ScrollView>
-          {comingSoonNote !== null ? (
-            <View
-              style={[
-                styles.comingNoteBanner,
-                {
-                  backgroundColor: surface.surface2,
-                  borderColor: BRAND_COLORS.goldBorder,
-                },
-              ]}
-            >
-              <Ionicons
-                name="information-circle"
-                size={16}
-                color={BRAND_COLORS.goldenYellow}
-              />
-              <Text style={[styles.comingNoteText, { color: surface.textSecondary }]}>
-                {comingSoonNote}
-              </Text>
-            </View>
-          ) : null}
+
         </View>
 
         {/* ── Preferences ──────────────────────────────────────────── */}

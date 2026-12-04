@@ -43,6 +43,7 @@ export type CustomerStackParamList = {
   Pro: undefined;
   ZaffId: undefined;
   Laundry: undefined;
+  Medicine: undefined;
   Services: undefined;
   ServiceJobs: undefined;
   MerchantRegister: undefined;

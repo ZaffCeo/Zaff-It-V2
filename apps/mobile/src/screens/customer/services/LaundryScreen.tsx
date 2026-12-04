@@ -94,7 +94,7 @@ export const LaundryScreen: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  const demo = !isSupabaseConfigured || !userId;
+  const demo = !isSupabaseConfigured() || !userId;
 
   /**
    * Rates and past orders arrive from two reads but render as one screen, so

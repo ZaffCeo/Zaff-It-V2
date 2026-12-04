@@ -758,9 +758,8 @@ function HeaderBrand() {
                 title={t.homeMedicineTitle}
                 subtitle="₹69 din · ₹99 raat (10PM–6AM)"
                 note={t.homeMedicineNote}
-                onPress={() =>
-                  setHomeToast(t.homeMedicineToast)
-                }
+                status="live"
+                onPress={() => navigation.navigate('Medicine')}
               />
               <ComingSoonCard
                 mode="light"

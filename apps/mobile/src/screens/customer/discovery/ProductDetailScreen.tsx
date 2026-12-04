@@ -274,7 +274,7 @@ export const ProductDetailScreen: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      if (!isSupabaseConfigured || !product.product_id) return;
+      if (!isSupabaseConfigured() || !product.product_id) return;
       const { data, error } = await supabase.rpc('product_social_proof', {
         p_product_id: product.product_id,
       });

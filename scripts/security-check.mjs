@@ -13,6 +13,9 @@
  *   AUTH-2  The `?role=` dev session switch must never be reachable in a
  *           release bundle.
  *
+ *   CALL-1  Config predicates must be called: `isSupabaseConfigured()`, never
+ *           the bare function object (always truthy -> guard silently gone).
+ *
  *   AUTH-3  No auth token / password / secret may be written to AsyncStorage
  *           (SecureStore only). Zustand persists to AsyncStorage — that is
  *           fine for cart/language, fatal for a JWT.
@@ -272,6 +275,39 @@ for (const fn of readdirSync(join(ROOT, FN))) {
       problems.push(
         `EDGE-1 ${p}:${lineOf(src, m.index)} — ${m[1]} defaults to '' without an ` +
           '"is it configured?" guard. Revokes/checks must fail closed.',
+      );
+    }
+  }
+}
+
+// ── CALL-1 ─────────────────────────────────────────────────────────────────
+//
+// Config guards must CALL the predicate, not test the function object.
+//
+// `isSupabaseConfigured` is a function. `!isSupabaseConfigured` is therefore
+// always false and `isSupabaseConfigured && x` is always `x` — TypeScript
+// accepts both, so this bug type-checks, ships, and silently removes every
+// "backend missing" guard in the app. It was found in four places on
+// 2026-12-04 (ReorderRail, LaundryScreen, ProductDetailScreen, the new
+// MedicineScreen) — the last one only because it was written next to the
+// fixed others. A type-level hole needs a scanner, not review vigilance.
+const CONFIG_PREDICATES = ['isSupabaseConfigured'];
+for (const f of SRC) {
+  const src = codeOnly(read(f));
+  for (const name of CONFIG_PREDICATES) {
+    // Every occurrence NOT followed by `(`, skipping import/export lines.
+    const re = new RegExp('\\b' + name + '\\b(?!\\s*\\()', 'g');
+    for (const m of src.matchAll(re)) {
+      // Skip import/export specifiers. Those can span lines
+      // (`import {\n  a,\n  b,\n} from ...`), so look back to the statement.
+      const before = src.slice(Math.max(0, m.index - 400), m.index);
+      const stmtStart = Math.max(before.lastIndexOf(';'), before.lastIndexOf('\n\n'));
+      const stmt = (stmtStart >= 0 ? before.slice(stmtStart + 1) : before) + src.slice(m.index, m.index + 120);
+      if (/^\s*(import|export)\b/.test(stmt)) continue;
+      problems.push(
+        'CALL-1 ' + f + ':' + lineOf(src, m.index) + ' — ' + name +
+          ' used without (). It is a function, so the condition is always ' +
+          'truthy and the guard silently disappears. Write ' + name + '().',
       );
     }
   }
