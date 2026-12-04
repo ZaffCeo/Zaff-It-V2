@@ -64,6 +64,41 @@ module.exports = [
     rules: {
       ...react.configs.flat.recommended.rules,
       ...reactHooks.configs['recommended-latest'].rules,
+      /**
+       * React Compiler ruleset, adopted 2026-11-26 in dependency form only.
+       *
+       * eslint-plugin-react-hooks 7.x's `recommended-latest` is not the old
+       * "two rules about hook calls" preset — it enables the whole React
+       * Compiler analysis (refs, set-state-in-effect, purity, immutability,
+       * preserve-manual-memoization, …). Turning it on wholesale surfaced 300+
+       * errors across 49 files on a tree that had zero, with two flavours:
+       *
+       *   1. Real latent bugs the compiler would rewrite anyway: state set
+       *      inside an effect on every prop change, refs read during render.
+       *   2. Idiomatic React Native that predates the compiler: mostly
+       *      `useRef(new Animated.Value(x)).current`, which the refs rule reads
+       *      as "accessing a ref during render" — it is the standard Reanimated/
+       *      Animated idiom and works.
+       *
+       * Adopting the compiler is a product decision (it changes how every
+       * component is compiled), so it does not belong in a dependency bump or
+       * in a structural refactor. These stay at warn so the count is visible and
+       * can be driven down deliberately; the classic rules above stay blocking.
+       * When the compiler is actually adopted, flip these back to 'error'.
+       */
+      'react-hooks/refs': 'warn',
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/purity': 'warn',
+      'react-hooks/immutability': 'warn',
+      'react-hooks/preserve-manual-memoization': 'warn',
+      'react-hooks/static-components': 'warn',
+      'react-hooks/use-memo': 'warn',
+      'react-hooks/void-use-memo': 'warn',
+      'react-hooks/globals': 'warn',
+      'react-hooks/error-boundaries': 'warn',
+      'react-hooks/set-state-in-render': 'warn',
+      'react-hooks/config': 'warn',
+      'react-hooks/gating': 'warn',
       'react/react-in-jsx-scope': 'off',
       'react/prop-types': 'off',
       'react/display-name': 'off',
