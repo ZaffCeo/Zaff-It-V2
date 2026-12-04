@@ -80,6 +80,18 @@ import { resetScrollSignal, useScrollHiddenBar } from './useScrollVisibility';
 const BAR_HEIGHT = 88;
 
 /**
+ * How opaque the dock's ground is over the page.
+ *
+ * Solid, not glass. A partly transparent body was the first instinct here, but
+ * at 90% the dark title text on a card still bled through at 10% — enough to
+ * read as a second set of words sitting under the tab labels. Over a white card
+ * the ground is white anyway, so the transparency bought no visible page colour
+ * behind the bar; it only bought ghosting. The dissolve in the top third is what
+ * keeps the bar from having a hard edge, and that is where the softness belongs.
+ */
+const BAR_GROUND_OPACITY = 1;
+
+/**
  * How far the bar sits from the screen's left and right edges.
  *
  * The dock is inset — it does not span the full width — so its rounded corners
@@ -487,30 +499,28 @@ function BarSurfaceDefs({ tone }: { tone: 'cream' | 'dark' }): React.ReactElemen
    * cream would be invisible on a cream page and a white slab on a dark one,
    * which is exactly the plate this change removes.
    *
-   * Opacity ramps from 0 at the top of the box to 1 at the bottom, in two
-   * distinct halves:
+   * The ramp reaches `BAR_GROUND_OPACITY` by 35% and holds it to the bottom.
+   * Both numbers are set against where the *labels* are, not against how the bar
+   * looks when empty. The label row sits around 60% down; earlier versions were
+   * still translucent there, and card titles scrolling behind the dock ghosted
+   * straight through the tab names.
    *
-   *   - **Top half — the dissolve.** Content scrolling behind the dock fades out
-   *     of view instead of being sliced by a hard edge. This is the part that
-   *     replaces the old plate, so it stays near zero: painting anything solid
-   *     here brings the slab back.
-   *   - **Bottom third — the reading surface.** The dock floats, so its labels
-   *     sit over whatever the page happens to have there. Without a ground the
-   *     text loses contrast against cards and images. From 0.75 down it is
-   *     nearly opaque and, because it is the page's own colour, it still reads
-   *     as the page rather than as a plate.
+   * Measured, not guessed: at 90% the card title under the labels still showed
+   * at 10% and read as a second caption. Solid is what actually removes it.
    *
-   * The disc's headroom is the one place that must stay clear: it rises above
-   * this box and needs air, which is exactly what the zero stop at the top buys.
+   * The first 35% stays soft so the bar has no hard top edge and the disc keeps
+   * its headroom — the ramp still starts at zero, it just arrives sooner. All of
+   * the bar's softness lives in that band, where content is fading out; below it
+   * the body is the page's own colour and nothing else.
    */
   const ground = tone === 'dark' ? SURFACE_DARK.background : SURFACE_CREAM.canvasLowest;
   return (
     <>
       <SvgLinearGradient id="barSurface" x1="0" y1="0" x2="0" y2="1">
         <SvgStop offset="0" stopColor={ground} stopOpacity={0} />
-        <SvgStop offset="0.5" stopColor={ground} stopOpacity={0.15} />
-        <SvgStop offset="0.75" stopColor={ground} stopOpacity={0.92} />
-        <SvgStop offset="1" stopColor={ground} stopOpacity={1} />
+        <SvgStop offset="0.15" stopColor={ground} stopOpacity={0.55} />
+        <SvgStop offset="0.35" stopColor={ground} stopOpacity={BAR_GROUND_OPACITY} />
+        <SvgStop offset="1" stopColor={ground} stopOpacity={BAR_GROUND_OPACITY} />
       </SvgLinearGradient>
     </>
   );
