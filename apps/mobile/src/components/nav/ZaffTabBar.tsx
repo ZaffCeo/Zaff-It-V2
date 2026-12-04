@@ -65,6 +65,7 @@ import { StickyCartPill, type StickyCartPillProps } from './StickyCartPill';
 import { CartFlightLayer } from './CartFlightLayer';
 import { resetScrollSignal, useScrollHiddenBar } from './useScrollVisibility';
 import { isCartVisibleOn } from './cartVisibility';
+import { ZaffBarGlass } from './ZaffBarGlass';
 
 /* ─────────────────────────────── geometry ─────────────────────────────── */
 
@@ -81,16 +82,40 @@ import { isCartVisibleOn } from './cartVisibility';
 const BAR_HEIGHT = 88;
 
 /**
- * How opaque the dock's ground is over the page.
+ * How opaque the dock's ground is over the page — the body of the glass.
  *
- * Solid, not glass. A partly transparent body was the first instinct here, but
- * at 90% the dark title text on a card still bled through at 10% — enough to
- * read as a second set of words sitting under the tab labels. Over a white card
- * the ground is white anyway, so the transparency bought no visible page colour
- * behind the bar; it only bought ghosting. The dissolve in the top third is what
- * keeps the bar from having a hard edge, and that is where the softness belongs.
+ * ## This is 1, and it was measured back to 1
+ *
+ * It was tried at 0.96 to let the new backdrop blur show through the body. That
+ * is 4% of the page, and 4% is enough: a product card's title scrolled under the
+ * bar reappeared as a legible second line beneath the tab labels. The blur at
+ * 46 does not save it — blurring removes detail, not contrast, and a bold 20dp
+ * title survives 9px of blur as a soft but perfectly readable shape.
+ *
+ * So the body stays solid and the glass lives where it costs nothing:
+ *
+ *   - `ZaffBarGlass` blurs the page behind the whole silhouette, so the *edges*
+ *     of the bar are frosted and content dissolves into it instead of colliding
+ *     with it;
+ *   - the 12% top band ramps from transparent to solid, which is the visible
+ *     "the bar is a sheet floating over the page" cue;
+ *   - the rim stroke catches light along the same path.
+ *
+ * That reads as glass at a glance while the label row keeps an opaque ground.
+ * The alternative — a literally translucent body — is what produced the ghosting
+ * twice already, and it is not worth the few percent of see-through it buys.
  */
 const BAR_GROUND_OPACITY = 1;
+
+/**
+ * How strong the frosted sheet is, as the top stop of the surface gradient.
+ *
+ * Named rather than inline because it is *the* glassmorphism dial: it sets the
+ * opacity at the very top of the bar and the ramp below it interpolates from
+ * there. Raising it makes the glass more present; lowering it makes the bar
+ * disappear into the page.
+ */
+const BAR_GLASS_OPACITY = 1;
 
 /**
  * How far the bar sits from the screen's left and right edges.
@@ -452,6 +477,19 @@ export function ZaffTabBar({
             in dp and the path was computed in dp.
           */}
           {/*
+            The frosted sheet, behind everything else in the stage.
+            
+            It is painted first so the bar surface (below) sits on top of it: the
+            glass blurs the page, the surface gives the labels their ground. The
+            other order would frost the labels themselves.
+            
+            It is clipped to the exact bar path, so the notch stays open for the
+            disc and the rounded corners stay rounded — the reason this is a
+            clipped view and not a rectangle of glass.
+          */}
+          <ZaffBarGlass geo={geo} height={BAR_HEIGHT} tone={tone} />
+
+          {/*
             The bar's silhouette. The gradient is declared *inside* the SVG (see
             `BarSurfaceDefs`) rather than painted as a sibling view: a sibling
             view is a rounded rectangle, so it would square off the notch and the
@@ -465,6 +503,22 @@ export function ZaffTabBar({
           >
             <BarSurfaceDefs tone={tone} />
             <Path d={barPath} fill="url(#barSurface)" />
+            {/*
+              The rim. A one-pixel stroke of light along the same path the glass
+              is clipped to — this is the cue that actually reads as glass, more
+              than the blur does. A frosted sheet has a lit edge where it turns
+              away from the viewer; without one it is just a translucent panel.
+              It is the page's own light (white at low alpha) so it never becomes
+              the cream hairline this bar used to have: that was a full-perimeter
+              outline painted *outside* the silhouette, this is a highlight that
+              follows the shape and fades along it.
+            */}
+            <Path
+              d={barPath}
+              fill="none"
+              stroke="url(#barRim)"
+              strokeWidth={1.25}
+            />
           </Svg>
 
           <View style={styles.row} pointerEvents="box-none">
@@ -521,28 +575,44 @@ function BarSurfaceDefs({ tone }: { tone: 'cream' | 'dark' }): React.ReactElemen
    * cream would be invisible on a cream page and a white slab on a dark one,
    * which is exactly the plate this change removes.
    *
-   * The ramp reaches `BAR_GROUND_OPACITY` by 35% and holds it to the bottom.
-   * Both numbers are set against where the *labels* are, not against how the bar
-   * looks when empty. The label row sits around 60% down; earlier versions were
-   * still translucent there, and card titles scrolling behind the dock ghosted
-   * straight through the tab names.
+   * ## The fade is now 12% of the bar, not 35%
    *
-   * Measured, not guessed: at 90% the card title under the labels still showed
-   * at 10% and read as a second caption. Solid is what actually removes it.
+   * The dissolve band used to reach full body at 35% of the bar's height. That
+   * was a third of the dock being partly transparent, which read as *the bar
+   * being see-through* rather than as a soft edge — the top of the dock is where
+   * the disc lives, so a third of the chrome looked washed out even though the
+   * label row underneath was fully opaque.
    *
-   * The first 35% stays soft so the bar has no hard top edge and the disc keeps
-   * its headroom — the ramp still starts at zero, it just arrives sooner. All of
-   * the bar's softness lives in that band, where content is fading out; below it
-   * the body is the page's own colour and nothing else.
+   * It is now 12%. The same ramp shape, compressed into an eighth of the height,
+   * so the soft edge survives (content still dissolves instead of being sliced)
+   * but the bar reads as a solid sheet with a feathered top rather than as a
+   * gradient. Anything above 12% is the reading surface and stays solid.
+   *
+   * Behind the band sits `ZaffBarGlass`: a real backdrop blur clipped to this
+   * same path. The fade and the blur are what make it read as glass — the fade
+   * stops the edge being a hard line, the blur is what the eye reads as
+   * depth — so neither alone is the effect.
    */
   const ground = tone === 'dark' ? SURFACE_DARK.background : SURFACE_CREAM.canvasLowest;
   return (
     <>
       <SvgLinearGradient id="barSurface" x1="0" y1="0" x2="0" y2="1">
         <SvgStop offset="0" stopColor={ground} stopOpacity={0} />
-        <SvgStop offset="0.15" stopColor={ground} stopOpacity={0.55} />
-        <SvgStop offset="0.35" stopColor={ground} stopOpacity={BAR_GROUND_OPACITY} />
+        <SvgStop offset="0.05" stopColor={ground} stopOpacity={0.62} />
+        <SvgStop offset="0.12" stopColor={ground} stopOpacity={BAR_GLASS_OPACITY} />
         <SvgStop offset="1" stopColor={ground} stopOpacity={BAR_GROUND_OPACITY} />
+      </SvgLinearGradient>
+
+      {/*
+        The rim gradient: brightest along the top edge and down the notch, gone by
+        the bottom. A uniformly bright stroke would outline the whole bar — which
+        is the hairline the founder rejected — so the light is allowed to die out
+        where a real sheet would be in shadow.
+      */}
+      <SvgLinearGradient id="barRim" x1="0" y1="0" x2="0" y2="1">
+        <SvgStop offset="0" stopColor="#FFFFFF" stopOpacity={tone === 'dark' ? 0.22 : 0.85} />
+        <SvgStop offset="0.45" stopColor="#FFFFFF" stopOpacity={tone === 'dark' ? 0.10 : 0.35} />
+        <SvgStop offset="0.75" stopColor="#FFFFFF" stopOpacity={0} />
       </SvgLinearGradient>
     </>
   );
