@@ -67,7 +67,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
   };
 
   const onMessage = (event: WebViewMessageEvent) => {
-    let data: { type?: string; description?: string } = {};
+    let data: { type?: string; description?: string };
     try {
       data = JSON.parse(String(event.nativeEvent.data));
     } catch {

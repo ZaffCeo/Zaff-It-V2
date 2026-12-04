@@ -97,7 +97,9 @@ async function call<T>(path: string, init: RequestInit & { auth?: 'user' | 'anon
       ...(rest.headers ?? {}),
     },
   });
-  let body: unknown = null;
+  // No initial value: both paths below assign it, and a pre-set null would
+  // never be read (eslint no-useless-assignment).
+  let body: unknown;
   try {
     body = await res.json();
   } catch {
