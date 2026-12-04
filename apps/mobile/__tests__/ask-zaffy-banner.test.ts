@@ -105,7 +105,7 @@ test('motion stays on the native driver and animates only transform/opacity', ()
   // Loops are what make it alive; a banner with no loop is a still image.
   assert.ok((banner.match(/Animated\.loop\(/g) ?? []).length >= 3, 'expected the banner loops');
   // Nothing that costs a layout pass may be interpolated.
-  const animatedStyleBlocks = banner.match(/(cardIn|orbA|orbB|sheenStyle|haloStyle|mascotStyle|waveStyle)\s*=\s*\{[\s\S]*?\n  \};/g) ?? [];
+  const animatedStyleBlocks = banner.match(/(cardIn|orbA|orbB|sheenStyle|haloStyle|mascotStyle|waveStyle)\s*=\s*\{[\s\S]*?\n {2}\};/g) ?? [];
   assert.ok(animatedStyleBlocks.length >= 6, 'animated style blocks moved — update this test');
   for (const block of animatedStyleBlocks) {
     assert.equal(/(height|width|marginTop|paddingTop|backgroundColor)\s*:/.test(block), false,
