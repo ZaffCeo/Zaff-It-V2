@@ -31,7 +31,13 @@ jobs:
         if: github.event_name == 'pull_request'
         run: echo "sha=$(git merge-base ${{ github.event.pull_request.base.sha }} HEAD)" >> "$GITHUB_OUTPUT"
 
-      - uses: gitleaks/gitleaks-action@v3
+      # v3 is the first release that requires GITLEAKS_LICENSE for accounts and
+      # organisations (individual repos stay free). Without it the action exits
+      # non-zero before scanning — which is why this job has been red with zero
+      # findings, no annotations and a passing "Complete job" step. Pinning to v2,
+      # which is Apache-2.0 and needs no licence, makes the gate report what it
+      # actually found instead of a licence error we cannot fix from here.
+      - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BASE_REF: ${{ steps.base.outputs.sha }}
