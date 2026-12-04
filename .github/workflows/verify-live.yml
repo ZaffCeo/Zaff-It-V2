@@ -1,0 +1,46 @@
+# Ye check kya karta hai: live web app ka JavaScript bundle nikaal ke
+# committed `dist/` se byte-for-byte compare karta hai.
+#
+# ## Kyun deploy se alag
+#
+# Deploy ke liye Cloudflare token chahiye. Ye check **bina token** kaam karta hai,
+# kyunki isme sirf padhna hai: Worker se bundle maango, aur jo bytes aayein unhe
+# repo me committed bundle se milao. Iska matlab hai ki "live site repo ke kisi
+# commit se match karta hai ya nahi" ka jawab token ki halat se independent hai —
+# aur wahi sawaal launch se pehle sabse zaroori hai.
+#
+# ## Kaise pata chalta hai
+#
+# Metro export me har asset ka naam content-hash hota hai
+# (`index-ba3d5fb4cd0e49e5364298d1f46e3de2.js`). Repo ke `index.html` me jo naam
+# likha hai, wahi naam live site pe maango:
+#
+#   - hai aur bytes match karte hain  -> live == committed
+#   - 200 par HTML (SPA fallback)     -> live build me ye asset nahi hai
+#   - 404 / kuch aur                  -> match nahi
+#
+# SPA-fallback case hi asli trap hai: Worker har missing path pe `index.html`
+# lautata hai, isliye "200 OK" ka matlab kuch nahi. Content-type check iske liye
+# zaroori hai.
+name: Live matches committed
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Once a day: catches a Worker that stopped being updated, and a repo that
+    # drifted from what customers are actually being served.
+    - cron: '17 5 * * *'
+
+jobs:
+  compare:
+    name: Is the live bundle the committed bundle?
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Compare live bytes with the committed export
+        run: node scripts/verify-live.mjs

@@ -43,66 +43,24 @@ jobs:
   deploy:
     name: Build export and deploy to Workers
     runs-on: ubuntu-latest
-    # ## Why `environment:` is here
+    # ## Why there is no `environment:` here
     #
-    # Secrets can live at three scopes — repository, environment, organisation —
-    # and a workflow only sees the ones in the scopes it references. The founder
-    # added both deploy secrets under an environment named "Cloudflare", which
-    # this job did not reference, so `secrets.CLOUDFLARE_API_TOKEN` was empty and
-    # the run went green having deployed nothing (2026-12-04). Naming the
-    # environment is also the right home for a deploy credential: it can carry
-    # its own protection rules later, and it is not exposed to every workflow in
-    # the repo.
+    # Earlier reasoning (kept so it is not re-introduced): the deploy secrets were
+    # added under an environment named "Cloudflare", and a job that does not name
+    # that environment cannot see them — so they read as empty and the run went
+    # green having deployed nothing.
     #
-    # If the values are moved to repository secrets instead, delete this line —
-    # the job reads the same `secrets.*` names either way.
-    environment: Cloudflare
+    # Naming the environment was the wrong fix. This repository belongs to a
+    # personal account (owner.type = User), and GitHub only offers environment
+    # secrets for organisations and private repos on paid plans. The "Cloudflare"
+    # environment exists and is selectable, but nothing can be stored in it, which
+    # is why eight plausible secret names all resolved to empty even after the
+    # value was added.
+    #
+    # Repository scope is the only scope that works here. It is also sufficient:
+    # these two names are read by this job alone.
     steps:
       - uses: actions/checkout@v4
-
-      # Which names resolve? A secret called CF_API_TOKEN, or one saved with a
-      # trailing space, is invisible to a job asking for CLOUDFLARE_API_TOKEN and
-      # the only symptom is "empty". Lengths and 4-character prefixes only —
-      # never a value. Folded in here rather than a separate workflow so it runs
-      # on the same dispatch as the thing it diagnoses (a workflow_dispatch-only
-      # file in .github/workflows was not being registered on this branch).
-      - name: Which deploy secret names resolve
-        env:
-          N1: CLOUDFLARE_API_TOKEN
-          N2: CLOUDFLARE_ACCOUNT_ID
-          V1: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          V2: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          X1: ${{ secrets.CF_API_TOKEN }}
-          X2: ${{ secrets.CF_ACCOUNT_ID }}
-          X3: ${{ secrets.CLOUDFLARE_TOKEN }}
-          X4: ${{ secrets.CLOUDFLARE_ACCOUNT }}
-          X5: ${{ secrets.CF_TOKEN }}
-          X6: ${{ secrets.CF_ACCOUNT }}
-        run: |
-          {
-            echo "| name | resolves | length | prefix |"
-            echo "|---|---|---|---|"
-          } >> "$GITHUB_STEP_SUMMARY"
-          for I in 1 2 3 4 5 6 7 8; do
-            case $I in
-              1) NAME=$N1; VALUE=$V1 ;;
-              2) NAME=$N2; VALUE=$V2 ;;
-              3) NAME=CF_API_TOKEN; VALUE=$X1 ;;
-              4) NAME=CF_ACCOUNT_ID; VALUE=$X2 ;;
-              5) NAME=CLOUDFLARE_TOKEN; VALUE=$X3 ;;
-              6) NAME=CLOUDFLARE_ACCOUNT; VALUE=$X4 ;;
-              7) NAME=CF_TOKEN; VALUE=$X5 ;;
-              8) NAME=CF_ACCOUNT; VALUE=$X6 ;;
-            esac
-            if [ -n "$VALUE" ]; then
-              PREFIX=$(printf '%s' "$VALUE" | cut -c1-4)
-              echo "::notice title=Secret resolves::$NAME length ${#VALUE}, starts ${PREFIX}"
-              echo "| $NAME | yes | ${#VALUE} | \`${PREFIX}…\` |" >> "$GITHUB_STEP_SUMMARY"
-            else
-              echo "::notice title=Secret empty::$NAME is empty for this job"
-              echo "| $NAME | no | — | — |" >> "$GITHUB_STEP_SUMMARY"
-            fi
-          done
 
       - name: Check deploy credentials
         id: creds

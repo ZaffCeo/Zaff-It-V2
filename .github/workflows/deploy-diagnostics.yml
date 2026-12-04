@@ -29,11 +29,37 @@ jobs:
     # Must reference the same environment the deploy job does, or it would
     # report "missing" for secrets that are perfectly well configured — exactly
     # the confusion this workflow exists to remove.
-    environment: Cloudflare
     steps:
       # Every plausible spelling. A secret named CF_API_TOKEN (or with a trailing
       # space) is invisible to a job that asks for CLOUDFLARE_API_TOKEN, and the
       # only symptom is "empty" — so the names are enumerated rather than guessed.
+      # Reads every context and scope a Cloudflare token could plausibly be in,
+      # and prints one line per scope that answered. Nothing is written to the
+      # step summary, because the summary is not readable through the API from
+      # every client; annotations are.
+      - name: Every scope a token could be in
+        env:
+          S_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          S_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          V_TOKEN: ${{ vars.CLOUDFLARE_API_TOKEN }}
+          V_ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: |
+          say () { echo "::notice title=$1::$2"; }
+          hit=""
+          [ -n "$S_TOKEN" ]   && { say "secrets.CLOUDFLARE_API_TOKEN" "FOUND length ${#S_TOKEN} prefix ${S_TOKEN:0:4}"; hit=1; }
+          [ -n "$S_ACCOUNT" ] && { say "secrets.CLOUDFLARE_ACCOUNT_ID" "FOUND length ${#S_ACCOUNT}"; hit=1; }
+          [ -n "$V_TOKEN" ]   && { say "vars.CLOUDFLARE_API_TOKEN" "FOUND — saved as a Variable, not a Secret"; hit=1; }
+          [ -n "$V_ACCOUNT" ] && { say "vars.CLOUDFLARE_ACCOUNT_ID" "FOUND — saved as a Variable"; hit=1; }
+          if [ -z "$hit" ]; then
+            say "no scope answered" "secrets.* and vars.* are both empty for both names"
+            say "what to check" "1) Settings -> Secrets and variables -> Actions -> Secrets tab (not Variables, not Environments). 2) Repo must be ZaffCeo/Zaff-It-V2. 3) Name must match exactly, no trailing space. 4) Click Add secret (green button) — typing the name is not saving it."
+            if [ -z "$DEPLOY_TOKEN" ] && [ -z "$GH_PAT" ]; then
+              say "this repo cannot be inspected from here" "the Actions token cannot list repo secrets (403), so the UI is the only way to confirm"
+            fi
+          fi
+
       - name: Report which of the candidate names resolve
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -52,10 +78,32 @@ jobs:
               echo "FOUND    $NAME — length ${#VALUE}, starts '$(printf '%s' "$VALUE" | cut -c1-4)…'"
               echo "- ✅ \`$NAME\` resolves (length ${#VALUE})" >> "$GITHUB_STEP_SUMMARY"
             else
-              echo "EMPTY    $NAME"
+              echo "::notice title=EMPTY $NAME::not visible to this job"
               echo "- ❌ \`$NAME\` is empty" >> "$GITHUB_STEP_SUMMARY"
             fi
           done
+
+      - name: Were they saved as Variables instead
+        env:
+          V_TOKEN: ${{ vars.CLOUDFLARE_API_TOKEN }}
+          V_ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          found=0
+          for pair in "CLOUDFLARE_API_TOKEN|$V_TOKEN" "CLOUDFLARE_ACCOUNT_ID|$V_ACCOUNT"; do
+            name=${pair%%|*}; val=${pair#*|}
+            if [ -n "$val" ]; then
+              found=1
+              echo "::warning title=found as a VARIABLE, not a secret::$name exists in vars.*"
+            fi
+          done
+          if [ "$found" = "1" ]; then
+            echo ""
+            echo "These are Variables, not Secrets. Either move them to the Secrets"
+            echo "tab, or change the workflow to read vars.CLOUDFLARE_API_TOKEN —"
+            echo "but a deploy token should be a secret, so moving them is correct."
+          else
+            echo "::notice title=not variables::vars.CLOUDFLARE_* are also empty"
+          fi
 
       - name: Fail if the two the workflow needs are not usable
         env:
@@ -65,12 +113,12 @@ jobs:
           report () {
             NAME="$1"; VALUE="$2"
             if [ -z "$VALUE" ]; then
-              echo "MISSING  $NAME — not visible to this job"
+              echo "::error title=MISSING $NAME::not visible to this job"
               echo "### ❌ $NAME missing" >> "$GITHUB_STEP_SUMMARY"
               return 1
             fi
             PREFIX=$(printf '%s' "$VALUE" | cut -c1-4)
-            echo "OK       $NAME — length ${#VALUE}, starts '${PREFIX}…'"
+            echo "::notice title=OK $NAME::length ${#VALUE}, starts ${PREFIX}"
             echo "### ✅ $NAME present (length ${#VALUE}, starts \`${PREFIX}…\`)" >> "$GITHUB_STEP_SUMMARY"
             return 0
           }
@@ -95,3 +143,37 @@ jobs:
           fi
 
           echo "Both deploy secrets are visible to Actions."
+
+      # Present is not the same as valid: a token can be well-formed, saved,
+      # visible, and still lack Workers Scripts:Edit or be revoked/expired. This
+      # asks Cloudflare, using the token itself, and reports only the verdict.
+      - name: Is the token actually valid
+        if: env.TOKEN != ''
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$ACCOUNT" ]; then
+            echo "::warning title=token check skipped::CLOUDFLARE_ACCOUNT_ID is empty, cannot address the API"
+            exit 0
+          fi
+          code=$(curl -s -o /tmp/v.json -w '%{http_code}' \
+            -H "Authorization: Bearer $TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/tokens/verify")
+          echo "verify HTTP $code"
+          if [ "$code" = "200" ]; then
+            status=$(python3 -c "import json;print(json.load(open('/tmp/v.json')).get('result',{}).get('status','?'))" 2>/dev/null || echo '?')
+            echo "::notice title=token valid::status=$status"
+          else
+            msg=$(head -c 300 /tmp/v.json 2>/dev/null)
+            echo "::error title=token rejected by Cloudflare::HTTP $code — $msg"
+            echo "The secret is reaching this runner but Cloudflare will not accept it."
+            echo "Either the value is wrong/expired/revoked, or the token lacks Workers Scripts:Edit."
+            exit 1
+          fi
+
+      # If the values were saved as Variables (Settings -> Secrets and variables
+      # -> Actions -> Variables tab) they are readable, not secret, and arrive
+      # through `vars.*` — a different context that `secrets.*` never sees. That
+      # mistake is invisible everywhere else: the log says EMPTY, the UI says
+      # the value is saved, and both are true.
