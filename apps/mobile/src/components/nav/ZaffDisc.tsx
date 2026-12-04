@@ -179,16 +179,25 @@ const styles = StyleSheet.create({
     borderColor: '#FFFFFF',
     // Required for a round border on Android (see the file header).
     overflow: 'hidden',
-    // Soft ambient golden-orange shadow.
-    // Ambient golden-orange. Radius 10 / opacity .42 is the point where it
-    // still reads as a warm lift on the cream bar without painting a muddy ring
-    // into the cradle — at 12 / .5 the shadow pooled on the notch wall and read
-    // as a seam rather than light.
-    shadowColor: '#FFB800',
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.42,
-    shadowRadius: 10,
-    elevation: 8,
+    /*
+     * The ambient golden bloom.
+     *
+     * 24 / 0.55, up from 10 / 0.42. The reference's disc does not sit on the bar
+     * with a small lift underneath it — it throws a wide, warm haze that reaches
+     * roughly half the bar's height and visibly tints the glass around the cradle.
+     * That haze is most of why the disc reads as a light source rather than as a
+     * sticker, so it is worth the wider radius.
+     *
+     * The earlier, tighter value existed because a strong shadow on the *old*
+     * opaque plate pooled against the notch wall and read as a seam. The plate is
+     * gone and the ground is now glass, which diffuses the shadow instead of
+     * trapping it.
+     */
+    shadowColor: '#FFB020',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.55,
+    shadowRadius: 24,
+    elevation: 14,
   },
   content: {
     alignItems: 'center',

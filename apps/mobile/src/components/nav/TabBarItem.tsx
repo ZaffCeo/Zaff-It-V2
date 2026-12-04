@@ -42,19 +42,29 @@ import { Ionicons } from '@expo/vector-icons';
 import { Text } from '@/components/LocalizedText';
 import { MOTION, RADII } from '@zaff-it/shared/tokens';
 
-/** Active label + icon ink. High-contrast carbon, per spec. */
+/**
+ * Active icon ink. Near-black, as the reference's house glyph is.
+ *
+ * The icon and its label are deliberate different inks: the icon sits on the
+ * peach capsule and reads as a solid pictogram, while the label sits on the glass
+ * bar and takes the brand's warm brown so the pair reads as "selected" without
+ * shouting. That split is in the reference and is reproduced here.
+ */
 const INK_ACTIVE = '#121416';
+/** Active *label* ink: warm brown sampled from the reference (#6D4E20). */
+const INK_ACTIVE_LABEL = '#6D4E20';
 /** Inactive label + icon ink. Slate, per spec. */
 const INK_INACTIVE = '#7A7E85';
+/** The small selection dot under the active label. */
+const DOT = '#E89B2D';
 /**
- * The active capsule's fill.
+ * The active capsule's fill, sampled from the reference: `rgb(247, 221, 186)`.
  *
- * Warm cream at high opacity — it has to read as a surface *on* the frosted bar,
- * which is itself near-white, so a translucent tint would disappear into it. It
- * is deliberately several steps warmer than the bar so the two are distinguishable
- * without a border.
+ * Opaque, not translucent. The capsule has to read as a solid peach lozenge
+ * sitting *on* the frosted bar; a translucent tint over an already-near-white
+ * glass disappears into it and the active state stops registering.
  */
-const CAPSULE_BG = 'rgba(252, 238, 208, 0.92)';
+const CAPSULE_BG = '#F7DDBA';
 /** Badge shell. Red is the shopping convention; the spec allows red/dark. */
 const BADGE_BG = '#E5484D';
 
@@ -181,21 +191,24 @@ export function TabBarItem({
     >
       <Animated.View style={[styles.inner, { transform: [{ scale: press }] }]}>
         {/*
-          The active capsule wraps icon *and* label: the selection has to be
-          readable at a glance, and a glow behind only the icon is not enough
-          contrast on a frosted bar. It is positioned behind the content rather
-          than around it so its size can grow from the same spring that scales
-          the press, without re-laying-out the row.
+          The active capsule sits behind the ICON only — not behind icon and label.
+          
+          That is the reference's treatment and it is also the better read: a
+          lozenge around the icon says "this pictogram is selected" while the
+          label keeps its own baseline grid with the other three tabs, so the row
+          of labels stays a single line of type rather than four boxes at
+          different heights. Wrapping both (an earlier attempt) made the active
+          item taller than its neighbours and knocked the row out of alignment.
         */}
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            styles.capsule,
-            { opacity: glowOpacity, transform: [{ scale: glowScale }] },
-          ]}
-        />
-
         <View style={styles.iconStack}>
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.capsule,
+              { opacity: glowOpacity, transform: [{ scale: glowScale }] },
+            ]}
+          />
+
           <Ionicons name={focused ? visual.iconActive : visual.icon} size={iconSize} color={color} />
 
           {badgeText ? (
@@ -213,13 +226,31 @@ export function TabBarItem({
         <Text
           style={[
             styles.label,
-            { color, fontSize: labelSize, fontWeight: focused ? '700' : '500' },
+            {
+              color: focused ? INK_ACTIVE_LABEL : INK_INACTIVE,
+              fontSize: labelSize,
+              fontWeight: focused ? '700' : '500',
+            },
           ]}
           numberOfLines={1}
           allowFontScaling={false}
         >
           {visual.label}
         </Text>
+
+        {/*
+          The selection dot under the active label.
+          
+          It is a second, quieter confirmation of the same state — the capsule
+          highlights *what* is selected, the dot marks *where* in the row. Reserve
+          its height in both states so switching tabs never changes the item's
+          box and the label row cannot jump by 4dp on a press.
+        */}
+        <View style={styles.dotSlot} pointerEvents="none">
+          {focused ? (
+            <Animated.View style={[styles.dot, { opacity: glowOpacity }]} />
+          ) : null}
+        </View>
       </Animated.View>
     </Pressable>
   );
@@ -236,29 +267,17 @@ const styles = StyleSheet.create({
   inner: {
     alignItems: 'center',
     justifyContent: 'center',
-    /**
-     * The capsule's geometry *is* this padding: it hugs the icon and label with a
-     * fixed inset, so it grows and shrinks with the content. The label is
-     * localised — "Explore" is five glyphs in English and something else
-     * entirely in Marathi — so a capsule with a fixed width would clip one locale
-     * and float in another. Padding sidesteps knowing the text's width at all.
-     */
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: RADII.full,
-    overflow: 'hidden',
   },
+  /**
+   * The capsule is 52x34, i.e. larger than the 40x26 icon box it sits behind so
+   * there is visible peach around the pictogram on all four sides. It does not
+   * inherit the icon's box because then the capsule would hug the glyph too
+   * tightly to read as a lozenge.
+   */
   capsule: {
-    /**
-     * Fills `inner` (absolute inset 0) rather than being sized: the parent's
-     * padding already describes the capsule's box, and duplicating that here
-     * would be two places to keep in sync.
-     */
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    width: 52,
+    height: 34,
     borderRadius: RADII.full,
     backgroundColor: CAPSULE_BG,
   },
@@ -267,6 +286,19 @@ const styles = StyleSheet.create({
     height: 26,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  /** Always-present spacer so the label row never shifts between states. */
+  dotSlot: {
+    height: 9,
+    marginTop: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dot: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+    backgroundColor: DOT,
   },
   label: {
     marginTop: 2,
