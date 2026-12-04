@@ -23,19 +23,23 @@ keywords = ["rzp_live"]
 [[rules]]
 id = "zaff-razorpay-webhook-secret"
 description = "Razorpay webhook signing secret assignment"
-regex = '''(?i)RAZORPAY_WEBHOOK_SECRET\s*[:=]\s*['"]?(?!\$\{|<|xxx|your)[A-Za-z0-9_\-]{12,}'''
+# No lookaheads: gitleaks compiles rules with go-re2 (wasm), and RE2 has never
+# supported (?=...) / (?!...). A lookahead here is a panic at startup, not a
+# weaker rule — the whole scan dies. Placeholder filtering is done in
+# allowlists below instead.
+regex = '''(?i:razorpay_webhook_secret)\s*[:=]\s*['"]?[A-Za-z0-9_\-]{12,}'''
 keywords = ["RAZORPAY_WEBHOOK_SECRET"]
 
 [[rules]]
 id = "zaff-fast2sms-key"
 description = "Fast2SMS API key (live SMS / OTP gateway)"
-regex = '''(?i)FAST2SMS_API_KEY\s*[:=]\s*['"]?(?!\$\{|<|xxx|your)[A-Za-z0-9]{20,}'''
+regex = '''(?i:fast2sms_api_key)\s*[:=]\s*['"]?[A-Za-z0-9]{20,}'''
 keywords = ["FAST2SMS_API_KEY"]
 
 [[rules]]
 id = "zaff-r2-secret"
 description = "Cloudflare R2 secret access key (product/KYC uploads)"
-regex = '''(?i)R2_SECRET_ACCESS_KEY\s*[:=]\s*['"]?(?!\$\{|<|xxx|your)[A-Za-z0-9/+=]{30,}'''
+regex = '''(?i:r2_secret_access_key)\s*[:=]\s*['"]?[A-Za-z0-9/+=]{30,}'''
 keywords = ["R2_SECRET_ACCESS_KEY"]
 
 [allowlist]
@@ -59,6 +63,13 @@ regexes = [
   '''your-[\w-]+''',
   '''xxxxxxxx+''',
   '''placeholder''',
+  # Elided or templated values: <your-key>, ${SECRET}, xxx… — the forms the old
+  # lookaheads excluded inline. Default-gitleaks prefers entropy thresholds for
+  # this, which is why these rarely fire anyway; they are here so the removal of
+  # the lookaheads cannot turn a doc example into a red build.
+  '''\$\{\{''',
+  '''your[_-]?[\w-]*''',
+  '''[xX]{4,}''',
   # Abbreviated sample JWT in BACKEND_CONNECT.md — literally `eyJhbGciOi...`
   # followed by prose, never a usable token.
   '''eyJhbGciOi\.\.\.''',
