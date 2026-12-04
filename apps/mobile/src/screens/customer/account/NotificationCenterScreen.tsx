@@ -71,14 +71,16 @@ export const NotificationCenterScreen: React.FC = () => {
       if (!isSupabaseConfigured()) {
         throw new Error('Backend unavailable. Please check your internet connection.');
       }
-      const { data, error } = await supabase
+      // throwOnError: a PostgREST failure becomes a rejected promise carrying
+      // the server's own message ("permission denied for table notifications"),
+      // which is the line support needs. Without it the call resolves with
+      // { error } and the hook would never see the failure.
+      const { data } = await supabase
         .from('notifications')
         .select('id, kind, title, body, data, read_at, created_at')
         .order('created_at', { ascending: false })
-        .limit(60);
-      // Supabase resolves with { error } rather than rejecting; rethrow so the
-      // hook owns the failure path like it does for anything else.
-      if (error) throw error;
+        .limit(60)
+        .throwOnError();
       const list = (data ?? []) as NotificationRow[];
       syncUnread(list);
       return list;

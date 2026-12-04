@@ -16,6 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { BRAND_COLORS, RADII, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
+import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { getTranslation } from '@/i18n/translations';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 
@@ -46,45 +47,42 @@ export const InviteScreen: React.FC = () => {
     useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const t = getTranslation(useAppStore((s) => s.language));
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
-
-  const [summary, setSummary] = useState<ReferralSummary | null>(null);
-  const [rewards, setRewards] = useState<RewardRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  /** "Copied!" confirmation for the code chip — own state, unrelated to loading. */
   const [copied, setCopied] = useState(false);
 
-  const load = useCallback(async () => {
-    if (!isSupabaseConfigured()) {
-      setErrorMsg('Demo mode — live data will not load');
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setErrorMsg(null);
-    try {
-      const { data, error } = await supabase.rpc('my_referral_summary');
-      if (error || !data) {
-        setErrorMsg(error?.message ?? t.errorGeneric);
-      } else {
-        setSummary(data as unknown as ReferralSummary);
+  /**
+   * Both payloads load together, so they are one unit for the hook. `summary`
+   * still starts null: the screen renders the invite card only once a code
+   * exists, which is a different state from "loaded with no rewards".
+   */
+  type InviteData = { summary: ReferralSummary | null; rewards: RewardRow[] };
+
+  const invite = useAsyncData<InviteData>({
+    initial: { summary: null, rewards: [] },
+    load: useCallback(async () => {
+      if (!isSupabaseConfigured()) {
+        throw new Error('Demo mode — live data will not load');
       }
+      const { data, error } = await supabase.rpc('my_referral_summary');
+      // Same user-facing line the screen showed before this refactor.
+      if (error) throw new Error(t.errorGeneric);
 
       const { data: rows } = await supabase
         .from('referrals')
         .select('id, status, reward_referrer_coins, created_at')
         .order('created_at', { ascending: false })
         .limit(5);
-      setRewards((rows ?? []) as unknown as RewardRow[]);
-    } catch {
-      setErrorMsg(t.errorGeneric);
-    } finally {
-      setLoading(false);
-    }
-  }, [t.errorGeneric]);
 
-  React.useEffect(() => {
-    void load();
-  }, [load]);
+      return {
+        summary: (data as unknown as ReferralSummary | null) ?? null,
+        rewards: (rows ?? []) as unknown as RewardRow[],
+      };
+    }, [t.errorGeneric]),
+  });
+  const summary = invite.data.summary;
+  const rewards = invite.data.rewards;
+  const loading = invite.loading;
+  const errorMsg = invite.error;
 
   const shareMessage = summary
     ? `Order on Zaff-IT with my code ${summary.code} and get ₹50 in wallet coins on your first order. I get ₹50 too.`
