@@ -20,15 +20,27 @@ export type ReturnReason =
   | 'wrong_item'
   | 'missing_item'
   | 'quality'
+  | 'not_as_described'
+  | 'late'
   | 'other';
 
-/** The REASONS list the modal renders. Labels are customer-facing. */
+/**
+ * The reasons the modal renders. Labels are customer-facing copy and are
+ * unchanged from before the extraction.
+ *
+ * This list must stay in step with `request_order_return` (052), whose
+ * validation is `v_reason NOT IN (...)`. Drop one here and the server still
+ * accepts it; add one here that the server does not know and the request fails
+ * at submit time with "Invalid return reason".
+ */
 export const RETURN_REASONS: Array<{ id: ReturnReason; label: string }> = [
-  { id: 'damaged', label: 'Item was damaged' },
-  { id: 'wrong_item', label: 'Wrong item delivered' },
-  { id: 'missing_item', label: 'Item was missing' },
-  { id: 'quality', label: 'Quality not as expected' },
-  { id: 'other', label: 'Something else' },
+  { id: 'damaged', label: 'Damaged / broken' },
+  { id: 'wrong_item', label: 'Wrong item' },
+  { id: 'missing_item', label: 'Item missing' },
+  { id: 'quality', label: 'Poor quality' },
+  { id: 'not_as_described', label: 'Not as described' },
+  { id: 'late', label: 'Very late' },
+  { id: 'other', label: 'Other' },
 ];
 
 /**
