@@ -1,0 +1,67 @@
+# Reports whether the deploy secrets are visible to Actions — WITHOUT printing
+# their values.
+#
+# ## Why this exists
+#
+# On 2026-12-04 the deploy workflow went green in 7 seconds having deployed
+# nothing: `CLOUDFLARE_API_TOKEN` was empty in the runner, so every later step
+# was `if:`-gated away. The founder had added the secret, so "the secret is
+# missing" was the last explanation anyone expected.
+#
+# A secret can be set and still not arrive here: added at the organisation level
+# instead of the repository, added but never saved, or added to an environment
+# that this job does not reference. None of those show up anywhere else.
+#
+# This prints a length and a 4-character prefix only. A prefix is enough to tell
+# "the token arrived" from "the account id arrived" and far too little to use a
+# value that is meant to be revoked anyway (it was pasted into a chat).
+#
+# Run from the Actions tab: Deploy diagnostics → Run workflow.
+name: Deploy diagnostics
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    name: Are the deploy secrets visible?
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report secret presence (length + prefix only)
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          report () {
+            NAME="$1"; VALUE="$2"
+            if [ -z "$VALUE" ]; then
+              echo "MISSING  $NAME — not visible to this job"
+              echo "### ❌ $NAME missing" >> "$GITHUB_STEP_SUMMARY"
+              return 1
+            fi
+            PREFIX=$(printf '%s' "$VALUE" | cut -c1-4)
+            echo "OK       $NAME — length ${#VALUE}, starts '${PREFIX}…'"
+            echo "### ✅ $NAME present (length ${#VALUE}, starts \`${PREFIX}…\`)" >> "$GITHUB_STEP_SUMMARY"
+            return 0
+          }
+
+          FAIL=0
+          report CLOUDFLARE_API_TOKEN "$CF_TOKEN" || FAIL=1
+          report CLOUDFLARE_ACCOUNT_ID "$CF_ACCOUNT" || FAIL=1
+
+          if [ "$FAIL" = "1" ]; then
+            echo "::error::At least one deploy secret is not visible. See the summary."
+            cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+
+          **Fix:** Settings → Secrets and variables → **Actions** → *Repository*
+          secrets (not Environment, not Organisation). Names must match exactly:
+
+          - `CLOUDFLARE_API_TOKEN`
+          - `CLOUDFLARE_ACCOUNT_ID`
+
+          Then re-run **Deploy web**.
+          EOF
+            exit 1
+          fi
+
+          echo "Both deploy secrets are visible to Actions."
