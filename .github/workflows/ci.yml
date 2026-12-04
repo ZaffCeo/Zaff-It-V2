@@ -75,15 +75,26 @@ jobs:
       # Still non-blocking until Chrome is guaranteed on the runner: the GitHub
       # ubuntu-24.04 image ships one, but `continue-on-error` stays until a few
       # green runs prove it. Remove it after that.
+      # The committed export is what Cloudflare serves, so it has to be current
+      # AND it has to be what the smoke actually exercises. Checking freshness
+      # here (not just building a throwaway copy) is what stops a stale dist/
+      # from shipping: the app would load and quietly run old code.
+      - name: Committed web export is complete and current
+        run: npm run verify:export
+
+      # Blocking on purpose. This is the only check that can see a broken render
+      # tree — the unit suite is `node --test` over pure logic and source
+      # strings, so a screen that throws on mount still passes it. It used to be
+      # `continue-on-error: true`, which meant a white-screen regression showed
+      # up as a green tick.
+      #
+      # No export step here: it serves the committed apps/mobile/dist. Rebuilding
+      # first would hide exactly the stale-export failure we want to catch (and
+      # would move the geometry, since CI has no EXPO_PUBLIC_* values).
       - name: Web smoke (feed geometry + tab switching)
-        continue-on-error: true
         run: |
-          cd apps/mobile
-          npx expo export --platform web --output-dir dist --clear
-          test -f dist/index.html
-          (cd dist && python3 -m http.server 8081 &)
+          (cd apps/mobile/dist && python3 -m http.server 8081 &)
           sleep 3
-          cd "$GITHUB_WORKSPACE"
           # puppeteer-core is a smoke-only tool, deliberately kept out of the
           # manifests: --no-save installs it for this job without touching
           # package.json or the lockfile. Google Chrome is preinstalled on the

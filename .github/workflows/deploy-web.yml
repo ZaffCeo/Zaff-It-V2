@@ -66,20 +66,15 @@ jobs:
         if: steps.creds.outputs.ready == 'true'
         run: npm ci --legacy-peer-deps
 
-      # `wrangler.jsonc` points ASSETS at apps/mobile/dist. This step is the one
-      # that was missing when the live site started returning 500.
-      - name: Build the web export
-        if: steps.creds.outputs.ready == 'true'
-        working-directory: apps/mobile
-        run: npx expo export --platform web --output-dir dist --clear
-
-      - name: Verify the export exists before deploying
+      # The export is committed (apps/mobile/dist) and verified in CI: building
+      # it again here would deploy assets that differ from what CI smoke-tested,
+      # and would need the EXPO_PUBLIC_* production values as build inputs again.
+      # `verify:export` proves the committed copy is complete and newer than the
+      # source it came from.
+      - name: Verify the committed export before deploying
         if: steps.creds.outputs.ready == 'true'
         run: |
-          test -f apps/mobile/dist/index.html || {
-            echo "::error::apps/mobile/dist/index.html is missing — the Worker would deploy with no assets and every request would 500."
-            exit 1
-          }
+          npm run verify:export
           echo "export size: $(du -sh apps/mobile/dist | cut -f1)"
 
       - name: Deploy

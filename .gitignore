@@ -22,7 +22,16 @@ GoogleService-Info.plist
 # Expo & React Native
 .expo/
 .expo-shared/
-dist/
+# `dist/` is normally a build artifact, BUT the Cloudflare Worker serves it as
+# static assets (wrangler.jsonc: assets.directory = ./apps/mobile/dist) and the
+# Worker's own build step does not exist in the dashboard — it just uploads the
+# repo. When dist/ was gitignored, every deploy shipped a Worker whose ASSETS
+# binding pointed at a directory that was not there, and the site returned a
+# fixed 500 (the white screen). Tracking it makes the deploy reproducible from
+# the repository alone. Rebuild + commit it with `npm run build` whenever the
+# app changes; `npm run verify:export` checks it matches a fresh build.
+!apps/mobile/dist/
+apps/mobile/dist/**/*.map
 dist-mock/
 web-build/
 expo-env.d.ts

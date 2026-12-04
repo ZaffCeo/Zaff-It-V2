@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="hi">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <!--
+      Mobile web-app shell.
+
+      `viewport-fit=cover` + `user-scalable=no` is what makes a browser page feel
+      like an installed app on iOS: content runs under the notch, and pinch-zoom
+      cannot break the layout. Maximum-scale is 5, not 1 — zooming is an
+      accessibility right, so we only prevent the accidental double-tap zoom.
+    -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover, shrink-to-fit=no"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="ZAFF-IT" />
+    <meta name="theme-color" content="#FFC703" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- Installable: Android/Chrome uses the manifest, iOS uses the touch icon. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" href="/icon-512.png" />
+
+    <title>ZAFF-IT</title>
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+    <!--
+      Indic (Devanagari) webfont — Hindi + Marwari + Hinglish text.
+      Download/preconnect starts here (before the JS bundle) so the font is
+      usually decoded by first paint instead of swapping in later.
+      unicode-range keeps it zero-cost for English-only sessions: the browser
+      only fetches the file when Devanagari codepoints actually appear.
+      Same file is shipped to native (expo-font) from assets/fonts.
+      License: SIL OFL 1.1 — see /fonts/OFL.txt
+    -->
+    <link rel="preload" href="/fonts/noto-sans-devanagari-wght.woff2" as="font" type="font/woff2" crossorigin />
+    <style id="zaff-indic-font">
+      @font-face {
+        font-family: 'Noto Sans Devanagari';
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url('/fonts/noto-sans-devanagari-wght.woff2') format('woff2-variations');
+        unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC,
+          U+A830-A839, U+A8E0-A8FF, U+11B00-11B09;
+      }
+
+      /* React Native Web applies an inline font-family to the <input> itself, and
+         inline styles cannot reach the ::placeholder pseudo-element. Without this
+         rule a translated Hindi placeholder keeps the browser's default face and
+         renders as ▯▯▯ on any machine with no Indic font installed. Inheriting the
+         input's own family fixes every placeholder in the app at once. */
+      input::placeholder,
+      textarea::placeholder {
+        font-family: inherit;
+        opacity: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
+    <noscript>
+      You need to enable JavaScript to run this app.
+    </noscript>
+    <!-- The root element for your Expo app. -->
+    <div id="root"></div>
+  <script src="/_expo/static/js/web/index-a546cbc4206ecf9627ca80c3b071af0a.js" defer></script>
+</body>
+</html>

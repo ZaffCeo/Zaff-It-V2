@@ -57,15 +57,24 @@ const BASE = (() => {
  * numbers here in the same commit — that diff is the review.
  */
 const EXPECT = {
-  // Feed geometry at 385×850, light theme, English.
-  // `offset` is where the product feed begins inside the scroller — 3630 was the
-  // validated value after every step of the home-screen split.
-  feedOffsetMin: 3580,
-  feedOffsetMax: 3680,
-  // The demo export's scroll height drifts a few dp between builds (4226 here,
-  // 4215 in the validated export) because it is a static bundle with mock data.
-  scrollHeightMin: 4100,
-  scrollHeightMax: 4300,
+  // Feed geometry at 385×850, light theme, English, GUEST (no session).
+  //
+  // HISTORY, because these numbers have a meaning and not just a value:
+  //   4226 / 3641 — the bundle had no Supabase credentials, so every read
+  //                 failed and the home screen rendered its static demo rows.
+  //                 A green smoke here proved layout, not liveness.
+  //   2577 / 1727 — first build with a real EXPO_PUBLIC_SUPABASE_URL. Requests
+  //                 now actually leave the browser, so the guest home is one
+  //                 entry shorter (the extra "Rules" tab/compose row that only
+  //                 renders against a live session).
+  //
+  // The lesson worth keeping: this metric measures the guest home *as the
+  // current bundle renders it*. When a change moves it on purpose, the number
+  // moves here in the same commit — the diff is the review.
+  feedOffsetMin: 1660,
+  feedOffsetMax: 1800,
+  scrollHeightMin: 2480,
+  scrollHeightMax: 2680,
   minRowsAboveFold: 6,
   minTabsSwitched: 4,
 };
