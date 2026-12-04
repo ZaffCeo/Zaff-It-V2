@@ -5,20 +5,13 @@
  */
 import type { Ionicons } from '@expo/vector-icons';
 
-export interface CatalogueProduct {
-  product_id: string;
-  store_id: string;
-  store_name: string;
-  name: string;
-  category_name: string;
-  mrp_paise: number;
-  selling_price_paise: number;
-  available_to_sell: number;
-  unit_label: string;
-  eta_min_minutes: number;
-  eta_max_minutes: number;
-  image_url?: string | null;
-}
+/*
+ * The catalogue view type is canonical in the shared package — the home screen,
+ * the pure row builder and the tests all point at one definition. Re-exported
+ * here so existing `home/homeData` imports keep working.
+ */
+import type { CatalogueProduct } from '@zaff-it/shared/types';
+export type { CatalogueProduct };
 
 export interface CategoryTile {
   id: string;

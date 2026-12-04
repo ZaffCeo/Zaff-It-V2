@@ -70,6 +70,11 @@ import {
   type SponsoredStoreAd,
   type AdBanner,
 } from '@/screens/customer/home/homeData';
+/*
+ * Grid chunking and the Ask Zaffy placement rule live in a pure module so they
+ * can be unit-tested without React. This screen only consumes them.
+ */
+import { buildHomeRows, filterCatalogue, type HomeRow } from '@/screens/customer/home/homeRows';
 import { AssuranceStrip, GradientBanner } from '@/components/ui/PremiumKit';
 import SearchBar, { type SearchItem } from '@/components/SearchBar';
 import { useCartFlight } from '@/components/nav/useCartFlight';
@@ -91,32 +96,6 @@ interface StoreRow {
   eta_min_minutes?: number;
   eta_max_minutes?: number;
 }
-
-// ── W24 premium micro-interactions ──────────────────────────────────────────
-
-/**
- * Depth of the Ask Zaffy CTA, in grid rows.
- *
- * Founder spec: the banner has to arrive "4–5 scrolls in" — the depth where a
- * user who has not found anything is ready to be offered help instead of more
- * products. A grid row is ~200dp (96dp visual box + name, price, stepper) and
- * the list header is ~2.1 screens tall, so four rows of grid puts the card
- * around the fifth screenful. Expressed in rows, not pixels, so it survives a
- * card-height change.
- */
-const ASK_ZAFFY_AFTER_ROWS = 4;
-
-/**
- * One item in the home list.
- *
- * The product grid is two columns, so the list renders *rows*: a `pair` holds
- * the products for one row, and `banner` is a full-width break. A bare
- * full-width child inside `numColumns={2}` would be squeezed into half a
- * column, which is why the chunking happens before the list.
- */
-type HomeRow =
-  | { kind: 'pair'; key: string; items: CatalogueProduct[] }
-  | { kind: 'banner'; key: string };
 
 /**
  * Header brand — the infinity-Z mark, then the founder's wordmark.
@@ -529,54 +508,21 @@ export const CustomerHomeScreen: React.FC = () => {
     loadCatalogue();
   }, [loadCatalogue]);
 
-  const filteredProducts = products.filter((item) => {
-    const matchesCat =
-      selectedCategory === 'All' ||
-      item.category_name.toLowerCase().includes(selectedCategory.toLowerCase()) ||
-      selectedCategory.toLowerCase().includes(item.category_name.toLowerCase());
-    const q = searchQuery.trim().toLowerCase();
-    const matchesSearch =
-      q.length === 0 ||
-      item.name.toLowerCase().includes(q) ||
-      item.store_name.toLowerCase().includes(q) ||
-      item.category_name.toLowerCase().includes(q);
-    return matchesCat && matchesSearch;
-  });
+  /* Category chip + search box, loose in both directions (see homeRows.ts). */
+  const filteredProducts = useMemo(
+    () => filterCatalogue(products, selectedCategory, searchQuery),
+    [products, selectedCategory, searchQuery],
+  );
 
   /*
-   * Chunk the catalogue into grid rows and break for the Ask Zaffy CTA.
+   * Chunk into grid rows and place the Ask Zaffy CTA.
    *
-   * ## The depth is a *minimum*, not an exact row
-   *
-   * The first version only inserted the banner when there were more than
-   * `ASK_ZAFFY_AFTER_ROWS * 2` products, so a 6-item catalogue — which is what
-   * production actually has, because the home screen loads a single store —
-   * showed no banner at all. The banner was invisible in the only environment
-   * that matters. The rule is now: place it at `ASK_ZAFFY_AFTER_ROWS` when the
-   * catalogue reaches that deep, otherwise at the end of the grid. Either way
-   * the card appears exactly once, after the products the user has already
-   * scanned, which is the founder's requirement ("4–5 scrolls ke baad").
-   *
-   * An empty catalogue still gets no banner: there is nothing the user failed
-   * to find, and the screen already shows its own empty state.
+   * The rule — and the reason it is a *minimum* depth rather than an exact row —
+   * lives in `homeRows.ts`, next to the tests that pin it. Production serves a
+   * six-item catalogue, and the first version of this rule required eight
+   * products, so the banner never rendered where it mattered.
    */
-  const homeRows = useMemo<HomeRow[]>(() => {
-    const rows: HomeRow[] = [];
-    for (let i = 0; i < filteredProducts.length; i += 2) {
-      rows.push({
-        kind: 'pair',
-        key: `row-${filteredProducts[i].product_id}`,
-        items: filteredProducts.slice(i, i + 2),
-      });
-    }
-
-    if (rows.length === 0) return rows;
-
-    /* Where the CTA lands: the requested depth, clamped to the last row. */
-    const insertAt = Math.min(ASK_ZAFFY_AFTER_ROWS, rows.length);
-    rows.splice(insertAt, 0, { kind: 'banner', key: 'ask-zaffy-banner' });
-    return rows;
-  }, [filteredProducts]);
+  const homeRows = useMemo<HomeRow[]>(() => buildHomeRows(filteredProducts), [filteredProducts]);
 
   /* Fly-to-cart wiring. The ref is registered per product so a token leaves from
    * the card that was tapped, not from the first card in the grid.

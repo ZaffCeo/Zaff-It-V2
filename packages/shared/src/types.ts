@@ -17,6 +17,28 @@ export function formatPaise(paise: Paise): string {
   return `${sign}₹${rupees.toLocaleString('en-IN')}.${rem}`;
 }
 
+/**
+ * One product as the catalogue RPC (`get_store_catalogue`) returns it, already
+ * joined with the store it came from.
+ *
+ * This is the *view* shape — the fields the home grid actually renders — not
+ * the `Product` row. Money stays integer paise; the display layer formats it.
+ */
+export interface CatalogueProduct {
+  product_id: UUID;
+  store_id: UUID;
+  store_name: string;
+  name: string;
+  category_name: string;
+  mrp_paise: Paise;
+  selling_price_paise: Paise;
+  available_to_sell: number;
+  unit_label: string;
+  eta_min_minutes: number;
+  eta_max_minutes: number;
+  image_url?: string | null;
+}
+
 export type PreferredLanguage = 'en' | 'hi' | 'hinglish';
 export type UserRole = 'customer' | 'merchant' | 'rider' | 'admin';
 export type KycStatus = 'pending' | 'verified' | 'rejected' | 'suspended';
