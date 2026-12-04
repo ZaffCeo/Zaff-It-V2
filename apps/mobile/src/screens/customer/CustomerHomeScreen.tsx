@@ -43,7 +43,6 @@ import {
 import { getTranslation } from '@/i18n/translations';
 import { registerPushToken } from '@/integrations/notifications/push';
 import { ensureFreshSession, isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
-import * as ImagePicker from 'expo-image-picker';
 import {
   EmptyState,
   ErrorRetryBanner,
@@ -59,9 +58,6 @@ import {
   FALLBACK_PRODUCTS,
   PROMO_SLIDES,
   type CatalogueProduct,
-  type ParchiRow,
-  type ParchiMatch,
-  type SpeechRecognitionLike,
   type StoreInfo,
   type SponsoredStoreAd,
   type AdBanner,
@@ -78,6 +74,7 @@ import {
 } from '@/features/home/catalogueLoader';
 import { shouldShowEmptyShelf } from '@/features/home/shelfState';
 import { styles } from '@/features/home/homeStyles';
+import { useParchi } from '@/features/home/hooks/useParchi';
 import { GridRow, ThemedRow, BannerRow } from '@/features/home/components/HomeRows';
 import SearchBar, { type SearchItem } from '@/components/SearchBar';
 import { useCartFlight } from '@/core/navigation/useCartFlight';
@@ -143,13 +140,7 @@ export const CustomerHomeScreen: React.FC = () => {
   // AUDIT H5: derived from the store's promoCode — a cleared coupon can never
   // still show APPLIED (the old local flag survived external clears).
   const [cartPreviewOpen, setCartPreviewOpen] = useState(false);
-  const [parchiOpen, setParchiOpen] = useState(false);
-  const [parchiText, setParchiText] = useState('');
-  const [parchiParsing, setParchiParsing] = useState(false);
-  const [parchiMatches, setParchiMatches] = useState<ParchiMatch[]>([]);
-  const [parchiNote, setParchiNote] = useState<string | null>(null);
-  const [parchiTab, setParchiTab] = useState<'text' | 'photo'>('text');
-  const [ocrBusy, setOcrBusy] = useState(false);
+  // Parchi lives in its own hook — see features/home/hooks/useParchi.ts.
   const [nearbyStores, setNearbyStores] = useState<StoreInfo[]>(FALLBACK_STORES);
   // W4c/Zaff Ads Phase 1: admin-approved, paid-or-free sponsored placements (always labelled).
   const [sponsoredStores, setSponsoredStores] = useState<SponsoredStoreAd[]>([]);
@@ -469,13 +460,6 @@ export const CustomerHomeScreen: React.FC = () => {
 
   // Wallet "Upload list" mission jumps here and opens the list modal.
   useEffect(() => {
-    if (parchiRequestTick > 0) {
-      setParchiRequestTick(0);
-      setParchiOpen(true);
-    }
-  }, [parchiRequestTick, setParchiRequestTick]);
-
-  useEffect(() => {
     const id = setInterval(
       () => setPromoIndex((i) => (i + 1) % PROMO_SLIDES.length),
       4200,
@@ -568,205 +552,40 @@ export const CustomerHomeScreen: React.FC = () => {
     }));
   };
 
-  const closeParchi = () => {
-    setParchiOpen(false);
-    setParchiNote(null);
-  };
 
-  // Voice typing — web SpeechRecognition (Chrome/Edge/Android), graceful fallback.
-  const [voiceListening, setVoiceListening] = useState(false);
   /*
-   * Which recogniser is live, read at call time.
-   *
-   * This used to be `if (voiceListening) return`, i.e. the value captured at the
-   * last render. Two taps inside one frame both saw `false` and both started a
-   * recogniser, so the mic stayed hot, text arrived twice, and the UI could not
-   * show which one was running. A ref is the truth the call needs.
+   * Parchi: photo → OCR, pasted list → catalogue matches, matches → cart.
+   * All of it lives in the hook; these aliases keep the JSX below readable.
    */
-  const voiceActiveRef = React.useRef(false);
-  const releaseVoice = () => {
-    voiceActiveRef.current = false;
-    setVoiceListening(false);
-  };
-  const startVoice = (onText: (t: string) => void, onFail?: (msg: string) => void) => {
-    const W = globalThis as unknown as {
-      SpeechRecognition?: new () => SpeechRecognitionLike;
-      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-    };
-    const SR = W.SpeechRecognition ?? W.webkitSpeechRecognition;
-    if (!SR) {
-      onFail?.('Voice typing is not available in this browser — try Chrome.');
-      return;
-    }
-    if (voiceActiveRef.current) return;
-    const rec = new SR();
-    rec.lang = 'hi-IN';
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-    rec.onstart = () => setVoiceListening(true);
-    rec.onend = releaseVoice;
-    rec.onerror = () => {
-      releaseVoice();
-      onFail?.('The voice could not be heard — try speaking again.');
-    };
-    rec.onresult = (e) => {
-      const text = String(e.results?.[0]?.[0]?.transcript ?? '').trim();
-      if (text) onText(text);
-    };
-    // Take the lock before starting: `start()` can throw synchronously when the
-    // mic is blocked, and a throw would otherwise leave the lock held forever.
-    voiceActiveRef.current = true;
-    try {
-      rec.start();
-    } catch {
-      releaseVoice();
-      onFail?.('Microphone permission was blocked — allow it and try again.');
-    }
-  };
+  const {
+    open: parchiOpen,
+    setOpen: setParchiOpen,
+    close: closeParchi,
+    text: parchiText,
+    setText: setParchiText,
+    tab: parchiTab,
+    setTab: setParchiTab,
+    note: parchiNote,
+    setNote: setParchiNote,
+    parsing: parchiParsing,
+    matches: parchiMatches,
+    ocrBusy,
+    voiceListening,
+    pickAndOcr,
+    parse: parseParchiList,
+    bumpQty: bumpParchiQty,
+    addMatchesToCart: addParchiMatchesToCart,
+    startVoice,
+  } = useParchi({ t, products, addToCart, toast: setHomeToast });
 
-  // Parchi photo → Gemini OCR (parchi-ocr edge function) → item text
-  const pickAndOcr = async (useCamera: boolean) => {
-    if (ocrBusy) return;
-    try {
-      const res = useCamera
-        ? await ImagePicker.launchCameraAsync({ quality: 0.6, base64: true, exif: false })
-        : await ImagePicker.launchImageLibraryAsync({
-            quality: 0.6,
-            base64: true,
-            exif: false,
-            mediaTypes: ['images'],
-          });
-      if (res.canceled) return;
-      const b64 = res.assets?.[0]?.base64 ?? null;
-      if (!b64) {
-        setParchiNote(t.homeErrImageRead);
-        return;
-      }
-      setOcrBusy(true);
-      setParchiNote(null);
-      const { data, error } = await supabase.functions.invoke('parchi-ocr', {
-        body: { image_base64: b64, mime: 'image/jpeg' },
-      });
-      if (error) {
-        setParchiNote(`OCR failed: ${error.message ?? 'unknown error'}`);
-        return;
-      }
-      const items = ((data as { items?: Array<{ name: string; qty: number }> })?.items ?? []) as Array<{
-        name: string;
-        qty: number;
-      }>;
-      if (items.length === 0) {
-        setParchiNote(t.homeErrNoItemsOcr);
-        return;
-      }
-      const text = items.map((it) => (it.qty > 1 ? `${it.name} ${it.qty}` : it.name)).join('\n');
-      setParchiText(text);
-      setParchiTab('text');
-      setParchiNote(`OCR done — ${items.length} items found. Check the list and add them to the cart.`);
-      await parseParchiList(text);
-    } catch (e) {
-      setParchiNote(`OCR error: ${String(e).slice(0, 120)}`);
-    } finally {
-      setOcrBusy(false);
+  useEffect(() => {
+    if (parchiRequestTick > 0) {
+      setParchiRequestTick(0);
+      setParchiOpen(true);
     }
-  };
+  }, [parchiRequestTick, setParchiRequestTick, setParchiOpen]);
 
-  // Parchi/WhatsApp list matcher: split the pasted list, resolve each item via
-  // the synonym-aware search_products RPC (doodh→milk, biskut→biscuit…).
-  const parseParchiList = async (overrideText?: string) => {
-    const tokens = (overrideText ?? parchiText)
-      .split(/[\n,;]+/)
-      .map((t) => t.trim())
-      .filter((t) => t.length >= 2)
-      .slice(0, 12);
-    if (tokens.length === 0) {
-      setParchiNote(t.homeErrPasteFirst);
-      return;
-    }
-    setParchiParsing(true);
-    setParchiNote(null);
-    try {
-      const matches: ParchiMatch[] = [];
-      if (isSupabaseConfigured()) {
-        for (const tk of tokens) {
-          const { data } = await supabase.rpc('search_products', {
-            p_query: tk,
-            p_store_id: null,
-            p_category_id: null,
-            p_limit: 1,
-          });
-          matches.push({
-            query: tk,
-            row: (data?.[0] as ParchiRow | undefined) ?? null,
-            qty: 1,
-          });
-        }
-      } else {
-        // Demo mode: match against the loaded fallback catalogue.
-        for (const tk of tokens) {
-          const hit = products.find((pr) =>
-            pr.name.toLowerCase().includes(tk.toLowerCase()),
-          );
-          matches.push({ query: tk, row: hit ?? null, qty: 1 });
-        }
-      }
-      setParchiMatches(matches);
-      if (matches.every((m) => m.row === null)) {
-        setParchiNote(t.homeErrNotInCatalogue);
-      }
-    } finally {
-      setParchiParsing(false);
-    }
-  };
 
-  const bumpParchiQty = (idx: number, delta: number) => {
-    setParchiMatches((prev) =>
-      prev.map((m, i) =>
-        i === idx
-          ? { ...m, qty: Math.max(0, Math.min(20, m.qty + delta)) }
-          : m,
-      ),
-    );
-  };
-
-  const addParchiMatchesToCart = () => {
-    const usable = parchiMatches.filter((m) => m.row !== null && m.qty > 0);
-    if (usable.length === 0) {
-      setParchiNote(t.homeErrMatchFirst);
-      return;
-    }
-    // Cart is single-store: only add items from the first matched store so the
-    // basket stays valid; anything else is reported honestly.
-    const primaryStoreId = usable[0].row!.store_id;
-    let added = 0;
-    let skippedOtherStore = 0;
-    for (const m of usable) {
-      if (m.row!.store_id !== primaryStoreId) {
-        skippedOtherStore += 1;
-        continue;
-      }
-      for (let i = 0; i < m.qty; i += 1) {
-        addToCart({
-          productId: m.row!.product_id,
-          storeId: m.row!.store_id,
-          storeName: m.row!.store_name,
-          name: m.row!.name,
-          unitLabel: m.row!.unit_label,
-          unitPricePaise: m.row!.selling_price_paise,
-          mrpPaise: m.row!.mrp_paise,
-        });
-      }
-      added += m.qty;
-    }
-    closeParchi();
-    setParchiText('');
-    setParchiMatches([]);
-    const extra =
-      skippedOtherStore > 0
-        ? ` (${skippedOtherStore} items from another store were skipped — one store per cart)`
-        : '';
-    setHomeToast(`${added} items added from your list${extra}`);
-  };
 
   const openZaffyWithPrompt = (presetPrompt: string) => {
     // Zaffy v14: full chat screen (history, tools, confirmations) replaces the inline modal.
@@ -1942,7 +1761,10 @@ export const CustomerHomeScreen: React.FC = () => {
               />
                 <Pressable
                   onPress={() =>
-                    startVoice((t) => setParchiText((p) => (p ? `${p}\n${t}` : t)), (m) => setParchiNote(m))
+                    startVoice(
+                      (heard) => setParchiText(parchiText ? `${parchiText}\n${heard}` : heard),
+                      (message) => setParchiNote(message),
+                    )
                   }
                   accessibilityRole="button"
                   accessibilityLabel="Speak your list"
