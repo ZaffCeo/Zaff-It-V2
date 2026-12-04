@@ -639,7 +639,7 @@ export const CustomerHomeScreen: React.FC = () => {
       if (res.canceled) return;
       const b64 = res.assets?.[0]?.base64 ?? null;
       if (!b64) {
-        setParchiNote('The image could not be read — please try again.');
+        setParchiNote(t.homeErrImageRead);
         return;
       }
       setOcrBusy(true);
@@ -656,7 +656,7 @@ export const CustomerHomeScreen: React.FC = () => {
         qty: number;
       }>;
       if (items.length === 0) {
-        setParchiNote('No items found in the list. Try a clearer, well-lit photo.');
+        setParchiNote(t.homeErrNoItemsOcr);
         return;
       }
       const text = items.map((it) => (it.qty > 1 ? `${it.name} ${it.qty}` : it.name)).join('\n');
@@ -680,7 +680,7 @@ export const CustomerHomeScreen: React.FC = () => {
       .filter((t) => t.length >= 2)
       .slice(0, 12);
     if (tokens.length === 0) {
-      setParchiNote('Paste or type your list first — one item per line or comma.');
+      setParchiNote(t.homeErrPasteFirst);
       return;
     }
     setParchiParsing(true);
@@ -712,7 +712,7 @@ export const CustomerHomeScreen: React.FC = () => {
       }
       setParchiMatches(matches);
       if (matches.every((m) => m.row === null)) {
-        setParchiNote('These items are not in the catalogue yet. You can request them via Request-It.');
+        setParchiNote(t.homeErrNotInCatalogue);
       }
     } finally {
       setParchiParsing(false);
@@ -732,7 +732,7 @@ export const CustomerHomeScreen: React.FC = () => {
   const addParchiMatchesToCart = () => {
     const usable = parchiMatches.filter((m) => m.row !== null && m.qty > 0);
     if (usable.length === 0) {
-      setParchiNote('Match an item or set a quantity first.');
+      setParchiNote(t.homeErrMatchFirst);
       return;
     }
     // Cart is single-store: only add items from the first matched store so the
@@ -779,7 +779,7 @@ export const CustomerHomeScreen: React.FC = () => {
 
     if (!isSupabaseConfigured()) {
       setZaffyReply(
-        'Zaffy AI (Read-Only): Fresh Hybrid Tomatoes 500g (₹25), India Gate Basmati Rice 5kg (₹459), and Amul Taaza Milk 500ml (₹27) are available at Marwar Kirana.',
+        t.homeZaffyDemoReply,
       );
       return;
     }
@@ -838,7 +838,7 @@ export const CustomerHomeScreen: React.FC = () => {
             // fall through to re-auth guidance
           }
           setZaffyReply(
-            'Your session expired. Go to Profile, sign out and sign in again — Zaffy will then answer with your full order history.',
+            t.homeZaffySessionExpired,
           );
           return;
         }
@@ -932,7 +932,7 @@ export const CustomerHomeScreen: React.FC = () => {
       onOpenDetail={(item) => navigation.navigate('ProductDetail', { product: item })}
       // Still untranslated here on purpose: this commit is a pure move. The
       // string becomes a dictionary key in the next one.
-      emptyLabel="Items in this section are coming soon"
+      emptyLabel={t.homeEmptySection}
       surface={surface}
     />
   );
@@ -1105,7 +1105,7 @@ export const CustomerHomeScreen: React.FC = () => {
       {/* Shop By Category — Stitch 2x3 grid */}
       <View style={styles.sectionHeaderRow}>
         <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-          Shop By Category
+          {t.homeShopByCategory}
         </Text>
         <Pressable
           onPress={() =>
@@ -1117,7 +1117,7 @@ export const CustomerHomeScreen: React.FC = () => {
           style={styles.seeAllBtn}
         >
           <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>
-            Explore All
+            {t.homeExploreAll}
           </Text>
           <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
         </Pressable>
@@ -1195,10 +1195,10 @@ export const CustomerHomeScreen: React.FC = () => {
           usuals" pattern, sirf real order history se). */}
       {regularProducts.length > 0
         ? renderThemedRow(
-            'Your Usuals — order again',
+            t.homeUsualsTitle,
             'repeat',
             regularProducts,
-            'REPEAT',
+            t.homeUsualsBadge,
           )
         : null}
 
@@ -1217,13 +1217,13 @@ export const CustomerHomeScreen: React.FC = () => {
             </View>
             <Text style={styles.zaffFreshTitle}>Our own fruits godown</Text>
             <Text style={styles.zaffFreshSub} numberOfLines={2}>
-              Fruits straight from our godown — mandi rates, fresh stock daily, packed and dispatched in 15 minutes.
+              {t.homeFreshGodownBody}
             </Text>
             <Pressable
               onPress={() => {
                 setSelectedCategory('All');
                 setSearchQuery('Zaff Fresh');
-                setHomeToast('The full Zaff Fresh godown catalogue is below');
+                setHomeToast(t.homeGodownCatalogueToast);
               }}
               accessibilityRole="button"
               accessibilityLabel="Shop Zaff Fresh fruits"
@@ -1244,23 +1244,23 @@ export const CustomerHomeScreen: React.FC = () => {
 
       {/* Zaff Fresh — godown direct row */}
       {renderThemedRow(
-        'Zaff Fresh — straight from the godown',
+        t.homeZaffFreshTitle,
         'leaf-outline',
         products.filter((pr) =>
           pr.store_name.toLowerCase().includes('zaff fresh'),
         ),
-        'DIRECT SUPPLY',
+        t.homeDirectSupplyBadge,
       )}
 
       {/* Fresh from the mandi — fresh harvest row */}
       {renderThemedRow(
-        'Fresh from the mandi',
+        t.homeMandiTitle,
         'leaf-outline',
         products.filter((pr) => {
           const c = pr.category_name.toLowerCase();
           return c.includes('fruit') || c.includes('vegg');
         }).slice(0, 8),
-        'DIRECT HARVEST',
+        t.homeDirectHarvestBadge,
       )}
 
       {/* Stores near you — real stores */}
@@ -1269,13 +1269,23 @@ export const CustomerHomeScreen: React.FC = () => {
           <View style={styles.rowTitleWrap}>
             <Ionicons name="storefront-outline" size={16} color={BRAND_COLORS.goldenYellowPressed} />
             <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-              Stores near you
+              {t.homeStoresNearYou}
             </Text>
           </View>
-          <Text style={[styles.storesCount, { color: surface.textMuted }]}>
-            {nearbyStores.length} verified partner{nearbyStores.length === 1 ? '' : 's'} in {zone.city}
-          </Text>
         </View>
+        {/*
+          Moved out of the title row: in Hindi the section title is far longer
+          than in English, and sharing a row with this line wrapped both of them
+          into each other. The count belongs under the heading it describes.
+        */}
+        <Text style={[styles.storesCount, { color: surface.textMuted }]}>
+          {(nearbyStores.length === 1
+            ? t.homeVerifiedPartnersOne
+            : t.homeVerifiedPartnersMany
+          )
+            .replace('{count}', String(nearbyStores.length))
+            .replace('{city}', zone.city)}
+        </Text>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -1377,20 +1387,20 @@ export const CustomerHomeScreen: React.FC = () => {
 
       {/* Daily Morning Essentials */}
       {renderThemedRow(
-        'Daily Morning Essentials',
+        t.homeEssentialsTitle,
         'sunny-outline',
         products.filter((pr) => pr.category_name.toLowerCase().includes('dairy')).slice(0, 8),
-        'BEFORE 7 AM',
+        t.homeBefore7Badge,
       )}
 
       {/* Steal Deals Under ₹99 */}
       {renderThemedRow(
-        'Steal Deals — Under ₹99 Store',
+        t.homeStealDealsTitle,
         'pricetag-outline',
         products
           .filter((pr) => pr.selling_price_paise <= 9900 && pr.available_to_sell > 0)
           .slice(0, 8),
-        'FAST MOVING',
+        t.homeFastMovingBadge,
       )}
 
       {/* Makrana Marble & Bulk Concierge (Stitch dark card) */}
@@ -1405,22 +1415,22 @@ export const CustomerHomeScreen: React.FC = () => {
             <Text style={styles.conciergeBadgeText}>◆ MAKRANA MARBLE & BULK CONCIERGE</Text>
           </View>
           <Text style={styles.conciergeTitle}>
-            A wedding, a party, or something not in the catalogue?
+            {t.homeConciergeTitle}
           </Text>
           <Text style={styles.conciergeSub}>
-            Bulk water bottles, marble cutting tools or a special kirana item — we source it directly from the market.
+            {t.homeBulkConciergeBody}
           </Text>
           <Pressable
             onPress={() => navigation.navigate('RequestIt')}
             accessibilityRole="button"
-            accessibilityLabel="Request a product now"
+            accessibilityLabel={t.homeRequestProduct}
             style={({ pressed }) => [
               styles.conciergeCta,
               { opacity: pressed ? 0.9 : 1 },
             ]}
           >
             <Ionicons name="sparkles" size={15} color={BRAND_COLORS.charcoalBlack} />
-            <Text style={styles.conciergeCtaText}>Request A Product Now</Text>
+            <Text style={styles.conciergeCtaText}>{t.homeRequestProduct}</Text>
           </Pressable>
         </LinearGradient>
       </View>
@@ -1438,7 +1448,7 @@ export const CustomerHomeScreen: React.FC = () => {
             else if (slide.action === 'request') navigation.navigate('RequestIt');
             else if (slide.action === 'stores') {
               setSelectedCategory('All');
-              setHomeToast('Stores are listed above under Nearby stores');
+              setHomeToast(t.homeStoresListedAbove);
             } else setSelectedCategory(slide.category);
           }}
         />
@@ -1523,7 +1533,7 @@ export const CustomerHomeScreen: React.FC = () => {
       {/* Coming Soon — new verticals (W7 backend live; honest placeholders) */}
       <View style={styles.sectionHeaderRow}>
         <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-          Coming soon
+          {t.homeComingSoon}
         </Text>
       </View>
       <ScrollView
@@ -1538,17 +1548,17 @@ export const CustomerHomeScreen: React.FC = () => {
         <ComingSoonCard
           mode="light"
           icon="medkit-outline"
-          title="Medicine Delivery"
+          title={t.homeMedicineTitle}
           subtitle="₹69 din · ₹99 raat (10PM–6AM)"
-          note="Coming to checkout soon"
+          note={t.homeMedicineNote}
           onPress={() =>
-            setHomeToast('Medicine delivery is coming soon')
+            setHomeToast(t.homeMedicineToast)
           }
         />
         <ComingSoonCard
           mode="light"
           icon="shirt-outline"
-          title="Laundry Pickup"
+          title={t.homeLaundryTitle}
           subtitle="₹40 jodi · ₹20 single · ₹10 press"
           note="Wash + Press included · free pickup"
           onPress={() => navigation.navigate('Laundry')}
@@ -1556,9 +1566,9 @@ export const CustomerHomeScreen: React.FC = () => {
         <ComingSoonCard
           mode="light"
           icon="build-outline"
-          title="Zaff Service"
-          subtitle="Quotes from verified professionals"
-          note="LIVE · Repair · Cleaning · Appliance"
+          title={t.homeServiceTitle}
+          subtitle={t.homeServiceSubtitle}
+          note={t.homeServiceNote}
           onPress={() => navigation.navigate('Services')}
         />
       </ScrollView>
@@ -1566,7 +1576,7 @@ export const CustomerHomeScreen: React.FC = () => {
       {/* Trending Right Now Section Header */}
       <View style={styles.sectionHeaderRow}>
         <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-          Trending now
+          {t.homeTrendingNow}
         </Text>
         <Pressable
           onPress={() => navigation.navigate('CategoryDeepDive', { category: undefined })}
@@ -1574,7 +1584,7 @@ export const CustomerHomeScreen: React.FC = () => {
           style={styles.seeAllBtn}
         >
           <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>
-            See All
+            {t.homeSeeAll}
           </Text>
           <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
         </Pressable>
@@ -1812,10 +1822,10 @@ export const CustomerHomeScreen: React.FC = () => {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
-                  Photo or WhatsApp list
+                  {t.homePhotoOrList}
                 </Text>
                 <Text style={[styles.modalSubtitle, { color: surface.textMuted }]}>
-                  One item per line or comma — we match it against the catalogue and add it to your cart.
+                  {t.homeParchiInputHint}
                 </Text>
               </View>
             </View>
@@ -1845,7 +1855,7 @@ export const CustomerHomeScreen: React.FC = () => {
                     { color: parchiTab === 'text' ? BRAND_COLORS.goldenYellow : surface.textPrimary },
                   ]}
                 >
-                  WhatsApp / Text
+                  {t.homeParchiTabText}
                 </Text>
               </Pressable>
               <Pressable
@@ -1871,7 +1881,7 @@ export const CustomerHomeScreen: React.FC = () => {
                     { color: parchiTab === 'photo' ? BRAND_COLORS.goldenYellow : surface.textPrimary },
                   ]}
                 >
-                  Photo of a list (OCR)
+                  {t.homeParchiTabPhoto}
                 </Text>
               </Pressable>
             </View>
@@ -1880,10 +1890,10 @@ export const CustomerHomeScreen: React.FC = () => {
               <View style={[styles.parchiPhotoBox, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
                 <Ionicons name="scan-outline" size={26} color="#16A34A" />
                 <Text style={[styles.parchiPhotoTitle, { color: surface.textPrimary }]}>
-                  Take a photo of your list or choose one from the gallery
+                  {t.homeParchiIntro}
                 </Text>
                 <Text style={[styles.parchiPhotoSub, { color: surface.textMuted }]}>
-                  OCR reads handwritten lists in Hindi, English or Hinglish
+                  {t.homeParchiOcrNote}
                 </Text>
                 <View style={styles.parchiPhotoBtnRow}>
                   <Pressable
@@ -1978,7 +1988,7 @@ export const CustomerHomeScreen: React.FC = () => {
                         </>
                       ) : (
                         <Text style={[styles.parchiNoMatch, { color: STATUS_COLORS.error }]}>
-                          No matches found
+                          {t.homeNoMatches}
                         </Text>
                       )}
                     </View>
@@ -2062,11 +2072,14 @@ export const CustomerHomeScreen: React.FC = () => {
             ]}
           >
             <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
-              Replace Basket?
+              {t.homeReplaceBasketTitle}
             </Text>
             <Text style={[styles.modalBody, { color: surface.textMuted }]}>
-              ZAFF-IT delivers one store per order so your items arrive together.
-              Replace your current basket with {pendingSwitchItem?.storeName ?? 'this store'}?
+              {t.homeSingleStoreNote}
+              {t.homeReplaceBasketBody.replace(
+                '{store}',
+                pendingSwitchItem?.storeName ?? t.homeThisStore,
+              )}
             </Text>
             <View style={styles.modalActions}>
               <PrimaryButton

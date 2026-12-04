@@ -166,6 +166,66 @@ export interface TranslationDictionary {
   guestOrdersEmptyCta: string;
   guestCoinsTitle: string;
   guestCoinsSubtitle: string;
+
+  // ── Home feed: section titles, badges, service cards ──
+  homeUsualsTitle: string;
+  homeUsualsBadge: string;
+  homeZaffFreshTitle: string;
+  homeDirectSupplyBadge: string;
+  homeMandiTitle: string;
+  homeDirectHarvestBadge: string;
+  homeEssentialsTitle: string;
+  homeBefore7Badge: string;
+  homeStealDealsTitle: string;
+  homeFastMovingBadge: string;
+  homeStoresNearYou: string;
+  homeComingSoon: string;
+  homeTrendingNow: string;
+  homeRequestProduct: string;
+  homeBulkConciergeBody: string;
+  homeGodownCatalogueToast: string;
+  homeMedicineTitle: string;
+  homeMedicineNote: string;
+  homeMedicineToast: string;
+  homeLaundryTitle: string;
+  homeServiceTitle: string;
+  homeServiceSubtitle: string;
+  homeServiceNote: string;
+  homeEmptySection: string;
+
+  // ── Home feed: parchi flow, headings ──
+  homeShopByCategory: string;
+  homeExploreAll: string;
+  homePhotoOrList: string;
+  homeParchiIntro: string;
+  homeParchiOcrNote: string;
+  homeNoMatches: string;
+  homeErrImageRead: string;
+  homeErrNoItemsOcr: string;
+  homeErrPasteFirst: string;
+  homeErrNotInCatalogue: string;
+  homeErrMatchFirst: string;
+  homeStoresListedAbove: string;
+
+  // ── Home feed: concierge, parchi tabs ──
+  homeFreshGodownBody: string;
+  homeConciergeTitle: string;
+  homeParchiInputHint: string;
+  homeParchiTabText: string;
+  homeParchiTabPhoto: string;
+  homeSingleStoreNote: string;
+
+  // ── Home: basket switch, Zaffy copy ──
+  homeSeeAll: string;
+  homeReplaceBasketTitle: string;
+  homeReplaceBasketBody: string;
+  homeReplaceBasketCancel: string;
+  homeReplaceBasketConfirm: string;
+  homeZaffyDemoReply: string;
+  homeZaffySessionExpired: string;
+  homeThisStore: string;
+  homeVerifiedPartnersOne: string;
+  homeVerifiedPartnersMany: string;
 }
 
 /**
