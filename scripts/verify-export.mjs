@@ -16,21 +16,26 @@
  *   1. **Shape.** index.html exists, has a `#root` mount point, and references
  *      bundle files that are present on disk. A half-finished export, or one
  *      whose `_expo/static` directory was lost, fails here.
- *   2. **Freshness.** The newest modification time in `src/` (plus App.tsx,
- *      app.json and the env files) must not be newer than the export's
- *      index.html. If it is, source changed after the last build and the
- *      committed assets are stale.
+ *   2. **Freshness.** The bundle records a fingerprint of the inputs it was
+ *      built from (`dist/.build-fingerprint`, written by `npm run build`). This
+ *      check recomputes that fingerprint from the working tree and compares.
  *
- * Check 2 compares commit-independent timestamps, not hashes: Expo's export is
- * not reproducible byte-for-byte (content hashes vary), so a hash comparison
- * would fail every time. mtime ordering answers the question that matters —
- * "did anyone edit source after this build?" — and `npm run build` rewrites
- * index.html, so a rebuild always satisfies it.
+ * A content hash, not modification times. The first version of this script
+ * compared mtimes, passed locally, and then failed in CI with "source changed 0
+ * min after the last build" — `git checkout` stamps every file at checkout time,
+ * so on a fresh clone the source is always newer than a committed asset. mtimes
+ * describe the checkout; the hash describes the code.
+ *
+ * Hashing the *export itself* would not work: Expo's output is not
+ * byte-reproducible (asset/file names carry content hashes that vary between
+ * runs). Hashing the *inputs* answers the question that matters — "was this
+ * export produced from the current source?" — and a rebuild always satisfies it.
  *
  * Exit code 1 means: run `npm run build` and commit the result.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { computeFingerprint } from './build-fingerprint.mjs';
 
 const ROOT = process.cwd();
 const DIST = join(ROOT, 'apps/mobile/dist');
@@ -42,24 +47,6 @@ const mtime = (p) => {
   } catch {
     return 0;
   }
-};
-
-/** Newest mtime under a directory, skipping build output and deps. */
-const newestIn = (dir, skip = new Set(['dist', 'dist-mock', 'node_modules', '.expo'])) => {
-  let newest = 0;
-  let entries = [];
-  try {
-    entries = readdirSync(dir, { withFileTypes: true });
-  } catch {
-    return 0;
-  }
-  for (const entry of entries) {
-    if (skip.has(entry.name)) continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) newest = Math.max(newest, newestIn(full, skip));
-    else newest = Math.max(newest, mtime(full));
-  }
-  return newest;
 };
 
 // ── 1. Shape ────────────────────────────────────────────────────────────────
@@ -87,23 +74,28 @@ if (html) {
 }
 
 // ── 2. Freshness ────────────────────────────────────────────────────────────
-const htmlTime = mtime(join(DIST, 'index.html'));
-const sourceTime = Math.max(
-  newestIn(join(ROOT, 'apps/mobile/src')),
-  mtime(join(ROOT, 'apps/mobile/App.tsx')),
-  mtime(join(ROOT, 'apps/mobile/app.json')),
-  mtime(join(ROOT, 'apps/mobile/.env.production')),
-  mtime(join(ROOT, 'apps/mobile/.env')),
-  newestIn(join(ROOT, 'packages/shared/src')),
-);
-
-if (htmlTime > 0 && sourceTime > htmlTime) {
-  const minutes = Math.round((sourceTime - htmlTime) / 60000);
+const FP_FILE = join(DIST, '.build-fingerprint');
+let recorded = '';
+try {
+  recorded = readFileSync(FP_FILE, 'utf8').trim();
+} catch {
   problems.push(
-    `dist/ is stale: source changed ${minutes} min after the last build. Run \`npm run build\` and commit apps/mobile/dist.`,
+    'dist/.build-fingerprint is missing — this export was not produced by `npm run build`, so nothing proves which source it came from. Run `npm run build`.',
   );
-} else if (htmlTime > 0) {
-  console.log('export: newer than every source file it was built from');
+}
+
+if (recorded) {
+  const { fingerprint, fileCount } = computeFingerprint(ROOT);
+  if (recorded !== fingerprint) {
+    problems.push(
+      `dist/ is stale: it was built from a different source tree.\n` +
+        `      committed build: ${recorded.slice(0, 16)}…\n` +
+        `      current source : ${fingerprint.slice(0, 16)}…  (${fileCount} input files)\n` +
+        `      Run \`npm run build\` and commit apps/mobile/dist.`,
+    );
+  } else {
+    console.log(`export: built from the current source (${fileCount} input files, ${fingerprint.slice(0, 12)}…)`);
+  }
 }
 
 // ── Result ──────────────────────────────────────────────────────────────────
