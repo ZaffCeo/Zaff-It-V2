@@ -13,7 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { CustomerStackParamList } from '@/navigation/RootNavigator';
+import type { CustomerStackParamList } from '@/navigation/types';
 import {
   BRAND_COLORS,
   pickProductArt,
@@ -51,7 +51,7 @@ import {
   FreeDeliveryProgressBar,
   SavingsChip,
 } from '@/components/ui/PremiumKit';
-import type { CustomerTabParamList } from '@/navigation/RootNavigator';
+import type { CustomerTabParamList } from '@/navigation/types';
 
 type PaymentMethod = 'razorpay' | 'cod';
 

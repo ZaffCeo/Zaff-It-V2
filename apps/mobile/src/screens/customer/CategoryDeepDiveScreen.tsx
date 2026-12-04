@@ -26,7 +26,7 @@ import { PremiumEmptyState } from '@/components/EdgeStates';
 import { useAutoHideBar } from '@/components/nav/useAutoHideBar';
 import { useCartFlight } from '@/components/nav/useCartFlight';
 import { useBottomBarHeight } from '@/components/nav/ZaffTabBar';
-import type { CustomerStackParamList } from '@/navigation/RootNavigator';
+import type { CustomerStackParamList } from '@/navigation/types';
 import type { ProductDetailInput } from '@/screens/customer/ProductDetailScreen';
 
 type DbCategory = { id: string; name: string };

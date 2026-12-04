@@ -160,3 +160,10 @@ export interface TranslationDictionary {
   guestCoinsTitle: string;
   guestCoinsSubtitle: string;
 }
+
+/**
+ * One translated string, keyed by the language tags that have a translation.
+ * `mr` is optional: Marathi coverage grows per phrase, and a missing entry falls
+ * back to Hindi rather than breaking the screen.
+ */
+export type UiTranslation = { hi: string; 'hi-Latn': string; mr?: string };

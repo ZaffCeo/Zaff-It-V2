@@ -37,6 +37,12 @@ jobs:
       - name: Security regression gate
         run: node scripts/security-check.mjs
 
+      # Layering, cycles and dead imports. Blocking: the tree is at 0 errors.
+      # Warnings are the known screen<->screen imports (stage 6 fixes them).
+      - name: Architecture guard (dependency-cruiser)
+        run: npm run arch:check
+
+
       - name: ESLint (mobile src)
         run: npx eslint apps/mobile/src
 

@@ -48,10 +48,7 @@ import {
   tierProgressFor,
   shouldCelebrate,
 } from '@/utils/zCoinTiers';
-import type {
-  CustomerStackParamList,
-  CustomerTabParamList,
-} from '@/navigation/RootNavigator';
+import type { CustomerStackParamList, CustomerTabParamList } from '@/navigation/types';
 
 type LedgerEntry = {
   id: string;

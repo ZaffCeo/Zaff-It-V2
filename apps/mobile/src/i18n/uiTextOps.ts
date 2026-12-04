@@ -1,4 +1,4 @@
-import type { UiTranslation } from './uiText';
+import type { UiTranslation } from './types';
 
 type Row = [source: string, hi: string, hinglish: string];
 

@@ -25,7 +25,7 @@ import {
 
 import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
-import type { CustomerStackParamList } from '@/navigation/RootNavigator';
+import type { CustomerStackParamList } from '@/navigation/types';
 import { LoadingSkeleton } from '@/components/StateViews';
 import {
   CircleIconButton,
@@ -37,22 +37,13 @@ import {
   StatusChip,
   TrustStrip,
 } from '@/components/ui/CoreKit';
+import type { ProductDetailInput } from '@zaff-it/shared/types';
 
 export type SubstitutionPolicy = 'call_me' | 'best_substitute' | 'refund_item';
 
-export interface ProductDetailInput {
-  product_id: string;
-  store_id: string;
-  store_name: string;
-  name: string;
-  brand?: string | null;
-  description?: string | null;
-  unit_label: string;
-  mrp_paise: number;
-  selling_price_paise: number;
-  available_to_sell: number;
-  image_url?: string | null;
-}
+/* Canonical in @zaff-it/shared/types — re-exported so existing imports keep
+ * working while `navigation/types.ts` no longer has to import a screen. */
+export type { ProductDetailInput } from '@zaff-it/shared/types';
 
 const FALLBACK_PRODUCT: ProductDetailInput = {
   product_id: 'prod_rice_5kg',

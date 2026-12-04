@@ -20,7 +20,7 @@ import {
 import { useAppStore } from '@/store/useAppStore';
 import { supabase, isSupabaseConfigured } from '@/services/supabase';
 import { EmptyState, ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
-import type { CustomerStackParamList } from '@/navigation/RootNavigator';
+import type { CustomerStackParamList } from '@/navigation/types';
 
 type NotificationRow = {
   id: string;

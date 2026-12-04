@@ -30,7 +30,7 @@ import {
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { CustomerStackParamList } from '@/navigation/RootNavigator';
+import type { CustomerStackParamList } from '@/navigation/types';
 
 interface MerchantRegistrationScreenProps {
   navigation: NativeStackNavigationProp<CustomerStackParamList, 'MerchantRegister'>;

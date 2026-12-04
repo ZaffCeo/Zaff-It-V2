@@ -14,10 +14,7 @@ import { OrdersAndSupportScreen } from '@/screens/customer/OrdersAndSupportScree
 import { CartCheckoutScreen } from '@/screens/customer/CartCheckoutScreen';
 import { AccountComplianceScreen } from '@/screens/customer/AccountComplianceScreen';
 import { AddressBookScreen } from '@/screens/customer/AddressBookScreen';
-import {
-  ProductDetailScreen,
-  type ProductDetailInput,
-} from '@/screens/customer/ProductDetailScreen';
+import { ProductDetailScreen } from '@/screens/customer/ProductDetailScreen';
 import { OrderTrackingScreen } from '@/screens/customer/OrderTrackingScreen';
 import { UniversalSearchScreen } from '@/screens/customer/UniversalSearchScreen';
 import { CategoryDeepDiveScreen } from '@/screens/customer/CategoryDeepDiveScreen';
@@ -51,72 +48,29 @@ import { AdminZonesScreen } from '@/screens/admin/AdminZonesScreen';
 import { MerchantStoreScreen } from '@/screens/merchant/MerchantStoreScreen';
 import { WalletScreen } from '@/screens/customer/WalletScreen';
 
-export type RootStackParamList = {
-  SplashAndOnboarding: undefined;
-  LoginOtp: undefined;
-  CustomerRoot: undefined;
-  MerchantRoot: undefined;
-  RiderRoot: undefined;
-  AdminRoot: undefined;
+/*
+ * Route types live in ./types (see the note there). Imported for use in this
+ * file's navigator generics and re-exported so existing `from '@/navigation/
+ * RootNavigator'` imports across the app keep working unchanged.
+ */
+import type {
+  RootStackParamList,
+  CustomerStackParamList,
+  CustomerTabParamList,
+  MerchantTabParamList,
+  RiderTabParamList,
+  AdminTabParamList,
+} from './types';
+
+export type {
+  RootStackParamList,
+  CustomerStackParamList,
+  CustomerTabParamList,
+  MerchantTabParamList,
+  RiderTabParamList,
+  AdminTabParamList,
 };
 
-export type CustomerStackParamList = {
-  CustomerTabs: undefined;
-  // Guest -> sign-in (only mounted for the customer role; merchants/riders/
-  // admins keep the root-level login wall).
-  LoginOtp: undefined;
-  AddressBook: undefined;
-  Wallet: undefined;
-  ProductDetail: { product?: ProductDetailInput } | undefined;
-  OrderTracking: { orderId?: string } | undefined;
-  UniversalSearch: { initialQuery?: string; initialStoreId?: string } | undefined;
-  CategoryDeepDive: { category?: string } | undefined;
-  StoreDetail: { storeId: string; storeName?: string } | undefined;
-  NotificationCenter: undefined;
-  RequestIt: { initialRequest?: string } | undefined;
-  VipConcierge: undefined;
-  ZaffyChat: { initialQuery?: string } | undefined;
-  RazorpayCheckout: { razorpayOrderId: string; amountPaise: number; currency: string; orderNumber: string; orderId: string } | undefined;
-  RatingTip: { orderId: string } | undefined;
-  Invite: undefined;
-  Pro: undefined;
-  ZaffId: undefined;
-  Laundry: undefined;
-  Services: undefined;
-  ServiceJobs: undefined;
-  MerchantRegister: undefined;
-};
-
-export type CustomerTabParamList = {
-  HomeTab: undefined;
-  ExploreTab: undefined;
-  TrackingTab: { orderId?: string } | undefined;
-  CartTab: undefined;
-  AccountTab: undefined;
-};
-
-export type MerchantTabParamList = {
-  MerchantOrders: undefined;
-  MerchantAds: undefined;
-  MerchantCatalog: undefined;
-  MerchantKhata: undefined;
-  MerchantStore: undefined;
-};
-
-export type RiderTabParamList = {
-  RiderDuty: undefined;
-  RiderEarnings: undefined;
-  RiderProfile: undefined;
-};
-
-export type AdminTabParamList = {
-  AdminApprovals: undefined;
-  AdminRadar: undefined;
-  AdminCatalog: undefined;
-  AdminMerchants: undefined;
-  AdminVault: undefined;
-  AdminGeofence: undefined;
-};
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const CustomerStackNav = createNativeStackNavigator<CustomerStackParamList>();

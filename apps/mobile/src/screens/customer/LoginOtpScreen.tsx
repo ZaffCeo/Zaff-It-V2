@@ -28,7 +28,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { BRAND_COLORS, RADII, SEMANTIC, SURFACE_CREAM, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { RootStackParamList } from '@/navigation/RootNavigator';
+import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n/translations';
 import { LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n/types';

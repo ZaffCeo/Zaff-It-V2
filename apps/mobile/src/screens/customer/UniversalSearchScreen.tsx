@@ -37,7 +37,7 @@ type SpeechRecognitionLike = {
 import { supabase, isSupabaseConfigured } from '@/services/supabase';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { NoResultsState } from '@/components/EdgeStates';
-import type { CustomerStackParamList } from '@/navigation/RootNavigator';
+import type { CustomerStackParamList } from '@/navigation/types';
 import type { ProductDetailInput } from '@/screens/customer/ProductDetailScreen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 

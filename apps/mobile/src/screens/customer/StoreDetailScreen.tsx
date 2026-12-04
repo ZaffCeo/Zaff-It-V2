@@ -38,7 +38,7 @@ import { useAppStore, type CartItem } from '@/store/useAppStore';
 import { supabase, isSupabaseConfigured } from '@/services/supabase';
 import { LoadingSkeleton } from '@/components/StateViews';
 import { PremiumEmptyState } from '@/components/EdgeStates';
-import type { CustomerStackParamList } from '@/navigation/RootNavigator';
+import type { CustomerStackParamList } from '@/navigation/types';
 
 type CatalogueRow = {
   product_id: string;

@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { CustomerStackParamList } from '@/navigation/RootNavigator';
+import type { CustomerStackParamList } from '@/navigation/types';
 import {
   BRAND_COLORS,
   ORDER_STATUS_TOKENS,
@@ -31,7 +31,7 @@ import {
   LoadingSkeleton,
 } from '@/components/StateViews';
 import { PulsingDot } from '@/components/ui/PremiumKit';
-import type { CustomerTabParamList } from '@/navigation/RootNavigator';
+import type { CustomerTabParamList } from '@/navigation/types';
 
 interface TrackedOrder {
   id: string;

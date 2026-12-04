@@ -21,7 +21,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { CustomerStackParamList } from '@/navigation/RootNavigator';
+import type { CustomerStackParamList } from '@/navigation/types';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   BRAND_COLORS,
@@ -83,7 +83,7 @@ import { useBottomBarHeight } from '@/components/nav/ZaffTabBar';
 import { ComingSoonCard } from '@/components/Chrome';
 import { AskZaffyBanner } from '@/components/AskZaffyBanner';
 import ReorderRail from '@/components/ReorderRail';
-import type { CustomerTabParamList } from '@/navigation/RootNavigator';
+import type { CustomerTabParamList } from '@/navigation/types';
 
 interface StoreRow {
   id: string;

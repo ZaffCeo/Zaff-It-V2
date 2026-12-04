@@ -17,7 +17,7 @@ import {
   SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-import type { CustomerStackParamList } from '@/navigation/RootNavigator';
+import type { CustomerStackParamList } from '@/navigation/types';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RatingTip'>;
