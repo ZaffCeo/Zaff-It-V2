@@ -30,7 +30,7 @@ import {
   buildHomeRows,
   filterCatalogue,
   type HomeRow,
-} from '../src/screens/customer/home/homeRows.ts';
+} from '../src/features/home/homeRows.ts';
 import type { CatalogueProduct } from '../../../packages/shared/src/types.ts';
 
 const ROOT = join(import.meta.dirname, '..', 'src');

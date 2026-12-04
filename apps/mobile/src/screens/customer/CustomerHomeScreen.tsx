@@ -30,7 +30,6 @@ import {
   STATUS_COLORS,
   SURFACE_CREAM,
   SURFACE_DARK,
-  TOUCH_TARGETS,
   TYPOGRAPHY,
   pickProductArt,
 } from '@zaff-it/shared/tokens';
@@ -66,12 +65,12 @@ import {
   type StoreInfo,
   type SponsoredStoreAd,
   type AdBanner,
-} from '@/screens/customer/home/homeData';
+} from '@/features/home/homeData';
 /*
  * Grid chunking and the Ask Zaffy placement rule live in a pure module so they
  * can be unit-tested without React. This screen only consumes them.
  */
-import { buildHomeRows, filterCatalogue, type HomeRow } from '@/screens/customer/home/homeRows';
+import { buildHomeRows, filterCatalogue, type HomeRow } from '@/features/home/homeRows';
 import { AssuranceStrip, GradientBanner } from '@/shared/ui/PremiumKit';
 import {
   loadCatalogue as loadCatalogueFromClient,
@@ -79,13 +78,12 @@ import {
 } from '@/features/home/catalogueLoader';
 import { shouldShowEmptyShelf } from '@/features/home/shelfState';
 import { styles } from '@/features/home/homeStyles';
-import { ProductCard } from '@/features/home/components/ProductCard';
+import { GridRow, ThemedRow, BannerRow } from '@/features/home/components/HomeRows';
 import SearchBar, { type SearchItem } from '@/components/SearchBar';
 import { useCartFlight } from '@/core/navigation/useCartFlight';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useBottomBarHeight } from '@/core/navigation/components/ZaffTabBar';
 import { ComingSoonCard } from '@/components/Chrome';
-import { AskZaffyBanner } from '@/components/AskZaffyBanner';
 import ReorderRail from '@/components/ReorderRail';
 import type { CustomerTabParamList } from '@/navigation/types';
 
@@ -881,19 +879,6 @@ export const CustomerHomeScreen: React.FC = () => {
     [setPromoCode, setHomeToast],
   );
 
-  const renderProductCard = ({ item }: { item: CatalogueProduct }) => (
-    <ProductCard
-      item={item}
-      inCart={cartItems.find((c) => c.productId === item.product_id)}
-      isWishlisted={Boolean(wishlistIds[item.product_id])}
-      onToggleWishlist={toggleWishlist}
-      onAdd={handleAddItem}
-      onChangeQuantity={updateItemQuantity}
-      cartFlight={cartFlight}
-      t={t}
-      surface={surface}
-    />
-  );
 
   /**
    * One row of the home list.
@@ -903,187 +888,53 @@ export const CustomerHomeScreen: React.FC = () => {
    * the full-width Ask Zaffy CTA — it is the reason the grid is chunked into
    * rows instead of using `numColumns`.
    */
+  /*
+   * One row of the home feed.
+   *
+   * Row *shapes* live in `features/home/components/HomeRows.tsx`. What stays here
+   * is the wiring — which cart line a product has, which handler fires.
+   */
+  const cartLine = (productId: string) => cartItems.find((c) => c.productId === productId);
+
   const renderHomeRow = ({ item }: { item: HomeRow }) => {
     if (item.kind === 'banner') {
-      return (
-        <AskZaffyBanner
-          onPress={() => openZaffyWithPrompt('Mujhe ye chahiye')}
-        />
-      );
+      return <BannerRow onPress={() => openZaffyWithPrompt('Mujhe ye chahiye')} />;
     }
     return (
-      <View style={styles.gridRow}>
-        {item.items.map((product) => (
-          <React.Fragment key={product.product_id}>
-            {renderProductCard({ item: product })}
-          </React.Fragment>
-        ))}
-        {/* Odd catalogue: the last row holds one card. Without a spacer it
-            would stretch to the full width, which `numColumns={2}` never did —
-            grid rhythm breaks on the final row only. */}
-        {item.items.length === 1 ? <View style={styles.gridSpacer} /> : null}
-      </View>
+      <GridRow
+        items={item.items}
+        cartLine={cartLine}
+        wishlistIds={wishlistIds}
+        onToggleWishlist={toggleWishlist}
+        onAdd={handleAddItem}
+        onChangeQuantity={updateItemQuantity}
+        cartFlight={cartFlight}
+        t={t}
+        surface={surface}
+      />
     );
   };
 
-  // Stitch-style compact horizontal-row product card (Taaza Mandi / Essentials / Steal Deals).
-  const renderCompactCard = (item: CatalogueProduct) => {
-    const inCart = cartItems.find((c) => c.productId === item.product_id);
-    const outOfStock = item.available_to_sell <= 0;
-    const imageUrl =
-      typeof item.image_url === 'string' && item.image_url.length > 0
-        ? item.image_url
-        : null;
-    const discountPct =
-      item.mrp_paise > item.selling_price_paise
-        ? Math.round(
-            ((item.mrp_paise - item.selling_price_paise) / item.mrp_paise) * 100,
-          )
-        : 0;
-    // The card is tappable but is deliberately NOT announced as a button: it
-    // contains real buttons (Add / +/- stepper), and a button inside a button
-    // is invalid HTML — React logged a hydration error for every card and
-    // screen readers got two competing actions. Without `accessibilityRole` the
-    // Pressable renders as a plain tappable container on web, while the inner
-    // controls keep their own button semantics.
-    return (
-      <Pressable
-        onPress={() => navigation.navigate('ProductDetail', { product: item })}
-        accessibilityLabel={item.name}
-        style={[
-          styles.rowCard,
-          { backgroundColor: surface.surface1, borderColor: surface.border },
-        ]}
-      >
-        <View style={[styles.rowCardVisual, { backgroundColor: surface.surface2 }]}>
-          {imageUrl ? (
-            <Image
-              source={{ uri: imageUrl }}
-              style={styles.rowCardImage}
-              resizeMode="contain"
-              accessibilityLabel={item.name}
-            />
-          ) : (
-            <Text style={styles.rowCardArt} accessibilityLabel={item.name}>
-              {pickProductArt(item.name)}
-            </Text>
-          )}
-          {discountPct > 0 ? (
-            <View style={styles.rowCardBadge}>
-              <Text style={styles.rowCardBadgeText}>{discountPct}% OFF</Text>
-            </View>
-          ) : null}
-        </View>
-        <Text
-          style={[styles.rowCardName, { color: surface.textPrimary }]}
-          numberOfLines={2}
-        >
-          {item.name}
-        </Text>
-        <Text style={[styles.rowCardUnit, { color: surface.textMuted }]}>
-          {item.unit_label}
-        </Text>
-        <View style={styles.rowCardPriceRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.rowCardPrice, { color: surface.textPrimary }]}>
-              {formatPaise(item.selling_price_paise)}
-            </Text>
-            {item.mrp_paise > item.selling_price_paise ? (
-              <Text style={[styles.rowCardMrp, { color: surface.textMuted }]}>
-                {formatPaise(item.mrp_paise)}
-              </Text>
-            ) : null}
-          </View>
-          {outOfStock ? (
-            <View
-              style={[styles.rowCardAdd, { backgroundColor: surface.surface3 }]}
-            >
-              <Ionicons name="snow-outline" size={14} color={surface.textMuted} />
-            </View>
-          ) : inCart && inCart.quantity > 0 ? (
-            <View
-              style={[
-                styles.rowCardStepper,
-                { backgroundColor: BRAND_COLORS.goldenYellow },
-              ]}
-            >
-              <Pressable
-                onPress={() => updateItemQuantity(item.product_id, -1)}
-                accessibilityRole="button"
-                accessibilityLabel={`Reduce ${item.name}`}
-                style={styles.rowCardStepBtn}
-                hitSlop={TOUCH_TARGETS.hitSlopDefault}
-              >
-                <Ionicons name="remove" size={13} color={BRAND_COLORS.charcoalBlack} />
-              </Pressable>
-              <Text style={styles.rowCardStepQty}>{inCart.quantity}</Text>
-              <Pressable
-                onPress={() => handleAddItem(item)}
-                accessibilityRole="button"
-                accessibilityLabel={`Add ${item.name}`}
-                style={styles.rowCardStepBtn}
-                hitSlop={TOUCH_TARGETS.hitSlopDefault}
-              >
-                <Ionicons name="add" size={13} color={BRAND_COLORS.charcoalBlack} />
-              </Pressable>
-            </View>
-          ) : (
-            <Pressable
-              onPress={() => handleAddItem(item)}
-              accessibilityRole="button"
-              accessibilityLabel={`Add ${item.name}`}
-              style={[
-                styles.rowCardAdd,
-                { backgroundColor: BRAND_COLORS.goldenYellow },
-              ]}
-              hitSlop={TOUCH_TARGETS.hitSlopDefault}
-            >
-              <Ionicons name="add" size={16} color={BRAND_COLORS.charcoalBlack} />
-            </Pressable>
-          )}
-        </View>
-      </Pressable>
-    );
-  };
-
-  // Horizontal themed row (title + icon + optional badge + cards).
   const renderThemedRow = (
     title: string,
     icon: keyof typeof Ionicons.glyphMap,
     items: CatalogueProduct[],
     badge?: string,
   ) => (
-    <View style={styles.rowSection}>
-      <View style={styles.sectionHeaderRow}>
-        <View style={styles.rowTitleWrap}>
-          <Ionicons name={icon} size={16} color={BRAND_COLORS.goldenYellowPressed} />
-          <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-            {title}
-          </Text>
-        </View>
-        {badge ? (
-          <View style={styles.rowBadge}>
-            <Text style={styles.rowBadgeText}>{badge}</Text>
-          </View>
-        ) : null}
-      </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.rowScroll}
-      >
-        {items.map((pr) => (
-          <View key={pr.product_id} style={styles.rowCardWrap}>
-            {renderCompactCard(pr)}
-          </View>
-        ))}
-        {items.length === 0 ? (
-          <Text style={[styles.rowEmpty, { color: surface.textMuted }]}>
-            Items in this section are coming soon
-          </Text>
-        ) : null}
-      </ScrollView>
-    </View>
+    <ThemedRow
+      title={title}
+      icon={icon}
+      items={items}
+      badge={badge}
+      cartLine={cartLine}
+      onAdd={handleAddItem}
+      onChangeQuantity={updateItemQuantity}
+      onOpenDetail={(item) => navigation.navigate('ProductDetail', { product: item })}
+      // Still untranslated here on purpose: this commit is a pure move. The
+      // string becomes a dictionary key in the next one.
+      emptyLabel="Items in this section are coming soon"
+      surface={surface}
+    />
   );
 
   const renderListHeader = () => (
