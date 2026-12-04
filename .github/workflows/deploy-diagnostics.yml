@@ -33,6 +33,33 @@ jobs:
       # Every plausible spelling. A secret named CF_API_TOKEN (or with a trailing
       # space) is invisible to a job that asks for CLOUDFLARE_API_TOKEN, and the
       # only symptom is "empty" — so the names are enumerated rather than guessed.
+      # Reads every context and scope a Cloudflare token could plausibly be in,
+      # and prints one line per scope that answered. Nothing is written to the
+      # step summary, because the summary is not readable through the API from
+      # every client; annotations are.
+      - name: Every scope a token could be in
+        env:
+          S_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          S_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          V_TOKEN: ${{ vars.CLOUDFLARE_API_TOKEN }}
+          V_ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: |
+          say () { echo "::notice title=$1::$2"; }
+          hit=""
+          [ -n "$S_TOKEN" ]   && { say "secrets.CLOUDFLARE_API_TOKEN" "FOUND length ${#S_TOKEN} prefix ${S_TOKEN:0:4}"; hit=1; }
+          [ -n "$S_ACCOUNT" ] && { say "secrets.CLOUDFLARE_ACCOUNT_ID" "FOUND length ${#S_ACCOUNT}"; hit=1; }
+          [ -n "$V_TOKEN" ]   && { say "vars.CLOUDFLARE_API_TOKEN" "FOUND — saved as a Variable, not a Secret"; hit=1; }
+          [ -n "$V_ACCOUNT" ] && { say "vars.CLOUDFLARE_ACCOUNT_ID" "FOUND — saved as a Variable"; hit=1; }
+          if [ -z "$hit" ]; then
+            say "no scope answered" "secrets.* and vars.* are both empty for both names"
+            say "what to check" "1) Settings -> Secrets and variables -> Actions -> Secrets tab (not Variables, not Environments). 2) Repo must be ZaffCeo/Zaff-It-V2. 3) Name must match exactly, no trailing space. 4) Click Add secret (green button) — typing the name is not saving it."
+            if [ -z "$DEPLOY_TOKEN" ] && [ -z "$GH_PAT" ]; then
+              say "this repo cannot be inspected from here" "the Actions token cannot list repo secrets (403), so the UI is the only way to confirm"
+            fi
+          fi
+
       - name: Report which of the candidate names resolve
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
