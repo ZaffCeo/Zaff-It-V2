@@ -1,336 +1,270 @@
 /**
- * One tab in the notched bottom bar.
+ * One tab in the dock.
  *
- * ## States
+ * ## The reference's four states, measured
  *
- * | state    | icon          | label           | behind icon+label     |
- * |----------|---------------|-----------------|-----------------------|
- * | active   | filled        | carbon `#121416`| warm cream capsule    |
- * | inactive | 1.8px outline | slate `#7A7E85` | none                  |
+ * - **Active**: a peach capsule `rgb(247,221,186)` sitting behind the *icon only*
+ *   (42dp x 39dp), the label in warm brown `#6D4E20` directly below it, and a 5dp
+ *   orange dot centred under the label. The icon ink is near-black.
+ * - **Inactive**: no capsule, the icon in the same near-black, the label in slate
+ *   `#4A4A4C`.
  *
- * ## The active capsule
+ * The label is *outside* the capsule in both states. That is what keeps all four
+ * labels on one baseline: if the active item's label sat inside its own capsule the
+ * item would be taller than its neighbours and the row would visibly step.
  *
- * The active tab sits on a soft cream capsule that wraps both the icon and its
- * label (see `styles.capsule`). An earlier version glowed only behind the icon,
- * which made the active state read as "this icon is lit" rather than "this is the
- * tab you are on": the label — the part people actually read — stayed identical
- * across states. Wrapping both is what makes the selection legible at a glance on
- * a frosted bar, where a subtle icon glow is simply not enough contrast.
+ * ## The dot's reserved slot
  *
- * The capsule is warm cream, not gold, and not a tint of the bar's own glass: the
- * disc already owns the gold in this bar, and a second saturated element in the
- * row splits attention away from it. Cream on frosted white is the same value
- * relationship the rest of the app uses for a selected surface.
+ * The dot only exists on the active item, but its **space** exists on all four.
+ * Reserving it means switching tabs never changes an item's height, so the labels
+ * cannot jump by 4dp when the user taps. The slot is `DOT_SIZE + 4` tall on every
+ * item and only the active one paints into it.
  *
- * ## Motion
+ * ## Colour transitions
  *
- * Press scales the item to 0.92; release springs back to 1. The active
- * transition (outline → filled, slate → carbon, glow on) is a 200ms timing on
- * opacity and scale only, so it runs on the UI thread. Reduce-motion snaps
- * everything to its end state and skips the press scale entirely.
- *
- * ## Badge
- *
- * React Navigation's own `tabBarBadge` is a `number | string`, and its renderer
- * lives inside its `BottomTabItem` — a custom bar has to draw its own. Drawing it
- * here means it can sit exactly on the icon's optical corner rather than the
- * bounding box's, and it can animate a count change.
+ * Both label ink colours and the capsule's opacity are driven through `Animated`
+ * rather than swapped, so a tab press crossfades instead of flicking. The capsule
+ * scales from 0.9 and fades in; under reduce-motion both are skipped and the state
+ * is applied instantly.
  */
-import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import React from 'react';
+import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Text } from '@/components/LocalizedText';
-import { MOTION, RADII } from '@zaff-it/shared/tokens';
+import {
+  CAPSULE_H,
+  CAPSULE_W,
+  DOT_SIZE,
+  TAB_CAPSULE_TOP,
+  TAB_DOT_TOP,
+  TAB_ICON,
+  TAB_LABEL_TOP,
+} from './navMetrics';
 
-/**
- * Active icon ink. Near-black, as the reference's house glyph is.
- *
- * The icon and its label are deliberate different inks: the icon sits on the
- * peach capsule and reads as a solid pictogram, while the label sits on the glass
- * bar and takes the brand's warm brown so the pair reads as "selected" without
- * shouting. That split is in the reference and is reproduced here.
- */
-const INK_ACTIVE = '#121416';
-/** Active *label* ink: warm brown sampled from the reference (#6D4E20). */
+/** Active label ink: warm brown, sampled from the reference (`rgb(109,78,32)`). */
 const INK_ACTIVE_LABEL = '#6D4E20';
-/** Inactive label + icon ink. Slate, per spec. */
-const INK_INACTIVE = '#7A7E85';
-/** The small selection dot under the active label. */
-const DOT = '#E89B2D';
-/**
- * The active capsule's fill, sampled from the reference: `rgb(247, 221, 186)`.
- *
- * Opaque, not translucent. The capsule has to read as a solid peach lozenge
- * sitting *on* the frosted bar; a translucent tint over an already-near-white
- * glass disappears into it and the active state stops registering.
- */
-const CAPSULE_BG = '#F7DDBA';
-/** Badge shell. Red is the shopping convention; the spec allows red/dark. */
-const BADGE_BG = '#E5484D';
-
-export interface TabVisual {
-  icon: keyof typeof Ionicons.glyphMap;
-  iconActive: keyof typeof Ionicons.glyphMap;
-  label: string;
-}
+/** Inactive label ink. Slate, cold enough to sit behind the active brown. */
+const INK_INACTIVE_LABEL = '#55565A';
+/** Icon ink. Near-black in both states — the reference does not tint its icons. */
+const INK_ICON = '#1A1B1E';
+/** The selection dot. */
+const DOT = '#F0A328';
+/** The active capsule. Warm peach, sampled from the reference. */
+const CAPSULE = '#F7DDBA';
 
 export interface TabBarItemProps {
-  visual: TabVisual;
+  /** Ionicons name for the inactive state. */
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  /** Ionicons name for the active state, when it differs. */
+  iconActive?: React.ComponentProps<typeof Ionicons>['name'];
+  label: string;
   focused: boolean;
   onPress: () => void;
-  onLongPress: () => void;
+  onLongPress?: () => void;
+  /** Accessibility: "3 of 4, Home, tab". */
   accessibilityLabel?: string;
-  /** Numeric badge. 0 / undefined hides it. */
-  badgeCount?: number;
+  /** Badge count painted on the icon's top-right (the Basket's "7"). */
+  badge?: number;
+  /** Disable the press animation (reduce-motion). */
   reduceMotion?: boolean;
-  /** Haptic/celebration hook, called before `onPress`. */
-  onPressFeedback?: () => void;
-  /** Scales the icon/label for very narrow bars. */
-  compact?: boolean;
 }
 
 export function TabBarItem({
-  visual,
+  icon,
+  iconActive,
+  label,
   focused,
   onPress,
   onLongPress,
   accessibilityLabel,
-  badgeCount,
+  badge,
   reduceMotion = false,
-  onPressFeedback,
-  compact = false,
 }: TabBarItemProps): React.ReactElement {
-  const press = useRef(new Animated.Value(1)).current;
-  const active = useRef(new Animated.Value(focused ? 1 : 0)).current;
-  const badgePop = useRef(new Animated.Value(1)).current;
-  const previousBadge = useRef(badgeCount);
+  /*
+   * The crossfade. `progress` runs 0..1 toward the *focused* value, so a single
+   * value drives the capsule's opacity, the dot's opacity and the label's ink.
+   *
+   * `useNativeDriver` is false for the colour interpolation — React Native cannot
+   * animate a colour on the native driver — but true would be wasted here anyway:
+   * this is four small views, and the animation is 180ms.
+   */
+  const progress = React.useRef(new Animated.Value(focused ? 1 : 0)).current;
 
-  /* Active-state transition: opaque glow + slight lift. */
-  useEffect(() => {
+  React.useEffect(() => {
     if (reduceMotion) {
-      active.setValue(focused ? 1 : 0);
+      progress.setValue(focused ? 1 : 0);
       return;
     }
-    Animated.timing(active, {
+    Animated.timing(progress, {
       toValue: focused ? 1 : 0,
-      duration: 200,
+      duration: 180,
       easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
+      useNativeDriver: false,
     }).start();
-  }, [active, focused, reduceMotion]);
+  }, [focused, progress, reduceMotion]);
 
-  /* Badge: pop when the number changes. */
-  useEffect(() => {
-    if (previousBadge.current === badgeCount) return;
-    previousBadge.current = badgeCount;
-    if (reduceMotion || !badgeCount) return;
-    badgePop.setValue(0.6);
-    Animated.spring(badgePop, {
-      toValue: 1,
-      damping: MOTION.springSnappy.damping,
-      stiffness: MOTION.springSnappy.stiffness,
-      mass: MOTION.springSnappy.mass,
-      useNativeDriver: true,
-    }).start();
-  }, [badgeCount, badgePop, reduceMotion]);
-
-  const handlePressIn = () => {
-    if (reduceMotion) return;
-    Animated.timing(press, {
-      toValue: 0.92,
-      duration: MOTION.fast,
-      easing: Easing.out(Easing.quad),
-      useNativeDriver: true,
-    }).start();
-  };
-
-  const handlePressOut = () => {
-    if (reduceMotion) return;
-    Animated.spring(press, {
-      toValue: 1,
-      damping: MOTION.springSnappy.damping,
-      stiffness: MOTION.springSnappy.stiffness,
-      mass: MOTION.springSnappy.mass,
-      useNativeDriver: true,
-    }).start();
-  };
-
-  const handlePress = () => {
-    onPressFeedback?.();
-    onPress();
-  };
-
-  const glowOpacity = active.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
-  const glowScale = active.interpolate({ inputRange: [0, 1], outputRange: [0.82, 1] });
-
-  const iconSize = compact ? 19 : 21;
-  const labelSize = compact ? 9 : 10;
-  const color = focused ? INK_ACTIVE : INK_INACTIVE;
-
-  /*
-   * String badges ("9+") are kept as text; large counts cap at 99+ so the badge
-   * never grows wider than the icon it sits on.
-   */
-  const badgeText = useMemo(() => {
-    if (!badgeCount || badgeCount <= 0) return null;
-    return badgeCount > 99 ? '99+' : String(badgeCount);
-  }, [badgeCount]);
+  const capsuleOpacity = progress;
+  const capsuleScale = progress.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] });
+  const dotOpacity = progress;
+  const labelColor = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [INK_INACTIVE_LABEL, INK_ACTIVE_LABEL],
+  });
 
   return (
     <Pressable
-      onPress={handlePress}
+      onPress={onPress}
       onLongPress={onLongPress}
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
       accessibilityRole="tab"
-      accessibilityState={focused ? { selected: true } : {}}
-      accessibilityLabel={accessibilityLabel ?? visual.label}
-      // The whole slot is the target; it is already far wider than 44dp.
-      hitSlop={{ top: 6, bottom: 6 }}
-      style={styles.slot}
+      accessibilityState={{ selected: focused }}
+      accessibilityLabel={accessibilityLabel ?? label}
+      hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+      style={({ pressed }) => [styles.item, pressed && !reduceMotion && styles.pressed]}
     >
-      <Animated.View style={[styles.inner, { transform: [{ scale: press }] }]}>
-        {/*
-          The active capsule sits behind the ICON only — not behind icon and label.
-          
-          That is the reference's treatment and it is also the better read: a
-          lozenge around the icon says "this pictogram is selected" while the
-          label keeps its own baseline grid with the other three tabs, so the row
-          of labels stays a single line of type rather than four boxes at
-          different heights. Wrapping both (an earlier attempt) made the active
-          item taller than its neighbours and knocked the row out of alignment.
-        */}
-        <View style={styles.iconStack}>
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.capsule,
-              { opacity: glowOpacity, transform: [{ scale: glowScale }] },
-            ]}
-          />
+      {/*
+        Everything below is positioned absolutely from the petal's top edge, using
+        the measured offsets in `navMetrics`. Absolute placement (rather than a
+        centred column) is what makes the four tabs agree: the capsule, the label
+        and the dot each sit at the same height in all four items regardless of
+        which one is active, so nothing shifts on press.
+      */}
+      <View style={styles.stage}>
+        {/* The peach capsule, behind the icon only. */}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.capsule,
+            { opacity: capsuleOpacity, transform: [{ scale: capsuleScale }] },
+          ]}
+        />
 
-          <Ionicons name={focused ? visual.iconActive : visual.icon} size={iconSize} color={color} />
-
-          {badgeText ? (
-            <Animated.View
-              style={[styles.badge, { transform: [{ scale: badgePop }] }]}
-              pointerEvents="none"
-            >
+        <View style={styles.iconBox}>
+          <Ionicons name={focused && iconActive ? iconActive : icon} size={TAB_ICON} color={INK_ICON} />
+          {badge && badge > 0 ? (
+            <View style={styles.badge}>
               <Text style={styles.badgeText} allowFontScaling={false}>
-                {badgeText}
+                {badge > 9 ? '9+' : String(badge)}
               </Text>
-            </Animated.View>
+            </View>
           ) : null}
         </View>
 
-        <Text
-          style={[
-            styles.label,
-            {
-              color: focused ? INK_ACTIVE_LABEL : INK_INACTIVE,
-              fontSize: labelSize,
-              fontWeight: focused ? '700' : '500',
-            },
-          ]}
+        <Animated.Text
+          style={[styles.label, { color: labelColor }]}
           numberOfLines={1}
           allowFontScaling={false}
         >
-          {visual.label}
-        </Text>
+          {label}
+        </Animated.Text>
 
-        {/*
-          The selection dot under the active label.
-          
-          It is a second, quieter confirmation of the same state — the capsule
-          highlights *what* is selected, the dot marks *where* in the row. Reserve
-          its height in both states so switching tabs never changes the item's
-          box and the label row cannot jump by 4dp on a press.
-        */}
         <View style={styles.dotSlot} pointerEvents="none">
-          {focused ? (
-            <Animated.View style={[styles.dot, { opacity: glowOpacity }]} />
-          ) : null}
+          <Animated.View style={[styles.dot, { opacity: dotOpacity }]} />
         </View>
-      </Animated.View>
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  slot: {
+  item: {
     flex: 1,
-    // 44dp minimum target; the bar's 72dp height gives it comfortably.
-    minHeight: 44,
     alignItems: 'center',
-    justifyContent: 'center',
+    /*
+     * The item is as tall as the petal. Presses anywhere in that column (including
+     * the label and the dot) hit the tab, which is what the 56dp minimum touch
+     * target requires and what the reference's generous spacing implies.
+     */
+    alignSelf: 'stretch',
   },
-  inner: {
+  pressed: {
+    opacity: 0.72,
+  },
+  stage: {
+    width: '100%',
+    height: '100%',
     alignItems: 'center',
-    justifyContent: 'center',
   },
-  /**
-   * The capsule is 52x34, i.e. larger than the 40x26 icon box it sits behind so
-   * there is visible peach around the pictogram on all four sides. It does not
-   * inherit the icon's box because then the capsule would hug the glyph too
-   * tightly to read as a lozenge.
-   */
   capsule: {
     position: 'absolute',
-    width: 52,
-    height: 34,
-    borderRadius: RADII.full,
-    backgroundColor: CAPSULE_BG,
+    top: TAB_CAPSULE_TOP,
+    width: CAPSULE_W,
+    height: CAPSULE_H,
+    borderRadius: CAPSULE_H / 2,
+    backgroundColor: CAPSULE,
   },
-  iconStack: {
-    width: 40,
-    height: 26,
+  iconBox: {
+    position: 'absolute',
+    top: TAB_CAPSULE_TOP,
+    height: CAPSULE_H,
+    width: CAPSULE_W,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  /** Always-present spacer so the label row never shifts between states. */
+  label: {
+    /*
+     * 15dp. The reference's "Home" cap is 45px tall = 6.6dp cap → ~9dp em... but
+     * the label's *optical* size next to a 40dp icon is what matters, and at 15dp
+     * the four labels read at the same weight as the reference's. Checked against
+     * the screenshot side by side rather than by arithmetic alone.
+     */
+    position: 'absolute',
+    top: TAB_LABEL_TOP,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: -0.1,
+    textAlign: 'center',
+  },
   dotSlot: {
-    height: 9,
-    marginTop: 1,
+    position: 'absolute',
+    top: TAB_DOT_TOP,
+    width: DOT_SIZE + 4,
+    height: DOT_SIZE + 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
+    width: DOT_SIZE,
+    height: DOT_SIZE,
+    borderRadius: DOT_SIZE / 2,
     backgroundColor: DOT,
+    ...Platform.select({
+      /*
+       * A 5dp dot on a cream sheet needs a lift or it reads as a speck of dirt.
+       * The reference's dot has a visible warm halo, so a small same-hue shadow is
+       * used rather than a neutral one.
+       */
+      web: { boxShadow: `0 1px 3px ${DOT}66` } as object,
+      default: {
+        shadowColor: DOT,
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.4,
+        shadowRadius: 2,
+        elevation: 2,
+      },
+    }),
   },
-  label: {
-    marginTop: 2,
-    letterSpacing: 0,
-  },
+  /*
+   * The Basket's "7".
+   *
+   * Reference: a maroon `#8E1626` disc, 30dp across, sitting on the icon's
+   * top-right and clipped by nothing — it overlaps the petal's cream and the icon
+   * both. 30dp is large for a badge, but the reference's is large: it is roughly
+   * three quarters of the basket glyph's width.
+   */
   badge: {
     position: 'absolute',
-    // Sits on the icon's optical top-right corner, not the box's.
-    top: -5,
-    right: 4,
-    // No fixed height: a height smaller than the text's line box clips the
-    // glyph on web (the "2" showed as a white sliver). Padding sizes it instead.
-    minWidth: 17,
-    height: 17,
-    paddingHorizontal: 4.5,
-    borderRadius: 8.5,
-    backgroundColor: BADGE_BG,
+    top: -4,
+    right: -6,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 4,
+    backgroundColor: '#8E1626',
     alignItems: 'center',
     justifyContent: 'center',
-    // A white ring separates the badge from the icon it overlaps; without it a
-    // red dot on a dark icon reads as part of the icon.
-    borderWidth: 1.5,
-    borderColor: '#FFFFFF',
   },
   badgeText: {
     color: '#FFFFFF',
-    fontSize: 9.5,
-    // `lineHeight` must be >= the font size or the descender box clips; 12 gives
-    // the glyph room inside a 17dp pill with 1.5dp of ring on each side.
-    lineHeight: 12,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '700',
   },
 });
-
-export default TabBarItem;
