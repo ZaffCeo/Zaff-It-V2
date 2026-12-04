@@ -1,6 +1,6 @@
 # Frontend structure: what is built, what is not, and why
 
-**Date:** 2026-12-04
+**Date:** 2026-11-26
 **Branch:** `arena/565f9ef2-zaff-it-v2`
 
 The target architecture is the founder's proposal: feature-based modular
@@ -42,9 +42,33 @@ apps/mobile/src/
 | 3.2f | `671d387` | 662-line `renderListHeader` → `components/HomeHeader.tsx` |
 | — | `5773662` | Copy: honest coming-soon notes, real replace-basket labels (+3 tests) |
 | — | `679db30` | 26 flat customer screens → 8 domain folders |
+| 4.1 | `fccb2d8` | Quoted design tokens unquoted + a test that scans for them |
+| 4.2 | `21ec06e` | Wallet StyleSheet → `account/walletStyles.ts` (1,513 → 1,143) |
+| 4.3 | `ab09697` | Cart StyleSheet → `cart/styles.ts` (1,572 → 1,197) |
+| 4.4 | `8b9c90c` | Cart promo maths → pure `cart/cartPromo.ts` (+8 tests) |
+| — | `aecf60c` | Return reasons restored + SQL↔TS parity test (+4) |
+| — | `823a755` | CI smoke actually runs (was a silent no-op) |
+| — | `bc9057c` | Support modal no longer clears the form on open |
+| 4.5 | `5fe6c53` | Sign-in StyleSheet + palette → `auth/` (1,435 → 1,038) |
+| 4.6 | `cff2c0c` | Dead Ask-Zaffy modal deleted from home (1,332 → 1,181) |
+| 4.7 | `648043b` | Cancel/refund → `useOrderLifecycle` + contract test (1,529 → 1,462) |
+| 4.8 | `aebc39f` | Passkeys → `usePasskeys` + `passkeyErrors` (+6 tests) (1,497 → 1,383) |
 
-`CustomerHomeScreen`: **3,722 → 1,332 lines**, with the rest owned by
-`features/home`.
+### Where the big six stand
+
+| Screen | Before | After | What moved out |
+| --- | --- | --- | --- |
+| `CustomerHomeScreen` | 3,722 | **1,181** | `features/home` (rows, cards, header, parchi) |
+| `auth/LoginOtpScreen` | 1,435 | **1,038** | `loginStyles.ts`, `authPalette.ts` |
+| `account/AccountComplianceScreen` | 1,970 | **1,383** | `styles.ts`, `usePasskeys`, `passkeyErrors` |
+| `cart/CartCheckoutScreen` | 1,572 | **1,197** | `cart/styles.ts`, `cartPromo.ts` |
+| `account/WalletScreen` | 1,513 | **1,143** | `account/walletStyles.ts` |
+| `orders/OrdersAndSupportScreen` | 1,878 | **1,462** | `styles.ts`, `useOrderReturn`, `useSupportTicket`, `useOrderLifecycle` |
+
+The recipe is the same each time and is worth keeping: pure logic and style
+sheets move verbatim into a sibling module, the screen keeps its state and JSX,
+`tsc` proves nothing was dropped, and — where a screen can be reached in the web
+export — a Playwright pass confirms it still renders with no console errors.
 
 ## Deliberate deviations from the proposal
 
@@ -93,7 +117,7 @@ should be its own approved stage, screen by screen — not a repo-wide sweep.
 
 ## Testing reality
 
-`node --test` over pure logic and source-string assertions: **134 tests**.
+`node --test` over pure logic and source-string assertions: **158 tests**.
 There are still **no render tests**, and that remains the structural weak point:
 a refactor that breaks a screen's render tree cannot be caught by the suite.
 
@@ -103,6 +127,18 @@ react-native/src/` contains only `private/` and `types/`, so
 `@react-native/jest-preset` cannot resolve `react-native/asset-registry` or
 `react-native/setup-env`. That is an install/dedup problem, not a code problem,
 and fixing it is its own task.
+
+Two of those tests are contracts rather than units, and they exist because the
+drift they catch had already shipped:
+
+- `return-reasons-parity.test.ts` reads the `NOT IN (...)` guard out of
+  `052_refund_dup_guard.sql` and the `RETURN_REASONS` array out of the hook.
+  The orders extraction (3fdb254) had silently dropped two reasons.
+- `order-lifecycle-contract.test.ts` reads the zod union out of
+  `supabase/functions/order-lifecycle` and compares it with what the app sends.
+  It records a **known gap**: the app sends `request_refund`, the function has no
+  such arm, so the refund button on a delivered order fails. Fixing it is a
+  backend contract change and is not done.
 
 **What replaced it: `scripts/smoke-web.mjs`.** The browser harness that verified
 every home-screen stage now lives in the repo, wired to `npm run smoke:web` and
