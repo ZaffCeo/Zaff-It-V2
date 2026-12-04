@@ -324,11 +324,7 @@ const RiderTabs: React.FC = () => (
   >
     <RiderTab.Screen name="RiderDuty" options={{ title: 'Duty' }}>
       {({ navigation }) => (
-        <RiderTasksScreen
-          initialState="ready"
-          initialOnline
-          onProceedToOtp={() => navigation.navigate('RiderEarnings')}
-        />
+        <RiderTasksScreen onProceedToOtp={() => navigation.navigate('RiderEarnings')} />
       )}
     </RiderTab.Screen>
     <RiderTab.Screen name="RiderEarnings" options={{ title: 'Handover' }}>
