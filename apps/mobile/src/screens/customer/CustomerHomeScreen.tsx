@@ -51,7 +51,6 @@ import {
   LoadingSkeleton,
   PrimaryButton,
 } from '@/components/StateViews';
-import { PopInView, BouncePress } from '@/screens/customer/home/HomeMotion';
 import { WelcomeOffersSlider } from '@/components/WelcomeOffersSlider';
 import { AnimatedWordmark } from '@/components/AnimatedWordmark';
 import { WELCOME_OFFERS } from '@/components/welcomeOffersConfig';
@@ -80,6 +79,7 @@ import {
 } from '@/features/home/catalogueLoader';
 import { shouldShowEmptyShelf } from '@/features/home/shelfState';
 import { styles } from '@/features/home/homeStyles';
+import { ProductCard } from '@/features/home/components/ProductCard';
 import SearchBar, { type SearchItem } from '@/components/SearchBar';
 import { useCartFlight } from '@/core/navigation/useCartFlight';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
@@ -881,174 +881,19 @@ export const CustomerHomeScreen: React.FC = () => {
     [setPromoCode, setHomeToast],
   );
 
-  const renderProductCard = ({ item }: { item: CatalogueProduct }) => {
-    const inCart = cartItems.find((c) => c.productId === item.product_id);
-    const outOfStock = item.available_to_sell <= 0;
-    const isWishlisted = Boolean(wishlistIds[item.product_id]);
-    const savingsPaise = Math.max(0, item.mrp_paise - item.selling_price_paise);
-    const discountPct =
-      item.mrp_paise > item.selling_price_paise
-        ? Math.round(((item.mrp_paise - item.selling_price_paise) / item.mrp_paise) * 100)
-        : 0;
-    const imageUrl =
-      typeof item.image_url === 'string' && item.image_url.length > 0
-        ? item.image_url
-        : null;
-
-    return (
-      <View
-        style={[
-          styles.productCard,
-          {
-            backgroundColor: surface.surface1,
-            borderColor: surface.border,
-          },
-        ]}
-      >
-        {/* Visual: real photography (DB image_url) with emoji fallback */}
-        <View style={[styles.productVisualBox, { backgroundColor: surface.surface2 }]}>
-          {imageUrl ? (
-            <Image
-              source={{ uri: imageUrl }}
-              style={styles.productImage}
-              resizeMode="contain"
-              accessibilityLabel={item.name}
-            />
-          ) : (
-            <Text style={styles.productArtText} accessibilityLabel={item.name}>
-              {pickProductArt(item.name)}
-            </Text>
-          )}
-
-          {/* Blinkit-style discount badge */}
-          <View
-            style={[
-              styles.discountBadge,
-              discountPct > 0 ? null : styles.freshBadge,
-            ]}
-          >
-            <Text
-              style={[
-                styles.discountBadgeText,
-                discountPct > 0 ? null : styles.freshBadgeText,
-              ]}
-            >
-              {discountPct > 0 ? `${discountPct}% OFF` : 'FRESH'}
-            </Text>
-          </View>
-
-          <Pressable
-            onPress={() => toggleWishlist(item.product_id)}
-            accessibilityRole="button"
-            accessibilityLabel={`Wishlist ${item.name}`}
-            style={styles.heartBtn}
-            hitSlop={TOUCH_TARGETS.hitSlopDefault}
-          >
-            <Ionicons
-              name={isWishlisted ? 'heart' : 'heart-outline'}
-              size={17}
-              color={isWishlisted ? STATUS_COLORS.error : surface.textMuted}
-            />
-          </Pressable>
-
-          {/* ETA promise chip overlay (glass) */}
-          <View style={styles.etaChip}>
-            <Ionicons name="flash" size={10} color={BRAND_COLORS.electricGreen} />
-            <Text style={[styles.etaText, { color: BRAND_COLORS.electricGreen }]}>
-              {item.eta_min_minutes}-{item.eta_max_minutes} {t.etaUnit}
-            </Text>
-          </View>
-        </View>
-
-        <Text
-          style={[styles.productName, { color: surface.textPrimary }]}
-          numberOfLines={2}
-        >
-          {item.name}
-        </Text>
-        <Text style={[styles.unitLabel, { color: surface.textMuted }]}>
-          {item.unit_label}
-        </Text>
-
-        <View style={styles.productBottomRow}>
-          <View style={styles.priceStack}>
-            <Text style={[styles.sellingPrice, { color: surface.textPrimary }]}>
-              {formatPaise(item.selling_price_paise)}
-            </Text>
-            {item.mrp_paise > item.selling_price_paise ? (
-              <Text style={[styles.mrpPrice, { color: surface.textMuted }]}>
-                {formatPaise(item.mrp_paise)}
-              </Text>
-            ) : null}
-          </View>
-
-          {outOfStock ? (
-            <View
-              style={[
-                styles.oosBadge,
-                { backgroundColor: surface.surface2, borderColor: surface.border },
-              ]}
-            >
-              <Text style={[styles.oosText, { color: surface.textMuted }]}>
-                {t.outOfStock}
-              </Text>
-            </View>
-          ) : inCart !== undefined ? (
-            <PopInView key="stepper">
-            <View style={styles.stepperBox}>
-              <Pressable
-                ref={cartFlight.refFor(item.product_id)}
-                onPress={() => {
-                  cartFlight.launch({
-                    kind: 'remove',
-                    productId: item.product_id,
-                    glyph: pickProductArt(item.name),
-                  });
-                  updateItemQuantity(item.product_id, -1);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={`Decrease ${item.name}`}
-                style={styles.stepperBtn}
-                hitSlop={TOUCH_TARGETS.hitSlopDefault}
-              >
-                <Ionicons name="remove" size={15} color={BRAND_COLORS.pureWhite} />
-              </Pressable>
-              <Text style={styles.stepperQty}>{inCart.quantity}</Text>
-              <Pressable
-                onPress={() => updateItemQuantity(item.product_id, 1)}
-                accessibilityRole="button"
-                accessibilityLabel={`Increase ${item.name}`}
-                style={styles.stepperBtn}
-                hitSlop={TOUCH_TARGETS.hitSlopDefault}
-              >
-                <Ionicons name="add" size={15} color={BRAND_COLORS.pureWhite} />
-              </Pressable>
-            </View>
-            </PopInView>
-          ) : (
-            <PopInView key="add">
-              <BouncePress
-                ref={cartFlight.refFor(item.product_id)}
-                onPress={() => handleAddItem(item)}
-                accessibilityRole="button"
-                accessibilityLabel={`${t.addBtn} ${item.name}`}
-                style={styles.addButton}
-              >
-                <Ionicons name="add" size={14} color={BRAND_COLORS.pureWhite} />
-                <Text style={styles.addButtonText}>{t.addBtn}</Text>
-              </BouncePress>
-            </PopInView>
-          )}
-        </View>
-
-        {savingsPaise > 0 ? (
-          <Text style={styles.savingsText}>
-            You save {formatPaise(savingsPaise)}
-          </Text>
-        ) : null}
-      </View>
-    );
-  };
+  const renderProductCard = ({ item }: { item: CatalogueProduct }) => (
+    <ProductCard
+      item={item}
+      inCart={cartItems.find((c) => c.productId === item.product_id)}
+      isWishlisted={Boolean(wishlistIds[item.product_id])}
+      onToggleWishlist={toggleWishlist}
+      onAdd={handleAddItem}
+      onChangeQuantity={updateItemQuantity}
+      cartFlight={cartFlight}
+      t={t}
+      surface={surface}
+    />
+  );
 
   /**
    * One row of the home list.
