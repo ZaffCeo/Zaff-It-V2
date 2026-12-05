@@ -111,7 +111,8 @@ for (const f of files) {
 //    down. When you split a screen, lower its number in the same commit.
 const SCREEN_LINE_BUDGET = {
   // pass 3: three modals out (1367 -> 1200); pass 5: ZaffIdCard out (1200 -> 1146)
-  'screens/customer/account/AccountComplianceScreen.tsx': 1146,
+  // pass 15: persona cards -> PersonaWorkspace (1146 -> 971)
+  'screens/customer/account/AccountComplianceScreen.tsx': 971,
   // pass 5: PaymentSelector + ForgotRail out (1197 -> 1051)
   'screens/customer/cart/CartCheckoutScreen.tsx': 1051,
   // pass 6: ParchiSheet modal out (1181 -> 918)
@@ -306,71 +307,92 @@ for (const f of files) {
 //     legal line counts too). Over-reporting is the safe direction: under-reporting
 //     is how a Hindi screen ships with English buttons.
 const I18N_BUDGET = {
+  /*
+   * PASS 15 — why so many numbers moved up at once.
+   *
+   * The audit used to only see copy written inline in JSX (`<Text>Post a job</Text>`).
+   * Copy declared as data (`{ title: 'Admin Control Tower' }`) was invisible, so
+   * moving strings out of JSX silently *lowered* the count while the debt stayed
+   * put — PersonaWorkspace measured 0 with nine hardcoded strings in it.
+   *
+   * The audit now also counts copy-bearing object fields. That is a wider ruler,
+   * not new debt: every raised number was checked by hand against the file and
+   * the strings are real UI text (status labels, category hints, SOS options).
+   * The total went 396 -> 510 for the same reason. From here the ratchet means
+   * what it always meant. */
   'components/AskZaffyBanner.tsx': 1,
   'components/Celebration.tsx': 1,
   'components/EdgeStates.tsx': 4,
   'components/ReorderRail.tsx': 2,
-  'components/RiderSosModal.tsx': 9,
+  'components/RiderSosModal.tsx': 13,
   'components/SearchBar.tsx': 9,
   'components/StateViews.tsx': 1,
   'features/admin/components/RejectReasonDialog.tsx': 4,
   'features/catalogue/components/CategoryGrid.tsx': 1,
-  'features/home/components/HomeHeader.tsx': 9,
+  'features/home/components/HomeHeader.tsx': 10,
   'features/merchant/components/MerchantInsightsCard.tsx': 8,
   'features/merchant/components/MerchantKhataCard.tsx': 2,
   'features/merchant/components/MerchantSettlementCard.tsx': 2,
-  'screens/admin/AdminApprovalsScreen.tsx': 9,
+  'screens/admin/AdminApprovalsScreen.tsx': 11,
   'screens/admin/AdminMerchantsScreen.tsx': 2,
   'screens/admin/AdminOpsBoardScreen.tsx': 20,
   'screens/admin/CatalogReviewScreen.tsx': 2,
-  'screens/customer/account/AccountComplianceScreen.tsx': 13,
+  'screens/customer/account/AccountComplianceScreen.tsx': 8,
+  'screens/customer/account/PersonaWorkspace.tsx': 9,
   'screens/customer/account/AddressBookScreen.tsx': 11,
   'screens/customer/account/InviteScreen.tsx': 9,
   'screens/customer/account/NameEditorModal.tsx': 2,
   'screens/customer/account/NotificationCenterScreen.tsx': 2,
-  'screens/customer/account/ProScreen.tsx': 2,
+  'screens/customer/account/ProScreen.tsx': 5,
   'screens/customer/account/StreakTracker.tsx': 1,
-  'screens/customer/account/VipConciergeScreen.tsx': 10,
+  'screens/customer/account/VipConciergeScreen.tsx': 16,
   'screens/customer/account/ZaffIdScreen.tsx': 3,
-  'screens/customer/auth/LoginOtpScreen.tsx': 10,
+  'screens/customer/auth/LoginOtpScreen.tsx': 11,
   'screens/customer/auth/LoginTrustFooter.tsx': 1,
   'screens/customer/auth/SplashAndOnboardingScreen.tsx': 1,
   'screens/customer/cart/CartCheckoutScreen.tsx': 8,
-  'screens/customer/cart/RazorpayCheckoutScreen.tsx': 6,
+  'screens/customer/cart/RazorpayCheckoutScreen.tsx': 7,
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 2,
-  'screens/customer/discovery/ProductDetailScreen.tsx': 10,
+  'screens/customer/discovery/ProductDetailScreen.tsx': 18,
   'screens/customer/discovery/StoreDetailScreen.tsx': 5,
   'screens/customer/discovery/UniversalSearchScreen.tsx': 10,
-  'screens/customer/home/CustomerHomeScreen.tsx': 1,
+  'screens/customer/home/CustomerHomeScreen.tsx': 0,
   'screens/customer/home/ParchiSheet.tsx': 6,
   'screens/customer/merchant/MerchantRegistrationScreen.tsx': 2,
   'screens/customer/orders/InvoiceModal.tsx': 8,
   'screens/customer/orders/OrderTrackingScreen.tsx': 9,
-  'screens/customer/orders/OrdersAndSupportScreen.tsx': 6,
-  'screens/customer/orders/RequestItScreen.tsx': 5,
+  'screens/customer/orders/OrdersAndSupportScreen.tsx': 7,
+  'screens/customer/orders/RequestItScreen.tsx': 7,
   'screens/customer/orders/ReturnRequestModal.tsx': 4,
-  'screens/customer/orders/SupportTicketModal.tsx': 5,
+  'screens/customer/orders/SupportTicketModal.tsx': 9,
   'screens/customer/orders/invoiceBill.ts': 7,
-  'screens/customer/services/LaundryScreen.tsx': 5,
-  'screens/customer/services/MedicineScreen.tsx': 15,
+  'screens/customer/services/LaundryScreen.tsx': 12,
+  'screens/customer/services/MedicineScreen.tsx': 21,
   'screens/customer/services/ServiceJobsScreen.tsx': 5,
   // pass 14: the two modal forms moved to PostJobModal/ProviderApplyModal, and
   // their untranslated strings moved with them (19 -> 10 + 5 + 4).
-  'screens/customer/services/ServicesScreen.tsx': 10,
+  'screens/customer/services/ServicesScreen.tsx': 20,
   'screens/customer/home/CartPreviewSheet.tsx': 1,
   'screens/customer/services/PostJobModal.tsx': 5,
   'screens/customer/services/ProviderApplyModal.tsx': 4,
   'screens/customer/support/ZaffyChatScreen.tsx': 10,
-  'screens/merchant/MerchantAdsScreen.tsx': 13,
+  'screens/merchant/MerchantAdsScreen.tsx': 20,
   'screens/merchant/MerchantDashboardScreen.tsx': 16,
-  'screens/merchant/MerchantInventoryScreen.tsx': 10,
+  'screens/merchant/MerchantInventoryScreen.tsx': 11,
   'screens/merchant/MerchantKhataScreen.tsx': 6,
   'screens/merchant/MerchantOrdersScreen.tsx': 13,
   'screens/merchant/MerchantStoreScreen.tsx': 8,
   'screens/rider/RiderDeliveryOtpScreen.tsx': 13,
   'screens/rider/RiderShiftKycScreen.tsx': 6,
-  'screens/rider/RiderTasksScreen.tsx': 10,
+  'screens/rider/RiderTasksScreen.tsx': 11,
   'shared/ui/CoreKit.tsx': 2,
+  'core/auth/emailOtpErrors.ts': 4,
+  'features/catalogue/categoryMeta.ts': 16,
+  'features/customer/hooks/useOrderReturn.ts': 5,
+  'features/home/homeData.ts': 4,
+  'features/rider/hooks/useRiderHandover.ts': 4,
+  'screens/customer/account/ZaffIdCard.tsx': 1,
+  'screens/customer/account/walletRewards.ts': 11,
 };
 try {
   const audit = JSON.parse(

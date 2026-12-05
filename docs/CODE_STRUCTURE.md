@@ -343,6 +343,43 @@ aa sakta tha (generic key bhejna, ya modal ka hardcoded word).
 
 ---
 
+## 3.9 i18n ratchet ka blind spot (Pass 15)
+
+Pass 15 me persona cards ko data-driven banaya. Saath hi ek **measurement bug**
+mila, jo isse zyada important hai:
+
+`scripts/i18n-audit.mjs` sirf JSX text nodes padhta tha —
+`<Text>Post a job</Text>`. Jab copy object ke field me chali jaati hai:
+
+```ts
+{ title: 'Admin Control Tower', switchLabel: 'Switch in the merchant app' }
+```
+
+…to wo copy **count hona band ho jaati hai**, hardcoded hone ke baawajood.
+`PersonaWorkspace.tsx` me 9 hardcoded strings hain aur audit ne **0** bataya.
+
+**Ye kyun khatarnaak hai:** ratchet ka pura point ye hai ki number neeche jaye.
+Agar number neeche JSX se copy *hataane* se girta hai — translate kiye bina —
+to gate galat refactor sikha raha hai, aur success bhi jhoothi report karta hai.
+Maine khud isi trap me pehla budget (`PersonaWorkspace: 0`) likhne ja raha tha.
+
+**Fix:** audit ab copy-bearing object fields bhi ginta hai (`COPY_KEYS`: title,
+description, label, subtitle, body, note, hint, switchLabel, cta, heading,
+message) — par sirf jab value capital se shuru ho aur 9+ chars ki ho, warna
+`key: 'repair'` bhi copy ban jaata.
+
+**Nateeja:** total 396 → **510**. Ye naya debt nahi, **wider ruler** hai. Sab 18
+raised numbers haath se verify kiye — status labels, category hints, Rider SOS ke
+Hindi emergency options — sab asli UI copy. `check-structure.mjs` me iski wajah
+likhi hai taaki koi ise "budget badha diya" na samjhe.
+
+**Gate jo dobara hone se rokti hai:** `__tests__/i18n-audit-coverage.test.ts` audit
+ko hi test karta hai — JSX rule zinda hai, `COPY_KEYS` me wo field names hain jo
+asli UI data use karta hai, value ka capital + length guard bacha hua hai, aur
+`PersonaWorkspace` ka budget 0 nahi ho sakta.
+
+---
+
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:
