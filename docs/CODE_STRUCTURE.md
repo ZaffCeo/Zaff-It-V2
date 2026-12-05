@@ -420,6 +420,23 @@ Validation screen me hi rahi (`onApply` / `onRemove` coupon endpoint hit karte h
 
 ---
 
+## 3.12 Login hero alag file me (Pass 18)
+
+`LoginOtpScreen` cap par tha; uska hero — palace skyline, mascot, logo lockup aur
+cream wave — 72 lines ka shuddh artwork hai, apni file me chala gaya
+(`LoginHero.tsx`). 1,050 → **990**.
+
+**Sizing props kyun hain:** hero ka **har** dimension viewport *aur* neeche ka sheet
+kitni jagah maangta hai — dono ka function hai. 560px se chhoti screen par hero
+34% par sikud jaata hai taaki keyboard khulne par OTP boxes upar fit rahein. Wo
+maths screen already karti hai; hero me dobara likhna dono ko drift karne deta —
+aur drift ka matlab hai hero jo PIN field ko dhak leta hai.
+
+Landscape wala branch (hero left rail ban jaata hai, sheet uske bagal me) yahan
+hai, kyunki wo artwork ki property hai, form ki nahi.
+
+---
+
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:
