@@ -379,4 +379,18 @@ export const mwr: TranslationDictionary = {
   pdLocalSourced: 'थली दुकान स्यूं',
   pdEasyReturns: 'सौंखी वापसी',
 
+  // Laundry — Pass 22.
+  ldSignInToBook: 'साच्चो पिकअप बुक करण खातर साइन इन करो।',
+  ldPreferredPickup: 'थारो पसंदीदो पिकअप समय',
+  ldFinalPriceNote: 'आखरी भाव सर्वर रै दरां स्यूं तै होवे है',
+  ldBookPickup: 'पिकअप बुक करो',
+  ldMyLaundry: 'म्हारी लॉन्ड्री',
+  ldTodayEvening: 'आज सांझ',
+  ldTomorrowMorning: 'काली सुबह',
+  ldTomorrowEvening: 'काली सांझ',
+  ldStatusPending: 'पिकअप बाकी — राइडर असाइन होसी',
+  ldStatusPickedUp: 'उठा लियो ✓',
+  ldStatusReturning: 'वापस आ रयो है',
+  ldStatusDelivered: 'पूग्यो ✓',
+
 };

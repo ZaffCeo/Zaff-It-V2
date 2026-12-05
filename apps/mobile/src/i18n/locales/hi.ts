@@ -379,4 +379,18 @@ export const hi: TranslationDictionary = {
   pdLocalSourced: 'स्थानीय दुकान से',
   pdEasyReturns: 'आसान वापसी',
 
+  // Laundry — Pass 22.
+  ldSignInToBook: 'असली पिकअप बुक करने के लिए साइन इन करें।',
+  ldPreferredPickup: 'पसंदीदा पिकअप समय',
+  ldFinalPriceNote: 'अंतिम कीमत सर्वर के दरों से तय होती है',
+  ldBookPickup: 'पिकअप बुक करें',
+  ldMyLaundry: 'मेरी लॉन्ड्री',
+  ldTodayEvening: 'आज शाम',
+  ldTomorrowMorning: 'कल सुबह',
+  ldTomorrowEvening: 'कल शाम',
+  ldStatusPending: 'पिकअप बाकी — राइडर असाइन होगा',
+  ldStatusPickedUp: 'उठा लिया ✓',
+  ldStatusReturning: 'वापस आ रहा है',
+  ldStatusDelivered: 'पहुँच गया ✓',
+
 };
