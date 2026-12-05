@@ -108,11 +108,6 @@ export const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 8,
   },
-  coinRing: {
-    padding: 4,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255,199,3,0.25)',
-  },
   coinFaceImage: {
     width: 84,
     height: 84,
@@ -127,7 +122,6 @@ export const styles = StyleSheet.create({
     height: 14,
     marginRight: 4,
   },
-  heroRight: { flex: 1 },
   heroLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, color: BRAND_COLORS.goldenYellow },
   heroBalance: { fontSize: 44, fontWeight: '900', color: BRAND_COLORS.pureWhite, lineHeight: 52 },
   heroSub: { fontSize: 12, color: SURFACE_CREAM.borderStrong, marginTop: 2 },

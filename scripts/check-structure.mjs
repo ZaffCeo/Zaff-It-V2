@@ -233,7 +233,7 @@ const HEX_BUDGET = {
   'core/navigation/docks/StaffDock.tsx': 4,
   'features/catalogue/categoryTiles.ts': 3,
   'features/home/components/HomeHeader.tsx': 8,
-  'features/home/homeStyles.ts': 10,
+  'features/home/homeStyles.ts': 1, // pass 13: 69 dead style keys removed (10 -> 1 literal)
   'screens/admin/AdminApprovalsScreen.tsx': 24,
   'screens/admin/adminApprovalsStyles.ts': 4,
   'screens/admin/CatalogReviewScreen.tsx': 2,
@@ -244,7 +244,7 @@ const HEX_BUDGET = {
   'screens/customer/account/walletStyles.ts': 3,
   'screens/customer/account/ZaffIdScreen.tsx': 3,
   'screens/customer/auth/LoginOtpScreen.tsx': 1,
-  'screens/customer/auth/loginStyles.ts': 13,
+  'screens/customer/auth/loginStyles.ts': 11, // pass 13: 13 dead demo-OTP/channel keys removed
   'screens/customer/auth/LoginTrustFooter.tsx': 1,
   'screens/customer/cart/CartCheckoutScreen.tsx': 1,
   'screens/customer/cart/RazorpayCheckoutScreen.tsx': 2,
@@ -384,8 +384,51 @@ try {
   fail('scripts/i18n-audit.mjs', `the i18n audit could not run: ${String(e).slice(0, 120)}`);
 }
 
+// 12. Dead style keys. A `*Styles.ts` module is a static object, so nothing
+//     type-checks its keys against usage: a key whose component was deleted or
+//     renamed stays behind forever, and tsc is happy because the object is still
+//     valid. Pass 13 found **95** of them (69 in homeStyles alone, plus a whole
+//     block of `demoBand`/`channelChip` rules left over from the demo-OTP screen
+//     that was deleted in CRIT-1). That is 500+ lines of CSS-shaped junk that
+//     every reader has to skim past to find the six rules they came for.
+//
+//     The check is per module: collect the module's own keys, then see which are
+//     referenced by the files that import it. Names are matched as whole words in
+//     the importer's source, because styles are used as `styles.foo` and also
+//     spread (`[styles.a, cond && styles.b]`), so a narrower pattern would produce
+//     false positives. A key only ever used inside its own module is dead.
+//
+//     Files whose styles are consumed dynamically (`styles[name]`) are exempt and
+//     listed below — there is no way to see that usage statically, and pretending
+//     otherwise would teach people to ignore this rule.
+const STYLE_KEYS_DYNAMIC = new Set([]);
+for (const f of files) {
+  if (!/Styles\.ts$/.test(f.rel)) continue;
+  if (STYLE_KEYS_DYNAMIC.has(f.rel)) continue;
+  /* Keys of the exported StyleSheet object, i.e. two-space-indented entries. */
+  const keys = [...f.src.matchAll(/^ {2}([A-Za-z][A-Za-z0-9_]*):\s*\{/gm)].map((m) => m[1]);
+  if (keys.length === 0) continue;
+
+  /* Every other file that mentions this module by name. */
+  const stem = f.rel.split('/').pop().replace(/\.ts$/, '');
+  const importers = files.filter(
+    (x) => x.rel !== f.rel && new RegExp(`from '[^']*${stem}'`).test(x.src),
+  );
+  const usage = importers.map((x) => x.src).join('\n');
+  if (usage.length === 0) continue; // imported nowhere: rule 13's problem, not this one
+
+  const dead = keys.filter((k) => !new RegExp(`\\b${k}\\b`).test(usage));
+  if (dead.length > 0) {
+    fail(
+      f.rel,
+      `${dead.length} dead style key(s) — no importer mentions them: ${dead.slice(0, 8).join(', ')}` +
+        (dead.length > 8 ? `, +${dead.length - 8} more` : ''),
+    );
+  }
+}
+
 if (problems.length === 0) {
-  console.log(`structure-check: OK — ${files.length} files, 11 rules`);
+  console.log(`structure-check: OK — ${files.length} files, 12 rules`);
   process.exit(0);
 }
 console.error(`structure-check: ${problems.length} problem(s)\n`);

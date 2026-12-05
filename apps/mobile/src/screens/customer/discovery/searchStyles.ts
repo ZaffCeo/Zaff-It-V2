@@ -134,7 +134,6 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.sm,
   },
   offText: { fontSize: 10, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
-  stockText: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '600' },
   modalScrim: {
     flex: 1,
     alignItems: 'center',
