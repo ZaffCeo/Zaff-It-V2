@@ -25,8 +25,8 @@ import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { LoadingSkeleton } from '@/components/StateViews';
 import { PremiumEmptyState } from '@/components/EdgeStates';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
-import { useCartFlight } from '@/core/navigation/useCartFlight';
-import { useBottomBarHeight } from '@/core/navigation/components/ZaffTabBar';
+import { useCartFlight } from '@/core/cart/useCartFlight';
+import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import type { CustomerStackParamList } from '@/navigation/types';
 import type { ProductDetailInput } from '@/screens/customer/discovery/ProductDetailScreen';
 

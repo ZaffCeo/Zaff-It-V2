@@ -2,10 +2,10 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
-import { PremiumTabBar } from '@/core/navigation/PremiumTabBar';
+import { StaffDock } from '@/core/navigation/docks/StaffDock';
 import { useNavigationState } from '@react-navigation/native';
-import { ZaffTabBar } from '@/core/navigation/components/ZaffTabBar';
-import { useCartThumbnails } from '@/core/navigation/useCartThumbnails';
+import { CustomerDock } from '@/core/navigation/docks/CustomerDock';
+import { useCartThumbnails } from '@/core/cart/useCartThumbnails';
 import { computeLocalCartTotalsPaise, formatPaise } from '@/store/useAppStore';
 import { SplashAndOnboardingScreen } from '@/screens/customer/auth/SplashAndOnboardingScreen';
 import { LoginOtpScreen } from '@/screens/customer/auth/LoginOtpScreen';
@@ -162,7 +162,7 @@ const CustomerTabs: React.FC = () => {
           navigate: (name: 'CartTab') => void;
         };
         return (
-          <ZaffTabBar
+          <CustomerDock
             {...props}
             cartPulseKey={cartPulseKey}
             /*
@@ -199,7 +199,7 @@ const CustomerTabs: React.FC = () => {
       /*
        * No `tabBarStyle` here: react-navigation only applies it to its own
        * `BottomTabBar`, and this navigator passes a custom `tabBar`. The dock
-       * positions itself (see `ZaffTabBar`'s `wrap` style), and each screen pads
+       * positions itself (see `CustomerDock`'s `wrap` style), and each screen pads
        * its content by `useBottomBarHeight()`.
        */
       screenOptions={{
@@ -284,7 +284,7 @@ const CustomerStack: React.FC = () => (
 
 const MerchantTabs: React.FC = () => (
   <MerchantTab.Navigator
-    tabBar={(props) => <PremiumTabBar {...props} />}
+    tabBar={(props) => <StaffDock {...props} />}
     screenOptions={{ headerShown: false }}
   >
     {/*
@@ -335,7 +335,7 @@ const MerchantTabs: React.FC = () => (
 
 const RiderTabs: React.FC = () => (
   <RiderTab.Navigator
-    tabBar={(props) => <PremiumTabBar {...props} />}
+    tabBar={(props) => <StaffDock {...props} />}
     screenOptions={{ headerShown: false }}
   >
     <RiderTab.Screen name="RiderDuty" options={{ title: 'Duty' }}>
@@ -356,7 +356,7 @@ const RiderTabs: React.FC = () => (
 
 const AdminTabs: React.FC = () => (
   <AdminTab.Navigator
-    tabBar={(props) => <PremiumTabBar {...props} />}
+    tabBar={(props) => <StaffDock {...props} />}
     screenOptions={{ headerShown: false }}
   >
     <AdminTab.Screen name="AdminApprovals" options={{ title: 'Approvals' }}>

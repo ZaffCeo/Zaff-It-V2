@@ -9,7 +9,7 @@
  *
  * ── WHY THE DESIGN'S BOTTOM BAR IS NOT HERE ────────────────────────────────
  * The incoming design shipped its own 5-tab bar with a centred FAB. The app
- * already has exactly one dock (`core/navigation/components/ZaffTabBar`), and it
+ * already has exactly one dock (`core/navigation/docks/CustomerDock`), and it
  * is rendered by the navigator for every customer screen — its Home tab is the
  * same Home this screen was reached from. Drawing a second bar would produce two
  * bars stacked on top of each other and two different "active" tabs. So the
@@ -31,7 +31,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BRAND_COLORS, RADII, SEMANTIC_RAMPS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
-import { useBottomBarHeight } from '@/core/navigation/components/ZaffTabBar';
+import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import type { CustomerStackParamList } from '@/navigation/types';
 import {
   ALL_CATEGORY_TILES,

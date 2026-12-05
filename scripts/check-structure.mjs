@@ -28,6 +28,23 @@ const walk = (dir, out = []) => {
 };
 
 const files = walk(SRC).map((p) => ({ path: p, rel: relative(SRC, p), src: readFileSync(p, 'utf8') }));
+
+/** Every file under a directory, recursively (no filtering). */
+const walkAll = (dir, out = []) => {
+  let entries;
+  try {
+    entries = readdirSync(dir);
+  } catch {
+    return out; // dist/ not built in this checkout
+  }
+  for (const name of entries) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) walkAll(p, out);
+    else out.push(p);
+  }
+  return out;
+};
+
 const problems = [];
 const fail = (file, msg) => problems.push(`${file}: ${msg}`);
 
@@ -137,8 +154,54 @@ for (const f of files) {
   }
 }
 
+
+// 8. `core/` is plumbing, and plumbing rots into a junk drawer. The rule: a
+//    folder under core/ holds one concern, and its files are named for it.
+//    `core/navigation/` used to hold two whole dock implementations, the cart
+//    flight animation, thumbnail logic, notch geometry and the auto-hide hook —
+//    nine files, 2,900 lines, no way to tell what "navigation" meant.
+const CORE_FOLDER_MAX_FILES = 8;
+const CORE_FOLDER_MAX_LINES = 1400;
+for (const folder of new Set(files.filter((f) => f.rel.startsWith('core/')).map((f) => f.rel.split('/').slice(0, 2).join('/')))) {
+  const own = files.filter((f) => f.rel.split('/').slice(0, 2).join('/') === folder && f.rel.split('/').length === 3);
+  const lines = own.reduce((n, f) => n + f.src.replace(/\n$/, '').split('\n').length, 0);
+  if (own.length > CORE_FOLDER_MAX_FILES || lines > CORE_FOLDER_MAX_LINES) {
+    fail(folder + '/', `${own.length} files / ${lines} lines — split by concern (max ${CORE_FOLDER_MAX_FILES} files / ${CORE_FOLDER_MAX_LINES} lines, subfolders welcome)`);
+  }
+}
+
+
+// 9. The build output is exempt from the secret scan (a fresh bundle filename
+//    makes the Supabase anon key look new on every build — see .gitleaks.toml).
+//    That exemption must never cover a privileged key, so this rule is the check
+//    the allowlist cannot make for itself.
+const DIST = join(ROOT, 'apps/mobile/dist');
+const distFiles = [
+  join(DIST, 'index.html'),
+  ...walkAll(join(DIST, '_expo/static/js/web')),
+].filter((f) => {
+  try {
+    return statSync(f).isFile();
+  } catch {
+    return false;
+  }
+});
+for (const distFile of distFiles) {
+  if (!/\.(js|html|json)$/.test(distFile)) continue;
+  const text = readFileSync(distFile, 'utf8');
+  const bad = [
+    ['service_role', 'a Supabase service_role JWT'],
+    [/sk_live_[A-Za-z0-9]{10,}/, 'a live Stripe-style secret key'],
+    [/rzp_live_[A-Za-z0-9]{10,}/, 'a live Razorpay key'],
+    [/AKIA[0-9A-Z]{16}/, 'an AWS access key'],
+  ].find(([pat]) => (pat instanceof RegExp ? pat.test(text) : text.includes(pat)));
+  if (bad) {
+    fail(relative(ROOT, distFile), `the committed bundle contains ${bad[1]} — the dist allowlist must not hide this`);
+  }
+}
+
 if (problems.length === 0) {
-  console.log(`structure-check: OK — ${files.length} files, 7 rules`);
+  console.log(`structure-check: OK — ${files.length} files, 9 rules`);
   process.exit(0);
 }
 console.error(`structure-check: ${problems.length} problem(s)\n`);

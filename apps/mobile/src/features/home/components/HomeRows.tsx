@@ -15,7 +15,7 @@ import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { AskZaffyBanner } from '@/components/AskZaffyBanner';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import type { HomeRow } from '@/features/home/homeRows';
-import type { CartFlight } from '@/core/navigation/useCartFlight';
+import type { CartFlight } from '@/core/cart/useCartFlight';
 import type { TranslationDictionary } from '@/i18n';
 import { CompactProductCard } from '@/features/home/components/CompactProductCard';
 import { ProductCard, type ProductCardCartLine } from '@/features/home/components/ProductCard';
