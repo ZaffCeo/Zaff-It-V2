@@ -105,11 +105,11 @@ const BAR_GUTTER = 16;
  */
 const TAB_VISUALS: Record<string, TabVisual> = {
   /* Customer — the brief's set */
-  HomeTab: { icon: 'home-outline', iconActive: 'home', label: 'Home' },
-  ExploreTab: { icon: 'compass-outline', iconActive: 'compass', label: 'Explore' },
-  CartTab: { icon: 'basket-outline', iconActive: 'basket', label: 'Basket' },
-  TrackingTab: { icon: 'receipt-outline', iconActive: 'receipt', label: 'Orders' },
-  AccountTab: { icon: 'person-outline', iconActive: 'person', label: 'Account' },
+  HomeTab: { icon: 'home-outline', iconActive: 'home', labelKey: 'navHome', label: 'Home' },
+  ExploreTab: { icon: 'compass-outline', iconActive: 'compass', labelKey: 'navExplore', label: 'Explore' },
+  CartTab: { icon: 'basket-outline', iconActive: 'basket', labelKey: 'navBasket', label: 'Basket' },
+  TrackingTab: { icon: 'receipt-outline', iconActive: 'receipt', labelKey: 'navOrders', label: 'Orders' },
+  AccountTab: { icon: 'person-outline', iconActive: 'person', labelKey: 'navAccount', label: 'Account' },
   /* Merchant */
   MerchantOrders: { icon: 'receipt-outline', iconActive: 'receipt', label: 'Orders' },
   MerchantCatalog: { icon: 'cube-outline', iconActive: 'cube', label: 'Stock' },

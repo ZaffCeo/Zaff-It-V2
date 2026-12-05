@@ -669,7 +669,7 @@ export const CartCheckoutScreen: React.FC = () => {
             </View>
             <View style={styles.addressTextWrap}>
               <Text style={[styles.addressLabelTitle, { color: surface.textPrimary }]}>
-                {hasSelectedAddress ? 'Delivering to' : 'Select Delivery Address'}
+                {hasSelectedAddress ? t.deliveringTo : t.selectDeliveryAddress}
               </Text>
               <Text
                 style={[styles.addressSubText, { color: surface.textMuted }]}

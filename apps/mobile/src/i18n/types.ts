@@ -48,6 +48,8 @@ export interface TranslationDictionary {
   loginHeroTitleB: string;
   loginHeroOtpA: string;
   loginHeroOtpB: string;
+  loginSignInMakrana: string;
+  loginEnterEmail: string;
   loginHeroSubPhone: string;
   loginHeroSubOtp: string;
   phoneLabel: string;
@@ -66,6 +68,11 @@ export interface TranslationDictionary {
   privacyConsentPrefix: string;
 
   // Home
+  selectDeliveryAddress: string;
+  filterAll: string;
+  filterProducts: string;
+  filterShops: string;
+  filterServices: string;
   deliveringTo: string;
   makranaServiceable: string;
   outsideServiceArea: string;
@@ -192,6 +199,42 @@ export interface TranslationDictionary {
   homeEmptySection: string;
 
   // ── Home feed: parchi flow, headings ──
+  /* Wallet */
+  wlHowToEarn: string;
+  wlTapToComplete: string;
+  wlReferFriend: string;
+  wlOrderThreeStores: string;
+  wlUploadList: string;
+  wlExclusivePerks: string;
+  wlPassbook: string;
+  wlBackHome: string;
+  wlClaimBonus: string;
+  wlZaffCoin: string;
+  wlRedeemCoins: string;
+  wlHowToEarnCoins: string;
+  wlCardsLater: string;
+  wlCardsNotInLaunch: string;
+  wlRetryTier: string;
+  wlContinue: string;
+
+  /* Rating & tip */
+  rtDeliveryExperience: string;
+  rtTryAgain: string;
+  rtThankYou: string;
+  rtGoHome: string;
+  rtAlreadyRated: string;
+  rtAlreadyRatedBody: string;
+  rtOrderDelivered: string;
+  rtRateHero: string;
+  rtWhatMadeItAwesome: string;
+  rtSayThanksTip: string;
+  rtStoreExperience: string;
+  rtStoreLiked: string;
+  rtStoreDisliked: string;
+  rtSubmit: string;
+  rtAnythingToAdd: string;
+  rtCustomAmount: string;
+
   homeShopByCategory: string;
   homeExploreAll: string;
   homePhotoOrList: string;
@@ -224,6 +267,67 @@ export interface TranslationDictionary {
   homeThisStore: string;
   homeVerifiedPartnersOne: string;
   homeVerifiedPartnersMany: string;
+
+  /* ── Shop by Category ────────────────────────────────────────────────────
+   * Category names and the tier promises. These live in the dictionary, not in
+   * `categoryMeta.ts`, so a translator can change a name without touching data:
+   * the meta owns the id and the catalogue mapping, the dictionary owns the words.
+   */
+  catFruitsVeg: string;
+  catDairyMilk: string;
+  catGroceryAtta: string;
+  catSnacks: string;
+  catDrinksChai: string;
+  catPharmacy: string;
+  catBeautyCare: string;
+  catHomeCleaning: string;
+  catModestWear: string;
+  catMensFashion: string;
+  catTech: string;
+  catKitchen: string;
+  catHardware: string;
+  catStudy: string;
+  catGifts: string;
+  catToys: string;
+  tierKwick: string;
+  tierSameDay: string;
+  tierKwickBlurb: string;
+  tierSameDayBlurb: string;
+  woRules: string;
+  woRulesA11y: string;
+  woCloseRules: string;
+  woClose: string;
+  woSheetTitle: string;
+  woBasket: string;
+  woAvailable: string;
+  woAddMore: string;
+  woGotIt: string;
+  woRule1: string;
+  woRule2: string;
+  woRule3: string;
+  woRule4: string;
+  woRule5: string;
+  woRule6: string;
+  navHome: string;
+  navExplore: string;
+  navBasket: string;
+  navOrders: string;
+  navAccount: string;
+  shopTitleLead: string;
+  shopTitleAccent: string;
+  shopSubtitle: string;
+  tierKwickBadge: string;
+  tierSameDayBadge: string;
+  shopSearchA11y: string;
+  shopBackA11y: string;
+  shopRequestTitle: string;
+  shopRequestSub: string;
+  shopRequestA11y: string;
+  shopBrowseAll: string;
+  shopBrowseAllA11y: string;
+  shopComingSoonNote: string;
+  shopNotLiveBadge: string;
+  shopTierJumpA11y: string;
 }
 
 /**

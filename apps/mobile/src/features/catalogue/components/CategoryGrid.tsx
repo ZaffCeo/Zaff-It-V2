@@ -40,7 +40,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import {
   PASTEL,
   type CategoryTile,
-} from '@/features/catalogue/categoryTiles'
+} from '@/features/catalogue/categoryTiles';
+import type { CategoryTitleKey } from '@/features/catalogue/categoryMeta';
 import { NOT_LIVE_TILE_IDS, REQUEST_IT_TILE } from '@/features/catalogue/categoryMeta';
 import { cardWidthFor, styles } from './categoryGridStyles';
 
@@ -79,6 +80,12 @@ export interface CategoryGridProps {
    */
   accent?: TierAccent;
   /**
+   * The active dictionary. Optional so a caller that is not localised yet still
+   * renders (English from the tile data) instead of crashing — but every
+   * customer-facing placement should pass it.
+   */
+  t?: Partial<Record<CategoryTitleKey, string>>;
+  /**
    * Card width override, for a caller that genuinely wants a fixed card. The
    * default is fluid (measured), which keeps the grid four across at any container
    * width — pixel widths broke on the web export.
@@ -103,8 +110,14 @@ const CategoryCard: React.FC<{
   width: number;
   /** Tier this card belongs to — drives the accent, so the two tiers differ. */
   accent: TierAccent;
+  /**
+   * The resolved, already-localised name. It arrives as a string rather than a
+   * dictionary because the card should not have to know how translation works —
+   * and because a test can then render it with a literal.
+   */
+  label: string;
   onPress: (item: CategoryTile) => void;
-}> = ({ item, density, width, accent, onPress }) => {
+}> = ({ item, density, width, accent, label, onPress }) => {
   const surface = SURFACE_CREAM;
   const live = !NOT_LIVE_TILE_IDS.has(item.id);
   const compact = density === 'compact';
@@ -122,7 +135,7 @@ const CategoryCard: React.FC<{
     <Pressable
       onPress={() => onPress(item)}
       accessibilityRole="button"
-      accessibilityLabel={`${item.title.replace('\n', ' ')}${live ? '' : ', not available yet'}`}
+      accessibilityLabel={`${label.replace('\n', ' ')}${live ? '' : ', not available yet'}`}
       style={({ pressed }) => [
         styles.card,
         { backgroundColor: surface.surface1, borderColor: surface.border, width },
@@ -187,7 +200,7 @@ const CategoryCard: React.FC<{
             * loses the intended two-line rhythm; keeping it means the label uses
             * the card's width exactly as drawn.
             */}
-          {compact ? item.title.replace('\n', ' ') : item.title}
+          {compact ? label.replace('\n', ' ') : label}
         </Text>
         {showChevron ? (
           <Ionicons name="chevron-forward" size={9} color={surface.textMuted} />
@@ -242,6 +255,7 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({
   onSelectTile,
   onRequestIt,
   accent = TIER_ACCENTS.kwick,
+  t,
   cardWidth,
 }) => {
   /*
@@ -266,6 +280,7 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({
           density={density}
           width={width}
           accent={accent}
+          label={t?.[item.titleKey] ?? item.title}
           onPress={onSelectTile}
         />
       ))}

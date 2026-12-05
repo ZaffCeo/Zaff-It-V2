@@ -8,9 +8,11 @@
  * ignore, which is how the Gitleaks gate ended up red for weeks with nobody
  * reading it.
  */
+import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
+const ROOT_OF_REPO = process.cwd();
 const ROOT = new URL('..', import.meta.url).pathname;
 const SRC = join(ROOT, 'apps/mobile/src');
 
@@ -287,8 +289,103 @@ for (const f of files) {
   }
 }
 
+// 11. Untranslated-copy ratchet. 396 customer-facing strings across 60 files are
+//     still hardcoded English. A rule that demanded they all be translated today
+//     would fail every PR and get deleted, so — same shape as rule 10 — this pins
+//     the measured debt: a file may keep its count and may not gain one.
+//
+//     Fixing strings lowers the number in the same commit. Translating a file
+//     completely removes its line. Run `node scripts/i18n-audit.mjs --file <x>` to
+//     see what a file owes.
+//
+//     The audit is heuristic by design and over-reports slightly (an English-only
+//     legal line counts too). Over-reporting is the safe direction: under-reporting
+//     is how a Hindi screen ships with English buttons.
+const I18N_BUDGET = {
+  'components/AskZaffyBanner.tsx': 1,
+  'components/Celebration.tsx': 1,
+  'components/EdgeStates.tsx': 4,
+  'components/ReorderRail.tsx': 2,
+  'components/RiderSosModal.tsx': 9,
+  'components/SearchBar.tsx': 9,
+  'components/StateViews.tsx': 1,
+  'features/admin/components/RejectReasonDialog.tsx': 4,
+  'features/catalogue/components/CategoryGrid.tsx': 1,
+  'features/home/components/HomeHeader.tsx': 9,
+  'features/merchant/components/MerchantInsightsCard.tsx': 8,
+  'features/merchant/components/MerchantKhataCard.tsx': 2,
+  'features/merchant/components/MerchantSettlementCard.tsx': 2,
+  'screens/admin/AdminApprovalsScreen.tsx': 9,
+  'screens/admin/AdminMerchantsScreen.tsx': 2,
+  'screens/admin/AdminOpsBoardScreen.tsx': 20,
+  'screens/admin/CatalogReviewScreen.tsx': 2,
+  'screens/customer/account/AccountComplianceScreen.tsx': 13,
+  'screens/customer/account/AddressBookScreen.tsx': 11,
+  'screens/customer/account/InviteScreen.tsx': 9,
+  'screens/customer/account/NameEditorModal.tsx': 2,
+  'screens/customer/account/NotificationCenterScreen.tsx': 2,
+  'screens/customer/account/ProScreen.tsx': 2,
+  'screens/customer/account/StreakTracker.tsx': 1,
+  'screens/customer/account/VipConciergeScreen.tsx': 10,
+  'screens/customer/account/ZaffIdScreen.tsx': 3,
+  'screens/customer/auth/LoginOtpScreen.tsx': 10,
+  'screens/customer/auth/LoginTrustFooter.tsx': 1,
+  'screens/customer/auth/SplashAndOnboardingScreen.tsx': 1,
+  'screens/customer/cart/CartCheckoutScreen.tsx': 8,
+  'screens/customer/cart/RazorpayCheckoutScreen.tsx': 6,
+  'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 2,
+  'screens/customer/discovery/ProductDetailScreen.tsx': 10,
+  'screens/customer/discovery/StoreDetailScreen.tsx': 5,
+  'screens/customer/discovery/UniversalSearchScreen.tsx': 10,
+  'screens/customer/home/CustomerHomeScreen.tsx': 1,
+  'screens/customer/home/ParchiSheet.tsx': 6,
+  'screens/customer/merchant/MerchantRegistrationScreen.tsx': 2,
+  'screens/customer/orders/InvoiceModal.tsx': 8,
+  'screens/customer/orders/OrderTrackingScreen.tsx': 9,
+  'screens/customer/orders/OrdersAndSupportScreen.tsx': 6,
+  'screens/customer/orders/RequestItScreen.tsx': 5,
+  'screens/customer/orders/ReturnRequestModal.tsx': 4,
+  'screens/customer/orders/SupportTicketModal.tsx': 5,
+  'screens/customer/orders/invoiceBill.ts': 7,
+  'screens/customer/services/LaundryScreen.tsx': 5,
+  'screens/customer/services/MedicineScreen.tsx': 15,
+  'screens/customer/services/ServiceJobsScreen.tsx': 5,
+  'screens/customer/services/ServicesScreen.tsx': 19,
+  'screens/customer/support/ZaffyChatScreen.tsx': 10,
+  'screens/merchant/MerchantAdsScreen.tsx': 13,
+  'screens/merchant/MerchantDashboardScreen.tsx': 16,
+  'screens/merchant/MerchantInventoryScreen.tsx': 10,
+  'screens/merchant/MerchantKhataScreen.tsx': 6,
+  'screens/merchant/MerchantOrdersScreen.tsx': 13,
+  'screens/merchant/MerchantStoreScreen.tsx': 8,
+  'screens/rider/RiderDeliveryOtpScreen.tsx': 13,
+  'screens/rider/RiderShiftKycScreen.tsx': 6,
+  'screens/rider/RiderTasksScreen.tsx': 10,
+  'shared/ui/CoreKit.tsx': 2,
+};
+try {
+  const audit = JSON.parse(
+    execFileSync('node', ['scripts/i18n-audit.mjs', '--json'], { cwd: ROOT_OF_REPO, encoding: 'utf8' }),
+  );
+  for (const [rel, actual] of Object.entries(audit.files)) {
+    const budgeted = I18N_BUDGET[rel] ?? 0;
+    if (actual > budgeted) {
+      fail(
+        rel,
+        `${actual} untranslated customer strings, budget ${budgeted} — add them to i18n ` +
+          `(and lower this file's number when you translate any)`,
+      );
+    }
+    if (actual < budgeted) {
+      fail(rel, `down to ${actual} untranslated strings from ${budgeted} — lower its i18n budget`);
+    }
+  }
+} catch (e) {
+  fail('scripts/i18n-audit.mjs', `the i18n audit could not run: ${String(e).slice(0, 120)}`);
+}
+
 if (problems.length === 0) {
-  console.log(`structure-check: OK — ${files.length} files, 10 rules`);
+  console.log(`structure-check: OK — ${files.length} files, 11 rules`);
   process.exit(0);
 }
 console.error(`structure-check: ${problems.length} problem(s)\n`);

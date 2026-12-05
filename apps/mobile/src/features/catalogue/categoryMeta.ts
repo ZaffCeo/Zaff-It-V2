@@ -10,11 +10,35 @@
  */
 import type { Ionicons } from '@expo/vector-icons';
 
+export type CategoryTitleKey =
+  | 'catBeautyCare'
+  | 'catDairyMilk'
+  | 'catDrinksChai'
+  | 'catFruitsVeg'
+  | 'catGifts'
+  | 'catGroceryAtta'
+  | 'catHardware'
+  | 'catHomeCleaning'
+  | 'catKitchen'
+  | 'catMensFashion'
+  | 'catModestWear'
+  | 'catPharmacy'
+  | 'catSnacks'
+  | 'catStudy'
+  | 'catTech'
+  | 'catToys';
+
 export interface CategoryTileMeta {
   /** Stable id — also the analytics key. Never rename without a migration. */
   id: string;
   /** Two-line display name; `\n` is the designed line break, not wrapping. */
   title: string;
+  /**
+   * Dictionary key for the translated name. The UI reads this through
+   * `getTranslation(lang)[titleKey]`; `title` above stays as the English fallback
+   * for tests, analytics and search, none of which should depend on the locale.
+   */
+  titleKey: CategoryTitleKey;
   icon: keyof typeof Ionicons.glyphMap;
   backdrop: 'sun' | 'sky' | 'blush';
   /**
@@ -53,6 +77,7 @@ export const DELIVERY_TIER_META = [
 export const KWICK_CATEGORY_META: CategoryTileMeta[] = [
   {
     id: 'fruits-veg',
+    titleKey: 'catFruitsVeg',
     title: 'Fresh Fruits\n& Veg',
     icon: 'leaf',
     backdrop: 'sun',
@@ -60,6 +85,7 @@ export const KWICK_CATEGORY_META: CategoryTileMeta[] = [
   },
   {
     id: 'dairy-milk',
+    titleKey: 'catDairyMilk',
     title: 'Dairy &\nMilk',
     icon: 'water',
     backdrop: 'sky',
@@ -67,6 +93,7 @@ export const KWICK_CATEGORY_META: CategoryTileMeta[] = [
   },
   {
     id: 'grocery-atta',
+    titleKey: 'catGroceryAtta',
     title: 'Grocery\n& Atta',
     icon: 'bag-handle',
     backdrop: 'sun',
@@ -74,6 +101,7 @@ export const KWICK_CATEGORY_META: CategoryTileMeta[] = [
   },
   {
     id: 'snacks-namkeen',
+    titleKey: 'catSnacks',
     title: 'Snacks &\nNamkeen',
     icon: 'fast-food',
     backdrop: 'sun',
@@ -81,6 +109,7 @@ export const KWICK_CATEGORY_META: CategoryTileMeta[] = [
   },
   {
     id: 'drinks-chai',
+    titleKey: 'catDrinksChai',
     title: 'Drinks &\nChai',
     icon: 'cafe',
     backdrop: 'sun',
@@ -88,6 +117,7 @@ export const KWICK_CATEGORY_META: CategoryTileMeta[] = [
   },
   {
     id: 'zaff-pharmacy',
+    titleKey: 'catPharmacy',
     title: 'Zaff\nPharmacy',
     icon: 'medkit',
     backdrop: 'sun',
@@ -95,6 +125,7 @@ export const KWICK_CATEGORY_META: CategoryTileMeta[] = [
   },
   {
     id: 'beauty-care',
+    titleKey: 'catBeautyCare',
     title: 'Beauty &\nCare',
     icon: 'sparkles',
     backdrop: 'blush',
@@ -102,6 +133,7 @@ export const KWICK_CATEGORY_META: CategoryTileMeta[] = [
   },
   {
     id: 'home-cleaning',
+    titleKey: 'catHomeCleaning',
     title: 'Home &\nCleaning',
     icon: 'home',
     backdrop: 'sun',
@@ -112,6 +144,7 @@ export const KWICK_CATEGORY_META: CategoryTileMeta[] = [
 export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
   {
     id: 'resha-modest-wear',
+    titleKey: 'catModestWear',
     title: 'ReSha Modest\nWear',
     icon: 'shirt',
     backdrop: 'blush',
@@ -119,6 +152,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
   },
   {
     id: 'mens-fashion',
+    titleKey: 'catMensFashion',
     title: "Men's\nFashion",
     icon: 'shirt-outline',
     backdrop: 'sun',
@@ -126,6 +160,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
   },
   {
     id: 'zaff-tech',
+    titleKey: 'catTech',
     title: 'Zaff Tech\n& Gadgets',
     icon: 'phone-portrait',
     backdrop: 'sky',
@@ -133,6 +168,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
   },
   {
     id: 'kitchen-cookware',
+    titleKey: 'catKitchen',
     title: 'Kitchen &\nCookware',
     icon: 'restaurant',
     backdrop: 'sun',
@@ -140,6 +176,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
   },
   {
     id: 'zaff-hardware',
+    titleKey: 'catHardware',
     title: 'Zaff\nHardware',
     icon: 'construct',
     backdrop: 'sun',
@@ -147,6 +184,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
   },
   {
     id: 'zaff-study',
+    titleKey: 'catStudy',
     title: 'Zaff Study\n& Books',
     icon: 'pencil',
     backdrop: 'sun',
@@ -154,6 +192,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
   },
   {
     id: 'zaff-gifts',
+    titleKey: 'catGifts',
     title: 'Zaff Gifts',
     icon: 'gift',
     backdrop: 'sun',
@@ -161,6 +200,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
   },
   {
     id: 'toys-games',
+    titleKey: 'catToys',
     title: 'Toys &\nGames',
     icon: 'game-controller',
     backdrop: 'sun',

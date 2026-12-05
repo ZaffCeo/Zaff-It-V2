@@ -40,6 +40,8 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '@/components/LocalizedText';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 import { MOTION, RADII } from '@zaff-it/shared/tokens';
 
 /**
@@ -71,8 +73,23 @@ const BADGE_BG = '#E5484D';
 export interface TabVisual {
   icon: keyof typeof Ionicons.glyphMap;
   iconActive: keyof typeof Ionicons.glyphMap;
+  /**
+   * Dictionary key for the visible label. The docks are shared by four
+   * navigators, so the label cannot be baked into the visual table: the same
+   * "Orders" tab has to read "ऑर्डर" for a customer on Hindi. `label` stays as
+   * the English fallback and as the accessibility name when a key is missing.
+   */
+  labelKey?: TabLabelKey;
   label: string;
 }
+
+/** The dock labels that exist in the dictionary, so typos fail at compile time. */
+export type TabLabelKey =
+  | 'navHome'
+  | 'navExplore'
+  | 'navBasket'
+  | 'navOrders'
+  | 'navAccount';
 
 export interface TabBarItemProps {
   visual: TabVisual;
@@ -165,6 +182,11 @@ export function TabBarItem({
 
   const iconSize = compact ? 19 : 21;
   const labelSize = compact ? 9 : 10;
+
+  /* The visible label follows the customer's language; English is the fallback. */
+  const language = useAppStore((st) => st.language);
+  const dict = getTranslation(language) as Partial<Record<TabLabelKey, string>>;
+  const label = (visual.labelKey && dict[visual.labelKey]) || visual.label;
   const color = focused ? INK_ACTIVE : INK_INACTIVE;
 
   /*
@@ -184,7 +206,7 @@ export function TabBarItem({
       onPressOut={handlePressOut}
       accessibilityRole="tab"
       accessibilityState={focused ? { selected: true } : {}}
-      accessibilityLabel={accessibilityLabel ?? visual.label}
+      accessibilityLabel={accessibilityLabel ?? label}
       // The whole slot is the target; it is already far wider than 44dp.
       hitSlop={{ top: 6, bottom: 6 }}
       style={styles.slot}
@@ -235,7 +257,7 @@ export function TabBarItem({
           numberOfLines={1}
           allowFontScaling={false}
         >
-          {visual.label}
+          {label}
         </Text>
 
         {/*

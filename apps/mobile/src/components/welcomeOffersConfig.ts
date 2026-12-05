@@ -149,21 +149,11 @@ export const WELCOME_OFFERS: readonly WelcomeOfferSlide[] = [
   },
 ] as const;
 
-/**
- * Rules rendered in the terms sheet the customer can open from the slider.
- *
- * These are the customer-facing statement of the same six rules described at
- * the top of this file. They are kept here, next to the offers they describe,
- * so a copy change and a rule change land in the same review.
+/*
+ * The six welcome rules used to live here as an English string array. They now
+ * live in the i18n dictionary (`woRule1`–`woRule6`) because they are the longest
+ * customer-facing copy in the app; `WelcomeOffersSlider` reads them from there.
  */
-export const WELCOME_TERMS: readonly string[] = [
-  'Only for customers placing their first order on Zaff-It.',
-  'One welcome offer per customer, for life — once you use any one of the three, the other two cannot be used.',
-  'The minimum order is the value of the goods only; delivery and handling fees do not count towards it.',
-  'One code per order. Offers cannot be combined with each other or with any other coupon.',
-  'The offer is applied at checkout. Selecting a banner here only picks the code — your total updates in the cart.',
-  'Zaff-It may end the welcome campaign at any time; a code already applied to a placed order is honoured.',
-] as const;
 
 /** How long each slide stays up, in ms. */
 export const WELCOME_AUTOSLIDE_MS = 4000;
