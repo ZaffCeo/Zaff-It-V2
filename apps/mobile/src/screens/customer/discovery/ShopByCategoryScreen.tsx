@@ -58,32 +58,101 @@ import {
   type CategoryTile,
   type DeliveryTier,
 } from '@/features/catalogue/categoryTiles';
-import { CategoryGrid } from '@/features/catalogue/components/CategoryGrid';
-import { NOT_LIVE_TILE_IDS } from '@/features/catalogue/categoryMeta';
+import {
+  CategoryGrid,
+  TIER_ACCENTS,
+  type TierAccent,
+} from '@/features/catalogue/components/CategoryGrid';
+import {
+  DELIVERY_TIER_META,
+  NOT_LIVE_TILE_IDS,
+} from '@/features/catalogue/categoryMeta';
 import { styles } from './shopByCategoryStyles';
 
 type Nav = NativeStackNavigationProp<CustomerStackParamList>;
 
+/**
+ * Panel tint per tier. Kwick borrows the brand's warm cream so it still feels like
+ * the home tier; Same Day takes the info ramp's surface so it reads as a separate,
+ * slower service rather than a second helping of the same one.
+ *
+ * These are surface tokens, not invented colours — a panel must never be a colour
+ * that exists nowhere else in the app.
+ */
+const TIER_PANELS: Record<'kwick' | 'same-day', { bg: string; border: string; ink: string }> = {
+  kwick: {
+    bg: SURFACE_CREAM.cream,
+    border: BRAND_COLORS.goldenYellowLight,
+    ink: SURFACE_CREAM.textSecondary,
+  },
+  'same-day': {
+    bg: SEMANTIC_RAMPS.info.surface,
+    border: SEMANTIC_RAMPS.info.textOnSurface,
+    ink: SEMANTIC_RAMPS.info.textOnSurface,
+  },
+};
+
+/**
+ * A delivery tier as its own panel.
+ *
+ * ── WHY A PANEL, NOT JUST A HEADING ────────────────────────────────────────
+ * Two tiers used to be two headings on one cream background, which read as one
+ * long grid with an interruption. They are two different promises, so they get two
+ * different rooms: a tinted, bordered panel per tier, its own accent colour, its
+ * own blurb, and a clear gap between them. A customer can now tell at a glance
+ * that Kwick and Same Day are different services rather than a filter.
+ *
+ * The tint is deliberately weak (the accent's own surface token, not an invented
+ * colour) so the cards stay the brightest thing on the screen.
+ */
 const TierSection: React.FC<{
   tier: DeliveryTier;
   surface: typeof SURFACE_CREAM;
+  accent: TierAccent;
+  /** Weak panel tint + border, from the same accent so the two never disagree. */
+  panel: { bg: string; border: string; ink: string };
   onPress: (item: CategoryTile) => void;
   onLayout: (e: LayoutChangeEvent) => void;
-}> = ({ tier, surface, onPress, onLayout }) => {
+}> = ({ tier, surface, accent, panel, onPress, onLayout }) => {
   const isKwick = tier.id === 'kwick';
-  const pill = isKwick
-    ? { bg: SEMANTIC_RAMPS.success.surface, fg: SEMANTIC_RAMPS.success.textOnSurface }
-    : { bg: SEMANTIC_RAMPS.warning.surface, fg: SEMANTIC_RAMPS.warning.textOnSurface };
+  const meta = DELIVERY_TIER_META[isKwick ? 0 : 1];
 
   return (
-    <View onLayout={onLayout} style={{ marginTop: isKwick ? 0 : SPACING.lg }}>
-      <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>{tier.title}</Text>
-        <View style={[styles.tierPill, { backgroundColor: pill.bg }]}>
-          <Text style={[styles.tierPillText, { color: pill.fg }]}>{tier.badge}</Text>
+    <View
+      onLayout={onLayout}
+      style={[
+        styles.tierPanel,
+        {
+          backgroundColor: panel.bg,
+          borderColor: panel.border,
+          marginTop: isKwick ? 0 : SPACING.md,
+        },
+      ]}
+    >
+      {/* Panel header: tier identity, then the promise, then the pill. */}
+      <View style={styles.tierHeader}>
+        <View style={[styles.tierIconDisc, { backgroundColor: accent.disc }]}>
+          <Ionicons name={meta.icon} size={14} color={accent.ink} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.tierTitle, { color: surface.textPrimary }]} numberOfLines={1}>
+            {tier.title}
+          </Text>
+          <Text style={[styles.tierBlurb, { color: panel.ink }]} numberOfLines={1}>
+            {meta.blurb}
+          </Text>
+        </View>
+        <View style={[styles.tierPill, { backgroundColor: accent.disc }]}>
+          <Text style={[styles.tierPillText, { color: accent.ink }]}>{tier.badge}</Text>
         </View>
       </View>
-      <CategoryGrid tiles={tier.categories} density="full" onSelectTile={onPress} />
+
+      <CategoryGrid
+        tiles={tier.categories}
+        density="full"
+        accent={accent}
+        onSelectTile={onPress}
+      />
     </View>
   );
 };
@@ -225,10 +294,12 @@ export const ShopByCategoryScreen: React.FC = () => {
 
         {DELIVERY_TIERS.map((tier) => (
           <TierSection
-            key={tier.id}
-            tier={tier}
-            surface={surface}
-            onPress={handleSelectCategory}
+              key={tier.id}
+              tier={tier}
+              surface={surface}
+              accent={TIER_ACCENTS[tier.id]}
+              panel={TIER_PANELS[tier.id]}
+              onPress={handleSelectCategory}
             onLayout={(e) => {
               tierOffsets.current[tier.id] = e.nativeEvent.layout.y;
             }}

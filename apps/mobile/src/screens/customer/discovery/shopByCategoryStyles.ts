@@ -83,16 +83,38 @@ export const styles = StyleSheet.create({
     fontWeight: '700',
   },
 
-  /* ── tier section ─────────────────────────────────────────────────────── */
-  sectionHeader: {
+  /* ── tier panel ───────────────────────────────────────────────────────── */
+  /*
+   * Each tier is its own room: a tinted, bordered panel with breathing room, not a
+   * heading floating over a shared background. Two services, two rooms.
+   */
+  tierPanel: {
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    padding: SPACING.sm,
+    paddingTop: SPACING.sm + 2,
+  },
+  tierHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 7,
     marginBottom: 10,
   },
-  sectionTitle: {
-    fontSize: 16,
+  tierIconDisc: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tierTitle: {
+    fontSize: 14.5,
     fontWeight: '800',
+    letterSpacing: -0.2,
+  },
+  tierBlurb: {
+    fontSize: 10,
+    marginTop: 1,
   },
   tierPill: {
     paddingHorizontal: 8,
@@ -100,8 +122,8 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.full,
   },
   tierPillText: {
-    fontSize: 10.5,
-    fontWeight: '700',
+    fontSize: 10,
+    fontWeight: '800',
   },
 
   /* ── Request-It banner ────────────────────────────────────────────────── */
