@@ -3,18 +3,18 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  StyleSheet,
   View,
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { BRAND_COLORS, RADII, SEMANTIC, SURFACE_DARK, SURFACE_LIGHT, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SEMANTIC, SURFACE_DARK, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n/translations';
 import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import { openRazorpayCheckout } from '@/integrations/razorpay/checkout';
 import { ScreenBackChip } from '@/components/Chrome';
+import { styles } from './merchantAdsStyles';
 
 interface AdCampaign {
   id: string;
@@ -614,92 +614,3 @@ export const MerchantAdsScreen: React.FC = () => {
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-  },
-  headerTitle: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900' },
-  headerSub: { fontSize: TYPOGRAPHY.bodySm.fontSize, marginTop: 1 },
-  bookBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: RADII.md,
-  },
-  bookBtnText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
-  scroll: { padding: 16, paddingBottom: 40, gap: 12 },
-  card: { borderRadius: RADII.lg, borderWidth: 1, padding: 14 },
-  sectionTitle: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900' },
-  bodyText: { fontSize: TYPOGRAPHY.bodySm.fontSize, marginTop: 2 },
-  perfGrid: { flexDirection: 'row', marginTop: 10 },
-  perfCell: { flex: 1, alignItems: 'center' },
-  perfValue: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900' },
-  perfLabel: { fontSize: 10, fontWeight: '700', marginTop: 2 },
-  campaignHeadline: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', marginTop: 8 },
-  statusChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-  statusChipText: { fontSize: 10, fontWeight: '900' },
-  actionBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: RADII.md,
-    alignSelf: 'flex-start',
-  },
-  actionBtnText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '900' },
-  pricingGrid: { marginTop: 8, gap: 6 },
-  pricingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  pricingKey: { fontSize: TYPOGRAPHY.bodySm.fontSize, flex: 1 },
-  pricingVal: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '900' },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
-  modalSheetScroll: { justifyContent: 'flex-end', flexGrow: 1 },
-  modalSheet: {
-    borderTopLeftRadius: RADII.lg,
-    borderTopRightRadius: RADII.lg,
-    borderWidth: 1,
-    padding: 16,
-    gap: 10,
-  },
-  formatRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  formatCard: {
-    borderWidth: 1,
-    borderRadius: RADII.md,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  formatLabel: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '900' },
-  slotBtn: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: RADII.md,
-    paddingVertical: 10,
-    alignItems: 'center',
-  },
-  inputLabel: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700', marginTop: 4 },
-  input: {
-    borderWidth: 1,
-    borderRadius: RADII.md,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: TYPOGRAPHY.bodyMd.fontSize,
-  },
-  previewAmount: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900', textAlignVertical: 'center', marginTop: 8 },
-  draftToggle: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  sheetBtn: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderRadius: RADII.md,
-  },
-  sheetBtnText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '900' },
-});

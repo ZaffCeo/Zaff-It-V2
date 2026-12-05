@@ -37,6 +37,12 @@ jobs:
       - name: Security regression gate
         run: node scripts/security-check.mjs
 
+      # Rules that live in docs/CODE_STRUCTURE.md. depcruise covers the layer
+      # direction; this covers the ones it cannot express — one PressableScale,
+      # no screenshots in Git, no large screen carrying its own StyleSheet.
+      - name: Structure guard
+        run: node scripts/check-structure.mjs
+
       # Layering, cycles and dead imports. Blocking: the tree is at 0 errors.
       # Warnings are the known screen<->screen imports (stage 6 fixes them).
       - name: Architecture guard (dependency-cruiser)

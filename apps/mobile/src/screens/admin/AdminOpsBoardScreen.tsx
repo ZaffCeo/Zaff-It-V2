@@ -4,7 +4,6 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  StyleSheet,
   Switch,
   TouchableOpacity,
   View,
@@ -13,12 +12,8 @@ import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   BRAND_COLORS,
-  RADII,
-  SPACING,
   STATUS_COLORS,
   SURFACE_DARK,
-  TOUCH_TARGETS,
-  TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '@/store/useAppStore';
@@ -40,6 +35,7 @@ import type {
   MakranaZoneRules,
   OrderExceptionItem,
 } from '@/features/admin/types';
+import { styles } from './adminOpsBoardStyles';
 
 export interface AdminOpsBoardScreenProps {
   initialState?: AdminLoadState;
@@ -569,201 +565,6 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: SURFACE_DARK.background },
-  container: { padding: SPACING.screenPadding, gap: SPACING.lg, paddingBottom: SPACING.xxl },
-  topHeader: { gap: SPACING.xxs },
-  exitConsoleBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 5,
-    borderWidth: 1,
-    borderColor: BRAND_COLORS.goldBorder,
-    borderRadius: RADII.full,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 5,
-    marginBottom: SPACING.xs,
-  },
-  exitConsoleText: {
-    ...TYPOGRAPHY.labelMd,
-    color: BRAND_COLORS.goldenYellow,
-  },
-  eyebrow: { ...TYPOGRAPHY.captionMin, color: BRAND_COLORS.goldenYellow, letterSpacing: 0.8 },
-  screenTitle: { ...TYPOGRAPHY.headlineLg, color: SURFACE_DARK.textPrimary },
-  sectionCard: {
-    backgroundColor: SURFACE_DARK.surface1,
-    borderRadius: RADII.lg,
-    padding: SPACING.lg,
-    borderWidth: 1,
-    borderColor: SURFACE_DARK.border,
-    gap: SPACING.md,
-  },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  sectionTitle: { ...TYPOGRAPHY.titleMd, color: SURFACE_DARK.textPrimary },
-  readinessPct: {
-    ...TYPOGRAPHY.headlineMd,
-    color: BRAND_COLORS.goldenYellow,
-    fontVariant: ['tabular-nums'],
-  },
-  readinessCount: {
-    ...TYPOGRAPHY.bodyMd,
-    color: SURFACE_DARK.textSecondary,
-    fontVariant: ['tabular-nums'],
-  },
-  progressTrack: {
-    height: 12,
-    borderRadius: RADII.full,
-    backgroundColor: SURFACE_DARK.surface3,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: RADII.full,
-    backgroundColor: BRAND_COLORS.electricGreen,
-  },
-  readinessMetaRow: { flexDirection: 'row', gap: SPACING.sm },
-  metaChip: {
-    ...TYPOGRAPHY.captionMin,
-    color: SURFACE_DARK.textSecondary,
-    backgroundColor: SURFACE_DARK.surface2,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: SPACING.xs,
-    borderRadius: RADII.sm,
-  },
-  flagRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: SURFACE_DARK.surface2,
-    borderRadius: RADII.md,
-    padding: SPACING.md,
-    gap: SPACING.md,
-  },
-  flagTextCol: { flex: 1, gap: SPACING.xxs },
-  flagLabel: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.textPrimary },
-  flagSub: { ...TYPOGRAPHY.bodySm, color: SURFACE_DARK.textMuted },
-  switchBox: {
-    minWidth: TOUCH_TARGETS.minSize,
-    minHeight: TOUCH_TARGETS.minSize,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  filterRow: { flexDirection: 'row', gap: SPACING.sm },
-  filterChip: {
-    minHeight: TOUCH_TARGETS.chipMinHeight,
-    paddingHorizontal: SPACING.md,
-    borderRadius: RADII.full,
-    backgroundColor: SURFACE_DARK.surface2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  filterChipActive: { backgroundColor: BRAND_COLORS.goldenYellow },
-  filterChipText: { ...TYPOGRAPHY.labelMd, color: SURFACE_DARK.textSecondary },
-  filterChipTextActive: { color: SURFACE_DARK.onPrimary },
-  inlineEmptyBox: {
-    backgroundColor: SURFACE_DARK.surface2,
-    borderRadius: RADII.md,
-    padding: SPACING.md,
-  },
-  inlineEmptyText: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary },
-  exceptionCard: {
-    backgroundColor: SURFACE_DARK.surface2,
-    borderRadius: RADII.md,
-    padding: SPACING.md,
-    borderWidth: 1,
-    borderColor: SURFACE_DARK.borderStrong,
-    gap: SPACING.sm,
-  },
-  excHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-  excOrderCode: {
-    ...TYPOGRAPHY.labelLg,
-    color: SURFACE_DARK.textPrimary,
-    flex: 1,
-    fontVariant: ['tabular-nums'],
-  },
-  sevBadge: { paddingHorizontal: SPACING.sm, paddingVertical: SPACING.xs, borderRadius: RADII.sm },
-  sevBadgeText: { ...TYPOGRAPHY.captionMin },
-  excLocality: { ...TYPOGRAPHY.bodySm, color: BRAND_COLORS.goldenYellow },
-  excSummary: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary },
-  excActionRow: { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.xs },
-  excSecondaryBtn: {
-    flex: 1,
-    minHeight: TOUCH_TARGETS.minSize,
-    borderRadius: RADII.md,
-    backgroundColor: SURFACE_DARK.surface3,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  excSecondaryBtnText: { ...TYPOGRAPHY.labelMd, color: SURFACE_DARK.textPrimary },
-  excResolveBtn: {
-    flex: 1,
-    minHeight: TOUCH_TARGETS.minSize,
-    borderRadius: RADII.md,
-    backgroundColor: BRAND_COLORS.electricGreen,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  excResolveBtnText: { ...TYPOGRAPHY.labelMd, color: SURFACE_DARK.onSuccess },
-  fieldGroup: { gap: SPACING.xs },
-  twoColRow: { flexDirection: 'row', gap: SPACING.md },
-  halfCol: { flex: 1, gap: SPACING.xs },
-  inputLabel: { ...TYPOGRAPHY.captionMin, color: SURFACE_DARK.textSecondary },
-  textInput: {
-    minHeight: TOUCH_TARGETS.recommendedSize,
-    borderRadius: RADII.md,
-    backgroundColor: SURFACE_DARK.surface2,
-    borderWidth: 1,
-    borderColor: SURFACE_DARK.borderStrong,
-    paddingHorizontal: SPACING.md,
-    color: SURFACE_DARK.textPrimary,
-    ...TYPOGRAPHY.bodyMd,
-    fontVariant: ['tabular-nums'],
-  },
-  errorText: { ...TYPOGRAPHY.bodySm, color: STATUS_COLORS.errorBright },
-  savedText: { ...TYPOGRAPHY.bodySm, color: BRAND_COLORS.electricGreenLight },
-  primaryCta: {
-    minHeight: TOUCH_TARGETS.primaryCtaHeight,
-    borderRadius: RADII.md,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: SPACING.lg,
-  },
-  primaryCtaText: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.onPrimary },
-  stateContainer: {
-    flex: 1,
-    padding: SPACING.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.md,
-  },
-  stateTitle: { ...TYPOGRAPHY.headlineMd, color: SURFACE_DARK.textPrimary, textAlign: 'center' },
-  stateBody: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary, textAlign: 'center' },
-  skeletonWrap: { padding: SPACING.screenPadding, gap: SPACING.md },
-  skeletonCard: { height: 180, borderRadius: RADII.lg, backgroundColor: SURFACE_DARK.surface2 },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.72)',
-    justifyContent: 'center',
-    padding: SPACING.lg,
-  },
-  modalCard: {
-    backgroundColor: SURFACE_DARK.surface3,
-    borderRadius: RADII.lg,
-    padding: SPACING.lg,
-    gap: SPACING.md,
-  },
-  modalTitle: { ...TYPOGRAPHY.headlineMd, color: SURFACE_DARK.textPrimary },
-  modalBody: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary },
-});
-
 /**
  * The screen the admin tab mounts.
  *

@@ -65,8 +65,13 @@ module.exports = {
         'A service that imports a screen couples I/O to the view layer and ' +
         'cannot be tested without a renderer.',
       severity: 'error',
-      from: { path: '(^|/)services/' },
-      to: { path: '(^|/)screens/' },
+      // Anchored to a top-level src/services, not any folder called services.
+      // `screens/customer/services/` is a customer feature area (home-services
+      // bookings), not the I/O layer this rule is about — the unanchored pattern
+      // flagged servicesStyles.ts inside it, which is a style file next to its
+      // own screen.
+      from: { path: '^(apps/mobile/)?src/services/' },
+      to: { path: '^(apps/mobile/)?src/screens/' },
     },
     {
       name: 'shared-must-not-import-features',
