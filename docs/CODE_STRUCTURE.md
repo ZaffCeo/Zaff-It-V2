@@ -403,6 +403,23 @@ liya.
 
 ---
 
+## 3.11 Promo card apni file me (Pass 17)
+
+`CartCheckoutScreen` bhi 1,050 par cap par tha. Coupon block (82 lines) apni file
+me chala gaya — `PromoCodeCard.tsx`. 1,050 → **980**.
+
+**Asli design rule jo wahan chhupa tha:** Apply aur Remove **ek hi jagah** baithe
+hain, kyunki ek code ya to type ho raha hai ya applied hai — dono ek saath nahi.
+Aur button kis par depend karta hai? **`appliedCode` par, input ke text par nahi.**
+Customer ZAFFMAKRANA apply karke input edit bhi kare, to Remove hi dikhega —
+jo applied hai wahi server-validated hai. Ye niyam ab component ke docblock me
+likha hai, warna agla banda yahan `value` check kar deta hai.
+
+Validation screen me hi rahi (`onApply` / `onRemove` coupon endpoint hit karte hain,
+`promoFeedback` summary card bhi padhta hai).
+
+---
+
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:
