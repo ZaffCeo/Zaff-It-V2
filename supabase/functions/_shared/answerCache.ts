@@ -1,0 +1,95 @@
+/**
+ * Zaffy answer cache — the pure part.
+ *
+ * Kept out of the 2,000-line edge function so the two decisions that actually
+ * matter here can be tested without Deno, Supabase or a network:
+ *
+ *   1. **The key.** Two customers asking the same question in the same language
+ *      at the same role must hash to one row; a different language or role must
+ *      never collide with it.
+ *   2. **The guard.** What may not be cached at all — personalised answers and
+ *      anything that came out of a tool loop.
+ *
+ * A cache bug is the worst kind of silent: it serves the wrong person's data
+ * and nothing in the UI looks broken. Hence the tests in
+ * `apps/mobile/__tests__/zaffy-cache.test.ts`.
+ */
+
+export type CacheRole = 'customer' | 'merchant' | 'rider' | 'admin';
+
+/**
+ * Which answers may be shared between customers.
+ *
+ * `customer` only, and even then the caller adds more conditions: no history,
+ * no tool trace, no proposals, signed-in. Merchants and admins see role-scoped
+ * data (their own store, the ops board) that must never be shared, and riders
+ * see one delivery at a time.
+ */
+export function cacheableRole(role: string): role is CacheRole {
+  return role === 'customer';
+}
+
+/**
+ * FNV-1a over the normalised question, run twice with different seeds.
+ *
+ * Two 32-bit lanes are concatenated into a 16-hex-digit key. That is not a
+ * cryptographic hash and does not need to be: the key only has to make an
+ * accidental collision between two *real* Zaffy questions vanishingly unlikely,
+ * and a collision here is caught by the language/role columns in the unique
+ * index anyway. Using crypto.subtle would be async for no benefit.
+ */
+export function cacheHash(question: string, locale: string, role: string): string {
+  const normalised = `${normaliseQuestion(question)}|${locale}|${role}`;
+  let h1 = 0x811c9dc5;
+  for (let i = 0; i < normalised.length; i++) {
+    h1 ^= normalised.charCodeAt(i);
+    h1 = Math.imul(h1, 0x01000193) >>> 0;
+  }
+  let h2 = 0x9e3779b9;
+  for (let i = normalised.length - 1; i >= 0; i--) {
+    h2 ^= normalised.charCodeAt(i);
+    h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+  }
+  return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+}
+
+/**
+ * Lowercase, collapse whitespace, trim.
+ *
+ * "Delivery charge?" and "  delivery   charge?  " are the same question to a
+ * customer, so they must be the same row to the cache. Punctuation is left
+ * alone on purpose: "₹" and "?" do not change meaning here, and stripping them
+ * risks merging two genuinely different asks.
+ */
+export function normaliseQuestion(question: string): string {
+  return question.toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+export interface CacheWriteInput {
+  answer: string;
+  question: string;
+  toolTraceLength: number;
+  proposalCount: number;
+  providerUsed: string;
+}
+
+/**
+ * May this reply be stored for the next customer who asks the same thing?
+ *
+ * The rules, in order of how badly they bite if broken:
+ *
+ *   - a reply that came out of a **tool loop** was grounded on *this* user's
+ *     order/cart/stock row. Storing it would serve their data to a stranger.
+ *   - a reply that carries an **action proposal** is mid-transaction; replaying
+ *     it offers someone else's order for confirmation.
+ *   - a degraded / empty reply (no provider) is the outage message, not an
+ *     answer. Caching it would pin the outage for the whole TTL.
+ */
+export function isCacheableReply(input: CacheWriteInput): boolean {
+  if (input.toolTraceLength > 0) return false;
+  if (input.proposalCount > 0) return false;
+  if (!input.providerUsed || input.providerUsed === 'none') return false;
+  const answer = input.answer?.trim() ?? '';
+  if (answer.length === 0 || answer.length > 2000) return false;
+  return true;
+}
