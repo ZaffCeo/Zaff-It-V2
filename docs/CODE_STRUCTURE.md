@@ -459,6 +459,28 @@ Nateja: total 514 → **493**; MedicineScreen 21 → **0**.
 
 ---
 
+## 3.14 Zaff Service, chaar bhasha me — aur Hinglish hints ka sach (Pass 20)
+
+Services screen ke 26 keys charon dictionaries me gaye (category labels + hints +
+status labels + header). 20 → **4**.
+
+**Category hints ka parda khola:** English UI par hints Hinglish me likhe the —
+"Bijli, plumbing, furniture", "Ghar, safai deep clean". Ye English copy nahi thi,
+ye **un-translated Hinglish** thi jo English user ko dikh rahi thi. Ab charon
+bhashaon me apna sahi form hai: English "Electricity, plumbing, furniture",
+Marwari "बिजली, प्लंबिंग, फर्नीचर", Hinglish wahi jo pehle tha.
+
+**`CATEGORIES` aur `STATUS_META` function ban gaye** — `categories(t)` aur
+`statusMeta(t)`. Module-scope `const` language change par atak jaata.
+
+**Parity test ne 8 Hinglish keys pakdi.** Unme se 7 genuinely English hi rehni
+chahiye ("Repair", "Cleaning", "Appliance", "Tuition", "Beauty", "Other" — Hinglish
+me inke naam yahi hain; translate karna *kam* natural hota). Test ne unhe explicit
+exemption list me likhwaya, taaki kal koi chupchaap English chhod kar "translated"
+na keh sake.
+
+---
+
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:

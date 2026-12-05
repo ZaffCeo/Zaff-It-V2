@@ -248,6 +248,34 @@ export interface TranslationDictionary {
   medOnTheWay: string;
   medDelivered: string;
   medRejected: string;
+
+  // Zaff Service — Pass 20.
+  svcTitle: string;
+  svcPostJob: string;
+  svcNoJobs: string;
+  svcNoQuotes: string;
+  svcHowItWorks: string;
+  svcPostNewJob: string;
+  svcBecomeProvider: string;
+  svcOpenInbox: string;
+  svcMarkSatisfy: string;
+  svcReportNoShow: string;
+  svcCatRepair: string;
+  svcCatRepairHint: string;
+  svcCatCleaning: string;
+  svcCatCleaningHint: string;
+  svcCatAppliance: string;
+  svcCatApplianceHint: string;
+  svcCatTutoring: string;
+  svcCatTutoringHint: string;
+  svcCatBeauty: string;
+  svcCatBeautyHint: string;
+  svcCatOther: string;
+  svcCatOtherHint: string;
+  svcStatusOpen: string;
+  svcStatusAccepted: string;
+  svcStatusClosed: string;
+  svcStatusCancelled: string;
   wlExclusivePerks: string;
   wlPassbook: string;
   wlBackHome: string;

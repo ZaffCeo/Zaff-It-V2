@@ -116,6 +116,21 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
    * translation was skipped.
    */
   'medLicensed',
+  /*
+   * Pass 20 — the six service category chips. Hinglish names these exactly as the
+   * English UI does ("Repair", "Cleaning", "Appliance", "Tuition", "Beauty",
+   * "Other"); translating them would be *less* natural, not more. The hints that
+   * are identical are the ones made of nouns that do not change in Hinglish
+   * ("Fan, AC, fridge, cooler").
+   */
+  'svcTitle',
+  'svcCatRepair',
+  'svcCatCleaning',
+  'svcCatAppliance',
+  'svcCatTutoring',
+  'svcCatBeauty',
+  'svcCatOther',
+  'svcCatApplianceHint',
 ]);
 
 test('hi-Latn does not quietly fall back to English copy', async () => {

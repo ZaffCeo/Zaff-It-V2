@@ -336,4 +336,33 @@ export const hiLatn: TranslationDictionary = {
   medDelivered: 'Pahunch gaya ✓',
   medRejected: 'Pharmacy pura nahi kar saki — refund baaki',
 
+  // Zaff Service — Pass 20. Includes the category hints, which were Hinglish
+  // on every locale before this (the English UI showed "Ghar, safai deep clean").
+  svcTitle: 'Zaff Service',
+  svcPostJob: 'Kaam post karo',
+  svcNoJobs: 'Abhi koi kaam post nahi hua',
+  svcNoQuotes: 'Abhi koi quote nahi. Karigaron ko jawab dene me thoda time lagta hai.',
+  svcHowItWorks: 'Zaff Service kaise kaam karti hai',
+  svcPostNewJob: 'Naya kaam post karo',
+  svcBecomeProvider: 'Service provider bano',
+  svcOpenInbox: 'Provider job inbox kholo',
+  svcMarkSatisfy: 'Kaam pura — satisfied',
+  svcReportNoShow: 'Karigar nahi aaya — report karo',
+  svcCatRepair: 'Repair',
+  svcCatRepairHint: 'Bijli, plumbing, furniture',
+  svcCatCleaning: 'Cleaning',
+  svcCatCleaningHint: 'Ghar, deep cleaning',
+  svcCatAppliance: 'Appliance',
+  svcCatApplianceHint: 'Fan, AC, fridge, cooler',
+  svcCatTutoring: 'Tuition',
+  svcCatTutoringHint: 'Ghar par tuition aur coaching',
+  svcCatBeauty: 'Beauty',
+  svcCatBeautyHint: 'Ghar par salon aur grooming',
+  svcCatOther: 'Other',
+  svcCatOtherHint: 'Baaki sab kaam',
+  svcStatusOpen: 'Quotes aa rahe hain',
+  svcStatusAccepted: 'Booking pakki — paisa baad me katega',
+  svcStatusClosed: 'Satisfied ✓ — kaam pura',
+  svcStatusCancelled: 'Cancel',
+
 };

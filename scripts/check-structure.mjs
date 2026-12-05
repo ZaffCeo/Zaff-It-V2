@@ -377,7 +377,7 @@ const I18N_BUDGET = {
   'screens/customer/services/ServiceJobsScreen.tsx': 5,
   // pass 14: the two modal forms moved to PostJobModal/ProviderApplyModal, and
   // their untranslated strings moved with them (19 -> 10 + 5 + 4).
-  'screens/customer/services/ServicesScreen.tsx': 20,
+  'screens/customer/services/ServicesScreen.tsx': 4, // pass 20: 20 -> 4
   'screens/customer/home/CartPreviewSheet.tsx': 1,
   'screens/customer/services/PostJobModal.tsx': 5,
   'screens/customer/services/ProviderApplyModal.tsx': 4,

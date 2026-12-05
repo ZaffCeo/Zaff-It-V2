@@ -330,4 +330,33 @@ export const mwr: TranslationDictionary = {
   medDelivered: 'पूग्यो ✓',
   medRejected: 'फार्मेसी पूरो कोनी कर सकी — रिफंड बाकी',
 
+  // Zaff Service — Pass 20. Includes the category hints, which were Hinglish
+  // on every locale before this (the English UI showed "Ghar, safai deep clean").
+  svcTitle: 'Zaff सेवा',
+  svcPostJob: 'काम पोस्ट करो',
+  svcNoJobs: 'अजे कोई काम पोस्ट कोनी हुयो',
+  svcNoQuotes: 'अजे कोई कोटेशन कोनी। कारीगरां नै जवाब देण में थोड़ो समय लागे है।',
+  svcHowItWorks: 'Zaff सेवा केंयां काम करे है',
+  svcPostNewJob: 'नवो काम पोस्ट करो',
+  svcBecomeProvider: 'सेवा प्रोवाइडर बणो',
+  svcOpenInbox: 'प्रोवाइडर जॉब इनबॉक्स खोलो',
+  svcMarkSatisfy: 'काम पूरो — राजी',
+  svcReportNoShow: 'कारीगर कोनी आयो — शिकायत करो',
+  svcCatRepair: 'मरम्मत',
+  svcCatRepairHint: 'बिजली, प्लंबिंग, फर्नीचर',
+  svcCatCleaning: 'सफाई',
+  svcCatCleaningHint: 'घर, गहरी सफाई',
+  svcCatAppliance: 'उपकरण',
+  svcCatApplianceHint: 'पंखो, AC, फ्रिज, कूलर',
+  svcCatTutoring: 'ट्यूशन',
+  svcCatTutoringHint: 'घर पर ट्यूशन अर कोचिंग',
+  svcCatBeauty: 'ब्यूटी',
+  svcCatBeautyHint: 'घर पर सैलून अर ग्रूमिंग',
+  svcCatOther: 'बीजो',
+  svcCatOtherHint: 'बाकी सगळो काम',
+  svcStatusOpen: 'कोटेशन आ रया है',
+  svcStatusAccepted: 'बुकिंग पक्की — पैसो पाछै कटसी',
+  svcStatusClosed: 'राजी ✓ — काम पूरो',
+  svcStatusCancelled: 'रद्द',
+
 };
