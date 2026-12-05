@@ -12,7 +12,6 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -34,9 +33,10 @@ import { LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n/types'
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { describeEmailOtpError, EMAIL_OTP_LENGTH, SMS_OTP_LENGTH } from '@/core/auth/emailOtpErrors';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
-import { CREAM_SHEET, GOLD, GOLD_DEEP, GREEN, INK, INK_SOFT } from './authPalette';
+import { GOLD, GOLD_DEEP, GREEN, INK, INK_SOFT } from './authPalette';
 import { LoginTrustFooter } from './LoginTrustFooter';
 import { styles } from './loginStyles';
+import { LoginHero } from './LoginHero';
 
 type Step = 'options' | 'phone' | 'otp';
 
@@ -602,78 +602,17 @@ export const LoginOtpScreen: React.FC = () => {
           ) : null}
 
           <View style={isLandscape ? styles.bodyRow : undefined}>
-          {/* ── Hero: palace, mascot, logo ────────────────────────── */}
-          <View
-            style={[
-              styles.hero,
-              { height: mascotWidth * 1.18, marginTop: shellPad },
-              // Landscape: the hero becomes a fixed-width left rail that fills
-              // the row height, instead of a stacked band that eats the screen.
-              isLandscape && {
-                position: 'absolute',
-                left: 0,
-                top: 0,
-                width: heroRailWidth,
-                height: height - 24,
-                marginTop: 0,
-                pointerEvents: 'none',
-              },
-            ]}
-          >
-            <Image
-              source={require('../../../../assets/login-palace-bg-v2.png')}
-              style={[styles.palaceBg, { height: Math.round(170 * Math.max(heroScale, 0.5)) }]}
-              resizeMode="cover"
-              accessibilityLabel="Makrana palace skyline"
-            />
-            <Image
-              source={require('../../../../assets/login-mascot-cheetah-v2.png')}
-              style={[styles.mascot, { width: mascotWidth, height: mascotWidth * 1.09 }]}
-              resizeMode="contain"
-              accessibilityLabel="Zaffy mascot"
-            />
-
-            <View
-              style={[
-                styles.logoBlock,
-                { width: logoWidth + 14, top: isVeryShort ? '8%' : '20%' },
-              ]}
-            >
-              <Image
-                source={require('../../../../assets/zaff-logo-mark.png')}
-                style={[styles.logoMark, { width: logoWidth, height: logoWidth * 0.5 }]}
-                resizeMode="contain"
-                accessibilityLabel="Zaff-It logo"
-              />
-              <Text style={styles.logoWord}>
-                Zaff<Text style={styles.logoWordIt}>-It</Text>
-              </Text>
-              <Text style={styles.logoTag}>Need-It? Zaff-It</Text>
-              <Svg width={logoWidth * 0.9} height={8} style={styles.logoSwoosh}>
-                <Path
-                  d={`M2,6 C${logoWidth * 0.28},1 ${logoWidth * 0.6},1 ${logoWidth * 0.86},5`}
-                  stroke={GOLD_DEEP}
-                  strokeWidth={3}
-                  strokeLinecap="round"
-                  fill="none"
-                />
-              </Svg>
-            </View>
-
-            {/* Hero → sheet cream wave */}
-            <Svg
-              style={styles.heroWave}
-              width="100%"
-              height={46}
-              viewBox="0 0 375 46"
-              preserveAspectRatio="none"
-            >
-              <Path
-                d="M0,26 C70,46 120,8 190,16 C258,24 300,44 375,20 L375,46 L0,46 Z"
-                fill={CREAM_SHEET}
-              />
-            </Svg>
-          </View>
+          {/* ── Hero: palace, mascot, logo — own file, see LoginHero.tsx ── */}
+          <LoginHero
+            heroScale={heroScale}
+            mascotWidth={mascotWidth}
+            logoWidth={logoWidth}
+            heroRailWidth={heroRailWidth}
+            isLandscape={isLandscape}
+            isVeryShort={isVeryShort}
+            windowHeight={height}
+            shellPad={shellPad}
+          />
 
           {/* ── Sheet ────────────────────────────────────────────── */}
           <View style={[styles.sheet, isLandscape && styles.sheetLandscape]}>

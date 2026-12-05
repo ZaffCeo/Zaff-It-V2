@@ -1,0 +1,116 @@
+/**
+ * LOGIN HERO — palace skyline, Zaffy mascot, logo lockup and the cream wave that
+ * joins the hero to the sheet below it.
+ *
+ * Extracted from `LoginOtpScreen` in Pass 18 (the screen sat exactly on its
+ * 1,050-line cap). This is pure artwork: four images, a swoosh and a wave. It has
+ * no state, no callbacks and no idea what a login is.
+ *
+ * **Why the sizing is props and not recomputed here:** every dimension on this
+ * hero is a function of the viewport *and* of how much room the sheet below needs
+ * — the hero shrinks to 34% on a 560px-tall screen so the OTP boxes still fit
+ * above the keyboard. The screen already computes those (`heroScale`,
+ * `mascotWidth`, `logoWidth`, `heroRailWidth`); duplicating the maths here would
+ * let the two drift and give a login screen with a hero covering the PIN field.
+ *
+ * Landscape is the awkward case: the hero stops being a stacked band and becomes
+ * a fixed-width rail down the left, with the sheet beside it. That branch lives
+ * here because it is a property of the artwork, not of the form.
+ */
+import React from 'react';
+import { Image, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { CREAM_SHEET, GOLD_DEEP } from './authPalette';
+import { styles } from './loginStyles';
+
+interface Props {
+  /** Multiplier from the screen: 0.34 tiny, 0.62 short, 1 full. */
+  heroScale: number;
+  mascotWidth: number;
+  logoWidth: number;
+  /** Width of the left rail when the device is rotated. */
+  heroRailWidth: number;
+  isLandscape: boolean;
+  isVeryShort: boolean;
+  /** Full window height, needed for the rail's fixed height. */
+  windowHeight: number;
+  shellPad: number;
+}
+
+export const LoginHero: React.FC<Props> = ({
+  heroScale,
+  mascotWidth,
+  logoWidth,
+  heroRailWidth,
+  isLandscape,
+  isVeryShort,
+  windowHeight,
+  shellPad,
+}) => (
+  <View
+    style={[
+      styles.hero,
+      { height: mascotWidth * 1.18, marginTop: shellPad },
+      // Landscape: the hero becomes a fixed-width left rail that fills the row
+      // height, instead of a stacked band that eats the screen.
+      isLandscape && {
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        width: heroRailWidth,
+        height: windowHeight - 24,
+        marginTop: 0,
+        pointerEvents: 'none',
+      },
+    ]}
+  >
+    <Image
+      source={require('../../../../assets/login-palace-bg-v2.png')}
+      style={[styles.palaceBg, { height: Math.round(170 * Math.max(heroScale, 0.5)) }]}
+      resizeMode="cover"
+      accessibilityLabel="Makrana palace skyline"
+    />
+    <Image
+      source={require('../../../../assets/login-mascot-cheetah-v2.png')}
+      style={[styles.mascot, { width: mascotWidth, height: mascotWidth * 1.09 }]}
+      resizeMode="contain"
+      accessibilityLabel="Zaffy mascot"
+    />
+
+    <View style={[styles.logoBlock, { width: logoWidth + 14, top: isVeryShort ? '8%' : '20%' }]}>
+      <Image
+        source={require('../../../../assets/zaff-logo-mark.png')}
+        style={[styles.logoMark, { width: logoWidth, height: logoWidth * 0.5 }]}
+        resizeMode="contain"
+        accessibilityLabel="Zaff-It logo"
+      />
+      <Text style={styles.logoWord}>
+        Zaff<Text style={styles.logoWordIt}>-It</Text>
+      </Text>
+      <Text style={styles.logoTag}>Need-It? Zaff-It</Text>
+      <Svg width={logoWidth * 0.9} height={8} style={styles.logoSwoosh}>
+        <Path
+          d={`M2,6 C${logoWidth * 0.28},1 ${logoWidth * 0.6},1 ${logoWidth * 0.86},5`}
+          stroke={GOLD_DEEP}
+          strokeWidth={3}
+          strokeLinecap="round"
+          fill="none"
+        />
+      </Svg>
+    </View>
+
+    {/* Hero → sheet cream wave */}
+    <Svg
+      style={styles.heroWave}
+      width="100%"
+      height={46}
+      viewBox="0 0 375 46"
+      preserveAspectRatio="none"
+    >
+      <Path
+        d="M0,26 C70,46 120,8 190,16 C258,24 300,44 375,20 L375,46 L0,46 Z"
+        fill={CREAM_SHEET}
+      />
+    </Svg>
+  </View>
+);
