@@ -7,12 +7,10 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   BRAND_COLORS,
-  BRAND_GRADIENTS,
   RADII,
   SPACING,
   STATUS_COLORS,
   SURFACE_CREAM,
-  SURFACE_DARK,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 
@@ -29,8 +27,17 @@ import type {
   SponsoredStoreAd,
   StoreInfo,
 } from '@/features/home/homeData';
-import { PROMO_SLIDES, TOP_CATEGORIES } from '@/features/home/homeData';
+import { PROMO_SLIDES } from '@/features/home/homeData';
+import { CategoryGrid } from '@/features/catalogue/components/CategoryGrid';
+import { KWICK_CATEGORIES, type CategoryTile } from '@/features/catalogue/categoryTiles';
 import { styles } from '@/features/home/homeStyles';
+
+/**
+ * Home shows the eight quick-commerce tiles — the ones that answer "I need it
+ * now", which is what a home screen is for. The full sixteen (including Same Day)
+ * live behind "Explore all", on the screen built to explain the two tiers.
+ */
+const HOME_TILES: CategoryTile[] = KWICK_CATEGORIES;
 import type { TranslationDictionary } from '@/i18n/translations';
 import type { CustomerStackParamList, CustomerTabParamList } from '@/navigation/types';
 import { supabase } from '@/core/api/supabase';
@@ -325,73 +332,31 @@ function HeaderBrand() {
               </Pressable>
             </View>
 
-            <View style={styles.catGrid}>
-              {TOP_CATEGORIES.map((cat) => {
-                const active = selectedCategory === cat.id;
-                return (
-                  <Pressable
-                    key={cat.id}
-                    onPress={() => {
-                      setSearchQuery('');
-                      setSelectedCategory(active ? 'All' : cat.id);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    style={[
-                      styles.catGridTile,
-                      {
-                        backgroundColor: surface.surface1,
-                        borderColor: active
-                          ? BRAND_COLORS.goldenYellow
-                          : surface.border,
-                        borderWidth: active ? 2 : 1,
-                      },
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.catIconBox,
-                        { backgroundColor: active ? BRAND_COLORS.goldenYellowGlow : cat.tintBg },
-                      ]}
-                    >
-                      <Ionicons name={cat.icon} size={24} color={cat.tint} />
-                    </View>
-                    <Text
-                      style={[styles.catGridLabel, { color: surface.textPrimary }]}
-                      numberOfLines={1}
-                    >
-                      {cat.label}
-                    </Text>
-                    <Text style={[styles.catGridSub, { color: surface.textMuted }]} numberOfLines={1}>
-                      {cat.sub}
-                    </Text>
-                  </Pressable>
+            {/*
+              * One grid, shared with the ShopByCategory screen (see
+              * features/catalogue/components/CategoryGrid). Compact density:
+              * artwork + one line, because Home already has a heading and an
+              * "Explore all". Tapping still filters this feed in place, which is
+              * what the old tiles did — the redesign must not cost a behaviour.
+              */}
+            <CategoryGrid
+              tiles={HOME_TILES}
+              density="compact"
+              /*
+               * No Request-It card here. Home already has a dedicated Request-It
+               * door further down (the concierge card), and the tile would make
+               * the grid nine cards — two clean rows become two rows and a
+               * straggler. The screen keeps its tile because there it *is* the only
+               * door.
+               */
+              onSelectTile={(tile) => {
+                setSearchQuery('');
+                const catId = tile.catalogueCategories[0];
+                setSelectedCategory(
+                  catId && selectedCategory !== catId ? catId : 'All',
                 );
-              })}
-
-              {/* Request-It — special gold tile (real custom-request flow) */}
-              <Pressable
-                onPress={() => navigation.navigate('RequestIt')}
-                accessibilityRole="button"
-                accessibilityLabel="Request-It custom order"
-                style={styles.catGridTileRequest}
-              >
-                <LinearGradient
-                  colors={[SURFACE_DARK.background, BRAND_GRADIENTS.goldHalo[0]]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.catGridTileRequestGradient}
-                >
-                  <View style={styles.catIconBoxGold}>
-                    <Ionicons name="flash" size={24} color={BRAND_COLORS.goldenYellow} />
-                  </View>
-                  <Text style={styles.catGridLabelGold}>Request-It</Text>
-                  <View style={styles.catGridSpecialChip}>
-                    <Text style={styles.catGridSpecialText}>SPECIAL</Text>
-                  </View>
-                </LinearGradient>
-              </Pressable>
-            </View>
+              }}
+            />
 
             {/* W33 Phase 1: Your Usuals — repeat purchase rail (Blinkit "Your
                 usuals" pattern, sirf real order history se). */}

@@ -9,18 +9,15 @@
  * engine or from `PASTEL` (see categoryTiles.ts), because a StyleSheet with a
  * baked hex is exactly how a second palette starts.
  */
-import { Dimensions, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { RADII, SPACING } from '@zaff-it/shared/tokens';
 
-export const HORIZONTAL_PADDING = SPACING.md;
-const GRID_GAP = 8;
-const COLUMNS = 4;
-
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-
-/** One card's width. Exported so the screen never re-derives the grid. */
-export const CARD_WIDTH =
-  (SCREEN_WIDTH - HORIZONTAL_PADDING * 2 - GRID_GAP * (COLUMNS - 1)) / COLUMNS;
+/*
+ * The card grid itself is `features/catalogue/components/CategoryGrid` — it is
+ * shared with Home, so its width maths lives there and this file only styles the
+ * screen around it.
+ */
+const HORIZONTAL_PADDING = 12;
 
 export const styles = StyleSheet.create({
   safe: { flex: 1 },
@@ -30,29 +27,60 @@ export const styles = StyleSheet.create({
     paddingTop: SPACING.sm,
   },
 
-  /* ── header ───────────────────────────────────────────────────────────── */
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: SPACING.md,
-  },
-  headerLeft: {
-    flex: 1,
+  /* ── top bar ──────────────────────────────────────────────────────────── */
+  topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: SPACING.xs,
+    paddingBottom: SPACING.sm,
+    borderBottomWidth: 1,
   },
-  titleWrap: { flex: 1 },
-  headerTitle: {
-    fontSize: 21,
+  iconBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topTitleWrap: { flex: 1 },
+  topTitle: {
+    fontSize: 17,
     fontWeight: '800',
-    letterSpacing: -0.3,
+    letterSpacing: -0.2,
   },
-  headerTitleAccent: { fontWeight: '800' },
-  headerSubtitle: {
-    fontSize: 11.5,
+  topSubtitle: {
+    fontSize: 11,
     marginTop: 1,
+  },
+
+  /* ── tier jump tabs ───────────────────────────────────────────────────── */
+  tierTabs: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: SPACING.sm,
+    marginBottom: SPACING.md,
+  },
+  tierTab: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 9,
+    paddingHorizontal: 8,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+  },
+  tierTabText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  tierTabBadge: {
+    fontSize: 9.5,
+    fontWeight: '700',
   },
 
   /* ── tier section ─────────────────────────────────────────────────────── */
@@ -76,93 +104,45 @@ export const styles = StyleSheet.create({
     fontWeight: '700',
   },
 
-  grid: {
+  /* ── Request-It banner ────────────────────────────────────────────────── */
+  requestBanner: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: GRID_GAP,
+    alignItems: 'center',
+    gap: 10,
+    marginTop: SPACING.lg,
+    padding: SPACING.sm,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+  },
+  requestBannerIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  requestBannerTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  requestBannerSub: {
+    fontSize: 11,
+    marginTop: 1,
   },
 
-  /* ── card ─────────────────────────────────────────────────────────────── */
-  card: {
-    width: CARD_WIDTH,
-    borderRadius: 14,
-    borderWidth: 1,
-    overflow: 'hidden',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-  },
-  cardImageWrap: {
-    height: CARD_WIDTH * 0.86,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 6,
-  },
-  pastelDisc: {
-    position: 'absolute',
-    width: CARD_WIDTH * 0.68,
-    height: CARD_WIDTH * 0.68,
-    borderRadius: RADII.full,
-  },
-  cardImage: {
-    width: '88%',
-    height: '88%',
-  },
-  /*
-   * "Not in the catalogue yet" marker. It belongs on the artwork, not in the
-   * label row — the label row is five characters of slack wider than the longest
-   * category name and cannot afford a third glyph (that is what clipped
-   * "Kitchen & Cookware" in review).
-   */
-  soonBadge: {
-    position: 'absolute',
-    top: 4,
-    right: 4,
-    width: 15,
-    height: 15,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  /*
-   * Row is icon + title. The trailing chevron was dropped: at four-across a card
-   * is ~85pt wide, and 18pt disc + two 11pt chevrons + gaps left the title ~30pt
-   * — "Kitchen & Cookware" ellipsised to "Kitchen &". The disc and the
-   * "not live yet" clock are the signals; a third glyph that only says
-   * "tappable" (which a card already is) was costing the label.
-   */
-  cardFooter: {
+  browseAllBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 5,
-    paddingBottom: 8,
-    paddingTop: 2,
-    gap: 4,
-  },
-  /*
-   * The category icon sits ON the artwork, bottom-left, not in the label row.
-   * Four cards across a 412pt screen leave the label ~58pt with the disc inline,
-   * and the longest real names ("Fresh Fruits", "Modest Wear") need ~62. Moving
-   * the disc to the poster gives the label the full row and keeps the design's
-   * 9.5pt type intact instead of shrinking it to fit.
-   */
-  cardIconDisc: {
-    position: 'absolute',
-    left: 4,
-    bottom: 4,
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
+    marginTop: SPACING.md,
+    paddingVertical: 12,
+    borderRadius: RADII.full,
+    borderWidth: 1.2,
   },
-  cardTitle: {
-    flex: 1,
-    fontSize: 9.5,
-    lineHeight: 12,
-    fontWeight: '700',
+  browseAllText: {
+    fontSize: 12.5,
+    fontWeight: '800',
   },
 
   /* ── honest empty state for a tile with no catalogue stock yet ────────── */

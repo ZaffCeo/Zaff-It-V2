@@ -1,0 +1,179 @@
+/**
+ * The pure half of the category data: ids, copy, icons, backdrop moods and the
+ * catalogue mapping — everything with no `require()` in it.
+ *
+ * Split out so a Node test can load it. `categoryTiles.ts` needs
+ * `ImageSourcePropType` and sixteen `require()` calls, neither of which exists
+ * outside the Metro bundler; the search box's category list only needs this half,
+ * and a list that cannot be tested is how Home ended up suggesting categories the
+ * grid had stopped rendering.
+ */
+import type { Ionicons } from '@expo/vector-icons';
+
+export interface CategoryTileMeta {
+  /** Stable id — also the analytics key. Never rename without a migration. */
+  id: string;
+  /** Two-line display name; `\n` is the designed line break, not wrapping. */
+  title: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  backdrop: 'sun' | 'sky' | 'blush';
+  /**
+   * Catalogue categories this tile stands for, matched case-insensitively
+   * against `public.categories.name`. Several tiles legitimately map to one
+   * catalogue row (Fresh Fruits and Grocery both surface grocery stock), and a
+   * tile may map to none yet — the screen says so honestly rather than showing
+   * an empty grid with no explanation.
+   */
+  catalogueCategories: string[];
+}
+
+export const DELIVERY_TIER_META = [
+  { id: 'kwick', title: 'Zaff Kwick', badge: '25-30 Min' },
+  { id: 'same-day', title: 'Zaff Same Day', badge: 'Max 2 Hr' },
+] as const;
+
+export const KWICK_CATEGORY_META: CategoryTileMeta[] = [
+  {
+    id: 'fruits-veg',
+    title: 'Fresh Fruits\n& Veg',
+    icon: 'leaf',
+    backdrop: 'sun',
+    catalogueCategories: ['Fruits & Veggies'],
+  },
+  {
+    id: 'dairy-milk',
+    title: 'Dairy &\nMilk',
+    icon: 'water',
+    backdrop: 'sky',
+    catalogueCategories: ['Dairy & Breakfast'],
+  },
+  {
+    id: 'grocery-atta',
+    title: 'Grocery\n& Atta',
+    icon: 'bag-handle',
+    backdrop: 'sun',
+    catalogueCategories: ['Atta, Rice & Dal', 'Edible Oils & Masala'],
+  },
+  {
+    id: 'snacks-namkeen',
+    title: 'Snacks &\nNamkeen',
+    icon: 'fast-food',
+    backdrop: 'sun',
+    catalogueCategories: ['Snacks & Biscuits'],
+  },
+  {
+    id: 'drinks-chai',
+    title: 'Drinks &\nChai',
+    icon: 'cafe',
+    backdrop: 'sun',
+    catalogueCategories: ['Dairy & Breakfast'],
+  },
+  {
+    id: 'zaff-pharmacy',
+    title: 'Zaff\nPharmacy',
+    icon: 'medkit',
+    backdrop: 'sun',
+    catalogueCategories: [],
+  },
+  {
+    id: 'beauty-care',
+    title: 'Beauty &\nCare',
+    icon: 'sparkles',
+    backdrop: 'blush',
+    catalogueCategories: [],
+  },
+  {
+    id: 'home-cleaning',
+    title: 'Home &\nCleaning',
+    icon: 'home',
+    backdrop: 'sun',
+    catalogueCategories: ['Household & Cleaning'],
+  },
+];
+
+export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
+  {
+    id: 'resha-modest-wear',
+    title: 'ReSha\nModest Wear',
+    icon: 'shirt',
+    backdrop: 'blush',
+    catalogueCategories: [],
+  },
+  {
+    id: 'mens-fashion',
+    title: "Men's\nFashion",
+    icon: 'shirt-outline',
+    backdrop: 'sun',
+    catalogueCategories: [],
+  },
+  {
+    id: 'zaff-tech',
+    title: 'Zaff Tech\n& Gadgets',
+    icon: 'phone-portrait',
+    backdrop: 'sky',
+    catalogueCategories: [],
+  },
+  {
+    id: 'kitchen-cookware',
+    title: 'Kitchen &\nCookware',
+    icon: 'restaurant',
+    backdrop: 'sun',
+    catalogueCategories: [],
+  },
+  {
+    id: 'zaff-hardware',
+    title: 'Zaff\nHardware',
+    icon: 'construct',
+    backdrop: 'sun',
+    catalogueCategories: [],
+  },
+  {
+    id: 'zaff-study',
+    title: 'Zaff Study\n& Books',
+    icon: 'pencil',
+    backdrop: 'sun',
+    catalogueCategories: [],
+  },
+  {
+    id: 'zaff-gifts',
+    title: 'Zaff Gifts',
+    icon: 'gift',
+    backdrop: 'sun',
+    catalogueCategories: [],
+  },
+  {
+    id: 'toys-games',
+    title: 'Toys &\nGames',
+    icon: 'game-controller',
+    backdrop: 'sun',
+    catalogueCategories: [],
+  },
+];
+
+/**
+ * Request-It is not a category — it is the "we don't have it, ask anyway" door,
+ * and the only tile that opens a form instead of a catalogue. It lives beside the
+ * tile data because the same grid renders it, but it is deliberately outside
+ * `ALL_CATEGORY_META` so analytics and the not-live count never count it as stock.
+ */
+export const REQUEST_IT_TILE = {
+  id: 'request-it',
+  title: 'Request-It',
+  icon: 'flash',
+  special: true,
+} as const;
+
+/** Every tile, both tiers — no artwork, so this is what tests and search read. */
+export const ALL_CATEGORY_META: CategoryTileMeta[] = [
+  ...KWICK_CATEGORY_META,
+  ...SAME_DAY_CATEGORY_META,
+];
+
+/**
+ * Tiles with no catalogue backing — the screen shows a clock on these and says how
+ * many are coming rather than letting a customer tap into an empty grid. Derived,
+ * so it can never disagree with the mapping above.
+ */
+export const NOT_LIVE_TILE_IDS: ReadonlySet<string> = new Set(
+  ALL_CATEGORY_META.filter((t) => t.catalogueCategories.length === 0).map((t) => t.id),
+);

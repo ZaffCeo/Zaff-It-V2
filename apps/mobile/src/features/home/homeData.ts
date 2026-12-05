@@ -3,7 +3,6 @@
  * zero behavior change): category tiles, Zaffy prompts, fallback catalogue,
  * promo slides, ad/shape types. Pure data — no React imports needed.
  */
-import type { Ionicons } from '@expo/vector-icons';
 
 /*
  * The catalogue view type is canonical in the shared package — the home screen,
@@ -13,22 +12,6 @@ import type { Ionicons } from '@expo/vector-icons';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 export type { CatalogueProduct };
 
-export interface CategoryTile {
-  id: string;
-  label: string;
-  sub: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  tint: string;
-  tintBg: string;
-}
-
-export const TOP_CATEGORIES: CategoryTile[] = [
-  { id: 'Fruits & Veggies', label: 'Zaff Fresh', sub: 'Phal & Sabzi', icon: 'nutrition-outline', tint: '#16A34A', tintBg: 'rgba(22,163,74,0.16)' },
-  { id: 'Groceries', label: 'Zaff Mart', sub: 'Kirana & Atta', icon: 'bag-handle-outline', tint: '#D97706', tintBg: 'rgba(217,119,6,0.16)' },
-  { id: 'Dairy & Breakfast', label: 'Dairy & Bakery', sub: 'Milk, Bread, Egg', icon: 'cafe-outline', tint: '#2563EB', tintBg: 'rgba(37,99,235,0.16)' },
-  { id: 'Snacks & Munchies', label: 'Snacks & Cold', sub: 'Namkeen, Chips', icon: 'fast-food-outline', tint: '#DC2626', tintBg: 'rgba(220,38,38,0.16)' },
-  { id: 'Home Care', label: 'Cleaning', sub: 'Soaps, Surf', icon: 'sparkles-outline', tint: '#0284C7', tintBg: 'rgba(2,132,199,0.16)' },
-];
 // Subset needed from search_products RPC rows for the Parchi list matcher.
 export interface ParchiRow {
   product_id: string;
