@@ -1,7 +1,7 @@
-import { en } from './en';
-import { hi } from './hi';
-import { mr } from './mr';
-import { hiLatn } from './hi-Latn';
+import { en } from './locales/en';
+import { hi } from './locales/hi';
+import { mr } from './locales/mr';
+import { hiLatn } from './locales/hi-Latn';
 import type { AppLanguage, TranslationDictionary } from './types';
 
 export * from './types';

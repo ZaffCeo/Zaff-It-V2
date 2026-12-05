@@ -2,8 +2,8 @@ import React, { forwardRef } from 'react';
 import { Text as RNText, TextInput as RNTextInput, StyleSheet } from 'react-native';
 import type { TextProps, TextInputProps } from 'react-native';
 import { useAppStore } from '@/store/useAppStore';
-import { translateText } from '@/i18n/uiText';
-import { indicFontFamilyFor } from '@/i18n/indicFont';
+import { translateText } from '@/i18n/phrases';
+import { indicFontFamilyFor } from '@/i18n/fonts';
 
 /**
  * Localized Text / TextInput.

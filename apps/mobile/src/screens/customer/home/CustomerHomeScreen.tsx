@@ -35,7 +35,7 @@ import {
   useAppStore,
   type CartItem,
 } from '@/store/useAppStore';
-import { getTranslation } from '@/i18n/translations';
+import { getTranslation } from '@/i18n';
 import { registerPushToken } from '@/integrations/notifications/push';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import {

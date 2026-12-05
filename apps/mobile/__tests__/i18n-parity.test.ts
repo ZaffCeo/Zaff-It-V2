@@ -15,7 +15,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-const load = async (name: string) => import(`../src/i18n/${name}.ts`);
+const load = async (name: string) => import(`../src/i18n/locales/${name}.ts`);
 
 const LOCALES = ['en', 'hi', 'mr', 'hi-Latn'] as const;
 
@@ -144,7 +144,8 @@ test('the legacy phrase catalogs translate hi-Latn too', async () => {
    * without inventing a build step just for a test.
    */
   const { readFileSync } = await import('node:fs');
-  const files = ['uiText.ts', 'uiTextExtra.ts', 'uiTextCustomer.ts', 'uiTextOps.ts'];
+  /* Was uiText*.ts; now named for what each one holds. */
+  const files = ['index.ts', 'extra.ts', 'customer.ts', 'ops.ts'];
 
   /*
    * Words Hinglish genuinely speaks in English, or names/digits rather than
@@ -166,7 +167,7 @@ test('the legacy phrase catalogs translate hi-Latn too', async () => {
   const untranslated: string[] = [];
 
   for (const file of files) {
-    const src = readFileSync(new URL(`../src/i18n/${file}`, import.meta.url), 'utf8');
+    const src = readFileSync(new URL(`../src/i18n/phrases/${file}`, import.meta.url), 'utf8');
     for (const m of src.matchAll(entry)) {
       const [, key, latn] = m;
       if (latn !== key) continue;
@@ -183,6 +184,93 @@ test('the legacy phrase catalogs translate hi-Latn too', async () => {
     'these phrases have an English hi-Latn value — translate them, or list them ' +
       'in MAY_STAY_ENGLISH if Hinglish really says it that way',
   );
+});
+
+/**
+ * Marwari used to be the invisible hole in the phrase catalogs.
+ *
+ * `UiTranslation.mr` was optional and `translateText()` fell back
+ * `entry.mr ?? entry.hi`, so all 229 legacy phrases silently rendered in Hindi
+ * for a customer who had picked मारवाड़ी — the picker said one thing and the
+ * screen said another. `mr` is required now (TypeScript catches a missing one),
+ * and this test catches the other half: an `mr` that is still *equal* to the
+ * Hindi string, which type-checks fine and is just as wrong.
+ */
+test('Marwari phrases are not silently Hindi', async () => {
+  const { readFileSync } = await import('node:fs');
+  const files = ['index.ts', 'extra.ts', 'customer.ts', 'ops.ts'];
+
+  /*
+   * Strings where Marwari genuinely uses the same words as Hindi: brand and
+   * product names, loanwords (कैमरा, ऑफ़र, इन्वेंटरी), and digits. Adding an
+   * ordinary Hindi sentence here is how the leak comes back, so the list is
+   * explicit and reviewed rather than a percentage threshold.
+   */
+  const SAME_BY_DESIGN = new Set<string>([
+    /* ── loanwords & product words Marwari speaks in Hindi form ─────────── */
+    'कैमरा', 'गैलरी', 'इमरजेंसी SOS', 'चोट / दुर्घटना', 'ऑफ़र', 'ऑनलाइन',
+    'इन्वेंटरी', 'ट्यूशन', 'ब्यूटी', 'कैंपेन', 'इम्प्रेशन', 'क्लिक', 'प्रीव्यू',
+    'मेमोरी', 'पिनकोड', 'मौजूद', 'रिज़र्व्ड', 'पैकिंग', 'कैश (COD)',
+    'प्रायोजित', 'प्रीपेड · Razorpay', 'Zaff विज्ञापन', 'Z-वॉलेट', 'COD वॉल्ट',
+    'Z-Coins बैलेंस', 'Zaff-It Pro', 'इनोवेट एंड डोमिनेट', 'बैनर स्लॉट',
+    'फ़िंगरप्रिंट, फ़ेस अनलॉक या PIN', 'फोटो या WhatsApp सूची',
+    'वॉश + प्रेस शामिल · मुफ़्त पिकअप', 'डिलीवरी पार्टनर / राइडर',
+    /* ── nouns Marwari and Hindi share ──────────────────────────────────── */
+    'ऑर्डर', 'कमाई', 'छूट', 'दूध', 'चावल', 'टमाटर', 'कैटलॉग', 'कुल बचत',
+    'गाड़ी खराब', 'तबीयत खराब', 'वॉलेट', 'लॉन्ड्री', 'लॉन्ड्री पिकअप',
+    'राइडर', 'सुझाव', 'स्टॉक खत्म', 'मुफ़्त रद्द', 'रद्द', 'वापसी पर स्वागत है!',
+    '25–30 मिनट', 'मकराना में 25–30 मिनट में डिलीवरी',
+    /* ── technical terms & document names, quoted verbatim ──────────────── */
+    'बिल', 'टैक्स बिल', 'वापस', 'भुगतान', 'ठीक है', 'वापसी', 'बिल नंबर',
+    'गोपनीयता नीति', 'डेटा सुरक्षा', 'मकराना • राजस्थान • भारत',
+    'खराब / टूटा', 'गलत आइटम', 'आइटम गायब', 'खराब क्वालिटी', 'औसत ऑर्डर',
+    'दिन (1–30)', 'सर्ज मल्टीप्लायर', 'कंट्रोल टावर सिंक एरर',
+    'मकराना लाइव ऑप्स बोर्ड', 'डार्क स्टोर तैयारी (500/दिन गेट)',
+    'डिस्पैच रडार ऑफ़लाइन', 'बेस डिलीवरी शुल्क', 'डिलीवरी पूरी हुई',
+    'तैयार / बंद', 'दूरी / पीक बोनस', 'हाथ में COD कैश', 'त्रिज्या (किमी)',
+    '— ZaffID द्वारा संचालित', '₹40 जोड़ी · ₹20 सिंगल · ₹10 प्रेस',
+  ]);
+
+  const identical: string[] = [];
+
+  for (const file of files) {
+    const src = readFileSync(new URL(`../src/i18n/phrases/${file}`, import.meta.url), 'utf8');
+
+    /* Object catalogs: hi: '…', 'hi-Latn': '…', mr: '…' */
+    for (const m of src.matchAll(
+      /hi:\s*'((?:[^'\\]|\\.)*)',\s*'hi-Latn':\s*(?:'[^']*'|"[^"]*"),\s*mr:\s*'((?:[^'\\]|\\.)*)'/g,
+    )) {
+      if (m[1] !== m[2] && !SAME_BY_DESIGN.has(m[1])) continue;
+      if (m[1] === m[2]) identical.push(m[1]);
+    }
+  }
+
+  const offending = [...new Set(identical)]
+    .filter((t) => SAME_BY_DESIGN.has(t) === false)
+    .sort();
+
+  assert.deepEqual(
+    offending,
+    [],
+    'these phrases have mr identical to hi — translate them, or list them in ' +
+      'SAME_BY_DESIGN if Marwari truly uses the Hindi word',
+  );
+});
+
+test('device language detection maps a locale to a shipped language', async () => {
+  const { languageForLocale } = await import('../src/i18n/detect.ts');
+
+  assert.equal(languageForLocale('hi-IN'), 'hi');
+  assert.equal(languageForLocale('hi'), 'hi');
+  /* `mr` is Marathi on a device — we ship Marwari, so it must not auto-pick it. */
+  assert.equal(languageForLocale('mr-IN'), 'en');
+  assert.equal(languageForLocale('mwr-IN'), 'mr');  // Marwari's own ISO code
+  assert.equal(languageForLocale('en-GB'), 'en');
+  assert.equal(languageForLocale('en'), 'en');
+  /* Hinglish is a deliberate choice, never a device default. */
+  assert.equal(languageForLocale('hi-Latn'), 'hi');
+  assert.equal(languageForLocale('ta-IN'), 'en');
+  assert.equal(languageForLocale(null), 'en');
 });
 
 test('every category tile points at a dictionary key that exists', async () => {

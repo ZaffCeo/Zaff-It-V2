@@ -1,4 +1,4 @@
-import type { TranslationDictionary } from './types';
+import type { TranslationDictionary } from '../types';
 
 /**
  * English (master copy) — professional, short, no marketing fluff.

@@ -20,7 +20,7 @@ import { Text } from '@/components/LocalizedText';
 import { Ionicons } from '@expo/vector-icons';
 import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { styles } from './styles';
-import { getTranslation } from '@/i18n/translations';
+import { getTranslation } from '@/i18n';
 
 type ProcT = ReturnType<typeof getTranslation>;
 

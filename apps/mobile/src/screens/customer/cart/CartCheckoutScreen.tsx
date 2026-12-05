@@ -31,7 +31,7 @@ import {
   useAppStore,
   type CartTotalsPaise,
 } from '@/store/useAppStore';
-import { getTranslation } from '@/i18n/translations';
+import { getTranslation } from '@/i18n';
 import {
   isSupabaseConfigured,
   supabase,

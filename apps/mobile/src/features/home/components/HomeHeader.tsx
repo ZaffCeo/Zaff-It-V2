@@ -38,7 +38,7 @@ import { styles } from '@/features/home/homeStyles';
  * live behind "Explore all", on the screen built to explain the two tiers.
  */
 const HOME_TILES: CategoryTile[] = KWICK_CATEGORIES;
-import type { TranslationDictionary } from '@/i18n/translations';
+import type { TranslationDictionary } from '@/i18n';
 import type { CustomerStackParamList, CustomerTabParamList } from '@/navigation/types';
 import { supabase } from '@/core/api/supabase';
 import { AssuranceStrip, GradientBanner } from '@/shared/ui';

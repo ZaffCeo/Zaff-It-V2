@@ -2,7 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { ColorSchemeMode } from '@zaff-it/shared/tokens';
-import type { AppLanguage } from '@/i18n/translations';
+import type { AppLanguage } from '@/i18n';
+import { detectDeviceLanguage } from '@/i18n/detect';
 
 export type UserRole = 'customer' | 'merchant' | 'rider' | 'admin';
 
@@ -64,6 +65,8 @@ export interface AppState {
   phone: string | null;
   role: UserRole;
   language: AppLanguage;
+  /** False until the customer picks a language themselves (or rehydrates one). */
+  languageChosen: boolean;
   colorScheme: ColorSchemeMode;
   hasCompletedOnboarding: boolean;
 
@@ -192,7 +195,9 @@ export const useAppStore = create<AppState>()(
       userId: null,
       phone: null,
       role: 'customer',
-      language: 'en',
+      /* First paint follows the device; a stored choice overrides it on hydrate. */
+      language: detectDeviceLanguage(),
+      languageChosen: false,
       colorScheme: 'light',
       hasCompletedOnboarding: false,
       unreadNotificationCount: 0,
@@ -221,7 +226,7 @@ export const useAppStore = create<AppState>()(
         })),
 
       setRole: (role) => set({ role }),
-      setLanguage: (language) => set({ language }),
+      setLanguage: (language) => set({ language, languageChosen: true }),
       setColorScheme: (colorScheme) => set({ colorScheme }),
       completeOnboarding: () => set({ hasCompletedOnboarding: true }),
       setUnreadNotificationCount: (count: number) => set({ unreadNotificationCount: Math.max(0, Math.trunc(count)) }),
@@ -357,8 +362,24 @@ export const useAppStore = create<AppState>()(
         };
       },
       storage: createJSONStorage(() => AsyncStorage),
+      /*
+       * A stored language is a *decision* and always wins. Only a first install
+       * (nothing persisted) adopts the device language — otherwise a customer who
+       * picked मारवाड़ी on a phone whose OS is English would be flipped back to
+       * English on every launch, which is exactly the bug the picker exists to
+       * prevent.
+       */
+      onRehydrateStorage: () => (state) => {
+        if (!state) return;
+        /*
+         * `setLanguage` flips `languageChosen`; a fresh install has the default
+         * `false`, so only a never-chosen install adopts the device language.
+         */
+        if (!state.languageChosen) state.setLanguage(detectDeviceLanguage());
+      },
       partialize: (state) => ({
         language: state.language,
+        languageChosen: state.languageChosen,
         colorScheme: state.colorScheme,
         hasCompletedOnboarding: state.hasCompletedOnboarding,
         cartStoreId: state.cartStoreId,

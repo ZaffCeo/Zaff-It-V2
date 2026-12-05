@@ -335,4 +335,12 @@ export interface TranslationDictionary {
  * `mr` is optional: Marathi coverage grows per phrase, and a missing entry falls
  * back to Hindi rather than breaking the screen.
  */
-export type UiTranslation = { hi: string; 'hi-Latn': string; mr?: string };
+/**
+ * One legacy phrase, in every language we ship.
+ *
+ * `mr` used to be optional, and `translateText()` fell back `entry.mr ?? entry.hi`
+ * — which meant a customer who picked मारवाड़ी silently got Hindi for all 229
+ * legacy phrases while the picker said otherwise. Optional is what let that
+ * happen, so it is required now: a missing Marwari string is a compile error.
+ */
+export type UiTranslation = { hi: string; 'hi-Latn': string; mr: string };
