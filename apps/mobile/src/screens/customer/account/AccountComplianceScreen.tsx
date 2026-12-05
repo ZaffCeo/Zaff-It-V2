@@ -24,6 +24,7 @@ import { styles } from './styles';
 import { DeleteAccountModal } from './DeleteAccountModal';
 import { LegalModal } from './LegalModal';
 import { NameEditorModal } from './NameEditorModal';
+import { ZaffIdCard } from './ZaffIdCard';
 import { usePasskeys } from '@/features/customer/hooks/usePasskeys';
 import { useProfileName } from '@/features/customer/hooks/useProfileName';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -638,72 +639,17 @@ export const AccountComplianceScreen: React.FC = () => {
             ACCOUNT & ESSENTIALS
           </Text>
 
-          {/* ZaffID dedicated space — aapka permanent identity */}
-          <Pressable
+          {/* ZaffID — three states, own file (see ZaffIdCard.tsx) */}
+          <ZaffIdCard
+            zaffPublicId={zaffPublicId}
+            zaffStatus={zaffStatus}
+            isGuest={isGuest}
+            t={t}
             onPress={() =>
               // Founder rule: for a guest, claiming a Zaff-ID starts signup.
               navigation.navigate(isGuest ? 'LoginOtp' : 'ZaffId')
             }
-            accessibilityRole="button"
-            accessibilityLabel={isGuest ? t.guestZaffIdCta : 'Open ZaffID'}
-            style={[
-              styles.zaffIdCard,
-              { backgroundColor: surface.surface2, borderColor: BRAND_COLORS.goldBorder },
-            ]}
-          >
-            <View style={[styles.zaffIdBadge, { backgroundColor: BRAND_COLORS.charcoalBlack }]}>
-              <Ionicons name="id-card" size={15} color={BRAND_COLORS.goldenYellow} />
-              <Text style={styles.zaffIdBadgeText}>ZAFF-ID</Text>
-            </View>
-            <Text style={[styles.zaffIdValue, { color: surface.textPrimary }]}>
-              {zaffPublicId ?? (isGuest ? t.guestZaffIdTitle : 'Create your ZaffID — free')}
-            </Text>
-            <Text style={[styles.zaffIdExplainer, { color: surface.textSecondary }]}>
-              {zaffPublicId !== null
-                ? 'One ID for the whole Zaff ecosystem — ZaffMail and ZaffMaps will use it too. A public ID is never used to sign in; it is your permanent identity label.'
-                : isGuest
-                  ? t.guestZaffIdSubtitle
-                  : 'ZaffID is your permanent identity across the Zaff ecosystem. Setup takes 30 seconds, it is free, and your phone number is never exposed.'}
-            </Text>
-            <View style={styles.zaffIdFootRow}>
-              <View
-                style={[
-                  styles.zaffIdStatus,
-                  {
-                    backgroundColor:
-                      zaffStatus === 'deactivated'
-                        ? STATUS_COLORS.errorBgDark
-                        : zaffPublicId === null
-                          ? surface.surface2
-                          : BRAND_COLORS.electricGreenSurface,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.zaffIdStatusText,
-                    {
-                      color:
-                        zaffStatus === 'deactivated'
-                          ? STATUS_COLORS.errorBright
-                          : zaffPublicId === null
-                            ? surface.textMuted
-                            : BRAND_COLORS.electricGreen,
-                    },
-                  ]}
-                >
-                  {zaffStatus === 'deactivated'
-                    ? 'DEACTIVATED'
-                    : zaffPublicId === null
-                      ? isGuest
-                        ? t.guestZaffIdBadge.toUpperCase()
-                        : 'NOT CREATED'
-                      : 'ACTIVE'}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={16} color={surface.textMuted} />
-            </View>
-          </Pressable>
+          />
 
           <LinkRow
             mode={mode}

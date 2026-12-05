@@ -149,6 +149,28 @@ koi import path na toote.
 
 ---
 
+### Pass 5 — sabse bade screens ka pehla layer
+
+Pass 4 ne *folder* theek kiya. Pass 5 ne **screens ke andar** se wo blocks nikaale jo
+apna kuch nahi rakhte — sirf props padhte hain. Ye wahi test hai jo section 6 me
+likha hai: line count nahi, **concerns**.
+
+| Screen | Pehle | Ab | Kya nikla |
+| --- | --- | --- | --- |
+| `AccountComplianceScreen` | 1200 | **1146** | `ZaffIdCard` — 3 states (guest / not-created / active+deactivated), 68 lines |
+| `CartCheckoutScreen` | 1197 | **1051** | `PaymentSelector` (UPI-Lite threshold ab ek naam me) + `ForgotRail` |
+| `WalletScreen` | 1105 | **1050** | `StreakTracker` — aur usme chhupe 2 hardcoded hex tokens par aa gaye |
+| `LoginOtpScreen` | 1094 | **1051** | `LoginTrustFooter` + uske 2 SVG icons |
+
+Har extraction ke saath us screen ka budget **usi commit me** gira hai. Ratchet
+ka asli matlab yahi hai — warna agle hafte wahi 60 lines wapas aa jaati hain aur
+koi rok nahi hota.
+
+**Ek baat jo nikli:** `StreakTracker` me `#EA580C` (flame) aur `#16A34A` (done day)
+hardcoded the. Ye brand ke paas ke rang hain jo tokens me kahin nahi hain — matlab
+theme badalne par ye do rang peeche reh jaate. Ab `SEMANTIC_RAMPS.warning/success`
+hain. Isi wajah se rule 10 bana (neeche).
+
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:
@@ -195,12 +217,26 @@ raha hai, to wo naya file hai.
 
 | Gate                      | Kya pakadta hai                                                                                            |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `npm run structure:check` | 7 structural rules — size ratchet, ek screen = ek `<Modal>`, kit sirf barrel se, layer violations (neeche) |
+| `npm run structure:check` | **10 structural rules** — size ratchet, ek screen = ek `<Modal>`, kit sirf barrel se, layer violations, core-folder limit, dist key guard, aur **colour ratchet** (neeche) |
 | `npm run verify:export`   | `dist/` committed code se match karta hai                                                                  |
 | `depcruise`               | layer violation, orphan modules                                                                            |
 | `security-check.mjs`      | demo OTP jaise regressions wapas na aayein                                                                 |
 | `node --test`             | 192 tests — including **DB-UI parity** (return reasons UI vs migration)                                    |
 | Gitleaks                  | secrets, CLI se (action nahi — dekho `security.yml`)                                                       |
+
+### Rule 10 — colour ratchet (naya)
+
+Saara rang `@zaff-it/shared/tokens` se aana chahiye, taaki theme badle to sab
+ek saath badle. Par aaj **48 files me 237 hex literals** hain — aur jo check pehle
+din 48 files par fail kare, wo delete hota hai, theek nahi hota. Isliye ye **ban
+nahi, ratchet** hai: har file apna aaj ka number rakhti hai, **ek bhi naya nahi**
+daal sakti. Kuch fix karo to usi commit me number neeche karo.
+
+Comments count se pehle strip hote hain — `"#FFC703 is the brand"` ek document hai,
+rang nahi. Warna log comment likhna band kar dete.
+
+Check khud prove kiya gaya: ek naya literal daala → fail; budget wali file me extra
+daala → fail; dono hataaye → pass.
 
 Har gate **kuch aisa** pakadta hai jo code review me nahi dikhega. Isi liye
 `services-must-not-import-screens` ko anchor kiya gaya, hataya nahi: rule sahi
@@ -215,7 +251,7 @@ ke budget me pinned hai — matlab ye badh nahi sakte, sirf kam ho sakte hain.
 
 | Cheez                                        | Aaj ka number                                                                                      | Kyun chhoda                                                                                                                                                                                                    |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 5 screens 900+ lines ke                      | `AccountCompliance` 1199, `CartCheckout` 1196, `CustomerHome` 1181, `Wallet` 1104, `LoginOtp` 1093 | Sab budgeted. Har ek me 10–16 `useState`, 1–9 `useEffect` — matlab andar **kai concerns** hain, sirf lamba code nahi. Ek-ek karke nikalna hai.                                                                 |
+| 5 screens 900+ lines ke                      | `AccountCompliance` 1146, `CartCheckout` 1051, `CustomerHome` 1181, `Wallet` 1050, `LoginOtp` 1051 | Sab budgeted. Har ek me 10–16 `useState`, 1–9 `useEffect` — matlab andar **kai concerns** hain, sirf lamba code nahi. Ek-ek karke nikalna hai.                                                                 |
 | 3 screens me 2–3 `<Modal>`                   | `CustomerHome` 3, `AdminApprovals` 2, `Services` 2                                                 | Modal khud chhote hain (36–97 lines), par **state** screen me hai. Isliye split karna = hook nikaalna + component nikaalna, dono. Pattern ready hai (section 3).                                               |
 | `UniversalSearch` 906 lines                  | 10 `useState`, 3 `useMemo`                                                                         | Search screen me query, filters, debounce, results aur history — sab ek jagah. Next target.                                                                                                                    |
 | `StaffDock` 923 lines                        | ek component, 4 sub-components andar                                                               | Split karna ho sakta hai (`disc`, `tab`, `pill`, `layer`), par ye **ek** hi cheez hai aur abhi chhoti lagti hai (ek bar). Pehle `CustomerDock`/`StaffDock` ka **duplication** dekho — dono alag hi hain.       |

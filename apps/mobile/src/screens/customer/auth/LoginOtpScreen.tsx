@@ -36,6 +36,7 @@ import {
 } from '@/core/auth/otpAuth';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 import { CREAM_SHEET, GOLD, GOLD_DEEP, GREEN, INK, INK_SOFT } from './authPalette';
+import { LoginTrustFooter } from './LoginTrustFooter';
 import { styles } from './loginStyles';
 
 
@@ -111,20 +112,6 @@ const FingerprintIcon = ({ size = 28, color = INK }: IconProps) => (
     <Path d="M6.6 11.6c0-3 2.4-5.4 5.4-5.4s5.4 2.4 5.4 5.4c0 3-.7 5.9-1.9 7.9" stroke={color} strokeWidth={1.7} fill="none" strokeLinecap="round" />
     <Path d="M9.4 11.8c0-1.5 1.2-2.7 2.6-2.7s2.6 1.2 2.6 2.7c0 2.7-.5 4.9-1.3 6.6" stroke={color} strokeWidth={1.7} fill="none" strokeLinecap="round" />
     <Path d="M3.6 15.4c.6 2 1.8 3.6 3.4 4.6" stroke={color} strokeWidth={1.7} fill="none" strokeLinecap="round" />
-  </Svg>
-);
-
-const ShieldCheckIcon = ({ size = 16, color = '#FFFFFF' }: IconProps) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path d="M12 2.8l7.5 3v6.4c0 4.6-3.1 7.9-7.5 9.4-4.4-1.5-7.5-4.8-7.5-9.4V5.8l7.5-3z" fill={color} />
-    <Path d="M8.4 12.1l2.6 2.6 4.6-5" stroke={GREEN} strokeWidth={2.1} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-  </Svg>
-);
-
-const PinIcon = ({ size = 14, color = INK_SOFT }: IconProps) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path d="M12 21c4-4.4 6.5-7.6 6.5-10.6A6.5 6.5 0 0 0 5.5 10.4C5.5 13.4 8 16.6 12 21z" stroke={color} strokeWidth={1.8} fill="none" strokeLinejoin="round" />
-    <Circle cx={12} cy={10.2} r={2.4} stroke={color} strokeWidth={1.8} fill="none" />
   </Svg>
 );
 
@@ -1028,37 +1015,7 @@ export const LoginOtpScreen: React.FC = () => {
               </View>
             ) : null}
 
-            {/* ── Trust strip ───────────────────────────────────── */}
-            <View style={styles.trustStrip}>
-              <View style={styles.trustShield}>
-                <ShieldCheckIcon />
-              </View>
-              <View style={styles.trustCopy}>
-                <Text style={styles.trustTitle}>Your data is safe with ZaffMind Technology</Text>
-                <Text style={styles.trustSub}>— Powered by ZaffID</Text>
-              </View>
-            </View>
-
-            {/* ── Footer ────────────────────────────────────────── */}
-            <View style={styles.footer}>
-              <View style={styles.footerItem}>
-                <PinIcon />
-                <Text style={styles.footerText}>Makrana • Rajasthan • India</Text>
-              </View>
-              <View style={styles.footerDivider} />
-              <View style={styles.footerItem}>
-                <Text style={styles.footerStrong}>Innovate &amp; Dominate</Text>
-                <Svg width={64} height={7} style={styles.footerSwoosh}>
-                  <Path
-                    d="M2,5 C18,1 44,1 62,4"
-                    stroke={GOLD_DEEP}
-                    strokeWidth={2.6}
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                </Svg>
-              </View>
-            </View>
+            <LoginTrustFooter />
           </View>
 
           {/* ── Bottom gold wave ───────────────────────────────── */}

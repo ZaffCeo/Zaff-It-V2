@@ -108,12 +108,15 @@ for (const f of files) {
 //    grow. The budget below is the current debt, measured, and it may only go
 //    down. When you split a screen, lower its number in the same commit.
 const SCREEN_LINE_BUDGET = {
-  // extracted its three modals in pass 3 (1367 -> 1200)
-  'screens/customer/account/AccountComplianceScreen.tsx': 1200,
-  'screens/customer/cart/CartCheckoutScreen.tsx': 1197,
+  // pass 3: three modals out (1367 -> 1200); pass 5: ZaffIdCard out (1200 -> 1146)
+  'screens/customer/account/AccountComplianceScreen.tsx': 1146,
+  // pass 5: PaymentSelector + ForgotRail out (1197 -> 1051)
+  'screens/customer/cart/CartCheckoutScreen.tsx': 1051,
   'screens/customer/home/CustomerHomeScreen.tsx': 1181,
-  'screens/customer/account/WalletScreen.tsx': 1105,
-  'screens/customer/auth/LoginOtpScreen.tsx': 1094,
+  // pass 5: StreakTracker out, hardcoded hex -> semantic ramps (1105 -> 1050)
+  'screens/customer/account/WalletScreen.tsx': 1050,
+  // pass 5: LoginTrustFooter + its 2 icons out (1094 -> 1051)
+  'screens/customer/auth/LoginOtpScreen.tsx': 1051,
   'screens/customer/discovery/UniversalSearchScreen.tsx': 907,
   // extracted in pass 2: three modals moved out of this screen (1379 -> 829)
   'screens/customer/orders/OrdersAndSupportScreen.tsx': 829,
@@ -200,8 +203,93 @@ for (const distFile of distFiles) {
   }
 }
 
+// 10. Hardcoded colour ratchet. All colour must come from `@zaff-it/shared/tokens`
+//     so a theme change moves everything at once. That is the rule; the reason it
+//     is a ratchet and not a ban is 48 files and 237 hex literals of existing debt,
+//     and a check that fails on 48 files on day one gets deleted rather than fixed.
+//
+//     So: this is the measured debt. A file may keep what it has and may not gain
+//     a single literal. Fixing one lowers its number in the same commit (the rule
+//     complains if you forget). Removing a file's last literal means dropping its
+//     line entirely.
+//
+//     Comments are stripped before counting. A hex in prose ("#FFC703 is the
+//     brand") is documentation, not a colour, and failing on it would teach people
+//     to stop documenting.
+const HEX_BUDGET = {
+  'components/AskZaffyBanner.tsx': 3,
+  'components/Celebration.tsx': 2,
+  'components/Chrome.tsx': 8,
+  'components/ReorderRail.tsx': 1,
+  'components/RiderSosModal.tsx': 1,
+  'components/SearchBar.tsx': 13,
+  'components/WelcomeOffersSlider.tsx': 2,
+  'core/cart/components/CartFlightLayer.tsx': 2,
+  'core/cart/components/StickyCartPill.tsx': 12,
+  'core/navigation/components/TabBarItem.tsx': 8,
+  'core/navigation/components/ZaffDisc.tsx': 5,
+  'core/navigation/docks/StaffDock.tsx': 4,
+  'features/catalogue/categoryTiles.ts': 3,
+  'features/home/components/HomeHeader.tsx': 8,
+  'features/home/homeStyles.ts': 10,
+  'screens/admin/AdminApprovalsScreen.tsx': 27,
+  'screens/admin/adminApprovalsStyles.ts': 7,
+  'screens/admin/CatalogReviewScreen.tsx': 2,
+  'screens/customer/account/AccountComplianceScreen.tsx': 2,
+  'screens/customer/account/InviteScreen.tsx': 2,
+  'screens/customer/account/VipConciergeScreen.tsx': 6,
+  'screens/customer/account/WalletScreen.tsx': 9,
+  'screens/customer/account/walletStyles.ts': 3,
+  'screens/customer/account/ZaffIdScreen.tsx': 3,
+  'screens/customer/auth/LoginOtpScreen.tsx': 1,
+  'screens/customer/auth/loginStyles.ts': 13,
+  'screens/customer/auth/LoginTrustFooter.tsx': 1,
+  'screens/customer/cart/CartCheckoutScreen.tsx': 1,
+  'screens/customer/cart/RazorpayCheckoutScreen.tsx': 2,
+  'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 1,
+  'screens/customer/discovery/ProductDetailScreen.tsx': 3,
+  'screens/customer/discovery/UniversalSearchScreen.tsx': 1,
+  'screens/customer/home/CustomerHomeScreen.tsx': 4,
+  'screens/customer/orders/invoiceBill.ts': 11,
+  'screens/customer/orders/InvoiceModal.tsx': 1,
+  'screens/customer/orders/RatingTipScreen.tsx': 1,
+  'screens/customer/orders/RequestItScreen.tsx': 2,
+  'screens/customer/services/ServiceJobsScreen.tsx': 4,
+  'screens/customer/services/ServicesScreen.tsx': 13,
+  'screens/customer/support/zaffyChatStyles.ts': 1,
+  'screens/merchant/MerchantAdsScreen.tsx': 14,
+  'screens/merchant/merchantDashboardStyles.ts': 1,
+  'screens/merchant/MerchantKhataScreen.tsx': 1,
+  'screens/merchant/MerchantStoreScreen.tsx': 7,
+  'screens/merchant/merchantStoreStyles.ts': 1,
+  'screens/rider/riderTasksStyles.ts': 3,
+  'shared/ui/CoreKit.tsx': 1,
+  'shared/ui/PremiumKit.tsx': 6,
+};
+const HEX_RE = /#[0-9A-Fa-f]{6}\b/g;
+const stripComments = (src) =>
+  src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+
+for (const f of files) {
+  const actual = (stripComments(f.src).match(HEX_RE) || []).length;
+  const budgeted = HEX_BUDGET[f.rel] ?? 0;
+  if (actual > budgeted) {
+    fail(
+      f.rel,
+      `${actual} hardcoded colour literals, budget ${budgeted} — use @zaff-it/shared/tokens ` +
+        `(and lower this file's number when you remove any)`,
+    );
+  }
+  if (actual < budgeted) {
+    fail(
+      f.rel,
+      `down to ${actual} colour literals from ${budgeted} — lower its hex budget in scripts/check-structure.mjs`,
+    );
+  }
+}
+
 if (problems.length === 0) {
-  console.log(`structure-check: OK — ${files.length} files, 9 rules`);
+  console.log(`structure-check: OK — ${files.length} files, 10 rules`);
   process.exit(0);
 }
 console.error(`structure-check: ${problems.length} problem(s)\n`);
