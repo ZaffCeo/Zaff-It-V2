@@ -311,4 +311,28 @@ export const en: TranslationDictionary = {
   homeVerifiedPartnersOne: '{count} verified partner in {city}',
   homeVerifiedPartnersMany: '{count} verified partners in {city}',
 
+
+  // Medicine delivery — Pass 19 (screen copy that was English-only)
+  medTitle: 'Medicine delivery',
+  medLicensed: 'Licensed pharmacy',
+  medHowItWorks: 'How it works',
+  medYourMedicines: 'Your medicines',
+  medAddAnother: 'Add another medicine',
+  medPrescription: 'Prescription',
+  medAnythingElse: 'Anything else?',
+  medMedicines: 'Medicines',
+  medYourOrders: 'Your orders',
+  medNoOrders: 'No medicine orders yet. Your first one will appear here.',
+  medDecrease: 'Decrease quantity',
+  medIncrease: 'Increase quantity',
+  medNamePlaceholder: 'Medicine name (e.g. Crocin 650)',
+  medPricePerUnit: 'Price per unit ₹',
+  medNotePlaceholder: 'Doctor’s name, dosage, or instructions (optional)',
+  medPlaced: 'Sent to pharmacy',
+  medConfirmed: 'Pharmacy confirmed ✓',
+  medPickedUp: 'Rider picked up',
+  medOnTheWay: 'On the way to you',
+  medDelivered: 'Delivered ✓',
+  medRejected: 'Pharmacy could not fulfil — refund due',
+
 };

@@ -224,6 +224,30 @@ export interface TranslationDictionary {
   wlReferFriend: string;
   wlOrderThreeStores: string;
   wlUploadList: string;
+
+  // Medicine delivery — Pass 19. Named as a block rather than sprinkled through the
+  // file so the next vertical (laundry) has an obvious place to follow.
+  medTitle: string;
+  medLicensed: string;
+  medHowItWorks: string;
+  medYourMedicines: string;
+  medAddAnother: string;
+  medPrescription: string;
+  medAnythingElse: string;
+  medMedicines: string;
+  medYourOrders: string;
+  medNoOrders: string;
+  medDecrease: string;
+  medIncrease: string;
+  medNamePlaceholder: string;
+  medPricePerUnit: string;
+  medNotePlaceholder: string;
+  medPlaced: string;
+  medConfirmed: string;
+  medPickedUp: string;
+  medOnTheWay: string;
+  medDelivered: string;
+  medRejected: string;
   wlExclusivePerks: string;
   wlPassbook: string;
   wlBackHome: string;

@@ -437,6 +437,28 @@ hai, kyunki wo artwork ki property hai, form ki nahi.
 
 ---
 
+## 3.13 Medicine delivery, chaar bhasha me (Pass 19)
+
+Medicine screen ka poora copy English-only tha — 21 strings, headline se lekar
+order status tak. Charon dictionaries me `med*` block add hua (21 keys × 4), aur
+screen `t.` par chali gayi.
+
+**`STATUS_META` ko function banana pada.** Wo module scope par ek `const` tha,
+jo keys se labels uthata tha. Language render time par badalti hai, to labels bhi
+render time par banne chahiye — ab `statusMeta(t)` hai. Warna status chip pehli
+language par atak jaata.
+
+**Parity test ne ek asli decision pakdi:** Hinglish me `medLicensed` English hi
+rehna chahiye ("Licensed pharmacy" — dukaan ke board par yahi likha hota hai),
+lekin test ka niyam hai *har* aisi key `LATN_MAY_STAY_ENGLISH` me explicitly
+likhi jaye. Chupchaap English copy chhodna allowed nahi — warna half-translated
+app "ho gaya" dikhta hai. Hindi aur Marwari ne translate kiya, Hinglish ne
+reason ke saath English rakha.
+
+Nateja: total 514 → **493**; MedicineScreen 21 → **0**.
+
+---
+
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:

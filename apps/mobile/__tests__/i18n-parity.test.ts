@@ -109,6 +109,13 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'wlZaffCoin', // coin brand name
   'etaUnit', // "min" is the unit suffix, same in Hinglish
   'filterProducts', // overridden above; kept here only if it should stay English
+  /*
+   * Pass 19 — "Licensed pharmacy" is what a Hinglish speaker actually says. The
+   * Hindi and Marwari dictionaries translate it; Hinglish keeps the English phrase
+   * because that is the phrase on the board outside the shop, not because the
+   * translation was skipped.
+   */
+  'medLicensed',
 ]);
 
 test('hi-Latn does not quietly fall back to English copy', async () => {
