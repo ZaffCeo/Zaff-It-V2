@@ -92,16 +92,6 @@ export const styles = StyleSheet.create({
    * a ~79pt label row, which is the difference between "Modest Wear" fitting and
    * not.
    */
-  cardIconDisc: {
-    position: 'absolute',
-    left: 4,
-    bottom: 4,
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 
   /**
    * Footer row: gold disc + label + chevron, as in the reference. It is a row, not

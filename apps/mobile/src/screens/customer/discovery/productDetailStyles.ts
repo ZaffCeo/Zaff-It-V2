@@ -144,7 +144,6 @@ export const styles = StyleSheet.create({
     marginTop: SPACING.lg,
     marginBottom: SPACING.sm,
   },
-  shopsCount: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '700' },
   seeAllBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   seeAllText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '800' },
   infoAccordion: {

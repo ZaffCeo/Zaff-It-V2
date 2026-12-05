@@ -80,11 +80,6 @@ export const styles = StyleSheet.create({
     flex: 1,
     gap: SPACING.xxs,
   },
-  storeLabel: {
-    ...TYPOGRAPHY.captionMin,
-    color: BRAND_COLORS.goldenYellow,
-    letterSpacing: 0.8,
-  },
   storeName: {
     ...TYPOGRAPHY.headlineMd,
     color: SURFACE_DARK.textPrimary,

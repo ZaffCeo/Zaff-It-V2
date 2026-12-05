@@ -203,43 +203,12 @@ export const styles = StyleSheet.create({
   splitInput: {
     flex: 1,
   },
-  geoLabel: {
-    ...TYPOGRAPHY.labelMd,
-    letterSpacing: 0.5,
-  },
-  geoSearchRow: {
-    flexDirection: 'row',
-    gap: SPACING.xs,
-    alignItems: 'center',
-  },
-  geoSearchBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: RADII.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   geoResults: {
     gap: SPACING.xs,
     marginTop: SPACING.xs,
   },
-  geoResultRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    borderRadius: RADII.md,
-    borderWidth: 1,
-    padding: SPACING.sm,
-  },
   geoTextSub: {
     ...TYPOGRAPHY.bodySm,
     marginTop: 1,
-  },
-  geoResultFull: {
-    ...TYPOGRAPHY.bodySm,
-  },
-  geoNote: {
-    ...TYPOGRAPHY.bodySm,
-    lineHeight: 18,
   },
 });

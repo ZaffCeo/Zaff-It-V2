@@ -277,6 +277,38 @@ runner nahi — aur tab ye modules sirf Deno me testable rehte.
 
 ---
 
+## 3.7 Dead style keys (Pass 13)
+
+`*Styles.ts` module ek static object hai — tsc uske keys ko *usage* se check nahi
+karta. Isliye jis component ko delete ya rename kiya, uska style key hamesha
+bacha rehta hai: object valid hai, compile pass hai, aur wo rule kabhi render
+nahi hoga.
+
+Pass 13 me **95** aise keys mile:
+
+| File | Dead keys |
+| --- | --- |
+| `features/home/homeStyles.ts` | **69** (233 me se) — 414 lines |
+| `screens/customer/auth/loginStyles.ts` | 14 — poora `demoBand`/`channelChip` block, demo-OTP screen ka leftover jo CRIT-1 me delete hui thi |
+| `screens/customer/account/addressBookStyles.ts` | 6 (geo-search block) |
+| `walletStyles.ts`, `categoryGridStyles.ts`, `searchStyles.ts`, `productDetailStyles.ts`, `merchantDashboardStyles.ts` | 1–2 each |
+
+Milkar ~515 lines CSS-shape ka junk jo har reader ko skim karna padta hai un 6
+rules tak pahunchne ke liye jo actually chahiye.
+
+**Ab rule 12 hai** (`scripts/check-structure.mjs`): har `*Styles.ts` ke keys aur
+uske importers ka source milaya jaata hai; jo key kisi importer me kahin nahi
+aati, wo dead hai aur gate fail. Ye ek heuristic hai — styles `styles.foo` aur
+spread (`[styles.a, cond && styles.b]`) dono tarah use hote hain, isliye match
+whole-word hai, aur jo module `styles[name]` se dynamic lookup karta ho uske liye
+ek exemption set hai.
+
+**Sabak:** rule 12 likhne se pehle maine haath se 69 keys dhoondhe aur
+`loginStyles.ts` ka `emailWrap` **miss kar diya**. Gate ne turant pakad liya.
+Yahi reason hai ki ye rules script me hain, dimaag me nahi.
+
+---
+
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:
