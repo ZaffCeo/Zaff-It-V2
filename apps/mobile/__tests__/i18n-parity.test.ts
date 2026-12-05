@@ -262,9 +262,16 @@ test('device language detection maps a locale to a shipped language', async () =
 
   assert.equal(languageForLocale('hi-IN'), 'hi');
   assert.equal(languageForLocale('hi'), 'hi');
-  /* `mr` is Marathi on a device — we ship Marwari, so it must not auto-pick it. */
-  assert.equal(languageForLocale('mr-IN'), 'en');
-  assert.equal(languageForLocale('mwr-IN'), 'mr');  // Marwari's own ISO code
+  /*
+   * `mr` in this product means मारवाड़ी (Marwari), a LAUNCHED market language.
+   * It must auto-detect like the other two — Pass 8 refused to, on the mistaken
+   * theory that it was Marathi, and every Marwari household had to find the
+   * language chip by hand.
+   */
+  assert.equal(languageForLocale('mr-IN'), 'mr');
+  assert.equal(languageForLocale('mr'), 'mr');
+  assert.equal(languageForLocale('mwr-IN'), 'mr'); // Marwari's own ISO 639-3 code
+  assert.equal(languageForLocale('mwr'), 'mr');
   assert.equal(languageForLocale('en-GB'), 'en');
   assert.equal(languageForLocale('en'), 'en');
   /* Hinglish is a deliberate choice, never a device default. */

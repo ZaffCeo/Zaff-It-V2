@@ -339,8 +339,9 @@ export interface TranslationDictionary {
 
 /**
  * One translated string, keyed by the language tags that have a translation.
- * `mr` is optional: Marathi coverage grows per phrase, and a missing entry falls
- * back to Hindi rather than breaking the screen.
+ * `mr` is **मारवाड़ी (Marwari)**, the pilot's market language — required like
+ * the rest, since a missing entry falls back to Hindi rather than breaking the
+ * screen but leaves the picker claiming a language it does not deliver.
  */
 /**
  * One legacy phrase, in every language we ship.

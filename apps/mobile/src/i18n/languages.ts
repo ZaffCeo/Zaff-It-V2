@@ -32,6 +32,16 @@ import type { AppLanguage } from './types';
  * because the pilot is in Makrana; Hinglish last because it is a register, not
  * a region.
  */
+/**
+ * `mr` is **मारवाड़ी (Marwari)** — the pilot's market language — not Marathi.
+ *
+ * The code is shared with Marathi in BCP-47, which caused real confusion in
+ * Pass 8: `detect.ts` refused to auto-detect `mr` on the theory that a Marathi
+ * speaker would land on Marwari copy. That had the product backwards. Marwari
+ * is a launched market language, so a device in Rajasthan reporting `mr` is a
+ * Marwari household, and it now auto-detects like the other two. See the note
+ * in `detect.ts` for the full reasoning.
+ */
 export const LAUNCHED_LANGUAGES = ['en', 'hi', 'mr', 'hi-Latn'] as const satisfies readonly AppLanguage[];
 
 /**

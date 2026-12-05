@@ -226,9 +226,11 @@ ke Hindi ke barabar hone ko pakadta hai (allowlist = brand/loanword nouns).
 naya customer pehle English dekhta tha. Ab `detect.ts` device locale padhta hai
 (`expo-localization`, optional import — na ho to English). Ek hi niyam:
 **stored choice always wins**; sirf jis install ne kabhi language na chuni
-(`languageChosen === false`) wo device bhasha leta hai. `mr` tag jaan-boojh kar
-auto-detect **nahi** hota — wo Marathi hai, hum मारवाड़ी ship karte hain; sirf
-`mwr` (Marwari ka ISO code) match hota hai.
+(`languageChosen === false`) wo device bhasha leta hai. `mr` = **मारवाड़ी (Marwari)**, pilot ki market language — Marathi nahi. Isliye wo
+baaki do ki tarah auto-detect hota hai (`mr` aur `mwr`, dono). Pass 8 tak code
+ise Marathi samajh kar detect hi nahi karta tha, jisse har Marwari household ko
+language chip haath se dhoondhni padti thi. `hi-Latn` (Hinglish) auto-detect
+**nahi** hota — wo register hai, region nahi; aisa device `hi` paata hai.
 
 ---
 
@@ -251,6 +253,18 @@ sakta tha; ek galat routing rule ka asar sirf invoice me dikhta.
 `scripts/security-check.mjs` ab `_` se shuru hone wale folders skip karta hai —
 warna wo unhe aisa function samajhta tha jiska `index.ts` hi nahi (aur gate fail
 hota tha).
+
+**Pass 10 ne teesri cheez add ki: `_shared/faq.ts`.** Wo sawaal jinka jawab
+policy hai (delivery ₹20, ₹199+ free, COD, medicine ₹69/₹99) ab model tak
+jaate hi nahi. Matching normalised tokens par hoti hai, isliye "delivery charge
+kitna hai" aur "डिलीवरी चार्ज कितना है" ek hi jawab paate hain.
+
+Uski khaas baat ye hai ki answers SQL se *check* hote hain, copy nahi:
+`zaffy-faq.test.ts` `004_seed_makrana.sql` aur `069_medicine_delivery.sql` padh
+kar numbers milata hai. Fee badle to test fail hota hai — prose me pada number
+warna chup-chaap galat ho jaata hai.
+
+---
 
 **Doosra sabak:** edge functions me hamesha absolute imports (`../_shared/x.ts`)
 with extension likho. Deno bina extension ke bhi chalata hai, par Node ka test

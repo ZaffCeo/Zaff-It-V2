@@ -13,32 +13,42 @@
  *   mapping lives here, so `node --test` can check every locale tag we claim to
  *   support without a device.
  *
- * DELIBERATE NON-CHOICES
+ * `mr` IS MARWARI, NOT MARATHI
+ *   In this codebase `mr` is the code for **मारवाड़ी (Marwari)** — the market
+ *   language of the Makrana pilot, alongside Hindi and English. It is not
+ *   Marathi, and the earlier version of this file was wrong to say so: it
+ *   deliberately refused to detect `mr` on the theory that a Marathi speaker's
+ *   device would land on Marwari copy.
+ *
+ *   That reasoning had the product backwards. Marwari is a *launched market
+ *   language* (see `languages.ts`), so a device reporting `mr` in Rajasthan is
+ *   far more likely to be a Marwari household than a Marathi one, and refusing
+ *   to detect it meant every Marwari customer had to find the language chip.
+ *   Marwari and Hindi share Devanagari and are mutually intelligible enough in
+ *   reading that the cost of the rare Marathi-speaking visitor is a slightly
+ *   unfamiliar register — not a broken screen.
+ *
+ * DELIBERATE NON-CHOICE
  *   - `hi-Latn` (Hinglish) is never auto-selected. It is a *style* choice, not a
  *     region: a device reporting `hi-Latn` is far more likely to be a romanised
  *     Hindi keyboard than a customer who wants Hinglish UI. They get `hi`.
- *   - Marwari is matched on both `mr` (what Android/iOS report for Marathi) and
- *     `mwr` (the ISO 639-3 code for Marwari). We ship मारवाड़ी, so a Marathi tag
- *     resolving to it would be wrong — see the note below.
  */
 import type { AppLanguage } from './types';
 
 /**
  * Locale tag → shipped language.
  *
- * NOTE ON `mr`: we ship Marwari under the code `mr` for historical reasons (the
- * language picker and the dictionary key both use it). A real Marathi speaker's
- * device also reports `mr`, so matching it would hand a Marathi customer Marwari
- * copy. There is no honest way to tell the two apart from a locale tag, so `mr`
- * is NOT auto-detected — only the explicit `mwr` tag is, and Marwari remains a
- * deliberate pick in the language picker. `hi` is safe: Hindi and Marwari share
- * Devanagari and a Hindi-first screen is correct for a Marwari reader.
+ * `mwr` is the ISO 639-3 code for Marwari and is matched too, because some
+ * Android builds and every browser we control report it that way.
  */
 export function languageForLocale(tag: string | null | undefined): AppLanguage {
   if (!tag) return 'en';
   const lower = tag.toLowerCase();
 
+  /* Marwari: `mr` (what Android/iOS report in our market) and `mwr`. */
+  if (lower === 'mr' || lower.startsWith('mr-')) return 'mr';
   if (lower === 'mwr' || lower.startsWith('mwr-')) return 'mr';
+
   if (lower === 'hi' || lower.startsWith('hi-')) {
     /* `hi-Latn` is a transliteration tag, not a request for Hinglish UI. */
     return 'hi';

@@ -1,0 +1,146 @@
+/**
+ * The canned FAQ answers must match the numbers the database actually charges.
+ *
+ * This is the whole reason the answers are written down instead of generated:
+ * a model can say "delivery ₹199" and nobody notices until a customer argues at
+ * the counter. So this test does not re-state the numbers — it **reads the
+ * migration SQL** and fails if the FAQ text and the schema disagree.
+ *
+ * If a fee changes, the migration changes and this test tells you which sentence
+ * to update. A number in prose that no test reads is a number that will rot.
+ */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+
+const SQL = new URL('../../../infrastructure/database/', import.meta.url);
+const read = (name: string) => readFileSync(new URL(name, SQL), 'utf8');
+
+const load = async () => import('../../../supabase/functions/_shared/faq.ts');
+
+/** ₹ from paise, the way the answer text writes it. */
+const rupees = (paise: number) => `₹${paise / 100}`;
+
+test('the delivery fee and free threshold in the answers match the seeded zone', async () => {
+  const { FAQ_ENTRIES } = await load();
+  const seed = read('004_seed_makrana.sql');
+
+  /*
+   * Read the MKN-CENTRAL VALUES row only. A looser regex matched the column
+   * list first and produced ₹72.50 — the exact class of silent drift this test
+   * exists to catch, so the anchor is the zone code.
+   */
+  const row = /'MKN-CENTRAL'[\s\S]*?\)/.exec(seed)?.[0] ?? '';
+  const numbers = row
+    .split(',')
+    .map((part) => Number(part.trim()))
+    .filter((n) => Number.isFinite(n));
+  /* Row order: center_lat, center_lng, radius_meters, base_delivery_fee, free_threshold */
+  const radius = numbers.find((n) => n === 5000);
+  assert.ok(radius, 'could not find the MKN-CENTRAL radius in the seed');
+  const idx = numbers.indexOf(radius!);
+  const feePaise = numbers[idx + 1];
+  const freePaise = numbers[idx + 2];
+  assert.ok(Number.isFinite(feePaise) && Number.isFinite(freePaise), `could not read zone fees (got ${feePaise}/${freePaise})`);
+
+  const fee = FAQ_ENTRIES.find((e) => e.id === 'delivery_fee')!;
+  const free = FAQ_ENTRIES.find((e) => e.id === 'free_delivery')!;
+
+  for (const lang of ['en', 'hi', 'mr', 'hi-Latn'] as const) {
+    assert.ok(fee.answers[lang].includes(rupees(feePaise)), `${lang} delivery_fee must say ${rupees(feePaise)}`);
+    assert.ok(free.answers[lang].includes(rupees(freePaise)), `${lang} free_delivery must say ${rupees(freePaise)}`);
+  }
+});
+
+test('the medicine day/night prices in the answers match the migration', async () => {
+  const { FAQ_ENTRIES } = await load();
+  const sql = read('069_medicine_delivery.sql');
+
+  const day = Number(/day_delivery_paise\s+integer\s+not null\s+default\s+(\d+)/.exec(sql)?.[1]);
+  const night = Number(/night_delivery_paise\s+integer\s+not null\s+default\s+(\d+)/.exec(sql)?.[1]);
+  assert.ok(Number.isFinite(day) && Number.isFinite(night), 'could not read medicine prices from 069');
+
+  const med = FAQ_ENTRIES.find((e) => e.id === 'medicine')!;
+  for (const lang of ['en', 'hi', 'mr', 'hi-Latn'] as const) {
+    assert.ok(med.answers[lang].includes(rupees(day)), `${lang} medicine must say ${rupees(day)} by day`);
+    assert.ok(med.answers[lang].includes(rupees(night)), `${lang} medicine must say ${rupees(night)} at night`);
+  }
+});
+
+test('every FAQ entry is complete in all four shipped languages', async () => {
+  const { FAQ_ENTRIES } = await load();
+  const langs = ['en', 'hi', 'mr', 'hi-Latn'] as const;
+
+  for (const entry of FAQ_ENTRIES) {
+    assert.ok(entry.id.length > 0);
+    assert.ok(entry.patterns.length > 0, `${entry.id} must be reachable`);
+    assert.ok(entry.patterns.every((p) => p === p.toLowerCase()), `${entry.id}: patterns are matched lowercased`);
+    for (const lang of langs) {
+      const text = entry.answers[lang];
+      assert.ok(typeof text === 'string' && text.trim().length > 0, `${entry.id} missing ${lang}`);
+      assert.ok(text.length < 400, `${entry.id}/${lang} is too long to be a canned answer`);
+    }
+    /* Marwari must not be a copy of Hindi — the Pass 8 bug, in one line. */
+    assert.notEqual(entry.answers.mr, entry.answers.hi, `${entry.id}: mr is identical to hi`);
+  }
+});
+
+test('a customer question matches the intended entry', async () => {
+  const { matchFaq } = await load();
+
+  const cases: [string, string][] = [
+    ['delivery charge kitna hai', 'delivery_fee'],
+    ['delivery ka charge?', 'delivery_fee'],
+    ['डिलीवरी चार्ज कितना है', 'delivery_fee'],
+    ['delivery free kab hoti hai', 'free_delivery'],
+    ['kya Muft delivery milti hai', 'free_delivery'],
+    ['cod hai kya', 'cod'],
+    ['cash on delivery available hai?', 'cod'],
+    ['कैश ऑन डिलीवरी है क्या', 'cod'],
+    ['dawai kitne me aayegi', 'medicine'],
+    ['दवाई डिलीवरी चार्ज', 'medicine'],
+  ];
+
+  for (const [question, expected] of cases) {
+    const hit = matchFaq(question, 'hi-Latn');
+    assert.ok(hit, `"${question}" matched nothing`);
+    assert.equal(hit!.entry.id, expected, `"${question}" matched ${hit!.entry.id}`);
+  }
+});
+
+test('free delivery beats the generic delivery-fee answer', async () => {
+  const { matchFaq } = await load();
+  /* Both patterns are present; the specific one must win, or the customer hears
+   * "₹20" when asking whether it is free. */
+  const hit = matchFaq('delivery free hai ya charge lagta hai', 'hi');
+  assert.equal(hit?.entry.id, 'free_delivery');
+});
+
+test('personal questions are recognised and never answered from the cache', async () => {
+  const { matchFaq, needsLiveData } = await load();
+  for (const q of ['mera order kahan hai', 'order status batao', 'मेरा ऑर्डर कहाँ है', 'cancel karna hai']) {
+    assert.equal(needsLiveData(q), true, `"${q}" needs real data`);
+  }
+  /* And a needs_data entry must never serve a canned line as if it were the
+   * answer — the assistant would claim to be checking when it is not. */
+  assert.equal(matchFaq('mera order kahan hai', 'hi'), null);
+  assert.equal(matchFaq('return karna hai', 'hi'), null);
+});
+
+test('unrelated chat is not hijacked by a canned answer', async () => {
+  const { matchFaq } = await load();
+  for (const q of ['hi', 'kaise ho', 'kya kar rahe ho', 'namaste', 'mujhe aata chahiye']) {
+    assert.equal(matchFaq(q, 'hi'), null, `"${q}" must go to the model`);
+  }
+});
+
+test('the answer comes back in the asked-for language', async () => {
+  const { matchFaq } = await load();
+  assert.match(matchFaq('delivery charge', 'en')!.answer, /Delivery is/);
+  assert.match(matchFaq('delivery charge', 'hi')!.answer, /डिलीवरी/);
+  assert.match(matchFaq('delivery charge', 'mr')!.answer, /डिलीवरी/);
+  /* Hinglish is Latin script — it must never come back in Devanagari. */
+  assert.match(matchFaq('delivery charge', 'hi-Latn')!.answer, /^₹199 se kam/);
+  /* Unknown language falls back to English rather than returning undefined. */
+  assert.match(matchFaq('delivery charge', 'ta' as never)!.answer, /Delivery is/);
+});
