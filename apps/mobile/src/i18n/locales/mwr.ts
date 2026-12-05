@@ -359,4 +359,24 @@ export const mwr: TranslationDictionary = {
   svcStatusClosed: 'राजी ✓ — काम पूरो',
   svcStatusCancelled: 'रद्द',
 
+  // Product detail — Pass 21.
+  pdChoosePack: 'पैक साइज़ चुणो',
+  pdFromLocalShops: 'आस-पास री दुकानां में मिले है',
+  pdProductInfo: 'सामान री जाणकारी',
+  pdIfUnavailable: 'जै यो सामान कोनी मिले',
+  pdReplaceTitle: 'बास्केट बदलां?',
+  pdReplaceBtn: 'बास्केट बदलो',
+  pdBrowseShop: 'यो दुकान रो पूरो कैटलॉग देखो',
+  pdProductInfoLabel: 'सामान री जाणकारी',
+  pdCancelReplace: 'बदलणो रद्द करो',
+  pdReplaceWithStore: 'बास्केट नै या दुकान रै सामान स्यूं बदलो',
+  pdPolicyCallMe: 'मन्नै फोन करो',
+  pdPolicyCallMeSub: 'सामान खतम हुवै तो बदलण स्यूं पैली दुकानदार थानै फोन करसी',
+  pdPolicyBestTitle: 'सबसी बढ़ियो विकल्प',
+  pdPolicyBestSub: 'नजीकी ब्रांड अर पैक साइज़ स्यूं बदलो — भाव बराबर या कम',
+  pdPolicyRefundTitle: 'सामान रो रिफंड',
+  pdPolicyRefundSub: 'कोनी मिले तो छोड़ दो अर पैसा उसी तरीके स्यूं वापस',
+  pdLocalSourced: 'थली दुकान स्यूं',
+  pdEasyReturns: 'सौंखी वापसी',
+
 };

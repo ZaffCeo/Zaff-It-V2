@@ -131,6 +131,11 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'svcCatBeauty',
   'svcCatOther',
   'svcCatApplianceHint',
+  /*
+   * Pass 21 — "Best substitute" is the term Hinglish shoppers use for the
+   * replacement option; "behtar vikalp" reads like a government form.
+   */
+  'pdPolicyBestTitle',
 ]);
 
 test('hi-Latn does not quietly fall back to English copy', async () => {
