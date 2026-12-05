@@ -31,7 +31,12 @@
  * The matcher is deliberately limited to `static` intent classes.
  */
 
-export type FaqLanguage = 'en' | 'hi' | 'mr' | 'hi-Latn';
+/**
+ * `mwr` is Marwari (ISO 639-3). It was `mr` until Pass 11, which in BCP-47 means
+ * Marathi — see `apps/mobile/src/i18n/types.ts` for the full note. The DB check
+ * constraint in `070_zaffy_answer_cache.sql` uses the same four codes.
+ */
+export type FaqLanguage = 'en' | 'hi' | 'mwr' | 'hi-Latn';
 
 /**
  * One question, in every shipped language.
@@ -105,7 +110,7 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       // ₹20 court: service_zones.base_delivery_fee_paise = 2000 in 004_seed_makrana.sql
       en: 'Delivery is ₹20 on orders below ₹199. Above ₹199 it is free.',
       hi: '₹199 से कम के ऑर्डर पर डिलीवरी ₹20 है। ₹199 से ज़्यादा पर फ्री है।',
-      mr: '₹199 सूं कम रो ऑर्डर पर डिलीवरी ₹20 है। ₹199 सूं ज्यादा पर मुफत है।',
+      mwr: '₹199 सूं कम रो ऑर्डर पर डिलीवरी ₹20 है। ₹199 सूं ज्यादा पर मुफत है।',
       'hi-Latn': '₹199 se kam order par delivery ₹20 hai. ₹199 se zyada par free hai.',
     },
   },
@@ -132,7 +137,7 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       // service_zones.free_delivery_threshold_paise = 19900
       en: 'Delivery is free when your cart is ₹199 or more.',
       hi: 'जब आपका कार्ट ₹199 या उससे ज़्यादा हो, डिलीवरी फ्री है।',
-      mr: 'जिब थारो कार्ट ₹199 या उससूं ज्यादा होवै, डिलीवरी मुफत है।',
+      mwr: 'जिब थारो कार्ट ₹199 या उससूं ज्यादा होवै, डिलीवरी मुफत है।',
       'hi-Latn': 'Jab aapka cart ₹199 ya usse zyada ho, delivery free hai.',
     },
   },
@@ -145,7 +150,7 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       // orders.payment_method check constraint: ('razorpay','cod')
       en: 'Yes — cash on delivery is available. You can also pay online by UPI or card.',
       hi: 'हाँ, कैश ऑन डिलीवरी उपलब्ध है। UPI या कार्ड से ऑनलाइन भी पे कर सकते हैं।',
-      mr: 'हाँ, कैश ऑन डिलीवरी उपलब्ध है। UPI या कार्ड सूं ऑनलाइन भी पे कर सको हो।',
+      mwr: 'हाँ, कैश ऑन डिलीवरी उपलब्ध है। UPI या कार्ड सूं ऑनलाइन भी पे कर सको हो।',
       'hi-Latn': 'Haan, cash on delivery available hai. UPI ya card se online bhi pay kar sakte ho.',
     },
   },
@@ -162,7 +167,7 @@ export const FAQ_ENTRIES: FaqEntry[] = [
        */
       en: 'Each shop sets its own hours — I can check the shop you mean.',
       hi: 'हर दुकान के समय अलग होते हैं — बताइए कौन सी दुकान, मैं देख लेता हूँ।',
-      mr: 'हर दुकान रो समय अलग होवै — बताओ कुणसी दुकान, मैं देख लेसूं।',
+      mwr: 'हर दुकान रो समय अलग होवै — बताओ कुणसी दुकान, मैं देख लेसूं।',
       'hi-Latn': 'Har dukaan ke time alag hote hain — batao kaunsi dukaan, main dekh leta hoon.',
     },
   },
@@ -179,7 +184,7 @@ export const FAQ_ENTRIES: FaqEntry[] = [
        */
       en: 'For a return or refund, tell me the order and I will raise it with support.',
       hi: 'रिटर्न या रिफंड के लिए ऑर्डर बताइए — मैं सपोर्ट तक पहुँचा देता हूँ।',
-      mr: 'रिटर्न या रिफंड खातिर ऑर्डर बताओ — मैं सपोर्ट तक पूंचा देसूं।',
+      mwr: 'रिटर्न या रिफंड खातिर ऑर्डर बताओ — मैं सपोर्ट तक पूंचा देसूं।',
       'hi-Latn': 'Return ya refund ke liye order batao — main support tak pahuncha deta hoon.',
     },
   },
@@ -193,7 +198,7 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       // 'preparing'/'ready_for_pickup' it needs support.
       en: 'You can cancel until the shop accepts your order. After that, tell me and I will ask support to cancel it.',
       hi: 'दुकान के ऑर्डर स्वीकार करने तक आप रद्द कर सकते हैं। उसके बाद बताइए, मैं सपोर्ट से रद्द करवा दूँगा।',
-      mr: 'दुकान रो ऑर्डर कबूल करण तांई थां रद्द कर सको हो। उससूं पछै बताओ, मैं सपोर्ट सूं रद्द करवा देसूं।',
+      mwr: 'दुकान रो ऑर्डर कबूल करण तांई थां रद्द कर सको हो। उससूं पछै बताओ, मैं सपोर्ट सूं रद्द करवा देसूं।',
       'hi-Latn': 'Dukaan ke order accept karne tak aap cancel kar sakte ho. Uske baad batao, main support se cancel karwa doonga.',
     },
   },
@@ -227,7 +232,7 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       // 069_medicine_delivery.sql: day_delivery_paise 6900, night 9900 after 22:00
       en: 'Medicine delivery is ₹69 by day and ₹99 between 10 PM and 6 AM. A prescription is needed for Schedule H medicines.',
       hi: 'दवाई डिलीवरी दिन में ₹69 और रात 10 से सुबह 6 बजे तक ₹99 है। Schedule H दवाइयों के लिए पर्चा ज़रूरी है।',
-      mr: 'दवाई डिलीवरी दिन में ₹69 अर रात 10 सूं सुबह 6 बजे तांई ₹99 है। Schedule H दवाई खातिर पर्चो जरूरी है।',
+      mwr: 'दवाई डिलीवरी दिन में ₹69 अर रात 10 सूं सुबह 6 बजे तांई ₹99 है। Schedule H दवाई खातिर पर्चो जरूरी है।',
       'hi-Latn': 'Medicine delivery din me ₹69 aur raat 10 se subah 6 tak ₹99 hai. Schedule H dawai ke liye parcha zaroori hai.',
     },
   },
@@ -241,7 +246,7 @@ export const FAQ_ENTRIES: FaqEntry[] = [
        * *recognise* it and skip the cache rather than waste a lookup. */
       en: 'Let me check your latest order.',
       hi: 'आपका आख़िरी ऑर्डर देख लेता हूँ।',
-      mr: 'थारो छेल्लो ऑर्डर देख लेसूं।',
+      mwr: 'थारो छेल्लो ऑर्डर देख लेसूं।',
       'hi-Latn': 'Aapka last order dekh leta hoon.',
     },
   },

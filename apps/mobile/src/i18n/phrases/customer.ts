@@ -365,5 +365,5 @@ const rows: Row[] = [
 ];
 
 export const UI_TEXT_CUSTOMER: Record<string, UiTranslation> = Object.fromEntries(
-  rows.map(([source, hi, hinglish, marwari]) => [source, { hi, 'hi-Latn': hinglish, mr: marwari }]),
+  rows.map(([source, hi, hinglish, marwari]) => [source, { hi, 'hi-Latn': hinglish, mwr: marwari }]),
 );

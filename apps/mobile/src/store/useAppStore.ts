@@ -347,18 +347,29 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'zaff-it-app-storage-v1',
-      version: 2, // v2: purge pre-V2 dev ids (e.g. "dev-customer-makrana") on hydrate
+      /*
+       * v3: the Marwari language key was `mr`, which in BCP-47 means Marathi.
+       * It is `mwr` now (ISO 639-3). A customer who picked मारवाड़ी on an older
+       * build has the literal string "mr" in storage, and without this line
+       * `getTranslation('mr')` would miss and quietly return English — they
+       * would open the app one day and find their language gone.
+       */
+      version: 3,
       migrate: (persisted) => {
         const p = (persisted ?? {}) as Record<string, unknown>;
         return {
           ...p,
-          // Session ids are intentionally not persisted in v2 — stale or fake
-          // ids from older builds must never reach uuid-filtered queries.
+          // v2: session ids are intentionally not persisted — stale or fake ids
+          // from older builds must never reach uuid-filtered queries.
           userId: null,
           phone: null,
           activeOrderId: uuidOrNull(p.activeOrderId),
           selectedAddressId: uuidOrNull(p.selectedAddressId),
           cartStoreId: uuidOrNull(p.cartStoreId),
+          // v3: `mr` → `mwr`. Applied on every migration rather than only for
+          // older versions, because the value can also arrive from a hand-edited
+          // dev build or a restored backup, and a no-op is cheap.
+          language: p.language === 'mr' ? 'mwr' : (p.language as string | undefined),
         };
       },
       storage: createJSONStorage(() => AsyncStorage),

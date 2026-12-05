@@ -199,7 +199,7 @@ i18n/
   index.ts        ← ek hi entry point: getTranslation(), AppLanguage, TRANSLATIONS
   types.ts        ← TranslationDictionary (keyed) + UiTranslation (phrases)
   detect.ts       ← device locale → shipped language
-  locales/        ← KEYED dictionary: en · hi · mr · hi-Latn
+  locales/        ← KEYED dictionary: en · hi · mwr · hi-Latn  (mwr = Marwari)
   phrases/        ← SOURCE-TEXT catalog (legacy): index · extra · customer · ops
   fonts/          ← Devanagari layer: devanagari · indicFont · font assets
 ```
@@ -215,22 +215,27 @@ hai jo pehle `uiText.ts` karta tha.
 tha, par 14 files usse import karti thi aur 11 `@/i18n` se — do entry point ek
 hi cheez ke liye. Sab `@/i18n` par aa gaye.
 
-**Marwari `mr?` optional se required hua.** `UiTranslation` me `mr?: string` tha
-aur `translateText()` `entry.mr ?? entry.hi` karta tha — yaani जिस customer ने
+**Marwari optional se required hua.** `UiTranslation` me Marwari field optional
+tha (`mr?`, ab `mwr`) aur `translateText()` `entry.mr ?? entry.hi` karta tha — yaani जिस customer ने
 मारवाड़ी chuni, uske **229 legacy phrases Hindi me** dikhte the aur picker jhooth
 bolta tha. Optional hi wo bug tha, isliye ab required hai: ek missing Marwari
-string compile error hai. Saath me `i18n-parity.test.ts` me ek test hai jo `mr`
+string compile error hai. Saath me `i18n-parity.test.ts` me ek test hai jo `mwr`
 ke Hindi ke barabar hone ko pakadta hai (allowlist = brand/loanword nouns).
 
 **Device language.** Store `language: 'en'` hardcoded tha, isliye Makrana ka har
 naya customer pehle English dekhta tha. Ab `detect.ts` device locale padhta hai
 (`expo-localization`, optional import — na ho to English). Ek hi niyam:
 **stored choice always wins**; sirf jis install ne kabhi language na chuni
-(`languageChosen === false`) wo device bhasha leta hai. `mr` = **मारवाड़ी (Marwari)**, pilot ki market language — Marathi nahi. Isliye wo
-baaki do ki tarah auto-detect hota hai (`mr` aur `mwr`, dono). Pass 8 tak code
-ise Marathi samajh kar detect hi nahi karta tha, jisse har Marwari household ko
-language chip haath se dhoondhni padti thi. `hi-Latn` (Hinglish) auto-detect
-**nahi** hota — wo register hai, region nahi; aisa device `hi` paata hai.
+(`languageChosen === false`) wo device bhasha leta hai. Marwari ka key **`mwr`** hai (ISO 639-3), `mr` nahi — `mr` BCP-47 me **Marathi**
+hota hai. Pass 8–10 tak key `mr` thi aur usi ne do baar confusion paya: Pass 8
+ne detect karna hi band kar diya ("Marathi speaker ko Marwari copy milegi"), to
+har Marwari household ko chip haath se dhoondhni padi; Pass 10 ne behaviour
+theek kiya par teen files me paragraph likhna pada ki key apni language ke baare
+me jhooth bol rahi hai. Ab key sahi hai, to koi note nahi chahiye.
+
+Device `mr` bhejta hai — wo mapping `detect.ts` me hai, jo sahi jagah hai:
+`mr` / `mwr` / `marwari` teeno → `mwr`. `hi-Latn` (Hinglish) auto-detect **nahi**
+hota — wo register hai, region nahi; aisa device `hi` paata hai.
 
 ---
 

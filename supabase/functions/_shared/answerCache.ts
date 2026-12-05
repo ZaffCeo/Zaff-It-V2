@@ -18,6 +18,20 @@
 export type CacheRole = 'customer' | 'merchant' | 'rider' | 'admin';
 
 /**
+ * Shipped language code → the code the cache stores.
+ *
+ * `mr` is Marathi in BCP-47; Marwari is `mwr` (see
+ * `apps/mobile/src/i18n/types.ts`). Clients and older rows still send `mr`, and
+ * a cache keyed on a language string would treat the two as different
+ * questions — so both collapse to one code here rather than at each call site.
+ */
+export function normaliseLanguageTag(tag: string | null | undefined): string {
+  if (!tag) return 'en';
+  if (tag === 'mr' || tag === 'mr-IN' || tag === 'marwari') return 'mwr';
+  return tag;
+}
+
+/**
  * Which answers may be shared between customers.
  *
  * `customer` only, and even then the caller adds more conditions: no history,
@@ -39,7 +53,7 @@ export function cacheableRole(role: string): role is CacheRole {
  * index anyway. Using crypto.subtle would be async for no benefit.
  */
 export function cacheHash(question: string, locale: string, role: string): string {
-  const normalised = `${normaliseQuestion(question)}|${locale}|${role}`;
+  const normalised = `${normaliseQuestion(question)}|${normaliseLanguageTag(locale)}|${role}`;
   let h1 = 0x811c9dc5;
   for (let i = 0; i < normalised.length; i++) {
     h1 ^= normalised.charCodeAt(i);

@@ -33,7 +33,7 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@^2.49.0';
 import { z } from 'npm:zod@^4.6.7';
 import { routeTier, type ModelTier } from '../_shared/modelRouting.ts';
-import { cacheHash, cacheableRole, isCacheableReply } from '../_shared/answerCache.ts';
+import { cacheHash, cacheableRole, isCacheableReply, normaliseLanguageTag } from '../_shared/answerCache.ts';
 import { matchFaq, needsLiveData, type FaqLanguage } from '../_shared/faq.ts';
 
 const CORS_HEADERS = {
@@ -1247,7 +1247,7 @@ async function runChat(
     history.length === 0 &&
     !needsLiveData(query)
   ) {
-    const faq = matchFaq(query, (locale as FaqLanguage) ?? 'hi');
+    const faq = matchFaq(query, (normaliseLanguageTag(locale) as FaqLanguage) ?? 'hi');
     if (faq) {
       if (convId) {
         try {
@@ -1279,7 +1279,7 @@ async function runChat(
    * call — see the comment on the cache helpers for why the rule is this narrow.
    */
   if (ctx.accessMode === 'user' && cacheableRole(ctx.actorRole) && history.length === 0) {
-    const hit = await readAnswerCache(admin, query, locale, ctx.actorRole);
+    const hit = await readAnswerCache(admin, query, normaliseLanguageTag(locale), ctx.actorRole);
     if (hit) {
       /* The conversation still gets its rows, so the thread reads correctly in
        * the UI — only the model call is saved. */
@@ -1459,7 +1459,7 @@ async function runChat(
       providerUsed,
     })
   ) {
-    await writeAnswerCache(admin, query, locale, ctx.actorRole, reply, providerUsed, modelUsed);
+    await writeAnswerCache(admin, query, normaliseLanguageTag(locale), ctx.actorRole, reply, providerUsed, modelUsed);
   }
 
   // 6. Persist messages + memory extraction (user mode only)
