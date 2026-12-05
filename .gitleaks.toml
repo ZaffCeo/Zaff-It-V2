@@ -57,6 +57,18 @@ paths = [
   # Exempting the file is narrower than exempting the pattern text, which would
   # have hidden a real "role":"service_role" JWT anywhere else in the tree.
   '''\.gitleaks\.toml''',
+  # The committed web export. Metro inlines EXPO_PUBLIC_* / the Supabase anon key
+  # at build time, so every rebuild produces a fresh `index-<hash>.js` containing
+  # the same public anon JWT. Because the filename changes, git treats it as a new
+  # file and the scan has no history to compare against — so a secret that has
+  # shipped since launch re-fires on every single build. (It did: PR #159 went red
+  # on a token that was already in main's bundle, one file ago.)
+  #
+  # Exempting the PATH, never the pattern: the anon key is designed to be public
+  # and is RLS-protected, but a service_role JWT or sk_live key must still fail
+  # anywhere else in the tree. If one ever lands in the bundle, the build that
+  # inlines it is a real incident and this allowlist must not hide it.
+  '''apps/mobile/dist/''',
 ]
 regexes = [
   # Deliberate placeholders used across docs and .env.example.

@@ -114,6 +114,21 @@ aur `StaffDock` — naam batata hai **kaun dekhta hai**.
 
 **Naya rule 8:** `core/<folder>/` me max 8 files / 1400 lines. God-folder ratchet.
 
+**Naya rule 9 (secret gate ka doosra half):** committed web bundle me
+`service_role`, `sk_live_`, `rzp_live_` ya AWS key mile to **fail**. Ye zaroori
+hai kyunki bundle ko gitleaks allowlist me rakhna pada — dekho niche.
+
+### Gitleaks: bundle ka anon key har build par "naya secret" dikhta tha
+
+Metro build-time par Supabase anon key JS me inline kar deta hai. Wo key **public
+hai** (RLS usse protect karta hai), par har rebuild naya `index-<hash>.js` banata
+hai — aur naye filename ka koi git history nahi hota, isliye gitleaks usse har
+baar naya leak samajhta hai. PR #159 exactly yahi hua: ek token jo main ke bundle
+me pehle se tha, ek file pehle.
+
+Fix: `.gitleaks.toml` me **path** allowlist ki (pattern nahi). Rule 9 uska guard
+hai — allowlist kabhi `service_role` na chhupaye.
+
 ### Modal nikaalne ka pattern (aage kisi bhi screen pe)
 
 1. Screen ke state me dekho modal kya padhta hai. Jo us modal ke _andar_ use hota
