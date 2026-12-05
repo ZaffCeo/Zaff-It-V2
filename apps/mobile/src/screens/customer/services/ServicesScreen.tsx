@@ -11,13 +11,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
   View,
 } from 'react-native';
-import { Text, TextInput } from '@/components/LocalizedText';
+import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -29,6 +28,9 @@ import {
   SURFACE_CREAM,
 } from '@zaff-it/shared/tokens';
 import { styles } from './servicesStyles';
+import { PostJobModal } from './PostJobModal';
+import { ProviderApplyModal } from './ProviderApplyModal';
+import type { ServiceCategory } from './serviceTypes';
 import { useNavigation } from '@react-navigation/native';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
@@ -51,12 +53,7 @@ type ServiceRequest = {
   created_at: string;
 };
 
-const CATEGORIES: Array<{
-  key: string;
-  label: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  hint: string;
-}> = [
+const CATEGORIES: ServiceCategory[] = [
   { key: 'repair', label: 'Repair', icon: 'hammer-outline', hint: 'Bijli, plumbing, furniture' },
   { key: 'cleaning', label: 'Cleaning', icon: 'sparkles-outline', hint: 'Ghar, safai deep clean' },
   { key: 'appliance', label: 'Appliance', icon: 'tv-outline', hint: 'Fan, AC, fridge, cooler' },
@@ -629,179 +626,44 @@ export const ServicesScreen: React.FC = () => {
       </ScrollView>
 
       {/* Post-job modal */}
-      <Modal visible={postOpen} animationType="slide" transparent onRequestClose={() => setPostOpen(false)}>
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
-            <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>Post a new job</Text>
-              <Pressable onPress={() => setPostOpen(false)} accessibilityRole="button" accessibilityLabel="Close post job form">
-                <Ionicons name="close" size={22} color={surface.textMuted} />
-              </Pressable>
-            </View>
+      <PostJobModal
+        visible={postOpen}
+        onClose={() => setPostOpen(false)}
+        categories={CATEGORIES}
+        category={postCat}
+        onCategory={setPostCat}
+        title={postTitle}
+        onTitle={setPostTitle}
+        desc={postDesc}
+        onDesc={setPostDesc}
+        areaLabel={zone.formattedAddress || zone.city}
+        submitting={posting}
+        error={postErr}
+        onSubmit={submitJob}
+        surface={surface}
+        dark={dark}
+      />
 
-            <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Category</Text>
-            <View style={styles.catGrid}>
-              {CATEGORIES.map((c) => (
-                <Pressable
-                  key={c.key}
-                  onPress={() => setPostCat(c.key)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Category ${c.label}`}
-                  style={[
-                    styles.catChip,
-                    {
-                      borderColor: postCat === c.key ? BRAND_COLORS.goldenYellow : surface.border,
-                      backgroundColor: postCat === c.key
-                        ? dark ? 'rgba(255,199,3,0.12)' : '#FFF9E3'
-                        : 'transparent',
-                    },
-                  ]}
-                >
-                  <Ionicons name={c.icon} size={15} color={postCat === c.key ? BRAND_COLORS.goldPressedText : surface.textMuted} />
-                  <Text
-                    style={[
-                      styles.catChipText,
-                      { color: postCat === c.key ? BRAND_COLORS.goldPressedText : surface.textPrimary },
-                    ]}
-                  >
-                    {c.label}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-
-            <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>What is the job?</Text>
-            <TextInput
-              value={postTitle}
-              onChangeText={setPostTitle}
-              placeholder="e.g. Ceiling fan not working — capacitor replacement"
-              placeholderTextColor={surface.textMuted}
-              style={[styles.input, { color: surface.textPrimary, borderColor: surface.border }]}
-            />
-            <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Detail (optional)</Text>
-            <TextInput
-              value={postDesc}
-              onChangeText={setPostDesc}
-              placeholder="e.g. Godown, after 5 pm today"
-              placeholderTextColor={surface.textMuted}
-              multiline
-              style={[styles.input, styles.inputMulti, { color: surface.textPrimary, borderColor: surface.border }]}
-            />
-            <View style={[styles.zoneNote, { backgroundColor: dark ? 'rgba(255,255,255,0.04)' : '#F6F7F9' }]}>
-              <Ionicons name="location-outline" size={13} color={surface.textMuted} />
-              <Text style={[styles.zoneNoteText, { color: surface.textMuted }]}>
-                Area: {zone.formattedAddress || zone.city} (aapke zone se)
-              </Text>
-            </View>
-
-            {!!postErr && (
-              <Text style={styles.postErr}>{postErr}</Text>
-            )}
-
-            <Pressable
-              onPress={submitJob}
-              disabled={posting}
-              accessibilityRole="button"
-              accessibilityLabel="Submit service job"
-              style={[styles.submitBtn, posting && { opacity: 0.6 }]}
-            >
-              {posting ? (
-                <ActivityIndicator size="small" color="#121416" />
-              ) : (
-                <>
-                  <Ionicons name="send" size={16} color="#121416" />
-                  <Text style={styles.submitBtnText}>Post a job, get quotes</Text>
-                </>
-              )}
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Provider apply modal */}
-      <Modal visible={applyOpen} animationType="slide" transparent onRequestClose={() => setApplyOpen(false)}>
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
-            <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>Service Provider — apply</Text>
-              <Pressable onPress={() => setApplyOpen(false)} accessibilityRole="button" accessibilityLabel="Close apply form">
-                <Ionicons name="close" size={22} color={surface.textMuted} />
-              </Pressable>
-            </View>
-            <Text style={[styles.applyIntro, { color: surface.textMuted }]}>
-              ₹199 per month. Jobs unlock after document and identity verification. Payment is captured when the job is marked complete; a no-show earns ₹50 compensation.
-            </Text>
-            <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Your name</Text>
-            <TextInput
-              value={applyName}
-              onChangeText={setApplyName}
-              placeholder="e.g. Ramesh Kumar"
-              placeholderTextColor={surface.textMuted}
-              style={[styles.input, { color: surface.textPrimary, borderColor: surface.border }]}
-            />
-            <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Your services</Text>
-            <View style={styles.catGrid}>
-              {APPLY_SERVICES.map((sv) => {
-                const on = applyServices.includes(sv.key);
-                return (
-                  <Pressable
-                    key={sv.key}
-                    onPress={() =>
-                      setApplyServices((prev) =>
-                        on ? prev.filter((x) => x !== sv.key) : [...prev, sv.key],
-                      )
-                    }
-                    accessibilityRole="button"
-                    accessibilityLabel={`Service ${sv.label}`}
-                    style={[
-                      styles.catChip,
-                      {
-                        borderColor: on ? BRAND_COLORS.goldenYellow : surface.border,
-                        backgroundColor: on ? (dark ? 'rgba(255,199,3,0.12)' : '#FFF9E3') : 'transparent',
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.catChipText,
-                        { color: on ? BRAND_COLORS.goldPressedText : surface.textPrimary },
-                      ]}
-                    >
-                      {sv.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Experience (optional)</Text>
-            <TextInput
-              value={applyExp}
-              onChangeText={setApplyExp}
-              placeholder="e.g. 5 years of electrical work, in Makrana"
-              placeholderTextColor={surface.textMuted}
-              multiline
-              style={[styles.input, styles.inputMulti, { color: surface.textPrimary, borderColor: surface.border }]}
-            />
-            {!!applyErr && <Text style={styles.postErr}>{applyErr}</Text>}
-            <Pressable
-              onPress={submitApply}
-              disabled={applyBusy}
-              accessibilityRole="button"
-              accessibilityLabel="Submit provider application"
-              style={[styles.submitBtn, applyBusy && { opacity: 0.6 }]}
-            >
-              {applyBusy ? (
-                <ActivityIndicator size="small" color="#121416" />
-              ) : (
-                <>
-                  <Ionicons name="shield-checkmark" size={16} color="#121416" />
-                  <Text style={styles.submitBtnText}>Apply</Text>
-                </>
-              )}
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
+      <ProviderApplyModal
+        visible={applyOpen}
+        onClose={() => setApplyOpen(false)}
+        services={APPLY_SERVICES}
+        name={applyName}
+        onName={setApplyName}
+        selected={applyServices}
+        onToggleService={(key) =>
+          setApplyServices((prev) =>
+            prev.includes(key) ? prev.filter((x) => x !== key) : [...prev, key],
+          )
+        }
+        experience={applyExp}
+        onExperience={setApplyExp}
+        submitting={applyBusy}
+        error={applyErr}
+        onSubmit={submitApply}
+        surface={surface}
+        dark={dark}
+      />
 
       {/* Toast */}
       {toast && (
