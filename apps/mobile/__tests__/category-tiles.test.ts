@@ -22,7 +22,9 @@ const source = (await import('node:fs')).readFileSync(SRC, 'utf8');
 /* The data module imports react-native for ImageSourcePropType, so it cannot be
  * imported here. Parse the pieces that matter instead — same technique the
  * invoice and return-reason tests use for their source files. */
-const ids = [...source.matchAll(/^\s{4}id: '([a-z0-9-]+)',/gm)].map((m) => m[1]);
+// ids/backdrops come from the pure meta (no require()), artwork from the join file.
+const { ALL_CATEGORY_META } = await import('../src/features/catalogue/categoryMeta.ts');
+const ids = ALL_CATEGORY_META.map((t) => t.id);
 const images = [
   ...source.matchAll(/require\('\.\.\/\.\.\/\.\.\/assets\/categories\/([a-z0-9-]+)\.png'\)/g),
 ].map((m) => m[1]);
@@ -62,16 +64,13 @@ test('every catalogue category a tile points at exists in the seed', () => {
   }
 });
 
-test('the two delivery tiers keep their product promises', () => {
+test('the two delivery tiers keep their product promises', async () => {
   // The pills are a promise to the customer, not decoration: 25-30 min vs max
   // 2 hr. If either string changes, someone must change this test on purpose.
-  assert.match(source, /badge: '25-30 Min'/);
-  assert.match(source, /badge: 'Max 2 Hr'/);
-  assert.equal(
-    (source.match(/badge: '/g) || []).length,
-    2,
-    'a third tier appeared — give it a promise and extend this test',
-  );
+  const { DELIVERY_TIER_META } = await import('../src/features/catalogue/categoryMeta.ts');
+  assert.equal(DELIVERY_TIER_META.length, 2, 'a third tier appeared — give it a promise');
+  assert.equal(DELIVERY_TIER_META[0].badge, '25-30 Min');
+  assert.equal(DELIVERY_TIER_META[1].badge, 'Max 2 Hr');
 });
 
 test('no tile carries a hardcoded colour', () => {

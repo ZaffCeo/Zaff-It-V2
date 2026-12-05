@@ -45,7 +45,6 @@ import {
 } from '@/components/StateViews';
 import { WELCOME_OFFERS } from '@/components/welcomeOffersConfig';
 import {
-  TOP_CATEGORIES,
   FALLBACK_STORES,
   FALLBACK_PRODUCTS,
   PROMO_SLIDES,
@@ -54,6 +53,7 @@ import {
   type SponsoredStoreAd,
   type AdBanner,
 } from '@/features/home/homeData';
+import { buildSearchSuggestions } from '@/features/home/searchSuggestions';
 /*
  * Grid chunking and the Ask Zaffy placement rule live in a pure module so they
  * can be unit-tested without React. This screen only consumes them.
@@ -230,40 +230,12 @@ export const CustomerHomeScreen: React.FC = () => {
       .slice(0, 8);
   }, [regularProductIds, products]);
 
-  // SearchBar dataset (founder design, Wave 16): live catalogue + stores +
-  // categories feed the synonym-aware local suggestion engine.
-  const searchBarItems = useMemo<SearchItem[]>(() => {
-    const items: SearchItem[] = [];
-    products.forEach((p) =>
-      items.push({
-        id: p.product_id,
-        title: p.name,
-        subtitle: p.store_name,
-        type: 'product',
-        keywords: [p.category_name, p.unit_label],
-        isAvailable: p.available_to_sell > 0,
-      }),
-    );
-    nearbyStores.forEach((st) =>
-      items.push({
-        id: st.id,
-        title: st.name,
-        subtitle: st.city,
-        type: 'shop',
-        isAvailable: st.is_open,
-      }),
-    );
-    TOP_CATEGORIES.forEach((c) =>
-      items.push({
-        id: c.id,
-        title: c.label,
-        subtitle: c.sub,
-        type: 'category',
-        keywords: [c.id, c.sub],
-      }),
-    );
-    return items;
-  }, [products, nearbyStores]);
+  // SearchBar dataset — pure builder in features/home/searchSuggestions.ts so the
+  // category list cannot drift from the grid again.
+  const searchBarItems = useMemo<SearchItem[]>(
+    () => buildSearchSuggestions(products, nearbyStores),
+    [products, nearbyStores],
+  );
 
   const [loading, setLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
