@@ -276,6 +276,26 @@ export interface TranslationDictionary {
   svcStatusAccepted: string;
   svcStatusClosed: string;
   svcStatusCancelled: string;
+
+  // Product detail — Pass 21.
+  pdChoosePack: string;
+  pdFromLocalShops: string;
+  pdProductInfo: string;
+  pdIfUnavailable: string;
+  pdReplaceTitle: string;
+  pdReplaceBtn: string;
+  pdBrowseShop: string;
+  pdProductInfoLabel: string;
+  pdCancelReplace: string;
+  pdReplaceWithStore: string;
+  pdPolicyCallMe: string;
+  pdPolicyCallMeSub: string;
+  pdPolicyBestTitle: string;
+  pdPolicyBestSub: string;
+  pdPolicyRefundTitle: string;
+  pdPolicyRefundSub: string;
+  pdLocalSourced: string;
+  pdEasyReturns: string;
   wlExclusivePerks: string;
   wlPassbook: string;
   wlBackHome: string;

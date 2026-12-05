@@ -481,6 +481,24 @@ na keh sake.
 
 ---
 
+## 3.15 Product detail, aur ek false-positive ki nishani (Pass 21)
+
+Product detail ke 18 counted strings me se 17 asli copy thi; **ek nahi thi**.
+`FALLBACK_PRODUCT` ek demo catalogue entry hai — "Aged long-grain basmati rice
+sourced fresh from Marwar Kirana & General Store" ek product description hai, UI
+copy nahi. Wo translation dictionary me nahi jaati.
+
+Isi liye budget **1** par ruka, **0** par nahi. Agar "sab 0 kar do" ke chakkar me
+usse bhi key bana dete, to dictionary me ek aisi string chali jaati jo kabhi kisi
+dusre product par nahi lagti. Ratchet ka point ye hai ki har bacha hua number
+dekhne layak ho — 1 ka matlab "ye demo data hai, jaan-boojh kar chhoda" hai, aur
+wo comment budget ke saath likha hai.
+
+Baaki 17: pack size, local shops, product info accordion, replace-basket modal aur
+teen substitution policies (call me / best substitute / refund) — sab char bhasha me.
+
+---
+
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:

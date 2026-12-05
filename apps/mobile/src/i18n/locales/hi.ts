@@ -359,4 +359,24 @@ export const hi: TranslationDictionary = {
   svcStatusClosed: 'संतुष्ट ✓ — काम पूरा',
   svcStatusCancelled: 'रद्द',
 
+  // Product detail — Pass 21.
+  pdChoosePack: 'पैक साइज़ चुनें',
+  pdFromLocalShops: 'आस-पास की दुकानों में उपलब्ध',
+  pdProductInfo: 'उत्पाद जानकारी',
+  pdIfUnavailable: 'अगर यह सामान उपलब्ध न हो',
+  pdReplaceTitle: 'बास्केट बदलें?',
+  pdReplaceBtn: 'बास्केट बदलें',
+  pdBrowseShop: 'इस दुकान का पूरा कैटलॉग देखें',
+  pdProductInfoLabel: 'उत्पाद जानकारी',
+  pdCancelReplace: 'बदलना रद्द करें',
+  pdReplaceWithStore: 'बास्केट को इस दुकान के सामान से बदलें',
+  pdPolicyCallMe: 'मुझे फोन करें',
+  pdPolicyCallMeSub: 'सामान खत्म होने पर बदलने से पहले दुकानदार आपको फोन करेगा',
+  pdPolicyBestTitle: 'सबसे अच्छा विकल्प',
+  pdPolicyBestSub: 'नज़दीकी ब्रांड और पैक साइज़ से बदलें — कीमत बराबर या कम',
+  pdPolicyRefundTitle: 'सामान का रिफंड',
+  pdPolicyRefundSub: 'उपलब्ध न हो तो छोड़ दें और पैसा उसी तरीके से वापस',
+  pdLocalSourced: 'स्थानीय दुकान से',
+  pdEasyReturns: 'आसान वापसी',
+
 };

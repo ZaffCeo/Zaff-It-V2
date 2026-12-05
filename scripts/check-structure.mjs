@@ -359,7 +359,7 @@ const I18N_BUDGET = {
   'screens/customer/cart/PromoCodeCard.tsx': 4,
   'screens/customer/cart/RazorpayCheckoutScreen.tsx': 7,
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 2,
-  'screens/customer/discovery/ProductDetailScreen.tsx': 18,
+  'screens/customer/discovery/ProductDetailScreen.tsx': 1, // pass 21: 18 -> 1 (the 1 is the demo FALLBACK_PRODUCT description)
   'screens/customer/discovery/StoreDetailScreen.tsx': 5,
   'screens/customer/discovery/UniversalSearchScreen.tsx': 10,
   'screens/customer/home/CustomerHomeScreen.tsx': 0,

@@ -21,6 +21,7 @@ import {
 } from '@zaff-it/shared/tokens';
 
 import { formatPaise, useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { LoadingSkeleton } from '@/components/StateViews';
@@ -58,28 +59,28 @@ const FALLBACK_PRODUCT: ProductDetailInput = {
   image_url: null,
 };
 
-const SUBSTITUTION_OPTIONS: Array<{
+const substitutionOptions = (t: ReturnType<typeof getTranslation>): Array<{
   id: SubstitutionPolicy;
   title: string;
   subtitle: string;
   icon: keyof typeof Ionicons.glyphMap;
-}> = [
+}> => [
   {
     id: 'call_me',
-    title: 'Call me',
-    subtitle: 'Merchant calls you before replacing an out-of-stock item',
+    title: t.pdPolicyCallMe,
+    subtitle: t.pdPolicyCallMeSub,
     icon: 'call-outline',
   },
   {
     id: 'best_substitute',
-    title: 'Best substitute',
-    subtitle: 'Replace with closest brand & pack size at same or lower price',
+    title: t.pdPolicyBestTitle,
+    subtitle: t.pdPolicyBestSub,
     icon: 'swap-horizontal-outline',
   },
   {
     id: 'refund_item',
-    title: 'Refund item',
-    subtitle: 'Skip unavailable item and auto-refund to original payment method',
+    title: t.pdPolicyRefundTitle,
+    subtitle: t.pdPolicyRefundSub,
     icon: 'wallet-outline',
   },
 ];
@@ -109,6 +110,7 @@ export const ProductDetailScreen: React.FC = () => {
     storeId?: string;
   };
 
+  const t = getTranslation(useAppStore((s) => s.language));
   const cartItems = useAppStore((s) => s.cartItems);
   // CR-W25 r3: offers are only from stores whose service zone covers the
   // customer's selected delivery zone.
@@ -533,7 +535,7 @@ export const ProductDetailScreen: React.FC = () => {
           <View style={styles.sectionRow}>
             <Ionicons name="scale-outline" size={16} color={D.textPrimary} />
             <Text style={[styles.sectionTitle, { color: D.textPrimary }]}>
-              Choose Pack Size
+              {t.pdChoosePack}
             </Text>
           </View>
           <View style={styles.packRow}>
@@ -566,7 +568,7 @@ export const ProductDetailScreen: React.FC = () => {
           {/* ── Available from Local Shops ── */}
           <View style={styles.shopsHeader}>
             <Text style={[styles.sectionTitle, { color: D.textPrimary }]}>
-              Available from Local Shops
+              {t.pdFromLocalShops}
             </Text>
             {offers.length > 0 ? (
               <Pressable
@@ -577,7 +579,7 @@ export const ProductDetailScreen: React.FC = () => {
                   })
                 }
                 accessibilityRole="button"
-                accessibilityLabel="Browse this shop's full catalog"
+                accessibilityLabel={t.pdBrowseShop}
                 style={styles.seeAllBtn}
               >
                 <Text style={[styles.seeAllText, { color: D.selectText }]}>See all</Text>
@@ -622,9 +624,9 @@ export const ProductDetailScreen: React.FC = () => {
               offers), founder ETA promise, existing returns flow */}
           <TrustStrip
             items={[
-              { icon: 'storefront-outline', label: 'Local Shop Sourced', color: '#16A34A' },
+              { icon: 'storefront-outline', label: t.pdLocalSourced, color: '#16A34A' },
               { icon: 'bicycle-outline', label: '25-30 MIN', color: '#EA580C' },
-              { icon: 'return-up-back-outline', label: 'Easy Returns', color: D.selectText },
+              { icon: 'return-up-back-outline', label: t.pdEasyReturns, color: D.selectText },
             ]}
           />
 
@@ -632,7 +634,7 @@ export const ProductDetailScreen: React.FC = () => {
           <Pressable
             onPress={() => setInfoOpen((o) => !o)}
             accessibilityRole="button"
-            accessibilityLabel="Product information"
+            accessibilityLabel={t.pdProductInfoLabel}
             accessibilityState={{ expanded: infoOpen }}
             style={styles.infoAccordion}
           >
@@ -640,7 +642,7 @@ export const ProductDetailScreen: React.FC = () => {
               <Ionicons name="document-text-outline" size={16} color={D.onPrimary} />
             </View>
             <Text style={[styles.infoTitle, { color: D.textPrimary }]}>
-              Product Information
+              {t.pdProductInfo}
             </Text>
             <Ionicons
               name={infoOpen ? 'chevron-up' : 'chevron-down'}
@@ -656,9 +658,9 @@ export const ProductDetailScreen: React.FC = () => {
                 </Text>
               ) : null}
               <Text style={[styles.infoSubTitle, { color: D.textPrimary }]}>
-                If this item is unavailable
+                {t.pdIfUnavailable}
               </Text>
-              {SUBSTITUTION_OPTIONS.map((opt) => {
+              {substitutionOptions(t).map((opt) => {
                 const selected = substitutionPolicy === opt.id;
                 return (
                   <PressableScale
@@ -751,7 +753,7 @@ export const ProductDetailScreen: React.FC = () => {
             onPress={() => undefined}
           >
             <Text style={[styles.modalTitle, { color: D.textPrimary }]}>
-              Replace basket?
+              {t.pdReplaceTitle}
             </Text>
             <Text style={[styles.modalBody, { color: D.textMuted }]}>
               Your basket currently has items from another store. Switch to{' '}
@@ -760,7 +762,7 @@ export const ProductDetailScreen: React.FC = () => {
             <View style={styles.modalActions}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Cancel replace"
+                accessibilityLabel={t.pdCancelReplace}
                 onPress={() => setReplaceConfirm(null)}
                 style={[styles.modalCancel, { borderColor: D.border }]}
               >
@@ -770,7 +772,7 @@ export const ProductDetailScreen: React.FC = () => {
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Replace basket with this store's items"
+                accessibilityLabel={t.pdReplaceWithStore}
                 onPress={() => {
                   const confirmed = replaceConfirm;
                   setReplaceConfirm(null);
@@ -779,7 +781,7 @@ export const ProductDetailScreen: React.FC = () => {
                 style={styles.modalReplace}
               >
                 <Text style={{ color: D.onPrimary, fontWeight: '800', fontSize: TYPOGRAPHY.bodySm.fontSize }}>
-                  Replace Basket
+                  {t.pdReplaceBtn}
                 </Text>
               </Pressable>
             </View>

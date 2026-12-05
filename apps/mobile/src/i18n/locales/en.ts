@@ -364,4 +364,24 @@ export const en: TranslationDictionary = {
   svcStatusClosed: 'Satisfied ✓ — job complete',
   svcStatusCancelled: 'Cancelled',
 
+  // Product detail — Pass 21.
+  pdChoosePack: 'Choose Pack Size',
+  pdFromLocalShops: 'Available from Local Shops',
+  pdProductInfo: 'Product Information',
+  pdIfUnavailable: 'If this item is unavailable',
+  pdReplaceTitle: 'Replace basket?',
+  pdReplaceBtn: 'Replace Basket',
+  pdBrowseShop: 'Browse this shop’s full catalog',
+  pdProductInfoLabel: 'Product information',
+  pdCancelReplace: 'Cancel replace',
+  pdReplaceWithStore: 'Replace basket with this store’s items',
+  pdPolicyCallMe: 'Call me',
+  pdPolicyCallMeSub: 'Merchant calls you before replacing an out-of-stock item',
+  pdPolicyBestTitle: 'Best substitute',
+  pdPolicyBestSub: 'Replace with closest brand & pack size at same or lower price',
+  pdPolicyRefundTitle: 'Refund item',
+  pdPolicyRefundSub: 'Skip unavailable item and auto-refund to original payment method',
+  pdLocalSourced: 'Local Shop Sourced',
+  pdEasyReturns: 'Easy Returns',
+
 };

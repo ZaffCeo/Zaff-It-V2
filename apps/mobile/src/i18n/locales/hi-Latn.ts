@@ -365,4 +365,24 @@ export const hiLatn: TranslationDictionary = {
   svcStatusClosed: 'Satisfied ✓ — kaam pura',
   svcStatusCancelled: 'Cancel',
 
+  // Product detail — Pass 21.
+  pdChoosePack: 'Pack size chuno',
+  pdFromLocalShops: 'Aas-paas ki dukanon me available',
+  pdProductInfo: 'Product ki jaankari',
+  pdIfUnavailable: 'Agar ye samaan available na ho',
+  pdReplaceTitle: 'Basket badlein?',
+  pdReplaceBtn: 'Basket badlo',
+  pdBrowseShop: 'Is dukan ka poora catalog dekho',
+  pdProductInfoLabel: 'Product ki jaankari',
+  pdCancelReplace: 'Badalna cancel karo',
+  pdReplaceWithStore: 'Basket ko is dukan ke samaan se badlo',
+  pdPolicyCallMe: 'Mujhe phone karo',
+  pdPolicyCallMeSub: 'Samaan khatam ho to badalne se pehle dukandar aapko phone karega',
+  pdPolicyBestTitle: 'Best substitute',
+  pdPolicyBestSub: 'Nazdeeki brand aur pack size se badlo — keemat barabar ya kam',
+  pdPolicyRefundTitle: 'Samaan ka refund',
+  pdPolicyRefundSub: 'Available na ho to chhod do aur paisa usi tarike se wapas',
+  pdLocalSourced: 'Local dukan se',
+  pdEasyReturns: 'Aasan returns',
+
 };
