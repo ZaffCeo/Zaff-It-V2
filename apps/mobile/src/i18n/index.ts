@@ -1,6 +1,6 @@
 import { en } from './locales/en';
 import { hi } from './locales/hi';
-import { mr } from './locales/mr';
+import { mwr } from './locales/mwr';
 import { hiLatn } from './locales/hi-Latn';
 import type { AppLanguage, TranslationDictionary } from './types';
 
@@ -9,7 +9,7 @@ export * from './types';
 export const TRANSLATIONS: Record<AppLanguage, TranslationDictionary> = {
   en,
   hi,
-  mr,
+  mwr,
   'hi-Latn': hiLatn,
 };
 

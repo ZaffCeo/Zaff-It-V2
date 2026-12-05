@@ -17,13 +17,13 @@ import test from 'node:test';
 
 const load = async (name: string) => import(`../src/i18n/locales/${name}.ts`);
 
-const LOCALES = ['en', 'hi', 'mr', 'hi-Latn'] as const;
+const LOCALES = ['en', 'hi', 'mwr', 'hi-Latn'] as const;
 
 test('every locale exports the same key set', async () => {
   const dicts: Record<string, Record<string, string>> = {};
   dicts.en = (await load('en')).en;
   dicts.hi = (await load('hi')).hi;
-  dicts.mr = (await load('mr')).mr;
+  dicts.mwr = (await load('mwr')).mwr;
   dicts['hi-Latn'] = (await load('hi-Latn')).hiLatn;
 
   const enKeys = Object.keys(dicts.en).sort();
@@ -42,7 +42,7 @@ test('no locale ships an empty string', async () => {
   const dicts: Record<string, Record<string, string>> = {};
   dicts.en = (await load('en')).en;
   dicts.hi = (await load('hi')).hi;
-  dicts.mr = (await load('mr')).mr;
+  dicts.mwr = (await load('mwr')).mwr;
   dicts['hi-Latn'] = (await load('hi-Latn')).hiLatn;
 
   for (const locale of LOCALES) {
@@ -55,7 +55,7 @@ test('no locale ships an empty string', async () => {
 
 test('the non-English locales are actually translated', async () => {
   const en = (await load('en')).en as Record<string, string>;
-  for (const locale of ['hi', 'mr'] as const) {
+  for (const locale of ['hi', 'mwr'] as const) {
     const dict = (await load(locale))[locale] as Record<string, string>;
 
     /*
@@ -189,7 +189,7 @@ test('the legacy phrase catalogs translate hi-Latn too', async () => {
 /**
  * Marwari used to be the invisible hole in the phrase catalogs.
  *
- * `UiTranslation.mr` was optional and `translateText()` fell back
+ * `UiTranslation.mwr` was optional (as `mr`) and `translateText()` fell back
  * `entry.mr ?? entry.hi`, so all 229 legacy phrases silently rendered in Hindi
  * for a customer who had picked मारवाड़ी — the picker said one thing and the
  * screen said another. `mr` is required now (TypeScript catches a missing one),
@@ -236,9 +236,9 @@ test('Marwari phrases are not silently Hindi', async () => {
   for (const file of files) {
     const src = readFileSync(new URL(`../src/i18n/phrases/${file}`, import.meta.url), 'utf8');
 
-    /* Object catalogs: hi: '…', 'hi-Latn': '…', mr: '…' */
+    /* Object catalogs: hi: '…', 'hi-Latn': '…', mwr: '…' */
     for (const m of src.matchAll(
-      /hi:\s*'((?:[^'\\]|\\.)*)',\s*'hi-Latn':\s*(?:'[^']*'|"[^"]*"),\s*mr:\s*'((?:[^'\\]|\\.)*)'/g,
+      /hi:\s*'((?:[^'\\]|\\.)*)',\s*'hi-Latn':\s*(?:'[^']*'|"[^"]*"),\s*mwr:\s*'((?:[^'\\]|\\.)*)'/g,
     )) {
       if (m[1] !== m[2] && !SAME_BY_DESIGN.has(m[1])) continue;
       if (m[1] === m[2]) identical.push(m[1]);
@@ -268,10 +268,11 @@ test('device language detection maps a locale to a shipped language', async () =
    * theory that it was Marathi, and every Marwari household had to find the
    * language chip by hand.
    */
-  assert.equal(languageForLocale('mr-IN'), 'mr');
-  assert.equal(languageForLocale('mr'), 'mr');
-  assert.equal(languageForLocale('mwr-IN'), 'mr'); // Marwari's own ISO 639-3 code
-  assert.equal(languageForLocale('mwr'), 'mr');
+  assert.equal(languageForLocale('mr-IN'), 'mwr');
+  assert.equal(languageForLocale('mr'), 'mwr');
+  assert.equal(languageForLocale('mwr-IN'), 'mwr'); // Marwari's own ISO 639-3 code
+  assert.equal(languageForLocale('mwr'), 'mwr');
+  assert.equal(languageForLocale('marwari'), 'mwr'); // seen in some vendor builds
   assert.equal(languageForLocale('en-GB'), 'en');
   assert.equal(languageForLocale('en'), 'en');
   /* Hinglish is a deliberate choice, never a device default. */

@@ -8,7 +8,19 @@
  * Copy rule: short, professional, no marketing fluff. English is the master;
  * the other three are natural translations — never word-by-word transliterations.
  */
-export type AppLanguage = 'en' | 'hi' | 'mr' | 'hi-Latn';
+/**
+ * `mwr` is **मारवाड़ी (Marwari)**.
+ *
+ * The key is the ISO 639-3 code, not `mr`. `mr` in BCP-47 means *Marathi* — it
+ * was only ever Marwari in this codebase by our own convention, which nobody
+ * outside it knows, and it caused two rounds of real confusion (Pass 8 shipped a
+ * detector that refused to match it; Pass 10 "fixed" that by documenting the
+ * collision). A language key that looks like a different language is a bug
+ * waiting for the next reader, so the key is now the correct code.
+ *
+ * Devices still report `mr` for Marwari — that mapping lives in `detect.ts`.
+ */
+export type AppLanguage = 'en' | 'hi' | 'mwr' | 'hi-Latn';
 
 /**
  * Display order in every language picker (splash + account).
@@ -18,12 +30,12 @@ export type AppLanguage = 'en' | 'hi' | 'mr' | 'hi-Latn';
  * explicit extension. `i18n-parity.test.ts` asserts the two lists match, so
  * they cannot drift apart silently.
  */
-export const LANGUAGE_ORDER: AppLanguage[] = ['en', 'hi', 'mr', 'hi-Latn'];
+export const LANGUAGE_ORDER: AppLanguage[] = ['en', 'hi', 'mwr', 'hi-Latn'];
 
 export const LANGUAGE_LABELS: Record<AppLanguage, { label: string; native: string }> = {
   en: { label: 'English', native: 'English' },
   hi: { label: 'Hindi', native: 'हिन्दी' },
-  mr: { label: 'Marwari', native: 'मारवाड़ी' },
+  mwr: { label: 'Marwari', native: 'मारवाड़ी' },
   'hi-Latn': { label: 'Hinglish', native: 'Hinglish' },
 };
 
@@ -339,16 +351,16 @@ export interface TranslationDictionary {
 
 /**
  * One translated string, keyed by the language tags that have a translation.
- * `mr` is **मारवाड़ी (Marwari)**, the pilot's market language — required like
+ * `mwr` is **मारवाड़ी (Marwari)**, the pilot's market language — required like
  * the rest, since a missing entry falls back to Hindi rather than breaking the
  * screen but leaves the picker claiming a language it does not deliver.
  */
 /**
  * One legacy phrase, in every language we ship.
  *
- * `mr` used to be optional, and `translateText()` fell back `entry.mr ?? entry.hi`
+ * `mwr` used to be optional (as `mr`), and `translateText()` fell back `entry.mr ?? entry.hi`
  * — which meant a customer who picked मारवाड़ी silently got Hindi for all 229
  * legacy phrases while the picker said otherwise. Optional is what let that
  * happen, so it is required now: a missing Marwari string is a compile error.
  */
-export type UiTranslation = { hi: string; 'hi-Latn': string; mr: string };
+export type UiTranslation = { hi: string; 'hi-Latn': string; mwr: string };

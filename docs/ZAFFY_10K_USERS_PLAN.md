@@ -183,8 +183,9 @@ test wala number prose me sad jaata hai.
 Supabase Postgres me. Ye **FAQ se aage** ke sawaalon ke liye hai jo din me
 badalte nahi: "aata ka daam", "ghar tak aata aata hai kya".
 
-- **Key:** `sha-style hash(question + language + role)` — same sawaal, same
-  jawab, ek hi row.
+- **Key:** `hash(question + language + role)` — same sawaal, same jawab, ek
+  hi row. `mr` aur `mwr` dono `mwr` par collapse hote hain, to purane client aur
+  naye client ek hi cache hit paate hain.
 - **TTL:** 12 ghante (shop facts ghante par badalte hain, minute par nahi).
 - **Kahan:** `infrastructure/database/070_zaffy_answer_cache.sql`.
 - **Kaun padh sakta hai:** koi client nahi. RLS on + zero policies = deny-all.

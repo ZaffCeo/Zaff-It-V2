@@ -46,7 +46,7 @@ test('the delivery fee and free threshold in the answers match the seeded zone',
   const fee = FAQ_ENTRIES.find((e) => e.id === 'delivery_fee')!;
   const free = FAQ_ENTRIES.find((e) => e.id === 'free_delivery')!;
 
-  for (const lang of ['en', 'hi', 'mr', 'hi-Latn'] as const) {
+  for (const lang of ['en', 'hi', 'mwr', 'hi-Latn'] as const) {
     assert.ok(fee.answers[lang].includes(rupees(feePaise)), `${lang} delivery_fee must say ${rupees(feePaise)}`);
     assert.ok(free.answers[lang].includes(rupees(freePaise)), `${lang} free_delivery must say ${rupees(freePaise)}`);
   }
@@ -61,7 +61,7 @@ test('the medicine day/night prices in the answers match the migration', async (
   assert.ok(Number.isFinite(day) && Number.isFinite(night), 'could not read medicine prices from 069');
 
   const med = FAQ_ENTRIES.find((e) => e.id === 'medicine')!;
-  for (const lang of ['en', 'hi', 'mr', 'hi-Latn'] as const) {
+  for (const lang of ['en', 'hi', 'mwr', 'hi-Latn'] as const) {
     assert.ok(med.answers[lang].includes(rupees(day)), `${lang} medicine must say ${rupees(day)} by day`);
     assert.ok(med.answers[lang].includes(rupees(night)), `${lang} medicine must say ${rupees(night)} at night`);
   }
@@ -69,7 +69,7 @@ test('the medicine day/night prices in the answers match the migration', async (
 
 test('every FAQ entry is complete in all four shipped languages', async () => {
   const { FAQ_ENTRIES } = await load();
-  const langs = ['en', 'hi', 'mr', 'hi-Latn'] as const;
+  const langs = ['en', 'hi', 'mwr', 'hi-Latn'] as const;
 
   for (const entry of FAQ_ENTRIES) {
     assert.ok(entry.id.length > 0);
@@ -81,7 +81,7 @@ test('every FAQ entry is complete in all four shipped languages', async () => {
       assert.ok(text.length < 400, `${entry.id}/${lang} is too long to be a canned answer`);
     }
     /* Marwari must not be a copy of Hindi — the Pass 8 bug, in one line. */
-    assert.notEqual(entry.answers.mr, entry.answers.hi, `${entry.id}: mr is identical to hi`);
+    assert.notEqual(entry.answers.mwr, entry.answers.hi, `${entry.id}: mwr is identical to hi`);
   }
 });
 
@@ -138,7 +138,7 @@ test('the answer comes back in the asked-for language', async () => {
   const { matchFaq } = await load();
   assert.match(matchFaq('delivery charge', 'en')!.answer, /Delivery is/);
   assert.match(matchFaq('delivery charge', 'hi')!.answer, /डिलीवरी/);
-  assert.match(matchFaq('delivery charge', 'mr')!.answer, /डिलीवरी/);
+  assert.match(matchFaq('delivery charge', 'mwr')!.answer, /डिलीवरी/);
   /* Hinglish is Latin script — it must never come back in Devanagari. */
   assert.match(matchFaq('delivery charge', 'hi-Latn')!.answer, /^₹199 se kam/);
   /* Unknown language falls back to English rather than returning undefined. */

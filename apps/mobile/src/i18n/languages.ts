@@ -33,16 +33,16 @@ import type { AppLanguage } from './types';
  * a region.
  */
 /**
- * `mr` is **मारवाड़ी (Marwari)** — the pilot's market language — not Marathi.
+ * `mwr` = **मारवाड़ी (Marwari)**, the pilot's market language.
  *
- * The code is shared with Marathi in BCP-47, which caused real confusion in
- * Pass 8: `detect.ts` refused to auto-detect `mr` on the theory that a Marathi
- * speaker would land on Marwari copy. That had the product backwards. Marwari
- * is a launched market language, so a device in Rajasthan reporting `mr` is a
- * Marwari household, and it now auto-detects like the other two. See the note
- * in `detect.ts` for the full reasoning.
+ * It was keyed `mr` until Pass 11. `mr` means Marathi in BCP-47, and the
+ * collision cost us twice: Pass 8 refused to auto-detect it ("a Marathi speaker
+ * would get Marwari copy"), Pass 10 fixed the behaviour but had to write a
+ * paragraph explaining why the key lied. The key is the correct ISO 639-3 code
+ * now, so no explanation is needed. Devices still report `mr` — `detect.ts`
+ * maps that to `mwr`, which is the right place for it.
  */
-export const LAUNCHED_LANGUAGES = ['en', 'hi', 'mr', 'hi-Latn'] as const satisfies readonly AppLanguage[];
+export const LAUNCHED_LANGUAGES = ['en', 'hi', 'mwr', 'hi-Latn'] as const satisfies readonly AppLanguage[];
 
 /**
  * Languages we will add as Zaff-It opens new cities — listed so the decision is

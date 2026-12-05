@@ -4,7 +4,7 @@ import type { TranslationDictionary } from '../types';
  * मारवाड़ी (Marwari, Devanagari) — मकराना/मारवाड़ क्षेत्र की बोली।
  * लहजा आम बोलचाल का, मगर लिखत में साफ़ और छोटी — professional मारवाड़ी।
  */
-export const mr: TranslationDictionary = {
+export const mwr: TranslationDictionary = {
   appName: 'ZAFF-IT',
   continueBtn: 'आगै बढ़ो',
   retryBtn: 'फेर कोशिश करो',

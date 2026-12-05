@@ -176,7 +176,7 @@ test('a coming-soon tile never says "LIVE"', () => {
   // The Services tile sits under a "Coming Soon" heading. Its note read
   // "LIVE · Repair · Cleaning · Appliance" — the word LIVE next to a
   // direction the customer cannot actually order from yet.
-  for (const lang of ['en', 'hi', 'hi-Latn', 'mr']) {
+  for (const lang of ['en', 'hi', 'hi-Latn', 'mwr']) {
     const src = read(`i18n/locales/${lang}.ts`);
     const m = src.match(/homeServiceNote:\s*'([^']*)'/);
     assert.ok(m, `${lang} is missing homeServiceNote`);
@@ -187,7 +187,7 @@ test('a coming-soon tile never says "LIVE"', () => {
 test('the medicine tile does not promise checkout it cannot reach', () => {
   // "Coming to checkout soon" read as a promise about an existing checkout
   // flow; the tile itself is a placeholder that only raises a toast.
-  for (const lang of ['en', 'hi', 'hi-Latn', 'mr']) {
+  for (const lang of ['en', 'hi', 'hi-Latn', 'mwr']) {
     const src = read(`i18n/locales/${lang}.ts`);
     const m = src.match(/homeMedicineNote:\s*'([^']*)'/);
     assert.ok(m, `${lang} is missing homeMedicineNote`);

@@ -25,7 +25,7 @@ test('language and role are part of the key, never merged', async () => {
   const keys = new Set([
     cacheHash(q, 'en', 'customer'),
     cacheHash(q, 'hi', 'customer'),
-    cacheHash(q, 'mr', 'customer'),
+    cacheHash(q, 'mwr', 'customer'),
     cacheHash(q, 'hi-Latn', 'customer'),
     cacheHash(q, 'en', 'merchant'),
   ]);
