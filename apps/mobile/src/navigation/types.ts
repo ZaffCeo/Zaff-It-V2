@@ -32,6 +32,7 @@ export type CustomerStackParamList = {
   OrderTracking: { orderId?: string } | undefined;
   UniversalSearch: { initialQuery?: string; initialStoreId?: string } | undefined;
   CategoryDeepDive: { category?: string } | undefined;
+  ShopByCategory: undefined;
   StoreDetail: { storeId: string; storeName?: string } | undefined;
   NotificationCenter: undefined;
   RequestIt: { initialRequest?: string } | undefined;

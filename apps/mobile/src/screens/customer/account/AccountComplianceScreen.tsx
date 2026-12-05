@@ -5,8 +5,8 @@
  * preferences, legal & DPDP account deletion.
  */
 import React, { useCallback, useEffect, useState, useRef } from 'react';
-import { Image, Modal, Pressable, ScrollView, View } from 'react-native';
-import { Text, TextInput } from '@/components/LocalizedText';
+import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { CommonActions } from '@react-navigation/native';
@@ -21,6 +21,9 @@ import {
 } from '@zaff-it/shared/tokens';
 
 import { styles } from './styles';
+import { DeleteAccountModal } from './DeleteAccountModal';
+import { LegalModal } from './LegalModal';
+import { NameEditorModal } from './NameEditorModal';
 import { usePasskeys } from '@/features/customer/hooks/usePasskeys';
 import { useProfileName } from '@/features/customer/hooks/useProfileName';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -1170,197 +1173,27 @@ export const AccountComplianceScreen: React.FC = () => {
         )}
       </ScrollView>
 
-      {/* ── Name edit modal ────────────────────────────────────────── */}
-      <Modal
-        visible={nameEditor.modalOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={nameEditor.close}
-      >
-        <Pressable
-          style={[styles.modalScrim, { backgroundColor: surface.overlayScrim }]}
-          onPress={() => nameEditor.close()}
-        >
-          <Pressable
-            style={[
-              styles.modalCard,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
-          >
-            <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
-              Update your name
-            </Text>
-            <View
-              style={[
-                styles.nameLimitBox,
-                {
-                  backgroundColor: surface.surface2,
-                  borderColor: surface.border,
-                },
-              ]}
-            >
-              <Ionicons name="information-circle-outline" size={14} color={surface.textMuted} />
-              <Text style={[styles.nameLimitText, { color: surface.textSecondary }]}>
-                {nameEditor.changesUsed < 2
-                  ? `${2 - nameEditor.changesUsed} free changes left — after that, once every 30 days`
-                  : nameEditor.nextChangeAt
-                    ? `30-day rule: next change after ${new Date(nameEditor.nextChangeAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}.`
-                    : 'Changes limited — once every 30 days'}
-              </Text>
-            </View>
-            {nameEditor.error ? (
-              <Text style={[styles.nameErrorText, { color: STATUS_COLORS.error }]}>{nameEditor.error}</Text>
-            ) : null}
-            <TextInput
-              value={nameEditor.draft}
-              onChangeText={nameEditor.setDraft}
-              placeholder="Full name"
-              placeholderTextColor={surface.textMuted}
-              maxLength={60}
-              style={[
-                styles.nameInput,
-                {
-                  backgroundColor: surface.surface2,
-                  borderColor: surface.borderStrong,
-                  color: surface.textPrimary,
-                },
-              ]}
-            />
-            <View style={styles.modalBtnRow}>
-              <Pressable
-                onPress={() => nameEditor.close()}
-                style={[styles.modalCancel, { borderColor: surface.borderStrong }]}
-              >
-                <Text style={[styles.modalCancelText, { color: surface.textSecondary }]}>
-                  {t.cancelBtn}
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={nameEditor.save}
-                disabled={nameEditor.saving || nameEditor.draft.trim().length < 2}
-                style={[
-                  styles.modalSave,
-                  {
-                    backgroundColor: BRAND_COLORS.goldenYellow,
-                    opacity: nameEditor.saving || nameEditor.draft.trim().length < 2 ? 0.5 : 1,
-                  },
-                ]}
-              >
-                <Text style={[styles.modalSaveText, { color: BRAND_COLORS.charcoalBlack }]}>
-                  {nameEditor.saving ? 'Saving…' : t.confirmBtn}
-                </Text>
-              </Pressable>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
-
-      {/* ── Legal modals ───────────────────────────────────────────── */}
-      <Modal
-        visible={legalModal !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setLegalModal(null)}
-      >
-        <Pressable
-          style={[styles.modalScrim, { backgroundColor: surface.overlayScrim }]}
-          onPress={() => setLegalModal(null)}
-        >
-          <Pressable
-            style={[
-              styles.modalCard,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
-          >
-            <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
-              {legalModal === 'privacy'
-                ? t.privacyPolicyTitle
-                : t.termsOfServiceTitle}
-            </Text>
-            <ScrollView style={styles.legalBody}>
-              {legalModal === 'privacy' ? (
-                <>
-                  <Text style={[styles.legalText, { color: surface.textSecondary }]}>
-                    Zaff-It keeps your data with you. Name, phone, delivery addresses and order history are used only to provide the service.
-                  </Text>
-                  <Text style={[styles.legalText, { color: surface.textSecondary }]}>
-                    We do not profile individuals. Wallet balance, ZaffID and referrals are linked to your account and are removed or anonymised on deletion (DPDP Act 2023).
-                  </Text>
-                  <Text style={[styles.legalText, { color: surface.textSecondary }]}>
-                    Payments are processed by Razorpay. Card details are never stored on our servers.
-                  </Text>
-                </>
-              ) : (
-                <>
-                  <Text style={[styles.legalText, { color: surface.textSecondary }]}>
-                    Zaff-It is a hyperlocal marketplace. Makrana stores list their own products and remain responsible for quality and fulfilment.
-                  </Text>
-                  <Text style={[styles.legalText, { color: surface.textSecondary }]}>
-                    After a store accepts an order, delivery takes 25–30 minutes depending on the zone. The cancellation policy is on the order status page. Cash-on-delivery orders require rider cash verification.
-                  </Text>
-                  <Text style={[styles.legalText, { color: surface.textSecondary }]}>
-                    Z-Coins redeem at 10 coins = ₹1, up to 10% of an order excluding fees. Coins can expire — see the Wallet screen.
-                  </Text>
-                </>
-              )}
-            </ScrollView>
-            <PrimaryButton
-              label={t.confirmBtn}
-              onPress={() => setLegalModal(null)}
-              mode="light"
-            />
-          </Pressable>
-        </Pressable>
-      </Modal>
-
-      {/* ── Delete confirm modal ───────────────────────────────────── */}
-      <Modal
+      <NameEditorModal state={nameEditor} labels={{ cancelBtn: t.cancelBtn, confirmBtn: t.confirmBtn }} />
+      <LegalModal
+        doc={legalModal}
+        onClose={() => setLegalModal(null)}
+        labels={{
+          privacyPolicyTitle: t.privacyPolicyTitle,
+          termsOfServiceTitle: t.termsOfServiceTitle,
+          confirmBtn: t.confirmBtn,
+        }}
+      />
+      <DeleteAccountModal
         visible={deleteModalOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setDeleteModalOpen(false)}
-      >
-        <Pressable
-          style={[styles.modalScrim, { backgroundColor: surface.overlayScrim }]}
-          onPress={() => setDeleteModalOpen(false)}
-        >
-          <Pressable
-            style={[
-              styles.modalCard,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
-          >
-            <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
-              {t.deleteAccountTitle}
-            </Text>
-            <Text style={[styles.legalText, { color: surface.textSecondary }]}>
-              Deletion is immediate (DPDP Act 2023): your name, phone and email are anonymised, saved addresses are deleted and the sign-in account is removed. This cannot be undone. Are you sure?
-            </Text>
-            <View style={styles.modalBtnRow}>
-              <Pressable
-                onPress={() => setDeleteModalOpen(false)}
-                style={[styles.modalCancel, { borderColor: surface.borderStrong }]}
-              >
-                <Text style={[styles.modalCancelText, { color: surface.textSecondary }]}>
-                  {t.cancelBtn}
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={handleDeleteAccount}
-                disabled={deleting}
-                style={[
-                  styles.modalDelete,
-                  { backgroundColor: STATUS_COLORS.error, opacity: deleting ? 0.5 : 1 },
-                ]}
-              >
-                <Text style={[styles.modalSaveText, { color: BRAND_COLORS.pureWhite }]}>
-                  {deleting ? 'Deleting…' : t.deleteAccountConfirmBtn}
-                </Text>
-              </Pressable>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+        deleting={deleting}
+        onCancel={() => setDeleteModalOpen(false)}
+        onConfirm={() => void handleDeleteAccount()}
+        labels={{
+          deleteAccountTitle: t.deleteAccountTitle,
+          cancelBtn: t.cancelBtn,
+          deleteAccountConfirmBtn: t.deleteAccountConfirmBtn,
+        }}
+      />
     </SafeAreaView>
   );
 };

@@ -18,6 +18,7 @@ import { ProductDetailScreen } from '@/screens/customer/discovery/ProductDetailS
 import { OrderTrackingScreen } from '@/screens/customer/orders/OrderTrackingScreen';
 import { UniversalSearchScreen } from '@/screens/customer/discovery/UniversalSearchScreen';
 import { CategoryDeepDiveScreen } from '@/screens/customer/discovery/CategoryDeepDiveScreen';
+import { ShopByCategoryScreen } from '@/screens/customer/discovery/ShopByCategoryScreen';
 import { StoreDetailScreen } from '@/screens/customer/discovery/StoreDetailScreen';
 import { NotificationCenterScreen } from '@/screens/customer/account/NotificationCenterScreen';
 import { RequestItScreen } from '@/screens/customer/orders/RequestItScreen';
@@ -262,6 +263,7 @@ const CustomerStack: React.FC = () => (
     <CustomerStackNav.Screen name="OrderTracking" component={OrderTrackingScreen} />
     <CustomerStackNav.Screen name="UniversalSearch" component={UniversalSearchScreen} />
     <CustomerStackNav.Screen name="CategoryDeepDive" component={CategoryDeepDiveScreen} />
+    <CustomerStackNav.Screen name="ShopByCategory" component={ShopByCategoryScreen} />
     <CustomerStackNav.Screen name="StoreDetail" component={StoreDetailScreen} />
     <CustomerStackNav.Screen name="NotificationCenter" component={NotificationCenterScreen} />
     <CustomerStackNav.Screen name="RequestIt" component={RequestItScreen} />
