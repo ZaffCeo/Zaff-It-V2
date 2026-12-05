@@ -91,7 +91,8 @@ for (const f of files) {
 //    grow. The budget below is the current debt, measured, and it may only go
 //    down. When you split a screen, lower its number in the same commit.
 const SCREEN_LINE_BUDGET = {
-  'screens/customer/account/AccountComplianceScreen.tsx': 1367,
+  // extracted its three modals in pass 3 (1367 -> 1200)
+  'screens/customer/account/AccountComplianceScreen.tsx': 1200,
   'screens/customer/cart/CartCheckoutScreen.tsx': 1197,
   'screens/customer/home/CustomerHomeScreen.tsx': 1181,
   'screens/customer/account/WalletScreen.tsx': 1105,
@@ -119,7 +120,6 @@ for (const [relPath, budget] of Object.entries(SCREEN_LINE_BUDGET)) {
 //    Existing offenders are recorded so the rule can land today; the number may
 //    only go down. Splitting one is a good first PR for a new developer.
 const MULTI_MODAL_BUDGET = {
-  'screens/customer/account/AccountComplianceScreen.tsx': 3,
   'screens/customer/home/CustomerHomeScreen.tsx': 3,
   'screens/admin/AdminApprovalsScreen.tsx': 2,
   'screens/customer/services/ServicesScreen.tsx': 2,

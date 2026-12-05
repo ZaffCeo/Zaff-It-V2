@@ -70,6 +70,34 @@ ka ho. Neeche isi baat ka rule hai.
 | UI kit imports           | 7 files seedha `PremiumKit`/`CoreKit`/`HomeMotion` se                   | sab `@/shared/ui` barrel se                                                           |
 | Structure gate           | 4 rules                                                                 | **7 rules** — barrel-only, size ratchet, modal budget                                 |
 
+### Pass 3
+
+| Kya                       | Pehle                                                         | Ab                                                                                                                                  |
+| ------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `AccountComplianceScreen` | **1367 lines**, teen modals andar                             | **1200 lines**; `NameEditorModal`, `LegalModal`, `DeleteAccountModal`                                                               |
+| Shop by Category          | sirf home ke andar 2x3 grid, `CategoryDeepDive` par jaata tha | apna screen (`ShopByCategory`), 16 tiles, 2 tiers — `categoryTiles.ts` data + `shopByCategoryStyles.ts`                             |
+| Category artwork          | —                                                             | 16 transparent PNGs, `assets/categories/`                                                                                           |
+| Tests                     | 192                                                           | **197** — tile ids unique, art bundle me hai, catalogue mapping asli seed se match, tier promises pinned, tile data me koi hex nahi |
+
+### Category tiles: design colour kaise aaya token me
+
+Design ne 23 hardcoded hexes aur apna `ZAFF_COLORS` bheja tha. Repo ka rule hai
+"ek brand hex, baaki sab derived + contrast-checked" (`packages/shared/src/palette.ts`).
+Do palettes chalane se brand change par kuch screens purane rang me reh jaate hain —
+isliye mapping ki:
+
+| Design value                              | Token                                                                                       |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `#F5A623` amber                           | `BRAND_COLORS.goldenYellow`                                                                 |
+| `#FFD600` amberBright                     | `BRAND_COLORS.goldenYellowLight`                                                            |
+| `#181A20` / `#6B7280`                     | `SURFACE_CREAM.textPrimary` / `.textSecondary`                                              |
+| `#0C831F` + `#E6F4EA`                     | `SEMANTIC_RAMPS.success.textOnSurface` + `.surface`                                         |
+| `#B45309` + `#FFF4D6`                     | `SEMANTIC_RAMPS.warning.textOnSurface` + `.surface`                                         |
+| `#FDF3D7` / `#EBF4FF` / `#FCEBF1` pastels | `PASTEL` — token nahi hai (decorative, na brand na state), isliye **ek jagah** teen naam se |
+
+Tile data me hex **nahi** hota: `backdrop: 'sun' | 'sky' | 'blush'`. Test isko
+enforce karta hai (`category-tiles.test.ts` → "no tile carries a hardcoded colour").
+
 ### Modal nikaalne ka pattern (aage kisi bhi screen pe)
 
 1. Screen ke state me dekho modal kya padhta hai. Jo us modal ke _andar_ use hota

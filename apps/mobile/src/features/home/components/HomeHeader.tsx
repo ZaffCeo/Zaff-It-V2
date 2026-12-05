@@ -314,11 +314,7 @@ function HeaderBrand() {
                 {t.homeShopByCategory}
               </Text>
               <Pressable
-                onPress={() =>
-                  navigation.navigate('CategoryDeepDive', {
-                    category: selectedCategory === 'All' ? undefined : selectedCategory,
-                  })
-                }
+                onPress={() => navigation.navigate('ShopByCategory')}
                 accessibilityRole="button"
                 style={styles.seeAllBtn}
               >

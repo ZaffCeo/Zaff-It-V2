@@ -1,0 +1,89 @@
+/**
+ * Shop-by-category tile data — the invariants that a redesign can silently break.
+ *
+ * The tiles are data, so nothing in the type system stops a future edit from
+ * adding a tile whose id collides, pointing it at art that was never copied into
+ * the bundle, or mapping it to a catalogue category that does not exist. Each of
+ * those mistakes ships as a blank card or a dead tap, which is exactly the class
+ * of defect a screenshot review misses because the grid still "looks full".
+ *
+ * Pure data, no React — same shape as the other tests in this folder.
+ */
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+
+const ROOT = join(import.meta.dirname, '..');
+const SRC = join(ROOT, 'src', 'features', 'catalogue', 'categoryTiles.ts');
+
+const source = (await import('node:fs')).readFileSync(SRC, 'utf8');
+
+/* The data module imports react-native for ImageSourcePropType, so it cannot be
+ * imported here. Parse the pieces that matter instead — same technique the
+ * invoice and return-reason tests use for their source files. */
+const ids = [...source.matchAll(/^\s{4}id: '([a-z0-9-]+)',/gm)].map((m) => m[1]);
+const images = [
+  ...source.matchAll(/require\('\.\.\/\.\.\/\.\.\/assets\/categories\/([a-z0-9-]+)\.png'\)/g),
+].map((m) => m[1]);
+const catalogueRefs = [...source.matchAll(/catalogueCategories: \[([^\]]*)\]/g)].flatMap((m) =>
+  [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]),
+);
+
+/** The categories that actually exist in the seeded catalogue. */
+const SEEDED_CATEGORIES = [
+  'Dairy & Breakfast',
+  'Atta, Rice & Dal',
+  'Edible Oils & Masala',
+  'Snacks & Biscuits',
+  'Household & Cleaning',
+  'Fruits & Veggies',
+];
+
+test('every tile id is unique', () => {
+  assert.equal(ids.length, 16, `expected 16 tiles, found ${ids.length}`);
+  assert.equal(new Set(ids).size, ids.length, `duplicate tile id in ${ids.join(', ')}`);
+});
+
+test('every tile has artwork that exists in the bundle', () => {
+  assert.equal(images.length, 16, `expected 16 require()s, found ${images.length}`);
+  for (const name of images) {
+    const p = join(ROOT, 'assets', 'categories', `${name}.png`);
+    assert.ok(existsSync(p), `tile art missing from the bundle: assets/categories/${name}.png`);
+  }
+});
+
+test('every catalogue category a tile points at exists in the seed', () => {
+  for (const ref of catalogueRefs) {
+    assert.ok(
+      SEEDED_CATEGORIES.includes(ref),
+      `tile maps to "${ref}", which no seeded catalogue category is named — the tap would open an empty grid`,
+    );
+  }
+});
+
+test('the two delivery tiers keep their product promises', () => {
+  // The pills are a promise to the customer, not decoration: 25-30 min vs max
+  // 2 hr. If either string changes, someone must change this test on purpose.
+  assert.match(source, /badge: '25-30 Min'/);
+  assert.match(source, /badge: 'Max 2 Hr'/);
+  assert.equal(
+    (source.match(/badge: '/g) || []).length,
+    2,
+    'a third tier appeared — give it a promise and extend this test',
+  );
+});
+
+test('no tile carries a hardcoded colour', () => {
+  // The whole point of the data module: backdrops are moods ('sun'|'sky'|'blush')
+  // that the screen maps to PASTEL. A hex here would be the second palette.
+  //
+  // Comments are stripped first: the file's header deliberately lists the design's
+  // original hexes beside the tokens that replaced them, and that mapping is
+  // documentation, not code.
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1');
+  const hexes = code.match(/#[0-9A-Fa-f]{6}/g) ?? [];
+  const allowed = new Set(['#FDF3D7', '#EBF4FF', '#FCEBF1']); // PASTEL itself
+  const unexpected = hexes.filter((h) => !allowed.has(h.toUpperCase()) && !allowed.has(h));
+  assert.deepEqual(unexpected, [], `tile data carries non-pastel hexes: ${unexpected.join(', ')}`);
+});
