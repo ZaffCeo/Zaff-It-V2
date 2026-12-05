@@ -232,6 +232,32 @@ auto-detect **nahi** hota — wo Marathi hai, hum मारवाड़ी ship 
 
 ---
 
+## 3.6 Edge functions aur `_shared/` (Pass 9)
+
+`supabase/functions/` me 16 deployed functions hain. Unme se Zaffy ka orchestrator
+2,000+ lines ka hai — aur usme **do aise rules** chhupe the jo cost aur safety
+decide karte hain par kisi test ko nahi dikhte the:
+
+| Kya nikla | Kahan gaya | Kaun test karta hai |
+| --- | --- | --- |
+| Model tier routing (cheap vs quality) | `_shared/modelRouting.ts` | `zaffy-routing.test.ts` (5 tests) |
+| Answer cache key + guard | `_shared/answerCache.ts` | `zaffy-cache.test.ts` (6 tests) |
+
+**Kyun `_shared/`:** Supabase leading-underscore folders ko deploy nahi karta,
+isliye ye modules function me count nahi hote — par `npm test` unhe seedha import
+kar sakta hai. Pehle ye logic function ke andar thi aur CI usse dekh hi nahi
+sakta tha; ek galat routing rule ka asar sirf invoice me dikhta.
+
+`scripts/security-check.mjs` ab `_` se shuru hone wale folders skip karta hai —
+warna wo unhe aisa function samajhta tha jiska `index.ts` hi nahi (aur gate fail
+hota tha).
+
+**Doosra sabak:** edge functions me hamesha absolute imports (`../_shared/x.ts`)
+with extension likho. Deno bina extension ke bhi chalata hai, par Node ka test
+runner nahi — aur tab ye modules sirf Deno me testable rehte.
+
+---
+
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:

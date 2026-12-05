@@ -28,6 +28,10 @@ const INTERNAL_ONLY = new Set([
   'notification_dispatches',
   'notify_sweep_state',
   'ops_catalog_ingest_token',
+  // Zaffy answers: readable only through zaffy_cache_lookup(), which the edge
+  // function calls with the service role. A cached answer must never be exposed
+  // without the role check that produced it (070_zaffy_answer_cache.sql).
+  'zaffy_answer_cache',
   'product_provenance',
   'rate_limit_events',
   'referral_tier_grants',

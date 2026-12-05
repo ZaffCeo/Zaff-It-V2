@@ -10,7 +10,14 @@
  */
 export type AppLanguage = 'en' | 'hi' | 'mr' | 'hi-Latn';
 
-/** Display order in every language picker (splash + account). */
+/**
+ * Display order in every language picker (splash + account).
+ *
+ * Kept literal rather than imported from `languages.ts` because this file is
+ * loaded directly by `node --test`, which resolves ESM imports only with an
+ * explicit extension. `i18n-parity.test.ts` asserts the two lists match, so
+ * they cannot drift apart silently.
+ */
 export const LANGUAGE_ORDER: AppLanguage[] = ['en', 'hi', 'mr', 'hi-Latn'];
 
 export const LANGUAGE_LABELS: Record<AppLanguage, { label: string; native: string }> = {

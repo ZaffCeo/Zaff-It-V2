@@ -32,6 +32,8 @@
 
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@^2.49.0';
 import { z } from 'npm:zod@^4.6.7';
+import { routeTier, type ModelTier } from '../_shared/modelRouting.ts';
+import { cacheHash, cacheableRole, isCacheableReply } from '../_shared/answerCache.ts';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -53,8 +55,27 @@ const CFG = {
   maxMessageChars: 1000,
 };
 
-const GEMINI_FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'];
-const GROQ_DEFAULT_MODEL = 'llama-3.3-70b-versatile';
+/*
+ * Model IDs, dated.
+ *
+ * `llama-3.3-70b-versatile` used to be the Groq default and was shut down for
+ * free and Developer plans on 2026-08-16 — every Zaffy call on a free Groq key
+ * has been answered with a 400 since, which is one of the reasons the assistant
+ * "never worked" for a pilot install with only a Groq key. The replacements,
+ * `openai/gpt-oss-*`, are what Groq's own deprecation notice points at.
+ *
+ * `gemini-2.0-flash` left the free tier in June 2026; `gemini-flash-latest`
+ * aliases forward, so the list is ordered full → lite so the cheap model is the
+ * last thing we try, not the first.
+ *
+ * These are re-checked against each provider's deprecations page whenever the
+ * assistant is touched: a model ID is the one dependency that breaks without a
+ * code change on our side.
+ */
+const GEMINI_QUALITY_MODEL = Deno.env.get('GEMINI_MODEL_QUALITY') ?? 'gemini-flash-latest';
+const GEMINI_CHEAP_MODEL = Deno.env.get('GEMINI_MODEL_CHEAP') ?? 'gemini-flash-lite-latest';
+const GROQ_QUALITY_MODEL = Deno.env.get('GROQ_MODEL_QUALITY') ?? 'openai/gpt-oss-120b';
+const GROQ_CHEAP_MODEL = Deno.env.get('GROQ_MODEL_CHEAP') ?? 'openai/gpt-oss-20b';
 const OPENROUTER_FALLBACK_MODELS = ['google/gemma-4-31b-it:free', 'nvidia/nemotron-3.5-lightning:free'];
 
 // Per-instance sliding-window rate limits (DB check_rate_limit is authoritative).
@@ -156,37 +177,30 @@ interface AIResponse {
   latencyMs: number;
 }
 
+/*
+ * Tier routing lives in `_shared/modelRouting.ts` so the rule is unit-tested
+ * rather than buried in this file — see that module for the reasoning.
+ */
 interface AIProvider {
   readonly name: string;
-  models(): string[];
+  models(tier: ModelTier): string[];
   generate(req: AIRequest, model: string): Promise<AIResponse>;
-}
-
-async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...init, signal: ctrl.signal });
-  } finally {
-    clearTimeout(t);
-  }
-}
-
-function toOpenAIMessages(req: AIRequest): Array<{ role: string; content: string }> {
-  const out = [{ role: 'system', content: req.system }];
-  for (const m of req.messages) {
-    if (m.role === 'tool') out.push({ role: 'user', content: `<tool_result>${m.content}</tool_result>` });
-    else out.push({ role: m.role, content: m.content });
-  }
-  return out;
 }
 
 class GeminiProvider implements AIProvider {
   readonly name = 'gemini';
-  constructor(private apiKey: string, private timeoutMs: number) {}
-  models(): string[] {
-    const primary = CFG.modelName || GEMINI_FALLBACK_MODELS[0];
-    return [primary, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== primary)];
+  constructor(
+    private apiKey: string,
+    private timeoutMs: number,
+    private qualityModel: string = GEMINI_QUALITY_MODEL,
+    private cheapModel: string = GEMINI_CHEAP_MODEL,
+  ) {}
+  models(tier: ModelTier): string[] {
+    const preferred = CFG.modelName || (tier === 'cheap' ? this.cheapModel : this.qualityModel);
+    const other = tier === 'cheap' ? this.qualityModel : this.cheapModel;
+    /* Preferred first; the other tier's model is a free fallback if one is
+     * unavailable on this project's tier (Google publishes no per-model quota). */
+    return [preferred, other].filter((m, i, arr) => arr.indexOf(m) === i);
   }
   private toContents(req: AIRequest) {
     return req.messages.map((m) => ({
@@ -237,11 +251,17 @@ class OpenAICompatProvider implements AIProvider {
     private extraModels: string[],
     private headers: Record<string, string>,
     private timeoutMs: number,
+    private cheapModel?: string,
   ) {}
-  models(): string[] {
-    const primary = CFG.modelName && this.name === CFG.defaultProvider ? CFG.modelName : this.defaultModel;
+  models(tier: ModelTier): string[] {
+    const picked =
+      CFG.modelName && this.name === CFG.defaultProvider
+        ? CFG.modelName
+        : tier === 'cheap' && this.cheapModel
+          ? this.cheapModel
+          : this.defaultModel;
     const fb = Deno.env.get(`${this.name.toUpperCase()}_MODEL_FALLBACK`);
-    return [primary, ...(fb ? [fb] : []), ...this.extraModels.filter((m) => m !== primary && m !== fb)];
+    return [picked, ...(fb ? [fb] : []), ...this.extraModels.filter((m) => m !== picked && m !== fb)];
   }
   async generate(req: AIRequest, model: string): Promise<AIResponse> {
     const started = Date.now();
@@ -290,17 +310,18 @@ function buildProviders(): AIProvider[] {
   const gemini = Deno.env.get('GEMINI_API_KEY');
   const groq = Deno.env.get('GROQ_API_KEY');
   const openrouter = Deno.env.get('OPENROUTER_API_KEY');
-  if (gemini) out.push(new GeminiProvider(gemini, timeout));
+  if (gemini) out.push(new GeminiProvider(gemini, timeout, GEMINI_QUALITY_MODEL, GEMINI_CHEAP_MODEL));
   if (groq) {
     out.push(
       new OpenAICompatProvider(
         'groq',
         'https://api.groq.com/openai/v1',
         groq,
-        Deno.env.get('GROQ_MODEL') ?? GROQ_DEFAULT_MODEL,
+        Deno.env.get('GROQ_MODEL') ?? GROQ_QUALITY_MODEL,
         [],
         {},
         timeout,
+        GROQ_CHEAP_MODEL,
       ),
     );
   }
@@ -326,12 +347,12 @@ function buildProviders(): AIProvider[] {
 }
 
 /** Generate with controlled retries across the provider chain. Honest failure. */
-async function generateWithFallback(req: AIRequest): Promise<AIResponse> {
+async function generateWithFallback(req: AIRequest, tier: ModelTier = 'quality'): Promise<AIResponse> {
   const providers = buildProviders();
   if (providers.length === 0) throw new ProviderError('error', 'no provider configured');
   let lastErr: Error | null = null;
   for (const p of providers) {
-    for (const model of p.models()) {
+    for (const model of p.models(tier)) {
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           return await p.generate(req, model);
@@ -936,6 +957,72 @@ interface ChatOutcome {
   model: string;
 }
 
+// ---------------------------------------------------------------------------
+// Answer cache (070_zaffy_answer_cache.sql)
+//
+// The most common Zaffy questions are identical between customers and change on
+// the hour, not the minute: "delivery charge?", "shop timing?", "COD hai kya?".
+// A cache hit costs one indexed SELECT instead of a full model round, which is
+// ~15–20% of calls at pilot volume — the difference between fitting in a free
+// tier and hitting 429 (docs/ZAFFY_10K_USERS_PLAN.md §5).
+//
+// WHAT IS NEVER CACHED, and why the rule lives here rather than in SQL:
+//   * personalised answers (order status, wallet, addresses) — a cached answer
+//     would be someone else's data;
+//   * anything produced inside a tool loop — it was grounded on *this* user's
+//     row, not the shop's facts;
+//   * anonymous access — the role gate is part of the key, and anon users do not
+//     get a shared bucket.
+// So the cache is only consulted for the first round of a signed-in customer's
+// conversation with no history, and only used when the answer needed no tools.
+// ---------------------------------------------------------------------------
+
+async function readAnswerCache(
+  admin: SupabaseClient,
+  query: string,
+  locale: string,
+  role: string,
+): Promise<{ answer: string; provider: string; model: string } | null> {
+  if (!cacheableRole(role)) return null;
+  try {
+    const { data, error } = await admin.rpc('zaffy_cache_lookup', {
+      p_query_hash: cacheHash(query, locale, role),
+      p_language: locale,
+      p_actor_role: role,
+    });
+    if (error || !data || (Array.isArray(data) && data.length === 0)) return null;
+    const row = Array.isArray(data) ? data[0] : data;
+    return row?.answer ? { answer: String(row.answer), provider: String(row.provider ?? 'cache'), model: String(row.model ?? 'cache') } : null;
+  } catch {
+    return null; // a cache must never break a chat
+  }
+}
+
+async function writeAnswerCache(
+  admin: SupabaseClient,
+  query: string,
+  locale: string,
+  role: string,
+  answer: string,
+  provider: string,
+  model: string,
+): Promise<void> {
+  if (!cacheableRole(role)) return;
+  try {
+    await admin.rpc('zaffy_cache_store', {
+      p_query_hash: cacheHash(query, locale, role),
+      p_language: locale,
+      p_actor_role: role,
+      p_question: query.slice(0, 500),
+      p_answer: answer,
+      p_provider: provider,
+      p_model: model,
+    });
+  } catch {
+    /* best-effort */
+  }
+}
+
 async function runChat(
   ctx: ToolCtx,
   query: string,
@@ -1008,6 +1095,40 @@ async function runChat(
     'For update_product_price: {"store_id","product_id","selling_price_paise"}; update_stock: {"store_id","product_id","on_hand_qty"} (absolute new stock) ; update_shop_availability: {"store_id","is_open":true|false}; bulk_update_stock: {"store_id","items":[{"product_id","on_hand_qty"}]} (max 20).',
   ].join('\n');
 
+  /*
+   * 4.5 Cache probe.
+   *
+   * Only worth trying when there is nothing personal in play: a signed-in
+   * customer, the first message of the conversation (no history), and no
+   * settings that change the answer's shape. Anything else is a fresh model
+   * call — see the comment on the cache helpers for why the rule is this narrow.
+   */
+  if (ctx.accessMode === 'user' && cacheableRole(ctx.actorRole) && history.length === 0) {
+    const hit = await readAnswerCache(admin, query, locale, ctx.actorRole);
+    if (hit) {
+      /* The conversation still gets its rows, so the thread reads correctly in
+       * the UI — only the model call is saved. */
+      if (convId) {
+        try {
+          await admin.from('zaffy_messages').insert([
+            { conversation_id: convId, user_id: ctx.userId!, role: 'user', content: query.slice(0, CFG.maxMessageChars), message_metadata: { locale } },
+            { conversation_id: convId, user_id: ctx.userId!, role: 'assistant', content: hit.answer, message_metadata: { locale, cached: true } },
+          ]);
+        } catch {
+          /* persistence is best-effort; the reply below is the deliverable */
+        }
+      }
+      return {
+        reply: hit.answer,
+        conversationId: convId,
+        proposals: [],
+        toolTrace: [],
+        provider: 'cache',
+        model: hit.model,
+      };
+    }
+  }
+
   // 5. Tool loop
   const turns: ChatTurn[] = [...history, { role: 'user', content: query }];
   const proposals: Json[] = [];
@@ -1018,8 +1139,14 @@ async function runChat(
 
   for (let round = 0; round <= CFG.maxToolRounds; round++) {
     let resp: AIResponse;
+    /*
+     * Route each round separately: a question that starts cheap can become a
+     * tool loop, and the moment a <tool_result> exists the answer has to be
+     * grounded on real data, so the tier goes up for round 2 onward.
+     */
+    const tier = routeTier(query, toolTrace.length > 0);
     try {
-      resp = await generateWithFallback({ system, messages: turns });
+      resp = await generateWithFallback({ system, messages: turns }, tier);
     } catch (e) {
       const kind = e instanceof ProviderError ? e.kind : 'error';
       const errText = String(e instanceof Error ? e.message : e).slice(0, 120);
@@ -1138,6 +1265,25 @@ async function runChat(
   }
 
   if (!reply) reply = locale === 'hi' ? 'Maaf kijiye, main yeh nahi samajh paya.' : 'Sorry, I could not complete that request.';
+
+  /*
+   * 5.5 Cache store — only a pure answer with no tools behind it.
+   *
+   * A reply that came out of a tool loop was grounded on this customer's own
+   * order/cart/stock row. Storing it would serve their data to the next person
+   * who asks the same words, so the guard is the toolTrace, not the text.
+   */
+  if (
+    isCacheableReply({
+      answer: reply,
+      question: query,
+      toolTraceLength: toolTrace.length,
+      proposalCount: proposals.length,
+      providerUsed,
+    })
+  ) {
+    await writeAnswerCache(admin, query, locale, ctx.actorRole, reply, providerUsed, modelUsed);
+  }
 
   // 6. Persist messages + memory extraction (user mode only)
   if (ctx.accessMode === 'user' && convId) {

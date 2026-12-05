@@ -273,6 +273,52 @@ test('device language detection maps a locale to a shipped language', async () =
   assert.equal(languageForLocale(null), 'en');
 });
 
+/**
+ * The pilot language set is a product decision, pinned.
+ *
+ * Makrana pilot ships हिन्दी, English, मारवाड़ी and Hinglish — Hinglish as a
+ * *register* for customers who type in Latin script, not as a fourth market.
+ * Every other language is listed in `PLANNED_MARKETS` with its effort so the
+ * next city's work is visible instead of implied.
+ *
+ * The failure this guards is the one we already shipped once: a language that
+ * is half-built and quietly selectable. If someone adds a file under `locales/`
+ * without adding it to LAUNCHED_LANGUAGES (or vice versa) this test says so.
+ */
+test('the launched language set matches the shipped locale files', async () => {
+  const { readdirSync } = await import('node:fs');
+  const { LAUNCHED_LANGUAGES, PLANNED_MARKETS, isLaunchedLanguage } = await import(
+    '../src/i18n/languages.ts'
+  );
+  const { LANGUAGE_ORDER, LANGUAGE_LABELS } = await import('../src/i18n/types.ts');
+
+  const files = readdirSync(new URL('../src/i18n/locales/', import.meta.url))
+    .filter((f: string) => f.endsWith('.ts'))
+    .map((f: string) => f.replace(/\.ts$/, ''))
+    .sort();
+  const launched = [...LAUNCHED_LANGUAGES].sort();
+
+  assert.deepEqual(
+    files,
+    launched,
+    'a locale file exists that the picker does not offer, or the picker offers one with no file',
+  );
+  assert.deepEqual([...LANGUAGE_ORDER], [...LAUNCHED_LANGUAGES], 'picker order must come from the set');
+  for (const code of LAUNCHED_LANGUAGES) {
+    assert.ok(LANGUAGE_LABELS[code]?.native, `${code} has no native label for the picker`);
+  }
+
+  /* Planned markets must NOT be selectable yet. */
+  for (const market of PLANNED_MARKETS) {
+    assert.equal(isLaunchedLanguage(market.code), false, `${market.code} is planned, not launched`);
+    assert.ok(market.why.length > 10, `${market.code} needs a stated reason`);
+  }
+  assert.equal(isLaunchedLanguage('ur'), false);
+  assert.equal(isLaunchedLanguage('klingon'), false);
+  assert.equal(isLaunchedLanguage(null), false);
+  assert.equal(isLaunchedLanguage('hi'), true);
+});
+
 test('every category tile points at a dictionary key that exists', async () => {
   const { ALL_CATEGORY_META } = await import('../src/features/catalogue/categoryMeta.ts');
   const en = (await load('en')).en as Record<string, string>;

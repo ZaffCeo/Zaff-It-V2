@@ -248,6 +248,14 @@ for (const fn of readdirSync(join(ROOT, FN))) {
     continue;
   }
   if (!isDir) continue;
+  /*
+   * `_shared/` holds modules the functions import (`modelRouting.ts`,
+   * `answerCache.ts`), not a deployable function — it has no index.ts and no
+   * route. Supabase treats a leading underscore the same way: folders starting
+   * with `_` are not deployed. Skipping it here keeps the gate pointed at real
+   * functions instead of reporting a file that was never supposed to exist.
+   */
+  if (fn.startsWith('_')) continue;
 
   const p = join(FN, fn, 'index.ts');
   let src;
