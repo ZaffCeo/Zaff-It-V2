@@ -44,6 +44,28 @@ type Step = 'options' | 'phone' | 'otp';
 // Inline SVG icons (font icons can fail to load on web builds).
 type IconProps = { size?: number; color?: string };
 
+const PhoneIcon = ({ size = 15, color = INK }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M7 2.5h10a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z"
+      stroke={color}
+      strokeWidth={1.7}
+    />
+    <Path d="M10.5 18h3" stroke={color} strokeWidth={1.7} strokeLinecap="round" />
+  </Svg>
+);
+
+const MailIcon = ({ size = 15, color = INK }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M3 6.5h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-11Z"
+      stroke={color}
+      strokeWidth={1.7}
+    />
+    <Path d="m3.5 7.5 8.5 6 8.5-6" stroke={color} strokeWidth={1.7} strokeLinejoin="round" />
+  </Svg>
+);
+
 const GlobeIcon = ({ size = 15, color = INK }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.7} fill="none" />
@@ -677,7 +699,9 @@ export const LoginOtpScreen: React.FC = () => {
                 ? 'Sign in to continue shopping in Makrana & Borawar'
                 : step === 'otp'
                   ? `${t.loginHeroOtpA} ${channel === 'email' ? email.trim() : `+91 ${phoneDigits}`}`
-                  : t.loginHeroSubPhone}
+                  : channel === 'email'
+                    ? 'Enter your email to sign in. Creating an account is free.'
+                    : t.loginHeroSubPhone}
             </Text>
             <Svg width={92} height={9} style={styles.welcomeSwoosh}>
               <Path
@@ -785,17 +809,71 @@ export const LoginOtpScreen: React.FC = () => {
                   <Text style={styles.backLinkText}>Back</Text>
                 </Pressable>
 
+                {/*
+                 * Channel switch, above everything it controls.
+                 *
+                 * Two real doors, both live: SMS through Supabase, email through
+                 * the same OTP boxes (Supabase's email template is 8 digits, so
+                 * the boxes are sized from the channel). It sits first because a
+                 * control that changes the form below it belongs above the form —
+                 * previously these were chips under the phone field, so an email
+                 * user saw a phone input they did not need and a disabled button.
+                 */}
+                <View style={styles.segment} accessibilityRole="tablist">
+                  {([
+                    { key: 'phone' as const, label: 'Mobile OTP', Icon: PhoneIcon },
+                    { key: 'email' as const, label: 'Email OTP', Icon: MailIcon },
+                  ]).map((opt) => {
+                    const active = channel === opt.key;
+                    return (
+                      <Pressable
+                        key={opt.key}
+                        onPress={() => {
+                          setChannel(opt.key);
+                          setErrorMsg(null);
+                        }}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: active }}
+                        accessibilityLabel={`Sign in with ${opt.label}`}
+                        style={[styles.segmentItem, active && styles.segmentItemActive]}
+                      >
+                        <opt.Icon size={15} color={active ? INK : INK_SOFT} />
+                        <Text style={[styles.segmentLabel, active && styles.segmentLabelActive]}>
+                          {opt.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
                 <Text style={styles.fieldLabel}>
-                  {channel === 'email' ? 'Sign in with email' : t.phoneLabel}
+                  {channel === 'email' ? 'Your email address' : t.phoneLabel}
                 </Text>
+                {channel === 'email' ? (
+                  <View style={[styles.phoneRow, errorMsg !== null && styles.phoneRowError]}>
+                    <MailIcon size={18} color={INK_SOFT} />
+                    <View style={styles.countryDivider} />
+                    <TextInput
+                      value={email}
+                      onChangeText={setEmail}
+                      placeholder="you@example.com"
+                      placeholderTextColor={INK_SOFT}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      returnKeyType="done"
+                      onSubmitEditing={handleSendOtp}
+                      style={styles.input}
+                      accessibilityLabel="Email address"
+                    />
+                  </View>
+                ) : (
                 <View
                   style={[
                     styles.phoneRow,
                     phoneFocused && styles.phoneRowFocused,
                     errorMsg !== null && styles.phoneRowError,
-                    channel === 'email' && { opacity: 0.45 },
                   ]}
-                  pointerEvents={channel === 'email' ? 'none' : 'auto'}
                 >
                   <Text style={styles.countryCode} numberOfLines={1}>
                     +91
@@ -819,80 +897,16 @@ export const LoginOtpScreen: React.FC = () => {
                     <CheckCircleIcon />
                   ) : null}
                 </View>
-
-                {/*
-                 * Second door. DLT gates SMS by weeks; email OTP is already
-                 * enabled on the project and needs no provider, so a customer
-                 * who cannot receive an SMS can still sign in today.
-                 */}
-                <View style={styles.channelRow}>
-                  <Pressable
-                    onPress={() => {
-                      setChannel('phone');
-                      setErrorMsg(null);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel="Sign in with phone"
-                    style={[
-                      styles.channelChip,
-                      channel === 'phone' && styles.channelChipActive,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.channelChipText,
-                        channel === 'phone' && styles.channelChipTextActive,
-                      ]}
-                    >
-                      Phone
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => {
-                      setChannel('email');
-                      setErrorMsg(null);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel="Sign in with email"
-                    style={[
-                      styles.channelChip,
-                      channel === 'email' && styles.channelChipActive,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.channelChipText,
-                        channel === 'email' && styles.channelChipTextActive,
-                      ]}
-                    >
-                      Email
-                    </Text>
-                  </Pressable>
-                </View>
-
-                {channel === 'email' ? (
-                  <View style={styles.emailWrap}>
-                    <TextInput
-                      value={email}
-                      onChangeText={setEmail}
-                      placeholder="you@example.com"
-                      placeholderTextColor={INK_SOFT}
-                      keyboardType="email-address"
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      returnKeyType="done"
-                      onSubmitEditing={handleSendOtp}
-                      style={styles.input}
-                      accessibilityLabel="Email address"
-                    />
-                  </View>
-                ) : null}
+                )}
 
                 <PrimaryButton
                   label={channel === 'email' ? 'Email me a code' : t.sendOtpBtn}
                   onPress={handleSendOtp}
                   loading={loading}
-                  disabled={!isPhoneValid}
+                  // Was `!isPhoneValid`, which disabled the button on the email
+                  // path unless a phone number was also typed — the one field
+                  // that path does not use.
+                  disabled={channel === 'email' ? email.trim().length === 0 : !isPhoneValid}
                   mode="light"
                   icon="chatbubble-ellipses-outline"
                 />
