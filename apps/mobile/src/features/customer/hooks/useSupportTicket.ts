@@ -21,14 +21,6 @@ export type TicketCategory =
   | 'delivery_delay'
   | 'other';
 
-export const TICKET_CATEGORIES: Array<{ id: TicketCategory; label: string }> = [
-  { id: 'order_issue', label: 'Order Issue' },
-  { id: 'missing_item', label: 'Missing Item' },
-  { id: 'payment_refund', label: 'Payment / Refund' },
-  { id: 'delivery_delay', label: 'Delivery Delay' },
-  { id: 'other', label: 'Other' },
-];
-
 const MIN_SUBJECT = 4;
 const MIN_DESCRIPTION = 8;
 

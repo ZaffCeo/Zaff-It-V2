@@ -50,7 +50,7 @@ import { useBottomBarHeight } from '@/core/navigation/components/ZaffTabBar';
 import {
   FreeDeliveryProgressBar,
   SavingsChip,
-} from '@/shared/ui/PremiumKit';
+} from '@/shared/ui';
 import type { CustomerTabParamList } from '@/navigation/types';
 
 type PaymentMethod = 'razorpay' | 'cod';

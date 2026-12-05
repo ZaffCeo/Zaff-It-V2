@@ -26,7 +26,7 @@ import { formatPaise } from '@/store/useAppStore';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import type { CartFlight } from '@/core/navigation/useCartFlight';
 import type { TranslationDictionary } from '@/i18n';
-import { PopInView, BouncePress } from '@/shared/ui/HomeMotion';
+import { PopInView, BouncePress } from '@/shared/ui';
 import { styles } from '@/features/home/homeStyles';
 
 /** The cart line for this product, or `undefined` when it is not in the cart. */

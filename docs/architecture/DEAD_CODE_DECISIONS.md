@@ -25,6 +25,16 @@ it is **superseded by a design decision**, and keeping the file invites someone
 to wire it up again and re-introduce the exact defect. The reasoning lives on in
 the two comments in `ZaffTabBar.tsx` where the component used to render.
 
+## Promoted out of the list
+
+### `shared/ui/CoreKit.tsx :: SecondaryButton` and `:: PriceText`
+
+Both were recorded as unused design-system surface "waiting for a screen to adopt
+them". `shared/ui/index.ts` (structure pass 2) re-exports the whole kit, which
+makes them part of a documented public API rather than forgotten code — so they
+came off `KNOWN_UNUSED`. Nothing about the components changed; what changed is
+that the kit now has one declared surface, and these two are on it.
+
 ## Kept
 
 ### `core/security/appLock.ts` (103 lines)
@@ -58,7 +68,17 @@ One sweep result was wrong and is worth remembering: `useIndicFonts` and
 did not read `apps/mobile/App.tsx`, which imports and calls both. Anything the
 app entry point uses is live; the test now includes it.
 
-### Kept: design-system surface
+### Promoted out of the list
+
+### `shared/ui/CoreKit.tsx :: SecondaryButton` and `:: PriceText`
+
+Both were recorded as unused design-system surface "waiting for a screen to adopt
+them". `shared/ui/index.ts` (structure pass 2) re-exports the whole kit, which
+makes them part of a documented public API rather than forgotten code — so they
+came off `KNOWN_UNUSED`. Nothing about the components changed; what changed is
+that the kit now has one declared surface, and these two are on it.
+
+## Kept: design-system surface
 
 | Symbol | Where | Why it stays |
 | --- | --- | --- |
@@ -68,7 +88,17 @@ app entry point uses is live; the test now includes it.
 
 These three are the only ones that are API rather than leftovers.
 
-### Kept: documented, waiting on a product decision
+### Promoted out of the list
+
+### `shared/ui/CoreKit.tsx :: SecondaryButton` and `:: PriceText`
+
+Both were recorded as unused design-system surface "waiting for a screen to adopt
+them". `shared/ui/index.ts` (structure pass 2) re-exports the whole kit, which
+makes them part of a documented public API rather than forgotten code — so they
+came off `KNOWN_UNUSED`. Nothing about the components changed; what changed is
+that the kit now has one declared surface, and these two are on it.
+
+## Kept: documented, waiting on a product decision
 
 | Symbol | Where | Why it stays |
 | --- | --- | --- |

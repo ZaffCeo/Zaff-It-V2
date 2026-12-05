@@ -87,8 +87,6 @@ const KNOWN_UNUSED = [
   'apps/mobile/src/core/navigation/useScrollVisibility.ts :: revealBar',
   'apps/mobile/src/core/security/appLock.ts :: APP_LOCK_STORAGE_KEY',
   'apps/mobile/src/features/home/homeRows.ts :: isBannerRow',
-  'apps/mobile/src/shared/ui/CoreKit.tsx :: PriceText',
-  'apps/mobile/src/shared/ui/CoreKit.tsx :: SecondaryButton',
 ];
 
 test('no new unused exports appeared', () => {

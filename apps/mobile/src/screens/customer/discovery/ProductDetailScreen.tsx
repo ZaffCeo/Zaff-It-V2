@@ -33,7 +33,7 @@ import {
   ShopRow,
   StatusChip,
   TrustStrip,
-} from '@/shared/ui/CoreKit';
+} from '@/shared/ui';
 import type { ProductDetailInput } from '@zaff-it/shared/types';
 import { styles } from './productDetailStyles';
 

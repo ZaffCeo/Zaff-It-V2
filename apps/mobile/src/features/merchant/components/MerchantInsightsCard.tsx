@@ -19,7 +19,7 @@ import {
   SURFACE_LIGHT,
 } from '@zaff-it/shared/tokens';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
-import { PressableScale } from '@/shared/ui/PremiumKit';
+import { PressableScale } from '@/shared/ui';
 import { useAppStore } from '@/store/useAppStore';
 
 type Insights = {

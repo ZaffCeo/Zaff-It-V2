@@ -1,39 +1,29 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Modal,
-  Platform,
   Pressable,
   ScrollView,
-  Share as RNShare,
   View,
 } from 'react-native';
-import { Text, TextInput } from '@/components/LocalizedText';
+import { Text } from '@/components/LocalizedText';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useBottomBarHeight } from '@/core/navigation/components/ZaffTabBar';
-import * as Print from 'expo-print';
-import * as Sharing from 'expo-sharing';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import {
   BRAND_COLORS,
-  RADII,
-  SPACING,
   STATUS_COLORS,
   SURFACE_CREAM,
-  TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 
 import { styles } from './styles';
-import { RETURN_REASONS, useOrderReturn } from '@/features/customer/hooks/useOrderReturn';
-import { TICKET_CATEGORIES, useSupportTicket } from '@/features/customer/hooks/useSupportTicket';
+import { InvoiceModal } from './InvoiceModal';
+import { ReturnRequestModal } from './ReturnRequestModal';
+import { SupportTicketModal } from './SupportTicketModal';
+import { useOrderReturn } from '@/features/customer/hooks/useOrderReturn';
+import { useSupportTicket } from '@/features/customer/hooks/useSupportTicket';
 import { useOrderLifecycle } from '@/features/customer/hooks/useOrderLifecycle';
-import {
-  buildInvoiceHtml,
-  buildInvoiceText,
-  fmtBillDate,
-  type BillCustomer,
-} from './invoiceBill';
+import type { BillCustomer } from './invoiceBill';
 import type { OrderStatus } from '@zaff-it/shared/types';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
@@ -175,15 +165,12 @@ export const OrdersAndSupportScreen: React.FC = () => {
   const [actionErrorMsg, setActionErrorMsg] = useState<string | null>(null);
   const setErrorMsg = setActionErrorMsg;
   // Session phone first (instant, offline-safe); profile fetch only refines it.
-  const [billCustomer, setBillCustomer] = useState<BillCustomer>({
+  const [billCustomer, setBillCustomer] = useState<BillCustomer>(() => ({
     name: null,
     phone: useAppStore.getState().phone,
-  });
-  const [billErr, setBillErr] = useState<string | null>(null);
-  const [statusNotice, setStatusNotice] = useState<string | null>(null);
-
-  // Invoice Modal
+  }));
   const [selectedOrder, setSelectedOrder] = useState<OrderRecord | null>(null);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   // Support Ticket Modal
 
@@ -195,47 +182,6 @@ export const OrdersAndSupportScreen: React.FC = () => {
   // return" — distinguish unavailable from absent.
   const [returnsUnavailable, setReturnsUnavailable] = useState(false);
 
-  const shareInvoicePdf = useCallback(async () => {
-    if (!selectedOrder) return;
-    setBillErr(null);
-    try {
-      if (Platform.OS === 'web') {
-        const w = window.open('', '_blank');
-        if (!w) throw new Error('Popup blocked');
-        w.document.write(buildInvoiceHtml(selectedOrder, billCustomer));
-        w.document.close();
-        w.focus();
-        w.print();
-        return;
-      }
-      const { uri } = await Print.printToFileAsync({
-        html: buildInvoiceHtml(selectedOrder, billCustomer),
-      });
-      if (!(await Sharing.isAvailableAsync())) {
-        throw new Error('Sharing is not available on this device');
-      }
-      await Sharing.shareAsync(uri, {
-        mimeType: 'application/pdf',
-        dialogTitle: `Invoice ${selectedOrder.order_number}`,
-        UTI: 'com.adobe.pdf',
-      });
-    } catch (e) {
-      // honest fallback: plain-text bill share (native) / clipboard (web)
-      const text = buildInvoiceText(selectedOrder, billCustomer);
-      try {
-        if (Platform.OS === 'web') {
-          await navigator.clipboard.writeText(text);
-          setBillErr('PDF failed — the bill text was copied to your clipboard. Retry or paste it directly.');
-        } else {
-          await RNShare.share({ message: text });
-        }
-      } catch {
-        setBillErr(
-          `Could not share the PDF: ${e instanceof Error ? e.message : 'unknown'} . The bill text was not shared either.`,
-        );
-      }
-    }
-  }, [selectedOrder, billCustomer]);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -720,10 +666,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                   </Pressable>
 
                   <Pressable
-                    onPress={() => {
-                      setBillErr(null);
-                      setSelectedOrder(order);
-                    }}
+                    onPress={() => setSelectedOrder(order)}
                     accessibilityRole="button"
                     accessibilityLabel={`View invoice for ${order.order_number}`}
                     style={[
@@ -839,255 +782,19 @@ export const OrdersAndSupportScreen: React.FC = () => {
         )}
       </ScrollView>
 
-      {/* Itemized Invoice / Receipt Modal */}
-      <Modal
-        visible={selectedOrder !== null}
-        animationType="slide"
-        onRequestClose={() => {
-          setBillErr(null);
-          setSelectedOrder(null);
-        }}
-      >
-        <SafeAreaView
-          style={[styles.safe, { backgroundColor: surface.background }]}
-          edges={['top', 'bottom', 'left', 'right']}
-        >
-          <View style={[styles.header, { borderBottomColor: surface.border }]}>
-            <View style={styles.headerRow}>
-              <Text style={[styles.headerTitle, { color: surface.textPrimary, flex: 1 }]}>
-                Tax Invoice
-              </Text>
-              <Pressable
-                onPress={() => {
-                  setBillErr(null);
-                  setSelectedOrder(null);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="Close invoice modal"
-                style={[styles.iconBtn, { borderColor: surface.border }]}
-              >
-                <Ionicons name="close" size={22} color={surface.textPrimary} />
-              </Pressable>
-            </View>
-          </View>
 
-          {selectedOrder !== null ? (
-            <ScrollView contentContainerStyle={styles.scrollContent}>
-              <View
-                style={[
-                  styles.card,
-                  { backgroundColor: BRAND_COLORS.pureWhite, borderColor: surface.border }
-                ]}
-              >
-                {/* invoice band */}
-                <View style={[styles.billBand, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.billBandTitle}>TAX INVOICE</Text>
-                    <Text style={styles.billBandSub}>Zaff-It · Digital bill</Text>
-                  </View>
-                  <Ionicons name="receipt" size={22} color={BRAND_COLORS.charcoalBlack} />
-                </View>
 
-                {/* seller block */}
-                <View style={styles.billBlock}>
-                  <Text style={[styles.billStoreName, { color: surface.textPrimary }]}>
-                    {selectedOrder.store_name}
-                  </Text>
-                  {!!selectedOrder.store_address && (
-                    <Text style={[styles.billStoreAddr, { color: surface.textMuted }]}>
-                      {selectedOrder.store_address}
-                    </Text>
-                  )}
-                </View>
 
-                {/* invoice meta grid */}
-                <View style={styles.billMetaGrid}>
-                  {(
-                    [
-                      ['Invoice No', selectedOrder.order_number],
-                      ['Order Date', fmtBillDate(selectedOrder.created_at)],
-                      ['Delivered', selectedOrder.delivered_at ? fmtBillDate(selectedOrder.delivered_at) : '—'],
-                      [
-                        'Payment',
-                        selectedOrder.payment_method === 'cod' ? 'Cash on Delivery' : 'Prepaid · Razorpay',
-                      ],
-                    ] as Array<[string, string]>
-                  ).map(([label, value]) => (
-                    <View key={label} style={styles.billMetaCell}>
-                      <Text style={[styles.billMetaLabel, { color: surface.textMuted }]}>{label}</Text>
-                      <Text style={[styles.billMetaValue, { color: surface.textPrimary }]} numberOfLines={2}>
-                        {value}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-                {!!selectedOrder.payment_id && (
-                  <Text style={[styles.billStoreAddr, { color: surface.textMuted }]}>
-                    Payment Ref: {selectedOrder.payment_id}
-                  </Text>
-                )}
+      <SupportTicketModal state={supportTicket} />
+      <ReturnRequestModal state={orderReturn} />
 
-                <View style={[styles.divider, { backgroundColor: surface.border }]} />
-
-                {/* items table */}
-                <View style={[styles.billTableHead, { backgroundColor: surface.surface2 }]}>
-                  <Text style={[styles.billTableHeadCell, { color: surface.textMuted, flex: 1 }]}>ITEM</Text>
-                  <Text style={[styles.billTableHeadCell, { color: surface.textMuted }]}>QTY</Text>
-                  <Text style={[styles.billTableHeadCell, { color: surface.textMuted }]}>RATE</Text>
-                  <Text style={[styles.billTableHeadCell, { color: surface.textMuted }]}>AMOUNT</Text>
-                </View>
-                {selectedOrder.items.map((item) => (
-                  <View key={item.id} style={styles.billItemRow}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.invoiceItem, { color: surface.textPrimary }]} numberOfLines={2}>
-                        {item.product_name_snapshot}
-                      </Text>
-                      <Text style={[styles.billUnit, { color: surface.textMuted }]}>{item.unit_label_snapshot}</Text>
-                    </View>
-                    <Text style={[styles.billCellNum, { color: surface.textPrimary }]}>{item.qty}</Text>
-                    <Text style={[styles.billCellNum, { color: surface.textPrimary }]}>
-                      {formatPaise(item.unit_price_paise)}
-                    </Text>
-                    <Text style={[styles.billCellNum, { color: surface.textPrimary, fontWeight: '800' }]}>
-                      {formatPaise(item.line_total_paise)}
-                    </Text>
-                  </View>
-                ))}
-                {selectedOrder.items.length === 0 && (
-                  <Text style={[styles.billUnit, { color: surface.textMuted, paddingVertical: 8 }]}>
-                    Item details were not saved for this older order.
-                  </Text>
-                )}
-
-                <View style={[styles.divider, { backgroundColor: surface.border }]} />
-
-                {/* totals */}
-                <View style={styles.invoiceRow}>
-                  <Text style={[styles.invoiceLabel, { color: surface.textSecondary }]}>Subtotal</Text>
-                  <Text style={[styles.invoiceVal, { color: surface.textPrimary }]}>
-                    {formatPaise(selectedOrder.subtotal_paise)}
-                  </Text>
-                </View>
-                <View style={styles.invoiceRow}>
-                  <Text style={[styles.invoiceLabel, { color: surface.textSecondary }]}>Delivery Fee</Text>
-                  <Text style={[styles.invoiceVal, { color: surface.textPrimary }]}>
-                    {selectedOrder.delivery_fee_paise === 0 ? 'FREE' : formatPaise(selectedOrder.delivery_fee_paise)}
-                  </Text>
-                </View>
-                {selectedOrder.handling_fee_paise > 0 ? (
-                  <View style={styles.invoiceRow}>
-                    <Text style={[styles.invoiceLabel, { color: surface.textSecondary }]}>Handling Fee</Text>
-                    <Text style={[styles.invoiceVal, { color: surface.textPrimary }]}>
-                      {formatPaise(selectedOrder.handling_fee_paise)}
-                    </Text>
-                  </View>
-                ) : null}
-                {selectedOrder.discount_paise > 0 ? (
-                  <View style={styles.invoiceRow}>
-                    <Text style={[styles.invoiceLabel, { color: BRAND_COLORS.electricGreen }]}>Promo Discount</Text>
-                    <Text style={[styles.invoiceVal, { color: BRAND_COLORS.electricGreen }]}>
-                      -{formatPaise(selectedOrder.discount_paise)}
-                    </Text>
-                  </View>
-                ) : null}
-                {selectedOrder.tax_paise > 0 ? (
-                  <View style={styles.invoiceRow}>
-                    <Text style={[styles.invoiceLabel, { color: surface.textSecondary }]}>Tax (GST)</Text>
-                    <Text style={[styles.invoiceVal, { color: surface.textPrimary }]}>
-                      {formatPaise(selectedOrder.tax_paise)}
-                    </Text>
-                  </View>
-                ) : (
-                  <Text style={[styles.billUnit, { color: surface.textMuted }]}>
-                    A line-wise GST breakup arrives in Phase 2 — GST is currently included in prices.
-                  </Text>
-                )}
-                <View style={[styles.billGrandRow, { borderTopColor: surface.border }]}>
-                  <Text style={[styles.grandLabel, { color: surface.textPrimary }]}>GRAND TOTAL</Text>
-                  <Text style={[styles.grandVal, { color: surface.textPrimary }]}>
-                    {formatPaise(selectedOrder.total_paise)}
-                  </Text>
-                </View>
-
-                <View style={[styles.divider, { backgroundColor: surface.border }]} />
-
-                {/* bill-to */}
-                <View style={styles.billBlock}>
-                  <Text style={[styles.billMetaLabel, { color: surface.textMuted }]}>BILLED TO</Text>
-                  <Text style={[styles.billStoreName, { color: surface.textPrimary }]}>
-                    {billCustomer.name ?? 'Customer'}
-                  </Text>
-                  <Text style={[styles.billStoreAddr, { color: surface.textMuted }]}>
-                    {billCustomer.phone ?? 'phone missing'}
-                  </Text>
-                </View>
-
-                <Text style={[styles.billFootnote, { color: surface.textMuted, borderTopColor: surface.border }]}>
-                  Computer-generated invoice — signature not required.{'\n'}
-                  Support: Zaff-It app · Orders & Support.
-                </Text>
-              </View>
-
-              {/* share as PDF (native share-sheet / web print window) */}
-              <PrimaryButton
-                label="Share bill PDF"
-                onPress={() => void shareInvoicePdf()}
-                accessibilityLabel={`Share PDF invoice for ${selectedOrder.order_number}`}
-              />
-
-              {!!billErr && (
-                <View
-                  style={[
-                    styles.card,
-                    { backgroundColor: '#FFF7F7', borderColor: surface.border },
-                  ]}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Ionicons name="warning-outline" size={16} color={STATUS_COLORS.errorBright} />
-                    <Text style={{ flex: 1, color: surface.textPrimary, fontSize: 12.5, fontWeight: '600' }}>
-                      {billErr}
-                    </Text>
-                  </View>
-                  <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-                    <Pressable
-                      onPress={() => void shareInvoicePdf()}
-                      accessibilityRole="button"
-                      accessibilityLabel="Retry invoice share"
-                      style={{
-                        flex: 1,
-                        alignItems: 'center',
-                        paddingVertical: 9,
-                        borderRadius: RADII.full,
-                        backgroundColor: 'rgba(255,199,3,0.16)',
-                        borderWidth: 1,
-                        borderColor: BRAND_COLORS.goldenYellow,
-                      }}
-                    >
-                      <Text style={{ color: surface.textPrimary, fontSize: 12.5, fontWeight: '800' }}>
-                        Retry
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() => setBillErr(null)}
-                      accessibilityRole="button"
-                      accessibilityLabel="Dismiss invoice share error"
-                      style={{
-                        flex: 1,
-                        alignItems: 'center',
-                        paddingVertical: 9,
-                        borderRadius: RADII.full,
-                        borderWidth: 1,
-                        borderColor: surface.border,
-                      }}
-                    >
-                      <Text style={{ color: surface.textMuted, fontSize: 12.5, fontWeight: '700' }}>
-                        Okay
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
-              )}
-
+      <InvoiceModal
+        order={selectedOrder}
+        billCustomer={billCustomer}
+        onClose={() => setSelectedOrder(null)}
+        footer={
+          selectedOrder ? (
+            <>
               {canCancelOrder(selectedOrder.status) ? (
                 <PrimaryButton
                   label="Cancel Order"
@@ -1098,281 +805,20 @@ export const OrdersAndSupportScreen: React.FC = () => {
                   mode="light"
                 />
               ) : null}
-
               {canRequestRefund(selectedOrder.status) ? (
                 <PrimaryButton
                   label="Request Refund"
-                  onPress={() =>
-                    orderLifecycle.trigger(selectedOrder, 'request_refund')
-                  }
+                  onPress={() => orderLifecycle.trigger(selectedOrder, 'request_refund')}
                   loading={orderLifecycle.busy}
                   variant="outline"
                   icon="refresh-circle-outline"
                   mode="light"
                 />
               ) : null}
-            </ScrollView>
-          ) : null}
-        </SafeAreaView>
-      </Modal>
-
-      {/* Support Ticket Creation Modal */}
-      <Modal
-        visible={supportTicket.modalOpen}
-        animationType="slide"
-        onRequestClose={() => supportTicket.close()}
-      >
-        <SafeAreaView
-          style={[styles.safe, { backgroundColor: surface.background }]}
-          edges={['top', 'bottom', 'left', 'right']}
-        >
-          <View style={[styles.header, { borderBottomColor: surface.border }]}>
-            <View style={styles.headerRow}>
-              <Text style={[styles.headerTitle, { color: surface.textPrimary, flex: 1 }]}>
-                Create Support Ticket
-              </Text>
-              <Pressable
-                onPress={() => supportTicket.close()}
-                accessibilityRole="button"
-                accessibilityLabel="Close support ticket modal"
-                style={[styles.iconBtn, { borderColor: surface.border }]}
-              >
-                <Ionicons name="close" size={22} color={surface.textPrimary} />
-              </Pressable>
-            </View>
-          </View>
-
-          <ScrollView contentContainerStyle={styles.scrollContent}>
-            <View
-              style={[
-                styles.card,
-                { backgroundColor: surface.surface1, borderColor: surface.border },
-              ]}
-            >
-              <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
-                Issue Category
-              </Text>
-              <View style={styles.chipWrap}>
-                {TICKET_CATEGORIES.map((cat) => {
-                  const selected = supportTicket.category === cat.id;
-                  return (
-                    <Pressable
-                      key={cat.id}
-                      onPress={() => supportTicket.setCategory(cat.id)}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: selected }}
-                      style={[
-                        styles.catChip,
-                        {
-                          backgroundColor: selected
-                            ? BRAND_COLORS.goldenYellow
-                            : surface.surface2,
-                          borderColor: selected
-                            ? BRAND_COLORS.goldenYellowPressed
-                            : surface.border,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.catChipText,
-                          {
-                            color: selected
-                              ? BRAND_COLORS.charcoalBlack
-                              : surface.textPrimary,
-                          },
-                        ]}
-                      >
-                        {cat.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              <TextInput
-                value={supportTicket.subject}
-                onChangeText={supportTicket.setSubject}
-                placeholder="Subject (e.g. Missing item in my order)"
-                placeholderTextColor={surface.textMuted}
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: surface.surface2,
-                    borderColor: surface.border,
-                    color: surface.textPrimary,
-                  },
-                ]}
-              />
-              <TextInput
-                value={supportTicket.description}
-                onChangeText={supportTicket.setDescription}
-                placeholder="Describe what happened so our Makrana team can help quickly..."
-                placeholderTextColor={surface.textMuted}
-                multiline
-                numberOfLines={4}
-                textAlignVertical="top"
-                style={[
-                  styles.textArea,
-                  {
-                    backgroundColor: surface.surface2,
-                    borderColor: surface.border,
-                    color: surface.textPrimary,
-                  },
-                ]}
-              />
-            </View>
-
-            <PrimaryButton
-              label="Submit Support Ticket"
-              onPress={supportTicket.submit}
-              loading={supportTicket.submitting}
-              variant="success"
-              icon="send-outline"
-              mode="light"
-            />
-          </ScrollView>
-        </SafeAreaView>
-      </Modal>
-
-      {/* Return Request Modal */}
-      <Modal
-        visible={orderReturn.modalOpen}
-        animationType="slide"
-        onRequestClose={() => orderReturn.close()}
-      >
-        <SafeAreaView
-          style={[styles.safe, { backgroundColor: surface.background }]}
-          edges={['top', 'bottom', 'left', 'right']}
-        >
-          <View style={[styles.header, { borderBottomColor: surface.border }]}>
-            <View style={styles.headerRow}>
-              <Text style={[styles.headerTitle, { color: surface.textPrimary, flex: 1 }]}>
-                Return Request
-              </Text>
-              <Pressable
-                onPress={() => orderReturn.close()}
-                accessibilityRole="button"
-                accessibilityLabel="Close return modal"
-                style={[styles.iconBtn, { borderColor: surface.border }]}
-              >
-                <Ionicons name="close" size={22} color={surface.textPrimary} />
-              </Pressable>
-            </View>
-          </View>
-
-          <ScrollView contentContainerStyle={styles.scrollContent}>
-            <View
-              style={[
-                styles.card,
-                { backgroundColor: surface.surface1, borderColor: surface.border },
-              ]}
-            >
-              <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
-                {orderReturn.order?.order_number ?? ''} • {formatPaise(orderReturn.order?.total_paise ?? 0)}
-              </Text>
-              <Text style={[styles.storeName, { color: surface.textMuted }]}>
-                You can request a return within 48 hours of delivery. The merchant or admin decides; approved refunds are settled with the store.
-              </Text>
-
-              <View style={[styles.divider, { backgroundColor: surface.border }]} />
-
-              <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
-                Reason
-              </Text>
-              <View style={styles.chipWrap}>
-                {RETURN_REASONS.map((r) => {
-                  const selected = orderReturn.reason === r.id;
-                  return (
-                    <Pressable
-                      key={r.id}
-                      onPress={() => orderReturn.setReason(r.id)}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: selected }}
-                      style={[
-                        styles.catChip,
-                        {
-                          backgroundColor: selected
-                            ? BRAND_COLORS.goldenYellow
-                            : surface.surface2,
-                          borderColor: selected
-                            ? BRAND_COLORS.goldenYellowPressed
-                            : surface.border,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.catChipText,
-                          {
-                            color: selected
-                              ? BRAND_COLORS.charcoalBlack
-                              : surface.textPrimary,
-                          },
-                        ]}
-                      >
-                        {r.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              <TextInput
-                value={orderReturn.description}
-                onChangeText={orderReturn.setDescription}
-                placeholder="Add details (optional) — what went wrong?"
-                placeholderTextColor={surface.textMuted}
-                multiline
-                maxLength={500}
-                style={[
-                  styles.textArea,
-                  {
-                    backgroundColor: surface.surface2,
-                    borderColor: surface.border,
-                    color: surface.textPrimary,
-                    marginTop: SPACING.md,
-                  },
-                ]}
-              />
-
-              {orderReturn.error !== null ? (
-                <Text
-                  style={{
-                    color: STATUS_COLORS.error,
-                    fontSize: TYPOGRAPHY.bodySm.fontSize,
-                    marginTop: SPACING.sm,
-                    fontWeight: '600',
-                  }}
-                >
-                  {orderReturn.error}
-                </Text>
-              ) : null}
-
-              <Pressable
-                onPress={orderReturn.submit}
-                disabled={orderReturn.submitting}
-                accessibilityRole="button"
-                accessibilityLabel="Submit return request"
-                style={[
-                  styles.secondaryBtn,
-                  {
-                    backgroundColor: BRAND_COLORS.goldenYellow,
-                    borderColor: BRAND_COLORS.goldenYellowPressed,
-                    marginTop: SPACING.md,
-                    opacity: orderReturn.submitting ? 0.6 : 1,
-                  },
-                ]}
-              >
-                <Ionicons name="return-down-back" size={16} color={BRAND_COLORS.charcoalBlack} />
-                <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.charcoalBlack }]}>
-                  {orderReturn.submitting ? 'Sending…' : 'Send return request'}
-                </Text>
-              </Pressable>
-            </View>
-          </ScrollView>
-        </SafeAreaView>
-      </Modal>
+            </>
+          ) : null
+        }
+      />
     </SafeAreaView>
   );
 };

@@ -34,7 +34,7 @@ import { styles } from '@/features/home/homeStyles';
 import type { TranslationDictionary } from '@/i18n/translations';
 import type { CustomerStackParamList, CustomerTabParamList } from '@/navigation/types';
 import { supabase } from '@/core/api/supabase';
-import { AssuranceStrip, GradientBanner } from '@/shared/ui/PremiumKit';
+import { AssuranceStrip, GradientBanner } from '@/shared/ui';
 
 type Props = {
   navigation: NativeStackNavigationProp<CustomerStackParamList> &
