@@ -312,4 +312,28 @@ export const hiLatn: TranslationDictionary = {
   homeVerifiedPartnersOne: '{city} mein {count} verified partner',
   homeVerifiedPartnersMany: '{city} mein {count} verified partners',
 
+
+  // Medicine delivery — Pass 19 (screen copy that was English-only)
+  medTitle: 'Dawa delivery',
+  medLicensed: 'Licensed pharmacy',
+  medHowItWorks: 'Ye kaise kaam karta hai',
+  medYourMedicines: 'Aapki dawaiyan',
+  medAddAnother: 'Ek aur dawa jodo',
+  medPrescription: 'Parcha',
+  medAnythingElse: 'Aur kuch?',
+  medMedicines: 'Dawaiyan',
+  medYourOrders: 'Aapke orders',
+  medNoOrders: 'Abhi koi dawa order nahi. Aapka pehla order yahan dikhega.',
+  medDecrease: 'Matra ghatao',
+  medIncrease: 'Matra badhao',
+  medNamePlaceholder: 'Dawa ka naam (jaise Crocin 650)',
+  medPricePerUnit: 'Per unit keemat ₹',
+  medNotePlaceholder: 'Doctor ka naam, dosage ya instructions (optional)',
+  medPlaced: 'Pharmacy ko bheja',
+  medConfirmed: 'Pharmacy ne confirm kiya ✓',
+  medPickedUp: 'Rider ne uthaya',
+  medOnTheWay: 'Aapke paas aa raha hai',
+  medDelivered: 'Pahunch gaya ✓',
+  medRejected: 'Pharmacy pura nahi kar saki — refund baaki',
+
 };

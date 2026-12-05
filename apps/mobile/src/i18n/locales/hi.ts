@@ -306,4 +306,28 @@ export const hi: TranslationDictionary = {
   homeVerifiedPartnersOne: '{count} सत्यापित पार्टनर {city} में',
   homeVerifiedPartnersMany: '{count} सत्यापित पार्टनर {city} में',
 
+
+  // Medicine delivery — Pass 19 (screen copy that was English-only)
+  medTitle: 'दवा डिलीवरी',
+  medLicensed: 'लाइसेंस प्राप्त फार्मेसी',
+  medHowItWorks: 'यह कैसे काम करता है',
+  medYourMedicines: 'आपकी दवाइयाँ',
+  medAddAnother: 'और दवा जोड़ें',
+  medPrescription: 'पर्चा',
+  medAnythingElse: 'और कुछ?',
+  medMedicines: 'दवाइयाँ',
+  medYourOrders: 'आपके ऑर्डर',
+  medNoOrders: 'अभी कोई दवा ऑर्डर नहीं। आपका पहला ऑर्डर यहाँ दिखेगा।',
+  medDecrease: 'मात्रा घटाएँ',
+  medIncrease: 'मात्रा बढ़ाएँ',
+  medNamePlaceholder: 'दवा का नाम (जैसे क्रोसिन 650)',
+  medPricePerUnit: 'प्रति यूनिट कीमत ₹',
+  medNotePlaceholder: 'डॉक्टर का नाम, खुराक या निर्देश (वैकल्पिक)',
+  medPlaced: 'फार्मेसी को भेजा गया',
+  medConfirmed: 'फार्मेसी ने पुष्टि की ✓',
+  medPickedUp: 'राइडर ने उठाया',
+  medOnTheWay: 'आपके पास आ रहा है',
+  medDelivered: 'पहुँच गया ✓',
+  medRejected: 'फार्मेसी पूरा नहीं कर सकी — रिफंड बाकी',
+
 };

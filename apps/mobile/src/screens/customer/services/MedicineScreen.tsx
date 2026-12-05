@@ -52,6 +52,7 @@ import {
 } from '@zaff-it/shared/tokens';
 import { useNavigation } from '@react-navigation/native';
 import { useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { styles } from './medicineStyles';
@@ -96,7 +97,9 @@ type MedicineOrder = {
 const DEFAULT_DAY_PAISE = 6900;
 const DEFAULT_NIGHT_PAISE = 9900;
 
-const STATUS_META: Record<
+const statusMeta = (
+  t: ReturnType<typeof getTranslation>,
+): Record<
   string,
   {
     label: string;
@@ -104,16 +107,16 @@ const STATUS_META: Record<
     light: string;
     chipLight: string;
   }
-> = {
-  placed: { label: 'Sent to pharmacy', icon: 'time-outline', light: STATUS_COLORS.warningTextLight, chipLight: STATUS_COLORS.warningBgLight },
-  confirmed: { label: 'Pharmacy confirmed ✓', icon: 'checkmark-circle-outline', light: STATUS_COLORS.successTextLight, chipLight: STATUS_COLORS.successBgLight },
+> => ({
+  placed: { label: t.medPlaced, icon: 'time-outline', light: STATUS_COLORS.warningTextLight, chipLight: STATUS_COLORS.warningBgLight },
+  confirmed: { label: t.medConfirmed, icon: 'checkmark-circle-outline', light: STATUS_COLORS.successTextLight, chipLight: STATUS_COLORS.successBgLight },
   packed: { label: 'Packed', icon: 'cube-outline', light: STATUS_COLORS.warningTextLight, chipLight: STATUS_COLORS.warningBgLight },
-  picked_up: { label: 'Rider picked up', icon: 'bicycle-outline', light: STATUS_COLORS.successTextLight, chipLight: STATUS_COLORS.successBgLight },
-  out_for_delivery: { label: 'On the way to you', icon: 'navigate-outline', light: STATUS_COLORS.successTextLight, chipLight: STATUS_COLORS.successBgLight },
-  delivered: { label: 'Delivered ✓', icon: 'checkmark-done-outline', light: STATUS_COLORS.successTextLight, chipLight: STATUS_COLORS.successBgLight },
+  picked_up: { label: t.medPickedUp, icon: 'bicycle-outline', light: STATUS_COLORS.successTextLight, chipLight: STATUS_COLORS.successBgLight },
+  out_for_delivery: { label: t.medOnTheWay, icon: 'navigate-outline', light: STATUS_COLORS.successTextLight, chipLight: STATUS_COLORS.successBgLight },
+  delivered: { label: t.medDelivered, icon: 'checkmark-done-outline', light: STATUS_COLORS.successTextLight, chipLight: STATUS_COLORS.successBgLight },
   cancelled: { label: 'Cancelled', icon: 'close-circle-outline', light: STATUS_COLORS.errorTextLight, chipLight: STATUS_COLORS.errorBgLight },
-  rejected: { label: 'Pharmacy could not fulfil — refund due', icon: 'alert-circle-outline', light: STATUS_COLORS.errorTextLight, chipLight: STATUS_COLORS.errorBgLight },
-};
+  rejected: { label: t.medRejected, icon: 'alert-circle-outline', light: STATUS_COLORS.errorTextLight, chipLight: STATUS_COLORS.errorBgLight },
+});
 
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN')}`;
 
@@ -129,6 +132,7 @@ const EMPTY_LINE: MedicineLine = { name: '', qty: 1, unitRupees: 0, isGeneric: f
 
 export const MedicineScreen: React.FC = () => {
   const navigation = useNavigation<any>();
+  const t = getTranslation(useAppStore((s) => s.language));
   const userId = useAppStore((s) => s.userId);
   const zone = useAppStore((s) => s.zone);
   const selectedAddressId = useAppStore((s) => s.selectedAddressId);
@@ -289,14 +293,14 @@ export const MedicineScreen: React.FC = () => {
               <Text style={styles.heroBadgeText}>{night ? 'NIGHT SERVICE' : 'DAY DELIVERY'}</Text>
             </View>
           </View>
-          <Text style={styles.heroTitle}>Medicine delivery</Text>
+          <Text style={styles.heroTitle}>{t.medTitle}</Text>
           <Text style={styles.heroSub}>
             {rupees(deliveryPaise)} delivery · {night ? '10 PM – 6 AM' : '6 AM – 10 PM'} · rider brings it home
           </Text>
           <View style={styles.heroPills}>
             <View style={styles.heroPill}>
               <Ionicons name="shield-checkmark-outline" size={13} color={BRAND_COLORS.charcoalBlack} />
-              <Text style={styles.heroPillText}>Licensed pharmacy</Text>
+              <Text style={styles.heroPillText}>{t.medLicensed}</Text>
             </View>
             <View style={styles.heroPill}>
               <Ionicons name="time-outline" size={13} color={BRAND_COLORS.charcoalBlack} />
@@ -307,7 +311,7 @@ export const MedicineScreen: React.FC = () => {
 
         {/* ── How it works — set expectations before they type ─────── */}
         <View style={[styles.card, { backgroundColor: surface.surface1 }]}>
-          <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>How it works</Text>
+          <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>{t.medHowItWorks}</Text>
           {[
             'Type the medicine name and quantity — price from the strip if you know it',
             'The pharmacy confirms stock and the final bill',
@@ -342,14 +346,14 @@ export const MedicineScreen: React.FC = () => {
 
         {/* ── Medicines ──────────────────────────────────────────── */}
         <View style={[styles.card, { backgroundColor: surface.surface1 }]}>
-          <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>Your medicines</Text>
+          <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>{t.medYourMedicines}</Text>
           {lines.map((line, i) => (
             <View key={i} style={styles.lineBlock}>
               <View style={styles.lineRow}>
                 <TextInput
                   value={line.name}
                   onChangeText={(v) => updateLine(i, { name: v })}
-                  placeholder="Medicine name (e.g. Crocin 650)"
+                  placeholder={t.medNamePlaceholder}
                   placeholderTextColor={surface.textMuted}
                   style={[styles.input, styles.nameInput, { color: surface.textPrimary, borderColor: surface.border }]}
                   maxLength={200}
@@ -371,7 +375,7 @@ export const MedicineScreen: React.FC = () => {
                   <Pressable
                     onPress={() => updateLine(i, { qty: Math.max(1, line.qty - 1) })}
                     accessibilityRole="button"
-                    accessibilityLabel="Decrease quantity"
+                    accessibilityLabel={t.medDecrease}
                     style={styles.stepperBtn}
                   >
                     <Ionicons name="remove" size={16} color={BRAND_COLORS.charcoalBlack} />
@@ -380,7 +384,7 @@ export const MedicineScreen: React.FC = () => {
                   <Pressable
                     onPress={() => updateLine(i, { qty: Math.min(20, line.qty + 1) })}
                     accessibilityRole="button"
-                    accessibilityLabel="Increase quantity"
+                    accessibilityLabel={t.medIncrease}
                     style={styles.stepperBtn}
                   >
                     <Ionicons name="add" size={16} color={BRAND_COLORS.charcoalBlack} />
@@ -393,7 +397,7 @@ export const MedicineScreen: React.FC = () => {
                     updateLine(i, { unitRupees: Number.isFinite(n) ? n : 0 });
                   }}
                   keyboardType="decimal-pad"
-                  placeholder="Price per unit ₹"
+                  placeholder={t.medPricePerUnit}
                   placeholderTextColor={surface.textMuted}
                   style={[styles.input, styles.priceInput, { color: surface.textPrimary, borderColor: surface.border }]}
                 />
@@ -418,13 +422,13 @@ export const MedicineScreen: React.FC = () => {
 
           <Pressable onPress={addLine} accessibilityRole="button" style={styles.addLineBtn}>
             <Ionicons name="add-circle-outline" size={18} color={BRAND_COLORS.charcoalBlack} />
-            <Text style={styles.addLineText}>Add another medicine</Text>
+            <Text style={styles.addLineText}>{t.medAddAnother}</Text>
           </Pressable>
         </View>
 
         {/* ── Prescription ───────────────────────────────────────── */}
         <View style={[styles.card, { backgroundColor: surface.surface1 }]}>
-          <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>Prescription</Text>
+          <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>{t.medPrescription}</Text>
           <Pressable
             onPress={() => setNeedsPrescription(!needsPrescription)}
             accessibilityRole="checkbox"
@@ -449,11 +453,11 @@ export const MedicineScreen: React.FC = () => {
 
         {/* ── Note + total ───────────────────────────────────────── */}
         <View style={[styles.card, { backgroundColor: surface.surface1 }]}>
-          <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>Anything else?</Text>
+          <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>{t.medAnythingElse}</Text>
           <TextInput
             value={notes}
             onChangeText={setNotes}
-            placeholder="Doctor's name, dosage, or instructions (optional)"
+            placeholder={t.medNotePlaceholder}
             placeholderTextColor={surface.textMuted}
             style={[styles.input, styles.notesInput, { color: surface.textPrimary, borderColor: surface.border }]}
             multiline
@@ -463,7 +467,7 @@ export const MedicineScreen: React.FC = () => {
 
         <View style={[styles.card, { backgroundColor: surface.surface1 }]}>
           <View style={styles.billRow}>
-            <Text style={[styles.billLabel, { color: surface.textSecondary }]}>Medicines</Text>
+            <Text style={[styles.billLabel, { color: surface.textSecondary }]}>{t.medMedicines}</Text>
             <Text style={[styles.billValue, { color: surface.textPrimary }]}>{rupees(itemsPaise)}</Text>
           </View>
           <View style={styles.billRow}>
@@ -508,16 +512,16 @@ export const MedicineScreen: React.FC = () => {
         {/* ── Past orders ────────────────────────────────────────── */}
         {signedIn ? (
           <View style={styles.ordersSection}>
-            <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>Your orders</Text>
+            <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>{t.medYourOrders}</Text>
             {orders.loading && orders.data.length === 0 ? (
               <ActivityIndicator color={BRAND_COLORS.charcoalBlack} style={{ marginTop: SPACING.md }} />
             ) : orders.data.length === 0 ? (
               <Text style={[styles.emptyText, { color: surface.textMuted }]}>
-                No medicine orders yet. Your first one will appear here.
+                {t.medNoOrders}
               </Text>
             ) : (
               orders.data.map((o) => {
-                const meta = STATUS_META[o.status] ?? STATUS_META.placed;
+                const meta = statusMeta(t)[o.status] ?? statusMeta(t).placed;
                 return (
                   <View key={o.id} style={[styles.orderCard, { backgroundColor: surface.surface1 }]}>
                     <View style={styles.orderTopRow}>

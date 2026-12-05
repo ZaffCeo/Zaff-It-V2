@@ -306,4 +306,28 @@ export const mwr: TranslationDictionary = {
   homeVerifiedPartnersOne: '{count} सत्यापित पार्टनर {city} में',
   homeVerifiedPartnersMany: '{count} सत्यापित पार्टनर {city} में',
 
+
+  // Medicine delivery — Pass 19 (screen copy that was English-only)
+  medTitle: 'दवाई डिलीवरी',
+  medLicensed: 'लाइसेंस वाळी फार्मेसी',
+  medHowItWorks: 'केंयां काम करे है',
+  medYourMedicines: 'थारी दवाईयां',
+  medAddAnother: 'बीजी दवाई जोड़ो',
+  medPrescription: 'परचा',
+  medAnythingElse: 'बीजो कांई?',
+  medMedicines: 'दवाईयां',
+  medYourOrders: 'थारा ऑर्डर',
+  medNoOrders: 'अजे कोई दवाई ऑर्डर कोनी। थारो पैलो ऑर्डर अठै दिखसी।',
+  medDecrease: 'मातरा घटाओ',
+  medIncrease: 'मातरा बढ़ाओ',
+  medNamePlaceholder: 'दवाई रो नाम (जियां क्रोसिन 650)',
+  medPricePerUnit: 'प्रति यूनिट भाव ₹',
+  medNotePlaceholder: 'डॉक्टर रो नाम, खुराक या हिदायत (वैकल्पिक)',
+  medPlaced: 'फार्मेसी नै भेज्यो',
+  medConfirmed: 'फार्मेसी नै पक्को कर्यो ✓',
+  medPickedUp: 'राइडर नै उठायो',
+  medOnTheWay: 'थारे कनै आ रयो है',
+  medDelivered: 'पूग्यो ✓',
+  medRejected: 'फार्मेसी पूरो कोनी कर सकी — रिफंड बाकी',
+
 };
