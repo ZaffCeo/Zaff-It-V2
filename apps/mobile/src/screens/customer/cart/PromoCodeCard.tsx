@@ -1,0 +1,105 @@
+/**
+ * PROMO & COUPON CODE — the one place on checkout where a discount is typed in.
+ *
+ * Extracted from `CartCheckoutScreen` in Pass 17 (the screen sat exactly on its
+ * 1,050-line cap). The block was 83 lines of card, row, two mutually exclusive
+ * buttons and a conditional feedback line.
+ *
+ * **The Apply / Remove switch is the whole point of this component.** Both
+ * buttons occupy the same slot: you can only be typing a code (Apply) or holding
+ * an applied one (Remove), never both. That is why `appliedCode` existing — not
+ * the text in the box — drives which button renders. A customer who applies
+ * ZAFFMAKRANA and then edits the input still sees "Remove", because what is
+ * applied is what the server validated, not what they are currently typing.
+ *
+ * Validation stays in the screen: `onApply` / `onRemove` hit the coupon endpoint,
+ * and the screen owns `promoFeedback` because that message is also read by the
+ * summary card above.
+ */
+import React from 'react';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import { BRAND_COLORS, STATUS_COLORS } from '@zaff-it/shared/tokens';
+import { styles } from './styles';
+
+interface Props {
+  value: string;
+  onChangeText: (v: string) => void;
+  /** The code the server accepted, or null. Drives Apply vs Remove. */
+  appliedCode: string | null;
+  onApply: () => void;
+  onRemove: () => void;
+  /** Success line, empty-code line, or "code not valid" — the screen composes it. */
+  feedback: string | null;
+  /** True when the feedback is a real saving rather than a hint or an error. */
+  discountApplied: boolean;
+  surface: {
+    surface1: string;
+    surface2: string;
+    border: string;
+    textPrimary: string;
+    textMuted: string;
+  };
+}
+
+export const PromoCodeCard: React.FC<Props> = ({
+  value,
+  onChangeText,
+  appliedCode,
+  onApply,
+  onRemove,
+  feedback,
+  discountApplied,
+  surface,
+}) => (
+  <View
+    style={[styles.sectionCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+  >
+    <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>Promo & Coupon Code</Text>
+    <View style={styles.promoRow}>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        placeholder="Try ZAFFMAKRANA"
+        placeholderTextColor={surface.textMuted}
+        autoCapitalize="characters"
+        style={[
+          styles.promoInput,
+          {
+            backgroundColor: surface.surface2,
+            borderColor: surface.border,
+            color: surface.textPrimary,
+          },
+        ]}
+      />
+      {appliedCode !== null ? (
+        <Pressable
+          onPress={onRemove}
+          accessibilityRole="button"
+          accessibilityLabel="Remove promo code"
+          style={[styles.promoBtn, { backgroundColor: STATUS_COLORS.errorBgLight }]}
+        >
+          <Text style={[styles.promoBtnText, { color: STATUS_COLORS.errorTextLight }]}>Remove</Text>
+        </Pressable>
+      ) : (
+        <Pressable
+          onPress={onApply}
+          accessibilityRole="button"
+          accessibilityLabel="Apply promo code"
+          style={[styles.promoBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}
+        >
+          <Text style={[styles.promoBtnText, { color: BRAND_COLORS.charcoalBlack }]}>Apply</Text>
+        </Pressable>
+      )}
+    </View>
+    {feedback !== null ? (
+      <Text
+        style={[
+          styles.promoFeedback,
+          { color: discountApplied ? BRAND_COLORS.electricGreen : surface.textMuted },
+        ]}
+      >
+        {feedback}
+      </Text>
+    ) : null}
+  </View>
+);

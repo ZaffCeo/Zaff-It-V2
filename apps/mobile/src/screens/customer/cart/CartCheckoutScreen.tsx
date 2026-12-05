@@ -6,7 +6,7 @@ import {
   ScrollView,
   View,
 } from 'react-native';
-import { Text, TextInput } from '@/components/LocalizedText';
+import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
@@ -16,12 +16,12 @@ import type { CustomerStackParamList } from '@/navigation/types';
 import {
   BRAND_COLORS,
   pickProductArt,
-  STATUS_COLORS,
   SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 
 import { styles } from './styles';
+import { PromoCodeCard } from './PromoCodeCard';
 import { PaymentSelector, type PaymentMethod } from './PaymentSelector';
 import { ForgotRail, type ForgotSuggestion } from './ForgotRail';
 import { applyLocalPromoTotals } from './cartPromo';
@@ -751,88 +751,17 @@ export const CartCheckoutScreen: React.FC = () => {
           {/* W33 Phase 1: Did you forget? — own file, see ForgotRail.tsx */}
           <ForgotRail items={forgotItems} onAdd={handleAddSuggested} />
 
-          {/* Coupon / Promo Input */}
-          <View
-            style={[
-              styles.sectionCard,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
-          >
-            <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-              Promo & Coupon Code
-            </Text>
-            <View style={styles.promoRow}>
-              <TextInput
-                value={promoInput}
-                onChangeText={setPromoInput}
-                placeholder="Try ZAFFMAKRANA"
-                placeholderTextColor={surface.textMuted}
-                autoCapitalize="characters"
-                style={[
-                  styles.promoInput,
-                  {
-                    backgroundColor: surface.surface2,
-                    borderColor: surface.border,
-                    color: surface.textPrimary,
-                  },
-                ]}
-              />
-              {promoCode !== null ? (
-                <Pressable
-                  onPress={handleRemovePromo}
-                  accessibilityRole="button"
-                  accessibilityLabel="Remove promo code"
-                  style={[
-                    styles.promoBtn,
-                    { backgroundColor: STATUS_COLORS.errorBgLight },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.promoBtnText,
-                      { color: STATUS_COLORS.errorTextLight },
-                    ]}
-                  >
-                    Remove
-                  </Text>
-                </Pressable>
-              ) : (
-                <Pressable
-                  onPress={handleApplyPromo}
-                  accessibilityRole="button"
-                  accessibilityLabel="Apply promo code"
-                  style={[
-                    styles.promoBtn,
-                    { backgroundColor: BRAND_COLORS.goldenYellow },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.promoBtnText,
-                      { color: BRAND_COLORS.charcoalBlack },
-                    ]}
-                  >
-                    Apply
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-            {promoFeedback !== null ? (
-              <Text
-                style={[
-                  styles.promoFeedback,
-                  {
-                    color:
-                      activeTotals.discountPaise > 0
-                        ? BRAND_COLORS.electricGreen
-                        : surface.textMuted,
-                  },
-                ]}
-              >
-                {promoFeedback}
-              </Text>
-            ) : null}
-          </View>
+          {/* Coupon / Promo Input — own file, see PromoCodeCard.tsx */}
+          <PromoCodeCard
+            value={promoInput}
+            onChangeText={setPromoInput}
+            appliedCode={promoCode}
+            onApply={handleApplyPromo}
+            onRemove={handleRemovePromo}
+            feedback={promoFeedback}
+            discountApplied={activeTotals.discountPaise > 0}
+            surface={surface}
+          />
 
           {/* Server-Validated Paise Summary */}
           {validating ? (
