@@ -380,6 +380,29 @@ asli UI data use karta hai, value ka capital + length guard bacha hua hai, aur
 
 ---
 
+## 3.10 Char mission cards, ek card (Pass 16)
+
+`WalletScreen` 1,050-line cap par khada tha. Uske andar 124 lines chaar booster
+mission cards ki thi — **ek hi card design chaar baar**, sirf icon, tint aur ek
+progress bar alag.
+
+Ab `BoosterMissions.tsx` card ko **ek baar** describe karta hai aur list se render
+karta hai. 1,050 → **1,011** lines. Card ka shape fix hai (icon tint → title →
+subtitle/progress → CTA), content nahi — `progress` optional hai kyunki sirf
+"3 dukaan" mission ke paas live data hota hai.
+
+**Actions screen me hi rahe.** Teen missions teen tarah ke "jao" karte hain:
+navigate, navigate-with-toast, aur `setParchiRequestTick` (jo Home ka Parchi sheet
+kholta hai). Teeno ko is component ka navigation chahiye — card presentational
+hai, `onAction(id)` callback leta hai.
+
+**Pass 15 ka audit fix turant kaam aaya:** mission copy data list me jaate hi audit
+ne `WalletScreen` ke 4 strings pakad liye — jo pehle invisible the. Wahi trap tha
+jisme Pass 15 me persona cards phanse the; ab gate ne use pehli baar me hi pakad
+liya.
+
+---
+
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:

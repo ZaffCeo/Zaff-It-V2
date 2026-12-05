@@ -119,7 +119,8 @@ const SCREEN_LINE_BUDGET = {
   // pass 14: CartPreviewSheet + ReplaceBasketModal out (918 -> 790)
   'screens/customer/home/CustomerHomeScreen.tsx': 790,
   // pass 5: StreakTracker out, hardcoded hex -> semantic ramps (1105 -> 1050)
-  'screens/customer/account/WalletScreen.tsx': 1050,
+  // pass 16: four booster-mission cards -> BoosterMissions.tsx (1050 -> 1011 cap)
+  'screens/customer/account/WalletScreen.tsx': 1011,
   // pass 5: LoginTrustFooter + its 2 icons out (1094 -> 1051)
   'screens/customer/auth/LoginOtpScreen.tsx': 1051,
   'screens/customer/discovery/UniversalSearchScreen.tsx': 907,
@@ -339,6 +340,9 @@ const I18N_BUDGET = {
   'screens/admin/CatalogReviewScreen.tsx': 2,
   'screens/customer/account/AccountComplianceScreen.tsx': 8,
   'screens/customer/account/PersonaWorkspace.tsx': 9,
+  // pass 16: mission copy is a data list inside the screen now, and the wider
+  // audit sees it — these four were always hardcoded, just never counted.
+  'screens/customer/account/WalletScreen.tsx': 4,
   'screens/customer/account/AddressBookScreen.tsx': 11,
   'screens/customer/account/InviteScreen.tsx': 9,
   'screens/customer/account/NameEditorModal.tsx': 2,

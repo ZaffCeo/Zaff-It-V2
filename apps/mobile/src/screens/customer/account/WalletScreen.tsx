@@ -42,6 +42,7 @@ import {
 
 import { styles } from './walletStyles';
 import { StreakTracker } from './StreakTracker';
+import { BoosterMissions, type MissionId, type MissionSpec } from './BoosterMissions';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
@@ -320,6 +321,83 @@ export const WalletScreen: React.FC = () => {
     })();
   }, [tierRetryTick]);
 
+  /*
+   * The four booster missions, as data. `t` is a function of the active language,
+   * so the titles have to be built at render time rather than hoisted to module
+   * scope — the same reason the persona cards keep their copy in the component.
+   */
+  const missions: MissionSpec[] = [
+    {
+      id: 'rate',
+      icon: 'star-outline',
+      iconColor: '#2563EB',
+      iconBg: 'rgba(37,99,235,0.14)',
+      title: 'Rate Order — photo review bonus',
+      subtitle: 'A rating with photo proof earns +15 Z-Coins',
+      cta: 'Rate Now',
+    },
+    {
+      id: 'refer',
+      icon: 'people-outline',
+      iconColor: '#16A34A',
+      iconBg: 'rgba(22,163,74,0.14)',
+      title: t.wlReferFriend,
+      subtitle: 'Share on WhatsApp — +100 Z-Coins when your friend places the first order',
+      cta: 'Invite',
+      darkCta: true,
+      ctaIcon: 'logo-whatsapp',
+      ctaIconColor: '#25D366',
+    },
+    {
+      id: 'threeStores',
+      icon: 'storefront-outline',
+      iconColor: BRAND_COLORS.goldenYellowPressed,
+      iconBg: 'rgba(255,199,3,0.16)',
+      title: t.wlOrderThreeStores,
+      subtitle: '', // replaced by the progress line
+      cta: 'Shop',
+      progress: { done: dukanCount, total: 3 },
+    },
+    {
+      id: 'parchi',
+      icon: 'receipt-outline',
+      iconColor: '#16A34A',
+      iconBg: 'rgba(22,163,74,0.14)',
+      title: t.wlUploadList,
+      subtitle: 'Build an order from a list — 20 Z-Coin bonus',
+      cta: 'Upload',
+    },
+  ];
+
+  /*
+   * Each mission does a different kind of "go": navigate, navigate-with-toast, or
+   * open a sheet on another screen. All three need this component's navigation and
+   * `setParchiRequestTick`, so the card stays presentational and this stays here.
+   */
+  const onMission = (id: MissionId) => {
+    switch (id) {
+      case 'rate':
+        navigation.navigate('AccountTab');
+        setToast('Open Orders and rate an order — coins are credited on delivery');
+        break;
+      case 'refer':
+        void Linking.openURL(
+          `https://wa.me/?text=${encodeURIComponent(
+            'Try Zaff-It — Makrana\u2019s own quick-commerce app. 25\u201330 minute delivery at mandi prices. Search Zaff-It on the Play Store.',
+          )}`,
+        );
+        setToast('WhatsApp opened — share the link to get 100 coins on your first order');
+        break;
+      case 'threeStores':
+        navigation.navigate('HomeTab');
+        break;
+      case 'parchi':
+        setParchiRequestTick(Date.now());
+        navigation.navigate('HomeTab');
+        break;
+    }
+  };
+
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: surface.background }]}>
       {/* Header — back + stacked title + live coin chip (Stitch) */}
@@ -594,130 +672,13 @@ export const WalletScreen: React.FC = () => {
 
         {/* Daily streak — own file, see StreakTracker.tsx */}
         <StreakTracker streakDays={streakDays} isLive={isLive} />
+        <BoosterMissions
+          missions={missions}
+          onAction={onMission}
+          tapHint={t.wlTapToComplete}
+          surface={surface}
+        />
 
-        {/* Earn Z-Coins Booster Missions — real actions */}
-        <View style={styles.sectionHeadRow}>
-          <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-            Earn Z-Coins Booster Missions
-          </Text>
-          <View style={styles.missionHintChip}>
-            <Text style={styles.missionHintText}>{t.wlTapToComplete}</Text>
-          </View>
-        </View>
-
-        {/* 1) Rate order */}
-        <View style={[styles.missionCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
-          <View style={[styles.missionIcon, { backgroundColor: 'rgba(37,99,235,0.14)' }]}>
-            <Ionicons name="star-outline" size={18} color="#2563EB" />
-          </View>
-          <View style={styles.missionMid}>
-            <Text style={[styles.missionTitle, { color: surface.textPrimary }]}>
-              Rate Order — photo review bonus
-            </Text>
-            <Text style={[styles.missionSub, { color: surface.textMuted }]}>
-              A rating with photo proof earns +15 Z-Coins
-            </Text>
-          </View>
-          <Pressable
-            onPress={() => {
-              navigation.navigate('AccountTab');
-              setToast('Open Orders and rate an order — coins are credited on delivery');
-            }}
-            accessibilityRole="button"
-            style={styles.missionBtn}
-          >
-            <Text style={styles.missionBtnText}>Rate Now</Text>
-          </Pressable>
-        </View>
-
-        {/* 2) Refer */}
-        <View style={[styles.missionCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
-          <View style={[styles.missionIcon, { backgroundColor: 'rgba(22,163,74,0.14)' }]}>
-            <Ionicons name="people-outline" size={18} color="#16A34A" />
-          </View>
-          <View style={styles.missionMid}>
-            <Text style={[styles.missionTitle, { color: surface.textPrimary }]}>
-              {t.wlReferFriend}
-            </Text>
-            <Text style={[styles.missionSub, { color: surface.textMuted }]}>
-              Share on WhatsApp — +100 Z-Coins when your friend places the first order
-            </Text>
-          </View>
-          <Pressable
-            onPress={() => {
-              void Linking.openURL(
-                `https://wa.me/?text=${encodeURIComponent(
-                  'Try Zaff-It — Makrana’s own quick-commerce app. 25–30 minute delivery at mandi prices. Search Zaff-It on the Play Store.',
-                )}`,
-              );
-              setToast('WhatsApp opened — share the link to get 100 coins on your first order');
-            }}
-            accessibilityRole="button"
-            style={[styles.missionBtn, { backgroundColor: BRAND_COLORS.charcoalBlack }]}
-          >
-            <Ionicons name="logo-whatsapp" size={13} color="#25D366" />
-            <Text style={[styles.missionBtnText, { color: BRAND_COLORS.pureWhite }]}>Invite</Text>
-          </Pressable>
-        </View>
-
-        {/* 3) Order from 3 dukans — real progress */}
-        <View style={[styles.missionCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
-          <View style={[styles.missionIcon, { backgroundColor: 'rgba(255,199,3,0.16)' }]}>
-            <Ionicons name="storefront-outline" size={18} color={BRAND_COLORS.goldenYellowPressed} />
-          </View>
-          <View style={styles.missionMid}>
-            <Text style={[styles.missionTitle, { color: surface.textPrimary }]}>
-              {t.wlOrderThreeStores}
-            </Text>
-            <Text style={[styles.missionSub, { color: surface.textMuted }]}>
-              {Math.min(dukanCount, 3)} of 3 completed
-              {dukanCount < 3 ? ' · Need more' : ' — done!'}
-            </Text>
-            <View style={[styles.missionTrack, { backgroundColor: surface.surface3 }]}>
-              <View
-                style={[
-                  styles.missionFill,
-                  {
-                    width: `${Math.min(100, Math.round((dukanCount / 3) * 100))}%`,
-                    backgroundColor: BRAND_COLORS.goldenYellow,
-                  },
-                ]}
-              />
-            </View>
-          </View>
-          <Pressable
-            onPress={() => navigation.navigate('HomeTab')}
-            accessibilityRole="button"
-            style={styles.missionBtn}
-          >
-            <Text style={styles.missionBtnText}>Shop</Text>
-          </Pressable>
-        </View>
-
-        {/* 4) Upload parchi — jumps to Home Parchi modal */}
-        <View style={[styles.missionCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
-          <View style={[styles.missionIcon, { backgroundColor: 'rgba(22,163,74,0.14)' }]}>
-            <Ionicons name="receipt-outline" size={18} color="#16A34A" />
-          </View>
-          <View style={styles.missionMid}>
-            <Text style={[styles.missionTitle, { color: surface.textPrimary }]}>
-              {t.wlUploadList}
-            </Text>
-            <Text style={[styles.missionSub, { color: surface.textMuted }]}>
-              Build an order from a list — 20 Z-Coin bonus
-            </Text>
-          </View>
-          <Pressable
-            onPress={() => {
-              setParchiRequestTick(Date.now());
-              navigation.navigate('HomeTab');
-            }}
-            accessibilityRole="button"
-            style={styles.missionBtn}
-          >
-            <Text style={styles.missionBtnText}>Upload</Text>
-          </Pressable>
-        </View>
 
         {/* Z-Coins Rewards Bazaar — Stitch filter chips */}
         <View
