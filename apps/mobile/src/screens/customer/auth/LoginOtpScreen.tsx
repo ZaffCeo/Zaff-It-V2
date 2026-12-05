@@ -30,15 +30,13 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
-import { LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n/types';
+import { LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n/types'; // labels for the picker
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
-import {
-} from '@/core/auth/otpAuth';
+import { describeEmailOtpError, EMAIL_OTP_LENGTH, SMS_OTP_LENGTH } from '@/core/auth/emailOtpErrors';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 import { CREAM_SHEET, GOLD, GOLD_DEEP, GREEN, INK, INK_SOFT } from './authPalette';
 import { LoginTrustFooter } from './LoginTrustFooter';
 import { styles } from './loginStyles';
-
 
 type Step = 'options' | 'phone' | 'otp';
 
@@ -47,11 +45,7 @@ type IconProps = { size?: number; color?: string };
 
 const PhoneIcon = ({ size = 15, color = INK }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Path
-      d="M7 2.5h10a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z"
-      stroke={color}
-      strokeWidth={1.7}
-    />
+    <Path d="M7 2.5h10a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z" stroke={color} strokeWidth={1.7} />
     <Path d="M10.5 18h3" stroke={color} strokeWidth={1.7} strokeLinecap="round" />
   </Svg>
 );
@@ -184,7 +178,7 @@ export const LoginOtpScreen: React.FC = () => {
   const otpRefs = useRef<Array<TextInput | null>>([]);
   const [otpBoxFocus, setOtpBoxFocus] = useState<number>(-1);
   // 6 digits for SMS, 8 for Supabase's default email template.
-  const otpLen = channel === 'email' ? 8 : 6;
+  const otpLen = channel === 'email' ? EMAIL_OTP_LENGTH : SMS_OTP_LENGTH;
   const [otpSlots, setOtpSlots] = useState<string[]>(() => Array<string>(6).fill(''));
   // Last code auto-submitted — a rejected wrong code stays remembered, so
   // correcting any digit (without deleting) re-arms auto-verify (CR minor fix).
@@ -244,12 +238,17 @@ export const LoginOtpScreen: React.FC = () => {
     try {
       const { error } = await supabase.auth.signInWithOtp({ email: addr });
       if (error) {
-        setErrorMsg(error.message);
+        /* Raw Supabase strings ("Email address not authorized") read as the
+         * customer's fault — map to actionable copy first (emailOtpErrors.ts). */
+        const copy = describeEmailOtpError(error);
+        setErrorMsg(copy.message);
+        if (copy.retryable) console.warn('[email-otp]', error.code ?? '', error.message);
+        /* A failure that retrying cannot fix must not start the 60s cooldown. */
+        if (!copy.retryable) setResendIn(0);
         return;
       }
       lastSubmittedRef.current = null;
-      // Supabase's email OTP default template sends EIGHT digits, not six.
-      setOtpSlots(Array<string>(8).fill(''));
+      setOtpSlots(Array<string>(EMAIL_OTP_LENGTH).fill(''));
       setStep('otp');
     } catch {
       setErrorMsg(t.errorGeneric);
