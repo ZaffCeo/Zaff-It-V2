@@ -372,7 +372,7 @@ const I18N_BUDGET = {
   'screens/customer/orders/ReturnRequestModal.tsx': 4,
   'screens/customer/orders/SupportTicketModal.tsx': 9,
   'screens/customer/orders/invoiceBill.ts': 7,
-  'screens/customer/services/LaundryScreen.tsx': 12,
+  'screens/customer/services/LaundryScreen.tsx': 0, // pass 22: 12 -> 0
   'screens/customer/services/MedicineScreen.tsx': 0, // pass 19: 21 strings -> medicine* keys
   'screens/customer/services/ServiceJobsScreen.tsx': 5,
   // pass 14: the two modal forms moved to PostJobModal/ProviderApplyModal, and

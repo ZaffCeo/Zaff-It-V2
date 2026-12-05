@@ -30,6 +30,7 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { useNavigation } from '@react-navigation/native';
+import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
@@ -55,20 +56,22 @@ type LaundryOrder = {
   updated_at: string;
 };
 
-const SLOTS: Array<{ key: string; label: string; icon: keyof typeof Ionicons.glyphMap }> = [
-  { key: 'today_evening', label: 'Today evening', icon: 'sunny-outline' },
-  { key: 'tomorrow_morning', label: 'Tomorrow morning', icon: 'partly-sunny-outline' },
-  { key: 'tomorrow_evening', label: 'Tomorrow evening', icon: 'moon-outline' },
+const slots = (t: ReturnType<typeof getTranslation>): Array<{ key: string; label: string; icon: keyof typeof Ionicons.glyphMap }> => [
+  { key: 'today_evening', label: t.ldTodayEvening, icon: 'sunny-outline' },
+  { key: 'tomorrow_morning', label: t.ldTomorrowMorning, icon: 'partly-sunny-outline' },
+  { key: 'tomorrow_evening', label: t.ldTomorrowEvening, icon: 'moon-outline' },
 ];
 
-const STATUS_META: Record<string, { label: string; icon: keyof typeof Ionicons.glyphMap; dark: string; light: string; chipDark: string; chipLight: string }> = {
-  pending_pickup: { label: 'Pickup pending — rider will be assigned', icon: 'time-outline', dark: STATUS_COLORS.warningBright, light: STATUS_COLORS.warningTextLight, chipDark: STATUS_COLORS.warningBgDark, chipLight: STATUS_COLORS.warningBgLight },
-  picked_up: { label: 'Picked up ✓', icon: 'checkmark-circle-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
+const statusMeta = (
+  t: ReturnType<typeof getTranslation>,
+): Record<string, { label: string; icon: keyof typeof Ionicons.glyphMap; dark: string; light: string; chipDark: string; chipLight: string }> => ({
+  pending_pickup: { label: t.ldStatusPending, icon: 'time-outline', dark: STATUS_COLORS.warningBright, light: STATUS_COLORS.warningTextLight, chipDark: STATUS_COLORS.warningBgDark, chipLight: STATUS_COLORS.warningBgLight },
+  picked_up: { label: t.ldStatusPickedUp, icon: 'checkmark-circle-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
   in_wash: { label: 'In wash', icon: 'water-outline', dark: STATUS_COLORS.warningBright, light: STATUS_COLORS.warningTextLight, chipDark: STATUS_COLORS.warningBgDark, chipLight: STATUS_COLORS.warningBgLight },
-  out_for_delivery: { label: 'On the way back', icon: 'bicycle-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
-  delivered: { label: 'Delivered ✓', icon: 'checkmark-done-outline', dark: STATUS_COLORS.success, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
+  out_for_delivery: { label: t.ldStatusReturning, icon: 'bicycle-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
+  delivered: { label: t.ldStatusDelivered, icon: 'checkmark-done-outline', dark: STATUS_COLORS.success, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
   cancelled: { label: 'Cancelled', icon: 'close-circle-outline', dark: STATUS_COLORS.errorBright, light: STATUS_COLORS.errorTextLight, chipDark: STATUS_COLORS.errorBgDark, chipLight: STATUS_COLORS.errorBgLight },
-};
+});
 
 const CATEGORY_LABELS: Record<RateItem['category'], string> = {
   regular: 'Wash and press (press included free)',
@@ -80,6 +83,7 @@ const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN')}`;
 
 export const LaundryScreen: React.FC = () => {
   const navigation = useNavigation<any>();
+  const t = getTranslation(useAppStore((s) => s.language));
   const userId = useAppStore((s) => s.userId);
   const zone = useAppStore((s) => s.zone);
   const selectedAddressId = useAppStore((s) => s.selectedAddressId);
@@ -165,7 +169,7 @@ export const LaundryScreen: React.FC = () => {
       }
       const res = data as { price_paise?: number; item_count?: number };
       setToast(
-        `Pickup booked — ${res?.item_count ?? ''} pieces · ${rupees(res?.price_paise ?? 0)} — rider ${SLOTS.find((s) => s.key === slot)?.label ?? ''} aayega`,
+        `Pickup booked — ${res?.item_count ?? ''} pieces · ${rupees(res?.price_paise ?? 0)} — rider ${slots(t).find((s) => s.key === slot)?.label ?? ''} aayega`,
       );
       setQtys({});
       setNotes('');
@@ -264,7 +268,7 @@ export const LaundryScreen: React.FC = () => {
           <View style={[styles.demoCard, { backgroundColor: surface.surface1 }]}>
             <Ionicons name="information-circle-outline" size={18} color={surface.textMuted} />
             <Text style={[styles.demoText, { color: surface.textMuted }]}>
-              Sign in to book a real pickup.
+              {t.ldSignInToBook}
             </Text>
           </View>
         )}
@@ -292,9 +296,9 @@ export const LaundryScreen: React.FC = () => {
         )}
 
         {/* Pickup slots */}
-        <Text style={[styles.sectionLabel, { color: surface.textMuted }]}>Preferred pickup time</Text>
+        <Text style={[styles.sectionLabel, { color: surface.textMuted }]}>{t.ldPreferredPickup}</Text>
         <View style={styles.slotRow}>
-          {SLOTS.map((s) => {
+          {slots(t).map((s) => {
             const active = slot === s.key;
             return (
               <Pressable
@@ -334,7 +338,7 @@ export const LaundryScreen: React.FC = () => {
             <Text style={[styles.totalLabel, { color: surface.textMuted }]}>Total (display)</Text>
             <Text style={[styles.totalValue, { color: surface.textPrimary }]}>{rupees(displayTotal)}</Text>
             <Text style={[styles.totalNote, { color: surface.textMuted }]}>
-              The final price is calculated from server rates
+              {t.ldFinalPriceNote}
             </Text>
           </View>
           <Pressable
@@ -347,15 +351,15 @@ export const LaundryScreen: React.FC = () => {
             ) : (
               <>
                 <Ionicons name="bag-check-outline" size={18} color={BRAND_COLORS.charcoalBlack} />
-                <Text style={styles.ctaText}>Book a pickup</Text>
+                <Text style={styles.ctaText}>{t.ldBookPickup}</Text>
               </>
             )}
           </Pressable>
         </View>
 
-        {/* My laundry */}
+        {/* {t.ldMyLaundry} */}
         <View style={styles.ordersHeader}>
-          <Text style={[styles.ordersTitle, { color: surface.textPrimary }]}>My laundry</Text>
+          <Text style={[styles.ordersTitle, { color: surface.textPrimary }]}>{t.ldMyLaundry}</Text>
           {orders.length > 0 && (
             <Text style={[styles.ordersCount, { color: surface.textMuted }]}>{orders.length} orders</Text>
           )}
@@ -366,7 +370,7 @@ export const LaundryScreen: React.FC = () => {
           </Text>
         )}
         {orders.map((o) => {
-          const meta = STATUS_META[o.status] ?? STATUS_META.pending_pickup;
+          const meta = statusMeta(t)[o.status] ?? statusMeta(t).pending_pickup;
           const chipColor = dark ? meta.chipDark : meta.chipLight;
           const fgColor = dark ? meta.dark : meta.light;
           const cancellable = o.status === 'pending_pickup';
@@ -391,7 +395,7 @@ export const LaundryScreen: React.FC = () => {
               </Text>
               <View style={styles.orderBottomRow}>
                 <Text style={[styles.orderMeta, { color: surface.textMuted }]}>
-                  {SLOTS.find((s) => s.key === o.pickup_slot)?.label ?? o.pickup_slot}
+                  {slots(t).find((s) => s.key === o.pickup_slot)?.label ?? o.pickup_slot}
                   {o.notes ? ` · ${o.notes}` : ''}
                 </Text>
                 {cancellable && (

@@ -384,4 +384,18 @@ export const en: TranslationDictionary = {
   pdLocalSourced: 'Local Shop Sourced',
   pdEasyReturns: 'Easy Returns',
 
+  // Laundry — Pass 22.
+  ldSignInToBook: 'Sign in to book a real pickup.',
+  ldPreferredPickup: 'Preferred pickup time',
+  ldFinalPriceNote: 'The final price is calculated from server rates',
+  ldBookPickup: 'Book a pickup',
+  ldMyLaundry: 'My laundry',
+  ldTodayEvening: 'Today evening',
+  ldTomorrowMorning: 'Tomorrow morning',
+  ldTomorrowEvening: 'Tomorrow evening',
+  ldStatusPending: 'Pickup pending — rider will be assigned',
+  ldStatusPickedUp: 'Picked up ✓',
+  ldStatusReturning: 'On the way back',
+  ldStatusDelivered: 'Delivered ✓',
+
 };

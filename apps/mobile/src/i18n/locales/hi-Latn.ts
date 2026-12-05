@@ -385,4 +385,18 @@ export const hiLatn: TranslationDictionary = {
   pdLocalSourced: 'Local dukan se',
   pdEasyReturns: 'Aasan returns',
 
+  // Laundry — Pass 22.
+  ldSignInToBook: 'Asli pickup book karne ke liye sign in karo.',
+  ldPreferredPickup: 'Pasandida pickup time',
+  ldFinalPriceNote: 'Final keemat server ke rates se tay hoti hai',
+  ldBookPickup: 'Pickup book karo',
+  ldMyLaundry: 'Meri laundry',
+  ldTodayEvening: 'Aaj shaam',
+  ldTomorrowMorning: 'Kal subah',
+  ldTomorrowEvening: 'Kal shaam',
+  ldStatusPending: 'Pickup baaki — rider assign hoga',
+  ldStatusPickedUp: 'Utha liya ✓',
+  ldStatusReturning: 'Wapas aa raha hai',
+  ldStatusDelivered: 'Pahunch gaya ✓',
+
 };

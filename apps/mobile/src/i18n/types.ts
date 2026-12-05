@@ -296,6 +296,20 @@ export interface TranslationDictionary {
   pdPolicyRefundSub: string;
   pdLocalSourced: string;
   pdEasyReturns: string;
+
+  // Laundry — Pass 22.
+  ldSignInToBook: string;
+  ldPreferredPickup: string;
+  ldFinalPriceNote: string;
+  ldBookPickup: string;
+  ldMyLaundry: string;
+  ldTodayEvening: string;
+  ldTomorrowMorning: string;
+  ldTomorrowEvening: string;
+  ldStatusPending: string;
+  ldStatusPickedUp: string;
+  ldStatusReturning: string;
+  ldStatusDelivered: string;
   wlExclusivePerks: string;
   wlPassbook: string;
   wlBackHome: string;
