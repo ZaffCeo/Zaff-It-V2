@@ -24,7 +24,7 @@ import {
 } from '@zaff-it/shared/tokens';
 import { formatPaise } from '@/store/useAppStore';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
-import type { CartFlight } from '@/core/navigation/useCartFlight';
+import type { CartFlight } from '@/core/cart/useCartFlight';
 import type { TranslationDictionary } from '@/i18n';
 import { PopInView, BouncePress } from '@/shared/ui';
 import { styles } from '@/features/home/homeStyles';

@@ -137,8 +137,24 @@ for (const f of files) {
   }
 }
 
+
+// 8. `core/` is plumbing, and plumbing rots into a junk drawer. The rule: a
+//    folder under core/ holds one concern, and its files are named for it.
+//    `core/navigation/` used to hold two whole dock implementations, the cart
+//    flight animation, thumbnail logic, notch geometry and the auto-hide hook —
+//    nine files, 2,900 lines, no way to tell what "navigation" meant.
+const CORE_FOLDER_MAX_FILES = 8;
+const CORE_FOLDER_MAX_LINES = 1400;
+for (const folder of new Set(files.filter((f) => f.rel.startsWith('core/')).map((f) => f.rel.split('/').slice(0, 2).join('/')))) {
+  const own = files.filter((f) => f.rel.split('/').slice(0, 2).join('/') === folder && f.rel.split('/').length === 3);
+  const lines = own.reduce((n, f) => n + f.src.replace(/\n$/, '').split('\n').length, 0);
+  if (own.length > CORE_FOLDER_MAX_FILES || lines > CORE_FOLDER_MAX_LINES) {
+    fail(folder + '/', `${own.length} files / ${lines} lines — split by concern (max ${CORE_FOLDER_MAX_FILES} files / ${CORE_FOLDER_MAX_LINES} lines, subfolders welcome)`);
+  }
+}
+
 if (problems.length === 0) {
-  console.log(`structure-check: OK — ${files.length} files, 7 rules`);
+  console.log(`structure-check: OK — ${files.length} files, 8 rules`);
   process.exit(0);
 }
 console.error(`structure-check: ${problems.length} problem(s)\n`);

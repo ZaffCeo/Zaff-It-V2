@@ -19,7 +19,7 @@
  * network call.
  *
  * FAILURE MODE — this is the important part:
- * Lottie here is purely decorative. Both usages in `PremiumTabBar` sit behind a
+ * Lottie here is purely decorative. Both usages in `StaffDock` sit behind a
  * gradient, a metal rim and a logo that already look correct on their own. So if
  * the WASM cannot load, we render NOTHING and fall back to that static design.
  * An animation must never be able to break the tab bar, block a tap, or crash

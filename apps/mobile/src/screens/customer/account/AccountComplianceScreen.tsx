@@ -43,7 +43,7 @@ import { registerPushToken, unregisterPushToken } from '@/integrations/notificat
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 import { ScreenBackChip } from '@/components/Chrome';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
-import { useBottomBarHeight } from '@/core/navigation/components/ZaffTabBar';
+import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import {
   ComingSoonCard,
   LinkRow,

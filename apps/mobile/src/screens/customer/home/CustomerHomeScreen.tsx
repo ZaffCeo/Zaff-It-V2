@@ -69,9 +69,9 @@ import { HomeHeader } from '@/features/home/components/HomeHeader';
 import { useParchi } from '@/features/home/hooks/useParchi';
 import { GridRow, ThemedRow, BannerRow } from '@/features/home/components/HomeRows';
 import type { SearchItem } from '@/components/SearchBar';
-import { useCartFlight } from '@/core/navigation/useCartFlight';
+import { useCartFlight } from '@/core/cart/useCartFlight';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
-import { useBottomBarHeight } from '@/core/navigation/components/ZaffTabBar';
+import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import type { CustomerTabParamList } from '@/navigation/types';
 
 

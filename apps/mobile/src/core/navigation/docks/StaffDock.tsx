@@ -1,5 +1,10 @@
 /**
- * ZaffTabBar — the floating "premium" navigation bar.
+ * StaffDock — the floating navigation bar for merchant and rider tabs.
+ *
+ * (File was `PremiumTabBar.tsx`. "Premium" described the look, not the job, and
+ * there are two docks in the app: this one for staff roles and `CustomerDock`
+ * for customers. Naming them by who sees them is the only naming that survives
+ * a redesign.)
  *
  * VISUAL SPEC (from the founder's reference, 2026-12-03)
  * -----------------------------------------------------
@@ -258,7 +263,7 @@ const ZaffDisc: React.FC<{
             // from the Pressable beneath it.
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
               <LocalLottie
-                source={require('../../assets/lottie/zaff-shimmer.json')}
+                source={require('../../../assets/lottie/zaff-shimmer.json')}
                 autoPlay
                 loop
                 style={styles.discLottie}
@@ -268,7 +273,7 @@ const ZaffDisc: React.FC<{
 
           <View style={styles.discContent} pointerEvents="none">
             <Image
-              source={require('../../../assets/zaff-logo-mark.png')}
+              source={require('../../../../assets/zaff-logo-mark.png')}
               style={styles.discLogo}
               resizeMode="contain"
               accessibilityIgnoresInvertColors
@@ -285,7 +290,7 @@ const ZaffDisc: React.FC<{
         <View pointerEvents="none" style={styles.discBurst}>
           <LocalLottie
             key={fireTick}
-            source={require('../../assets/lottie/zaff-indicator.json')}
+            source={require('../../../assets/lottie/zaff-indicator.json')}
             autoPlay
             loop={false}
             style={StyleSheet.absoluteFill}
@@ -527,7 +532,7 @@ const TabItem: React.FC<{
           {burstTick > 0 && !reduced ? (
             <View pointerEvents="none" style={styles.burst} key={burstTick}>
               <LocalLottie
-                source={require('../../assets/lottie/zaff-cart-burst.json')}
+                source={require('../../../assets/lottie/zaff-cart-burst.json')}
                 autoPlay
                 loop={false}
                 style={StyleSheet.absoluteFill}
@@ -558,7 +563,7 @@ const TabItem: React.FC<{
 
 /* ────────────────────────────  the bar  ──────────────────────────── */
 
-export const PremiumTabBar: React.FC<BottomTabBarProps> = ({
+export const StaffDock: React.FC<BottomTabBarProps> = ({
   state,
   descriptors,
   navigation,
@@ -915,4 +920,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default PremiumTabBar;
+export default StaffDock;

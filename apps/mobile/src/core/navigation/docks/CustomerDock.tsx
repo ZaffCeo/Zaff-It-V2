@@ -1,5 +1,8 @@
 /**
- * ZaffTabBar — the notched bottom navigation dock.
+ * CustomerDock — the notched bottom navigation dock for customer tabs.
+ *
+ * (File was `components/ZaffTabBar.tsx`. It is now one of two docks, so it is
+ * named for its audience. `StaffDock` is the merchant/rider bar.)
  *
  * ```
  *            ╭──────╮              ← 66dp gold disc, 30% proud of the bar
@@ -54,17 +57,18 @@ import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import * as Haptics from 'expo-haptics';
 import { SURFACE_CREAM, SURFACE_DARK, Z_INDEX } from '@zaff-it/shared/tokens';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
-import { TabBarItem, type TabVisual } from './TabBarItem';
-import { ZaffDisc } from './ZaffDisc';
+import { TabBarItem, type TabVisual } from '../components/TabBarItem';
+import { ZaffDisc } from '../components/ZaffDisc';
 import {
   DISC_SIZE,
   buildBarPath,
   notchGeometry,
 } from '../notchGeometry';
-import { StickyCartPill, type StickyCartPillProps } from './StickyCartPill';
-import { CartFlightLayer } from './CartFlightLayer';
+import { StickyCartPill, type StickyCartPillProps } from '@/core/cart/components/StickyCartPill';
+import { CartFlightLayer } from '@/core/cart/components/CartFlightLayer';
 import { resetScrollSignal, useScrollHiddenBar } from '../useScrollVisibility';
-import { isCartVisibleOn } from '../cartVisibility';
+import { isCartVisibleOn } from '@/core/cart/cartVisibility';
+import { DOCK_BAR_HEIGHT as BAR_HEIGHT } from '../useDockHeight';
 
 /* ─────────────────────────────── geometry ─────────────────────────────── */
 
@@ -78,7 +82,6 @@ import { isCartVisibleOn } from '../cartVisibility';
  * room. Shorter bars are supported (the geometry scales its dip rather than
  * cutting through), but this is the height the proportions were drawn for.
  */
-const BAR_HEIGHT = 88;
 
 
 
@@ -154,7 +157,7 @@ const tapHaptic = (style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackSt
 
 /* ─────────────────────────────── component ─────────────────────────────── */
 
-export interface ZaffTabBarProps extends BottomTabBarProps {
+export interface CustomerDockProps extends BottomTabBarProps {
   /**
    * Changes on every basket mutation. Forwarded to the pill so it pops in step
    * with the flight that is landing, and used as the flight layer's cue.
@@ -186,7 +189,7 @@ export interface ZaffTabBarProps extends BottomTabBarProps {
   tone?: 'cream' | 'dark';
 }
 
-export function ZaffTabBar({
+export function CustomerDock({
   state,
   descriptors,
   navigation,
@@ -195,7 +198,7 @@ export function ZaffTabBar({
   cartPulseKey,
   tone = 'cream',
   focusedRouteName,
-}: ZaffTabBarProps): React.ReactElement {
+}: CustomerDockProps): React.ReactElement {
   const reduced = usePrefersReducedMotion();
   /*
    * The pill's measured position, captured here and read by the flight layer so
@@ -652,23 +655,6 @@ const styles = StyleSheet.create({
   },
 });
 
-/**
- * How much bottom padding a screen needs so its last row clears the dock.
- *
- * The dock floats over the page (see the navigator's `tabBarStyle`), so it no
- * longer reserves a strip of the screen for itself — but it still covers the
- * bottom ~150dp while it is up, and the disc rises above the bar's own box. A
- * screen that just pads a fixed 96dp has its last row half-hidden behind the
- * dock, and the gap left over is what looks like an empty band.
- *
- * This is the same arithmetic the bar itself uses for its travel, so the two can
- * never disagree: bar height + disc rise + home indicator + a breathing gap.
- */
-export function useBottomBarHeight(): number {
-  const insets = useSafeAreaInsets();
-  const geo = useMemo(() => notchGeometry(1, BAR_HEIGHT), []);
-  return geo.discRise + BAR_HEIGHT + Math.max(insets.bottom, 8) + 16;
-}
 
 export { TAB_VISUALS, DISC_ROUTES, BAR_HEIGHT, BAR_GUTTER };
-export default ZaffTabBar;
+export default CustomerDock;

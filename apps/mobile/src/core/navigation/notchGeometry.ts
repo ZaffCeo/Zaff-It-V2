@@ -149,7 +149,7 @@ export function notchGeometry(
    * change the clearance between the cradle and the disc — the one relationship
    * the whole component exists to get right — so a bar too short to hold the
    * notch is a caller error, clamped to the bar height rather than silently
-   * re-proportioned. `ZaffTabBar` uses 88dp; the clamp exists so a mistake does
+   * re-proportioned. `CustomerDock` uses 88dp; the clamp exists so a mistake does
    * not produce a self-intersecting path.
    */
   /*

@@ -6,7 +6,7 @@ import {
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
-import { useBottomBarHeight } from '@/core/navigation/components/ZaffTabBar';
+import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';

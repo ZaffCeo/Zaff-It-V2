@@ -20,7 +20,7 @@
  * global, so this runs once at startup before any LottieView mounts.
  *
  * FAILURE MODE
- * If anything here throws, the tab bar still renders — `PremiumTabBar` already
+ * If anything here throws, the tab bar still renders — `StaffDock` already
  * treats Lottie as an enhancement (`discLottie` sits on top of a gradient that
  * looks correct on its own). We log and continue; an animation is never allowed
  * to block boot.

@@ -31,7 +31,7 @@ import { join } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..', 'src');
 const BAR = readFileSync(
-  join(ROOT, 'core', 'navigation', 'components', 'ZaffTabBar.tsx'),
+  join(ROOT, 'core', 'navigation', 'docks', 'CustomerDock.tsx'),
   'utf8',
 );
 
@@ -51,7 +51,7 @@ test('the dock keeps box-none on every layer that wraps the tab slots', () => {
   assert.equal(
     boxNone.length,
     4,
-    `ZaffTabBar must keep 4 pointerEvents="box-none" layers (wrap, stage, row, ` +
+    `CustomerDock must keep 4 pointerEvents="box-none" layers (wrap, stage, row, ` +
       `discAnchor) — found ${boxNone.length}. On web box-none is what re-enables ` +
       `the child slots; deleting one makes the whole dock untappable. ` +
       `See the header of this test before "fixing" it.`,

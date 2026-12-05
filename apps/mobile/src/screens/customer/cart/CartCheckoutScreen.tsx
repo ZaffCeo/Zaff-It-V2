@@ -46,7 +46,7 @@ import {
 import { EmptyCartPremium } from '@/components/EdgeStates';
 import { OrderPlacedCelebration } from '@/components/Celebration';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
-import { useBottomBarHeight } from '@/core/navigation/components/ZaffTabBar';
+import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import {
   FreeDeliveryProgressBar,
   SavingsChip,

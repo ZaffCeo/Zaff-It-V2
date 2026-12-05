@@ -98,6 +98,22 @@ isliye mapping ki:
 Tile data me hex **nahi** hota: `backdrop: 'sun' | 'sky' | 'blush'`. Test isko
 enforce karta hai (`category-tiles.test.ts` → "no tile carries a hardcoded colour").
 
+### Pass 4 — `core/navigation/` ka god-folder
+
+Ek folder, nau files, 2,900 lines, teen bilkul alag concerns:
+
+| Kya tha                                                             | Kahan gaya                                                                         |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `PremiumTabBar.tsx` (918)                                           | `docks/StaffDock.tsx` — merchant/rider ka bar                                      |
+| `components/ZaffTabBar.tsx` (674)                                   | `docks/CustomerDock.tsx` — customer ka bar                                         |
+| `useBottomBarHeight` (dock ke andar)                                | `useDockHeight.ts` — 6 screens ek number ke liye 674-line bar import kar rahi thin |
+| cart flight bus, thumbnails, visibility, 3 components (1,945 lines) | `core/cart/` — cart animation navigation ka concern nahi hai                       |
+
+Naam ka farq bhi theek kiya: "Premium" look bata raha tha, kaam nahi. Ab `CustomerDock`
+aur `StaffDock` — naam batata hai **kaun dekhta hai**.
+
+**Naya rule 8:** `core/<folder>/` me max 8 files / 1400 lines. God-folder ratchet.
+
 ### Modal nikaalne ka pattern (aage kisi bhi screen pe)
 
 1. Screen ke state me dekho modal kya padhta hai. Jo us modal ke _andar_ use hota
@@ -179,13 +195,31 @@ tha, uska pattern galat tha.
 
 ## 6. Jo abhi bhi bikhra hai (jaan-boojh kar chhoda)
 
-| Cheez                                          | Kyun chhoda                                                                                                                                                                                                                                                               |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/navigation/` vs `src/core/navigation/`    | Naam confusing hai par 44 imports hain. `navigation/` = routing (navigators, param types); `core/navigation/` = tab bar + cart animation. Rename karne se diff bada hogaa, faayda kam. Comment me likh diya.                                                              |
-| 6 screens 900+ lines ke                        | Sab measured aur **budgeted** hain (`scripts/check-structure.mjs`). Aaj badh nahi sakte, kam ho sakte hain. Sabse bada: `AccountComplianceScreen` 1367.                                                                                                                   |
-| 4 screens me 2–3 `<Modal>`                     | Wahi ratchet: `AccountCompliance` 3, `CustomerHome` 3, `AdminApprovals` 2, `Services` 2. Har ek ek-ek karke niklega.                                                                                                                                                      |
-| `PremiumKit` ek 912-line file me 13 components | Per-component split script se try kiya, style blocks duplicate ho gaye, revert kiya. Barrel (`shared/ui/index.ts`) public surface de deta hai, isliye abhi split ki **zaroorat nahi** — sirf tab karein jab kisi component ko alag rakhna ho. Hand-split, script se nahi. |
-| `features/*/types.ts` 4 files                  | Namespace theek hai (per-feature), par `kyc-types.ts` jaisa naam `types.ts` hona chahiye tha.                                                                                                                                                                             |
-| `i18n/uiText*` 4 catalogs                      | Duplicate nahi, alag system hai — upar section 4.                                                                                                                                                                                                                         |
+Ye list **measured** hai, andaaza nahi. Har number `scripts/check-structure.mjs`
+ke budget me pinned hai — matlab ye badh nahi sakte, sirf kam ho sakte hain.
+
+| Cheez                                        | Aaj ka number                                                                                      | Kyun chhoda                                                                                                                                                                                                    |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 5 screens 900+ lines ke                      | `AccountCompliance` 1199, `CartCheckout` 1196, `CustomerHome` 1181, `Wallet` 1104, `LoginOtp` 1093 | Sab budgeted. Har ek me 10–16 `useState`, 1–9 `useEffect` — matlab andar **kai concerns** hain, sirf lamba code nahi. Ek-ek karke nikalna hai.                                                                 |
+| 3 screens me 2–3 `<Modal>`                   | `CustomerHome` 3, `AdminApprovals` 2, `Services` 2                                                 | Modal khud chhote hain (36–97 lines), par **state** screen me hai. Isliye split karna = hook nikaalna + component nikaalna, dono. Pattern ready hai (section 3).                                               |
+| `UniversalSearch` 906 lines                  | 10 `useState`, 3 `useMemo`                                                                         | Search screen me query, filters, debounce, results aur history — sab ek jagah. Next target.                                                                                                                    |
+| `StaffDock` 923 lines                        | ek component, 4 sub-components andar                                                               | Split karna ho sakta hai (`disc`, `tab`, `pill`, `layer`), par ye **ek** hi cheez hai aur abhi chhoti lagti hai (ek bar). Pehle `CustomerDock`/`StaffDock` ka **duplication** dekho — dono alag hi hain.       |
+| `PremiumKit` 912 lines, 13 exports           | 6 hi imports hain poore app me                                                                     | Barrel (`shared/ui/index.ts`) public surface de deta hai. Split ki **zaroorat nahi** jab tak kisi component ko alag rakhna na ho. Hand-split, script se nahi (script se try kiya, style blocks duplicate hue). |
+| `features/*/types.ts` 4 files                | —                                                                                                  | Namespace theek hai (per-feature), par `kyc-types.ts` jaisa naam `types.ts` hona chahiye tha.                                                                                                                  |
+| `i18n/uiText*` 4 catalogs                    | —                                                                                                  | Duplicate nahi, alag system hai — section 4.                                                                                                                                                                   |
+| `components/Chrome.tsx` 545 lines, 9 exports | —                                                                                                  | Shared chrome (headers, back buttons). Abhi sirf clean hai, split ki zaroorat nahi.                                                                                                                            |
+
+### Screens ko split karne ka asli test
+
+Line count galat signal hai. Ye dekho:
+
+```bash
+# ek screen ke andar kitne alag concerns hain?
+grep -c "useState" <screen>   # > 10 = kai cheezein ek hi component me
+grep -c "<Modal" <screen>     # > 1  = poora sub-flow andar hai
+grep -c "useEffect" <screen>  # > 5  = data fetching + side effects mile hue
+```
+
+Teenon zyada = split karo. Sirf lines zyada = chhod do, wo bas lamba screen hai.
 
 Ye list jaan-boojh kar hai. "Bikhra hua" aur "bhool gaya" me farq hai.
