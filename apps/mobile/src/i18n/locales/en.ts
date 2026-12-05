@@ -335,4 +335,33 @@ export const en: TranslationDictionary = {
   medDelivered: 'Delivered ✓',
   medRejected: 'Pharmacy could not fulfil — refund due',
 
+  // Zaff Service — Pass 20. Includes the category hints, which were Hinglish
+  // on every locale before this (the English UI showed "Ghar, safai deep clean").
+  svcTitle: 'Zaff Service',
+  svcPostJob: 'Post a job',
+  svcNoJobs: 'No jobs posted yet',
+  svcNoQuotes: 'No quotes yet. Professionals need a little time to respond.',
+  svcHowItWorks: 'How Zaff Service works',
+  svcPostNewJob: 'Post a new service job',
+  svcBecomeProvider: 'Become a service provider',
+  svcOpenInbox: 'Open provider job inbox',
+  svcMarkSatisfy: 'Mark job Satisfy',
+  svcReportNoShow: 'Report provider no show',
+  svcCatRepair: 'Repair',
+  svcCatRepairHint: 'Electricity, plumbing, furniture',
+  svcCatCleaning: 'Cleaning',
+  svcCatCleaningHint: 'Home, deep cleaning',
+  svcCatAppliance: 'Appliance',
+  svcCatApplianceHint: 'Fan, AC, fridge, cooler',
+  svcCatTutoring: 'Tuition',
+  svcCatTutoringHint: 'Tuition and coaching at home',
+  svcCatBeauty: 'Beauty',
+  svcCatBeautyHint: 'Salon and grooming at home',
+  svcCatOther: 'Other',
+  svcCatOtherHint: 'Everything else',
+  svcStatusOpen: 'Fetching quotes',
+  svcStatusAccepted: 'Booking confirmed — payment is captured later',
+  svcStatusClosed: 'Satisfied ✓ — job complete',
+  svcStatusCancelled: 'Cancelled',
+
 };

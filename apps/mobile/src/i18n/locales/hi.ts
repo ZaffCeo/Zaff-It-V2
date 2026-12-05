@@ -330,4 +330,33 @@ export const hi: TranslationDictionary = {
   medDelivered: 'पहुँच गया ✓',
   medRejected: 'फार्मेसी पूरा नहीं कर सकी — रिफंड बाकी',
 
+  // Zaff Service — Pass 20. Includes the category hints, which were Hinglish
+  // on every locale before this (the English UI showed "Ghar, safai deep clean").
+  svcTitle: 'Zaff सर्विस',
+  svcPostJob: 'काम पोस्ट करें',
+  svcNoJobs: 'अभी कोई काम पोस्ट नहीं हुआ',
+  svcNoQuotes: 'अभी कोई कोटेशन नहीं। कारीगरों को जवाब देने में थोड़ा समय लगता है।',
+  svcHowItWorks: 'Zaff सर्विस कैसे काम करती है',
+  svcPostNewJob: 'नया काम पोस्ट करें',
+  svcBecomeProvider: 'सर्विस प्रोवाइडर बनें',
+  svcOpenInbox: 'प्रोवाइडर जॉब इनबॉक्स खोलें',
+  svcMarkSatisfy: 'काम पूरा — संतुष्ट',
+  svcReportNoShow: 'कारीगर नहीं आया — शिकायत करें',
+  svcCatRepair: 'मरम्मत',
+  svcCatRepairHint: 'बिजली, प्लंबिंग, फर्नीचर',
+  svcCatCleaning: 'सफाई',
+  svcCatCleaningHint: 'घर, गहरी सफाई',
+  svcCatAppliance: 'उपकरण',
+  svcCatApplianceHint: 'पंखा, AC, फ्रिज, कूलर',
+  svcCatTutoring: 'ट्यूशन',
+  svcCatTutoringHint: 'घर पर ट्यूशन और कोचिंग',
+  svcCatBeauty: 'ब्यूटी',
+  svcCatBeautyHint: 'घर पर सैलून और ग्रूमिंग',
+  svcCatOther: 'अन्य',
+  svcCatOtherHint: 'बाकी सब काम',
+  svcStatusOpen: 'कोटेशन आ रहे हैं',
+  svcStatusAccepted: 'बुकिंग पक्की — पैसा बाद में कटता है',
+  svcStatusClosed: 'संतुष्ट ✓ — काम पूरा',
+  svcStatusCancelled: 'रद्द',
+
 };

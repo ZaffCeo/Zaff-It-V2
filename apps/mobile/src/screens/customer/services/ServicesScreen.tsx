@@ -33,6 +33,7 @@ import { ProviderApplyModal } from './ProviderApplyModal';
 import type { ServiceCategory } from './serviceTypes';
 import { useNavigation } from '@react-navigation/native';
 import { useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 
 type ServiceRequest = {
@@ -53,21 +54,31 @@ type ServiceRequest = {
   created_at: string;
 };
 
-const CATEGORIES: ServiceCategory[] = [
-  { key: 'repair', label: 'Repair', icon: 'hammer-outline', hint: 'Bijli, plumbing, furniture' },
-  { key: 'cleaning', label: 'Cleaning', icon: 'sparkles-outline', hint: 'Ghar, safai deep clean' },
-  { key: 'appliance', label: 'Appliance', icon: 'tv-outline', hint: 'Fan, AC, fridge, cooler' },
-  { key: 'tutoring', label: 'Tuition', icon: 'book-outline', hint: 'Tuition and coaching at home' },
-  { key: 'beauty', label: 'Beauty', icon: 'cut-outline', hint: 'Salon, grooming ghar pe' },
-  { key: 'other', label: 'Other', icon: 'apps-outline', hint: 'Baaki sab kaam' },
+/**
+ * The six service categories, built from the active language.
+ *
+ * A function rather than a `const` because `t` changes at render time. Before
+ * Pass 20 these labels and hints were hardcoded English, and the hints were
+ * Hinglish on purpose — which meant a Marwari customer reading the Medicine
+ * screens in Marwari still got "Ghar, safai deep clean" here.
+ */
+const categories = (t: ReturnType<typeof getTranslation>): ServiceCategory[] => [
+  { key: 'repair', label: t.svcCatRepair, icon: 'hammer-outline', hint: t.svcCatRepairHint },
+  { key: 'cleaning', label: t.svcCatCleaning, icon: 'sparkles-outline', hint: t.svcCatCleaningHint },
+  { key: 'appliance', label: t.svcCatAppliance, icon: 'tv-outline', hint: t.svcCatApplianceHint },
+  { key: 'tutoring', label: t.svcCatTutoring, icon: 'book-outline', hint: t.svcCatTutoringHint },
+  { key: 'beauty', label: t.svcCatBeauty, icon: 'cut-outline', hint: t.svcCatBeautyHint },
+  { key: 'other', label: t.svcCatOther, icon: 'apps-outline', hint: t.svcCatOtherHint },
 ];
 
-const STATUS_META: Record<string, { label: string; icon: keyof typeof Ionicons.glyphMap; dark: string; light: string; chipDark: string; chipLight: string }> = {
-  open: { label: 'Fetching quotes', icon: 'time-outline', dark: STATUS_COLORS.warningBright, light: STATUS_COLORS.warningTextLight, chipDark: STATUS_COLORS.warningBgDark, chipLight: STATUS_COLORS.warningBgLight },
-  accepted: { label: 'Booking confirmed — payment is captured later', icon: 'shield-checkmark-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
-  closed: { label: 'Satisfied ✓ — job complete', icon: 'checkmark-done-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
-  cancelled: { label: 'Cancelled', icon: 'close-circle-outline', dark: STATUS_COLORS.errorBright, light: STATUS_COLORS.errorTextLight, chipDark: STATUS_COLORS.errorBgDark, chipLight: STATUS_COLORS.errorBgLight },
-};
+const statusMeta = (
+  t: ReturnType<typeof getTranslation>,
+): Record<string, { label: string; icon: keyof typeof Ionicons.glyphMap; dark: string; light: string; chipDark: string; chipLight: string }> => ({
+  open: { label: t.svcStatusOpen, icon: 'time-outline', dark: STATUS_COLORS.warningBright, light: STATUS_COLORS.warningTextLight, chipDark: STATUS_COLORS.warningBgDark, chipLight: STATUS_COLORS.warningBgLight },
+  accepted: { label: t.svcStatusAccepted, icon: 'shield-checkmark-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
+  closed: { label: t.svcStatusClosed, icon: 'checkmark-done-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
+  cancelled: { label: t.svcStatusCancelled, icon: 'close-circle-outline', dark: STATUS_COLORS.errorBright, light: STATUS_COLORS.errorTextLight, chipDark: STATUS_COLORS.errorBgDark, chipLight: STATUS_COLORS.errorBgLight },
+});
 
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN')}`;
 
@@ -79,6 +90,7 @@ export const ServicesScreen: React.FC = () => {
   const zone = useAppStore((s) => s.zone);
   // W29 P7: customer surfaces pinned to light-cream (delegated); dark branches resolve light
   const dark = false;
+  const t = getTranslation(useAppStore((s) => s.language));
   const surface = SURFACE_CREAM;
 
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
@@ -352,7 +364,7 @@ export const ServicesScreen: React.FC = () => {
           </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={[styles.title, { color: surface.textPrimary }]}>
-              Zaff Service
+              {t.svcTitle}
             </Text>
             <Text style={[styles.subtitle, { color: surface.textMuted }]}>
               {zone.city} · Verified pros · Secure booking
@@ -361,7 +373,7 @@ export const ServicesScreen: React.FC = () => {
           <Pressable
             onPress={() => setPostOpen(true)}
             accessibilityRole="button"
-            accessibilityLabel="Post a new service job"
+            accessibilityLabel={t.svcPostNewJob}
             style={styles.postBtn}
           >
             <LinearGradient
@@ -371,7 +383,7 @@ export const ServicesScreen: React.FC = () => {
               style={styles.postBtnGrad}
             >
               <Ionicons name="add" size={18} color="#121416" />
-              <Text style={styles.postBtnText}>Post a job</Text>
+              <Text style={styles.postBtnText}>{t.svcPostJob}</Text>
             </LinearGradient>
           </Pressable>
         </View>
@@ -394,7 +406,7 @@ export const ServicesScreen: React.FC = () => {
               setApplyOpen(true);
             }}
             accessibilityRole="button"
-            accessibilityLabel="Become a service provider"
+            accessibilityLabel={t.svcBecomeProvider}
             style={[styles.providerRow, { borderColor: surface.border }]}
           >
             <Ionicons name="ribbon-outline" size={18} color={BRAND_COLORS.goldenYellow} />
@@ -418,7 +430,7 @@ export const ServicesScreen: React.FC = () => {
           <Pressable
             onPress={() => navigation.navigate('ServiceJobs')}
             accessibilityRole="button"
-            accessibilityLabel="Open provider job inbox"
+            accessibilityLabel={t.svcOpenInbox}
             style={[styles.providerRow, { borderColor: surface.border }]}
           >
             <Ionicons name="briefcase-outline" size={18} color={BRAND_COLORS.goldenYellow} />
@@ -455,7 +467,7 @@ export const ServicesScreen: React.FC = () => {
           <View style={[styles.emptyCard, { borderColor: surface.border }]}>
             <Ionicons name="construct-outline" size={34} color={BRAND_COLORS.goldenYellow} />
             <Text style={[styles.emptyTitle, { color: surface.textPrimary }]}>
-              No jobs posted yet
+              {t.svcNoJobs}
             </Text>
             <Text style={[styles.emptyText, { color: surface.textMuted }]}>
               Tap Post a job for anything — a faulty fan, cleaning, tuition. Verified professionals quote within 30 minutes; pick the cheapest or best-rated.
@@ -463,7 +475,7 @@ export const ServicesScreen: React.FC = () => {
           </View>
         ) : (
           requests.map((r) => {
-            const meta = STATUS_META[r.status] ?? STATUS_META.open;
+            const meta = statusMeta(t)[r.status] ?? statusMeta(t).open;
             const openQuotes = r.quotes.filter((q) => q.status === 'open');
             const minPrice = openQuotes.length
               ? Math.min(...openQuotes.map((q) => q.price_paise))
@@ -475,12 +487,12 @@ export const ServicesScreen: React.FC = () => {
                 <View style={styles.jobTop}>
                   <View style={styles.jobCatWrap}>
                     <Ionicons
-                      name={(CATEGORIES.find((c) => c.key === r.category)?.icon ?? 'construct-outline') as keyof typeof Ionicons.glyphMap}
+                      name={(categories(t).find((c) => c.key === r.category)?.icon ?? 'construct-outline') as keyof typeof Ionicons.glyphMap}
                       size={15}
                       color={BRAND_COLORS.goldInkDeep}
                     />
                     <Text style={styles.jobCat}>
-                      {CATEGORIES.find((c) => c.key === r.category)?.label ?? r.category}
+                      {categories(t).find((c) => c.key === r.category)?.label ?? r.category}
                     </Text>
                   </View>
                   {chip(meta)}
@@ -567,7 +579,7 @@ export const ServicesScreen: React.FC = () => {
                 )}
                 {r.status === 'open' && openQuotes.length === 0 && (
                   <Text style={[styles.windowText, { color: surface.textMuted }]}>
-                    No quotes yet. Professionals need a little time to respond.
+                    {t.svcNoQuotes}
                   </Text>
                 )}
 
@@ -629,7 +641,7 @@ export const ServicesScreen: React.FC = () => {
       <PostJobModal
         visible={postOpen}
         onClose={() => setPostOpen(false)}
-        categories={CATEGORIES}
+        categories={categories(t)}
         category={postCat}
         onCategory={setPostCat}
         title={postTitle}
