@@ -11,13 +11,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
   View,
 } from 'react-native';
-import { Text, TextInput } from '@/components/LocalizedText';
+import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -33,6 +32,7 @@ import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/a
 import { formatPaise } from '@/store/useAppStore';
 import { ScreenBackChip } from '@/components/Chrome';
 import { styles } from './adminApprovalsStyles';
+import { RejectReasonDialog } from '@/features/admin/components/RejectReasonDialog';
 
 type VKind = 'seller' | 'rider' | 'service_provider';
 type VStatus = 'pending' | 'approved' | 'rejected';
@@ -798,82 +798,46 @@ export const AdminApprovalsScreen: React.FC = () => {
       </ScrollView>
 
       {/* Reject reason modal */}
-      <Modal visible={rejectFor !== null} transparent animationType="slide" onRequestClose={() => setRejectFor(null)}>
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
-            <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>Rejection reason</Text>
-              <Pressable onPress={() => setRejectFor(null)} accessibilityRole="button" accessibilityLabel="Close reject form">
-                <Ionicons name="close" size={22} color={surface.textMuted} />
-              </Pressable>
-            </View>
-            {!!rejectFor && (
-              <Text style={[styles.modalSub, { color: surface.textMuted }]}>
-                {rejectFor.display_name} ({KIND_META[rejectFor.kind].label}) — wajah applicant ko dikhegi
-              </Text>
-            )}
-            <TextInput
-              value={rejectNote}
-              onChangeText={setRejectNote}
-              placeholder="e.g. Driving licence photo was unclear — please resend"
-              placeholderTextColor={surface.textMuted}
-              multiline
-              style={[styles.noteInput, { color: surface.textPrimary, borderColor: surface.border }]}
-            />
-            {!!rejectErr && <Text style={styles.rejectErr}>{rejectErr}</Text>}
-            <Pressable
-              onPress={() => rejectFor && void decide(rejectFor, 'rejected', rejectNote.trim())}
-              disabled={busyId !== null}
-              accessibilityRole="button"
-              accessibilityLabel="Confirm rejection"
-              style={[styles.rejectConfirm, busyId !== null && { opacity: 0.6 }]}
-            >
-              {busyId === rejectFor?.id ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
-              ) : (
-                <Text style={styles.rejectConfirmText}>Reject confirm</Text>
-              )}
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
-      {/* Returns reject modal (wave 048/050) */}
-      <Modal visible={returnRejectFor !== null} transparent animationType="slide" onRequestClose={() => setReturnRejectFor(null)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setReturnRejectFor(null)}>
-          <Pressable style={[styles.modalCard, { backgroundColor: dark ? surface.surface1 : '#FFFFFF' }]} onPress={() => undefined}>
-            {!!returnRejectFor && (
-              <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
-                {returnRejectFor.order_number} return reject karna hai? Reason note me likho.
-              </Text>
-            )}
-            <TextInput
-              value={returnRejectNote}
-              onChangeText={setReturnRejectNote}
-              placeholder="Reason (e.g. do not reject without photo evidence)"
-              placeholderTextColor={surface.textMuted}
-              multiline
-              style={[styles.noteInput, { borderColor: surface.border, color: surface.textPrimary, backgroundColor: dark ? surface.surface2 : '#F6F7F9' }]}
-            />
-            {!!returnRejectErr && <Text style={[styles.rejectErr, { color: STATUS_COLORS.errorBright }]}>{returnRejectErr}</Text>}
-            <View style={{ flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.sm }}>
-              <Pressable style={[styles.rejectBtn, { borderColor: surface.border }]} onPress={() => setReturnRejectFor(null)}>
-                <Text style={[styles.rejectText, { color: surface.textSecondary }]}>Cancel</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.rejectConfirm, { opacity: returnBusyId ? 0.6 : 1 }]}
-                disabled={returnBusyId !== null}
-                onPress={() => returnRejectFor && void decideReturn(returnRejectFor, 'reject', returnRejectNote.trim() || 'Rejected by admin')}
-              >
-                {returnBusyId === returnRejectFor?.id ? (
-                  <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
-                ) : (
-                  <Text style={styles.rejectConfirmText}>Reject confirm</Text>
-                )}
-              </Pressable>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <RejectReasonDialog
+        visible={rejectFor !== null}
+        onClose={() => setRejectFor(null)}
+        subject={rejectFor ? `${rejectFor.display_name} (${KIND_META[rejectFor.kind].label})` : ''}
+        placeholder="e.g. Driving licence photo was unclear — please resend"
+        value={rejectNote}
+        onChangeText={setRejectNote}
+        error={rejectErr}
+        busy={busyId !== null}
+        onConfirm={() => rejectFor && void decide(rejectFor, 'rejected', rejectNote.trim())}
+      />
+
+      {/* Returns reject (wave 048/050) — same dialog, different subject line. */}
+      <RejectReasonDialog
+        visible={returnRejectFor !== null}
+        onClose={() => setReturnRejectFor(null)}
+        subject={
+          returnRejectFor
+            ? `${returnRejectFor.order_number} return`
+            : ''
+        }
+        title={
+          returnRejectFor
+            ? `${returnRejectFor.order_number} return reject karna hai? Reason note me likho.`
+            : 'Rejection reason'
+        }
+        placeholder="Reason (e.g. do not reject without photo evidence)"
+        value={returnRejectNote}
+        onChangeText={setReturnRejectNote}
+        error={returnRejectErr}
+        busy={returnBusyId !== null}
+        onConfirm={() =>
+          returnRejectFor &&
+          void decideReturn(
+            returnRejectFor,
+            'reject',
+            returnRejectNote.trim() || 'Rejected by admin',
+          )
+        }
+      />
 
       {toast && (
         <View style={styles.toast} pointerEvents="none">

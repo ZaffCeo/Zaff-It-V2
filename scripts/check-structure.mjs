@@ -112,7 +112,8 @@ const SCREEN_LINE_BUDGET = {
   'screens/customer/account/AccountComplianceScreen.tsx': 1146,
   // pass 5: PaymentSelector + ForgotRail out (1197 -> 1051)
   'screens/customer/cart/CartCheckoutScreen.tsx': 1051,
-  'screens/customer/home/CustomerHomeScreen.tsx': 1181,
+  // pass 6: ParchiSheet modal out (1181 -> 918)
+  'screens/customer/home/CustomerHomeScreen.tsx': 918,
   // pass 5: StreakTracker out, hardcoded hex -> semantic ramps (1105 -> 1050)
   'screens/customer/account/WalletScreen.tsx': 1050,
   // pass 5: LoginTrustFooter + its 2 icons out (1094 -> 1051)
@@ -140,8 +141,7 @@ for (const [relPath, budget] of Object.entries(SCREEN_LINE_BUDGET)) {
 //    Existing offenders are recorded so the rule can land today; the number may
 //    only go down. Splitting one is a good first PR for a new developer.
 const MULTI_MODAL_BUDGET = {
-  'screens/customer/home/CustomerHomeScreen.tsx': 3,
-  'screens/admin/AdminApprovalsScreen.tsx': 2,
+  'screens/customer/home/CustomerHomeScreen.tsx': 2,
   'screens/customer/services/ServicesScreen.tsx': 2,
 };
 for (const f of files) {
@@ -232,8 +232,8 @@ const HEX_BUDGET = {
   'features/catalogue/categoryTiles.ts': 3,
   'features/home/components/HomeHeader.tsx': 8,
   'features/home/homeStyles.ts': 10,
-  'screens/admin/AdminApprovalsScreen.tsx': 27,
-  'screens/admin/adminApprovalsStyles.ts': 7,
+  'screens/admin/AdminApprovalsScreen.tsx': 24,
+  'screens/admin/adminApprovalsStyles.ts': 4,
   'screens/admin/CatalogReviewScreen.tsx': 2,
   'screens/customer/account/AccountComplianceScreen.tsx': 2,
   'screens/customer/account/InviteScreen.tsx': 2,
@@ -249,7 +249,6 @@ const HEX_BUDGET = {
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 1,
   'screens/customer/discovery/ProductDetailScreen.tsx': 3,
   'screens/customer/discovery/UniversalSearchScreen.tsx': 1,
-  'screens/customer/home/CustomerHomeScreen.tsx': 4,
   'screens/customer/orders/invoiceBill.ts': 11,
   'screens/customer/orders/InvoiceModal.tsx': 1,
   'screens/customer/orders/RatingTipScreen.tsx': 1,
