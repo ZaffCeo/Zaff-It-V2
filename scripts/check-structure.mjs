@@ -115,7 +115,8 @@ const SCREEN_LINE_BUDGET = {
   // pass 5: PaymentSelector + ForgotRail out (1197 -> 1051)
   'screens/customer/cart/CartCheckoutScreen.tsx': 1051,
   // pass 6: ParchiSheet modal out (1181 -> 918)
-  'screens/customer/home/CustomerHomeScreen.tsx': 918,
+  // pass 14: CartPreviewSheet + ReplaceBasketModal out (918 -> 790)
+  'screens/customer/home/CustomerHomeScreen.tsx': 790,
   // pass 5: StreakTracker out, hardcoded hex -> semantic ramps (1105 -> 1050)
   'screens/customer/account/WalletScreen.tsx': 1050,
   // pass 5: LoginTrustFooter + its 2 icons out (1094 -> 1051)
@@ -143,8 +144,8 @@ for (const [relPath, budget] of Object.entries(SCREEN_LINE_BUDGET)) {
 //    Existing offenders are recorded so the rule can land today; the number may
 //    only go down. Splitting one is a good first PR for a new developer.
 const MULTI_MODAL_BUDGET = {
-  'screens/customer/home/CustomerHomeScreen.tsx': 2,
-  'screens/customer/services/ServicesScreen.tsx': 2,
+  // pass 14: PostJobModal + ProviderApplyModal extracted (2 -> 0), and
+  // CartPreviewSheet + ReplaceBasketModal out of CustomerHomeScreen (2 -> 0).
 };
 for (const f of files) {
   if (!/\/[A-Za-z]+Screen\.tsx$/.test(f.path)) continue;
@@ -256,7 +257,10 @@ const HEX_BUDGET = {
   'screens/customer/orders/RatingTipScreen.tsx': 1,
   'screens/customer/orders/RequestItScreen.tsx': 2,
   'screens/customer/services/ServiceJobsScreen.tsx': 4,
-  'screens/customer/services/ServicesScreen.tsx': 13,
+  // pass 14: modal markup (and its literals) moved to PostJobModal/ProviderApplyModal
+  'screens/customer/services/ServicesScreen.tsx': 6,
+  'screens/customer/services/PostJobModal.tsx': 4,
+  'screens/customer/services/ProviderApplyModal.tsx': 3,
   'screens/customer/support/zaffyChatStyles.ts': 1,
   'screens/merchant/MerchantAdsScreen.tsx': 14,
   'screens/merchant/merchantDashboardStyles.ts': 1,
@@ -350,7 +354,12 @@ const I18N_BUDGET = {
   'screens/customer/services/LaundryScreen.tsx': 5,
   'screens/customer/services/MedicineScreen.tsx': 15,
   'screens/customer/services/ServiceJobsScreen.tsx': 5,
-  'screens/customer/services/ServicesScreen.tsx': 19,
+  // pass 14: the two modal forms moved to PostJobModal/ProviderApplyModal, and
+  // their untranslated strings moved with them (19 -> 10 + 5 + 4).
+  'screens/customer/services/ServicesScreen.tsx': 10,
+  'screens/customer/home/CartPreviewSheet.tsx': 1,
+  'screens/customer/services/PostJobModal.tsx': 5,
+  'screens/customer/services/ProviderApplyModal.tsx': 4,
   'screens/customer/support/ZaffyChatScreen.tsx': 10,
   'screens/merchant/MerchantAdsScreen.tsx': 13,
   'screens/merchant/MerchantDashboardScreen.tsx': 16,

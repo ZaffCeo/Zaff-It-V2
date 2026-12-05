@@ -309,6 +309,40 @@ Yahi reason hai ki ye rules script me hain, dimaag me nahi.
 
 ---
 
+## 3.8 Rule 7 khatam — kisi screen me 2 modal nahi (Pass 14)
+
+Rule 7 kehta hai: **ek screen ek screen render kare.** Do `<Modal>` ek
+`*Screen.tsx` me hone ka matlab hai ki poora sub-flow galat file me reh raha hai.
+Pass 14 tak do screens par exemption thi; ab **zero**.
+
+| Screen | Pehle | Ab |
+| --- | --- | --- |
+| `ServicesScreen` | 814 lines, 2 modals | **676** + `PostJobModal` (147) + `ProviderApplyModal` (132) |
+| `CustomerHomeScreen` | 918 lines, 2 modals | **790** + `CartPreviewSheet` (150) + `ReplaceBasketModal` (60) |
+
+**State screen me hi rahi, ye soch kar:** `submitJob()` ko `postCat`/`postTitle`
+chahiye, aur `isProvider` poore screen ka render decide karta hai. Modal me state
+le jaana ek transaction ke do maalik bana deta. Modal sirf form hai — fields
+render karta hai, callback bulata hai. Tijori wahi jagah hai jahan behaviour tha.
+
+**Naya shared type file:** `services/serviceTypes.ts` — `ServiceCategory`
+(chip + icon) aur `ServiceOption` (apply form: sirf key + label). Ye jaan-boojh
+kar alag hain: provider "Plumbing" offer karta hai, "hammer glyph wala chip"
+nahi.
+
+**Cart row ka shape ab store se derived hai:** `CartPreviewItem` pehle apna `id`
+declare karta tha, jo `CartItem` me hota hi nahi (cart me per-product line hoti
+hai, `productId`). Ab `Pick<CartItem, ...>` hai — sheet ko pata hai wo kaunse
+6 field padhti hai, aur store me naam badle to compile fail hota hai.
+
+**Ek test migrate karna pada:** `customer-copy.test.ts` screen me
+`t.homeReplaceBasketCancel` dhoondhta tha. Ab string modal ko `labels` prop se
+jaati hai, to test dono aadhe check karta hai — screen **sahi key** bheje, aur
+modal **jo mila wohi** render kare. Sirf ek aadha check karne se wahi bug wapas
+aa sakta tha (generic key bhejna, ya modal ka hardcoded word).
+
+---
+
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:

@@ -4,15 +4,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import {
-  FlatList,
-  Image,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  View,
-} from 'react-native';
+import { FlatList, Platform, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
@@ -21,13 +13,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
-import { LinearGradient } from 'expo-linear-gradient';
-import {
-  BRAND_COLORS,
-  BRAND_GRADIENTS,
-  SURFACE_CREAM,
-  pickProductArt,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SURFACE_CREAM, pickProductArt } from '@zaff-it/shared/tokens';
 import {
   computeLocalCartTotalsPaise,
   formatPaise,
@@ -38,10 +24,7 @@ import {
 import { getTranslation } from '@/i18n';
 import { registerPushToken } from '@/integrations/notifications/push';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
-import {
-  EmptyState,
-  PrimaryButton,
-} from '@/components/StateViews';
+import { EmptyState } from '@/components/StateViews';
 import { WELCOME_OFFERS } from '@/components/welcomeOffersConfig';
 import {
   FALLBACK_STORES,
@@ -64,6 +47,8 @@ import {
 } from '@/features/home/catalogueLoader';
 import { shouldShowEmptyShelf } from '@/features/home/shelfState';
 import { styles } from '@/features/home/homeStyles';
+import { CartPreviewSheet } from './CartPreviewSheet';
+import { ReplaceBasketModal } from './ReplaceBasketModal';
 import { ParchiSheet } from './ParchiSheet';
 import { HomeHeader } from '@/features/home/components/HomeHeader';
 import { useParchi } from '@/features/home/hooks/useParchi';
@@ -728,104 +713,6 @@ export const CustomerHomeScreen: React.FC = () => {
         is it costing me?"). This sheet answers those two questions in place and
         leaves the real cart one tap away at the bottom.
       */}
-      <Modal
-        visible={cartPreviewOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setCartPreviewOpen(false)}
-      >
-        <Pressable
-          style={styles.modalOverlay}
-          onPress={() => setCartPreviewOpen(false)}
-          accessibilityRole="button"
-          accessibilityLabel="Close cart preview"
-        >
-          <Pressable
-            style={[styles.modalSheet, { backgroundColor: surface.canvasLowest }]}
-            onPress={(e) => e.stopPropagation()}
-          >
-            <View style={styles.modalGrabber} />
-
-            <View style={styles.cartPreviewHeader}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.cartPreviewTitle, { color: surface.textPrimary }]}>
-                  {totalCount} {t.itemsInCart}
-                </Text>
-                <Text style={[styles.cartPreviewSubtitle, { color: surface.textMuted }]}>
-                  {remainingForFreePaise > 0
-                    ? `${formatPaise(remainingForFreePaise)} more for FREE delivery`
-                    : 'FREE delivery unlocked'}
-                </Text>
-              </View>
-              <Text style={[styles.cartPreviewTotal, { color: surface.textPrimary }]}>
-                {formatPaise(totals.grandTotalPaise)}
-              </Text>
-            </View>
-
-            <ScrollView style={styles.cartPreviewList} showsVerticalScrollIndicator={false}>
-              {cartItems.map((item) => (
-                <View
-                  key={`${item.storeId}:${item.productId}`}
-                  style={[styles.cartPreviewRow, { borderBottomColor: surface.border }]}
-                >
-                  <View style={[styles.cartPreviewThumb, { backgroundColor: surface.surface2 }]}>
-                    {item.imageUrl ? (
-                      <Image
-                        source={{ uri: item.imageUrl }}
-                        style={styles.cartPreviewThumbImg}
-                        resizeMode="cover"
-                      />
-                    ) : (
-                      <Ionicons name="cube-outline" size={18} color={surface.textMuted} />
-                    )}
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text
-                      style={[styles.cartPreviewItemName, { color: surface.textPrimary }]}
-                      numberOfLines={1}
-                    >
-                      {item.name}
-                    </Text>
-                    <Text style={[styles.cartPreviewItemMeta, { color: surface.textMuted }]} numberOfLines={1}>
-                      {item.unitLabel} · {formatPaise(item.unitPricePaise)}
-                    </Text>
-                  </View>
-                  <Text style={[styles.cartPreviewQty, { color: surface.textPrimary }]}>
-                    ×{item.quantity}
-                  </Text>
-                  <Text style={[styles.cartPreviewLineTotal, { color: surface.textPrimary }]}>
-                    {formatPaise(item.unitPricePaise * item.quantity)}
-                  </Text>
-                </View>
-              ))}
-            </ScrollView>
-
-            <Pressable
-              onPress={() => {
-                setCartPreviewOpen(false);
-                navigation.navigate('CartTab');
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t.viewCartBtn}
-              style={({ pressed }) => [
-                styles.cartPreviewCta,
-                { opacity: pressed ? 0.92 : 1 },
-              ]}
-            >
-              <LinearGradient
-                colors={BRAND_GRADIENTS.gold}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.cartPreviewCtaGradient}
-              >
-                <Text style={styles.cartPreviewCtaText}>{t.viewCartBtn}</Text>
-                <Ionicons name="arrow-forward" size={18} color={BRAND_COLORS.charcoalBlack} />
-              </LinearGradient>
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
-
       {/* Home toast — real action feedback */}
       {homeToast ? (
         <View style={styles.homeToastWrap} pointerEvents="none">
@@ -864,53 +751,39 @@ export const CustomerHomeScreen: React.FC = () => {
         t={t}
       />
 
-      {/* Single-store switch modal */}
-      <Modal
+      <CartPreviewSheet
+        visible={cartPreviewOpen}
+        onClose={() => setCartPreviewOpen(false)}
+        onViewCart={() => {
+          setCartPreviewOpen(false);
+          navigation.navigate('CartTab');
+        }}
+        items={cartItems}
+        totalCount={totalCount}
+        grandTotalPaise={totals.grandTotalPaise}
+        remainingForFreePaise={remainingForFreePaise}
+        labels={{ itemsInCart: t.itemsInCart, viewCartBtn: t.viewCartBtn }}
+        surface={surface}
+      />
+
+      <ReplaceBasketModal
         visible={pendingSwitchItem !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setPendingSwitchItem(null)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View
-            style={[
-              styles.modalCard,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
-          >
-            <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
-              {t.homeReplaceBasketTitle}
-            </Text>
-            <Text style={[styles.modalBody, { color: surface.textMuted }]}>
-              {t.homeSingleStoreNote}
-              {t.homeReplaceBasketBody.replace(
-                '{store}',
-                pendingSwitchItem?.storeName ?? t.homeThisStore,
-              )}
-            </Text>
-            <View style={styles.modalActions}>
-              <PrimaryButton
-                label={t.homeReplaceBasketCancel}
-                variant="outline"
-                onPress={() => setPendingSwitchItem(null)}
-                mode="light"
-                style={styles.modalBtn}
-              />
-              <PrimaryButton
-                label={t.homeReplaceBasketConfirm}
-                onPress={() => {
-                  if (pendingSwitchItem !== null) {
-                    replaceCartWithItem(pendingSwitchItem);
-                  }
-                  setPendingSwitchItem(null);
-                }}
-                mode="light"
-                style={styles.modalBtn}
-              />
-            </View>
-          </View>
-        </View>
-      </Modal>
+        incomingStoreName={pendingSwitchItem?.storeName ?? null}
+        onCancel={() => setPendingSwitchItem(null)}
+        onConfirm={() => {
+          if (pendingSwitchItem !== null) replaceCartWithItem(pendingSwitchItem);
+          setPendingSwitchItem(null);
+        }}
+        labels={{
+          title: t.homeReplaceBasketTitle,
+          note: t.homeSingleStoreNote,
+          body: t.homeReplaceBasketBody,
+          thisStore: t.homeThisStore,
+          cancel: t.homeReplaceBasketCancel,
+          confirm: t.homeReplaceBasketConfirm,
+        }}
+        surface={surface}
+      />
 
     </SafeAreaView>
   );
