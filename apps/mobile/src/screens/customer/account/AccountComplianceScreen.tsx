@@ -21,6 +21,7 @@ import {
 } from '@zaff-it/shared/tokens';
 
 import { styles } from './styles';
+import { PersonaWorkspace } from './PersonaWorkspace';
 import { DeleteAccountModal } from './DeleteAccountModal';
 import { LegalModal } from './LegalModal';
 import { NameEditorModal } from './NameEditorModal';
@@ -836,191 +837,15 @@ export const AccountComplianceScreen: React.FC = () => {
         </SectionCard>
 
         {/* ── Persona workspace (earned roles only) ────────────────── */}
-        <SectionCard mode={mode} style={styles.groupCard}>
-          <Text style={[styles.groupTitle, { color: surface.textMuted }]}>
-            PERSONA WORKSPACE
-          </Text>
-
-          {/* Customer persona — always present */}
-          <View
-            style={[
-              styles.personaCard,
-              {
-                backgroundColor:
-                  role === 'customer' ? BRAND_COLORS.electricGreenSurface : surface.surface2,
-                borderColor: role === 'customer' ? BRAND_COLORS.electricGreen : surface.borderStrong,
-              },
-            ]}
-          >
-            <View style={styles.personaTopRow}>
-              <View style={[styles.personaIconWrap, { backgroundColor: surface.surface3 }]}>
-                <Ionicons name="home-outline" size={18} color={surface.textPrimary} />
-              </View>
-              <View style={styles.personaTitleCol}>
-                <Text style={[styles.personaTitle, { color: surface.textPrimary }]}>
-                  Customer / Personal Mode
-                </Text>
-                {role === 'customer' && (
-                  <View style={[styles.activePill, { backgroundColor: BRAND_COLORS.electricGreen }]}>
-                    <Ionicons name="checkmark" size={11} color={BRAND_COLORS.pureWhite} />
-                    <Text style={styles.activePillText}>CURRENTLY ACTIVE</Text>
-                  </View>
-                )}
-              </View>
-            </View>
-            <Text style={[styles.personaDesc, { color: surface.textSecondary }]}>
-              Daily groceries and errands from Makrana stores in 25–30 minutes — Zaff Kwick delivery, doorstep riders and Request-It errands.
-            </Text>
-          </View>
-
-          {/* Merchant persona — only if earned via registration */}
-          {myRoles.includes('merchant') && (
-            <View
-              style={[
-                styles.personaCard,
-                {
-                  backgroundColor:
-                    role === 'merchant' ? BRAND_COLORS.goldSoft : surface.surface2,
-                  borderColor: role === 'merchant' ? BRAND_COLORS.goldBorder : surface.borderStrong,
-                },
-              ]}
-            >
-              <View style={styles.personaTopRow}>
-                <View style={[styles.personaIconWrap, { backgroundColor: surface.surface3 }]}>
-                  <Ionicons name="storefront-outline" size={18} color={BRAND_COLORS.goldenYellow} />
-                </View>
-                <View style={styles.personaTitleCol}>
-                  <Text style={[styles.personaTitle, { color: surface.textPrimary }]}>
-                    Business and store partner
-                  </Text>
-                  {role === 'merchant' ? (
-                    <View style={[styles.activePill, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
-                      <Ionicons name="checkmark" size={11} color={BRAND_COLORS.charcoalBlack} />
-                      <Text style={[styles.activePillText, { color: BRAND_COLORS.charcoalBlack }]}>
-                        CURRENTLY ACTIVE
-                      </Text>
-                    </View>
-                  ) : (
-                    <Text style={[styles.personaSub, { color: surface.textSecondary }]}>
-                      {myMerchantName ?? 'Verified'}
-                    </Text>
-                  )}
-                </View>
-              </View>
-              {myStore ? (
-                <Text style={[styles.personaDesc, { color: surface.textSecondary }]}>
-                  {myStore.name} · {myStore.isOpen ? 'OPEN' : 'CLOSED'}
-                  {myStore.opensAt && myStore.closesAt
-                    ? ` · ${myStore.opensAt}–${myStore.closesAt}`
-                    : ''}
-                </Text>
-              ) : (
-                <Text style={[styles.personaDesc, { color: surface.textSecondary }]}>
-                  Store setup pending — add your details in the Store tab.
-                </Text>
-              )}
-              {role !== 'merchant' && (
-                <Pressable
-                  onPress={() => setRole('merchant')}
-                  accessibilityRole="button"
-                  style={[styles.personaSwitchBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}
-                >
-                  <Ionicons name="swap-horizontal" size={15} color={BRAND_COLORS.charcoalBlack} />
-                  <Text style={[styles.personaSwitchText, { color: BRAND_COLORS.charcoalBlack }]}>
-                    Switch in the merchant app
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-          )}
-
-          {/* Rider persona — only if granted */}
-          {myRoles.includes('rider') && (
-            <View
-              style={[
-                styles.personaCard,
-                {
-                  backgroundColor: role === 'rider' ? BRAND_COLORS.electricGreenSurface : surface.surface2,
-                  borderColor: role === 'rider' ? BRAND_COLORS.electricGreen : surface.borderStrong,
-                },
-              ]}
-            >
-              <View style={styles.personaTopRow}>
-                <View style={[styles.personaIconWrap, { backgroundColor: surface.surface3 }]}>
-                  <Ionicons name="bicycle-outline" size={18} color={surface.textPrimary} />
-                </View>
-                <View style={styles.personaTitleCol}>
-                  <Text style={[styles.personaTitle, { color: surface.textPrimary }]}>
-                    Delivery Partner / Rider
-                  </Text>
-                  {role === 'rider' && (
-                    <View style={[styles.activePill, { backgroundColor: BRAND_COLORS.electricGreen }]}>
-                      <Ionicons name="checkmark" size={11} color={BRAND_COLORS.pureWhite} />
-                      <Text style={styles.activePillText}>CURRENTLY ACTIVE</Text>
-                    </View>
-                  )}
-                </View>
-              </View>
-              <Text style={[styles.personaDesc, { color: surface.textSecondary }]}>
-                Handle trip dispatches, per-drop incentives and COD vault reconciliation.
-              </Text>
-              {role !== 'rider' && (
-                <Pressable
-                  onPress={() => setRole('rider')}
-                  accessibilityRole="button"
-                  style={[styles.personaSwitchBtn, { backgroundColor: BRAND_COLORS.electricGreen }]}
-                >
-                  <Ionicons name="swap-horizontal" size={15} color={BRAND_COLORS.pureWhite} />
-                  <Text style={[styles.personaSwitchText, { color: BRAND_COLORS.pureWhite }]}>
-                    Switch in rider mode
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-          )}
-
-          {/* Admin persona — only if granted (never shown to normal users) */}
-          {myRoles.includes('admin') && (
-            <View
-              style={[
-                styles.personaCard,
-                {
-                  backgroundColor: role === 'admin' ? BRAND_COLORS.electricGreenSurface : surface.surface2,
-                  borderColor: role === 'admin' ? BRAND_COLORS.electricGreen : surface.borderStrong,
-                },
-              ]}
-            >
-              <View style={styles.personaTopRow}>
-                <View style={[styles.personaIconWrap, { backgroundColor: surface.surface3 }]}>
-                  <Ionicons name="shield-checkmark-outline" size={18} color={surface.textPrimary} />
-                </View>
-                <View style={styles.personaTitleCol}>
-                  <Text style={[styles.personaTitle, { color: surface.textPrimary }]}>
-                    Admin Control Tower
-                  </Text>
-                  {role === 'admin' && (
-                    <View style={[styles.activePill, { backgroundColor: BRAND_COLORS.electricGreen }]}>
-                      <Ionicons name="checkmark" size={11} color={BRAND_COLORS.pureWhite} />
-                      <Text style={styles.activePillText}>CURRENTLY ACTIVE</Text>
-                    </View>
-                  )}
-                </View>
-              </View>
-              {role !== 'admin' && (
-                <Pressable
-                  onPress={() => setRole('admin')}
-                  accessibilityRole="button"
-                  style={[styles.personaSwitchBtn, { backgroundColor: BRAND_COLORS.charcoalBlack }]}
-                >
-                  <Ionicons name="swap-horizontal" size={15} color={BRAND_COLORS.goldenYellow} />
-                  <Text style={[styles.personaSwitchText, { color: BRAND_COLORS.goldenYellow }]}>
-                    Open admin console
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-          )}
-        </SectionCard>
+        <PersonaWorkspace
+          mode={mode}
+          heldRoles={myRoles}
+          activeRole={role}
+          onSwitch={setRole}
+          merchantName={myMerchantName}
+          store={myStore}
+          surface={surface}
+        />
 
         {/* ── Business banner (no merchant persona yet) ─────────────── */}
         {!myRoles.includes('merchant') && (
