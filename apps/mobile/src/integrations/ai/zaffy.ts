@@ -22,8 +22,14 @@ export interface ZaffyChatResult {
   conversation_id: string | null;
   proposals: ZaffyProposal[];
   tool_trace: Array<{ tool: string; ok: boolean; write: boolean }>;
-  provider: string;
-  model: string;
+  /**
+   * Provider/model are internal. The edge function stopped sending them in
+   * Pass 10: Zaffy is Zaffy to the customer, and a payload field is a leak
+   * surface (see IDENTITY in the assistant's system prompt). Still parsed when
+   * present because an older deployed function may send them during a rollout.
+   */
+  provider?: string;
+  model?: string;
   mode: 'user' | 'anon';
   role: string;
   /** true = sab AI providers down the; reply honest "busy" message hai (v17). */

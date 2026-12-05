@@ -88,7 +88,8 @@ relevant hain (customer = 6 tools, merchant = 11, admin = 9).
 | --- | --- | --- |
 | **Groq** `gpt-oss-120b` | 1,000 req/day, 200k tokens/day (org-wide) | ❌ 1/3 |
 | **Groq** `gpt-oss-20b` | 1,000 req/day (alag bucket, per model) | ❌ |
-| **Gemini** Flash free | RPM/RPD Google publish nahi karta; community readings 5–15 RPM, 20–500 RPD | ❌ bahut kam |
+| **Gemini 3.8 Flash** free | ~5 RPM / **20 RPD** per project | ❌ |
+| **Gemini 3.5 Flash-Lite** free | ~15 RPM / **500 RPD** per project | ⚠️ partial |
 | **OpenRouter** free models | ~50 req/day (no credit) / 1,000 req/day (10 credit) | ❌ |
 
 **Seedha jawab: 10k registered / ~750 daily Zaffy users free tier me nahi
@@ -103,6 +104,11 @@ usme bhi spike (shaam 7–9 baje) aayega jab RPM limit pehle tootegi.
 | **B. Free + paid overflow (Groq Developer)** | ~$3–8 (₹250–700) | 250k tokens/min, 1,000 RPM | 10k users aaram se |
 | **C. Gemini paid tier** | ~$5–15 | bahut zyada | 50k+ |
 | **D. Self-hosted small model** | VPS ₹800+/mo | latency zyada, quality kam Hinglish/Marwari me | ❌ recommend nahi |
+
+**Zaffy ka default ab Gemini free hai** — `gemini-3.8-flash` (quality) aur
+`gemini-3.5-flash-lite` (cheap). Isliye Lite ka 500/din ka bucket important hai:
+routing ke baad zyadatar traffic cheap tier me jaati hai, aur 20/din wala Flash
+bucket sirf grounded answers khaata hai. Groq uske baad fallback hai.
 
 **Mera recommendation: B.** Pilot ke pehle mahine A (₹0) se chalao — 200–300
 daily users tak theek hai. Jaise hi din me 1,000 calls cross ho, Groq Developer
@@ -143,18 +149,78 @@ configured` aaye to key nahi lagi, `429` aaye to quota khatam.
 
 ---
 
-## 5. Cost aur bhi kam karne ke 3 tareeke (aage)
+## 5. Cache kahan rehta hai — teen parat
 
-1. **Answer cache** — "delivery charge kitna hai", "shop timing" jaise sawaal
-   roz 100 baar aate hain. Ek `zaffy_answer_cache` table (query_hash → reply,
-   24h TTL) se inme **zero** model calls lagte. Anuman: 15–20% queries.
-2. **Prompt caching** — OpenAI-compat providers repeated system prompt par
-   discount dete hain. System prompt abhi har call me jaata hai; Groq cached
-   tokens ko limit me nahi ginta (docs me likha hai). Iska seedha fayda hai.
-3. **Streaming off rakho** — abhi non-stream hai, jo cost ke liye acha hai
-   (streaming se pura answer generate hota hai chahe user padhna band kar de).
+Sawaal "cache kahan rahega" ka jawab teen jagah hai, aur teeno ka kaam alag hai.
+Order matter karta hai: jo pehle mil jaaye, wahi sasta.
 
----
+### Parat 1 — Likhi hui FAQ (`supabase/functions/_shared/faq.ts`)
+
+**Yahan kuch store nahi hota** — ye code me likhe jawab hain. Delivery ₹20,
+₹199+ free, COD, medicine ₹69/₹99. Sabse sasta raasta: na model call, na
+database. Bas ek string match.
+
+Kyun pehle yahi: pilot ke day one par runtime cache **khaali** hota hai. Pehla
+customer "delivery charge kitna hai" poochhega aur model call dega — tab tak.
+FAQ in sawaalon ko din 1 se hi free kar deti hai.
+
+Aur matching normalised tokens par hoti hai, exact text par nahi. Isliye ye
+teeno ek hi jawab paate hain:
+
+```
+delivery charge kitna hai
+delivery ka charge?
+डिलीवरी चार्ज कितना है
+```
+
+**Numbers kaise sahi rehte hain:** answers migration SQL se copy nahi kiye — wo
+`zaffy-faq.test.ts` se *check* hote hain. Test `004_seed_makrana.sql` aur
+`069_medicine_delivery.sql` padhta hai; fee badle to test fail hota hai. Bina
+test wala number prose me sad jaata hai.
+
+### Parat 2 — Runtime cache (`zaffy_answer_cache` table)
+
+Supabase Postgres me. Ye **FAQ se aage** ke sawaalon ke liye hai jo din me
+badalte nahi: "aata ka daam", "ghar tak aata aata hai kya".
+
+- **Key:** `sha-style hash(question + language + role)` — same sawaal, same
+  jawab, ek hi row.
+- **TTL:** 12 ghante (shop facts ghante par badalte hain, minute par nahi).
+- **Kahan:** `infrastructure/database/070_zaffy_answer_cache.sql`.
+- **Kaun padh sakta hai:** koi client nahi. RLS on + zero policies = deny-all.
+  Sirf edge function `service_role` se `zaffy_cache_lookup()` RPC ke through.
+
+### Parat 3 — Model ke andar (provider-side)
+
+Groq/Google apne aap repeated system prompt par cache lagate hain. Hamein kuch
+nahi karna, par isliye system prompt **sthir** rakha gaya hai (date ke alawa) —
+badalte prompt ka cache miss hota hai.
+
+### Kya kabhi cache NAHI hota (ye rule sabse important hai)
+
+| Kya | Kyun |
+| --- | --- |
+| Order status, wallet, cart, address | Ye *us* user ka data hai. Cache kiya to doosre ko chala jaayega. |
+| Tool loop se nikla koi bhi jawab | Wo is user ke row par grounded tha. |
+| Action proposal wala jawab | Adhoora transaction hai. |
+| "Provider down" ka jawab | Outage poore TTL ke liye pin ho jaayega. |
+| Merchant/admin ke jawab | Role-scoped hote hain. |
+
+Guard `_shared/answerCache.ts` me hai aur `zaffy-cache.test.ts` use test karta
+hai — kyunki cache bug UI me dikhta nahi, sirf galat data dikhta hai.
+
+**Total bachat ka andaza:** FAQ ~15% (day 1 se), runtime cache ~5–10% (kuch din
+me bharta hai), prompt caching ~10% tokens. Milkar ~25–30% calls bachti hain.
+
+### Parat 2 ko aur aage badhane ke 2 tareeke
+
+1. **Semantic matching** — "delivery ka charge" aur "delivery fee kitni" abhi
+   do keys hain. Embeddings se ek ho sakte hain, par ye ek naya provider
+   (embeddings bhi free tier me limit khaate hain) aur complexity laata hai.
+   Pilot ke liye exact-hash kaafi hai; 10k users par sochna chahiye.
+2. **Pre-seed from real asks** — pehle mahine ke `zaffy_messages` se top 50
+   sawaal nikaalo aur unhe `faq.ts` me daal do. Ye sabse zyada fayda dega
+   kyunki wo sawaal *asli* hain, anuman nahi.
 
 ## 6. Kya monitoring chahiye
 
