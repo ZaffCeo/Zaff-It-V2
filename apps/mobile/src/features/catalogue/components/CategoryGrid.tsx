@@ -32,6 +32,7 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   BRAND_COLORS,
   BRAND_GRADIENTS,
+  SEMANTIC_RAMPS,
   SURFACE_CREAM,
   SURFACE_DARK,
 } from '@zaff-it/shared/tokens';
@@ -45,6 +46,25 @@ import { cardWidthFor, styles } from './categoryGridStyles';
 
 export type CategoryDensity = 'compact' | 'full';
 
+/** Per-tier accent. The disc colour is the only thing that changes. */
+export interface TierAccent {
+  disc: string;
+  ink: string;
+}
+
+/**
+ * Kwick is the brand: gold, "we have it, it is coming now".
+ *
+ * Same Day deliberately is *not* gold. Two tiers tinted the same read as one tier
+ * with a heading; the customer then treats a 2-hour tile as if it were a 25-minute
+ * one and is disappointed at checkout. Blue is the app's neutral "planned" accent
+ * (`SEMANTIC_RAMPS.info`), so the promise and the colour agree.
+ */
+export const TIER_ACCENTS: Record<'kwick' | 'same-day', TierAccent> = {
+  kwick: { disc: BRAND_COLORS.goldenYellowLight, ink: BRAND_COLORS.charcoalBlack },
+  'same-day': { disc: SEMANTIC_RAMPS.info.surface, ink: SEMANTIC_RAMPS.info.textOnSurface },
+};
+
 export interface CategoryGridProps {
   tiles: CategoryTile[];
   density: CategoryDensity;
@@ -53,22 +73,50 @@ export interface CategoryGridProps {
   onSelectTile: (tile: CategoryTile) => void;
   onRequestIt?: () => void;
   /**
+   * Which tier this grid belongs to. Only the accent differs — the card layout is
+   * identical, because a customer should not have to relearn the card when they
+   * move between tiers.
+   */
+  accent?: TierAccent;
+  /**
    * Card width override, for a caller that genuinely wants a fixed card. The
-   * default is fluid (`CARD_BASIS`), which keeps the grid four across at any
-   * container width — pixel widths broke on the web export.
+   * default is fluid (measured), which keeps the grid four across at any container
+   * width — pixel widths broke on the web export.
    */
   cardWidth?: number;
 }
 
+/**
+ * One category card: artwork on top, then a footer of gold icon disc + label +
+ * chevron. That footer is the reference design's whole signature — the gold disc
+ * anchors the eye, the chevron says "this opens something", and the two-line
+ * label is what makes "Fresh Fruits & Vegetables" fit without a truncation.
+ *
+ * The disc used to sit on the artwork at 16pt. At four-across on a 414pt phone a
+ * card is ~91pt wide; a legible disc needs ~24pt, and on the artwork it either
+ * covers the product or shrinks to a dot. Moving it into the footer is what makes
+ * it read at this size.
+ */
 const CategoryCard: React.FC<{
   item: CategoryTile;
   density: CategoryDensity;
   width: number;
+  /** Tier this card belongs to — drives the accent, so the two tiers differ. */
+  accent: TierAccent;
   onPress: (item: CategoryTile) => void;
-}> = ({ item, density, width, onPress }) => {
+}> = ({ item, density, width, accent, onPress }) => {
   const surface = SURFACE_CREAM;
   const live = !NOT_LIVE_TILE_IDS.has(item.id);
   const compact = density === 'compact';
+  const size = compact ? 'sm' : 'md';
+  /*
+   * The chevron is an affordance, not information — and at four-across on a phone
+   * a card is ~91pt wide, where a 9pt glyph plus its gap costs the label about six
+   * characters. That was the difference between "Fresh Fruits & Veg" and
+   * "Fresh Fruits...". So it appears only when the card can afford it (tablets,
+   * three-across shelves) and the label wins on phones.
+   */
+  const showChevron = !compact && width >= 104;
 
   return (
     <Pressable
@@ -77,56 +125,73 @@ const CategoryCard: React.FC<{
       accessibilityLabel={`${item.title.replace('\n', ' ')}${live ? '' : ', not available yet'}`}
       style={({ pressed }) => [
         styles.card,
-        { backgroundColor: surface.surface1, borderColor: surface.border },
-        { width },
+        { backgroundColor: surface.surface1, borderColor: surface.border, width },
         pressed && { transform: [{ scale: 0.97 }], opacity: 0.92 },
       ]}
     >
-      {/*
-        * Artwork area is a ratio of the card's own width, so it scales with the
-        * row instead of assuming a screen size. `aspectRatio` needs no measurement
-        * and survives the web export, a tablet, and a rotating device alike.
-        */}
-      <View style={[styles.cardImageWrap, { aspectRatio: compact ? 1.06 : 1.14 }]}>
+      {/* Artwork area is a ratio of the card's own width — no screen assumptions. */}
+      <View style={[styles.cardImageWrap, { aspectRatio: compact ? 1.0 : 1.08 }]}>
         <View
           style={[
             styles.pastelDisc,
-            { backgroundColor: PASTEL[item.backdrop], width: '68%', aspectRatio: 1 },
+            { backgroundColor: PASTEL[item.backdrop], width: '74%', aspectRatio: 1 },
           ]}
         />
         <Image
           source={item.image}
-          style={[styles.cardImage, !live && { opacity: 0.55 }]}
+          style={[styles.cardImage, !live && { opacity: 0.5 }]}
           resizeMode="contain"
           accessibilityIgnoresInvertColors
         />
         {!live ? (
           <View style={[styles.soonBadge, { backgroundColor: surface.surface2 }]}>
-            <Ionicons name="time-outline" size={10} color={surface.textMuted} />
+            <Ionicons name="time-outline" size={compact ? 8 : 9} color={surface.textMuted} />
           </View>
         ) : null}
+
+        {/*
+          * The gold disc sits on the artwork, bottom-left (the reference's own
+          * position). It used to be in the footer — which on a 87pt card left the
+          * label only 55pt, enough for "ReSha Modest..." but never for
+          * "Fresh Fruits & Veg". Overlaying it costs no text width, because the
+          * artwork above it is a picture, not a line of type.
+          */}
         <View
           style={[
-            styles.cardIconDisc,
-            { backgroundColor: live ? BRAND_COLORS.goldenYellowLight : surface.surface3 },
+            styles.cardDiscOnArt,
+            size === 'md' && styles.cardDiscOnArtMd,
+            { backgroundColor: live ? accent.disc : surface.surface3 },
           ]}
         >
           <Ionicons
             name={item.icon}
-            size={9}
-            color={live ? BRAND_COLORS.charcoalBlack : surface.textMuted}
+            size={compact ? 10 : 12}
+            color={live ? accent.ink : surface.textMuted}
           />
         </View>
       </View>
 
-      {/* Two lines at both densities — see cardTitleCompact for why. */}
+      {/* Footer: gold disc, label, chevron — the reference card's signature. */}
       <View style={[styles.cardFooter, compact && styles.cardFooterCompact]}>
         <Text
-          style={[styles.cardTitle, compact && styles.cardTitleCompact, { color: surface.textPrimary }]}
+          style={[
+            styles.cardTitle,
+            size === 'sm' && styles.cardTitleSm,
+            { color: live ? surface.textPrimary : surface.textSecondary },
+          ]}
           numberOfLines={2}
         >
+          {/*
+            * Full density honours the designed line break. Flattening "Fresh\nFruits
+            * & Veg" into one string lets the browser wrap wherever it likes and
+            * loses the intended two-line rhythm; keeping it means the label uses
+            * the card's width exactly as drawn.
+            */}
           {compact ? item.title.replace('\n', ' ') : item.title}
         </Text>
+        {showChevron ? (
+          <Ionicons name="chevron-forward" size={9} color={surface.textMuted} />
+        ) : null}
       </View>
     </Pressable>
   );
@@ -176,6 +241,7 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({
   showRequestIt = false,
   onSelectTile,
   onRequestIt,
+  accent = TIER_ACCENTS.kwick,
   cardWidth,
 }) => {
   /*
@@ -199,6 +265,7 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({
           item={item}
           density={density}
           width={width}
+          accent={accent}
           onPress={onSelectTile}
         />
       ))}

@@ -103,34 +103,69 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
+  /**
+   * Footer row: gold disc + label + chevron, as in the reference. It is a row, not
+   * a column, so the label gets the full remaining width — that is what lets
+   * "Snacks & Namkeen" sit on two lines instead of truncating to "Snacks & Na…".
+   */
+  /*
+   * Footer is label-first. It used to hold the icon disc too, which on an 87pt card
+   * left the label 55pt — "Fresh Fruits & Veg" needs ~68pt. The disc now overlays
+   * the artwork instead (see cardDiscOnArt), so every point of the footer goes to
+   * the words.
+   */
   cardFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
     paddingHorizontal: 5,
     paddingBottom: 8,
-    paddingTop: 2,
-    /* Two label lines, always — so one-line tiles don't sit taller than their
-       neighbours and the artwork row reads as a row, not a stagger. */
-    minHeight: 13 * 2 + 10,
-    justifyContent: 'flex-start',
+    paddingTop: 6,
+    minHeight: 44,
   },
-  /** Compact: the label is one line and the card ends right after it. */
   cardFooterCompact: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
     paddingBottom: 6,
-    paddingTop: 0,
+    paddingTop: 4,
+    minHeight: 40,
   },
+
+  cardDiscOnArt: {
+    position: 'absolute',
+    left: 4,
+    bottom: 4,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardDiscOnArtMd: {
+    width: 21,
+    height: 21,
+    borderRadius: 10.5,
+  },
+
+  /*
+   * The label gets `flex: 1` and the chevron is fixed at 9pt: before this, the
+   * chevron took its natural share of a ~91pt row, the disc took 22pt, and the
+   * label was left with about eight characters — "Fresh Frui…", "Kitchen &".
+   * Text is the thing that must survive; the chevron is the part that can give way.
+   */
   cardTitle: {
-    fontSize: 9.5,
-    lineHeight: 12,
+    flex: 1,
+    fontSize: 8.8,
+    lineHeight: 10.5,
     fontWeight: '700',
   },
-  /*
-   * Two lines, not one. At four-across a card is ~91pt wide, and "Fresh Fruits &
-   * Veg" does not fit on one line at any legible size — the single-line version
-   * truncated four of the eight tiles to "Fresh Fruits ...". The reference design
-   * breaks these labels over two lines for exactly this reason.
-   */
-  cardTitleCompact: {
+  cardTitleSm: {
+    flex: 0,
     fontSize: 8.5,
-    lineHeight: 10.5,
+    lineHeight: 10,
+    fontWeight: '700',
     textAlign: 'center',
   },
 

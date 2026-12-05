@@ -86,3 +86,29 @@ test('no tile carries a hardcoded colour', () => {
   const unexpected = hexes.filter((h) => !allowed.has(h.toUpperCase()) && !allowed.has(h));
   assert.deepEqual(unexpected, [], `tile data carries non-pastel hexes: ${unexpected.join(', ')}`);
 });
+
+test('the two tiers are visibly distinct, not just labelled', async () => {
+  /*
+   * Kwick and Same Day must not look like the same service twice. The requirement
+   * was explicit ("alag alag karo"), and the failure mode is silent: someone
+   * later points both tiers at the brand gold, the panels still render, and the
+   * customer reads a 2-hour tile as if it were a 25-minute one.
+   */
+  const { DELIVERY_TIER_META } = await import('../src/features/catalogue/categoryMeta.ts');
+
+  assert.equal(DELIVERY_TIER_META.length, 2);
+  for (const tier of DELIVERY_TIER_META) {
+    // Every tier must explain itself in one line — a title alone is a heading.
+    assert.ok(tier.blurb.length > 12, `${tier.id} needs a blurb, not just a name`);
+  }
+  assert.notEqual(
+    DELIVERY_TIER_META[0].icon,
+    DELIVERY_TIER_META[1].icon,
+    'the two tiers share an icon, so the panel header cannot tell them apart',
+  );
+  assert.notEqual(
+    DELIVERY_TIER_META[0].badge,
+    DELIVERY_TIER_META[1].badge,
+    'the two tiers promise the same delivery window',
+  );
+});

@@ -28,8 +28,26 @@ export interface CategoryTileMeta {
 }
 
 export const DELIVERY_TIER_META = [
-  { id: 'kwick', title: 'Zaff Kwick', badge: '25-30 Min' },
-  { id: 'same-day', title: 'Zaff Same Day', badge: 'Max 2 Hr' },
+  {
+    id: 'kwick',
+    title: 'Kwick',
+    badge: '25-30 Min',
+    /*
+     * The one-line promise under the tier's name. Two tiers have to justify being
+     * two tiers — a customer who cannot tell them apart will assume the shorter
+     * one always wins. "You ran out of it" vs "you are planning for it" is the
+     * actual difference, so that is what the panel says.
+     */
+    blurb: 'Ran out? Everyday essentials at speed',
+    icon: 'flash',
+  },
+  {
+    id: 'same-day',
+    title: 'Same Day',
+    badge: 'Max 2 Hr',
+    blurb: 'Planning ahead? Bigger picks, same day',
+    icon: 'calendar',
+  },
 ] as const;
 
 export const KWICK_CATEGORY_META: CategoryTileMeta[] = [
@@ -94,7 +112,7 @@ export const KWICK_CATEGORY_META: CategoryTileMeta[] = [
 export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
   {
     id: 'resha-modest-wear',
-    title: 'ReSha\nModest Wear',
+    title: 'ReSha Modest\nWear',
     icon: 'shirt',
     backdrop: 'blush',
     catalogueCategories: [],
