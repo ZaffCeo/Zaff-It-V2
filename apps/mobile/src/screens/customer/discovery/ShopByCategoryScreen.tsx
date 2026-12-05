@@ -51,6 +51,10 @@ import {
   SURFACE_CREAM,
 } from '@zaff-it/shared/tokens';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
+
+type ProcT = ReturnType<typeof getTranslation>;
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import type { CustomerStackParamList } from '@/navigation/types';
 import {
@@ -111,11 +115,17 @@ const TierSection: React.FC<{
   accent: TierAccent;
   /** Weak panel tint + border, from the same accent so the two never disagree. */
   panel: { bg: string; border: string; ink: string };
+  t: ProcT;
   onPress: (item: CategoryTile) => void;
   onLayout: (e: LayoutChangeEvent) => void;
-}> = ({ tier, surface, accent, panel, onPress, onLayout }) => {
+}> = ({ tier, surface, accent, panel, t, onPress, onLayout }) => {
   const isKwick = tier.id === 'kwick';
   const meta = DELIVERY_TIER_META[isKwick ? 0 : 1];
+  const tierTitle = t[isKwick ? 'tierKwick' : 'tierSameDay'];
+  const tierBlurb = t[isKwick ? 'tierKwickBlurb' : 'tierSameDayBlurb'];
+  /* The promise pill is copy, not data: "Max 2 Hr" has to read in the customer's
+   * language too, so it lives in the dictionary beside the tier's name. */
+  const tierBadge = t[isKwick ? 'tierKwickBadge' : 'tierSameDayBadge'];
 
   return (
     <View
@@ -136,14 +146,14 @@ const TierSection: React.FC<{
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[styles.tierTitle, { color: surface.textPrimary }]} numberOfLines={1}>
-            {tier.title}
+            {tierTitle}
           </Text>
           <Text style={[styles.tierBlurb, { color: panel.ink }]} numberOfLines={1}>
-            {meta.blurb}
+            {tierBlurb}
           </Text>
         </View>
         <View style={[styles.tierPill, { backgroundColor: accent.disc }]}>
-          <Text style={[styles.tierPillText, { color: accent.ink }]}>{tier.badge}</Text>
+          <Text style={[styles.tierPillText, { color: accent.ink }]}>{tierBadge}</Text>
         </View>
       </View>
 
@@ -151,6 +161,7 @@ const TierSection: React.FC<{
         tiles={tier.categories}
         density="full"
         accent={accent}
+        t={t}
         onSelectTile={onPress}
       />
     </View>
@@ -160,6 +171,8 @@ const TierSection: React.FC<{
 export const ShopByCategoryScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
   const surface = SURFACE_CREAM;
+  /* The active language, read once per render — the whole screen follows it. */
+  const t = getTranslation(useAppStore((s) => s.language));
   const onScrollChrome = useAutoHideBar();
   const bottomBarHeight = useBottomBarHeight();
 
@@ -203,7 +216,7 @@ export const ShopByCategoryScreen: React.FC = () => {
         <Pressable
           onPress={() => navigation.goBack()}
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={t.shopBackA11y}
           hitSlop={8}
           style={({ pressed }) => [
             styles.iconBtn,
@@ -216,17 +229,18 @@ export const ShopByCategoryScreen: React.FC = () => {
 
         <View style={styles.topTitleWrap}>
           <Text style={[styles.topTitle, { color: surface.textPrimary }]} numberOfLines={1}>
-            Shop by <Text style={{ color: BRAND_COLORS.goldenYellow }}>Category</Text>
+            {t.shopTitleLead}
+            <Text style={{ color: BRAND_COLORS.goldenYellow }}>{t.shopTitleAccent}</Text>
           </Text>
           <Text style={[styles.topSubtitle, { color: surface.textSecondary }]} numberOfLines={1}>
-            Fast local delivery in Makrana
+            {t.shopSubtitle}
           </Text>
         </View>
 
         <Pressable
           onPress={() => navigation.navigate('UniversalSearch', {})}
           accessibilityRole="button"
-          accessibilityLabel="Search products"
+          accessibilityLabel={t.shopSearchA11y}
           hitSlop={8}
           style={({ pressed }) => [
             styles.iconBtn,
@@ -255,7 +269,7 @@ export const ShopByCategoryScreen: React.FC = () => {
                 onPress={() => jumpToTier(tier.id)}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
-                accessibilityLabel={`Jump to ${tier.title}, ${tier.badge}`}
+                accessibilityLabel={`${t.shopTierJumpA11y}${t[tier.id === 'kwick' ? 'tierKwick' : 'tierSameDay']}, ${t[tier.id === 'kwick' ? 'tierKwickBadge' : 'tierSameDayBadge']}`}
                 style={[
                   styles.tierTab,
                   {
@@ -275,7 +289,7 @@ export const ShopByCategoryScreen: React.FC = () => {
                     { color: active ? BRAND_COLORS.charcoalBlack : surface.textSecondary },
                   ]}
                 >
-                  {tier.title.replace('Zaff ', '')}
+                  {t[tier.id === 'kwick' ? 'tierKwick' : 'tierSameDay']}
                 </Text>
                 <Text
                   style={[
@@ -285,7 +299,7 @@ export const ShopByCategoryScreen: React.FC = () => {
                     },
                   ]}
                 >
-                  {tier.badge}
+                  {t[tier.id === 'kwick' ? 'tierKwickBadge' : 'tierSameDayBadge']}
                 </Text>
               </Pressable>
             );
@@ -299,6 +313,7 @@ export const ShopByCategoryScreen: React.FC = () => {
               surface={surface}
               accent={TIER_ACCENTS[tier.id]}
               panel={TIER_PANELS[tier.id]}
+              t={t}
               onPress={handleSelectCategory}
             onLayout={(e) => {
               tierOffsets.current[tier.id] = e.nativeEvent.layout.y;
@@ -310,7 +325,7 @@ export const ShopByCategoryScreen: React.FC = () => {
         <Pressable
           onPress={() => navigation.navigate('RequestIt')}
           accessibilityRole="button"
-          accessibilityLabel="Request-It — ask for something we don't stock"
+          accessibilityLabel={t.shopRequestA11y}
           style={({ pressed }) => [
             styles.requestBanner,
             { backgroundColor: surface.surface1, borderColor: surface.border },
@@ -322,10 +337,10 @@ export const ShopByCategoryScreen: React.FC = () => {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[styles.requestBannerTitle, { color: surface.textPrimary }]}>
-              Can&apos;t find it?
+              {t.shopRequestTitle}
             </Text>
             <Text style={[styles.requestBannerSub, { color: surface.textSecondary }]}>
-              Tell us what you need — we&apos;ll source it in Makrana.
+              {t.shopRequestSub}
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={16} color={surface.textMuted} />
@@ -335,8 +350,7 @@ export const ShopByCategoryScreen: React.FC = () => {
           <View style={styles.noteRow}>
             <Ionicons name="information-circle-outline" size={14} color={surface.textMuted} />
             <Text style={[styles.noteText, { color: surface.textMuted }]}>
-              {notLiveCount} categories are coming to Makrana soon. Tap one and Zaffy will search
-              nearby stores for you.
+              {notLiveCount} {t.shopComingSoonNote}
             </Text>
           </View>
         ) : null}
@@ -345,7 +359,7 @@ export const ShopByCategoryScreen: React.FC = () => {
         <Pressable
           onPress={() => navigation.navigate('CategoryDeepDive', {})}
           accessibilityRole="button"
-          accessibilityLabel="Browse every product"
+          accessibilityLabel={t.shopBrowseAllA11y}
           style={({ pressed }) => [
             styles.browseAllBtn,
             { borderColor: BRAND_COLORS.goldenYellow, backgroundColor: surface.surface1 },
@@ -353,7 +367,7 @@ export const ShopByCategoryScreen: React.FC = () => {
           ]}
         >
           <Text style={[styles.browseAllText, { color: BRAND_COLORS.goldenYellowPressed }]}>
-            Browse all products
+            {t.shopBrowseAll}
           </Text>
           <Ionicons name="arrow-forward" size={15} color={BRAND_COLORS.goldenYellowPressed} />
         </Pressable>

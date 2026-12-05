@@ -19,6 +19,8 @@ import {
 } from '@zaff-it/shared/tokens';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RatingTip'>;
 
@@ -67,6 +69,7 @@ interface RatingInfo {
 export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
   const orderId = route.params?.orderId ?? '';
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
+  const t = getTranslation(useAppStore((s) => s.language));
 
   const [info, setInfo] = useState<RatingInfo | null>(null);
   const [loading, setLoading] = useState(true);
@@ -215,7 +218,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
           <Ionicons name="arrow-back" size={20} color={surface.textPrimary} />
         </Pressable>
         <View style={styles.headerCenter}>
-          <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>Delivery Experience</Text>
+          <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.rtDeliveryExperience}</Text>
           {info !== null ? (
             <Text style={[styles.headerSub, { color: surface.textMuted }]}>#{info.orderNumber}</Text>
           ) : null}
@@ -231,7 +234,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
           <Ionicons name="alert-circle" size={40} color="#FF6B6B" />
           <Text style={[styles.errorText, { color: surface.textSecondary }]}>{error}</Text>
           <Pressable onPress={() => void fetchInfo()} style={[styles.retryBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
-            <Text style={styles.submitText}>Try again</Text>
+            <Text style={styles.submitText}>{t.rtTryAgain}</Text>
           </Pressable>
         </View>
       ) : done !== null ? (
@@ -240,24 +243,24 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
             <Ionicons name="sparkles" size={22} color={BRAND_COLORS.charcoalBlack} />
             <Text style={styles.doneCoinText}>+{done.coins} Z-Coins Unlocked!</Text>
           </View>
-          <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>Thank you!</Text>
+          <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>{t.rtThankYou}</Text>
           <Text style={[styles.doneSub, { color: surface.textSecondary }]}>
             {done.tipPaise > 0
               ? `₹${(done.tipPaise / 100).toFixed(0)} tip is added to the rider weekly settlement — 100% to the rider, no platform fee.`
               : 'Your feedback improves the rider rating.'}
           </Text>
           <Pressable onPress={goHome} style={[styles.submitBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
-            <Text style={styles.submitText}>Go to Home</Text>
+            <Text style={styles.submitText}>{t.rtGoHome}</Text>
             <Ionicons name="arrow-forward" size={16} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
         </View>
       ) : info !== null && info.alreadyRated ? (
         <View style={styles.centerWrap}>
           <Ionicons name="checkmark-circle" size={44} color={BRAND_COLORS.electricGreen} />
-          <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>Already rated</Text>
-          <Text style={[styles.doneSub, { color: surface.textSecondary }]}>You have already given feedback for this order.</Text>
+          <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>{t.rtAlreadyRated}</Text>
+          <Text style={[styles.doneSub, { color: surface.textSecondary }]}>{t.rtAlreadyRatedBody}</Text>
           <Pressable onPress={goHome} style={[styles.submitBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
-            <Text style={styles.submitText}>Go to Home</Text>
+            <Text style={styles.submitText}>{t.rtGoHome}</Text>
           </Pressable>
         </View>
       ) : info !== null ? (
@@ -272,7 +275,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
                 <Text style={[styles.deliveredLabel, { color: BRAND_COLORS.electricGreen }]}>
                   DELIVERED{info.deliveredAt !== null ? ` · ${new Date(info.deliveredAt).toLocaleString()}` : ''}
                 </Text>
-                <Text style={[styles.deliveredTitle, { color: surface.textPrimary }]}>Order Delivered!</Text>
+                <Text style={[styles.deliveredTitle, { color: surface.textPrimary }]}>{t.rtOrderDelivered}</Text>
               </View>
             </View>
             <View style={[styles.riderRow, { backgroundColor: surface.surface2 }]}>
@@ -301,7 +304,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
           {/* STEP 1 — stars + tags */}
           <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
             <Text style={[styles.stepLabel, { color: surface.textMuted }]}>STEP 1 OF 2</Text>
-            <Text style={[styles.stepTitle, { color: surface.textPrimary }]}>Rate Your Delivery Hero</Text>
+            <Text style={[styles.stepTitle, { color: surface.textPrimary }]}>{t.rtRateHero}</Text>
             <View style={styles.starsRow}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <Pressable key={n} onPress={() => setStars(n)} accessibilityLabel={`${n} star`}>
@@ -314,7 +317,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
                 <Text style={styles.quickLabelText}>{QUICK_LABEL[stars]}</Text>
               </View>
             ) : null}
-            <Text style={[styles.sectionQ, { color: surface.textSecondary }]}>What made it awesome?</Text>
+            <Text style={[styles.sectionQ, { color: surface.textSecondary }]}>{t.rtWhatMadeItAwesome}</Text>
             <View style={styles.tagWrap}>
               {TAGS.map((tag) => {
                 const active = tags.includes(tag.key);
@@ -338,7 +341,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
             <TextInput
               value={comment}
               onChangeText={setComment}
-              placeholder="Anything to add? (optional)"
+              placeholder={t.rtAnythingToAdd}
               placeholderTextColor={surface.textMuted}
               style={[styles.commentInput, { backgroundColor: surface.surface2, color: surface.textPrimary, borderColor: surface.border }]}
               multiline
@@ -351,7 +354,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
             <View style={styles.tipHeadRow}>
               <View style={styles.flex1}>
                 <Text style={[styles.stepLabel, { color: surface.textMuted }]}>STEP 2 OF 2</Text>
-                <Text style={[styles.stepTitle, { color: surface.textPrimary }]}>Say Thanks with a Tip</Text>
+                <Text style={[styles.stepTitle, { color: surface.textPrimary }]}>{t.rtSayThanksTip}</Text>
               </View>
               <View style={styles.toRiderBadge}>
                 <Text style={styles.toRiderText}>100% to Rider</Text>
@@ -390,7 +393,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
               <TextInput
                 value={customTip}
                 onChangeText={onCustomTip}
-                placeholder="Custom amount (₹10–₹2000)"
+                placeholder={t.rtCustomAmount}
                 placeholderTextColor={surface.textMuted}
                 keyboardType="number-pad"
                 style={[styles.customTipInput, { color: surface.textPrimary }]}
@@ -411,19 +414,19 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
             <Ionicons name="storefront-outline" size={18} color={surface.textPrimary} />
             <View style={styles.flex1}>
               <Text style={[styles.storeName, { color: surface.textPrimary }]}>{info.storeName ?? 'Store'}</Text>
-              <Text style={[styles.storeQ, { color: surface.textMuted }]}>How was the store experience?</Text>
+              <Text style={[styles.storeQ, { color: surface.textMuted }]}>{t.rtStoreExperience}</Text>
             </View>
             <Pressable
               onPress={() => setThumbsUp(true)}
               style={[styles.thumbBtn, thumbsUp === true && styles.thumbActive]}
-              accessibilityLabel="Store liked"
+              accessibilityLabel={t.rtStoreLiked}
             >
               <Ionicons name="thumbs-up" size={18} color={thumbsUp === true ? BRAND_COLORS.electricGreen : surface.textMuted} />
             </Pressable>
             <Pressable
               onPress={() => setThumbsUp(false)}
               style={[styles.thumbBtn, thumbsUp === false && styles.thumbActive]}
-              accessibilityLabel="Store disliked"
+              accessibilityLabel={t.rtStoreDisliked}
             >
               <Ionicons name="thumbs-down" size={18} color={thumbsUp === false ? BRAND_COLORS.coralRed : surface.textMuted} />
             </Pressable>
@@ -442,7 +445,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
               { backgroundColor: BRAND_COLORS.goldenYellow, opacity: pressed || submitting || stars === 0 ? 0.6 : 1 },
             ]}
             accessibilityRole="button"
-            accessibilityLabel="Submit review and tip"
+            accessibilityLabel={t.rtSubmit}
           >
             {submitting ? (
               <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />

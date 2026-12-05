@@ -15,6 +15,8 @@ import {
   Keyboard,
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -124,11 +126,11 @@ const POPULAR_SEARCHES = [
   'Chawal',
 ];
 
-const FILTERS: { label: string; value: Filter }[] = [
-  { label: 'All', value: 'all' },
-  { label: 'Products', value: 'product' },
-  { label: 'Shops', value: 'shop' },
-  { label: 'Services', value: 'service' },
+const FILTERS: { labelKey: 'filterAll' | 'filterProducts' | 'filterShops' | 'filterServices'; value: Filter }[] = [
+  { labelKey: 'filterAll', value: 'all' },
+  { labelKey: 'filterProducts', value: 'product' },
+  { labelKey: 'filterShops', value: 'shop' },
+  { labelKey: 'filterServices', value: 'service' },
 ];
 
 function TypeIcon({ type }: { type: SearchItem['type'] }) {
@@ -150,6 +152,8 @@ export default function SearchBar({
 }: Props) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  /* Filter chips are customer copy: "सेवाएँ", not "Services". */
+  const t = getTranslation(useAppStore((st) => st.language));
   const [recent, setRecent] = useState<string[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
@@ -353,7 +357,7 @@ export default function SearchBar({
               style={[styles.filterChip, active && styles.activeFilter]}
             >
               <Text style={[styles.filterText, active && styles.activeFilterText]}>
-                {item.label}
+                {t[item.labelKey]}
               </Text>
             </Pressable>
           );

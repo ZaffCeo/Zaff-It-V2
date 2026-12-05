@@ -683,11 +683,11 @@ export const LoginOtpScreen: React.FC = () => {
             <Text style={styles.welcome}>Welcome to ZAFF-IT</Text>
             <Text style={styles.welcomeSub}>
               {step === 'options'
-                ? 'Sign in to continue shopping in Makrana & Borawar'
+                ? t.loginSignInMakrana
                 : step === 'otp'
                   ? `${t.loginHeroOtpA} ${channel === 'email' ? email.trim() : `+91 ${phoneDigits}`}`
                   : channel === 'email'
-                    ? 'Enter your email to sign in. Creating an account is free.'
+                    ? t.loginEnterEmail
                     : t.loginHeroSubPhone}
             </Text>
             <Svg width={92} height={9} style={styles.welcomeSwoosh}>

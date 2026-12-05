@@ -327,7 +327,7 @@ export const WalletScreen: React.FC = () => {
         <Pressable
           onPress={() => navigation.goBack()}
           accessibilityRole="button"
-          accessibilityLabel="Back to home"
+          accessibilityLabel={t.wlBackHome}
           style={styles.backBtn}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
@@ -375,7 +375,7 @@ export const WalletScreen: React.FC = () => {
               opacity: first500Claiming ? 0.6 : 1,
             }}
             accessibilityRole="button"
-            accessibilityLabel="Claim first 500 users bonus"
+            accessibilityLabel={t.wlClaimBonus}
           >
             <Ionicons name="gift" size={22} color={BRAND_COLORS.goldenYellow} />
             <View style={{ flex: 1 }}>
@@ -442,7 +442,7 @@ export const WalletScreen: React.FC = () => {
               source={require('../../../../assets/zaffcoin-v2.png')}
               style={styles.coinFaceImage}
               resizeMode="contain"
-              accessibilityLabel="ZaffCoin"
+              accessibilityLabel={t.wlZaffCoin}
             />
           </View>
 
@@ -475,7 +475,7 @@ export const WalletScreen: React.FC = () => {
                 scrollRef.current?.scrollTo({ y: bazaarYRef.current, animated: true })
               }
               accessibilityRole="button"
-              accessibilityLabel="Redeem coins"
+              accessibilityLabel={t.wlRedeemCoins}
               style={({ pressed }) => [styles.heroBtnDark, { opacity: pressed ? 0.9 : 1 }]}
             >
               <Ionicons name="bag-handle" size={15} color={BRAND_COLORS.goldenYellow} />
@@ -487,11 +487,11 @@ export const WalletScreen: React.FC = () => {
                 scrollRef.current?.scrollTo({ y: faqYRef.current, animated: true });
               }}
               accessibilityRole="button"
-              accessibilityLabel="How to earn coins"
+              accessibilityLabel={t.wlHowToEarnCoins}
               style={({ pressed }) => [styles.heroBtnLight, { opacity: pressed ? 0.9 : 1 }]}
             >
               <Ionicons name="bulb-outline" size={15} color={BRAND_COLORS.charcoalBlack} />
-              <Text style={styles.heroBtnLightText}>How to Earn</Text>
+              <Text style={styles.heroBtnLightText}>{t.wlHowToEarn}</Text>
             </Pressable>
           </View>
         </LinearGradient>
@@ -510,7 +510,7 @@ export const WalletScreen: React.FC = () => {
             borderWidth: 1,
             borderColor: 'rgba(255,199,3,0.45)',
           }}
-          accessibilityLabel="Debit and credit cards are not part of the launch"
+          accessibilityLabel={t.wlCardsNotInLaunch}
         >
           <Image
             source={require('../../../../assets/wallet-hero.png')}
@@ -519,7 +519,7 @@ export const WalletScreen: React.FC = () => {
           />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 14, fontWeight: '900', color: surface.textPrimary }}>
-              Debit & Credit Cards — Later
+              {t.wlCardsLater}
             </Text>
             <Text style={{ fontSize: 12, color: surface.textMuted, marginTop: 2 }}>
               Cards need a banking partner, so this is not in the 31 Dec launch.
@@ -551,7 +551,7 @@ export const WalletScreen: React.FC = () => {
               <Pressable
                 onPress={() => setTierRetryTick((t) => t + 1)}
                 accessibilityRole="button"
-                accessibilityLabel="Retry tier summary load"
+                accessibilityLabel={t.wlRetryTier}
                 style={styles.tierRetryBtn}
                 hitSlop={6}
               >
@@ -601,7 +601,7 @@ export const WalletScreen: React.FC = () => {
             Earn Z-Coins Booster Missions
           </Text>
           <View style={styles.missionHintChip}>
-            <Text style={styles.missionHintText}>Tap to complete</Text>
+            <Text style={styles.missionHintText}>{t.wlTapToComplete}</Text>
           </View>
         </View>
 
@@ -637,7 +637,7 @@ export const WalletScreen: React.FC = () => {
           </View>
           <View style={styles.missionMid}>
             <Text style={[styles.missionTitle, { color: surface.textPrimary }]}>
-              Refer Makrana Friend
+              {t.wlReferFriend}
             </Text>
             <Text style={[styles.missionSub, { color: surface.textMuted }]}>
               Share on WhatsApp — +100 Z-Coins when your friend places the first order
@@ -667,7 +667,7 @@ export const WalletScreen: React.FC = () => {
           </View>
           <View style={styles.missionMid}>
             <Text style={[styles.missionTitle, { color: surface.textPrimary }]}>
-              Order from 3 different stores
+              {t.wlOrderThreeStores}
             </Text>
             <Text style={[styles.missionSub, { color: surface.textMuted }]}>
               {Math.min(dukanCount, 3)} of 3 completed
@@ -701,7 +701,7 @@ export const WalletScreen: React.FC = () => {
           </View>
           <View style={styles.missionMid}>
             <Text style={[styles.missionTitle, { color: surface.textPrimary }]}>
-              Upload a grocery list
+              {t.wlUploadList}
             </Text>
             <Text style={[styles.missionSub, { color: surface.textMuted }]}>
               Build an order from a list — 20 Z-Coin bonus
@@ -730,7 +730,7 @@ export const WalletScreen: React.FC = () => {
               Z-Coins Rewards Bazaar
             </Text>
             <Text style={[styles.sectionSeeAll, { color: surface.textMuted }]}>
-              Exclusive Makrana store perks
+              {t.wlExclusivePerks}
             </Text>
           </View>
           <ScrollView
@@ -827,7 +827,7 @@ export const WalletScreen: React.FC = () => {
         {/* Coins Passbook — real-time statement + filters */}
         <View style={styles.sectionHeadRow}>
           <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-            Coins Passbook
+            {t.wlPassbook}
           </Text>
           <Text style={[styles.sectionSeeAll, { color: surface.textMuted }]}>
             {isGuest
@@ -1032,10 +1032,10 @@ export const WalletScreen: React.FC = () => {
               <Pressable
                 onPress={dismissCelebration}
                 accessibilityRole="button"
-                accessibilityLabel="Continue"
+                accessibilityLabel={t.wlContinue}
                 style={({ pressed }) => [styles.celeBtn, pressed && { opacity: 0.9 }]}
               >
-                <Text style={styles.celeBtnText}>Continue</Text>
+                <Text style={styles.celeBtnText}>{t.wlContinue}</Text>
               </Pressable>
             </View>
           ) : null}

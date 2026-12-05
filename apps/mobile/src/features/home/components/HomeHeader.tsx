@@ -208,7 +208,7 @@ function HeaderBrand() {
               />
               <View style={styles.locationTextWrap}>
                 <Text style={[styles.locationSub, { color: surface.textMuted }]}>
-                  {zone.serviceable ? 'Delivering to' : t.outsideServiceArea}
+                  {zone.serviceable ? t.deliveringTo : t.outsideServiceArea}
                 </Text>
                 <Text
                   style={[styles.locationMain, { color: surface.textPrimary }]}
@@ -342,6 +342,7 @@ function HeaderBrand() {
             <CategoryGrid
               tiles={HOME_TILES}
               density="compact"
+              t={t}
               /*
                * No Request-It card here. Home already has a dedicated Request-It
                * door further down (the concierge card), and the tile would make

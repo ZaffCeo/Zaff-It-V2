@@ -19,11 +19,12 @@ import { BRAND_COLORS, RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-i
 import { Text } from '@/components/LocalizedText';
 import { LocalLottie } from '@/components/LocalLottie';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 import {
   WELCOME_AUTOSLIDE_MS,
   WELCOME_BANNER_SIZE,
   WELCOME_OFFERS,
-  WELCOME_TERMS,
   meetsWelcomeThreshold,
   type WelcomeOfferId,
 } from './welcomeOffersConfig';
@@ -111,6 +112,18 @@ function formatShort(paise: number): string {
   return `₹${Math.round(paise / 100).toLocaleString('en-IN')}`;
 }
 
+/**
+ * The six rules, in the customer's language.
+ *
+ * Written as a function of the dictionary rather than indexing with a template
+ * literal key so the compiler still checks every string is a real entry — a
+ * `woRule${i}` lookup is invisible to TypeScript and would ship `undefined` as
+ * the rule text if a key were ever renamed.
+ */
+function WELCOME_RULES(t: ReturnType<typeof getTranslation>): string[] {
+  return [t.woRule1, t.woRule2, t.woRule3, t.woRule4, t.woRule5, t.woRule6];
+}
+
 export function WelcomeOffersSlider({
   selectedCode,
   onSelect,
@@ -118,6 +131,8 @@ export function WelcomeOffersSlider({
   subtotalPaise = 0,
 }: WelcomeOffersSliderProps): React.ReactElement | null {
   const { width: windowWidth } = useWindowDimensions();
+  /* Every word in this slider is customer copy — rules, status tags, the lot. */
+  const t = getTranslation(useAppStore((st) => st.language));
   const scrollRef = useRef<ScrollView>(null);
 
   const [index, setIndex] = useState(0);
@@ -420,11 +435,11 @@ export function WelcomeOffersSlider({
             setTermsOpen(true);
           }}
           accessibilityRole="button"
-          accessibilityLabel="Offer rules and terms"
+          accessibilityLabel={t.woRulesA11y}
           hitSlop={10}
           style={styles.termsLink}
         >
-          <Text style={styles.termsLinkText}>Rules</Text>
+          <Text style={styles.termsLinkText}>{t.woRules}</Text>
         </Pressable>
       </View>
 
@@ -438,16 +453,16 @@ export function WelcomeOffersSlider({
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={() => setTermsOpen(false)}
-            accessibilityLabel="Close rules"
+            accessibilityLabel={t.woCloseRules}
             accessibilityRole="button"
           />
           <View style={styles.termsCard}>
             <View style={styles.termsHeader}>
-              <Text style={styles.termsTitle}>Welcome offer rules</Text>
+              <Text style={styles.termsTitle}>{t.woSheetTitle}</Text>
               <Pressable
                 onPress={() => setTermsOpen(false)}
                 accessibilityRole="button"
-                accessibilityLabel="Close"
+                accessibilityLabel={t.woClose}
                 hitSlop={12}
                 style={styles.termsClose}
               >
@@ -465,7 +480,7 @@ export function WelcomeOffersSlider({
             */}
             <View style={styles.termsStatusBox}>
               <Text style={styles.termsStatusTitle}>
-                Your basket: {formatShort(subtotalPaise)}
+                {t.woBasket}{formatShort(subtotalPaise)}
               </Text>
               {WELCOME_OFFERS.map((offer) => {
                 const ok = meetsWelcomeThreshold(offer, subtotalPaise);
@@ -485,7 +500,7 @@ export function WelcomeOffersSlider({
                         ok ? styles.termsStatusTagOk : styles.termsStatusTagNo,
                       ]}
                     >
-                      {ok ? 'Available' : 'Add more'}
+                      {ok ? t.woAvailable : t.woAddMore}
                     </Text>
                   </View>
                 );
@@ -496,10 +511,10 @@ export function WelcomeOffersSlider({
               style={styles.termsList}
               showsVerticalScrollIndicator={false}
             >
-              {WELCOME_TERMS.map((rule, i) => (
+              {WELCOME_RULES(t).map((rule, i) => (
                 <View key={rule} style={styles.termsRuleRow}>
                   <Text style={styles.termsRuleNum}>{i + 1}</Text>
-                  <Text style={styles.termsRuleText}>{rule}</Text>
+                  <Text style={styles.termsRuleText}>{WELCOME_RULES(t)[i]}</Text>
                 </View>
               ))}
             </ScrollView>
@@ -509,7 +524,7 @@ export function WelcomeOffersSlider({
               accessibilityRole="button"
               style={styles.termsDone}
             >
-              <Text style={styles.termsDoneText}>Got it</Text>
+              <Text style={styles.termsDoneText}>{t.woGotIt}</Text>
             </Pressable>
           </View>
         </View>

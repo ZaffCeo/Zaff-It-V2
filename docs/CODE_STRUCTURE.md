@@ -171,6 +171,23 @@ hardcoded the. Ye brand ke paas ke rang hain jo tokens me kahin nahi hain — ma
 theme badalne par ye do rang peeche reh jaate. Ab `SEMANTIC_RAMPS.warning/success`
 hain. Isi wajah se rule 10 bana (neeche).
 
+### Pass 6 — modal bhi ek screen hai
+
+Pass 5 ne helper components nikaale. Pass 6 ne wo `<Modal>` uthaaya jo screen ke
+*andar* palla hua tha — `AdminApprovalsScreen` me reject-reason sheet. Sheet
+apna state, apni validation aur apna keyboard-handling rakhti thi; screen ka usse
+koi lena-dena nahi tha.
+
+| Screen | Pehle | Ab | Kya nikla |
+| --- | --- | --- | --- |
+| `AdminApprovalsScreen` | 886 | **851** | `RejectReasonDialog` — poori sheet apne styles ke saath |
+| same screen | 2 modals | **0 modals** | modal budget 0 — naya modal daala to gate fail |
+
+Ye Pass 5 se alag sabak hai: **modal bhi ek screen hai.** Uski apni lifecycle
+hoti hai (open/close, draft text, submit). Screen ke andar rakhi modal ko test
+karna mushkil hai aur `useEffect` ki ginti badh jaati hai. Isliye rule 6 ka
+modal-budget 0 pe set hua aur naya modal sirf naye file me aa sakta hai.
+
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:
@@ -188,6 +205,36 @@ Nuksaan: do jagah likhna padta hai.
 **Naya screen likh rahe ho to `t.*` (keyed) use karo.** `uiText` purane screens
 ke liye hai; use migrate karna alag project hai aur uske bina bhi kuch toota
 nahi hai.
+
+### Source-text lookup ka ek asli khatra (is pass me pakda gaya)
+
+Shop-by-Category screen ka title `Shop by <Text>Category</Text>` tha. `LocalizedText`
+ne **"Category"** ko akele translate kar diya ("श्रेणी") par **"Shop by"** nahi
+mila, isliye screen par **"Shop by श्रेणी"** — aadha English, aadha Hindi. Ye
+source-text system ka structural fault hai: wo string ko *poore* phrase ke roop
+me dhoondta hai, aur JSX ke andar toota hua phrase kisi catalog me nahi hota.
+
+Do saaf niyam isse bachaate hain:
+
+1. **Jo screen keyed `t` use kar rahi hai, usme `<Text>` ke andar English mat
+   likho.** Ek hi screen me do system mat milao. `Text` import ho
+   `@/components/LocalizedText` se par content `t.*` se aaye — theek hai
+   (`t` ka value already translated hai, lookup use nahi milega). Par literal
+   English string chhodna aadha-adhoor translation deta hai.
+2. **Jab phrase ka ek hissa accent colour me ho, use do keys me todo** —
+   `shopTitleLead` + `shopTitleAccent`. Ek key me style nahi ho sakta, isliye
+   accent wala system do keys ka natural home hai. Isse Hindi me word order bhi
+   badal sakta hai ("श्रेणी से **खरीदें**"), jo ek key se possible nahi tha.
+
+Isi tarah **data me pada English copy** bhi bug hai: `DELIVERY_TIER_META.title`
+aur `.badge` ("Max 2 Hr") metadata me the, isliye wo kabhi translate nahi hue.
+Rule: **jo cheez customer padhta hai wo data nahi, copy hai.** Badge i18n me
+(`tierKwickBadge`) gaya; tile ki `titleKey` already wahi pattern thi.
+
+**Dock labels** bhi isi pass me wire hue — `TabVisual` me ab `labelKey?` hai aur
+`TabBarItem` usse dictionary se resolve karta hai (English `label` fallback
+rehta hai). Staff dock (merchant/rider/admin) alag hai aur English hi rehti hai —
+wo staff-facing hai.
 
 ---
 
@@ -217,7 +264,7 @@ raha hai, to wo naya file hai.
 
 | Gate                      | Kya pakadta hai                                                                                            |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `npm run structure:check` | **10 structural rules** — size ratchet, ek screen = ek `<Modal>`, kit sirf barrel se, layer violations, core-folder limit, dist key guard, aur **colour ratchet** (neeche) |
+| `npm run structure:check` | **11 structural rules** — size ratchet, ek screen = ek `<Modal>`, kit sirf barrel se, layer violations, core-folder limit, dist key guard, **colour ratchet** aur **i18n ratchet** (neeche) |
 | `npm run verify:export`   | `dist/` committed code se match karta hai                                                                  |
 | `depcruise`               | layer violation, orphan modules                                                                            |
 | `security-check.mjs`      | demo OTP jaise regressions wapas na aayein                                                                 |
@@ -237,6 +284,29 @@ rang nahi. Warna log comment likhna band kar dete.
 
 Check khud prove kiya gaya: ek naya literal daala → fail; budget wali file me extra
 daala → fail; dono hataaye → pass.
+
+### Rule 11 — i18n ratchet (naya)
+
+Product requirement: **poora UI customer ki chuni hui bhasha me ho.** Par aaj
+**396 customer-facing strings 60 files me** hardcoded English hain. Sabko ek din
+me theek karne wala rule har PR fail karta aur delete ho jaata — isliye rule 10
+ki hi shakal: **measured debt, per-file pin.**
+
+`scripts/i18n-audit.mjs` har file me customer-facing English strings ginta hai
+(JSX text nodes, `placeholder`, `accessibilityLabel`, `title`) — comments aur
+developer-facing strings chhod kar. `--json`, `--file <name>` flags hain.
+
+- File apna aaj ka number rakh sakti hai, **ek bhi naya nahi**.
+- Strings fix karo to **usi commit me** number neeche karo.
+- File poori translate ho jaaye to **uski line hata do** — 0 budget mat likho,
+  hata do, taaki naya string wapas na aa sake.
+
+Is pass me `RatingTipScreen` (16→0), `WalletScreen` (15→0) aur
+`WelcomeOffersSlider` (3→0) poori tarah translate hui; baaki 60 files pinned hain.
+
+**Audit jaan-boojh kar thoda zyada ginta hai** (English legal line bhi count hoti
+hai). Zyada ginna safe direction hai: kam ginna hi wo galti hai jisse Hindi
+screen par English button chala jaata hai.
 
 Har gate **kuch aisa** pakadta hai jo code review me nahi dikhega. Isi liye
 `services-must-not-import-screens` ko anchor kiya gaya, hataya nahi: rule sahi
