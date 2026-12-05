@@ -17,7 +17,7 @@ history ek secret store nahi hai.
 | 1 | `CLOUDFLARE_API_TOKEN` | GitHub → Settings → Secrets → Actions → **Repository** secrets | Deploy workflow. **Ye aaj check kiya: secret `Cloudflare` environment me hai par wahan koi value nahi pahunchi — runner ko aathon naam empty mile.** |
 | 2 | `CLOUDFLARE_ACCOUNT_ID` | same | same (`cc18cdda6434975d1b2f11054a47b2c1`) |
 | 3 | Founder login | Dashboard → Auth → Providers → Phone → Test OTP **YA** app me Email chip | **8320070695 ka login.** Demo mode nahi hai. Do raaste: (a) test OTP `8320070695 = 246810` (valid till 2026-12-06), (b) login screen ka **Email** chip — apna email daalo, code aa jaayega (ye aaj verify kiya: 29/29 accounts email-confirmed) |
-| 4 | `FAST2SMS_API_KEY` | Supabase Auth → Providers → SMS (ya Edge secrets) | **Sirf phone-OTP.** Email OTP already chalta hai (29 accounts confirmed), isliye ye launch blocker **nahi** hai — par SMS ke bina har customer ko email daalna padega. |
+| 4 | `FAST2SMS_API_KEY` | Supabase Auth → Providers → SMS (ya Edge secrets) | **Sirf phone-OTP.** Email OTP abhi kaam nahi karta (dekho neeche correction) — isliye SMS ke bina koi customer sign-in hi nahi kar sakta. Ye **launch blocker hai**. |
 | 5 | `FAST2SMS_SENDER_ID`, `FAST2SMS_ROUTE`, `FAST2SMS_OTP_TEMPLATE` | same | DLT approval 1–2 hafte leta hai. Aaj shuru karo to launch tak pahunch sakta hai; email fallback tab tak kaam karta rahega |
 
 **Phone OTP kaise chalu hota hai (do raaste):**
@@ -43,19 +43,33 @@ nahi. Do me se koi ek karo:
 
 Token rotate karo pehle — purana chat me paste ho chuka hai.
 
-### Email OTP ki apni limit — ye launch din toot sakti hai
+### Email OTP — ye abhi **kaam hi nahi karta** (rate limit nahi, block hai)
 
-`rate_limit_email_sent = 2` per hour (Supabase built-in mailer) aur koi custom
-SMTP set nahi hai. Matlab **ghante me sirf 2 log email OTP se sign in kar
-paayenge**. Makrana me launch din 50 log aaye to 48 ko "code nahi aaya" dikhega.
+> **Correction (Pass 12):** pehle yahan likha tha "email OTP already chalta hai
+> (29 accounts confirmed)". Wo 29 accounts **team members** ke the. Supabase ka
+> built-in mailer 26 Sep 2024 se sirf project organisation ke members ko mail
+> bhejta hai — baaki har address par `email_address_not_authorized` (HTTP 400)
+> aata hai, aur wo check **rate limit se pehle** chalta hai. Isliye quota khaali
+> hone se bhi customer ko code nahi jaata.
+>
+> **Nateeja: custom SMTP optional nahi, zaroori hai.** Poora setup, numbers aur
+> free-provider comparison: **[`docs/EMAIL_OTP_SETUP.md`](./EMAIL_OTP_SETUP.md)**.
+
+Built-in mailer par: **2 emails/hour**, aur wo bhi sirf team ko. Launch din 50
+log aaye to 0 customers ko code jaayega.
 
 | Fix | Kya chahiye | Time |
 |---|---|---|
-| **Resend SMTP** (recommended) | [resend.com](https://resend.com) pe free account → API key → Supabase → Auth → SMTP Settings → host `smtp.resend.com`, port 465, user `resend`, password = API key. Supabase ka free tier ~2 emails/hour deta hai, Resend 3000/month | 10 min |
-| Twilio SendGrid | Same jagah, SendGrid SMTP creds | 15 min |
+| **Brevo SMTP** (recommended — domain ki zaroorat nahi) | [brevo.com](https://brevo.com) free → sender verify → SMTP key → Supabase → Auth → SMTP Settings → host `smtp-relay.brevo.com`, port 587, user = Brevo login email, password = **SMTP key** (account password nahi). **300 emails/day**, forever, free | 15 min |
+| **Resend SMTP** | Free 3,000/month, 100/day — par **apni verified domain chahiye**, warna `onboarding@resend.dev` sirf apne address par bhejta hai (403) | 15 min + domain |
+| **Zoho ZeptoMail** | Pehla credit free = 10,000 emails. **India data centre.** Domain chahiye | 20 min |
+| **Gmail SMTP** (sirf stop-gap) | 2FA → app password → `smtp.gmail.com:465`. ~500/day. Mail `@gmail.com` se jaata hai — launch ke pehle hata do | 10 min |
+| Amazon SES (Mumbai) | $0.10/1000 emails — par **sandbox**: production access ka wait (AWS ~96 ghante, mana bhi kar sakta hai) | days |
 
-Iske baad Supabase → Auth → Rate Limits → "Emails per hour" badha do
-(Resend ke saath 30–50 safe hai).
+Iske baad Supabase → Auth → Rate Limits → "Emails per hour" 100–150 karo
+(custom SMTP lagne par default 30 hota hai). **Test kisi doosre ke email se
+karo** — team address se test karke "chal raha hai" maan lena wahi galti thi jo
+pehle hui.
 
 ## B. Launched features jo **pehle se ready** hain
 
