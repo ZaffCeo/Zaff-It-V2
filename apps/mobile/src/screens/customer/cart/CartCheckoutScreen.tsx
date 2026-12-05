@@ -18,11 +18,12 @@ import {
   pickProductArt,
   STATUS_COLORS,
   SURFACE_CREAM,
-  TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 
 import { styles } from './styles';
+import { PaymentSelector, type PaymentMethod } from './PaymentSelector';
+import { ForgotRail, type ForgotSuggestion } from './ForgotRail';
 import { applyLocalPromoTotals } from './cartPromo';
 import {
   computeLocalCartTotalsPaise,
@@ -53,18 +54,9 @@ import {
 } from '@/shared/ui';
 import type { CustomerTabParamList } from '@/navigation/types';
 
-type PaymentMethod = 'razorpay' | 'cod';
 
 /** W33 Phase 1: "Did you forget?" — same store ke live catalogue se ek
  * add-on suggestion. Sirf real rows, koi fabricated discount/rating nahi. */
-interface ForgotSuggestion {
-  productId: string;
-  name: string;
-  unitLabel: string;
-  unitPricePaise: number;
-  mrpPaise: number;
-  imageUrl: string | null;
-}
 
 function generateUuidV4(): string {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -756,71 +748,8 @@ export const CartCheckoutScreen: React.FC = () => {
             ))}
           </View>
 
-          {/* W33 Phase 1: Did you forget? — same store ke live catalogue se */}
-          {forgotItems.length > 0 ? (
-            <View
-              style={[
-                styles.sectionCard,
-                { backgroundColor: surface.surface1, borderColor: surface.border },
-              ]}
-            >
-              <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>Did you forget? 🛒</Text>
-              <Text style={[styles.forgotSub, { color: surface.textMuted }]}>
-                From this store — add to cart in one tap
-              </Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.forgotScroll}
-              >
-                {forgotItems.map((item) => (
-                  <View
-                    key={item.productId}
-                    style={[
-                      styles.forgotCard,
-                      { backgroundColor: surface.surface2, borderColor: surface.border },
-                    ]}
-                  >
-                    {item.imageUrl ? (
-                      <Image
-                        source={{ uri: item.imageUrl }}
-                        style={styles.forgotThumb}
-                        resizeMode="contain"
-                        accessibilityLabel={item.name}
-                      />
-                    ) : (
-                      <Text style={styles.forgotThumbEmoji}>
-                        {pickProductArt(item.name)}
-                      </Text>
-                    )}
-                    <Text
-                      style={[styles.forgotName, { color: surface.textPrimary }]}
-                      numberOfLines={2}
-                    >
-                      {item.name}
-                    </Text>
-                    <Text style={[styles.forgotMeta, { color: surface.textMuted }]}>
-                      {item.unitLabel}
-                    </Text>
-                    <View style={styles.forgotBottomRow}>
-                      <Text style={[styles.forgotPrice, { color: surface.textPrimary }]}>
-                        {formatPaise(item.unitPricePaise)}
-                      </Text>
-                      <Pressable
-                        onPress={() => handleAddSuggested(item)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Add ${item.name}`}
-                        style={styles.forgotAddBtn}
-                        hitSlop={TOUCH_TARGETS.hitSlopDefault}
-                      >
-                        <Ionicons name="add" size={16} color={BRAND_COLORS.charcoalBlack} />
-                      </Pressable>
-                    </View>
-                  </View>
-                ))}
-              </ScrollView>
-            </View>
-          ) : null}
+          {/* W33 Phase 1: Did you forget? — own file, see ForgotRail.tsx */}
+          <ForgotRail items={forgotItems} onAdd={handleAddSuggested} />
 
           {/* Coupon / Promo Input */}
           <View
@@ -1062,89 +991,13 @@ export const CartCheckoutScreen: React.FC = () => {
             </View>
           )}
 
-          {/* Payment Method Selector */}
-          <View
-            style={[
-              styles.sectionCard,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
-          >
-            <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-              {t.paymentMethodTitle}
-            </Text>
-
-            {(
-              [
-                {
-                  id: 'razorpay' as PaymentMethod,
-                  title: t.razorpayTitle,
-                  subtitle: t.razorpaySubtitle,
-                  icon: 'card-outline' as const,
-                  badge:
-                    activeTotals.subtotalPaise - activeTotals.discountPaise <=
-                    100000
-                      ? 'UPI Lite · PIN-free ≤ ₹1,000'
-                      : 'UPI · Fastest checkout',
-                },
-                {
-                  id: 'cod' as PaymentMethod,
-                  title: t.codTitle,
-                  subtitle: t.codSubtitle,
-                  icon: 'cash-outline' as const,
-                  badge: null,
-                },
-              ] as const
-            ).map((option) => {
-              const selected = paymentMethod === option.id;
-              return (
-                <Pressable
-                  key={option.id}
-                  onPress={() => setPaymentMethod(option.id)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: selected }}
-                  style={[
-                    styles.paymentOption,
-                    {
-                      backgroundColor: selected
-                        ? BRAND_COLORS.goldenYellowGlow
-                        : surface.surface2,
-                      borderColor: selected
-                        ? BRAND_COLORS.goldenYellow
-                        : surface.border,
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    name={option.icon}
-                    size={22}
-                    color={surface.textPrimary}
-                  />
-                  <View style={styles.paymentTextWrap}>
-                    <Text style={[styles.paymentTitle, { color: surface.textPrimary }]}>
-                      {option.title}
-                    </Text>
-                    <Text style={[styles.paymentSub, { color: surface.textMuted }]}>
-                      {option.subtitle}
-                    </Text>
-                    {option.badge ? (
-                      <View style={styles.upiBadge}>
-                        <Text style={styles.upiBadgeText}>{option.badge}</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                  <Ionicons
-                    name={selected ? 'radio-button-on' : 'radio-button-off'}
-                    size={22}
-                    color={
-                      selected
-                        ? BRAND_COLORS.electricGreen
-                        : surface.textMuted
-                    }
-                  />
-                </Pressable>
-              );
-            })}
-          </View>
+          {/* Payment methods — own file, see PaymentSelector.tsx */}
+          <PaymentSelector
+            selected={paymentMethod}
+            onSelect={setPaymentMethod}
+            payablePaise={activeTotals.subtotalPaise - activeTotals.discountPaise}
+            t={t}
+          />
 
           <Text style={[styles.idempotencyCaption, { color: surface.textMuted }]}>
             Idempotency Ref: {idempotencyKey.slice(0, 13)}...

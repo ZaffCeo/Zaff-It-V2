@@ -41,6 +41,7 @@ import {
 } from '@zaff-it/shared/tokens';
 
 import { styles } from './walletStyles';
+import { StreakTracker } from './StreakTracker';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
@@ -591,64 +592,8 @@ export const WalletScreen: React.FC = () => {
           </View>
         </View>
 
-        {/* Daily Streak Tracker — real earn-days from wallet_ledger */}
-        <View style={[styles.card, { backgroundColor: surface.surface1 }]}>
-          <View style={styles.streakHead}>
-            <View style={styles.streakTitleWrap}>
-              <Ionicons name="flame" size={18} color="#EA580C" />
-              <Text style={[styles.streakTitle, { color: surface.textPrimary }]}>
-                Daily Streak Tracker
-              </Text>
-            </View>
-            <View style={styles.hotChip}>
-              <Text style={styles.hotChipText}>
-                {streakDays.filter(Boolean).length} Days Hot!
-              </Text>
-            </View>
-          </View>
-          <Text style={[styles.streakSub, { color: surface.textMuted }]}>
-            {isLive
-              ? 'Earning days in the last 7 — your streak grows when an order is delivered'
-              : 'Your streak updates with every order you complete'}
-          </Text>
-          <View style={styles.streakRow}>
-            {streakDays.map((done, i) => {
-              const isToday = i === 6;
-              return (
-                <View key={i} style={styles.streakDayWrap}>
-                  <View
-                    style={[
-                      styles.streakCircle,
-                      {
-                        backgroundColor: done ? '#16A34A' : surface.surface3,
-                      },
-                    ]}
-                  >
-                    <Ionicons
-                      name={done ? 'checkmark' : isToday ? 'flame-outline' : 'close'}
-                      size={14}
-                      color={done || isToday ? BRAND_COLORS.pureWhite : surface.textMuted}
-                    />
-                  </View>
-                  <Text
-                    style={[
-                      styles.streakDayLabel,
-                      { color: isToday ? BRAND_COLORS.goldenYellowPressed : surface.textMuted },
-                    ]}
-                  >
-                    {isToday ? 'Today' : `D${i + 1}`}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-          <View style={[styles.streakRewardBanner, { backgroundColor: surface.surface2 }]}>
-            <Ionicons name="gift-outline" size={15} color={BRAND_COLORS.goldenYellowPressed} />
-            <Text style={[styles.streakRewardText, { color: surface.textSecondary }]}>
-              Day 7 Mega Reward: 50 Z-Coins + 100% Free Express Delivery coupon
-            </Text>
-          </View>
-        </View>
+        {/* Daily streak — own file, see StreakTracker.tsx */}
+        <StreakTracker streakDays={streakDays} isLive={isLive} />
 
         {/* Earn Z-Coins Booster Missions — real actions */}
         <View style={styles.sectionHeadRow}>

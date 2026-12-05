@@ -1,0 +1,122 @@
+/**
+ * Payment method selector on checkout.
+ *
+ * ── WHY THIS IS ITS OWN FILE ───────────────────────────────────────────────
+ * It was ~90 lines of options array, per-option copy, badge logic and radio
+ * styling inline in a 1197-line screen. The options are *data describing a
+ * promise* (Razorpay carries a PIN-free UPI-Lite claim under ₹1,000), so a reader
+ * editing that claim should not be scrolling past a cart list and a coupon field
+ * to find it.
+ *
+ * ── THE BADGE IS A REAL RULE, NOT DECORATION ──────────────────────────────
+ * The UPI-Lite claim ("PIN-free ≤ ₹1,000") is only true below the RBI threshold.
+ * Above it the copy silently changes to "UPI · Fastest checkout" — a promise we
+ * can keep. Do not make the threshold a magic string in the JSX; it lives here as
+ * UPI_LITE_LIMIT_PAISE so it can be tested and changed once.
+ */
+import React from 'react';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/LocalizedText';
+import { Ionicons } from '@expo/vector-icons';
+import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { styles } from './styles';
+import { getTranslation } from '@/i18n/translations';
+
+type ProcT = ReturnType<typeof getTranslation>;
+
+export type PaymentMethod = 'razorpay' | 'cod';
+
+/**
+ * RBI's UPI-Lite PIN-free ceiling: ₹1,000.
+ *
+ * Paise, so it compares cleanly against the server-validated totals — this screen
+ * never does arithmetic on rupees.
+ */
+export const UPI_LITE_LIMIT_PAISE = 100_000;
+
+export interface PaymentSelectorProps {
+  selected: PaymentMethod;
+  onSelect: (method: PaymentMethod) => void;
+  /** Subtotal minus discount, from the server-validated summary. */
+  payablePaise: number;
+  t: ProcT;
+}
+
+export const PaymentSelector: React.FC<PaymentSelectorProps> = ({
+  selected,
+  onSelect,
+  payablePaise,
+  t,
+}) => {
+  const surface = SURFACE_CREAM;
+
+  const options = [
+    {
+      id: 'razorpay' as PaymentMethod,
+      title: t.razorpayTitle,
+      subtitle: t.razorpaySubtitle,
+      icon: 'card-outline' as const,
+      badge:
+        payablePaise <= UPI_LITE_LIMIT_PAISE
+          ? 'UPI Lite · PIN-free ≤ ₹1,000'
+          : 'UPI · Fastest checkout',
+    },
+    {
+      id: 'cod' as PaymentMethod,
+      title: t.codTitle,
+      subtitle: t.codSubtitle,
+      icon: 'cash-outline' as const,
+      badge: null,
+    },
+  ] as const;
+
+  return (
+    <View
+      style={[styles.sectionCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+    >
+      <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
+        {t.paymentMethodTitle}
+      </Text>
+
+      {options.map((option) => {
+        const isSelected = selected === option.id;
+        return (
+          <Pressable
+            key={option.id}
+            onPress={() => onSelect(option.id)}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: isSelected }}
+            accessibilityLabel={option.title}
+            style={[
+              styles.paymentOption,
+              {
+                backgroundColor: isSelected ? BRAND_COLORS.goldenYellowGlow : surface.surface2,
+                borderColor: isSelected ? BRAND_COLORS.goldenYellow : surface.border,
+              },
+            ]}
+          >
+            <Ionicons name={option.icon} size={22} color={surface.textPrimary} />
+            <View style={styles.paymentTextWrap}>
+              <Text style={[styles.paymentTitle, { color: surface.textPrimary }]}>
+                {option.title}
+              </Text>
+              <Text style={[styles.paymentSub, { color: surface.textMuted }]}>
+                {option.subtitle}
+              </Text>
+              {option.badge ? (
+                <View style={styles.upiBadge}>
+                  <Text style={styles.upiBadgeText}>{option.badge}</Text>
+                </View>
+              ) : null}
+            </View>
+            <Ionicons
+              name={isSelected ? 'radio-button-on' : 'radio-button-off'}
+              size={22}
+              color={isSelected ? BRAND_COLORS.electricGreen : surface.textMuted}
+            />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+};
