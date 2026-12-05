@@ -34,7 +34,7 @@ import {
   LANGUAGE_LABELS,
   LANGUAGE_ORDER,
   type AppLanguage,
-} from '@/i18n/translations';
+} from '@/i18n';
 import {
   isSupabaseConfigured,
   supabase,

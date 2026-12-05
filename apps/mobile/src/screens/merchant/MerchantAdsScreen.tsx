@@ -10,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { BRAND_COLORS, SEMANTIC, SURFACE_DARK, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
-import { getTranslation } from '@/i18n/translations';
+import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import { openRazorpayCheckout } from '@/integrations/razorpay/checkout';
 import { ScreenBackChip } from '@/components/Chrome';

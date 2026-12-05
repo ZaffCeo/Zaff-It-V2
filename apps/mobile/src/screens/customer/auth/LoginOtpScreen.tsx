@@ -29,7 +29,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
-import { getTranslation } from '@/i18n/translations';
+import { getTranslation } from '@/i18n';
 import { LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n/types';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import {

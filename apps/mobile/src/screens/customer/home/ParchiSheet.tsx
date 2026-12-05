@@ -29,7 +29,7 @@ import {
   SURFACE_CREAM,
 } from '@zaff-it/shared/tokens';
 import { formatPaise } from '@/store/useAppStore';
-import { getTranslation } from '@/i18n/translations';
+import { getTranslation } from '@/i18n';
 import { styles } from '@/features/home/homeStyles';
 import type { ParchiMatch } from '@/features/home/hooks/useParchi';
 

@@ -26,7 +26,7 @@ import {
   LANGUAGE_LABELS,
   LANGUAGE_ORDER,
   type AppLanguage,
-} from '@/i18n/translations';
+} from '@/i18n';
 import { PrimaryButton } from '@/components/StateViews';
 
 const LANGUAGES: AppLanguage[] = LANGUAGE_ORDER;

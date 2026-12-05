@@ -188,14 +188,58 @@ hoti hai (open/close, draft text, submit). Screen ke andar rakhi modal ko test
 karna mushkil hai aur `useEffect` ki ginti badh jaati hai. Isliye rule 6 ka
 modal-budget 0 pe set hua aur naya modal sirf naye file me aa sakta hai.
 
+## 3.5 `i18n/` ka arrangement (Pass 8)
+
+i18n folder ek flat dump tha — 16 files, do entry points (`index.ts` aur
+`translations.ts` jo same cheez export karta tha), aur naam se pata nahi chalta
+tha kaunsi file kya hai. Ab teen saaf hisse hain, aur naam hi batate hain:
+
+```
+i18n/
+  index.ts        ← ek hi entry point: getTranslation(), AppLanguage, TRANSLATIONS
+  types.ts        ← TranslationDictionary (keyed) + UiTranslation (phrases)
+  detect.ts       ← device locale → shipped language
+  locales/        ← KEYED dictionary: en · hi · mr · hi-Latn
+  phrases/        ← SOURCE-TEXT catalog (legacy): index · extra · customer · ops
+  fonts/          ← Devanagari layer: devanagari · indicFont · font assets
+```
+
+**Kyun ye split:** pehle `uiText.ts`, `uiTextExtra.ts`, `uiTextCustomer.ts`,
+`uiTextOps.ts` naam se lagta tha ki wo "extra/customer/ops translations" hain —
+asli farq ye tha ki wo **source-text catalogs** hain (English phrase lookup),
+jabki `en.ts`/`hi.ts` **keyed dictionaries** hain. Ab folder hi bata deta hai,
+aur `uiText` naam gaya — `phrases/index.ts` wahi `translateText()` export karta
+hai jo pehle `uiText.ts` karta tha.
+
+**`translations.ts` hata diya.** Wo `export * from './index'` ke alawa kuch nahi
+tha, par 14 files usse import karti thi aur 11 `@/i18n` se — do entry point ek
+hi cheez ke liye. Sab `@/i18n` par aa gaye.
+
+**Marwari `mr?` optional se required hua.** `UiTranslation` me `mr?: string` tha
+aur `translateText()` `entry.mr ?? entry.hi` karta tha — yaani जिस customer ने
+मारवाड़ी chuni, uske **229 legacy phrases Hindi me** dikhte the aur picker jhooth
+bolta tha. Optional hi wo bug tha, isliye ab required hai: ek missing Marwari
+string compile error hai. Saath me `i18n-parity.test.ts` me ek test hai jo `mr`
+ke Hindi ke barabar hone ko pakadta hai (allowlist = brand/loanword nouns).
+
+**Device language.** Store `language: 'en'` hardcoded tha, isliye Makrana ka har
+naya customer pehle English dekhta tha. Ab `detect.ts` device locale padhta hai
+(`expo-localization`, optional import — na ho to English). Ek hi niyam:
+**stored choice always wins**; sirf jis install ne kabhi language na chuni
+(`languageChosen === false`) wo device bhasha leta hai. `mr` tag jaan-boojh kar
+auto-detect **nahi** hota — wo Marathi hai, hum मारवाड़ी ship karte hain; sirf
+`mwr` (Marwari ka ISO code) match hota hai.
+
+---
+
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:
 
 | System                         | Kaise                                                                                      | Kaun use karta hai |
 | ------------------------------ | ------------------------------------------------------------------------------------------ | ------------------ |
-| `i18n/en.ts` + `hi/hi-Latn/mr` | keyed (`t.sendOtpBtn`)                                                                     | 12 screens         |
-| `i18n/uiText*.ts` (4 catalogs) | **source-text lookup** — `LocalizedText` English phrase dekhta hai aur translate karta hai | 42 screens         |
+| `i18n/locales/*`               | keyed (`t.sendOtpBtn`)                                                                     | naye screens       |
+| `i18n/phrases/*` (4 catalogs)  | **source-text lookup** — `LocalizedText` English phrase dekhta hai aur translate karta hai | purane screens     |
 
 Source-text lookup `components/LocalizedText.tsx` me hai: JSX me English likho,
 wo catalog me dhundh ke translate kar deta hai, na mile to English hi dikha deta

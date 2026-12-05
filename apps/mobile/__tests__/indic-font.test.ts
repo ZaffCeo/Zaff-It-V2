@@ -13,7 +13,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { hasDevanagari, isDevanagariOnly } from '../src/i18n/devanagari.ts';
+import { hasDevanagari, isDevanagariOnly } from '../src/i18n/fonts/devanagari.ts';
 
 test('English-only text is left completely untouched', () => {
   for (const s of ['Delivered', 'Activate Your Wallet', 'Zaff-ID', '₹499', '2 km', '']) {

@@ -20,7 +20,7 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { formatPaise, useAppStore, type OrderStatus } from '@/store/useAppStore';
-import { getTranslation } from '@/i18n/translations';
+import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import {

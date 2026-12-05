@@ -1,0 +1,194 @@
+import type { AppLanguage, UiTranslation } from '../types';
+import { UI_TEXT_EXTRA } from './extra';
+import { UI_TEXT_CUSTOMER } from './customer';
+import { UI_TEXT_OPS } from './ops';
+
+/**
+ * Source-text catalog.
+ *
+ * The UI is written in professional English. Rather than move every string
+ * through JSX by hand, the localized Text/TextInput components look the exact
+ * English source up here and render the active language. Anything without an
+ * entry falls back to the English source, so a missing translation can never
+ * break a screen.
+ *
+ * Rules for entries:
+ *  - Only multi-word phrases or distinctive labels (never bare words such as
+ *    "Store"), so user data like a product name is never rewritten.
+ *  - Hindi is standard, polite written Hindi; Hinglish is everyday Indian
+ *    English in Roman script. Both keep a professional, app-grade tone.
+ */
+export type { UiTranslation } from '../types';
+
+export const UI_TEXT: Record<string, UiTranslation> = {
+  // ── Common actions & states ────────────────────────────────────────────────
+  'Try again': { hi: 'फिर कोशिश करें', 'hi-Latn': 'Phir koshish karein', mr: 'फिर कोशिश करो' },
+  'Cancel': { hi: 'रद्द करें', 'hi-Latn': 'Cancel karein', mr: 'रद्द करो' },
+  'Retry': { hi: 'फिर कोशिश करें', 'hi-Latn': 'Phir try karein', mr: 'फिर कोशिश करो' },
+  'Clear': { hi: 'साफ़ करें', 'hi-Latn': 'Saaf karein', mr: 'साफ़ करो' },
+  'Select': { hi: 'चुनें', 'hi-Latn': 'Chunein', mr: 'चुणो' },
+  'Apply': { hi: 'लागू करें', 'hi-Latn': 'Lagayein', mr: 'लागू करो' },
+  'Saving…': { hi: 'सेव हो रहा है…', 'hi-Latn': 'Save ho raha…', mr: 'सूंव हो रहा है…' },
+  'Verifying…': { hi: 'सत्यापित हो रहा है…', 'hi-Latn': 'Verify ho raha hai…', mr: 'जाँच हो रही है…' },
+  'Loading zones…': { hi: 'ज़ोन लोड हो रहे हैं…', 'hi-Latn': 'Zones load ho rahe hain…', mr: 'ज़ोन लोड हो रहे है…' },
+  'Approved': { hi: 'स्वीकृत', 'hi-Latn': 'Manzoor', mr: 'मंजूर' },
+  'Rejected': { hi: 'अस्वीकृत', 'hi-Latn': 'Namaanzoor', mr: 'नामंजूर' },
+  'Pending': { hi: 'लंबित', 'hi-Latn': 'Baaki', mr: 'बाकी' },
+  'Verified': { hi: 'सत्यापित', 'hi-Latn': 'Verified', mr: 'जाँचो हुयो' },
+  'Delivered': { hi: 'डिलीवर हुआ', 'hi-Latn': 'Pahunch gaya', mr: 'डिलीवर हुयो' },
+  'Cancelled': { hi: 'रद्द', 'hi-Latn': 'Cancel hua', mr: 'रद्द' },
+  'In Stock': { hi: 'स्टॉक में उपलब्ध', 'hi-Latn': 'Stock me hai', mr: 'स्टॉक में मौजूद' },
+  'Out of Stock': { hi: 'स्टॉक में नहीं', 'hi-Latn': 'Stock khatam', mr: 'स्टॉक में कोनी' },
+  'Stock khatam': { hi: 'स्टॉक खत्म', 'hi-Latn': 'Stock khatam', mr: 'स्टॉक खत्म' },
+
+  // ── Errors & empty states ─────────────────────────────────────────────────
+  'Something went wrong. Please try again.': {
+    hi: 'कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।',
+    'hi-Latn': 'Kuch problem aa gayi. Dobara try karein.',
+    mr: 'कुछ गड़बड़ हो गई। कृपया फिर कोशिश करो।'
+  },
+  'Network error. Please try again.': {
+    hi: 'नेटवर्क में दिक्कत है। कृपया फिर कोशिश करें।',
+    'hi-Latn': 'Network issue hai. Dobara try karein.',
+    mr: 'नेटवर्क में दिक्कत है। कृपया फिर कोशिश करो।'
+  },
+  'Network issue. Please try again.': {
+    hi: 'नेटवर्क में दिक्कत है। कृपया फिर कोशिश करें।',
+    'hi-Latn': 'Network issue hai. Dobara try karein.',
+    mr: 'नेटवर्क में दिक्कत है। कृपया फिर कोशिश करो।'
+  },
+  'Could not load. Please retry.': {
+    hi: 'लोड नहीं हो सका। कृपया फिर कोशिश करें।',
+    'hi-Latn': 'Load nahi hua. Dobara try karein.',
+    mr: 'लोड कोनी हो सरो। कृपया फिर कोशिश करो।'
+  },
+  'Load failed — tap to retry': {
+    hi: 'लोड नहीं हुआ — फिर कोशिश करने के लिए टैप करें',
+    'hi-Latn': 'Load nahi hua — retry ke liye tap karein',
+    mr: 'लोड कोनी हुयो — फिर कोशिश करने रा खातर टैप करो'
+  },
+  'Backend unavailable. Please check your internet connection.': {
+    hi: 'सर्वर उपलब्ध नहीं है। कृपया इंटरनेट कनेक्शन जाँचें।',
+    'hi-Latn': 'Server available nahi hai. Internet check karein.',
+    mr: 'सर्वर उपलब्ध कोनी है। कृपया इंटरनेट कनेक्शन जाँचें।'
+  },
+  'Could not load your identity': {
+    hi: 'आपकी पहचान लोड नहीं हो सकी',
+    'hi-Latn': 'Aapki identity load nahi hui',
+    mr: 'थारी पहचान लोड कोनी हो सरी'
+  },
+  'Demo mode — live data will not load': {
+    hi: 'डेमो मोड — लाइव डेटा लोड नहीं होगा',
+    'hi-Latn': 'Demo mode — live data load nahi hoga',
+    mr: 'डेमो मोड — लाइव डेटा लोड कोनी हुवै'
+  },
+  'Demo data — live backend coming soon': {
+    hi: 'डेमो डेटा — लाइव बैकएंड जल्द आ रहा है',
+    'hi-Latn': 'Demo data — live backend jald aa raha hai',
+    mr: 'डेमो डेटा — लाइव बैकएंड जल्दी आ रयो है'
+  },
+
+  // ── Home & discovery ──────────────────────────────────────────────────────
+  'Your cart is empty': { hi: 'आपका कार्ट खाली है', 'hi-Latn': 'Aapka cart khali hai', mr: 'थारो रोर्ट खाली है' },
+  'We are coming to your area soon': {
+    hi: 'हम जल्द आपके क्षेत्र में आ रहे हैं',
+    'hi-Latn': 'Hum jald aapke area me aa rahe hain',
+    mr: 'म्हां जल्द थारा क्षेत्र में आ रहे है'
+  },
+  'From milk to marble — everything from Makrana stores in 25–30 minutes. Ask Zaffy for anything.': {
+    hi: 'दूध से मार्बल तक — मकराना की दुकानों से सब कुछ 25–30 मिनट में। कुछ भी चाहिए तो Zaffy से पूछें।',
+    'hi-Latn': 'Doodh se marble tak — Makrana ki dukano se sab kuch 25–30 minute me. Kuch bhi chahiye to Zaffy se poochein.',
+    mr: 'दूध सूं मार्बल तांई — मकराना री दुरोनों सूं सब कुछ 25–30 मिनट में। कुछ भी चाहिए तो Zaffy सूं पूछें।'
+  },
+  'Check the spelling, or try one of these popular items — Zaffy also understands close matches.': {
+    hi: 'स्पेलिंग जाँचें या इन लोकप्रिय आइटम में से कोई चुनें — Zaffy करीबी नाम भी समझ लेता है।',
+    'hi-Latn': 'Spelling check karein ya in popular items me se chunein — Zaffy paas ke naam bhi samajh leta hai.',
+    mr: 'स्पेलिंग जाँचें या इन लोकप्रिय आइटम में सूं कोई चुनें — Zaffy करीबी नाम भी समझ लेता है।'
+  },
+  'Stores near you': { hi: 'आस-पास की दुकानें', 'hi-Latn': 'Aas-paas ki dukanein', mr: 'आस-पास री दुरोनें' },
+  'Browse categories': { hi: 'श्रेणियाँ देखें', 'hi-Latn': 'Categories dekhein', mr: 'श्रेणी देखो' },
+  'Browse stores': { hi: 'दुकानें देखें', 'hi-Latn': 'Dukanein dekhein', mr: 'दुरोनें देखें' },
+  'Recent searches': { hi: 'हाल की खोज', 'hi-Latn': 'Pichhli khojein', mr: 'हाल री खोज' },
+  'Delivery in 25–30 min in Makrana': {
+    hi: 'मकराना में 25–30 मिनट में डिलीवरी',
+    'hi-Latn': 'Makrana me 25–30 min me delivery',
+    mr: 'मकराना में 25–30 मिनट में डिलीवरी'
+  },
+  'Delivering to': { hi: 'डिलीवरी पता', 'hi-Latn': 'Deliver to', mr: 'डिलीवरी पतो' },
+  'FREE delivery unlocked!': {
+    hi: 'मुफ़्त डिलीवरी अनलॉक हो गई!',
+    'hi-Latn': 'Free delivery unlock ho gayi!',
+    mr: 'मुफ़्त डिलीवरी खुल गई!'
+  },
+  'Main Zaffy hoon!': { hi: 'मैं Zaffy हूँ', 'hi-Latn': 'Main Zaffy hoon', mr: 'मैं Zaffy हूँ!' },
+
+  // ── Cart, checkout & orders ───────────────────────────────────────────────
+  'Basket': { hi: 'कार्ट', 'hi-Latn': 'Cart', mr: 'रोर्ट' },
+  'Items from another store': { hi: 'दूसरी दुकान का सामान', 'hi-Latn': 'Dusri dukan ka saman', mr: 'दूसरी दुरोन रो सामान' },
+  'Replace': { hi: 'बदलें', 'hi-Latn': 'Badlein', mr: 'बदलो' },
+  'Cash on Delivery': { hi: 'कैश ऑन डिलीवरी', 'hi-Latn': 'Delivery par cash', mr: 'डिलीवरी पर कैश' },
+  'Prepaid · Razorpay': { hi: 'प्रीपेड · Razorpay', 'hi-Latn': 'Prepaid · Razorpay', mr: 'प्रीपेड · Razorpay' },
+  'Opening Razorpay…': { hi: 'Razorpay खुल रहा है…', 'hi-Latn': 'Razorpay khul raha hai…', mr: 'Razorpay खुल रयो है…' },
+  'Order Placed! 🎉': { hi: 'ऑर्डर मिल गया', 'hi-Latn': 'Order place ho gaya', mr: 'ऑर्डर मिल गयो' },
+  'Invoice No': { hi: 'बिल नंबर', 'hi-Latn': 'Invoice no.', mr: 'बिल नंबर' },
+  'Order Date': { hi: 'ऑर्डर की तारीख', 'hi-Latn': 'Order date', mr: 'ऑर्डर री तारीख' },
+  'Payment': { hi: 'भुगतान', 'hi-Latn': 'Payment', mr: 'भुगतान' },
+  'Subtotal': { hi: 'सामान का कुल', 'hi-Latn': 'Saaman ka total', mr: 'सामान रो कुल' },
+  'Delivery Fee': { hi: 'डिलीवरी शुल्क', 'hi-Latn': 'Delivery fee', mr: 'डिलीवरी रो खर्चो' },
+  'Handling Fee': { hi: 'हैंडलिंग शुल्क', 'hi-Latn': 'Handling fee', mr: 'हैडलिंग शुल्क' },
+  'Promo Discount': { hi: 'छूट', 'hi-Latn': 'Discount', mr: 'छूट' },
+  'Free cancel': { hi: 'मुफ़्त रद्द', 'hi-Latn': 'Muft cancel', mr: 'मुफ़्त रद्द' },
+  'Rate Your Delivery Hero': {
+    hi: 'अपने डिलीवरी पार्टनर को रेट करें',
+    'hi-Latn': 'Apne delivery partner ko rate karein',
+    mr: 'अपने डिलीवरी पार्टनर को रेट करो'
+  },
+
+  // ── Services & extras ────────────────────────────────────────────────────
+  'Medicine Delivery': { hi: 'दवा डिलीवरी', 'hi-Latn': 'Medicine delivery', mr: 'दवाई डिलीवरी' },
+  'Laundry Pickup': { hi: 'लॉन्ड्री पिकअप', 'hi-Latn': 'Laundry pickup', mr: 'लॉन्ड्री पिकअप' },
+  'Home Services': { hi: 'घर की सेवाएँ', 'hi-Latn': 'Home services', mr: 'घर री सूंवाएँ' },
+  'Quotes from verified professionals': {
+    hi: 'सत्यापित पेशेवरों से कोटेशन',
+    'hi-Latn': 'Verified professionals se quotes',
+    mr: 'सत्यापित पेशेवरों सूं कोटेशन'
+  },
+  'Send quote': { hi: 'कोटेशन भेजें', 'hi-Latn': 'Quote bhejein', mr: 'कोटेशन भेजो' },
+  'Cleaning': { hi: 'सफ़ाई', 'hi-Latn': 'Safai', mr: 'सफाई' },
+  'Tuition': { hi: 'ट्यूशन', 'hi-Latn': 'Tuition', mr: 'ट्यूशन' },
+  'Beauty': { hi: 'ब्यूटी', 'hi-Latn': 'Beauty', mr: 'ब्यूटी' },
+  'Orders': { hi: 'ऑर्डर', 'hi-Latn': 'Orders', mr: 'ऑर्डर' },
+  'Services': { hi: 'सेवाएँ', 'hi-Latn': 'Sevayein', mr: 'सूंवाएँ' },
+  'Wallet': { hi: 'वॉलेट', 'hi-Latn': 'Wallet', mr: 'वॉलेट' },
+  'Notifications': { hi: 'सूचनाएँ', 'hi-Latn': 'Soochnayein', mr: 'सूचना' },
+
+  // ── Merchant ─────────────────────────────────────────────────────────────
+  'Inventory': { hi: 'इन्वेंटरी', 'hi-Latn': 'Stock', mr: 'इन्वेंटरी' },
+  'Catalog': { hi: 'कैटलॉग', 'hi-Latn': 'Catalogue', mr: 'कैटलॉग' },
+  'Approvals': { hi: 'स्वीकृतियाँ', 'hi-Latn': 'Manzooriyan', mr: 'मंजूरी' },
+  'Merchants': { hi: 'व्यापारी', 'hi-Latn': 'Dukaanein', mr: 'धंधा' },
+  'COD Vault': { hi: 'COD वॉल्ट', 'hi-Latn': 'COD vault', mr: 'COD वॉल्ट' },
+  'Zaff Ads': { hi: 'Zaff विज्ञापन', 'hi-Latn': 'Zaff Ads', mr: 'Zaff विज्ञापन' },
+  'Deactivate ZaffID': { hi: 'ZaffID निष्क्रिय करें', 'hi-Latn': 'ZaffID deactivate karein', mr: 'ZaffID निष्क्रिय करो' },
+  'Reactivate ZaffID': { hi: 'ZaffID फिर चालू करें', 'hi-Latn': 'ZaffID reactivate karein', mr: 'ZaffID फिर चालू करो' },
+};
+
+const CATALOG: Record<string, UiTranslation> = {
+  ...UI_TEXT,
+  ...UI_TEXT_EXTRA,
+  ...UI_TEXT_CUSTOMER,
+  ...UI_TEXT_OPS,
+};
+
+const normalise = (value: string): string => value.replace(/\s+/g, ' ').trim();
+
+/** Translate a UI source string; unknown strings stay in English. */
+export function translateText(text: string, language: AppLanguage): string {
+  if (language === 'en') return text;
+  const key = normalise(text);
+  const entry = CATALOG[key];
+  if (!entry) return text;
+  const value =
+    language === 'hi' ? entry.hi : language === 'mr' ? entry.mr ?? entry.hi : entry['hi-Latn'];
+  return value ?? text;
+}

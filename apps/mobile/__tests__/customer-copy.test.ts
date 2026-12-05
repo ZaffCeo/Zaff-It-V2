@@ -24,7 +24,7 @@ const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
  * Every customer-facing source file.
  *
  * This started as a hand-written list of six screens and immediately missed two
- * real leaks — the same string in `i18n/uiTextCustomer.ts` and a duplicate
+ * real leaks — the same string in `i18n/phrases/customer.ts` and a duplicate
  * "Included in Checkout v5" on the Home screen. Walk the tree instead: copy is
  * duplicated across screens and four dictionaries, so a curated list always
  * goes stale.
@@ -100,7 +100,7 @@ test('"ZaffmIND" typo stays fixed everywhere', () => {
   const files = [
     'screens/customer/auth/LoginOtpScreen.tsx',
     'screens/customer/auth/SplashAndOnboardingScreen.tsx',
-    'i18n/uiTextExtra.ts',
+    'i18n/phrases/extra.ts',
   ];
   for (const file of files) {
     assert.equal(read(file).includes('ZaffmIND'), false, `${file} still says ZaffmIND`);
@@ -177,7 +177,7 @@ test('a coming-soon tile never says "LIVE"', () => {
   // "LIVE · Repair · Cleaning · Appliance" — the word LIVE next to a
   // direction the customer cannot actually order from yet.
   for (const lang of ['en', 'hi', 'hi-Latn', 'mr']) {
-    const src = read(`i18n/${lang}.ts`);
+    const src = read(`i18n/locales/${lang}.ts`);
     const m = src.match(/homeServiceNote:\s*'([^']*)'/);
     assert.ok(m, `${lang} is missing homeServiceNote`);
     assert.equal(/\bLIVE\b/i.test(m![1]), false, `${lang} promises LIVE: "${m![1]}"`);
@@ -188,7 +188,7 @@ test('the medicine tile does not promise checkout it cannot reach', () => {
   // "Coming to checkout soon" read as a promise about an existing checkout
   // flow; the tile itself is a placeholder that only raises a toast.
   for (const lang of ['en', 'hi', 'hi-Latn', 'mr']) {
-    const src = read(`i18n/${lang}.ts`);
+    const src = read(`i18n/locales/${lang}.ts`);
     const m = src.match(/homeMedicineNote:\s*'([^']*)'/);
     assert.ok(m, `${lang} is missing homeMedicineNote`);
     assert.doesNotMatch(m![1], /coming to checkout/i, `${lang} still says "${m![1]}"`);

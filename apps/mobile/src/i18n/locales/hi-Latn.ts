@@ -1,4 +1,4 @@
-import type { TranslationDictionary } from './types';
+import type { TranslationDictionary } from '../types';
 
 /**
  * Hinglish (Roman script) — everyday Indian English, short and professional.

@@ -7,7 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { supabase } from '@/core/api/supabase';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
-import { useIndicFonts } from '@/i18n/indicFont';
+import { useIndicFonts } from '@/i18n/fonts';
 import { configureDotLottieWasm } from '@/core/platform/dotlottieWasm';
 
 export default function App(): React.JSX.Element {

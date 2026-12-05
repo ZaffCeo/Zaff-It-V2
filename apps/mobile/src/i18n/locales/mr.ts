@@ -1,4 +1,4 @@
-import type { TranslationDictionary } from './types';
+import type { TranslationDictionary } from '../types';
 
 /**
  * मारवाड़ी (Marwari, Devanagari) — मकराना/मारवाड़ क्षेत्र की बोली।

@@ -1,4 +1,4 @@
-import type { TranslationDictionary } from './types';
+import type { TranslationDictionary } from '../types';
 
 /**
  * हिन्दी — मानक, विनम्र और छोटा लहजा (professional Hindi, not a transliteration).
