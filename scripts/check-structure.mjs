@@ -67,15 +67,78 @@ for (const d of pkgDirs) {
 //    smell is the combination: a big file that also carries padding.
 for (const f of files) {
   if (!/\/[A-Za-z]+Screen\.tsx$/.test(f.path)) continue;
-  const lines = f.src.split('\n').length;
+  const lines = f.src.replace(/\n$/, '').split('\n').length;
   const inline = /StyleSheet\.create\(\{/.test(f.src);
   if (inline && lines > 700) {
     fail(f.rel, `${lines} lines with an inline StyleSheet — move styles to <name>Styles.ts`);
   }
 }
 
+
+// 5. The UI kit has exactly one public surface. New developers should not have
+//    to learn which of PremiumKit/CoreKit/HomeMotion a button lives in, and the
+//    kits must stay free to reorganise internally.
+for (const f of files) {
+  if (f.rel.startsWith('shared/ui/')) continue;
+  const deep = f.src.match(/from '@\/shared\/ui\/[A-Za-z]+'/g);
+  if (deep) {
+    fail(f.rel, `imports ${deep.join(', ')} — import from '@/shared/ui' instead`);
+  }
+}
+
+// 6. Screen size ratchet. Size alone is not a defect, so this does not demand
+//    that every big screen be split today; it demands that the number does not
+//    grow. The budget below is the current debt, measured, and it may only go
+//    down. When you split a screen, lower its number in the same commit.
+const SCREEN_LINE_BUDGET = {
+  'screens/customer/account/AccountComplianceScreen.tsx': 1367,
+  'screens/customer/cart/CartCheckoutScreen.tsx': 1197,
+  'screens/customer/home/CustomerHomeScreen.tsx': 1181,
+  'screens/customer/account/WalletScreen.tsx': 1105,
+  'screens/customer/auth/LoginOtpScreen.tsx': 1094,
+  'screens/customer/discovery/UniversalSearchScreen.tsx': 907,
+  // extracted in pass 2: three modals moved out of this screen (1379 -> 829)
+  'screens/customer/orders/OrdersAndSupportScreen.tsx': 829,
+};
+const OVER_BUDGET_SLACK = 0; // any growth fails
+for (const [relPath, budget] of Object.entries(SCREEN_LINE_BUDGET)) {
+  const f = files.find((x) => x.rel === relPath);
+  if (!f) continue; // file moved or was split: delete its budget line too
+  const lines = f.src.replace(/\n$/, '').split('\n').length;
+  if (lines > budget + OVER_BUDGET_SLACK) {
+    fail(relPath, `${lines} lines, budget ${budget} — extract before you add (see docs/CODE_STRUCTURE.md)`);
+  }
+  if (lines < budget - 100) {
+    fail(relPath, `shrank to ${lines} lines from ${budget} — lower its budget in scripts/check-structure.mjs`);
+  }
+}
+
+// 7. A screen renders one screen. Two or more <Modal> elements in a *Screen.tsx
+//    means a whole sub-flow is living in the wrong file (OrdersAndSupport had
+//    three: invoice, support ticket, return request).
+//    Existing offenders are recorded so the rule can land today; the number may
+//    only go down. Splitting one is a good first PR for a new developer.
+const MULTI_MODAL_BUDGET = {
+  'screens/customer/account/AccountComplianceScreen.tsx': 3,
+  'screens/customer/home/CustomerHomeScreen.tsx': 3,
+  'screens/admin/AdminApprovalsScreen.tsx': 2,
+  'screens/customer/services/ServicesScreen.tsx': 2,
+};
+for (const f of files) {
+  if (!/\/[A-Za-z]+Screen\.tsx$/.test(f.path)) continue;
+  const modals = (f.src.match(/<Modal\b/g) || []).length;
+  const budgeted = MULTI_MODAL_BUDGET[f.rel];
+  const allowed = budgeted ?? 1;
+  if (modals > allowed) {
+    fail(f.rel, `${modals} <Modal> elements in one screen (budget ${allowed}) — move each one to its own component file`);
+  }
+  if (budgeted !== undefined && modals < budgeted) {
+    fail(f.rel, `down to ${modals} modals from ${budgeted} — lower its budget in scripts/check-structure.mjs`);
+  }
+}
+
 if (problems.length === 0) {
-  console.log(`structure-check: OK — ${files.length} files, 4 rules`);
+  console.log(`structure-check: OK — ${files.length} files, 7 rules`);
   process.exit(0);
 }
 console.error(`structure-check: ${problems.length} problem(s)\n`);

@@ -28,7 +28,7 @@ import {
   ErrorRetryBanner,
   LoadingSkeleton,
 } from '@/components/StateViews';
-import { PulsingDot } from '@/shared/ui/PremiumKit';
+import { PulsingDot } from '@/shared/ui';
 import type { CustomerTabParamList } from '@/navigation/types';
 import { styles } from './orderTrackingStyles';
 

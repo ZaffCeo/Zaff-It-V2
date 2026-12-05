@@ -1,0 +1,54 @@
+/**
+ * The UI kit's public surface.
+ *
+ * Import from '@/shared/ui', not from a file inside it. Two reasons, both about
+ * the person who inherits this:
+ *
+ *   1. Moving a component between files becomes a one-line change here, not a
+ *      sweep through thirty screens.
+ *   2. The list below IS the inventory of what the kit offers. Twenty lines read
+ *      instead of opening a 900-line file to find out.
+ *
+ * PremiumKit and CoreKit still live where they were — they are 900 and 400 lines
+ * respectively and splitting them is a mechanical change with no behaviour gain,
+ * so it waits until someone actually needs to touch one component in isolation.
+ * What matters now is that every screen imports from here, so that split becomes
+ * possible without touching a single screen.
+ */
+
+// ── Premium kit ─────────────────────────────────────────────────────────────
+export {
+  PressableScale,
+  GlowButton,
+  ShimmerBox,
+  GlassCard,
+  GradientBanner,
+  BentoTile,
+  FreeDeliveryProgressBar,
+  SavingsChip,
+  AssuranceStrip,
+  StaggerIn,
+  PulsingDot,
+  SectionHeading,
+} from './PremiumKit';
+export type { BannerSlide } from './PremiumKit';
+
+// ── Core kit ────────────────────────────────────────────────────────────────
+export {
+  formatRupees,
+  PrimaryButton,
+  SecondaryButton,
+  PriceText,
+  OffBadge,
+  StatusChip,
+  QuantityStepper,
+  ShopRow,
+  TrustStrip,
+  CircleIconButton,
+  ProductImage,
+} from './CoreKit';
+
+// ── Motion primitives ───────────────────────────────────────────────────────
+// Entrance / press animations that are not tied to a visual style. Kept in their
+// own file because screens use them without wanting the kit's look and feel.
+export { PopInView, BouncePress } from './HomeMotion';
