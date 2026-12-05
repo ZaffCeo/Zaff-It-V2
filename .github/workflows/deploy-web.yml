@@ -60,7 +60,7 @@ jobs:
     # Repository scope is the only scope that works here. It is also sufficient:
     # these two names are read by this job alone.
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check deploy credentials
         id: creds
@@ -81,7 +81,7 @@ jobs:
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         if: steps.creds.outputs.ready == 'true'
         with:
           node-version: 22

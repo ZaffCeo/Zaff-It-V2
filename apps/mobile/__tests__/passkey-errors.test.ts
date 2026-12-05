@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { friendlyPasskeyError } from '../src/screens/customer/account/passkeyErrors.ts';
+import { friendlyPasskeyError } from '../src/features/customer/hooks/passkeyErrors.ts';
 
 test('a disabled backend is explained, not quoted', () => {
   for (const code of ['passkey_disabled', 'webauthn_disabled', 'passkeys_not_enabled']) {

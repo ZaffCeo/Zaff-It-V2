@@ -41,55 +41,19 @@ export function formatRupees(paise: number): string {
   return `${negative ? '-' : ''}₹${rupees.toLocaleString('en-IN')}${p > 0 ? `.${String(p).padStart(2, '0')}` : ''}`;
 }
 
-/** Press-scale wrapper: subtle 0.97 press feedback, spring back on release. */
-export const PressableScale: React.FC<{
-  onPress?: () => void;
-  onLongPress?: () => void;
-  disabled?: boolean;
-  accessibilityLabel?: string;
-  accessibilityRole?: 'button' | 'radio' | 'tab';
-  accessibilityState?: Record<string, unknown>;
-  style?: StyleProp<ViewStyle>;
-  children: React.ReactNode;
-  testID?: string;
-}> = ({
-  onPress,
-  onLongPress,
-  disabled,
-  accessibilityLabel,
-  accessibilityRole,
-  accessibilityState,
-  style,
-  children,
-  testID,
-}) => {
-  const scale = useRef(new Animated.Value(1)).current;
-  const animate = (to: number) =>
-    Animated.spring(scale, {
-      toValue: to,
-      useNativeDriver: true,
-      speed: 40,
-      bounciness: 6,
-    }).start();
-  return (
-    <Pressable
-      onPress={onPress}
-      onLongPress={onLongPress}
-      disabled={disabled}
-      accessibilityRole={accessibilityRole}
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={accessibilityState}
-      testID={testID}
-      onPressIn={() => animate(0.97)}
-      onPressOut={() => animate(1)}
-      style={style as StyleProp<ViewStyle>}
-    >
-      <Animated.View style={{ transform: [{ scale }] }}>
-        {children}
-      </Animated.View>
-    </Pressable>
-  );
-};
+/**
+ * One press interaction for the whole app.
+ *
+ * This used to be a second implementation — Animated.spring + useNativeDriver
+ * here, Reanimated + haptics in PremiumKit — so the same button felt different
+ * depending on which kit a screen happened to import. PremiumKit's version is a
+ * superset (configurable pressScale, optional haptic, container style) and is
+ * what every screen already uses. Nothing imports PressableScale from CoreKit,
+ * but the buttons below are built on it, so the export stays as a re-export
+ * rather than a breaking removal.
+ */
+import { PressableScale } from './PremiumKit';
+export { PressableScale };
 
 /** Primary gold button — h56, charcoal ink on cyber-gold. */
 export const PrimaryButton: React.FC<{

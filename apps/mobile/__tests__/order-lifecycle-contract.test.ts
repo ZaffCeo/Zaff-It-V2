@@ -22,7 +22,7 @@ import {
   LIFECYCLE_REASON,
   LIFECYCLE_SERVER_ACTIONS,
   LIFECYCLE_TARGET_STATUS,
-} from '../src/screens/customer/orders/orderLifecycleContract.ts';
+} from '../src/features/customer/hooks/orderLifecycleContract.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..', '..', '..');

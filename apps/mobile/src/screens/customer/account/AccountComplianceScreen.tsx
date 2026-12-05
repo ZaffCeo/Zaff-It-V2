@@ -21,8 +21,8 @@ import {
 } from '@zaff-it/shared/tokens';
 
 import { styles } from './styles';
-import { usePasskeys } from './usePasskeys';
-import { useProfileName } from './useProfileName';
+import { usePasskeys } from '@/features/customer/hooks/usePasskeys';
+import { useProfileName } from '@/features/customer/hooks/useProfileName';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppStore } from '@/store/useAppStore';
 import {

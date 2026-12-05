@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..', '..', '..');
 const SQL_PATH = join(repoRoot, 'infrastructure/database/052_refund_dup_guard.sql');
-const HOOK_PATH = join(here, '..', 'src/screens/customer/orders/useOrderReturn.ts');
+const HOOK_PATH = join(here, '..', 'src/features/customer/hooks/useOrderReturn.ts');
 
 /** The reasons the database will accept, read out of the plpgsql guard. */
 function serverReasons(): string[] {

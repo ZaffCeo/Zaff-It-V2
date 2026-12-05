@@ -25,9 +25,9 @@ import {
 } from '@zaff-it/shared/tokens';
 
 import { styles } from './styles';
-import { RETURN_REASONS, useOrderReturn } from './useOrderReturn';
-import { TICKET_CATEGORIES, useSupportTicket } from './useSupportTicket';
-import { useOrderLifecycle } from './useOrderLifecycle';
+import { RETURN_REASONS, useOrderReturn } from '@/features/customer/hooks/useOrderReturn';
+import { TICKET_CATEGORIES, useSupportTicket } from '@/features/customer/hooks/useSupportTicket';
+import { useOrderLifecycle } from '@/features/customer/hooks/useOrderLifecycle';
 import {
   buildInvoiceHtml,
   buildInvoiceText,

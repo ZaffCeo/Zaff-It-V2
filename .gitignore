@@ -63,3 +63,8 @@ google_drive/
 # Heavy brand/reference media (redundant: originals in google_drive/ + apps/mobile/assets/)
 docs/brand-references/
 .wrangler/
+
+# QA capture output. Regenerated locally by scripts/smoke-web.mjs; 20MB of PNGs
+# with no consumer in the build. Untracked in the structure pass, files kept on
+# disk (git rm --cached) so the local workflow is unchanged.
+qa-screenshots/

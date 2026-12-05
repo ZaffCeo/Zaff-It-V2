@@ -335,6 +335,32 @@ export const styles = StyleSheet.create({
   resendText: { fontSize: 12.5, fontWeight: '800', color: GOLD_DEEP },
 
   // Trust strip
+  segment: {
+    flexDirection: 'row',
+    gap: 6,
+    padding: 4,
+    borderRadius: 14,
+    backgroundColor: 'rgba(0,0,0,0.04)',
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.06)',
+    marginBottom: 14,
+  },
+  segmentItem: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: 11,
+  },
+  segmentItemActive: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: GOLD_LINE,
+  },
+  segmentLabel: { fontSize: 12.5, fontWeight: '700', color: INK_SOFT },
+  segmentLabelActive: { color: INK, fontWeight: '800' },
   channelRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
   channelChip: {
     paddingHorizontal: 14,
