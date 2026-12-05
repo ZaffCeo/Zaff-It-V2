@@ -178,6 +178,37 @@ interface AIResponse {
 }
 
 /*
+ * Shared HTTP/format helpers. These lived above the provider classes before the
+ * Pass 9 refactor and must stay above them: both providers call them.
+ */
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: ctrl.signal });
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+/**
+ * Flatten Zaffy's chat turns into OpenAI's shape.
+ *
+ * Tool results are rewritten as `<tool_result>…</tool_result>` user turns on
+ * purpose: OpenAI-compatible endpoints differ in whether they accept a `tool`
+ * role without a preceding `tool_calls` message, and the model reads the tags
+ * fine. Gemini does the same thing through its own `toGeminiContents`.
+ */
+function toOpenAIMessages(req: AIRequest): Array<{ role: string; content: string }> {
+  const out = [{ role: 'system', content: req.system }];
+  for (const m of req.messages) {
+    if (m.role === 'tool') out.push({ role: 'user', content: `<tool_result>${m.content}</tool_result>` });
+    else out.push({ role: m.role, content: m.content });
+  }
+  return out;
+}
+
+/*
  * Tier routing lives in `_shared/modelRouting.ts` so the rule is unit-tested
  * rather than buried in this file — see that module for the reasoning.
  */
