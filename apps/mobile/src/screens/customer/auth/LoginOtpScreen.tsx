@@ -21,6 +21,7 @@ import {
   View,
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
+import { useKeyboardHeight } from '@/core/platform/useKeyboardHeight';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -155,6 +156,13 @@ export const LoginOtpScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const t = getTranslation(language);
   const { width, height } = useWindowDimensions();
+  /**
+   * The keyboard is the reason this screen "fell apart". `height` is the window,
+   * and it does not change when a keyboard opens on either platform, so every
+   * `isShort` decision below was made against a screen the user could not see.
+   * `visibleHeight` is what is actually left.
+   */
+  const { keyboardHeight, availableHeight: visibleHeight } = useKeyboardHeight();
 
   const [phoneDigits, setPhoneDigits] = useState('');
   const [step, setStep] = useState<Step>('options');
@@ -505,8 +513,16 @@ export const LoginOtpScreen: React.FC = () => {
   // hero — nothing that works today gets bigger, so this cannot push a working
   // layout off-screen.
   const isLandscape = width > height;
-  const isShort = height < 700;
-  const isVeryShort = height < 560;
+  /**
+   * Both thresholds measure `visibleHeight`, not `height`. With the keyboard open
+   * a 900dp phone has ~500dp of usable space, and that is the number the hero has
+   * to fit into — measuring the window is what let the OTP row scroll out of
+   * reach. The keyboard also forces the compact hero: there is no version of this
+   * screen where a full-height illustration and a keypad share the glass.
+   */
+  const keyboardOpen = keyboardHeight > 0;
+  const isShort = visibleHeight < 700 || keyboardOpen;
+  const isVeryShort = visibleHeight < 560 || (keyboardOpen && visibleHeight < 640);
 
   // Hero scale: 1 on a normal portrait phone, tapering to 0.34 when vertical
   // space is scarce. Never below 0.34 — the mascot must stay recognisable.
@@ -610,7 +626,6 @@ export const LoginOtpScreen: React.FC = () => {
             heroRailWidth={heroRailWidth}
             isLandscape={isLandscape}
             isVeryShort={isVeryShort}
-            windowHeight={height}
             shellPad={shellPad}
           />
 

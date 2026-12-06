@@ -32,10 +32,23 @@ type HookPayload = {
   sms?: { otp?: string };
 };
 
+/**
+ * Every function in this repo sends `Access-Control-Allow-Origin: *` — see
+ * docs/security-audit-2026-11-29.md for why that is safe here (auth is HMAC +
+ * Bearer, never cookies, so CORS is not the security layer). This function
+ * honoured that convention for POST but its new GET probe answered without it,
+ * which means a browser could not read the probe result at all.
+ */
+const CORS_HEADERS: Record<string, string> = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+};
+
 const json = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
   });
 
 /** "+919876543210" / "919876543210" / "9876543210" → "9876543210" */
@@ -73,22 +86,42 @@ function safeLog(event: string, err: unknown, phone10?: string): void {
   const message = err instanceof Error ? err.message : String(err);
   // Strip anything that looks like a 4-8 digit run (an OTP) before logging.
   const redacted = message.replace(/\b\d{4,8}\b/g, '«redacted»').slice(0, 200);
+  /**
+   * `diagnostic` is set by sendViaFast2Sms and carries Fast2SMS's own rejection
+   * reason (bad key, empty wallet, DND, unapproved route). It never contains the
+   * OTP, so it is logged whole — without it a 502 tells you nothing and the only
+   * way to find out is to guess. Digits are redacted anyway, to be safe.
+   */
+  const diagnostic = (err as Error & { diagnostic?: string })?.diagnostic;
   console.error(
     JSON.stringify({
       event,
       err: name,
       detail: redacted,
+      diagnostic: diagnostic?.replace(/\b\d{4,8}\b/g, '«redacted»'),
       phone: phone10 ? `${phone10.slice(0, 2)}******${phone10.slice(-2)}` : undefined,
     }),
   );
 }
+
+/**
+ * Route selection lives in ONE place. The probe used to recompute it inline and
+ * drifted from the sender: with `FAST2SMS_OTP_TEMPLATE` set and
+ * `FAST2SMS_ROUTE` unset, sends went out on `otp` while the probe reported `q`
+ * — hiding the exact misconfiguration the probe exists to reveal.
+ */
+const resolveRoute = (templateId: string | undefined): 'otp' | 'q' => {
+  const raw = Deno.env.get('FAST2SMS_ROUTE')?.trim().toLowerCase();
+  if (raw === 'otp' || raw === 'q') return raw;
+  return templateId ? 'otp' : 'q';
+};
 
 const sendViaFast2Sms = async (phone10: string, otp: string): Promise<void> => {
   const apiKey = Deno.env.get('FAST2SMS_API_KEY')?.trim();
   if (!apiKey) throw new Error('FAST2SMS_API_KEY is not set');
 
   const templateId = Deno.env.get('FAST2SMS_OTP_TEMPLATE')?.trim();
-  const route = (Deno.env.get('FAST2SMS_ROUTE')?.trim() || (templateId ? 'otp' : 'q')).toLowerCase();
+  const route = resolveRoute(templateId);
 
   // route=otp → DLT-approved template, only the OTP variable is sent.
   // route=q   → free-text quick SMS, no DLT needed, works before DLT approval.
@@ -124,18 +157,150 @@ const sendViaFast2Sms = async (phone10: string, otp: string): Promise<void> => {
 
   const text = await res.text();
   let ok = res.ok;
+  let upstreamMessage = '';
   try {
     const parsed = JSON.parse(text) as { return?: boolean; message?: unknown };
     if (parsed.return === false) ok = false;
+    upstreamMessage = Array.isArray(parsed.message)
+      ? parsed.message.join(' ')
+      : String(parsed.message ?? '');
   } catch {
     // non-JSON reply — rely on HTTP status
   }
   if (!ok) {
-    throw new Error(`Fast2SMS rejected the send (HTTP ${res.status}): ${text.slice(0, 200)}`);
+    /**
+     * Fast2SMS answers 200 with `return:false` and a `message` array for most
+     * failures (bad key, no wallet balance, DND number, invalid route), so the
+     * HTTP status alone is useless in the logs. The reason travels in an error
+     * that carries a `diagnostic` field — safeLog prints the diagnostic verbatim
+     * because `message` here is Fast2SMS's own text, never the OTP.
+     */
+    const err = new Error(`Fast2SMS rejected the send (HTTP ${res.status})`);
+    (err as Error & { diagnostic?: string }).diagnostic =
+      `status=${res.status} route=${route} reason=${upstreamMessage || '(no message)'}`;
+    throw err;
   }
 };
 
+/**
+ * `/send-sms-hook?check=1` — a read-only probe for the founder.
+ *
+ * A 502 here means Fast2SMS refused the send, and the response body that says why
+ * only exists in the function log. Rather than asking the founder to open the
+ * log viewer and match a timestamp, this asks Fast2SMS the question directly:
+ * is the key valid, and does the wallet have balance? Both are the two answers
+ * that account for almost every 502 in practice.
+ *
+ * Gated by DIAG_TOKEN, which must be a long random string in Edge secrets. It
+ * never returns the key or the wallet amount verbatim — only whether each is OK,
+ * plus Fast2SMS's own message, so a leaked URL is not a leaked balance.
+ */
+async function diagnostic(token: string | null): Promise<Response> {
+  const expected = Deno.env.get('DIAG_TOKEN')?.trim();
+  if (!expected) return json({ error: 'DIAG_TOKEN is not configured' }, 500);
+  if (!token || token !== expected) return json({ error: 'Not found' }, 404);
+
+  const apiKey = Deno.env.get('FAST2SMS_API_KEY')?.trim();
+  const templateId = Deno.env.get('FAST2SMS_OTP_TEMPLATE')?.trim();
+  const result: Record<string, unknown> = {
+    keyPresent: Boolean(apiKey),
+    route: resolveRoute(templateId),
+    templatePresent: Boolean(templateId),
+    senderIdPresent: Boolean(Deno.env.get('FAST2SMS_SENDER_ID')?.trim()),
+    hookSecretPresent: Boolean(Deno.env.get('SEND_SMS_HOOK_SECRET')?.trim()),
+    dryRun: isDryRun(),
+  };
+
+  if (!apiKey) {
+    result.verdict = 'FAST2SMS_API_KEY is not set — every send fails with 502';
+    return json(result);
+  }
+
+  try {
+    // Balance endpoint. Fast2SMS documents it as POST; a GET gets a method
+    // rejection that looks identical to a bad key and sends you off rotating a
+    // key that was never the problem.
+    const res = await fetch('https://www.fast2sms.com/dev/wallet', {
+      method: 'POST',
+      headers: { authorization: apiKey, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
+    });
+    const raw = await res.text();
+    result.walletStatus = res.status;
+    result.walletReachable = res.ok;
+
+    /**
+     * A successful wallet response is ~50 characters and contains the balance
+     * (`{"return":true,"wallet":"4850.7500","sms_count":19403}`), so copying the
+     * provider body into the response leaked the exact figure this probe
+     * promises never to return. A `DIAG_TOKEN` URL can end up in a chat, a
+     * screenshot, or a browser history — the token is not a reason to hand out
+     * the balance.
+     *
+     * So: on success we report only whether the account is FUNDED, and on
+     * rejection we keep the provider's reason (never the amount) because that is
+     * the whole point of the probe.
+     */
+    let funded: boolean | undefined;
+    let reason = '';
+    let statusCode: number | undefined;
+    try {
+      const parsed = JSON.parse(raw) as {
+        return?: boolean;
+        wallet?: unknown;
+        message?: unknown;
+        status_code?: unknown;
+      };
+      const wallet = Number(parsed.wallet);
+      if (Number.isFinite(wallet)) funded = wallet > 0;
+      reason = Array.isArray(parsed.message) ? parsed.message.join(' ') : String(parsed.message ?? '');
+      const code = Number(parsed.status_code);
+      if (Number.isFinite(code)) statusCode = code;
+    } catch {
+      // non-JSON reply — HTTP status carries the answer
+    }
+
+    // Provider text (if any), with every figure stripped before it leaves.
+    result.upstreamMessage = reason.replace(/\b\d+(?:\.\d+)?\b/g, '«n»').slice(0, 120) || undefined;
+
+    /**
+     * A rejection here does NOT mean the key is dead, and telling the founder to
+     * regenerate it is worse than saying nothing: Fast2SMS keys are scoped, and a
+     * perfectly valid SMS key answers 403 / status_code 433 when the key lacks
+     * Wallet permission. Rotating the key would not fix that — it would burn a
+     * working key and produce the same 403. The remedy depends on the code, so
+     * pick the verdict from the code instead of from the bare fact of failure.
+     */
+    if (res.ok) {
+      result.funded = funded ?? null;
+      result.verdict = funded === false
+        ? 'key is valid but the Fast2SMS wallet is EMPTY — recharge, then retry the OTP'
+        : 'key accepted by Fast2SMS; if sends still 502 the reason is in the delivery log';
+    } else if (res.status === 403 && statusCode === 433) {
+      result.verdict =
+        'key is valid but lacks Wallet permission (403/433) — enable Wallet on the key; do NOT rotate it';
+      result.errorCode = statusCode;
+    } else if (res.status === 401 || res.status === 403) {
+      result.verdict = 'Fast2SMS rejected the key — regenerate it and update FAST2SMS_API_KEY';
+    } else {
+      // Wallet endpoint trouble says nothing about whether sends work.
+      result.verdict = `wallet probe rejected (HTTP ${res.status}${
+        statusCode ? `/${statusCode}` : ''
+      }) — inconclusive; check the function log after the next OTP`;
+    }
+  } catch (err) {
+    result.verdict = 'could not reach Fast2SMS from the edge runtime';
+    result.error = err instanceof Error ? err.name : typeof err;
+  }
+
+  return json(result);
+}
+
 Deno.serve(async (req: Request) => {
+  const url = new URL(req.url);
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
+  if (req.method === 'GET' && url.searchParams.has('check')) {
+    return diagnostic(url.searchParams.get('token'));
+  }
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
   const secret = normalizeHookSecret(Deno.env.get('SEND_SMS_HOOK_SECRET'));
