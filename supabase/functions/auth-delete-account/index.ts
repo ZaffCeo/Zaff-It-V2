@@ -124,13 +124,30 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
   const hasFinancialHistory = !!(orderRefs?.length || paymentRefs?.length);
 
-  // 2. Remove saved addresses FIRST (error-checked; nothing anonymized yet)
+  // 2. Record the audit row BEFORE any destructive step. The previous order
+  // (addresses → profile → audit) could wipe PII and then fail on the audit
+  // insert, answering 500 after the deletion had already half-happened.
+  const { error: auditErr } = await adminClient.from('audit_logs').insert({
+    actor_id: userId,
+    actor_role: 'customer',
+    action: 'account.delete',
+    entity_type: 'profiles',
+    entity_id: userId,
+    old_data: null,
+    new_data: { anonymized: true, is_active: false, retained: hasFinancialHistory },
+    metadata: { request_id: requestId, deleted_at: anonymizedAt },
+  });
+  if (auditErr) {
+    return jsonError(500, 'INTERNAL_ERROR', 'Failed to record deletion audit', requestId);
+  }
+
+  // 3. Remove saved addresses FIRST (error-checked; nothing anonymized yet)
   const { error: addrErr } = await adminClient.from('addresses').delete().eq('user_id', userId);
   if (addrErr) {
     return jsonError(500, 'INTERNAL_ERROR', 'Failed to remove saved addresses', requestId);
   }
 
-  // 3. Anonymize profile PII (error-checked)
+  // 4. Anonymize profile PII (error-checked)
   const { error: profileErr } = await adminClient
     .from('profiles')
     .update({
@@ -144,21 +161,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   if (profileErr) {
     return jsonError(500, 'INTERNAL_ERROR', 'Failed to anonymize profile PII', requestId);
-  }
-
-  // 4. Record audit log prior to auth-user deletion / retention (checked)
-  const { error: auditErr } = await adminClient.from('audit_logs').insert({
-    actor_id: userId,
-    actor_role: 'customer',
-    action: 'account.delete',
-    entity_type: 'profiles',
-    entity_id: userId,
-    old_data: null,
-    new_data: { anonymized: true, is_active: false, retained: hasFinancialHistory },
-    metadata: { request_id: requestId, deleted_at: anonymizedAt },
-  });
-  if (auditErr) {
-    return jsonError(500, 'INTERNAL_ERROR', 'Failed to record deletion audit', requestId);
   }
 
   if (hasFinancialHistory) {

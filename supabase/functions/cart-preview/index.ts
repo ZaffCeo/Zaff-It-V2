@@ -425,7 +425,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
           .select(
             'id, code, discount_type, discount_value, max_discount_paise, min_order_paise, service_zone_id, store_id, usage_limit, used_count, starts_at, ends_at, is_active',
           )
-          .ilike('code', promoCode)
+          // Exact match: ILIKE let '%'/'_' inside a code act as SQL wildcards,
+          // so "%" matched any active promo (free discount on every cart).
+          .eq('code', promoCode.toUpperCase())
           .eq('is_active', true)
           .lte('starts_at', nowIso)
           .gte('ends_at', nowIso)

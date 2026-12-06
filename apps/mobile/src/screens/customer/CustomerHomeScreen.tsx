@@ -74,7 +74,7 @@ import { AssuranceStrip, GradientBanner } from '@/components/ui/PremiumKit';
 import SearchBar, { type SearchItem } from '@/components/SearchBar';
 import { useCartFlight } from '@/components/nav/useCartFlight';
 import { useAutoHideBar } from '@/components/nav/useAutoHideBar';
-import { ComingSoonCard } from '@/components/Chrome';
+import { ComingSoonCard, DemoDataBanner } from '@/components/Chrome';
 import ReorderRail from '@/components/ReorderRail';
 import type { CustomerTabParamList } from '@/navigation/RootNavigator';
 
@@ -155,7 +155,11 @@ export const CustomerHomeScreen: React.FC = () => {
   const [parchiNote, setParchiNote] = useState<string | null>(null);
   const [parchiTab, setParchiTab] = useState<'text' | 'photo'>('text');
   const [ocrBusy, setOcrBusy] = useState(false);
-  const [nearbyStores, setNearbyStores] = useState<StoreInfo[]>(FALLBACK_STORES);
+  // FALLBACK_STORES only for demo builds (no backend configured). With a live
+  // backend an empty result must stay empty, never a fake partner list.
+  const [nearbyStores, setNearbyStores] = useState<StoreInfo[]>(
+    isSupabaseConfigured() ? [] : FALLBACK_STORES
+  );
   // W4c/Zaff Ads Phase 1: admin-approved, paid-or-free sponsored placements (always labelled).
   const [sponsoredStores, setSponsoredStores] = useState<SponsoredStoreAd[]>([]);
   const [adBanners, setAdBanners] = useState<AdBanner[]>([]);
@@ -218,7 +222,9 @@ export const CustomerHomeScreen: React.FC = () => {
       cancelled = true;
     };
   }, [userId]);
-  const [products, setProducts] = useState<CatalogueProduct[]>(FALLBACK_PRODUCTS);
+  const [products, setProducts] = useState<CatalogueProduct[]>(
+    isSupabaseConfigured() ? [] : FALLBACK_PRODUCTS
+  );
 
   // W33 Phase 1: "Your Usuals" — past orders ke snapshot se repeat rail.
   // Sirf ranked ids yahan; product ka naam/price aaj ke live catalogue se
@@ -353,7 +359,9 @@ export const CustomerHomeScreen: React.FC = () => {
 
       const activeStores = (storesData ?? []) as StoreRow[];
       if (activeStores.length === 0) {
-        setProducts(FALLBACK_PRODUCTS);
+        // No live store -> no catalogue. Showing the demo list here would let a
+        // customer add items that checkout can never fulfil.
+        setProducts([]);
         return;
       }
 
@@ -470,9 +478,9 @@ export const CustomerHomeScreen: React.FC = () => {
           .eq('is_active', true)
           .order('name')
           .limit(6);
-        if (data && data.length > 0) setNearbyStores(data as StoreInfo[]);
+        setNearbyStores((data ?? []) as StoreInfo[]);
       } catch {
-        // keep fallback stores
+        setNearbyStores([]);
       }
     })();
   }, []);
@@ -552,6 +560,10 @@ export const CustomerHomeScreen: React.FC = () => {
       cartFlight.launch({
         kind: 'add',
         productId: item.product_id,
+        imageUri:
+          typeof item.image_url === 'string' && item.image_url.length > 0
+            ? item.image_url
+            : null,
         glyph: pickProductArt(item.name),
       });
     }
@@ -972,11 +984,22 @@ export const CustomerHomeScreen: React.FC = () => {
               <Pressable
                 ref={cartFlight.refFor(item.product_id)}
                 onPress={() => {
-                  cartFlight.launch({
-                    kind: 'remove',
-                    productId: item.product_id,
-                    glyph: pickProductArt(item.name),
-                  });
+                  /*
+                   * Only the last unit triggers the puff: removing one of three
+                   * from the pill would claim the item left the basket when it
+                   * is still there.
+                   */
+                  if (inCart.quantity <= 1) {
+                    cartFlight.launch({
+                      kind: 'remove',
+                      productId: item.product_id,
+                      imageUri:
+                        typeof item.image_url === 'string' && item.image_url.length > 0
+                          ? item.image_url
+                          : null,
+                      glyph: pickProductArt(item.name),
+                    });
+                  }
                   updateItemQuantity(item.product_id, -1);
                 }}
                 accessibilityRole="button"
@@ -1105,7 +1128,22 @@ export const CustomerHomeScreen: React.FC = () => {
               ]}
             >
               <Pressable
-                onPress={() => updateItemQuantity(item.product_id, -1)}
+                ref={cartFlight.refFor(item.product_id)}
+                onPress={() => {
+                  // Same rule as the grid: only the last unit puffs out.
+                  if (inCart.quantity <= 1) {
+                    cartFlight.launch({
+                      kind: 'remove',
+                      productId: item.product_id,
+                      imageUri:
+                        typeof item.image_url === 'string' && item.image_url.length > 0
+                          ? item.image_url
+                          : null,
+                      glyph: pickProductArt(item.name),
+                    });
+                  }
+                  updateItemQuantity(item.product_id, -1);
+                }}
                 accessibilityRole="button"
                 accessibilityLabel={`Reduce ${item.name}`}
                 style={styles.rowCardStepBtn}
@@ -1115,6 +1153,7 @@ export const CustomerHomeScreen: React.FC = () => {
               </Pressable>
               <Text style={styles.rowCardStepQty}>{inCart.quantity}</Text>
               <Pressable
+                ref={cartFlight.refFor(item.product_id)}
                 onPress={() => handleAddItem(item)}
                 accessibilityRole="button"
                 accessibilityLabel={`Add ${item.name}`}
@@ -1126,6 +1165,7 @@ export const CustomerHomeScreen: React.FC = () => {
             </View>
           ) : (
             <Pressable
+              ref={cartFlight.refFor(item.product_id)}
               onPress={() => handleAddItem(item)}
               accessibilityRole="button"
               accessibilityLabel={`Add ${item.name}`}
@@ -1825,6 +1865,10 @@ export const CustomerHomeScreen: React.FC = () => {
           <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
         </Pressable>
       </View>
+
+      {!isSupabaseConfigured() ? (
+        <DemoDataBanner note="Demo catalogue — no backend configured, so these items cannot be ordered." />
+      ) : null}
 
       {errorMsg !== null ? (
         <ErrorRetryBanner

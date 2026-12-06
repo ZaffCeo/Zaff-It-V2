@@ -37,6 +37,7 @@ import {
   SUPABASE_FUNCTIONS_URL,
 } from '@/services/supabase';
 import { openRazorpayCheckout } from '@/services/razorpayCheckout';
+import { reportFunctionError, track } from '@/services/telemetry';
 import { UnserviceableState } from '@/components/EdgeStates';
 import {
   ErrorRetryBanner,
@@ -71,32 +72,6 @@ function generateUuidV4(): string {
     const v = c === 'x' ? r : (r & 0x3) | 0x8;
     return v.toString(16);
   });
-}
-
-function applyLocalPromoTotals(
-  base: CartTotalsPaise,
-  code: string | null,
-): CartTotalsPaise {
-  if (code === null || code.trim() === '' || base.subtotalPaise === 0) {
-    return base;
-  }
-  const normalized = code.trim().toUpperCase();
-  let discountPaise = 0;
-  if (normalized === 'ZAFFMAKRANA' && base.subtotalPaise >= 19900) {
-    discountPaise = 2500; // ₹25 flat off on Makrana pilot orders >= ₹199
-  }
-  if (normalized === 'ZAFFFIRST' && base.subtotalPaise >= 19900) {
-    discountPaise = 5000; // launch coupon: ₹50 flat off on orders >= ₹199 (mirrors coupons row)
-  }
-  const grandTotalPaise = Math.max(
-    0,
-    base.subtotalPaise + base.deliveryFeePaise + base.handlingFeePaise - discountPaise,
-  );
-  return {
-    ...base,
-    discountPaise,
-    grandTotalPaise,
-  };
 }
 
 export const CartCheckoutScreen: React.FC = () => {
@@ -161,10 +136,13 @@ export const CartCheckoutScreen: React.FC = () => {
     // retry key must change with it (server now also compares payload_hash).
   }, [cartSignature, paymentMethod, selectedAddressId, promoCode, applyWallet]);
 
-  const localTotals = useMemo(() => {
-    const base = computeLocalCartTotalsPaise(cartItems, zone);
-    return applyLocalPromoTotals(base, promoCode);
-  }, [cartItems, zone, promoCode]);
+  // Display-only fallback while the server preview is in flight or offline.
+  // Deliberately NO promo math here: a hardcoded client discount is a total the
+  // server never priced (expired / wrong store / wrong zone / already used).
+  const localTotals = useMemo(
+    () => computeLocalCartTotalsPaise(cartItems, zone),
+    [cartItems, zone],
+  );
 
   // W33 Phase 1: cross-sell from the cart's own store — cheapest in-stock
   // items that are not already in the basket. Fetch fail ho to section
@@ -287,6 +265,7 @@ export const CartCheckoutScreen: React.FC = () => {
 
       if (seq !== previewSeqRef.current) return;
       if (!response.ok) {
+        reportFunctionError('cart-preview', response.status, json.error?.code ?? json.error?.message);
         const errCode = json.error?.code ?? '';
         if (['STORE_CLOSED', 'OUT_OF_SERVICE_ZONE'].includes(errCode)) {
           // Store-level blocker: friendly "store closed / outside zone" card instead
@@ -367,16 +346,8 @@ export const CartCheckoutScreen: React.FC = () => {
     }
     setPromoCode(cleaned);
     if (!isSupabaseConfigured()) {
-      if (cleaned === 'ZAFFMAKRANA') {
-        const base = computeLocalCartTotalsPaise(cartItems, zone);
-        if (base.subtotalPaise >= 19900) {
-          setPromoFeedback('ZAFFMAKRANA applied: ₹25 saved!');
-        } else {
-          setPromoFeedback('Add items worth ₹199+ to unlock ZAFFMAKRANA.');
-        }
-      } else {
-        setPromoFeedback('Promo code will be validated at server checkout.');
-      }
+      // No server, no discount: showing one here would be a fabricated total.
+      setPromoFeedback('Promo codes are priced online — connect and retry to apply this code.');
     } else {
       setPromoFeedback(`Validating ${cleaned}...`);
     }
@@ -441,6 +412,14 @@ export const CartCheckoutScreen: React.FC = () => {
       return;
     }
 
+    track('checkout_start', {
+      store_id: cartStoreId,
+      payment_method: paymentMethod,
+      items_count: cartItems.length,
+      use_wallet: applyWallet,
+      has_coupon: promoCode !== null,
+    });
+
     setSubmitting(true);
     try {
       const { data: sessionData } = await supabase.auth.getSession();
@@ -481,9 +460,21 @@ export const CartCheckoutScreen: React.FC = () => {
       };
 
       if (!response.ok || json.order_id === undefined) {
+        reportFunctionError(
+          'checkout-create-order',
+          response.status,
+          json.error?.message,
+        );
         setErrorMsg(json.error?.message ?? t.errorGeneric);
         return;
       }
+
+      track('order_place', {
+        order_id: json.order_id,
+        payment_method: paymentMethod,
+        payment_provider: json.payment?.provider ?? 'unknown',
+        amount_paise: json.payment?.amount_paise ?? 0,
+      });
 
       // Web: open the Razorpay popup for online payments. Confirmation is
       // server-side (razorpay-webhook verifies the HMAC signature); the popup
@@ -503,17 +494,24 @@ export const CartCheckoutScreen: React.FC = () => {
             orderNumber: json.order_number ?? '',
             themeColor: BRAND_COLORS.goldenYellow,
           });
-          if (result.outcome === 'failed') {
+          if (result.outcome !== 'success') {
+            // The order exists but is UNPAID. Keep the basket and the same
+            // Idempotency-Key so a retry replays this order instead of
+            // creating a second one — and never show "order placed".
+            setActiveOrderId(json.order_id);
             setErrorMsg(
-              result.description
-                ? `Payment failed: ${result.description}. Order saved — retry from Orders.`
-                : t.errorGeneric,
+              result.outcome === 'failed'
+                ? result.description
+                  ? `Payment failed: ${result.description}. Order ${json.order_number ?? ''} saved — retry payment from Orders.`
+                  : `Payment failed. Order ${json.order_number ?? ''} saved — retry payment from Orders.`
+                : `Payment window closed. Order ${json.order_number ?? ''} saved — retry payment from Orders.`,
             );
-          } else if (result.outcome === 'dismissed') {
-            setErrorMsg('Payment window closed. Order saved — retry payment from Orders.');
+            return;
           }
         } catch {
+          setActiveOrderId(json.order_id);
           setErrorMsg('Could not open the payment window. Order saved — retry from Orders.');
+          return;
         }
       }
 

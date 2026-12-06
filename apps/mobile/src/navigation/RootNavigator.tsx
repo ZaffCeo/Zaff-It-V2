@@ -5,49 +5,179 @@ import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { PremiumTabBar } from '@/components/PremiumTabBar';
 import { ZaffTabBar } from '@/components/nav/ZaffTabBar';
 import { computeLocalCartTotalsPaise, formatPaise } from '@/store/useAppStore';
-import { SplashAndOnboardingScreen } from '@/screens/customer/SplashAndOnboardingScreen';
-import { LoginOtpScreen } from '@/screens/customer/LoginOtpScreen';
-import { CustomerHomeScreen } from '@/screens/customer/CustomerHomeScreen';
-import { OrdersAndSupportScreen } from '@/screens/customer/OrdersAndSupportScreen';
-import { CartCheckoutScreen } from '@/screens/customer/CartCheckoutScreen';
-import { AccountComplianceScreen } from '@/screens/customer/AccountComplianceScreen';
-import { AddressBookScreen } from '@/screens/customer/AddressBookScreen';
-import {
-  ProductDetailScreen,
-  type ProductDetailInput,
-} from '@/screens/customer/ProductDetailScreen';
-import { OrderTrackingScreen } from '@/screens/customer/OrderTrackingScreen';
-import { UniversalSearchScreen } from '@/screens/customer/UniversalSearchScreen';
-import { CategoryDeepDiveScreen } from '@/screens/customer/CategoryDeepDiveScreen';
-import { StoreDetailScreen } from '@/screens/customer/StoreDetailScreen';
-import { NotificationCenterScreen } from '@/screens/customer/NotificationCenterScreen';
-import { RequestItScreen } from '@/screens/customer/RequestItScreen';
-import { VipConciergeScreen } from '@/screens/customer/VipConciergeScreen';
-import { ZaffyChatScreen } from '@/screens/customer/ZaffyChatScreen';
-import { RazorpayCheckoutScreen } from '@/screens/customer/RazorpayCheckoutScreen';
-import { RatingTipScreen } from '@/screens/customer/RatingTipScreen';
-import { InviteScreen } from '@/screens/customer/InviteScreen';
-import { ProScreen } from '@/screens/customer/ProScreen';
-import { ZaffIdScreen } from '@/screens/customer/ZaffIdScreen';
-import { LaundryScreen } from '@/screens/customer/LaundryScreen';
-import { ServicesScreen } from '@/screens/customer/ServicesScreen';
-import { ServiceJobsScreen } from '@/screens/customer/ServiceJobsScreen';
-import { MerchantRegistrationScreen } from '@/screens/customer/MerchantRegistrationScreen';
-import { MerchantKhataScreen } from '@/screens/merchant/MerchantKhataScreen';
-import { MerchantInventoryScreen } from '@/screens/merchant/MerchantInventoryScreen';
-import { MerchantOrdersScreen } from '@/screens/merchant/MerchantOrdersScreen';
-import { MerchantAdsScreen } from '@/screens/merchant/MerchantAdsScreen';
-import { RiderShiftKycScreen } from '@/screens/rider/RiderShiftKycScreen';
-import { RiderTasksScreen } from '@/screens/rider/RiderTasksScreen';
-import { RiderDeliveryOtpScreen } from '@/screens/rider/RiderDeliveryOtpScreen';
-import { AdminOpsBoardScreen } from '@/screens/admin/AdminOpsBoardScreen';
-import { AdminApprovalsScreen } from '@/screens/admin/AdminApprovalsScreen';
-import { CatalogReviewScreen } from '@/screens/admin/CatalogReviewScreen';
-import { AdminVaultScreen } from '@/screens/admin/AdminVaultScreen';
-import { AdminMerchantsScreen } from '@/screens/admin/AdminMerchantsScreen';
-import { AdminZonesScreen } from '@/screens/admin/AdminZonesScreen';
-import { MerchantStoreScreen } from '@/screens/merchant/MerchantStoreScreen';
-import { WalletScreen } from '@/screens/customer/WalletScreen';
+import { lazyScreen } from '@/navigation/lazyScreen';
+import type { ProductDetailInput } from '@/screens/customer/ProductDetailScreen';
+
+/*
+ * Bundle P0: every screen below is code-split behind `React.lazy`, so cold
+ * start only pays for the shell (navigators, tab bars, store) and each route's
+ * chunk loads when the route first mounts. Paths stay identical to the former
+ * static imports, so screen behaviour is unchanged.
+ */
+const SplashAndOnboardingScreen = lazyScreen(
+  () => import('@/screens/customer/SplashAndOnboardingScreen'),
+  'SplashAndOnboardingScreen',
+);
+const LoginOtpScreen = lazyScreen(
+  () => import('@/screens/customer/LoginOtpScreen'),
+  'LoginOtpScreen',
+);
+const CustomerHomeScreen = lazyScreen(
+  () => import('@/screens/customer/CustomerHomeScreen'),
+  'CustomerHomeScreen',
+);
+const OrdersAndSupportScreen = lazyScreen(
+  () => import('@/screens/customer/OrdersAndSupportScreen'),
+  'OrdersAndSupportScreen',
+);
+const CartCheckoutScreen = lazyScreen(
+  () => import('@/screens/customer/CartCheckoutScreen'),
+  'CartCheckoutScreen',
+);
+const AccountComplianceScreen = lazyScreen(
+  () => import('@/screens/customer/AccountComplianceScreen'),
+  'AccountComplianceScreen',
+);
+const AddressBookScreen = lazyScreen(
+  () => import('@/screens/customer/AddressBookScreen'),
+  'AddressBookScreen',
+);
+const ProductDetailScreen = lazyScreen(
+  () => import('@/screens/customer/ProductDetailScreen'),
+  'ProductDetailScreen',
+);
+const OrderTrackingScreen = lazyScreen(
+  () => import('@/screens/customer/OrderTrackingScreen'),
+  'OrderTrackingScreen',
+);
+const UniversalSearchScreen = lazyScreen(
+  () => import('@/screens/customer/UniversalSearchScreen'),
+  'UniversalSearchScreen',
+);
+const CategoryDeepDiveScreen = lazyScreen(
+  () => import('@/screens/customer/CategoryDeepDiveScreen'),
+  'CategoryDeepDiveScreen',
+);
+const StoreDetailScreen = lazyScreen(
+  () => import('@/screens/customer/StoreDetailScreen'),
+  'StoreDetailScreen',
+);
+const NotificationCenterScreen = lazyScreen(
+  () => import('@/screens/customer/NotificationCenterScreen'),
+  'NotificationCenterScreen',
+);
+const RequestItScreen = lazyScreen(
+  () => import('@/screens/customer/RequestItScreen'),
+  'RequestItScreen',
+);
+const VipConciergeScreen = lazyScreen(
+  () => import('@/screens/customer/VipConciergeScreen'),
+  'VipConciergeScreen',
+);
+const ZaffyChatScreen = lazyScreen(
+  () => import('@/screens/customer/ZaffyChatScreen'),
+  'ZaffyChatScreen',
+);
+const RazorpayCheckoutScreen = lazyScreen(
+  () => import('@/screens/customer/RazorpayCheckoutScreen'),
+  'RazorpayCheckoutScreen',
+);
+const RatingTipScreen = lazyScreen(
+  () => import('@/screens/customer/RatingTipScreen'),
+  'RatingTipScreen',
+);
+const InviteScreen = lazyScreen(
+  () => import('@/screens/customer/InviteScreen'),
+  'InviteScreen',
+);
+const ProScreen = lazyScreen(
+  () => import('@/screens/customer/ProScreen'),
+  'ProScreen',
+);
+const ZaffIdScreen = lazyScreen(
+  () => import('@/screens/customer/ZaffIdScreen'),
+  'ZaffIdScreen',
+);
+const LaundryScreen = lazyScreen(
+  () => import('@/screens/customer/LaundryScreen'),
+  'LaundryScreen',
+);
+const ServicesScreen = lazyScreen(
+  () => import('@/screens/customer/ServicesScreen'),
+  'ServicesScreen',
+);
+const ServiceJobsScreen = lazyScreen(
+  () => import('@/screens/customer/ServiceJobsScreen'),
+  'ServiceJobsScreen',
+);
+const MerchantRegistrationScreen = lazyScreen(
+  () => import('@/screens/customer/MerchantRegistrationScreen'),
+  'MerchantRegistrationScreen',
+);
+const MerchantKhataScreen = lazyScreen(
+  () => import('@/screens/merchant/MerchantKhataScreen'),
+  'MerchantKhataScreen',
+);
+const MerchantInventoryScreen = lazyScreen(
+  () => import('@/screens/merchant/MerchantInventoryScreen'),
+  'MerchantInventoryScreen',
+);
+const MerchantOrdersScreen = lazyScreen(
+  () => import('@/screens/merchant/MerchantOrdersScreen'),
+  'MerchantOrdersScreen',
+);
+const MerchantDashboardScreen = lazyScreen(
+  () => import('@/screens/merchant/MerchantDashboardScreen'),
+  'MerchantDashboardScreen',
+);
+const MerchantAdsScreen = lazyScreen(
+  () => import('@/screens/merchant/MerchantAdsScreen'),
+  'MerchantAdsScreen',
+);
+const MerchantStoreScreen = lazyScreen(
+  () => import('@/screens/merchant/MerchantStoreScreen'),
+  'MerchantStoreScreen',
+);
+const RiderShiftKycScreen = lazyScreen(
+  () => import('@/screens/rider/RiderShiftKycScreen'),
+  'RiderShiftKycScreen',
+);
+const RiderTasksScreen = lazyScreen(
+  () => import('@/screens/rider/RiderTasksScreen'),
+  'RiderTasksScreen',
+);
+const RiderDeliveryOtpScreen = lazyScreen(
+  () => import('@/screens/rider/RiderDeliveryOtpScreen'),
+  'RiderDeliveryOtpScreen',
+);
+const AdminOpsBoardScreen = lazyScreen(
+  () => import('@/screens/admin/AdminOpsBoardScreen'),
+  'AdminOpsBoardScreen',
+);
+const AdminApprovalsScreen = lazyScreen(
+  () => import('@/screens/admin/AdminApprovalsScreen'),
+  'AdminApprovalsScreen',
+);
+const CatalogReviewScreen = lazyScreen(
+  () => import('@/screens/admin/CatalogReviewScreen'),
+  'CatalogReviewScreen',
+);
+const AdminVaultScreen = lazyScreen(
+  () => import('@/screens/admin/AdminVaultScreen'),
+  'AdminVaultScreen',
+);
+const AdminMerchantsScreen = lazyScreen(
+  () => import('@/screens/admin/AdminMerchantsScreen'),
+  'AdminMerchantsScreen',
+);
+const AdminZonesScreen = lazyScreen(
+  () => import('@/screens/admin/AdminZonesScreen'),
+  'AdminZonesScreen',
+);
+const WalletScreen = lazyScreen(
+  () => import('@/screens/customer/WalletScreen'),
+  'WalletScreen',
+);
 
 export type RootStackParamList = {
   SplashAndOnboarding: undefined;
@@ -94,6 +224,7 @@ export type CustomerTabParamList = {
 };
 
 export type MerchantTabParamList = {
+  MerchantDashboard: undefined;
   MerchantOrders: undefined;
   MerchantAds: undefined;
   MerchantCatalog: undefined;
@@ -146,6 +277,9 @@ const CustomerTabs: React.FC = () => {
     );
     return {
       itemCount: cartCount,
+      /* Lets the pill drop a recent-thumb the moment its product leaves the
+       * basket, whichever screen did the removing. */
+      productIds: [...new Set(cartItems.map((item) => item.productId))],
       totalPaise: totals.grandTotalPaise,
       remainingForFreePaise,
       subtotalPaise: totals.subtotalPaise,
@@ -283,6 +417,17 @@ const MerchantTabs: React.FC = () => (
     tabBar={(props) => <PremiumTabBar {...props} />}
     screenOptions={{ headerShown: false }}
   >
+    <MerchantTab.Screen
+      name="MerchantDashboard"
+      options={{ title: 'Home' }}
+    >
+      {({ navigation }) => (
+        <MerchantDashboardScreen
+          onOpenOrders={() => navigation.navigate('MerchantOrders')}
+          onOpenInventory={() => navigation.navigate('MerchantCatalog')}
+        />
+      )}
+    </MerchantTab.Screen>
     <MerchantTab.Screen
       name="MerchantOrders"
       options={{ title: 'Orders' }}

@@ -178,6 +178,12 @@ export function ZaffTabBar({
    * tokens land exactly on the pill rather than near a hard-coded guess.
    */
   const pillRef = React.useRef<View | null>(null);
+  /*
+   * The pill's recent-thumb cluster, which is where a flying item should land.
+   * Measured from the pill itself so the token meets the thumbnails instead of
+   * the pill's geometric midpoint.
+   */
+  const cartLandingRef = React.useRef<View | null>(null);
 
   const { width: windowWidth } = useWindowDimensions();
   const safeInsets = useSafeAreaInsets();
@@ -327,6 +333,7 @@ export function ZaffTabBar({
           reduceMotion={reduced}
           pulseKey={cartPulseKey}
           containerRef={pillRef}
+          landingRef={cartLandingRef}
           translateY={pillTranslateY}
           opacity={hideOpacity}
         />
@@ -337,7 +344,9 @@ export function ZaffTabBar({
         pill so a token lands *over* the pill it is entering, and clipped by
         nothing — the layer is a full-screen absolute view.
       */}
-      {cart ? <CartFlightLayer targetRef={pillRef} reduceMotion={reduced} /> : null}
+      {/* Always mounted: the puff for the *last* item leaves after the pill has
+          unmounted, and the layer remembers the pill's last position. */}
+      <CartFlightLayer targetRef={cartLandingRef} reduceMotion={reduced} />
 
       <Animated.View
         style={[

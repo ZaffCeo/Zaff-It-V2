@@ -1208,14 +1208,25 @@ async function executeProposal(
     const parsed = placeOrderPayload.safeParse(payload);
     if (!parsed.success) return fail(400, 'VALIDATION_ERROR', 'Invalid place_order payload');
     const p = parsed.data;
-    // Revalidate: address ownership
-    const { data: addr } = await user.from('addresses').select('id').eq('id', p.address_id).maybeSingle();
+    // Revalidate: address ownership (explicit user filter — never rely on the
+    // model or on RLS alone for the identity this write is keyed to).
+    const { data: addr } = await user
+      .from('addresses')
+      .select('id')
+      .eq('id', p.address_id)
+      .eq('user_id', ctx.userId!)
+      .maybeSingle();
     if (!addr) return fail(403, 'FORBIDDEN', 'Address does not belong to you');
     // Revalidate: cart non-empty + capture cart id for the atomic RPC
     const snap = (await cartSnapshot(ctx)) as Json;
     const cart = snap.cart as Json | null;
     if (!cart || !Array.isArray(cart.items) || (cart.items as Json[]).length === 0) return fail(409, 'EMPTY_CART', 'Cart is empty');
-    const { data: cartRow } = await user.from('carts').select('id').eq('status', 'active').maybeSingle();
+    const { data: cartRow } = await user
+      .from('carts')
+      .select('id')
+      .eq('status', 'active')
+      .eq('user_id', ctx.userId!)
+      .maybeSingle();
     if (!cartRow) return fail(409, 'EMPTY_CART', 'Cart is empty');
     // Execute exactly like checkout-create-order: server-side RPC pricing.
     const { data: rpcOrder, error: rpcErr } = await user.rpc('create_checkout_order', {
@@ -1249,7 +1260,25 @@ async function executeProposal(
           });
           if (rzpRes.ok) {
             razorpayOrderId = ((await rzpRes.json()) as Json).id as string;
-            await admin.from('payments').update({ razorpay_order_id: razorpayOrderId }).eq('order_id', (rpcOrder as Json).order_id as string);
+            const orderId = (rpcOrder as Json).order_id as string;
+            // `.select()` so a zero-row update is visible: a postgrest update
+            // that matched no payments row still reports success, and the
+            // Razorpay reference would silently vanish (unmatched webhook).
+            const { data: payRefRows, error: payRefErr } = await admin
+              .from('payments')
+              .update({ razorpay_order_id: razorpayOrderId })
+              .eq('order_id', orderId)
+              .select('order_id');
+            if (payRefErr || !payRefRows || payRefRows.length === 0) {
+              await admin.from('payments').insert({
+                order_id: orderId,
+                provider: 'razorpay',
+                amount_paise: (rpcOrder as Json).total_paise as number,
+                currency: 'INR',
+                status: 'created',
+                razorpay_order_id: razorpayOrderId,
+              });
+            }
           }
         } catch {
           /* order exists; payment retry path exists in checkout-create-order */
@@ -1376,19 +1405,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   // Anon demo gate (structural bearer check; catalogue-only, rate-limited)
   const anonAllowed = Deno.env.get('ALLOW_ZAFFY_ANON') === 'true';
-  const isAnonBearer = (() => {
-    if (bearer.startsWith('sb_publishable_')) return true;
-    const parts = bearer.split('.');
-    if (parts.length !== 3) return false;
-    try {
-      const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-      const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
-      const payload = JSON.parse(atob(padded)) as { role?: string; ref?: string };
-      return payload.role === 'anon' && typeof payload.ref === 'string' && payload.ref.length > 0;
-    } catch {
-      return false;
-    }
-  })();
+  // Identity must be proven, not self-declared: an unverified JWT payload was
+  // previously decoded and trusted (`role:"anon"`), so any hand-written token
+  // passed the anon gate. Compare against the configured public key instead.
+  const isAnonBearer =
+    bearer === anonKey || bearer.startsWith('sb_publishable_');
   const isAnonSession = !authData?.user && anonAllowed && isAnonBearer;
   if (!authData?.user && !isAnonSession) {
     return jsonError(401, 'UNAUTHORIZED', 'Invalid or expired Supabase JWT', requestId);
@@ -1591,7 +1612,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
       await logTool(adminClient, userId, actorRole, 'confirm_action', 'write', 'zaffy_action_proposal', pid, {}, 'expired');
       return jsonError(410, 'PROPOSAL_EXPIRED', 'Proposal expired; ask Zaffy to prepare it again', requestId);
     }
-    await markProposal(adminClient, pid, { status: 'confirmed', confirmed_at: new Date().toISOString() });
+    // Atomic claim: two concurrent confirms (double tap / retry) both read
+    // 'awaiting_confirmation' above, so an unconditional status write let the
+    // action execute twice. Only the request that flips the row wins.
+    const { data: claimed, error: claimErr } = await adminClient
+      .from('zaffy_action_proposals')
+      .update({ status: 'confirmed', confirmed_at: new Date().toISOString() })
+      .eq('id', pid)
+      .eq('status', 'awaiting_confirmation')
+      .select('id');
+    if (claimErr) return jsonError(500, 'INTERNAL_ERROR', 'Could not confirm proposal', requestId);
+    if (!claimed || claimed.length === 0) {
+      return jsonError(409, 'INVALID_STATE', 'Proposal was already confirmed', requestId);
+    }
     const outcome = await executeProposal(ctx, p);
     return new Response(JSON.stringify(outcome.body), { status: outcome.status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
   }

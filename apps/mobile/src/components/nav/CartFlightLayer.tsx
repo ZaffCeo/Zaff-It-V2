@@ -30,12 +30,13 @@
  * dozens of simultaneous animations.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Platform, StyleSheet, View } from 'react-native';
+import { Animated, Dimensions, Easing, Image, Platform, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { onCartFlight, type CartFlightEvent } from './cartFlightBus';
 
-/** Token diameter. Small enough to feel like an item, large enough to see. */
-const TOKEN = 34;
+/** Token diameter. A product image reads as *that item* only when it is big
+ * enough to recognise mid-flight — 34dp was a dot; 46dp is a thumbnail. */
+const TOKEN = 46;
 
 /**
  * Cap on simultaneous tokens. Beyond this new flights are dropped rather than
@@ -139,9 +140,14 @@ function TokenView({ event, target, reduceMotion, onDone }: TokenViewProps): Rea
       }),
       Animated.timing(fade, {
         toValue: 1,
-        duration: Math.round(duration * 0.26),
-        delay: Math.round(duration * 0.74),
-        easing: Easing.in(Easing.cubic),
+        // Add: holds solid for most of the flight and dissolves into the pill.
+        // Remove: fades across the whole puff, so the icon is already thinning
+        // out as it leaves — a puff, not a token that flies and then vanishes.
+        duration: event.kind === 'add' ? Math.round(duration * 0.26) : duration,
+        delay: event.kind === 'add' ? Math.round(duration * 0.74) : 0,
+        // Remove holds solid and then dissolves (a puff of smoke), rather than
+        // fading away from the first frame and leaving nothing to see.
+        easing: event.kind === 'add' ? Easing.in(Easing.cubic) : Easing.in(Easing.quad),
         // Web's Animated cannot drive these transforms natively; JS driving is
       // slower but correct, and correctness is what this animation is for.
       useNativeDriver: Platform.OS !== 'web',
@@ -160,26 +166,49 @@ function TokenView({ event, target, reduceMotion, onDone }: TokenViewProps): Rea
   }, [arc, event.id, event.kind, fade, onDone, reduceMotion, travel]);
 
   /*
-   * `from` and `target` are CENTRE points; the token is placed by its top-left
+   * Journey endpoints. An "add" starts at the tapped button and ends in the
+   * pill. A "remove" is the reverse: it is born on the pill's thumb cluster and
+   * puffs up/outward into the air, which is why its start is the pill itself and
+   * its end is a short, deterministic scatter — the item is being discarded, not
+   * delivered somewhere.
+   */
+  const isAdd = event.kind === 'add';
+  const start = isAdd ? from : target;
+  /*
+   * The puff always drifts *towards the middle of the screen*. The pill's thumb
+   * cluster sits at the left edge, so a symmetric scatter threw half the tokens
+   * off-canvas — they faded where nobody could see them.
+   */
+  const inward = target.x < Dimensions.get('window').width / 2 ? 1 : -1;
+  const scatter = {
+    x: inward * (24 + (event.id % 3) * 12),
+    y: -44 - (event.id % 4) * 8,
+  };
+  const end = isAdd
+    ? target
+    : { x: target.x + scatter.x, y: target.y + scatter.y };
+
+  /*
+   * `start` and `end` are CENTRE points; the token is placed by its top-left
    * corner, so TOKEN/2 is subtracted exactly once — here.
    */
   const translateX = travel.interpolate({
     inputRange: [0, 1],
-    outputRange: [from.x - TOKEN / 2, target.x - TOKEN / 2],
+    outputRange: [start.x - TOKEN / 2, end.x - TOKEN / 2],
   });
 
   const translateY = arc.interpolate({
     inputRange: [0, 1],
-    outputRange: [from.y - TOKEN / 2, target.y - TOKEN / 2],
+    outputRange: [start.y - TOKEN / 2, end.y - TOKEN / 2],
   });
 
   /*
-   * Scale shrinks the token into the pill (add) or grows it out of the pill
+   * Scale shrinks the token into the pill (add) or grows it as it puffs away
    * (remove). Two points, same rule as the axes.
    */
   const scale = travel.interpolate({
     inputRange: [0, 1],
-    outputRange: event.kind === 'add' ? [1, 0.45] : [0.5, 0.9],
+    outputRange: event.kind === 'add' ? [1, 0.4] : [0.55, 1.4],
   });
 
   /*
@@ -221,6 +250,12 @@ function TokenView({ event, target, reduceMotion, onDone }: TokenViewProps): Rea
 export function CartFlightLayer({ targetRef, reduceMotion = false }: CartFlightLayerProps): React.ReactElement | null {
   const [tokens, setTokens] = useState<Token[]>([]);
   const [target, setTarget] = useState<{ x: number; y: number } | null>(null);
+  /**
+   * Last measured pill position. The pill is unmounted the instant the basket
+   * empties, so a "remove the last item" puff would otherwise have no target and
+   * silently not run — exactly the removal the user is most likely to watch.
+   */
+  const lastTarget = useRef<{ x: number; y: number } | null>(null);
 
   const removeToken = useCallback((key: number) => {
     setTokens((current) => current.filter((t) => t.key !== key));
@@ -235,7 +270,7 @@ export function CartFlightLayer({ targetRef, reduceMotion = false }: CartFlightL
     return new Promise((resolve) => {
       const node = targetRef.current;
       if (!node) {
-        resolve(null);
+        resolve(lastTarget.current);
         return;
       }
       try {
@@ -244,13 +279,14 @@ export function CartFlightLayer({ targetRef, reduceMotion = false }: CartFlightL
             resolve(null);
             return;
           }
-          resolve({ x: x + width / 2, y: y + height / 2 });
+          lastTarget.current = { x: x + width / 2, y: y + height / 2 };
+          resolve(lastTarget.current);
         });
-      } catch {
-        resolve(null);
-      }
-    });
-  }, [targetRef]);
+              } catch {
+          resolve(lastTarget.current);
+        }
+      });
+    }, [targetRef]);
 
   useEffect(() => {
     let cancelled = false;
@@ -328,8 +364,8 @@ const styles = StyleSheet.create({
     height: TOKEN,
   },
   tokenGlyph: {
-    fontSize: 18,
-    lineHeight: 22,
+    fontSize: 24,
+    lineHeight: 30,
   },
 });
 

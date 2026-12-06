@@ -6,7 +6,7 @@ import {
   View,
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
-import { Alert } from 'react-native';
+import { showDialog } from '@/utils/dialog';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -25,6 +25,7 @@ import { formatPaise, useAppStore, type OrderStatus } from '@/store/useAppStore'
 import { getTranslation } from '@/i18n/translations';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
 import { SUPABASE_FUNCTIONS_URL } from '@/services/supabase';
+import { reportFunctionError } from '@/services/telemetry';
 import {
   EmptyState,
   ErrorRetryBanner,
@@ -121,7 +122,10 @@ export const OrderTrackingScreen: React.FC = () => {
     }
   };
 
-  const fetchOrder = useCallback(async () => {
+  const fetchOrder = useCallback(async (options?: { silent?: boolean }) => {
+    // A background poll must not blank the screen: the 30s tick keeps the
+    // current order on screen instead of flashing the loading skeleton.
+    const silent = options?.silent === true;
     if (activeOrderId === null) {
       setOrder(null);
       return;
@@ -141,8 +145,10 @@ export const OrderTrackingScreen: React.FC = () => {
       return;
     }
 
-    setLoading(true);
-    setErrorMsg(null);
+    if (!silent) {
+      setLoading(true);
+      setErrorMsg(null);
+    }
     try {
       // AUD-LOW-7: orders table has no delivery_otp column (it lives in the
       // deny-all vault table). Use the customer-scoped security-definer RPC.
@@ -210,7 +216,7 @@ export const OrderTrackingScreen: React.FC = () => {
     } catch {
       setErrorMsg(t.errorGeneric);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [activeOrderId, t.errorGeneric]);
 
@@ -222,7 +228,7 @@ export const OrderTrackingScreen: React.FC = () => {
   useEffect(() => {
     if (activeOrderId === null || !isSupabaseConfigured()) return;
     const id = setInterval(() => {
-      fetchOrder();
+      void fetchOrder({ silent: true });
     }, 30000);
     return () => clearInterval(id);
   }, [activeOrderId, fetchOrder]);
@@ -268,7 +274,7 @@ export const OrderTrackingScreen: React.FC = () => {
 
   const handleEscalationFreeCancel = useCallback(() => {
     if (activeOrderId === null || order === null || escalationBusy) return;
-    Alert.alert(
+    showDialog(
       'Free cancel',
       'No rider was assigned. The order will be cancelled and the full amount refunded to your wallet.',
       [
@@ -296,6 +302,7 @@ export const OrderTrackingScreen: React.FC = () => {
               });
               const json = (await res.json()) as { error?: { message?: string } };
               if (!res.ok) {
+                reportFunctionError('order-lifecycle', res.status, json.error?.message);
                 setEscalationNotice(json.error?.message ?? 'Cancel failed');
               } else {
                 setEscalationNotice('Order cancelled — refund is being processed.');

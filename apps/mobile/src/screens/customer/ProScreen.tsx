@@ -68,10 +68,12 @@ export const ProScreen: React.FC = () => {
         setErrorMsg(null);
       }
       void (async () => {
+        // Guest / signed-out: no wallet row to read ('' is not a valid uuid).
+        if (userId === null) return;
         const { data: wl } = await supabase
           .from('wallet_ledger')
           .select('balance_after')
-          .eq('user_id', userId ?? '')
+          .eq('user_id', userId)
           .order('created_at', { ascending: false })
           .limit(1);
         if (wl && wl.length > 0) setWalletCoins(Number(wl[0].balance_after ?? 0));
@@ -85,7 +87,7 @@ export const ProScreen: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [t.errorGeneric]);
+  }, [t.errorGeneric, userId]);
 
   React.useEffect(() => {
     void load();

@@ -54,9 +54,18 @@
  * that, the 10dp gap above the bar becomes a dead strip.
  */
 import React, { useEffect, useMemo, useRef } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
-import { MOTION, RADII } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, MOTION, RADII, SEMANTIC_RAMPS, SURFACE_DARK } from '@zaff-it/shared/tokens';
+import { getCartThumbs, onCartThumbs, resetCartThumbs, type CartThumb } from './cartFlightBus';
+
+/** Recent-item thumbs: 40% of each disc is covered by the one in front. */
+const THUMB = 26;
+const THUMB_OVERLAP = 0.4;
+/** Stack width: 3 discs with two 40% overlaps. */
+const THUMB_STACK_WIDTH = THUMB + THUMB * (1 - THUMB_OVERLAP) * 2;
+/** Pill gutter, shared by the style and the landing anchor so they cannot drift. */
+const PILL_PADDING_LEFT = 12;
 
 /* ─────────────────────────────── palette ─────────────────────────────── */
 
@@ -68,22 +77,30 @@ import { MOTION, RADII } from '@zaff-it/shared/tokens';
 const SHELL = '#15181D';
 
 /** The CTA. Brand gold — the only saturated element in the bar's neighbourhood. */
-const ACCENT = '#FFC703';
+const ACCENT = BRAND_COLORS.goldenYellow;
 /** Ink on the accent. Warm near-black, never pure black on gold. */
-const ACCENT_INK = '#1A1200';
+const ACCENT_INK = SURFACE_DARK.onPrimary;
 
 const TEXT_PRIMARY = '#FFFFFF';
 const TEXT_MUTED = 'rgba(255,255,255,0.60)';
 
-/** Progress bands. Index 0 is the earliest stage. */
+/**
+ * Progress bands. Index 0 is the earliest stage.
+ *
+ * Emerald and amber are STATES ("keep going", "nearly there"), so they come from
+ * the semantic ramps and never move with the brand. The final band is the brand:
+ * it is a translucent gold laid over the pill's charcoal shell, which lands in
+ * the same dark-gold range as a hand-picked hex but keeps white text legal and
+ * re-themes with the palette.
+ */
 const BANDS = [
-  { from: '#1B7F4B', to: '#0E6B3C' }, // emerald — "keep going"
-  { from: '#8A5A12', to: '#6E4610' }, // amber — "nearly there"
-  { from: '#8A6E00', to: '#6B5500' }, // brand gold, held dark enough for white text
+  { from: SEMANTIC_RAMPS.success.base, to: SEMANTIC_RAMPS.success.pressed },
+  { from: SEMANTIC_RAMPS.warning.pressed, to: SEMANTIC_RAMPS.warning.hover },
+  { from: BRAND_COLORS.goldBorder, to: BRAND_COLORS.goldBorder },
 ] as const;
 
 /** Unlocked state. A bright emerald that reads as a full bar, not a band. */
-const UNLOCKED_FROM = '#12915A';
+const UNLOCKED_FROM = SEMANTIC_RAMPS.success.base;
 
 /* ─────────────────────────────── props ─────────────────────────────── */
 
@@ -130,6 +147,17 @@ export interface StickyCartPillProps {
   /** Forwarded so the flight layer can measure where the pill actually is. */
   containerRef?: React.RefObject<View | null>;
   /**
+   * Where a flying item should land — the recent-thumb cluster, so the token
+   * meets the strip it is joining rather than the pill's midpoint.
+   */
+  landingRef?: React.RefObject<View | null>;
+  /**
+   * Product ids currently in the basket. The thumb stack is filtered against
+   * this on every render, so an item removed anywhere — cart screen, stepper on
+   * a compact row — leaves the pill immediately even though no flight fired.
+   */
+  productIds?: string[];
+  /**
    * Hide animation, owned by the bar. Passed in rather than computed here so the
    * pill and the dock share one clock and cannot drift apart mid-gesture.
    */
@@ -156,10 +184,36 @@ export function StickyCartPill({
   reduceMotion: reduceMotionProp,
   pulseKey,
   containerRef,
+  landingRef,
+  productIds,
   translateY,
   opacity: hideOpacity,
 }: StickyCartPillProps): React.ReactElement | null {
   const unlocked = remainingForFreePaise <= 0;
+
+  /*
+   * The last few products that flew into the basket, newest last. Purely a
+   * visual echo of the flight animation: the basket itself stays the source of
+   * truth, so a stale thumb can never change a price or a count.
+   */
+  const [thumbs, setThumbs] = React.useState<CartThumb[]>(() => getCartThumbs());
+  useEffect(() => onCartThumbs(setThumbs), []);
+  useEffect(() => {
+    if (itemCount > 0) return;
+    resetCartThumbs();
+  }, [itemCount]);
+  // The pill unmounts when the basket empties (the bar renders nothing), so the
+  // stack has to forget itself there instead of lingering into the next basket.
+  useEffect(() => resetCartThumbs, []);
+
+  /*
+   * The basket is the source of truth for *which* thumbs are still valid; the
+   * bus only supplies their images. Without this filter a thumb outlived a
+   * removal made from a card that never emitted a flight.
+   */
+  const visibleThumbs = productIds
+    ? thumbs.filter((thumb) => productIds.includes(thumb.productId))
+    : thumbs;
 
   /* Honour the OS preference unless the caller has already resolved it. */
   const [systemReduced, setSystemReduced] = React.useState(false);
@@ -312,6 +366,9 @@ export function StickyCartPill({
 
   const content = (
     <>
+      {/* Landing anchor for flying items — sits on the thumb cluster's centre. */}
+      <View ref={landingRef} pointerEvents="none" style={styles.landingAnchor} />
+
       {/* ── the fill ────────────────────────────────────────────────────── */}
       <View style={styles.fillLayer} pointerEvents="none">
         <Animated.View
@@ -346,13 +403,41 @@ export function StickyCartPill({
 
       {/* ── the content ─────────────────────────────────────────────────── */}
       <Animated.View style={[styles.row, { transform: [{ scale: pulse }] }]}>
+        {visibleThumbs.length > 0 ? (
+          <View style={styles.thumbStack} pointerEvents="none">
+            {visibleThumbs.map((thumb, index) => (
+              <View
+                key={thumb.productId}
+                style={[
+                  styles.thumb,
+                  {
+                    marginLeft: index === 0 ? 0 : -THUMB * THUMB_OVERLAP,
+                    zIndex: index + 1,
+                  },
+                ]}
+              >
+                {thumb.imageUri ? (
+                  <Image source={{ uri: thumb.imageUri }} style={styles.thumbImage} resizeMode="cover" />
+                ) : (
+                  <Text style={styles.thumbGlyph} allowFontScaling={false}>
+                    {thumb.glyph ?? '🛒'}
+                  </Text>
+                )}
+              </View>
+            ))}
+          </View>
+        ) : null}
+
         <View style={styles.textCol}>
           <Text style={styles.summary} numberOfLines={1} allowFontScaling={false}>
             {summary}
           </Text>
           <Text
             style={[styles.subline, unlocked && styles.sublineUnlocked]}
-            numberOfLines={1}
+            // Two lines are the narrow-phone fallback: at 360dp the hint fits on
+            // one line, but a 320dp device would otherwise squeeze it into an
+            // ellipsis rather than letting the pill grow by one line.
+            numberOfLines={2}
             allowFontScaling={false}
           >
             {unlocked ? deliveryUnlockedLabel : deliveryHint}
@@ -422,8 +507,8 @@ const styles = StyleSheet.create({
     backgroundColor: SHELL,
     borderRadius: 20,
     paddingVertical: 10,
-    paddingLeft: 16,
-    paddingRight: 10,
+    paddingLeft: PILL_PADDING_LEFT,
+    paddingRight: 6,
     minHeight: 56,
     justifyContent: 'center',
     // Clips the fill panel and its shimmer to the pill's own rounded shape.
@@ -501,9 +586,45 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  thumbStack: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: THUMB_STACK_WIDTH,
+    height: THUMB,
+    marginRight: 6,
+  },
+  thumb: {
+    width: THUMB,
+    height: THUMB,
+    borderRadius: THUMB / 2,
+    // A white ring is what makes two overlapping discs read as two, instead of
+    // one blurred blob of product photography.
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    backgroundColor: '#F4F1E8',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  thumbImage: {
+    width: THUMB,
+    height: THUMB,
+  },
+  thumbGlyph: {
+    fontSize: 13,
+    lineHeight: 16,
+  },
+  /** 1dp marker: measured by the flight layer so tokens land on the thumbs. */
+  landingAnchor: {
+    position: 'absolute',
+    left: PILL_PADDING_LEFT + THUMB_STACK_WIDTH / 2,
+    top: 0,
+    bottom: 0,
+    width: 1,
+  },
   textCol: {
     flex: 1,
-    paddingRight: 12,
+    paddingRight: 8,
   },
   summary: {
     color: TEXT_PRIMARY,
@@ -514,7 +635,10 @@ const styles = StyleSheet.create({
   },
   subline: {
     color: TEXT_MUTED,
-    fontSize: 11.5,
+    // 11px is the design-system floor (captionMin): on a 360dp phone the pill
+    // carries three product thumbs plus the CTA, and 11.5px pushed the
+    // free-delivery hint into an ellipsis.
+    fontSize: 11,
     fontWeight: '500',
     marginTop: 2,
     fontVariant: ['tabular-nums'],
@@ -526,7 +650,7 @@ const styles = StyleSheet.create({
   cta: {
     backgroundColor: ACCENT,
     borderRadius: RADII.full,
-    paddingHorizontal: 18,
+    paddingHorizontal: 10,
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',

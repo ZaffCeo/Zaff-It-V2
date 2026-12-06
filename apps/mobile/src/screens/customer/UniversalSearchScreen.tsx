@@ -156,19 +156,26 @@ export const UniversalSearchScreen: React.FC = () => {
       })
       .catch(() => undefined);
     const focusTimer = setTimeout(() => inputRef.current?.focus(), 350);
-    // Deep-link search: home submit / voice flow arrive with initialQuery —
-    // results must show immediately, not an idle screen.
-    // Store-scoped deep-link (shop suggestion) may arrive with NO query —
-    // an empty p_query matches every row of the scoped store.
-    const initial = route.params?.initialQuery?.trim();
-    if (initial || route.params?.initialStoreId) {
-      void runSearchRef.current?.(initial ?? '');
-    }
     return () => {
       clearTimeout(focusTimer);
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, []);
+
+  // Deep-link search: home submit / voice flow arrive with initialQuery —
+  // results must show immediately, not an idle screen. Store-scoped deep-link
+  // (shop suggestion) may arrive with NO query — an empty p_query matches every
+  // row of the scoped store. Keyed on the params object (NOT mount-only) so
+  // navigating here again with a new query actually runs the new search.
+  const deepLinkParams = route.params;
+  useEffect(() => {
+    const initial = deepLinkParams?.initialQuery?.trim() ?? '';
+    const storeId = deepLinkParams?.initialStoreId ?? null;
+    if (initial.length === 0 && storeId === null) return;
+    if (storeId !== null) setStoreScope(storeId);
+    setQuery(deepLinkParams?.initialQuery ?? '');
+    void runSearchRef.current?.(initial, storeId);
+  }, [deepLinkParams]);
 
   const rememberRecent = useCallback((q: string) => {
     const trimmed = q.trim();

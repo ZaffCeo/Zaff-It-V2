@@ -27,6 +27,7 @@ import { MerchantInsightsCard } from '@/screens/merchant/MerchantInsightsCard';
 import { MerchantKhataCard } from '@/screens/merchant/MerchantKhataCard';
 import { MerchantSettlementCard } from '@/screens/merchant/MerchantSettlementCard';
 import { DemoDataBanner } from '@/components/Chrome';
+import { supabase, isSupabaseConfigured } from '@/services/supabase';
 
 export type ScreenLoadState = 'ready' | 'loading' | 'empty' | 'error';
 
@@ -59,7 +60,11 @@ export interface MerchantDashboardScreenProps {
   onRefresh?: () => Promise<MerchantDashboardMetrics | void> | void;
 }
 
-const DEFAULT_METRICS: MerchantDashboardMetrics = {
+/**
+ * Shown only when the build has no backend or no store is linked to the
+ * signed-in merchant. A live session always overwrites these numbers.
+ */
+const DEMO_METRICS: MerchantDashboardMetrics = {
   storeId: 'store_mkr_001',
   storeName: 'Makrana Supermart & Kirana',
   locality: 'Station Road, Makrana',
@@ -100,16 +105,172 @@ function formatCountdown(totalSeconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+
+/** Midnight Asia/Kolkata as an ISO instant — "today" is the merchant's day. */
+function startOfTodayIstIso(): string {
+  const istNow = new Date(Date.now() + IST_OFFSET_MS);
+  const startUtcMs =
+    Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()) - IST_OFFSET_MS;
+  return new Date(startUtcMs).toISOString();
+}
+
+/** Orders that were paid for and are not yet delivered are still in the kitchen queue. */
+const ACTIVE_STATUSES = new Set([
+  'payment_pending',
+  'placed',
+  'accepted',
+  'preparing',
+  'ready_for_pickup',
+  'rider_assigned',
+  'picked_up',
+  'out_for_delivery',
+]);
+const REVERSED_STATUSES = new Set(['cancelled', 'refund_pending', 'refunded']);
+
+/** Delivery leg estimate on top of store prep — the platform's 10–16 min local window. */
+const DELIVERY_MIN_MINUTES = 10;
+const DELIVERY_MAX_MINUTES = 16;
+
+type StoreRow = {
+  id: string;
+  name: string;
+  city: string | null;
+  address_line1: string | null;
+  is_open: boolean;
+  prep_time_minutes: number | null;
+};
+
+type OrderRow = {
+  status: string;
+  payment_method: string;
+  total_paise: number;
+  created_at: string;
+};
+
+/**
+ * Live dashboard numbers for the signed-in merchant's store.
+ *
+ * Returns null (not demo numbers) when there is no session or no store bound to
+ * the merchant — the caller then keeps the demo view with its banner. Throws on
+ * a real query failure so the screen can show its retry state instead of
+ * silently passing demo data off as live.
+ */
+async function fetchMerchantMetrics(): Promise<MerchantDashboardMetrics | null> {
+  const { data: sessionData } = await supabase.auth.getSession();
+  const user = sessionData.session?.user;
+  if (!user) return null;
+
+  const { data: storeData, error: storeError } = await supabase
+    .from('stores')
+    .select('id, name, city, address_line1, is_open, prep_time_minutes, merchants!inner(owner_user_id)')
+    .eq('merchants.owner_user_id', user.id)
+    .limit(1)
+    .maybeSingle();
+  if (storeError) throw new Error(storeError.message);
+  const store = (storeData ?? null) as StoreRow | null;
+  if (!store) return null;
+
+  const { data: orderData, error: orderError } = await supabase
+    .from('orders')
+    .select('status, payment_method, total_paise, created_at')
+    .eq('store_id', store.id)
+    .gte('created_at', startOfTodayIstIso());
+  if (orderError) throw new Error(orderError.message);
+  const orders = (orderData ?? []) as OrderRow[];
+
+  let pending = 0;
+  let packing = 0;
+  let dispatched = 0;
+  let delivered = 0;
+  let revenue = 0;
+  let upi = 0;
+  let cod = 0;
+  let oldestActiveMs: number | null = null;
+
+  for (const order of orders) {
+    switch (order.status) {
+      case 'payment_pending':
+      case 'placed':
+      case 'accepted':
+        pending += 1;
+        break;
+      case 'preparing':
+      case 'ready_for_pickup':
+        packing += 1;
+        break;
+      case 'rider_assigned':
+      case 'picked_up':
+      case 'out_for_delivery':
+        dispatched += 1;
+        break;
+      case 'delivered':
+        delivered += 1;
+        break;
+      default:
+        break;
+    }
+
+    if (REVERSED_STATUSES.has(order.status)) continue;
+    const amount = Number(order.total_paise) || 0;
+    revenue += amount;
+    if (order.payment_method === 'cod') cod += amount;
+    else upi += amount;
+
+    if (ACTIVE_STATUSES.has(order.status)) {
+      const createdMs = new Date(order.created_at).getTime();
+      if (!Number.isNaN(createdMs) && (oldestActiveMs === null || createdMs < oldestActiveMs)) {
+        oldestActiveMs = createdMs;
+      }
+    }
+  }
+
+  const prepMinutes = Math.max(1, store.prep_time_minutes ?? 10);
+  const slaSeconds = oldestActiveMs === null
+    ? 0
+    : Math.max(0, prepMinutes * 60 - Math.floor((Date.now() - oldestActiveMs) / 1000));
+
+  return {
+    storeId: store.id,
+    storeName: store.name,
+    locality: [store.address_line1, store.city].filter(Boolean).join(', '),
+    isOpen: Boolean(store.is_open),
+    todayOrdersTotal: orders.length,
+    pendingOrdersCount: pending,
+    packingOrdersCount: packing,
+    dispatchedOrdersCount: dispatched,
+    deliveredOrdersCount: delivered,
+    todayRevenuePaise: revenue,
+    upiRevenuePaise: upi,
+    codRevenuePaise: cod,
+    activeSlaSecondsRemaining: slaSeconds,
+    targetPrepMinutes: prepMinutes,
+    dynamicEtaMin: prepMinutes + DELIVERY_MIN_MINUTES,
+    dynamicEtaMax: prepMinutes + DELIVERY_MAX_MINUTES,
+    lastUpdatedLabel: new Date().toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Asia/Kolkata',
+    }),
+  };
+}
+
 export const MerchantDashboardScreen: React.FC<MerchantDashboardScreenProps> = ({
   initialState = 'ready',
-  initialMetrics = DEFAULT_METRICS,
+  initialMetrics,
   onToggleStore,
   onOpenOrders,
   onOpenInventory,
   onRefresh,
 }) => {
-  const [loadState, setLoadState] = useState<ScreenLoadState>(initialState);
-  const [metrics, setMetrics] = useState<MerchantDashboardMetrics>(initialMetrics);
+  // The merchant tab mounts this screen with no props: in that case the screen
+  // owns its data and reads the live store + today's orders itself. Demo
+  // metrics survive only for prop-driven previews and backend-less builds.
+  const [loadState, setLoadState] = useState<ScreenLoadState>(
+    initialMetrics ? initialState : isSupabaseConfigured() ? 'loading' : 'ready'
+  );
+  const [metrics, setMetrics] = useState<MerchantDashboardMetrics>(initialMetrics ?? DEMO_METRICS);
+  const [live, setLive] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [togglingStore, setTogglingStore] = useState(false);
   const [closeModalVisible, setCloseModalVisible] = useState(false);
@@ -130,21 +291,52 @@ export const MerchantDashboardScreen: React.FC<MerchantDashboardScreenProps> = (
     return () => clearInterval(timer);
   }, [loadState, metrics.isOpen]);
 
+  const load = useCallback(async () => {
+    if (!isSupabaseConfigured()) {
+      setLive(false);
+      setLoadState('ready');
+      return;
+    }
+    try {
+      const liveMetrics = await fetchMerchantMetrics();
+      if (!liveMetrics) {
+        // No merchant session or no store linked yet — keep the demo view and
+        // say so through the banner instead of inventing numbers silently.
+        setLive(false);
+        setLoadState('ready');
+        return;
+      }
+      setMetrics(liveMetrics);
+      setLive(true);
+      setLoadState('ready');
+    } catch {
+      setErrorMessage('Unable to sync store dashboard with server. Check your connection and retry.');
+      setLoadState('error');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (initialMetrics) return; // prop-driven preview keeps its injected data
+    void load();
+  }, [initialMetrics, load]);
+
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
       if (onRefresh) {
         const updated = await onRefresh();
         if (updated) setMetrics(updated);
+        setLoadState('ready');
+      } else {
+        await load();
       }
-      setLoadState('ready');
     } catch {
       setErrorMessage('Could not refresh merchant metrics. Please try again.');
       setLoadState('error');
     } finally {
       setRefreshing(false);
     }
-  }, [onRefresh]);
+  }, [load, onRefresh]);
 
   const commitStoreToggle = useCallback(
     async (nextOpen: boolean) => {
@@ -152,6 +344,13 @@ export const MerchantDashboardScreen: React.FC<MerchantDashboardScreenProps> = (
       try {
         if (onToggleStore) {
           await onToggleStore(nextOpen);
+        } else if (live) {
+          // RLS: stores_owner_or_admin_update lets the merchant flip is_open.
+          const { error } = await supabase
+            .from('stores')
+            .update({ is_open: nextOpen, updated_at: new Date().toISOString() })
+            .eq('id', metrics.storeId);
+          if (error) throw new Error(error.message);
         }
         setMetrics((prev) => ({ ...prev, isOpen: nextOpen }));
       } catch {
@@ -162,7 +361,7 @@ export const MerchantDashboardScreen: React.FC<MerchantDashboardScreenProps> = (
         setCloseModalVisible(false);
       }
     },
-    [onToggleStore]
+    [live, metrics.storeId, onToggleStore]
   );
 
   const handleStoreSwitchPress = useCallback(
@@ -264,7 +463,9 @@ export const MerchantDashboardScreen: React.FC<MerchantDashboardScreenProps> = (
           />
         }
       >
-        <DemoDataBanner note="Demo data — metrics are samples; the store toggle is local too" />
+        {live ? null : (
+          <DemoDataBanner note="Demo data — no store is linked to this merchant session yet" />
+        )}
         {/* Store Header + Open/Close Toggle */}
         <View style={styles.headerCard}>
           <View style={styles.headerLogoTile}>
@@ -290,7 +491,6 @@ export const MerchantDashboardScreen: React.FC<MerchantDashboardScreenProps> = (
             <Text style={styles.storeLocality} numberOfLines={1}>
               {metrics.storeName} · {metrics.locality}
             </Text>
-            <Text style={styles.storeLocality}>{metrics.locality}</Text>
           </View>
 
           <View style={styles.toggleWrapper}>
@@ -360,6 +560,11 @@ export const MerchantDashboardScreen: React.FC<MerchantDashboardScreenProps> = (
             <Text style={styles.slaTimerCaption}>MM:SS</Text>
           </View>
         </View>
+        <Text style={styles.ruleFootnote}>
+          Timer = oldest active order&apos;s {metrics.targetPrepMinutes}-min prep SLA · ETA = prep
+          + {metrics.dynamicEtaMin - metrics.targetPrepMinutes}–
+          {metrics.dynamicEtaMax - metrics.targetPrepMinutes} min local delivery window
+        </Text>
 
         {/* Revenue Card (Paise formatted cleanly) */}
         <View style={styles.revenueCard}>
@@ -625,6 +830,11 @@ const styles = StyleSheet.create({
   slaTimerCaption: {
     ...TYPOGRAPHY.captionMin,
     color: SURFACE_DARK.textMuted,
+  },
+  ruleFootnote: {
+    ...TYPOGRAPHY.captionMin,
+    color: SURFACE_DARK.textMuted,
+    marginTop: -SPACING.sm,
   },
   revenueCard: {
     backgroundColor: SURFACE_DARK.surface1,

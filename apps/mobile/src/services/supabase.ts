@@ -1,7 +1,8 @@
 import * as SecureStore from 'expo-secure-store';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { fetchWithTimeout } from '@/utils/fetchWithTimeout';
 
-const SUPABASE_URL =
+export const SUPABASE_URL =
   process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co';
 const SUPABASE_ANON_KEY_VALUE =
   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder-anon-key';
@@ -43,6 +44,12 @@ export const supabase: SupabaseClient = createClient(
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,
+    },
+    // Every query / rpc / functions.invoke gets a hard 20s deadline, so a
+    // stalled connection surfaces an error instead of an endless skeleton.
+    global: {
+      fetch: (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) =>
+        fetchWithTimeout(input, init),
     },
   },
 );

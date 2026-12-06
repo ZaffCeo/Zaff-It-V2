@@ -150,7 +150,7 @@ describe('Zod validation schemas', () => {
     assert.equal(badPin.success, false);
   });
 
-  it('validates merchantOrderActionSchema requires rejection_reason on reject', () => {
+  it('validates merchantOrderActionSchema requires reason on reject', () => {
     const acceptOk = merchantOrderActionSchema.safeParse({
       order_id: VALID_UUID_1,
       action: 'accept',
@@ -166,23 +166,24 @@ describe('Zod validation schemas', () => {
     const rejectWithReason = merchantOrderActionSchema.safeParse({
       order_id: VALID_UUID_1,
       action: 'reject',
-      rejection_reason: 'Item out of stock',
+      reason: 'Item out of stock',
     });
     assert.equal(rejectWithReason.success, true);
   });
 
   it('validates riderOtpSchema and adminGeofenceSchema', () => {
     const riderOk = riderOtpSchema.safeParse({
-      delivery_id: VALID_UUID_1,
-      action: 'mark_delivered',
+      order_id: VALID_UUID_1,
+      action: 'delivered',
       otp: '4821',
+      cod_cash_collected: true,
       cash_collected_paise: 48000,
     });
     assert.equal(riderOk.success, true);
 
     const riderBadOtp = riderOtpSchema.safeParse({
-      delivery_id: VALID_UUID_1,
-      action: 'mark_delivered',
+      order_id: VALID_UUID_1,
+      action: 'delivered',
       otp: '12',
     });
     assert.equal(riderBadOtp.success, false);

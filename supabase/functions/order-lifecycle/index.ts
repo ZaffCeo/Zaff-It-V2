@@ -42,6 +42,29 @@ function canTransitionOrderStatus(from: OrderStatus, to: OrderStatus): boolean {
   return ORDER_STATUS_TRANSITIONS[from]?.includes(to) ?? false;
 }
 
+/**
+ * Compare-and-set status write. The status is read once at the start of the
+ * request; without `.eq('status', from)` + `.select()` a concurrent action
+ * (double tap, rider + merchant racing) silently re-wrote a state it never
+ * validated. Returns an error message, or null on success.
+ */
+async function transitionOrderStatus(
+  adminClient: AdminClient,
+  orderId: string,
+  from: OrderStatus,
+  patch: Record<string, unknown>,
+): Promise<string | null> {
+  const { data, error } = await adminClient
+    .from('orders')
+    .update(patch)
+    .eq('id', orderId)
+    .eq('status', from)
+    .select('id');
+  if (error) return error.message;
+  if (!data || data.length === 0) return 'STATUS_CONFLICT';
+  return null;
+}
+
 const lifecycleSchema = z.discriminatedUnion('action', [
   // Merchant actions
   z.object({ action: z.literal('accept'), order_id: z.string().uuid() }),
@@ -54,7 +77,13 @@ const lifecycleSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('ready_for_pickup'), order_id: z.string().uuid() }),
   // Rider actions
   z.object({ action: z.literal('assign'), order_id: z.string().uuid() }),
-  z.object({ action: z.literal('picked_up'), order_id: z.string().uuid() }),
+  z.object({
+    action: z.literal('picked_up'),
+    order_id: z.string().uuid(),
+    // Merchant -> rider handover code. Optional for older clients; when sent it
+    // is verified against the same OTP vault as the delivery code.
+    otp: z.string().trim().regex(/^[0-9]{4}$/, '4-digit handover OTP must be 4 digits').optional(),
+  }),
   z.object({ action: z.literal('out_for_delivery'), order_id: z.string().uuid() }),
   z.object({
     action: z.literal('delivered'),
@@ -104,6 +133,9 @@ const STATUS_NOTIFY: Partial<Record<OrderStatus, { title: string; body: string }
   picked_up: { title: 'Order pick ho gaya', body: 'Aapka order raaste me hai.' },
   out_for_delivery: { title: 'Aapke paas aa raha hai', body: 'Rider jaldi hi pahunchega.' },
   delivered: { title: 'Order deliver ho gaya', body: 'Z-Coins wallet me mil gaye. Rate karna na bhulein!' },
+  // Cancel had no copy, so a merchant rejection / customer cancellation never
+  // produced a notification (notifyCustomer bailed out silently).
+  cancelled: { title: 'Order cancel ho gaya', body: 'Yeh order cancel kar diya gaya hai. Refund ho to wallet me aa jayega.' },
 };
 
 async function notifyCustomer(
@@ -369,14 +401,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
       );
     }
 
-    const { error: updErr } = await adminClient
-      .from('orders')
-      .update({ status: nextStatus })
-      .eq('id', order.id)
-      .eq('status', currentStatus);
-
-    if (updErr) {
-      return jsonError(500, 'INTERNAL_ERROR', updErr.message, requestId);
+    const transitionErr = await transitionOrderStatus(adminClient, order.id, currentStatus, {
+      status: nextStatus,
+    });
+    if (transitionErr) {
+      return transitionErr === 'STATUS_CONFLICT'
+        ? jsonError(409, 'CONFLICT', 'Order status changed by another action — refresh and retry', requestId)
+        : jsonError(500, 'INTERNAL_ERROR', transitionErr, requestId);
     }
 
     if (nextStatus === 'ready_for_pickup') {
@@ -518,13 +549,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
         }
       }
 
-      const { error: updErr } = await adminClient
-        .from('orders')
-        .update({ status: 'rider_assigned' })
-        .eq('id', order.id);
-
-      if (updErr) {
-        return jsonError(500, 'INTERNAL_ERROR', updErr.message, requestId);
+      const transitionErr = await transitionOrderStatus(adminClient, order.id, currentStatus, {
+        status: 'rider_assigned',
+      });
+      if (transitionErr) {
+        return transitionErr === 'STATUS_CONFLICT'
+          ? jsonError(409, 'CONFLICT', 'Order status changed by another action — refresh and retry', requestId)
+          : jsonError(500, 'INTERNAL_ERROR', transitionErr, requestId);
       }
 
       await notifyCustomer(adminClient, order.customer_id, 'rider_assigned', order.order_number);
@@ -615,40 +646,100 @@ Deno.serve(async (req: Request): Promise<Response> => {
             { expected_paise: order.total_paise },
           );
         }
+      }
 
-        await adminClient
+      // Order the money/lifecycle writes so a lost race cannot leave a
+      // CAPTURED payment and a delivered task on an order that never became
+      // 'delivered': the guarded status flip runs FIRST, and only its success
+      // unlocks the payment/task side effects.
+      const transitionErr = await transitionOrderStatus(adminClient, order.id, currentStatus, {
+        status: 'delivered',
+        delivered_at: nowIso,
+      });
+      if (transitionErr) {
+        return transitionErr === 'STATUS_CONFLICT'
+          ? jsonError(409, 'CONFLICT', 'Order status changed by another action — refresh and retry', requestId)
+          : jsonError(500, 'INTERNAL_ERROR', transitionErr, requestId);
+      }
+
+      if (order.payment_method === 'cod') {
+        const { error: codPayErr } = await adminClient
           .from('payments')
           .update({ status: 'captured', verified_at: nowIso })
           .eq('order_id', order.id)
           .eq('provider', 'cod');
+        if (codPayErr) {
+          // Order is delivered and cash is physically collected — never undo
+          // that. Leave an ops breadcrumb instead of returning an error that
+          // the rider cannot resolve.
+          console.error(
+            JSON.stringify({ event: 'cod_payment_capture_failed', order_id: order.id, detail: codPayErr.message.slice(0, 200) }),
+          );
+        }
       }
 
-      await adminClient
+      const { error: taskDoneErr } = await adminClient
         .from('delivery_tasks')
         .update({ status: 'delivered', delivered_at: nowIso })
         .eq('id', task.id);
-
-      const { error: updErr } = await adminClient
-        .from('orders')
-        .update({ status: 'delivered', delivered_at: nowIso })
-        .eq('id', order.id);
-
-      if (updErr) {
-        return jsonError(500, 'INTERNAL_ERROR', updErr.message, requestId);
+      if (taskDoneErr) {
+        console.error(
+          JSON.stringify({ event: 'delivery_task_close_failed', order_id: order.id, detail: taskDoneErr.message.slice(0, 200) }),
+        );
       }
     } else if (payload.action === 'picked_up') {
+      // The merchant -> rider handover code was generated at ready/assign time
+      // but never checked anywhere. Verify it now, whenever the caller sends it
+      // (same vault and attempt lock as the delivery code).
+      if (payload.otp) {
+        const { data: handover } = await adminClient
+          .from('delivery_handover_otps')
+          .select('pickup_otp, failed_attempts, locked')
+          .eq('task_id', task.id)
+          .maybeSingle();
+        if (!handover?.pickup_otp) {
+          return jsonError(400, 'VALIDATION_ERROR', 'Invalid 4-digit pickup OTP', requestId);
+        }
+        if (handover.locked === true) {
+          return jsonError(
+            423,
+            'OTP_LOCKED',
+            'Too many wrong OTP attempts. Admin task reassignment resets the OTP.',
+            requestId,
+          );
+        }
+        if (payload.otp !== handover.pickup_otp) {
+          const nextAttempts = (handover.failed_attempts ?? 0) + 1;
+          const nowLocked = nextAttempts >= 5;
+          await adminClient
+            .from('delivery_handover_otps')
+            .update({ failed_attempts: nextAttempts, locked: nowLocked, updated_at: nowIso })
+            .eq('task_id', task.id);
+          const remaining = Math.max(0, 5 - nextAttempts);
+          return jsonError(
+            400,
+            'VALIDATION_ERROR',
+            nowLocked
+              ? 'OTP locked after too many wrong attempts. Contact support for reassignment.'
+              : `Invalid OTP. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`,
+            requestId,
+            { attempts_remaining: remaining },
+          );
+        }
+      }
+
       await adminClient
         .from('delivery_tasks')
         .update({ status: 'picked_up', picked_up_at: nowIso })
         .eq('id', task.id);
 
-      const { error: updErr } = await adminClient
-        .from('orders')
-        .update({ status: 'picked_up' })
-        .eq('id', order.id);
-
-      if (updErr) {
-        return jsonError(500, 'INTERNAL_ERROR', updErr.message, requestId);
+      const transitionErr = await transitionOrderStatus(adminClient, order.id, currentStatus, {
+        status: 'picked_up',
+      });
+      if (transitionErr) {
+        return transitionErr === 'STATUS_CONFLICT'
+          ? jsonError(409, 'CONFLICT', 'Order status changed by another action — refresh and retry', requestId)
+          : jsonError(500, 'INTERNAL_ERROR', transitionErr, requestId);
       }
     } else {
       // out_for_delivery
@@ -657,13 +748,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
         .update({ status: 'arrived_customer' })
         .eq('id', task.id);
 
-      const { error: updErr } = await adminClient
-        .from('orders')
-        .update({ status: 'out_for_delivery' })
-        .eq('id', order.id);
-
-      if (updErr) {
-        return jsonError(500, 'INTERNAL_ERROR', updErr.message, requestId);
+      const transitionErr = await transitionOrderStatus(adminClient, order.id, currentStatus, {
+        status: 'out_for_delivery',
+      });
+      if (transitionErr) {
+        return transitionErr === 'STATUS_CONFLICT'
+          ? jsonError(409, 'CONFLICT', 'Order status changed by another action — refresh and retry', requestId)
+          : jsonError(500, 'INTERNAL_ERROR', transitionErr, requestId);
       }
     }
 

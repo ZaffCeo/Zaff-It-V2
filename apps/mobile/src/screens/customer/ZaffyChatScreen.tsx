@@ -581,7 +581,10 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: BRAND_COLORS.goldenYellow },
+  // The chat itself is the dark canvas (`flex` below); painting the safe-area
+  // shell gold put a full screen of brand accent behind it — invisible behind
+  // the opaque child, but the insets flashed it on some devices.
+  safe: { flex: 1, backgroundColor: BRAND_COLORS.charcoalBlack },
   flex: { flex: 1, backgroundColor: BRAND_COLORS.charcoalBlack },
   header: {
     flexDirection: 'row',

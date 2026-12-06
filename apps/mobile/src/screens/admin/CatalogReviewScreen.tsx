@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Pressable,
-  Alert,
   Image,
   RefreshControl,
   ScrollView,
@@ -23,6 +22,7 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { supabase, isSupabaseConfigured } from '@/services/supabase';
+import { showDialog, showNotice } from '@/utils/dialog';
 
 /**
  * Admin Catalog Review — closes the catalog autonomy loop.
@@ -86,7 +86,7 @@ export const CatalogReviewScreen: React.FC = () => {
 
   const decide = useCallback(
     (row: ReviewRow, decision: 'approve' | 'reject') => {
-      Alert.alert(
+      showDialog(
         decision === 'approve' ? 'Approve product?' : 'Reject product?',
         `${row.name}\n\n${
           decision === 'approve'
@@ -107,12 +107,12 @@ export const CatalogReviewScreen: React.FC = () => {
               });
               setBusyId(null);
               if (error) {
-                Alert.alert('Action failed', error.message);
+                showNotice('Action failed', error.message);
                 return;
               }
               setRows((prev) => prev.filter((r) => r.id !== row.id));
               if (decision === 'approve') {
-                Alert.alert('Live', `${row.name} is now published with a permanent Zaff product ID.`);
+                showNotice('Live', `${row.name} is now published with a permanent Zaff product ID.`);
               }
             },
           },

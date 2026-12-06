@@ -9,6 +9,9 @@ import { supabase } from '@/services/supabase';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { useIndicFonts } from '@/i18n/indicFont';
 import { configureDotLottieWasm } from '@/services/dotlottieWasm';
+import { AppErrorBoundary } from '@/components/AppErrorBoundary';
+import { OfflineBanner } from '@/components/OfflineBanner';
+import { DialogHost } from '@/components/ui/DialogHost';
 
 export default function App(): React.JSX.Element {
   // One-time load of the bundled Devanagari face (web: CSS @font-face, native: expo-font).
@@ -52,12 +55,18 @@ export default function App(): React.JSX.Element {
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      <SafeAreaProvider>
-        <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
-        <NavigationContainer>
-          <RootNavigator />
-        </NavigationContainer>
-      </SafeAreaProvider>
+      {/* Catch any render crash instead of showing a blank screen. */}
+      <AppErrorBoundary>
+        <SafeAreaProvider>
+          <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
+          <NavigationContainer>
+            <RootNavigator />
+          </NavigationContainer>
+          {/* Real Modal behind showDialog() — Alert.alert is a web no-op. */}
+          <DialogHost />
+          <OfflineBanner />
+        </SafeAreaProvider>
+      </AppErrorBoundary>
     </GestureHandlerRootView>
   );
 }

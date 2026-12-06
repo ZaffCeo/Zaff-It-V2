@@ -198,36 +198,42 @@ Deno.serve(async (req: Request): Promise<Response> => {
         if (payErr) {
           return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Payment update failed: ${payErr.message}`, request_id: requestId } });
         }
+      }
 
-        // AUDIT H7 fix: propagate update errors so Razorpay retries.
-        const { data: placedRows, error: orderErr } = await adminClient
+      // AUDIT H7 fix: propagate update errors so Razorpay retries. This runs on
+      // a replayed 'captured' event too: a delivery that captured the payment
+      // but died before placing the order used to leave that order stuck in
+      // 'created' forever, because the replay short-circuited on dedup.
+      const { data: placedRows, error: orderErr } = await adminClient
+        .from('orders')
+        .update({ status: 'placed', placed_at: nowIso })
+        .eq('id', payment.order_id)
+        .in('status', ['created', 'payment_pending'])
+        .select('id');
+      if (orderErr) {
+        return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Order update failed: ${orderErr.message}`, request_id: requestId } });
+      }
+
+      // AUDIT H8 fix: late capture (order already cancelled/refunded) must not
+      // silently 200 — flag the payment row for ops reconciliation. A no-op
+      // update only means the order was already placed, which is not a flag.
+      if (!placedRows || placedRows.length === 0) {
+        const { data: curOrder, error: curOrderLookupErr } = await adminClient
           .from('orders')
-          .update({ status: 'placed', placed_at: nowIso })
+          .select('status')
           .eq('id', payment.order_id)
-          .in('status', ['created', 'payment_pending'])
-          .select('id');
-        if (orderErr) {
-          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Order update failed: ${orderErr.message}`, request_id: requestId } });
+          .maybeSingle();
+        if (curOrderLookupErr) {
+          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `curOrder lookup failed: ${curOrderLookupErr.message}`, request_id: requestId } });
         }
-
-        // AUDIT H8 fix: late capture (order already cancelled/expired) must not
-        // silently 200 — flag the payment row for ops reconciliation.
-        if (!placedRows || placedRows.length === 0) {
-          const { data: curOrder, error: curOrderLookupErr } = await adminClient
-            .from('orders')
-            .select('status')
-            .eq('id', payment.order_id)
-            .maybeSingle();
-    if (curOrderLookupErr) {
-      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `curOrder lookup failed: ${curOrderLookupErr.message}`, request_id: requestId } });
-    }
+        if (curOrder?.status === 'cancelled' || curOrder?.status === 'refunded') {
           const { error: flagErr } = await adminClient
             .from('payments')
             .update({
               webhook_payload: {
                 ...(eventBody as unknown as Record<string, unknown>),
                 late_capture_reconciliation: true,
-                order_status_at_capture: curOrder?.status ?? 'unknown',
+                order_status_at_capture: curOrder.status,
               } as unknown as Record<string, unknown>,
             })
             .eq('id', payment.id);

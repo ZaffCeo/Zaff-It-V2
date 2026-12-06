@@ -389,6 +389,12 @@ export const PRODUCT_ART: Record<string, string> = {
   potato: '🥔', apple: '🍎', bread: '🍞', egg: '🥚', oil: '🛢️',
   atta: '🌾', tea: '🍵', sugar: '🧂', snack: '🍿', cold_drink: '🥤',
   vegetable: '🥬', fruit: '🍎', dairy: '🧈', grocery: '🛒', home_care: '🧴',
+  // Fruit/veg that used to fall through to the generic 🛒 (looked like a UI
+  // glitch inside the cart pill's thumbnails).
+  orange: '🍊', mango: '🥭', grape: '🍇', pomegranate: '🍎', guava: '🍐',
+  lemon: '🍋', papaya: '🍈', watermelon: '🍉', coconut: '🥥',
+  cucumber: '🥒', carrot: '🥕', capsicum: '🫑', brinjal: '🍆',
+  cabbage: '🥬', cauliflower: '🥦', coriander: '🌿', spinach: '🥬',
 } as const;
 
 export function pickProductArt(name: string): string {

@@ -66,12 +66,21 @@ export function useCartFlight(): CartFlight {
   const launch = useCallback((options: LaunchOptions) => {
     const node = views.current.get(options.productId) ?? null;
     void measureOrigin(node as never).then((rect) => {
-      if (!rect) return;
+      /*
+       * A remove always starts at the pill, so it does not need a measured
+       * origin — and every screen that removes must be able to fire it, not just
+       * the ones that registered a ref. An add without an origin is skipped:
+       * it would have to guess where the button is.
+       */
+      if (!rect && options.kind === 'add') return;
       emitCartFlight({
         kind: options.kind,
+        productId: options.productId,
         // Centre of the control, so a token leaves from the middle of the button
-        // rather than its top-left corner.
-        from: { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 },
+        // rather than its top-left corner. Unused for removes (see above).
+        from: rect
+          ? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+          : { x: 0, y: 0 },
         imageUri: options.imageUri ?? null,
         glyph: options.glyph,
       });

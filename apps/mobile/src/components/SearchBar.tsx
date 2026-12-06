@@ -20,7 +20,18 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { BRAND_COLORS, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
 
-import { Search, Mic, ScanText, X, Clock3, ArrowUpLeft, ShoppingBag, Store, Wrench, Sparkles } from 'lucide-react-native';
+// Deep icon imports, not the barrel: `from 'lucide-react-native'` pulls every
+// icon in the set (~2.1k modules / ~2.5 MB) into whichever chunk uses it.
+import Search from 'lucide-react-native/icons/search';
+import Mic from 'lucide-react-native/icons/mic';
+import ScanText from 'lucide-react-native/icons/scan-text';
+import X from 'lucide-react-native/icons/x';
+import Clock3 from 'lucide-react-native/icons/clock-3';
+import ArrowUpLeft from 'lucide-react-native/icons/arrow-up-left';
+import ShoppingBag from 'lucide-react-native/icons/shopping-bag';
+import Store from 'lucide-react-native/icons/store';
+import Wrench from 'lucide-react-native/icons/wrench';
+import Sparkles from 'lucide-react-native/icons/sparkles';
 
 const YELLOW = BRAND_COLORS.goldenYellow;
 const BLACK = '#121416';

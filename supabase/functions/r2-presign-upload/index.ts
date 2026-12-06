@@ -9,6 +9,14 @@ const CORS_HEADERS = {
 
 const EXPIRES_IN_SECONDS = 120;
 
+/** file_ext must describe the same media type the PUT is signed for. */
+const EXTENSIONS_BY_CONTENT_TYPE: Record<string, readonly string[]> = {
+  'image/jpeg': ['jpg', 'jpeg'],
+  'image/png': ['png'],
+  'image/webp': ['webp'],
+  'application/pdf': ['pdf'],
+};
+
 const uploadRequestSchema = z.object({
   purpose: z.enum(['rider_shift_selfie', 'merchant_kyc', 'product_image']),
   content_type: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
@@ -144,6 +152,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const { purpose, content_type, file_ext } = parsed.data;
   if (purpose !== 'merchant_kyc' && content_type === 'application/pdf') {
     return jsonError(400, 'VALIDATION_ERROR', 'PDF uploads are only allowed for merchant_kyc', requestId);
+  }
+  // The signed PUT pins content-type; a mismatched extension would store an
+  // object whose key lies about its media type (e.g. key .pdf, body image/png).
+  if (!EXTENSIONS_BY_CONTENT_TYPE[content_type].includes(file_ext)) {
+    return jsonError(400, 'VALIDATION_ERROR', 'file_ext does not match content_type', requestId);
   }
 
   // Authorize caller role from user_roles

@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -23,6 +23,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '@/store/useAppStore';
 import { DemoDataBanner, ScreenBackChip } from '@/components/Chrome';
+import { isSupabaseConfigured, supabase } from '@/services/supabase';
 
 export type AdminLoadState = 'ready' | 'loading' | 'empty' | 'error';
 export type ExceptionSeverity = 'critical' | 'warning';
@@ -152,18 +153,129 @@ export const AdminOpsBoardScreen: React.FC<AdminOpsBoardScreenProps> = ({
   const [readiness, setReadiness] = useState<DarkStoreReadiness>(initialReadiness);
   const [darkStoreConfirmVisible, setDarkStoreConfirmVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [live, setLive] = useState(false);
+  const [zoneId, setZoneId] = useState<string | null>(null);
+  const [flagError, setFlagError] = useState<string | null>(null);
+  const [savingRules, setSavingRules] = useState(false);
+
+  /**
+   * Control-tower truth: get_dark_store_readiness_metrics() for volume/gate,
+   * feature_flags for the two rollout switches, service_zones for the Makrana
+   * geofence/fee profile. Exception feed has no server table yet, so it stays
+   * sample data and the banner says so.
+   */
+  const loadLive = useCallback(async () => {
+    if (!isSupabaseConfigured()) return;
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData.session?.user) return; // no admin session -> keep defaults
+
+      const { data: metrics, error: metricsError } = await supabase.rpc(
+        'get_dark_store_readiness_metrics'
+      );
+      if (metricsError) return;
+      const m = (metrics ?? {}) as {
+        orders_last_24h?: number;
+        dark_store_daily_order_threshold?: number;
+        dark_store_enabled?: boolean;
+      };
+      setReadiness((prev) => ({
+        ...prev,
+        currentDailyOrders: m.orders_last_24h ?? 0,
+        targetDailyOrders: m.dark_store_daily_order_threshold ?? prev.targetDailyOrders,
+        enableDarkStore: Boolean(m.dark_store_enabled),
+      }));
+
+      const { data: flags } = await supabase
+        .from('feature_flags')
+        .select('key, is_enabled')
+        .in('key', ['dark_store_enabled', 'enable_p1_verticals']);
+      if (flags) {
+        const flagMap = new Map(
+          (flags as { key: string; is_enabled: boolean }[]).map((f) => [f.key, f.is_enabled])
+        );
+        setReadiness((prev) => ({
+          ...prev,
+          enableDarkStore: flagMap.get('dark_store_enabled') ?? prev.enableDarkStore,
+          enableP1Verticals: flagMap.get('enable_p1_verticals') ?? false,
+        }));
+      }
+
+      const [{ data: zoneRow }, { data: storeRows }, { data: riderRows }] = await Promise.all([
+        supabase
+          .from('service_zones')
+          .select(
+            'id, name, center_lat, center_lng, radius_meters, base_delivery_fee_paise, free_delivery_threshold_paise'
+          )
+          .eq('is_active', true)
+          .order('created_at', { ascending: true })
+          .limit(1)
+          .maybeSingle(),
+        supabase.from('stores').select('merchant_id').eq('is_active', true),
+        supabase
+          .from('rider_locations')
+          .select('rider_id')
+          .gte('recorded_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+          .limit(500),
+      ]);
+
+      const zone = zoneRow as
+        | {
+            id: string;
+            name: string;
+            center_lat: number;
+            center_lng: number;
+            radius_meters: number;
+            base_delivery_fee_paise: number;
+            free_delivery_threshold_paise: number;
+          }
+        | null;
+      if (zone) {
+        setZoneId(zone.id);
+        setZoneRules((prev) => ({
+          ...prev,
+          zoneName: zone.name,
+          centerLat: String(zone.center_lat),
+          centerLng: String(zone.center_lng),
+          serviceRadiusKm: (zone.radius_meters / 1000).toFixed(1),
+          baseDeliveryFeePaise: String(zone.base_delivery_fee_paise),
+          freeDeliveryThresholdPaise: String(zone.free_delivery_threshold_paise),
+        }));
+      }
+
+      const merchants = new Set(
+        (storeRows ?? []).map((s) => (s as { merchant_id: string }).merchant_id)
+      ).size;
+      const riders = new Set(
+        (riderRows ?? []).map((r) => (r as { rider_id: string }).rider_id)
+      ).size;
+      setReadiness((prev) => ({
+        ...prev,
+        activeMerchantsCount: merchants,
+        activeRidersCount: riders,
+      }));
+      setLive(true);
+    } catch {
+      // keep the defaults; the banner already discloses sample data
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadLive();
+  }, [loadLive]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
       if (onRefresh) await onRefresh();
+      await loadLive();
       setLoadState('ready');
     } catch {
       setLoadState('error');
     } finally {
       setRefreshing(false);
     }
-  }, [onRefresh]);
+  }, [loadLive, onRefresh]);
 
   const filteredExceptions = useMemo(() => {
     if (severityFilter === 'all') return exceptions;
@@ -183,7 +295,7 @@ export const AdminOpsBoardScreen: React.FC<AdminOpsBoardScreenProps> = ({
     [onResolveException]
   );
 
-  const handleSaveRules = useCallback(() => {
+  const handleSaveRules = useCallback(async () => {
     const minEta = Number(zoneRules.etaMinMinutes);
     const maxEta = Number(zoneRules.etaMaxMinutes);
     const radius = Number(zoneRules.serviceRadiusKm);
@@ -199,15 +311,83 @@ export const AdminOpsBoardScreen: React.FC<AdminOpsBoardScreenProps> = ({
       return;
     }
 
+    const lat = Number(zoneRules.centerLat);
+    const lng = Number(zoneRules.centerLng);
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+      setRulesError('Center latitude must be between -90 and 90.');
+      setRulesSavedNotice(null);
+      return;
+    }
+    if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
+      setRulesError('Center longitude must be between -180 and 180.');
+      setRulesSavedNotice(null);
+      return;
+    }
+
     setRulesError(null);
-    // AUDIT H13: honest notice — without the server callback this is local-only.
-    setRulesSavedNotice(
-      onSaveZoneRules
-        ? 'Makrana geofence & fee rules saved.'
-        : 'Demo mode — rules applied locally only; server save arrives with the backend.',
-    );
     if (onSaveZoneRules) void onSaveZoneRules(zoneRules);
-  }, [onSaveZoneRules, zoneRules]);
+
+    if (!live || !zoneId) {
+      // No admin session yet: apply locally and say so.
+      setRulesSavedNotice('Demo mode — rules applied locally only; sign in as admin to save.');
+      return;
+    }
+
+    setSavingRules(true);
+    const { error } = await supabase
+      .from('service_zones')
+      .update({
+        name: zoneRules.zoneName,
+        center_lat: lat,
+        center_lng: lng,
+        radius_meters: Math.round(radius * 1000),
+        base_delivery_fee_paise: Math.round(Number(zoneRules.baseDeliveryFeePaise)),
+        free_delivery_threshold_paise: Math.round(
+          Number(zoneRules.freeDeliveryThresholdPaise)
+        ),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', zoneId);
+    setSavingRules(false);
+
+    if (error) {
+      setRulesSavedNotice(null);
+      setRulesError(`Could not save zone rules: ${error.message}`);
+      return;
+    }
+    setRulesSavedNotice('Makrana geofence, radius & delivery fees saved.');
+  }, [live, onSaveZoneRules, zoneId, zoneRules]);
+
+  /**
+   * Flip a rollout flag: optimistic locally, then persisted to feature_flags
+   * (admin-write RLS) when a real admin session is loaded. A failed write is
+   * rolled back instead of leaving the board lying about server state.
+   */
+  const applyFlag = useCallback(
+    async (flag: 'enableDarkStore' | 'enableP1Verticals', nextVal: boolean) => {
+      setFlagError(null);
+      setReadiness((prev) => ({ ...prev, [flag]: nextVal }));
+      if (onToggleFeatureFlag) void onToggleFeatureFlag(flag, nextVal);
+      if (!live) return; // demo mode: local only
+
+      const key = flag === 'enableDarkStore' ? 'dark_store_enabled' : 'enable_p1_verticals';
+      const { data: sessionData } = await supabase.auth.getSession();
+      const { error } = await supabase.from('feature_flags').upsert(
+        {
+          key,
+          is_enabled: nextVal,
+          updated_by: sessionData.session?.user?.id ?? null,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'key' }
+      );
+      if (error) {
+        setReadiness((prev) => ({ ...prev, [flag]: !nextVal }));
+        setFlagError(`Could not save ${key}: ${error.message}`);
+      }
+    },
+    [live, onToggleFeatureFlag]
+  );
 
   const handleDarkStoreToggle = useCallback(
     (nextVal: boolean) => {
@@ -215,10 +395,9 @@ export const AdminOpsBoardScreen: React.FC<AdminOpsBoardScreenProps> = ({
         setDarkStoreConfirmVisible(true);
         return;
       }
-      setReadiness((prev) => ({ ...prev, enableDarkStore: nextVal }));
-      if (onToggleFeatureFlag) void onToggleFeatureFlag('enableDarkStore', nextVal);
+      void applyFlag('enableDarkStore', nextVal);
     },
-    [onToggleFeatureFlag, readiness.currentDailyOrders, readiness.targetDailyOrders]
+    [applyFlag, readiness.currentDailyOrders, readiness.targetDailyOrders]
   );
 
   if (loadState === 'loading') {
@@ -280,7 +459,13 @@ export const AdminOpsBoardScreen: React.FC<AdminOpsBoardScreenProps> = ({
           />
         }
       >
-        <DemoDataBanner note="Demo data — exceptions and rules are local; server sync is coming" />
+        <DemoDataBanner
+          note={
+            live
+              ? 'Exceptions are sample data; readiness, flags and zone fees are live'
+              : 'Demo data — no admin session, so every value here is local'
+          }
+        />
         <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.topHeader}>
           <Pressable
@@ -348,8 +533,7 @@ export const AdminOpsBoardScreen: React.FC<AdminOpsBoardScreenProps> = ({
               <Switch
                 value={readiness.enableP1Verticals}
                 onValueChange={(nextVal) => {
-                  setReadiness((prev) => ({ ...prev, enableP1Verticals: nextVal }));
-                  if (onToggleFeatureFlag) void onToggleFeatureFlag('enableP1Verticals', nextVal);
+                  void applyFlag('enableP1Verticals', nextVal);
                 }}
                 trackColor={{ false: SURFACE_DARK.surface3, true: BRAND_COLORS.electricGreen }}
                 thumbColor={BRAND_COLORS.pureWhite}
@@ -357,6 +541,7 @@ export const AdminOpsBoardScreen: React.FC<AdminOpsBoardScreenProps> = ({
               />
             </View>
           </View>
+          {flagError ? <Text style={styles.errorText}>{flagError}</Text> : null}
         </View>
 
         {/* 2. Live Order Exception Board */}
@@ -552,15 +737,22 @@ export const AdminOpsBoardScreen: React.FC<AdminOpsBoardScreenProps> = ({
             </View>
           </View>
 
+          <Text style={styles.ruleFootnote}>
+            Dynamic ETA bounds & surge multiplier are display-only — no server column yet.
+          </Text>
+
           {rulesError ? <Text style={styles.errorText}>{rulesError}</Text> : null}
           {rulesSavedNotice ? <Text style={styles.savedText}>{rulesSavedNotice}</Text> : null}
 
           <TouchableOpacity
             style={styles.primaryCta}
-            onPress={handleSaveRules}
+            onPress={() => void handleSaveRules()}
+            disabled={savingRules}
             accessibilityRole="button"
           >
-            <Text style={styles.primaryCtaText}>Save Makrana Zone Rules</Text>
+            <Text style={styles.primaryCtaText}>
+              {savingRules ? 'Saving…' : 'Save Makrana Zone Rules'}
+            </Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -590,8 +782,7 @@ export const AdminOpsBoardScreen: React.FC<AdminOpsBoardScreenProps> = ({
               <TouchableOpacity
                 style={styles.excResolveBtn}
                 onPress={() => {
-                  setReadiness((prev) => ({ ...prev, enableDarkStore: true }));
-                  if (onToggleFeatureFlag) void onToggleFeatureFlag('enableDarkStore', true);
+                  void applyFlag('enableDarkStore', true);
                   setDarkStoreConfirmVisible(false);
                 }}
                 accessibilityRole="button"
@@ -763,6 +954,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   errorText: { ...TYPOGRAPHY.bodySm, color: STATUS_COLORS.errorBright },
+  ruleFootnote: { ...TYPOGRAPHY.captionMin, color: SURFACE_DARK.textMuted },
   savedText: { ...TYPOGRAPHY.bodySm, color: BRAND_COLORS.electricGreenLight },
   primaryCta: {
     minHeight: TOUCH_TARGETS.primaryCtaHeight,

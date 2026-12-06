@@ -6,7 +6,6 @@
  */
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import {
-  Alert,
   Image,
   Modal,
   Platform,
@@ -34,6 +33,7 @@ import {
 } from '@zaff-it/shared/tokens';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppStore } from '@/store/useAppStore';
+import { showDialog } from '@/utils/dialog';
 import {
   getTranslation,
   LANGUAGE_LABELS,
@@ -424,7 +424,7 @@ export const AccountComplianceScreen: React.FC = () => {
 
   const handleDeletePasskey = async (passkeyId: string) => {
     if (passkeyDeletingId !== null) return;
-    Alert.alert(
+    showDialog(
       'Remove passkey?',
       'You will no longer be able to sign in with this passkey.',
       [

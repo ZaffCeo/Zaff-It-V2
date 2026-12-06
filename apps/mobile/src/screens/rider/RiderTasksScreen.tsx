@@ -7,7 +7,6 @@ import {
   Switch,
   TouchableOpacity,
   View,
-  Alert,
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -25,6 +24,7 @@ import { registerPushToken } from '@/services/push';
 import { DemoDataBanner, ScreenBackChip } from '@/components/Chrome';
 import { RiderSosModal, type SosResultUi } from '@/components/RiderSosModal';
 import { useAppStore } from '@/store/useAppStore';
+import { showDialog } from '@/utils/dialog';
 
 export type RiderTasksLoadState = 'ready' | 'loading' | 'empty' | 'error';
 export type TaskPhase = 'offer' | 'pickup_en_route' | 'picked_up' | 'handover_ready';
@@ -155,17 +155,21 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
     void registerPushToken();
   }, []);
 
+  // Offer countdown: ticks once per second while THIS offer is live and stops
+  // at zero. Keyed on the whole assignment (not just phase) so a replacement
+  // offer restarts cleanly and an exhausted one never keeps ticking.
   useEffect(() => {
-    if (!assignment || assignment.phase !== 'offer') return;
-    const timer = setInterval(() => {
+    if (!assignment || assignment.phase !== 'offer' || assignment.offerSecondsLeft <= 0) return;
+    const taskId = assignment.taskId;
+    const timer = setTimeout(() => {
       setAssignment((prev) =>
-        prev && prev.phase === 'offer'
+        prev && prev.phase === 'offer' && prev.taskId === taskId
           ? { ...prev, offerSecondsLeft: Math.max(0, prev.offerSecondsLeft - 1) }
           : prev
       );
     }, 1000);
-    return () => clearInterval(timer);
-  }, [assignment?.phase]);
+    return () => clearTimeout(timer);
+  }, [assignment]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -201,7 +205,7 @@ export const RiderTasksScreen: React.FC<RiderTasksScreenProps> = ({
         if (!sess.session?.user?.id) return;
         const { error } = await supabase.rpc('rider_set_duty', { p_on_duty: nextVal });
         if (error) {
-          Alert.alert(
+          showDialog(
             'Could not save duty status',
             'You may appear offline to backup dispatch. Restart the app and try again.',
           );

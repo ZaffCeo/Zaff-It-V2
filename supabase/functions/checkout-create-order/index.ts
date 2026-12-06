@@ -187,11 +187,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
         coupon_code?: string | null;
         wallet_coins_used?: number | null;
       };
+      // A legacy order can legitimately persist 0 wallet coins even when the
+      // customer asked to spend them (empty wallet, or nothing usable at
+      // pricing time) — comparing `coins used > 0` to `use_wallet` therefore
+      // rejected a faithful replay with a 409. Only a replay that turns wallet
+      // OFF for an order that actually spent coins is a different intent.
+      const persistedWalletUsed = (legacyRow.wallet_coins_used ?? 0) > 0;
+      const walletIntentMatches = !persistedWalletUsed || payload.use_wallet;
       const identityMatches =
         persistedItems === incomingItems &&
         (legacyRow.delivery_address_id ?? null) === payload.address_id &&
         (legacyRow.coupon_code ?? null) === (payload.coupon_code ?? null) &&
-        ((legacyRow.wallet_coins_used ?? 0) > 0) === payload.use_wallet;
+        walletIntentMatches;
       if (!identityMatches) {
         return jsonError(409, 'IDEMPOTENCY_CONFLICT', 'Idempotency-Key already used with different payload', requestId);
       }
@@ -227,10 +234,22 @@ Deno.serve(async (req: Request): Promise<Response> => {
         if (rzpRetry.ok) {
           const rzpJson = (await rzpRetry.json()) as { id: string };
           if (existingPayment) {
-            await adminClient
+            // `.update()` without `.select()` returns no rows on a silent
+            // zero-match — the new Razorpay order id would then never be
+            // persisted and its webhook could never be matched.
+            const { data: payRefRows, error: payRefUpdErr } = await adminClient
               .from('payments')
               .update({ razorpay_order_id: rzpJson.id })
-              .eq('order_id', existingOrder.id);
+              .eq('order_id', existingOrder.id)
+              .select('order_id');
+            if (payRefUpdErr || !payRefRows || payRefRows.length === 0) {
+              return jsonError(
+                500,
+                'INTERNAL_ERROR',
+                `Payment reference save failed: ${payRefUpdErr?.message ?? 'no payments row for order'}`,
+                requestId,
+              );
+            }
             existingPayment = { ...existingPayment, razorpay_order_id: rzpJson.id };
           } else {
             const { data: insertedPayment } = await adminClient
@@ -271,8 +290,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     );
   }
 
-  // Resolve store_products for requested product_ids and prepare active cart for atomic RPC
-  const productIds = payload.items.map((i) => i.product_id);
+  // Resolve store_products for requested product_ids and prepare active cart for atomic RPC.
+  // De-duplicate: the payload may legitimately repeat a product_id, and the old
+  // length compare against store_products falsely returned 404 for such a cart.
+  const productIds = [...new Set(payload.items.map((i) => i.product_id))];
   const { data: storeProducts, error: spErr } = await adminClient
     .from('store_products')
     .select('id, product_id')
@@ -400,16 +421,40 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const rzpJson = (await rzpRes.json()) as { id: string };
     razorpayOrderId = rzpJson.id;
 
-    const { error: payRefErr } = await adminClient
+    // `.select()` so a zero-row update is visible: without it PostgREST
+    // reports success for an update that touched no payments row, and the
+    // Razorpay reference silently disappears.
+    const { data: payRefRows, error: payRefErr } = await adminClient
       .from('payments')
       .update({ razorpay_order_id: razorpayOrderId })
-      .eq('order_id', orderId);
+      .eq('order_id', orderId)
+      .select('order_id');
     if (payRefErr) {
       // AUDIT H7 fix: an unsaved Razorpay reference leaves captured webhooks
       // unmatched — fail loudly. Caller should retry with the SAME
       // Idempotency-Key: the idempotent-replay path re-attempts saving the
       // Razorpay reference without reserving stock again.
       return jsonError(500, 'INTERNAL_ERROR', `Payment reference save failed: ${payRefErr.message}`, requestId);
+    }
+    if (!payRefRows || payRefRows.length === 0) {
+      // No payments row was created by the order RPC: insert it instead of
+      // losing the reference (the webhook matches on razorpay_order_id).
+      const { error: payInsErr } = await adminClient.from('payments').insert({
+        order_id: orderId,
+        provider: 'razorpay',
+        amount_paise: rpcOrder.total_paise,
+        currency: 'INR',
+        status: 'created',
+        razorpay_order_id: razorpayOrderId,
+      });
+      if (payInsErr) {
+        return jsonError(
+          500,
+          'INTERNAL_ERROR',
+          `Payment reference save failed: ${payInsErr.message}`,
+          requestId,
+        );
+      }
     }
   }
 

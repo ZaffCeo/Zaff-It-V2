@@ -33,6 +33,7 @@ import {
   supabase,
   SUPABASE_FUNCTIONS_URL,
 } from '@/services/supabase';
+import { reportFunctionError } from '@/services/telemetry';
 import {
   EmptyState,
   ErrorRetryBanner,
@@ -624,6 +625,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
         error?: { message?: string };
       };
       if (!res.ok) {
+        reportFunctionError('order-lifecycle', res.status, json.error?.message);
         setErrorMsg(json.error?.message ?? 'Could not update order status.');
         return;
       }

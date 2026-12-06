@@ -97,6 +97,7 @@ const TAB_VISUALS: Record<string, TabVisual> = {
   TrackingTab: { icon: 'receipt-outline', iconActive: 'receipt', label: 'Orders' },
   AccountTab: { icon: 'person-outline', iconActive: 'person', label: 'ZAFF' },
   // Merchant
+  MerchantDashboard: { icon: 'grid-outline', iconActive: 'grid', label: 'Home' },
   MerchantOrders: { icon: 'receipt-outline', iconActive: 'receipt', label: 'Orders' },
   MerchantCatalog: { icon: 'cube-outline', iconActive: 'cube', label: 'Stock' },
   MerchantKhata: { icon: 'wallet-outline', iconActive: 'wallet', label: 'Khata' },

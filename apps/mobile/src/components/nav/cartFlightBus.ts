@@ -33,6 +33,8 @@
 export interface CartFlightEvent {
   /** Where the flying token starts, in window coordinates. */
   from: { x: number; y: number };
+  /** Product that triggered the flight — keys the pill's recent-thumb stack. */
+  productId?: string;
   /** `add` flies into the pill; `remove` flees out of it and fades. */
   kind: 'add' | 'remove';
   /**
@@ -53,11 +55,78 @@ const listeners = new Set<Listener>();
 let nextId = 1;
 
 /**
+ * The pill's recent-item stack: the last few products that were flown into the
+ * basket, newest last. Kept here (not in the store) because it is pure motion
+ * state — a cosmetic echo of the basket, never a source of truth for it.
+ */
+export interface CartThumb {
+  productId: string;
+  imageUri: string | null;
+  glyph?: string;
+}
+
+const MAX_THUMBS = 3;
+
+let thumbs: CartThumb[] = [];
+const thumbListeners = new Set<(next: CartThumb[]) => void>();
+
+function publishThumbs(): void {
+  for (const listener of [...thumbListeners]) {
+    try {
+      listener(thumbs);
+    } catch {
+      // Cosmetic state must never break a cart action.
+    }
+  }
+}
+
+export function getCartThumbs(): CartThumb[] {
+  return thumbs;
+}
+
+/** Subscribe to the recent-thumb stack. Fires immediately with the current
+ * value, and returns an unsubscribe function. */
+export function onCartThumbs(listener: (next: CartThumb[]) => void): () => void {
+  thumbListeners.add(listener);
+  listener(thumbs);
+  return () => {
+    thumbListeners.delete(listener);
+  };
+}
+
+/** Empty basket: the stack has nothing left to echo. */
+export function resetCartThumbs(): void {
+  if (thumbs.length === 0) return;
+  thumbs = [];
+  publishThumbs();
+}
+
+/**
  * Emit a flight. Safe to call from anywhere, including a screen that unmounts
  * immediately after (the listener owns the animation's lifetime, not the caller).
  */
 export function emitCartFlight(event: Omit<CartFlightEvent, 'id'>): void {
   const payload: CartFlightEvent = { ...event, id: nextId++ };
+
+  /* Keep the pill's thumb stack in step: newest add goes to the end, and the
+   * 4th add pushes the oldest one out of the window. */
+  if (payload.productId) {
+    if (payload.kind === 'add') {
+      thumbs = [
+        ...thumbs.filter((thumb) => thumb.productId !== payload.productId),
+        {
+          productId: payload.productId,
+          imageUri: payload.imageUri ?? null,
+          glyph: payload.glyph,
+        },
+      ].slice(-MAX_THUMBS);
+      publishThumbs();
+    } else if (thumbs.some((thumb) => thumb.productId === payload.productId)) {
+      thumbs = thumbs.filter((thumb) => thumb.productId !== payload.productId);
+      publishThumbs();
+    }
+  }
+
   for (const listener of listeners) {
     try {
       listener(payload);

@@ -15,6 +15,7 @@ import { OrderPlacedCelebration } from '@/components/Celebration';
 import type { CustomerStackParamList } from '@/navigation/RootNavigator';
 import { useAppStore } from '@/store/useAppStore';
 import { getRazorpayKeyId, isCheckoutConfigured } from '@/services/razorpayCheckout';
+import { track } from '@/services/telemetry';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RazorpayCheckout'>;
 
@@ -80,6 +81,12 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
       return;
     }
     if (data.type === 'failed') {
+      track('payment_fail', {
+        order_id: orderId,
+        order_number: orderNumber,
+        amount_paise: amountPaise,
+        reason: data.description ?? '',
+      });
       setOutcome('failed');
       setFailureText(data.description ?? '');
       return;

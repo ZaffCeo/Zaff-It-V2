@@ -32,24 +32,24 @@ import React, { useCallback, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/LocalizedText';
-import { MOTION } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, MOTION, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { ZaffDiscMark } from './ZaffDiscMark';
 import { DISC_RIM, DISC_SIZE } from './notchGeometry';
 
 /**
- * Gradient stops, exactly as specified. These are the two brand yellows; they
- * are written as literals rather than tokens because the disc is the one place
- * in the app where the *falloff* is part of the identity (a single flat brand
- * fill reads as plastic, two stops read as metal).
+ * Gradient stops. The disc is the one place in the app where the *falloff* is
+ * part of the identity (a single flat brand fill reads as plastic, two stops
+ * read as metal) — but both stops are still the brand, not a copy of it, so a
+ * re-theme moves the disc with everything else.
  */
-const GRADIENT_FROM = '#FFD600';
-const GRADIENT_TO = '#FFC703';
+const GRADIENT_FROM = BRAND_COLORS.goldenYellowLight;
+const GRADIENT_TO = BRAND_COLORS.goldenYellow;
 
 /**
  * Ink for the mark and wordmark. Near-black with a warm bias, so it reads as
  * engraved into the gold rather than printed on top of it.
  */
-const DISC_INK = '#2A1F00';
+const DISC_INK = SURFACE_DARK.onPrimary;
 
 export interface ZaffDiscProps {
   /** Whether the route this disc opens is currently focused. */
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     // still reads as a warm lift on the cream bar without painting a muddy ring
     // into the cradle — at 12 / .5 the shadow pooled on the notch wall and read
     // as a seam rather than light.
-    shadowColor: '#FFB800',
+    shadowColor: BRAND_COLORS.goldenYellow,
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.42,
     shadowRadius: 10,

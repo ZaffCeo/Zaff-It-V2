@@ -39,6 +39,9 @@ export interface CartItem {
   imageUrl?: string | null;
 }
 
+/** Server-side per-line cap (checkout schema: quantity .max(50)). */
+export const MAX_QTY_PER_LINE = 50;
+
 export interface CartTotalsPaise {
   subtotalPaise: number;
   deliveryFeePaise: number;
@@ -264,7 +267,9 @@ export const useAppStore = create<AppState>()(
           const existing = nextItems[existingIndex];
           nextItems[existingIndex] = {
             ...existing,
-            quantity: existing.quantity + 1,
+            // Clamp locally so a repeated tap cannot build a cart the server
+            // rejects at checkout (quantity max 50 per line).
+            quantity: Math.min(MAX_QTY_PER_LINE, existing.quantity + 1),
           };
         } else {
           nextItems.push({ ...safeItem, quantity: 1 });
@@ -299,7 +304,13 @@ export const useAppStore = create<AppState>()(
         const nextItems = state.cartItems
           .map((item) => {
             if (item.productId !== productId) return item;
-            return { ...item, quantity: Math.trunc(item.quantity + delta) };
+            return {
+              ...item,
+              quantity: Math.min(
+                MAX_QTY_PER_LINE,
+                Math.max(0, Math.trunc(item.quantity + delta)),
+              ),
+            };
           })
           .filter((item) => item.quantity > 0);
 

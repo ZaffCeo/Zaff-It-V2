@@ -27,6 +27,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { BRAND_COLORS, RADII, SEMANTIC, SURFACE_CREAM, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import { useNavigation } from '@react-navigation/native';
+import { track } from '@/services/telemetry';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
@@ -227,8 +228,10 @@ export const LoginOtpScreen: React.FC = () => {
 
   useEffect(() => {
     if (resendIn <= 0) return;
-    const id = setInterval(() => setResendIn((s) => (s <= 1 ? 0 : s - 1)), 1000);
-    return () => clearInterval(id);
+    // One shot per tick: an interval keyed on `resendIn` was torn down and
+    // rebuilt every second, so a slow render could skip ticks.
+    const id = setTimeout(() => setResendIn((s) => (s <= 1 ? 0 : s - 1)), 1000);
+    return () => clearTimeout(id);
   }, [resendIn]);
 
   /**
@@ -278,6 +281,7 @@ export const LoginOtpScreen: React.FC = () => {
         phone: normalizedPhone,
       });
       if (error) {
+        track('login_fail', { stage: 'send_otp', reason: error.message });
         setErrorMsg(error.message);
         return;
       }
@@ -285,6 +289,7 @@ export const LoginOtpScreen: React.FC = () => {
       lastSubmittedRef.current = null;
       setStep('otp');
     } catch {
+      track('login_fail', { stage: 'send_otp', reason: 'exception' });
       setErrorMsg(t.errorGeneric);
     } finally {
       setLoading(false);
@@ -351,6 +356,7 @@ export const LoginOtpScreen: React.FC = () => {
         type: 'sms',
       });
       if (error) {
+        track('login_fail', { stage: 'verify_otp', reason: error.message });
         setErrorMsg(error.message);
         return;
       }
@@ -360,6 +366,7 @@ export const LoginOtpScreen: React.FC = () => {
         completeSignIn(user.id, user.phone ?? normalizedPhone, metaRole ?? 'customer');
       }
     } catch {
+      track('login_fail', { stage: 'verify_otp', reason: 'exception' });
       setErrorMsg(t.errorGeneric);
     } finally {
       setLoading(false);

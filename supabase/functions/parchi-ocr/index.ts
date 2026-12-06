@@ -120,12 +120,20 @@ Deno.serve(async (req: Request) => {
       },
     );
     if (!resp.ok) {
+      // Upstream text can echo the request (prompt/image metadata) — keep it in
+      // the server log only, never in a client-facing error string.
       const t = await resp.text();
-      return jsonError(502, 'OCR_UPSTREAM', `Gemini ${resp.status}: ${t.slice(0, 300)}`, requestId);
+      console.error(
+        JSON.stringify({ event: 'ocr_upstream_error', status: resp.status, detail: t.slice(0, 300), request_id: requestId }),
+      );
+      return jsonError(502, 'OCR_UPSTREAM', 'OCR engine error — dobara try karein', requestId);
     }
     geminiJson = await resp.json();
   } catch (e) {
-    return jsonError(502, 'OCR_UPSTREAM', String(e).slice(0, 300), requestId);
+    console.error(
+      JSON.stringify({ event: 'ocr_upstream_exception', detail: String(e).slice(0, 300), request_id: requestId }),
+    );
+    return jsonError(502, 'OCR_UPSTREAM', 'OCR engine error — dobara try karein', requestId);
   }
 
   const text = geminiJson.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
