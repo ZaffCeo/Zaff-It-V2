@@ -17,14 +17,32 @@ history ek secret store nahi hai.
 | 1 | `CLOUDFLARE_API_TOKEN` | GitHub → Settings → Secrets → Actions → **Repository** secrets | Deploy workflow. **Ye aaj check kiya: secret `Cloudflare` environment me hai par wahan koi value nahi pahunchi — runner ko aathon naam empty mile.** |
 | 2 | `CLOUDFLARE_ACCOUNT_ID` | same | same (`cc18cdda6434975d1b2f11054a47b2c1`) |
 | 3 | Founder login | Dashboard → Auth → Providers → Phone → Test OTP **YA** app me Email chip | **8320070695 ka login.** Demo mode nahi hai. Do raaste: (a) test OTP `8320070695 = 246810` (valid till 2026-12-06), (b) login screen ka **Email** chip — apna email daalo, code aa jaayega (ye aaj verify kiya: 29/29 accounts email-confirmed) |
-| 4 | `FAST2SMS_API_KEY` | Supabase Auth → Providers → SMS (ya Edge secrets) | **Sirf phone-OTP.** Email OTP abhi kaam nahi karta (dekho neeche correction) — isliye SMS ke bina koi customer sign-in hi nahi kar sakta. Ye **launch blocker hai**. |
-| 5 | `FAST2SMS_SENDER_ID`, `FAST2SMS_ROUTE`, `FAST2SMS_OTP_TEMPLATE` | same | DLT approval 1–2 hafte leta hai. Aaj shuru karo to launch tak pahunch sakta hai; email fallback tab tak kaam karta rahega |
+| 4 | ~~`FAST2SMS_API_KEY`~~ | Edge secrets | ✅ **SET (2026-12-06)** — `send-sms-hook` v3 par hai |
+| 5 | `SEND_SMS_HOOK_SECRET` + hook enable | Supabase Dashboard → Auth → Hooks → Send SMS | ❌ **Yahi asli baaki hai.** Dashboard-only, 3 minute (neeche exact steps). |
+| 6 | `FAST2SMS_SENDER_ID`, `FAST2SMS_ROUTE`, `FAST2SMS_OTP_TEMPLATE` | Edge secrets | Optional. **Bina DLT `route=q` chalta hai** (~₹5/SMS). DLT ke baad `route=otp` (~₹0.25/SMS). |
 
 **Phone OTP kaise chalu hota hai (do raaste):**
 - **Aasan:** Supabase → Auth → Providers → Phone → Twilio credentials daalo. 10 minute, koi DLT nahi, par per-SMS kharcha aur India me delivery patchy.
-- **Sahi:** `hook_send_sms` enable karo aur ek edge function likho jo Fast2SMS ko call kare (DLT template ke saath). India ke liye sasta aur reliable, par DLT 1–2 hafte leta hai.
+- **Sahi (ye repo isi par bana hai):** `send-sms-hook` edge function + Send SMS Auth Hook + Fast2SMS. Supabase OTP khud banata aur verify karta hai; hook sirf **delivery** badalta hai, isliye `signInWithOtp` / `verifyOtp` me koi change nahi.
 
-**Aaj ki state:** `hook_send_sms_enabled = false`, `sms_provider = twilio` aur `sms_twilio_*` sab null — matlab abhi koi SMS kisi ko nahi jaata. Email OTP isliye add kiya gaya hai.
+### Fast2SMS — ab bas 3 dashboard steps (2026-12-06 ki state)
+
+**Ho chuka (main ne kiya):**
+- `FAST2SMS_API_KEY` → edge secret me set
+- `send-sms-hook` v3 redeploy (purana v1 raw error log karta tha = **OTP log leak**; v3 me `safeLog` redaction hai)
+- `sms_provider` = null (Twilio hata), `refresh_token_rotation_enabled` = true
+
+**Baaki (dashboard, main API se nahi kar sakta):**
+1. **Auth → Hooks → Send SMS** kholo → enable → URI:
+   `https://mglypwlmwzktxnvlomke.supabase.co/functions/v1/send-sms-hook`
+   → **`v1,whsec_…` copy karo** (ye `SEND_SMS_HOOK_SECRET` hai)
+2. **Edge Functions → Secrets** → `SEND_SMS_HOOK_SECRET` = wahi `v1,whsec_…`
+3. Verify karo: ek asli number par OTP bhejo. Route `q` default hai, isliye **DLT ki zaroorat nahi**.
+
+**⚠️ Itna karke `sms_autoconfirm` ko `false` karo** (`rate_limit_sms_sent` 30 → 5 bhi).
+Uske pehle **mat** karna — hook live hone se pehle autoconfirm band karne se phone
+OTP poori tarah dead ho jayega (na hook, na autoconfirm). Ye maine 2026-12-06 ko
+ek baar galti se kiya tha aur turant revert kiya; **order matter karta hai**.
 
 ### Cloudflare secret ka exact fix (30 second)
 

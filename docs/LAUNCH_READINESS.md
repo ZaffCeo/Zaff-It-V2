@@ -3,7 +3,7 @@
 Ye page sirf ek sawaal ka jawab deta hai: **kya launch ho sakta hai, aur kya nahi.**
 Har line aaj, live production ke against verify ki gayi hai — code padh ke nahi.
 
-Last verified: **2026-12-04**
+Last verified: **2026-12-06**
 
 ---
 
@@ -28,7 +28,7 @@ Last verified: **2026-12-04**
 |---|---|---|---|
 | 1 | **GitHub deploy secrets** | Runner ko aathon possible naam empty mile. Cloudflare khud deploy kar raha hai, isliye **site live hai** — par GitHub ka gate, byte-verification aur smoke test band hain. | 2 min |
 | 2 | **Email rate limit: 2/hour** | `rate_limit_email_sent = 2`, koi custom SMTP nahi. Launch din 50 log aaye to 48 ko code nahi milega. | 10 min (Resend SMTP) |
-| 3 | **SMS provider nahi** | `send-sms-hook` edge function **already deployed hai** (Fast2SMS, DLT-free quick route ke saath). Sirf do cheezein baaki: `FAST2SMS_API_KEY` secret, aur Auth me hook enable karna. **DLT ki zaroorat nahi** — function ka `route=q` bina DLT ke turant chalta hai. | 10 min |
+| 3 | **SMS hook abhi enable nahi** | ✅ 2026-12-06: `FAST2SMS_API_KEY` set, `send-sms-hook` **v3** redeploy (v1 raw error log karta tha = OTP leak). ❌ Baaki sirf dashboard: Auth → Hooks → Send SMS enable → `v1,whsec_…` copy → edge secret `SEND_SMS_HOOK_SECRET` me daalo. **Uske baad hi** `sms_autoconfirm` false karo — ulta karne se phone OTP dead ho jaata hai. **DLT ki zaroorat nahi** (`route=q`). | 3 min dashboard |
 | 4 | **Razorpay live vs test** | Key set hai par mode pata nahi. `rzp_test_…` hui to launch din asli paisa nahi aayega. | 2 min (dashboard) |
 | 5 | **R2 storage** | `R2_*` keys nahi hain. Prescription upload, product images, chat media — sab 500 denge (`INTERNAL_ERROR`, clean error, silent fail nahi). | 20 min |
 
