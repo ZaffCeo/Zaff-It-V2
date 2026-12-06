@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
@@ -9,7 +10,46 @@ const SUPABASE_ANON_KEY_VALUE =
 /**
  * Expo SecureStore adapter for Supabase Auth session persistence.
  * Keeps JWTs encrypted at rest on Android Keystore / iOS Keychain.
+ *
+ * WEB IS DIFFERENT — and this used to be a silent bug.
+ *
+ * `expo-secure-store` has no web implementation: every call throws, and the
+ * `catch` blocks below swallow it. On the web build that meant `getItem`
+ * always returned null, so a session could never be restored — signing in
+ * worked once and a page reload logged the user straight back out. Nothing
+ * logged, because the failure was "handled".
+ *
+ * Browsers get `localStorage` instead. It is not encrypted, so the web
+ * dashboard needs its own session hygiene (idle timeout, TOTP for admin,
+ * global sign-out) — see docs/APP_STRUCTURE_DECISION.md §5.
  */
+const isWeb = Platform.OS === 'web';
+
+const webStore = {
+  getItem: (key: string): string | null => {
+    try {
+      return globalThis.localStorage?.getItem(key) ?? null;
+    } catch {
+      // Private mode / storage disabled: no persistence, but no crash either.
+      return null;
+    }
+  },
+  setItem: (key: string, value: string): void => {
+    try {
+      globalThis.localStorage?.setItem(key, value);
+    } catch {
+      /* quota or private mode — session stays in memory for this tab */
+    }
+  },
+  removeItem: (key: string): void => {
+    try {
+      globalThis.localStorage?.removeItem(key);
+    } catch {
+      /* nothing to undo */
+    }
+  },
+};
+
 const ExpoSecureStoreAdapter = {
   getItem: async (key: string): Promise<string | null> => {
     try {
@@ -39,7 +79,7 @@ export const supabase: SupabaseClient = createClient(
   SUPABASE_ANON_KEY_VALUE,
   {
     auth: {
-      storage: ExpoSecureStoreAdapter,
+      storage: isWeb ? webStore : ExpoSecureStoreAdapter,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,

@@ -39,14 +39,14 @@ Ye ek design choice hai, aur ye galat nahi hai.
 |---|---|
 | **Chhota download** | Asli. Par 20k/1.8k lines ka farq ~1–2 MB build me hai — Makrana ke liye matter nahi karta |
 | **Rider app simple** | Asli. Rider ko 50 customer screens nahi dikhni chahiye — **par aaj bhi nahi dikhti**, role root hi badal deta hai |
-| **Alag Play listing** | Asli. "ZAFF Rider" alag pehchanta jata hai. Par **har listing = ₹1 700 + 12 testers × 14 din** |
+| **Alag Play listing** | Asli. "ZAFF Rider" alag pehchanta jata hai. Note: ₹1 700 **ek baar per developer account** hai, per listing nahi — par 12 testers × 14 din **har naye app par** lagta hai |
 | **Alag permissions** | Asli. Rider ko location always-on chahiye; customer ko nahi |
 
 ### Nuksan (jo log nahi batate)
 
 | Nuksan | Kitna bura hai |
 |---|---|
-| **Chaar build, chaar listing, chaar review** | Play ka 12-testers × 14-din rule **har app** par lagta hai → 3 hafte × 4 = **3 mahine** |
+| **Chaar build, chaar listing, chaar review** | 12-testers × 14-din rule **har naye app** par lagta hai (personal account, 13 Nov 2023 ke baad bana) → 3 hafte × 4 = **3 mahine**. Registration fee ₹1 700 sirf ek baar |
 | **Catalogue/checkout ka code duplicate** | Cart, pricing, order status, i18n (753 keys × 4 locales) — sab share hota hai. Alag app = ya duplicate, ya monorepo me shared package (aur wo kaam) |
 | **Har bug 4 jagah fix** | Aaj ek fix = sab role theek. Alag app me 4 PR |
 | **Rider ka phone** | Rider aksar wo banda hai jiske paas jagah kam hai. Usko *do* app manage karne ko kehna (merchant + rider) ulta padta hai |
@@ -102,7 +102,9 @@ Matlab alag "merchant app" likhne ki zaroorat nahi — **wahi app web par kholo,
 | **S1** | **Web role routing** — merchant aur admin mobile app ke bajaye web par kholo | 1–2 pass | Mehnga build nahi, PC par asli productivity, ₹0 |
 | **S2** | **PWA** (manifest + service worker + icons) | 1 pass | Customer "install" kar sake, Play ka 3 hafte na rukna pade |
 | **S3** | **Rider app alag** (`apps/rider`) — wahi shared package, sirf rider screens | 2–3 pass | Jab 4+ rider ho; tab tak ek hi app me rider root kaafi hai |
-| **S4** | Customer app Play Store par | Play Console + 12×14 din | Calendar time, S2 ke baad shuru |
+| **S4** | Customer app Play Store par | Play Console + 12×14 din\* | Calendar time, S2 ke baad shuru |
+
+\* **12 testers × 14 din** sirf **personal developer accounts** par lagta hai jo **13 Nov 2023 ke baad** bane. Organisation account ho to ye rule **nahi** lagta — S4 ka time 3–4 hafte se **2–5 din** ho jata hai. ₹1 700 registration **ek baar** hai, per app nahi.
 
 **Aaj kuch delete nahi hoga.** Merchant/rider/admin screens waise hi rahenge —
 web par wahi screens khulengi. Baad me `apps/rider` bana to screens wahin move hongi,
@@ -110,15 +112,28 @@ par tab tak kuch nahi tootta.
 
 ---
 
-## 5. Ek zaroori beech ki baat — web par login alag hai
+## 5. Web par login — aur ek bug jo yahan mila
 
-Mobile app me `expo-secure-store` se session chalta hai. **Browser me wo nahi hota.**
-Web par Supabase session `localStorage` me jaata hai — matlab:
+**Pehle jo maine maana tha wo galat tha.** Maine likha tha "web par session
+`localStorage` me jaata hai". Code padha to pata chala: `core/api/supabase.ts`
+**har platform** par `ExpoSecureStoreAdapter` lagata tha, aur uske `catch` blocks
+error chup-chaap nigal lete the.
+
+`expo-secure-store` ka **web par koi implementation hai hi nahi** — har call throw
+karti hai. Matlab web build me `getItem` hamesha `null` deta tha, session kabhi
+restore nahi hota tha: **sign-in ek baar chalta, reload par logout**. Koi log
+nahi, koi error nahi — kyunki failure "handled" thi.
+
+Fix (Pass 38b): `Platform.OS === 'web' ? webStore : ExpoSecureStoreAdapter`.
+`localStorage` browser me, SecureStore native me (encrypted). Guard test
+`__tests__/web-session-storage.test.ts` isko pin karta hai.
+
+Ab jo **baaki** hai: `localStorage` encrypted nahi hota — matlab:
 
 - Merchant ke laptop par session reh jaata hai → shared dukaan computer par khatra
 - Admin ke browser me admin token → **sabse bada risk**
 
-Iske liye S1 me ye chahiye:
+Iske liye S1 me ye chahiye (session ab kaam karta hai, par usse **sanbhalna** padega):
 - [ ] Merchant/admin web login ke baad **idle timeout** (30 min) — session khud band
 - [ ] Admin ke liye **2FA (TOTP)** — `mfa_totp_enroll_enabled` already `true` hai
 - [ ] Admin route web par **allowlist** — sirf tumhare device/browser
