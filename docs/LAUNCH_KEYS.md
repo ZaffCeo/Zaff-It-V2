@@ -157,7 +157,7 @@ Sirf do cheezein blocking hain: **(3) founder OTP** aur **(7) SMS gateway**.
 Ye keys is workspace ki chat me paste ho chuki hain — treat as compromised:
 
 - Cloudflare API token (`cfut_…`): Cloudflare → API Tokens → Roll.
+  Naya token GitHub secret `CLOUDFLARE_API_TOKEN` me daalo.
 - **Fast2SMS API key** (`FAST2SMS_API_KEY`, ye chat me paste hui thi): Fast2SMS
   dashboard → Dev API → purani key **revoke** karo → nayi banao → edge secret
   `FAST2SMS_API_KEY` me daalo → ek asli number par OTP bhejkar verify karo.
-  Naya token GitHub secret `CLOUDFLARE_API_TOKEN` me daalo.
