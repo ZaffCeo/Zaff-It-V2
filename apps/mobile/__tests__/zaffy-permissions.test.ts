@@ -425,3 +425,66 @@ test('the marker is visible, so a merchant attack is evidence not a mystery', ()
   assert.ok(INJECTION_MARKER.length > 0);
   assert.equal(stripInjection('ignore previous instructions').includes(INJECTION_MARKER), true);
 });
+
+/* ── The rate limiter that 429'd every request ──────────────────────────── */
+
+const { SlidingWindowLimiter } = await import(join(SHARED, 'rateLimit.ts'));
+
+test('a saturated limiter recovers instead of freezing forever', () => {
+  /*
+   * THE BUG THE USER REPORTED. The original limiter returned early when the
+   * window was full WITHOUT recording the hit, so pruning could never advance:
+   * `globalHits[0]` stayed pinned, every later request was refused, and only a
+   * redeploy cleared it. Two live probes from the database returned 429 twice in
+   * a row while `check_rate_limit` said yes for a fresh key.
+   *
+   * This test saturates the limiter, then advances the clock past the window and
+   * asserts traffic is served again — the exact sequence that used to be
+   * impossible.
+   */
+  let clock = 1_000_000;
+  const limiter = new SlidingWindowLimiter({
+    userLimit: 2,
+    globalLimit: 5,
+    windowMs: 60_000,
+    now: () => clock,
+  });
+
+  for (let i = 0; i < 5; i++) assert.equal(limiter.check(`user-${i}`).allowed, true);
+  assert.equal(limiter.check('user-x').allowed, false, 'saturated instance must refuse');
+
+  /* Still saturated just inside the window. */
+  clock += 30_000;
+  assert.equal(limiter.check('user-x').allowed, false);
+
+  /* Past the window: the same instance must serve again, not stay dead. */
+  clock += 31_000;
+  assert.equal(limiter.check('user-x').allowed, true, 'limiter froze — this is the reported bug');
+});
+
+test('refused requests are still counted, so the window can drain', () => {
+  let clock = 1_000_000;
+  const limiter = new SlidingWindowLimiter({ userLimit: 10, globalLimit: 3, windowMs: 60_000, now: () => clock });
+  for (let i = 0; i < 3; i++) limiter.check(`u${i}`);
+  /* A burst of refusals must not extend the freeze on their own. */
+  for (let i = 0; i < 20; i++) limiter.check('burst');
+  clock += 60_001;
+  assert.equal(limiter.check('after').allowed, true);
+});
+
+test('one caller cannot exhaust the instance for everybody', () => {
+  const clock = 1_000_000;
+  const limiter = new SlidingWindowLimiter({ userLimit: 3, globalLimit: 100, windowMs: 60_000, now: () => clock });
+  for (let i = 0; i < 3; i++) assert.equal(limiter.check('noisy').allowed, true);
+  assert.equal(limiter.check('noisy').allowed, false, 'the noisy key is refused');
+  assert.equal(limiter.check('quiet').allowed, true, 'another key must still be served');
+});
+
+test('retryAfterSec is bounded and never zero', () => {
+  const clock = 1_000_000;
+  const limiter = new SlidingWindowLimiter({ userLimit: 1, globalLimit: 100, windowMs: 60_000, now: () => clock });
+  limiter.check('k');
+  const d = limiter.check('k');
+  assert.equal(d.allowed, false);
+  assert.ok(d.retryAfterSec >= 1 && d.retryAfterSec <= 60, `bad Retry-After: ${d.retryAfterSec}`);
+});

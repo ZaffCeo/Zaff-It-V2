@@ -48,6 +48,7 @@ import {
   sanitizeToolResult,
 } from '../_shared/permissions.ts';
 import { pickJoke, mayJoke, greetingFor } from '../_shared/content.ts';
+import { SlidingWindowLimiter } from '../_shared/rateLimit.ts';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -110,27 +111,18 @@ const OPENROUTER_FALLBACK_MODELS = ['google/gemma-4-31b-it:free', 'nvidia/nemotr
 const USER_RATE_LIMIT = 10;
 const GLOBAL_RATE_LIMIT = 120;
 const RATE_WINDOW_MS = 60_000;
-const userHits = new Map<string, number[]>();
-let globalHits: number[] = [];
 
-function rateLimit(key: string | null): { allowed: boolean; retryAfterSec: number } {
-  const now = Date.now();
-  globalHits = globalHits.filter((t) => now - t < RATE_WINDOW_MS);
-  if (globalHits.length >= GLOBAL_RATE_LIMIT) {
-    return { allowed: false, retryAfterSec: Math.ceil((RATE_WINDOW_MS - (now - globalHits[0])) / 1000) };
-  }
-  globalHits.push(now);
-  if (key) {
-    const hits = (userHits.get(key) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
-    if (hits.length >= USER_RATE_LIMIT) {
-      return { allowed: false, retryAfterSec: Math.ceil((RATE_WINDOW_MS - (now - hits[0])) / 1000) };
-    }
-    hits.push(now);
-    userHits.set(key, hits);
-    if (userHits.size > 10_000) userHits.clear();
-  }
-  return { allowed: true, retryAfterSec: 0 };
-}
+/*
+ * One limiter for the isolate's lifetime. See `_shared/rateLimit.ts` for the
+ * freeze this replaced — a refusal that did not record itself pinned the window
+ * and 429'd every request until redeploy.
+ */
+const limiter = new SlidingWindowLimiter({
+  userLimit: USER_RATE_LIMIT,
+  globalLimit: GLOBAL_RATE_LIMIT,
+  windowMs: RATE_WINDOW_MS,
+});
+const rateLimit = (key: string | null) => limiter.check(key);
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -2332,7 +2324,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   // Rate limit
-  const rateKey = userId ?? `anon:${req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'}`;
+  /*
+   * Prefer a real per-caller identity; fall back to a bucket that is NOT shared
+   * by every anonymous visitor. When the gateway omits the forwarding header
+   * (which it does on some edge paths), `anon:unknown` would otherwise become a
+   * single 10-requests-per-minute bucket for the whole internet — the exact
+   * shape that made anonymous users see "Zaffy is busy" while nothing was busy.
+   */
+  const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+    ?? req.headers.get('cf-connecting-ip')?.trim()
+    ?? req.headers.get('x-real-ip')?.trim();
+  const rateKey = userId ?? `anon:${clientIp ?? crypto.randomUUID().slice(0, 8)}`;
   const rl = rateLimit(rateKey);
   if (!rl.allowed) return jsonError(429, 'RATE_LIMITED', 'Too many Zaffy requests. Try again shortly.', requestId, { 'Retry-After': String(rl.retryAfterSec) });
   try {
