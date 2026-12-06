@@ -310,6 +310,37 @@ export interface TranslationDictionary {
   ldStatusPickedUp: string;
   ldStatusReturning: string;
   ldStatusDelivered: string;
+
+  // VIP concierge — Pass 24.
+  vipTitle: string;
+  vipPrivileges: string;
+  vipInstantConcierge: string;
+  vipDispatchRunner: string;
+  vipCuratedRuns: string;
+  vipJoin: string;
+  vipRequestLabel: string;
+  vipOrderPlaceholder: string;
+  vipRunMeds: string;
+  vipRunMedsSub: string;
+  vipRunMedsPreset: string;
+  vipRunHardware: string;
+  vipRunHardwareSub: string;
+  vipRunHardwarePreset: string;
+  vipRunMandi: string;
+  vipRunMandiSub: string;
+  vipRunMandiPreset: string;
+  vipPerkDelivery: string;
+  vipPerkDeliverySub: string;
+  vipPerkWallet: string;
+  vipPerkWalletSub: string;
+  vipPerkMandi: string;
+  vipPerkMandiSub: string;
+  vipPerkRunner: string;
+  vipPerkRunnerSub: string;
+  vipPerkRefund: string;
+  vipPerkRefundSub: string;
+  vipCoinLabel: string;
+  vipRunnerLabel: string;
   wlExclusivePerks: string;
   wlPassbook: string;
   wlBackHome: string;

@@ -349,7 +349,7 @@ const I18N_BUDGET = {
   'screens/customer/account/NotificationCenterScreen.tsx': 2,
   'screens/customer/account/ProScreen.tsx': 5,
   'screens/customer/account/StreakTracker.tsx': 1,
-  'screens/customer/account/VipConciergeScreen.tsx': 16,
+  'screens/customer/account/VipConciergeScreen.tsx': 0, // pass 24: 16 -> 0
   'screens/customer/account/ZaffIdScreen.tsx': 3,
   'screens/customer/auth/LoginOtpScreen.tsx': 8,
   'screens/customer/auth/LoginHero.tsx': 3,
