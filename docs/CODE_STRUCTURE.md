@@ -792,6 +792,46 @@ theek hai" kaho to aap gate nahi, apni aankh test kar rahe hain — aur aankh ko
 `head -3` ne dhokha diya tha.
 
 ---
+## 3.26 Merchant surface poora — aur admin ko jaan-boojh kar chhoda (Pass 33)
+
+Pass 30 ka split: `merchant 67 · admin 39`. Dono naapo. Faisla:
+
+```
+merchant 67 → 0     (6 screens + 3 dashboard cards)
+admin    39 → 39    (jaan-boojh kar, neeche kaaran)
+```
+
+**Merchant kyun pehle.** Dukaan-daar app ka asli user hai. Wo Marwari padhta hai,
+uska paisa khata/udhaar/settlement me hai, aur uska screen pichhle paas me
+`MerchantKhata` tak English tha. Sabse kamzor jagah: **`MerchantDashboard`** —
+wo screen jo dukaan-daar din me dus baar kholta hai — poora English tha, aur usme
+`16` strings seedhe JSX me pade the.
+
+**Admin kyun nahi.** Admin console `role === 'admin'` par khulta hai (audience ek
+hai: founder + ops). Uske screens *internal ops tool* hain — geofence rules
+(Makrana ka center lat/lng), COD vault, feature flags. Inhe Marwari me translate
+karna **kisi asli user ka kaam nahi sudharta**; ye shabd operator ke liye hain
+(`Center Lat`, `Surge Multiplier`). Yahan "debt 39 hai" ka matlab "kaam bacha
+hai" nahi hota — matlab "ye surface is target nahi hai".
+
+Isliye audit ab **do cheezein alag** dikhata hai, aur ye number me nahi, docs me
+likha faisla hai:
+
+| surface | kaun padhta hai | localise? |
+|---|---|---|
+| customer | sab | haan — 197 bache, 100% target |
+| merchant | dukaan-daar | **haan — 0 ho gaya** |
+| rider | delivery boy | **haan — 0 ho gaya** |
+| admin | founder + ops | nahi — internal tool |
+| shared | sab | haan, dheere dheere |
+
+**Pattern jo dobara aaya:** `MerchantDashboardView` presentational hai, isliye
+`t` **prop** se aaya (Pass 29 ka rule); teen dashboard **cards** feature
+components hain (screen nahi), isliye wo khud store se padhte hain. Ek hi screen
+me dono pattern — aur dono sahi, kyunki farq "kya ye testable rehna chahiye" ka
+hai, "konsi file me hai" ka nahi.
+
+---
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:

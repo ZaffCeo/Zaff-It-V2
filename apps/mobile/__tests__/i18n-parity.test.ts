@@ -107,6 +107,12 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'deliveryOtpLabel', // "PIN" is an acronym, not a word to translate
   'riderAssignedLabel', // the role's name in Indian logistics English
   'rtSosA11y', // "SOS" is the emergency acronym everywhere, Hinglish included
+  'maImpressions', // ad-industry term, said as-is in Hinglish
+  'maSearchKeyword', // "search keyword" is how sellers describe it
+  'maBannerSlot', // "banner slot" — no shorter Hinglish form
+  'maStorePlaceholder', // a sample store name, not copy
+  'maFmtHomeHint', // "(1/2/3)" is the payload; only "homepage banner slot" is copy
+  'maFmtCategoryHint', // same — a slot description, not a sentence
   'wlZaffCoin', // coin brand name
   'etaUnit', // "min" is the unit suffix, same in Hinglish
   'filterProducts', // overridden above; kept here only if it should stay English

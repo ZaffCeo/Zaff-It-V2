@@ -1,3 +1,5 @@
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Pressable,
@@ -49,6 +51,7 @@ function formatPaise(paise: number): string {
  * batches, UTR-tracked bank transfers. Backed by my_seller_settlements().
  */
 export const MerchantSettlementCard: React.FC = () => {
+  const t = getTranslation(useAppStore((st) => st.language));
   const [summary, setSummary] = useState<SettlementSummary | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -79,13 +82,13 @@ export const MerchantSettlementCard: React.FC = () => {
       onPress={load}
       disabled={refreshing}
       accessibilityRole="button"
-      accessibilityLabel="Refresh seller settlements"
+      accessibilityLabel={t.mStRefreshA11y}
       style={styles.card}
     >
       <View style={styles.headerRow}>
         <View style={styles.titleWrap}>
           <Ionicons name="wallet-outline" size={16} color={BRAND_COLORS.goldenYellow} />
-          <Text style={styles.title}>Settlements</Text>
+          <Text style={styles.title}>{t.mStTitle}</Text>
         </View>
         <View style={styles.livePill}>
           <View style={styles.liveDot} />

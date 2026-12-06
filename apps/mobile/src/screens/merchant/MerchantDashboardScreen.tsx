@@ -10,6 +10,8 @@ import {
   View,
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   BRAND_COLORS,
@@ -27,6 +29,8 @@ export type { ScreenLoadState, MerchantDashboardMetrics } from '@/features/merch
 import type { MerchantDashboardMetrics, ScreenLoadState } from '@/features/merchant/types';
 
 export interface MerchantDashboardScreenProps {
+  /** Dictionary — presentational view, no store read inside. */
+  t: ReturnType<typeof getTranslation>;
   initialState?: ScreenLoadState;
   initialMetrics?: MerchantDashboardMetrics;
   onToggleStore?: (nextOpen: boolean) => Promise<void> | void;
@@ -81,6 +85,7 @@ function formatCountdown(totalSeconds: number): string {
  * reachable without a backend.
  */
 export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
+  t,
   initialState = 'ready',
   initialMetrics = EMPTY_METRICS,
   onToggleStore,
@@ -187,16 +192,16 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
               SYNC ERROR
             </Text>
           </View>
-          <Text style={styles.stateTitle}>Dashboard Unavailable</Text>
+          <Text style={styles.stateTitle}>{t.mdUnavailable}</Text>
           <Text style={styles.stateBody}>{errorMessage}</Text>
           <TouchableOpacity
             style={styles.primaryCta}
             onPress={handleRefresh}
             activeOpacity={0.85}
             accessibilityRole="button"
-            accessibilityLabel="Retry loading merchant dashboard"
+            accessibilityLabel={t.mdRetryA11y}
           >
-            <Text style={styles.primaryCtaText}>Retry Sync</Text>
+            <Text style={styles.primaryCtaText}>{t.mdRetrySync}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -222,9 +227,9 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
             onPress={onOpenInventory ?? handleRefresh}
             activeOpacity={0.85}
             accessibilityRole="button"
-            accessibilityLabel="Check store inventory"
+            accessibilityLabel={t.mdCheckInvA11y}
           >
-            <Text style={styles.primaryCtaText}>Review Inventory</Text>
+            <Text style={styles.primaryCtaText}>{t.mdReviewInventory}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -251,7 +256,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
               source={require('../../../assets/zaff-logo-mark.png')}
               style={styles.headerLogoImage}
               resizeMode="contain"
-              accessibilityLabel="ZAFF Partner Logo"
+              accessibilityLabel={t.mdPartnerLogoA11y}
             />
           </View>
           <View style={styles.headerTextCol}>
@@ -297,7 +302,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
                     true: BRAND_COLORS.electricGreen,
                   }}
                   thumbColor={BRAND_COLORS.pureWhite}
-                  accessibilityLabel="Toggle store open or closed"
+                  accessibilityLabel={t.mdToggleStoreA11y}
                 />
               )}
             </View>
@@ -353,7 +358,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
               <Text style={styles.splitValue}>{formatPaiseToINR(metrics.upiRevenuePaise)}</Text>
             </View>
             <View style={styles.splitPill}>
-              <Text style={styles.splitLabel}>Cash on Delivery</Text>
+              <Text style={styles.splitLabel}>{t.mdCashOnDelivery}</Text>
               <Text style={styles.splitValue}>{formatPaiseToINR(metrics.codRevenuePaise)}</Text>
             </View>
           </View>
@@ -383,13 +388,13 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
               <Text style={[styles.kpiNumber, { color: STATUS_COLORS.info }]}>
                 {metrics.dispatchedOrdersCount}
               </Text>
-              <Text style={styles.kpiLabel}>Dispatched</Text>
+              <Text style={styles.kpiLabel}>{t.mdDispatched}</Text>
             </View>
             <View style={styles.kpiBox}>
               <Text style={[styles.kpiNumber, { color: BRAND_COLORS.electricGreenLight }]}>
                 {metrics.deliveredOrdersCount}
               </Text>
-              <Text style={styles.kpiLabel}>Delivered</Text>
+              <Text style={styles.kpiLabel}>{t.mdDelivered}</Text>
             </View>
           </View>
         </View>
@@ -401,7 +406,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
             onPress={onOpenOrders}
             activeOpacity={0.85}
             accessibilityRole="button"
-            accessibilityLabel="Open incoming orders queue"
+            accessibilityLabel={t.mdOpenOrdersA11y}
           >
             <Text style={styles.primaryCtaText}>
               Manage Live Orders ({metrics.pendingOrdersCount} Pending)
@@ -413,9 +418,9 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
             onPress={onOpenInventory}
             activeOpacity={0.85}
             accessibilityRole="button"
-            accessibilityLabel="Update store inventory stock"
+            accessibilityLabel={t.mdUpdateStockA11y}
           >
-            <Text style={styles.secondaryCtaText}>Quick Stock & Inventory</Text>
+            <Text style={styles.secondaryCtaText}>{t.mdQuickStock}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -429,7 +434,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
       >
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Close Store for New Orders?</Text>
+            <Text style={styles.modalTitle}>{t.mdCloseStoreTitle}</Text>
             <Text style={styles.modalBody}>
               Customers in Makrana will not be able to place new orders while your store is closed.
               You must still fulfill {metrics.pendingOrdersCount + metrics.packingOrdersCount}{' '}
@@ -441,14 +446,14 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
                 onPress={() => setCloseModalVisible(false)}
                 accessibilityRole="button"
               >
-                <Text style={styles.modalCancelText}>Keep Open</Text>
+                <Text style={styles.modalCancelText}>{t.mdKeepOpen}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.modalConfirmBtn}
                 onPress={() => commitStoreToggle(false)}
                 accessibilityRole="button"
               >
-                <Text style={styles.modalConfirmText}>Close Store</Text>
+                <Text style={styles.modalConfirmText}>{t.mdCloseStore}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -459,10 +464,12 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
 };
 
 export const MerchantDashboardScreen: React.FC = () => {
+  const t = getTranslation(useAppStore((st) => st.language));
   const feed = useMerchantDashboard();
 
   return (
     <MerchantDashboardView
+      t={t}
       initialState={feed.loading ? 'loading' : feed.error !== null ? 'error' : 'ready'}
       initialMetrics={feed.metrics}
       onToggleStore={async (nextOpen) => {

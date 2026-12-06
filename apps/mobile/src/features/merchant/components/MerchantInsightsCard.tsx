@@ -7,6 +7,7 @@
  * so the dashboard never shows an empty box.
  */
 import React, { useCallback, useEffect, useState } from 'react';
+import { getTranslation } from '@/i18n';
 import {
   StyleSheet,
   View,
@@ -53,6 +54,7 @@ const inr = (paise: number): string =>
   `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 
 export const MerchantInsightsCard: React.FC = () => {
+  const t = getTranslation(useAppStore((st) => st.language));
   const colorScheme = useAppStore((s) => s.colorScheme);
   const dark = colorScheme === 'dark';
   const surface = dark ? SURFACE_DARK : SURFACE_LIGHT;
@@ -107,7 +109,7 @@ export const MerchantInsightsCard: React.FC = () => {
           color={BRAND_COLORS.goldenYellowPressed}
         />
         <Text style={[styles.title, { color: surface.textPrimary }]}>
-          Today's intelligence
+          {t.mInTodayIntel}
         </Text>
         <View
           style={[
@@ -128,7 +130,7 @@ export const MerchantInsightsCard: React.FC = () => {
             {insights.today_orders}
           </Text>
           <Text style={[styles.metricLabel, { color: surface.textMuted }]}>
-            Today's orders
+            {t.mInTodayOrders}
           </Text>
         </View>
         <View style={styles.metric}>
@@ -136,7 +138,7 @@ export const MerchantInsightsCard: React.FC = () => {
             {inr(insights.today_revenue_paise)}
           </Text>
           <Text style={[styles.metricLabel, { color: surface.textMuted }]}>
-            Today's sales
+            {t.mInTodaySales}
           </Text>
         </View>
         <View style={styles.metric}>
@@ -144,7 +146,7 @@ export const MerchantInsightsCard: React.FC = () => {
             {inr(insights.avg_order_paise)}
           </Text>
           <Text style={[styles.metricLabel, { color: surface.textMuted }]}>
-            Avg order
+            {t.mInAvgOrder}
           </Text>
         </View>
       </View>
@@ -175,7 +177,7 @@ export const MerchantInsightsCard: React.FC = () => {
             </Text>
           ))}
           {insights.top_products_today.length === 0 && (
-            <Text style={[styles.line, { color: surface.textMuted }]}>No sales yet today.</Text>
+            <Text style={[styles.line, { color: surface.textMuted }]}>{t.mInNoSales}</Text>
           )}
 
           <Text style={[styles.sectionLabel, { color: surface.textSecondary }]}>
@@ -187,11 +189,11 @@ export const MerchantInsightsCard: React.FC = () => {
             </Text>
           ))}
           {insights.low_stock.length === 0 && (
-            <Text style={[styles.line, { color: surface.textMuted }]}>All stock is healthy.</Text>
+            <Text style={[styles.line, { color: surface.textMuted }]}>{t.mInStockHealthy}</Text>
           )}
 
           <Text style={[styles.sectionLabel, { color: surface.textSecondary }]}>
-            No sales in 7 days
+            {t.mInNoSales7}
           </Text>
           {insights.unsold_7d.slice(0, 3).map((p, i) => (
             <Text key={`${p.name}-${i}`} style={[styles.line, { color: surface.textPrimary }]}>
@@ -199,7 +201,7 @@ export const MerchantInsightsCard: React.FC = () => {
             </Text>
           ))}
           {insights.unsold_7d.length === 0 && (
-            <Text style={[styles.line, { color: surface.textMuted }]}>Every item is moving.</Text>
+            <Text style={[styles.line, { color: surface.textMuted }]}>{t.mInAllMoving}</Text>
           )}
         </View>
       )}
