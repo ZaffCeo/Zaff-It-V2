@@ -41,7 +41,7 @@ type HookPayload = {
  */
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-send-test-token',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 };
 
@@ -295,9 +295,80 @@ async function diagnostic(token: string | null): Promise<Response> {
   return json(result);
 }
 
+/**
+ * `?check=1&sendTest=9876543210` — run the REAL send path once and report what
+ * Fast2SMS says.
+ *
+ * The wallet probe answers "is the key valid", which is not the same question as
+ * "will a send work". Route, DLT approval, sender id and account verification all
+ * sit between a valid key and a delivered SMS, and each has its own error text
+ * that appears nowhere but the function log.
+ *
+ * This calls exactly the code the OTP path calls, with a throwaway code, and
+ * hands back Fast2SMS's own words. It costs one real SMS — hence the explicit
+ * number, the DIAG_TOKEN gate, and the `cost` field in the reply.
+ */
+async function sendTest(req: Request, to: string): Promise<Response> {
+  /**
+   * The read-only DIAG_TOKEN (`?check=1`) gates a GET whose URL lands in chats,
+   * screenshots and browser history — the code says so itself. A billable send
+   * must not inherit that blast radius, so it requires a SEPARATE credential
+   * (SEND_TEST_TOKEN) in a header, never in the query string: a query token is
+   * logged by proxies and kept in history, a header is not.
+   *
+   * Both being unset must fail closed, and a missing SEND_TEST_TOKEN must never
+   * fall back to DIAG_TOKEN.
+   */
+  const expected = Deno.env.get('SEND_TEST_TOKEN')?.trim();
+  if (!expected) return json({ error: 'SEND_TEST_TOKEN is not configured' }, 500);
+  const provided = req.headers.get('x-send-test-token')?.trim();
+  if (!provided || provided !== expected) return json({ error: 'Not found' }, 404);
+
+  /**
+   * Validate the WHOLE input, then normalise. `toIndianDigits` keeps the last ten
+   * digits, so `+447987654321` would silently become `7987654321` and spend a
+   * real SMS on a stranger in India. Only exactly-ten-digit and explicitly
+   * `+91`/`91`-prefixed forms are accepted; anything else is a 400.
+   */
+  const raw = to.trim();
+  if (!/^(?:\+91|91)?\d{10}$/.test(raw)) {
+    return json({ error: 'sendTest needs a 10-digit Indian number, optionally +91' }, 400);
+  }
+  const digits = toIndianDigits(raw);
+  if (!/^\d{10}$/.test(digits)) return json({ error: 'sendTest needs a 10-digit number' }, 400);
+
+  const base = {
+    number: `${digits.slice(0, 2)}******${digits.slice(-2)}`,
+    route: resolveRoute(Deno.env.get('FAST2SMS_OTP_TEMPLATE')?.trim()),
+    cost: 'one real SMS from the Fast2SMS wallet',
+  };
+
+  try {
+    await sendViaFast2Sms(digits, '000000');
+    return json({
+      ...base,
+      sent: true,
+      verdict: 'Fast2SMS accepted the send — the SMS path works; the 502 came from somewhere else',
+    });
+  } catch (err) {
+    // `diagnostic` is Fast2SMS's own rejection text: status, route, reason.
+    const diagnostic = (err as Error & { diagnostic?: string })?.diagnostic;
+    return json({
+      ...base,
+      sent: false,
+      reason: diagnostic ?? (err instanceof Error ? err.message : String(err)),
+      verdict: 'Fast2SMS rejected the send — `reason` above is its exact words, not a guess',
+    });
+  }
+}
+
 Deno.serve(async (req: Request) => {
   const url = new URL(req.url);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
+  if (req.method === 'GET' && url.searchParams.has('sendTest')) {
+    // Token comes from the header, never the URL — see sendTest.
+    return sendTest(req, url.searchParams.get('sendTest') ?? '');
+  }
   if (req.method === 'GET' && url.searchParams.has('check')) {
     return diagnostic(url.searchParams.get('token'));
   }
