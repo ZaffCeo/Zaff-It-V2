@@ -58,6 +58,26 @@ test('a browser that blocks storage still keeps the session for the tab', () => 
   );
 });
 
+test('a sign-out in another tab cannot come back from the mirror', () => {
+  // localStorage is shared between tabs, the Map is not. If the mirror survived a
+  // successful write, tab B would keep serving the token tab A just revoked.
+  assert.match(
+    source,
+    /if \(stored != null\) \{[\s\S]{0,120}memoryStore\.delete\(key\)/,
+    'a persisted value must evict any mirrored copy — a stale mirror is a session that outlives a sign-out',
+  );
+  assert.match(
+    source,
+    /setItem\(key, value\);\s*\n\s*memoryStore\.delete\(key\);/,
+    'a successful persist must empty the mirror',
+  );
+  assert.match(
+    source,
+    /if \(!storageBlocked\) return null;/,
+    'the mirror must only be read once persistence has been seen to fail',
+  );
+});
+
 test('native still keeps tokens in the platform keystore', () => {
   assert.match(source, /expo-secure-store/, 'native must keep using SecureStore — encrypted at rest');
   assert.match(

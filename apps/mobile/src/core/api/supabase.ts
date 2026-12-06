@@ -49,23 +49,44 @@ let storageBlocked = false;
  */
 export const isWebStorageBlocked = (): boolean => storageBlocked;
 
+/**
+ * `localStorage` is the source of truth whenever it works. The Map is a mirror
+ * used only when a write is refused.
+ *
+ * The mirror is deliberately emptied on every successful write, and that is a
+ * security property rather than tidiness. `localStorage` is shared between tabs;
+ * the Map is not. Suppose the user signs out in tab A — the persisted key is
+ * removed, but tab B's Map would still hold the old session and hand back an
+ * access token the user just revoked. With the mirror emptied on success, tab B's
+ * read finds nothing persisted and nothing mirrored, so one sign-out ends the
+ * session everywhere.
+ */
 const webStore = {
   getItem: (key: string): string | null => {
     try {
       const stored = globalThis.localStorage?.getItem(key);
-      if (stored != null) return stored;
+      if (stored != null) {
+        // The persisted value wins; a mirror left from an earlier failure is stale.
+        memoryStore.delete(key);
+        return stored;
+      }
+      if (!storageBlocked) return null;
     } catch {
+      // Reading threw: persistence is unavailable in this tab.
       storageBlocked = true;
     }
+    // Only reached when persistence was unavailable — see the comment above.
     return memoryStore.get(key) ?? null;
   },
   setItem: (key: string, value: string): void => {
-    memoryStore.set(key, value);
     try {
       globalThis.localStorage?.setItem(key, value);
+      memoryStore.delete(key);
+      return;
     } catch {
-      // Persistence unavailable — the Map above carries this tab.
+      // Refused (quota, private mode, partitioned iframe): this tab's Map carries it.
       storageBlocked = true;
+      memoryStore.set(key, value);
     }
   },
   removeItem: (key: string): void => {
