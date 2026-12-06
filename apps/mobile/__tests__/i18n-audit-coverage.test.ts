@@ -96,3 +96,30 @@ test('PersonaWorkspace copy comes from the dictionary, not from the data table',
   assert.ok(budget, 'PersonaWorkspace has no i18n budget entry');
   assert.equal(Number(budget![1]), 0, 'PersonaWorkspace has English copy again — the budget should not have moved');
 });
+
+test('the merchant khata screen reads the language, so a Marwari shopkeeper sees his own khata', () => {
+  const khata = readFileSync(
+    new URL('../src/screens/merchant/MerchantKhataScreen.tsx', import.meta.url),
+    'utf8',
+  );
+  const budgetSrc = readFileSync(new URL('../../../scripts/check-structure.mjs', import.meta.url), 'utf8');
+
+  // First merchant screen besides Ads to read the dictionary: the shopkeeper's own money.
+  assert.ok(
+    khata.includes('getTranslation(useAppStore'),
+    'MerchantKhataScreen stopped reading the language — a Marwari shopkeeper would see English',
+  );
+  assert.match(khata, /khLedgerNotLinked/, 'the khata copy is no longer dictionary-backed');
+
+  // …and it stays measured at zero. Scope to I18N_BUDGET: this file's other maps
+  // budget hex colours for the same screen, and that is not i18n debt.
+  const i18nSrc = budgetSrc.slice(
+    budgetSrc.indexOf('const I18N_BUDGET'),
+    budgetSrc.indexOf('const STYLE_KEYS_DYNAMIC'),
+  );
+  assert.ok(i18nSrc.length > 1000, 'I18N_BUDGET could not be located');
+  assert.ok(
+    !i18nSrc.includes("'screens/merchant/MerchantKhataScreen.tsx'"),
+    'MerchantKhataScreen got an i18n budget back — translate it instead',
+  );
+});

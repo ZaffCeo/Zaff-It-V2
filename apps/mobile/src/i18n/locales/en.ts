@@ -446,4 +446,12 @@ export const en: TranslationDictionary = {
   perOpen: 'OPEN',
   perClosed: 'CLOSED',
 
+  // Merchant khata — Pass 28 (the first merchant screen to read the language).
+  khLedgerNotLinked: 'Ledger not linked',
+  khLast7Days: 'Last 7 days',
+  khSettlementLedger: 'Settlement ledger',
+  khLatestOrders: 'Latest orders',
+  khNoOrders: 'No orders yet.',
+  khRefreshA11y: 'Refresh khata ledger',
+
 };

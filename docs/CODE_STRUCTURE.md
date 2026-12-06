@@ -599,6 +599,42 @@ banner** extract kiya — 951 lines, aur ek asli component.
 
 ---
 
+## 3.20 Sabse bada i18n gap customer ke bahar hai (Pass 28)
+
+Numbers dekhte hue ek bada sawaal utha: **customer screen translate karna kitna
+kaam bacha hai, aur baaki app ka kya?**
+
+```
+merchant: 6 screens — sirf MerchantAdsScreen language padhta hai
+admin:    6 screens — ek bhi nahi
+rider:    3 screens — ek bhi nahi
+```
+
+Yaani **13 me se 12 non-customer screens English-only hain**. Ye i18n debt ke
+`403` me se 159 strings hain (AdminOpsBoard 20, MerchantOrders 13, RiderSosModal
+13, RiderDeliveryOtp 13 …). Customer screen 100% cover ho chuke hain, isliye ab
+agla asli gap yahi hai — aur ye *debt se bada* sawaal hai: dukaan-daar Marwari
+padhta hai, delivery boy bhi.
+
+Pass 28 ne pehla kadam liya: **`MerchantKhataScreen` 6 → 0**. Kyun khaas ye:
+
+- khata/udhaar dukaan-daar ka apna paisa hai, marketing copy nahi — galat
+  translation ka nuksaan sabse zyada;
+- screen ki baaki sari text dynamic hai (`customer_name`, paise), isliye ye kam
+  se kam hardcoded text wali screen hai — sasta, asli prove karta hai ki
+  merchant flow language padh sakta hai.
+
+**Rule jo isse nikalta hai (test me pinned):** non-customer screen ka `t` bina
+wajah **nahi** hataana. Screen jo bhi user dekhta hai, uska language hona chahiye
+— warna `Language` setting jhooth hai unke liye.
+
+**Aur ek lesson:** naya guard likhte hi **wo khud galat tha**. Maine
+`doesNotMatch(budgetSrc, /MerchantKhataScreen':\s*\d+/)` likha — par ye file me
+ek hi map nahi hai; usi screen ke liye `HEX_BUDGET` bhi entry rakhta hai (rangon
+ka, i18n ka nahi) aur `MerchantKhataCard` bhi match ho gaya. Guard ko
+`I18N_BUDGET` block me scope karna pada. **Guard bhi test hota hai.**
+
+---
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:

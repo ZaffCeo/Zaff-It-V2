@@ -447,4 +447,12 @@ export const hiLatn: TranslationDictionary = {
   perOpen: 'KHULI',
   perClosed: 'BAND',
 
+  // Merchant khata — Pass 28 (the first merchant screen to read the language).
+  khLedgerNotLinked: 'Khata juda nahi hai',
+  khLast7Days: 'Pichhle 7 din',
+  khSettlementLedger: 'Settlement khata',
+  khLatestOrders: 'Haal ke orders',
+  khNoOrders: 'Abhi koi order nahi.',
+  khRefreshA11y: 'Khata refresh karo',
+
 };
