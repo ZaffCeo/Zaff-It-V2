@@ -15,6 +15,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 
 type ProStatus = {
@@ -33,6 +34,7 @@ type ProStatus = {
 export const VipConciergeScreen: React.FC = () => {
   const navigation =
     useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+  const t = getTranslation(useAppStore((s) => s.language));
   const userId = useAppStore((s) => s.userId);
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
 
@@ -86,23 +88,23 @@ export const VipConciergeScreen: React.FC = () => {
   const QUICK_RUNS: Array<{ icon: string; title: string; sub: string; preset: string; chip: string }> = [
     {
       icon: 'medical-services',
-      title: 'Emergency Meds',
-      sub: 'Station Road chemist prescription pickup',
-      preset: 'Emergency medicine run: pick up prescription medicines from Station Road Chemist and deliver them',
+      title: t.vipRunMeds,
+      sub: t.vipRunMedsSub,
+      preset: t.vipRunMedsPreset,
       chip: 'EXPRESS',
     },
     {
       icon: 'construct',
-      title: 'VIP Run — Marble Hardware',
-      sub: 'Emery grit #80 & diamond-cut blades direct fetch',
-      preset: 'Marble hardware run: fetch Emery Grit #80 and diamond-cut blades from the Makrana hardware market',
+      title: t.vipRunHardware,
+      sub: t.vipRunHardwareSub,
+      preset: t.vipRunHardwarePreset,
       chip: 'EXPRESS',
     },
     {
       icon: 'nutrition',
-      title: 'Mandi Pure',
-      sub: 'Fresh vegetables and dairy lot from Nagaur mandi',
-      preset: 'Mandi run: fetch a wholesale lot of fresh vegetables, onions and dairy from Nagaur mandi and deliver it',
+      title: t.vipRunMandi,
+      sub: t.vipRunMandiSub,
+      preset: t.vipRunMandiPreset,
       chip: 'MANDI',
     },
   ];
@@ -110,28 +112,28 @@ export const VipConciergeScreen: React.FC = () => {
   const PERKS: Array<{ icon: string; title: string; sub: string }> = [
     {
       icon: 'electric-bolt',
-      title: '100% Free Priority Delivery',
-      sub: 'Unlimited Makrana orders · ₹0 surge, ₹0 handling',
+      title: t.vipPerkDelivery,
+      sub: t.vipPerkDeliverySub,
     },
     {
       icon: 'wallet-outline',
-      title: 'Instant Wallet Benefits',
-      sub: 'Pro savings go straight to your Z-Coins wallet',
+      title: t.vipPerkWallet,
+      sub: t.vipPerkWalletSub,
     },
     {
       icon: 'agriculture',
-      title: 'Wholesale Mandi Rates',
-      sub: 'Nagaur mandi direct price — sabzi, dairy, dry fruits',
+      title: t.vipPerkMandi,
+      sub: t.vipPerkMandiSub,
     },
     {
       icon: 'quick-reply',
-      title: '0-Minute Runner Priority',
-      sub: 'Request-It tenders pe instant dispatch queue',
+      title: t.vipPerkRunner,
+      sub: t.vipPerkRunnerSub,
     },
     {
       icon: 'shield-checkmark',
-      title: 'Fast Refund / Replace',
-      sub: 'Fresh produce exchange — minimal verification',
+      title: t.vipPerkRefund,
+      sub: t.vipPerkRefundSub,
     },
   ];
 
@@ -156,7 +158,7 @@ export const VipConciergeScreen: React.FC = () => {
             MAKRANA EXPRESS
           </Text>
           <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
-            Zaff Concierge VIP
+            {t.vipTitle}
           </Text>
         </View>
         <View
@@ -207,14 +209,14 @@ export const VipConciergeScreen: React.FC = () => {
               source={require('../../../../assets/zaffcoin.png')}
               style={styles.heroCoin}
               resizeMode="contain"
-              accessibilityLabel="ZaffCoin"
+              accessibilityLabel={t.vipCoinLabel}
             />
           </View>
           {!isVip && !loading ? (
             <Pressable
               onPress={() => navigation.navigate('Pro')}
               accessibilityRole="button"
-              accessibilityLabel="Join Zaff VIP"
+              accessibilityLabel={t.vipJoin}
               style={styles.joinBtn}
             >
               <Ionicons name="flash" size={15} color={BRAND_COLORS.charcoalBlack} />
@@ -232,7 +234,7 @@ export const VipConciergeScreen: React.FC = () => {
         {/* Perks */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-            Your VIP Privileges
+            {t.vipPrivileges}
           </Text>
           <Text style={[styles.sectionSub, { color: surface.textMuted }]}>
             {isVip ? 'All 5 active on your account' : 'Everything activates as soon as you become a member'}
@@ -261,7 +263,7 @@ export const VipConciergeScreen: React.FC = () => {
         {/* Concierge runner composer */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-            Instant Concierge
+            {t.vipInstantConcierge}
           </Text>
           <Text style={[styles.sectionSub, { color: surface.textMuted }]}>
             Need anything in Makrana? A local runner fetches and delivers it — Hindi / Marwari / English
@@ -275,24 +277,24 @@ export const VipConciergeScreen: React.FC = () => {
             <TextInput
               value={runText}
               onChangeText={setRunText}
-              placeholder="What would you like to order? (e.g. medicines from Station Road)"
+              placeholder={t.vipOrderPlaceholder}
               placeholderTextColor={surface.textMuted}
               multiline
               style={[styles.composerInput, { color: surface.textPrimary }]}
-              accessibilityLabel="Concierge request"
+              accessibilityLabel={t.vipRequestLabel}
             />
             <Pressable
               onPress={() => dispatchRun()}
               disabled={runText.trim().length < 10}
               accessibilityRole="button"
-              accessibilityLabel="Dispatch runner"
+              accessibilityLabel={t.vipRunnerLabel}
               style={({ pressed }) => [
                 styles.dispatchBtn,
                 { opacity: runText.trim().length < 10 ? 0.45 : pressed ? 0.9 : 1 },
               ]}
             >
               <Ionicons name="send" size={14} color={BRAND_COLORS.charcoalBlack} />
-              <Text style={styles.dispatchBtnText}>Dispatch Runner</Text>
+              <Text style={styles.dispatchBtnText}>{t.vipDispatchRunner}</Text>
             </Pressable>
           </View>
           {notice ? <Text style={styles.notice}>{notice}</Text> : null}
@@ -301,7 +303,7 @@ export const VipConciergeScreen: React.FC = () => {
         {/* Curated quick runs */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-            Curated Quick Runs
+            {t.vipCuratedRuns}
           </Text>
           <Text style={[styles.sectionSub, { color: surface.textMuted }]}>
             1-tap dispatch — Request-It pe prefilled

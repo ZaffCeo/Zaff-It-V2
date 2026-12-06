@@ -136,6 +136,16 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
    * replacement option; "behtar vikalp" reads like a government form.
    */
   'pdPolicyBestTitle',
+  /*
+   * Pass 24 — "Zaff Concierge VIP" is a product name, "Concierge request" is the
+   * label on the box where you type one (Hinglish says "concierge"), and
+   * "Mandi Pure" is the name of the curated mandi run. Brand and loan words, not
+   * skipped translations.
+   */
+  'vipTitle',
+  'vipRequestLabel',
+  'vipRunMandi',
+  'vipCoinLabel', // coin brand name, same in every language
 ]);
 
 test('hi-Latn does not quietly fall back to English copy', async () => {
