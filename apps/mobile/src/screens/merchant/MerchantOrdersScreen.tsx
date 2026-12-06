@@ -19,6 +19,7 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { getTranslation } from '@/i18n';
 import { ScreenBackChip } from '@/components/Chrome';
 import { ErrorRetryBanner } from '@/components/StateViews';
 import { useAppStore } from '@/store/useAppStore';
@@ -38,6 +39,8 @@ import type {
 } from '@/features/merchant/types';
 
 export interface MerchantOrdersScreenProps {
+  /** Dictionary — the view never reads English literals itself. */
+  t: ReturnType<typeof getTranslation>;
   initialState?: OrdersLoadState;
   initialOrders?: MerchantOrderRecord[];
   onAcceptOrder?: (orderId: string) => Promise<void> | void;
@@ -86,6 +89,7 @@ function formatPaiseToINR(paise: number): string {
  * without a backend.
  */
 export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
+  t,
   initialState = 'ready',
   initialOrders = [],
   onAcceptOrder,
@@ -178,12 +182,12 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>Orders Feed Disconnected</Text>
+          <Text style={styles.stateTitle}>{t.moFeedDisconnected}</Text>
           <Text style={styles.stateBody}>
-            Could not fetch incoming orders. Retry to avoid missing prep SLAs.
+            {t.moFeedDisconnectedBody}
           </Text>
           <TouchableOpacity style={styles.primaryBtn} onPress={handleRefresh} accessibilityRole="button">
-            <Text style={styles.primaryBtnText}>Retry Connection</Text>
+            <Text style={styles.primaryBtnText}>{t.moRetryConnection}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -200,7 +204,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
         <ErrorRetryBanner message={feed.actionError} retryLabel="Dismiss" onRetry={feed.clearActionError} mode="dark" />
       ) : null}
       <View style={styles.topHeader}>
-        <Text style={styles.screenTitle}>Live Orders & Prep</Text>
+        <Text style={styles.screenTitle}>{t.moLiveOrdersTitle}</Text>
         <View style={styles.tabRow}>
           <TouchableOpacity
             style={[styles.tabBtn, activeTab === 'active' && styles.tabBtnActive]}
@@ -208,7 +212,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
             accessibilityRole="button"
           >
             <Text style={[styles.tabText, activeTab === 'active' && styles.tabTextActive]}>
-              Incoming & Packing
+              {t.moIncomingPacking}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -225,9 +229,9 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
 
       {loadState === 'empty' || visibleOrders.length === 0 ? (
         <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>No Orders in This Queue</Text>
+          <Text style={styles.stateTitle}>{t.moNoOrdersTitle}</Text>
           <Text style={styles.stateBody}>
-            New customer orders from Makrana will appear here with an alert.
+            {t.moNoOrdersBody}
           </Text>
         </View>
       ) : (
@@ -297,7 +301,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
                       onPress={() => handleAccept(item.id)}
                       accessibilityRole="button"
                     >
-                      <Text style={styles.acceptBtnText}>Accept Order</Text>
+                      <Text style={styles.acceptBtnText}>{t.moAcceptOrder}</Text>
                     </TouchableOpacity>
                   </View>
                 )}
@@ -308,7 +312,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
                     onPress={() => handleTransition(item.id, 'packing')}
                     accessibilityRole="button"
                   >
-                    <Text style={styles.primaryBtnText}>Start Packing</Text>
+                    <Text style={styles.primaryBtnText}>{t.moStartPacking}</Text>
                   </TouchableOpacity>
                 )}
 
@@ -318,7 +322,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
                     onPress={() => handleTransition(item.id, 'ready_for_pickup')}
                     accessibilityRole="button"
                   >
-                    <Text style={styles.readyBtnText}>Mark Ready for Rider Pickup</Text>
+                    <Text style={styles.readyBtnText}>{t.moMarkReady}</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -336,7 +340,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
       >
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Select Rejection Reason</Text>
+            <Text style={styles.modalTitle}>{t.moSelectRejection}</Text>
             <View style={styles.reasonList}>
               {REJECT_REASONS.map((reason) => {
                 const selected = selectedReason === reason;
@@ -358,7 +362,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
               style={styles.customInput}
               value={customReason}
               onChangeText={setCustomReason}
-              placeholder="Optional note for ops/customer..."
+              placeholder={t.moRejectNotePlaceholder}
               placeholderTextColor={SURFACE_DARK.textMuted}
             />
             <View style={styles.ctaRow}>
@@ -374,7 +378,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
                 onPress={confirmReject}
                 accessibilityRole="button"
               >
-                <Text style={styles.modalConfirmRejectText}>Confirm Reject</Text>
+                <Text style={styles.modalConfirmRejectText}>{t.moConfirmReject}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -576,6 +580,7 @@ const styles = StyleSheet.create({
  * a "Demo data" banner.
  */
 export const MerchantOrdersScreen: React.FC = () => {
+  const t = getTranslation(useAppStore((st) => st.language));
   const feed = useMerchantOrders();
 
   if (feed.loading && feed.orders.length === 0) {
@@ -592,6 +597,7 @@ export const MerchantOrdersScreen: React.FC = () => {
 
   return (
     <MerchantOrdersView
+      t={t}
       initialState={feed.orders.length === 0 ? 'empty' : 'ready'}
       initialOrders={feed.orders}
       feed={{

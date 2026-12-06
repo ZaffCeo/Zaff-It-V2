@@ -366,6 +366,21 @@ export interface TranslationDictionary {
   khLatestOrders: string;
   khNoOrders: string;
   khRefreshA11y: string;
+
+  // Merchant orders queue — Pass 29.
+  moFeedDisconnected: string;
+  moFeedDisconnectedBody: string;
+  moRetryConnection: string;
+  moLiveOrdersTitle: string;
+  moIncomingPacking: string;
+  moNoOrdersTitle: string;
+  moNoOrdersBody: string;
+  moAcceptOrder: string;
+  moStartPacking: string;
+  moMarkReady: string;
+  moSelectRejection: string;
+  moConfirmReject: string;
+  moRejectNotePlaceholder: string;
   wlExclusivePerks: string;
   wlPassbook: string;
   wlBackHome: string;

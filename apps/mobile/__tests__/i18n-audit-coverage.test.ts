@@ -123,3 +123,27 @@ test('the merchant khata screen reads the language, so a Marwari shopkeeper sees
     'MerchantKhataScreen got an i18n budget back — translate it instead',
   );
 });
+
+test('the merchant orders queue is localised through a prop, not a store read inside the view', () => {
+  const orders = readFileSync(
+    new URL('../src/screens/merchant/MerchantOrdersScreen.tsx', import.meta.url),
+    'utf8',
+  );
+  const budgetSrc = readFileSync(new URL('../../../scripts/check-structure.mjs', import.meta.url), 'utf8');
+
+  // The presentational view stays store-free (testable without a provider),
+  // so the dictionary arrives as a prop — same shape as PersonaWorkspace.
+  assert.match(orders, /t: ReturnType<typeof getTranslation>;/, 'MerchantOrdersView lost its t prop');
+  assert.match(orders, /t\.moFeedDisconnectedBody/, 'the orders feed copy is no longer dictionary-backed');
+  assert.match(orders, /<MerchantOrdersView\s+t=\{t\}/, 'the screen stopped passing the language to the view');
+
+  const i18nSrc = budgetSrc.slice(
+    budgetSrc.indexOf('const I18N_BUDGET'),
+    budgetSrc.indexOf('const STYLE_KEYS_DYNAMIC'),
+  );
+  assert.ok(i18nSrc.length > 1000, 'I18N_BUDGET could not be located');
+  assert.ok(
+    !i18nSrc.includes("'screens/merchant/MerchantOrdersScreen.tsx'"),
+    'MerchantOrdersScreen got an i18n budget back — translate it instead',
+  );
+});
