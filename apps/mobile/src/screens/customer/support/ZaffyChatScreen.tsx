@@ -201,12 +201,24 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
             );
           }
         }
+        /*
+         * Defensive on the two array fields, deliberately.
+         *
+         * `res.tool_trace.length` threw `Cannot read properties of undefined`
+         * whenever the deployed function answered without those keys — an older
+         * version, a degraded path, or an error body shaped like success. The
+         * throw happened INSIDE the try, so a perfectly good reply was replaced
+         * by the generic error bubble: the user saw "Zaffy is broken" while the
+         * answer was sitting in `res.reply`. A missing array is data, not a fault.
+         */
+        const trace = Array.isArray(res.tool_trace) ? res.tool_trace : [];
+        const proposals = Array.isArray(res.proposals) ? res.proposals : [];
         pushBubble({
           id: uid(),
           kind: 'assistant',
           text: res.reply,
-          tools: res.tool_trace.length > 0 ? res.tool_trace : undefined,
-          proposals: res.proposals.length > 0 ? res.proposals : undefined,
+          tools: trace.length > 0 ? trace : undefined,
+          proposals: proposals.length > 0 ? proposals : undefined,
           degraded: res.ai_degraded === true,
         });
       } catch (e) {

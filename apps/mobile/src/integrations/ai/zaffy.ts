@@ -146,7 +146,32 @@ async function call<T>(path: string, init: RequestInit & { auth?: 'user' | 'anon
   }
   if (!res.ok) {
     const err = (body as { error?: { code?: string; message?: string } } | null)?.error;
-    throw new ZaffyApiError(res.status, err?.code ?? 'ERROR', err?.message ?? `Zaffy error ${res.status}`);
+    /*
+     * Translate the statuses a user can actually hit into language they can act
+     * on, and keep the server's own message when it has one.
+     *
+     * Why this is explicit rather than "just show e.message": before this, every
+     * non-429/401 failure surfaced the raw string, so a missing function showed
+     * `Zaffy error 404` and a body of `{code:"BOOT_ERROR"}` showed nothing at
+     * all. Both read as "Zaffy is broken" with no clue which half.
+     */
+    const fallback =
+      res.status === 404
+        ? 'Zaffy is not available on this build yet. Please update the app.'
+        : res.status === 503 || res.status === 502
+          ? 'Zaffy is starting up. Try again in a few seconds.'
+          : res.status >= 500
+            ? 'Zaffy hit a server error. Please try again.'
+            : `Zaffy error ${res.status}`;
+    throw new ZaffyApiError(res.status, err?.code ?? 'ERROR', err?.message ?? fallback);
+  }
+  /*
+   * A 200 with no body is not a reply. Returning `null` here would make every
+   * caller throw on the first property access (`.tool_trace`) and blame the
+   * network for what is actually a bad server response.
+   */
+  if (body === null || typeof body !== 'object') {
+    throw new ZaffyApiError(res.status, 'EMPTY_RESPONSE', 'Zaffy sent an empty reply. Please try again.');
   }
   return body as T;
 }

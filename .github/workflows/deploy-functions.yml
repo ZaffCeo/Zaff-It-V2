@@ -1,0 +1,117 @@
+# Deploys the Zaffy edge functions to Supabase.
+#
+# ## Why this file exists
+#
+# The assistant lives in `supabase/functions/**`, which Cloudflare never touches:
+# `deploy-web.yml` publishes the app shell, and the actual brain is a Supabase
+# edge function. Nothing in this repository deployed it. Every change to
+# `zaffy-ai-assistant/index.ts` (or `_shared/*`, which it imports) merged into
+# `main` and then sat in Git, not in production — the app kept calling an older
+# bundle, and there was no signal anywhere: the deploy workflows were green, CI
+# was green, and the function's own logs showed nothing because the old code was
+# running happily.
+#
+# That is the "Zaffy kaam nahi kar raha" failure: correct code, byte-identical
+# to a working version, served stale.
+#
+# ## Required repository secret
+#
+#   SUPABASE_ACCESS_TOKEN — a personal access token (sbp_…) with access to the
+#                           project. `supabase login` generates one.
+#
+# Optionally:
+#
+#   SUPABASE_PROJECT_REF  — defaults to the production ref below.
+#
+# ## Why the shared folder is checked, not just the entry file
+#
+# `_shared/identity.ts`, `permissions.ts` and `content.ts` are compiled INTO the
+# function bundle. A change confined to `_shared/` is a production change, so the
+# path filter has to include it or the most common kind of edit would not deploy.
+name: Deploy edge functions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/**'
+      - '.github/workflows/deploy-functions.yml'
+  workflow_dispatch:
+    inputs:
+      function:
+        description: 'Single function slug (blank = all)'
+        required: false
+        type: string
+
+concurrency:
+  group: deploy-functions-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Push functions to Supabase
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check credentials
+        id: creds
+        run: |
+          if [ -z "${{ secrets.SUPABASE_ACCESS_TOKEN }}" ]; then
+            # A skipped deploy that reports success is the failure mode this
+            # repository has already paid for twice (see deploy-web.yml). Red.
+            echo "::error::SUPABASE_ACCESS_TOKEN is not set — functions cannot be deployed."
+            echo "Add it under Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF || 'mglypwlmwzktxnvlomke' }}
+        run: |
+          set -euo pipefail
+          # There is no supabase/config.toml in this repo (the functions are
+          # bundled by the platform, not the CLI), so --verify-jwt is NOT read
+          # from config and must be passed explicitly. Defaulting it silently
+          # would flip a public webhook to JWT-protected — `razorpay-webhook`,
+          # `notify-sweep` and `send-sms-hook` are called by third parties with
+          # no user token and would start returning 401 on every payment and SMS.
+          #
+          # Only the JWT-verified functions are deployed by name; the header is
+          # the live inventory as of the audit, not a guess.
+          deploy_verified () {
+            supabase functions deploy "$1" --project-ref "$PROJECT_REF" --no-verify-jwt=false
+          }
+          deploy_open () {
+            supabase functions deploy "$1" --project-ref "$PROJECT_REF" --no-verify-jwt
+          }
+
+          if [ -n "${{ inputs.function }}" ]; then
+            supabase functions deploy "${{ inputs.function }}" --project-ref "$PROJECT_REF"
+            exit 0
+          fi
+
+          for fn in zaffy-ai-assistant checkout-create-order checkout-create-ad-order \
+                    checkout-create-pro-order cart-preview auth-otp-guard auth-delete-account \
+                    razorpay-create-refund r2-presign-upload; do
+            deploy_verified "$fn"
+          done
+          for fn in razorpay-webhook notify-sweep geocode-makrana catalog-enrich \
+                    catalog-ingest order-lifecycle parchi-ocr send-sms-hook; do
+            deploy_open "$fn"
+          done
+
+      - name: Report what was deployed
+        run: |
+          {
+            echo "### Edge functions deployed"
+            echo ""
+            echo "Project: \`${PROJECT_REF}\`"
+            echo "Commit: \`${{ github.sha }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

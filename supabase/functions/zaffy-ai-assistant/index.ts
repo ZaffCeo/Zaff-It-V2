@@ -47,6 +47,7 @@ import {
   enforceTaglines,
   sanitizeToolResult,
 } from '../_shared/permissions.ts';
+import { pickJoke, mayJoke, greetingFor } from '../_shared/content.ts';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -1606,6 +1607,44 @@ async function runChat(
     }
   }
 
+  /*
+   * Humour bank (charter §7) — chosen here, not invented by the model.
+   *
+   * Two reasons this is code:
+   *   - "never repeat the same joke" needs the list of jokes already told in this
+   *     conversation. A model has that in context but no enforcement, so it
+   *     re-tells one and the illusion of a personality collapses.
+   *   - "never mock financial stress, never during complaints" is a safety rule
+   *     that must outrank the user's requested mode.
+   *
+   * `jokeBlock` is advisory once chosen: the prompt may use the supplied joke and
+   * must not invent one, because an invented joke is how a bot ends up making
+   * light of somebody's electricity bill.
+   */
+  let jokeBlock = '';
+  if (ctx.accessMode === 'user' && ctx.userId && mayJoke(query)) {
+    const wantsJoke = /\b(joke|funny|mazaak|majak|hansao|hasao|bored|bore|kuch sunao)\b/i.test(query);
+    const playful = personality === 'witty';
+    if (wantsJoke || playful) {
+      const toldIds = (history as Array<{ role: string; content: string }>)
+        .filter((h) => h.role === 'assistant')
+        .flatMap((h) => (h.content.match(/\[joke:(j\d{2})\]/g) ?? []))
+        .map((m) => m.slice(6, -1));
+      const picked = pickJoke(ctx.userId, history.length, toldIds);
+      if (picked) {
+        jokeBlock =
+          `JOKE (use this exact one, do not invent another; append its id tag as [joke:${picked.joke.id}]): ` +
+          `"${picked.joke['hi-Latn']}" — tell it in the user's language: ` +
+          `en "${picked.joke.en}" / hi "${picked.joke.hi}" / mwr "${picked.joke.mwr}". ` +
+          'One line, no explanation of why it is funny.';
+      } else {
+        jokeBlock =
+          'JOKE BANK EXHAUSTED: every joke has been told in this conversation. Do not repeat one, do not invent one — ' +
+          'say honestly that the mazaak stock is over and offer to help with something instead.';
+      }
+    }
+  }
+
   // 4. System instruction
   const system = [
     `You are Zaffy, the ZAFF-IT AI assistant and shopping agent for a local-commerce app (Makrana, Rajasthan). Current UTC date: ${new Date().toISOString().slice(0, 10)}.`,
@@ -1627,6 +1666,8 @@ async function runChat(
     screenHint(ctx.screen ?? null),
     /* Charter §7: only present when the database says an invite is permitted. */
     inviteBlock || null,
+    /* Charter §7: the chosen joke, or the "bank is empty" instruction. */
+    jokeBlock || null,
     lengthHint,
     `Reply in the user's language: prefer ${locale} (hindi in Devanagari, hinglish in latin script, or english). Match however the user writes.`,
     'GROUNDING RULES (absolute): Use ONLY facts returned inside <tool_result>. Never invent prices, stock, discounts, delivery estimates, order statuses or policies. Format money from *_paise values as ₹ with paise/100. If data is missing, say you do not have it.',
@@ -2219,8 +2260,25 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const requestId = `req_${crypto.randomUUID().slice(0, 12)}`;
   const url = new URL(req.url);
-  const path = url.pathname.replace(/^\/functions\/v1\/zaffy-ai-assistant\/?/, '');
-  const route = path === '' ? 'chat' : path.replace(/^\//, '');
+  /*
+   * Route parsing must survive every shape the gateway can hand us.
+   *
+   * Seen in the wild for this function:
+   *   /functions/v1/zaffy-ai-assistant/chat   (direct call)
+   *   /zaffy-ai-assistant/chat                (rewritten, older gateway)
+   *   /chat                                   (path-only invocation)
+   *   /                                       (bare function URL)
+   *
+   * The old expression only stripped the first shape, so `/zaffy-ai-assistant/chat`
+   * became the route "zaffy-ai-assistant/chat", matched no branch, and fell
+   * through to the endpoint's final 404 — after passing auth and the rate limit.
+   * From the app that is indistinguishable from "Zaffy is down", and it is
+   * silent in every table because no branch ever runs.
+   */
+  const path = url.pathname
+    .replace(/^\/functions\/v1\//, '')
+    .replace(/^\/?zaffy-ai-assistant\/?/, '');
+  const route = path === '' || path === '/' ? 'chat' : path.replace(/^\/+|\/+$/g, '');
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
