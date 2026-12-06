@@ -222,14 +222,37 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           degraded: res.ai_degraded === true,
         });
       } catch (e) {
+        /*
+         * `ZaffyApiError` is thrown for every HTTP answer the server gave us —
+         * including the 429 the rate limiter sends, which is a real reply, not a
+         * connectivity failure. Anything else got here because the request never
+         * reached a server at all (offline, DNS, TLS, timeout) — `fetch` rejects
+         * with a TypeError in those cases, which is the ONLY thing that should
+         * say "check your internet".
+         *
+         * Before this, any non-ZaffyApiError said "No network connection. Please
+         * check your internet." — so a hung request or an unexpected throw told
+         * the customer their wifi was broken while the function was actually
+         * answering 429. The message has to name the thing that failed, or the
+         * customer (and the founder) debugs the wrong half of the system.
+         */
         const msg =
           e instanceof ZaffyApiError
-            ? e.status === 429
-              ? 'Zaffy is busy right now. Please try again in a minute.'
-              : e.status === 401
-                ? 'Your sign-in expired. Please sign in again.'
-                : e.message
-            : 'No network connection. Please check your internet.';
+            ? /* status 0 is the one the client reserves for "the request never
+                 reached a server", so it is the only branch that may mention the
+                 connection. */
+              e.status === 0
+              ? 'No network connection. Please check your internet.'
+              : e.status === 429
+                ? 'Zaffy is busy right now. Please try again in a minute.'
+                : e.status === 401
+                  ? 'Your sign-in expired. Please sign in again.'
+                  : e.status >= 500
+                    ? 'Zaffy hit a server error. Please try again.'
+                    : e.message
+            : e instanceof TypeError
+              ? 'No network connection. Please check your internet.'
+              : 'Zaffy did not get an answer back. Please try again.';
         /* A dead-end error bubble leaves the customer with no action but typing
            the same question again. Keep the prompt so Retry can resend it. */
         setRetryPrompt({ text, error: msg });

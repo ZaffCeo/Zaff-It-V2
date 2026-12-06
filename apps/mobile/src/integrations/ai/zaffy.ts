@@ -128,14 +128,28 @@ async function call<T>(path: string, init: RequestInit & { auth?: 'user' | 'anon
   if (auth === 'user' && session.needsReauth) {
     throw new ZaffyApiError(401, 'SIGN_IN_REQUIRED', 'Your session expired. Please sign in again.');
   }
-  const res = await fetch(`${FN}${path}`, {
-    ...rest,
-    headers: {
-      Authorization: `Bearer ${session.token}`,
-      'Content-Type': 'application/json',
-      ...(rest.headers ?? {}),
-    },
-  });
+  /*
+   * A rejected `fetch` means the request never reached a server: offline, DNS,
+   * TLS, or the platform's own timeout. That is the ONLY case that may be
+   * described as a network problem, so it is wrapped with a stable code the UI
+   * can recognise. Everything the server actually answered (429 included) comes
+   * back as a `ZaffyApiError` below and must not be blamed on the customer's
+   * connection.
+   */
+  let res: Response;
+  try {
+    res = await fetch(`${FN}${path}`, {
+      ...rest,
+      headers: {
+        Authorization: `Bearer ${session.token}`,
+        'Content-Type': 'application/json',
+        ...(rest.headers ?? {}),
+      },
+    });
+  } catch (e) {
+    const detail = e instanceof Error ? e.message : String(e);
+    throw new ZaffyApiError(0, 'NETWORK', `Zaffy could not be reached (${detail})`);
+  }
   // No initial value: both paths below assign it, and a pre-set null would
   // never be read (eslint no-useless-assignment).
   let body: unknown;
