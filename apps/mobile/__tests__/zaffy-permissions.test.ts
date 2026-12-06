@@ -21,8 +21,16 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const SHARED = join(ROOT, 'supabase/functions/_shared');
 
-const { checkToolPermission, levelOf, isWriteTool, needsSeriousTone, mayCelebrate, screenHint } =
-  await import(join(SHARED, 'permissions.ts'));
+const {
+  checkToolPermission,
+  levelOf,
+  isWriteTool,
+  needsSeriousTone,
+  mayCelebrate,
+  screenHint,
+  resolveModeOverride,
+  modeBucket,
+} = await import(join(SHARED, 'permissions.ts'));
 const { TAGLINES, IDENTITY_ENTRIES, matchIdentity } = await import(join(SHARED, 'identity.ts'));
 
 test('a known read tool is allowed at level 1', () => {
@@ -227,4 +235,52 @@ test('the gate would catch an untiered tool', () => {
   assert.ok(names.length >= 20, `expected the parser to see all tools, saw ${names.length}`);
   assert.ok(names.includes('navigate_to'));
   assert.ok(!names.includes('place_order'), 'place_order must not be a registered tool');
+});
+
+
+/* ── Charter §4 modes: stored preference vs safety ─────────────────────────── */
+
+test('stored legacy modes map onto the charter four instead of silently resetting', () => {
+  /*
+   * The bug this locks: the settings API used to accept 'shopping'/'complaints'
+   * /'payments'/'merchant'/'casual'. After the charter renamed the modes, an
+   * existing row holding one of those would have matched nothing and fallen back
+   * to auto — a setting that looks saved and does nothing.
+   */
+  assert.equal(resolveModeOverride('shopping'), 'professional');
+  assert.equal(resolveModeOverride('complaints'), 'serious');
+  assert.equal(resolveModeOverride('payments'), 'serious');
+  assert.equal(resolveModeOverride('merchant'), 'professional');
+  assert.equal(resolveModeOverride('casual'), 'friendly');
+});
+
+test('auto and junk produce no override, so detection decides', () => {
+  for (const v of ['auto', '', null, undefined, 'nonsense', 'constructor', '__proto__']) {
+    assert.equal(resolveModeOverride(v as string | null), null, `"${v}" must not override`);
+  }
+});
+
+test('a valid charter mode passes through unchanged', () => {
+  for (const m of ['friendly', 'witty', 'professional', 'serious'] as const) {
+    assert.equal(resolveModeOverride(m), m);
+  }
+});
+
+test('serious maps into the complaints bucket, which carries the no-jokes rules', () => {
+  assert.equal(modeBucket('serious'), 'complaints');
+  assert.equal(modeBucket('witty'), 'witty');
+  assert.equal(modeBucket('professional'), 'professional');
+});
+
+test('a stored witty preference does not survive a payment complaint', () => {
+  /*
+   * The end-to-end rule, expressed on the two functions the handler actually
+   * calls. A user who picked "witty" must still get the serious tone the moment
+   * the message is about money going wrong — a preference is not consent.
+   */
+  const override = resolveModeOverride('witty');
+  assert.equal(override, 'witty');
+  for (const msg of ['paisa kat gaya', 'refund nahi mila', 'payment failed']) {
+    assert.equal(needsSeriousTone(msg), true, `"${msg}" must force serious`);
+  }
 });

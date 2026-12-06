@@ -201,6 +201,44 @@ export function needsSeriousTone(message: string): boolean {
 }
 
 /**
+ * Charter §4 modes, plus the two things that outrank them.
+ *
+ * Lives here (not in the edge function) so the decision is unit-testable: the
+ * rule "a stored preference is not consent to joke about a failed payment" is
+ * the kind of thing that silently regresses when the detection is inlined in a
+ * 2,000-line handler and nobody can call it.
+ */
+export type CharterMode = 'friendly' | 'witty' | 'professional' | 'serious';
+
+/** Old stored values → the charter's modes. Mapping, not ignoring: a legacy row
+ *  should keep meaning something instead of quietly resetting to auto. */
+export const LEGACY_MODE_MAP: Record<string, CharterMode> = {
+  shopping: 'professional',
+  complaints: 'serious',
+  payments: 'serious',
+  merchant: 'professional',
+  casual: 'friendly',
+};
+
+export function resolveModeOverride(stored: string | null | undefined): CharterMode | null {
+  if (!stored || stored === 'auto') return null;
+  /* `Object.hasOwn` again: a plain lookup returns Object.prototype members for
+   * "constructor" / "__proto__", and a stored garbage value would then be
+   * treated as a valid mode. The setting arrives from a client payload. */
+  const mapped = Object.hasOwn(LEGACY_MODE_MAP, stored) ? LEGACY_MODE_MAP[stored] : null;
+  if (mapped) return mapped;
+  return (['friendly', 'witty', 'professional', 'serious'] as const).includes(stored as CharterMode)
+    ? (stored as CharterMode)
+    : null;
+}
+
+/** Which prompt bucket a mode uses. `serious` reuses the complaints bucket,
+ *  which is where the zero-jokes / zero-tagline rules live. */
+export function modeBucket(mode: CharterMode): string {
+  return mode === 'serious' ? 'complaints' : mode;
+}
+
+/**
  * Is this a "celebrate" moment? Charter §4: celebrating animations only on
  * completed orders — never on failed, pending or sensitive screens.
  */

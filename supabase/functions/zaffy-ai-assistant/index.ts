@@ -41,6 +41,8 @@ import {
   isWriteTool,
   needsSeriousTone,
   screenHint,
+  resolveModeOverride,
+  modeBucket,
 } from '../_shared/permissions.ts';
 
 const CORS_HEADERS = {
@@ -1315,7 +1317,11 @@ function detectPersonality(query: string, role: string, override: string | null)
       ? 'payments'
       : 'complaints';
   }
-  /* An explicit override is honoured only after safety, and never for serious. */
+  /* An explicit override is honoured only after safety — a stored preference is
+   * not consent to joke about a failed payment. 'serious' is the charter's
+   * Thoughtful mode and maps onto the complaints bucket, which carries the
+   * zero-jokes, zero-tagline rules. */
+  if (override === 'serious') return modeBucket('serious');
   if (override && override !== 'auto') return override;
   if (/\b(hi|hello|hey|namaste|namaskar|khamma|ghani|good\s+(morning|afternoon|evening)|bye|good\s*night)\b/i.test(query)) {
     return 'friendly';
@@ -1551,7 +1557,14 @@ async function runChat(
   }
 
   // 3. Personality
-  const personality = detectPersonality(query, ctx.actorRole, settings ? String(settings.personality_mode ?? 'auto') : null);
+  /*
+   * A legacy row may still hold 'shopping'/'complaints'/'payments'/'merchant'/
+   * 'casual' from before the charter. Those are mapped onto the new four rather
+   * than silently ignored, so an existing user's preference keeps meaning
+   * something instead of quietly resetting to auto.
+   */
+  const modeOverride = resolveModeOverride(settings ? String(settings.personality_mode ?? '') : null);
+  const personality = detectPersonality(query, ctx.actorRole, modeOverride);
   const lengthHint = settings?.response_length === 'brief' ? 'Answer in at most 3 short sentences.' : settings?.response_length === 'detailed' ? 'Answer clearly with short bullet points where useful.' : 'Answer concisely.';
 
   // 4. System instruction
@@ -2345,7 +2358,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const parsed = z
       .object({
         preferred_language: z.enum(['en-IN', 'hi', 'hinglish']).optional(),
-        personality_mode: z.enum(['auto', 'shopping', 'complaints', 'payments', 'merchant', 'casual']).optional(),
+        /*
+         * The charter's four modes, plus 'auto'. The old enum (shopping /
+         * complaints / payments / merchant / casual) is what the code used to
+         * detect; accepting it here meant a user could store a mode that no
+         * longer exists and get the DEFAULT behaviour with no error — the
+         * setting would look saved and do nothing.
+         */
+        personality_mode: z.enum(['auto', 'friendly', 'witty', 'professional', 'serious']).optional(),
         response_length: z.enum(['brief', 'balanced', 'detailed']).optional(),
         memory_enabled: z.boolean().optional(),
       })

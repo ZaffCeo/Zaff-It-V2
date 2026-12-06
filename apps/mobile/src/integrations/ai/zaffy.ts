@@ -91,10 +91,19 @@ export interface ZaffyMemory {
   user_approved: boolean;
 }
 
+/**
+ * The charter's modes as a union, not `string`.
+ *
+ * The server validates the same set. Typing it here means an old mode name is a
+ * compile error rather than a saved-looking setting that silently does nothing —
+ * which is exactly what the previous free-form `string` allowed.
+ */
+export type ZaffyPersonality = 'auto' | 'friendly' | 'witty' | 'professional' | 'serious';
+
 export interface ZaffySettings {
   preferred_language: ZaffyLocale;
-  personality_mode: string;
-  response_length: string;
+  personality_mode: ZaffyPersonality;
+  response_length: 'brief' | 'balanced' | 'detailed';
   memory_enabled: boolean;
 }
 
