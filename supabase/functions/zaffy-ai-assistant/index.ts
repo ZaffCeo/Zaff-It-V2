@@ -107,6 +107,15 @@ const GEMINI_CHEAP_MODEL = Deno.env.get('GEMINI_MODEL_CHEAP') ?? 'gemini-3.5-fla
 const GROQ_QUALITY_MODEL = Deno.env.get('GROQ_MODEL_QUALITY') ?? 'openai/gpt-oss-120b';
 const GROQ_CHEAP_MODEL = Deno.env.get('GROQ_MODEL_CHEAP') ?? 'openai/gpt-oss-20b';
 const OPENROUTER_FALLBACK_MODELS = ['google/gemma-4-31b-it:free', 'nvidia/nemotron-3.5-lightning:free'];
+/*
+ * Cloudflare Workers AI. The `@cf/` prefix is part of the model id on every
+ * endpoint. gpt-oss-120b is the strongest free chat model there as of Dec 2026
+ * and costs the fewest neurons per output token of the large ones; the 20b is
+ * the cheap tier for the same 10,000-neuron pool.
+ */
+const CLOUDFLARE_MODEL = Deno.env.get('CLOUDFLARE_MODEL') ?? '@cf/openai/gpt-oss-120b';
+const CLOUDFLARE_CHEAP_MODEL = Deno.env.get('CLOUDFLARE_MODEL_CHEAP') ?? '@cf/openai/gpt-oss-20b';
+const CLOUDFLARE_FALLBACK_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/google/gemma-4-26b-a4b-it'];
 
 // Per-instance sliding-window rate limits (DB check_rate_limit is authoritative).
 const USER_RATE_LIMIT = 10;
@@ -461,6 +470,33 @@ function buildProviders(): AIProvider[] {
           'X-Title': 'ZAFF-IT Zaffy',
         },
         timeout,
+      ),
+    );
+  }
+  /*
+   * Cloudflare Workers AI: the largest free pool we have (10,000 neurons/day,
+   * ~147k output tokens, 300 RPM) on a provider this project already pays for
+   * the rest of — the web app runs on Cloudflare Workers. It is the last link in
+   * the chain on purpose: a safety net that gets spent first is not a net.
+   *
+   * The account id is embedded in the OpenAI-compatible base URL rather than
+   * sent as a header, which is why this needs two secrets, not one. Both are
+   * optional: with either missing the provider is simply absent and the chain
+   * above answers, exactly as it did before.
+   */
+  const cfAccount = Deno.env.get('CLOUDFLARE_ACCOUNT_ID');
+  const cfToken = Deno.env.get('CLOUDFLARE_AI_TOKEN');
+  if (cfAccount && cfToken) {
+    out.push(
+      new OpenAICompatProvider(
+        'cloudflare',
+        `https://api.cloudflare.com/client/v4/accounts/${cfAccount}/ai/v1`,
+        cfToken,
+        Deno.env.get('CLOUDFLARE_MODEL') ?? CLOUDFLARE_MODEL,
+        CLOUDFLARE_FALLBACK_MODELS,
+        { 'X-Title': 'ZAFF-IT Zaffy' },
+        timeout,
+        Deno.env.get('CLOUDFLARE_CHEAP_MODEL') ?? CLOUDFLARE_CHEAP_MODEL,
       ),
     );
   }
