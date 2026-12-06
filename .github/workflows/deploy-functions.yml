@@ -102,41 +102,39 @@ jobs:
           set -euo pipefail
           # There is no supabase/config.toml in this repo, so --verify-jwt is NOT
           # read from config and has to be passed explicitly. `--no-verify-jwt` is
-          # a bare boolean flag (confirmed against `supabase functions deploy
-          # --help`), so there is no way to spell "verify = true" on the command
-          # line; omitting the flag is what keeps JWT verification ON.
+          # a bare boolean flag (its `--help` says so), so "keep the gate ON" is
+          # spelled by omitting it entirely.
           #
-          # Every function in this repo authenticates its own callers — a user JWT
-          # (`supabase.auth.getUser`) for the app endpoints, a shared secret
-          # (`x-ingest-token`, `x-enrich-token`, `NOTIFY_SWEEP_SECRET`, the Razorpay
-          # signature, the SMS hook secret) for the machine-to-machine ones. So the
-          # platform gate
-          # would be a second, blinder check layered over an already-checked door,
-          # and it is actively wrong for the third-party callers: `razorpay-webhook`
-          # never sends a Supabase token, and `send-sms-hook` is called by GoTrue
-          # with nothing this project issued. Those would return 401 on every
-          # payment and every SMS if the platform gate were left on.
+          # The gate is deployed per function exactly as it exists in production,
+          # because changing it during a code deploy is a silent security change.
+          # The list below is the live configuration, read from the project:
           #
-          # ON means the platform verifies before our code runs. OFF means our code
-          # decides. All 16 decide for themselves, so every deploy passes
-          # --no-verify-jwt, and the decision is stated once here instead of being
-          # half-configured per name.
+          #   ON  — the app calls these with a user JWT, and the platform check
+          #         runs before our own auth does.
+          #   OFF — these are called by something that never sends a Supabase
+          #         token: Razorpay, GoTrue's SMS hook, pg_cron/pg_net, an R2
+          #         ingest job. Each one authenticates its caller with a shared
+          #         secret or a signature instead, and a platform gate would turn
+          #         every payment and every SMS into a 401.
           #
-          # The list is read from disk, not typed. A hardcoded list drifts silently
-          # in both directions: it once named two functions that do not exist in the
-          # repo (`auth-otp-guard`, `razorpay-create-refund` — deployed from another
-          # machine, never committed), which would have failed the job on its first
-          # run, and it would have skipped anything added to `supabase/functions/`
-          # without this file being edited. The directory is the inventory.
-          # Bundling stays local (Docker, which every GitHub runner has). The
-          # server-side path (--use-api) would upload the tree and let the
-          # platform bundle it, and nothing in this repo has ever exercised
-          # that against the `_shared/` imports every function here depends on.
+          # A function that is in neither list gets the gate ON. New code fails
+          # closed, and moving it to OFF is a deliberate edit a reviewer sees.
+          VERIFIED=" zaffy-ai-assistant auth-delete-account cart-preview \
+          checkout-create-order checkout-create-ad-order checkout-create-pro-order \
+          r2-presign-upload "
+          OPEN=" razorpay-webhook send-sms-hook notify-sweep catalog-ingest \
+          catalog-enrich geocode-makrana parchi-ocr order-lifecycle "
+
           deploy_one () {
             echo "::group::$1"
-            supabase functions deploy "$1" \
-              --project-ref "$PROJECT_REF" \
-              --no-verify-jwt
+            if [[ "$VERIFIED" == *" $1 "* ]]; then
+              supabase functions deploy "$1" --project-ref "$PROJECT_REF"
+            elif [[ "$OPEN" == *" $1 "* ]]; then
+              supabase functions deploy "$1" --project-ref "$PROJECT_REF" --no-verify-jwt
+            else
+              echo "::notice::$1 is not in the JWT list; deploying with verification ON."
+              supabase functions deploy "$1" --project-ref "$PROJECT_REF"
+            fi
             echo "::endgroup::"
           }
 
