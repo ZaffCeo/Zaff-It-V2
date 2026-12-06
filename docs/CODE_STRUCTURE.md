@@ -689,6 +689,41 @@ number chup-chaap kam dikhta. Isi liye regex `screens|components|features`
 teenon dekhta hai.
 
 ---
+## 3.23 Rider surface poora, aur ek bug jo translation se chhupa hua tha (Pass 31)
+
+Pass 30 ne surface dikhaya: **rider 34 strings / 4 files**. Poora surface ek pass
+me khatam ho gaya — teen screens (13 + 11 + 6) aur `useRiderHandover` (4).
+
+**Asli discovery translation ke bahar thi.** Hook ke `HandoverResult.message` par
+comment tha: *"shown verbatim; it is written for the rider"*. Par screen sirf
+`result.ok` leta tha:
+
+```ts
+const ok = await onVerifyOtp(...);
+if (!ok) setValidationError('Invalid 4-digit OTP. Ask the customer to check…');
+```
+
+Yaani server ka asli kaaran — **"Session expired — sign in again."** ya
+**"Handover needs the Zaff-It backend."** — fek diya jaata tha aur uski jagah har
+failure par "OTP galat hai, customer se poochho" dikhta tha. Rider ka session
+expire hua ho to usse galat hidayat milti thi; wo customer ko pareshan karta.
+
+Ab `onVerifyOtp` ka return `boolean | string` hai:
+
+```ts
+return result.ok ? true : (result.message ?? false);   // screen / wrapper
+setValidationError(typeof result === 'string' && result ? result : t.rdOtpInvalid);
+```
+
+**Rule:** error string jo data layer likhta hai aur UI ko bhejta hai, usse
+`boolean` me collapse mat karo. Wahi string field me sabse keemti cheez hai.
+
+**Aur:** translation karte waqt ye bug mila — kyunki message ko `t.*` banana
+pada, aur tab dikha ki wo message **kahin render hi nahi ho raha**. i18n ka
+kaam sirf shabd badalna nahi; kabhi kabhi wo dikhata hai ki shabd pahunchte
+hi nahi.
+
+---
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:

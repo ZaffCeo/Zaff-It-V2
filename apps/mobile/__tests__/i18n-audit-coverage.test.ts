@@ -178,3 +178,42 @@ test('the audit says which surface the debt lives on, and the parts add up to th
   assert.match(script, /by surface:/, 'the summary no longer prints the per-surface split');
   assert.match(script, /--by-surface/, 'the per-surface detail flag disappeared');
 });
+
+test('the rider surface has no English left, and the handover message is not thrown away', () => {
+  const budgetSrc = readFileSync(new URL('../../../scripts/check-structure.mjs', import.meta.url), 'utf8');
+  const i18nSrc = budgetSrc.slice(
+    budgetSrc.indexOf('const I18N_BUDGET'),
+    budgetSrc.indexOf('const STYLE_KEYS_DYNAMIC'),
+  );
+  const files = readFileSync(new URL('../../../docs/CODE_STRUCTURE.md', import.meta.url), 'utf8');
+
+  // Pass 31 closed the whole rider surface — all three screens and the hook.
+  // None of them may come back with a budget entry.
+  const RIDER_FILES = [
+    'screens/rider/RiderDeliveryOtpScreen.tsx',
+    'screens/rider/RiderShiftKycScreen.tsx',
+    'screens/rider/RiderTasksScreen.tsx',
+    'features/rider/hooks/useRiderHandover.ts',
+  ];
+  for (const f of RIDER_FILES) {
+    assert.ok(!i18nSrc.includes(`'${f}'`), `${f} got an i18n budget back — the rider surface was finished`);
+  }
+  assert.ok(files.includes('3.23'), 'the rider-surface pass was not documented');
+
+  // THE BUG: `useRiderHandover` wrote rider-facing messages ("Session expired —
+  // sign in again.") and the screen kept only `result.ok`, replacing them with
+  // "Invalid 4-digit OTP". A rider with an expired session was told to ask the
+  // customer for a code. The message must reach the screen now.
+  const otp = readFileSync(
+    new URL('../src/screens/rider/RiderDeliveryOtpScreen.tsx', import.meta.url),
+    'utf8',
+  );
+  assert.ok(
+    otp.includes('result.message ?? false'),
+    'the handover screen is discarding the backend message again',
+  );
+  assert.ok(
+    otp.includes("result ? result : t.rdOtpInvalid"),
+    'the screen replaced the backend message with the generic OTP line',
+  );
+});

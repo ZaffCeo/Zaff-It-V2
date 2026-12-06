@@ -106,6 +106,7 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'catModestWear', // "ReSha Modest Wear" — brand name
   'deliveryOtpLabel', // "PIN" is an acronym, not a word to translate
   'riderAssignedLabel', // the role's name in Indian logistics English
+  'rtSosA11y', // "SOS" is the emergency acronym everywhere, Hinglish included
   'wlZaffCoin', // coin brand name
   'etaUnit', // "min" is the unit suffix, same in Hinglish
   'filterProducts', // overridden above; kept here only if it should stay English

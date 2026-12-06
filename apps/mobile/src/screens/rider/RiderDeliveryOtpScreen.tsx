@@ -20,6 +20,8 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 import { ScreenBackChip } from '@/components/Chrome';
 import { useRiderHandover } from '@/features/rider/hooks/useRiderHandover';
 import { useRiderTask } from '@/features/rider/hooks/useRiderTask';
@@ -40,9 +42,22 @@ export interface HandoverOrderContext {
 }
 
 export interface RiderDeliveryOtpScreenProps {
+  /** Dictionary — presentational view, no store read inside. */
+  t: ReturnType<typeof getTranslation>;
   initialState?: HandoverLoadState;
   order?: HandoverOrderContext | null;
-  onVerifyOtp?: (orderId: string, otp: string, codConfirmed: boolean) => Promise<boolean> | boolean;
+  /**
+   * Returns `true` on success, or the server's rider-facing message on failure.
+   * The hook already writes those messages for riders (`useRiderHandover`) —
+   * replacing them with a generic "invalid OTP" line told a rider with an
+   * expired session to go ask the customer for a code. That is a wrong answer
+   * to a real question in the field.
+   */
+  onVerifyOtp?: (
+    orderId: string,
+    otp: string,
+    codConfirmed: boolean
+  ) => Promise<boolean | string> | boolean | string;
   onFinishHandover?: () => void;
   onRetryLoad?: () => Promise<void> | void;
 }
@@ -66,6 +81,7 @@ function formatPaiseToINR(paise: number): string {
  * reachable in tests without a backend.
  */
 export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
+  t,
   initialState = 'ready',
   order = null,
   onVerifyOtp,
@@ -92,7 +108,7 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
   const handleCompleteDelivery = useCallback(async () => {
     if (!order) return;
     if (otpValue.length !== 4) {
-      setValidationError('Enter the 4-digit handover OTP from the customer.');
+      setValidationError(t.rdOtpMissing);
       return;
     }
     if (order.paymentMode === 'COD' && !codConfirmed) {
@@ -106,9 +122,11 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
     setValidationError(null);
     try {
       if (onVerifyOtp) {
-        const ok = await onVerifyOtp(order.orderId, otpValue, codConfirmed);
-        if (!ok) {
-          setValidationError('Invalid 4-digit OTP. Ask the customer to check their order screen.');
+        const result = await onVerifyOtp(order.orderId, otpValue, codConfirmed);
+        if (result !== true) {
+          // A string is the backend's own rider-facing message; a bare `false`
+          // means "rejected, no reason given", so only then use the generic line.
+          setValidationError(typeof result === 'string' && result ? result : t.rdOtpInvalid);
           return;
         }
       }
@@ -137,9 +155,9 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <ScreenBackChip />
         <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>Handover Verification Failed</Text>
+          <Text style={styles.stateTitle}>{t.rdHandoverFailed}</Text>
           <Text style={styles.stateBody}>
-            Network error while verifying customer OTP. Please retry.
+            {t.rdHandoverFailedBody}
           </Text>
           <TouchableOpacity
             style={styles.ctaPrimary56}
@@ -149,7 +167,7 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
             }}
             accessibilityRole="button"
           >
-            <Text style={styles.ctaPrimary56Text}>Retry Handover</Text>
+            <Text style={styles.ctaPrimary56Text}>{t.rdRetryHandover}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -161,7 +179,7 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <ScreenBackChip />
         <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>No Active Delivery for Handover</Text>
+          <Text style={styles.stateTitle}>{t.rdNoActiveDelivery}</Text>
           <Text style={styles.stateBody}>
             Accept and pick up an order from your Tasks tab before entering a handover OTP.
           </Text>
@@ -179,7 +197,7 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
           <Pressable
             onPress={() => navigation.goBack()}
             accessibilityRole="button"
-            accessibilityLabel="Back to rider tasks"
+            accessibilityLabel={t.rdBackToTasksA11y}
             style={styles.backChip}
             hitSlop={8}
           >
@@ -244,7 +262,7 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
               onChangeText={handleOtpChange}
               keyboardType="number-pad"
               maxLength={4}
-              placeholder="Type 4-digit OTP"
+              placeholder={t.rdOtpPlaceholder}
               placeholderTextColor={SURFACE_DARK.textMuted}
               accessibilityLabel="4-digit customer handover OTP"
             />
@@ -260,13 +278,13 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
               {submitting ? (
                 <ActivityIndicator color={SURFACE_DARK.onSuccess} />
               ) : (
-                <Text style={styles.ctaGreen56Text}>Verify OTP & Complete Delivery</Text>
+                <Text style={styles.ctaGreen56Text}>{t.rdVerifyOtpTitle}</Text>
               )}
             </TouchableOpacity>
           </View>
         ) : (
           <View style={styles.successBanner}>
-            <Text style={styles.successTitle}>Delivery Completed</Text>
+            <Text style={styles.successTitle}>{t.rdDeliveryCompleted}</Text>
             <Text style={styles.successSub}>
               {isDemoHandover
                 ? 'Demo handover complete. Server OTP verification and earnings credit are coming.'
@@ -277,9 +295,9 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
 
         {/* Earnings Summary */}
         <View style={styles.earningsCard}>
-          <Text style={styles.sectionTitle}>Order & Shift Earnings Summary</Text>
+          <Text style={styles.sectionTitle}>{t.rdEarningsSummary}</Text>
           <View style={styles.lineRow}>
-            <Text style={styles.lineLabel}>Base Delivery Fee</Text>
+            <Text style={styles.lineLabel}>{t.rdBaseDeliveryFee}</Text>
             <Text style={styles.lineValue}>{formatPaiseToINR(order.baseFeePaise)}</Text>
           </View>
           <View style={styles.lineRow}>
@@ -287,12 +305,12 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
             <Text style={styles.lineValue}>{formatPaiseToINR(order.distanceBonusPaise)}</Text>
           </View>
           <View style={styles.lineRow}>
-            <Text style={styles.lineLabel}>Customer Tip</Text>
+            <Text style={styles.lineLabel}>{t.rdCustomerTip}</Text>
             <Text style={styles.lineValue}>{formatPaiseToINR(order.tipPaise)}</Text>
           </View>
           <View style={styles.divider} />
           <View style={styles.lineRow}>
-            <Text style={styles.totalLabel}>This Order Payout</Text>
+            <Text style={styles.totalLabel}>{t.rdOrderPayout}</Text>
             <Text style={styles.totalValue}>{formatPaiseToINR(orderEarningPaise)}</Text>
           </View>
           <View style={styles.lineRow}>
@@ -318,7 +336,7 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
             onPress={onFinishHandover}
             accessibilityRole="button"
           >
-            <Text style={styles.ctaPrimary56Text}>Back to Dispatch Radar</Text>
+            <Text style={styles.ctaPrimary56Text}>{t.rdBackToRadar}</Text>
           </TouchableOpacity>
         )}
       </ScrollView>
@@ -522,6 +540,7 @@ export const RiderDeliveryOtpScreen: React.FC<{ onFinishHandover?: () => void }>
   onFinishHandover,
 }) => {
   const task = useRiderTask();
+  const t = getTranslation(useAppStore((st) => st.language));
   const handover = useRiderHandover();
 
   const assignment = task.assignment;
@@ -546,13 +565,15 @@ export const RiderDeliveryOtpScreen: React.FC<{ onFinishHandover?: () => void }>
 
   return (
     <RiderDeliveryOtpView
+      t={t}
       initialState={
         task.loading ? 'loading' : task.error !== null ? 'error' : assignment === null ? 'empty' : 'ready'
       }
       order={context}
       onVerifyOtp={async (orderId, otp, codConfirmed) => {
         const result = await handover.verify(orderId, otp, codConfirmed, assignment?.codAmountPaise ?? 0);
-        return result.ok;
+        // Pass the server's own message through: `ok` first, then the reason.
+        return result.ok ? true : (result.message ?? false);
       }}
       onFinishHandover={onFinishHandover}
       onRetryLoad={async () => {
