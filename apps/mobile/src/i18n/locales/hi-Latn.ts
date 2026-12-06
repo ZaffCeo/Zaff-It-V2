@@ -455,4 +455,19 @@ export const hiLatn: TranslationDictionary = {
   khNoOrders: 'Abhi koi order nahi.',
   khRefreshA11y: 'Khata refresh karo',
 
+  // Merchant orders queue — Pass 29.
+  moFeedDisconnected: 'Order feed kat gayi',
+  moFeedDisconnectedBody: 'Naye order nahi aa rahe. Dobara koshish karo taaki taiyari ka time na chhoote.',
+  moRetryConnection: 'Dobara jodo',
+  moLiveOrdersTitle: 'Live orders aur taiyari',
+  moIncomingPacking: 'Naye aur pack hote',
+  moNoOrdersTitle: 'Is katar me koi order nahi',
+  moNoOrdersBody: 'Makrana se naye customer order yahan alert ke saath dikhenge.',
+  moAcceptOrder: 'Order accept karo',
+  moStartPacking: 'Packing shuru karo',
+  moMarkReady: 'Rider pickup ke liye taiyar',
+  moSelectRejection: 'Mana karne ka kaaran chuno',
+  moConfirmReject: 'Mana karna pakka karo',
+  moRejectNotePlaceholder: 'Ops/customer ke liye note (optional)...',
+
 };

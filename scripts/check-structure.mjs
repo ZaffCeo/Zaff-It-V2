@@ -390,7 +390,6 @@ const I18N_BUDGET = {
   'screens/merchant/MerchantAdsScreen.tsx': 20,
   'screens/merchant/MerchantDashboardScreen.tsx': 16,
   'screens/merchant/MerchantInventoryScreen.tsx': 11,
-  'screens/merchant/MerchantOrdersScreen.tsx': 13,
   'screens/merchant/MerchantStoreScreen.tsx': 8,
   'screens/rider/RiderDeliveryOtpScreen.tsx': 13,
   'screens/rider/RiderShiftKycScreen.tsx': 6,

@@ -449,4 +449,19 @@ export const mwr: TranslationDictionary = {
   khNoOrders: 'अजे कोई ऑर्डर कोनी।',
   khRefreshA11y: 'खातो रिफ्रेश करो',
 
+  // Merchant orders queue — Pass 29.
+  moFeedDisconnected: 'ऑर्डर फ़ीड कट गी',
+  moFeedDisconnectedBody: 'नवा ऑर्डर कोनी आ रहा। फेर कोशिश करो ताक तैयारी रो टैम नी छूटै।',
+  moRetryConnection: 'फेर जोड़ो',
+  moLiveOrdersTitle: 'लाइव ऑर्डर अर तैयारी',
+  moIncomingPacking: 'नवा अर पैक होंदा',
+  moNoOrdersTitle: 'इ कतार में कोई ऑर्डर कोनी',
+  moNoOrdersBody: 'मकराना सूं नवा ग्राहक ऑर्डर इठै अलर्ट कै साथ दिखसी।',
+  moAcceptOrder: 'ऑर्डर मान लो',
+  moStartPacking: 'पैकिंग चालू करो',
+  moMarkReady: 'राइडर पिकअप तैयार',
+  moSelectRejection: 'मना करण रो कारण चुणो',
+  moConfirmReject: 'मना करणो पक्को करो',
+  moRejectNotePlaceholder: 'ऑप्स/ग्राहक खातर नोट (वैकल्पिक)...',
+
 };

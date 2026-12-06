@@ -449,4 +449,19 @@ export const hi: TranslationDictionary = {
   khNoOrders: 'अभी कोई ऑर्डर नहीं।',
   khRefreshA11y: 'खाता रिफ्रेश करें',
 
+  // Merchant orders queue — Pass 29.
+  moFeedDisconnected: 'ऑर्डर फ़ीड कट गई',
+  moFeedDisconnectedBody: 'नए ऑर्डर नहीं आ पा रहे। दोबारा कोशिश करें ताकि तैयारी का समय न छूटे।',
+  moRetryConnection: 'दोबारा जोड़ें',
+  moLiveOrdersTitle: 'लाइव ऑर्डर और तैयारी',
+  moIncomingPacking: 'नए और पैक होते',
+  moNoOrdersTitle: 'इस कतार में कोई ऑर्डर नहीं',
+  moNoOrdersBody: 'मकराना से नए ग्राहक ऑर्डर यहाँ अलर्ट के साथ दिखेंगे।',
+  moAcceptOrder: 'ऑर्डर स्वीकारें',
+  moStartPacking: 'पैकिंग शुरू करें',
+  moMarkReady: 'राइडर पिकअप के लिए तैयार',
+  moSelectRejection: 'मना करने का कारण चुनें',
+  moConfirmReject: 'मना करना पक्का करें',
+  moRejectNotePlaceholder: 'ऑप्स/ग्राहक के लिए नोट (वैकल्पिक)...',
+
 };

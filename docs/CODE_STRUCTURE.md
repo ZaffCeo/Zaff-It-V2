@@ -635,6 +635,29 @@ ka, i18n ka nahi) aur `MerchantKhataCard` bhi match ho gaya. Guard ko
 `I18N_BUDGET` block me scope karna pada. **Guard bhi test hota hai.**
 
 ---
+## 3.21 Merchant flow localise karte waqt do pattern (Pass 29)
+
+`MerchantOrdersScreen` 13 → 0. Do cheezein dobara aayin, dono general hain:
+
+**1. Presentational view ko dictionary prop se do, store se nahi.**
+`MerchantOrdersView` jaan-boojh kar "dumb" hai (props se sab kuch, test/storybook
+ke liye). Usme `useAppStore((s) => s.language)` daalna aasan hota, par uska matlab
+hota view ab provider ke bina test nahi ho sakti. Isliye `t` **prop** bana:
+
+```ts
+t: ReturnType<typeof getTranslation>;   // interface me
+<MerchantOrdersView t={t} … />          // screen pass karta hai
+```
+
+Yahi shape `PersonaWorkspace` me bhi hai. **Rule:** jo component "presentational"
+kaha gaya hai, wo store nahi padhega — dictionary upar se aayegi.
+
+**2. `ReturnType<typeof getTranslation>` hi type hai, koi `Translation` export nahi.**
+`types.ts` me `TranslationDictionary` aur `UiTranslation` hain, par screen ko
+chahiye resolved dictionary. Import guess mat karo (`Translation` exist nahi karta
+— tsc ne pakda), `ReturnType<typeof getTranslation>` use karo.
+
+---
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:

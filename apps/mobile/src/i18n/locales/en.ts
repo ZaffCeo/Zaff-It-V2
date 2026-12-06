@@ -454,4 +454,19 @@ export const en: TranslationDictionary = {
   khNoOrders: 'No orders yet.',
   khRefreshA11y: 'Refresh khata ledger',
 
+  // Merchant orders queue — Pass 29.
+  moFeedDisconnected: 'Orders Feed Disconnected',
+  moFeedDisconnectedBody: 'Could not fetch incoming orders. Retry to avoid missing prep SLAs.',
+  moRetryConnection: 'Retry Connection',
+  moLiveOrdersTitle: 'Live Orders & Prep',
+  moIncomingPacking: 'Incoming & Packing',
+  moNoOrdersTitle: 'No Orders in This Queue',
+  moNoOrdersBody: 'New customer orders from Makrana will appear here with an alert.',
+  moAcceptOrder: 'Accept Order',
+  moStartPacking: 'Start Packing',
+  moMarkReady: 'Mark Ready for Rider Pickup',
+  moSelectRejection: 'Select Rejection Reason',
+  moConfirmReject: 'Confirm Reject',
+  moRejectNotePlaceholder: 'Optional note for ops/customer...',
+
 };
