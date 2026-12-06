@@ -34,8 +34,8 @@ const healthy = {
   verdict: 'key accepted by Fast2SMS',
 };
 
-test('a fully healthy probe is the only thing reported as clean', () => {
-  assert.match(verdictFor(healthy), /^Configuration is clean/);
+test('a healthy probe with an accepted last attempt is reported as clean', () => {
+  assert.match(verdictFor({ ...healthy, recentAttempts: [{ outcome: 'sent' }] }), /accepted by Fast2SMS/);
 });
 
 test('a probe that never reached Fast2SMS is inconclusive, not clean', () => {
@@ -99,7 +99,93 @@ test('route=otp without a template is caught before it reaches DLT', () => {
   assert.match(verdict, /FAST2SMS_OTP_TEMPLATE/);
 });
 
-test('the docstring keeps the accepted route honest', () => {
+/**
+ * The ledger is what turns this from a config checker into a diagnosis. A clean
+ * configuration plus a failing OTP is the actual reported situation, so "clean"
+ * alone is not an acceptable answer any more.
+ */
+test('an empty ledger is reported as no record, not as proof', () => {
+  const verdict = verdictFor({ ...healthy, recentAttempts: [], ledgerAvailable: true });
+  /**
+   * Ledger writes are best-effort and retention is 7 days, so "never reached the
+   * function" is a claim the data cannot support. The honest phrasing is "no
+   * attempt recorded", and the cause stays open.
+   */
+  assert.match(verdict, /no attempt has been RECORDED/);
+  assert.match(verdict, /not proof/i);
+  assert.doesNotMatch(verdict, /never reached the function/, 'that is a claim from missing evidence');
+});
+
+test('an unreadable ledger is inconclusive, never "nothing arrived"', () => {
+  const verdict = verdictFor({ ...healthy, recentAttempts: [], ledgerAvailable: false, ledgerUnavailableReason: 'ledger read failed (HTTP 503)' });
+  assert.match(verdict, /could not be read/);
+  assert.match(verdict, /unavailable, not empty/);
+  assert.doesNotMatch(verdict, /no attempt has been RECORDED/, 'a failed read is not a finding');
+});
+
+test('a read-error row is not counted as an attempt', () => {
+  const verdict = verdictFor({
+    ...healthy,
+    recentAttempts: [{ error: 'ledger unreachable' }],
+    ledgerAvailable: true,
+  });
+  assert.match(verdict, /could not be read/);
+  assert.doesNotMatch(verdict, /unknown/, 'an error row must not reach the generic branch');
+});
+
+test('a signature failure is named as ours, with the fix', () => {
+  const verdict = verdictFor({
+    ...healthy,
+    recentAttempts: [{ outcome: 'signature_failed', upstream_reason: 'Invalid signature' }],
+  });
+  assert.match(verdict, /SIGNATURE VERIFICATION/);
+  assert.match(verdict, /Fast2SMS was never called/);
+  /**
+   * The endpoint is unauthenticated by design, so a bad-signature row proves only
+   * that SOMETHING signed wrong — not that Auth did. The verdict must not assert a
+   * mismatch it cannot see, or it will have an operator rotate a working secret.
+   */
+  assert.match(verdict, /does not record who sent it/);
+  assert.match(verdict, /if it was Auth/i);
+  assert.doesNotMatch(verdict, /re-copy/, 'never command a secret change from this row alone');
+});
+
+test('a rejected attempt surfaces Fast2SMS own reason', () => {
+  const verdict = verdictFor({
+    ...healthy,
+    recentAttempts: [{ outcome: 'rejected', upstream_reason: 'sender id not approved' }],
+  });
+  assert.match(verdict, /rejected by Fast2SMS/);
+  assert.match(verdict, /sender id not approved/);
+});
+
+test('an accepted attempt points at delivery, but only for that attempt', () => {
+  const verdict = verdictFor({ ...healthy, recentAttempts: [{ outcome: 'sent' }] });
+  assert.match(verdict, /RECORDED attempt was accepted/);
+  assert.match(verdict, /Pending SMS/, 'acceptance must point at the delivery report');
+  assert.match(verdict, /DLT/, 'and at the only reliable Indian route');
+  // A config change after that row is invisible here.
+  assert.match(verdict, /not the current configuration/);
+  assert.match(verdict, /fresh OTP/);
+});
+
+test('the live dry-run setting is named before any history is consulted', () => {
+  const verdict = verdictFor({ ...healthy, dryRun: true, recentAttempts: [{ outcome: 'sent' }] });
+  assert.match(verdict, /SEND_SMS_DRY_RUN/, 'a live setting outranks whatever the last row says');
+});
+
+test('a historical dry-run row does not send you to unset an already-unset setting', () => {
+  const verdict = verdictFor({ ...healthy, dryRun: false, recentAttempts: [{ outcome: 'dry_run' }] });
+  assert.match(verdict, /predates/);
+  assert.doesNotMatch(verdict, /unset it/, 'nothing is left to unset');
+  assert.match(verdict, /fresh OTP/, 'the remedy is a new attempt, not a config change');
+});
+
+test('a valid config with no history still points at the send test', () => {
   // route=q is what the live config uses; it must stay reachable, not "fixed".
-  assert.match(verdictFor(healthy), /--send/, 'a clean config must still point at the send test');
+  assert.match(
+    verdictFor({ ...healthy, recentAttempts: [], ledgerAvailable: true }),
+    /--send/,
+    'a valid config must still point at the send test',
+  );
 });
