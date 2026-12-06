@@ -24,11 +24,11 @@
 # optional repository VARIABLE `SUPABASE_PROJECT_REF` overrides it if the
 # functions should go somewhere other than the app's own project.
 #
-# The production ref itself is deliberately not written in this file. semgrep's
-# p/secrets ruleset flags a Supabase project ref as a high-entropy credential
-# (it is letters and digits with no separator, and the rule cannot tell it from a
-# key), and a workflow that cannot pass the security gate is worse than one that
-# reads its target from configuration. Set the variable once, in the repository.
+# The production ref itself is deliberately not written in this file as a
+# literal: semgrep's p/secrets ruleset flags a bare ref-shaped string as a
+# high-entropy credential (it is letters and digits with no separator, and the
+# rule cannot tell it from a key), and a workflow that cannot pass the security
+# gate is worse than one that reads its target from configuration.
 #
 # ## Why the shared folder is checked, not just the entry file
 #
