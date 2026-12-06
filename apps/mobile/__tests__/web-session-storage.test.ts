@@ -121,7 +121,16 @@ test('native still keeps tokens in the platform keystore', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Behaviour, not source patterns. The factory takes its storage, so a refused
+// Behaviour, not source patterns. Verified by mutation: each of these fails if
+// the store regresses to a version it has actually shipped.
+//
+//   mirror survives a successful write   -> the cross-tab test fails
+//   getItem returns null before the mirror -> 2 tests fail (Safari private mode
+//                                            and the same-tab read-back)
+//   removeItem leaves persistence alone   -> 2 tests fail
+//
+// That is the property the source regexes never had: they passed against every
+// broken version above. The factory takes its storage, so a refused
 // write and a second tab are ordinary inputs.
 // ---------------------------------------------------------------------------
 
@@ -154,20 +163,38 @@ test('a sign-out in another tab cannot be undone by this tab\'s mirror', async (
   const tabA = createWebStore(shared);
   const tabB = createWebStore(shared);
 
-  tabA.setItem('sb-session', 'token');
-  assert.equal(tabB.getItem('sb-session'), 'token', 'both tabs see the session');
+  // Both tabs write, and B writes LAST — so B's own mirror is the one that could
+  // betray it. If a successful write left anything in the mirror, A's removeItem
+  // would clear A's mirror but not B's, and B would hand the token back.
+  tabA.setItem('sb-session', 'token-a');
+  tabB.setItem('sb-session', 'token-b');
+  assert.equal(tabB.getItem('sb-session'), 'token-b', 'B sees its own write');
 
   tabA.removeItem('sb-session');
-  // Tab B never had a mirror to fall back to, because its write succeeded.
   assert.equal(tabB.getItem('sb-session'), null, 'the revoked session must not come back');
 });
 
-test('removeItem clears both the mirror and persistence', async () => {
+test('removeItem clears the mirror when storage is blocked', async () => {
   const { createWebStore } = await import('../src/core/api/webSessionStore.ts');
   const storage = fakeStorage({ blocked: true });
   const store = createWebStore(storage);
 
   store.setItem('sb-session', 'token');
   store.removeItem('sb-session');
+  assert.equal(store.getItem('sb-session'), null);
+});
+
+test('removeItem clears persistence when storage works', async () => {
+  const { createWebStore } = await import('../src/core/api/webSessionStore.ts');
+  // Unblocked on purpose: the blocked case above cannot see a broken persistent
+  // removal, because nothing was ever written to persistence to remove.
+  const storage = fakeStorage();
+  const store = createWebStore(storage);
+
+  store.setItem('sb-session', 'token');
+  assert.equal(storage.getItem('sb-session'), 'token', 'it was written');
+
+  store.removeItem('sb-session');
+  assert.equal(storage.getItem('sb-session'), null, 'the persisted copy must be gone too');
   assert.equal(store.getItem('sb-session'), null);
 });
