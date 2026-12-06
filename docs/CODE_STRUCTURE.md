@@ -535,6 +535,35 @@ move hui, ek khaali re-export shim thi).
 
 ---
 
+## 3.18 Extract karo, redecorate mat karo (Pass 25)
+
+`AddressBookScreen` 799 lines ka tha, aur usme add-address modal **304 lines** —
+app ka sabse bada bacha hua modal. Ab wo `AddAddressModal.tsx` me hai, screen 498.
+
+**Ek galti jo pakdi gai, aur isi liye section bana:** maine pehle wo modal
+**scratch se** likh diya. Usme `styles.labelRow` aur `styles.saveBtn` use kiye —
+**dono exist hi nahi karte** — "Makrana Serviceable" badge aur split city/pincode
+row chhod diye, aur kuch strings badal diye. TypeScript ne pakad liya, par asli
+baat ye thi: **refactor code ko move kar sakta hai, sajā nahi sakta.**
+
+Doosri koshish **verbatim** thi: JSX ko script se copy kiya, sirf re-indent kiya,
+aur sirf *identifiers* ko props se replace kiya (`searchQuery` → `query`,
+`applyNewLabel` → `form.setLabel`, …). Koi markup, style key, colour ya string
+dobara type nahi hui.
+
+**Verification (haath se maan lena kaafi nahi tha):**
+
+- naye file ke **saare** `styles.*` keys `addressBookStyles.ts` me maujood hain —
+  **0 missing**.
+- naye file ka har string original me maujood hai — sirf 2 "naye" mile aur wo
+  dono docblock ke andar the, code me nahi.
+- `tsc` clean, aur baaki saare gates.
+
+**State screen me hi rahi:** 18 `useState`, geocode edge-function call, aur
+`handleSaveNewAddress()` — kyunki form wahi store likhta hai jo list padhti hai.
+
+---
+
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:
