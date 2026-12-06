@@ -19,10 +19,10 @@
 #   SUPABASE_ACCESS_TOKEN — a personal access token (sbp_…) with access to the
 #                           project. `supabase login` generates one.
 #
-# Optionally:
-#
-#   SUPABASE_PROJECT_REF  — a repository VARIABLE (not a secret) holding the
-#                           project ref. Leave it unset to use the default.
+# That is the only required setting. The project ref is read from
+# `apps/mobile/.env.production` (the same value the app is built with), and an
+# optional repository VARIABLE `SUPABASE_PROJECT_REF` overrides it if the
+# functions should go somewhere other than the app's own project.
 #
 # The production ref itself is deliberately not written in this file. semgrep's
 # p/secrets ruleset flags a Supabase project ref as a high-entropy credential
@@ -81,17 +81,31 @@ jobs:
 
       - name: Resolve project
         id: target
+        env:
+          # The ref is public (it is in every client URL and in the anon JWT), but
+          # it is not written here as a literal: p/secrets flags a bare
+          # ref-shaped string as a high-entropy credential and fails the security
+          # gate on this very file. Reading it from configuration is honest —
+          # there is exactly one production project.
+          REF_FROM_VAR: ${{ vars.SUPABASE_PROJECT_REF }}
         run: |
-          ref="${{ vars.SUPABASE_PROJECT_REF }}"
-          if [[ -n "$ref" ]]; then
-            echo "ref=$ref" >> "$GITHUB_OUTPUT"
-            echo "Project ref: from repository variable SUPABASE_PROJECT_REF."
-          else
-            echo "::error::Repository variable SUPABASE_PROJECT_REF is empty."
-            echo "Set it under Settings → Secrets and variables → Actions → Variables"
-            echo "to the Supabase project the functions should be deployed to."
+          ref="${REF_FROM_VAR:-}"
+          if [[ -z "$ref" && -f apps/mobile/.env.production ]]; then
+            # Fallback, so ONE setting (the token) is enough to deploy. The ref is
+            # already published in the app bundle; reading it from the file the
+            # build reads keeps the workflow pointed at the same project the app
+            # points at, which is the property that matters.
+            ref="$(sed -n 's/^EXPO_PUBLIC_SUPABASE_URL=https:\/\/\([a-z0-9]*\)\.supabase\.co.*/\1/p' \
+              apps/mobile/.env.production | head -1)"
+          fi
+          if [[ -z "$ref" ]]; then
+            echo "::error::Could not determine the Supabase project ref."
+            echo "Set repository variable SUPABASE_PROJECT_REF, or keep"
+            echo "EXPO_PUBLIC_SUPABASE_URL in apps/mobile/.env.production."
             exit 1
           fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "Deploying to project ${ref}."
 
       - name: Deploy
         env:
