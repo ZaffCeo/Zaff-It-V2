@@ -25,23 +25,51 @@ const SUPABASE_ANON_KEY_VALUE =
  */
 const isWeb = Platform.OS === 'web';
 
+/**
+ * In-tab fallback for when the browser refuses `localStorage` (Safari private
+ * mode, "block all cookies", an iframe with storage partitioned away).
+ *
+ * Without this the session is written nowhere at all: the login succeeds, the
+ * write silently fails, and the very next read — in the same tab, milliseconds
+ * later — returns null. That is a login that appears to work and then dumps the
+ * user on the sign-in screen with nothing in the console.
+ *
+ * A Map keeps the session alive for the life of the tab. It will not survive a
+ * reload, which is honest: persistence was not available.
+ */
+const memoryStore = new Map<string, string>();
+
+let storageBlocked = false;
+
+/**
+ * True when the browser refused persistent storage and the session lives only in
+ * this tab. Nothing in the app needs to branch on it yet, but the login screen
+ * will want it ("you will be signed out when you close this tab") and a silent
+ * boolean is how the original bug stayed invisible.
+ */
+export const isWebStorageBlocked = (): boolean => storageBlocked;
+
 const webStore = {
   getItem: (key: string): string | null => {
     try {
-      return globalThis.localStorage?.getItem(key) ?? null;
+      const stored = globalThis.localStorage?.getItem(key);
+      if (stored != null) return stored;
     } catch {
-      // Private mode / storage disabled: no persistence, but no crash either.
-      return null;
+      storageBlocked = true;
     }
+    return memoryStore.get(key) ?? null;
   },
   setItem: (key: string, value: string): void => {
+    memoryStore.set(key, value);
     try {
       globalThis.localStorage?.setItem(key, value);
     } catch {
-      /* quota or private mode — session stays in memory for this tab */
+      // Persistence unavailable — the Map above carries this tab.
+      storageBlocked = true;
     }
   },
   removeItem: (key: string): void => {
+    memoryStore.delete(key);
     try {
       globalThis.localStorage?.removeItem(key);
     } catch {

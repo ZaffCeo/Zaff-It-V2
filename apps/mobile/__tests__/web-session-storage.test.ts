@@ -44,6 +44,20 @@ test('the web build persists its session (SecureStore has no web implementation)
   );
 });
 
+test('a browser that blocks storage still keeps the session for the tab', () => {
+  // The memory fallback is the difference between "login works, reload loses it"
+  // and "login never works at all". Safari private mode and 'block all cookies'
+  // both throw on setItem.
+  assert.match(source, /memoryStore\.set\(/, 'setItem must write to the in-memory Map');
+  assert.match(source, /memoryStore\.get\(/, 'getItem must fall back to the in-memory Map');
+  assert.match(source, /memoryStore\.delete\(/, 'removeItem must clear the in-memory Map');
+  assert.match(
+    source,
+    /isWebStorageBlocked/,
+    'the blocked state must be observable — a silent boolean is how this bug hid',
+  );
+});
+
 test('native still keeps tokens in the platform keystore', () => {
   assert.match(source, /expo-secure-store/, 'native must keep using SecureStore — encrypted at rest');
   assert.match(
