@@ -49,6 +49,7 @@ import {
 } from '../_shared/permissions.ts';
 import { pickJoke, mayJoke, greetingFor } from '../_shared/content.ts';
 import { SlidingWindowLimiter } from '../_shared/rateLimit.ts';
+import { providerOrder } from '../_shared/freeTier.ts';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -463,7 +464,12 @@ function buildProviders(): AIProvider[] {
       ),
     );
   }
-  const order = [CFG.defaultProvider, 'gemini', 'groq', 'openrouter'];
+  /*
+   * Order comes from `_shared/freeTier.ts` so the reason a cheap greeting goes
+   * to Flash-Lite (25x the daily headroom) lives next to the numbers it is
+   * based on, instead of in a literal here.
+   */
+  const order = [CFG.defaultProvider, ...providerOrder('quality')];
   out.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
   return out;
 }
