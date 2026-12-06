@@ -429,4 +429,21 @@ export const en: TranslationDictionary = {
   vipCoinLabel: 'ZaffCoin',
   vipRunnerLabel: 'Dispatch runner',
 
+  // Persona workspace — Pass 27 (the file I created in pass 15 still had 9 English strings).
+  perCustomerTitle: 'Customer / Personal Mode',
+  perCustomerDesc: 'Daily groceries and errands from Makrana stores in 25–30 minutes — Zaff Kwick delivery, doorstep riders and Request-It errands.',
+  perMerchantTitle: 'Business and store partner',
+  perMerchantSwitch: 'Switch in the merchant app',
+  perMerchantPending: 'Store setup pending — add your details in the Store tab.',
+  perRiderTitle: 'Delivery Partner / Rider',
+  perRiderDesc: 'Handle trip dispatches, per-drop incentives and COD vault reconciliation.',
+  perRiderSwitch: 'Switch in rider mode',
+  perAdminTitle: 'Admin Control Tower',
+  perAdminDesc: 'Approvals, payouts and the full city console.',
+  perAdminSwitch: 'Open admin console',
+  perActive: 'CURRENTLY ACTIVE',
+  perVerified: 'Verified',
+  perOpen: 'OPEN',
+  perClosed: 'CLOSED',
+
 };

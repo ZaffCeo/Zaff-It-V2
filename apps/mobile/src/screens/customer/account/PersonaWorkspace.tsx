@@ -49,14 +49,14 @@ interface PersonaContext {
   store: { name: string; isOpen: boolean; opensAt: string; closesAt: string } | null;
 }
 
-const PERSONAS: PersonaCardSpec[] = [
+const personas = (t: ReturnType<typeof getTranslation>): PersonaCardSpec[] => [
   {
     role: 'customer',
     icon: 'home-outline',
     iconColor: '', // filled in from the surface at render time
-    title: 'Customer / Personal Mode',
+    title: t.perCustomerTitle,
     description:
-      'Daily groceries and errands from Makrana stores in 25–30 minutes — Zaff Kwick delivery, doorstep riders and Request-It errands.',
+      t.perCustomerDesc,
     switchLabel: null,
     accent: {
       active: BRAND_COLORS.electricGreenSurface,
@@ -70,7 +70,7 @@ const PERSONAS: PersonaCardSpec[] = [
     role: 'merchant',
     icon: 'storefront-outline',
     iconColor: BRAND_COLORS.goldenYellow,
-    title: 'Business and store partner',
+    title: t.perMerchantTitle,
     /**
      * The merchant card is the only one that shows live data — the store name and
      * whether it is open right now. It also has a *second* sub-line (the verified
@@ -78,11 +78,11 @@ const PERSONAS: PersonaCardSpec[] = [
      */
     description: ({ store }) =>
       store
-        ? `${store.name} · ${store.isOpen ? 'OPEN' : 'CLOSED'}${
+        ? `${store.name} · ${store.isOpen ? t.perOpen : t.perClosed}${
             store.opensAt && store.closesAt ? ` · ${store.opensAt}–${store.closesAt}` : ''
           }`
-        : 'Store setup pending — add your details in the Store tab.',
-    switchLabel: 'Switch in the merchant app',
+        : t.perMerchantPending,
+    switchLabel: t.perMerchantSwitch,
     accent: {
       active: BRAND_COLORS.goldSoft,
       border: BRAND_COLORS.goldBorder,
@@ -95,9 +95,9 @@ const PERSONAS: PersonaCardSpec[] = [
     role: 'rider',
     icon: 'bicycle-outline',
     iconColor: '',
-    title: 'Delivery Partner / Rider',
-    description: 'Handle trip dispatches, per-drop incentives and COD vault reconciliation.',
-    switchLabel: 'Switch in rider mode',
+    title: t.perRiderTitle,
+    description: t.perRiderDesc,
+    switchLabel: t.perRiderSwitch,
     accent: {
       active: BRAND_COLORS.electricGreenSurface,
       border: BRAND_COLORS.electricGreen,
@@ -110,9 +110,9 @@ const PERSONAS: PersonaCardSpec[] = [
     role: 'admin',
     icon: 'shield-checkmark-outline',
     iconColor: '',
-    title: 'Admin Control Tower',
-    description: 'Approvals, payouts and the full city console.',
-    switchLabel: 'Open admin console',
+    title: t.perAdminTitle,
+    description: t.perAdminDesc,
+    switchLabel: t.perAdminSwitch,
     accent: {
       active: BRAND_COLORS.electricGreenSurface,
       border: BRAND_COLORS.electricGreen,
@@ -123,8 +123,12 @@ const PERSONAS: PersonaCardSpec[] = [
   },
 ];
 
+import type { getTranslation } from '@/i18n';
+
 interface Props {
   mode: ChromeMode;
+  /** The active dictionary — the cards are data, their words are the customer's. */
+  t: ReturnType<typeof getTranslation>;
   /** Roles the signed-in account actually holds. The customer card ignores it. */
   heldRoles: readonly string[];
   activeRole: PersonaRole;
@@ -143,6 +147,7 @@ interface Props {
 
 export const PersonaWorkspace: React.FC<Props> = ({
   mode,
+  t,
   heldRoles,
   activeRole,
   onSwitch,
@@ -156,7 +161,7 @@ export const PersonaWorkspace: React.FC<Props> = ({
     <SectionCard mode={mode} style={styles.groupCard}>
       <Text style={[styles.groupTitle, { color: surface.textMuted }]}>PERSONA WORKSPACE</Text>
 
-      {PERSONAS.map((p) => {
+      {personas(t).map((p) => {
         // The customer persona is always shown; the rest only if actually held.
         if (p.role !== 'customer' && !heldRoles.includes(p.role)) return null;
         const isActive = activeRole === p.role;
@@ -187,14 +192,14 @@ export const PersonaWorkspace: React.FC<Props> = ({
                   <View style={[styles.activePill, { backgroundColor: p.accent.pill }]}>
                     <Ionicons name="checkmark" size={11} color={p.accent.pillText} />
                     <Text style={[styles.activePillText, { color: p.accent.pillText }]}>
-                      CURRENTLY ACTIVE
+                      {t.perActive}
                     </Text>
                   </View>
                 ) : p.role === 'merchant' ? (
                   /* Only the merchant card carries a sub-line when it is not active:
                      the verified business name. */
                   <Text style={[styles.personaSub, { color: surface.textSecondary }]}>
-                    {merchantName ?? 'Verified'}
+                    {merchantName ?? t.perVerified}
                   </Text>
                 ) : null}
               </View>

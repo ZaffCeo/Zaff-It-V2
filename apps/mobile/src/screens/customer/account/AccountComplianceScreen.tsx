@@ -15,20 +15,19 @@ import type { CustomerStackParamList } from '@/navigation/types';
 import { Ionicons } from '@expo/vector-icons';
 import {
   BRAND_COLORS,
-  BRAND_GRADIENTS,
   STATUS_COLORS,
   SURFACE_CREAM,
 } from '@zaff-it/shared/tokens';
 
 import { styles } from './styles';
 import { PersonaWorkspace } from './PersonaWorkspace';
+import { MerchantRecruitBanner } from './MerchantRecruitBanner';
 import { DeleteAccountModal } from './DeleteAccountModal';
 import { LegalModal } from './LegalModal';
 import { NameEditorModal } from './NameEditorModal';
 import { ZaffIdCard } from './ZaffIdCard';
 import { usePasskeys } from '@/features/customer/hooks/usePasskeys';
 import { useProfileName } from '@/features/customer/hooks/useProfileName';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useAppStore } from '@/store/useAppStore';
 import {
   getTranslation,
@@ -836,9 +835,10 @@ export const AccountComplianceScreen: React.FC = () => {
           </View>
         </SectionCard>
 
-        {/* ── Persona workspace (earned roles only) ────────────────── */}
+        {/* ── Persona workspace (earned roles only) ── */}
         <PersonaWorkspace
           mode={mode}
+          t={t}
           heldRoles={myRoles}
           activeRole={role}
           onSwitch={setRole}
@@ -847,29 +847,9 @@ export const AccountComplianceScreen: React.FC = () => {
           surface={surface}
         />
 
-        {/* ── Business banner (no merchant persona yet) ─────────────── */}
+        {/* ── Business banner (no merchant persona yet) ── */}
         {!myRoles.includes('merchant') && (
-          <LinearGradient
-            colors={[...BRAND_GRADIENTS.goldWarm]}
-            style={styles.bizBanner}
-          >
-            <View style={styles.bizTopRow}>
-              <Ionicons name="business-outline" size={22} color={BRAND_COLORS.charcoalBlack} />
-              <Text style={styles.bizTitle}>Do you run a shop or a service?</Text>
-            </View>
-            <Text style={styles.bizSub}>
-              Connect to Zaff-It to take live orders, put your store on the 25–30 minute delivery network and start earning today.
-            </Text>
-            <Pressable
-              onPress={() => navigation.navigate('MerchantRegister')}
-              accessibilityRole="button"
-              style={styles.bizCta}
-            >
-              <Ionicons name="rocket-outline" size={16} color={BRAND_COLORS.goldenYellow} />
-              <Text style={styles.bizCtaText}>Become a merchant or seller — register</Text>
-              <Ionicons name="arrow-forward" size={15} color={BRAND_COLORS.goldenYellow} />
-            </Pressable>
-          </LinearGradient>
+          <MerchantRecruitBanner onRegister={() => navigation.navigate('MerchantRegister')} />
         )}
 
         {/* ── Legal & safety (premium, detailed) ───────────────────── */}

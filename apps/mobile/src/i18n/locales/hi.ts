@@ -424,4 +424,21 @@ export const hi: TranslationDictionary = {
   vipCoinLabel: 'ZaffCoin',
   vipRunnerLabel: 'रनर भेजें',
 
+  // Persona workspace — Pass 27 (the file I created in pass 15 still had 9 English strings).
+  perCustomerTitle: 'ग्राहक / पर्सनल मोड',
+  perCustomerDesc: 'मकराना की दुकानों से रोज़ का किराना और छोटे काम 25–30 मिनट में — Zaff Kwick डिलीवरी, घर तक राइडर और Request-It काम।',
+  perMerchantTitle: 'व्यापार और दुकान पार्टनर',
+  perMerchantSwitch: 'मर्चेंट ऐप में स्विच करें',
+  perMerchantPending: 'दुकान सेटअप बाकी — Store टैब में जानकारी भरें।',
+  perRiderTitle: 'डिलीवरी पार्टनर / राइडर',
+  perRiderDesc: 'ट्रिप डिस्पैच, प्रति-ड्रॉप इंसेंटिव और COD वॉल्ट मिलान संभालें।',
+  perRiderSwitch: 'राइडर मोड में स्विच करें',
+  perAdminTitle: 'एडमिन कंट्रोल टावर',
+  perAdminDesc: 'अप्रूवल, पेआउट और पूरा सिटी कंसोल।',
+  perAdminSwitch: 'एडमिन कंसोल खोलें',
+  perActive: 'अभी सक्रिय',
+  perVerified: 'सत्यापित',
+  perOpen: 'खुली',
+  perClosed: 'बंद',
+
 };

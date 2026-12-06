@@ -112,7 +112,8 @@ for (const f of files) {
 const SCREEN_LINE_BUDGET = {
   // pass 3: three modals out (1367 -> 1200); pass 5: ZaffIdCard out (1200 -> 1146)
   // pass 15: persona cards -> PersonaWorkspace (1146 -> 971)
-  'screens/customer/account/AccountComplianceScreen.tsx': 971,
+  // pass 27: merchant-recruit banner extracted (971 -> 953)
+  'screens/customer/account/AccountComplianceScreen.tsx': 951,
   // pass 5: PaymentSelector + ForgotRail out (1197 -> 1051)
   'screens/customer/cart/CartCheckoutScreen.tsx': 1051,
   // pass 6: ParchiSheet modal out (1181 -> 918)
@@ -340,8 +341,9 @@ const I18N_BUDGET = {
   'screens/admin/AdminMerchantsScreen.tsx': 2,
   'screens/admin/AdminOpsBoardScreen.tsx': 20,
   'screens/admin/CatalogReviewScreen.tsx': 2,
-  'screens/customer/account/AccountComplianceScreen.tsx': 8,
-  'screens/customer/account/PersonaWorkspace.tsx': 9,
+  'screens/customer/account/AccountComplianceScreen.tsx': 7,
+  'screens/customer/account/MerchantRecruitBanner.tsx': 2,
+  'screens/customer/account/PersonaWorkspace.tsx': 0, // pass 27: 9 -> 0, dictionary keys
   // pass 16: mission copy is a data list inside the screen now, and the wider
   // audit sees it — these four were always hardcoded, just never counted.
   'screens/customer/account/WalletScreen.tsx': 4,
@@ -396,7 +398,7 @@ const I18N_BUDGET = {
   'screens/rider/RiderTasksScreen.tsx': 11,
   'shared/ui/CoreKit.tsx': 2,
   'core/auth/emailOtpErrors.ts': 4,
-  'features/catalogue/categoryMeta.ts': 16,
+  'features/catalogue/categoryMeta.ts': 1, // pass 27: 16 -> 1 (titleKey fallbacks are not debt; the 1 is the dormant Request-It tile)
   'features/customer/hooks/useOrderReturn.ts': 5,
   'features/home/homeData.ts': 4,
   'features/rider/hooks/useRiderHandover.ts': 4,

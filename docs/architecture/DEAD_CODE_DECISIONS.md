@@ -25,6 +25,47 @@ it is **superseded by a design decision**, and keeping the file invites someone
 to wire it up again and re-introduce the exact defect. The reasoning lives on in
 the two comments in `ZaffTabBar.tsx` where the component used to render.
 
+## Found while auditing i18n (pass 27) — kept, not deleted
+
+### `CategoryGrid`'s `RequestItCard` + `showRequestIt` / `onRequestIt`
+
+`CategoryGrid` can render a special "Request-It" tile, but **no caller ever sets
+`showRequestIt`** and nobody passes `onRequestIt`. The only two call sites
+(`ShopByCategoryScreen`, `HomeHeader`) leave both off, and `HomeHeader` carries a
+comment explaining why it should stay off:
+
+> *"No Request-It card here. Home already has a dedicated Request-It door further
+> down (the concierge card), and the tile would make the grid nine cards."*
+
+So the tile is a **dormant code path**, not forgotten code: the grid keeps the
+ability, and the product decision is to not use it yet. `ShopByCategoryScreen` may
+want it later — its own comment says the tile "is the only door" on that screen.
+
+**Why it is recorded:** it is the one place the i18n audit still reports a string
+(`'Request-It'` in `categoryMeta.ts`). Translating it now would mean adding a
+dictionary key for a tile nobody renders; deleting the tile would remove a
+capability the grid documents. Neither is right while the path is dormant, so the
+string stays and this note exists so the next person does not "fix" it blindly.
+
+**If you decide to show the tile**, the change is three lines: pass `showRequestIt`,
+pass `onRequestIt`, and add a `catRequestIt` dictionary key — the grid already
+accepts a translated label through `t`.
+
+### `DELIVERY_TIER_META`'s `title` / `badge` / `blurb`
+
+Also found by the same audit. Those three fields are **never read**: the tier
+panel in `ShopByCategoryScreen` takes its name, promise and badge from the
+dictionary (`tierKwick`, `tierKwickBadge`, `tierKwickBlurb`, …). Only `id` and
+`icon` are used, to pair the panel with the right tier.
+
+So the English copy in `DELIVERY_TIER_META` is a **stale duplicate** of strings
+that live, correctly translated, in all four dictionaries — not a missing
+translation. It is left as-is because removing fields from a published constant is
+a shape change, and the correct cleanup is a one-line PR that nobody needs to
+hurry.
+
+---
+
 ## Promoted out of the list
 
 ### `shared/ui/CoreKit.tsx :: SecondaryButton` and `:: PriceText`
