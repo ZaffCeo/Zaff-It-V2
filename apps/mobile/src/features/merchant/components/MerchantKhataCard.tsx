@@ -1,3 +1,5 @@
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Pressable,
@@ -33,6 +35,7 @@ function formatPaise(paise: number): string {
 
 /** "Today ledger" — live merchant day summary backed by merchant_khata_summary(). */
 export const MerchantKhataCard: React.FC = () => {
+  const t = getTranslation(useAppStore((st) => st.language));
   const [khata, setKhata] = useState<KhataSummary | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -60,13 +63,13 @@ export const MerchantKhataCard: React.FC = () => {
       onPress={load}
       disabled={refreshing}
       accessibilityRole="button"
-      accessibilityLabel="Refresh today's khata"
+      accessibilityLabel={t.mKhRefreshA11y}
       style={styles.card}
     >
       <View style={styles.headerRow}>
         <View style={styles.titleWrap}>
           <Ionicons name="book-outline" size={16} color={BRAND_COLORS.goldenYellow} />
-          <Text style={styles.title}>Today ledger</Text>
+          <Text style={styles.title}>{t.mKhTodayLedger}</Text>
         </View>
         <View style={styles.livePill}>
           <View style={styles.liveDot} />

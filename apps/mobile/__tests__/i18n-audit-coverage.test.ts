@@ -256,3 +256,44 @@ test('every gate is runnable from one command and judged by exit code', () => {
   }
   assert.ok(pkg.includes('"verify"'), 'the verifier is not runnable from npm');
 });
+
+test('the merchant surface has no English left, and every merchant screen reads the language', () => {
+  const budgetSrc = readFileSync(new URL('../../../scripts/check-structure.mjs', import.meta.url), 'utf8');
+  const i18nSrc = budgetSrc.slice(
+    budgetSrc.indexOf('const I18N_BUDGET'),
+    budgetSrc.indexOf('const STYLE_KEYS_DYNAMIC'),
+  );
+
+  // Pass 33 finished the merchant surface: six screens + three dashboard cards.
+  // A shopkeeper reads Marwari; a budget entry here means his screen regressed.
+  const MERCHANT_FILES = [
+    'screens/merchant/MerchantAdsScreen.tsx',
+    'screens/merchant/MerchantDashboardScreen.tsx',
+    'screens/merchant/MerchantInventoryScreen.tsx',
+    'screens/merchant/MerchantStoreScreen.tsx',
+    'screens/merchant/MerchantOrdersScreen.tsx',
+    'screens/merchant/MerchantKhataScreen.tsx',
+    'features/merchant/components/MerchantInsightsCard.tsx',
+    'features/merchant/components/MerchantKhataCard.tsx',
+    'features/merchant/components/MerchantSettlementCard.tsx',
+  ];
+  for (const f of MERCHANT_FILES) {
+    assert.ok(!i18nSrc.includes(`'${f}'`), `${f} got an i18n budget back — the merchant surface was finished`);
+  }
+
+  // The dashboard's three cards used to be pure English at module scope. Two read
+  // the store directly (feature cards), two get `t` as a prop (presentational
+  // views). Either way, the language must be read somewhere.
+  for (const f of ['MerchantInsightsCard', 'MerchantKhataCard', 'MerchantSettlementCard']) {
+    const src = readFileSync(
+      new URL(`../src/features/merchant/components/${f}.tsx`, import.meta.url),
+      'utf8',
+    );
+    assert.ok(src.includes('getTranslation'), `${f} stopped reading the language`);
+  }
+
+  assert.ok(
+    readFileSync(new URL('../../../docs/CODE_STRUCTURE.md', import.meta.url), 'utf8').includes('3.26'),
+    'the merchant-surface pass was not documented',
+  );
+});

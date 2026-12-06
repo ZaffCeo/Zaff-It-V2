@@ -27,6 +27,7 @@ import {
   SectionCard,
   type ChromeMode,
 } from '@/components/Chrome';
+import { getTranslation } from '@/i18n';
 import { styles } from './merchantStoreStyles';
 
 type StoreRow = {
@@ -50,6 +51,7 @@ type StoreRow = {
 type ZoneRow = { id: string; code: string; name: string | null };
 
 export const MerchantStoreScreen: React.FC = () => {
+  const t = getTranslation(useAppStore((st) => st.language));
 
   const navigation = useNavigation<any>();  const colorScheme = useAppStore((s) => s.colorScheme);
   const setRole = useAppStore((s) => s.setRole);
@@ -279,7 +281,7 @@ export const MerchantStoreScreen: React.FC = () => {
           <Pressable
             onPress={() => void loadData()}
             accessibilityRole="button"
-            accessibilityLabel="Refresh stores"
+            accessibilityLabel={t.msRefreshStoresA11y}
             style={[
               styles.refreshBtn,
               { backgroundColor: surface.surface2, borderColor: surface.border },
@@ -294,7 +296,7 @@ export const MerchantStoreScreen: React.FC = () => {
         <Pressable
           onPress={() => setRole('customer')}
           accessibilityRole="button"
-          accessibilityLabel="Switch to customer shopping mode"
+          accessibilityLabel={t.msSwitchA11y}
           style={[
             styles.customerSwitchCard,
             { backgroundColor: surface.surface2, borderColor: BRAND_COLORS.goldBorder },
@@ -303,10 +305,10 @@ export const MerchantStoreScreen: React.FC = () => {
           <Ionicons name="cart-outline" size={18} color={BRAND_COLORS.goldenYellow} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.customerSwitchTitle, { color: surface.textPrimary }]}>
-              Shopping mode
+              {t.msShoppingMode}
             </Text>
             <Text style={[styles.customerSwitchSub, { color: surface.textSecondary }]}>
-              Switch to customer mode to order for yourself
+              {t.msSwitchToCustomerHint}
             </Text>
           </View>
           <Ionicons name="swap-horizontal" size={18} color={BRAND_COLORS.goldenYellow} />
@@ -456,7 +458,7 @@ export const MerchantStoreScreen: React.FC = () => {
 
             <View style={styles.editRow}>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.editLabel, { color: surface.textMuted }]}>Open time</Text>
+                <Text style={[styles.editLabel, { color: surface.textMuted }]}>{t.msOpenTime}</Text>
                 <TextInput
                   value={editForm.opens}
                   onChangeText={(t) => setEditForm((f) => ({ ...f, opens: t }))}
@@ -467,7 +469,7 @@ export const MerchantStoreScreen: React.FC = () => {
                 />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.editLabel, { color: surface.textMuted }]}>Close time</Text>
+                <Text style={[styles.editLabel, { color: surface.textMuted }]}>{t.msCloseTime}</Text>
                 <TextInput
                   value={editForm.closes}
                   onChangeText={(t) => setEditForm((f) => ({ ...f, closes: t }))}
@@ -527,7 +529,7 @@ export const MerchantStoreScreen: React.FC = () => {
               <Pressable
                 onPress={dismissEdit}
                 accessibilityRole="button"
-                accessibilityLabel="Cancel store settings edit"
+                accessibilityLabel={t.msCancelEditA11y}
                 style={[styles.editCancelBtn, { borderColor: surface.border }]}
               >
                 <Text style={[styles.editCancelText, { color: surface.textSecondary }]}>Cancel</Text>
@@ -536,7 +538,7 @@ export const MerchantStoreScreen: React.FC = () => {
                 onPress={() => void saveEdit()}
                 disabled={savingEdit}
                 accessibilityRole="button"
-                accessibilityLabel="Save store settings"
+                accessibilityLabel={t.msSaveSettingsA11y}
                 style={[
                   styles.editSaveBtn,
                   { backgroundColor: BRAND_COLORS.goldenYellow, opacity: savingEdit ? 0.6 : 1 },

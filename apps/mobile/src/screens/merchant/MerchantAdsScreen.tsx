@@ -74,11 +74,23 @@ const STATUS_COLORS: Record<string, string> = {
   out_of_budget: '#FF5A5F',
 };
 
-const FORMATS = [
-  { key: 'search_keyword', label: 'Search Ad', hint: 'Sponsored product in keyword search', icon: 'search' as const },
-  { key: 'sponsored_store', label: 'Sponsored Store', hint: 'Your store in home discovery', icon: 'storefront' as const },
-  { key: 'home_banner', label: 'Home Banner', hint: 'Homepage banner slot (1/2/3)', icon: 'image' as const },
-  { key: 'category_banner', label: 'Category Banner', hint: 'Category page banner', icon: 'grid' as const },
+/**
+ * Built from the dictionary rather than frozen at module scope: a shopkeeper
+ * picking a format should read it in his own language, and the labels are the
+ * first thing he sees. Same shape as `personas(t)` in PersonaWorkspace.
+ */
+type AdFormat = {
+  key: 'search_keyword' | 'sponsored_store' | 'home_banner' | 'category_banner';
+  label: string;
+  hint: string;
+  icon: 'search' | 'storefront' | 'image' | 'grid';
+};
+
+const formatsFor = (t: ReturnType<typeof getTranslation>): AdFormat[] => [
+  { key: 'search_keyword', label: t.maFmtSearchLabel, hint: t.maFmtSearchHint, icon: 'search' },
+  { key: 'sponsored_store', label: t.maFmtStoreLabel, hint: t.maFmtStoreHint, icon: 'storefront' },
+  { key: 'home_banner', label: t.maFmtHomeLabel, hint: t.maFmtHomeHint, icon: 'image' },
+  { key: 'category_banner', label: t.maFmtCategoryLabel, hint: t.maFmtCategoryHint, icon: 'grid' },
 ];
 
 /**
@@ -90,6 +102,7 @@ export const MerchantAdsScreen: React.FC = () => {
   const colorScheme = useAppStore((s) => s.colorScheme);
   const t = getTranslation(useAppStore((s) => s.language));
   const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
+  const formats = formatsFor(t);
 
   const [payload, setPayload] = useState<AdsPayload | null>(null);
   const [pricing, setPricing] = useState<PricingRow[]>([]);
@@ -283,13 +296,13 @@ export const MerchantAdsScreen: React.FC = () => {
             Zaff Ads
             <Text style={{ color: BRAND_COLORS.goldenYellow }}> · Makrana</Text>
           </Text>
-          <Text style={[styles.headerSub, { color: surface.textMuted }]}>Ads Manager</Text>
+          <Text style={[styles.headerSub, { color: surface.textMuted }]}>{t.maTitle}</Text>
         </View>
         <Pressable
           onPress={() => setBookOpen(true)}
           style={styles.bookBtn}
           accessibilityRole="button"
-          accessibilityLabel="Create a new ad campaign"
+          accessibilityLabel={t.maCreateNewA11y}
         >
           <Ionicons name="add" size={18} color={BRAND_COLORS.charcoalBlack} />
           <Text style={styles.bookBtnText}>New</Text>
@@ -309,7 +322,7 @@ export const MerchantAdsScreen: React.FC = () => {
           <View style={styles.perfGrid}>
             <View style={styles.perfCell}>
               <Text style={[styles.perfValue, { color: surface.textPrimary }]}>{totals?.campaigns ?? 0}</Text>
-              <Text style={[styles.perfLabel, { color: surface.textMuted }]}>Campaigns</Text>
+              <Text style={[styles.perfLabel, { color: surface.textMuted }]}>{t.maCampaigns}</Text>
             </View>
             <View style={styles.perfCell}>
               <Text style={[styles.perfValue, { color: BRAND_COLORS.electricGreen }]}>{totals?.active ?? 0}</Text>
@@ -317,7 +330,7 @@ export const MerchantAdsScreen: React.FC = () => {
             </View>
             <View style={styles.perfCell}>
               <Text style={[styles.perfValue, { color: surface.textPrimary }]}>{totals?.impressions ?? 0}</Text>
-              <Text style={[styles.perfLabel, { color: surface.textMuted }]}>Impressions</Text>
+              <Text style={[styles.perfLabel, { color: surface.textMuted }]}>{t.maImpressions}</Text>
             </View>
             <View style={styles.perfCell}>
               <Text style={[styles.perfValue, { color: surface.textPrimary }]}>{totals?.clicks ?? 0}</Text>
@@ -391,7 +404,7 @@ export const MerchantAdsScreen: React.FC = () => {
               ) : null}
               {c.status === 'approved' && c.payment_status === 'pending' ? (
                 <Text style={[styles.bodyText, { color: '#4EA8FF', marginTop: 6 }]}>
-                  Approved. The ad goes live once payment is verified.
+                  {t.maApprovedLive}
                 </Text>
               ) : null}
               {c.status === 'rejected' && c.rejection_note ? (
@@ -405,9 +418,9 @@ export const MerchantAdsScreen: React.FC = () => {
                     onPress={() => handleSubmitDraft(c.id)}
                     style={[styles.actionBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}
                     accessibilityRole="button"
-                    accessibilityLabel="Submit campaign for review"
+                    accessibilityLabel={t.maSubmitA11y}
                   >
-                    <Text style={[styles.actionBtnText, { color: BRAND_COLORS.charcoalBlack }]}>Submit for review</Text>
+                    <Text style={[styles.actionBtnText, { color: BRAND_COLORS.charcoalBlack }]}>{t.maSubmitForReview}</Text>
                   </Pressable>
                 ) : null}
                 {payable ? (
@@ -431,7 +444,7 @@ export const MerchantAdsScreen: React.FC = () => {
         {/* Payment history */}
         {transactions.length > 0 ? (
           <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
-            <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>Payment History</Text>
+            <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>{t.maPaymentHistory}</Text>
             {transactions.map((tx) => (
               <View key={tx.id} style={styles.pricingRow}>
                 <Text style={[styles.pricingKey, { color: surface.textSecondary }]} numberOfLines={1}>
@@ -462,10 +475,10 @@ export const MerchantAdsScreen: React.FC = () => {
         <View style={styles.modalBackdrop}>
           <ScrollView contentContainerStyle={styles.modalSheetScroll}>
             <View style={[styles.modalSheet, { backgroundColor: surface.background, borderColor: surface.border }]}>
-              <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>New ad campaign</Text>
+              <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>{t.maNewCampaign}</Text>
 
               <View style={styles.formatRow}>
-                {FORMATS.map((f) => (
+                {formats.map((f) => (
                   <Pressable
                     key={f.key}
                     onPress={() => setFormat(f.key)}
@@ -496,12 +509,12 @@ export const MerchantAdsScreen: React.FC = () => {
                 ))}
               </View>
               <Text style={[styles.bodyText, { color: surface.textMuted }]}>
-                {FORMATS.find((f) => f.key === format)?.hint}
+                {formats.find((f) => f.key === format)?.hint}
               </Text>
 
               {format === 'search_keyword' ? (
                 <>
-                  <Text style={[styles.inputLabel, { color: surface.textSecondary }]}>Search keyword</Text>
+                  <Text style={[styles.inputLabel, { color: surface.textSecondary }]}>{t.maSearchKeyword}</Text>
                   <TextInput
                     value={keyword}
                     onChangeText={setKeyword}
@@ -515,7 +528,7 @@ export const MerchantAdsScreen: React.FC = () => {
 
               {format === 'home_banner' ? (
                 <>
-                  <Text style={[styles.inputLabel, { color: surface.textSecondary }]}>Banner slot</Text>
+                  <Text style={[styles.inputLabel, { color: surface.textSecondary }]}>{t.maBannerSlot}</Text>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     {[1, 2, 3].map((s) => (
                       <Pressable
@@ -544,7 +557,7 @@ export const MerchantAdsScreen: React.FC = () => {
               <TextInput
                 value={headline}
                 onChangeText={setHeadline}
-                placeholder="Amul Dairy Hub — Makrana Super Kirana"
+                placeholder={t.maStorePlaceholder}
                 placeholderTextColor={surface.textMuted}
                 style={[styles.input, { backgroundColor: surface.surface1, color: surface.textPrimary, borderColor: surface.border }]}
               />
@@ -600,7 +613,7 @@ export const MerchantAdsScreen: React.FC = () => {
                   disabled={busy}
                   style={[styles.sheetBtn, { backgroundColor: BRAND_COLORS.goldenYellow, opacity: busy ? 0.6 : 1 }]}
                   accessibilityRole="button"
-                  accessibilityLabel="Create ad campaign"
+                  accessibilityLabel={t.maCreateA11y}
                 >
                   <Text style={[styles.sheetBtnText, { color: BRAND_COLORS.charcoalBlack }]}>
                     {busy ? '…' : 'Create campaign'}

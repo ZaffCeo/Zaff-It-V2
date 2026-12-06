@@ -18,6 +18,7 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { getTranslation } from '@/i18n';
 import { ScreenBackChip } from '@/components/Chrome';
 import { useMerchantInventory } from '@/features/merchant/hooks/useMerchantInventory';
 import { useAppStore } from '@/store/useAppStore';
@@ -28,6 +29,8 @@ export type { StockFilter, StoreProductItem } from '@/features/merchant/types';
 import type { StockFilter, StoreProductItem } from '@/features/merchant/types';
 
 export interface MerchantInventoryScreenProps {
+  /** Dictionary — presentational view, no store read inside. */
+  t: ReturnType<typeof getTranslation>;
   initialState?: InventoryLoadState;
   initialProducts?: StoreProductItem[];
   onAdjustStock?: (productId: string, nextOnHand: number) => Promise<void> | void;
@@ -54,6 +57,7 @@ function formatPaiseToINR(paise: number): string {
  * reachable without a backend.
  */
 export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
+  t,
   initialState = 'ready',
   initialProducts = [],
   onAdjustStock,
@@ -165,7 +169,7 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>Inventory Sync Failed</Text>
+          <Text style={styles.stateTitle}>{t.miSyncFailed}</Text>
           <Text style={styles.stateBody}>
             Could not load store_products catalog. Please check network connectivity and retry.
           </Text>
@@ -174,7 +178,7 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
             onPress={handleRefresh}
             accessibilityRole="button"
           >
-            <Text style={styles.retryBtnText}>Retry Loading Catalog</Text>
+            <Text style={styles.retryBtnText}>{t.miRetryCatalog}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -185,7 +189,7 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
       <View style={styles.headerBlock}>
-        <Text style={styles.screenTitle}>Store Inventory</Text>
+        <Text style={styles.screenTitle}>{t.miStoreInventory}</Text>
         <Text style={styles.screenSubtitle}>
           Tap + / - to adjust on-hand stock. Available = On Hand − Reserved.
         </Text>
@@ -194,10 +198,10 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
           style={styles.searchInput}
           value={searchQuery}
           onChangeText={setSearchQuery}
-          placeholder="Search product name or SKU..."
+          placeholder={t.miSearchPlaceholder}
           placeholderTextColor={SURFACE_DARK.textMuted}
           returnKeyType="search"
-          accessibilityLabel="Search store products"
+          accessibilityLabel={t.miSearchProductsA11y}
         />
 
         <View style={styles.barcodeRow}>
@@ -205,10 +209,10 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
             style={styles.barcodeInput}
             value={barcodeInput}
             onChangeText={setBarcodeInput}
-            placeholder="Scan/enter EAN barcode (Open Food Facts)..."
+            placeholder={t.miEanPlaceholder}
             placeholderTextColor={SURFACE_DARK.textMuted}
             keyboardType="number-pad"
-            accessibilityLabel="EAN barcode lookup"
+            accessibilityLabel={t.miEanA11y}
           />
           <TouchableOpacity
             style={styles.barcodeBtn}
@@ -224,9 +228,9 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
         <View style={styles.filterRow}>
           {(
             [
-              { key: 'all', label: 'All SKUs' },
-              { key: 'low_stock', label: 'Low Stock' },
-              { key: 'out_of_stock', label: 'Out of Stock' },
+              { key: 'all', label: t.miAllSkus },
+              { key: 'low_stock', label: t.miLowStock },
+              { key: 'out_of_stock', label: t.miOutOfStock },
             ] as const
           ).map((chip) => {
             const selected = activeFilter === chip.key;
@@ -249,7 +253,7 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
 
       {loadState === 'empty' || filteredProducts.length === 0 ? (
         <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>No Matching Products</Text>
+          <Text style={styles.stateTitle}>{t.miNoProducts}</Text>
           <Text style={styles.stateBody}>
             {searchQuery || activeFilter !== 'all'
               ? 'Try clearing your search or stock filter.'
@@ -264,7 +268,7 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
               }}
               accessibilityRole="button"
             >
-              <Text style={styles.retryBtnText}>Reset Filters</Text>
+              <Text style={styles.retryBtnText}>{t.miResetFilters}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -335,7 +339,7 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
                       <Text style={styles.metricValue}>{item.reserved}</Text>
                     </View>
                     <View style={styles.metricCell}>
-                      <Text style={styles.metricLabel}>Available</Text>
+                      <Text style={styles.metricLabel}>{t.miAvailable}</Text>
                       <Text
                         style={[
                           styles.metricValue,
@@ -628,10 +632,12 @@ const styles = StyleSheet.create({
  * owner could step up and down and believe were their own stock.
  */
 export const MerchantInventoryScreen: React.FC = () => {
+  const t = getTranslation(useAppStore((st) => st.language));
   const feed = useMerchantInventory();
 
   return (
     <MerchantInventoryView
+      t={t}
       initialState={feed.products.length === 0 ? 'empty' : 'ready'}
       initialProducts={feed.products}
       onAdjustStock={async (inventoryId, nextOnHand) => {
