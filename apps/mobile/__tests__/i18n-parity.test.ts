@@ -146,6 +146,13 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'vipRequestLabel',
   'vipRunMandi',
   'vipCoinLabel', // coin brand name, same in every language
+  /*
+   * Pass 27 — "Admin Control Tower" is the product's own name for the console and
+   * "Verified" is the badge word Hinglish uses (a translated "सत्यापित" reads like
+   * a government form). Both are decisions, not skipped translations.
+   */
+  'perAdminTitle',
+  'perVerified',
 ]);
 
 test('hi-Latn does not quietly fall back to English copy', async () => {

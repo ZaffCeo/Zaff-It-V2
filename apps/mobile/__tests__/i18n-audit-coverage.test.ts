@@ -67,10 +67,16 @@ test('object-field matching stays narrow enough to be trustworthy', () => {
   );
 });
 
-test('PersonaWorkspace copy is counted, not hidden by its data-table shape', () => {
+test('PersonaWorkspace copy comes from the dictionary, not from the data table', () => {
   /*
-   * The concrete case, pinned end-to-end so the generic assertions above cannot
-   * all pass while this file still measures zero.
+   * Pass 15 caught this file signalling "0 untranslated strings" while holding
+   * nine English ones, because the audit could not see object-field copy. Pass 27
+   * finished the job the right way: those strings became dictionary keys, so the
+   * file now measures 0 because the debt is genuinely gone.
+   *
+   * Both halves matter. The data table must *reference* `t` (not a literal), and
+   * the budget must be 0 — if someone pastes English back into a `title:` field,
+   * the audit catches it and this test's budget assertion fails too.
    */
   const persona = readFileSync(
     new URL('../src/screens/customer/account/PersonaWorkspace.tsx', import.meta.url),
@@ -78,15 +84,15 @@ test('PersonaWorkspace copy is counted, not hidden by its data-table shape', () 
   );
   const budgetSrc = readFileSync(new URL('../../../scripts/check-structure.mjs', import.meta.url), 'utf8');
 
-  // It really does hold untranslated copy…
-  assert.match(persona, /title: 'Admin Control Tower'/, 'the persona copy changed — update this test');
-  assert.match(persona, /switchLabel: 'Switch in the merchant app'/);
+  // The card data is built from `t`, not from literals.
+  assert.ok(
+    persona.includes('const personas = (t:'),
+    'the persona table no longer takes a dictionary',
+  );
+  assert.match(persona, /perCustomerTitle/, 'the persona titles are no longer dictionary keys');
 
-  // …so its budget must not be zero.
+  // …and it stays measured at zero.
   const budget = budgetSrc.match(/'screens\/customer\/account\/PersonaWorkspace\.tsx':\s*(\d+)/);
   assert.ok(budget, 'PersonaWorkspace has no i18n budget entry');
-  assert.ok(
-    Number(budget![1]) >= 8,
-    `PersonaWorkspace budget is ${budget![1]} but the file holds ~9 hardcoded strings`,
-  );
+  assert.equal(Number(budget![1]), 0, 'PersonaWorkspace has English copy again — the budget should not have moved');
 });

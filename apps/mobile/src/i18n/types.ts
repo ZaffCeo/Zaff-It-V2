@@ -341,6 +341,23 @@ export interface TranslationDictionary {
   vipPerkRefundSub: string;
   vipCoinLabel: string;
   vipRunnerLabel: string;
+
+  // Persona workspace — Pass 27.
+  perCustomerTitle: string;
+  perCustomerDesc: string;
+  perMerchantTitle: string;
+  perMerchantSwitch: string;
+  perMerchantPending: string;
+  perRiderTitle: string;
+  perRiderDesc: string;
+  perRiderSwitch: string;
+  perAdminTitle: string;
+  perAdminDesc: string;
+  perAdminSwitch: string;
+  perActive: string;
+  perVerified: string;
+  perOpen: string;
+  perClosed: string;
   wlExclusivePerks: string;
   wlPassbook: string;
   wlBackHome: string;

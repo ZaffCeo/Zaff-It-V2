@@ -564,6 +564,41 @@ dobara type nahi hui.
 
 ---
 
+## 3.19 Audit ko sach sikhana, aur dead path ko pehchanna (Pass 27)
+
+Do cheezein jo sirf i18n ke numbers dekhte hue mili:
+
+**1. `titleKey` wala design debt nahi hai.** Category tiles me dono naam hote hain:
+
+```ts
+{ titleKey: 'catFruitsVeg', title: 'Fresh Fruits & Veg', … }
+```
+
+UI `t?.[item.titleKey]` render karta hai; `title` English **fallback** hai tests,
+analytics aur search ke liye — teeno ko locale se azaad rehna hai. Audit usse
+"untranslated" gin raha tha: **16 fake strings**. Sach me isse "fix" karne ka
+tareeka (English `title` delete karna) search aur analytics tod deta. Ab audit
+`titleKey` dekhte hi us `title` ko chhod deta hai — aur rule tight hai: *bina*
+`titleKey` wala `title` ab bhi ginta hai.
+
+**2. `RequestItCard` ek dead path hai.** `CategoryGrid` ko `showRequestIt` /
+`onRequestIt` milte hain, par **koi caller kabhi pass nahi karta** — HomeHeader
+ke comment me likha hai ki Home ne jaan-boojh kar hata diya (wahan concierge card
+hai), aur ShopByCategory ke liye wo "only door" ho sakta hai. Isliye tile
+**dormant** hai, bhoola hua nahi. Uske 3 strings translate karna galat hota
+(aisi key jo koi render hi nahi karta), delete karna bhi galat (capability jaati).
+Faisla `docs/architecture/DEAD_CODE_DECISIONS.md` me likha hai.
+
+**3. `PersonaWorkspace` apna kaam poora kiya.** Pass 15 me maine wo file banai aur
+usme 9 English strings chhod di — audit ne tab hi pakda tha. Ab wo data table `t`
+leti hai, budget **0**, aur test bhi update hui (jo pehle "9 strings" pin karti thi).
+
+**4. Ek line ka budget bhi budget hai.** `AccountComplianceScreen` 972 par pahunch
+gaya jab `t` prop add hua (cap 971). Lines kaatne ki jagah **merchant-recruit
+banner** extract kiya — 951 lines, aur ek asli component.
+
+---
+
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:

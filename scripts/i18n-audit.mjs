@@ -67,7 +67,33 @@ const harvest = (src) => {
    */
   const COPY_KEYS =
     /(?:title|description|desc|label|subtitle|body|note|hint|switchLabel|cta|heading|message):\s*'([A-Z][^']{9,90})'/g;
-  for (const m of src.matchAll(COPY_KEYS)) found.push(m[1]);
+
+  /*
+   * ── `title` NEXT TO `titleKey` IS NOT DEBT (pass 27) ───────────────────────
+   * The category tiles carry both:
+   *
+   *   { titleKey: 'catFruitsVeg', title: 'Fresh Fruits\n& Veg', … }
+   *
+   * `titleKey` is what the UI renders (`t?.[item.titleKey]`), and `title` is the
+   * English fallback for tests, analytics and search — all three of which must
+   * *not* depend on the active locale. Counting it as untranslated copy would
+   * have put sixteen fake strings in the budget and invited somebody to delete a
+   * deliberate design to make a number go down.
+   *
+   * So when an object literal declares `titleKey` in the same block, its `title`
+   * is skipped. The rule is narrow on purpose: a `title` with no sibling
+   * `titleKey` is still counted, which is the actual bug this audit is for.
+   */
+  const TITLE_KEYED = /titleKey:\s*'[a-zA-Z]+'/;
+  for (const m of src.matchAll(COPY_KEYS)) {
+    if (m[1] && TITLE_KEYED.test(m[0] + m[1])) continue;
+    const line = m[0];
+    // Skip a `title:` value when its object also declares titleKey nearby.
+    if (/^title:/.test(line) && TITLE_KEYED.test(src.slice(Math.max(0, m.index - 400), m.index + 400))) {
+      continue;
+    }
+    found.push(m[1]);
+  }
   // A bare capitalised sentence is not proof of UI copy; drop obvious code.
   return [...new Set(found)].filter(
     (s) => !/^(React|View|Text|Pressable|Image|Modal|ScrollView)\b/.test(s),
