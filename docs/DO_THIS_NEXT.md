@@ -3,7 +3,7 @@
 **Likha: 2026-12-06.** Har step ke saath likha hai **kaise pata chalega ki ho gaya**.
 Jo main khud verify kar chuka hoon wo ✅ se marked hai.
 
-Total: **7 kaam, ~2 ghante.** 3 jo bina kisi ke bina launch nahi hoga (Step 1–3),
+Total: **8 kaam, ~2 ghante.** 3 jo bina kisi ke bina launch nahi hoga (Step 1–3),
 2 jo launch ko *asli* banate hain (Step 4–5), 2 jo baad me bhi ho sakte hain (Step 6–7).
 
 ---
@@ -32,6 +32,40 @@ Ye koi bug nahi — seed data live DB me kabhi push nahi hua. Par **launch se pe
 ye tumhara kaam hai**, code ka nahi.
 
 ---
+
+---
+
+## Step 0 — Zaffy ko zinda karo (2 min) · 🔴 ABHI, SABSE PEHLE
+
+**Zaffy app me har message par error deta hai.** Wo code ki galti nahi hai — jo code
+live chal raha hai usme ek counter kabhi reset nahi hota, isliye ek baar bhar jaane ke
+baad wo har request ko "Too many requests" bolkar lauta deta hai, hamesha. Fix
+`main` ke liye taiyaar hai, par **live function abhi bhi purana version (v28) chala
+raha hai**. Deploy hona baaki hai.
+
+Aaj maine chaar baar live probe kiya (`pg_net` se) — chaaron `429 RATE_LIMITED`.
+Do purani (stale) anon key se, do project ki asli anon key se; farak nahi pada.
+Database ke apne rate-limiter ne fresh key par `true` bola, aur `rate_limit_events`
+me koi Zaffy row nahi hai — matlab block function ke andar hai, database me nahi.
+
+- [ ] **0a.** Supabase Dashboard → **Account → Access Tokens** → *Generate new token*
+      → naam `github-deploy` → copy (`sbp_…` se shuru hoga)
+- [ ] **0b.** GitHub → repo → **Settings → Secrets and variables → Actions** →
+      tab **Secrets** → *New repository secret* → naam **`SUPABASE_ACCESS_TOKEN`** → paste
+- [ ] **0c.** Koi bhi chhota change `supabase/functions/` me push karo (ya main kar dunga)
+      → Actions me **"Deploy edge functions"** chalta hai → green hona chahiye
+
+**Kaise pata chalega ki ho gaya:** Zaffy ko app me kholo aur `tum kaun ho` bhejo —
+asli jawab aana chahiye, error nahi. (Main bhi probe karke confirm kar dunga.)
+
+> Project ref ki zaroorat nahi — workflow wo `apps/mobile/.env.production` se khud
+> padh leta hai, taaki deploy usi project me jaaye jisse app baat karti hai.
+> **Sirf ek setting chahiye: `SUPABASE_ACCESS_TOKEN`.**
+
+Agar Docker wali machine available ho to GitHub ke bina bhi ho jayega:
+```
+npx supabase functions deploy zaffy-ai-assistant --project-ref mglypwlmwzktxnvlomke
+```
 
 ## Step 1 — Fast2SMS hook (10 min) · 🔴 LAUNCH BLOCKER
 
@@ -196,7 +230,8 @@ Site live hai (Cloudflare khud deploy kar raha hai), par GitHub ka verify-gate b
 ## Order kya hona chahiye
 
 ```
-Aaj:      Step 1 → 2  (SMS chalu, key safe)        ← 15 min
+Aaj:      Step 0     (Zaffy zinda)                 ← 2 min
+          Step 1 → 2  (SMS chalu, key safe)        ← 15 min
           Step 3     (uploads chalu)                ← 20 min
 Kal:      Step 5a-5e (paisa decide)  +  Step 6     ← 40 min
 Is hafte: Step 4     (catalogue + merchants)       ← 1-2 din asli kaam
