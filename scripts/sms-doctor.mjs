@@ -78,7 +78,70 @@ export function verdictFor(check) {
     check.funded !== false &&
     check.hookSecretShape?.ok
   ) {
-    return 'Configuration is clean. If an OTP still fails, the cause is inside the send call — run with --send to see Fast2SMS\'s own words.';
+    /**
+     * Configuration can be perfect and an OTP can still fail, so this reads the
+     * attempt ledger before answering. "Clean" alone would be the same mistake as
+     * every other one in this file: a confident verdict from the wrong evidence.
+     */
+    /** @type {Array<{outcome?:string, attempted_at?:string, upstream_reason?:string}>} */
+    const raw = Array.isArray(check.recentAttempts) ? check.recentAttempts : [];
+    // A read failure arrives as a row-shaped object; it is not history.
+    const attempts = raw.filter((a) => a && !a.error);
+    const readFailed = raw.some((a) => a && a.error) || check.ledgerAvailable === false;
+
+    /**
+     * UNREADABLE HISTORY IS NOT EMPTY HISTORY.
+     *
+     * The ledger writes are best-effort (detached, so they can never delay an
+     * SMS) and retention is seven days. A request can therefore reach the
+     * function and leave no retained row, and a failed read leaves none either.
+     * Concluding "Auth never invoked the hook" from that is the exact mistake this
+     * file keeps having to fix: a confident verdict from missing evidence.
+     */
+    if (readFailed) {
+      return `The attempt ledger could not be read (${check.ledgerUnavailableReason ?? 'read failed'}) — history is unavailable, not empty, so the cause stays inconclusive. Run with --send to test the delivery path directly.`;
+    }
+    if (attempts.length === 0) {
+      return 'Configuration is valid and no attempt has been RECORDED in the last 7 days. That is not proof the hook was never called — ledger writes are best-effort by design. Run with --send to test the delivery path, and trigger one OTP to leave a row.';
+    }
+    const last = attempts[0];
+    if (last.outcome === 'signature_failed') {
+      /**
+       * DO NOT NAME THE CAUSE HERE.
+       *
+       * The function runs with `--no-verify-jwt` and its POST path checks only the
+       * webhook signature — so ANY caller that can reach the URL and sends a bad
+       * signature writes this exact row. The ledger records the outcome, not the
+       * sender, so a scanner or a stray curl looks identical to Auth failing to
+       * authenticate. Telling the operator "your secrets differ" on that evidence
+       * is how a working secret gets replaced and nothing changes.
+       */
+      return 'The last attempt failed SIGNATURE VERIFICATION, so Fast2SMS was never called. The row does not record who sent it — if it was Auth (i.e. a real OTP request), then Auth and the function hold different secrets: compare SEND_SMS_HOOK_SECRET with Authentication → Hooks → Send SMS. If you did not just request an OTP, this row is unsolicited traffic and says nothing about your configuration.';
+    }
+    if (last.outcome === 'rejected') {
+      return `The last attempt was rejected by Fast2SMS: ${last.upstream_reason ?? '(no reason recorded)'}`;
+    }
+    if (last.outcome === 'dry_run') {
+      /**
+       * The row is HISTORY; the setting is NOW, and `check.dryRun === true`
+       * already returned above. So reaching here means dry-run was on when that
+       * attempt was made and is off now — telling the operator to unset it would
+       * send them to fix something already fixed. The remedy is a fresh attempt,
+       * because only a new row describes the current configuration.
+       */
+      return 'The last recorded attempt was a dry run, but SEND_SMS_DRY_RUN is off now — that row predates the change. Request a fresh OTP; the next row is what matters.';
+    }
+    if (last.outcome === 'sent') {
+      /**
+       * An old acceptance does not clear the CURRENT configuration. A secret can be
+       * replaced after that row (shape still valid, value no longer matching Auth),
+       * and a later attempt whose best-effort write failed leaves this row first.
+       * So the claim is scoped to the attempt it describes, and a fresh OTP is the
+       * only thing that speaks for the configuration as it stands now.
+       */
+      return 'The last RECORDED attempt was accepted by Fast2SMS. That describes that attempt, not the current configuration — a secret or route change since then is invisible here. If no SMS arrived for it, check Fast2SMS → Reports / Pending SMS (manual review), then DND/carrier filtering; the reliable route in India is "otp" with a DLT template. If the failure is more recent than this row, request a fresh OTP and read the new row instead.';
+    }
+    return `Configuration is clean. Last attempt: ${last.outcome ?? 'unknown'} — see the rows printed above.`;
   }
   return 'Could not reach a conclusion from the probe output above.';
 }
@@ -133,6 +196,22 @@ if (isMain) {
       `\nProbe failed. ${check.status === 404 ? 'The token is wrong (404 is deliberate — it hides the route).' : ''}`,
     );
     process.exit(1);
+  }
+
+  const rawAttempts = Array.isArray(check.body.recentAttempts) ? check.body.recentAttempts : [];
+  const attempts = rawAttempts.filter((a) => a && !a.error);
+  if (check.body.ledgerAvailable === false) {
+    console.log(`\nattempt ledger unavailable: ${check.body.ledgerUnavailableReason ?? 'read failed'}`);
+  } else if (attempts.length) {
+    console.log(`\nlast ${attempts.length} OTP attempt(s):`);
+    for (const a of attempts) {
+      const when = a.attempted_at ? new Date(a.attempted_at).toISOString().replace('T', ' ').slice(0, 19) : '?';
+      console.log(
+        `  ${when}  ${String(a.outcome ?? '?').padEnd(16)} ${a.phone_masked ?? ''} ${a.route ?? ''} ${a.upstream_reason ?? ''}`.trimEnd(),
+      );
+    }
+  } else if (check.body.ledgerAvailable !== false) {
+    console.log('\nno OTP attempt recorded in the last 7 days.');
   }
 
   console.log(`\n▸ ${verdictFor(check.body)}`);

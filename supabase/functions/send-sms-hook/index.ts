@@ -105,6 +105,160 @@ function safeLog(event: string, err: unknown, phone10?: string): void {
 }
 
 /**
+ * LEDGER — what did the last OTP attempt actually do?
+ *
+ * The 502 the app shows is ambiguous by construction: Fast2SMS rejecting the
+ * send and our own 401 (signature) both reach Auth as "unexpected status code",
+ * and Auth's own reason lives on their side. The distinguishing line exists only
+ * in this function's log, on a different service from the symptom.
+ *
+ * So every branch of the handler records one row. The `?check=1` probe reads the
+ * newest rows, which turns "open the log viewer and match a timestamp" into
+ * "here is what happened to your last three attempts".
+ *
+ * NOTHING SENSITIVE goes in: no OTP (the entire payload is never stored), the
+ * phone only as `98******10`, no headers (a valid `webhook-signature` is a
+ * replayable credential), and Fast2SMS's reason with digit runs removed.
+ *
+ * Best-effort by design: a ledger failure must never change the response the
+ * caller gets. An OTP that was delivered must report success even if the row
+ * could not be written, so every call is wrapped and failures are logged only.
+ */
+type LedgerRow = {
+  outcome: 'signature_failed' | 'bad_payload' | 'dry_run' | 'sent' | 'rejected';
+  phone10?: string;
+  upstreamStatus?: number;
+  upstreamReason?: string;
+  route?: string;
+};
+
+const FUNCTION_VERSION = '18';
+
+/**
+ * Fire-and-forget. This is the single most important property of the ledger:
+ * a diagnostic must never become the outage it is diagnosing.
+ *
+ * The first version awaited the INSERT before returning. If that INSERT hung —
+ * a paused project, a slow pool, a network stall — the handler hung with it,
+ * Auth timed out waiting for the hook, and the user got a 502 *after Fast2SMS
+ * had already accepted and delivered the SMS*. The ledger would have created the
+ * exact failure it exists to explain.
+ *
+ * So the write is detached and bounded: `waitUntil` where available, plus an
+ * AbortSignal so a stuck request is abandoned rather than left open. The
+ * response path touches none of it.
+ */
+function recordAttempt(row: LedgerRow): void {
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')?.trim();
+  const url = Deno.env.get('SUPABASE_URL')?.trim();
+  if (!serviceKey || !url) return; // not configured — stay silent, never block a send
+
+  const phone10 = row.phone10 ?? '';
+  const body = {
+    outcome: row.outcome,
+    phone_masked: phone10 ? `${phone10.slice(0, 2)}******${phone10.slice(-2)}` : null,
+    upstream_status: row.upstreamStatus ?? null,
+    // The payload never contains an OTP, but redact digits anyway: a phone number
+    // echoed back by the provider would otherwise land in the table in full.
+    /**
+     * Redact every digit run of 4+, not just 4-8. The first pattern left
+     * ten-digit recipient numbers intact — exactly the thing a provider echoes
+     * back ("destination 9876543210 DND"). Ordering matters: the longest first,
+     * so a 12-digit run is not half-replaced into a shorter one.
+     */
+    upstream_reason: row.upstreamReason
+      ? row.upstreamReason.replace(/\d{4,}/g, '«n»').slice(0, 300)
+      : null,
+    route: row.route ?? null,
+    function_version: FUNCTION_VERSION,
+  };
+
+  const write = async (): Promise<void> => {
+    try {
+      const res = await fetch(`${url}/rest/v1/sms_hook_attempts`, {
+        method: 'POST',
+        headers: {
+          apikey: serviceKey,
+          authorization: `Bearer ${serviceKey}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=minimal',
+        },
+        body: JSON.stringify(body),
+        // Bounded: an unbounded request is a leak in a short-lived isolate.
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!res.ok) {
+        console.error(JSON.stringify({ event: 'ledger_write_failed', status: res.status }));
+        return;
+      }
+      // 7-day retention, pruned on write. Cheaper than a cron nobody remembers.
+      const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+      await fetch(`${url}/rest/v1/sms_hook_attempts?attempted_at=lt.${cutoff}`, {
+        method: 'DELETE',
+        headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}` },
+        signal: AbortSignal.timeout(3000),
+      });
+    } catch {
+      // Swallowed on purpose: see the docstring. The OTP result is what matters.
+    }
+  };
+
+  const task = write();
+  // `waitUntil` lets the isolate finish the write after responding. Without it a
+  // detached promise can be killed when the response returns — the row is then
+  // silently missing, which is why "no attempts recorded" must never be read as
+  // proof that nothing arrived.
+  const runtime = globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } };
+  try {
+    runtime.EdgeRuntime?.waitUntil?.(task);
+  } catch {
+    // not available on this runtime — the bounded fetch still finishes or aborts
+  }
+  task.catch(() => undefined); // never an unhandled rejection
+}
+
+/**
+ * The last few attempts, for the probe. Read with the service role because the
+ * table is deny-all — the row is only visible through a DIAG_TOKEN-gated route.
+ */
+/**
+ * The ledger reader has THREE outcomes and they are not interchangeable:
+ *
+ *   { available: true,  attempts: [...] }  — real history, possibly empty
+ *   { available: true,  attempts: [] }     — no attempt recorded in 7 days
+ *   { available: false, reason: '...' }    — we do not know
+ *
+ * The first version collapsed all of these into an array, so a missing service
+ * key or a 503 became an empty array — and an empty array reads as "nothing ever
+ * arrived". Reporting "the hook was never invoked" from a failed read is the same
+ * mistake as inventing a byte count: a confident verdict from absent evidence.
+ */
+type LedgerHistory =
+  | { available: true; attempts: unknown[] }
+  | { available: false; reason: string };
+
+async function recentAttempts(limit = 5): Promise<LedgerHistory> {
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')?.trim();
+  const url = Deno.env.get('SUPABASE_URL')?.trim();
+  if (!serviceKey || !url) {
+    return { available: false, reason: 'service credentials are not injected in this runtime' };
+  }
+  try {
+    const res = await fetch(
+      `${url}/rest/v1/sms_hook_attempts?select=attempted_at,outcome,phone_masked,upstream_status,upstream_reason,route,function_version&order=attempted_at.desc&limit=${limit}`,
+      {
+        headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}` },
+        signal: AbortSignal.timeout(4000),
+      },
+    );
+    if (!res.ok) return { available: false, reason: `ledger read failed (HTTP ${res.status})` };
+    return { available: true, attempts: (await res.json()) as unknown[] };
+  } catch (err) {
+    return { available: false, reason: err instanceof Error ? err.name : 'ledger unreachable' };
+  }
+}
+
+/**
  * Route selection lives in ONE place. The probe used to recompute it inline and
  * drifted from the sender: with `FAST2SMS_OTP_TEMPLATE` set and
  * `FAST2SMS_ROUTE` unset, sends went out on `otp` while the probe reported `q`
@@ -158,14 +312,27 @@ const sendViaFast2Sms = async (phone10: string, otp: string): Promise<void> => {
   const text = await res.text();
   let ok = res.ok;
   let upstreamMessage = '';
+  let pendingApproval = false;
   try {
     const parsed = JSON.parse(text) as { return?: boolean; message?: unknown };
     if (parsed.return === false) ok = false;
     upstreamMessage = Array.isArray(parsed.message)
       ? parsed.message.join(' ')
       : String(parsed.message ?? '');
+    /**
+     * `return: true` is not always delivered. An account under manual review
+     * answers success with "After approval, SMS will be sent" — accepted, not
+     * sent. Recorded so the ledger can say "waiting on review" instead of the
+     * operator chasing a carrier that never had the message.
+     */
+    pendingApproval = /after approval|approval/i.test(upstreamMessage);
   } catch {
     // non-JSON reply — rely on HTTP status
+  }
+  if (ok && pendingApproval) {
+    console.warn(
+      JSON.stringify({ event: 'sms_pending_approval', reason: upstreamMessage.slice(0, 160) }),
+    );
   }
   if (!ok) {
     /**
@@ -175,9 +342,17 @@ const sendViaFast2Sms = async (phone10: string, otp: string): Promise<void> => {
      * that carries a `diagnostic` field — safeLog prints the diagnostic verbatim
      * because `message` here is Fast2SMS's own text, never the OTP.
      */
-    const err = new Error(`Fast2SMS rejected the send (HTTP ${res.status})`);
-    (err as Error & { diagnostic?: string }).diagnostic =
-      `status=${res.status} route=${route} reason=${upstreamMessage || '(no message)'}`;
+    const err = new Error(`Fast2SMS rejected the send (HTTP ${res.status})`) as Error & {
+      diagnostic?: string;
+      upstreamStatus?: number;
+      upstreamReason?: string;
+      route?: string;
+    };
+    err.diagnostic = `status=${res.status} route=${route} reason=${upstreamMessage || '(no message)'}`;
+    // Structured copies, so the handler can log without re-parsing its own text.
+    err.upstreamStatus = res.status;
+    err.upstreamReason = upstreamMessage;
+    err.route = route;
     throw err;
   }
 };
@@ -242,9 +417,35 @@ async function diagnostic(token: string | null): Promise<Response> {
   // A raw hex secret decodes as base64 too, so the prefix is the reliable signal.
   const looksLikeRawHex = !hasWhsecPrefix && /^[0-9a-f]{64}$/i.test(base64Part);
   const shapeOk = hasWhsecPrefix && decodedBytes > 0;
+  /**
+   * THE DECISIVE CHECK.
+   *
+   * A 401 on every hook call has one overwhelmingly common cause: Auth signs with
+   * secret A and the function verifies with secret B. Both "work"; neither side
+   * can see the other; the app just says 502 forever.
+   *
+   * Supabase's management API exposes `hook_send_sms_secrets` as a server-side
+   * hash of what Auth holds. This reports the same *kind* of value for what the
+   * function holds, so the two can be compared by eye:
+   *   equal    → same secret, so a 401 is NOT a mismatch
+   *   unequal  → that is the bug, and the fix is one paste
+   *
+   * A SHA-256 of a 40+ byte random secret reveals nothing (it is one-way, and
+   * guessing is hopeless), and the value it is compared against is already public
+   * to anyone with the management API. It is a fingerprint, not a key.
+   */
+  let sha256Hex = '';
+  try {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(hookSecret));
+    sha256Hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  } catch {
+    sha256Hex = 'unavailable';
+  }
+
   const hookSecretShape = {
     present: Boolean(hookSecret),
     rawLength: hookSecret.length,
+    sha256: sha256Hex,
     hasVersionPrefix,
     hasWhsecPrefix,
     decodedBytes,
@@ -266,6 +467,23 @@ async function diagnostic(token: string | null): Promise<Response> {
     hookSecretShape,
     dryRun: isDryRun(),
   };
+
+  /**
+   * The ledger is the only thing in this response that describes what ACTUALLY
+   * happened, rather than what the configuration allows. Everything above is
+   * potential; `recentAttempts` is history. If the newest row says
+   * `signature_failed`, the 502 is ours and Fast2SMS was never called — no
+   * amount of wallet balance changes that.
+   */
+  const history = await recentAttempts();
+  /**
+   * `recentAttempts` stays a plain array so existing readers keep working, but
+   * `ledgerAvailable` makes "we read it and it was empty" distinguishable from
+   * "we could not read it". Empty is evidence; unavailable is the absence of it.
+   */
+  result.recentAttempts = history.available ? history.attempts : [];
+  result.ledgerAvailable = history.available;
+  if (!history.available) result.ledgerUnavailableReason = history.reason;
 
   if (!apiKey) {
     result.verdict = 'FAST2SMS_API_KEY is not set — every send fails with 502';
@@ -328,9 +546,19 @@ async function diagnostic(token: string | null): Promise<Response> {
      */
     if (res.ok) {
       result.funded = funded ?? null;
-      result.verdict = funded === false
-        ? 'key is valid but the Fast2SMS wallet is EMPTY — recharge, then retry the OTP'
-        : 'key accepted by Fast2SMS; if sends still 502 the reason is in the delivery log';
+      if (funded === false) {
+        result.verdict = 'key is valid but the Fast2SMS wallet is EMPTY — recharge, then retry the OTP';
+      } else {
+        /**
+         * Everything checkable is green. Never say "fine" here: the caller came
+         * because an OTP failed, and the honest answer is to point at the ledger
+         * rows in this same response instead of at a log viewer.
+         */
+        result.verdict =
+          'configuration is valid (key, wallet, secret shape all OK) — check recentAttempts: ' +
+          'outcome=sent means Fast2SMS accepted it, rejected carries its reason, ' +
+          'signature_failed means the 502 is ours and Fast2SMS was never called';
+      }
     } else if (res.status === 403 && statusCode === 433) {
       result.verdict =
         'key is valid but lacks Wallet permission (403/433) — enable Wallet on the key; do NOT rotate it';
@@ -444,27 +672,55 @@ Deno.serve(async (req: Request) => {
     payload = new Webhook(secret).verify(rawBody, headers) as HookPayload;
   } catch (err) {
     safeLog('signature_verification_failed', err);
+    /**
+     * This is the branch that produces the most confusing 502 in the system: the
+     * app says "Unexpected status code returned from hook" and every Fast2SMS
+     * check comes back green, because Fast2SMS was never called. The ledger row
+     * makes that visible for the first time.
+     */
+    recordAttempt({
+      outcome: 'signature_failed',
+      upstreamReason: err instanceof Error ? err.message : String(err),
+    });
     return json({ error: 'Invalid signature' }, 401);
   }
 
   const phone = payload.user?.phone ?? '';
   const otp = payload.sms?.otp ?? '';
-  if (!phone || !otp) return json({ error: 'Missing phone or otp in hook payload' }, 400);
+  if (!phone || !otp) {
+    recordAttempt({ outcome: 'bad_payload', upstreamReason: 'missing phone or otp in payload' });
+    return json({ error: 'Missing phone or otp in hook payload' }, 400);
+  }
 
   const phone10 = toIndianDigits(phone);
-  if (!/^\d{10}$/.test(phone10)) return json({ error: 'Unsupported phone number' }, 400);
+  if (!/^\d{10}$/.test(phone10)) {
+    recordAttempt({ outcome: 'bad_payload', upstreamReason: 'phone is not 10 Indian digits' });
+    return json({ error: 'Unsupported phone number' }, 400);
+  }
 
   if (isDryRun()) {
     console.log(`send-sms-hook: DRY RUN — would send OTP to ${phone10.slice(0, 2)}******${phone10.slice(-2)}`);
+    recordAttempt({ outcome: 'dry_run', phone10, route: resolveRoute(Deno.env.get('FAST2SMS_OTP_TEMPLATE')?.trim()) });
     return json({});
   }
+
+  const route = resolveRoute(Deno.env.get('FAST2SMS_OTP_TEMPLATE')?.trim());
 
   try {
     await sendViaFast2Sms(phone10, otp);
     console.log(`send-sms-hook: OTP delivered to ${phone10.slice(0, 2)}******${phone10.slice(-2)}`);
+    recordAttempt({ outcome: 'sent', phone10, route, upstreamStatus: 200 });
     return json({});
   } catch (err) {
     safeLog('delivery_failed', err, phone10);
+    const rich = err as Error & { upstreamStatus?: number; upstreamReason?: string; route?: string };
+    recordAttempt({
+      outcome: 'rejected',
+      phone10,
+      route: rich.route ?? route,
+      upstreamStatus: rich.upstreamStatus,
+      upstreamReason: rich.upstreamReason ?? rich.message,
+    });
     return json({ error: 'SMS delivery failed' }, 502);
   }
 });

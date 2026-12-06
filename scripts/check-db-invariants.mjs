@@ -34,6 +34,11 @@ const INTERNAL_ONLY = new Set([
   'zaffy_answer_cache',
   'product_provenance',
   'rate_limit_events',
+  // Send SMS hook attempt ledger: written and read only by the edge function
+  // with the service role (072_sms_hook_attempts.sql). It records delivery
+  // failures keyed by a masked phone number — useful to the founder, worthless
+  // to an attacker, and never legitimately reachable from the app.
+  'sms_hook_attempts',
   'referral_tier_grants',
   'wallet_first500_grants',
 ]);
