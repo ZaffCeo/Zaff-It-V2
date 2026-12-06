@@ -1,5 +1,9 @@
 # Feature inventory: what works, what is dead, what we deleted
 
+> **Latest scoreboard:** see [`STRUCTURE_FINAL_REPORT.md`](./STRUCTURE_FINAL_REPORT.md) —
+> re-checked 2026-11-26 after Pass 25. This file is the reference; that one is the
+> current snapshot.
+
 **Date:** 2026-11-26
 **Branch:** `arena/565f9ef2-zaff-it-v2` · **main:** `14b5279`
 **Generated from:** `node scripts/audit-features.mjs` — re-run it after every pass.
