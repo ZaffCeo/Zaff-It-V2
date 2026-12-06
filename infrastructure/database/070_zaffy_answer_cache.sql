@@ -1,5 +1,18 @@
 -- 070_zaffy_answer_cache.sql — Zaffy answer cache (cost control, not a feature)
 --
+-- APPLIED 2026-12-06
+-- This file was written but never applied: `zaffy_cache_lookup` and
+-- `zaffy_cache_store` did not exist in the live database, so every cache read
+-- in zaffy-ai-assistant hit its `catch` and returned null. The cache was dead
+-- code with a 0% hit rate and no symptom, because the read path swallows errors
+-- on purpose (a cache must never break a chat). Verified live: lookup hit path
+-- costs 1.4 ms at 1,000 rows.
+--
+-- Applied without the `zaffy_purge_expired` block: a function of that name
+-- already exists and returns a different row type (proposals/audit/usage
+-- purge), so `create or replace` fails with 42P13. It is not defined in this
+-- file, and it does not purge this table — the TTL on `expires_at` does.
+--
 -- WHY
 -- Zaffy's cost is per model call, and a large share of calls are the *same
 -- short factual question*: "delivery charge kitna hai", "shop timing kya hai",
