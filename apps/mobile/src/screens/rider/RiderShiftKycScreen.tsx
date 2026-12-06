@@ -22,6 +22,7 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { getTranslation } from '@/i18n';
 import { ScreenBackChip } from '@/components/Chrome';
 import { useRiderKyc } from '@/features/rider/hooks/useRiderKyc';
 import { useAppStore } from '@/store/useAppStore';
@@ -31,6 +32,8 @@ export type { KycLoadState, DocVerifyStatus, RiderKycProfile } from '@/features/
 import type { KycLoadState, RiderKycProfile } from '@/features/rider/kyc-types';
 
 export interface RiderShiftKycScreenProps {
+  /** Dictionary — presentational view, no store read inside. */
+  t: ReturnType<typeof getTranslation>;
   initialState?: KycLoadState;
   initialProfile?: RiderKycProfile;
   onCaptureSelfie?: () => Promise<{ verified: boolean; timestamp: string }> | void;
@@ -209,6 +212,7 @@ const earningsStyles = StyleSheet.create({
  * stay reachable without a backend.
  */
 export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
+  t,
   initialState = 'ready',
   initialProfile = EMPTY_PROFILE,
   onCaptureSelfie,
@@ -311,7 +315,7 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
             Unable to load rider KYC profile or selfie check service. Check network and retry.
           </Text>
           <TouchableOpacity style={styles.riderPrimaryBtn} onPress={handleRefresh} accessibilityRole="button">
-            <Text style={styles.riderPrimaryBtnText}>Retry Verification</Text>
+            <Text style={styles.riderPrimaryBtnText}>{t.rkRetryVerification}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -323,12 +327,12 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>No KYC Documents Found</Text>
+          <Text style={styles.stateTitle}>{t.rkNoKycDocs}</Text>
           <Text style={styles.stateBody}>
             Complete your Rider onboarding documents (DL, RC, Aadhaar, UPI) to unlock shifts.
           </Text>
           <TouchableOpacity style={styles.riderPrimaryBtn} onPress={handleRefresh} accessibilityRole="button">
-            <Text style={styles.riderPrimaryBtnText}>Refresh KYC Status</Text>
+            <Text style={styles.riderPrimaryBtnText}>{t.rkRefreshKyc}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -353,7 +357,7 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
           <Pressable
             onPress={() => navigation.goBack()}
             accessibilityRole="button"
-            accessibilityLabel="Go back to rider duty"
+            accessibilityLabel={t.rkBackToDuty}
             style={styles.backChip}
             hitSlop={8}
           >
@@ -486,7 +490,7 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
             onPress={handleSelfieGate}
             disabled={capturingSelfie}
             accessibilityRole="button"
-            accessibilityLabel="Capture live shift selfie"
+            accessibilityLabel={t.rkCaptureSelfie}
           >
             {capturingSelfie ? (
               <ActivityIndicator
@@ -509,7 +513,7 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
         <View style={styles.gateFooter}>
           {!canGoOnline && (
             <Text style={styles.gateWarningText}>
-              Complete KYC verification and Shift Selfie above to unlock dispatch.
+              {t.rkKycUnlockBody}
             </Text>
           )}
           <TouchableOpacity
@@ -650,10 +654,12 @@ const styles = StyleSheet.create({
  * carry cash.
  */
 export const RiderShiftKycScreen: React.FC = () => {
+  const t = getTranslation(useAppStore((st) => st.language));
   const feed = useRiderKyc();
 
   return (
     <RiderShiftKycView
+      t={t}
       initialState={
         feed.loading ? 'loading' : feed.error !== null ? 'error' : feed.profile.documents.length === 0 ? 'empty' : 'ready'
       }

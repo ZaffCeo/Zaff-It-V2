@@ -391,15 +391,11 @@ const I18N_BUDGET = {
   'screens/merchant/MerchantDashboardScreen.tsx': 16,
   'screens/merchant/MerchantInventoryScreen.tsx': 11,
   'screens/merchant/MerchantStoreScreen.tsx': 8,
-  'screens/rider/RiderDeliveryOtpScreen.tsx': 13,
-  'screens/rider/RiderShiftKycScreen.tsx': 6,
-  'screens/rider/RiderTasksScreen.tsx': 11,
   'shared/ui/CoreKit.tsx': 2,
   'core/auth/emailOtpErrors.ts': 4,
   'features/catalogue/categoryMeta.ts': 1, // pass 27: 16 -> 1 (titleKey fallbacks are not debt; the 1 is the dormant Request-It tile)
   'features/customer/hooks/useOrderReturn.ts': 5,
   'features/home/homeData.ts': 4,
-  'features/rider/hooks/useRiderHandover.ts': 4,
   'screens/customer/account/ZaffIdCard.tsx': 1,
   'screens/customer/account/walletRewards.ts': 11,
 };

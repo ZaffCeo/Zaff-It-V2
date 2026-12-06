@@ -22,12 +22,17 @@
  */
 import { useCallback, useState } from 'react';
 
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 
 export type HandoverResult = {
   /** True only when the server accepted the OTP and closed the delivery. */
   ok: boolean;
-  /** Server's message on failure — shown verbatim; it is written for the rider. */
+  /**
+   * Rider-facing failure message, now actually rendered by the screen (it used
+   * to be dropped on the floor — see RiderDeliveryOtpScreen). Localised here.
+   */
   message: string | null;
   /** Cash the server recorded, for the confirmation line. */
   cashCollectedPaise: number | null;
@@ -42,6 +47,7 @@ export function useRiderHandover(): {
     codAmountPaise: number,
   ) => Promise<HandoverResult>;
 } {
+  const t = getTranslation(useAppStore((st) => st.language));
   const [busy, setBusy] = useState(false);
 
   const verify = useCallback(
@@ -54,12 +60,12 @@ export function useRiderHandover(): {
       if (!isSupabaseConfigured()) {
         return {
           ok: false,
-          message: 'Handover needs the Zaff-It backend. Check your connection.',
+          message: t.rhNoBackend,
           cashCollectedPaise: null,
         };
       }
       if (!/^\d{4}$/.test(otp)) {
-        return { ok: false, message: 'Enter the 4-digit code from the customer.', cashCollectedPaise: null };
+        return { ok: false, message: t.rhOtpFormat, cashCollectedPaise: null };
       }
 
       setBusy(true);
@@ -67,7 +73,7 @@ export function useRiderHandover(): {
         const { data: sessionData } = await supabase.auth.getSession();
         const token = sessionData.session?.access_token ?? '';
         if (token === '') {
-          return { ok: false, message: 'Session expired — sign in again.', cashCollectedPaise: null };
+          return { ok: false, message: t.rhSessionExpired, cashCollectedPaise: null };
         }
 
         const res = await fetch(`${SUPABASE_FUNCTIONS_URL}/order-lifecycle`, {
@@ -105,7 +111,7 @@ export function useRiderHandover(): {
           cashCollectedPaise: json.cash_collected_paise ?? null,
         };
       } catch {
-        return { ok: false, message: 'Network error while verifying the OTP. Try again.', cashCollectedPaise: null };
+        return { ok: false, message: t.rhNetworkError, cashCollectedPaise: null };
       } finally {
         setBusy(false);
       }

@@ -17,6 +17,7 @@ import {
 } from '@zaff-it/shared/tokens';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { registerPushToken } from '@/integrations/notifications/push';
+import { getTranslation } from '@/i18n';
 import { ScreenBackChip } from '@/components/Chrome';
 import { useRiderTask } from '@/features/rider/hooks/useRiderTask';
 import { RiderSosModal, type SosResultUi } from '@/components/RiderSosModal';
@@ -29,6 +30,8 @@ import type { RiderAssignment, RiderTasksLoadState } from '@/features/rider/type
 import { styles } from './riderTasksStyles';
 
 export interface RiderTasksScreenProps {
+  /** Dictionary — presentational view, no store read inside. */
+  t: ReturnType<typeof getTranslation>;
   initialState?: RiderTasksLoadState;
   initialOnline?: boolean;
   initialAssignment?: RiderAssignment | null;
@@ -59,6 +62,7 @@ function formatPaiseToINR(paise: number): string {
  * reachable in tests without a backend.
  */
 export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
+  t,
   initialState = 'ready',
   initialOnline = true,
   initialAssignment = null,
@@ -240,7 +244,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
         if (error) {
           setSosResult({
             ok: false,
-            title: 'SOS fail',
+            title: t.rtSosFail,
             fact: 'Could not send. Call the control room immediately.',
           });
           return;
@@ -268,21 +272,21 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
         // task; direct-call instruction in EVERY branch (no promises).
         setSosResult({
           ok: true,
-          title: 'SOS recorded',
+          title: t.rtSosRecorded,
           ticketNumber: res?.ticket_number ?? null,
           fact: res?.active_task_released
             ? res.backup_assigned
-              ? 'Your active order was transferred to a backup rider. Call us if you need help.'
-              : 'Your active order was released to the backup rider pool. Call us if you need help.'
+              ? t.rtSosTransferred
+              : t.rtSosReleasedPool
             : res?.custody_retained
-              ? 'The goods order stays with you. This was noted in the SOS for the control room. Call us if you need help.'
-              : 'SOS recorded for the control room. Call us if you need help.',
+              ? t.rtSosGoodsWithYou
+              : t.rtSosRecordedForRoom,
         });
       } catch {
         setSosResult({
           ok: false,
-          title: 'SOS fail',
-          fact: 'Call the control room immediately.',
+          title: t.rtSosFail,
+          fact: t.rtSosCallNow,
         });
       } finally {
         setSosSending(false);
@@ -308,12 +312,12 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>Dispatch Radar Offline</Text>
+          <Text style={styles.stateTitle}>{t.rtRadarOffline}</Text>
           <Text style={styles.stateBody}>
             Could not reach dispatch server. Retry to receive Makrana delivery tasks.
           </Text>
           <TouchableOpacity style={styles.ctaPrimary56} onPress={handleRefresh} accessibilityRole="button">
-            <Text style={styles.ctaPrimary56Text}>Retry Dispatch</Text>
+            <Text style={styles.ctaPrimary56Text}>{t.rtRetryDispatch}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -328,7 +332,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
         onPress={handleSos}
         disabled={sosSending}
         accessibilityRole="button"
-        accessibilityLabel="Rider emergency SOS"
+        accessibilityLabel={t.rtSosA11y}
       >
         <Text style={styles.sosFabText}>SOS</Text>
       </TouchableOpacity>
@@ -362,26 +366,26 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
               onValueChange={handleOnlineToggle}
               trackColor={{ false: SURFACE_DARK.surface3, true: BRAND_COLORS.electricGreen }}
               thumbColor={BRAND_COLORS.pureWhite}
-              accessibilityLabel="Toggle rider online or offline"
+              accessibilityLabel={t.rtToggleDutyA11y}
             />
           </View>
         </View>
 
         {!isOnline ? (
           <View style={styles.emptyCard}>
-            <Text style={styles.stateTitle}>You Are Currently Offline</Text>
+            <Text style={styles.stateTitle}>{t.rtYouAreOffline}</Text>
             <Text style={styles.stateBody}>
               Switch your duty status to Online to start receiving delivery offers in Makrana.
             </Text>
           </View>
         ) : loadState === 'empty' || !assignment ? (
           <View style={styles.emptyCard}>
-            <Text style={styles.stateTitle}>Waiting for Next Order</Text>
+            <Text style={styles.stateTitle}>{t.rtWaitingNextOrder}</Text>
             <Text style={styles.stateBody}>
-              Stay near Station Road or Market Chowk for fastest assignment matching.
+              {t.rtWaitingBody}
             </Text>
             <TouchableOpacity style={styles.ctaSecondary56} onPress={handleRefresh} accessibilityRole="button">
-              <Text style={styles.ctaSecondary56Text}>Refresh Radar</Text>
+              <Text style={styles.ctaSecondary56Text}>{t.rtRefreshRadar}</Text>
             </TouchableOpacity>
           </View>
         ) : (
@@ -459,7 +463,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
                   onPress={handleAccept}
                   accessibilityRole="button"
                 >
-                  <Text style={styles.acceptBtn56Text}>Accept Offer</Text>
+                  <Text style={styles.acceptBtn56Text}>{t.rtAcceptOffer}</Text>
                 </TouchableOpacity>
               </View>
             ) : (
@@ -480,7 +484,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
                     onPress={handleConfirmPickup}
                     accessibilityRole="button"
                   >
-                    <Text style={styles.acceptBtn56Text}>Confirm Store Pickup</Text>
+                    <Text style={styles.acceptBtn56Text}>{t.rtConfirmPickup}</Text>
                   </TouchableOpacity>
                 ) : (
                   <TouchableOpacity
@@ -517,10 +521,12 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
 export const RiderTasksScreen: React.FC<{ onProceedToOtp?: (a: RiderAssignment) => void }> = ({
   onProceedToOtp,
 }) => {
+  const t = getTranslation(useAppStore((st) => st.language));
   const feed = useRiderTask();
 
   return (
     <RiderTasksView
+      t={t}
       initialState={feed.assignment === null ? 'empty' : 'ready'}
       initialAssignment={feed.assignment}
       onProceedToOtp={onProceedToOtp}
