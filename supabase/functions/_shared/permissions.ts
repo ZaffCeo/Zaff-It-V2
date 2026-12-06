@@ -245,3 +245,96 @@ export function modeBucket(mode: CharterMode): string {
 export function mayCelebrate(status: string): boolean {
   return ['delivered', 'completed', 'success', 'paid'].includes(status.toLowerCase());
 }
+
+
+/* ── Charter §4: brand-line rotation, enforced ────────────────────────────── */
+
+/**
+ * Should a brand line be allowed in THIS reply?
+ *
+ * The charter: at most one approved line per 3–5 shopping chats, and ZERO while
+ * answering a complaint, a failed payment, a delay or anything sensitive. As a
+ * prompt instruction this is the first rule a chatty model breaks — it appends a
+ * tagline to a refund apology because the apology "ended abruptly".
+ *
+ * So the decision is made here, from what actually happened in the conversation,
+ * and the prompt is told the answer rather than asked for it.
+ */
+export interface TaglineDecision {
+  allowed: boolean;
+  reason: 'not_enough_chats' | 'serious_turn' | 'sensitive_state' | 'allowed';
+}
+
+export function mayAppendTagline(input: {
+  /** The current user message. */
+  message: string;
+  /** Replies already sent in this conversation (not counting this one). */
+  priorReplies: number;
+  /** Tool names used in THIS turn. */
+  toolsUsed: string[];
+  /** Latest order/payment state known for this turn, if any. */
+  orderStatus?: string | null;
+}): TaglineDecision {
+  /* Safety first, in both the message and the data. A model in "witty" mode
+   * will otherwise treat a refund as small talk. */
+  if (needsSeriousTone(input.message)) return { allowed: false, reason: 'serious_turn' };
+
+  const sensitiveStatus = /fail|pending|cancel|refund|rto|damaged/i.test(input.orderStatus ?? '');
+  if (sensitiveStatus) return { allowed: false, reason: 'sensitive_state' };
+
+  /* Never on a consequential or account tool: an apology for a denied refund and
+   * a promotional line must not share a message. */
+  const consequential = [
+    'place_order',
+    'prepare_checkout',
+    'request_item',
+    'explain_policy',
+    'get_my_wallet',
+  ];
+  if (input.toolsUsed.some((t) => consequential.includes(t))) {
+    return { allowed: false, reason: 'sensitive_state' };
+  }
+
+  /*
+   * Every 4th reply, not every reply. `priorReplies % 4 === 3` means the first
+   * opportunity is the 4th assistant message — inside the charter's 3–5 window,
+   * and late enough that a new user never meets a tagline before they have
+   * received any value.
+   */
+  if (input.priorReplies < 3) return { allowed: false, reason: 'not_enough_chats' };
+  return { allowed: input.priorReplies % 4 === 3, reason: 'allowed' };
+}
+
+/**
+ * Remove an unapproved brand line from a reply the model produced anyway.
+ *
+ * The prompt says "may end a successful shopping reply with ONE approved line".
+ * Models also invent lines ("Zaff-It — sabse fast!") or repeat one every single
+ * message. Rather than trust the instruction, any sentence that is clearly a
+ * tagline but is not in the approved set is stripped; approved lines are stripped
+ * too when `allow` is false, because "zero during complaints" is the rule that
+ * actually protects the customer's feelings.
+ */
+export function enforceTaglines(reply: string, allow: boolean, approved: readonly string[]): string {
+  if (!reply) return reply;
+  const lines = reply.split(/(?<=[.!?])\s+/);
+  const isApproved = (s: string) => approved.some((t) => s.replace(/[.!?]+$/, '').trim() === t.replace(/[.!?]+$/, '').trim());
+
+  const kept = lines.filter((line) => {
+    const bare = line.trim();
+    if (isApproved(bare)) return allow;
+    /*
+     * A sentence that is mostly the brand name is a tagline-shaped claim, not
+     * an answer. "Zaff-It par milta hai" inside a sentence stays; "Zaff-It —
+     * sabse fast!" alone does not.
+     */
+    const brandMentions = (bare.match(/zaff-?it/gi) ?? []).length;
+    const looksLikeTagline = brandMentions > 0 && bare.length <= 60;
+    return !looksLikeTagline;
+  });
+
+  const out = kept.join(' ').trim();
+  /* Never return an empty reply just because the only sentence was a tagline:
+   * an empty message is worse than a plain one. */
+  return out || reply.replace(/\s+/g, ' ').trim();
+}

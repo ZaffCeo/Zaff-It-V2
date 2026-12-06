@@ -43,6 +43,8 @@ import {
   screenHint,
   resolveModeOverride,
   modeBucket,
+  mayAppendTagline,
+  enforceTaglines,
 } from '../_shared/permissions.ts';
 
 const CORS_HEADERS = {
@@ -1750,6 +1752,8 @@ async function runChat(
   /** Set by navigate_to / request_item; returned to the client so it can route. */
   let navigateTo: string | null = null;
   let navigateParams: Json | null = null;
+  /** True when this reply was permitted to carry an approved brand line. */
+  let usedTagline = false;
   let reply = '';
   let providerUsed = 'none';
   let modelUsed = 'none';
@@ -1911,6 +1915,26 @@ async function runChat(
   if (!reply) reply = locale === 'hi' ? 'Maaf kijiye, main yeh nahi samajh paya.' : 'Sorry, I could not complete that request.';
 
   /*
+   * 5.4 Brand-line enforcement — charter §4, "max 1 per 3–5 shopping chats, zero
+   * during complaints/errors".
+   *
+   * The prompt already asks for this, and asks are not enforcement: a chatty
+   * model appends a tagline to a refund apology precisely because the sentence
+   * felt abrupt. So the decision is computed from what happened (this message,
+   * the tools this turn, how many replies came before) and any line that is not
+   * in the approved set is removed when it is not allowed.
+   */
+  {
+    const decided = mayAppendTagline({
+      message: query,
+      priorReplies: history.filter((h) => h.role === 'assistant').length,
+      toolsUsed: toolTrace.map((t) => t.tool),
+    });
+    reply = enforceTaglines(reply, decided.allowed, TAGLINES);
+    if (decided.allowed) usedTagline = true;
+  }
+
+  /*
    * 5.5 Cache store — only a pure answer with no tools behind it.
    *
    * A reply that came out of a tool loop was grounded on this customer's own
@@ -1941,7 +1965,7 @@ async function runChat(
           content: reply,
           provider: providerUsed,
           model: modelUsed,
-          message_metadata: { tool_trace: toolTrace, proposals: proposals.map((p) => (p as Json).id), personality },
+          message_metadata: { tool_trace: toolTrace, proposals: proposals.map((p) => (p as Json).id), personality, tagline: usedTagline },
         },
       ]);
       await admin.from('zaffy_conversations').update({ updated_at: new Date().toISOString() }).eq('id', convId);

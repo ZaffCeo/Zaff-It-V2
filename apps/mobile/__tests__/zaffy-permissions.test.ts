@@ -30,6 +30,8 @@ const {
   screenHint,
   resolveModeOverride,
   modeBucket,
+  mayAppendTagline,
+  enforceTaglines,
 } = await import(join(SHARED, 'permissions.ts'));
 const { TAGLINES, IDENTITY_ENTRIES, matchIdentity } = await import(join(SHARED, 'identity.ts'));
 
@@ -283,4 +285,66 @@ test('a stored witty preference does not survive a payment complaint', () => {
   for (const msg of ['paisa kat gaya', 'refund nahi mila', 'payment failed']) {
     assert.equal(needsSeriousTone(msg), true, `"${msg}" must force serious`);
   }
+});
+
+
+/* ── Charter §4: brand-line rotation ─────────────────────────────────────── */
+
+const decide = (over: Partial<Parameters<typeof mayAppendTagline>[0]> = {}) =>
+  mayAppendTagline({ message: 'doodh chahiye', priorReplies: 10, toolsUsed: [], ...over });
+
+test('no tagline while answering a complaint, however many chats came before', () => {
+  for (const message of ['paisa kat gaya', 'refund kab aayega', 'order late hai', 'पैसा कट गया']) {
+    assert.equal(decide({ message }).allowed, false, message);
+    assert.equal(decide({ message }).reason, 'serious_turn');
+  }
+});
+
+test('a failed or pending order state blocks the tagline even if the message is cheerful', () => {
+  const d = decide({ message: 'theek hai bhai', orderStatus: 'payment_failed' });
+  assert.equal(d.allowed, false);
+  assert.equal(d.reason, 'sensitive_state');
+});
+
+test('no tagline on checkout, wallet or Request-It turns', () => {
+  for (const tool of ['prepare_checkout', 'get_my_wallet', 'request_item', 'place_order']) {
+    assert.equal(decide({ toolsUsed: [tool] }).allowed, false, tool);
+  }
+});
+
+test('a new user is never greeted by a tagline before getting value', () => {
+  for (let prior = 0; prior < 3; prior++) {
+    assert.equal(decide({ priorReplies: prior }).allowed, false, `reply ${prior + 1}`);
+  }
+});
+
+test('once eligible, the line lands once per rotation window, not every message', () => {
+  const allowed = [];
+  for (let prior = 0; prior < 20; prior++) allowed.push(decide({ priorReplies: prior }).allowed);
+  const hits = allowed.filter(Boolean).length;
+  /* 20 replies, every 4th → 5. The point is "rare", so the assertion is a band,
+   * not an exact number that would break the day the window changes. */
+  assert.ok(hits >= 3 && hits <= 6, `expected 3–6 taglines in 20 replies, got ${hits}`);
+  assert.ok(!allowed[0] && !allowed[1], 'never on the first two opportunities');
+});
+
+test('an approved line is kept when allowed and stripped when not', () => {
+  const line = 'Fresh milk is in stock. Just Zaff-It.';
+  assert.match(enforceTaglines(line, true, TAGLINES), /Just Zaff-It/);
+  assert.doesNotMatch(enforceTaglines(line, false, TAGLINES), /Just Zaff-It/);
+});
+
+test('an INVENTED brand line is stripped even when taglines are allowed', () => {
+  /* The prompt says "never invent a tagline"; models do it anyway. */
+  const invented = 'Milk is in stock. Zaff-It — sabse fast delivery!';
+  const out = enforceTaglines(invented, true, TAGLINES);
+  assert.doesNotMatch(out, /sabse fast/);
+  assert.match(out, /Milk is in stock/);
+});
+
+test('stripping never leaves an empty reply or cuts the actual answer', () => {
+  const only = 'Just Zaff-It.';
+  assert.equal(enforceTaglines(only, false, TAGLINES).trim().length > 0, true);
+  const answer = 'Aata ₹240 per 5 kg hai, Makrana me stock me hai.';
+  assert.equal(enforceTaglines(answer, false, TAGLINES), answer);
 });
