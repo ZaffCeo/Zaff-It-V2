@@ -33,8 +33,9 @@
 // ## Usage
 //
 //   node scripts/bundle-function.mjs zaffy-ai-assistant
-//   deno check --config supabase/functions/deno.json /tmp/zaffy-ai-assistant.bundle.ts
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+//   deno check --config supabase/functions/deno.json <the printed path>
+import { readFileSync, writeFileSync, existsSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -189,7 +190,11 @@ for (const spec of ['npm:@supabase/supabase-js', 'npm:zod']) {
   }
 }
 
-const outPath = `/tmp/${slug}.bundle.ts`;
+// A fixed /tmp path is guessable and the file is then handed to a deploy, so a
+// local attacker could pre-create it or swap it between write and use. A fresh
+// directory with mode 0700 (mkdtempSync) removes both games.
+const outDir = mkdtempSync(join(tmpdir(), 'zaff-bundle-'));
+const outPath = join(outDir, `${slug}.bundle.ts`);
 writeFileSync(outPath, out);
 console.log(outPath);
 console.log(`${out.split('\n').length} lines, ${out.length} bytes`);
