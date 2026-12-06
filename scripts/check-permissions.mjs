@@ -19,7 +19,7 @@
  * hard failure, not a warning: if the gate can pass while `place_order` is a
  * live tool, the gate proves nothing.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -118,6 +118,46 @@ if (problems.length) {
     `\n${registered.length} tools registered · L1 ${l1?.length ?? '?'} · L2 ${l2?.length ?? '?'} · L3 ${l3?.length ?? '?'}`,
   );
   process.exit(1);
+}
+
+/*
+ * `deno check` — the same command CI runs.
+ *
+ * Added after a real miss: the charter work typechecked in `npm run verify`
+ * (which uses tsc on apps/mobile) but failed CI's Deno job, because the edge
+ * functions are a separate program with their own config and `tsc -p
+ * apps/mobile` never looks at them. A local gate that disagrees with CI is worse
+ * than no gate: it teaches you to trust a green tick that means nothing.
+ *
+ * Skipped (not failed) when Deno is absent, so the check stays usable in an
+ * environment without it — but the CI job is the authority, and this mirrors it
+ * rather than replacing it.
+ */
+import { spawnSync } from 'node:child_process';
+const deno = spawnSync('deno', ['--version'], { encoding: 'utf8' });
+if (deno.status === 0) {
+  const functions = readdirSync(join(ROOT, 'supabase/functions'), { withFileTypes: true })
+    .filter((d) => d.isDirectory() && d.name !== '_shared')
+    .map((d) => `supabase/functions/${d.name}/index.ts`)
+    .filter((f) => existsSync(join(ROOT, f)));
+  const failures = [];
+  for (const f of functions) {
+    const run = spawnSync('deno', ['check', '--config', 'supabase/functions/deno.json', f], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    });
+    if (run.status !== 0) {
+      failures.push(`${f}\n${(run.stderr || run.stdout || '').split('\n').slice(0, 6).join('\n')}`);
+    }
+  }
+  if (failures.length) {
+    console.error(`permissions FAILED — ${failures.length} edge function(s) do not typecheck`);
+    for (const f of failures) console.error(f);
+    process.exit(1);
+  }
+  console.log(`edge functions typecheck — ${functions.length} functions via deno check`);
+} else {
+  console.log('edge functions typecheck — SKIPPED (deno not installed; CI runs it)');
 }
 
 console.log(

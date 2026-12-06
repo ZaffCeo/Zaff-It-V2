@@ -228,6 +228,21 @@ test('the build gate passes against the current edge function', async () => {
   assert.match(out, /permissions OK/);
 });
 
+test('the local gate also typechecks the edge functions, like CI does', async () => {
+  /*
+   * A real miss: the charter work passed `npm run verify` (tsc on apps/mobile)
+   * and failed CI's Deno job, because the edge functions are a separate program
+   * that tsc never sees. A local green tick that disagrees with CI is worse than
+   * none, so the permissions gate now runs the same `deno check` — and this test
+   * asserts it still does.
+   */
+  const { execFileSync } = await import('node:child_process');
+  const out = execFileSync(process.execPath, [join(ROOT, 'scripts/check-permissions.mjs')], {
+    encoding: 'utf8',
+  });
+  assert.match(out, /edge functions typecheck/);
+});
+
 test('the gate would catch an untiered tool', () => {
   /*
    * Proves the gate is not a no-op: take the real source, add a tool that has no

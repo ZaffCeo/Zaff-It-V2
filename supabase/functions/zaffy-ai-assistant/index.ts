@@ -1570,6 +1570,42 @@ async function runChat(
   const personality = detectPersonality(query, ctx.actorRole, modeOverride);
   const lengthHint = settings?.response_length === 'brief' ? 'Answer in at most 3 short sentences.' : settings?.response_length === 'detailed' ? 'Answer clearly with short bullet points where useful.' : 'Answer concisely.';
 
+  /*
+   * Standalone-Zaffy invite (charter §7) — decided by the DATABASE, not the model.
+   *
+   * The charter's rules are one-invite-per-session and a 30-day cooldown after a
+   * decline. Those are facts about the user's history, which a prompt cannot
+   * know and a model will happily violate to be helpful ("sure, you can join
+   * again!" on day 3). `zaffy_standalone_invite_allowed()` owns that decision;
+   * this only asks it and formats the answer.
+   *
+   * Only asked when the user signals companion interest, and only in user mode —
+   * an anonymous session has no history to check against, so inviting would be
+   * both unenforceable and a dark pattern.
+   */
+  let inviteBlock = '';
+  if (ctx.accessMode === 'user' && ctx.userId && /\b(standalone|alag app|separate app|apna app|own app|zaffy app|app kab|launch|coming soon|beta|shuru kab|kab aayega zaffy)\b/i.test(query)) {
+    try {
+      const { data } = await ctx.user.rpc('zaffy_standalone_invite_allowed', { p_user_id: ctx.userId });
+      const d = (data ?? {}) as { allowed?: boolean; reason?: string };
+      if (d.allowed) {
+        inviteBlock =
+          'STANDALONE ZAFFY INVITE (allowed now): you may mention that a standalone Zaffy is planned and offer to add them to the waitlist. ' +
+          'Say plainly it is planned, with NO launch date, NO beta guarantee and NO promise that anything migrates. One line, then move on. ' +
+          'If they say yes, tell them their interest is saved — never claim they were "enrolled".';
+      } else if (d.reason === 'cooldown' || d.reason === 'already_joined' || d.reason === 'invite_open') {
+        inviteBlock =
+          'STANDALONE ZAFFY: do NOT invite again. It was already asked, answered, or is inside the 30-day cooldown. ' +
+          'If the user asks directly, answer honestly about the product being planned; never promise a date.';
+      }
+    } catch {
+      /* The charter's honest fallback when the backend is unreachable. */
+      inviteBlock =
+        'STANDALONE ZAFFY: the backend could not be reached, so say exactly: "Ye system abhi live nahi hai — thodi der baad try karein." ' +
+        'Do not guess whether they are on the list.';
+    }
+  }
+
   // 4. System instruction
   const system = [
     `You are Zaffy, the ZAFF-IT AI assistant and shopping agent for a local-commerce app (Makrana, Rajasthan). Current UTC date: ${new Date().toISOString().slice(0, 10)}.`,
@@ -1745,42 +1781,6 @@ async function runChat(
         provider: 'cache',
         model: hit.model,
       };
-    }
-  }
-
-  /*
-   * Standalone-Zaffy invite (charter §7) — decided by the DATABASE, not the model.
-   *
-   * The charter's rules are one-invite-per-session and a 30-day cooldown after a
-   * decline. Those are facts about the user's history, which a prompt cannot
-   * know and a model will happily violate to be helpful ("sure, you can join
-   * again!" on day 3). `zaffy_standalone_invite_allowed()` owns that decision;
-   * this only asks it and formats the answer.
-   *
-   * Only asked when the user signals companion interest, and only in user mode —
-   * an anonymous session has no history to check against, so inviting would be
-   * both unenforceable and a dark pattern.
-   */
-  let inviteBlock = '';
-  if (ctx.accessMode === 'user' && ctx.userId && /\b(standalone|alag app|separate app|apna app|own app|zaffy app|app kab|launch|coming soon|beta|shuru kab|kab aayega zaffy)\b/i.test(query)) {
-    try {
-      const { data } = await ctx.user.rpc('zaffy_standalone_invite_allowed', { p_user_id: ctx.userId });
-      const d = (data ?? {}) as { allowed?: boolean; reason?: string };
-      if (d.allowed) {
-        inviteBlock =
-          'STANDALONE ZAFFY INVITE (allowed now): you may mention that a standalone Zaffy is planned and offer to add them to the waitlist. ' +
-          'Say plainly it is planned, with NO launch date, NO beta guarantee and NO promise that anything migrates. One line, then move on. ' +
-          'If they say yes, tell them their interest is saved — never claim they were "enrolled".';
-      } else if (d.reason === 'cooldown' || d.reason === 'already_joined' || d.reason === 'invite_open') {
-        inviteBlock =
-          'STANDALONE ZAFFY: do NOT invite again. It was already asked, answered, or is inside the 30-day cooldown. ' +
-          'If the user asks directly, answer honestly about the product being planned; never promise a date.';
-      }
-    } catch {
-      /* The charter's honest fallback when the backend is unreachable. */
-      inviteBlock =
-        'STANDALONE ZAFFY: the backend could not be reached, so say exactly: "Ye system abhi live nahi hai — thodi der baad try karein." ' +
-        'Do not guess whether they are on the list.';
     }
   }
 
