@@ -19,7 +19,7 @@ history ek secret store nahi hai.
 | 3 | Founder login | Dashboard → Auth → Providers → Phone → Test OTP **YA** app me Email chip | **8320070695 ka login.** Demo mode nahi hai. Do raaste: (a) test OTP `8320070695 = 246810` (valid till 2026-12-06), (b) login screen ka **Email** chip — apna email daalo, code aa jaayega (ye aaj verify kiya: 29/29 accounts email-confirmed) |
 | 4 | ~~`FAST2SMS_API_KEY`~~ | Edge secrets | ✅ **SET (2026-12-06)** — `send-sms-hook` v3 par hai |
 | 5 | `SEND_SMS_HOOK_SECRET` + hook enable | Supabase Dashboard → Auth → Hooks → Send SMS | ❌ **Yahi asli baaki hai.** Dashboard-only, 3 minute (neeche exact steps). |
-| 6 | `FAST2SMS_SENDER_ID`, `FAST2SMS_ROUTE`, `FAST2SMS_OTP_TEMPLATE` | Edge secrets | Optional. **Bina DLT `route=q` chalta hai** (~₹5/SMS). DLT ke baad `route=otp` (~₹0.25/SMS). |
+| 6 | `FAST2SMS_SENDER_ID`, `FAST2SMS_ROUTE`, `FAST2SMS_OTP_TEMPLATE` | Edge secrets | Optional. **Bina DLT `route=q` chalta hai** (~₹5/SMS). DLT ke baad `route=otp` (~₹0.25/SMS). ⚠️ Default `q` **sirf tab** jab `FAST2SMS_OTP_TEMPLATE` set na ho — template set hai aur route chhoot gaya to function `otp` chunta hai, jo approved template ke bina fail hoga. Isliye launch par `FAST2SMS_ROUTE=q` **saaf-saaf** likh do. |
 
 **Phone OTP kaise chalu hota hai (do raaste):**
 - **Aasan:** Supabase → Auth → Providers → Phone → Twilio credentials daalo. 10 minute, koi DLT nahi, par per-SMS kharcha aur India me delivery patchy.
@@ -35,8 +35,15 @@ history ek secret store nahi hai.
 **Baaki (dashboard, main API se nahi kar sakta):**
 1. **Auth → Hooks → Send SMS** kholo → enable → URI:
    `https://mglypwlmwzktxnvlomke.supabase.co/functions/v1/send-sms-hook`
-   → **`v1,whsec_…` copy karo** (ye `SEND_SMS_HOOK_SECRET` hai)
-2. **Edge Functions → Secrets** → `SEND_SMS_HOOK_SECRET` = wahi `v1,whsec_…`
+   → dashboard jo `v1,whsec_…` dikhata hai, usme se **`v1,` hata do** aur sirf `whsec_…` lo
+2. **Edge Functions → Secrets** → `SEND_SMS_HOOK_SECRET` = **`whsec_…`** (bina `v1,` ke)
+
+   > ⚠️ **`v1,` chhodne par har OTP 401 hoga.** `standardwebhooks@1.0.0` sirf
+   > `whsec_` prefix strip karta hai; `v1,` string me hi reh jaata hai, decoder
+   > `,` aur `_` par base64 toot jaata hai, aur hook har request par
+   > `Invalid signature` deta hai — matlab **koi SMS nahi jaata**.
+   > (`send-sms-hook` me defensive `v1,` strip `v4` se lag gaya hai, phir bhi
+   > secret saaf rakho.)
 3. Verify karo: ek asli number par OTP bhejo. Route `q` default hai, isliye **DLT ki zaroorat nahi**.
 
 **⚠️ Itna karke `sms_autoconfirm` ko `false` karo** (`rate_limit_sms_sent` 30 → 5 bhi).
@@ -150,4 +157,7 @@ Sirf do cheezein blocking hain: **(3) founder OTP** aur **(7) SMS gateway**.
 Ye keys is workspace ki chat me paste ho chuki hain — treat as compromised:
 
 - Cloudflare API token (`cfut_…`): Cloudflare → API Tokens → Roll.
+- **Fast2SMS API key** (`FAST2SMS_API_KEY`, ye chat me paste hui thi): Fast2SMS
+  dashboard → Dev API → purani key **revoke** karo → nayi banao → edge secret
+  `FAST2SMS_API_KEY` me daalo → ek asli number par OTP bhejkar verify karo.
   Naya token GitHub secret `CLOUDFLARE_API_TOKEN` me daalo.
