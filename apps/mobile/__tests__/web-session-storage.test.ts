@@ -27,6 +27,34 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const source = readFileSync(join(here, '..', 'src', 'core', 'api', 'supabase.ts'), 'utf8');
+const storeSource = readFileSync(join(here, '..', 'src', 'core', 'api', 'webSessionStore.ts'), 'utf8');
+
+/**
+ * A stand-in for `localStorage`.
+ *
+ * `blocked` reproduces Safari private mode / "block all cookies" / a partitioned
+ * iframe, where the write throws. `shared` is the same object two "tabs" can
+ * point at, which is what makes the cross-tab sign-out case testable.
+ */
+const fakeStorage = (opts: { blocked?: boolean } = {}) => {
+  const data = new Map<string, string>();
+  const store = {
+    blocked: opts.blocked ?? false,
+    getItem: (k: string) => {
+      if (store.blocked) throw new Error('storage blocked');
+      return data.get(k) ?? null;
+    },
+    setItem: (k: string, v: string) => {
+      if (store.blocked) throw new Error('storage blocked');
+      data.set(k, v);
+    },
+    removeItem: (k: string) => {
+      if (store.blocked) throw new Error('storage blocked');
+      data.delete(k);
+    },
+  };
+  return store;
+};
 
 test('the web build persists its session (SecureStore has no web implementation)', () => {
   assert.match(
@@ -48,9 +76,9 @@ test('a browser that blocks storage still keeps the session for the tab', () => 
   // The memory fallback is the difference between "login works, reload loses it"
   // and "login never works at all". Safari private mode and 'block all cookies'
   // both throw on setItem.
-  assert.match(source, /memoryStore\.set\(/, 'setItem must write to the in-memory Map');
-  assert.match(source, /memoryStore\.get\(/, 'getItem must fall back to the in-memory Map');
-  assert.match(source, /memoryStore\.delete\(/, 'removeItem must clear the in-memory Map');
+  assert.match(storeSource, /memoryStore\.set\(/, 'setItem must write to the in-memory Map');
+  assert.match(storeSource, /memoryStore\.get\(/, 'getItem must fall back to the in-memory Map');
+  assert.match(storeSource, /memoryStore\.delete\(/, 'removeItem must clear the in-memory Map');
   assert.match(
     source,
     /isWebStorageBlocked/,
@@ -62,17 +90,17 @@ test('a sign-out in another tab cannot come back from the mirror', () => {
   // localStorage is shared between tabs, the Map is not. If the mirror survived a
   // successful write, tab B would keep serving the token tab A just revoked.
   assert.match(
-    source,
-    /if \(stored != null\) \{[\s\S]{0,120}memoryStore\.delete\(key\)/,
+    storeSource,
+    /if \(stored != null\) \{[\s\S]{0,140}memoryStore\.delete\(key\)/,
     'a persisted value must evict any mirrored copy — a stale mirror is a session that outlives a sign-out',
   );
   assert.match(
-    source,
+    storeSource,
     /setItem\(key, value\);\s*\n\s*memoryStore\.delete\(key\);/,
     'a successful persist must empty the mirror',
   );
   assert.match(
-    source,
+    storeSource,
     /if \(!storageBlocked\) return null;/,
     'the mirror must only be read once persistence has been seen to fail',
   );
@@ -90,4 +118,56 @@ test('native still keeps tokens in the platform keystore', () => {
     /storage:\s*webStore\s*,/,
     'localStorage must never be the only storage — that would put Android tokens in plaintext',
   );
+});
+
+// ---------------------------------------------------------------------------
+// Behaviour, not source patterns. The factory takes its storage, so a refused
+// write and a second tab are ordinary inputs.
+// ---------------------------------------------------------------------------
+
+test('a normal write is readable back from persistence', async () => {
+  const { createWebStore } = await import('../src/core/api/webSessionStore.ts');
+  const storage = fakeStorage();
+  const store = createWebStore(storage);
+
+  store.setItem('sb-session', 'token');
+  assert.equal(storage.getItem('sb-session'), 'token', 'the value must reach persistence');
+  assert.equal(store.getItem('sb-session'), 'token');
+  assert.equal(store.isStorageBlocked(), false);
+});
+
+test('a refused write still reads back in the same tab', async () => {
+  const { createWebStore } = await import('../src/core/api/webSessionStore.ts');
+  const store = createWebStore(fakeStorage({ blocked: true }));
+
+  store.setItem('sb-session', 'token');
+  // This is the whole point of the mirror: sign-in must not bounce back to the
+  // login screen because Safari said no.
+  assert.equal(store.getItem('sb-session'), 'token');
+  assert.equal(store.isStorageBlocked(), true);
+});
+
+test('a sign-out in another tab cannot be undone by this tab\'s mirror', async () => {
+  const { createWebStore } = await import('../src/core/api/webSessionStore.ts');
+  const shared = fakeStorage();
+
+  const tabA = createWebStore(shared);
+  const tabB = createWebStore(shared);
+
+  tabA.setItem('sb-session', 'token');
+  assert.equal(tabB.getItem('sb-session'), 'token', 'both tabs see the session');
+
+  tabA.removeItem('sb-session');
+  // Tab B never had a mirror to fall back to, because its write succeeded.
+  assert.equal(tabB.getItem('sb-session'), null, 'the revoked session must not come back');
+});
+
+test('removeItem clears both the mirror and persistence', async () => {
+  const { createWebStore } = await import('../src/core/api/webSessionStore.ts');
+  const storage = fakeStorage({ blocked: true });
+  const store = createWebStore(storage);
+
+  store.setItem('sb-session', 'token');
+  store.removeItem('sb-session');
+  assert.equal(store.getItem('sb-session'), null);
 });

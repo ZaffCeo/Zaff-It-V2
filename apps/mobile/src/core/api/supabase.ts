@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createWebStore } from './webSessionStore';
 
 const SUPABASE_URL =
   process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co';
@@ -19,27 +20,14 @@ const SUPABASE_ANON_KEY_VALUE =
  * worked once and a page reload logged the user straight back out. Nothing
  * logged, because the failure was "handled".
  *
- * Browsers get `localStorage` instead. It is not encrypted, so the web
- * dashboard needs its own session hygiene (idle timeout, TOTP for admin,
- * global sign-out) — see docs/APP_STRUCTURE_DECISION.md §5.
+ * Browsers get `webSessionStore` instead — localStorage, plus an in-tab mirror
+ * for when the browser refuses it. It is not encrypted, so the web dashboard needs
+ * its own session hygiene (idle timeout, TOTP for admin, global sign-out) — see
+ * docs/APP_STRUCTURE_DECISION.md §5.
  */
 const isWeb = Platform.OS === 'web';
 
-/**
- * In-tab fallback for when the browser refuses `localStorage` (Safari private
- * mode, "block all cookies", an iframe with storage partitioned away).
- *
- * Without this the session is written nowhere at all: the login succeeds, the
- * write silently fails, and the very next read — in the same tab, milliseconds
- * later — returns null. That is a login that appears to work and then dumps the
- * user on the sign-in screen with nothing in the console.
- *
- * A Map keeps the session alive for the life of the tab. It will not survive a
- * reload, which is honest: persistence was not available.
- */
-const memoryStore = new Map<string, string>();
-
-let storageBlocked = false;
+const webStore = createWebStore();
 
 /**
  * True when the browser refused persistent storage and the session lives only in
@@ -47,57 +35,7 @@ let storageBlocked = false;
  * will want it ("you will be signed out when you close this tab") and a silent
  * boolean is how the original bug stayed invisible.
  */
-export const isWebStorageBlocked = (): boolean => storageBlocked;
-
-/**
- * `localStorage` is the source of truth whenever it works. The Map is a mirror
- * used only when a write is refused.
- *
- * The mirror is deliberately emptied on every successful write, and that is a
- * security property rather than tidiness. `localStorage` is shared between tabs;
- * the Map is not. Suppose the user signs out in tab A — the persisted key is
- * removed, but tab B's Map would still hold the old session and hand back an
- * access token the user just revoked. With the mirror emptied on success, tab B's
- * read finds nothing persisted and nothing mirrored, so one sign-out ends the
- * session everywhere.
- */
-const webStore = {
-  getItem: (key: string): string | null => {
-    try {
-      const stored = globalThis.localStorage?.getItem(key);
-      if (stored != null) {
-        // The persisted value wins; a mirror left from an earlier failure is stale.
-        memoryStore.delete(key);
-        return stored;
-      }
-      if (!storageBlocked) return null;
-    } catch {
-      // Reading threw: persistence is unavailable in this tab.
-      storageBlocked = true;
-    }
-    // Only reached when persistence was unavailable — see the comment above.
-    return memoryStore.get(key) ?? null;
-  },
-  setItem: (key: string, value: string): void => {
-    try {
-      globalThis.localStorage?.setItem(key, value);
-      memoryStore.delete(key);
-      return;
-    } catch {
-      // Refused (quota, private mode, partitioned iframe): this tab's Map carries it.
-      storageBlocked = true;
-      memoryStore.set(key, value);
-    }
-  },
-  removeItem: (key: string): void => {
-    memoryStore.delete(key);
-    try {
-      globalThis.localStorage?.removeItem(key);
-    } catch {
-      /* nothing to undo */
-    }
-  },
-};
+export const isWebStorageBlocked = (): boolean => webStore.isStorageBlocked();
 
 const ExpoSecureStoreAdapter = {
   getItem: async (key: string): Promise<string | null> => {
