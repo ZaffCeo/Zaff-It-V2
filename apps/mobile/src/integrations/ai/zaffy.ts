@@ -192,6 +192,20 @@ export const zaffyApi = {
   saveSettings: (patch: Partial<ZaffySettings>) =>
     call<{ saved: boolean }>('/settings', { method: 'POST', body: JSON.stringify(patch) }),
 
+  /**
+   * Record standalone-Zaffy interest (charter §7).
+   *
+   * Called only from a real tap — the server stores this as consent, so calling
+   * it speculatively would be recording an agreement the user never gave.
+   * Returns the server's own `consent_at` / `next_invite_at`; the client must
+   * never compute the cooldown itself.
+   */
+  recordWaitlist: (status: 'joined' | 'declined' | 'withdrawn', channel: 'chat' | 'settings' | 'profile' | 'onboarding' = 'chat') =>
+    call<{ ok: boolean; waitlist: { status: string; consent_at: string | null; next_invite_at: string | null } }>(
+      '/waitlist',
+      { method: 'POST', body: JSON.stringify({ status, channel }) },
+    ),
+
   sendFeedback: (rating: number, conversationId: string | null, comment?: string) =>
     call<{ received: boolean }>('/feedback', {
       method: 'POST',
