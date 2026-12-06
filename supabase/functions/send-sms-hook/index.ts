@@ -202,12 +202,68 @@ async function diagnostic(token: string | null): Promise<Response> {
 
   const apiKey = Deno.env.get('FAST2SMS_API_KEY')?.trim();
   const templateId = Deno.env.get('FAST2SMS_OTP_TEMPLATE')?.trim();
+
+  /**
+   * The other way a hook 502s: our own 401. Supabase shows the hook secret as
+   * `v1,whsec_<base64>`, but the dashboard also exposes the raw value as 64 hex
+   * characters. Pasting the hex straight into the Edge secret "works" — until
+   * `standardwebhooks` base64-decodes hex (valid base64 alphabet!) into 48 bytes
+   * instead of 32, every signature fails, and Auth reports the 401 as
+   * "Unexpected status code returned from hook", i.e. a 502.
+   *
+   * This reports the SHAPE of the configured secret — length, prefixes, decoded
+   * byte count, and whether it looks like hex — which tells those mistakes apart
+   * without exposing a single byte of the key.
+   *
+   * It deliberately asserts NO expected byte count. The first version of this
+   * check demanded exactly 32 bytes, and the project's real, working secret
+   * decodes to 60 — so it flagged a healthy secret as broken. A diagnostic that
+   * invents a spec sends you chasing a problem that isn't there, which is worse
+   * than no diagnostic. Shape only: versioned, whsec-prefixed, base64-decodable.
+   */
+  const hookSecret = Deno.env.get('SEND_SMS_HOOK_SECRET')?.trim() ?? '';
+  const hasVersionPrefix = /^v\d+,/.test(hookSecret);
+  const afterVersion = hookSecret.replace(/^v\d+,/, '');
+  const hasWhsecPrefix = /^whsec_/.test(afterVersion);
+  const base64Part = afterVersion.replace(/^whsec_/, '');
+  let decodedBytes = 0;
+  try {
+    decodedBytes = atob(base64Part.replace(/-/g, '+').replace(/_/g, '/')).length;
+  } catch {
+    decodedBytes = -1; // not base64 at all
+  }
+  /**
+   * `v1,` is optional and the docs in this repo say so: LAUNCH_KEYS.md and
+   * DO_THIS_NEXT.md both tell the operator to store `whsec_…`. `normalizeHookSecret`
+   * accepts either shape, so the shape check must accept either shape too —
+   * otherwise the documented, working configuration is reported as broken.
+   * `hasVersionPrefix` stays as metadata, not as a gate.
+   */
+  // A raw hex secret decodes as base64 too, so the prefix is the reliable signal.
+  const looksLikeRawHex = !hasWhsecPrefix && /^[0-9a-f]{64}$/i.test(base64Part);
+  const shapeOk = hasWhsecPrefix && decodedBytes > 0;
+  const hookSecretShape = {
+    present: Boolean(hookSecret),
+    rawLength: hookSecret.length,
+    hasVersionPrefix,
+    hasWhsecPrefix,
+    decodedBytes,
+    looksLikeRawHex,
+    ok: shapeOk,
+    hint: shapeOk
+      ? 'shape is correct; a 401 with this shape means Auth and the function hold different secrets — re-copy from the dashboard'
+      : looksLikeRawHex
+        ? 'raw 64-char hex was pasted — copy the `whsec_…` value from the dashboard instead'
+        : 'expected `whsec_<base64>` (a leading `v1,` is accepted) as shown in Authentication → Hooks → Send SMS',
+  };
+
   const result: Record<string, unknown> = {
     keyPresent: Boolean(apiKey),
     route: resolveRoute(templateId),
     templatePresent: Boolean(templateId),
     senderIdPresent: Boolean(Deno.env.get('FAST2SMS_SENDER_ID')?.trim()),
-    hookSecretPresent: Boolean(Deno.env.get('SEND_SMS_HOOK_SECRET')?.trim()),
+    hookSecretPresent: Boolean(hookSecret),
+    hookSecretShape,
     dryRun: isDryRun(),
   };
 
