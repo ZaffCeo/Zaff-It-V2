@@ -724,6 +724,74 @@ kaam sirf shabd badalna nahi; kabhi kabhi wo dikhata hai ki shabd pahunchte
 hi nahi.
 
 ---
+## 3.24 Jise koi nahi chala raha, wo check nahi hai (Pass 32)
+
+`npm run lint` maujood tha. `ci.yml` me lint step bhi tha. Phir bhi teen asli
+bugs bache, aur wahi teen jo **`react-hooks/exhaustive-deps`** ne report kiye the
+— rider ke teen callbacks `t.*` padh rahe the par deps me `t` nahi tha. Bhasha
+badalte hi purani bhasha ka message jaata.
+
+Do karan, dono structural:
+
+1. **CI step `npx eslint apps/mobile/src` chala raha tha**, poora repo nahi.
+2. **ESLint warnings par exit 0 karta hai.** `exhaustive-deps` warning hai,
+   isliye CI hari thi. Warning ka matlab "dekho" nahi, practical roop me
+   "ignore karo" tha — 9 warnings 9 passes tak padi rahi.
+
+Ab `scripts/check-lint.mjs`:
+
+```
+lint-gate: OK — 0 errors, exhaustive-deps 0/0, 295 compiler warnings (non-blocking)
+```
+
+- **editors blocking** — aaj 0, rahenge 0;
+- **`exhaustive-deps` ratchet** — budget 0. Missing dependency hamesha bug nahi
+  hoti (`useRef` ka mount-time constant add karna noise hai), isliye wo cases
+  `eslint-disable-next-line` + kaaran ke saath hain — **dikhta hua faisla**.
+  Budget wo pakadta hai jo bina soche chhoot gaya;
+- **baaki 295 warning non-blocking** — React Compiler analysis hai, jise config
+  jaan-boojh kar `warn` par rakhta hai jab tak compiler adopt nahi hota. Gate unka
+  **count print karta hai**, unhe block nahi karta. Jhooth nahi.
+
+**Ek aur cheez isi pass me nikli:** lint theek karte waqt pata chala ki
+`useProfileName` ka `hydrate` `useCallback` hone ki wajah se call-site par
+"unnecessary dependency" ban raha tha — yaani rule kehta tha *mat* daalo, aur
+bina daale *missing* bolta tha. Fix: hook ke teeno command **plain functions**
+(setters par close karte hain, isliye stable hain by construction) — juxta
+`useCallback` ke rule ki nazar me wo dependency hi nahi. **Jo linter se nahi
+mana jaata, wo refactor ka signal hai, disable ka nahi.**
+
+---
+## 3.25 Gate ko aankh se mat naapo, exit code se naapo (Pass 32, addendum)
+
+Isi pass me maine `npx tsc --noEmit -p apps/mobile 2>&1 | head -3` chalaya,
+"clean" mana, aur CI me tsc fail hua. Compiler ne line number ke saath error
+diya tha — **4th line par**, aur `head -3` ne use kaat diya. Pipe ka exit status
+`head` ka hota hai, yaani **always 0**. Green signal jhooth tha.
+
+Ab `scripts/verify.mjs`:
+
+```
+✔ tsc        16.4s
+✔ tests       4.6s
+✔ structure   0.2s
+✔ lint       23.0s
+✔ security    0.2s
+✔ db          0.1s
+✔ features    2.3s
+
+verify: all 7 gates green
+```
+
+Har gate `spawnSync` se chalta hai aur `status !== 0` par fail hota hai. Koi pipe
+nahi, koi `head` nahi, output padh kar faisla nahi. Fail hone par **aakhri 12
+lines** print hoti hain — wahi lines jo file aur kaaran batati hain.
+
+**Rule:** gate ka jawab uska **exit code** hai. Output ko dekh kar "lagta hai
+theek hai" kaho to aap gate nahi, apni aankh test kar rahe hain — aur aankh ko
+`head -3` ne dhokha diya tha.
+
+---
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:

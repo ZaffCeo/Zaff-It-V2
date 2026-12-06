@@ -112,7 +112,6 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
         // leave Offline — safe default, matches allocator's missing-row rule
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [assignment, setAssignment] = useState<RiderAssignment | null>(initialAssignment);
   const [refreshing, setRefreshing] = useState(false);
@@ -122,8 +121,12 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
     void registerPushToken();
   }, []);
 
+  // Countdown depends on the PHASE, not the assignment object: the tick replaces
+  // the object every second, so depending on `assignment` would restart the
+  // interval on every tick and the offer would never count down.
+  const assignmentPhase = assignment?.phase;
   useEffect(() => {
-    if (!assignment || assignment.phase !== 'offer') return;
+    if (assignmentPhase !== 'offer') return;
     const timer = setInterval(() => {
       setAssignment((prev) =>
         prev && prev.phase === 'offer'
@@ -132,7 +135,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
       );
     }, 1000);
     return () => clearInterval(timer);
-  }, [assignment?.phase]);
+  }, [assignmentPhase]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -292,7 +295,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
         setSosSending(false);
       }
     },
-    [assignment, isOnline, sosSending],
+    [assignment, isOnline, sosSending, t],
   );
 
   if (loadState === 'loading') {

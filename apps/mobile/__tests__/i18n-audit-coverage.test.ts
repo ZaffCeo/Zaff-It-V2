@@ -217,3 +217,42 @@ test('the rider surface has no English left, and the handover message is not thr
     'the screen replaced the backend message with the generic OTP line',
   );
 });
+
+test('the lint gate exists, and the CI step runs it instead of bare eslint', () => {
+  const gate = readFileSync(new URL('../../../scripts/check-lint.mjs', import.meta.url), 'utf8');
+  const ci = readFileSync(new URL('../../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const pkg = readFileSync(new URL('../../../package.json', import.meta.url), 'utf8');
+
+  // The gate has to enforce the one rule that actually bit us. `npx eslint` alone
+  // cannot: it exits 0 on warnings, and exhaustive-deps reports warnings.
+  assert.match(gate, /LINT_DEPS_BUDGET = 0/, 'the exhaustive-deps ratchet was loosened or removed');
+  assert.match(gate, /exhaustive-deps/, 'the gate stopped counting exhaustive-deps');
+
+  // …and CI has to call the gate, not `npx eslint` (which would be green on warnings).
+  assert.ok(ci.includes('node scripts/check-lint.mjs'), 'CI no longer runs the lint gate');
+  assert.ok(pkg.includes('"lint:gate"'), 'the lint gate is not runnable from npm');
+
+  // Every one of the three rider stale-closure bugs must keep `t` in its deps.
+  const hook = readFileSync(
+    new URL('../src/features/rider/hooks/useRiderHandover.ts', import.meta.url),
+    'utf8',
+  );
+  assert.ok(hook.includes('[t],'), 'useRiderHandover memoises verify without the dictionary again');
+});
+
+test('every gate is runnable from one command and judged by exit code', () => {
+  const verify = readFileSync(new URL('../../../scripts/verify.mjs', import.meta.url), 'utf8');
+  const pkg = readFileSync(new URL('../../../package.json', import.meta.url), 'utf8');
+
+  // Pass 32 shipped a tsc error that was already local: the check was piped
+  // through `head`, so the exit status was head's and the error scrolled past.
+  assert.match(verify, /spawnSync/, 'the verifier stopped using child exit codes');
+  assert.match(verify, /run\.status === 0/, 'the verifier no longer judges gates by exit status');
+  // Strip the docblock first: it *explains* the `| head` mistake in prose.
+  const verifyCode = verify.slice(verify.indexOf('import { spawnSync }'));
+  assert.ok(!/\|\s*head/.test(verifyCode), 'the verifier pipes a gate through head again');
+  for (const gate of ['tsc', 'tests', 'structure', 'lint', 'security']) {
+    assert.ok(verify.includes(`${gate}:`), `gate "${gate}" vanished from the verifier`);
+  }
+  assert.ok(pkg.includes('"verify"'), 'the verifier is not runnable from npm');
+});

@@ -27,6 +27,7 @@ import { LegalModal } from './LegalModal';
 import { NameEditorModal } from './NameEditorModal';
 import { ZaffIdCard } from './ZaffIdCard';
 import { usePasskeys } from '@/features/customer/hooks/usePasskeys';
+import { initialsFor } from './accountUtils';
 import { useProfileName } from '@/features/customer/hooks/useProfileName';
 import { useAppStore } from '@/store/useAppStore';
 import {
@@ -117,6 +118,11 @@ export const AccountComplianceScreen: React.FC = () => {
     onSaved: (fullName) => setProfile((p) => ({ ...p, fullName })),
     setScreenError: setErrorMsg,
   });
+  // Latest-value ref: the loader needs `hydrate` only, and must not re-run per keystroke.
+  const nameEditorRef = useRef(nameEditor);
+  useEffect(() => {
+    nameEditorRef.current = nameEditor;
+  }, [nameEditor]);
 
 
   // Passkeys are self-contained: the hook owns its list, busy and message state.
@@ -129,13 +135,7 @@ export const AccountComplianceScreen: React.FC = () => {
   const handleRegisterPasskey = passkeysHook.register;
   const handleDeletePasskey = passkeysHook.remove;
 
-  const initials = (profile.fullName ?? phone ?? 'Z')
-    .replace(/[^a-zA-Z ]/g, ' ')
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w.charAt(0).toUpperCase())
-    .join('') || 'Z';
+  const initials = initialsFor(profile.fullName, phone);
 
   const loadProfileData = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
@@ -173,7 +173,7 @@ export const AccountComplianceScreen: React.FC = () => {
           const last = profRow.last_name_change_at
             ? new Date(String(profRow.last_name_change_at))
             : null;
-          nameEditor.hydrate(
+          nameEditorRef.current.hydrate(
             used,
             last && used >= 2
               ? new Date(last.getTime() + 30 * 86_400_000).toISOString()

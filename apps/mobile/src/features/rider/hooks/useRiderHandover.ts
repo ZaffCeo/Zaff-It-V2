@@ -116,7 +116,7 @@ export function useRiderHandover(): {
         setBusy(false);
       }
     },
-    [],
+    [t],
   );
 
   return { busy, verify };

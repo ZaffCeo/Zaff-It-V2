@@ -40,7 +40,6 @@ export function configureDotLottieWasm(): void {
   try {
     // Static import keeps Metro happy; the package is already a transitive
     // dependency of lottie-react-native on web.
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
     const lottieWeb = require('@lottiefiles/dotlottie-web');
 
     // Root-relative so it works behind the preview proxy and in a subpath deploy.

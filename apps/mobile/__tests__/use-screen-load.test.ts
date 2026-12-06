@@ -112,7 +112,7 @@ test('a Supabase-shaped action rejection keeps the server message', async () => 
   const screen = makeScreen();
 
   await screen.run(async () => {
-    // eslint-disable-next-line no-throw-literal
+    // Throwing a PostgREST-shaped object on purpose: the real client does too.
     throw { message: 'permission denied for function request_refund', code: '42501' };
   });
 

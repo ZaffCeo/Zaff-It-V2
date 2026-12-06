@@ -85,7 +85,7 @@ export const ProScreen: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [t.errorGeneric]);
+  }, [t.errorGeneric, userId]);
 
   React.useEffect(() => {
     void load();
