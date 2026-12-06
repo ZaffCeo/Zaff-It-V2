@@ -19,6 +19,8 @@ import {
   View,
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -158,6 +160,7 @@ const SplitBars: React.FC<{
 };
 
 export const MerchantKhataScreen: React.FC = () => {
+  const t = getTranslation(useAppStore((st) => st.language));
   // merchant surfaces are dark-themed (matches the dashboard cards)
   const isDark = true;
   const surface = isDark ? SURFACE_DARK : SURFACE_LIGHT;
@@ -197,7 +200,7 @@ export const MerchantKhataScreen: React.FC = () => {
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Refresh khata ledger"
+          accessibilityLabel={t.khRefreshA11y}
           onPress={load}
           disabled={loading}
           style={[styles.refreshPill, { borderColor: surface.border }]}
@@ -226,7 +229,7 @@ export const MerchantKhataScreen: React.FC = () => {
           <View style={[styles.emptyCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
             <Ionicons name="book-outline" size={28} color={surface.textMuted} />
             <Text style={[styles.emptyTitle, { color: surface.textPrimary }]}>
-              Ledger not linked
+              {t.khLedgerNotLinked}
             </Text>
             <Text style={[styles.emptyBody, { color: surface.textSecondary }]}>
               Your store is not linked to the ledger yet. The live ledger appears here after onboarding.
@@ -293,7 +296,7 @@ export const MerchantKhataScreen: React.FC = () => {
                 <View style={styles.cardHead}>
                   <Ionicons name="bar-chart-outline" size={15} color={BRAND_COLORS.goldenYellow} />
                   <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>
-                    Last 7 days
+                    {t.khLast7Days}
                   </Text>
                   <View style={styles.legendRow}>
                     <View style={[styles.legendDot, { backgroundColor: BRAND_COLORS.goldenYellow }]} />
@@ -311,7 +314,7 @@ export const MerchantKhataScreen: React.FC = () => {
               <View style={styles.cardHead}>
                 <Ionicons name="receipt-outline" size={15} color={BRAND_COLORS.goldenYellow} />
                 <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>
-                  Settlement ledger
+                  {t.khSettlementLedger}
                 </Text>
                 <Text style={[styles.countPill, { color: surface.textMuted }]}>
                   {detail.settlements.length} entries
@@ -392,12 +395,12 @@ export const MerchantKhataScreen: React.FC = () => {
               <View style={styles.cardHead}>
                 <Ionicons name="list" size={15} color={BRAND_COLORS.goldenYellow} />
                 <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>
-                  Latest orders
+                  {t.khLatestOrders}
                 </Text>
               </View>
               {detail.recent_orders.length === 0 ? (
                 <Text style={[styles.ledgerEmpty, { color: surface.textMuted }]}>
-                  No orders yet.
+                  {t.khNoOrders}
                 </Text>
               ) : (
                 detail.recent_orders.map((o) => (

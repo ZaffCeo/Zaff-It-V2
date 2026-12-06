@@ -441,4 +441,12 @@ export const mwr: TranslationDictionary = {
   perOpen: 'खुल्ली',
   perClosed: 'बंद',
 
+  // Merchant khata — Pass 28 (the first merchant screen to read the language).
+  khLedgerNotLinked: 'खातो जुड़्यो कोनी है',
+  khLast7Days: 'पाछला 7 दिन',
+  khSettlementLedger: 'सेटलमेंट खातो',
+  khLatestOrders: 'हाल रा ऑर्डर',
+  khNoOrders: 'अजे कोई ऑर्डर कोनी।',
+  khRefreshA11y: 'खातो रिफ्रेश करो',
+
 };

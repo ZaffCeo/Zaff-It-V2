@@ -358,6 +358,14 @@ export interface TranslationDictionary {
   perVerified: string;
   perOpen: string;
   perClosed: string;
+
+  // Merchant khata — Pass 28.
+  khLedgerNotLinked: string;
+  khLast7Days: string;
+  khSettlementLedger: string;
+  khLatestOrders: string;
+  khNoOrders: string;
+  khRefreshA11y: string;
   wlExclusivePerks: string;
   wlPassbook: string;
   wlBackHome: string;

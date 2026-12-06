@@ -441,4 +441,12 @@ export const hi: TranslationDictionary = {
   perOpen: 'खुली',
   perClosed: 'बंद',
 
+  // Merchant khata — Pass 28 (the first merchant screen to read the language).
+  khLedgerNotLinked: 'खाता जुड़ा नहीं है',
+  khLast7Days: 'पिछले 7 दिन',
+  khSettlementLedger: 'सेटलमेंट खाता',
+  khLatestOrders: 'हाल के ऑर्डर',
+  khNoOrders: 'अभी कोई ऑर्डर नहीं।',
+  khRefreshA11y: 'खाता रिफ्रेश करें',
+
 };
