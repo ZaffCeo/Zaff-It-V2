@@ -148,6 +148,8 @@ for (const [relPath, budget] of Object.entries(SCREEN_LINE_BUDGET)) {
 const MULTI_MODAL_BUDGET = {
   // pass 14: PostJobModal + ProviderApplyModal extracted (2 -> 0), and
   // CartPreviewSheet + ReplaceBasketModal out of CustomerHomeScreen (2 -> 0).
+  // pass 25: AddAddressModal out of AddressBookScreen (1 -> 0, so 0 is the cap now).
+  'screens/customer/account/AddressBookScreen.tsx': 0,
 };
 for (const f of files) {
   if (!/\/[A-Za-z]+Screen\.tsx$/.test(f.path)) continue;
@@ -343,7 +345,8 @@ const I18N_BUDGET = {
   // pass 16: mission copy is a data list inside the screen now, and the wider
   // audit sees it — these four were always hardcoded, just never counted.
   'screens/customer/account/WalletScreen.tsx': 4,
-  'screens/customer/account/AddressBookScreen.tsx': 11,
+  'screens/customer/account/AddressBookScreen.tsx': 2, // pass 25: 11 -> 2 for the list
+  'screens/customer/account/AddAddressModal.tsx': 9, // pass 25: the form's 9 strings, moved not fixed
   'screens/customer/account/InviteScreen.tsx': 9,
   'screens/customer/account/NameEditorModal.tsx': 2,
   'screens/customer/account/NotificationCenterScreen.tsx': 2,
