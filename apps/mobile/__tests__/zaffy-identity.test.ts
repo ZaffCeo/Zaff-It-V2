@@ -15,11 +15,16 @@
  *     hard rule, so it is tested as one, not left to review.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const load = async () => import('../../../supabase/functions/_shared/identity.ts');
 
 const LANGS = ['en', 'hi', 'mwr', 'hi-Latn'] as const;
+const { IDENTITY_ENTRIES } = await load();
 
 /* Words that must never appear in a customer-facing identity answer. A model
  * name here is not a style issue — it is the leak the whole file exists to stop. */
@@ -220,4 +225,31 @@ test('the seeded cache rows hash to the same keys the code computes', async () =
   for (const entry of IDENTITY_ENTRIES) {
     assert.ok(topics.includes(`identity:${entry.topic}`), `076 has no rows for ${entry.topic}`);
   }
+});
+
+
+test('the generated seed and template doc match the identity source', async () => {
+  /*
+   * Both artifacts are generated, and both have drifted before: the seed carried
+   * 20 rows for five topics while the code had ten, and the founder-facing
+   * template still advertised the old single-company credit. `--check` compares
+   * the files against what the generator would write right now, so editing
+   * identity.ts without regenerating fails HERE instead of shipping stale copy.
+   */
+  const { execFileSync } = await import('node:child_process');
+  const out = execFileSync(process.execPath, [join(ROOT, 'scripts/gen-identity-seed.mjs'), '--check'], {
+    encoding: 'utf8',
+  });
+  assert.match(out, /up to date/);
+});
+
+test('the template doc shows every topic and both companies', async () => {
+  const doc = readFileSync(join(ROOT, 'docs/ZAFFY_IDENTITY_TEMPLATE.md'), 'utf8');
+  for (const entry of IDENTITY_ENTRIES) {
+    assert.ok(doc.includes(`\`${entry.topic}\``), `doc is missing topic ${entry.topic}`);
+  }
+  assert.match(doc, /ZaffmIND Technologies/);
+  assert.match(doc, /Zaff Group/);
+  /* The app's name is a spelling decision, and the doc is what the founder reads. */
+  assert.doesNotMatch(doc, /ZAFF-IT/);
 });

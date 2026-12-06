@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'infrastructure/database/076_identity_answers_seed.sql');
 
-const { IDENTITY_ENTRIES } = await import(join(ROOT, 'supabase/functions/_shared/identity.ts'));
+const { IDENTITY_ENTRIES, TAGLINES } = await import(join(ROOT, 'supabase/functions/_shared/identity.ts'));
 const { cacheHash } = await import(join(ROOT, 'supabase/functions/_shared/answerCache.ts'));
 
 const LANGUAGES = ['en', 'hi', 'mwr', 'hi-Latn'];
@@ -110,6 +110,71 @@ on conflict (query_hash, language, actor_role) do update
 --   select count(*) from public.zaffy_answer_cache where provider = 'identity';
 `;
 
+/* ── The founder-facing template doc, generated from the same source ──────────
+ *
+ * `docs/ZAFFY_IDENTITY_TEMPLATE.md` is how the founder changes wording without
+ * reading TypeScript. It drifted once already (it still showed 5 topics and the
+ * old single-company credit after the charter landed), so it is generated from
+ * `identity.ts` rather than maintained by hand. `--check` covers both files.
+ */
+const DOC = join(ROOT, 'docs/ZAFFY_IDENTITY_TEMPLATE.md');
+
+function templateDoc() {
+  const sections = IDENTITY_ENTRIES.map((entry, i) => {
+    const rows = LANGUAGES.map((l) => `| **${l}** | ${entry.answers[l]} |`).join('\n');
+    return `## ${i + 1}. \`${entry.topic}\` — priority ${entry.priority}
+
+**Kab match hota hai:** ${entry.patterns.slice(0, 6).map((x) => `\`${x}\``).join(', ')}
+
+| | Text |
+|---|---|
+${rows}`;
+  }).join('\n\n---\n\n');
+
+  return `# Zaffy identity — wording template
+
+⚠️ **GENERATED FILE** — do not edit by hand.
+Source: \`supabase/functions/_shared/identity.ts\`
+Regenerate: \`npm run seed:identity\` (ci checks it with \`--check\`)
+
+Yahan **${IDENTITY_ENTRIES.length} topics × ${LANGUAGES.length} languages = ${IDENTITY_ENTRIES.length * LANGUAGES.length} lines** hain jo live hain.
+Jin lines ko badalna hai, unka naya text likh kar bhej do. **Jo nahi badalna, chhod do** — wo waise hi rahega.
+
+---
+
+## Rules (inhe todna mat — warna test fail hoga)
+
+| Rule | Kyun |
+|---|---|
+| Kisi bhi jawab me **model/vendor ka naam nahi** — Gemini, GPT, OpenAI, Claude, Llama, Groq, "language model", "LLM" | Yahi poora point hai. \`zaffy-identity.test.ts\` isko check karta hai. |
+| \`mwr\` (Marwari) \`hi\` ki copy nahi honi chahiye | Warna Marwari "translate" hui dikhegi par hogi nahi. |
+| Company ka credit **dono** ka naam le — ZaffmIND Technologies **aur** Zaff Group | Approved credit joint hai; ek naam chhodna bug hai aur test fail hota hai. |
+| App ka naam **Zaff-It** likha jaye | Spelling product ka naam hai. |
+| Answer me founder ka personal naam / email / number nahi | Canned answer deploy ke bina badal nahi sakta, aur zaroorat bhi nahi. Partnership ke liye draft offer karo. |
+| Har jawab ~1–3 vaakiya | Identity answer ek redirect hai, essay nahi. |
+
+---
+
+${sections}
+
+---
+
+## Approved taglines
+
+Ye hi lines brand promotion ke liye allowed hain (max 1 per 3–5 shopping chats, complaints me zero):
+
+${TAGLINES.map((t) => `- ${t}`).join('\n')}
+`;
+}
+
+const doc = templateDoc();
+let existingDoc = '';
+try {
+  existingDoc = readFileSync(DOC, 'utf8');
+} catch {
+  /* missing counts as stale */
+}
+
 const check = process.argv.includes('--check');
 let existing = '';
 try {
@@ -118,18 +183,26 @@ try {
   /* missing counts as stale */
 }
 
-if (existing === file) {
-  console.log(`identity seed up to date (${rows.length} rows)`);
+const stale = [];
+if (existing !== file) stale.push(OUT);
+if (existingDoc !== doc) stale.push(DOC);
+
+if (stale.length === 0) {
+  console.log(`identity seed + template doc up to date (${rows.length} rows, ${IDENTITY_ENTRIES.length} topics)`);
   process.exit(0);
 }
 
 if (check) {
   console.error(
-    `identity seed is STALE (${rows.length} rows expected).\n` +
+    `identity output is STALE: ${stale.map((f) => f.replace(ROOT + '/', '')).join(', ')}\n` +
       'Run: node scripts/gen-identity-seed.mjs',
   );
   process.exit(1);
 }
 
-writeFileSync(OUT, file);
-console.log(`wrote ${OUT} (${rows.length} rows, ${rows.length / LANGUAGES.length} topics)`);
+if (existing !== file) writeFileSync(OUT, file);
+if (existingDoc !== doc) writeFileSync(DOC, doc);
+console.log(
+  `wrote ${stale.map((f) => f.replace(ROOT + '/', '')).join(' + ')} ` +
+    `(${rows.length} rows, ${IDENTITY_ENTRIES.length} topics)`,
+);
