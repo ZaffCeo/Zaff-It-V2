@@ -8,6 +8,12 @@
 -- on purpose (a cache must never break a chat). Verified live: lookup hit path
 -- costs 1.4 ms at 1,000 rows.
 --
+-- REWRITTEN BEFORE FIRST APPLY (2026-12-06): the file that was applied to
+-- production was an earlier draft — LANGUAGE sql, `p_ttl_seconds`, and WITHOUT
+-- the guard rails below. Production had no empty-answer or length check at all.
+-- 074_anon_execute_and_truncate_lockdown restores them and keeps the live
+-- parameter name so no caller breaks; this file is corrected to match.
+--
 -- Applied without the `zaffy_purge_expired` block: a function of that name
 -- already exists and returns a different row type (proposals/audit/usage
 -- purge), so `create or replace` fails with 42P13. It is not defined in this
@@ -77,7 +83,7 @@ alter table public.zaffy_answer_cache enable row level security;
 -- No client ever reads this table directly: the edge function uses the service
 -- role, and a cached answer must never be exposed without the same role check
 -- that produced it. Deny-by-default is therefore the whole policy set.
-revoke all on public.zaffy_answer_cache from anon, authenticated;
+revoke all on public.zaffy_answer_cache from public, anon, authenticated;
 
 comment on table public.zaffy_answer_cache is
   'Zaffy single-round answers, cached by (question, language, role) with a TTL. Costs one SELECT instead of one model call. Never contains personalised data.';
@@ -120,7 +126,7 @@ create or replace function public.zaffy_cache_store(
   p_answer     text,
   p_provider   text,
   p_model      text,
-  p_ttl_minutes integer default 720   -- 12h: shop facts change on the hour, not the minute
+  p_ttl_seconds integer default 43200 -- 12h: shop facts change on the hour, not the minute
 )
 returns void
 language plpgsql
@@ -143,7 +149,7 @@ begin
   values
     (p_query_hash, p_language, p_actor_role, left(p_question, 500), p_answer,
      coalesce(p_provider, 'unknown'), coalesce(p_model, 'unknown'),
-     now() + make_interval(mins => greatest(5, least(p_ttl_minutes, 1440))))
+     now() + make_interval(secs => greatest(60, least(p_ttl_seconds, 86400))))
   on conflict (query_hash, language, actor_role) do update
     set answer     = excluded.answer,
         provider   = excluded.provider,
@@ -170,9 +176,15 @@ begin
 end;
 $$;
 
-revoke all on function public.zaffy_cache_lookup(text, text, text) from anon, authenticated;
-revoke all on function public.zaffy_cache_store(text, text, text, text, text, text, text, integer) from anon, authenticated;
-revoke all on function public.zaffy_cache_invalidate_model(text) from anon, authenticated;
+-- PUBLIC first, then the roles. `REVOKE … FROM anon` alone is a no-op while
+-- PUBLIC holds the grant, because anon inherits it — 065's header documents this
+-- for functions, and this file repeated the mistake. Verified live: the ACL was
+-- `{=X/postgres, anon=X/postgres, …}` and `has_function_privilege('anon', …)`
+-- stayed TRUE, which made the SECURITY DEFINER writer (no auth check) callable by
+-- any unauthenticated client holding the app's public anon key. Fixed in 074.
+revoke all on function public.zaffy_cache_lookup(text, text, text) from public, anon, authenticated;
+revoke all on function public.zaffy_cache_store(text, text, text, text, text, text, text, integer) from public, anon, authenticated;
+revoke all on function public.zaffy_cache_invalidate_model(text) from public, anon, authenticated;
 
 grant execute on function public.zaffy_cache_lookup(text, text, text) to service_role;
 grant execute on function public.zaffy_cache_store(text, text, text, text, text, text, text, integer) to service_role;

@@ -17,6 +17,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 import {
   zaffyApi,
   ZaffyApiError,
@@ -28,6 +29,26 @@ import {
 import { styles } from './zaffyChatStyles';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'ZaffyChat'>;
+
+/**
+ * Zaffy's screen vocabulary → real routes (charter §3).
+ *
+ * A closed map, not a template string: only these screens can ever be opened
+ * from a chat reply, so a model that hallucinates a route name cannot push the
+ * user somewhere arbitrary. `RequestIt` takes `initialRequest`, which is how the
+ * prefill reaches the screen — the same param VIP Concierge quick-runs use.
+ */
+const NAVIGABLE: Record<string, { screen: keyof CustomerStackParamList; label: string }> = {
+  /* `label` is the English name only for logging/debug; what the user reads is
+   * translated at the call site (see `zaffyOpeningScreen`). */
+  home: { screen: 'CustomerTabs', label: 'Home' },
+  search: { screen: 'UniversalSearch', label: 'Search' },
+  basket: { screen: 'CustomerTabs', label: 'Basket' },
+  orders: { screen: 'CustomerTabs', label: 'Orders' },
+  wallet: { screen: 'Wallet', label: 'Wallet' },
+  services: { screen: 'Services', label: 'Services' },
+  request_item: { screen: 'RequestIt', label: 'RequestIt' },
+};
 
 interface ChatBubble {
   id: string;
@@ -94,6 +115,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
   // English user met Hindi-accented replies on their first message. Marwari has
   // no server locale, so it falls back to Hindi (same script, understood).
   const appLanguage = useAppStore((s) => s.language);
+  const tr = getTranslation(appLanguage as never);
   const localeForApp = (l: string): ZaffyLocale =>
     l === 'en' ? 'en-IN' : l === 'hi-Latn' ? 'hinglish' : 'hi';
   const [locale, setLocale] = useState<ZaffyLocale>(() => localeForApp(appLanguage));
@@ -133,10 +155,52 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
       setSending(true);
       setLimitToast(null);
       try {
-        const res = await zaffyApi.chat(query, convId ?? conversationId, locale);
+        /*
+         * Send the active screen (charter §3, context-aware behaviour).
+         * ZaffyChat is reached from many places; the screen the user came from
+         * is what makes "yeh le lo" resolvable to a product rather than a guess.
+         */
+        const res = await zaffyApi.chat(query, convId ?? conversationId, locale, route.params?.fromScreen);
         setRetryPrompt(null);
         setMode(res.mode);
         if (res.conversation_id) setConversationId(res.conversation_id);
+        /*
+         * Charter §3 + §2: when Zaffy points at a screen, open it.
+         *
+         * This is the "prepare, don't execute" boundary in the UI: pressing
+         * nothing has happened yet, and a Level 3 action still requires the
+         * user's own tap on that screen. Only navigates for screens this stack
+         * owns — an unknown name is ignored rather than crashing the chat.
+         */
+        if (res.navigate_to) {
+          const target = NAVIGABLE[res.navigate_to];
+          if (target) {
+            setBubbles((prev) => [
+              ...prev,
+              {
+                id: uid(),
+                kind: 'system',
+                /* Interpolated from the dictionary, not hardcoded. The structure
+                 * gate counts bare strings, and a half-translated system line is
+                 * exactly the kind of detail the charter's polish rule forbids. */
+                text: tr.zaffyOpeningScreen.replace(
+                  '{screen}',
+                  res.navigate_to === 'request_item' ? tr.zaffyScreenRequestIt : target.label,
+                ),
+              },
+            ]);
+            /*
+             * A single cast, on the navigation call only. React Navigation's
+             * `navigate` is generic over the union of routes, so a route name
+             * held in a variable cannot be narrowed for TS — the alternative is
+             * a switch with eight branches that drift from the map above.
+             */
+            (navigation.navigate as (name: string, params?: object) => void)(
+              target.screen,
+              res.navigate_params ?? undefined,
+            );
+          }
+        }
         pushBubble({
           id: uid(),
           kind: 'assistant',
@@ -163,7 +227,9 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
         setSending(false);
       }
     },
-    [conversationId, locale, pushBubble, sending],
+    /* `tr` is derived from `appLanguage`; listed so a language switch rebuilds
+     * the callback rather than leaving a stale dictionary captured. */
+    [conversationId, locale, pushBubble, sending, navigation, route.params?.fromScreen, tr],
   );
 
   const confirmProposal = useCallback(

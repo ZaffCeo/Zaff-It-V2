@@ -27,7 +27,35 @@ const GATES = {
   lint: { cmd: 'node', args: ['scripts/check-lint.mjs'] },
   security: { cmd: 'node', args: ['scripts/security-check.mjs'] },
   db: { cmd: 'node', args: ['scripts/check-db-invariants.mjs'] },
+  /**
+   * `grants` is the second half of the database gate, split into its own file.
+   * `db` answers "is the schema shaped safely" (RLS, deny-all, search_path);
+   * `grants` answers "can a role reach something it should not". Both run on
+   * every PR. The rules exist because production got each one wrong on
+   * 2026-12-06 — anon could execute the cache writer and truncate 72 tables.
+   */
+  grants: { cmd: 'node', args: ['scripts/check-grant-hygiene.mjs'] },
+  /**
+   * `drift` is static-only: it compares the migration files, the app's `.rpc(`
+   * call sites, and — when PSQL_URL is present — the live database. Without a
+   * URL it still validates that every called RPC appears somewhere in the
+   * migrations, which is the half that can run in CI without credentials.
+   */
+  drift: { cmd: 'node', args: ['scripts/check-migration-drift.mjs', '--static'] },
   features: { cmd: 'node', args: ['scripts/audit-features.mjs'] },
+  /**
+   * `permissions` is the charter's Level 1/2/3 policy, checked statically.
+   *
+   * `_shared/permissions.ts` refuses an untiered tool at runtime, which fails
+   * closed — safe, but the user experiences "Zaffy can't do that" for a tool
+   * that exists. This gate moves that discovery to the PR: every registered
+   * tool must have exactly one tier, and no restricted action may be executable.
+   *
+   * It also locks the direction that costs money: if someone later adds
+   * `place_order` to `ALL_TOOLS` (or demotes it to Level 2 to unblock a demo),
+   * this check fails with the reason spelled out.
+   */
+  permissions: { cmd: 'node', args: ['scripts/check-permissions.mjs'] },
 };
 
 const only = process.argv.slice(2).filter((a) => !a.startsWith('-'));

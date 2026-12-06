@@ -60,6 +60,8 @@ export const hi: TranslationDictionary = {
   searchPlaceholder: 'आटा, दूध, किराना खोजें…',
   askZaffyTitle: 'Zaffy से पूछें',
   askZaffySubtitle: 'सामान खोजें, दाम तुलना करें या खरीदी सूची स्कैन करें',
+  zaffyScreenRequestIt: 'Request-It',
+  zaffyOpeningScreen: '{screen} खोल रहे हैं…',
   categoriesTitle: 'श्रेणी से खरीदें',
   nearbyStoresTitle: 'आस-पास की दुकानें',
   featuredProductsTitle: 'रोज़ की ज़रूरतें',

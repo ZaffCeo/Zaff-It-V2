@@ -10,6 +10,8 @@
  * `RootNavigator.tsx` re-exports all of these, so existing imports keep working
  * while new code imports from here.
  */
+
+import type { ZaffyScreen } from '@/integrations/ai/zaffy';
 import type { ProductDetailInput } from '@zaff-it/shared/types';
 
 export type RootStackParamList = {
@@ -37,7 +39,12 @@ export type CustomerStackParamList = {
   NotificationCenter: undefined;
   RequestIt: { initialRequest?: string } | undefined;
   VipConcierge: undefined;
-  ZaffyChat: { initialQuery?: string } | undefined;
+  /**
+   * `fromScreen` is what makes a chat reply concrete: "yeh le lo" on the
+   * product screen means THAT product. Optional because chat is also opened
+   * from the tab bar, where there is no specific context worth claiming.
+   */
+  ZaffyChat: { initialQuery?: string; fromScreen?: ZaffyScreen } | undefined;
   RazorpayCheckout: { razorpayOrderId: string; amountPaise: number; currency: string; orderNumber: string; orderId: string } | undefined;
   RatingTip: { orderId: string } | undefined;
   Invite: undefined;

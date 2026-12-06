@@ -61,6 +61,8 @@ export const en: TranslationDictionary = {
   searchPlaceholder: 'Search atta, milk, kirana…',
   askZaffyTitle: 'Ask Zaffy',
   askZaffySubtitle: 'Find products, compare prices or scan a shopping list',
+  zaffyScreenRequestIt: 'Request-It',
+  zaffyOpeningScreen: 'Opening {screen}…',
   categoriesTitle: 'Shop by category',
   nearbyStoresTitle: 'Nearby stores',
   featuredProductsTitle: 'Daily essentials',

@@ -46,7 +46,7 @@ code. Anything not ✅ is a real gate — not a note.
 | # | Action |
 |---|---|
 | 7 | Extend `cross_tenant_rls.sql` with **merchant→merchant** and **rider→unassigned-order** cases (needs seeded merchant + rider fixtures). Those two remain policy-source-only. |
-| 8 | Re-run `065` + `066` after any database restore from a pre-2026-12-02 backup — a restore would revert the grants and policy scoping. `public._security_audit_applied` records what was applied and when. |
+| 8 | Re-run `065` + `066` + **`073` + `074` + `075`** after any database restore from a pre-2026-12-06 backup — a restore reverts the grants and policy scoping. `public._security_audit_applied` records what 065/066 applied; the 073–075 verify queries are at the bottom of each file. **2026-12-06 audit:** anon could EXECUTE `zaffy_cache_store` (SECURITY DEFINER, no auth check → anonymous cache poisoning), could TRUNCATE 72/105 tables, and every signed-in user could call `escalate_stale_delivery_tasks` / `build_seller_settlements` / `settle_delivered_order_inventory`. All fixed live; root causes are now gated by `npm run verify` → `grants`. |
 | 9 | Decide the biometric-lock scope (whole app vs wallet/settlement only) and wire `services/appLock.ts` into the navigator — see [`APP_LOCK.md`](./APP_LOCK.md). |
 
 ---

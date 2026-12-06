@@ -9,6 +9,21 @@ const FN = `${SUPABASE_FUNCTIONS_URL}/zaffy-ai-assistant`;
 
 export type ZaffyLocale = 'en-IN' | 'hi' | 'hinglish';
 
+/**
+ * Screens Zaffy may reference — the same closed set the edge function validates
+ * (`chatSchema.screen`). Kept as a union, not `string`: an unknown screen must
+ * be a type error here rather than a silent no-op at runtime.
+ */
+export type ZaffyScreen =
+  | 'home'
+  | 'search'
+  | 'product'
+  | 'basket'
+  | 'orders'
+  | 'wallet'
+  | 'request_item'
+  | 'services';
+
 export interface ZaffyProposal {
   id: string;
   action_type: string;
@@ -32,6 +47,15 @@ export interface ZaffyChatResult {
   model?: string;
   mode: 'user' | 'anon';
   role: string;
+  /**
+   * Charter §3: the screen Zaffy pointed at, and any params for it.
+   *
+   * Server-side the assistant decides WHERE, not what happens there — the user
+   * still presses the button. Sent as a separate field rather than embedded in
+   * `reply` so the client routes deterministically instead of parsing prose.
+   */
+  navigate_to?: ZaffyScreen;
+  navigate_params?: Record<string, unknown>;
   /** true = sab AI providers down the; reply honest "busy" message hai (v17). */
   ai_degraded?: boolean;
 }
@@ -119,11 +143,19 @@ async function call<T>(path: string, init: RequestInit & { auth?: 'user' | 'anon
 }
 
 export const zaffyApi = {
-  chat: (query: string, conversationId: string | null, locale: ZaffyLocale) =>
+  chat: (query: string, conversationId: string | null, locale: ZaffyLocale, screen?: ZaffyScreen) =>
     call<ZaffyChatResult>('/chat', {
       method: 'POST',
       auth: 'anon',
-      body: JSON.stringify({ query, conversation_id: conversationId, locale }),
+      body: JSON.stringify({
+        query,
+        conversation_id: conversationId,
+        locale,
+        /* The current screen, so Zaffy answers for where the user actually is.
+         * Optional: the function validates it against the same closed set and
+         * ignores an unknown value rather than splicing it into the prompt. */
+        ...(screen ? { screen } : {}),
+      }),
     }),
 
   confirmAction: (proposalId: string) =>

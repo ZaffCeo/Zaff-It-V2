@@ -62,6 +62,8 @@ export const hiLatn: TranslationDictionary = {
   searchPlaceholder: 'Atta, doodh, kirana search karein…',
   askZaffyTitle: 'Zaffy se poochhein',
   askZaffySubtitle: 'Saman dhoondein, rate compare karein ya shopping list scan karein',
+  zaffyScreenRequestIt: 'Request-It',
+  zaffyOpeningScreen: '{screen} khol rahe hain…',
   categoriesTitle: 'Category se kharidein',
   nearbyStoresTitle: 'Aas-paas ki dukanein',
   featuredProductsTitle: 'Roz ki zarooratein',

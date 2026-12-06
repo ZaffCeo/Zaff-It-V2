@@ -27,6 +27,8 @@
     "palette:check": "node scripts/check-palette.mjs",
     "palette:drift": "node scripts/check-palette.mjs --drift",
     "structure:check": "node scripts/check-structure.mjs",
+    "permissions:check": "node scripts/check-permissions.mjs",
+    "seed:identity": "node scripts/gen-identity-seed.mjs",
     "lint:gate": "node scripts/check-lint.mjs",
     "verify": "node scripts/verify.mjs",
     "sms:doctor": "node scripts/sms-doctor.mjs",

@@ -95,6 +95,7 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'liveStatusBadge', // "LIVE" read as a badge, not a sentence
   'orderNumberLabel', // "Order #1234" is how Hinglish says it
   'guestModeLabel', // "Guest mode" is standard
+  'zaffyScreenRequestIt', // "Request-It" is the product feature name, said as-is in Hinglish
   'tierKwick', // brand name of the tier
   'tierSameDay', // brand name of the tier
   'navHome', // dock nouns Hinglish keeps

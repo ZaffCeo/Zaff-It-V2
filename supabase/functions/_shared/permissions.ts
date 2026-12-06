@@ -1,0 +1,209 @@
+/**
+ * Permission tiers — the charter's Level 1 / 2 / 3, enforced in code.
+ *
+ * ── THE RULE THE FOUNDER WROTE ──────────────────────────────────────────────
+ * "Enforce all Level 1/2/3 permissions on the backend API (never rely on prompt
+ * text alone); backend must reject any Level 3 tool call from Zaffy."
+ *
+ * That sentence is the whole reason this file exists. A system prompt that says
+ * "never place an order" is advisory: the model can be talked out of it by a
+ * clever message, or simply decide otherwise, and nothing in the request path
+ * would notice. This module is the enforcement point — it is called immediately
+ * before a tool executes, and a Level 3 name never reaches the executor.
+ *
+ * ── WHAT EACH LEVEL MEANS ──────────────────────────────────────────────────
+ *   L1 read       — search, compare, check status, read wallet. No side effects.
+ *   L2 execute    — basket writes and preferences. Reversible, user-scoped,
+ *                   and the user asked for exactly this.
+ *   L3 restricted — money leaves, an obligation is created, or data is deleted.
+ *                   Zaffy may PREPARE (fill the basket, open the screen) and
+ *                   then must hand control over. Never executed by a tool.
+ *
+ * ── WHY L3 IS A DENYLIST AND NOT AN ALLOWLIST ──────────────────────────────
+ * An allowlist would break every new read tool until someone remembered to add
+ * it here. A denylist fails closed only for the names below — and the names
+ * below are the actions that lose money. Anything genuinely new and dangerous
+ * must be named here, which is a deliberate act a reviewer sees.
+ *
+ * `npm run verify` → `permissions` gate asserts that every tool registered in
+ * the edge function appears in one of these sets. A tool that is in neither is
+ * an unclassified tool, and that is a build failure rather than a runtime
+ * surprise.
+ */
+
+export type PermissionLevel = 1 | 2 | 3;
+
+/** Read-only: no side effects, safe to run any number of times. */
+export const LEVEL_1_TOOLS = new Set([
+  'search_products',
+  'compare_seller_prices',
+  'check_product_availability',
+  'get_recommendations',
+  'get_my_orders',
+  'get_my_order_details',
+  'track_my_order',
+  'get_my_cart',
+  'prepare_checkout',
+  'get_my_shop',
+  'get_my_inventory',
+  'search_my_products',
+  'get_sales_summary',
+  'search_services',
+  'get_my_wallet',
+  'get_offers',
+  'explain_policy',
+]);
+
+/** Reversible, user-scoped writes the customer asked for by name. */
+export const LEVEL_2_TOOLS = new Set([
+  'add_to_cart',
+  'update_cart_item',
+  'remove_cart_item',
+  'set_preference',
+  'navigate_to',
+  /*
+   * Level 2: prepares a screen rather than writing. `request_item` opens
+   * Request-It with the customer's words prefilled; the ticket is created by
+   * that screen, which owns ticket_number/category and collects budget + area.
+   */
+  'request_item',
+]);
+
+/**
+ * Restricted: Zaffy prepares, the user executes.
+ *
+ * `place_order` is on this list even though a proposal flow exists, and that is
+ * not a contradiction — the proposal is the PREPARATION step. The tool that
+ * would actually create an order is not registered in `ALL_TOOLS` at all; the
+ * proposal insert writes a row for the UI to confirm. Two independent reasons a
+ * Level 3 call cannot fire:
+ *
+ *   1. there is no tool with that name, so `ALL_TOOLS.find` returns undefined;
+ *   2. even if one were added, `denyLevel3` rejects it before the executor.
+ */
+export const LEVEL_3_TOOLS = new Set([
+  'place_order',
+  'create_order',
+  'checkout',
+  'pay',
+  'initiate_payment',
+  'confirm_payment',
+  'cancel_order',
+  'initiate_refund',
+  'process_refund',
+  'withdraw',
+  'transfer_money',
+  'delete_account',
+  'delete_address',
+  'logout',
+  'merchant_billing',
+  'subscribe_plan',
+]);
+
+/** Tools that write. Used for the audit log's `write` column. */
+export function isWriteTool(name: string): boolean {
+  return LEVEL_2_TOOLS.has(name) || LEVEL_3_TOOLS.has(name);
+}
+
+export function levelOf(name: string): PermissionLevel | null {
+  if (LEVEL_1_TOOLS.has(name)) return 1;
+  if (LEVEL_2_TOOLS.has(name)) return 2;
+  if (LEVEL_3_TOOLS.has(name)) return 3;
+  return null;
+}
+
+export interface DenyDecision {
+  /** Always false for a denied call; kept explicit so callers read it as a verdict. */
+  allowed: false;
+  /** Machine-readable reason, for logs. */
+  code: 'level_3_restricted' | 'unclassified';
+  /** Shown to the model so it can recover in its next turn. */
+  message: string;
+}
+
+export type PermissionDecision = { allowed: true; level: PermissionLevel } | DenyDecision;
+
+/**
+ * The gate. Call this before executing any tool.
+ *
+ * Deliberately returns a decision rather than throwing: the caller must record a
+ * `denied` row in `zaffy_tool_audit_logs` and tell the model to recover, and a
+ * throw would turn a policy refusal into a 500 the user reads as an outage.
+ */
+export function checkToolPermission(name: string): PermissionDecision {
+  if (LEVEL_3_TOOLS.has(name)) {
+    return {
+      allowed: false,
+      code: 'level_3_restricted',
+      message:
+        `"${name}" is a restricted action: money, obligation or deletion. ` +
+        'You may prepare it (fill the basket, open the right screen) and then tell the ' +
+        'user exactly which button to press. Never claim it is done or in progress.',
+    };
+  }
+  const level = levelOf(name);
+  if (level === null) {
+    return {
+      allowed: false,
+      code: 'unclassified',
+      message: `"${name}" has no permission tier. Use a known tool or the reply action.`,
+    };
+  }
+  return { allowed: true, level };
+}
+
+/**
+ * Screen-aware behaviour — charter §3.
+ *
+ * Zaffy is told which screen the user is on and adapts. This is guidance, not a
+ * boundary, so it returns a prompt fragment rather than a decision. `null` means
+ * "no hint" (the model gets the general instructions); an unknown screen string
+ * is treated as null rather than guessed at, because inventing a context is how
+ * an assistant starts talking about a basket on the wallet screen.
+ */
+export const SCREEN_HINTS: Record<string, string> = {
+  home: 'User is on Home. Lead with time-of-day staples, a one-tap repeat of their last order, and budget picks (₹100 / ₹500 buckets).',
+  search: 'User is on Search. Expect phonetic Hinglish spellings (aata/atta, dahi/curd, doodh/milk). Offer voice-to-cart and parchi/barcode scan when it fits.',
+  product: 'User is on a product page. Compare pack sizes as price per 100g/L, mention nearby shop availability, and give a one-line "why this pick" for any suggestion.',
+  basket: 'User is on the Basket. Show how far they are from free delivery, suggest swaps/bundles, and ask about substitution preference. Never add a paid item without consent.',
+  orders: 'User is on Orders. Explain the live milestone, give the honest ETA (25–30 min for local merchants, never a fake 10-minute promise), and offer the 3-tap escalation for missing/damaged items.',
+  wallet: 'User is on Wallet/Zcoin. State the balance exactly, distinguish pending from unlocked Zcoin, and explain redemption. No promotional lines here.',
+  merchant: 'User is on the Merchant dashboard. Business Mode: no joking, no taglines. Help them accept/pack faster, mark out-of-stock in one tap, and read payouts. Respect role permissions.',
+};
+
+export function screenHint(screen: string | null | undefined): string | null {
+  if (!screen) return null;
+  /*
+   * `Object.hasOwn`, not `SCREEN_HINTS[screen]`.
+   *
+   * A plain object lookup walks the prototype chain, so the screen string
+   * "constructor" or "__proto__" would return a FUNCTION and that function's
+   * source would be spliced into the system prompt. The value arrives from the
+   * client payload, so this is reachable. `hasOwn` makes the answer exactly
+   * "is this one of our screens".
+   */
+  return Object.hasOwn(SCREEN_HINTS, screen) ? (SCREEN_HINTS[screen] ?? null) : null;
+}
+
+/**
+ * Complaint / failure detection — charter §4 "Thoughtful & Serious".
+ *
+ * Zero jokes, zero taglines, zero celebration. This is checked independently of
+ * the personality mode because the model can be in a playful mood from an
+ * earlier turn and carry it into a failed-payment message; a deterministic check
+ * on the current message is what stops that.
+ */
+const SERIOUS_SIGNALS =
+  /\b(refund|complain|shikayat|kharab|damaged|galat|fraud|cheat|paisa\s*kat|paise\s*kat|paise\s*kate|double\s*(charge|payment)|not\s*received|nahi\s*mila|nahi\s*aaya|late|der\s*ho|delay|cancel|cancelled|canceled|fail|failed|failing|error|errors|blocked|hacked|hack|stolen|chori|safety|emergency|urgent)\b|शिकायत|खराब|गलत|धोखा|रिफंड|देरी|नहीं मिला|नहीं आया|रद्द|पैसा\s*कट|पैसे\s*कट|पैसा\s*काट|धोखाधड़ी|गायब|चोरी/i;
+
+export function needsSeriousTone(message: string): boolean {
+  return SERIOUS_SIGNALS.test(message);
+}
+
+/**
+ * Is this a "celebrate" moment? Charter §4: celebrating animations only on
+ * completed orders — never on failed, pending or sensitive screens.
+ */
+export function mayCelebrate(status: string): boolean {
+  return ['delivered', 'completed', 'success', 'paid'].includes(status.toLowerCase());
+}

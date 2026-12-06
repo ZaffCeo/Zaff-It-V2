@@ -80,5 +80,12 @@ create index if not exists sms_hook_attempts_recent_idx
 -- permissive policy would leak.
 alter table public.sms_hook_attempts enable row level security;
 
+-- Revoke the default grants explicitly. Supabase's `postgres` role carries
+-- DEFAULT PRIVILEGES that hand `anon` ALL on every new table in `public`, so a
+-- table created after 065 gets the grant back unless it is revoked here. 073
+-- revoked it in production; without this line, applying 072 from scratch on a
+-- clean database re-opens the same hole. PUBLIC goes first — anon inherits it.
+revoke all on public.sms_hook_attempts from public, anon, authenticated;
+
 comment on table public.sms_hook_attempts is
   'Send SMS hook attempt ledger. Written by the send-sms-hook edge function with the service role; read by its ?check=1 probe. Never stores OTPs or full phone numbers. 7-day retention, pruned on write.';

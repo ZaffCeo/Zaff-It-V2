@@ -61,6 +61,8 @@ export const mwr: TranslationDictionary = {
   searchPlaceholder: 'आटो, दूध, किरानो खोजो…',
   askZaffyTitle: 'Zaffy सूं पूछो',
   askZaffySubtitle: 'सामान खोजो, रेट तुलना करो या खरीदी सूची स्कैन करो',
+  zaffyScreenRequestIt: 'Request-It',
+  zaffyOpeningScreen: '{screen} खोल रिया हां…',
   categoriesTitle: 'श्रेणी सूं खरीदो',
   nearbyStoresTitle: 'आस-पास री दुकानां',
   featuredProductsTitle: 'रोज री जरूरत',

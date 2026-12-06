@@ -99,6 +99,14 @@ export interface TranslationDictionary {
   searchPlaceholder: string;
   askZaffyTitle: string;
   askZaffySubtitle: string;
+  /**
+   * "Opening {screen}…" — shown when Zaffy routes the user to a screen.
+   * `{screen}` is replaced with the translated screen label, so the sentence
+   * stays grammatical in all four languages instead of concatenating.
+   */
+  zaffyOpeningScreen: string;
+  /** Screen label for Request-It, used in Zaffy's "opening …" line. */
+  zaffyScreenRequestIt: string;
   categoriesTitle: string;
   nearbyStoresTitle: string;
   featuredProductsTitle: string;
