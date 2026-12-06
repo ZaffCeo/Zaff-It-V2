@@ -45,6 +45,21 @@ const toIndianDigits = (phone: string): string =>
 const isDryRun = (): boolean => Deno.env.get('SEND_SMS_DRY_RUN')?.trim() === 'true';
 
 /**
+ * Supabase Dashboard shows the hook secret as `v1,whsec_…` and that is what
+ * gets pasted into the Edge secret. `standardwebhooks@1.0.0` strips only a
+ * leading `whsec_` — so the `v1,` survives, the base64 decoder meets `,` and
+ * `_`, throws, and every hook request answers 401 "Invalid signature".
+ * Phone OTP then looks "enabled" and silently sends nothing.
+ *
+ * Accept both shapes and hand `Webhook` the `whsec_…` form it expects.
+ */
+function normalizeHookSecret(raw: string | undefined): string | undefined {
+  const trimmed = raw?.trim();
+  if (!trimmed) return undefined;
+  return trimmed.replace(/^v\d+,/, '');
+}
+
+/**
  * SECURITY (audit 2026-12-02, LOW-2): never log a raw error object here.
  *
  * The thrown values in this file can carry the webhook body (which contains the
@@ -123,7 +138,7 @@ const sendViaFast2Sms = async (phone10: string, otp: string): Promise<void> => {
 Deno.serve(async (req: Request) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
-  const secret = Deno.env.get('SEND_SMS_HOOK_SECRET')?.trim();
+  const secret = normalizeHookSecret(Deno.env.get('SEND_SMS_HOOK_SECRET'));
   if (!secret) return json({ error: 'SEND_SMS_HOOK_SECRET is not configured' }, 500);
 
   const rawBody = await req.text();
