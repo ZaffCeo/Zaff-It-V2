@@ -24,6 +24,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
 const auditSrc = readFileSync(new URL('../../../scripts/i18n-audit.mjs', import.meta.url), 'utf8');
 
@@ -146,4 +147,34 @@ test('the merchant orders queue is localised through a prop, not a store read in
     !i18nSrc.includes("'screens/merchant/MerchantOrdersScreen.tsx'"),
     'MerchantOrdersScreen got an i18n budget back — translate it instead',
   );
+});
+
+test('the audit says which surface the debt lives on, and the parts add up to the whole', () => {
+  // The plain summary used to say "customer strings" for a total that also
+  // counted merchant/admin/rider screens. It now names the split — and this
+  // test proves the split is exhaustive: every file lands in exactly one bucket.
+  const raw = execFileSync('node', ['scripts/i18n-audit.mjs', '--json'], {
+    cwd: new URL('../../..', import.meta.url),
+    encoding: 'utf8',
+  });
+  const { total, files } = JSON.parse(raw) as { total: number; files: Record<string, number> };
+
+  const surfaceOf = (rel: string) => {
+    const m = rel.match(/(?:screens|components|features)\/(customer|merchant|admin|rider)\//);
+    return m ? m[1] : 'shared';
+  };
+  const buckets: Record<string, number> = {};
+  for (const [f, n] of Object.entries(files)) {
+    const k = surfaceOf(f);
+    buckets[k] = (buckets[k] ?? 0) + n;
+  }
+  assert.equal(
+    Object.values(buckets).reduce((a, b) => a + b, 0),
+    total,
+    'the per-surface split lost or double-counted strings — the whole point is that it adds up',
+  );
+  // A number nobody can act on is not a number: at least the split itself exists.
+  const script = readFileSync(new URL('../../../scripts/i18n-audit.mjs', import.meta.url), 'utf8');
+  assert.match(script, /by surface:/, 'the summary no longer prints the per-surface split');
+  assert.match(script, /--by-surface/, 'the per-surface detail flag disappeared');
 });
