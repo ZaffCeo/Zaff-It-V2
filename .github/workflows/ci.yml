@@ -43,6 +43,14 @@ jobs:
       - name: Structure guard
         run: node scripts/check-structure.mjs
 
+      # Feature & dead-code audit (docs/FEATURE_INVENTORY.md). Read-only: it
+      # reports deleted files, unreachable screens, RPCs that no migration
+      # defines, and database functions nothing reaches. Blocking because a broken
+      # RPC reference is a user-facing bug, and because "did we delete something
+      # that worked?" should never be answered from memory again.
+      - name: Feature audit (deletions, dead references)
+        run: node scripts/audit-features.mjs
+
       # Layering, cycles and dead imports. Blocking: the tree is at 0 errors.
       # Warnings are the known screen<->screen imports (stage 6 fixes them).
       - name: Architecture guard (dependency-cruiser)

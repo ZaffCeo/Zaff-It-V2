@@ -499,6 +499,42 @@ teen substitution policies (call me / best substitute / refund) — sab char bha
 
 ---
 
+## 3.17 "Kuch delete to nahi kiya?" — ab evidence ke saath (Pass 23)
+
+Structure passes ke baad ye sawaal aaya, aur ye sahi sawaal hai. Iska jawab
+yaad se dena galat hoga, is liye ab ek script hai:
+
+```bash
+node scripts/audit-features.mjs
+```
+
+Ye chaar cheezein check karta hai, isi order me kyunki isi order me nuksaan hota hai:
+
+1. **DELETED** — jo files hat gai, wo bhi commit ke naam ke saath.
+2. **UNREACHABLE** — koi screen jise koi navigator reference nahi karta.
+3. **BROKEN** — app jo RPC call karta hai par migration me define nahi, ya
+   missing module import. **Asli user-facing bug yahi hote hain.**
+4. **DATABASE SURFACE** — SQL function jise app, trigger, policy, cron aur doosra
+   function — **koi bhi** nahi bulata.
+
+**Ek sharminda karne wala discovery:** pehli baar chalane par 46 SQL functions
+"unused" dikhe. Wo 46 me se **9 trigger**, **9 RLS helper**, **9 cron job** aur
+**19 doosre functions se called** the. Agar koi unhe "cleanup" samajh kar delete
+kar deta, to **payments, wallets, settlements aur push notifications band ho jaate
+— aur app compile bhi hota rehta, tests bhi pass ho jaate.** Isi liye script ab
+chaaron kism classify karta hai, aur ab **0 unreachable** batata hai.
+
+Ek aur trap: pehle version sirf `apps/mobile/src` scan karta tha, to `audit_logs`
+dead dikha — jabki Razorpay webhook har payment par usme likhta hai. Edge functions
+`supabase/functions` ab scan me hain.
+
+**Files `docs/FEATURE_INVENTORY.md`** me: kya chalta hai (43 screens, 16 edge
+functions, 78 RPC calls — sab defined), dead kya hai (7 unused exports, jinme 4
+sach me dead hain), aur is branch me **ever** kya delete hua (3 i18n files — do
+move hui, ek khaali re-export shim thi).
+
+---
+
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:
