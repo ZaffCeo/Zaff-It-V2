@@ -32,8 +32,6 @@ interface Props {
   heroRailWidth: number;
   isLandscape: boolean;
   isVeryShort: boolean;
-  /** Full window height, needed for the rail's fixed height. */
-  windowHeight: number;
   shellPad: number;
 }
 
@@ -44,23 +42,40 @@ export const LoginHero: React.FC<Props> = ({
   heroRailWidth,
   isLandscape,
   isVeryShort,
-  windowHeight,
   shellPad,
 }) => (
   <View
+    /**
+     * `pointerEvents` is a prop, not a style. As a style it is silently ignored,
+     * so this absolutely-positioned rail still swallowed touches on the form
+     * beside it — the OTP boxes under the rail's right edge did not respond.
+     */
+    pointerEvents="none"
     style={[
       styles.hero,
       { height: mascotWidth * 1.18, marginTop: shellPad },
       // Landscape: the hero becomes a fixed-width left rail that fills the row
       // height, instead of a stacked band that eats the screen.
+      //
+      // `top: 0; bottom: 0` rather than a computed `height`. The computed height
+      // was `windowHeight - 24`, measured before the soft keyboard opened. In
+      // landscape the keyboard eats most of the screen, KeyboardAvoidingView
+      // shrinks its child, and the rail kept its old height — so it hung past the
+      // bottom of the visible area and dragged the layout with it. Anchoring to
+      // the parent's top and bottom means the rail follows whatever height the
+      // keyboard leaves behind, which is the bug this used to cause.
       isLandscape && {
         position: 'absolute',
         left: 0,
         top: 0,
+        bottom: 0,
+        // The base style above sets an explicit `height`. An explicit height
+        // wins over `bottom`, so without this the rail stayed
+        // `mascotWidth * 1.18` tall and `top/bottom` did nothing — the exact
+        // overflow the anchors were added to fix. Portrait keeps that height.
+        height: 'auto',
         width: heroRailWidth,
-        height: windowHeight - 24,
         marginTop: 0,
-        pointerEvents: 'none',
       },
     ]}
   >
