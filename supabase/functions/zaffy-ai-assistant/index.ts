@@ -1107,11 +1107,31 @@ async function readAnswerCache(
       p_language: locale,
       p_actor_role: role,
     });
-    if (error || !data || (Array.isArray(data) && data.length === 0)) return null;
+    /**
+     * A cache must never break a chat — but it must not fail SILENTLY either.
+     *
+     * This block was written before `070_zaffy_answer_cache.sql` was applied, so
+     * every lookup answered "function does not exist", the catch returned null,
+     * and the cache sat at a 0% hit rate for weeks with no symptom anywhere: no
+     * error, no metric, no log line. A cache that is quietly broken looks exactly
+     * like a cache that is working.
+     *
+     * The distinction that was missing: `error` is the DATABASE telling us
+     * something is wrong (deployment drift), while a thrown exception is just a
+     * transient network problem. The first deserves a log line; the second does
+     * not, or a flaky moment becomes log spam on every chat.
+     */
+    if (error) {
+      console.error(
+        JSON.stringify({ event: 'zaffy_cache_lookup_failed', code: error.code, message: error.message }),
+      );
+      return null;
+    }
+    if (!data || (Array.isArray(data) && data.length === 0)) return null;
     const row = Array.isArray(data) ? data[0] : data;
     return row?.answer ? { answer: String(row.answer), provider: String(row.provider ?? 'cache'), model: String(row.model ?? 'cache') } : null;
   } catch {
-    return null; // a cache must never break a chat
+    return null; // transport hiccup — a cache must never break a chat
   }
 }
 
@@ -1126,7 +1146,12 @@ async function writeAnswerCache(
 ): Promise<void> {
   if (!cacheableRole(role)) return;
   try {
-    await admin.rpc('zaffy_cache_store', {
+    /**
+     * Without the `error` check this call "succeeds" by returning `{ error }`,
+     * which is why the write half of the broken cache was invisible too: no
+     * throw, no rejection, no row.
+     */
+    const { error } = await admin.rpc('zaffy_cache_store', {
       p_query_hash: cacheHash(query, locale, role),
       p_language: locale,
       p_actor_role: role,
@@ -1135,8 +1160,13 @@ async function writeAnswerCache(
       p_provider: provider,
       p_model: model,
     });
+    if (error) {
+      console.error(
+        JSON.stringify({ event: 'zaffy_cache_store_failed', code: error.code, message: error.message }),
+      );
+    }
   } catch {
-    /* best-effort */
+    /* best-effort: a cache must never break a chat */
   }
 }
 
