@@ -658,6 +658,37 @@ chahiye resolved dictionary. Import guess mat karo (`Translation` exist nahi kar
 — tsc ne pakda), `ReturnType<typeof getTranslation>` use karo.
 
 ---
+## 3.22 Jo naapa nahi ja sakta, wo theek nahi hota (Pass 30)
+
+Do pass (28, 29) lag gaye ye samajhne me ki asli gap **kahan** hai — kyunki audit
+ek hi total dikhata tha: `409`, phir `403`, phir `390`. Par wo total batata nahi
+tha ki customer 100% ho chuka hai aur baaki app 0%.
+
+Ab audit surface bhi batata hai:
+
+```
+i18n-audit: 390 hardcoded UI strings in 69 files
+  by surface: customer 197 · merchant 67 · admin 39 · rider 34 · shared 53
+```
+
+(`node scripts/i18n-audit.mjs --by-surface` poora breakdown deta hai.)
+
+**Rule:** koi bhi ratchet number **batch** bataye, sirf total nahi. Ek total jo
+har cheez jodta hai, wo batata hai "kitna bacha" par nahi "kahan bacha" — aur
+7 passes tak customer screen hi nikale jaate rahe jabki 12 merchant/admin/rider
+screens English-only padi thi. Number ne jhooth nahi bola, usne **kuch nahi kaha**.
+
+**`--json` contract chheda nahi.** `check-structure.mjs` usi par chalta hai
+(`total` + `files`); breakdown sirf text output me juda, additive. Gate ko
+todna aur reporting behtar karna do alag cheezein hain.
+
+**Aur test:** split ka poora hone ka test hai — saari per-file counts ko unke
+surface buckets me daal ke jod do, **total se match hona chahiye**. Warna
+bucket regex kisi path ko miss karta (jaise `features/admin/components/…`) aur
+number chup-chaap kam dikhta. Isi liye regex `screens|components|features`
+teenon dekhta hai.
+
+---
 ## 4. Do i18n systems — jaan-boojh kar
 
 Ye galti nahi hai:

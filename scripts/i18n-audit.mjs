@@ -18,6 +18,7 @@
  *   node scripts/i18n-audit.mjs            # summary + worst files
  *   node scripts/i18n-audit.mjs --json     # per-file counts, for the gate
  *   node scripts/i18n-audit.mjs --file X   # every string in one file
+ *   node scripts/i18n-audit.mjs --by-surface  # customer / merchant / admin / rider
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -26,9 +27,21 @@ const ROOT = 'apps/mobile/src';
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');
 const oneFile = args.includes('--file') ? args[args.indexOf('--file') + 1] : null;
+const bySurface = args.includes('--by-surface');
 
 /** Files that are not customer-facing UI, or that are generated. */
 const SKIP = [/\.d\.ts$/, /types\.ts$/, /i18n\//, /\.test\./, /__tests__/];
+
+/**
+ * Who reads this file. The audit is not customer-only any more: 12 of 13
+ * merchant/admin/rider screens shipped English-only, so a single "customer
+ * strings" total hides where the work actually is.
+ */
+const SURFACES = ['customer', 'merchant', 'admin', 'rider'];
+const surfaceOf = (rel) => {
+  const m = rel.match(/(?:screens|components|features)\/(customer|merchant|admin|rider)\//);
+  return m ? m[1] : 'shared';
+};
 
 const walk = (dir, out = []) => {
   for (const name of readdirSync(dir)) {
@@ -118,9 +131,31 @@ for (const f of files) {
 
 if (asJson) {
   console.log(JSON.stringify({ total, files: perFile }, null, 2));
+} else if (bySurface) {
+  const groups = {};
+  for (const [f, n] of Object.entries(perFile)) (groups[surfaceOf(f)] ??= []).push([f, n]);
+  for (const k of [...SURFACES, 'shared']) {
+    const rows = groups[k];
+    if (!rows) continue;
+    rows.sort((a, b) => b[1] - a[1]);
+    const sum = rows.reduce((acc, [, n]) => acc + n, 0);
+    console.log(`\n${k} — ${sum} strings in ${rows.length} files`);
+    for (const [f, n] of rows) console.log(`  ${String(n).padStart(3)}  ${f}`);
+  }
 } else if (!oneFile) {
   const worst = Object.entries(perFile).sort((a, b) => b[1] - a[1]);
-  console.log(`i18n-audit: ${total} hardcoded customer strings in ${worst.length} files`);
+  const totals = {};
+  for (const [f, n] of Object.entries(perFile)) {
+    const k = surfaceOf(f);
+    totals[k] = (totals[k] ?? 0) + n;
+  }
+  const order = [...SURFACES, 'shared'];
+  const breakdown = order
+    .filter((k) => totals[k])
+    .map((k) => `${k} ${totals[k]}`)
+    .join(' · ');
+  console.log(`i18n-audit: ${total} hardcoded UI strings in ${worst.length} files`);
+  console.log(`  by surface: ${breakdown}`);
   console.log('\nworst offenders:');
   for (const [f, n] of worst.slice(0, 10)) console.log(`  ${String(n).padStart(3)}  ${f}`);
   console.log('\nrun with --file <name> to list one file, --json for CI');
