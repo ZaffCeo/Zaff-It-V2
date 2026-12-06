@@ -27,6 +27,8 @@
     "palette:check": "node scripts/check-palette.mjs",
     "palette:drift": "node scripts/check-palette.mjs --drift",
     "structure:check": "node scripts/check-structure.mjs",
+    "lint:gate": "node scripts/check-lint.mjs",
+    "verify": "node scripts/verify.mjs",
     "arch:check": "depcruise apps/mobile/src packages/shared/src --config .dependency-cruiser.cjs",
     "arch:report": "depcruise apps/mobile/src packages/shared/src --config .dependency-cruiser.cjs --output-type err-long",
     "arch:graph": "depcruise apps/mobile/src --config .dependency-cruiser.cjs --output-type dot | dot -T svg > docs/architecture/dependency-graph.svg",

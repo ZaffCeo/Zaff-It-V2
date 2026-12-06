@@ -301,7 +301,7 @@ export const CustomerHomeScreen: React.FC = () => {
   // to `authenticated` (anon gets 401 by design), so we gate on a real
   // session, re-fetch on auth state change, and record impressions so the
   // revenue/metrics path is exercised end-to-end.
-  const adViewerSalt = React.useRef(`vs-${Math.random().toString(36).slice(2, 10)}`).current;
+  const adViewerSaltRef = React.useRef(`vs-${Math.random().toString(36).slice(2, 10)}`);
   const fetchZaffAds = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
     const { data: sess } = await supabase.auth.getSession();
@@ -324,14 +324,14 @@ export const CustomerHomeScreen: React.FC = () => {
         void supabase.rpc('record_ad_event', {
           p_campaign_id: ad.campaign_id,
           p_event_type: 'impression',
-          p_viewer_key: adViewerSalt,
+          p_viewer_key: adViewerSaltRef.current,
         });
       }
       for (const b of banners) {
         void supabase.rpc('record_ad_event', {
           p_campaign_id: b.campaign_id,
           p_event_type: 'impression',
-          p_viewer_key: adViewerSalt,
+          p_viewer_key: adViewerSaltRef.current,
         });
       }
     } catch {
@@ -620,7 +620,7 @@ export const CustomerHomeScreen: React.FC = () => {
       nearbyStores={nearbyStores}
       sponsoredStores={sponsoredStores}
       adBanners={adBanners}
-      adViewerSalt={adViewerSalt}
+      adViewerSalt={adViewerSaltRef.current}
       promoIndex={promoIndex}
       formatPaise={formatPaise}
       startVoice={startVoice}

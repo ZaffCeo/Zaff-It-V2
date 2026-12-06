@@ -68,10 +68,18 @@ jobs:
       # local. No hard-coded major, so a future dependency bump does not need a
       # second edit here, and no extra package: two JSON reads and a string
       # compare.
-      - name: ESLint (mobile src)
+      # Repo-wide since pass 32, and it gates more than "are there errors":
+      # `scripts/check-lint.mjs` fails on any ESLint error AND on a rise in
+      # `react-hooks/exhaustive-deps`. The old step ran `npx eslint apps/mobile/src`
+      # — ESLint exit-codes on errors only, so it went green while nine
+      # exhaustive-deps warnings sat in the tree, three of them stale-closure
+      # bugs in the rider surface (a language switch kept the old dictionary).
+      # Warnings from the React Compiler analysis stay non-blocking on purpose;
+      # they are counted, not enforced, until the compiler is adopted.
+      - name: ESLint (repo-wide, exhaustive-deps ratchet)
         run: |
           node -e "const locked=require('./package-lock.json').packages['node_modules/@eslint/js'].version;const installed=require('@eslint/js/package.json').version;console.log('@eslint/js locked',locked,'installed',installed);if(locked!==installed){console.error('Lockfile drift: @eslint/js '+installed+' is installed but '+locked+' is committed — run npm ci from the committed lockfile');process.exit(1);}"
-          npx eslint apps/mobile/src
+          node scripts/check-lint.mjs
 
       # Renders the web export and asserts the feed geometry plus that all four
       # bottom tabs actually switch. This is the only check that can see a broken

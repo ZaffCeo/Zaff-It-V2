@@ -27,62 +27,9 @@ import type { CustomerStackParamList } from '@/navigation/types';
 import type { ProductDetailInput } from '@/screens/customer/discovery/ProductDetailScreen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { styles } from './searchStyles';
+import { INTENT_HINTS, SUGGESTED_PROMPTS, type SearchRow, type SponsoredRow } from './searchData';
 
 const RECENTS_KEY = 'zaff_search_recents_v1';
-
-type SearchRow = {
-  product_id: string;
-  store_id: string;
-  store_name: string;
-  name: string;
-  brand: string | null;
-  image_url: string | null;
-  category_name: string;
-  unit_label: string;
-  mrp_paise: number;
-  selling_price_paise: number;
-  available_to_sell: number;
-};
-
-type SponsoredRow = {
-  campaign_id: string;
-  headline: string;
-  store_id: string;
-  store_name: string;
-  product_id: string;
-  product_name: string;
-  unit_label: string;
-  mrp_paise: number;
-  selling_price_paise: number;
-  available_to_sell: number;
-};
-
-/**
- * Display-only intent hints (subset). The authoritative synonym dictionary
- * lives server-side (public.search_synonyms) and powers actual matching;
- * this map just explains to the user what their Hindi/Hinglish query matched.
- */
-const INTENT_HINTS: Record<string, string> = {
-  doodh: 'Milk', dudh: 'Milk', 'दूध': 'Milk',
-  makkhan: 'Butter', 'मक्खन': 'Butter',
-  aata: 'Atta', 'आटा': 'Atta',
-  chawal: 'Rice', 'चावल': 'Rice', chaawal: 'Rice',
-  namak: 'Salt', 'नमक': 'Salt',
-  tel: 'Oil', 'तेल': 'Oil',
-  biskut: 'Biscuit', 'बिस्कुट': 'Biscuit',
-  aalu: 'Potato', aloo: 'Potato', 'आलू': 'Potato',
-  pyaaz: 'Onion', pyaz: 'Onion', 'प्याज़': 'Onion',
-  tamatar: 'Tomato', 'टमाटर': 'Tomato',
-};
-
-const SUGGESTED_PROMPTS = [
-  { id: 'milk', label: '🥛 Doodh / Milk', query: 'milk' },
-  { id: 'atta', label: '🌾 Atta', query: 'atta' },
-  { id: 'butter', label: '🧈 Butter', query: 'butter' },
-  { id: 'rice', label: '🍚 Chawal / Rice', query: 'rice' },
-  { id: 'salt', label: '🧂 Namak / Salt', query: 'salt' },
-  { id: 'oil', label: '🛢️ Tel / Oil', query: 'oil' },
-];
 
 export const UniversalSearchScreen: React.FC = () => {
   const navigation =
@@ -120,7 +67,7 @@ export const UniversalSearchScreen: React.FC = () => {
   const [rows, setRows] = useState<SearchRow[]>([]);
   const [sponsored, setSponsored] = useState<SponsoredRow[]>([]);
   // Per-session viewer salt: dedups repeated impressions/clicks server-side per 10-min bucket.
-  const viewerSalt = React.useRef(`vs-${Math.random().toString(36).slice(2, 10)}`).current;
+  const viewerSaltRef = React.useRef(`vs-${Math.random().toString(36).slice(2, 10)}`);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [recents, setRecents] = useState<string[]>([]);
@@ -155,6 +102,10 @@ export const UniversalSearchScreen: React.FC = () => {
       clearTimeout(focusTimer);
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
+    // Deliberate: the deep-link query is read ONCE on mount. Re-running on
+    // `route.params` would re-search every time the screen re-renders with the
+    // same params and fight whatever the user has typed since.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const rememberRecent = useCallback((q: string) => {
@@ -255,7 +206,7 @@ export const UniversalSearchScreen: React.FC = () => {
           void supabase.rpc('record_ad_event', {
             p_campaign_id: ad.campaign_id,
             p_event_type: 'impression',
-            p_viewer_key: viewerSalt,
+            p_viewer_key: viewerSaltRef.current,
           });
         }
       } catch {
@@ -312,7 +263,7 @@ export const UniversalSearchScreen: React.FC = () => {
     void supabase.rpc('record_ad_event', {
       p_campaign_id: ad.campaign_id,
       p_event_type: 'click',
-      p_viewer_key: viewerSalt,
+      p_viewer_key: viewerSaltRef.current,
     });
     rememberRecent(query);
     const payload: ProductDetailInput = {

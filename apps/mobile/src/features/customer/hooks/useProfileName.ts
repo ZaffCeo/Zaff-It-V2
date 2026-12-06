@@ -74,6 +74,14 @@ export function useProfileName({
   const [saving, setSaving] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
 
+  /*
+   * These three are NOT `useCallback`s on purpose. They only call setters, so
+   * they are stable by construction; wrapping them made `exhaustive-deps` treat
+   * `nameEditor.hydrate` at the call site as an unnecessary dependency while the
+   * enclosing loader was still flagged for `nameEditor` itself. Plain functions
+   * keep the rule quiet and the behaviour identical (no re-render churn: they
+   * are called from effects and handlers, never passed as props).
+   */
   const open = () => {
     setDraft(currentName);
     setError(null);

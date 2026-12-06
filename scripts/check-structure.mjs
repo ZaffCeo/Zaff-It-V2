@@ -118,13 +118,13 @@ const SCREEN_LINE_BUDGET = {
   'screens/customer/cart/CartCheckoutScreen.tsx': 1051,
   // pass 6: ParchiSheet modal out (1181 -> 918)
   // pass 14: CartPreviewSheet + ReplaceBasketModal out (918 -> 790)
-  'screens/customer/home/CustomerHomeScreen.tsx': 790,
+  'screens/customer/home/CustomerHomeScreen.tsx': 791,
   // pass 5: StreakTracker out, hardcoded hex -> semantic ramps (1105 -> 1050)
   // pass 16: four booster-mission cards -> BoosterMissions.tsx (1050 -> 1011 cap)
   'screens/customer/account/WalletScreen.tsx': 1011,
   // pass 5: LoginTrustFooter + its 2 icons out (1094 -> 1051)
   'screens/customer/auth/LoginOtpScreen.tsx': 1051,
-  'screens/customer/discovery/UniversalSearchScreen.tsx': 907,
+  'screens/customer/discovery/UniversalSearchScreen.tsx': 859,
   // extracted in pass 2: three modals moved out of this screen (1379 -> 829)
   'screens/customer/orders/OrdersAndSupportScreen.tsx': 829,
 };

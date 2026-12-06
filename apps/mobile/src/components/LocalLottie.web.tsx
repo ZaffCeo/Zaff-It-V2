@@ -47,7 +47,7 @@ let workerUrlInstalled = false;
 function loadDotLottieWeb(): typeof import('@lottiefiles/dotlottie-web') | null {
   if (typeof window === 'undefined') return null;
 
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  // Metro asset/optional-dependency require is idiomatic React Native.
   const mod = require('@lottiefiles/dotlottie-web') as typeof import('@lottiefiles/dotlottie-web');
   if (!mod) return null;
 

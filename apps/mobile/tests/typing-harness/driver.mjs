@@ -326,8 +326,8 @@ console.log('HOME CHECKS:', JSON.stringify(checks));
 // Real DOM typing check: type into the founder search bar input. Suggestions
 // box must open and the typed text must stay committed (the original bug).
 const searchInput = document.querySelector('[aria-label="Search Zaff-It"]');
-let typedOk = false;
-let typedValue = '';
+let typedOk;
+let typedValue;
 const setVal = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set;
 let suggestionsOpen = false;
 if (searchInput) {

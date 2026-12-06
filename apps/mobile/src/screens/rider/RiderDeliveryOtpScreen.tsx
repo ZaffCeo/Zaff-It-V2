@@ -136,7 +136,7 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
     } finally {
       setSubmitting(false);
     }
-  }, [codConfirmed, onVerifyOtp, order, otpValue]);
+  }, [codConfirmed, onVerifyOtp, order, otpValue, t]);
 
   if (loadState === 'loading') {
     return (

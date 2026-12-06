@@ -70,7 +70,6 @@ export function languageForLocale(tag: string | null | undefined): AppLanguage {
  */
 export function detectDeviceLanguage(): AppLanguage {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
     const localization = require('expo-localization') as {
       getLocales?: () => { languageTag?: string; languageCode?: string }[];
     };

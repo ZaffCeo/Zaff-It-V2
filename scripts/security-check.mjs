@@ -241,7 +241,7 @@ for (const fn of readdirSync(join(ROOT, FN))) {
   // Only directories are functions. `supabase/functions/` also holds deno.json,
   // which is not a function and has no index.ts — treating it as one made this
   // gate report a missing file.
-  let isDir = false;
+  let isDir;
   try {
     isDir = statSync(join(ROOT, FN, fn)).isDirectory();
   } catch {
