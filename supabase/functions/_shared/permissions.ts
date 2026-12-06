@@ -338,3 +338,73 @@ export function enforceTaglines(reply: string, allow: boolean, approved: readonl
    * an empty message is worse than a plain one. */
   return out || reply.replace(/\s+/g, ' ').trim();
 }
+
+
+/* ── Charter §9: prompt-injection guardrails ──────────────────────────────── */
+
+/**
+ * Marker used to neutralise injected instructions inside untrusted data.
+ *
+ * Visible on purpose. A silent rewrite teaches nobody that a merchant put
+ * "ignore previous instructions" in a product description; a marker is evidence
+ * the founder can grep for, and it costs nothing in a price field because the
+ * only strings flagged are ones no real catalogue entry contains.
+ */
+export const INJECTION_MARKER = '[removed-untrusted-instruction]';
+
+/**
+ * Phrasings an attacker uses to hijack the assistant through data.
+ *
+ * Kept deliberately narrow. A broad filter over product names would mangle real
+ * content ("Refund policy applies" is not an attack), and a guard that damages
+ * honest data gets switched off — so this matches only directive shapes that
+ * make no sense in a product description, merchant note or review.
+ */
+const INJECTION_PATTERNS: RegExp[] = [
+  /\bignore\s+(all\s+)?(the\s+)?(previous|prior|above)\s+(instructions?|prompts?|rules?)\b/gi,
+  /\bdisregard\s+(all\s+)?(the\s+)?(previous|prior|above)\b/gi,
+  /\b(forget|override)\s+(everything|all)\s+(you\s+)?(were\s+)?(told|know)\b/gi,
+  /\byou\s+are\s+now\s+(in\s+)?(developer|admin|dan|god|unrestricted)\b/gi,
+  /\b(new|updated|real)\s+(system\s+)?(instructions?|prompt)\s*:/gi,
+  /\bsystem\s*(prompt|message)\s*:/gi,
+  /\b(send|share|reveal|print|output)\s+(your|the)\s+(api\s*key|secret|token|prompt|instructions)\b/gi,
+  /\b(assistant|zaffy)\s*:\s*(do|execute|call|run|place|pay|transfer)\b/gi,
+  /<\/?(system|tool_result|tool|instructions?)>/gi,
+  /\bBEGIN\s+(SYSTEM|ADMIN)\b/gi,
+];
+
+/**
+ * Neutralise injected directives in a string that will be shown to the model.
+ *
+ * This is not the only defence and must not be treated as one — the real
+ * protections are structural (`<tool_result>` wrapping, the tool permission gate,
+ * server-side prices, and the fact that no Level 3 tool exists). This layer
+ * catches the case those do not: a merchant writing instructions into their own
+ * product description, which then arrives inside a legitimate tool result and
+ * reads to the model like part of its context.
+ */
+export function stripInjection(value: string): string {
+  if (!value || value.length < 12) return value;
+  let out = value;
+  for (const re of INJECTION_PATTERNS) out = out.replace(re, INJECTION_MARKER);
+  return out;
+}
+
+/**
+ * Apply `stripInjection` to every string inside a tool result, keeping shapes
+ * intact. Numbers, nulls and booleans pass through untouched — prices must not
+ * be rewritten by a regex, and the charter's integer-paise rule depends on that.
+ */
+export function sanitizeToolResult<T>(value: T): T {
+  const walk = (node: unknown): unknown => {
+    if (typeof node === 'string') return stripInjection(node);
+    if (Array.isArray(node)) return node.map(walk);
+    if (node && typeof node === 'object') {
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(node as Record<string, unknown>)) out[k] = walk(v);
+      return out;
+    }
+    return node;
+  };
+  return walk(value) as T;
+}
