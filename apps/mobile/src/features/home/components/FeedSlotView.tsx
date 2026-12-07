@@ -1,0 +1,163 @@
+/**
+ * Renders one slot of the home feed plan.
+ *
+ * ## Why this is not inline in the screen
+ *
+ * It was — a 120-line switch sitting in a screen that is already the largest in
+ * the app. The switch is the *only* place that maps a planned slot to a visual,
+ * which makes it the piece most likely to be edited when a break is redesigned,
+ * and the piece least likely to fit in the screen's line budget alongside the
+ * cart, the sheets, the toast and the header wiring.
+ *
+ * `feedPlan.ts` decides *order*; this decides *appearance*. Keeping them apart
+ * is what lets the schedule be tested with `node --test` and the break styling
+ * be changed without touching either.
+ */
+import React from 'react';
+import type { AdBanner, SponsoredStoreAd } from '@/features/home/homeData';
+import type { CatalogueProduct } from '@zaff-it/shared/types';
+import type { TranslationDictionary } from '@/i18n';
+import type { FeedSlot } from '@/features/home/feedPlan';
+import type { CartFlight } from '@/core/cart/useCartFlight';
+import { GridRow, type CartLineLookup } from '@/features/home/components/HomeRows';
+import {
+  AdBannerBreak,
+  AskZaffyBreak,
+  CategoryBreak,
+  EndOfFeed,
+  SponsoredBreak,
+  type CategoryChip,
+} from '@/features/home/components/FeedSlots';
+
+/** Everything a slot needs that the screen owns. Passed as one object. */
+export interface FeedSlotViewProps {
+  slot: FeedSlot;
+  surface: typeof import('@zaff-it/shared/tokens').SURFACE_CREAM;
+  t: TranslationDictionary;
+  /** Products by id, for the cart stepper and the wishlist heart. */
+  cartLine: CartLineLookup;
+  wishlistIds: Record<string, boolean>;
+  onToggleWishlist: (productId: string) => void;
+  onAdd: (product: CatalogueProduct) => void;
+  onChangeQuantity: (productId: string, delta: number) => void;
+  cartFlight: CartFlight;
+  /** Ad inventory. The plan carries indexes; these are the things behind them. */
+  adBanners: readonly AdBanner[];
+  sponsoredStores: readonly SponsoredStoreAd[];
+  /** Category chips for the editorial break, already translated. */
+  categoryChips: readonly CategoryChip[];
+  onOpenCategory: (categoryId: string) => void;
+  onOpenAllCategories: () => void;
+  onOpenAd: (banner: AdBanner) => void;
+  onOpenSponsored: (ad: SponsoredStoreAd) => void;
+  onAskZaffy: () => void;
+  /** False on an empty catalogue: there is no feed to have reached the end of. */
+  showEndCard: boolean;
+}
+
+/**
+ * One slot → one element.
+ *
+ * Every branch has an honest fallback. If the plan places a sponsored slot but
+ * the inventory shrank between planning and rendering (an ad campaign ending
+ * mid-scroll is normal), the slot renders nothing and the feed closes up. An
+ * empty gold shell with no merchant in it is worse than a slightly shorter feed.
+ */
+export const FeedSlotView: React.FC<FeedSlotViewProps> = ({
+  slot,
+  surface,
+  t,
+  cartLine,
+  wishlistIds,
+  onToggleWishlist,
+  onAdd,
+  onChangeQuantity,
+  cartFlight,
+  adBanners,
+  sponsoredStores,
+  categoryChips,
+  onOpenCategory,
+  onOpenAllCategories,
+  onOpenAd,
+  onOpenSponsored,
+  onAskZaffy,
+  showEndCard,
+}) => {
+  switch (slot.kind) {
+    case 'products':
+      return (
+        <GridRow
+          items={slot.items}
+          cartLine={cartLine}
+          wishlistIds={wishlistIds}
+          onToggleWishlist={onToggleWishlist}
+          onAdd={onAdd}
+          onChangeQuantity={onChangeQuantity}
+          cartFlight={cartFlight}
+          t={t}
+          surface={surface}
+        />
+      );
+
+    case 'banner': {
+      const banner = adBanners[slot.index];
+      if (!banner) return null;
+      return (
+        <AdBannerBreak
+          headline={banner.headline}
+          storeName={banner.store_name}
+          slot={banner.banner_slot}
+          onPress={() => onOpenAd(banner)}
+        />
+      );
+    }
+
+    case 'sponsored': {
+      const ad = sponsoredStores[slot.index];
+      if (!ad) return null;
+      return (
+        <SponsoredBreak
+          storeName={ad.store_name}
+          pitch={ad.headline}
+          onPress={() => onOpenSponsored(ad)}
+        />
+      );
+    }
+
+    case 'editorial':
+      return (
+        <CategoryBreak
+          title={t.homeCategoriesTitle}
+          categories={categoryChips}
+          onOpen={onOpenCategory}
+          onSeeAll={onOpenAllCategories}
+        />
+      );
+
+    // The CTA reuses the founder's established copy rather than inventing a
+    // second headline for the same offer — the Ask Zaffy banner and this break
+    // must never disagree about what the assistant is for.
+    case 'askZaffy':
+      return (
+        <AskZaffyBreak
+          title={t.askZaffyTitle}
+          subtitle={t.askZaffySubtitle}
+          ctaLabel={t.askZaffyCta}
+          onPress={onAskZaffy}
+        />
+      );
+
+    case 'end':
+      if (!showEndCard) return null;
+      return (
+        <EndOfFeed
+          message={t.feedEndMessage}
+          ctaLabel={t.feedEndCta}
+          onPress={onOpenAllCategories}
+        />
+      );
+
+    default:
+      return null;
+  }
+};

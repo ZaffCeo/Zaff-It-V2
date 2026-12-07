@@ -212,11 +212,19 @@ export interface TranslationDictionary {
   guestWalletSubtitle: string;
   guestWalletCta: string;
   guestWalletTileLabel: string;
-  guestZaffIdTitle: string;
-  guestZaffIdSubtitle: string;
-  guestZaffIdCta: string;
-  guestZaffIdBadge: string;
-  guestZaffIdTileLabel: string;
+  zaffidCardTitle: string;
+  zaffidCardExplainer: string;
+  zaffidIssuedExplainer: string;
+  zaffidStatusActive: string;
+  zaffidStatusDeactivated: string;
+  zaffidStatusComingSoon: string;
+  zaffidIssuedTitle: string;
+  zaffidNothingTitle: string;
+  zaffidAcrossTitle: string;
+  zaffidHowTitle: string;
+  shareAppA11y: string;
+  shareAppLabel: string;
+  zaffidCopyLabel: string;
   guestInviteTileLabel: string;
   guestProfileTileLabel: string;
   guestOrdersEmptyTitle: string;
@@ -706,6 +714,63 @@ export interface TranslationDictionary {
   shopComingSoonNote: string;
   shopNotLiveBadge: string;
   shopTierJumpA11y: string;
+
+  /* Legal & Safety documents (see legalCopy.ts). Explicit so a
+     missing translation in any language is a compile error. */
+  // ── Legal & Safety (copy lives in i18n/legalCopy.ts) ──────────────────
+  sponsoredToast: string;
+  homeCategoriesTitle: string;
+  askZaffyCta: string;
+  askZaffyPrompt: string;
+  feedEndMessage: string;
+  feedLoadingMore: string;
+  exploreTitle: string;
+  exploreStreetSub: string;
+  exploreSearchPlaceholder: string;
+  a11yBack: string;
+  exploreClearSearch: string;
+  exploreAisleChip: string;
+  exploreSeeAll: string;
+  exploreItems: string;
+  exploreEndOfStreet: string;
+  exploreOffline: string;
+  exploreErrorTitle: string;
+  exploreEmptyTitle: string;
+  exploreEmptySub: string;
+  exploreNoResults: string;
+  exploreNoResultsSub: string;
+  exploreBrowseAll: string;
+  feedEndCta: string;
+  legalLastUpdated: string;
+  legalContactFootnote: string;
+  accGroupActivity: string;
+  accGroupAccount: string;
+  accGroupServices: string;
+  accGroupPrefs: string;
+  accGroupLegal: string;
+  accGroupWorkspace: string;
+  legalPrivacySubtitle: string;
+  legalTermsSubtitle: string;
+  legalDataSubtitle: string;
+  legalPrivacyPromise: string;
+  legalPriv1Head: string; legalPriv1Body: string;
+  legalPriv2Head: string; legalPriv2Body: string;
+  legalPriv3Head: string; legalPriv3Body: string;
+  legalPriv4Head: string; legalPriv4Body: string;
+  legalPriv5Head: string; legalPriv5Body: string;
+  legalTermsPromise: string;
+  legalTerms1Head: string; legalTerms1Body: string;
+  legalTerms2Head: string; legalTerms2Body: string;
+  legalTerms3Head: string; legalTerms3Body: string;
+  legalTerms4Head: string; legalTerms4Body: string;
+  legalTerms5Head: string; legalTerms5Body: string;
+  legalDataSafetyTitle: string;
+  legalDataPromise: string;
+  legalData1Head: string; legalData1Body: string;
+  legalData2Head: string; legalData2Body: string;
+  legalData3Head: string; legalData3Body: string;
+  legalData4Head: string; legalData4Body: string;
+  legalData5Head: string; legalData5Body: string;
 }
 
 /**
@@ -723,3 +788,5 @@ export interface TranslationDictionary {
  * happen, so it is required now: a missing Marwari string is a compile error.
  */
 export type UiTranslation = { hi: string; 'hi-Latn': string; mwr: string };
+
+export type TranslationKey = keyof TranslationDictionary;

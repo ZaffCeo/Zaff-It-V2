@@ -100,7 +100,23 @@ const ROLE_MARKERS = {
  * Admin is forbidden everywhere: the admin console is a separate web app.
  */
 const ALLOWED = {
-  customer: ['customer'],
+  /*
+   * Customer ships the merchant console ON PURPOSE.
+   *
+   * A shop owner is a customer who also runs a shop, so the Business tab is
+   * registered inside the customer app when `roles` contains `merchant`. The
+   * Rule This Gate Protects Has Not Changed — what must never ship is another
+   * role's *console* reachable by someone who is not that role, and admin
+   * still ships nowhere. What changed is that "merchant" stopped being a
+   * separate product.
+   *
+   * Measured cost of the merge: +0.19 MB on a 10 MB bundle (see THREE_APPS.md).
+   * Measured risk: the merchant routes are registered conditionally, gated on
+   * `my_roles()` — see the note in CustomerTabs — and every console screen is
+   * RLS-gated on `is_merchant_owner_of_store`. A customer's bundle contains the
+   * code and still cannot read a single row of it.
+   */
+  customer: ['customer', 'merchant'],
   seller: ['customer', 'merchant'],
   rider: ['customer', 'rider'],
 };
@@ -117,6 +133,12 @@ const OWN_ROLE = {
   seller: 'merchant',
   rider: 'rider',
 };
+
+/**
+ * Roles that must be ABSENT from a variant even though they are allowed
+ * syntactically — i.e. admin, which is never a phone app.
+ */
+const FORBIDDEN_EVERYWHERE = ['admin'];
 
 const VARIANTS = ['customer', 'seller', 'rider'];
 

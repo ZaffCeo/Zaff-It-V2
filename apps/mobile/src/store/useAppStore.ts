@@ -8,6 +8,30 @@ import { detectDeviceLanguage } from '@/i18n/detect';
 export type UserRole = 'customer' | 'merchant' | 'rider' | 'admin';
 
 /**
+ * Personas a person can *look like*.
+ *
+ * Narrower than `UserRole` on purpose: `admin` is missing. The admin console is
+ * a web app and must not become a phone persona by accident — a persona has to
+ * have a whole navigation tree this app can render, and the phone will never
+ * render the admin tree. If that changes, it changes here, in one place.
+ */
+export type PersonaRole = 'customer' | 'merchant' | 'rider';
+
+/**
+ * Personas implied by the roles a user holds.
+ *
+ * Always includes `customer`: see the note on `roles` — being signed in *is* the
+ * customer role (no policy uses `has_role('customer')`), so a merchant shopping
+ * for himself is not a special case, he is simply a signed-in person.
+ */
+export const personasFor = (roles: UserRole[]): PersonaRole[] => {
+  const out: PersonaRole[] = ['customer'];
+  if (roles.includes('merchant')) out.push('merchant');
+  if (roles.includes('rider')) out.push('rider');
+  return out;
+};
+
+/**
  * UUID guard: Postgres uuid columns reject any non-uuid string. Older dev
  * builds persisted placeholder ids like "dev-customer-makrana" under the same
  * storage key; hydrating those into today's store makes PostgREST fail with
@@ -63,7 +87,42 @@ export interface AppState {
   // Session & Preferences
   userId: string | null;
   phone: string | null;
+  /**
+   * The role this session was *signed in with* — one value, from the JWT.
+   *
+   * Kept because half a dozen screens branch on it (`ProScreen`, the merchant
+   * registration flow), but it is **not** the authority for what the user may
+   * do: that is `roles` below, read from `user_roles` through `my_roles()`, and
+   * enforced by RLS.
+   *
+   * The gap this leaves is the bug the persona layer exists to close: a merchant
+   * approved by an admin gets a row in `user_roles`, and nothing ever puts it in
+   * the JWT, so `role` stays `'customer'` forever and the seller console is
+   * unreachable. See `roles` and `activePersona`.
+   */
   role: UserRole;
+  /**
+   * Every role this user actually holds, from `public.my_roles()`.
+   *
+   * Server-authoritative in the sense that matters: the client never adds to
+   * this array, it only writes what the RPC returned. A role removed in the
+   * database disappears from the app on the next refresh, and a role the user
+   * does not hold cannot be conjured by editing the persisted store — the
+   * screens behind it are gated by RLS regardless.
+   *
+   * Always contains `'customer'` for a signed-in user, because customer is not
+   * a granted role: `has_role('customer')` is never used by any policy. Being
+   * signed in *is* the customer role (31 policies key off `auth.uid()`).
+   */
+  roles: UserRole[];
+  /**
+   * Which persona the user is looking at right now.
+   *
+   * A **preference**, not a permission. It survives a restart, but every login
+   * re-validates it against `roles`; if the role is gone, it falls back to
+   * `customer`. Instagram's personal/professional switch works the same way.
+   */
+  activePersona: PersonaRole;
   language: AppLanguage;
   /** False until the customer picks a language themselves (or rehydrates one). */
   languageChosen: boolean;
@@ -96,6 +155,10 @@ export interface AppState {
     opts?: { allowNonUuid?: boolean },
   ) => void;
   setRole: (role: UserRole) => void;
+  /** Replace the held-role list with exactly what `my_roles()` returned. */
+  setRoles: (roles: UserRole[]) => void;
+  /** Switch persona. Ignored unless the role is actually held. */
+  setActivePersona: (persona: PersonaRole) => void;
   setLanguage: (language: AppLanguage) => void;
   setColorScheme: (mode: ColorSchemeMode) => void;
   completeOnboarding: () => void;
@@ -188,6 +251,8 @@ export const useAppStore = create<AppState>()(
       userId: null,
       phone: null,
       role: 'customer',
+      roles: [],
+      activePersona: 'customer',
       /* First paint follows the device; a stored choice overrides it on hydrate. */
       language: detectDeviceLanguage(),
       languageChosen: false,
@@ -219,6 +284,26 @@ export const useAppStore = create<AppState>()(
         })),
 
       setRole: (role) => set({ role }),
+
+      setRoles: (roles) =>
+        set((state) => {
+          const allowed = personasFor(roles);
+          /*
+           * Keep the persona if it is still held, else fall back to customer.
+           * This re-validation is what makes `activePersona` a preference and
+           * not a permission: revoking the merchant role removes the persona on
+           * the next `my_roles()` refresh even though the choice was persisted.
+           */
+          const activePersona = allowed.includes(state.activePersona)
+            ? state.activePersona
+            : 'customer';
+          return { roles, activePersona };
+        }),
+
+      setActivePersona: (persona) =>
+        set((state) =>
+          personasFor(state.roles).includes(persona) ? { activePersona: persona } : state,
+        ),
       setLanguage: (language) => set({ language, languageChosen: true }),
       setColorScheme: (colorScheme) => set({ colorScheme }),
       completeOnboarding: () => set({ hasCompletedOnboarding: true }),
@@ -326,6 +411,14 @@ export const useAppStore = create<AppState>()(
           userId: null,
           phone: null,
           role: 'customer',
+          /*
+           * Personas die with the session. A sign-out is the one moment where
+           * a leftover `activePersona: 'merchant'` would be visible to the next
+           * person on the device — `roles: []` already hides the console, but
+           * leaving the *choice* behind would render a customer persona flash.
+           */
+          roles: [],
+          activePersona: 'customer',
           activeOrderId: null,
           selectedAddressId: null,
           selectedAddressLabel: '',
@@ -386,6 +479,12 @@ export const useAppStore = create<AppState>()(
         languageChosen: state.languageChosen,
         colorScheme: state.colorScheme,
         hasCompletedOnboarding: state.hasCompletedOnboarding,
+        /*
+         * `activePersona` only. `roles` is deliberately NOT persisted — it is a
+         * server answer, and a stale disk copy would let a revoked merchant
+         * reopen the console offline. Every launch re-asks `my_roles()`.
+         */
+        activePersona: state.activePersona,
         cartStoreId: state.cartStoreId,
         cartStoreName: state.cartStoreName,
         cartItems: state.cartItems,

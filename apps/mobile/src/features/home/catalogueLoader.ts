@@ -57,7 +57,20 @@ export interface StoreRow {
  *  - `unconfigured`  no backend at all: this is the demo build, fakes allowed
  */
 export type CatalogueResult =
-  | { kind: 'ready'; products: CatalogueProduct[]; storeName: string }
+  | {
+      kind: 'ready';
+      products: CatalogueProduct[];
+      storeName: string;
+      /**
+       * A full page came back, so asking for the next offset may return more.
+       * A short page means the store has no further items — the feed is allowed
+       * to end, and the end card is honest rather than a spinner that never
+       * resolves.
+       */
+      hasMore: boolean;
+      /** The offset the next page must request. */
+      nextOffset: number;
+    }
   | { kind: 'empty'; reason: 'no-store' | 'no-items' }
   | { kind: 'error'; message: string }
   | { kind: 'unconfigured' };
@@ -75,6 +88,12 @@ export interface LoadOptions {
   storeLimit?: number;
   /** Catalogue page size. */
   limit?: number;
+  /**
+   * How many rows to skip. Paging exists so the feed can be endless without
+   * loading a whole store's catalogue into memory first — the home screen asks
+   * for the next page as the customer approaches the end of what is rendered.
+   */
+  offset?: number;
 }
 
 /**
@@ -88,7 +107,7 @@ export async function loadCatalogue(
   client: CatalogueClient,
   options: LoadOptions = {},
 ): Promise<CatalogueResult | typeof ABORTED> {
-  const { isCancelled = () => false, storeLimit = 5, limit = 30 } = options;
+  const { isCancelled = () => false, storeLimit = 5, limit = 30, offset = 0 } = options;
 
   const { data: storesData, error: storesError } = await client
     .from('stores')
@@ -108,16 +127,24 @@ export async function loadCatalogue(
     p_category_id: null,
     p_search: null,
     p_limit: limit,
-    p_offset: 0,
+    p_offset: offset,
   });
 
   if (isCancelled()) return ABORTED;
   if (rpcError) return { kind: 'error', message: rpcError.message };
 
   const products = mapCatalogueRows(rpcData, primaryStore);
-  if (products.length === 0) return { kind: 'empty', reason: 'no-items' };
+  // An empty page *after* the first is the normal end of a store's catalogue,
+  // not an empty shelf — the caller distinguishes them by the offset it asked for.
+  if (products.length === 0 && offset === 0) return { kind: 'empty', reason: 'no-items' };
 
-  return { kind: 'ready', products, storeName: primaryStore.name };
+  return {
+    kind: 'ready',
+    products,
+    storeName: primaryStore.name,
+    hasMore: products.length === limit,
+    nextOffset: offset + products.length,
+  };
 }
 
 /**

@@ -180,8 +180,6 @@ export const UI_TEXT_EXTRA: Record<string, UiTranslation> = {
   'Rejection reason': { hi: 'अस्वीकृति का कारण', 'hi-Latn': 'Reject karne ki wajah', mwr: 'अस्वीकृति रो रोरण' },
   'Update your name': { hi: 'अपना नाम अपडेट करें', 'hi-Latn': 'Apna naam update karein', mwr: 'अपना नाम अपडेट करो' },
   'Set your name': { hi: 'अपना नाम सेट करें', 'hi-Latn': 'Apna naam set karein', mwr: 'अपना नाम सूंट करो' },
-  'Create your ZaffID': { hi: 'अपनी ZaffID बनाएँ', 'hi-Latn': 'Apni ZaffID banayein', mwr: 'थारी ZaffID बणाओ' },
-  'Create your ZaffID — free': { hi: 'अपनी ZaffID बनाएँ — मुफ़्त', 'hi-Latn': 'Apni ZaffID banayein — free', mwr: 'थारी ZaffID बणाओ — मुफ़्त' },
   'Open admin console': { hi: 'एडमिन कंसोल खोलें', 'hi-Latn': 'Admin console kholein', mwr: 'एडमिन कंसोल खोलो' },
   'Store setup pending — add your details in the Store tab.': {
     hi: 'स्टोर सेटअप बाकी है — Store टैब में जाकर विवरण भरें।',

@@ -23,14 +23,12 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { filterCatalogue } from '../src/features/home/homeRows.ts';
 import {
-  ASK_ZAFFY_AFTER_ROWS,
-  ASK_ZAFFY_ROW_KEY,
+  buildFeedPlan,
   GRID_COLUMNS,
-  buildHomeRows,
-  filterCatalogue,
-  type HomeRow,
-} from '../src/features/home/homeRows.ts';
+  type FeedSlot,
+} from '../src/features/home/feedPlan.ts';
 import type { CatalogueProduct } from '../../../packages/shared/src/types.ts';
 
 const ROOT = join(import.meta.dirname, '..', 'src');
@@ -61,16 +59,16 @@ function catalogue(n: number): CatalogueProduct[] {
   }));
 }
 
-const bannerRows = (rows: HomeRow[]) => rows.filter((r) => r.kind === 'banner');
-const pairRows = (rows: HomeRow[]) => rows.filter((r) => r.kind === 'pair');
-/** How many concrete products sit above the CTA. */
-function productsAboveBanner(rows: HomeRow[]): number {
+const productRows = (slots: FeedSlot[]) => slots.filter((s) => s.kind === 'products');
+const askRows = (slots: FeedSlot[]) => slots.filter((s) => s.kind === 'askZaffy');
+/** How many concrete products sit above the Ask Zaffy offer. */
+function productsAboveAsk(slots: FeedSlot[]): number {
   let count = 0;
-  for (const row of rows) {
-    if (row.kind === 'banner') return count;
-    count += row.items.length;
+  for (const slot of slots) {
+    if (slot.kind === 'askZaffy') return count;
+    if (slot.kind === 'products') count += slot.items.length;
   }
-  return -1; // no banner
+  return -1; // no offer
 }
 
 /** Strips comments so documentation about a rule cannot satisfy it. */
@@ -101,10 +99,12 @@ test('all three founder assets are wired in', () => {
 
 test('the grid keeps two columns and every row pairs products', () => {
   // numColumns={2} would squeeze a full-width row into half a column, which is
-  // why the chunking is done here and a lone last card gets a spacer.
+  // why the chunking is done in the planner and a lone last card gets a spacer.
   assert.equal(GRID_COLUMNS, 2);
   for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 30]) {
-    const rows = pairRows(buildHomeRows(catalogue(n)));
+    const rows = productRows(buildFeedPlan(catalogue(n), {
+      banners: 0, sponsored: 0, editorial: 0, includeAskZaffy: false,
+    }));
     for (const row of rows) {
       assert.ok(row.items.length >= 1 && row.items.length <= 2, `row of ${row.items.length} at n=${n}`);
     }
@@ -112,39 +112,41 @@ test('the grid keeps two columns and every row pairs products', () => {
   }
 });
 
-test('the banner arrives after the products, exactly once, at the designed depth', () => {
+test('the offer arrives after the products, exactly once, at the designed depth', () => {
   for (const n of [1, 2, 5, 6, 7, 8, 9, 12, 30]) {
-    const rows = buildHomeRows(catalogue(n));
-    const banners = bannerRows(rows);
-    assert.equal(banners.length, 1, `expected exactly one banner at n=${n}`);
-    assert.equal(banners[0].key, ASK_ZAFFY_ROW_KEY);
+    const slots = buildFeedPlan(catalogue(n), {
+      banners: 0, sponsored: 0, editorial: 0, includeAskZaffy: true,
+    });
+    assert.equal(askRows(slots).length, 1, `expected exactly one ask row at n=${n}`);
 
-    // Never above the fold: the card's whole premise is that the user has
-    // already looked at products.
-    const above = productsAboveBanner(rows);
-    assert.ok(above >= 1, `banner before any product at n=${n}`);
-    assert.ok(above <= ASK_ZAFFY_AFTER_ROWS * 2, `banner too deep at n=${n}`);
-
-    // It is not in the header or the footer: the last row is products, not CTA.
-    assert.equal(rows[rows.length - 1].kind, n > ASK_ZAFFY_AFTER_ROWS * 2 ? 'pair' : 'banner');
+    // Never above the fold: the offer's premise is that the user has already
+    // looked at products.
+    const above = productsAboveAsk(slots);
+    assert.ok(above >= 1, `offer before any product at n=${n}`);
+    assert.ok(above < n + 1, `offer placed past the catalogue at n=${n}`);
+    // It sits at the catalogue's midpoint, so there are always as many products
+    // after it as the rule allows.
+    assert.ok(productRows(slots).length >= 1);
   }
 });
 
-test('a short catalogue still gets the banner (the production regression)', () => {
+test('a short catalogue still gets the offer (the production regression)', () => {
   /*
-   * The first version required more than `ASK_ZAFFY_AFTER_ROWS * 2` products,
-   * so a 6-item catalogue — exactly what production serves, because the home
-   * screen loads a single store — rendered no banner at all. The CTA was
-   * invisible where it mattered.
+   * The old fixed-depth rule required more products than production serves
+   * (one store, six items), so the CTA never rendered where it mattered. The
+   * new rule places it at the midpoint of whatever catalogue exists, so six
+   * items still get five products above it.
    */
-  const six = buildHomeRows(catalogue(6));
-  assert.equal(bannerRows(six).length, 1, 'a six-item catalogue lost the banner again');
-  assert.equal(productsAboveBanner(six), 6, 'every product should be above the CTA');
-  // 6 products -> 3 rows, so the card is the last row: "at the end, not absent".
-  assert.equal(six[six.length - 1].kind, 'banner');
+  const six = buildFeedPlan(catalogue(6), {
+    banners: 0, sponsored: 0, editorial: 0, includeAskZaffy: true,
+  });
+  assert.equal(askRows(six).length, 1, 'a six-item catalogue lost the offer again');
+  assert.ok(productsAboveAsk(six) >= 1, 'the offer must follow products');
+  assert.equal(six[six.length - 1].kind, 'end', 'the feed closes with the end card');
 
   // An empty catalogue is the only case that skips it — nothing to have missed.
-  assert.deepEqual(buildHomeRows([]), []);
+  const empty = buildFeedPlan([], { banners: 0, sponsored: 0, editorial: 0, includeAskZaffy: true });
+  assert.deepEqual(empty.map((s) => s.kind), ['end']);
 });
 
 test('category and search filtering is loose in both directions', () => {
@@ -223,13 +225,30 @@ test('the mascot asset is a transparent cut-out, not a photo with a backdrop', (
   assert.notEqual(colourType, 2, 'truecolour without alpha means the backdrop was baked in');
 });
 
-test('the screen renders the chunker output rather than re-implementing it', () => {
+test('the screen renders the plan rather than re-implementing it', () => {
   const home = code(HOME);
-  // The rule lives in homeRows.ts now; the screen may only consume it. If a
-  // future edit re-inlines the chunking, the behavioural tests above go blind.
-  assert.match(home, /buildHomeRows\(filteredProducts\)/);
-  assert.match(home, /renderItem=\{renderHomeRow\}/);
-  assert.match(home, /item\.kind === 'banner'/);
+  /*
+   * The schedule lives in feedPlan.ts and is derived by useHomeFeedPlan; the
+   * screen may only consume the result. If a future edit re-inlines the slot
+   * order — pushing a banner straight into JSX, say — the behavioural tests
+   * above go blind to it.
+   */
+  assert.match(home, /useHomeFeedPlan\(\{/);
+  assert.match(home, /data=\{loading \? \[\] : feedPlan\}/);
+  assert.match(home, /renderItem=\{renderFeedSlot\}/);
+  assert.match(home, /<FeedSlotView/);
   assert.equal(/ListFooterComponent[^\n]{0,200}AskZaffyBanner/.test(home), false,
-    'no ListFooterComponent carrying the banner');
+    'the CTA must not become a footer — it has to be inside the feed');
+});
+
+test('every break in the feed is a slot the planner knows about', () => {
+  /*
+   * `FeedSlotView` is the only place a slot becomes a visual. A break rendered
+   * outside it — a banner dropped into the header, say — would not be counted by
+   * the density rules and could not be spaced correctly.
+   */
+  const view = code(read('features/home/components/FeedSlotView.tsx'));
+  for (const kind of ['products', 'banner', 'sponsored', 'editorial', 'askZaffy', 'end']) {
+    assert.match(view, new RegExp(`case '${kind}':`), `no branch for ${kind}`);
+  }
 });

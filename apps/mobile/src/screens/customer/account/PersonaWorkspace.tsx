@@ -26,7 +26,17 @@ import { SectionCard } from '@/components/Chrome';
 import type { ChromeMode } from '@/components/Chrome';
 import { styles } from './styles';
 
-export type PersonaRole = 'customer' | 'merchant' | 'rider' | 'admin';
+/*
+ * Re-exported from the store rather than redefined.
+ *
+ * This file used to own its own four-value union including `admin`. Admin is not
+ * a phone persona — the console is a web app — so the store's narrower type is
+ * now the single definition, and this component can only ever be handed a
+ * persona the app can actually render. The admin card is rendered from role
+ * *data*, not from this union, so nothing is lost.
+ */
+import type { PersonaRole } from '@/store/useAppStore';
+export type { PersonaRole };
 
 interface PersonaCardSpec {
   role: PersonaRole;
@@ -106,21 +116,17 @@ const personas = (t: ReturnType<typeof getTranslation>): PersonaCardSpec[] => [
     },
     switchStyle: { bg: BRAND_COLORS.electricGreen, fg: BRAND_COLORS.pureWhite },
   },
-  {
-    role: 'admin',
-    icon: 'shield-checkmark-outline',
-    iconColor: '',
-    title: t.perAdminTitle,
-    description: t.perAdminDesc,
-    switchLabel: t.perAdminSwitch,
-    accent: {
-      active: BRAND_COLORS.electricGreenSurface,
-      border: BRAND_COLORS.electricGreen,
-      pill: BRAND_COLORS.electricGreen,
-      pillText: BRAND_COLORS.pureWhite,
-    },
-    switchStyle: { bg: BRAND_COLORS.charcoalBlack, fg: BRAND_COLORS.goldenYellow },
-  },
+  /*
+   * The admin card is gone.
+   *
+   * It offered a "switch to admin" button that could never work: the admin
+   * console is a web app, its functions are gated by `is_admin()` in Postgres,
+   * and no phone variant renders the admin tree. A card whose button leads
+   * nowhere is worse than no card — it is the exact shape of the bug this whole
+   * persona layer exists to remove.
+   *
+   * Staff are told where to go instead, from the same card the roles live on.
+   */
 ];
 
 import type { getTranslation } from '@/i18n';

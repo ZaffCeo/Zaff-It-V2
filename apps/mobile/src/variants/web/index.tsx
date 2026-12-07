@@ -41,7 +41,6 @@ import { StaffDock } from '@/core/navigation/docks/StaffDock';
 
 import { SplashAndOnboardingScreen } from '@/screens/customer/auth/SplashAndOnboardingScreen';
 import { CustomerApp } from '@/navigation/CustomerApp';
-import { SellerApp } from '@/navigation/SellerApp';
 import { RiderApp } from '@/navigation/RiderApp';
 
 import { AdminApprovalsScreen } from '@/screens/admin/AdminApprovalsScreen';
@@ -90,7 +89,7 @@ const AdminTabs: React.FC = () => (
  * that would have to be kept in step with three others.
  */
 const WebRoot: React.FC = () => {
-  const role = useAppStore((s) => s.role);
+  const heldRoles = useAppStore((s) => s.roles);
   const userId = useAppStore((s) => s.userId);
   const hasCompletedOnboarding = useAppStore((s) => s.hasCompletedOnboarding);
 
@@ -99,19 +98,30 @@ const WebRoot: React.FC = () => {
       /*
        * Signed out: the customer app owns onboarding and login. A merchant or
        * rider signing in here is then routed to their own tree on the next
-       * render, because `role` changes and this memo recomputes.
+       * render, because `roles` changes and this memo recomputes.
        */
       return hasCompletedOnboarding ? 'customer' : 'onboarding';
     }
-    if (role === 'admin') return 'admin';
-    if (role === 'merchant') return 'seller';
-    if (role === 'rider') return 'rider';
+    /*
+     * `roles`, not the JWT `role`: a merchant approved by an admin has a row in
+     * `user_roles` and nothing in the JWT, so reading the claim would send them
+     * to the customer view with no Business tab.
+     */
+    if (heldRoles.includes('admin')) return 'admin';
+    if (heldRoles.includes('rider')) return 'rider';
     return 'customer';
-  }, [role, userId, hasCompletedOnboarding]);
+  }, [heldRoles, userId, hasCompletedOnboarding]);
 
   if (root === 'onboarding') return <SplashAndOnboardingScreen />;
   if (root === 'admin') return <AdminTabs />;
-  if (root === 'seller') return <SellerApp />;
+  /*
+   * A merchant gets the CUSTOMER app, not a separate seller app.
+   *
+   * The Business tab is registered inside `CustomerTabs` when `roles` contains
+   * `merchant`, so a shop owner sees Home · Explore · ZAFF · Basket · Orders ·
+   * Business like on the phone. Rendering `SellerApp` here would give web a
+   * console with no shopping in it — the exact split this change removes.
+   */
   if (root === 'rider') return <RiderApp />;
   return <CustomerApp />;
 };

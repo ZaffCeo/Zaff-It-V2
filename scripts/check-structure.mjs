@@ -236,7 +236,7 @@ const HEX_BUDGET = {
   'core/cart/components/StickyCartPill.tsx': 12,
   'core/navigation/components/TabBarItem.tsx': 8,
   'core/navigation/components/ZaffDisc.tsx': 5,
-  'core/navigation/docks/StaffDock.tsx': 4,
+  'core/navigation/docks/StaffDock.tsx': 2,
   'features/catalogue/categoryTiles.ts': 3,
   'features/home/components/HomeHeader.tsx': 8,
   'features/home/homeStyles.ts': 1, // pass 13: 69 dead style keys removed (10 -> 1 literal)
@@ -248,13 +248,13 @@ const HEX_BUDGET = {
   'screens/customer/account/VipConciergeScreen.tsx': 6,
   'screens/customer/account/WalletScreen.tsx': 9,
   'screens/customer/account/walletStyles.ts': 3,
-  'screens/customer/account/ZaffIdScreen.tsx': 3,
+  'screens/customer/account/ZaffIdScreen.tsx': 1, // pass 32: hex 3 -> 1 (dark palette tokens, one surface)
   'screens/customer/auth/LoginOtpScreen.tsx': 1,
   'screens/customer/auth/loginStyles.ts': 11, // pass 13: 13 dead demo-OTP/channel keys removed
   'screens/customer/auth/LoginTrustFooter.tsx': 1,
   'screens/customer/cart/CartCheckoutScreen.tsx': 1,
   'screens/customer/cart/RazorpayCheckoutScreen.tsx': 2,
-  'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 1,
+  'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 0, // pass 38: street redesign is token-only (1 -> 0)
   'screens/customer/discovery/ProductDetailScreen.tsx': 3,
   'screens/customer/discovery/UniversalSearchScreen.tsx': 1,
   'screens/customer/orders/invoiceBill.ts': 11,
@@ -338,7 +338,7 @@ const I18N_BUDGET = {
   'screens/admin/AdminMerchantsScreen.tsx': 2,
   'screens/admin/AdminOpsBoardScreen.tsx': 20,
   'screens/admin/CatalogReviewScreen.tsx': 2,
-  'screens/customer/account/AccountComplianceScreen.tsx': 7,
+  'screens/customer/account/AccountComplianceScreen.tsx': 5, // pass 34: legal rows + headings now translated
   'screens/customer/account/MerchantRecruitBanner.tsx': 2,
   'screens/customer/account/PersonaWorkspace.tsx': 0, // pass 27: 9 -> 0, dictionary keys
   // pass 16: mission copy is a data list inside the screen now, and the wider
@@ -352,7 +352,7 @@ const I18N_BUDGET = {
   'screens/customer/account/ProScreen.tsx': 5,
   'screens/customer/account/StreakTracker.tsx': 1,
   'screens/customer/account/VipConciergeScreen.tsx': 0, // pass 24: 16 -> 0
-  'screens/customer/account/ZaffIdScreen.tsx': 3,
+  'screens/customer/account/ZaffIdScreen.tsx': 0, // pass 32: all copy in i18n
   'screens/customer/auth/LoginOtpScreen.tsx': 8,
   'screens/customer/auth/LoginHero.tsx': 3,
   'screens/customer/auth/LoginTrustFooter.tsx': 1,
@@ -389,7 +389,7 @@ const I18N_BUDGET = {
   'features/catalogue/categoryMeta.ts': 1, // pass 27: 16 -> 1 (titleKey fallbacks are not debt; the 1 is the dormant Request-It tile)
   'features/customer/hooks/useOrderReturn.ts': 5,
   'features/home/homeData.ts': 4,
-  'screens/customer/account/ZaffIdCard.tsx': 1,
+  'screens/customer/account/ZaffIdCard.tsx': 0, // pass 32: status pills + copy now translated
   'screens/customer/account/walletRewards.ts': 11,
 };
 try {

@@ -1,5 +1,6 @@
 import type { TranslationDictionary } from '../types';
 
+import { LEGAL_COPY } from '../legalCopy.ts';
 /**
  * हिन्दी — मानक, विनम्र और छोटा लहजा (professional Hindi, not a transliteration).
  */
@@ -158,12 +159,19 @@ export const hi: TranslationDictionary = {
     'आपके Z-वॉलेट में आपके Z-कॉइन और कैशबैक रहते हैं। इसे खोलने और हर ऑर्डर पर कमाना शुरू करने के लिए साइन इन करें।',
   guestWalletCta: 'वॉलेट सक्रिय करें',
   guestWalletTileLabel: 'वॉलेट सक्रिय करें',
-  guestZaffIdTitle: 'अपनी Zaff-ID प्राप्त करें',
-  guestZaffIdSubtitle:
-    'पूरे Zaff इकोसिस्टम में एक स्थायी पहचान। सेटअप में 30 सेकंड लगते हैं, यह निःशुल्क है, और आपका फ़ोन नंबर कभी सामने नहीं आता।',
-  guestZaffIdCta: 'मेरी Zaff-ID प्राप्त करें',
-  guestZaffIdBadge: 'प्राप्त नहीं की',
-  guestZaffIdTileLabel: 'Zaff-ID प्राप्त करें',
+  zaffidCardTitle: 'एक पहचान। हर Zaff उत्पाद।',
+  zaffidCardExplainer: 'Zaff-It, ZaffMail, ZaffDrive और आने वाले हर Zaff उत्पाद के लिए एक ही पहचान। इसे अलग उत्पाद के रूप में बनाया जा रहा है — आज दावा करने के लिए कुछ नहीं है।',
+  zaffidIssuedExplainer: 'आपकी ZaffID जारी हो चुकी है। सार्वजनिक ID कभी साइन इन के लिए उपयोग नहीं होती; यह आपका स्थायी पहचान लेबल है। Zaff ऐप्स में ZaffID से साइन-इन तब आएगा जब ZaffID स्वयं लॉन्च होगा।',
+  zaffidStatusActive: 'सक्रिय',
+  zaffidStatusDeactivated: 'निष्क्रिय',
+  zaffidStatusComingSoon: 'जल्द आ रहा है',
+  zaffidIssuedTitle: 'आपकी ZaffID पहले ही जारी हो चुकी है',
+  zaffidNothingTitle: 'आज आपको कुछ करने की आवश्यकता नहीं',
+  zaffidAcrossTitle: 'एक पहचान, यहाँ तक',
+  zaffidHowTitle: 'यह कैसे काम करेगा',
+  shareAppA11y: 'Zaff-It किसी मित्र को साझा करें',
+  shareAppLabel: 'Zaff-It साझा करें',
+  zaffidCopyLabel: 'ZaffID कॉपी करें',
   guestInviteTileLabel: 'आमंत्रण',
   guestProfileTileLabel: 'साइन इन',
   guestOrdersEmptyTitle: 'अभी कोई ऑर्डर नहीं',
@@ -648,4 +656,39 @@ export const hi: TranslationDictionary = {
   mStTitle: 'सेटलमेंट',
   mStRefreshA11y: 'सेलर सेटलमेंट रिफ्रेश करें',
 
+
+  // Legal & Safety documents — kept in their own module (see i18n/legalCopy.ts)
+  legalPrivacySubtitle: 'आपका डेटा, आपका नियंत्रण — किसी को नहीं बेचा जाता',
+  legalTermsSubtitle: 'खरीदार, दुकानदार और राइडर के लिए उचित उपयोग नियम',
+  legalDataSubtitle: 'डिफ़ॉल्ट रूप से निजी · एन्क्रिप्टेड · माँगने पर हटाया',
+  accGroupActivity: 'ऑर्डर और गतिविधि',
+  accGroupAccount: 'अकाउंट और सुरक्षा',
+  accGroupServices: 'स्थानीय सेवाएँ',
+  accGroupPrefs: 'प्राथमिकताएँ',
+  accGroupLegal: 'कानूनी और सुरक्षा',
+  accGroupWorkspace: 'कार्यक्षेत्र',
+  sponsoredToast: '{store} का कैटलॉग दिख रहा है · प्रायोजित',
+  homeCategoriesTitle: 'श्रेणी से खरीदें',
+  askZaffyCta: 'पूछें',
+  askZaffyPrompt: 'मुझे यह चाहिए',
+  feedEndMessage: 'अभी आपके क्षेत्र में इतना ही है।',
+  feedLoadingMore: 'और दुकानें आ रही हैं…',
+  exploreTitle: 'एक्सप्लोर',
+  exploreStreetSub: 'दुकानें, गली-दर-गली',
+  exploreSearchPlaceholder: 'इस स्ट्रीट में खोजें…',
+  a11yBack: 'वापस',
+  exploreClearSearch: 'खोज साफ़ करें',
+  exploreAisleChip: '{name}, {count} वस्तुएँ',
+  exploreSeeAll: 'सब देखें',
+  exploreItems: 'वस्तुएँ',
+  exploreEndOfStreet: 'पूरी स्ट्रीट यही है। हर हफ़्ते नई दुकानें खुलती हैं।',
+  exploreOffline: 'बैकएंड उपलब्ध नहीं। इंटरनेट जाँचें।',
+  exploreErrorTitle: 'स्ट्रीट लोड नहीं हुई',
+  exploreEmptyTitle: 'यह स्ट्रीट खाली है',
+  exploreEmptySub: 'मकराना के व्यापारी जल्दी वस्तुएँ जोड़ेंगे। तब तक दूसरा बैंड देखें।',
+  exploreNoResults: '"{query}" के लिए कुछ नहीं',
+  exploreNoResultsSub: 'छोटा शब्द आज़माएँ, या दूसरी गली चलें।',
+  exploreBrowseAll: 'पूरी स्ट्रीट देखें',
+  feedEndCta: 'श्रेणी से दुकानें देखें',
+  ...LEGAL_COPY['hi'],
 };

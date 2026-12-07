@@ -93,6 +93,8 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'razorpayTitle', // product name
   'privacyPolicyTitle', // legal document title, quoted verbatim
   'liveStatusBadge', // "LIVE" read as a badge, not a sentence
+  'zaffidStatusActive', // "ACTIVE" on a status pill — Hinglish keeps the English badge
+
   'orderNumberLabel', // "Order #1234" is how Hinglish says it
   'guestModeLabel', // "Guest mode" is standard
   'zaffyScreenRequestIt', // "Request-It" is the product feature name, said as-is in Hinglish
@@ -162,6 +164,14 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
    */
   'perAdminTitle',
   'perVerified',
+  /*
+   * Pass 38 — "Mujhe ye chahiye" is what the customer says to Zaffy, in the
+   * words they would actually type. hi (Devanagari) transliterates it to
+   * "मुझे यह चाहिए"; hi-Latn is already the Roman form, so it stays verbatim. A
+   * reshuffled Hinglish phrasing here would change the demo prompt the founder
+   * chose.
+   */
+  'askZaffyPrompt',
 ]);
 
 test('hi-Latn does not quietly fall back to English copy', async () => {

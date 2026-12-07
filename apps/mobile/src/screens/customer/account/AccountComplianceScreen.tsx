@@ -23,9 +23,12 @@ import { styles } from './styles';
 import { PersonaWorkspace } from './PersonaWorkspace';
 import { MerchantRecruitBanner } from './MerchantRecruitBanner';
 import { DeleteAccountModal } from './DeleteAccountModal';
-import { LegalModal } from './LegalModal';
+import { LegalModal, type LegalDoc } from './LegalModal';
+import { LEGAL_DOCS, LEGAL_SUBTITLE_KEYS } from './legalDocs';
 import { NameEditorModal } from './NameEditorModal';
 import { ZaffIdCard } from './ZaffIdCard';
+import { SocialFollowRow } from '@/components/SocialFollowRow';
+import { BrandFooter } from '@/components/BrandFooter';
 import { usePasskeys } from '@/features/customer/hooks/usePasskeys';
 import { initialsFor } from './accountUtils';
 import { useProfileName } from '@/features/customer/hooks/useProfileName';
@@ -66,28 +69,27 @@ type ProfileData = {
 export const AccountComplianceScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const language = useAppStore((s) => s.language);
-  /** Bottom bar hides on forward scroll, returns on back-scroll. */
   const onScrollChrome = useAutoHideBar();
   /* The dock floats over the page, so the scroll content must clear it. */
   const bottomBarHeight = useBottomBarHeight();
   const phone = useAppStore((s) => s.phone);
   const userId = useAppStore((s) => s.userId);
-  const role = useAppStore((s) => s.role);
+  /* Active persona + server-side roles (never the JWT `role` — nothing writes it). */
+  const activePersona = useAppStore((s) => s.activePersona);
+  const heldPersonas = useAppStore((s) => s.roles);
   const setLanguage = useAppStore((s) => s.setLanguage);
-  const setRole = useAppStore((s) => s.setRole);
+  const setActivePersona = useAppStore((s) => s.setActivePersona);
   const signOutReset = useAppStore((s) => s.signOutReset);
   const t = getTranslation(language);
   const mode: ChromeMode = 'light'; // W29: customer surfaces = light-cream
   const surface = SURFACE_CREAM;
 
-  const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
+  const [legalModal, setLegalModal] = useState<LegalDoc | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteDone, setDeleteDone] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Persona workspace — earned roles only (037: my_roles + register_as_merchant)
-  const [myRoles, setMyRoles] = useState<string[]>([]);
   const [myMerchantName, setMyMerchantName] = useState<string | null>(null);
   const [myStore, setMyStore] = useState<{
     name: string;
@@ -232,14 +234,14 @@ export const AccountComplianceScreen: React.FC = () => {
     void loadProfileData();
   }, [loadProfileData]);
 
-  // Persona workspace: earned roles + merchant persona (037 RPCs)
+  // Merchant display data (business name, store hours) for the persona cards.
   useEffect(() => {
     if (!isSupabaseConfigured() || userId === null) return;
     void (async () => {
-      const { data: rolesData } = await supabase.rpc('my_roles');
-      if (Array.isArray(rolesData)) {
-        setMyRoles(rolesData.map((r) => String((r as Record<string, unknown>).role ?? '')));
-      }
+      /* Roles are no longer fetched here: `useHeldRoles` (App shell) owns that
+       * answer for the whole app. A second `my_roles()` call was a second source
+       * of truth that could disagree with the tab bar right after a grant.
+       * What stays is merchant *display* data — business name, store hours. */
       const { data: mRows } = await supabase
         .from('merchants')
         .select('id, business_name')
@@ -504,7 +506,9 @@ export const AccountComplianceScreen: React.FC = () => {
                 >
                   <Ionicons name="id-card" size={11} color={BRAND_COLORS.goldInkDeep} />
                   <Text style={[styles.heroChipText, { color: BRAND_COLORS.goldPressedText }]}>
-                    {zaffPublicId ?? (isGuest ? t.guestZaffIdTileLabel : 'Create your ZaffID')}
+                    {/* No ID yet → the card says Coming Soon, so this chip must not
+                        promise a claim either. The ID appears here once one is issued. */}
+                    {zaffPublicId ?? t.zaffidStatusComingSoon}
                   </Text>
                   {zaffStatus === 'deactivated' && (
                     <Text style={[styles.heroChipText, { color: STATUS_COLORS.error }]}>
@@ -535,7 +539,7 @@ export const AccountComplianceScreen: React.FC = () => {
                   ]}
                 >
                   <Text style={[styles.heroChipText, { color: surface.textSecondary }]}>
-                    {role.toUpperCase()}
+                    {activePersona.toUpperCase()}
                   </Text>
                 </View>
               </View>
@@ -575,35 +579,10 @@ export const AccountComplianceScreen: React.FC = () => {
         </View>
 
         {/* ── Zaff VIP Concierge row (Wave 21) ─────────────────────── */}
-        <Pressable
-          onPress={() => navigation.navigate('VipConcierge')}
-          accessibilityRole="button"
-          accessibilityLabel="Zaff VIP Concierge lounge"
-          style={[
-            styles.proToggleCard,
-            {
-              backgroundColor: surface.surface2,
-              borderColor: 'rgba(255,199,3,0.5)',
-              marginBottom: 10,
-            },
-          ]}
-        >
-          <Ionicons name="sparkles" size={20} color={BRAND_COLORS.goldenYellow} />
-          <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={{ fontSize: 14, fontWeight: '900', color: surface.textPrimary }}>
-              Zaff VIP Concierge
-            </Text>
-            <Text style={{ fontSize: 12, color: surface.textMuted }}>
-              Express runs · mandi rates · priority lounge
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={BRAND_COLORS.goldenYellow} />
-        </Pressable>
-
         {/* ── Shopping & activity ──────────────────────────────────── */}
         <SectionCard mode={mode} style={styles.groupCard}>
           <Text style={[styles.groupTitle, { color: surface.textMuted }]}>
-            SHOPPING & ACTIVITY
+            {t.accGroupActivity.toUpperCase()}
           </Text>
           <LinkRow
             mode={mode}
@@ -630,6 +609,14 @@ export const AccountComplianceScreen: React.FC = () => {
             subtitle="24×7 Makrana assistant"
             tint={BRAND_COLORS.goldenYellow}
             onPress={() => navigation.navigate('ZaffyChat')}
+          />
+          <LinkRow
+            mode={mode}
+            icon="sparkles"
+            title="Zaff VIP Concierge"
+            subtitle="Express runs · mandi rates · lounge"
+            tint={BRAND_COLORS.goldenYellow}
+            onPress={() => navigation.navigate('VipConcierge')}
             last
           />
         </SectionCard>
@@ -637,7 +624,7 @@ export const AccountComplianceScreen: React.FC = () => {
         {/* ── Account & essentials ─────────────────────────────────── */}
         <SectionCard mode={mode} style={styles.groupCard}>
           <Text style={[styles.groupTitle, { color: surface.textMuted }]}>
-            ACCOUNT & ESSENTIALS
+            {t.accGroupAccount.toUpperCase()}
           </Text>
 
           {/* ZaffID — three states, own file (see ZaffIdCard.tsx) */}
@@ -754,7 +741,7 @@ export const AccountComplianceScreen: React.FC = () => {
         */}
         <View style={styles.comingSection}>
           <Text style={[styles.groupTitle, { color: surface.textMuted }]}>
-            MORE SERVICES
+            {t.accGroupServices.toUpperCase()}
           </Text>
           <ScrollView
             horizontal
@@ -840,23 +827,23 @@ export const AccountComplianceScreen: React.FC = () => {
         <PersonaWorkspace
           mode={mode}
           t={t}
-          heldRoles={myRoles}
-          activeRole={role}
-          onSwitch={setRole}
+          heldRoles={heldPersonas}
+          activeRole={activePersona}
+          onSwitch={setActivePersona}
           merchantName={myMerchantName}
           store={myStore}
           surface={surface}
         />
 
         {/* ── Business banner (no merchant persona yet) ── */}
-        {!myRoles.includes('merchant') && (
+        {!heldPersonas.includes('merchant') && (
           <MerchantRecruitBanner onRegister={() => navigation.navigate('MerchantRegister')} />
         )}
 
         {/* ── Legal & safety (premium, detailed) ───────────────────── */}
         <SectionCard mode={mode} style={styles.groupCard}>
           <Text style={[styles.groupTitle, { color: surface.textMuted }]}>
-            LEGAL & SAFETY
+            {t.accGroupLegal.toUpperCase()}
           </Text>
 
           <View
@@ -871,33 +858,27 @@ export const AccountComplianceScreen: React.FC = () => {
             </Text>
           </View>
 
-          <LinkRow
-            mode={mode}
-            icon="document-text-outline"
-            title="Privacy Policy"
-            subtitle="Your data, your control — never sold to anyone"
-            tint={BRAND_COLORS.goldenYellow}
-            onPress={() => setLegalModal('privacy')}
-          />
-          <LinkRow
-            mode={mode}
-            icon="newspaper-outline"
-            title="Terms of Service"
-            subtitle="Fair-use rules for buyers, sellers and riders"
-            tint={BRAND_COLORS.goldenYellow}
-            onPress={() => setLegalModal('terms')}
-          />
-          <LinkRow
-            mode={mode}
-            icon="server-outline"
-            title="Data Safety"
-            subtitle="Private by default · Encrypted sessions · You can delete anytime"
-            tint={BRAND_COLORS.goldenYellow}
-            onPress={() => setLegalModal('privacy')}
-            last
-          />
-          {/* A guest has no account to delete. Showing a red destructive button to
-              someone who never signed in is how you scare a first-time visitor off. */}
+          {/*
+            The three documents are data (`legalDocs.ts`), so this is a loop, not
+            three copies of markup. Titles and subtitles are translation keys —
+            a Hindi user reading a Hindi Privacy Policy should not have to find
+            it under an English heading.
+          */}
+          {(['privacy', 'terms', 'data'] as const).map((id) => (
+            <LinkRow
+              key={id}
+              mode={mode}
+              icon={LEGAL_DOCS[id].icon as never}
+              title={t[LEGAL_DOCS[id].titleKey]}
+              subtitle={t[LEGAL_SUBTITLE_KEYS[id]]}
+              tint={BRAND_COLORS.goldenYellow}
+              onPress={() => setLegalModal(id)}
+              last={id === 'data'}
+            />
+          ))}
+          {/* Social + share: where you look to reach the company. Empty = no render. */}
+          <SocialFollowRow variant="list" mode="light" />
+
           {!isGuest && (
             <View style={styles.deleteWrap}>
               <PrimaryButton
@@ -923,12 +904,16 @@ export const AccountComplianceScreen: React.FC = () => {
             icon="log-out-outline"
           />
         )}
+
+        {/* Maker line + Share. Not a setting, so it sits outside every card. */}
+        <BrandFooter />
       </ScrollView>
 
       <NameEditorModal state={nameEditor} labels={{ cancelBtn: t.cancelBtn, confirmBtn: t.confirmBtn, a11yCloseScrim: t.a11yCloseWithoutSaving, a11yCancel: t.a11yCancelNameChange, a11yConfirm: t.a11ySaveName }} />
       <LegalModal
         doc={legalModal}
         onClose={() => setLegalModal(null)}
+        t={t}
         labels={{ privacyPolicyTitle: t.privacyPolicyTitle, termsOfServiceTitle: t.termsOfServiceTitle, confirmBtn: t.confirmBtn, a11yClosePolicy: t.a11yClosePolicy }}
       />
       <DeleteAccountModal

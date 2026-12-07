@@ -7,11 +7,9 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   BRAND_COLORS,
-  RADII,
   SPACING,
   STATUS_COLORS,
   SURFACE_CREAM,
-  TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 
 import { ComingSoonCard } from '@/components/Chrome';
@@ -21,12 +19,7 @@ import type { SearchItem } from '@/components/SearchBar';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { WelcomeOffersSlider } from '@/components/WelcomeOffersSlider';
 import AnimatedWordmark from '@/components/AnimatedWordmark';
-import type {
-  AdBanner,
-  CatalogueProduct,
-  SponsoredStoreAd,
-  StoreInfo,
-} from '@/features/home/homeData';
+import type { CatalogueProduct, StoreInfo } from '@/features/home/homeData';
 import { PROMO_SLIDES } from '@/features/home/homeData';
 import { CategoryGrid } from '@/features/catalogue/components/CategoryGrid';
 import { KWICK_CATEGORIES, type CategoryTile } from '@/features/catalogue/categoryTiles';
@@ -40,7 +33,6 @@ import { styles } from '@/features/home/homeStyles';
 const HOME_TILES: CategoryTile[] = KWICK_CATEGORIES;
 import type { TranslationDictionary } from '@/i18n';
 import type { CustomerStackParamList, CustomerTabParamList } from '@/navigation/types';
-import { supabase } from '@/core/api/supabase';
 import { AssuranceStrip, GradientBanner } from '@/shared/ui';
 
 type Props = {
@@ -73,9 +65,6 @@ type Props = {
   selectedWelcomeCode: string | null;
   regularProducts: CatalogueProduct[];
   nearbyStores: StoreInfo[];
-  sponsoredStores: SponsoredStoreAd[];
-  adBanners: AdBanner[];
-  adViewerSalt: string;
   promoIndex: number;
   formatPaise: (paise: number) => string;
   startVoice: (onText: (value: string) => void, onFail?: (message: string) => void) => void;
@@ -140,9 +129,6 @@ function HeaderBrand() {
   selectedWelcomeCode,
   regularProducts,
   nearbyStores,
-  sponsoredStores,
-  adBanners,
-  adViewerSalt,
   promoIndex,
   formatPaise,
   startVoice,
@@ -460,46 +446,6 @@ function HeaderBrand() {
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.rowScroll}
               >
-                {sponsoredStores.map((ad) => (
-                  <Pressable
-                    key={`sp-${ad.campaign_id}`}
-                    onPress={() => {
-                      void supabase.rpc('record_ad_event', {
-                        p_campaign_id: ad.campaign_id,
-                        p_event_type: 'click',
-                        p_viewer_key: adViewerSalt,
-                      });
-                      setSelectedCategory('All');
-                      setSearchQuery(ad.store_name);
-                      setHomeToast(`${ad.store_name} catalogue is shown below · Sponsored`);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Sponsored: ${ad.store_name}`}
-                    style={[
-                      styles.storeCard,
-                      {
-                        backgroundColor: 'rgba(255,199,3,0.10)',
-                        borderColor: 'rgba(255,199,3,0.55)',
-                        borderWidth: 1.5,
-                      },
-                    ]}
-                  >
-                    <View style={styles.storeCardTop}>
-                      <View style={[styles.storeAvatar, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
-                        <Ionicons name="megaphone" size={18} color={BRAND_COLORS.charcoalBlack} />
-                      </View>
-                      <View style={[styles.storeOpenChip, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
-                        <Text style={[styles.storeOpenText, { color: BRAND_COLORS.charcoalBlack }]}>SPONSORED</Text>
-                      </View>
-                    </View>
-                    <Text style={[styles.storeName, { color: surface.textPrimary }]} numberOfLines={2}>
-                      {ad.headline}
-                    </Text>
-                    <Text style={[styles.storeMetaRow, { color: surface.textMuted }]} numberOfLines={1}>
-                      {ad.store_name}
-                    </Text>
-                  </Pressable>
-                ))}
                 {nearbyStores.map((st) => (
                   <Pressable
                     key={st.id}
@@ -621,69 +567,6 @@ function HeaderBrand() {
                   } else setSelectedCategory(slide.category);
                 }}
               />
-              {adBanners.length > 0 ? (
-                <View style={{ marginTop: SPACING.sm, gap: SPACING.xs }}>
-                  {adBanners.slice(0, 3).map((b) => (
-                    <Pressable
-                      key={`adbn-${b.campaign_id}`}
-                      onPress={() => {
-                        void supabase.rpc('record_ad_event', {
-                          p_campaign_id: b.campaign_id,
-                          p_event_type: 'click',
-                          p_viewer_key: adViewerSalt,
-                        });
-                        setSelectedCategory('All');
-                        setSearchQuery(b.store_name);
-                        setHomeToast(`${b.store_name} · Sponsored`);
-                      }}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Sponsored banner: ${b.headline}`}
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 10,
-                        borderWidth: 1.5,
-                        borderColor: 'rgba(255,199,3,0.55)',
-                        backgroundColor: 'rgba(255,199,3,0.10)',
-                        borderRadius: RADII.lg,
-                        paddingHorizontal: SPACING.md,
-                        paddingVertical: SPACING.sm,
-                      }}
-                    >
-                      <View
-                        style={{
-                          width: 36,
-                          height: 36,
-                          borderRadius: 12,
-                          backgroundColor: BRAND_COLORS.goldenYellow,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        <Ionicons name="megaphone" size={17} color={BRAND_COLORS.charcoalBlack} />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text numberOfLines={1} style={{ fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: surface.textPrimary }}>
-                          {b.headline}
-                        </Text>
-                        <Text numberOfLines={1} style={{ fontSize: TYPOGRAPHY.bodySm.fontSize, color: surface.textMuted }}>
-                          {b.store_name} · Slot {b.banner_slot}
-                        </Text>
-                      </View>
-                      <View
-                        style={{
-                          paddingHorizontal: 7,
-                          paddingVertical: 3,
-                          borderRadius: 999,
-                          backgroundColor: BRAND_COLORS.goldenYellow,
-                        }}
-                      >
-                        <Text style={{ fontSize: 9, fontWeight: '900', color: BRAND_COLORS.charcoalBlack }}>SPONSORED</Text>
-                      </View>
-                    </Pressable>
-                  ))}
-                </View>
-              ) : null}
               <View style={{ marginTop: SPACING.sm }}>
                 <AssuranceStrip
                   mode="light"

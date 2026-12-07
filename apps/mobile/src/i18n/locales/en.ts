@@ -1,5 +1,6 @@
 import type { TranslationDictionary } from '../types';
 
+import { LEGAL_COPY } from '../legalCopy.ts';
 /**
  * English (master copy) — professional, short, no marketing fluff.
  * Keep sentence case for buttons and labels; no exclamation marks.
@@ -161,12 +162,19 @@ export const en: TranslationDictionary = {
     'Your Z-Wallet holds your Z-Coins and cashback. Sign in to unlock it and start earning on every order.',
   guestWalletCta: 'Activate wallet',
   guestWalletTileLabel: 'Activate Wallet',
-  guestZaffIdTitle: 'Claim Your Zaff-ID',
-  guestZaffIdSubtitle:
-    'One permanent identity across the Zaff ecosystem. Setup takes 30 seconds, it is free, and your phone number is never exposed.',
-  guestZaffIdCta: 'Claim my Zaff-ID',
-  guestZaffIdBadge: 'Not claimed',
-  guestZaffIdTileLabel: 'Claim Zaff-ID',
+  zaffidCardTitle: 'One Identity. Every Zaff Product.',
+  zaffidCardExplainer: 'A single identity for Zaff-It, ZaffMail, ZaffDrive and every Zaff product to come. It is being built as its own product — nothing to claim today.',
+  zaffidIssuedExplainer: 'Your ZaffID is issued. A public ID is never used to sign in; it is your permanent identity label. Signing in across Zaff apps arrives with ZaffID itself.',
+  zaffidStatusActive: 'ACTIVE',
+  zaffidStatusDeactivated: 'DEACTIVATED',
+  zaffidStatusComingSoon: 'COMING SOON',
+  zaffidIssuedTitle: 'Your ZaffID was already issued',
+  zaffidNothingTitle: 'You do not need to do anything yet',
+  zaffidAcrossTitle: 'One identity, across',
+  zaffidHowTitle: 'How it will work',
+  shareAppA11y: 'Share Zaff-It with a friend',
+  shareAppLabel: 'Share Zaff-It',
+  zaffidCopyLabel: 'Copy ZaffID',
   guestInviteTileLabel: 'Invite',
   guestProfileTileLabel: 'Sign in',
   guestOrdersEmptyTitle: 'No orders yet',
@@ -653,4 +661,39 @@ export const en: TranslationDictionary = {
   mStTitle: 'Settlements',
   mStRefreshA11y: 'Refresh seller settlements',
 
+
+  // Legal & Safety documents — kept in their own module (see i18n/legalCopy.ts)
+  legalPrivacySubtitle: 'Your data, your control — never sold to anyone',
+  legalTermsSubtitle: 'Fair-use rules for buyers, sellers and riders',
+  legalDataSubtitle: 'Private by default · Encrypted · Deleted when you ask',
+  accGroupActivity: 'Orders & activity',
+  accGroupAccount: 'Account & security',
+  accGroupServices: 'Local services',
+  accGroupPrefs: 'Preferences',
+  accGroupLegal: 'Legal & safety',
+  accGroupWorkspace: 'Work space',
+  sponsoredToast: 'Showing {store} catalogue · Sponsored',
+  homeCategoriesTitle: 'Shop by category',
+  askZaffyCta: 'Ask',
+  askZaffyPrompt: 'Mujhe ye chahiye',
+  feedEndMessage: 'That\'s everything in your area right now.',
+  feedLoadingMore: 'Loading more shops…',
+  exploreTitle: 'Explore the street',
+  exploreStreetSub: 'Walk the shops, aisle by aisle',
+  exploreSearchPlaceholder: 'Search this street…',
+  a11yBack: 'Back',
+  exploreClearSearch: 'Clear search',
+  exploreAisleChip: '{name}, {count} items',
+  exploreSeeAll: 'See all',
+  exploreItems: 'items',
+  exploreEndOfStreet: 'That\'s the whole street. New shops open every week.',
+  exploreOffline: 'Backend unavailable. Check your internet connection.',
+  exploreErrorTitle: 'Could not load the street',
+  exploreEmptyTitle: 'This street is empty',
+  exploreEmptySub: 'Makrana merchants will add items soon. Look at another band until then.',
+  exploreNoResults: 'Nothing for "{query}"',
+  exploreNoResultsSub: 'Try a shorter word, or walk another aisle.',
+  exploreBrowseAll: 'See the whole street',
+  feedEndCta: 'Browse shops by category',
+  ...LEGAL_COPY['en'],
 };

@@ -1,45 +1,55 @@
 /**
  * The ZaffID card on the account screen.
  *
- * ── WHY THIS IS ITS OWN FILE ───────────────────────────────────────────────
- * It is the densest piece of conditional copy in the account screen: three states
- * (guest / not-created / active-or-deactivated), each with its own title,
- * explainer and badge, plus a `deactivated` branch that overrides the status pill.
- * Inline it was ~70 lines in the middle of a 1200-line screen, which is exactly the
- * kind of block that gets skipped when someone edits the file.
+ * ── WHAT THIS CARD SAYS NOW ───────────────────────────────────────────────
+ * ZaffID is being built as its own product (`ZaffID`, by ZaffMind Technologies)
+ * and will become the single identity across every Zaff app. Until that ships,
+ * this card's job is to *introduce* it — not to sell a claim.
  *
- * It also has no local state and reads nothing but its props, so it was pure
- * extraction: same pixels, same behaviour, one screen 70 lines lighter.
+ * ── THE ONE THING THIS CARD MUST NOT DO ───────────────────────────────────
+ * Lie in either direction.
  *
- * ── THE COPY IS DOING WORK ────────────────────────────────────────────────
- * "A public ID is never used to sign in" is not decoration. A ZaffID looks like a
- * handle, so a customer who has one reasonably wonders whether it is a credential
- * — saying plainly that it is a label, not a password, prevents a real
- * misunderstanding. Keep that sentence if you refactor the copy.
+ * The database has had `zaff_identities`, identity issuance and a public-ID
+ * format since migration 029. Some accounts therefore already hold a real
+ * ZaffID. A card that said "Coming Soon" to those people would be telling them
+ * their own identity does not exist — and the screen behind it would disagree,
+ * because it reads the identity back.
+ *
+ * So the card has two states and both are honest:
+ *
+ *   no identity yet → the Coming Soon card (the normal case)
+ *   identity exists → the ID itself, with its real status
+ *
+ * ── WHY THE COPY IS SHAPED LIKE THIS ──────────────────────────────────────
+ * "One Identity. Every Zaff Product." is the promise. "Coming Soon" is the
+ * status. Between them they must not imply you can claim one today, so there is
+ * no CTA word anywhere: the card opens an *explanation*, and the explanation
+ * says what will happen and what will not.
+ *
+ * The line "A public ID is never used to sign in" stays wherever a real ID is
+ * shown: a ZaffID looks like a handle, so a customer reasonably wonders whether
+ * it is a credential. Saying plainly that it is a label, not a password, is the
+ * difference between a feature and a phishing lesson.
  */
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import {
-  BRAND_COLORS,
-  STATUS_COLORS,
-  SURFACE_CREAM,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { styles } from './styles';
 import { getTranslation } from '@/i18n';
 
 type ProcT = ReturnType<typeof getTranslation>;
 
 export interface ZaffIdCardProps {
-  /** The customer's public ZaffID, or null if they have not claimed one. */
+  /** The customer's public ZaffID, or null if they have not been issued one. */
   zaffPublicId: string | null;
   /** Server-side status; only `deactivated` changes the rendering. */
   zaffStatus: string | null;
-  /** Guests get a signup-shaped CTA instead of an identity card. */
+  /** Guests see the same Coming Soon card; there is nothing to gate. */
   isGuest: boolean;
   t: ProcT;
-  /** Guest → signup; otherwise the ZaffID screen. */
+  /** Opens the ZaffID explanation screen (never a claim flow). */
   onPress: () => void;
 }
 
@@ -50,75 +60,75 @@ export interface ZaffIdCardProps {
 const statusOf = (
   zaffPublicId: string | null,
   zaffStatus: string | null,
-  isGuest: boolean,
   t: ProcT,
 ): { label: string; fg: string; bg: string } => {
-  const surface = SURFACE_CREAM;
   if (zaffStatus === 'deactivated') {
     return {
-      label: 'DEACTIVATED',
+      label: t.zaffidStatusDeactivated,
       fg: STATUS_COLORS.errorBright,
       bg: STATUS_COLORS.errorBgDark,
     };
   }
   if (zaffPublicId === null) {
     return {
-      label: isGuest ? t.guestZaffIdBadge.toUpperCase() : 'NOT CREATED',
-      fg: surface.textMuted,
-      bg: surface.surface2,
+      label: t.zaffidStatusComingSoon,
+      fg: BRAND_COLORS.charcoalBlack,
+      bg: BRAND_COLORS.goldenYellow,
     };
   }
   return {
-    label: 'ACTIVE',
+    label: t.zaffidStatusActive,
     fg: BRAND_COLORS.electricGreen,
     bg: BRAND_COLORS.electricGreenSurface,
   };
 };
 
-const titleOf = (zaffPublicId: string | null, isGuest: boolean, t: ProcT): string => {
-  if (zaffPublicId !== null) return zaffPublicId;
-  return isGuest ? t.guestZaffIdTitle : 'Create your ZaffID — free';
-};
-
-const explainerOf = (zaffPublicId: string | null, isGuest: boolean, t: ProcT): string => {
-  if (zaffPublicId !== null) {
-    return 'One ID for the whole Zaff ecosystem — ZaffMail and ZaffMaps will use it too. A public ID is never used to sign in; it is your permanent identity label.';
-  }
-  if (isGuest) return t.guestZaffIdSubtitle;
-  return 'ZaffID is your permanent identity across the Zaff ecosystem. Setup takes 30 seconds, it is free, and your phone number is never exposed.';
-};
-
 export const ZaffIdCard: React.FC<ZaffIdCardProps> = ({
   zaffPublicId,
   zaffStatus,
-  isGuest,
+  /*
+   * `isGuest` stays in the props: the caller branches on it (guest → signup).
+   * The card itself renders identically either way, because "coming soon" is
+   * true for a guest and a signed-in customer alike — there is nothing to gate.
+   */
+  isGuest: _isGuest,
   t,
   onPress,
 }) => {
   const surface = SURFACE_CREAM;
-  const status = statusOf(zaffPublicId, zaffStatus, isGuest, t);
+  const status = statusOf(zaffPublicId, zaffStatus, t);
+  const issued = zaffPublicId !== null;
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={isGuest ? t.guestZaffIdCta : 'Open ZaffID'}
+      /*
+       * The label names the state, so a screen reader user is not told "Coming
+       * Soon" about an identity they already hold. `accessibilityHint` carries
+       * the destination, which is not the same thing as the state.
+       */
+      accessibilityLabel={
+        issued ? `ZaffID ${zaffPublicId}. ${status.label}` : 'ZaffID. Coming soon.'
+      }
+      accessibilityHint="Opens what ZaffID is and when it arrives"
       style={[
         styles.zaffIdCard,
         { backgroundColor: surface.surface2, borderColor: BRAND_COLORS.goldBorder },
       ]}
     >
+      {/* Brand row — the near-black chip is the ZaffID mark, not a button. */}
       <View style={[styles.zaffIdBadge, { backgroundColor: BRAND_COLORS.charcoalBlack }]}>
         <Ionicons name="id-card" size={15} color={BRAND_COLORS.goldenYellow} />
-        <Text style={styles.zaffIdBadgeText}>ZAFF-ID</Text>
+        <Text style={styles.zaffIdBadgeText}>ZAFFID</Text>
       </View>
 
       <Text style={[styles.zaffIdValue, { color: surface.textPrimary }]}>
-        {titleOf(zaffPublicId, isGuest, t)}
+        {issued ? zaffPublicId : t.zaffidCardTitle}
       </Text>
 
       <Text style={[styles.zaffIdExplainer, { color: surface.textSecondary }]}>
-        {explainerOf(zaffPublicId, isGuest, t)}
+        {issued ? t.zaffidIssuedExplainer : t.zaffidCardExplainer}
       </Text>
 
       <View style={styles.zaffIdFootRow}>

@@ -21,6 +21,18 @@ import { useNavigationState } from '@react-navigation/native';
 import { useAppStore, computeLocalCartTotalsPaise, formatPaise } from '@/store/useAppStore';
 import { CustomerDock } from '@/core/navigation/docks/CustomerDock';
 import { useCartThumbnails } from '@/core/cart/useCartThumbnails';
+import { usePendingOrderCount } from '@/features/merchant/usePendingOrderCount';
+
+/*
+ * The merchant console.
+ *
+ * This is the one cross-role import in the customer tree, and it is intentional:
+ * a shop owner is a customer who also runs a shop, and the console is a tab in
+ * *his* app rather than a second app he must install. The import is gated at
+ * the route level below, so a customer who does not hold the merchant role never
+ * gets the route registered.
+ */
+import { BusinessTabs } from './BusinessTabs';
 
 /* Screens — customer tree only. */
 import { SplashAndOnboardingScreen } from '@/screens/customer/auth/SplashAndOnboardingScreen';
@@ -91,6 +103,21 @@ export const CustomerTabs: React.FC = () => {
     const top = navState.routes[navState.index];
     return top?.name ?? undefined;
   });
+
+  /*
+   * Does this person run a shop?
+   *
+   * `roles` is written only by `useHeldRoles` (App shell) from `my_roles()`, so
+   * this is the database's answer, not a guess from a JWT claim that nothing
+   * writes. A customer's list is `['customer']` and the tab is never registered.
+   */
+  const holdsMerchantRole = useAppStore((s) => s.roles.includes('merchant'));
+  /*
+   * The badge on Business is the reason a shopkeeper opens the app: orders
+   * waiting on him. Real count, queried only when the role is held — a customer
+   * never runs the query at all.
+   */
+  const pendingMerchantOrders = usePendingOrderCount(holdsMerchantRole);
 
   const cartItems = useAppStore((s) => s.cartItems);
   const zone = useAppStore((s) => s.zone);
@@ -241,6 +268,36 @@ export const CustomerTabs: React.FC = () => {
           title: 'Orders',
         }}
       />
+      {/*
+        ── BUSINESS ──────────────────────────────────────────────────────────
+        The merchant console, appended as a sixth tab and registered **only**
+        when this person actually holds the merchant role.
+
+        Why conditional registration rather than a hidden tab: a tab that exists
+        but is invisible is still a route, still in the back stack, and still
+        discoverable by a deep link. Registering it only for holders means a
+        customer's navigator has five routes and the word "merchant" never
+        appears in their tab state.
+
+        This is a navigation decision, not a security one. `my_roles()` is
+        server-authoritative and every console screen is RLS-gated on
+        `is_merchant_owner_of_store`, so a customer who somehow reached this
+        route would see refusals, not data. The check is here to keep the *app*
+        honest: no dead tabs, no confusing empty console.
+
+        The five shopping tabs above are unchanged and always present. That is
+        the whole point of the design: a seller keeps shopping.
+      */}
+      {holdsMerchantRole ? (
+        <CustomerTab.Screen
+          name="BusinessTab"
+          component={BusinessTabs}
+          options={{
+            title: 'Business',
+            tabBarBadge: pendingMerchantOrders > 0 ? pendingMerchantOrders : undefined,
+          }}
+        />
+      ) : null}
     </CustomerTab.Navigator>
   );
 };

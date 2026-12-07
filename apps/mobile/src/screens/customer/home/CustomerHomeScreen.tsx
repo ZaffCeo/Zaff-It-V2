@@ -31,16 +31,19 @@ import {
   FALLBACK_PRODUCTS,
   PROMO_SLIDES,
   type CatalogueProduct,
-  type StoreInfo,
-  type SponsoredStoreAd,
-  type AdBanner,
 } from '@/features/home/homeData';
 import { buildSearchSuggestions } from '@/features/home/searchSuggestions';
 /*
  * Grid chunking and the Ask Zaffy placement rule live in a pure module so they
  * can be unit-tested without React. This screen only consumes them.
  */
-import { buildHomeRows, filterCatalogue, type HomeRow } from '@/features/home/homeRows';
+import { filterCatalogue } from '@/features/home/homeRows';
+import type { FeedSlot } from '@/features/home/feedPlan';
+import { FeedLoadingMore } from '@/features/home/components/FeedSlots';
+import { useHomeFeedPlan } from '@/features/home/hooks/useHomeFeedPlan';
+import { useCataloguePaging } from '@/features/home/hooks/useCataloguePaging';
+import { useZaffAds } from '@/features/home/hooks/useZaffAds';
+import { FeedSlotView } from '@/features/home/components/FeedSlotView';
 import {
   loadCatalogue as loadCatalogueFromClient,
   wasAborted,
@@ -52,7 +55,7 @@ import { ReplaceBasketModal } from './ReplaceBasketModal';
 import { ParchiSheet } from './ParchiSheet';
 import { HomeHeader } from '@/features/home/components/HomeHeader';
 import { useParchi } from '@/features/home/hooks/useParchi';
-import { GridRow, ThemedRow, BannerRow } from '@/features/home/components/HomeRows';
+import { ThemedRow } from '@/features/home/components/HomeRows';
 import type { SearchItem } from '@/components/SearchBar';
 import { useCartFlight } from '@/core/cart/useCartFlight';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
@@ -89,10 +92,7 @@ export const CustomerHomeScreen: React.FC = () => {
   // still show APPLIED (the old local flag survived external clears).
   const [cartPreviewOpen, setCartPreviewOpen] = useState(false);
   // Parchi lives in its own hook — see features/home/hooks/useParchi.ts.
-  const [nearbyStores, setNearbyStores] = useState<StoreInfo[]>(FALLBACK_STORES);
   // W4c/Zaff Ads Phase 1: admin-approved, paid-or-free sponsored placements (always labelled).
-  const [sponsoredStores, setSponsoredStores] = useState<SponsoredStoreAd[]>([]);
-  const [adBanners, setAdBanners] = useState<AdBanner[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [promoIndex, setPromoIndex] = useState(0);
   /**
@@ -202,6 +202,14 @@ export const CustomerHomeScreen: React.FC = () => {
     };
   }, [userId]);
 
+  const { sponsoredStores, adBanners, viewerKey, nearbyStores: liveNearbyStores } = useZaffAds();
+  /*
+   * Real stores win; the seeded pilot list is the empty-state, not the default.
+   * A live read that returns nothing must not blank the rail — `FALLBACK_STORES`
+   * is what the header was already designed to show before the backend arrived.
+   */
+  const nearbyStores = liveNearbyStores.length > 0 ? liveNearbyStores : FALLBACK_STORES;
+
   // Ids ko live catalogue se match karo — discontinued/out-of-stock items
   // chupchaap chhod diye jaate hain, koi placeholder nahi.
   const regularProducts = useMemo<CatalogueProduct[]>(() => {
@@ -223,6 +231,7 @@ export const CustomerHomeScreen: React.FC = () => {
   );
 
   const [loading, setLoading] = useState<boolean>(false);
+
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [wishlistIds, setWishlistIds] = useState<Record<string, boolean>>({});
   const [pendingSwitchItem, setPendingSwitchItem] = useState<Omit<
@@ -245,6 +254,22 @@ export const CustomerHomeScreen: React.FC = () => {
    *  - a superseded load could overwrite a newer one (language switch)
    */
   const loadSeqRef = React.useRef(0);
+  /** Paging for the endless feed — see `useCataloguePaging` for its guards. */
+  const paging = useCataloguePaging({
+    loadedIds: useMemo(() => new Set(products.map((item) => item.product_id)), [products]),
+    loading,
+    loadSeqRef,
+    // Append, never replace: a page arriving must not discard the scroll.
+    onPage: (page) => setProducts((prev) => [...prev, ...page]),
+  });
+  /*
+   * Destructured, not called as `paging.stop()`: the hook returns a fresh object
+   * each render, so depending on the object would rebuild `loadCatalogue` every
+   * time and re-fetch the catalogue on every state change. The three callbacks
+   * inside are stable, so depending on them is correct and cheap.
+   */
+  const { hasMore, loadingMore, loadMore, stop: stopPaging, reset: resetPaging } = paging;
+
   const loadCatalogue = useCallback(async () => {
     // Only the newest load may write. Every await inside the loader checks this.
     const seq = ++loadSeqRef.current;
@@ -253,6 +278,7 @@ export const CustomerHomeScreen: React.FC = () => {
     if (!isSupabaseConfigured()) {
       setProducts(FALLBACK_PRODUCTS);
       setErrorMsg(null);
+      stopPaging();
       setLoading(false);
       return;
     }
@@ -267,19 +293,23 @@ export const CustomerHomeScreen: React.FC = () => {
       switch (result.kind) {
         case 'ready':
           setProducts(result.products);
+          resetPaging(result);
           break;
         case 'empty':
           // Honest empty shelf: no invented products, no error banner. The
           // list renders its own empty state.
           setProducts([]);
+          stopPaging();
           break;
         case 'error':
           // No stale rows under an error banner — the grid must not look fine.
           setProducts([]);
+          stopPaging();
           setErrorMsg(result.message);
           break;
         case 'unconfigured':
           setProducts(FALLBACK_PRODUCTS);
+          stopPaging();
           break;
       }
     } catch {
@@ -289,7 +319,7 @@ export const CustomerHomeScreen: React.FC = () => {
     } finally {
       if (!isCancelled()) setLoading(false);
     }
-  }, [t.errorGeneric]);
+  }, [t.errorGeneric, stopPaging, resetPaging]);
 
   // W24: header bell retired — unread count no longer fetched here.
   // W26 #10: push token registration — post-login surface, fire-and-forget
@@ -297,76 +327,6 @@ export const CustomerHomeScreen: React.FC = () => {
     void registerPushToken();
   }, []);
 
-  // Zaff Ads Phase 1: serving for AUTHENTICATED users only. RPCs are granted
-  // to `authenticated` (anon gets 401 by design), so we gate on a real
-  // session, re-fetch on auth state change, and record impressions so the
-  // revenue/metrics path is exercised end-to-end.
-  const adViewerSaltRef = React.useRef(`vs-${Math.random().toString(36).slice(2, 10)}`);
-  const fetchZaffAds = useCallback(async () => {
-    if (!isSupabaseConfigured()) return;
-    const { data: sess } = await supabase.auth.getSession();
-    if (!sess?.session?.user?.id) {
-      setSponsoredStores([]);
-      setAdBanners([]);
-      return;
-    }
-    try {
-      const [stRes, bnRes] = await Promise.all([
-        supabase.rpc('get_sponsored_stores'),
-        supabase.rpc('get_home_banner_ads'),
-      ]);
-      const stores = (!stRes.error && Array.isArray(stRes.data) ? (stRes.data as SponsoredStoreAd[]) : []);
-      const banners = (!bnRes.error && Array.isArray(bnRes.data) ? (bnRes.data as AdBanner[]) : []);
-      setSponsoredStores(stores);
-      setAdBanners(banners);
-      // Record impressions (server-side dedup per 10-min bucket) for the revenue path.
-      for (const ad of stores) {
-        void supabase.rpc('record_ad_event', {
-          p_campaign_id: ad.campaign_id,
-          p_event_type: 'impression',
-          p_viewer_key: adViewerSaltRef.current,
-        });
-      }
-      for (const b of banners) {
-        void supabase.rpc('record_ad_event', {
-          p_campaign_id: b.campaign_id,
-          p_event_type: 'impression',
-          p_viewer_key: adViewerSaltRef.current,
-        });
-      }
-    } catch {
-      // ads are optional — organic experience stays untouched
-    }
-  }, []);
-  useEffect(() => {
-    void fetchZaffAds();
-    if (!isSupabaseConfigured()) return;
-    const { data: sub } = supabase.auth.onAuthStateChange(() => {
-      void fetchZaffAds();
-    });
-    return () => {
-      sub?.subscription?.unsubscribe?.();
-    };
-  }, [fetchZaffAds]);
-
-  useEffect(() => {
-    // Real nearby stores (Stores near you). Falls back to the
-    // seeded Makrana pilot stores when the backend isn't wired.
-    if (!isSupabaseConfigured()) return;
-    void (async () => {
-      try {
-        const { data } = await supabase
-          .from('stores')
-          .select('id, name, address_line1, city, is_open, prep_time_minutes, min_order_paise')
-          .eq('is_active', true)
-          .order('name')
-          .limit(6);
-        if (data && data.length > 0) setNearbyStores(data as StoreInfo[]);
-      } catch {
-        // keep fallback stores
-      }
-    })();
-  }, []);
 
   useEffect(() => {
     if (!homeToast) return;
@@ -401,14 +361,20 @@ export const CustomerHomeScreen: React.FC = () => {
   );
 
   /*
-   * Chunk into grid rows and place the Ask Zaffy CTA.
+   * The feed's schedule — where the commercial and editorial breaks go.
    *
-   * The rule — and the reason it is a *minimum* depth rather than an exact row —
-   * lives in `homeRows.ts`, next to the tests that pin it. Production serves a
-   * six-item catalogue, and the first version of this rule required eight
-   * products, so the banner never rendered where it mattered.
+   * Replaces the old header-only placement: everything used to fire before the
+   * first product, so the rhythm stopped after the fold. See `feedPlan.ts` for
+   * the rules and `useHomeFeedPlan` for the densities.
    */
-  const homeRows = useMemo<HomeRow[]>(() => buildHomeRows(filteredProducts), [filteredProducts]);
+  const { slots: feedPlan, categoryChips } = useHomeFeedPlan({
+    products: filteredProducts,
+    banners: adBanners.length,
+    sponsored: sponsoredStores.length,
+    hasMore,
+    isUnfiltered: selectedCategory === 'All' && searchQuery.trim() === '',
+    t,
+  });
 
   /* Fly-to-cart wiring. The ref is registered per product so a token leaves from
    * the card that was tapped, not from the first card in the grid.
@@ -549,26 +515,54 @@ export const CustomerHomeScreen: React.FC = () => {
    * Row *shapes* live in `features/home/components/HomeRows.tsx`. What stays here
    * is the wiring — which cart line a product has, which handler fires.
    */
+  /**
+   * A paid placement was tapped — sponsored store or banner ad.
+   *
+   * Both do the same three things, because both are the same transaction: the
+   * customer clicked an advert. Record the click (the merchant paid for it),
+   * scope the catalogue to that store, and say out loud that the list is now
+   * sponsored. One handler, so the two can never drift into behaving differently
+   * for the same money.
+   */
+  const openPlacement = (placement: { campaign_id: string; store_name: string }) => {
+    void supabase.rpc('record_ad_event', {
+      p_campaign_id: placement.campaign_id,
+      p_event_type: 'click',
+      p_viewer_key: viewerKey,
+    });
+    setSelectedCategory('All');
+    setSearchQuery(placement.store_name);
+    setHomeToast(t.sponsoredToast.replace('{store}', placement.store_name));
+  };
+
   const cartLine = (productId: string) => cartItems.find((c) => c.productId === productId);
 
-  const renderHomeRow = ({ item }: { item: HomeRow }) => {
-    if (item.kind === 'banner') {
-      return <BannerRow onPress={() => openZaffyWithPrompt('Mujhe ye chahiye')} />;
-    }
-    return (
-      <GridRow
-        items={item.items}
-        cartLine={cartLine}
-        wishlistIds={wishlistIds}
-        onToggleWishlist={toggleWishlist}
-        onAdd={handleAddItem}
-        onChangeQuantity={updateItemQuantity}
-        cartFlight={cartFlight}
-        t={t}
-        surface={surface}
-      />
-    );
-  };
+  /** One slot of the interleaved feed — see `FeedSlotView`. */
+  const renderFeedSlot = ({ item }: { item: FeedSlot }) => (
+    <FeedSlotView
+      slot={item}
+      surface={surface}
+      t={t}
+      cartLine={cartLine}
+      wishlistIds={wishlistIds}
+      onToggleWishlist={toggleWishlist}
+      onAdd={handleAddItem}
+      onChangeQuantity={updateItemQuantity}
+      cartFlight={cartFlight}
+      adBanners={adBanners}
+      sponsoredStores={sponsoredStores}
+      categoryChips={categoryChips}
+      onOpenCategory={(categoryId) => {
+        setSelectedCategory(categoryId);
+        navigation.navigate('CategoryDeepDive', { category: categoryId });
+      }}
+      onOpenAllCategories={() => navigation.navigate('ShopByCategory')}
+      onOpenAd={openPlacement}
+      onOpenSponsored={openPlacement}
+      onAskZaffy={() => openZaffyWithPrompt(t.askZaffyPrompt)}
+      showEndCard={filteredProducts.length > 0}
+    />
+  );
 
   const renderThemedRow = (
     title: string,
@@ -618,9 +612,6 @@ export const CustomerHomeScreen: React.FC = () => {
       selectedWelcomeCode={selectedWelcomeCode}
       regularProducts={regularProducts}
       nearbyStores={nearbyStores}
-      sponsoredStores={sponsoredStores}
-      adBanners={adBanners}
-      adViewerSalt={adViewerSaltRef.current}
       promoIndex={promoIndex}
       formatPaise={formatPaise}
       startVoice={startVoice}
@@ -635,9 +626,12 @@ export const CustomerHomeScreen: React.FC = () => {
     >
       {Platform.OS === 'web' ? (
         <FlatList
-          data={loading ? [] : homeRows}
+          data={loading ? [] : feedPlan}
           keyExtractor={(item) => item.key}
-          renderItem={renderHomeRow}
+          renderItem={renderFeedSlot}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.6}
+          ListFooterComponent={loadingMore ? <FeedLoadingMore label={t.feedLoadingMore} /> : undefined}
           onScroll={onScrollChrome}
           scrollEventThrottle={16}
           ListHeaderComponent={renderListHeader()}
@@ -669,9 +663,12 @@ export const CustomerHomeScreen: React.FC = () => {
         />
       ) : (
         <FlashList
-          data={loading ? [] : homeRows}
+          data={loading ? [] : feedPlan}
           keyExtractor={(item) => item.key}
-          renderItem={renderHomeRow}
+          renderItem={renderFeedSlot}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.6}
+          ListFooterComponent={loadingMore ? <FeedLoadingMore label={t.feedLoadingMore} /> : undefined}
           onScroll={onScrollChrome}
           scrollEventThrottle={16}
           ListHeaderComponent={renderListHeader()}

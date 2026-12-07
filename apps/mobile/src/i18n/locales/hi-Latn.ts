@@ -1,5 +1,6 @@
 import type { TranslationDictionary } from '../types';
 
+import { LEGAL_COPY } from '../legalCopy.ts';
 /**
  * Hinglish (Roman script) — everyday Indian English, short and professional.
  * Avoid slang and exclamation marks; keep the tone of a good app, not an ad.
@@ -162,12 +163,19 @@ export const hiLatn: TranslationDictionary = {
     'Aapke Z-Wallet me aapke Z-Coins aur cashback rehte hain. Ise unlock karne aur har order par kamana shuru karne ke liye sign in karein.',
   guestWalletCta: 'Wallet activate karein',
   guestWalletTileLabel: 'Wallet Activate',
-  guestZaffIdTitle: 'Apni Zaff-ID Claim Karein',
-  guestZaffIdSubtitle:
-    'Poore Zaff ecosystem me ek permanent identity. Setup me 30 second lagte hain, ye free hai, aur aapka phone number kabhi expose nahi hota.',
-  guestZaffIdCta: 'Meri Zaff-ID claim karein',
-  guestZaffIdBadge: 'Claim nahi ki',
-  guestZaffIdTileLabel: 'Zaff-ID Claim',
+  zaffidCardTitle: 'Ek Pehchaan. Har Zaff Product.',
+  zaffidCardExplainer: 'Zaff-It, ZaffMail, ZaffDrive aur aane wale har Zaff product ke liye ek hi pehchaan. Isse alag product ke roop me banaya ja raha hai — aaj claim karne ke liye kuch nahi hai.',
+  zaffidIssuedExplainer: 'Aapki ZaffID jari ho chuki hai. Public ID kabhi sign in ke liye istemaal nahi hoti; ye aapka sthaayi pehchaan label hai. Zaff apps me ZaffID se sign-in tab aayega jab ZaffID khud launch hoga.',
+  zaffidStatusActive: 'ACTIVE',
+  zaffidStatusDeactivated: 'BAND',
+  zaffidStatusComingSoon: 'JALD AA RAHA HAI',
+  zaffidIssuedTitle: 'Aapki ZaffID pehle hi jari ho chuki hai',
+  zaffidNothingTitle: 'Aaj aapko kuch karne ki zaroorat nahi',
+  zaffidAcrossTitle: 'Ek pehchaan, yahan tak',
+  zaffidHowTitle: 'Ye kaise kaam karega',
+  shareAppA11y: 'Zaff-It kisi dost ko share karein',
+  shareAppLabel: 'Zaff-It share karein',
+  zaffidCopyLabel: 'ZaffID copy karein',
   guestInviteTileLabel: 'Invite karein',
   guestProfileTileLabel: 'Sign in karein',
   guestOrdersEmptyTitle: 'Abhi koi order nahi',
@@ -654,4 +662,39 @@ export const hiLatn: TranslationDictionary = {
   mStTitle: 'Settlement',
   mStRefreshA11y: 'Seller settlement refresh karo',
 
+
+  // Legal & Safety documents — kept in their own module (see i18n/legalCopy.ts)
+  legalPrivacySubtitle: 'Aapka data, aapka control — kisi ko nahi becha',
+  legalTermsSubtitle: 'Buyer, dukaandaar aur rider ke liye fair-use niyam',
+  legalDataSubtitle: 'Default se private · Encrypted · Maangne pe delete',
+  accGroupActivity: 'Order aur activity',
+  accGroupAccount: 'Account aur security',
+  accGroupServices: 'Aas-paas ki services',
+  accGroupPrefs: 'Aapki pasand',
+  accGroupLegal: 'Legal aur safety',
+  accGroupWorkspace: 'Kaam ki jagah',
+  sponsoredToast: '{store} ka catalogue dikh raha hai · Sponsored',
+  homeCategoriesTitle: 'Category se kharidein',
+  askZaffyCta: 'Poochho',
+  askZaffyPrompt: 'Mujhe ye chahiye',
+  feedEndMessage: 'Abhi aapke area me itna hi hai.',
+  feedLoadingMore: 'Aur dukaanein aa rahi hain…',
+  exploreTitle: 'Explore',
+  exploreStreetSub: 'Street walk',
+  exploreSearchPlaceholder: 'Is street me search karo…',
+  a11yBack: 'Wapas',
+  exploreClearSearch: 'Search clear karo',
+  exploreAisleChip: '{name}, {count} cheezein',
+  exploreSeeAll: 'Sab dekho',
+  exploreItems: 'cheezein',
+  exploreEndOfStreet: 'Poori street yahi hai. Har hafte nayi dukaanein khulti hain.',
+  exploreOffline: 'Backend nahi mila. Internet check karo.',
+  exploreErrorTitle: 'Street load nahi hui',
+  exploreEmptyTitle: 'Ye street khaali hai',
+  exploreEmptySub: 'Makrana ke vyapari jaldi items jodenge. Tab tak doosra band dekho.',
+  exploreNoResults: '"{query}" ke liye kuch nahi',
+  exploreNoResultsSub: 'Chhota shabd try karo, ya doosri gali chalo.',
+  exploreBrowseAll: 'Poori street dekho',
+  feedEndCta: 'Category se dukaanein dekhein',
+  ...LEGAL_COPY['hi-Latn'],
 };

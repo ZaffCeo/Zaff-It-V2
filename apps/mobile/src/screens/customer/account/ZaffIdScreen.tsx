@@ -1,10 +1,48 @@
+/**
+ * ZaffID — "One Identity. Every Zaff Product."
+ *
+ * ## What this screen is
+ *
+ * An explanation, not a signup. ZaffID is being built as its own product by
+ * ZaffMind Technologies; it will become the single identity across Zaff-It,
+ * ZaffMail, ZaffDrive and everything after them. This screen tells a customer
+ * what that means, what will happen to the account they already have, and when.
+ *
+ * ## What it deliberately does NOT do
+ *
+ * - No "claim" or "create" button. There is nothing to claim yet, and a greyed
+ *   button that never enables is worse than no button: it reads as broken.
+ * - No fake IDs, no placeholder `ZAFF-XXXXXX`, no "reserve yours" theatre.
+ * - No new auth path. Sign-in stays exactly where it is (`LoginOtpScreen`,
+ *   Supabase Auth). This screen touches neither.
+ * - No claim that ZaffID is available. Every future-tense sentence is
+ *   future-tense on purpose.
+ *
+ * ## The awkward truth this screen has to handle
+ *
+ * Migration 029 shipped real ZaffID issuance (`get_or_create_my_zaffid`,
+ * `zaff_identities`, a public-ID format with a CHECK constraint). Some accounts
+ * already hold one. So "Coming Soon" cannot be the whole story: for those
+ * accounts this screen shows their ID, its real status, and says plainly that
+ * *sign-in* is what arrives later, because that is the true statement.
+ *
+ * A screen that hid the ID to keep the story simple would be lying to the
+ * person holding it. The two-state render below is the cheapest honest thing.
+ *
+ * ## Architecture note — the integration point
+ *
+ * When ZaffID's own backend arrives, it lands here:
+ *
+ *   - `useZaffIdStatus()` below is the single seam. Today it reads the existing
+ *     `my_zaffid()` (read-only; no creation).
+ *   - SSO would add a `signInWithZaffId()` next to it and a button in the
+ *     "How it will work" section — nothing else on this screen changes.
+ *   - `ZAFFID_STATUS` in `@/core/config/zaffId` carries the product state
+ *     (`'coming_soon' | 'live'`), so flipping the copy is a one-line change
+ *     rather than a search for the word "Coming Soon".
+ */
 import React, { useCallback, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -12,10 +50,11 @@ import * as Clipboard from 'expo-clipboard';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
-import { BRAND_COLORS, RADII, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { useScreenLoad } from '@/shared/hooks/useScreenLoad';
 import { useAppStore } from '@/store/useAppStore';
+import { ZAFFID_STATUS, ZAFFID_PRODUCTS } from '@/core/config/zaffId';
 import { getTranslation } from '@/i18n';
 
 type ZaffIdPayload = {
@@ -27,112 +66,57 @@ type ZaffIdPayload = {
     created_at: string;
     deactivated_at: string | null;
   };
-  connected_apps?: Array<{
-    app_key: string;
-    display_name: string;
-    state: 'connected' | 'coming_soon';
-    requires_zaffid: boolean;
-  }>;
-  event_count?: number;
 };
 
 /**
- * ZaffID — One ID. Every Zaff. (Phase 1: Zaff-It only)
- * Identity rides the existing Zaff-It account (Supabase Auth). Optional, never forced.
- * Connected-apps list is honest: only shipped integrations say "Connected".
+ * The read-only seam.
+ *
+ * `my_zaffid()` only reads — it cannot issue an identity, which is why it is
+ * safe to call from a screen that promises nothing is being created. The
+ * creating RPC (`get_or_create_my_zaffid`) is deliberately not referenced
+ * anywhere in this file.
  */
-export const ZaffIdScreen: React.FC = () => {
-  const navigation =
-    useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+function useZaffIdStatus(userId: string | null) {
+  const load = useCallback(async () => {
+    if (!isSupabaseConfigured() || userId === null) return { exists: false } as ZaffIdPayload;
+    const { data, error } = await supabase.rpc('my_zaffid');
+    if (error) throw new Error(error.message);
+    return (data ?? { exists: false }) as ZaffIdPayload;
+  }, [userId]);
 
+  return useScreenLoad<ZaffIdPayload>({ initial: { exists: false }, load });
+}
+
+export const ZaffIdScreen: React.FC = () => {
+  const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+  const userId = useAppStore((s) => s.userId);
   const language = useAppStore((s) => s.language);
   const t = getTranslation(language);
-  const userId = useAppStore((s) => s.userId);
-  /** Guest (no session): the screen pitches creation and taps start signup. */
-  const isGuest = userId === null;
+  const { width } = useWindowDimensions();
+  const narrow = width < 380;
 
+  const { data: payload, loading } = useZaffIdStatus(userId);
+  const identity = payload?.identity ?? null;
   const [copied, setCopied] = useState(false);
 
-  /**
-   * Loading the identity and changing it are two different things, and before
-   * this they shared one `notice` string: a failed `my_zaffid()` read and a
-   * failed "Create Your ZaffID" tap wrote to the same line. They now have their
-   * own channels (`load.error` vs `actionError`), so a retry can clear the
-   * former without erasing the latter.
-   *
-   * `isGuest` stays a loader dependency on purpose: after a guest signs in, the
-   * same screen has to refetch the real ZaffID instead of keeping the claim
-   * pitch.
-   */
-  const zaffId = useScreenLoad<ZaffIdPayload | null>({
-    initial: null,
-    enabled: !isGuest,
-    load: useCallback(async () => {
-      if (!isSupabaseConfigured()) {
-        throw new Error('Identity needs the Zaff-It backend. Check your connection and try again.');
-      }
-      const { data } = await supabase.rpc('my_zaffid').throwOnError();
-      // `my_zaffid` returns no row for an identity that was never created;
-      // that is the claim pitch, not a failure.
-      return (data ?? null) as unknown as ZaffIdPayload | null;
-    }, []),
-  });
-  const payload = zaffId.data;
-  const loading = zaffId.loading;
-  const load = zaffId.reload;
-  /**
-   * A read failure has no dedicated UI on this screen, so it is rendered in the
-   * same notice line the actions use. Reading it through this name keeps the
-   * JSX unchanged while the two causes stay separate in state.
-   */
-  const notice = zaffId.error ?? zaffId.actionError;
-  const creating = zaffId.actionBusy;
-
-  const handleCreate = useCallback(async () => {
-    if (creating) return;
-    const result = await zaffId.run(async () => {
-      try {
-        // throwOnError keeps a real server failure (RLS, missing function);
-        // the catch below replaces its raw PostgREST text with this screen's
-        // own copy, which is what the user saw before this refactor.
-        await supabase.rpc('get_or_create_my_zaffid').throwOnError();
-      } catch {
-        throw new Error('Could not create. Please try again.');
-      }
-    });
-    if (result.ok) await load();
-  }, [creating, zaffId, load]);
-
-  const handleToggleActive = useCallback(async () => {
-    const active = payload?.identity?.status === 'active';
-    const result = await zaffId.run(async () => {
-      try {
-        await supabase.rpc('set_my_zaffid_status', { p_reactivate: !active }).throwOnError();
-      } catch {
-        throw new Error('Could not update the status');
-      }
-    });
-    if (result.ok) await load();
-  }, [payload, zaffId, load]);
-
   const handleCopy = useCallback(async () => {
-    const pid = payload?.identity?.public_id;
-    if (!pid) return;
-    await Clipboard.setStringAsync(pid);
+    if (!identity) return;
+    await Clipboard.setStringAsync(identity.public_id);
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
-  }, [payload]);
+  }, [identity]);
 
-  const identity = payload?.identity;
-  const apps = payload?.connected_apps ?? [];
+  const isLive = ZAFFID_STATUS === 'live';
 
   return (
     <SafeAreaView
       style={[styles.screen, { backgroundColor: BRAND_COLORS.charcoalBlack }]}
       edges={['top', 'left', 'right']}
     >
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* Header */}
+      <ScrollView
+        contentContainerStyle={[styles.scroll, narrow && styles.scrollNarrow]}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.headerRow}>
           <Pressable
             onPress={() => navigation.goBack()}
@@ -142,175 +126,135 @@ export const ZaffIdScreen: React.FC = () => {
           >
             <Ionicons name="arrow-back" size={20} color={BRAND_COLORS.goldenYellow} />
           </Pressable>
-          <Text style={styles.headerTitle}>
+          <Text style={styles.headerTitle} accessibilityRole="header">
             ZaffID
-            <Text style={{ color: BRAND_COLORS.goldenYellow }}> · One ID. Every Zaff.</Text>
           </Text>
         </View>
 
-        {loading ? (
-          <Text style={styles.bodyMuted}>…</Text>
-        ) : (
-          <>
-            {/* Identity card */}
-            <View
-              style={[
-                styles.idCard,
-                { borderColor: BRAND_COLORS.goldenYellow },
-              ]}
-            >
-              <View style={styles.idCardTopRow}>
-                <Text style={styles.idCardBrand}>ZAFFID</Text>
-                {identity ? (
-                  <View
-                    style={[
-                      styles.statusChip,
-                      {
-                        backgroundColor:
-                          identity.status === 'active'
-                            ? 'rgba(30,215,96,0.16)'
-                            : 'rgba(138,148,166,0.18)',
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.statusChipText,
-                        { color: identity.status === 'active' ? BRAND_COLORS.electricGreen : BRAND_COLORS.slateMuted },
-                      ]}
-                    >
-                      {identity.status === 'active' ? 'ACTIVE' : 'DEACTIVATED'}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-              <Text style={styles.idCardTagline}>One ID. Every Zaff.</Text>
-              <Text style={styles.idCardBody}>
-                {identity
-                  ? 'This is your permanent Zaff identity. Future Zaff products will connect to it.'
-                  : isGuest
-                    ? t.guestZaffIdSubtitle
-                    : 'Create your universal Zaff identity and connect with future Zaff products using one account.'}
+        {/* ── Hero ──────────────────────────────────────────────────────── */}
+        <View style={styles.hero}>
+          <View style={styles.markWrap}>
+            <Ionicons name="id-card" size={26} color={BRAND_COLORS.charcoalBlack} />
+          </View>
+          <Text style={styles.heroTitle}>{t.zaffidCardTitle}</Text>
+          <Text style={styles.heroBody}>
+            ZaffID is being built as its own product by ZaffMind Technologies. When it
+            arrives, a single ZaffID will be your identity across every Zaff app — no
+            separate accounts, no re-verifying your phone in each one.
+          </Text>
+
+          {/*
+            Status pill. `isLive` is the only thing that changes it, and it is a
+            constant today, so the word "Coming Soon" lives in exactly one place.
+          */}
+          <View style={styles.statusPill} accessible accessibilityLabel={`Status: ${isLive ? 'Available' : 'Coming soon'}`}>
+            <View style={styles.statusDot} />
+            <Text style={styles.statusText}>{isLive ? 'AVAILABLE' : 'COMING SOON'}</Text>
+          </View>
+        </View>
+
+        {/* ── Their existing account, and what happens to it ───────────── */}
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Your Zaff-It account stays exactly as it is</Text>
+          <Text style={styles.cardBody}>
+            Nothing changes today. Your orders, wallet, Zcoins and addresses live on the
+            account you already use, and sign-in stays on this phone number. When ZaffID
+            launches you will be offered a link — not a migration.
+          </Text>
+        </View>
+
+        {/* ── Already issued (migration 029) ───────────────────────────── */}
+        {identity ? (
+          <View style={[styles.card, styles.cardGold]}>
+            <Text style={styles.cardTitle}>{t.zaffidIssuedTitle}</Text>
+            <View style={styles.pidRow}>
+              <Text style={styles.pidText} selectable accessibilityLabel={`Your ZaffID is ${identity.public_id}`}>
+                {identity.public_id}
               </Text>
-
-              {identity ? (
-                <>
-                  <View style={[styles.pidRow, { borderColor: 'rgba(255,199,3,0.45)' }]}>
-                    <Text style={styles.pidText}>{identity.public_id}</Text>
-                    <Pressable
-                      onPress={handleCopy}
-                      style={styles.copyBtn}
-                      accessibilityRole="button"
-                      accessibilityLabel="Copy ZaffID"
-                    >
-                      <Ionicons
-                        name={copied ? 'checkmark' : 'copy-outline'}
-                        size={16}
-                        color={BRAND_COLORS.charcoalBlack}
-                      />
-                      <Text style={styles.copyBtnText}>{copied ? 'Copied' : 'Copy ID'}</Text>
-                    </Pressable>
-                  </View>
-                  <Text style={styles.idCardMeta}>
-                    Member since {new Date(identity.created_at).toLocaleDateString('en-IN')} · Free · One-time setup
-                  </Text>
-                </>
-              ) : (
-                <>
-                  <Pressable
-                    onPress={() => {
-                      if (isGuest) {
-                        // Founder request: claiming a Zaff-ID starts signup.
-                        navigation.navigate('LoginOtp');
-                        return;
-                      }
-                      void handleCreate();
-                    }}
-                    disabled={creating}
-                    style={[styles.createBtn, { opacity: creating ? 0.6 : 1 }]}
-                    accessibilityRole="button"
-                    accessibilityLabel={isGuest ? t.guestZaffIdCta : 'Create Your ZaffID'}
-                  >
-                    <Ionicons name="id-card" size={18} color={BRAND_COLORS.charcoalBlack} />
-                    <Text style={styles.createBtnText}>
-                      {creating
-                        ? 'Creating…'
-                        : isGuest
-                          ? t.guestZaffIdCta
-                          : 'Create Your ZaffID'}
-                    </Text>
-                  </Pressable>
-                  <Text style={styles.idCardMeta}>Free · One-time setup</Text>
-                </>
-              )}
-            </View>
-
-            {notice !== null ? <Text style={styles.notice}>{notice}</Text> : null}
-
-            {/* Connected applications (State C) — honest states only */}
-            {identity ? (
-              <View style={[styles.sectionCard, { borderColor: 'rgba(255,199,3,0.22)' }]}>
-                <Text style={styles.sectionTitle}>Connected Applications</Text>
-                {apps.map((a) => (
-                  <View key={a.app_key} style={styles.appRow}>
-                    <View style={styles.appIconWrap}>
-                      <Ionicons
-                        name={
-                          a.app_key === 'zaff_it'
-                            ? 'flash'
-                            : a.app_key === 'zaff_ads'
-                              ? 'megaphone'
-                              : a.app_key === 'zaff_mail'
-                                ? 'mail-outline'
-                                : a.app_key === 'zaff_surf'
-                                  ? 'globe-outline'
-                                  : 'map-outline'
-                        }
-                        size={16}
-                        color={a.state === 'connected' ? BRAND_COLORS.goldenYellow : BRAND_COLORS.slateMuted}
-                      />
-                    </View>
-                    <Text style={styles.appName}>{a.display_name}</Text>
-                    <Text
-                      style={[
-                        styles.appState,
-                        { color: a.state === 'connected' ? BRAND_COLORS.electricGreen : BRAND_COLORS.slateMuted },
-                      ]}
-                    >
-                      {a.state === 'connected' ? '✓ Connected' : 'Coming Soon'}
-                    </Text>
-                  </View>
-                ))}
-                <Text style={styles.sectionFootnote}>
-                  Connected appears only while an integration is live. Future products connect automatically at launch.
-                </Text>
-              </View>
-            ) : null}
-
-            {/* Identity settings */}
-            {identity ? (
               <Pressable
-                onPress={handleToggleActive}
-                style={[styles.settingsRow, { borderColor: 'rgba(255,255,255,0.10)' }]}
+                onPress={handleCopy}
+                style={styles.copyBtn}
                 accessibilityRole="button"
-                accessibilityLabel={identity.status === 'active' ? 'Deactivate ZaffID' : 'Reactivate ZaffID'}
+                accessibilityLabel={t.zaffidCopyLabel}
               >
                 <Ionicons
-                  name={identity.status === 'active' ? 'power' : 'refresh-outline'}
-                  size={16}
-                  color="#FF5A5F"
+                  name={copied ? 'checkmark' : 'copy-outline'}
+                  size={15}
+                  color={BRAND_COLORS.charcoalBlack}
                 />
-                <Text style={[styles.settingsText, { color: '#FF5A5F' }]}>
-                  {identity.status === 'active' ? 'Deactivate ZaffID' : 'Reactivate ZaffID'}
-                </Text>
+                <Text style={styles.copyBtnText}>{copied ? 'Copied' : 'Copy'}</Text>
               </Pressable>
-            ) : null}
-
-            <Text style={styles.privacyFoot}>
-              ZaffID never exposes your phone number or private data. A public ID cannot be used to sign in; it is only a permanent identity label.
+            </View>
+            <Text style={styles.cardMeta}>
+              {identity.status === 'active' ? 'Active' : 'Deactivated'} · issued{' '}
+              {new Date(identity.created_at).toLocaleDateString('en-IN')}
             </Text>
-          </>
+            <Text style={styles.cardBody}>
+              This is your public identity label. It is never used to sign in — it is not a
+              password, and knowing it does not let anyone into your account. Signing in with
+              ZaffID is the part that has not shipped yet.
+            </Text>
+          </View>
+        ) : loading ? null : (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>{t.zaffidNothingTitle}</Text>
+            <Text style={styles.cardBody}>
+              There is nothing to claim or reserve. ZaffID will be offered to existing
+              accounts first, and it will be free.
+            </Text>
+          </View>
         )}
+
+        {/* ── The ecosystem ────────────────────────────────────────────── */}
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>{t.zaffidAcrossTitle}</Text>
+          {ZAFFID_PRODUCTS.map((p) => (
+            <View key={p.key} style={styles.appRow}>
+              <View style={styles.appIconWrap}>
+                <Ionicons name={p.icon} size={15} color={BRAND_COLORS.goldenYellow} />
+              </View>
+              <Text style={styles.appName}>{p.name}</Text>
+              {/* `live` renders "Connected" only once an integration exists — today none do. */}
+            <Text style={styles.appState}>{p.state === 'live' ? 'Connected' : 'Coming soon'}</Text>
+            </View>
+          ))}
+          <Text style={styles.sectionFootnote}>
+            Every product is listed as coming soon because none of them signs you in
+            with ZaffID yet — including this app. They are listed so the promise is
+            concrete rather than vague.
+          </Text>
+        </View>
+
+        {/* ── How it will work ─────────────────────────────────────────── */}
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>{t.zaffidHowTitle}</Text>
+          {[
+            'Your ZaffID becomes the identity behind every Zaff app you sign into.',
+            'One verification, once — not a phone OTP per product.',
+            'You choose which products are connected, and you can disconnect any of them.',
+            'Your public ZaffID is a label, never a credential. Sign-in is separate.',
+          ].map((line, i) => (
+            <View key={line} style={styles.stepRow}>
+              <View style={styles.stepNum}>
+                <Text style={styles.stepNumText}>{i + 1}</Text>
+              </View>
+              <Text style={styles.stepText}>{line}</Text>
+            </View>
+          ))}
+        </View>
+
+        {/*
+          ── The integration seam, visible but inert ──────────────────────
+          The day ZaffID ships SSO, a real button replaces this line. It is written
+          as a note rather than a disabled button on purpose: a disabled control
+          implies "almost ready" and invites tapping, while a sentence says the
+          truth — there is nothing here yet.
+        */}
+        <Text style={styles.footNote}>
+          Sign-in with ZaffID will appear here when ZaffID launches. Until then, this screen
+          is information only — nothing is created, nothing is linked, and your current
+          sign-in is unchanged.
+        </Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -318,90 +262,174 @@ export const ZaffIdScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scroll: { padding: 16, paddingBottom: 48, gap: 14 },
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  backBtn: { padding: 6 },
-  headerTitle: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900', color: BRAND_COLORS.softWhite },
-  bodyMuted: { color: BRAND_COLORS.slateMuted, fontSize: TYPOGRAPHY.bodyMd.fontSize },
-  idCard: {
-    borderWidth: 1.5,
-    borderRadius: RADII.xl,
-    padding: 18,
-    backgroundColor: 'rgba(255,199,3,0.06)',
-    gap: 8,
+  scroll: { paddingHorizontal: 20, paddingBottom: 40 },
+  scrollNarrow: { paddingHorizontal: 14 },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingTop: 6,
+    paddingBottom: 18,
   },
-  idCardTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  idCardBrand: {
-    fontSize: TYPOGRAPHY.headlineLg.fontSize,
-    fontWeight: '900',
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,199,3,0.10)',
+  },
+  headerTitle: {
+    color: BRAND_COLORS.pureWhite,
+    fontSize: 18,
+    fontWeight: '800',
+    letterSpacing: 0.4,
+  },
+  hero: { alignItems: 'center', paddingBottom: 22 },
+  markWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: BRAND_COLORS.goldenYellow,
+    marginBottom: 16,
+  },
+  heroTitle: {
+    color: BRAND_COLORS.pureWhite,
+    fontSize: 24,
+    lineHeight: 31,
+    fontWeight: '800',
+    textAlign: 'center',
+    maxWidth: 420,
+  },
+  heroBody: {
+    color: SURFACE_DARK.textSecondary,
+    fontSize: 14,
+    lineHeight: 21,
+    textAlign: 'center',
+    marginTop: 10,
+    maxWidth: 460,
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    marginTop: 16,
+    paddingVertical: 7,
+    paddingHorizontal: 14,
+    borderRadius: RADII.full,
+    backgroundColor: 'rgba(255,199,3,0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,199,3,0.38)',
+  },
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: BRAND_COLORS.goldenYellow,
+  },
+  statusText: {
     color: BRAND_COLORS.goldenYellow,
-    letterSpacing: 2,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.1,
   },
-  statusChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-  statusChipText: { fontSize: 10, fontWeight: '900' },
-  idCardTagline: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: BRAND_COLORS.softWhite },
-  idCardBody: { fontSize: TYPOGRAPHY.bodySm.fontSize, color: '#B7BFCC', lineHeight: 19 },
+  card: {
+    backgroundColor: '#16191C',
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.09)',
+    padding: 16,
+    marginBottom: 12,
+  },
+  cardGold: { borderColor: 'rgba(255,199,3,0.40)' },
+  cardTitle: {
+    color: BRAND_COLORS.pureWhite,
+    fontSize: 14,
+    fontWeight: '800',
+    marginBottom: 8,
+  },
+  cardBody: {
+    color: SURFACE_DARK.textSecondary,
+    fontSize: 13,
+    lineHeight: 20,
+  },
+  cardMeta: {
+    color: BRAND_COLORS.slateMuted,
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 8,
+    marginBottom: 8,
+  },
   pidRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderWidth: 1,
-    borderRadius: RADII.md,
-    paddingHorizontal: 12,
+    gap: 10,
     paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    borderColor: 'rgba(255,199,3,0.45)',
     marginTop: 4,
   },
   pidText: {
-    fontSize: TYPOGRAPHY.headlineMd.fontSize,
-    fontWeight: '900',
     color: BRAND_COLORS.goldenYellow,
-    letterSpacing: 1.5,
+    fontSize: 16,
+    fontWeight: '800',
+    letterSpacing: 1.6,
   },
   copyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    paddingHorizontal: 10,
+    gap: 5,
     paddingVertical: 6,
+    paddingHorizontal: 10,
     borderRadius: RADII.sm,
+    backgroundColor: BRAND_COLORS.goldenYellow,
   },
-  copyBtnText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
-  idCardMeta: { fontSize: 11, color: BRAND_COLORS.slateMuted, fontWeight: '700' },
-  createBtn: {
-    flexDirection: 'row',
+  copyBtnText: { color: BRAND_COLORS.charcoalBlack, fontSize: 11, fontWeight: '800' },
+  appRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7 },
+  appIconWrap: {
+    width: 28,
+    height: 28,
+    borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    paddingVertical: 14,
-    borderRadius: RADII.md,
+    backgroundColor: 'rgba(255,199,3,0.10)',
+  },
+  appName: { flex: 1, color: BRAND_COLORS.pureWhite, fontSize: 13, fontWeight: '600' },
+  appState: { color: BRAND_COLORS.slateMuted, fontSize: 11, fontWeight: '700' },
+  sectionFootnote: {
+    color: BRAND_COLORS.slateMuted,
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: 10,
+  },
+  stepRow: { flexDirection: 'row', gap: 10, paddingVertical: 6 },
+  stepNum: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,199,3,0.14)',
+    marginTop: 1,
+  },
+  stepNumText: { color: BRAND_COLORS.goldenYellow, fontSize: 10, fontWeight: '800' },
+  stepText: {
+    flex: 1,
+    color: SURFACE_DARK.textSecondary,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  footNote: {
+    color: BRAND_COLORS.slateMuted,
+    fontSize: 11,
+    lineHeight: 17,
+    textAlign: 'center',
+    paddingHorizontal: 8,
     marginTop: 4,
   },
-  createBtnText: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
-  notice: { fontSize: TYPOGRAPHY.bodySm.fontSize, color: BRAND_COLORS.goldenYellow },
-  sectionCard: { borderWidth: 1, borderRadius: RADII.lg, padding: 14, gap: 10 },
-  sectionTitle: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: BRAND_COLORS.softWhite },
-  appRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  appIconWrap: {
-    width: 30,
-    height: 30,
-    borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  appName: { flex: 1, fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700', color: BRAND_COLORS.softWhite },
-  appState: { fontSize: 11, fontWeight: '900' },
-  sectionFootnote: { fontSize: 10, color: BRAND_COLORS.slateMuted, lineHeight: 14 },
-  settingsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderWidth: 1,
-    borderRadius: RADII.md,
-    padding: 12,
-  },
-  settingsText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '900' },
-  privacyFoot: { fontSize: 10, color: BRAND_COLORS.slateMuted, lineHeight: 14, textAlign: 'center' },
 });

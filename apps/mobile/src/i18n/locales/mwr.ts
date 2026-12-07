@@ -1,5 +1,6 @@
 import type { TranslationDictionary } from '../types';
 
+import { LEGAL_COPY } from '../legalCopy.ts';
 /**
  * मारवाड़ी (Marwari, Devanagari) — मकराना/मारवाड़ क्षेत्र की बोली।
  * लहजा आम बोलचाल का, मगर लिखत में साफ़ और छोटी — professional मारवाड़ी।
@@ -158,12 +159,19 @@ export const mwr: TranslationDictionary = {
     'थारे Z-वॉलेट में थारे Z-कॉइन अर कॅशबैक रैवे। इसे खोलण अर हर ऑर्डर पर कमाण शुरू करण खातर साइन इन करो।',
   guestWalletCta: 'वॉलेट चालू करो',
   guestWalletTileLabel: 'वॉलेट चालू करो',
-  guestZaffIdTitle: 'थारी Zaff-ID लेवो',
-  guestZaffIdSubtitle:
-    'पूरे Zaff इकोसिस्टम में एक पक्की पहचान। सेटअप में 30 सेकंड लागे, यो मुफ़्त है, अर थारो फ़ोन नंबर कदे सामने कोनी आवे।',
-  guestZaffIdCta: 'मेरी Zaff-ID लेवो',
-  guestZaffIdBadge: 'कोनी ली',
-  guestZaffIdTileLabel: 'Zaff-ID लेवो',
+  zaffidCardTitle: 'एक पछाण। हर Zaff उत्पाद।',
+  zaffidCardExplainer: 'Zaff-It, ZaffMail, ZaffDrive अर आवण वाला हर Zaff उत्पाद खातर एक ही पछाण। इणने अलग उत्पाद रे बणावे जा रयो है — आज दावो करण खातर कुछ कोनी।',
+  zaffidIssuedExplainer: 'थारी ZaffID जारी हो गी है। सार्वजनिक ID कदै साइन इन खातर काम कोनी आवै; यो थारो स्थायी पछाण लेबल है। Zaff ऐप्स में ZaffID सूं साइन-इन जद आसी जद ZaffID खुद लॉन्च होसी।',
+  zaffidStatusActive: 'सक्रिय',
+  zaffidStatusDeactivated: 'बंद',
+  zaffidStatusComingSoon: 'जल्दी आवण वाळो है',
+  zaffidIssuedTitle: 'थारी ZaffID पैलीज जारी हो गी है',
+  zaffidNothingTitle: 'आज थानै कांई करण री जरूरत कोनी',
+  zaffidAcrossTitle: 'एक पछाण, इठे तांई',
+  zaffidHowTitle: 'यो कियां काम करसी',
+  shareAppA11y: 'Zaff-It किसी मित्र नै साझा करो',
+  shareAppLabel: 'Zaff-It साझा करो',
+  zaffidCopyLabel: 'ZaffID कॉपी करो',
   guestInviteTileLabel: 'न्योतो',
   guestProfileTileLabel: 'साइन इन',
   guestOrdersEmptyTitle: 'अजे कोई ऑर्डर कोनी',
@@ -648,4 +656,39 @@ export const mwr: TranslationDictionary = {
   mStTitle: 'सेटलमेंट',
   mStRefreshA11y: 'सेलर सेटलमेंट रिफ्रेश करो',
 
+
+  // Legal & Safety documents — kept in their own module (see i18n/legalCopy.ts)
+  legalPrivacySubtitle: 'थारो डेटा, थारो नियंत्रण — किसी नै नीं बेच्यो जावै',
+  legalTermsSubtitle: 'खरीदार, दुकानदार अर राइडर खातर उचित उपयोग नियम',
+  legalDataSubtitle: 'डिफॉल्ट सूं निजी · एन्क्रिप्टेड · मांगण पे हटायो',
+  accGroupActivity: 'ऑर्डर अर गतिविधि',
+  accGroupAccount: 'अकाउंट अर सुरक्षा',
+  accGroupServices: 'स्थानीय सेवां',
+  accGroupPrefs: 'प्राथमिकतां',
+  accGroupLegal: 'कानूनी अर सुरक्षा',
+  accGroupWorkspace: 'काम री जगह',
+  sponsoredToast: '{store} रो कैटलॉग दिख रयो है · प्रायोजित',
+  homeCategoriesTitle: 'श्रेणी सूं खरीदो',
+  askZaffyCta: 'पूछो',
+  askZaffyPrompt: 'मनै यो चाहीजै',
+  feedEndMessage: 'अजे थारे इलाके में इतरो ही है।',
+  feedLoadingMore: 'और दुकानां आ री हैं…',
+  exploreTitle: 'एक्सप्लोर',
+  exploreStreetSub: 'दुकानां, गली-गली',
+  exploreSearchPlaceholder: 'इ स्ट्रीट में खोजो…',
+  a11yBack: 'वापस',
+  exploreClearSearch: 'खोज साफ करो',
+  exploreAisleChip: '{name}, {count} चीज़ां',
+  exploreSeeAll: 'सगळा देखो',
+  exploreItems: 'चीज़ां',
+  exploreEndOfStreet: 'पूरी स्ट्रीट इही है। हर हफ्तै नई दुकानां खुलै।',
+  exploreOffline: 'बैकएंड कोनी मिल्यो। इंटरनेट जाँचो।',
+  exploreErrorTitle: 'स्ट्रीट लोड कोनी हुई',
+  exploreEmptyTitle: 'इ स्ट्रीट खाली है',
+  exploreEmptySub: 'मकराना रा व्यापारी जल्दी चीज़ां जोड़सी। तां तक दूसरो बैंड देखो।',
+  exploreNoResults: '"{query}" वास्ते कांई कोनी',
+  exploreNoResultsSub: 'छोटो शब्द आज़माओ, या दूसरी गली चालो।',
+  exploreBrowseAll: 'पूरी स्ट्रीट देखो',
+  feedEndCta: 'श्रेणी सूं दुकानां देखो',
+  ...LEGAL_COPY['mwr'],
 };
