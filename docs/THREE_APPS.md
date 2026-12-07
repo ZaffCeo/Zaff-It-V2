@@ -97,6 +97,40 @@ rider     6.5 MB  rider, customer          ok
 app renders customer-facing copy in shared UI. What must never appear is another
 role's *console*. `admin` appears in none of them.
 
+### The `ok` in that table was wrong (found in the 2026-11-26 audit)
+
+The gate checks what must **not** ship. It has no notion of what must. So
+`merchant, customer  ok` only ever meant "no foreign console leaked" — it did
+not mean the seller app works.
+
+Measured on the actual seller bundle:
+
+| Marker | seller | customer |
+|---|---|---|
+| `StoreDetail` | **0** | 5 |
+| `CartCheckout` | **0** | 2 |
+| `CategoryDeepDive` | **0** | 6 |
+| `UniversalSearch` | **0** | 5 |
+| `ProductDetail` | **0** | 8 |
+
+`src/navigation/SellerApp.tsx` registers `LoginOtp` and one tab navigator with
+six merchant screens (`MerchantDashboard`, `MerchantOrders`, `MerchantCatalog`,
+`MerchantKhata`, `MerchantAds`, `MerchantStore`). There is no store, no product,
+no cart, no checkout, no search.
+
+That contradicts the round-30 requirement directly: *a seller keeps browsing and
+buying from other stores while running his shop.* A shop owner who installs the
+seller APK today cannot buy anything.
+
+The `customer` markers in the seller bundle come from `LoginOtpScreen` and
+shared copy, not from a shopping stack — which is exactly why a substring probe
+of the bundle said `customer ✓` while the app was missing every shopping screen.
+
+**Fix:** point `src/variants/seller/index.ts` at `CustomerApp`. The Business tab
+already exists there (round 31, conditional on the merchant role), so the seller
+APK becomes the full customer app that grows a Business tab — one line, and the
+round-30 promise is kept. See `FRONTEND_AUDIT_2026-11-26.md` §2.
+
 ## The admin exception
 
 `src/variants/web/index.tsx` is the one variant that is deliberately multi-role.
