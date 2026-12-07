@@ -1,9 +1,10 @@
 # Tumhe kya karna hai — step by step
 
-**Likha: 2026-12-06.** Har step ke saath likha hai **kaise pata chalega ki ho gaya**.
-Jo main khud verify kar chuka hoon wo ✅ se marked hai.
+**Likha: 2026-12-06 · updated 2026-12-07.** Har step ke saath likha hai **kaise pata
+chalega ki ho gaya**. Jo main khud verify kar chuka hoon wo ✅ se marked hai.
 
-Total: **8 kaam, ~2 ghante.** 3 jo bina kisi ke bina launch nahi hoga (Step 1–3),
+**Zaffy live ho gaya** (Step 0) — ab bacha hua sabse pehla blocker **Step 1** hai.
+Total bacha: **7 kaam, ~2 ghante.** 2 jo iske bina launch nahi hoga (Step 1–3),
 2 jo launch ko *asli* banate hain (Step 4–5), 2 jo baad me bhi ho sakte hain (Step 6–7).
 
 ---
@@ -35,37 +36,35 @@ ye tumhara kaam hai**, code ka nahi.
 
 ---
 
-## Step 0 — Zaffy ko zinda karo (2 min) · 🔴 ABHI, SABSE PEHLE
+## Step 0 — Zaffy zinda hai · ✅ HO GAYA (2026-12-07)
 
-**Zaffy app me har message par error deta hai.** Wo code ki galti nahi hai — jo code
-live chal raha hai usme ek counter kabhi reset nahi hota, isliye ek baar bhar jaane ke
-baad wo har request ko "Too many requests" bolkar lauta deta hai, hamesha. Fix
-`main` ke liye taiyaar hai, par **live function abhi bhi purana version (v28) chala
-raha hai**. Deploy hona baaki hai.
+Zaffy live hai. CI se deploy hua — `zaffy-ai-assistant` **v31** — aur probe ka
+jawab aaya, HTTP 200 ke saath asli Hinglish reply:
 
-Aaj maine chaar baar live probe kiya (`pg_net` se) — chaaron `429 RATE_LIMITED`.
-Do purani (stale) anon key se, do project ki asli anon key se; farak nahi pada.
-Database ke apne rate-limiter ne fresh key par `true` bola, aur `rate_limit_events`
-me koi Zaffy row nahi hai — matlab block function ke andar hai, database me nahi.
+> "Makrana mein groceries, fresh fruits aur vegetables se lekar local artisans ka
+> famous marble decor, hardware, electronics aur daily essentials sab milta hai!
+> Bataiye, kya dhoondh rahe hain aap?"
 
-- [ ] **0a.** Supabase Dashboard → **Account → Access Tokens** → *Generate new token*
-      → naam `github-deploy` → copy (`sbp_…` se shuru hoga)
-- [ ] **0b.** GitHub → repo → **Settings → Secrets and variables → Actions** →
-      tab **Secrets** → *New repository secret* → naam **`SUPABASE_ACCESS_TOKEN`** → paste
-- [ ] **0c.** Koi bhi chhota change `supabase/functions/` me push karo (ya main kar dunga)
-      → Actions me **"Deploy edge functions"** chalta hai → green hona chahiye
+Iske piche teen alag galtiyan thi, ek ke upar ek — isliye pichhle teen round
+"limiter freeze" jaisa dikhta raha:
 
-**Kaise pata chalega ki ho gaya:** Zaffy ko app me kholo aur `tum kaun ho` bhejo —
-asli jawab aana chahiye, error nahi. (Main bhi probe karke confirm kar dunga.)
+1. **Deploy kabhi chala hi nahi.** CI me Supabase CLI ka token ke bina exit 1.
+   Token daalne ke baad bhi fail — CLI 3.x non-interactive shell me
+   `--yes` ke bina deploy refuse karta hai ("Nothing was changed"). Ab `--yes`
+   hai, aur CLI `3.5.0` pe pinned hai (pehle `latest`, jo kisi bhi din badal sakta tha).
+2. **Rate limiter key ka *shape* reject kar raha tha, traffic nahi.**
+   `check_rate_limit` sirf `[a-zA-Z0-9:_-]` leta tha; anon key me client IP
+   aata hai (`203.0.113.7`), dot allowed nahi — to pehli hi request par `false`
+   aur 429. `rate_limit_events` khali dikhti thi kyunki guard INSERT se pehle
+   return karta hai. Migration **078** key ko sanitise karta hai, refuse nahi.
+3. **Signed-in chat ka pehla write crash ho sakta tha.** Conversation insert ka
+   result bina error-check ke `.id` padh raha tha — RLS refuse karta to 500.
+   Ab fail hone par ephemeral reply milta hai, crash nahi.
 
-> Project ref ki zaroorat nahi — workflow wo `apps/mobile/.env.production` se khud
-> padh leta hai, taaki deploy usi project me jaaye jisse app baat karti hai.
-> **Sirf ek setting chahiye: `SUPABASE_ACCESS_TOKEN`.**
+Sab pin ho gaya — 403 tests, 10/10 verify gates.
 
-Agar Docker wali machine available ho to GitHub ke bina bhi ho jayega:
-```
-npx supabase functions deploy zaffy-ai-assistant --project-ref mglypwlmwzktxnvlomke
-```
+> Deploy ab apne aap chalta hai: `supabase/functions/` me koi bhi change push karo.
+> Token (repo secret `SUPABASE_ACCESS_TOKEN`) ek baar daal diya, kaafi hai.
 
 ## Step 1 — Fast2SMS hook (10 min) · 🔴 LAUNCH BLOCKER
 
