@@ -28,6 +28,7 @@
  */
 import { createClient } from 'npm:@supabase/supabase-js@^2.49.0';
 import { z } from 'npm:zod@^3.24.0';
+import { inr } from '../_shared/money.ts';
 
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -158,7 +159,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return fail(
       400,
       'VALIDATION_ERROR',
-      `Refund ₹${(amountPaise / 100).toFixed(2)} exceeds the captured payment ₹${((paymentRow.amount_paise ?? 0) / 100).toFixed(2)}`,
+      `Refund ${inr(amountPaise)} exceeds the captured payment ${inr(paymentRow.amount_paise ?? 0)}`,
       requestId,
     );
   }

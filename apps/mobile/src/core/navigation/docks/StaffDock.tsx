@@ -53,7 +53,7 @@ import {
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { LocalLottie } from '@/components/LocalLottie';

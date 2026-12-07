@@ -18,7 +18,7 @@ import {
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   BRAND_COLORS,
@@ -34,6 +34,7 @@ import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
+import { formatPaise } from '@zaff-it/shared/money';
 
 type RateItem = {
   item_key: string;
@@ -79,7 +80,7 @@ const CATEGORY_LABELS: Record<RateItem['category'], string> = {
   special: 'Large items — home linen',
 };
 
-const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN')}`;
+const rupees = (paise: number) => formatPaise(paise);
 
 export const LaundryScreen: React.FC = () => {
   const navigation = useNavigation<any>();

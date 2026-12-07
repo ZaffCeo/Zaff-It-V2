@@ -10,7 +10,7 @@ import React from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { PrimaryButton } from '@/components/StateViews';
 import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import type {

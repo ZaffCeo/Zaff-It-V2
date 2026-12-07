@@ -9,6 +9,7 @@ import { supabase } from '@/core/api/supabase';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { useIndicFonts } from '@/i18n/fonts';
 import { configureDotLottieWasm } from '@/core/platform/dotlottieWasm';
+import { ErrorBoundary, installGlobalErrorHooks } from '@/components/ErrorBoundary';
 
 export default function App(): React.JSX.Element {
   // One-time load of the bundled Devanagari face (web: CSS @font-face, native: expo-font).
@@ -17,6 +18,13 @@ export default function App(): React.JSX.Element {
   // Point the web Lottie renderer at our own WASM copy instead of a CDN.
   // Runs once; a failure leaves the gradient-only tab bar, never a crash.
   configureDotLottieWasm();
+  /*
+   * Errors React boundaries cannot see: a rejected promise, a throw inside a
+   * timer. Installed here rather than in a module so it starts with the app and
+   * is torn down with it. Before this existed, such an error was one console line
+   * in a customer's browser and nothing anywhere else.
+   */
+  useEffect(() => installGlobalErrorHooks(), []);
   const colorScheme = useAppStore((s) => s.colorScheme);
   const setSession = useAppStore((s) => s.setSession);
 
@@ -54,9 +62,17 @@ export default function App(): React.JSX.Element {
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
-        <NavigationContainer>
-          <RootNavigator />
-        </NavigationContainer>
+        {/*
+         * The boundary sits INSIDE the providers so a crash in a screen still
+         * gets safe-area insets and a themed background, and OUTSIDE the
+         * navigator so a render error in any screen cannot unmount the tree.
+         * Before this, any throw in any of 43 screens was a blank white page.
+         */}
+        <ErrorBoundary>
+          <NavigationContainer>
+            <RootNavigator />
+          </NavigationContainer>
+        </ErrorBoundary>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

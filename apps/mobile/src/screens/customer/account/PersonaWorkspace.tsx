@@ -20,7 +20,7 @@
  */
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 import { SectionCard } from '@/components/Chrome';
 import type { ChromeMode } from '@/components/Chrome';

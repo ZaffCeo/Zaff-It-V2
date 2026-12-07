@@ -33,7 +33,7 @@
  *
  * Exit code 1 means: run `npm run build` and commit the result.
  */
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { computeFingerprint } from './build-fingerprint.mjs';
 
@@ -97,6 +97,71 @@ if (recorded) {
     console.log(`export: built from the current source (${fileCount} input files, ${fingerprint.slice(0, 12)}…)`);
   }
 }
+
+// ── 3. Weight ───────────────────────────────────────────────────────────────
+/*
+ * The gate that was missing.
+ *
+ * `apps/mobile/dist` is what a customer downloads before seeing anything. It
+ * shipped for weeks with 19 icon-font families while the app imported exactly
+ * one (`Ionicons`): 3,971 KB of TTFs, of which 380 KB could ever be drawn.
+ * Nothing caught it, because every existing check asked "is dist current?" and
+ * none asked "is dist *lean*?" — a stale bundle and an obese one fail the same
+ * way in a browser and look identical on disk.
+ *
+ * The budgets are measured, not guesses: they are today's numbers rounded up a
+ * little. They may only go down. Raising one is a deliberate edit a reviewer
+ * sees, which is the point — the last time nobody had to see it, 3.5 MB of dead
+ * glyphs shipped to phones on 4G.
+ */
+const WEIGHT_BUDGET = {
+  /** Icon-font families. One is used (Ionicons); a second means an import crept back to the barrel. */
+  fonts: 1,
+  /** KB of .ttf in dist. Ionicons is ~384 KB. */
+  fontKb: 420,
+  /** KB of JS. 6,672 KB after the font fix, 7,087 KB before it. */
+  jsKb: 6900,
+};
+const BUNDLE = { fonts: [] };
+const walkDir = (dir, out = []) => {
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return out;
+  }
+  for (const e of entries) {
+    const full = join(dir, e.name);
+    if (e.isDirectory()) walkDir(full, out);
+    else out.push(full);
+  }
+  return out;
+};
+const distFiles = walkDir(DIST);
+for (const f of distFiles) if (f.endsWith('.ttf')) BUNDLE.fonts.push(f);
+const fontKb = Math.round(BUNDLE.fonts.reduce((n, f) => n + statSync(f).size, 0) / 1024);
+const jsKb = Math.round(
+  distFiles.filter((f) => f.endsWith('.js')).reduce((n, f) => n + statSync(f).size, 0) / 1024,
+);
+
+if (BUNDLE.fonts.length > WEIGHT_BUDGET.fonts) {
+  problems.push(
+    `${BUNDLE.fonts.length} icon-font families in dist/, budget ${WEIGHT_BUDGET.fonts}: ` +
+      `${BUNDLE.fonts.map((f) => f.split('/').pop().split('.')[0]).join(', ')}\n` +
+      `      Something imported from the '@expo/vector-icons' barrel instead of ` +
+      `'@expo/vector-icons/Ionicons'. The barrel pulls every family into the web export.`,
+  );
+}
+if (fontKb > WEIGHT_BUDGET.fontKb) {
+  problems.push(`dist/ ships ${fontKb} KB of fonts, budget ${WEIGHT_BUDGET.fontKb} KB.`);
+}
+if (jsKb > WEIGHT_BUDGET.jsKb) {
+  problems.push(
+    `dist/ ships ${jsKb} KB of JS, budget ${WEIGHT_BUDGET.jsKb} KB. ` +
+      `Find the added dependency before raising this number.`,
+  );
+}
+console.log(`export: weight ${jsKb} KB JS + ${fontKb} KB fonts (${BUNDLE.fonts.length} family/ies)`);
 
 // ── Result ──────────────────────────────────────────────────────────────────
 if (problems.length > 0) {

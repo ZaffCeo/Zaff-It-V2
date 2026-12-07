@@ -110,6 +110,43 @@ module.exports = [
       '@typescript-eslint/no-explicit-any': 'off',
       'no-empty': ['error', { allowEmptyCatch: true }],
       'no-control-regex': 'off',
+      /*
+       * Money is formatted in exactly one place: @zaff-it/shared/money.
+       *
+       * Five hand-rolled formatters had drifted apart — ₹1234.50 next to
+       * ₹1,234.50, and Math.round(paise/100) showing a ₹99.50 offer as ₹100.
+       * The syntax selector catches the shape at write time; the
+       * money-formatting test catches anything that slips past it (e.g. a
+       * helper that hides the division a line above).
+       */
+      'no-restricted-syntax': [
+        'error',
+        /*
+         * A ₹ anywhere inside a template literal followed by arithmetic on a
+         * money-ish identifier. Narrow on purpose: an early version of this rule
+         * fired on `commission_bps / 100` (basis points to percent) and on the
+         * deliberate `Math.ceil(paise / 100) * 100` inside formatPaise's own
+         * round-trip, and a lint rule that cries wolf gets disabled.
+         */
+        {
+          selector:
+            "TemplateLiteral:has(TemplateElement[value.raw=/₹/]) :matches(CallExpression[callee.property.name=/^(toFixed|toLocaleString)$/], BinaryExpression[operator='/'][right.value=100])",
+          message:
+            'Format money with formatINR()/formatPaise() from @zaff-it/shared/money — hand-built ₹ strings drift between screens.',
+        },
+        /*
+         * The JSX-text form: `₹{(paise / 100).toFixed(2)}`. This is how six real
+         * sites printed money, and the template-literal selector above cannot see
+         * it because the ₹ is a JSXText node, not a template element.
+         * `money-formatting.test.ts` checks the same shape as a backstop.
+         */
+        {
+          selector:
+            "JSXText[value=/₹/] ~ JSXExpressionContainer :matches(CallExpression[callee.property.name=/^(toFixed|toLocaleString)$/], BinaryExpression[operator='/'][right.value=100])",
+          message:
+            'Format money with formatINR() from @zaff-it/shared/money — this JSX shape was invisible to the lint rule and four real bugs hid in it.',
+        },
+      ],
     },
   },
   {

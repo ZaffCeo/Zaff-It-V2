@@ -27,7 +27,7 @@ import {
 import { Text } from '@/components/LocalizedText';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -42,6 +42,7 @@ import {
   RADII,
   SPACING,
 } from '@zaff-it/shared/tokens';
+import { formatINR, formatPaise } from '@zaff-it/shared/money';
 
 /* ------------------------------------------------------------------ */
 /* PressableScale — functional micro-interaction (spring press + haptic) */
@@ -654,16 +655,21 @@ export function FreeDeliveryProgressBar({
       <Text style={freeDelStyles.label}>
         {unlocked
           ? 'FREE delivery unlocked!'
-          : `Add ${formatINRShort(remaining)} more → FREE delivery`}
+          : `Add ${formatShortfallINR(remaining)} more → FREE delivery`}
       </Text>
     </View>
   );
 }
 
-function formatINRShort(paise: number): string {
-  const rupees = Math.ceil(paise / 100);
-  return `₹${rupees}`;
-}
+/*
+ * "Add ₹N more" — the one place a *rounding direction* is a product decision.
+ *
+ * Ceil is deliberate and stays: a shortfall of ₹1.01 must read ₹2, never ₹1.01
+ * and then refuse the order. Everything else about the output is the shared
+ * formatter's job, so this file now contains no formatting logic of its own —
+ * only the decision to round up before formatting.
+ */
+const formatShortfallINR = (paise: number): string => formatINR(Math.ceil(paise / 100) * 100);
 
 const freeDelStyles = StyleSheet.create({
   wrap: { gap: 6, paddingVertical: 4 },
@@ -700,7 +706,7 @@ export function SavingsChip({ savedPaise }: { savedPaise: number }) {
     <View style={saveStyles.chip}>
       <Ionicons name="pricetag" color={BRAND_COLORS.electricGreen} size={14} />
       <Text style={saveStyles.text}>
-        You saved {formatINRShort(savedPaise)} on this order
+        You saved {formatPaise(savedPaise)} on this order
       </Text>
     </View>
   );

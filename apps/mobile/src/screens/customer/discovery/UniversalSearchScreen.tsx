@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Image, Modal, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image as ExpoImage } from 'expo-image';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -28,6 +28,7 @@ import type { ProductDetailInput } from '@/screens/customer/discovery/ProductDet
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { styles } from './searchStyles';
 import { INTENT_HINTS, SUGGESTED_PROMPTS, type SearchRow, type SponsoredRow } from './searchData';
+import { formatPaise } from '@zaff-it/shared/money';
 
 const RECENTS_KEY = 'zaff_search_recents_v1';
 
@@ -283,7 +284,7 @@ export const UniversalSearchScreen: React.FC = () => {
   };
 
   const formatPrice = (paise: number) =>
-    `₹${(paise / 100).toFixed(paise % 100 === 0 ? 0 : 2)}`;
+    formatPaise(paise);
 
   const quickAddRow = (row: SearchRow) => {
     if (row.available_to_sell <= 0) return;

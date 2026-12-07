@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { BRAND_COLORS } from '@zaff-it/shared/tokens';
@@ -27,6 +27,7 @@ import {
   type ZaffyConversation,
 } from '@/integrations/ai/zaffy';
 import { styles } from './zaffyChatStyles';
+import { formatPaise } from '@zaff-it/shared/money';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'ZaffyChat'>;
 
@@ -277,7 +278,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           kind: 'system',
           text:
             res.action === 'place_order'
-              ? `✅ Order confirmed: ${String((res.result as { order_number?: string }).order_number ?? '')} — total ₹${(Number((res.result as { total_paise?: number }).total_paise ?? 0) / 100).toFixed(2)}. Verified by the backend.`
+              ? `✅ Order confirmed: ${String((res.result as { order_number?: string }).order_number ?? '')} — total ${formatPaise(Number((res.result as { total_paise?: number }).total_paise ?? 0))}. Verified by the backend.`
               : 'Action completed on the backend.',
         });
         setBubbles((prev) => prev.map((b) => ({ ...b, proposals: b.proposals?.filter((x) => x.id !== p.id) })));

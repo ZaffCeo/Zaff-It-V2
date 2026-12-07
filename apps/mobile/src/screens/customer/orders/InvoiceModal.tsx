@@ -15,7 +15,7 @@ import { Modal, Platform, Pressable, ScrollView, Share as RNShare, View } from '
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { PrimaryButton } from '@/components/StateViews';
 import { formatPaise } from '@/store/useAppStore';

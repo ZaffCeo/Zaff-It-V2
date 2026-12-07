@@ -7,7 +7,7 @@ import {
   View,
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   BRAND_COLORS,
   RADII,
@@ -16,6 +16,7 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
+import { formatPaise } from '@zaff-it/shared/money';
 
 type KhataSummary = {
   bound: boolean;
@@ -26,12 +27,6 @@ type KhataSummary = {
   settled_paise: number;
   lifetime_orders: number;
 };
-
-function formatPaise(paise: number): string {
-  return `₹${(paise / 100).toLocaleString('en-IN', {
-    maximumFractionDigits: 0,
-  })}`;
-}
 
 /** "Today ledger" — live merchant day summary backed by merchant_khata_summary(). */
 export const MerchantKhataCard: React.FC = () => {

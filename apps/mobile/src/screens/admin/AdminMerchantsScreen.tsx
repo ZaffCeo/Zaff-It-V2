@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   BRAND_COLORS,
   RADII,
@@ -31,6 +31,7 @@ import {
   type ChipTone,
   type ChromeMode,
 } from '@/components/Chrome';
+import { getTranslation } from '@/i18n';
 
 type MerchantRow = {
   id: string;
@@ -54,6 +55,7 @@ type StoreRow = {
 
 export const AdminMerchantsScreen: React.FC = () => {
   const colorScheme = useAppStore((s) => s.colorScheme);
+  const t = getTranslation(useAppStore((s) => s.language));
   const mode: ChromeMode = colorScheme;
   const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
 
@@ -131,6 +133,8 @@ export const AdminMerchantsScreen: React.FC = () => {
         {load === 'error' ? (
           <Pressable
             onPress={() => void loadData()}
+            accessibilityRole="button"
+            accessibilityLabel={t.a11yRetryMerchants}
             style={[styles.retryBox, { backgroundColor: surface.surface1, borderColor: surface.border }]}
           >
             <Ionicons name="refresh" size={18} color={BRAND_COLORS.goldenYellow} />

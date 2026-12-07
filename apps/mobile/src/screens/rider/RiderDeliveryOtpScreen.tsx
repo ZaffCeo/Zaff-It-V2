@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   BRAND_COLORS,
@@ -25,6 +25,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { ScreenBackChip } from '@/components/Chrome';
 import { useRiderHandover } from '@/features/rider/hooks/useRiderHandover';
 import { useRiderTask } from '@/features/rider/hooks/useRiderTask';
+import { formatPaise } from '@zaff-it/shared/money';
 
 export type HandoverLoadState = 'ready' | 'loading' | 'empty' | 'error';
 
@@ -63,17 +64,7 @@ export interface RiderDeliveryOtpScreenProps {
 }
 
 function formatPaiseToINR(paise: number): string {
-  const rupees = paise / 100;
-  try {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(rupees);
-  } catch {
-    return `₹${rupees.toFixed(2)}`;
-  }
+  return formatPaise(paise, { fixed: true });
 }
 
 /**

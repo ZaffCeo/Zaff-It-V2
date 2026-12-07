@@ -174,20 +174,13 @@ export function computeLocalCartTotalsPaise(
 }
 
 /**
- * Formats integer paise into ₹ string without floating-point precision errors.
+ * Integer paise → ₹ string, without floating-point precision errors.
+ *
+ * Re-exported rather than implemented here: the store is imported by nearly every
+ * screen, so keeping a formatter on it invited this exact file to become the
+ * "third" money implementation. The shared module owns the rule now.
  */
-export function formatPaise(paise: number): string {
-  const safePaise = Math.trunc(paise);
-  const sign = safePaise < 0 ? '-' : '';
-  const absPaise = Math.abs(safePaise);
-  const rupees = Math.floor(absPaise / 100);
-  const rem = absPaise % 100;
-  if (rem === 0) {
-    return `${sign}₹${rupees}`;
-  }
-  const remStr = rem < 10 ? `0${rem}` : String(rem);
-  return `${sign}₹${rupees}.${remStr}`;
-}
+export { formatPaise } from '@zaff-it/shared/money';
 
 export const useAppStore = create<AppState>()(
   persist(

@@ -16,6 +16,7 @@
 // because escHtml is called at runtime.
 import { escHtml } from '../../../shared/utils/escapeHtml.ts';
 import { BRAND_COLORS } from '../../../../../../packages/shared/src/tokens.ts';
+import { formatPaise } from '@zaff-it/shared/money';
 
 /** The order fields the bill reads. Structural, so callers need not import it. */
 export type InvoiceOrder = {
@@ -56,7 +57,7 @@ export interface BillCustomer {
 }
 
 export const buildInvoiceHtml = (o: InvoiceOrder, customer: BillCustomer) => {
-  const rs = (paise: number) => `₹${(paise / 100).toFixed(2)}`;
+  const rs = (paise: number) => formatPaise(paise, { fixed: true });
   const itemRows = o.items
     .map(
       (it, i) => `<tr>
@@ -128,7 +129,7 @@ td.c { text-align: right; white-space: nowrap; }
 
 // Plain-text bill (share/clipboard fallback)
 export const buildInvoiceText = (o: InvoiceOrder, customer: BillCustomer) => {
-  const rs = (paise: number) => `₹${(paise / 100).toFixed(2)}`;
+  const rs = (paise: number) => formatPaise(paise, { fixed: true });
   const lines: string[] = [
     'ZAFF-IT — TAX INVOICE (Digital Bill)',
     `Invoice No: ${o.order_number}`,

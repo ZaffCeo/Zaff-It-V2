@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -19,6 +19,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { formatINR, coinsToPaise } from '@zaff-it/shared/money';
 
 interface ReferralSummary {
   code: string;
@@ -164,7 +165,7 @@ export const InviteScreen: React.FC = () => {
               <View style={styles.heroStatDivider} />
               <View style={styles.heroStat}>
                 <Text style={styles.heroStatValue}>
-                  ₹{Math.floor(summary.earned_coins / 10)}
+                  {formatINR(coinsToPaise(Math.floor(summary.earned_coins / 10)))}
                 </Text>
                 <Text style={styles.heroStatLabel}>Coins Earned</Text>
               </View>

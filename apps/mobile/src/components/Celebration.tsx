@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 

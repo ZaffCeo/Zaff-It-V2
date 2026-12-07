@@ -13,7 +13,7 @@ import {
 import { Text } from '@/components/LocalizedText';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   BRAND_COLORS,
   RADII,
@@ -24,6 +24,7 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import {
   ScreenHeader,
@@ -31,6 +32,7 @@ import {
   StatusChip,
   type ChromeMode,
 } from '@/components/Chrome';
+import { formatPaise, formatINR } from '@zaff-it/shared/money';
 
 type DepositRow = {
   id: string;
@@ -49,6 +51,7 @@ type RiderMeta = { id: string; phone: string | null; full_name: string | null };
 export const AdminVaultScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const colorScheme = useAppStore((s) => s.colorScheme);
+  const t = getTranslation(useAppStore((s) => s.language));
   const mode: ChromeMode = colorScheme;
   const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
 
@@ -144,7 +147,7 @@ export const AdminVaultScreen: React.FC = () => {
         <View style={styles.summaryRow}>
           <View style={[styles.summaryCard, { backgroundColor: surface.surface1, borderColor: BRAND_COLORS.goldBorder }]}>
             <Text style={[styles.summaryValue, { color: surface.textPrimary }]}>
-              ₹{(pendingTotal / 100).toFixed(2)}
+              {formatINR(pendingTotal)}
             </Text>
             <Text style={[styles.summaryLabel, { color: surface.textMuted }]}>
               {pending.length} pending deposit{pending.length === 1 ? '' : 's'}
@@ -177,6 +180,8 @@ export const AdminVaultScreen: React.FC = () => {
         {load === 'error' ? (
           <Pressable
             onPress={() => void loadData()}
+            accessibilityRole="button"
+            accessibilityLabel={t.a11yRetryVault}
             style={[styles.retryBox, { backgroundColor: surface.surface1, borderColor: surface.border }]}
           >
             <Ionicons name="refresh" size={18} color={BRAND_COLORS.goldenYellow} />
@@ -211,7 +216,7 @@ export const AdminVaultScreen: React.FC = () => {
               <View style={styles.depositTop}>
                 <View style={styles.depositAmountWrap}>
                   <Text style={[styles.depositAmount, { color: surface.textPrimary }]}>
-                    ₹{(d.amount_paise / 100).toFixed(2)}
+                    {formatINR(d.amount_paise)}
                   </Text>
                   <Text style={[styles.depositDate, { color: surface.textMuted }]}>
                     {d.deposit_date} · {orderCount} order{orderCount === 1 ? '' : 's'}
@@ -243,6 +248,11 @@ export const AdminVaultScreen: React.FC = () => {
                   <Pressable
                     onPress={() => void act(d.id, true)}
                     disabled={actingId !== null}
+                    accessibilityRole="button"
+                    /* It is a rider cash deposit, not a document — the label says what the
+                     * person is actually approving, and which rider it belongs to. */
+                    accessibilityLabel={`Verify cash deposit of ${formatPaise(d.amount_paise ?? 0)} from rider ${riders[d.rider_id]?.full_name ?? ''}`.trim()}
+                    accessibilityState={{ disabled: actingId !== null, busy: actingId === d.id }}
                     style={[
                       styles.actionBtn,
                       styles.approveBtn,
@@ -257,6 +267,9 @@ export const AdminVaultScreen: React.FC = () => {
                   <Pressable
                     onPress={() => void act(d.id, false)}
                     disabled={actingId !== null}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Reject cash deposit of ${formatPaise(d.amount_paise ?? 0)} from rider ${riders[d.rider_id]?.full_name ?? ''}`.trim()}
+                    accessibilityState={{ disabled: actingId !== null, busy: actingId === d.id }}
                     style={[
                       styles.actionBtn,
                       styles.rejectBtn,

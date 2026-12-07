@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   BRAND_COLORS,
@@ -21,6 +21,7 @@ import type { CustomerStackParamList } from '@/navigation/types';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
+import { formatPaise } from '@zaff-it/shared/money';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RatingTip'>;
 
@@ -246,7 +247,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
           <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>{t.rtThankYou}</Text>
           <Text style={[styles.doneSub, { color: surface.textSecondary }]}>
             {done.tipPaise > 0
-              ? `₹${(done.tipPaise / 100).toFixed(0)} tip is added to the rider weekly settlement — 100% to the rider, no platform fee.`
+              ? `${formatPaise(done.tipPaise)} tip is added to the rider weekly settlement — 100% to the rider, no platform fee.`
               : 'Your feedback improves the rider rating.'}
           </Text>
           <Pressable onPress={goHome} style={[styles.submitBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
@@ -452,7 +453,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
             ) : (
               <>
                 <Text style={styles.submitText}>
-                  {tipPaise > 0 ? `Submit Review & Send ₹${(tipPaise / 100).toFixed(0)} Tip` : 'Submit Review'}
+                  {tipPaise > 0 ? `Submit Review & Send ${formatPaise(tipPaise)} Tip` : 'Submit Review'}
                 </Text>
                 <Ionicons name="arrow-forward" size={16} color={BRAND_COLORS.charcoalBlack} />
               </>

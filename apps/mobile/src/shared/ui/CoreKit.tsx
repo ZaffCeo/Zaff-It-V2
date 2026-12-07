@@ -21,7 +21,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import {
   BRAND_COLORS,
@@ -32,14 +32,19 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 
-/** Integer-paise → ₹ string (edge formatting helper for kit consumers). */
-export function formatRupees(paise: number): string {
-  const negative = paise < 0;
-  const abs = Math.abs(Math.trunc(paise));
-  const rupees = Math.floor(abs / 100);
-  const p = abs % 100;
-  return `${negative ? '-' : ''}₹${rupees.toLocaleString('en-IN')}${p > 0 ? `.${String(p).padStart(2, '0')}` : ''}`;
-}
+import { formatPaise } from '@zaff-it/shared/money';
+
+/**
+ * Integer-paise → ₹ string.
+ *
+ * Kept as a re-export because ~20 screens import it from here, but the
+ * implementation moved to `@zaff-it/shared/money` — a formatting helper has no
+ * business living inside a component kit, and the copy here had already drifted
+ * from the one in `useAppStore` (this one grouped digits, that one did not).
+ * One implementation, plain TypeScript, no React: it is now testable without a
+ * renderer, which is why the money tests no longer need one.
+ */
+export const formatRupees = formatPaise;
 
 /**
  * One press interaction for the whole app.

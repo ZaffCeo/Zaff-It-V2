@@ -7,7 +7,7 @@ import {
   View,
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   BRAND_COLORS,
   RADII,
@@ -16,6 +16,7 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
+import { formatPaise } from '@zaff-it/shared/money';
 
 type SettlementRow = {
   id: string;
@@ -39,12 +40,6 @@ type SettlementSummary = {
   settled_total_paise: number;
   settlements: SettlementRow[];
 };
-
-function formatPaise(paise: number): string {
-  return `₹${(paise / 100).toLocaleString('en-IN', {
-    maximumFractionDigits: 0,
-  })}`;
-}
 
 /**
  * W-Seller: settlement card — flat seller fee per order, daily 8-10AM IST payout

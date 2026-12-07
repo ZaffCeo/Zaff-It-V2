@@ -48,6 +48,7 @@ import {
   sanitizeToolResult,
 } from '../_shared/permissions.ts';
 import { pickJoke, mayJoke, greetingFor } from '../_shared/content.ts';
+
 import { SlidingWindowLimiter } from '../_shared/rateLimit.ts';
 import { providerOrder } from '../_shared/freeTier.ts';
 
@@ -152,11 +153,6 @@ function jsonOk(body: Json, status = 200): Response {
 
 function escapeXml(v: string): string {
   return v.replace(/[<>&]/g, (ch) => (ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : '&amp;'));
-}
-
-function rup(paise: unknown): string {
-  const n = typeof paise === 'number' ? paise : Number(paise ?? 0);
-  return `₹${(n / 100).toFixed(2)}`;
 }
 
 function sanitizeInput(input: unknown, maxLen = 200): Json {

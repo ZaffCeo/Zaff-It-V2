@@ -48,6 +48,32 @@ export interface TranslationDictionary {
   confirmBtn: string;
   loadingText: string;
   errorGeneric: string;
+  a11yCloseWithoutDeleting: string;
+  a11yCancelDeleteAccount: string;
+  a11yConfirmDeleteAccount: string;
+  a11yCloseWithoutSaving: string;
+  a11yCancelNameChange: string;
+  a11ySaveName: string;
+  a11yClosePolicy: string;
+  a11yRetryVault: string;
+  a11yRetryZones: string;
+  a11yRetryMerchants: string;
+  a11yReadyClosedOrders: string;
+  a11yBackToOrders: string;
+  a11yRetryOrders: string;
+  a11yGoBackRegistration: string;
+  a11ySubmitRegistration: string;
+  a11yExpandInsights: string;
+  a11yCollapseInsights: string;
+  /*
+   * The crash screen (components/ErrorBoundary.tsx). Its own keys rather than
+   * reusing errorGeneric: a render failure means the app is in an unknown state,
+   * so the copy says the data is safe and offers one action, which is not what a
+   * generic inline error should say.
+   */
+  crashTitle: string;
+  crashBody: string;
+  crashRetry: string;
   offlineHint: string;
 
   // Onboarding / Splash

@@ -10,7 +10,7 @@
 import React from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import type { ProfileNameState } from '@/features/customer/hooks/useProfileName';
 import { styles } from './styles';
@@ -18,7 +18,13 @@ import { styles } from './styles';
 export interface NameEditorModalProps {
   state: ProfileNameState;
   /** Localised "Cancel" / "Confirm" — the screen owns the translation. */
-  labels: { cancelBtn: string; confirmBtn: string };
+  labels: {
+    cancelBtn: string;
+    confirmBtn: string;
+    a11yCloseScrim: string;
+    a11yCancel: string;
+    a11yConfirm: string;
+  };
 }
 
 /** The 30-day rule, stated in the customer's terms rather than as a timestamp. */
@@ -43,11 +49,17 @@ export const NameEditorModal: React.FC<NameEditorModalProps> = ({ state, labels 
 
   return (
     <Modal visible={state.modalOpen} transparent animationType="fade" onRequestClose={state.close}>
+      {/* The scrim dismisses and is announced as such; the card is a dialog, not
+       * a button — an unlabelled tappable card is a dead end for a screen reader. */}
       <Pressable
         style={[styles.modalScrim, { backgroundColor: surface.overlayScrim }]}
         onPress={state.close}
+        accessibilityRole="button"
+        accessibilityLabel={labels.a11yCloseScrim}
       >
-        <Pressable
+        <View
+          accessibilityRole="alert"
+          accessibilityViewIsModal
           style={[
             styles.modalCard,
             { backgroundColor: surface.surface1, borderColor: surface.border },
@@ -92,6 +104,8 @@ export const NameEditorModal: React.FC<NameEditorModalProps> = ({ state, labels 
           <View style={styles.modalBtnRow}>
             <Pressable
               onPress={state.close}
+              accessibilityRole="button"
+              accessibilityLabel={labels.a11yCancel}
               style={[styles.modalCancel, { borderColor: surface.borderStrong }]}
             >
               <Text style={[styles.modalCancelText, { color: surface.textSecondary }]}>
@@ -102,6 +116,7 @@ export const NameEditorModal: React.FC<NameEditorModalProps> = ({ state, labels 
               onPress={state.save}
               disabled={disabled}
               accessibilityRole="button"
+              accessibilityLabel={labels.a11yConfirm}
               accessibilityState={{ disabled, busy: state.saving }}
               style={[
                 styles.modalSave,
@@ -113,7 +128,7 @@ export const NameEditorModal: React.FC<NameEditorModalProps> = ({ state, labels 
               </Text>
             </Pressable>
           </View>
-        </Pressable>
+        </View>
       </Pressable>
     </Modal>
   );

@@ -14,7 +14,7 @@
  */
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BRAND_COLORS, BRAND_GRADIENTS } from '@zaff-it/shared/tokens';
 import { styles } from './styles';

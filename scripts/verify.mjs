@@ -56,6 +56,14 @@ const GATES = {
    * this check fails with the reason spelled out.
    */
   permissions: { cmd: 'node', args: ['scripts/check-permissions.mjs'] },
+  /**
+   * `export` is the only gate that looks at *bytes the customer downloads*.
+   * Every other check asks "is the source correct?"; this one asks "is what we
+   * ship to a phone on 4G lean and current?". It exists because dist/ carried
+   * 19 icon-font families (3,971 KB) while the app imported one, and nothing
+   * could have noticed — a stale bundle and an obese one look the same on disk.
+   */
+  export: { cmd: 'node', args: ['scripts/verify-export.mjs'] },
 };
 
 const only = process.argv.slice(2).filter((a) => !a.startsWith('-'));

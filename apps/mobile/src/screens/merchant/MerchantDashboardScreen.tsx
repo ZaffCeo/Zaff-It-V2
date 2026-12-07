@@ -27,6 +27,7 @@ import { useMerchantDashboard } from '@/features/merchant/hooks/useMerchantDashb
 // Shared with the data layer (features -> screens would be a cycle).
 export type { ScreenLoadState, MerchantDashboardMetrics } from '@/features/merchant/types';
 import type { MerchantDashboardMetrics, ScreenLoadState } from '@/features/merchant/types';
+import { formatPaise } from '@zaff-it/shared/money';
 
 export interface MerchantDashboardScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -60,17 +61,7 @@ const EMPTY_METRICS: MerchantDashboardMetrics = {
 };
 
 function formatPaiseToINR(paise: number): string {
-  const rupees = paise / 100;
-  try {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(rupees);
-  } catch {
-    return `₹${rupees.toFixed(2)}`;
-  }
+  return formatPaise(paise, { fixed: true });
 }
 
 function formatCountdown(totalSeconds: number): string {

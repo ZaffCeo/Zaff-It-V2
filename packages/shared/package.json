@@ -6,7 +6,8 @@
   "exports": {
     "./types": "./src/types.ts",
     "./validation": "./src/validation.ts",
-    "./tokens": "./src/tokens.ts"
+    "./tokens": "./src/tokens.ts",
+    "./money": "./src/money/index.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

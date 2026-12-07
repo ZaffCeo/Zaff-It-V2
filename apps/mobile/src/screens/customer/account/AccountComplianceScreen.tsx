@@ -12,7 +12,7 @@ import { useNavigation } from '@react-navigation/native';
 import { CommonActions } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   BRAND_COLORS,
   STATUS_COLORS,
@@ -53,6 +53,7 @@ import {
   StatTile,
   type ChromeMode,
 } from '@/components/Chrome';
+import { formatPaise } from '@zaff-it/shared/money';
 
 const LANGUAGES: AppLanguage[] = LANGUAGE_ORDER;
 type ProfileData = {
@@ -340,7 +341,7 @@ export const AccountComplianceScreen: React.FC = () => {
 
 
   const walletRupees =
-    walletCoins === null ? '—' : `₹${(walletCoins / 10).toFixed(2)}`;
+    walletCoins === null ? '—' : formatPaise(walletCoins * 10);
 
   /** Guest (browsing without an account) — several tiles must show an honest
    *  sign-in prompt instead of implying data the account does not have. */
@@ -924,26 +925,18 @@ export const AccountComplianceScreen: React.FC = () => {
         )}
       </ScrollView>
 
-      <NameEditorModal state={nameEditor} labels={{ cancelBtn: t.cancelBtn, confirmBtn: t.confirmBtn }} />
+      <NameEditorModal state={nameEditor} labels={{ cancelBtn: t.cancelBtn, confirmBtn: t.confirmBtn, a11yCloseScrim: t.a11yCloseWithoutSaving, a11yCancel: t.a11yCancelNameChange, a11yConfirm: t.a11ySaveName }} />
       <LegalModal
         doc={legalModal}
         onClose={() => setLegalModal(null)}
-        labels={{
-          privacyPolicyTitle: t.privacyPolicyTitle,
-          termsOfServiceTitle: t.termsOfServiceTitle,
-          confirmBtn: t.confirmBtn,
-        }}
+        labels={{ privacyPolicyTitle: t.privacyPolicyTitle, termsOfServiceTitle: t.termsOfServiceTitle, confirmBtn: t.confirmBtn, a11yClosePolicy: t.a11yClosePolicy }}
       />
       <DeleteAccountModal
         visible={deleteModalOpen}
         deleting={deleting}
         onCancel={() => setDeleteModalOpen(false)}
         onConfirm={() => void handleDeleteAccount()}
-        labels={{
-          deleteAccountTitle: t.deleteAccountTitle,
-          cancelBtn: t.cancelBtn,
-          deleteAccountConfirmBtn: t.deleteAccountConfirmBtn,
-        }}
+        labels={{ deleteAccountTitle: t.deleteAccountTitle, cancelBtn: t.cancelBtn, deleteAccountConfirmBtn: t.deleteAccountConfirmBtn, a11yCloseScrim: t.a11yCloseWithoutDeleting, a11yCancel: t.a11yCancelDeleteAccount, a11yConfirm: t.a11yConfirmDeleteAccount }}
       />
     </SafeAreaView>
   );

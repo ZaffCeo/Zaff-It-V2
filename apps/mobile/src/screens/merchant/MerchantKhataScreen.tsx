@@ -22,7 +22,7 @@ import { Text } from '@/components/LocalizedText';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import {
   BRAND_COLORS,
@@ -38,6 +38,7 @@ import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { MerchantKhataCard } from '@/features/merchant/components/MerchantKhataCard';
 import { MerchantSettlementCard } from '@/features/merchant/components/MerchantSettlementCard';
+import { formatPaise as formatPaiseShared } from '@zaff-it/shared/money';
 
 type KhataDetail = {
   bound: boolean;
@@ -92,14 +93,10 @@ const STATUS_LABELS: Record<string, string> = {
   payment_pending: 'Payment pending',
 };
 
-function formatPaise(paise: number): string {
-  const negative = paise < 0;
-  const abs = Math.abs(Math.trunc(paise));
-  return `${negative ? '-' : ''}₹${(abs / 100).toLocaleString('en-IN', {
-    maximumFractionDigits: 2,
-    minimumFractionDigits: abs % 100 === 0 ? 0 : 2,
-  })}`;
-}
+/* Behaviourally identical to formatPaise — which is the point: this was the
+ * fourth copy of the same four lines, and the only one that got the
+ * minimumFractionDigits rule right. The rule now lives in the shared helper. */
+const formatPaise = (paise: number): string => formatPaiseShared(paise);
 
 function formatDay(iso: string): string {
   const d = new Date(iso);

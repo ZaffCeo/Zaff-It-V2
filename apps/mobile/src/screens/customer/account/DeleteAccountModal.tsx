@@ -20,6 +20,9 @@ export interface DeleteAccountLabels {
   deleteAccountTitle: string;
   cancelBtn: string;
   deleteAccountConfirmBtn: string;
+  a11yCloseScrim: string;
+  a11yCancel: string;
+  a11yConfirm: string;
 }
 
 export interface DeleteAccountModalProps {
@@ -41,11 +44,22 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+      {/*
+       * Two pressables, two very different jobs. The scrim dismisses (a convenience
+       * for sighted users tapping outside); the card must NOT be announced as a
+       * button, because a screen-reader user swiping through would land on an
+       * unlabelled control whose only effect is "do nothing". The card is now a
+       * plain View with the dialog role.
+       */}
       <Pressable
         style={[styles.modalScrim, { backgroundColor: surface.overlayScrim }]}
         onPress={onCancel}
+        accessibilityRole="button"
+        accessibilityLabel={labels.a11yCloseScrim}
       >
-        <Pressable
+        <View
+          accessibilityRole="alert"
+          accessibilityViewIsModal
           style={[
             styles.modalCard,
             { backgroundColor: surface.surface1, borderColor: surface.border },
@@ -62,6 +76,8 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
           <View style={styles.modalBtnRow}>
             <Pressable
               onPress={onCancel}
+              accessibilityRole="button"
+              accessibilityLabel={labels.a11yCancel}
               style={[styles.modalCancel, { borderColor: surface.borderStrong }]}
             >
               <Text style={[styles.modalCancelText, { color: surface.textSecondary }]}>
@@ -72,6 +88,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
               onPress={onConfirm}
               disabled={deleting}
               accessibilityRole="button"
+              accessibilityLabel={labels.a11yConfirm}
               accessibilityState={{ disabled: deleting, busy: deleting }}
               style={[
                 styles.modalDelete,
@@ -83,7 +100,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
               </Text>
             </Pressable>
           </View>
-        </Pressable>
+        </View>
       </Pressable>
     </Modal>
   );
