@@ -1,5 +1,6 @@
 import type { TranslationDictionary } from '../types';
 
+import { LEGAL_COPY } from '../legalCopy.ts';
 /**
  * मारवाड़ी (Marwari, Devanagari) — मकराना/मारवाड़ क्षेत्र की बोली।
  * लहजा आम बोलचाल का, मगर लिखत में साफ़ और छोटी — professional मारवाड़ी।
@@ -655,4 +656,16 @@ export const mwr: TranslationDictionary = {
   mStTitle: 'सेटलमेंट',
   mStRefreshA11y: 'सेलर सेटलमेंट रिफ्रेश करो',
 
+
+  // Legal & Safety documents — kept in their own module (see i18n/legalCopy.ts)
+  legalPrivacySubtitle: 'थारो डेटा, थारो नियंत्रण — किसी नै नीं बेच्यो जावै',
+  legalTermsSubtitle: 'खरीदार, दुकानदार अर राइडर खातर उचित उपयोग नियम',
+  legalDataSubtitle: 'डिफॉल्ट सूं निजी · एन्क्रिप्टेड · मांगण पे हटायो',
+  accGroupActivity: 'ऑर्डर अर गतिविधि',
+  accGroupAccount: 'अकाउंट अर सुरक्षा',
+  accGroupServices: 'स्थानीय सेवां',
+  accGroupPrefs: 'प्राथमिकतां',
+  accGroupLegal: 'कानूनी अर सुरक्षा',
+  accGroupWorkspace: 'काम री जगह',
+  ...LEGAL_COPY['mwr'],
 };

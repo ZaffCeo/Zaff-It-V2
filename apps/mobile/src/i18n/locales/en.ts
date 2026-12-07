@@ -1,5 +1,6 @@
 import type { TranslationDictionary } from '../types';
 
+import { LEGAL_COPY } from '../legalCopy.ts';
 /**
  * English (master copy) — professional, short, no marketing fluff.
  * Keep sentence case for buttons and labels; no exclamation marks.
@@ -660,4 +661,16 @@ export const en: TranslationDictionary = {
   mStTitle: 'Settlements',
   mStRefreshA11y: 'Refresh seller settlements',
 
+
+  // Legal & Safety documents — kept in their own module (see i18n/legalCopy.ts)
+  legalPrivacySubtitle: 'Your data, your control — never sold to anyone',
+  legalTermsSubtitle: 'Fair-use rules for buyers, sellers and riders',
+  legalDataSubtitle: 'Private by default · Encrypted · Deleted when you ask',
+  accGroupActivity: 'Orders & activity',
+  accGroupAccount: 'Account & security',
+  accGroupServices: 'Local services',
+  accGroupPrefs: 'Preferences',
+  accGroupLegal: 'Legal & safety',
+  accGroupWorkspace: 'Work space',
+  ...LEGAL_COPY['en'],
 };

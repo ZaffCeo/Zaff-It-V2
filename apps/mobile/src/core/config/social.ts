@@ -97,9 +97,6 @@ export const SOCIAL_CHANNELS: SocialChannel[] = [
 export const liveSocialChannels = (): SocialChannel[] =>
   SOCIAL_CHANNELS.filter((c) => c.url !== null);
 
-/** True when at least one channel is live — the cheap guard for a whole block. */
-export const hasSocialPresence = (): boolean => liveSocialChannels().length > 0;
-
 /**
  * The app's canonical share target.
  *

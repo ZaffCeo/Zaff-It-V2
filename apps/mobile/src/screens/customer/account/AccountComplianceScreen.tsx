@@ -23,7 +23,8 @@ import { styles } from './styles';
 import { PersonaWorkspace } from './PersonaWorkspace';
 import { MerchantRecruitBanner } from './MerchantRecruitBanner';
 import { DeleteAccountModal } from './DeleteAccountModal';
-import { LegalModal } from './LegalModal';
+import { LegalModal, type LegalDoc } from './LegalModal';
+import { LEGAL_DOCS, LEGAL_SUBTITLE_KEYS } from './legalDocs';
 import { NameEditorModal } from './NameEditorModal';
 import { ZaffIdCard } from './ZaffIdCard';
 import { SocialFollowRow } from '@/components/SocialFollowRow';
@@ -83,7 +84,7 @@ export const AccountComplianceScreen: React.FC = () => {
   const mode: ChromeMode = 'light'; // W29: customer surfaces = light-cream
   const surface = SURFACE_CREAM;
 
-  const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
+  const [legalModal, setLegalModal] = useState<LegalDoc | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteDone, setDeleteDone] = useState(false);
@@ -578,35 +579,10 @@ export const AccountComplianceScreen: React.FC = () => {
         </View>
 
         {/* ── Zaff VIP Concierge row (Wave 21) ─────────────────────── */}
-        <Pressable
-          onPress={() => navigation.navigate('VipConcierge')}
-          accessibilityRole="button"
-          accessibilityLabel="Zaff VIP Concierge lounge"
-          style={[
-            styles.proToggleCard,
-            {
-              backgroundColor: surface.surface2,
-              borderColor: 'rgba(255,199,3,0.5)',
-              marginBottom: 10,
-            },
-          ]}
-        >
-          <Ionicons name="sparkles" size={20} color={BRAND_COLORS.goldenYellow} />
-          <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={{ fontSize: 14, fontWeight: '900', color: surface.textPrimary }}>
-              Zaff VIP Concierge
-            </Text>
-            <Text style={{ fontSize: 12, color: surface.textMuted }}>
-              Express runs · mandi rates · priority lounge
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={BRAND_COLORS.goldenYellow} />
-        </Pressable>
-
         {/* ── Shopping & activity ──────────────────────────────────── */}
         <SectionCard mode={mode} style={styles.groupCard}>
           <Text style={[styles.groupTitle, { color: surface.textMuted }]}>
-            SHOPPING & ACTIVITY
+            {t.accGroupActivity.toUpperCase()}
           </Text>
           <LinkRow
             mode={mode}
@@ -633,6 +609,14 @@ export const AccountComplianceScreen: React.FC = () => {
             subtitle="24×7 Makrana assistant"
             tint={BRAND_COLORS.goldenYellow}
             onPress={() => navigation.navigate('ZaffyChat')}
+          />
+          <LinkRow
+            mode={mode}
+            icon="sparkles"
+            title="Zaff VIP Concierge"
+            subtitle="Express runs · mandi rates · lounge"
+            tint={BRAND_COLORS.goldenYellow}
+            onPress={() => navigation.navigate('VipConcierge')}
             last
           />
         </SectionCard>
@@ -640,7 +624,7 @@ export const AccountComplianceScreen: React.FC = () => {
         {/* ── Account & essentials ─────────────────────────────────── */}
         <SectionCard mode={mode} style={styles.groupCard}>
           <Text style={[styles.groupTitle, { color: surface.textMuted }]}>
-            ACCOUNT & ESSENTIALS
+            {t.accGroupAccount.toUpperCase()}
           </Text>
 
           {/* ZaffID — three states, own file (see ZaffIdCard.tsx) */}
@@ -757,7 +741,7 @@ export const AccountComplianceScreen: React.FC = () => {
         */}
         <View style={styles.comingSection}>
           <Text style={[styles.groupTitle, { color: surface.textMuted }]}>
-            MORE SERVICES
+            {t.accGroupServices.toUpperCase()}
           </Text>
           <ScrollView
             horizontal
@@ -859,7 +843,7 @@ export const AccountComplianceScreen: React.FC = () => {
         {/* ── Legal & safety (premium, detailed) ───────────────────── */}
         <SectionCard mode={mode} style={styles.groupCard}>
           <Text style={[styles.groupTitle, { color: surface.textMuted }]}>
-            LEGAL & SAFETY
+            {t.accGroupLegal.toUpperCase()}
           </Text>
 
           <View
@@ -874,31 +858,24 @@ export const AccountComplianceScreen: React.FC = () => {
             </Text>
           </View>
 
-          <LinkRow
-            mode={mode}
-            icon="document-text-outline"
-            title="Privacy Policy"
-            subtitle="Your data, your control — never sold to anyone"
-            tint={BRAND_COLORS.goldenYellow}
-            onPress={() => setLegalModal('privacy')}
-          />
-          <LinkRow
-            mode={mode}
-            icon="newspaper-outline"
-            title="Terms of Service"
-            subtitle="Fair-use rules for buyers, sellers and riders"
-            tint={BRAND_COLORS.goldenYellow}
-            onPress={() => setLegalModal('terms')}
-          />
-          <LinkRow
-            mode={mode}
-            icon="server-outline"
-            title="Data Safety"
-            subtitle="Private by default · Encrypted sessions · You can delete anytime"
-            tint={BRAND_COLORS.goldenYellow}
-            onPress={() => setLegalModal('privacy')}
-            last
-          />
+          {/*
+            The three documents are data (`legalDocs.ts`), so this is a loop, not
+            three copies of markup. Titles and subtitles are translation keys —
+            a Hindi user reading a Hindi Privacy Policy should not have to find
+            it under an English heading.
+          */}
+          {(['privacy', 'terms', 'data'] as const).map((id) => (
+            <LinkRow
+              key={id}
+              mode={mode}
+              icon={LEGAL_DOCS[id].icon as never}
+              title={t[LEGAL_DOCS[id].titleKey]}
+              subtitle={t[LEGAL_SUBTITLE_KEYS[id]]}
+              tint={BRAND_COLORS.goldenYellow}
+              onPress={() => setLegalModal(id)}
+              last={id === 'data'}
+            />
+          ))}
           {/* Social + share: where you look to reach the company. Empty = no render. */}
           <SocialFollowRow variant="list" mode="light" />
 
@@ -936,6 +913,7 @@ export const AccountComplianceScreen: React.FC = () => {
       <LegalModal
         doc={legalModal}
         onClose={() => setLegalModal(null)}
+        t={t}
         labels={{ privacyPolicyTitle: t.privacyPolicyTitle, termsOfServiceTitle: t.termsOfServiceTitle, confirmBtn: t.confirmBtn, a11yClosePolicy: t.a11yClosePolicy }}
       />
       <DeleteAccountModal

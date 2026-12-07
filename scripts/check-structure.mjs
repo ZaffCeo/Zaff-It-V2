@@ -338,7 +338,7 @@ const I18N_BUDGET = {
   'screens/admin/AdminMerchantsScreen.tsx': 2,
   'screens/admin/AdminOpsBoardScreen.tsx': 20,
   'screens/admin/CatalogReviewScreen.tsx': 2,
-  'screens/customer/account/AccountComplianceScreen.tsx': 7,
+  'screens/customer/account/AccountComplianceScreen.tsx': 5, // pass 34: legal rows + headings now translated
   'screens/customer/account/MerchantRecruitBanner.tsx': 2,
   'screens/customer/account/PersonaWorkspace.tsx': 0, // pass 27: 9 -> 0, dictionary keys
   // pass 16: mission copy is a data list inside the screen now, and the wider

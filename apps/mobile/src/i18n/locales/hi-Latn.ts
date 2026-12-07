@@ -1,5 +1,6 @@
 import type { TranslationDictionary } from '../types';
 
+import { LEGAL_COPY } from '../legalCopy.ts';
 /**
  * Hinglish (Roman script) — everyday Indian English, short and professional.
  * Avoid slang and exclamation marks; keep the tone of a good app, not an ad.
@@ -661,4 +662,16 @@ export const hiLatn: TranslationDictionary = {
   mStTitle: 'Settlement',
   mStRefreshA11y: 'Seller settlement refresh karo',
 
+
+  // Legal & Safety documents — kept in their own module (see i18n/legalCopy.ts)
+  legalPrivacySubtitle: 'Aapka data, aapka control — kisi ko nahi becha',
+  legalTermsSubtitle: 'Buyer, dukaandaar aur rider ke liye fair-use niyam',
+  legalDataSubtitle: 'Default se private · Encrypted · Maangne pe delete',
+  accGroupActivity: 'Order aur activity',
+  accGroupAccount: 'Account aur security',
+  accGroupServices: 'Aas-paas ki services',
+  accGroupPrefs: 'Aapki pasand',
+  accGroupLegal: 'Legal aur safety',
+  accGroupWorkspace: 'Kaam ki jagah',
+  ...LEGAL_COPY['hi-Latn'],
 };

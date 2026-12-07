@@ -1,5 +1,6 @@
 import type { TranslationDictionary } from '../types';
 
+import { LEGAL_COPY } from '../legalCopy.ts';
 /**
  * हिन्दी — मानक, विनम्र और छोटा लहजा (professional Hindi, not a transliteration).
  */
@@ -655,4 +656,16 @@ export const hi: TranslationDictionary = {
   mStTitle: 'सेटलमेंट',
   mStRefreshA11y: 'सेलर सेटलमेंट रिफ्रेश करें',
 
+
+  // Legal & Safety documents — kept in their own module (see i18n/legalCopy.ts)
+  legalPrivacySubtitle: 'आपका डेटा, आपका नियंत्रण — किसी को नहीं बेचा जाता',
+  legalTermsSubtitle: 'खरीदार, दुकानदार और राइडर के लिए उचित उपयोग नियम',
+  legalDataSubtitle: 'डिफ़ॉल्ट रूप से निजी · एन्क्रिप्टेड · माँगने पर हटाया',
+  accGroupActivity: 'ऑर्डर और गतिविधि',
+  accGroupAccount: 'अकाउंट और सुरक्षा',
+  accGroupServices: 'स्थानीय सेवाएँ',
+  accGroupPrefs: 'प्राथमिकताएँ',
+  accGroupLegal: 'कानूनी और सुरक्षा',
+  accGroupWorkspace: 'कार्यक्षेत्र',
+  ...LEGAL_COPY['hi'],
 };
