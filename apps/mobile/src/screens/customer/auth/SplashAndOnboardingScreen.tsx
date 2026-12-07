@@ -28,6 +28,7 @@ import {
   type AppLanguage,
 } from '@/i18n';
 import { PrimaryButton } from '@/components/StateViews';
+import { SocialFollowRow } from '@/components/SocialFollowRow';
 
 const LANGUAGES: AppLanguage[] = LANGUAGE_ORDER;
 
@@ -168,6 +169,13 @@ export const SplashAndOnboardingScreen: React.FC = () => {
             icon="arrow-forward"
             style={styles.ctaBtn}
           />
+
+          {/*
+            Social row sits between the CTA and the legal footer line: close
+            enough to be seen, far enough not to compete with "Get started".
+            Renders nothing at all until a channel URL exists (see social.ts).
+          */}
+          <SocialFollowRow variant="footer" mode="dark" />
 
           <Text style={styles.footerText}>
             Makrana Pilot · ZaffMind Technology

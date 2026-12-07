@@ -168,6 +168,8 @@ export const mwr: TranslationDictionary = {
   zaffidNothingTitle: 'आज थानै कांई करण री जरूरत कोनी',
   zaffidAcrossTitle: 'एक पछाण, इठे तांई',
   zaffidHowTitle: 'यो कियां काम करसी',
+  shareAppA11y: 'Zaff-It किसी मित्र नै साझा करो',
+  shareAppLabel: 'Zaff-It साझा करो',
   zaffidCopyLabel: 'ZaffID कॉपी करो',
   guestInviteTileLabel: 'न्योतो',
   guestProfileTileLabel: 'साइन इन',

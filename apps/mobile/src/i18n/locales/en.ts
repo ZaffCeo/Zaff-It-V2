@@ -171,6 +171,8 @@ export const en: TranslationDictionary = {
   zaffidNothingTitle: 'You do not need to do anything yet',
   zaffidAcrossTitle: 'One identity, across',
   zaffidHowTitle: 'How it will work',
+  shareAppA11y: 'Share Zaff-It with a friend',
+  shareAppLabel: 'Share Zaff-It',
   zaffidCopyLabel: 'Copy ZaffID',
   guestInviteTileLabel: 'Invite',
   guestProfileTileLabel: 'Sign in',

@@ -222,6 +222,8 @@ export interface TranslationDictionary {
   zaffidNothingTitle: string;
   zaffidAcrossTitle: string;
   zaffidHowTitle: string;
+  shareAppA11y: string;
+  shareAppLabel: string;
   zaffidCopyLabel: string;
   guestInviteTileLabel: string;
   guestProfileTileLabel: string;

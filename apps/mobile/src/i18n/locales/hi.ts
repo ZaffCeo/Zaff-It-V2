@@ -168,6 +168,8 @@ export const hi: TranslationDictionary = {
   zaffidNothingTitle: 'आज आपको कुछ करने की आवश्यकता नहीं',
   zaffidAcrossTitle: 'एक पहचान, यहाँ तक',
   zaffidHowTitle: 'यह कैसे काम करेगा',
+  shareAppA11y: 'Zaff-It किसी मित्र को साझा करें',
+  shareAppLabel: 'Zaff-It साझा करें',
   zaffidCopyLabel: 'ZaffID कॉपी करें',
   guestInviteTileLabel: 'आमंत्रण',
   guestProfileTileLabel: 'साइन इन',

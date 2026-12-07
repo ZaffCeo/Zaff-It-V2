@@ -26,6 +26,8 @@ import { DeleteAccountModal } from './DeleteAccountModal';
 import { LegalModal } from './LegalModal';
 import { NameEditorModal } from './NameEditorModal';
 import { ZaffIdCard } from './ZaffIdCard';
+import { SocialFollowRow } from '@/components/SocialFollowRow';
+import { BrandFooter } from '@/components/BrandFooter';
 import { usePasskeys } from '@/features/customer/hooks/usePasskeys';
 import { initialsFor } from './accountUtils';
 import { useProfileName } from '@/features/customer/hooks/useProfileName';
@@ -66,17 +68,12 @@ type ProfileData = {
 export const AccountComplianceScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const language = useAppStore((s) => s.language);
-  /** Bottom bar hides on forward scroll, returns on back-scroll. */
   const onScrollChrome = useAutoHideBar();
   /* The dock floats over the page, so the scroll content must clear it. */
   const bottomBarHeight = useBottomBarHeight();
   const phone = useAppStore((s) => s.phone);
   const userId = useAppStore((s) => s.userId);
-  /*
-   * The persona currently being looked at, plus the server's answer for which
-   * ones exist. The screen used to pass the JWT `role` here — a value nothing
-   * writes — so the workspace could never agree with reality.
-   */
+  /* Active persona + server-side roles (never the JWT `role` — nothing writes it). */
   const activePersona = useAppStore((s) => s.activePersona);
   const heldPersonas = useAppStore((s) => s.roles);
   const setLanguage = useAppStore((s) => s.setLanguage);
@@ -902,8 +899,9 @@ export const AccountComplianceScreen: React.FC = () => {
             onPress={() => setLegalModal('privacy')}
             last
           />
-          {/* A guest has no account to delete. Showing a red destructive button to
-              someone who never signed in is how you scare a first-time visitor off. */}
+          {/* Social + share: where you look to reach the company. Empty = no render. */}
+          <SocialFollowRow variant="list" mode="light" />
+
           {!isGuest && (
             <View style={styles.deleteWrap}>
               <PrimaryButton
@@ -929,6 +927,9 @@ export const AccountComplianceScreen: React.FC = () => {
             icon="log-out-outline"
           />
         )}
+
+        {/* Maker line + Share. Not a setting, so it sits outside every card. */}
+        <BrandFooter />
       </ScrollView>
 
       <NameEditorModal state={nameEditor} labels={{ cancelBtn: t.cancelBtn, confirmBtn: t.confirmBtn, a11yCloseScrim: t.a11yCloseWithoutSaving, a11yCancel: t.a11yCancelNameChange, a11yConfirm: t.a11ySaveName }} />

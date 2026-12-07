@@ -172,6 +172,8 @@ export const hiLatn: TranslationDictionary = {
   zaffidNothingTitle: 'Aaj aapko kuch karne ki zaroorat nahi',
   zaffidAcrossTitle: 'Ek pehchaan, yahan tak',
   zaffidHowTitle: 'Ye kaise kaam karega',
+  shareAppA11y: 'Zaff-It kisi dost ko share karein',
+  shareAppLabel: 'Zaff-It share karein',
   zaffidCopyLabel: 'ZaffID copy karein',
   guestInviteTileLabel: 'Invite karein',
   guestProfileTileLabel: 'Sign in karein',
