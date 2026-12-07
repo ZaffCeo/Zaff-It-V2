@@ -17,7 +17,8 @@
 # ## Required repository secret
 #
 #   SUPABASE_ACCESS_TOKEN — a personal access token (sbp_…) with access to the
-#                           project. `supabase login` generates one.
+#                           project. `supabase login` generates one; the CLI
+#                           rejects anything without the sbp_ prefix.
 #
 # That is the only required setting. The project ref is read from
 # `apps/mobile/.env.production` (the same value the app is built with), and an
@@ -86,9 +87,13 @@ jobs:
             *) echo "::warning::SUPABASE_ACCESS_TOKEN does not start with sbp_ — that is what Supabase personal access tokens look like. Continuing anyway; a wrong token fails at the deploy step with a 401." ;;
           esac
 
+      # Pinned, not `latest`. CLI 3.x both deprecates --project-ref in favour of
+      # --remote and refuses to deploy at all in a non-interactive shell unless
+      # --yes is passed ("Nothing was changed", exit 1). `latest` means the
+      # deploy can break on a day nobody touched the repo.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.5.0
 
       - name: Resolve project
         id: target
@@ -166,7 +171,7 @@ jobs:
             exit 0
           fi
           out=$(supabase functions deploy zaffy-ai-assistant \
-            --project-ref "$PROJECT_REF" 2>&1) || status=$?
+            --remote="$PROJECT_REF" --yes 2>&1) || status=$?
           echo "$out"
           if [ -n "${status:-}" ]; then
             {
@@ -223,7 +228,7 @@ jobs:
             # Capture the CLI's output so the failure reason reaches the job
             # summary. An exit code alone has already cost this repo a day.
             local out status
-            out=$(supabase functions deploy "$1" --project-ref "$PROJECT_REF" "${extra[@]}" 2>&1) || status=$?
+            out=$(supabase functions deploy "$1" --remote="$PROJECT_REF" --yes "${extra[@]}" 2>&1) || status=$?
             echo "$out"
             echo "::endgroup::"
             if [ -n "${status:-}" ]; then
