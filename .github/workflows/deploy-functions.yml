@@ -211,7 +211,7 @@ jobs:
           # closed, and moving it to OFF is a deliberate edit a reviewer sees.
           VERIFIED=" zaffy-ai-assistant auth-delete-account cart-preview \
           checkout-create-order checkout-create-ad-order checkout-create-pro-order \
-          r2-presign-upload "
+          r2-presign-upload razorpay-create-refund "
           OPEN=" razorpay-webhook send-sms-hook notify-sweep catalog-ingest \
           catalog-enrich geocode-makrana parchi-ocr order-lifecycle "
 
