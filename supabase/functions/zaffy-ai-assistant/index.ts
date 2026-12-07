@@ -2379,13 +2379,28 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const rateKey = userId ?? `anon:${clientIp ?? crypto.randomUUID().slice(0, 8)}`;
   const rl = rateLimit(rateKey);
   if (!rl.allowed) return jsonError(429, 'RATE_LIMITED', 'Too many Zaffy requests. Try again shortly.', requestId, { 'Retry-After': String(rl.retryAfterSec) });
+
+  /*
+   * The DB limiter is the authoritative one, but only when it can answer.
+   * `check_rate_limit` used to return FALSE for any key outside
+   * `[a-zA-Z0-9:_-]`, and the key for anonymous traffic ends in a client IP —
+   * dots — so strangers were refused on their first request, forever, with no
+   * row in `rate_limit_events` to show for it. Migration 078 sanitises the key
+   * instead of refusing it; the key is sanitised here as well so a project that
+   * has not run 078 yet cannot reproduce the dead end, and so the exact string
+   * that is charged is the one the RPC will store.
+   */
+  const dbRateKey = `zaffy:${accessMode}:${rateKey}`.replace(/[^a-zA-Z0-9:_.@-]/g, '_').slice(0, 120);
   try {
-    const { data: dbAllowed } = await adminClient.rpc('check_rate_limit', {
-      p_key: `zaffy:${accessMode}:${rateKey}`.slice(0, 120),
+    const { data: dbAllowed, error: rlError } = await adminClient.rpc('check_rate_limit', {
+      p_key: dbRateKey,
       p_max: USER_RATE_LIMIT,
       p_window_sec: 60,
     });
-    if (dbAllowed === false) return jsonError(429, 'RATE_LIMITED', 'Too many Zaffy requests. Try again shortly.', requestId, { 'Retry-After': '60' });
+    /* An error is not a refusal: the in-memory limiter already passed. */
+    if (!rlError && dbAllowed === false) {
+      return jsonError(429, 'RATE_LIMITED', 'Too many Zaffy requests. Try again shortly.', requestId, { 'Retry-After': '60' });
+    }
   } catch {
     /* transient DB issue; in-memory limiter authoritative */
   }
