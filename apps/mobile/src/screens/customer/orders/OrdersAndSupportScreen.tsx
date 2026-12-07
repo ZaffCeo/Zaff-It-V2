@@ -8,7 +8,7 @@ import { Text } from '@/components/LocalizedText';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import {
   BRAND_COLORS,

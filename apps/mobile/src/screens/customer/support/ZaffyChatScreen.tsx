@@ -11,12 +11,13 @@ import {
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 import {
   zaffyApi,
   ZaffyApiError,
@@ -26,8 +27,29 @@ import {
   type ZaffyConversation,
 } from '@/integrations/ai/zaffy';
 import { styles } from './zaffyChatStyles';
+import { formatPaise } from '@zaff-it/shared/money';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'ZaffyChat'>;
+
+/**
+ * Zaffy's screen vocabulary → real routes (charter §3).
+ *
+ * A closed map, not a template string: only these screens can ever be opened
+ * from a chat reply, so a model that hallucinates a route name cannot push the
+ * user somewhere arbitrary. `RequestIt` takes `initialRequest`, which is how the
+ * prefill reaches the screen — the same param VIP Concierge quick-runs use.
+ */
+const NAVIGABLE: Record<string, { screen: keyof CustomerStackParamList; label: string }> = {
+  /* `label` is the English name only for logging/debug; what the user reads is
+   * translated at the call site (see `zaffyOpeningScreen`). */
+  home: { screen: 'CustomerTabs', label: 'Home' },
+  search: { screen: 'UniversalSearch', label: 'Search' },
+  basket: { screen: 'CustomerTabs', label: 'Basket' },
+  orders: { screen: 'CustomerTabs', label: 'Orders' },
+  wallet: { screen: 'Wallet', label: 'Wallet' },
+  services: { screen: 'Services', label: 'Services' },
+  request_item: { screen: 'RequestIt', label: 'RequestIt' },
+};
 
 interface ChatBubble {
   id: string;
@@ -94,6 +116,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
   // English user met Hindi-accented replies on their first message. Marwari has
   // no server locale, so it falls back to Hindi (same script, understood).
   const appLanguage = useAppStore((s) => s.language);
+  const tr = getTranslation(appLanguage as never);
   const localeForApp = (l: string): ZaffyLocale =>
     l === 'en' ? 'en-IN' : l === 'hi-Latn' ? 'hinglish' : 'hi';
   const [locale, setLocale] = useState<ZaffyLocale>(() => localeForApp(appLanguage));
@@ -133,27 +156,104 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
       setSending(true);
       setLimitToast(null);
       try {
-        const res = await zaffyApi.chat(query, convId ?? conversationId, locale);
+        /*
+         * Send the active screen (charter §3, context-aware behaviour).
+         * ZaffyChat is reached from many places; the screen the user came from
+         * is what makes "yeh le lo" resolvable to a product rather than a guess.
+         */
+        const res = await zaffyApi.chat(query, convId ?? conversationId, locale, route.params?.fromScreen);
         setRetryPrompt(null);
         setMode(res.mode);
         if (res.conversation_id) setConversationId(res.conversation_id);
+        /*
+         * Charter §3 + §2: when Zaffy points at a screen, open it.
+         *
+         * This is the "prepare, don't execute" boundary in the UI: pressing
+         * nothing has happened yet, and a Level 3 action still requires the
+         * user's own tap on that screen. Only navigates for screens this stack
+         * owns — an unknown name is ignored rather than crashing the chat.
+         */
+        if (res.navigate_to) {
+          const target = NAVIGABLE[res.navigate_to];
+          if (target) {
+            setBubbles((prev) => [
+              ...prev,
+              {
+                id: uid(),
+                kind: 'system',
+                /* Interpolated from the dictionary, not hardcoded. The structure
+                 * gate counts bare strings, and a half-translated system line is
+                 * exactly the kind of detail the charter's polish rule forbids. */
+                text: tr.zaffyOpeningScreen.replace(
+                  '{screen}',
+                  res.navigate_to === 'request_item' ? tr.zaffyScreenRequestIt : target.label,
+                ),
+              },
+            ]);
+            /*
+             * A single cast, on the navigation call only. React Navigation's
+             * `navigate` is generic over the union of routes, so a route name
+             * held in a variable cannot be narrowed for TS — the alternative is
+             * a switch with eight branches that drift from the map above.
+             */
+            (navigation.navigate as (name: string, params?: object) => void)(
+              target.screen,
+              res.navigate_params ?? undefined,
+            );
+          }
+        }
+        /*
+         * Defensive on the two array fields, deliberately.
+         *
+         * `res.tool_trace.length` threw `Cannot read properties of undefined`
+         * whenever the deployed function answered without those keys — an older
+         * version, a degraded path, or an error body shaped like success. The
+         * throw happened INSIDE the try, so a perfectly good reply was replaced
+         * by the generic error bubble: the user saw "Zaffy is broken" while the
+         * answer was sitting in `res.reply`. A missing array is data, not a fault.
+         */
+        const trace = Array.isArray(res.tool_trace) ? res.tool_trace : [];
+        const proposals = Array.isArray(res.proposals) ? res.proposals : [];
         pushBubble({
           id: uid(),
           kind: 'assistant',
           text: res.reply,
-          tools: res.tool_trace.length > 0 ? res.tool_trace : undefined,
-          proposals: res.proposals.length > 0 ? res.proposals : undefined,
+          tools: trace.length > 0 ? trace : undefined,
+          proposals: proposals.length > 0 ? proposals : undefined,
           degraded: res.ai_degraded === true,
         });
       } catch (e) {
+        /*
+         * `ZaffyApiError` is thrown for every HTTP answer the server gave us —
+         * including the 429 the rate limiter sends, which is a real reply, not a
+         * connectivity failure. Anything else got here because the request never
+         * reached a server at all (offline, DNS, TLS, timeout) — `fetch` rejects
+         * with a TypeError in those cases, which is the ONLY thing that should
+         * say "check your internet".
+         *
+         * Before this, any non-ZaffyApiError said "No network connection. Please
+         * check your internet." — so a hung request or an unexpected throw told
+         * the customer their wifi was broken while the function was actually
+         * answering 429. The message has to name the thing that failed, or the
+         * customer (and the founder) debugs the wrong half of the system.
+         */
         const msg =
           e instanceof ZaffyApiError
-            ? e.status === 429
-              ? 'Zaffy is busy right now. Please try again in a minute.'
-              : e.status === 401
-                ? 'Your sign-in expired. Please sign in again.'
-                : e.message
-            : 'No network connection. Please check your internet.';
+            ? /* status 0 is the one the client reserves for "the request never
+                 reached a server", so it is the only branch that may mention the
+                 connection. */
+              e.status === 0
+              ? 'No network connection. Please check your internet.'
+              : e.status === 429
+                ? 'Zaffy is busy right now. Please try again in a minute.'
+                : e.status === 401
+                  ? 'Your sign-in expired. Please sign in again.'
+                  : e.status >= 500
+                    ? 'Zaffy hit a server error. Please try again.'
+                    : e.message
+            : e instanceof TypeError
+              ? 'No network connection. Please check your internet.'
+              : 'Zaffy did not get an answer back. Please try again.';
         /* A dead-end error bubble leaves the customer with no action but typing
            the same question again. Keep the prompt so Retry can resend it. */
         setRetryPrompt({ text, error: msg });
@@ -163,7 +263,9 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
         setSending(false);
       }
     },
-    [conversationId, locale, pushBubble, sending],
+    /* `tr` is derived from `appLanguage`; listed so a language switch rebuilds
+     * the callback rather than leaving a stale dictionary captured. */
+    [conversationId, locale, pushBubble, sending, navigation, route.params?.fromScreen, tr],
   );
 
   const confirmProposal = useCallback(
@@ -176,7 +278,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           kind: 'system',
           text:
             res.action === 'place_order'
-              ? `✅ Order confirmed: ${String((res.result as { order_number?: string }).order_number ?? '')} — total ₹${(Number((res.result as { total_paise?: number }).total_paise ?? 0) / 100).toFixed(2)}. Verified by the backend.`
+              ? `✅ Order confirmed: ${String((res.result as { order_number?: string }).order_number ?? '')} — total ${formatPaise(Number((res.result as { total_paise?: number }).total_paise ?? 0))}. Verified by the backend.`
               : 'Action completed on the backend.',
         });
         setBubbles((prev) => prev.map((b) => ({ ...b, proposals: b.proposals?.filter((x) => x.id !== p.id) })));

@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   BRAND_COLORS,
@@ -28,6 +28,7 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
@@ -44,6 +45,7 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
   const userId = useAppStore((s) => s.userId);
   const phone = useAppStore((s) => s.phone);
   const setRole = useAppStore((s) => s.setRole);
+  const t = getTranslation(useAppStore((s) => s.language));
   const surface = SURFACE_CREAM;
 
   const [businessName, setBusinessName] = useState('');
@@ -161,7 +163,13 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scroll}>
           {/* Header */}
-          <Pressable onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={10}>
+          <Pressable
+            onPress={() => navigation.goBack()}
+            style={styles.backBtn}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t.a11yGoBackRegistration}
+          >
             <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
             <Text style={[styles.backText, { color: surface.textPrimary }]}>Back</Text>
           </Pressable>
@@ -209,6 +217,7 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
                         key={z.id}
                         onPress={() => setZoneId(z.id)}
                         accessibilityRole="button"
+                        accessibilityLabel={`Service zone ${z.name ?? ''}`.trim()}
                         accessibilityState={{ selected: active }}
                         style={[
                           styles.zoneChip,
@@ -250,6 +259,9 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
               <Pressable
                 onPress={() => void submit()}
                 disabled={!canSubmit}
+                accessibilityRole="button"
+                accessibilityLabel={t.a11ySubmitRegistration}
+                accessibilityState={{ disabled: !canSubmit, busy: submitting }}
                 style={[styles.ctaBtn, { opacity: canSubmit ? 1 : 0.5 }]}
               >
                 {submitting ? (

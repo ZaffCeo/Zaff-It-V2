@@ -27,7 +27,70 @@ const GATES = {
   lint: { cmd: 'node', args: ['scripts/check-lint.mjs'] },
   security: { cmd: 'node', args: ['scripts/security-check.mjs'] },
   db: { cmd: 'node', args: ['scripts/check-db-invariants.mjs'] },
+  /**
+   * `grants` is the second half of the database gate, split into its own file.
+   * `db` answers "is the schema shaped safely" (RLS, deny-all, search_path);
+   * `grants` answers "can a role reach something it should not". Both run on
+   * every PR. The rules exist because production got each one wrong on
+   * 2026-12-06 — anon could execute the cache writer and truncate 72 tables.
+   */
+  grants: { cmd: 'node', args: ['scripts/check-grant-hygiene.mjs'] },
+  /**
+   * `drift` is static-only: it compares the migration files, the app's `.rpc(`
+   * call sites, and — when PSQL_URL is present — the live database. Without a
+   * URL it still validates that every called RPC appears somewhere in the
+   * migrations, which is the half that can run in CI without credentials.
+   */
+  drift: { cmd: 'node', args: ['scripts/check-migration-drift.mjs', '--static'] },
   features: { cmd: 'node', args: ['scripts/audit-features.mjs'] },
+  /**
+   * `permissions` is the charter's Level 1/2/3 policy, checked statically.
+   *
+   * `_shared/permissions.ts` refuses an untiered tool at runtime, which fails
+   * closed — safe, but the user experiences "Zaffy can't do that" for a tool
+   * that exists. This gate moves that discovery to the PR: every registered
+   * tool must have exactly one tier, and no restricted action may be executable.
+   *
+   * It also locks the direction that costs money: if someone later adds
+   * `place_order` to `ALL_TOOLS` (or demotes it to Level 2 to unblock a demo),
+   * this check fails with the reason spelled out.
+   */
+  permissions: { cmd: 'node', args: ['scripts/check-permissions.mjs'] },
+  /**
+   * `export` is the only gate that looks at *bytes the customer downloads*.
+   * Every other check asks "is the source correct?"; this one asks "is what we
+   * ship to a phone on 4G lean and current?". It exists because dist/ carried
+   * 19 icon-font families (3,971 KB) while the app imported one, and nothing
+   * could have noticed — a stale bundle and an obese one look the same on disk.
+   */
+  export: { cmd: 'node', args: ['scripts/verify-export.mjs'] },
+  /**
+   * `boundaries` enforces docs/ARCHITECTURE_BOUNDARY_POLICY.md — which tier owns
+   * which decision. Every other gate here asks "is this specific thing correct";
+   * this one asks "is this thing in the right place at all".
+   *
+   * It exists because all five serious incidents in this repo were layer
+   * violations, not bugs: the ?role=admin backdoor, the rider screen accepting
+   * any 4 digits, `cod_cash_collected: true`, client-supplied cart totals, and a
+   * service-role key in the bundle. Each was a correct-looking implementation of
+   * the wrong layer's job, and nothing in the build could see it.
+   *
+   * The ten rules are mutation-tested: injecting each violation makes this gate
+   * fail, verified 2026-11-26.
+   */
+  /**
+   * `variant-isolation` is the only gate that proves the *acceptance criterion*
+   * for the three APKs: that a customer build physically excludes the merchant,
+   * rider and admin screens. It builds three real Android bundles and greps the
+   * Hermes bytecode, because a source check cannot see a branch the bundler
+   * resolves after it has already walked the imports — which is exactly how all
+   * three trees once shipped inside the customer APK.
+   *
+   * Slow (three exports). `npm run variant:isolation:fast` reuses the last
+   * build, for a quick loop while working on navigation.
+   */
+  variants: { cmd: 'node', args: ['scripts/check-variant-isolation.mjs'] },
+  boundaries: { cmd: 'node', args: ['scripts/check-boundaries.mjs'] },
 };
 
 const only = process.argv.slice(2).filter((a) => !a.startsWith('-'));

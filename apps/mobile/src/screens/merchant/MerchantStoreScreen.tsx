@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   BRAND_COLORS,
   SURFACE_DARK,
@@ -29,6 +29,12 @@ import {
 } from '@/components/Chrome';
 import { getTranslation } from '@/i18n';
 import { styles } from './merchantStoreStyles';
+import {
+  PAISE_PER_RUPEE,
+  formatPaise,
+  paiseToRupeeInput,
+  parseRupeesToPaise,
+} from '@zaff-it/shared/money';
 
 type StoreRow = {
   id: string;
@@ -165,17 +171,14 @@ export const MerchantStoreScreen: React.FC = () => {
       opens: store.opens_at !== null ? store.opens_at.slice(0, 5) : '',
       closes: store.closes_at !== null ? store.closes_at.slice(0, 5) : '',
       prep: store.prep_time_minutes === null ? '' : String(store.prep_time_minutes),
-      minOrder:
-        store.min_order_paise === null
-          ? ''
-          : String(Math.round(store.min_order_paise / 100)),
+      /* paiseToRupeeInput, not Math.round(paise / 100): a stored minimum of
+       * ₹1,234.50 used to be opened as '1235' and saved back as ₹1,235 — the
+       * merchant lost 50 paise every time they opened the edit sheet, without
+       * touching the field. The inverse (parseRupeesToPaise) round-trips it. */
+      minOrder: store.min_order_paise === null ? '' : paiseToRupeeInput(store.min_order_paise),
       gstin: store.gstin ?? '',
     });
-    setInitialMinOrder(
-      store.min_order_paise === null
-        ? ''
-        : String(Math.round(store.min_order_paise / 100)),
-    );
+    setInitialMinOrder(store.min_order_paise === null ? '' : paiseToRupeeInput(store.min_order_paise));
   };
 
   const validateEdit = (): { error: string } | { payload: Record<string, unknown> } => {
@@ -196,11 +199,14 @@ export const MerchantStoreScreen: React.FC = () => {
     const minOrderChanged = editForm.minOrder !== initialMinOrder;
     let minOrderPaise: number | null = editFor !== null ? editFor.min_order_paise : null;
     if (minOrderChanged) {
-      const minRs = Number(editForm.minOrder.trim());
-      if (!Number.isInteger(minRs) || minRs < 0 || minRs > 5000) {
+      /* Parsing and validation are one question now. The old pair —
+       * `Number(x)` then `Number.isInteger` — read '12.5' as 12 (a float the
+       * guard rejected) and '' as 0 (a valid-looking free minimum order). */
+      const parsed = parseRupeesToPaise(editForm.minOrder);
+      if (parsed === null || parsed > 5000 * PAISE_PER_RUPEE) {
         return { error: 'Minimum order must be between ₹0 and ₹5,000' };
       }
-      minOrderPaise = minRs * 100;
+      minOrderPaise = parsed;
     }
     const gstin = editForm.gstin.trim().toUpperCase();
     const gstinRe = /^\d{2}[A-Z]{5}\d{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
@@ -419,7 +425,7 @@ export const MerchantStoreScreen: React.FC = () => {
                   <Text style={[styles.factText, { color: surface.textSecondary }]}>
                     {s.min_order_paise === null
                       ? '—'
-                      : `min ₹${(s.min_order_paise / 100).toFixed(0)}`}
+                      : `min ${formatPaise(s.min_order_paise)}`}
                   </Text>
                 </View>
                 <View style={[styles.fact, { backgroundColor: surface.surface2 }]}>

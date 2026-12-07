@@ -41,7 +41,7 @@ import {
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   BRAND_COLORS,
@@ -56,6 +56,7 @@ import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { styles } from './medicineStyles';
+import { formatPaise } from '@zaff-it/shared/money';
 
 type MedicineLine = {
   name: string;
@@ -118,7 +119,7 @@ const statusMeta = (
   rejected: { label: t.medRejected, icon: 'alert-circle-outline', light: STATUS_COLORS.errorTextLight, chipLight: STATUS_COLORS.errorBgLight },
 });
 
-const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN')}`;
+const rupees = (paise: number) => formatPaise(paise);
 
 /** Night window, mirroring medicine_rate_card (22:00–06:00 IST). */
 function isNightNow(): boolean {

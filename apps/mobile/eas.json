@@ -1,57 +1,84 @@
 {
   "cli": {
     "version": ">= 14.0.0",
-    "appVersionSource": "remote"
+    "appVersionSource": "local"
   },
   "build": {
-    "development": {
-      "developmentClient": true,
+    "_comment": "One profile per variant. APP_VARIANT is what app.config.ts reads to produce a distinct package id, name and permission set — see apps/mobile/app.config.ts. Running the wrong profile for a variant is the mistake this file is meant to make impossible, which is why each profile sets APP_VARIANT itself rather than relying on the caller's environment.",
+    "customer-preview": {
       "distribution": "internal",
-      "android": {
-        "buildType": "apk"
-      },
+      "android": { "buildType": "apk" },
       "env": {
-        "EXPO_PUBLIC_ENV": "development",
-        "EXPO_PUBLIC_DEMO_OTP": "true"
-      }
-    },
-    "preview": {
-      "distribution": "internal",
-      "android": {
-        "buildType": "apk"
-      },
-      "env": {
+        "APP_VARIANT": "customer",
         "EXPO_PUBLIC_ENV": "preview",
         "EXPO_PUBLIC_DEMO_OTP": "true"
       }
     },
-    "e2e-test": {
+    "seller-preview": {
       "distribution": "internal",
-      "android": {
-        "buildType": "apk"
-      },
+      "android": { "buildType": "apk" },
       "env": {
-        "EXPO_PUBLIC_ENV": "test",
+        "APP_VARIANT": "seller",
+        "EXPO_PUBLIC_ENV": "preview",
         "EXPO_PUBLIC_DEMO_OTP": "true"
       }
     },
-    "production": {
+    "rider-preview": {
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "env": {
+        "APP_VARIANT": "rider",
+        "EXPO_PUBLIC_ENV": "preview",
+        "EXPO_PUBLIC_DEMO_OTP": "true"
+      }
+    },
+    "customer-production": {
       "distribution": "store",
       "autoIncrement": true,
-      "android": {
-        "buildType": "app-bundle"
-      },
+      "android": { "buildType": "app-bundle" },
       "env": {
+        "APP_VARIANT": "customer",
         "EXPO_PUBLIC_ENV": "production",
         "EXPO_PUBLIC_DEMO_OTP": "false"
+      }
+    },
+    "seller-production": {
+      "distribution": "store",
+      "autoIncrement": true,
+      "android": { "buildType": "app-bundle" },
+      "env": {
+        "APP_VARIANT": "seller",
+        "EXPO_PUBLIC_ENV": "production",
+        "EXPO_PUBLIC_DEMO_OTP": "false"
+      }
+    },
+    "rider-production": {
+      "_comment": "Rider is deliberately an APK, not an app-bundle: it is distributed by link to a handful of riders in Makrana, not through Play. See docs/THREE_APPS.md for why.",
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "env": {
+        "APP_VARIANT": "rider",
+        "EXPO_PUBLIC_ENV": "production",
+        "EXPO_PUBLIC_DEMO_OTP": "false"
+      }
+    },
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "env": {
+        "APP_VARIANT": "customer",
+        "EXPO_PUBLIC_ENV": "development",
+        "EXPO_PUBLIC_DEMO_OTP": "true"
       }
     }
   },
   "submit": {
-    "production": {
-      "android": {
-        "track": "internal"
-      }
+    "customer-production": {
+      "android": { "track": "internal" }
+    },
+    "seller-production": {
+      "android": { "track": "internal" }
     }
   }
 }

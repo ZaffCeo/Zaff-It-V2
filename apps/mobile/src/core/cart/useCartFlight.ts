@@ -34,7 +34,13 @@
  * through makes the token recognisably *that* item.
  */
 import { useCallback, useMemo, useRef } from 'react';
-import type { View } from 'react-native';
+/*
+ * `ViewInstance`, not `View`. In react-native 0.88 `View` is the *component*
+ * type, so `useRef<View>` and `(node: View) => void` describe a function, not a
+ * mounted node — and `node.measureInWindow` stops typechecking. `ViewInstance`
+ * is the host instance the ref actually receives.
+ */
+import type { ViewInstance } from 'react-native';
 import { emitCartFlight, measureOrigin } from './cartFlightBus';
 
 export interface LaunchOptions {
@@ -47,16 +53,16 @@ export interface LaunchOptions {
 
 export interface CartFlight {
   /** Registers the source view for a product. Pass to `ref` on the control. */
-  refFor: (productId: string) => (node: View | null) => void;
+  refFor: (productId: string) => (node: ViewInstance | null) => void;
   /** Measures the source and emits the flight. Fire-and-forget. */
   launch: (options: LaunchOptions) => void;
 }
 
 export function useCartFlight(): CartFlight {
-  const views = useRef(new Map<string, View>());
+  const views = useRef(new Map<string, ViewInstance>());
 
   const refFor = useCallback(
-    (productId: string) => (node: View | null) => {
+    (productId: string) => (node: ViewInstance | null) => {
       if (node) views.current.set(productId, node);
       else views.current.delete(productId);
     },

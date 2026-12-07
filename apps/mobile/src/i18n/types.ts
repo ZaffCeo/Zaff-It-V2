@@ -48,6 +48,32 @@ export interface TranslationDictionary {
   confirmBtn: string;
   loadingText: string;
   errorGeneric: string;
+  a11yCloseWithoutDeleting: string;
+  a11yCancelDeleteAccount: string;
+  a11yConfirmDeleteAccount: string;
+  a11yCloseWithoutSaving: string;
+  a11yCancelNameChange: string;
+  a11ySaveName: string;
+  a11yClosePolicy: string;
+  a11yRetryVault: string;
+  a11yRetryZones: string;
+  a11yRetryMerchants: string;
+  a11yReadyClosedOrders: string;
+  a11yBackToOrders: string;
+  a11yRetryOrders: string;
+  a11yGoBackRegistration: string;
+  a11ySubmitRegistration: string;
+  a11yExpandInsights: string;
+  a11yCollapseInsights: string;
+  /*
+   * The crash screen (components/ErrorBoundary.tsx). Its own keys rather than
+   * reusing errorGeneric: a render failure means the app is in an unknown state,
+   * so the copy says the data is safe and offers one action, which is not what a
+   * generic inline error should say.
+   */
+  crashTitle: string;
+  crashBody: string;
+  crashRetry: string;
   offlineHint: string;
 
   // Onboarding / Splash
@@ -99,6 +125,14 @@ export interface TranslationDictionary {
   searchPlaceholder: string;
   askZaffyTitle: string;
   askZaffySubtitle: string;
+  /**
+   * "Opening {screen}…" — shown when Zaffy routes the user to a screen.
+   * `{screen}` is replaced with the translated screen label, so the sentence
+   * stays grammatical in all four languages instead of concatenating.
+   */
+  zaffyOpeningScreen: string;
+  /** Screen label for Request-It, used in Zaffy's "opening …" line. */
+  zaffyScreenRequestIt: string;
   categoriesTitle: string;
   nearbyStoresTitle: string;
   featuredProductsTitle: string;
@@ -425,6 +459,58 @@ export interface TranslationDictionary {
   rhOtpFormat: string;
   rhSessionExpired: string;
   rhNetworkError: string;
+
+  // Rider COD cash entry + failure reporting — round 16 (Shield).
+  // A rider states the cash they actually took, and can report a failed attempt
+  // instead of abandoning the order. Both were English-only before.
+  rdCashLabel: string;
+  rdCashA11y: string;
+  rdCashAmountA11y: string;
+  rdCashInvalid: string;
+  rdCashTooHigh: string;
+  rdShortfallPrefix: string;
+  rdShortfallSuffix: string;
+  rdShortfallWhyLabel: string;
+  rdShortfallCustomerLess: string;
+  rdShortfallCustomerRefused: string;
+  rdShortfallRiderAccepted: string;
+  rdShortfallOther: string;
+  rdCannotComplete: string;
+  rdCannotCompleteA11y: string;
+  rdFailureTitle: string;
+  rdFailureHint: string;
+  rdFailureDetailPlaceholder: string;
+  rdFailureDetailA11y: string;
+  rdFailureSubmit: string;
+  rdFailureCancel: string;
+  rdFailureReported: string;
+  rdReasonUnreachable: string;
+  rdReasonRefused: string;
+  rdReasonWrongAddress: string;
+  rdReasonReschedule: string;
+  rdReasonOutOfStock: string;
+  rdReasonPrepFailed: string;
+  rdReasonOwnAttempt: string;
+  rdReasonVehicle: string;
+  rdReasonTechnical: string;
+  rdReasonOther: string;
+
+  // Customer COD appeal — round 16 (Shield).
+  ccaAppealLink: string;
+  ccaModalTitle: string;
+  ccaModalBody: string;
+  ccaPlaceholder: string;
+  ccaSubmit: string;
+  ccaSending: string;
+  ccaClose: string;
+  ccaA11y: string;
+  ccaMessageTooShort: string;
+  ccaNoBackend: string;
+  ccaAppealReceived: string;
+  ccaAppealDuplicate: string;
+  ccaSendFailed: string;
+  ccaConfirmationHint: string;
+  ccaUnavailable: string;
 
   // Merchant ads manager — Pass 33.
   maTitle: string;

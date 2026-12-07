@@ -7,7 +7,7 @@ import {
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image as ExpoImage } from 'expo-image';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -29,6 +29,7 @@ import { useCartFlight } from '@/core/cart/useCartFlight';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import type { CustomerStackParamList } from '@/navigation/types';
 import type { ProductDetailInput } from '@/screens/customer/discovery/ProductDetailScreen';
+import { formatPaise } from '@zaff-it/shared/money';
 
 type DbCategory = { id: string; name: string };
 
@@ -223,7 +224,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
   };
 
   const formatPrice = (paise: number) =>
-    `₹${(paise / 100).toFixed(paise % 100 === 0 ? 0 : 2)}`;
+    formatPaise(paise);
 
   const sortChips: Array<{ id: SortMode; label: string }> = [
     { id: 'suggested', label: '✨ Suggested' },

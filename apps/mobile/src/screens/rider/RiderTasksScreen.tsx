@@ -28,6 +28,7 @@ import { useAppStore } from '@/store/useAppStore';
 export type { RiderTasksLoadState, TaskPhase, RiderAssignment } from '@/features/rider/types';
 import type { RiderAssignment, RiderTasksLoadState } from '@/features/rider/types';
 import { styles } from './riderTasksStyles';
+import { formatPaise } from '@zaff-it/shared/money';
 
 export interface RiderTasksScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -44,17 +45,7 @@ export interface RiderTasksScreenProps {
 }
 
 function formatPaiseToINR(paise: number): string {
-  const rupees = paise / 100;
-  try {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(rupees);
-  } catch {
-    return `₹${rupees.toFixed(2)}`;
-  }
+  return formatPaise(paise, { fixed: true });
 }
 
 /**

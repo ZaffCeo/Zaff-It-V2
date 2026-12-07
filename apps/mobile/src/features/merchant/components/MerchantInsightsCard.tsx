@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   BRAND_COLORS,
   SURFACE_DARK,
@@ -22,6 +22,7 @@ import {
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { PressableScale } from '@/shared/ui';
 import { useAppStore } from '@/store/useAppStore';
+import { formatPaise } from '@zaff-it/shared/money';
 
 type Insights = {
   today_orders: number;
@@ -51,7 +52,7 @@ const DEMO_INSIGHTS: Insights = {
 };
 
 const inr = (paise: number): string =>
-  `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+  formatPaise(paise);
 
 export const MerchantInsightsCard: React.FC = () => {
   const t = getTranslation(useAppStore((st) => st.language));
@@ -154,6 +155,9 @@ export const MerchantInsightsCard: React.FC = () => {
       <PressableScale
         haptic={false}
         onPress={() => setExpanded((v) => !v)}
+        accessibilityRole="button"
+        accessibilityLabel={expanded ? 'Hide insights detail' : 'Show insights detail'}
+        accessibilityState={{ expanded }}
         style={styles.moreRow}
       >
         <Text style={[styles.moreText, { color: BRAND_COLORS.goldenYellowPressed }]}>

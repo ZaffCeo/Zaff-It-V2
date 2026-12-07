@@ -45,7 +45,17 @@
  * that, the 10dp gap above the bar becomes a dead strip.
  */
 import React, { useEffect, useMemo, useRef } from 'react';
-import { AccessibilityInfo, Animated, Easing, Image, Platform, Pressable, StyleSheet, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Image,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type ViewInstance,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/LocalizedText';
 import { MOTION, RADII, pickProductArt } from '@zaff-it/shared/tokens';
@@ -132,7 +142,7 @@ export interface StickyCartPillProps {
    */
   pulseKey?: number;
   /** Forwarded so the flight layer can measure where the pill actually is. */
-  containerRef?: React.RefObject<View | null>;
+  containerRef?: React.RefObject<ViewInstance | null>;
   /**
    * Dock animation, owned by the bar. Passed in rather than computed here so the
    * pill and the dock share one clock and cannot drift apart mid-gesture. It is

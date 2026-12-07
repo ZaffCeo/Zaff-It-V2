@@ -15,7 +15,7 @@ import {
   STATUS_COLORS,
   SURFACE_DARK,
 } from '@zaff-it/shared/tokens';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAppStore } from '@/store/useAppStore';
 import { ScreenBackChip } from '@/components/Chrome';
 import { useOpsBoard } from '@/features/admin/hooks/useOpsBoard';
@@ -36,6 +36,7 @@ import type {
   OrderExceptionItem,
 } from '@/features/admin/types';
 import { styles } from './adminOpsBoardStyles';
+import { formatPaise } from '@zaff-it/shared/money';
 
 export interface AdminOpsBoardScreenProps {
   initialState?: AdminLoadState;
@@ -76,17 +77,7 @@ const EMPTY_READINESS: DarkStoreReadiness = {
 function formatPaisePreview(paiseStr: string): string {
   const num = Number(paiseStr);
   if (!Number.isFinite(num) || num < 0) return '₹0.00';
-  const rupees = num / 100;
-  try {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    }).format(rupees);
-  } catch {
-    return `₹${rupees.toFixed(2)}`;
-  }
+  return formatPaise(num);
 }
 
 /**

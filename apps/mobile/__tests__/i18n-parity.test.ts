@@ -95,6 +95,7 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'liveStatusBadge', // "LIVE" read as a badge, not a sentence
   'orderNumberLabel', // "Order #1234" is how Hinglish says it
   'guestModeLabel', // "Guest mode" is standard
+  'zaffyScreenRequestIt', // "Request-It" is the product feature name, said as-is in Hinglish
   'tierKwick', // brand name of the tier
   'tierSameDay', // brand name of the tier
   'navHome', // dock nouns Hinglish keeps
@@ -109,6 +110,7 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'rtSosA11y', // "SOS" is the emergency acronym everywhere, Hinglish included
   'maImpressions', // ad-industry term, said as-is in Hinglish
   'maSearchKeyword', // "search keyword" is how sellers describe it
+  'rdFailureCancel', // "Cancel" is the button label in Hinglish too — no other word fits a 44px tap target
   'maBannerSlot', // "banner slot" — no shorter Hinglish form
   'maStorePlaceholder', // a sample store name, not copy
   'maFmtHomeHint', // "(1/2/3)" is the payload; only "homepage banner slot" is copy

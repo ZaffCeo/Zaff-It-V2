@@ -15,7 +15,7 @@
  */
 import React from 'react';
 import { Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BRAND_COLORS, BRAND_GRADIENTS } from '@zaff-it/shared/tokens';
 import { formatPaise, type CartItem } from '@/store/useAppStore';

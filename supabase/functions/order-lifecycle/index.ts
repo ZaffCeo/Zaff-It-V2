@@ -56,12 +56,46 @@ const lifecycleSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('assign'), order_id: z.string().uuid() }),
   z.object({ action: z.literal('picked_up'), order_id: z.string().uuid() }),
   z.object({ action: z.literal('out_for_delivery'), order_id: z.string().uuid() }),
+  /*
+   * A rider reporting a failed attempt. This action did not exist: `delivery_tasks`
+   * has allowed status 'failed' since migration 001 and nothing ever wrote it, so an
+   * order could be picked up and then never resolve. The reason set is validated
+   * here for a clear error, and again in the database (which also decides who is
+   * responsible — never the client).
+   */
+  z.object({
+    action: z.literal('record_failure'),
+    order_id: z.string().uuid(),
+    reason: z.enum([
+      'customer_refused',
+      'customer_unreachable',
+      'wrong_address',
+      'customer_requested_reschedule',
+      'merchant_stock_unavailable',
+      'merchant_preparation_failure',
+      'rider_failed_to_attempt',
+      'vehicle_breakdown',
+      'technical_failure',
+      'other_verified_operational',
+    ]),
+    detail: z.string().trim().max(500).optional(),
+    evidence: z.record(z.string(), z.unknown()).optional(),
+  }),
   z.object({
     action: z.literal('delivered'),
     order_id: z.string().uuid(),
     otp: z.string().trim().regex(/^[0-9]{4}$/, '4-digit handover OTP is required'),
+    /* Legacy assertion kept for old app builds; the amount below is authoritative. */
     cod_cash_collected: z.boolean().optional(),
     cash_collected_paise: z.number().int().nonnegative().optional(),
+    shortfall_reason: z
+      .enum([
+        'customer_short_cash',
+        'customer_refused_balance',
+        'rider_accepted_partial',
+        'other',
+      ])
+      .optional(),
   }),
   // Customer actions
   z.object({
@@ -446,7 +480,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
     payload.action === 'assign' ||
     payload.action === 'picked_up' ||
     payload.action === 'out_for_delivery' ||
-    payload.action === 'delivered'
+    payload.action === 'delivered' ||
+    payload.action === 'record_failure'
   ) {
     if (!roles.has('rider') && !isAdmin) {
       return jsonError(403, 'FORBIDDEN', 'Rider role required', requestId);
@@ -556,6 +591,54 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return jsonError(403, 'FORBIDDEN', 'Order is not assigned to this rider', requestId);
     }
 
+    /*
+     * Failure recording short-circuits before the status machine. A failed attempt
+     * is not an order STATUS transition in the rider's direction — it either re-arms
+     * the task (retry) or cancels the order (final RTO) — so it cannot be expressed
+     * as one of the transitions above.
+     */
+    if (payload.action === 'record_failure') {
+      const { data: failureResult, error: failureErr } = await adminClient.rpc(
+        'record_delivery_failure',
+        {
+          p_order_id: order.id,
+          p_reason: payload.reason,
+          p_detail: payload.detail ?? null,
+          p_evidence: payload.evidence ?? {},
+        },
+      );
+
+      if (failureErr) {
+        const forbidden = failureErr.code === '42501' || /insufficient_privilege/.test(failureErr.message);
+        return jsonError(
+          forbidden ? 403 : 400,
+          forbidden ? 'FORBIDDEN' : 'VALIDATION_ERROR',
+          failureErr.message || 'Could not record the delivery failure',
+          requestId,
+        );
+      }
+
+      const result = (failureResult ?? {}) as Record<string, unknown>;
+
+      await adminClient.from('audit_logs').insert({
+        actor_id: actorId,
+        actor_role: isAdmin ? 'admin' : 'rider',
+        action: 'order.record_failure',
+        entity_type: 'orders',
+        entity_id: order.id,
+        old_data: { status: currentStatus },
+        new_data: { reason: payload.reason, ...result },
+        metadata: { request_id: requestId },
+      });
+
+      return jsonResponse(200, {
+        order_id: order.id,
+        order_number: order.order_number,
+        action: 'record_failure',
+        ...result,
+      });
+    }
+
     const riderNextStatus = payload.action as OrderStatus;
     if (!canTransitionOrderStatus(currentStatus, riderNextStatus)) {
       return jsonError(
@@ -567,60 +650,138 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     if (payload.action === 'delivered') {
-      const { data: handoverCodes } = await adminClient
-        .from('delivery_handover_otps')
-        .select('delivery_otp, failed_attempts, locked')
-        .eq('task_id', task.id)
-        .maybeSingle();
-      if (!handoverCodes?.delivery_otp) {
-        return jsonError(400, 'VALIDATION_ERROR', 'Invalid 4-digit handover OTP', requestId);
+      /*
+       * Verification moved into the database (migration 085) instead of being
+       * reimplemented here. Three reasons:
+       *
+       *   1. The comparison is now against a SHA-256 hash, so this function never
+       *      loads the plaintext OTP into memory for the rider's path.
+       *   2. Expiry and the attempt cap are enforced by the same transaction that
+       *      reads the OTP, so a stale client build cannot talk past the limit.
+       *   3. A successful verification CONSUMES the code, which is what makes a
+       *      replay attack impossible rather than merely unlikely.
+       *
+       * The function returns a verdict object and never raises, so every rejection
+       * reason reaches the rider as a usable message.
+       */
+      const { data: otpVerdict, error: otpErr } = await adminClient.rpc('verify_delivery_otp', {
+        p_order_id: order.id,
+        p_otp: payload.otp,
+      });
+
+      if (otpErr) {
+        return jsonError(500, 'INTERNAL_ERROR', 'Could not verify the handover OTP', requestId);
       }
-      if (handoverCodes.locked === true) {
+
+      const verdict = (otpVerdict ?? {}) as {
+        ok?: boolean;
+        code?: string;
+        message?: string;
+        attempts_remaining?: number;
+      };
+
+      if (verdict.ok !== true) {
+        const locked = verdict.code === 'OTP_LOCKED';
         return jsonError(
-          423,
-          'OTP_LOCKED',
-          'Too many wrong OTP attempts. Admin task reassignment resets the OTP.',
+          locked ? 423 : 400,
+          verdict.code ?? 'VALIDATION_ERROR',
+          verdict.message ?? 'Invalid OTP',
           requestId,
-        );
-      }
-      if (payload.otp !== handoverCodes.delivery_otp) {
-        const nextAttempts = (handoverCodes.failed_attempts ?? 0) + 1;
-        const nowLocked = nextAttempts >= 5;
-        await adminClient
-          .from('delivery_handover_otps')
-          .update({ failed_attempts: nextAttempts, locked: nowLocked, updated_at: nowIso })
-          .eq('task_id', task.id);
-        const remaining = Math.max(0, 5 - nextAttempts);
-        return jsonError(
-          400,
-          'VALIDATION_ERROR',
-          nowLocked
-            ? 'OTP locked after too many wrong attempts. Contact support for reassignment.'
-            : `Invalid OTP. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`,
-          requestId,
-          { attempts_remaining: remaining },
+          verdict.attempts_remaining === undefined
+            ? undefined
+            : { attempts_remaining: verdict.attempts_remaining },
         );
       }
 
       if (order.payment_method === 'cod') {
-        const codConfirmed =
-          payload.cod_cash_collected === true ||
-          payload.cash_collected_paise === order.total_paise;
-        if (!codConfirmed) {
+        /*
+         * ── THE OLD RULE, AND WHY IT WAS WRONG ────────────────────────────────
+         * This used to accept `cod_cash_collected === true` as proof of payment,
+         * with no amount. A rider who collected ₹800 on an ₹850 order had exactly
+         * two options: lie ("collected in full") or abandon the delivery. The
+         * ledger could only ever represent the first.
+         *
+         * Now the rider states what they actually took, and a shortfall is
+         * RECORDED rather than refused. The delivery still completes — a customer
+         * should not lose their groceries because the rider was ₹50 short — and the
+         * difference becomes a reconciliation exception against the rider.
+         *
+         * The amount is validated against `orders.total_paise`, which is immutable
+         * (migration 081) and never supplied by this request.
+         */
+        const collectedPaise =
+          typeof payload.cash_collected_paise === 'number'
+            ? payload.cash_collected_paise
+            : payload.cod_cash_collected === true
+              ? order.total_paise // legacy client: assertion of full collection
+              : null;
+
+        if (collectedPaise === null) {
           return jsonError(
             400,
             'VALIDATION_ERROR',
-            'COD cash collection confirmation is required before marking delivered',
+            'Confirm the cash amount collected before marking delivered',
             requestId,
             { expected_paise: order.total_paise },
           );
         }
 
+        const { data: collectionResult, error: collectionErr } = await adminClient.rpc(
+          'record_cod_collection',
+          {
+            p_order_id: order.id,
+            p_collected_paise: collectedPaise,
+            p_shortfall_reason: payload.shortfall_reason ?? null,
+            p_note: null,
+          },
+        );
+
+        if (collectionErr) {
+          // A rider may not silently amend an amount already recorded.
+          return jsonError(
+            409,
+            'COD_ALREADY_RECORDED',
+            collectionErr.message || 'COD collection could not be recorded',
+            requestId,
+            { expected_paise: order.total_paise },
+          );
+        }
+
+        const collection = (collectionResult ?? {}) as {
+          status?: string;
+          discrepancy_paise?: number;
+        };
+
+        /*
+         * `payments.status` marks the ORDER as paid, which is true — the rider has
+         * the cash. It deliberately does NOT mean the cash is reconciled: that is
+         * `shield_cod_collections.status`, and only a verified deposit or an admin
+         * resolution moves it. Keeping the two apart is what stops unverified cash
+         * being counted as settled revenue.
+         */
         await adminClient
           .from('payments')
-          .update({ status: 'captured', verified_at: nowIso })
+          .update({
+            status: 'captured',
+            verified_at: nowIso,
+            ...(collection.discrepancy_paise ? { amount_paise: collectedPaise } : {}),
+          })
           .eq('order_id', order.id)
           .eq('provider', 'cod');
+
+        if (collection.discrepancy_paise) {
+          // Visible in the rider's ledger and the Control Center, not a silent delta.
+          console.warn(
+            JSON.stringify({
+              event: 'cod_shortfall',
+              order_id: order.id,
+              rider_id: task.rider_id,
+              expected_paise: order.total_paise,
+              collected_paise: collectedPaise,
+              discrepancy_paise: collection.discrepancy_paise,
+            }),
+          );
+        }
       }
 
       await adminClient

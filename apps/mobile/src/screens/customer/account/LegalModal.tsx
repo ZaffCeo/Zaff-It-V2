@@ -11,7 +11,7 @@
  * should change in review, not in a spreadsheet.
  */
 import React from 'react';
-import { Modal, Pressable, ScrollView } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { PrimaryButton } from '@/components/StateViews';
 import { SURFACE_CREAM } from '@zaff-it/shared/tokens';
@@ -27,6 +27,7 @@ export interface LegalModalProps {
     privacyPolicyTitle: string;
     termsOfServiceTitle: string;
     confirmBtn: string;
+    a11yClosePolicy: string;
   };
 }
 
@@ -39,8 +40,12 @@ export const LegalModal: React.FC<LegalModalProps> = ({ doc, onClose, labels }) 
       <Pressable
         style={[styles.modalScrim, { backgroundColor: surface.overlayScrim }]}
         onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={labels.a11yClosePolicy}
       >
-        <Pressable
+        <View
+          accessibilityRole="alert"
+          accessibilityViewIsModal
           style={[
             styles.modalCard,
             { backgroundColor: surface.surface1, borderColor: surface.border },
@@ -83,7 +88,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ doc, onClose, labels }) 
             )}
           </ScrollView>
           <PrimaryButton label={labels.confirmBtn} onPress={onClose} mode="light" />
-        </Pressable>
+        </View>
       </Pressable>
     </Modal>
   );

@@ -3,19 +3,20 @@
 
 export type UUID = string;
 export type ISOTimestamp = string;
-export type Paise = number;
 
-export function isValidPaise(value: unknown): value is Paise {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
-}
+/**
+ * Money lives in `./money/` and nowhere else.
+ *
+ * `Paise`, `isValidPaise` and `formatPaise` were all defined in this file — which
+ * is a 400-line catalogue of database row shapes, not the place a formatter
+ * belongs. The type and the guard moved next to the formatter that consumes
+ * them; this re-export keeps the 14 `@zaff-it/shared/types` imports compiling
+ * without letting a second definition exist.
+ */
+import type { Paise } from './money/index.ts';
 
-export function formatPaise(paise: Paise): string {
-  const sign = paise < 0 ? '-' : '';
-  const abs = Math.abs(Math.trunc(paise));
-  const rupees = Math.floor(abs / 100);
-  const rem = String(abs % 100).padStart(2, '0');
-  return `${sign}₹${rupees.toLocaleString('en-IN')}.${rem}`;
-}
+export type { Paise } from './money/index.ts';
+export { isValidPaise, formatPaise, formatINR } from './money/index.ts';
 
 /**
  * The payload a product card hands to the product-detail screen.

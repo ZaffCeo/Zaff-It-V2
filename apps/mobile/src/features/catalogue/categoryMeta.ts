@@ -8,7 +8,7 @@
  * and a list that cannot be tested is how Home ended up suggesting categories the
  * grid had stopped rendering.
  */
-import type { Ionicons } from '@expo/vector-icons';
+import type Ionicons from '@expo/vector-icons/Ionicons';
 
 export type CategoryTitleKey =
   | 'catBeautyCare'

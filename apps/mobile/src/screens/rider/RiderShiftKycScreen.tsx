@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   BRAND_COLORS,
@@ -30,6 +30,7 @@ import { useAppStore } from '@/store/useAppStore';
 // Shared with the data layer (features -> screens would be a cycle).
 export type { KycLoadState, DocVerifyStatus, RiderKycProfile } from '@/features/rider/kyc-types';
 import type { KycLoadState, RiderKycProfile } from '@/features/rider/kyc-types';
+import { formatPaise } from '@zaff-it/shared/money';
 
 export interface RiderShiftKycScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -67,7 +68,7 @@ type EarningsState = {
 };
 
 const rupees = (paise: number | null): string =>
-  paise === null ? '—' : `₹${(paise / 100).toFixed(2)}`;
+  paise === null ? '—' : formatPaise(paise, { fixed: true });
 
 const RiderEarningsCard: React.FC = () => {
   const [state, setState] = useState<EarningsState>({

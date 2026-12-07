@@ -1,0 +1,216 @@
+/**
+ * Expo app config — three products from one codebase.
+ *
+ * ## Why this replaced `app.json`
+ *
+ * `app.json` is static: one name, one package ID, one version code. That was
+ * fine while the repository shipped a single omnibus app, but the plan is three
+ * APKs (customer, seller, rider), and three apps cannot share a package ID —
+ * Android treats the ID as the app's identity, so installing the seller build
+ * would *replace* the customer app and destroy its data.
+ *
+ * `app.config.ts` is evaluated at build time and can read `APP_VARIANT`, so one
+ * file produces three distinct, correct manifests.
+ *
+ * ## Version codes are per variant, and that is load-bearing
+ *
+ * `versionCode` must increase monotonically *per package*. A shared counter
+ * would work by accident until one app skipped a release, and then Play would
+ * reject it with "version code already used". Each variant therefore has its own
+ * offset:
+ *
+ *     customer   1_000_000 +
+ *     seller     2_000_000 +
+ *     rider      3_000_000 +
+ *
+ * The base is a constant and the small part is the release number, so a variant
+ * can ship hundreds of builds without ever colliding with a sibling. `EAS_BUILD`
+ * sets `autoIncrement` for production store builds; the offset applies on top.
+ *
+ * ## What is deliberately NOT per variant
+ *
+ * `scheme` stays `zaffit` for all three. Deep links are served by the backend
+ * (`zaffit://order/123`) and the device routs them to whichever app registered
+ * the scheme — with three installed, Android asks. Changing the scheme per
+ * variant would mean the backend had to know which app a link was for, and it
+ * does not.
+ */
+
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+type Variant = 'customer' | 'seller' | 'rider';
+
+const VARIANTS: Record<
+  Variant,
+  {
+    name: string;
+    /** Android applicationId / iOS bundleIdentifier suffix. */
+    idSuffix: string;
+    /** Base for this variant's versionCode, so siblings can never collide. */
+    versionBase: number;
+    /** Firebase/Expo project routing label; also the web document title. */
+    label: string;
+  }
+> = {
+  customer: {
+    name: 'ZAFF-IT',
+    /*
+     * `.customer` rather than the bare `com.zafftechnology.zaffit`.
+     *
+     * The bare ID is what the omnibus app already uses, and it is installed on
+     * real phones. Reusing it for the customer variant would be the cleanest
+     * identity, but it would also mean the new build cannot be installed
+     * side-by-side with the old one during migration — the tester would have to
+     * uninstall first and lose their local data. A distinct ID lets both exist
+     * until the switchover is done, at which point the old listing is retired.
+     */
+    idSuffix: '.customer',
+    versionBase: 1_000_000,
+    label: 'ZAFF-IT',
+  },
+  seller: {
+    name: 'ZAFF-IT Seller',
+    idSuffix: '.seller',
+    versionBase: 2_000_000,
+    label: 'ZAFF-IT Seller',
+  },
+  rider: {
+    name: 'ZAFF-IT Rider',
+    idSuffix: '.rider',
+    versionBase: 3_000_000,
+    label: 'ZAFF-IT Rider',
+  },
+  /*
+   * `web` is not an APK. It exists so `npm run build` (the Cloudflare Worker's
+   * export) can carry every role — the admin console lives there until
+   * `apps/admin` ships. It borrows the customer identity because the only thing
+   * that reads these fields on web is the manifest: no package id is ever
+   * submitted, and wallet/Play credentials never touch this variant.
+   */
+  web: {
+    name: 'ZAFF-IT',
+    idSuffix: '.customer',
+    versionBase: 1_000_000,
+    label: 'ZAFF-IT',
+  },
+};
+
+function resolveVariant(): Variant {
+  const raw = (process.env.APP_VARIANT ?? '').trim().toLowerCase();
+  if (raw === 'seller' || raw === 'merchant') return 'seller';
+  if (raw === 'rider') return 'rider';
+  if (raw === 'customer' || raw === '') return 'customer';
+  if (raw === 'web') return 'web';
+  /*
+   * Fail the build. A typo (`APP_VARANT`) that fell back to 'customer' would
+   * produce a customer APK under the seller's name — a duplicate identity that
+   * Play rejects after the build has already cost ten minutes.
+   */
+  throw new Error(`Unknown APP_VARIANT '${raw}'. Expected customer | seller | rider | web.`);
+}
+
+export default ({ config }: ConfigContext): ExpoConfig => {
+  const variant = resolveVariant();
+  const v = VARIANTS[variant];
+  const baseId = 'com.zafftechnology.zaffit';
+
+  /*
+   * Version code: base offset + the release number from `app.json`'s `version`
+   * is wrong — `version` is a semver string for the store listing, not a build
+   * counter. Expo reads the numeric part from `android.versionCode`, and EAS
+   * `autoIncrement` bumps it remotely for store builds. Offsetting the base is
+   * what keeps the three apps from ever sharing a number.
+   */
+  const explicitCode = Number(process.env.APP_VERSION_CODE ?? '0');
+  const versionCode = v.versionBase + (Number.isFinite(explicitCode) ? explicitCode : 0);
+
+  return {
+    ...config,
+    name: v.name,
+    slug: `zaff-it-${variant}`,
+    owner: 'zaffmind-technology',
+    scheme: 'zaffit',
+    version: '1.0.0',
+    orientation: 'portrait',
+    icon: './assets/icon.png',
+    userInterfaceStyle: 'light',
+    newArchEnabled: true,
+    splash: {
+      image: './assets/splash-logo.png',
+      backgroundColor: '#121416',
+      resizeMode: 'contain',
+    },
+    /*
+     * OTA updates. Without `expo-updates`, every JS fix needs a fresh APK and a
+     * Play review cycle; during a Makrana pilot that is two or three review
+     * cycles a week. `appVersion` runtimeVersion means an OTA only reaches
+     * clients whose native shell is compatible, so a JS bundle can never land
+     * on an APK that lacks the native module it calls.
+     */
+    updates: {
+      url: `https://u.expo.dev/${process.env.EAS_PROJECT_ID ?? 'd48d6bd3-616f-4087-a422-cf285e4f8d40'}`,
+      enabled: process.env.EXPO_PUBLIC_ENV !== 'development',
+      fallbackToCacheTimeout: 3000,
+    },
+    runtimeVersion: { policy: 'appVersion' },
+    ios: {
+      supportsTablet: false,
+      bundleIdentifier: `${baseId}${variant === 'customer' ? '.customer' : v.idSuffix}`,
+      buildNumber: '1',
+      infoPlist: {
+        NSLocationWhenInUseUsageDescription:
+          variant === 'rider'
+            ? 'ZAFF-IT Rider uses your location to route you to pickups and drops in Makrana.'
+            : 'ZAFF-IT uses your location to check delivery availability in Makrana and show nearby stores.',
+        NSFaceIDUsageDescription:
+          'ZAFF-IT uses Face ID to unlock the app and protect your wallet, orders and settlement details.',
+        ...(variant === 'rider'
+          ? { UIBackgroundModes: ['location', 'remote-notification'] }
+          : {}),
+      },
+    },
+    android: {
+      package: `${baseId}${variant === 'customer' ? '.customer' : v.idSuffix}`,
+      versionCode,
+      compileSdkVersion: 36,
+      targetSdkVersion: 36,
+      adaptiveIcon: {
+        foregroundImage: './assets/adaptive-icon.png',
+        backgroundColor: '#121416',
+      },
+      permissions: [
+        'android.permission.ACCESS_COARSE_LOCATION',
+        'android.permission.ACCESS_FINE_LOCATION',
+        'android.permission.CAMERA',
+        'android.permission.POST_NOTIFICATIONS',
+        'android.permission.VIBRATE',
+        'android.permission.INTERNET',
+        ...(variant === 'rider'
+          ? [
+              'android.permission.FOREGROUND_SERVICE',
+              'android.permission.FOREGROUND_SERVICE_LOCATION',
+              'android.permission.ACCESS_BACKGROUND_LOCATION',
+              'android.permission.WAKE_LOCK',
+            ]
+          : []),
+      ],
+      ...(variant === 'rider'
+        ? {
+            /* Play treats background location as a restricted permission: it must
+             * be declared and justified, or the listing is rejected. */
+            blockedPermissions: [] as string[],
+          }
+        : {}),
+    },
+    extra: {
+      ...(config.extra ?? {}),
+      eas: {
+        projectId: process.env.EAS_PROJECT_ID ?? 'd48d6bd3-616f-4087-a422-cf285e4f8d40',
+      },
+      /** Read by `core/config/variant.ts` at bundle time, and by the build log. */
+      appVariant: variant,
+      appVariantLabel: v.label,
+    },
+    plugins: [...(config.plugins ?? [])],
+  };
+};

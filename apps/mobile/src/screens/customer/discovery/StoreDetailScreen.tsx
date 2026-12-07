@@ -21,7 +21,7 @@ import {
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image as ExpoImage } from 'expo-image';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -39,6 +39,7 @@ import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { LoadingSkeleton } from '@/components/StateViews';
 import { PremiumEmptyState } from '@/components/EdgeStates';
 import type { CustomerStackParamList } from '@/navigation/types';
+import { formatPaise } from '@zaff-it/shared/money';
 
 type CatalogueRow = {
   product_id: string;
@@ -63,7 +64,7 @@ type StoreMeta = {
 type SortMode = 'suggested' | 'price_up' | 'price_down';
 
 const formatPrice = (paise: number) =>
-  `₹${(paise / 100).toFixed(paise % 100 === 0 ? 0 : 2)}`;
+  formatPaise(paise);
 
 export const StoreDetailScreen: React.FC = () => {
   const navigation =

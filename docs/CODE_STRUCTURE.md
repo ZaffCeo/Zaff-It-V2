@@ -5,6 +5,11 @@ har baar ye sochna pade ki kuch kahan rakhein, to structure kaam nahi kar raha.
 
 Last arranged: **2026-12-04**
 
+> **Audit (2026-12-07):** [`docs/FRONTEND_AUDIT_2026-12-07.md`](./FRONTEND_AUDIT_2026-12-07.md) —
+> measured state of these rules, plus the gaps they don't cover. Three worth knowing before you
+> start: 3.5 MB of unused icon fonts ship in the web bundle; `src/components/` (4,768 lines) is not
+> in the layer model below; and 13 screens over 600 lines have no size ratchet.
+
 ---
 
 ## 1. Layers (neeche se upar)

@@ -1,9 +1,10 @@
 # Tumhe kya karna hai — step by step
 
-**Likha: 2026-12-06.** Har step ke saath likha hai **kaise pata chalega ki ho gaya**.
-Jo main khud verify kar chuka hoon wo ✅ se marked hai.
+**Likha: 2026-12-06 · updated 2026-12-07.** Har step ke saath likha hai **kaise pata
+chalega ki ho gaya**. Jo main khud verify kar chuka hoon wo ✅ se marked hai.
 
-Total: **7 kaam, ~2 ghante.** 3 jo bina kisi ke bina launch nahi hoga (Step 1–3),
+**Zaffy live ho gaya** (Step 0) — ab bacha hua sabse pehla blocker **Step 1** hai.
+Total bacha: **7 kaam, ~2 ghante.** 2 jo iske bina launch nahi hoga (Step 1–3),
 2 jo launch ko *asli* banate hain (Step 4–5), 2 jo baad me bhi ho sakte hain (Step 6–7).
 
 ---
@@ -32,6 +33,56 @@ Ye koi bug nahi — seed data live DB me kabhi push nahi hua. Par **launch se pe
 ye tumhara kaam hai**, code ka nahi.
 
 ---
+
+---
+
+## Step 0 — Zaffy zinda hai · ✅ HO GAYA (2026-12-07)
+
+Zaffy live hai. CI se deploy hua — `zaffy-ai-assistant` **v31** — aur probe ka
+jawab aaya, HTTP 200 ke saath asli Hinglish reply:
+
+> "Makrana mein groceries, fresh fruits aur vegetables se lekar local artisans ka
+> famous marble decor, hardware, electronics aur daily essentials sab milta hai!
+> Bataiye, kya dhoondh rahe hain aap?"
+
+Iske piche teen alag galtiyan thi, ek ke upar ek — isliye pichhle teen round
+"limiter freeze" jaisa dikhta raha:
+
+1. **Deploy kabhi chala hi nahi.** CI me Supabase CLI ka token ke bina exit 1.
+   Token daalne ke baad bhi fail — CLI 3.x non-interactive shell me
+   `--yes` ke bina deploy refuse karta hai ("Nothing was changed"). Ab `--yes`
+   hai, aur CLI `3.5.0` pe pinned hai (pehle `latest`, jo kisi bhi din badal sakta tha).
+2. **Rate limiter key ka *shape* reject kar raha tha, traffic nahi.**
+   `check_rate_limit` sirf `[a-zA-Z0-9:_-]` leta tha; anon key me client IP
+   aata hai (`203.0.113.7`), dot allowed nahi — to pehli hi request par `false`
+   aur 429. `rate_limit_events` khali dikhti thi kyunki guard INSERT se pehle
+   return karta hai. Migration **078** key ko sanitise karta hai, refuse nahi.
+3. **Signed-in chat ka pehla write crash ho sakta tha.** Conversation insert ka
+   result bina error-check ke `.id` padh raha tha — RLS refuse karta to 500.
+   Ab fail hone par ephemeral reply milta hai, crash nahi.
+
+Sab pin ho gaya — 403 tests, 10/10 verify gates.
+
+> Deploy ab apne aap chalta hai: `supabase/functions/` me koi bhi change push karo.
+> Token (repo secret `SUPABASE_ACCESS_TOKEN`) ek baar daal diya, kaafi hai.
+
+### Ek chhupa hua blocker jo saath me theek hua
+
+`razorpay-create-refund` — wo function jo admin panel se **paise wapas** karta hai —
+live chal raha tha v1 se, par uska **source repo me hi nahi tha**. `git log --all`
+me us path ka ek bhi entry nahi. Matlab: CI se deploy karne par wo function tree se
+gayab ho jata, aur clean checkout se dobara banaya nahi ja sakta. Paise hilane wale
+code ki ekmatra copy ek deployed bundle ke andar thi.
+
+Usko teen cheezon se dobara banaya gaya jo uske purane contract par likhi thi
+(migration 050, `razorpay-webhook`, admin screen) — aur **v12** ke roop me deploy
+ho gaya. Do live-schema trap pakde gaye jo runtime par paisa fail karte:
+`refunds.status` sirf `pending|processed|failed` leta hai, aur
+`razorpay_refund_id` UNIQUE hai. 12 tests isko pin karte hain.
+
+> **Isse seekh:** naya edge function sirf dashboard/CLI se deploy mat karo —
+> source `supabase/functions/<naam>/` me hona chahiye, warna wo agle tree deploy
+> par chup-chaap purana version reh jayega.
 
 ## Step 1 — Fast2SMS hook (10 min) · 🔴 LAUNCH BLOCKER
 
@@ -196,7 +247,8 @@ Site live hai (Cloudflare khud deploy kar raha hai), par GitHub ka verify-gate b
 ## Order kya hona chahiye
 
 ```
-Aaj:      Step 1 → 2  (SMS chalu, key safe)        ← 15 min
+Aaj:      Step 0     (Zaffy zinda)                 ← 2 min
+          Step 1 → 2  (SMS chalu, key safe)        ← 15 min
           Step 3     (uploads chalu)                ← 20 min
 Kal:      Step 5a-5e (paisa decide)  +  Step 6     ← 40 min
 Is hafte: Step 4     (catalogue + merchants)       ← 1-2 din asli kaam

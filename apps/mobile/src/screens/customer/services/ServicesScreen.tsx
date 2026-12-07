@@ -18,7 +18,7 @@ import {
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   BRAND_COLORS,
@@ -35,6 +35,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { formatPaise } from '@zaff-it/shared/money';
 
 type ServiceRequest = {
   id: string;
@@ -80,7 +81,7 @@ const statusMeta = (
   cancelled: { label: t.svcStatusCancelled, icon: 'close-circle-outline', dark: STATUS_COLORS.errorBright, light: STATUS_COLORS.errorTextLight, chipDark: STATUS_COLORS.errorBgDark, chipLight: STATUS_COLORS.errorBgLight },
 });
 
-const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN')}`;
+const rupees = (paise: number) => formatPaise(paise);
 
 const QUOTE_WINDOW_MIN = 30; // doc §15: providers get 30 minutes to quote
 

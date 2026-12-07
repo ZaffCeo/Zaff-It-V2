@@ -6,7 +6,7 @@
  * whole reason they can be extracted from the screen without changing what they
  * look like.
  */
-import type { Ionicons } from '@expo/vector-icons';
+import type Ionicons from '@expo/vector-icons/Ionicons';
 import type { SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
 /**

@@ -37,6 +37,7 @@ import type {
   MerchantOrderRecord,
   OrdersLoadState,
 } from '@/features/merchant/types';
+import { formatPaise } from '@zaff-it/shared/money';
 
 export interface MerchantOrdersScreenProps {
   /** Dictionary — the view never reads English literals itself. */
@@ -70,17 +71,7 @@ const REJECT_REASONS = [
 ];
 
 function formatPaiseToINR(paise: number): string {
-  const rupees = paise / 100;
-  try {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(rupees);
-  } catch {
-    return `₹${rupees.toFixed(2)}`;
-  }
+  return formatPaise(paise, { fixed: true });
 }
 
 /**
@@ -186,7 +177,12 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
           <Text style={styles.stateBody}>
             {t.moFeedDisconnectedBody}
           </Text>
-          <TouchableOpacity style={styles.primaryBtn} onPress={handleRefresh} accessibilityRole="button">
+          <TouchableOpacity
+            style={styles.primaryBtn}
+            onPress={handleRefresh}
+            accessibilityRole="button"
+            accessibilityLabel={t.moRetryConnection}
+          >
             <Text style={styles.primaryBtnText}>{t.moRetryConnection}</Text>
           </TouchableOpacity>
         </View>
@@ -210,6 +206,8 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
             style={[styles.tabBtn, activeTab === 'active' && styles.tabBtnActive]}
             onPress={() => setActiveTab('active')}
             accessibilityRole="button"
+            accessibilityLabel={t.moIncomingPacking}
+            accessibilityState={{ selected: activeTab === 'active' }}
           >
             <Text style={[styles.tabText, activeTab === 'active' && styles.tabTextActive]}>
               {t.moIncomingPacking}
@@ -219,6 +217,8 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
             style={[styles.tabBtn, activeTab === 'ready' && styles.tabBtnActive]}
             onPress={() => setActiveTab('ready')}
             accessibilityRole="button"
+            accessibilityLabel={t.a11yReadyClosedOrders}
+            accessibilityState={{ selected: activeTab === 'ready' }}
           >
             <Text style={[styles.tabText, activeTab === 'ready' && styles.tabTextActive]}>
               Ready / Closed
@@ -293,6 +293,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
                       style={styles.rejectBtn}
                       onPress={() => setRejectTargetId(item.id)}
                       accessibilityRole="button"
+                      accessibilityLabel={`Reject order ${item.orderCode ?? ''}`.trim()}
                     >
                       <Text style={styles.rejectBtnText}>Reject</Text>
                     </TouchableOpacity>
@@ -300,6 +301,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
                       style={styles.acceptBtn}
                       onPress={() => handleAccept(item.id)}
                       accessibilityRole="button"
+                      accessibilityLabel={`${t.moAcceptOrder} ${item.orderCode ?? ''}`.trim()}
                     >
                       <Text style={styles.acceptBtnText}>{t.moAcceptOrder}</Text>
                     </TouchableOpacity>
@@ -311,6 +313,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
                     style={styles.primaryBtn}
                     onPress={() => handleTransition(item.id, 'packing')}
                     accessibilityRole="button"
+                    accessibilityLabel={`${t.moStartPacking} ${item.orderCode ?? ''}`.trim()}
                   >
                     <Text style={styles.primaryBtnText}>{t.moStartPacking}</Text>
                   </TouchableOpacity>
@@ -321,6 +324,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
                     style={styles.readyBtn}
                     onPress={() => handleTransition(item.id, 'ready_for_pickup')}
                     accessibilityRole="button"
+                    accessibilityLabel={`${t.moMarkReady} ${item.orderCode ?? ''}`.trim()}
                   >
                     <Text style={styles.readyBtnText}>{t.moMarkReady}</Text>
                   </TouchableOpacity>
@@ -350,6 +354,8 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
                     style={[styles.reasonBtn, selected && styles.reasonBtnActive]}
                     onPress={() => setSelectedReason(reason)}
                     accessibilityRole="button"
+                    accessibilityLabel={`Rejection reason: ${reason}`}
+                    accessibilityState={{ selected }}
                   >
                     <Text style={[styles.reasonText, selected && styles.reasonTextActive]}>
                       {reason}
@@ -370,6 +376,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
                 style={styles.modalCancelBtn}
                 onPress={() => setRejectTargetId(null)}
                 accessibilityRole="button"
+                accessibilityLabel={t.a11yBackToOrders}
               >
                 <Text style={styles.modalCancelText}>Back</Text>
               </TouchableOpacity>
@@ -377,6 +384,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
                 style={styles.modalConfirmRejectBtn}
                 onPress={confirmReject}
                 accessibilityRole="button"
+                accessibilityLabel={t.moConfirmReject}
               >
                 <Text style={styles.modalConfirmRejectText}>{t.moConfirmReject}</Text>
               </TouchableOpacity>

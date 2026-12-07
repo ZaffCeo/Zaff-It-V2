@@ -8,13 +8,14 @@ import {
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { BRAND_COLORS, SURFACE_CREAM, TYPOGRAPHY, SPACING, RADII } from '@zaff-it/shared/tokens';
 import { OrderPlacedCelebration } from '@/components/Celebration';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import { getRazorpayKeyId, isCheckoutConfigured } from '@/integrations/razorpay/checkout';
+import { formatINR } from '@zaff-it/shared/money';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RazorpayCheckout'>;
 
@@ -110,7 +111,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>Razorpay Secure Payment</Text>
           <Text style={styles.headerSub}>
-            {orderNumber} · ₹{(amountPaise / 100).toFixed(2)}
+            {orderNumber} · {formatINR(amountPaise)}
           </Text>
         </View>
         {razorpayKeyId.startsWith('rzp_test_') ? (

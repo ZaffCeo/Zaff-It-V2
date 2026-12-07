@@ -8,7 +8,7 @@ import { FlatList, Platform, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -662,7 +662,7 @@ export const CustomerHomeScreen: React.FC = () => {
                   mode="light"
                 />
               </View>
-            ) : null
+            ) : undefined
           }
           contentContainerStyle={[styles.listContent, { paddingBottom: bottomBarHeight }]}
           showsVerticalScrollIndicator={false}
@@ -696,7 +696,7 @@ export const CustomerHomeScreen: React.FC = () => {
                   mode="light"
                 />
               </View>
-            ) : null
+            ) : undefined
           }
           contentContainerStyle={[styles.listContent, { paddingBottom: bottomBarHeight }]}
           showsVerticalScrollIndicator={false}

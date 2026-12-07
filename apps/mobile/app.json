@@ -1,51 +1,5 @@
 {
   "expo": {
-    "name": "ZAFF-IT",
-    "slug": "zaff-it",
-    "owner": "zaffmind-technology",
-    "scheme": "zaffit",
-    "version": "1.0.0",
-    "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash-logo.png",
-      "backgroundColor": "#121416",
-      "resizeMode": "contain"
-    },
-    "ios": {
-      "supportsTablet": false,
-      "bundleIdentifier": "com.zafftechnology.zaffit",
-      "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "ZAFF-IT uses your location to check delivery availability in Makrana and show nearby stores.",
-        "NSFaceIDUsageDescription": "ZAFF-IT uses Face ID to unlock the app and protect your wallet, orders and settlement details."
-      }
-    },
-    "android": {
-      "package": "com.zafftechnology.zaffit",
-      "versionCode": 1,
-      "compileSdkVersion": 36,
-      "targetSdkVersion": 36,
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#121416"
-      },
-      "permissions": [
-        "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.CAMERA",
-        "android.permission.POST_NOTIFICATIONS",
-        "android.permission.VIBRATE",
-        "android.permission.INTERNET",
-        "android.permission.ACCESS_NETWORK_STATE",
-        "android.permission.USE_BIOMETRIC"
-      ],
-      "blockedPermissions": [
-        "android.permission.ACCESS_BACKGROUND_LOCATION",
-        "android.permission.READ_CONTACTS"
-      ]
-    },
     "plugins": [
       "expo-secure-store",
       [
@@ -74,13 +28,9 @@
         }
       ]
     ],
-    "extra": {
-      "eas": {
-        "projectId": "d48d6bd3-616f-4087-a422-cf285e4f8d40"
-      }
-    },
     "web": {
       "lang": "hi"
-    }
+    },
+    "_comment": "Identity (name, slug, package, versionCode, permissions, splash) is generated per variant by app.config.ts \u2014 see APP_VARIANT. This file holds only what does not vary between the three apps."
   }
 }

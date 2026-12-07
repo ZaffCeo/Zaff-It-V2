@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -22,7 +22,10 @@ import {
 
 import { styles } from './styles';
 import { PromoCodeCard } from './PromoCodeCard';
-import { PaymentSelector, type PaymentMethod } from './PaymentSelector';
+import { PaymentSelector, type PaymentMethod, type CodAvailability } from './PaymentSelector';
+import { useShieldCodStatus } from '@/features/customer/hooks/useShieldCodStatus';
+import { CodAppealModal } from './CodAppealModal';
+import { useCodAppeal } from '@/features/customer/hooks/useCodAppeal';
 import { ForgotRail, type ForgotSuggestion } from './ForgotRail';
 import { applyLocalPromoTotals } from './cartPromo';
 import {
@@ -323,6 +326,42 @@ export const CartCheckoutScreen: React.FC = () => {
   useEffect(() => {
     validateCartTotals();
   }, [validateCartTotals]);
+
+  /*
+   * ── COD AVAILABILITY ──────────────────────────────────────────────────────────
+   * Asked of the server on mount via `useShieldCodStatus`. The verdict folds
+   * together three things the client must not compute: the risk band, the number
+   * of COD orders this customer already has in flight, and any admin restriction.
+   *
+   * It is a convenience, not a gate. `create_checkout_order` re-derives all of it
+   * at the moment of ordering, because a risk score can move between this call
+   * and the tap on "Place order" — and because a modified client must not be able
+   * to grant itself COD.
+   */
+  const shieldCod = useShieldCodStatus();
+
+  useEffect(() => {
+    void shieldCod.refresh();
+    // Intentionally mount-only: re-probing on every render would hammer the RPC,
+    // and the appeal flow refreshes explicitly after a submission.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /*
+   * Appeal state lives in a hook beside the modal that renders it — the screen
+   * keeps only the open/closed flag it needs for the payment selector.
+   */
+  const appeal = useCodAppeal(shieldCod.fileAppeal);
+
+  const codAvailability: CodAvailability | undefined = shieldCod.status
+    ? {
+        available: shieldCod.status.codAvailable,
+        reason: shieldCod.status.explanation,
+        activeOrders: shieldCod.status.activeCodOrders,
+        maxOrders: shieldCod.status.maxCodOrders,
+        highValueThresholdPaise: shieldCod.status.highValueThresholdPaise ?? undefined,
+      }
+    : undefined;
 
   // AUDIT H3: monotonic sequence so a SLOW older cart-preview response can
   // never overwrite newer totals (display-only guard; server always re-prices).
@@ -926,6 +965,17 @@ export const CartCheckoutScreen: React.FC = () => {
             onSelect={setPaymentMethod}
             payablePaise={activeTotals.subtotalPaise - activeTotals.discountPaise}
             t={t}
+            codAvailability={codAvailability}
+            onAppealCod={appeal.open}
+            /* Launch policy: orders above the server's COD verification threshold
+             * get an extra confirmation. The threshold is read from
+             * `shield_config`, never hard-coded — retuning it is a config change,
+             * not an app release. */
+            codNeedsConfirmation={
+              codAvailability?.highValueThresholdPaise !== undefined &&
+              activeTotals.subtotalPaise - activeTotals.discountPaise >
+                codAvailability.highValueThresholdPaise
+            }
           />
 
           <Text style={[styles.idempotencyCaption, { color: surface.textMuted }]}>
@@ -963,6 +1013,17 @@ export const CartCheckoutScreen: React.FC = () => {
         )}
         </View>
       )}
+      <CodAppealModal
+        visible={appeal.visible}
+        t={t}
+        message={appeal.message}
+        feedback={appeal.feedback}
+        sending={appeal.sending}
+        onChangeMessage={appeal.changeMessage}
+        onSubmit={appeal.submit}
+        onClose={appeal.close}
+      />
+
       {celebrate !== null ? (
         <OrderPlacedCelebration
           orderNumber={celebrate.orderNumber}

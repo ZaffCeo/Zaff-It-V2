@@ -27,7 +27,7 @@
 import React from 'react';
 import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { styles } from './rejectReasonDialogStyles';
 

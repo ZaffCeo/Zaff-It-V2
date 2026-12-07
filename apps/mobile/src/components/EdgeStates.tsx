@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   BRAND_COLORS,
   RADII,

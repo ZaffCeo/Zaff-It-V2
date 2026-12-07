@@ -9,7 +9,7 @@
  */
 import React from 'react';
 import { ScrollView, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { AskZaffyBanner } from '@/components/AskZaffyBanner';

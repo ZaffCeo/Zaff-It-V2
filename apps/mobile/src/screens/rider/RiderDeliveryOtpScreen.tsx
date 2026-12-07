@@ -1,30 +1,17 @@
 import React, { useCallback, useState } from 'react';
-import {
-  Pressable,
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Pressable, ActivityIndicator, ScrollView, TouchableOpacity, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  BRAND_COLORS,
-  RADII,
-  SPACING,
-  STATUS_COLORS,
-  SURFACE_DARK,
-  TOUCH_TARGETS,
-  TYPOGRAPHY,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { ScreenBackChip } from '@/components/Chrome';
+import { styles } from './riderDeliveryOtpStyles';
 import { useRiderHandover } from '@/features/rider/hooks/useRiderHandover';
 import { useRiderTask } from '@/features/rider/hooks/useRiderTask';
+import { formatPaise } from '@zaff-it/shared/money';
 
 export type HandoverLoadState = 'ready' | 'loading' | 'empty' | 'error';
 
@@ -56,24 +43,36 @@ export interface RiderDeliveryOtpScreenProps {
   onVerifyOtp?: (
     orderId: string,
     otp: string,
-    codConfirmed: boolean
+    /*
+     * The cash the rider ACTUALLY took, in paise. `null` for prepaid orders or
+     * when the rider is not claiming collection.
+     *
+     * This replaced a boolean. The old boolean meant "I collected the full
+     * amount", so a rider who was handed ₹800 on an ₹850 order had to tick a box
+     * that said ₹850 — or abandon a completed delivery with the customer's
+     * groceries on the counter. Every shortfall in the ledger would therefore
+     * have been a lie. Riders now type what they hold and the difference is
+     * recorded against the order.
+     */
+    collectedPaise: number | null,
+    shortfallReason?: string
+  ) => Promise<boolean | string> | boolean | string;
+  /**
+   * Report a failed attempt instead of a handover. Riders had no way to do this:
+   * an order could be picked up and then never resolve, because `delivery_tasks`
+   * allowed 'failed' and nothing ever wrote it.
+   */
+  onReportFailure?: (
+    orderId: string,
+    reason: string,
+    detail?: string
   ) => Promise<boolean | string> | boolean | string;
   onFinishHandover?: () => void;
   onRetryLoad?: () => Promise<void> | void;
 }
 
 function formatPaiseToINR(paise: number): string {
-  const rupees = paise / 100;
-  try {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(rupees);
-  } catch {
-    return `₹${rupees.toFixed(2)}`;
-  }
+  return formatPaise(paise, { fixed: true });
 }
 
 /**
@@ -85,6 +84,7 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
   initialState = 'ready',
   order = null,
   onVerifyOtp,
+  onReportFailure,
   onFinishHandover,
   onRetryLoad,
 }) => {
@@ -94,10 +94,20 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
   // the success banner must NOT claim server-side earnings credit.
   const isDemoHandover = !onVerifyOtp;
   const [otpValue, setOtpValue] = useState('');
-  const [codConfirmed, setCodConfirmed] = useState(false);
+  /*
+   * What the rider types. Kept as text so a partially-entered amount is not
+   * coerced to ₹0 mid-keystroke; it is parsed to integer paise only on submit.
+   */
+  const [collectedInput, setCollectedInput] = useState('');
+  const [shortfallReason, setShortfallReason] = useState<string>('customer_short_cash');
+  const [failureSheetOpen, setFailureSheetOpen] = useState(false);
+  const [failureDetail, setFailureDetail] = useState('');
+  const [failureReason, setFailureReason] = useState<string>('customer_unreachable');
   const [submitting, setSubmitting] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [completed, setCompleted] = useState(false);
+  /** Distinguishes a real handover from a successful failure report. */
+  const [failureSheetWasSubmitted, setFailureSheetWasSubmitted] = useState(false);
 
   const handleOtpChange = useCallback((text: string) => {
     const digitsOnly = text.replace(/[^0-9]/g, '').slice(0, 4);
@@ -111,18 +121,42 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
       setValidationError(t.rdOtpMissing);
       return;
     }
-    if (order.paymentMode === 'COD' && !codConfirmed) {
-      setValidationError(
-        `Confirm cash collection of ${formatPaiseToINR(order.codAmountPaise)} before completing.`
-      );
-      return;
+    /*
+     * Parse the entered cash amount. Rupees in the field, integer paise to the
+     * server — no float arithmetic anywhere on the money path.
+     */
+    let collectedPaise: number | null = null;
+    if (order.paymentMode === 'COD') {
+      const rupees = Number.parseFloat(collectedInput.replace(/[^0-9.]/g, ''));
+      if (!Number.isFinite(rupees) || rupees < 0) {
+        setValidationError(t.rdCashInvalid);
+        return;
+      }
+      collectedPaise = Math.round(rupees * 100);
+
+      /*
+       * An over-collection beyond small change is almost always a typo, and the
+       * database refuses overages past a tolerance. Catching it here turns a
+       * rejected delivery into a correction the rider can make on the spot.
+       */
+      if (collectedPaise > order.codAmountPaise + 10_000) {
+        setValidationError(t.rdCashTooHigh);
+        return;
+      }
     }
 
     setSubmitting(true);
     setValidationError(null);
     try {
       if (onVerifyOtp) {
-        const result = await onVerifyOtp(order.orderId, otpValue, codConfirmed);
+        const result = await onVerifyOtp(
+          order.orderId,
+          otpValue,
+          collectedPaise,
+          collectedPaise !== null && collectedPaise < order.codAmountPaise
+            ? shortfallReason
+            : undefined
+        );
         if (result !== true) {
           // A string is the backend's own rider-facing message; a bare `false`
           // means "rejected, no reason given", so only then use the generic line.
@@ -136,7 +170,32 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
     } finally {
       setSubmitting(false);
     }
-  }, [codConfirmed, onVerifyOtp, order, otpValue, t]);
+  }, [collectedInput, shortfallReason, onVerifyOtp, order, otpValue, t]);
+
+  /**
+   * Report a failed attempt. Deliberately separate from the OTP form: a failure
+   * has no handover code, and asking for one first is how failed deliveries went
+   * unreported.
+   */
+  const handleReportFailure = useCallback(async () => {
+    if (!order || !onReportFailure) return;
+    setSubmitting(true);
+    setValidationError(null);
+    try {
+      const result = await onReportFailure(order.orderId, failureReason, failureDetail || undefined);
+      if (result !== true) {
+        setValidationError(typeof result === 'string' && result ? result : t.rdOtpInvalid);
+        return;
+      }
+      setFailureSheetOpen(false);
+      setFailureSheetWasSubmitted(true);
+      setCompleted(true);
+    } catch {
+      setLoadState('error');
+    } finally {
+      setSubmitting(false);
+    }
+  }, [failureDetail, failureReason, onReportFailure, order, t.rdOtpInvalid]);
 
   if (loadState === 'loading') {
     return (
@@ -213,23 +272,66 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
           <View style={styles.codCard}>
             <Text style={styles.codEyebrow}>CASH ON DELIVERY (COD)</Text>
             <Text style={styles.codAmount}>{formatPaiseToINR(order.codAmountPaise)}</Text>
-            <TouchableOpacity
-              style={[styles.codCheckBtn, codConfirmed && styles.codCheckBtnConfirmed]}
-              onPress={() => {
-                setCodConfirmed((prev) => !prev);
+
+            {/*
+              * The rider states what they actually took. A shortfall is RECORDED,
+              * not refused: refusing would strand the customer's order over a few
+              * rupees, and the only alternative left to the rider would be to
+              * overstate the amount. Both numbers — expected and collected — reach
+              * the server, which owns the arithmetic.
+              */}
+            <Text style={styles.codFieldLabel}>{t.rdCashLabel}</Text>
+            <TextInput
+              style={styles.codAmountInput}
+              value={collectedInput}
+              onChangeText={(v) => {
+                setCollectedInput(v);
                 setValidationError(null);
               }}
-              disabled={completed}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: codConfirmed }}
-            >
-              <View style={[styles.checkboxSquare, codConfirmed && styles.checkboxSquareChecked]}>
-                {codConfirmed ? <Text style={styles.checkboxTick}>✓</Text> : null}
-              </View>
-              <Text style={styles.codCheckLabel}>
-                I have collected {formatPaiseToINR(order.codAmountPaise)} cash
-              </Text>
-            </TouchableOpacity>
+              placeholder={String(order.codAmountPaise / 100)}
+              placeholderTextColor={SURFACE_DARK.textMuted}
+              keyboardType="decimal-pad"
+              editable={!completed}
+              accessibilityLabel={t.rdCashAmountA11y}
+              returnKeyType="done"
+            />
+
+            {(() => {
+              const entered = Number.parseFloat(collectedInput.replace(/[^0-9.]/g, ''));
+              const enteredPaise = Number.isFinite(entered) ? Math.round(entered * 100) : null;
+              if (enteredPaise === null || enteredPaise >= order.codAmountPaise) return null;
+              const shortBy = order.codAmountPaise - enteredPaise;
+              return (
+                <View style={styles.codShortfallBox}>
+                  <Text style={styles.codShortfallText}>
+                    {t.rdShortfallPrefix}
+                    {formatPaiseToINR(shortBy)}
+                    {t.rdShortfallSuffix}
+                  </Text>
+                  <Text style={styles.codFieldLabel}>{t.rdShortfallWhyLabel}</Text>
+                  {[
+                    { id: 'customer_short_cash', label: t.rdShortfallCustomerLess },
+                    { id: 'customer_refused_balance', label: t.rdShortfallCustomerRefused },
+                    { id: 'rider_accepted_partial', label: t.rdShortfallRiderAccepted },
+                    { id: 'other', label: t.rdShortfallOther },
+                  ].map((opt) => (
+                    <TouchableOpacity
+                      key={opt.id}
+                      style={styles.codReasonRow}
+                      onPress={() => setShortfallReason(opt.id)}
+                      accessibilityRole="radio"
+                      accessibilityLabel={opt.label}
+                      accessibilityState={{ checked: shortfallReason === opt.id }}
+                    >
+                      <Text style={styles.codReasonDot}>
+                        {shortfallReason === opt.id ? '●' : '○'}
+                      </Text>
+                      <Text style={styles.codReasonLabel}>{opt.label}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              );
+            })()}
           </View>
         ) : (
           <View style={styles.upiBanner}>
@@ -274,6 +376,7 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
               onPress={handleCompleteDelivery}
               disabled={submitting}
               accessibilityRole="button"
+              accessibilityLabel={t.rdVerifyOtpTitle}
             >
               {submitting ? (
                 <ActivityIndicator color={SURFACE_DARK.onSuccess} />
@@ -281,6 +384,29 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
                 <Text style={styles.ctaGreen56Text}>{t.rdVerifyOtpTitle}</Text>
               )}
             </TouchableOpacity>
+
+            {/*
+              * A rider who cannot hand over needs somewhere to put that fact. Until
+              * now the only options were "verify with a code I do not have" or
+              * silently abandon the order — which is exactly how an order ends up
+              * stuck in out_for_delivery forever, and how riders get blamed for
+              * RTOs they did not cause.
+              */}
+            {onReportFailure ? (
+              <TouchableOpacity
+                style={styles.failureBtn}
+                onPress={() => {
+                  setFailureSheetOpen(true);
+                  setValidationError(null);
+                }}
+                disabled={submitting}
+                accessibilityRole="button"
+                accessibilityLabel={t.rdCannotComplete}
+                accessibilityHint={t.rdCannotCompleteA11y}
+              >
+                <Text style={styles.failureBtnText}>{t.rdCannotComplete}</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
         ) : (
           <View style={styles.successBanner}>
@@ -288,10 +414,82 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
             <Text style={styles.successSub}>
               {isDemoHandover
                 ? 'Demo handover complete. Server OTP verification and earnings credit are coming.'
-                : 'Handover OTP verified. Earnings credited to your shift ledger.'}
+                : failureSheetWasSubmitted
+                  ? t.rdFailureReported
+                  : 'Handover OTP verified. Earnings credited to your shift ledger.'}
             </Text>
           </View>
         )}
+
+        {failureSheetOpen && !completed ? (
+          <View style={styles.failureSheet}>
+            <Text style={styles.sectionTitle}>{t.rdFailureTitle}</Text>
+            <Text style={styles.failureHint}>
+              {t.rdFailureHint}
+            </Text>
+
+            {[
+              { id: 'customer_unreachable', label: t.rdReasonUnreachable },
+              { id: 'customer_refused', label: t.rdReasonRefused },
+              { id: 'wrong_address', label: t.rdReasonWrongAddress },
+              { id: 'customer_requested_reschedule', label: t.rdReasonReschedule },
+              { id: 'merchant_stock_unavailable', label: t.rdReasonOutOfStock },
+              { id: 'merchant_preparation_failure', label: t.rdReasonPrepFailed },
+              { id: 'rider_failed_to_attempt', label: t.rdReasonOwnAttempt },
+              { id: 'vehicle_breakdown', label: t.rdReasonVehicle },
+              { id: 'technical_failure', label: t.rdReasonTechnical },
+              { id: 'other_verified_operational', label: t.rdReasonOther },
+            ].map((opt) => (
+              <TouchableOpacity
+                key={opt.id}
+                style={styles.codReasonRow}
+                onPress={() => setFailureReason(opt.id)}
+                accessibilityRole="radio"
+                accessibilityLabel={opt.label}
+                accessibilityState={{ checked: failureReason === opt.id }}
+              >
+                <Text style={styles.codReasonDot}>{failureReason === opt.id ? '●' : '○'}</Text>
+                <Text style={styles.codReasonLabel}>{opt.label}</Text>
+              </TouchableOpacity>
+            ))}
+
+            <TextInput
+              style={styles.failureDetailInput}
+              value={failureDetail}
+              onChangeText={setFailureDetail}
+              placeholder={t.rdFailureDetailPlaceholder}
+              placeholderTextColor={SURFACE_DARK.textMuted}
+              multiline
+              maxLength={500}
+              accessibilityLabel={t.rdFailureDetailA11y}
+            />
+
+            {validationError ? <Text style={styles.errorText}>{validationError}</Text> : null}
+
+            <TouchableOpacity
+              style={styles.ctaGreen56}
+              onPress={handleReportFailure}
+              disabled={submitting}
+              accessibilityRole="button"
+              accessibilityLabel={t.rdFailureSubmit}
+            >
+              {submitting ? (
+                <ActivityIndicator color={SURFACE_DARK.onSuccess} />
+              ) : (
+                <Text style={styles.ctaGreen56Text}>{t.rdFailureSubmit}</Text>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.failureBtn}
+              onPress={() => setFailureSheetOpen(false)}
+              accessibilityRole="button"
+              accessibilityLabel={t.rdFailureCancel}
+            >
+              <Text style={styles.failureBtnText}>{t.rdFailureCancel}</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
 
         {/* Earnings Summary */}
         <View style={styles.earningsCard}>
@@ -316,7 +514,10 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
           <View style={styles.lineRow}>
             <Text style={styles.lineLabel}>Shift Earnings (Incl. this order)</Text>
             <Text style={styles.lineValue}>
-              {formatPaiseToINR(order.shiftTotalEarningsPaise + (completed ? orderEarningPaise : 0))}
+              {formatPaiseToINR(
+                order.shiftTotalEarningsPaise +
+                  (completed && !failureSheetWasSubmitted ? orderEarningPaise : 0)
+              )}
             </Text>
           </View>
           <View style={styles.lineRow}>
@@ -324,7 +525,9 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
             <Text style={styles.codCashValue}>
               {formatPaiseToINR(
                 order.shiftCodCashInHandPaise +
-                  (completed && order.paymentMode === 'COD' ? order.codAmountPaise : 0)
+                  (completed && !failureSheetWasSubmitted && order.paymentMode === 'COD'
+                    ? order.codAmountPaise
+                    : 0)
               )}
             </Text>
           </View>
@@ -344,185 +547,6 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: SURFACE_DARK.background },
-  container: { padding: SPACING.screenPadding, gap: SPACING.lg, paddingBottom: SPACING.xxl },
-  backChip: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(18,20,22,0.10)', marginRight: 8 },
-  headerCard: {
-    backgroundColor: SURFACE_DARK.surface1,
-    borderRadius: RADII.lg,
-    padding: SPACING.lg,
-    borderWidth: 1,
-    borderColor: SURFACE_DARK.border,
-    gap: SPACING.xs,
-  },
-  eyebrow: { ...TYPOGRAPHY.captionMin, color: BRAND_COLORS.goldenYellow },
-  orderCode: {
-    ...TYPOGRAPHY.headlineLg,
-    color: SURFACE_DARK.textPrimary,
-    fontVariant: ['tabular-nums'],
-  },
-  localityText: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary },
-  codCard: {
-    backgroundColor: STATUS_COLORS.warningBgDark,
-    borderRadius: RADII.lg,
-    padding: SPACING.lg,
-    borderWidth: 1,
-    borderColor: STATUS_COLORS.warningBright,
-    gap: SPACING.md,
-  },
-  codEyebrow: { ...TYPOGRAPHY.labelMd, color: STATUS_COLORS.warningBright },
-  codAmount: {
-    ...TYPOGRAPHY.displayLg,
-    color: SURFACE_DARK.textPrimary,
-    fontVariant: ['tabular-nums'],
-  },
-  codCheckBtn: {
-    minHeight: TOUCH_TARGETS.riderActionHeight,
-    borderRadius: RADII.md,
-    backgroundColor: SURFACE_DARK.surface2,
-    borderWidth: 1,
-    borderColor: SURFACE_DARK.borderStrong,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: SPACING.md,
-    gap: SPACING.md,
-  },
-  codCheckBtnConfirmed: {
-    borderColor: BRAND_COLORS.electricGreen,
-    backgroundColor: STATUS_COLORS.successBgDark,
-  },
-  checkboxSquare: {
-    width: 24,
-    height: 24,
-    borderRadius: RADII.xs,
-    borderWidth: 2,
-    borderColor: SURFACE_DARK.textSecondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkboxSquareChecked: {
-    backgroundColor: BRAND_COLORS.electricGreen,
-    borderColor: BRAND_COLORS.electricGreen,
-  },
-  checkboxTick: { ...TYPOGRAPHY.labelMd, color: BRAND_COLORS.pureWhite },
-  codCheckLabel: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.textPrimary, flex: 1 },
-  upiBanner: {
-    backgroundColor: STATUS_COLORS.successBgDark,
-    borderRadius: RADII.md,
-    padding: SPACING.md,
-    borderWidth: 1,
-    borderColor: BRAND_COLORS.electricGreen,
-    alignItems: 'center',
-  },
-  upiBannerText: { ...TYPOGRAPHY.labelMd, color: BRAND_COLORS.electricGreenLight },
-  otpCard: {
-    backgroundColor: SURFACE_DARK.surface1,
-    borderRadius: RADII.lg,
-    padding: SPACING.lg,
-    borderWidth: 1,
-    borderColor: SURFACE_DARK.border,
-    gap: SPACING.md,
-  },
-  sectionTitle: { ...TYPOGRAPHY.titleMd, color: SURFACE_DARK.textPrimary },
-  otpHint: { ...TYPOGRAPHY.bodySm, color: SURFACE_DARK.textMuted },
-  otpBoxesRow: { flexDirection: 'row', justifyContent: 'space-between', gap: SPACING.md },
-  otpDigitBox: {
-    flex: 1,
-    height: TOUCH_TARGETS.riderActionHeight,
-    borderRadius: RADII.md,
-    backgroundColor: SURFACE_DARK.surface2,
-    borderWidth: 1,
-    borderColor: SURFACE_DARK.borderStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  otpDigitBoxFilled: { borderColor: BRAND_COLORS.goldenYellow },
-  otpDigitText: {
-    ...TYPOGRAPHY.headlineLg,
-    color: SURFACE_DARK.textPrimary,
-    fontVariant: ['tabular-nums'],
-  },
-  otpInput: {
-    minHeight: TOUCH_TARGETS.recommendedSize,
-    borderRadius: RADII.md,
-    backgroundColor: SURFACE_DARK.surface2,
-    borderWidth: 1,
-    borderColor: SURFACE_DARK.borderStrong,
-    paddingHorizontal: SPACING.md,
-    color: SURFACE_DARK.textPrimary,
-    ...TYPOGRAPHY.titleMd,
-    fontVariant: ['tabular-nums'],
-    textAlign: 'center',
-  },
-  errorText: { ...TYPOGRAPHY.bodySm, color: STATUS_COLORS.errorBright },
-  ctaGreen56: {
-    minHeight: TOUCH_TARGETS.riderActionHeight,
-    borderRadius: RADII.md,
-    backgroundColor: BRAND_COLORS.electricGreen,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: SPACING.lg,
-  },
-  ctaGreen56Text: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.onSuccess },
-  ctaPrimary56: {
-    minHeight: TOUCH_TARGETS.riderActionHeight,
-    borderRadius: RADII.md,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: SPACING.lg,
-  },
-  ctaPrimary56Text: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.onPrimary },
-  successBanner: {
-    backgroundColor: STATUS_COLORS.successBgDark,
-    borderRadius: RADII.lg,
-    padding: SPACING.lg,
-    borderWidth: 1,
-    borderColor: BRAND_COLORS.electricGreen,
-    gap: SPACING.xs,
-  },
-  successTitle: { ...TYPOGRAPHY.headlineMd, color: BRAND_COLORS.electricGreenLight },
-  successSub: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textPrimary },
-  earningsCard: {
-    backgroundColor: SURFACE_DARK.surface1,
-    borderRadius: RADII.lg,
-    padding: SPACING.lg,
-    borderWidth: 1,
-    borderColor: SURFACE_DARK.border,
-    gap: SPACING.sm,
-  },
-  lineRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  lineLabel: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary },
-  lineValue: {
-    ...TYPOGRAPHY.bodyMd,
-    color: SURFACE_DARK.textPrimary,
-    fontVariant: ['tabular-nums'],
-  },
-  divider: { height: 1, backgroundColor: SURFACE_DARK.border, marginVertical: SPACING.xs },
-  totalLabel: { ...TYPOGRAPHY.titleMd, color: SURFACE_DARK.textPrimary },
-  totalValue: {
-    ...TYPOGRAPHY.titleMd,
-    color: BRAND_COLORS.goldenYellow,
-    fontVariant: ['tabular-nums'],
-  },
-  codCashValue: {
-    ...TYPOGRAPHY.labelLg,
-    color: STATUS_COLORS.warningBright,
-    fontVariant: ['tabular-nums'],
-  },
-  stateContainer: {
-    flex: 1,
-    padding: SPACING.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.md,
-  },
-  stateTitle: { ...TYPOGRAPHY.headlineMd, color: SURFACE_DARK.textPrimary, textAlign: 'center' },
-  stateBody: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary, textAlign: 'center' },
-  skeletonWrap: { padding: SPACING.screenPadding, gap: SPACING.md },
-  skeletonCard: { height: 160, borderRadius: RADII.lg, backgroundColor: SURFACE_DARK.surface2 },
-});
 
 /**
  * The screen the navigator mounts.
@@ -570,9 +594,13 @@ export const RiderDeliveryOtpScreen: React.FC<{ onFinishHandover?: () => void }>
         task.loading ? 'loading' : task.error !== null ? 'error' : assignment === null ? 'empty' : 'ready'
       }
       order={context}
-      onVerifyOtp={async (orderId, otp, codConfirmed) => {
-        const result = await handover.verify(orderId, otp, codConfirmed, assignment?.codAmountPaise ?? 0);
+      onVerifyOtp={async (orderId, otp, collectedPaise, shortfallReason) => {
+        const result = await handover.verify(orderId, otp, collectedPaise, shortfallReason);
         // Pass the server's own message through: `ok` first, then the reason.
+        return result.ok ? true : (result.message ?? false);
+      }}
+      onReportFailure={async (orderId, reason, detail) => {
+        const result = await handover.reportFailure(orderId, reason, detail);
         return result.ok ? true : (result.message ?? false);
       }}
       onFinishHandover={onFinishHandover}

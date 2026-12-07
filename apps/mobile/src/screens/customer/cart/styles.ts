@@ -11,6 +11,7 @@ import {
   BRAND_COLORS,
   RADII,
   SPACING,
+  SURFACE_CREAM,
   TOUCH_TARGETS,
   TYPOGRAPHY
 } from '@zaff-it/shared/tokens';
@@ -281,6 +282,72 @@ export const styles = StyleSheet.create({
   },
   paymentTextWrap: {
     flex: 1,
+  },
+  paymentOptionDisabled: {
+    opacity: 0.55,
+  },
+  appealBackdrop: {
+    flex: 1,
+    backgroundColor: SURFACE_CREAM.overlayScrim,
+    justifyContent: 'center',
+    padding: SPACING.lg,
+  },
+  appealCard: {
+    borderRadius: RADII.lg,
+    padding: SPACING.lg,
+    gap: SPACING.sm,
+  },
+  appealTitle: {
+    fontSize: TYPOGRAPHY.headlineMd.fontSize,
+    fontWeight: '800',
+  },
+  appealBody: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    lineHeight: 20,
+  },
+  appealInput: {
+    borderRadius: RADII.md,
+    minHeight: 96,
+    padding: SPACING.md,
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    textAlignVertical: 'top',
+  },
+  appealFeedback: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    lineHeight: 20,
+  },
+  appealSubmit: {
+    alignItems: 'center',
+    backgroundColor: BRAND_COLORS.goldenYellow,
+    borderRadius: RADII.md,
+    justifyContent: 'center',
+    minHeight: TOUCH_TARGETS.primaryCtaHeight,
+  },
+  appealSubmitBusy: {
+    opacity: 0.6,
+  },
+  appealSubmitText: {
+    color: SURFACE_CREAM.onPrimary,
+    fontSize: TYPOGRAPHY.labelLg.fontSize,
+    fontWeight: '800',
+  },
+  appealCancel: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 44,
+  },
+  appealCancelText: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    textDecorationLine: 'underline',
+  },
+  codAppealRow: {
+    minHeight: TOUCH_TARGETS.primaryCtaHeight,
+    justifyContent: 'center',
+    paddingTop: SPACING.sm,
+  },
+  codAppealText: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    textDecorationLine: 'underline',
   },
   paymentTitle: {
     fontSize: TYPOGRAPHY.labelLg.fontSize,

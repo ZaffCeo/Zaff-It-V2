@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   BRAND_COLORS,
   RADII,
@@ -30,6 +30,8 @@ import {
   StatusChip,
   type ChromeMode,
 } from '@/components/Chrome';
+import { formatPaise } from '@zaff-it/shared/money';
+import { getTranslation } from '@/i18n';
 
 type ZoneRow = {
   id: string;
@@ -55,6 +57,7 @@ const fmtTime = (t: string | null): string => {
 export const AdminZonesScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const colorScheme = useAppStore((s) => s.colorScheme);
+  const t = getTranslation(useAppStore((s) => s.language));
   const mode: ChromeMode = colorScheme;
   const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
 
@@ -101,6 +104,8 @@ export const AdminZonesScreen: React.FC = () => {
         {load === 'error' ? (
           <Pressable
             onPress={() => void loadData()}
+            accessibilityRole="button"
+            accessibilityLabel={t.a11yRetryZones}
             style={[styles.retryBox, { backgroundColor: surface.surface1, borderColor: surface.border }]}
           >
             <Ionicons name="refresh" size={18} color={BRAND_COLORS.goldenYellow} />
@@ -144,7 +149,7 @@ export const AdminZonesScreen: React.FC = () => {
                 <Text style={[styles.zoneStatValue, { color: surface.textPrimary }]}>
                   {z.base_delivery_fee_paise === null
                     ? '—'
-                    : `₹${(z.base_delivery_fee_paise / 100).toFixed(0)}`}
+                    : formatPaise(z.base_delivery_fee_paise)}
                 </Text>
                 <Text style={[styles.zoneStatLabel, { color: surface.textMuted }]}>base fee</Text>
               </View>
@@ -152,7 +157,7 @@ export const AdminZonesScreen: React.FC = () => {
                 <Text style={[styles.zoneStatValue, { color: surface.textPrimary }]}>
                   {z.free_delivery_threshold_paise === null
                     ? '—'
-                    : `₹${(z.free_delivery_threshold_paise / 100).toFixed(0)}`}
+                    : formatPaise(z.free_delivery_threshold_paise)}
                 </Text>
                 <Text style={[styles.zoneStatLabel, { color: surface.textMuted }]}>free above</Text>
               </View>

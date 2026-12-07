@@ -43,8 +43,14 @@ export function useRiderHandover(): {
   verify: (
     orderId: string,
     otp: string,
-    codConfirmed: boolean,
-    codAmountPaise: number,
+    /** Cash actually collected, in paise. `null` for prepaid / no collection. */
+    collectedPaise: number | null,
+    shortfallReason?: string,
+  ) => Promise<HandoverResult>;
+  reportFailure: (
+    orderId: string,
+    reason: string,
+    detail?: string,
   ) => Promise<HandoverResult>;
 } {
   const t = getTranslation(useAppStore((st) => st.language));
@@ -54,8 +60,8 @@ export function useRiderHandover(): {
     async (
       orderId: string,
       otp: string,
-      codConfirmed: boolean,
-      codAmountPaise: number,
+      collectedPaise: number | null,
+      shortfallReason?: string,
     ): Promise<HandoverResult> => {
       if (!isSupabaseConfigured()) {
         return {
@@ -83,8 +89,17 @@ export function useRiderHandover(): {
             action: 'delivered',
             order_id: orderId,
             otp,
-            ...(codConfirmed
-              ? { cod_cash_collected: true, cash_collected_paise: codAmountPaise }
+            /*
+             * The amount the rider states, not a boolean assertion of "full amount".
+             * The server validates it against `orders.total_paise` (immutable since
+             * migration 081) and records any difference as a shortfall instead of
+             * rejecting the delivery.
+             */
+            ...(collectedPaise !== null
+              ? {
+                  cash_collected_paise: collectedPaise,
+                  ...(shortfallReason ? { shortfall_reason: shortfallReason } : {}),
+                }
               : {}),
           }),
         });
@@ -119,5 +134,68 @@ export function useRiderHandover(): {
     [t],
   );
 
-  return { busy, verify };
+  const reportFailure = useCallback(
+    async (orderId: string, reason: string, detail?: string): Promise<HandoverResult> => {
+      if (!isSupabaseConfigured()) {
+        return { ok: false, message: t.rhNoBackend, cashCollectedPaise: null };
+      }
+
+      setBusy(true);
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData.session?.access_token ?? '';
+        if (token === '') {
+          return { ok: false, message: t.rhSessionExpired, cashCollectedPaise: null };
+        }
+
+        const res = await fetch(`${SUPABASE_FUNCTIONS_URL}/order-lifecycle`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            action: 'record_failure',
+            order_id: orderId,
+            reason,
+            ...(detail ? { detail } : {}),
+          }),
+        });
+
+        const json = (await res.json()) as {
+          order_status?: string;
+          outcome?: string;
+          error?: { message?: string };
+        };
+
+        if (!res.ok) {
+          return {
+            ok: false,
+            message: json.error?.message ?? t.rhNetworkError,
+            cashCollectedPaise: null,
+          };
+        }
+
+        /*
+         * The database decides whether this ends the order or re-arms it for a
+         * retry, and that decision is shown to the rider verbatim. A rider should
+         * never have to guess whether they are done with an order.
+         */
+        return {
+          ok: true,
+          message:
+            json.outcome === 'retry_scheduled'
+              ? 'Reported. The order is back with the shop for another attempt.'
+              : json.outcome === 'returned_to_merchant'
+                ? 'Reported. The order is being returned to the shop.'
+                : 'Reported. The office will follow up.',
+          cashCollectedPaise: null,
+        };
+      } catch {
+        return { ok: false, message: t.rhNetworkError, cashCollectedPaise: null };
+      } finally {
+        setBusy(false);
+      }
+    },
+    [t],
+  );
+
+  return { busy, verify, reportFailure };
 }

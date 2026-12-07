@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -17,6 +17,7 @@ import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tok
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { formatPaise } from '@zaff-it/shared/money';
 
 type ProStatus = {
   customer_pro_active: boolean;
@@ -223,7 +224,7 @@ export const VipConciergeScreen: React.FC = () => {
               <Text style={styles.joinBtnText}>
                 Join VIP
                 {status?.next_price_paise
-                  ? ` — ₹${Math.round(status.next_price_paise / 100)}`
+                  ? ` — ${formatPaise(status.next_price_paise)}`
                   : ''}
               </Text>
               <Ionicons name="arrow-forward" size={14} color={BRAND_COLORS.charcoalBlack} />

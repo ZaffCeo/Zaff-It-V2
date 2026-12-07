@@ -11,22 +11,11 @@
  * review bonus, referral bonus).
  */
 import React, { useMemo, useRef, useState } from 'react';
-import {
-  Linking,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  View,
-  Image,
-  Animated,
-  Dimensions,
-} from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, View, Image, Animated, Dimensions, type ScrollViewInstance } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -61,6 +50,7 @@ import {
   coinsShort,
   type LedgerEntry,
 } from './walletRewards';
+import { formatINR, coinsToPaise } from '@zaff-it/shared/money';
 
 export const WalletScreen: React.FC = () => {
   const navigation =
@@ -76,6 +66,7 @@ export const WalletScreen: React.FC = () => {
   const isGuest = userId === null;
 
   const [balance, setBalance] = useState(isGuest ? 0 : 425);
+  const cashValueINR = formatINR(coinsToPaise(balance)); // 10 coins = ₹1
   // Wave 17: lifetime EARNED coins drive tiers (redeem must not demote you);
   // spendable `balance` only drives what can still be redeemed.
   const [lifetime, setLifetime] = useState(isGuest ? 0 : 425);
@@ -107,7 +98,7 @@ export const WalletScreen: React.FC = () => {
   const [bazaarFilter, setBazaarFilter] = useState<'all' | 'flat' | 'free' | 'vip'>('all');
   const [autoApply, setAutoApply] = useState(true);
   const [first500Claiming, setFirst500Claiming] = useState(false);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const bazaarYRef = useRef(0);
   const faqYRef = useRef(0);
 
@@ -512,9 +503,7 @@ export const WalletScreen: React.FC = () => {
               <Text style={styles.heroBalance}>
                 {balance} <Text style={styles.heroBalanceUnit}>Coins</Text>
               </Text>
-              <Text style={styles.heroSub}>
-                = ₹{Math.floor(balance / 10)}.00 Instant Checkout Cash
-              </Text>
+              <Text style={styles.heroSub}>= {cashValueINR} Instant Checkout Cash</Text>
             </View>
             <Image
               source={require('../../../../assets/zaffcoin-v2.png')}
@@ -557,7 +546,7 @@ export const WalletScreen: React.FC = () => {
               style={({ pressed }) => [styles.heroBtnDark, { opacity: pressed ? 0.9 : 1 }]}
             >
               <Ionicons name="bag-handle" size={15} color={BRAND_COLORS.goldenYellow} />
-              <Text style={styles.heroBtnDarkText}>Redeem (₹{Math.floor(balance / 10)})</Text>
+              <Text style={styles.heroBtnDarkText}>Redeem ({cashValueINR})</Text>
             </Pressable>
             <Pressable
               onPress={() => {

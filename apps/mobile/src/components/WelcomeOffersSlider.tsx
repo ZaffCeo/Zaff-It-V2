@@ -13,8 +13,9 @@ import {
   type AppStateStatus,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewInstance,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { Text } from '@/components/LocalizedText';
 import { LocalLottie } from '@/components/LocalLottie';
@@ -28,6 +29,7 @@ import {
   meetsWelcomeThreshold,
   type WelcomeOfferId,
 } from './welcomeOffersConfig';
+import { formatPaise } from '@zaff-it/shared/money';
 
 /**
  * Welcome offer slider.
@@ -100,16 +102,17 @@ const CARD_BORDER_WIDTH = 2;
 const SLIDE_GUTTER = 0;
 
 /**
- * Render paise as the rupee figure the posters print, without importing the
- * app's locale-aware formatter.
+ * Render paise as the figure the offer posters print.
  *
- * The slider is presentational and receives everything else as props; this is
- * the one number it needs to print itself, and it is always a round rupee
- * amount (3000 / 49900), so a plain `₹` + integer is exact rather than merely
- * close.
+ * This used to be `Math.round(paise / 100)`, justified by a comment claiming the
+ * slider only ever receives round rupee amounts (3000 / 49900). It was one of the
+ * five divergent formatters, and the assumption was load-bearing in the worst
+ * way: a ₹99.50 offer rendered as ₹100, so the chip promised a rupee more than
+ * the backend would apply. `formatPaise` never rounds — ₹99.50 stays ₹99.50, and
+ * ₹49,900 still shows as ₹499 with grouping.
  */
 function formatShort(paise: number): string {
-  return `₹${Math.round(paise / 100).toLocaleString('en-IN')}`;
+  return formatPaise(paise);
 }
 
 /**
@@ -133,7 +136,7 @@ export function WelcomeOffersSlider({
   const { width: windowWidth } = useWindowDimensions();
   /* Every word in this slider is customer copy — rules, status tags, the lot. */
   const t = getTranslation(useAppStore((st) => st.language));
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   const [index, setIndex] = useState(0);
   const [reduceMotion, setReduceMotion] = useState(false);

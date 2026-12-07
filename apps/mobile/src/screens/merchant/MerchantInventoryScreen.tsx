@@ -27,6 +27,7 @@ export type InventoryLoadState = 'ready' | 'loading' | 'empty' | 'error';
 // Shared with the data layer (features -> screens would be a cycle).
 export type { StockFilter, StoreProductItem } from '@/features/merchant/types';
 import type { StockFilter, StoreProductItem } from '@/features/merchant/types';
+import { formatPaise } from '@zaff-it/shared/money';
 
 export interface MerchantInventoryScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -39,17 +40,7 @@ export interface MerchantInventoryScreenProps {
 
 
 function formatPaiseToINR(paise: number): string {
-  const rupees = paise / 100;
-  try {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    }).format(rupees);
-  } catch {
-    return `₹${rupees.toFixed(2)}`;
-  }
+  return formatPaise(paise);
 }
 
 /**
