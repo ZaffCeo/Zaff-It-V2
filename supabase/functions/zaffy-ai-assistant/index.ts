@@ -1564,20 +1564,30 @@ async function runChat(
       if (!conv) convId = null;
     }
     if (!convId) {
-      const { data: created } = await ctx.user
+      const { data: created, error: convError } = await ctx.user
         .from('zaffy_conversations')
         .insert({ user_id: ctx.userId!, title: query.slice(0, 60), language: locale })
         .select('id')
         .single();
-      convId = (created as Json).id as string;
+      /*
+       * Guarded, not assumed. This insert is the first write of a signed-in
+       * chat and it is the only one made with the caller's own token, so it is
+       * the one RLS can refuse. Reading `.id` off a null row threw a TypeError
+       * that surfaced as an opaque 500 — the whole chat died because a
+       * conversation could not be titled. Losing the conversation instead
+       * degrades to an ephemeral reply, which is what anonymous users get.
+       */
+      convId = !convError && created ? String((created as Json).id) : null;
     }
-    const { data: msgs } = await ctx.user
-      .from('zaffy_messages')
-      .select('role, content')
-      .eq('conversation_id', convId!)
-      .order('created_at', { ascending: false })
-      .limit(CFG.maxContextMessages);
-    history = (msgs ?? []).reverse().map((m: Json) => ({ role: m.role as ChatTurn['role'], content: String(m.content) })).filter((m) => m.role === 'user' || m.role === 'assistant');
+    if (convId) {
+      const { data: msgs } = await ctx.user
+        .from('zaffy_messages')
+        .select('role, content')
+        .eq('conversation_id', convId)
+        .order('created_at', { ascending: false })
+        .limit(CFG.maxContextMessages);
+      history = (msgs ?? []).reverse().map((m: Json) => ({ role: m.role as ChatTurn['role'], content: String(m.content) })).filter((m) => m.role === 'user' || m.role === 'assistant');
+    }
   }
 
   // 2. Memories (approved only, memory_enabled respected)

@@ -87,3 +87,15 @@ test('migration 078 sanitises instead of refusing, and keeps the length cap', ()
     'the charset guard that caused the outage must not survive in 078',
   );
 });
+
+test('a refused conversation insert degrades to an ephemeral reply, never a 500', () => {
+  /* The conversation insert is the only write made with the caller's token, so
+   * it is the only one RLS can refuse. Unwrapping `.single()` without checking
+   * the error turned that into a TypeError read off null. */
+  const start = fnSource.indexOf('// 1. Conversation (user mode persists; anon is ephemeral)');
+  assert.ok(start > 0, 'conversation bootstrap block must be findable');
+  const block = fnSource.slice(start, start + 2400);
+  assert.match(block, /const \{ data: created, error: convError \}/);
+  assert.match(block, /convId = !convError && created \? String\(\(created as Json\)\.id\) : null/);
+  assert.match(block, /if \(convId\) \{\s*\n\s*const \{ data: msgs \}/);
+});
