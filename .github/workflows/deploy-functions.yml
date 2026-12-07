@@ -63,17 +63,28 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The secret reaches the step through env, not through `${{ }}` in the
+      # script: an expression that expands to "" is invisible in a log, and the
+      # difference between "not set" and "set but wrong" is the whole diagnostic.
+      # An env var that is set-but-empty is still distinguishable from unset.
       - name: Check credentials
         id: creds
+        env:
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
-          if [ -z "${{ secrets.SUPABASE_ACCESS_TOKEN }}" ]; then
+          if [ -z "${TOKEN:-}" ]; then
             # A skipped deploy that reports success is the failure mode this
             # repository has already paid for twice (see deploy-web.yml). Red.
-            echo "::error::SUPABASE_ACCESS_TOKEN is not set — functions cannot be deployed."
-            echo "Add it under Settings → Secrets and variables → Actions."
+            echo "::error::SUPABASE_ACCESS_TOKEN is empty or does not exist for this repository."
+            echo "Add it at Settings → Secrets and variables → Actions → Secrets →"
+            echo "New repository secret, named exactly SUPABASE_ACCESS_TOKEN."
+            echo "A token in 'Environment secrets' or 'Dependabot secrets' does NOT reach this job."
             exit 1
           fi
-          echo "ready=true" >> "$GITHUB_OUTPUT"
+          case "$TOKEN" in
+            sbp_*) echo "Token found (prefix sbp_, length ${#TOKEN})." ;;
+            *) echo "::warning::SUPABASE_ACCESS_TOKEN does not start with sbp_ — that is what Supabase personal access tokens look like. Continuing anyway; a wrong token fails at the deploy step with a 401." ;;
+          esac
 
       - uses: supabase/setup-cli@v1
         with:
@@ -106,6 +117,38 @@ jobs:
           fi
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "Deploying to project ${ref}."
+
+      # Prove the token works BEFORE deploying 15 functions. Without this, a
+      # revoked or mistyped token surfaces as fifteen identical 401s and the log
+      # never says which of the two it was.
+      - name: Verify token
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ steps.target.outputs.ref }}
+        run: |
+          set -euo pipefail
+          status=$(curl -s -o /tmp/projects.json -w '%{http_code}' \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            https://api.supabase.com/v1/projects || true)
+          echo "Management API answered HTTP $status"
+          if [ "$status" = "401" ]; then
+            echo "::error::The token is valid in shape but Supabase rejected it (401)."
+            echo "It was probably revoked, or it was copied with a missing character."
+            echo "Generate a new one at https://supabase.com/dashboard/account/tokens"
+            exit 1
+          fi
+          if [ "$status" != "200" ]; then
+            echo "::error::Could not reach the Supabase management API (HTTP $status)."
+            echo "This is not a token problem — the runner could not talk to api.supabase.com."
+            exit 1
+          fi
+          if grep -q "$PROJECT_REF" /tmp/projects.json; then
+            echo "Token can see project $PROJECT_REF."
+          else
+            echo "::error::The token works but cannot see project $PROJECT_REF."
+            echo "Check that the token's account is a member of the organisation that owns it."
+            exit 1
+          fi
 
       - name: Deploy
         env:
