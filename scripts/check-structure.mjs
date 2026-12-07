@@ -236,7 +236,7 @@ const HEX_BUDGET = {
   'core/cart/components/StickyCartPill.tsx': 12,
   'core/navigation/components/TabBarItem.tsx': 8,
   'core/navigation/components/ZaffDisc.tsx': 5,
-  'core/navigation/docks/StaffDock.tsx': 4,
+  'core/navigation/docks/StaffDock.tsx': 2,
   'features/catalogue/categoryTiles.ts': 3,
   'features/home/components/HomeHeader.tsx': 8,
   'features/home/homeStyles.ts': 1, // pass 13: 69 dead style keys removed (10 -> 1 literal)

@@ -34,6 +34,7 @@ import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { useIndicFonts } from '@/i18n/fonts';
 import { configureDotLottieWasm } from '@/core/platform/dotlottieWasm';
 import { ErrorBoundary, installGlobalErrorHooks } from '@/components/ErrorBoundary';
+import { useHeldRoles } from '@/features/persona/useHeldRoles';
 
 export default function App(): React.JSX.Element {
   // One-time load of the bundled Devanagari face (web: CSS @font-face, native: expo-font).
@@ -63,6 +64,16 @@ export default function App(): React.JSX.Element {
 
   const colorScheme = useAppStore((s) => s.colorScheme);
   const setSession = useAppStore((s) => s.setSession);
+
+  /*
+   * Which personas this person may use, straight from `public.my_roles()`.
+   *
+   * Mounted at the shell rather than inside a screen so it runs for every
+   * variant and every route: the seller console's door is decided by this
+   * answer, and a screen-level fetch would leave the door shut until the user
+   * happened to open the right screen.
+   */
+  useHeldRoles();
 
   useEffect(() => {
     let isMounted = true;

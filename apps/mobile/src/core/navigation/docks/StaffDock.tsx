@@ -62,7 +62,6 @@ import {
   BRAND_COLORS,
   ELEVATION,
   RADII,
-  SURFACE_DARK,
   SURFACE_LIGHT,
 } from '@zaff-it/shared/tokens';
 
@@ -572,12 +571,24 @@ export const StaffDock: React.FC<BottomTabBarProps> = ({
   const reduced = usePrefersReducedMotion();
   const { width } = useWindowDimensions();
 
-  const activeRouteName = state.routes[state.index].name;
-  // Merchant / Rider / Admin consoles are dark surfaces; customer is light.
-  const isDark = /^(Merchant|Rider|Admin)/.test(activeRouteName);
-  const surface = isDark ? SURFACE_DARK : SURFACE_LIGHT;
-
-  const tint = isDark ? BRAND_COLORS.goldenYellow : BRAND_COLORS.charcoalBlack;
+  /*
+   * One ground for the whole app.
+   *
+   * This used to infer the surface from the route name — `/^(Merchant|Rider|Admin)/`
+   * meant a dark dock, everything else light. That worked while the consoles
+   * were separate apps that each owned a dark page. Now the Business tab lives
+   * *inside* the customer app, so the same person crosses from a cream Home to a
+   * cream Business tab and back; a dock that flipped to dark halfway through
+   * would read as a different app, which is the opposite of the intent.
+   *
+   * The regex is deleted rather than kept as a constant `false`: a rule that can
+   * never fire is a comment, and the next person to add a `Merchant*` route
+   * would inherit a surprise. If a genuinely dark page ever arrives it gets an
+   * explicit `tone` prop, at the screen that owns the colour — the same
+   * reasoning as `CustomerApp`'s `DARK_TABS`.
+   */
+  const surface = SURFACE_LIGHT;
+  const tint = BRAND_COLORS.charcoalBlack;
   const muted = surface.textMuted;
 
   // Keep the capsule inside a sane max width on tablets / landscape.
@@ -657,11 +668,7 @@ export const StaffDock: React.FC<BottomTabBarProps> = ({
         {/* Capsule. Blur only where it is cheap and safe. */}
         <View style={[styles.capsule, { borderColor: surface.border }]}>
           <LinearGradient
-            colors={
-              isDark
-                ? ['#1B1E22', '#23272C']
-                : ['rgba(255,255,255,0.97)', 'rgba(248,250,252,0.94)']
-            }
+            colors={['rgba(255,255,255,0.97)', 'rgba(248,250,252,0.94)']}
             start={{ x: 0.5, y: 0 }}
             end={{ x: 0.5, y: 1 }}
             style={styles.capsuleSurface}

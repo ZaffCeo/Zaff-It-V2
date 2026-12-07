@@ -72,9 +72,15 @@ export const AccountComplianceScreen: React.FC = () => {
   const bottomBarHeight = useBottomBarHeight();
   const phone = useAppStore((s) => s.phone);
   const userId = useAppStore((s) => s.userId);
-  const role = useAppStore((s) => s.role);
+  /*
+   * The persona currently being looked at, plus the server's answer for which
+   * ones exist. The screen used to pass the JWT `role` here — a value nothing
+   * writes — so the workspace could never agree with reality.
+   */
+  const activePersona = useAppStore((s) => s.activePersona);
+  const heldPersonas = useAppStore((s) => s.roles);
   const setLanguage = useAppStore((s) => s.setLanguage);
-  const setRole = useAppStore((s) => s.setRole);
+  const setActivePersona = useAppStore((s) => s.setActivePersona);
   const signOutReset = useAppStore((s) => s.signOutReset);
   const t = getTranslation(language);
   const mode: ChromeMode = 'light'; // W29: customer surfaces = light-cream
@@ -86,8 +92,6 @@ export const AccountComplianceScreen: React.FC = () => {
   const [deleteDone, setDeleteDone] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Persona workspace — earned roles only (037: my_roles + register_as_merchant)
-  const [myRoles, setMyRoles] = useState<string[]>([]);
   const [myMerchantName, setMyMerchantName] = useState<string | null>(null);
   const [myStore, setMyStore] = useState<{
     name: string;
@@ -232,14 +236,14 @@ export const AccountComplianceScreen: React.FC = () => {
     void loadProfileData();
   }, [loadProfileData]);
 
-  // Persona workspace: earned roles + merchant persona (037 RPCs)
+  // Merchant display data (business name, store hours) for the persona cards.
   useEffect(() => {
     if (!isSupabaseConfigured() || userId === null) return;
     void (async () => {
-      const { data: rolesData } = await supabase.rpc('my_roles');
-      if (Array.isArray(rolesData)) {
-        setMyRoles(rolesData.map((r) => String((r as Record<string, unknown>).role ?? '')));
-      }
+      /* Roles are no longer fetched here: `useHeldRoles` (App shell) owns that
+       * answer for the whole app. A second `my_roles()` call was a second source
+       * of truth that could disagree with the tab bar right after a grant.
+       * What stays is merchant *display* data — business name, store hours. */
       const { data: mRows } = await supabase
         .from('merchants')
         .select('id, business_name')
@@ -535,7 +539,7 @@ export const AccountComplianceScreen: React.FC = () => {
                   ]}
                 >
                   <Text style={[styles.heroChipText, { color: surface.textSecondary }]}>
-                    {role.toUpperCase()}
+                    {activePersona.toUpperCase()}
                   </Text>
                 </View>
               </View>
@@ -840,16 +844,16 @@ export const AccountComplianceScreen: React.FC = () => {
         <PersonaWorkspace
           mode={mode}
           t={t}
-          heldRoles={myRoles}
-          activeRole={role}
-          onSwitch={setRole}
+          heldRoles={heldPersonas}
+          activeRole={activePersona}
+          onSwitch={setActivePersona}
           merchantName={myMerchantName}
           store={myStore}
           surface={surface}
         />
 
         {/* ── Business banner (no merchant persona yet) ── */}
-        {!myRoles.includes('merchant') && (
+        {!heldPersonas.includes('merchant') && (
           <MerchantRecruitBanner onRegister={() => navigation.navigate('MerchantRegister')} />
         )}
 

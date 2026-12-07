@@ -16,7 +16,6 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  StyleSheet,
   View,
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
@@ -28,8 +27,6 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   BRAND_COLORS,
   pickProductArt,
-  RADII,
-  SPACING,
   SURFACE_CREAM as D,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
@@ -59,6 +56,18 @@ type StoreMeta = {
   city: string | null;
   is_open: boolean;
   min_order_paise: number | null;
+  /*
+   * Who owns this shop. Present so the screen can recognise the shopkeeper's
+   * *own* store.
+   *
+   * A merchant shopping has his own store in the catalogue like any other, and
+   * adding from it would put his own goods in his basket — an order delivered to
+   * himself, which the cart's single-store rule would happily accept because
+   * nothing in it knows the buyer also sells. The block below is the cheapest
+   * place to stop that: it is the only screen that can add from a specific
+   * store.
+   */
+  merchant_id: string | null;
 };
 
 type SortMode = 'suggested' | 'price_up' | 'price_down';
@@ -82,6 +91,8 @@ export const StoreDetailScreen: React.FC = () => {
   const cartStoreName = useAppStore((s) => s.cartStoreName);
 
   const [store, setStore] = useState<StoreMeta | null>(null);
+  const [isOwnStore, setIsOwnStore] = useState(false);
+  const myUserId = useAppStore((s) => s.userId);
   const [rows, setRows] = useState<CatalogueRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -107,7 +118,7 @@ export const StoreDetailScreen: React.FC = () => {
     try {
       const { data: storeRows, error: storeErr } = await supabase
         .from('stores')
-        .select('id, name, city, is_open, min_order_paise')
+        .select('id, name, city, is_open, min_order_paise, merchant_id')
         .eq('id', storeId)
         .limit(1);
       if (seq !== fetchSeqRef.current) return;
@@ -121,6 +132,28 @@ export const StoreDetailScreen: React.FC = () => {
         return;
       }
       setStore(storeRow);
+
+      /*
+       * Is this my own shop?
+       *
+       * Asked of the database rather than inferred: the screen only needs to
+       * know whether `merchants.owner_user_id` is the signed-in person, and that
+       * row is already readable (RLS limits `merchants` to the owner). Asking
+       * the same question client-side from a store id would duplicate a rule
+       * that lives in a policy.
+       */
+      if (myUserId && storeRow.merchant_id) {
+        const { data: ownRows } = await supabase
+          .from('merchants')
+          .select('id')
+          .eq('id', storeRow.merchant_id)
+          .eq('owner_user_id', myUserId)
+          .limit(1);
+        if (seq !== fetchSeqRef.current) return;
+        setIsOwnStore((ownRows ?? []).length > 0);
+      } else {
+        setIsOwnStore(false);
+      }
 
       const { data: rpcData, error: rpcErr } = await supabase.rpc(
         'get_store_catalogue',
@@ -162,7 +195,13 @@ export const StoreDetailScreen: React.FC = () => {
         setLoading(false);
       }
     }
-  }, [storeId]);
+    /*
+     * `myUserId` is a real dependency: the own-store check runs inside this
+     * callback, so a sign-in or account switch while the screen is open must
+     * re-load with the new identity. Leaving it out would keep the previous
+     * user's answer — and a merchant could keep adding from his own shop.
+     */
+  }, [storeId, myUserId]);
 
   useEffect(() => {
     load();
@@ -187,6 +226,16 @@ export const StoreDetailScreen: React.FC = () => {
 
   const quickAdd = (row: CatalogueRow) => {
     if (row.available_to_sell <= 0) return;
+    /*
+     * No adding from your own shop.
+     *
+     * A merchant browsing the catalogue sees his own store like any other, and
+     * nothing in the cart knows the buyer also sells. Left alone this produces an
+     * order delivered to the person who packed it. Blocked here as well as on the
+     * button, because the button is an affordance and this is the rule — a deep
+     * link or a stale render must not be able to skip it.
+     */
+    if (isOwnStore) return;
     const payload: Omit<CartItem, 'quantity'> = {
       productId: row.product_id,
       storeId,
@@ -304,6 +353,25 @@ export const StoreDetailScreen: React.FC = () => {
             ) : null}
           </View>
         </View>
+
+        {/*
+          Your own shop. Says why adding is disabled instead of leaving a row of
+          dim buttons to be interpreted — the alternative reading is "the app is
+          broken", which is what a shopkeeper will conclude at 8am.
+        */}
+        {isOwnStore ? (
+          <View
+            style={[
+              styles.ownStoreNote,
+              { backgroundColor: D.creamDeep, borderColor: D.border },
+            ]}
+          >
+            <Ionicons name="storefront" size={14} color={BRAND_COLORS.electricGreen} />
+            <Text style={[styles.ownStoreNoteText, { color: D.textPrimary }]}>
+              This is your store. Order from another shop — manage this one from the Business tab.
+            </Text>
+          </View>
+        ) : null}
 
         {/* search + sort */}
         <View style={styles.filterBar}>
@@ -445,9 +513,11 @@ export const StoreDetailScreen: React.FC = () => {
                   </Pressable>
                   <Pressable
                     onPress={() => quickAdd(row)}
-                    disabled={oos}
+                    disabled={oos || isOwnStore}
                     accessibilityRole="button"
-                    accessibilityLabel={`Add ${row.name} to basket`}
+                    accessibilityLabel={
+                      isOwnStore ? 'Your own store — add disabled' : `Add ${row.name} to basket`
+                    }
                     style={[
                       styles.addBtn,
                       {
@@ -455,7 +525,7 @@ export const StoreDetailScreen: React.FC = () => {
                           ? BRAND_COLORS.electricGreen
                           : BRAND_COLORS.goldenYellow,
                       },
-                      oos && { opacity: 0.35 },
+                      (oos || isOwnStore) && { opacity: 0.35 },
                     ]}
                   >
                     <Ionicons
@@ -525,171 +595,4 @@ export const StoreDetailScreen: React.FC = () => {
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    borderBottomWidth: 1,
-  },
-  backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { flex: 1, fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '900' },
-  body: { padding: SPACING.lg, paddingBottom: SPACING.xxl },
-  heroCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: RADII.lg,
-    padding: SPACING.md,
-    gap: 12,
-    marginBottom: SPACING.md,
-  },
-  heroIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: RADII.full,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroInfo: { flex: 1, gap: 4 },
-  heroName: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '900' },
-  heroMeta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  heroMetaText: { fontSize: TYPOGRAPHY.captionMin.fontSize },
-  openChip: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: RADII.full,
-    marginLeft: 4,
-  },
-  openChipText: { fontSize: 10, fontWeight: '800' },
-  heroChips: { alignItems: 'flex-end', gap: 6 },
-  etaChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: RADII.full,
-  },
-  etaText: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '800' },
-  filterBar: { marginBottom: SPACING.md, gap: SPACING.sm },
-  miniSearch: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderWidth: 1,
-    borderRadius: RADII.full,
-    paddingHorizontal: SPACING.md,
-    height: 44,
-  },
-  miniSearchInput: { flex: 1, fontSize: TYPOGRAPHY.bodySm.fontSize },
-  sortRow: { gap: SPACING.sm },
-  sortChip: {
-    borderWidth: 1,
-    borderRadius: RADII.full,
-    paddingHorizontal: 13,
-    paddingVertical: 7,
-  },
-  sortChipText: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '800' },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
-    justifyContent: 'space-between',
-  },
-  card: {
-    width: '48.5%',
-    borderWidth: 1,
-    borderRadius: RADII.md,
-    paddingBottom: SPACING.sm,
-    marginBottom: 2,
-    overflow: 'hidden',
-  },
-  cardImage: {
-    width: '100%',
-    aspectRatio: 1.05,
-    borderTopLeftRadius: RADII.md,
-    borderTopRightRadius: RADII.md,
-    backgroundColor: D.cream,
-  },
-  offPill: {
-    position: 'absolute',
-    top: 6,
-    left: 6,
-    backgroundColor: D.offChipBg,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: RADII.sm,
-  },
-  offText: { fontSize: 9, fontWeight: '900', color: D.offChipText },
-  lowStockPill: {
-    position: 'absolute',
-    bottom: 6,
-    left: 6,
-    backgroundColor: 'rgba(255,255,255,0.94)',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: RADII.sm,
-  },
-  lowStockText: { fontSize: 9, fontWeight: '800', color: D.amberChipText },
-  oosOverlay: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.72)',
-  },
-  oosText: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '900', color: D.dangerText },
-  cardBody: { paddingHorizontal: SPACING.sm, paddingTop: SPACING.xs, gap: 2 },
-  cardName: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '800', lineHeight: 17 },
-  cardUnit: { fontSize: TYPOGRAPHY.captionMin.fontSize },
-  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
-  cardPrice: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900' },
-  cardMrp: { fontSize: TYPOGRAPHY.captionMin.fontSize, textDecorationLine: 'line-through' },
-  addBtn: {
-    position: 'absolute',
-    right: 8,
-    bottom: 8,
-    width: 30,
-    height: 30,
-    borderRadius: RADII.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalScrim: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: SPACING.xl,
-    backgroundColor: D.overlayScrim,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 420,
-    borderRadius: RADII.lg,
-    borderWidth: 1,
-    padding: SPACING.lg,
-    gap: SPACING.sm,
-  },
-  modalTitle: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '800' },
-  modalBody: { fontSize: TYPOGRAPHY.bodyMd.fontSize, lineHeight: 21 },
-  modalActions: { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.sm },
-  modalCancel: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: RADII.md,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  modalReplace: {
-    flex: 1,
-    borderRadius: RADII.md,
-    paddingVertical: 12,
-    alignItems: 'center',
-    backgroundColor: BRAND_COLORS.goldenYellow,
-  },
-});
+import { styles } from './storeDetailStyles';

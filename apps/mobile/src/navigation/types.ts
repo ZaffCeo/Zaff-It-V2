@@ -60,6 +60,15 @@ export type CustomerTabParamList = {
   TrackingTab: { orderId?: string } | undefined;
   CartTab: undefined;
   AccountTab: undefined;
+  /**
+   * The merchant console, as a sixth tab.
+   *
+   * Registered only when the signed-in person holds the merchant role — see
+   * `CustomerTabs`. Declared here unconditionally because the param list is the
+   * type of the navigator, not of a particular user's tab bar; a customer build
+   * simply never registers the route.
+   */
+  BusinessTab: undefined;
 };
 
 /**
