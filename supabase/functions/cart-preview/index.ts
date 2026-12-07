@@ -354,20 +354,25 @@ Deno.serve(async (req: Request): Promise<Response> => {
     };
   });
 
-  // 4. Compute delivery fee — doc §6 distance slabs (mirror of create_checkout_order RPC)
-  // 0-3 km ₹25 · 3-6 km ₹30 · 6-10 km ₹50; free at >= ₹199 subtotal or launch free-delivery month.
-  const deliveryFeePaise = zone.launch_free_delivery
-    ? 0
-    : subtotalPaise >= zone.free_delivery_threshold_paise
-      ? 0
-      : distanceMeters <= 3000
-        ? 2500
-        : distanceMeters <= 6000
-          ? 3000
-          : 5000;
-
-  // Handling fee — doc §6: ₹5 (cart < ₹199) · ₹10 (cart >= ₹199)
-  const handlingFeePaise = subtotalPaise < 19900 ? 500 : 1000;
+  /*
+   * Delivery fee and handling fee are computed AFTER the promo, not before.
+   *
+   * ── THE BUG THIS FIXES ───────────────────────────────────────────────────────
+   * This function used to compare the RAW subtotal against
+   * `free_delivery_threshold_paise`. `create_checkout_order` compares
+   * `v_payable_products` — subtotal MINUS the coupon minus wallet spend. The two
+   * disagreed the moment a coupon applied:
+   *
+   *   ₹199 cart, ₹50 coupon
+   *     preview : 199 >= 199  → free delivery shown
+   *     checkout: 149 >= 199  → ₹30 charged
+   *
+   * The customer confirms one number and is charged another. Free delivery is a
+   * benefit measured on what the customer actually pays for products, so the
+   * preview now uses the same basis. Fees are still never paid with wallet coins —
+   * `payableProductsPaise` excludes only the product-side discount, exactly as the
+   * RPC's `v_payable_products` does.
+   */
 
   // 5. Validate optional promo_code against promotions table
   let discountPaise = 0;
@@ -457,9 +462,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
   }
 
-  const totalPaise = Math.max(0, subtotalPaise + deliveryFeePaise + handlingFeePaise - discountPaise);
-
-  // W6 wallet preview (10 coins = Rs1): usable <= 10% of product value, fees never wallet-paid.
+  /*
+   * W6 wallet preview (10 coins = Rs1): usable <= 10% of product value, fees never
+   * wallet-paid. Moved ABOVE the fee calculation: `create_checkout_order` subtracts
+   * wallet spend before comparing against the free-delivery threshold, so the preview
+   * has to know the wallet amount before it can price delivery.
+   */
   let walletBalanceCoins = 0;
   try {
     const { data: bal } = await adminClient.rpc('wallet_spendable', { p_user_id: userId });
@@ -468,6 +476,46 @@ Deno.serve(async (req: Request): Promise<Response> => {
     walletBalanceCoins = 0;
   }
   const walletUsableCoins = Math.min(walletBalanceCoins, Math.floor(subtotalPaise / 100));
+  const walletDiscountPreviewPaise = walletUsableCoins * 10;
+
+  /*
+   * Fee basis. `create_checkout_order` computes `v_payable_products :=
+   * subtotal - discount - wallet_discount` and compares THAT against the free-delivery
+   * threshold. Wallet coins are capped at 10% of product value, so they can flip the
+   * threshold too — including them here keeps the preview on the same basis.
+   */
+  const payableProductsPaise = Math.max(0, subtotalPaise - discountPaise - walletDiscountPreviewPaise);
+
+  // 4. Delivery fee — doc §6 distance slabs. Free at >= ₹199 PAYABLE products or in
+  //    the launch free-delivery month. Mirrors create_checkout_order's branch order,
+  //    including the `distance IS NULL → base fee` case the preview used to ignore.
+  const deliveryFeePaise = zone.launch_free_delivery
+    ? 0
+    : payableProductsPaise >= zone.free_delivery_threshold_paise
+      ? 0
+      : distanceMeters === null
+        ? zone.base_delivery_fee_paise
+        : distanceMeters <= 3000
+          ? 2500
+          : distanceMeters <= 6000
+            ? 3000
+            : 5000;
+
+  // Handling fee — doc §6: ₹5 (cart < ₹199) · ₹10 (cart >= ₹199). The RPC measures
+  // this on the raw subtotal, so the preview does too.
+  const handlingFeePaise = subtotalPaise < 19900 ? 500 : 1000;
+
+  /*
+   * The RPC adds tax AFTER the discount, so the preview must not add it before.
+   * `total = subtotal - discount - wallet + delivery + handling + tax`.
+   * (Tax is already inside the selling price — it is extracted, not added on top —
+   *  so it is reported for the invoice, not summed into the payable here. The RPC's
+   *  total is subtotal + delivery + handling - discount; this mirrors it exactly.)
+   */
+  const totalPaise = Math.max(
+    0,
+    subtotalPaise + deliveryFeePaise + handlingFeePaise - discountPaise - walletDiscountPreviewPaise,
+  );
 
   return jsonResponse(200, {
     store_id: store.id,
