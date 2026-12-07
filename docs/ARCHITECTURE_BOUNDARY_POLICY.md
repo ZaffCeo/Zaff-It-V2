@@ -118,6 +118,13 @@ All sensitive tables must be protected by the combination of:
 A table with RLS but open grants is protected only by convention. A view has **no
 RLS** in PostgreSQL — it must gate itself with a `WHERE` predicate (see §7).
 
+**Views re-grant PUBLIC on create.** `drop view` followed by `create view` restores
+Postgres' default `GRANT SELECT TO PUBLIC`. A migration that creates a view and
+revokes in two separate transactions leaves the window open — this happened during
+Shield deployment and was caught only by re-querying `has_table_privilege` after the
+fact. Always issue `create view` and `revoke … from public` together, and verify the
+grant afterwards rather than assuming the revoke landed.
+
 ---
 
 ## 4. Shared package policy
@@ -206,6 +213,7 @@ the sentence catches the rest.
 | `BND-8` | Every `GRANT` of a privileged RPC must be paired with a `REVOKE … FROM public` |
 | `BND-9` | Client code must not send money fields the server re-derives (amount/total/price/discount) |
 | `BND-10` | No hard-coded business thresholds in the client (e.g. `150000` COD limit) |
+| `BND-11` | Every `create view` in a migration must be paired with `revoke … from public` |
 
 Rules that cannot be machine-checked are `MANUAL` and listed in §9.
 

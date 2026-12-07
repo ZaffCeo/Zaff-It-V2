@@ -418,5 +418,16 @@ select
 comment on view public.shield_control_center is
   'Zaff Shield ops overview. Day boundaries are IST. The WHERE shield_assert_admin() raises for non-admins; it must not be moved into the select list.';
 
+/*
+ * ── ORDER MATTERS, AND IT BIT ME ───────────────────────────────────────────
+ * `drop view` + `create view` RE-APPLIES Postgres' default grant of SELECT to
+ * PUBLIC. Applying the drop/create and the revoke as two separate statements —
+ * which is what happened during deployment, because each is its own call — left
+ * `anon` able to read the metrics again after the view had been "locked down".
+ *
+ * So: the create and the revoke belong in ONE transaction, in this order. If you
+ * ever re-create this view by hand, run the revoke immediately afterwards and
+ * verify with has_table_privilege('anon', …, 'SELECT') = false.
+ */
 revoke all on public.shield_control_center from public, anon, authenticated;
 grant select on public.shield_control_center to authenticated;

@@ -70,11 +70,17 @@ export const CodAppealModal: React.FC<CodAppealModalProps> = ({
             onPress={onSubmit}
             disabled={sending}
             accessibilityRole="button"
+            accessibilityLabel={t.ccaSubmit}
           >
             <Text style={styles.appealSubmitText}>{sending ? t.ccaSending : t.ccaSubmit}</Text>
           </Pressable>
 
-          <Pressable onPress={onClose} accessibilityRole="button" style={styles.appealCancel}>
+          <Pressable
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel={t.ccaClose}
+            style={styles.appealCancel}
+          >
             <Text style={[styles.appealCancelText, { color: surface.textMuted }]}>{t.ccaClose}</Text>
           </Pressable>
         </View>

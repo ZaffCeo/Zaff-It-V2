@@ -277,6 +277,14 @@ select
 comment on view public.shield_cod_ledger is
   'Per-order COD cash: expected vs collected vs deposited. Cash is not revenue until status = reconciled or the deposit is verified.';
 
+/*
+ * `from public` is load-bearing. Postgres grants SELECT on a new view/table to
+ * PUBLIC, and `grant … to authenticated` only ADDS — it never removes that
+ * default. Revoking from anon/authenticated alone leaves anon able to read this
+ * (proved against the live project: has_table_privilege('anon', …, 'SELECT')
+ * returned true for three Shield views). Policy rule BND-11.
+ */
+revoke all on public.shield_cod_ledger from public, anon, authenticated;
 grant select on public.shield_cod_ledger to authenticated;
 
 create or replace view public.shield_rider_cash_position
@@ -296,6 +304,14 @@ select
 comment on view public.shield_rider_cash_position is
   'Rider-wise cash position. cash_in_hand_paise is money the rider owes the office.';
 
+/*
+ * `from public` is load-bearing. Postgres grants SELECT on a new view/table to
+ * PUBLIC, and `grant … to authenticated` only ADDS — it never removes that
+ * default. Revoking from anon/authenticated alone leaves anon able to read this
+ * (proved against the live project: has_table_privilege('anon', …, 'SELECT')
+ * returned true for three Shield views). Policy rule BND-11.
+ */
+revoke all on public.shield_rider_cash_position from public, anon, authenticated;
 grant select on public.shield_rider_cash_position to authenticated;
 
 -- ---------------------------------------------------------------------------

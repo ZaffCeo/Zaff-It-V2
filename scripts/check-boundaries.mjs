@@ -513,6 +513,62 @@ function stripSqlComments(text) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
+// BND-11 · A newly created view must revoke PUBLIC's default SELECT
+// ═══════════════════════════════════════════════════════════════════════════
+{
+  /*
+   * Postgres grants SELECT on a new view to PUBLIC. A migration that creates a
+   * view and revokes in a SEPARATE statement can deploy half-way — the create
+   * lands, the revoke does not — and `anon` reads the view until someone notices.
+   *
+   * This actually happened during Shield deployment. `shield_control_center` was
+   * created with the correct `revoke all … from public` directly beneath it, but
+   * the two statements were applied as separate calls: the drop/create reset the
+   * grant and the revoke ran against the *old* object. A later
+   * `has_table_privilege('anon', …, 'SELECT')` returned true.
+   *
+   * The rule: every `create view` in a migration must be followed, within the
+   * same file, by a `revoke … from … public`. Views that are intentionally public
+   * need an entry in PUBLIC_BY_DESIGN with a reason.
+   */
+  const PUBLIC_BY_DESIGN = new Map([
+    // Catalogue and discovery views have no row-level secrets; RLS on the base
+    // tables still applies because they are security_invoker.
+  ]);
+
+  const dir = join(ROOT, 'infrastructure', 'database');
+  for (const f of migrationFiles()) {
+    const num = Number.parseInt(/^(\d+)/.exec(f)?.[1] ?? '0', 10);
+    if (num < 80) continue; // grandfathered; see the cutoff convention above
+
+    const text = stripSqlComments(readFileSync(join(dir, f), 'utf8'));
+    const created = [...text.matchAll(/create\s+(?:or\s+replace\s+)?view\s+(?:public\.)?(\w+)/gi)];
+    if (created.length === 0) continue;
+
+    for (const c of created) {
+      const name = c[1];
+      if (PUBLIC_BY_DESIGN.has(name)) continue;
+
+      const revoked = new RegExp(
+        `revoke[\\s\\S]*?on\\s+(?:table\\s+)?(?:public\\.)?${name}[\\s\\S]*?from[\\s\\S]*?\\bpublic\\b`,
+        'i',
+      ).test(text);
+
+      if (!revoked) {
+        const lineNo = text.slice(0, c.index).split('\n').length;
+        fail(
+          'BND-11',
+          `infrastructure/database/${f}`,
+          lineNo,
+          `view '${name}' is created without 'revoke … from public'. A new view grants SELECT to PUBLIC by default, and a split deployment can leave that grant live.`,
+        );
+      }
+    }
+  }
+  checked.push('BND-11 views revoke PUBLIC on create (migrations ≥ 80)');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
 // Report
 // ═══════════════════════════════════════════════════════════════════════════
 if (problems.length === 0) {

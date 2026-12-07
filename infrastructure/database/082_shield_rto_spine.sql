@@ -575,4 +575,12 @@ select
 comment on view public.shield_rto_summary is
   'RTO root cause, 90-day window. customer_fault counts only verified customer-refused / wrong-address — never "unreachable".';
 
+/*
+ * `from public` is load-bearing. Postgres grants SELECT on a new view/table to
+ * PUBLIC, and `grant … to authenticated` only ADDS — it never removes that
+ * default. Revoking from anon/authenticated alone leaves anon able to read this
+ * (proved against the live project: has_table_privilege('anon', …, 'SELECT')
+ * returned true for three Shield views). Policy rule BND-11.
+ */
+revoke all on public.shield_rto_summary from public, anon, authenticated;
 grant select on public.shield_rto_summary to authenticated;

@@ -177,7 +177,10 @@ test('BND-7 accepts a view that gates in WHERE', () => {
     content:
       `create view public.probe_view as\n` +
       `select (select 1) as a\n` +
-      ` where public.shield_assert_admin();`,
+      ` where public.shield_assert_admin();\n` +
+      /* BND-11 also applies to this probe: a created view must revoke PUBLIC. */
+      `revoke all on public.probe_view from public, anon, authenticated;\n` +
+      `grant select on public.probe_view to authenticated;`,
   });
   assert.equal(res.status, 0, `WHERE gate should pass:\n${res.out}`);
 });
@@ -230,6 +233,33 @@ test('BND-10 fires on a hard-coded COD policy threshold', () => {
   });
   assert.notEqual(res.status, 0);
   assert.ok(res.rules.has('BND-10'), `expected BND-10, got ${[...res.rules]}`);
+});
+
+test('BND-11 fires on a view created without revoking PUBLIC', () => {
+  /*
+   * Three Shield views shipped readable by anon because `create view` grants
+   * SELECT to PUBLIC and `grant … to authenticated` only adds. Caught by this
+   * rule after the fact, against the live project:
+   *   has_table_privilege('anon', 'public.shield_cod_ledger', 'SELECT') = true
+   */
+  const res = probe({
+    file: 'infrastructure/database/091_probe.sql',
+    content: `create view public.probe_view as select 1 as a;\n` +
+             `grant select on public.probe_view to authenticated;`,
+  });
+  assert.notEqual(res.status, 0);
+  assert.ok(res.rules.has('BND-11'), `expected BND-11, got ${[...res.rules]}`);
+});
+
+test('BND-11 accepts a view whose revoke spans multiple lines', () => {
+  const res = probe({
+    file: 'infrastructure/database/091_probe.sql',
+    content: `create view public.probe_view as select 1 as a;\n` +
+             `revoke all on public.probe_view\n` +
+             `  from public, anon, authenticated;\n` +
+             `grant select on public.probe_view to authenticated;`,
+  });
+  assert.equal(res.status, 0, `multi-line revoke should pass:\n${res.out}`);
 });
 
 test('every rule in the checker is named in the policy document', () => {
