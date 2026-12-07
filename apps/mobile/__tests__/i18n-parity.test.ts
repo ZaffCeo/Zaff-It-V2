@@ -110,6 +110,7 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'rtSosA11y', // "SOS" is the emergency acronym everywhere, Hinglish included
   'maImpressions', // ad-industry term, said as-is in Hinglish
   'maSearchKeyword', // "search keyword" is how sellers describe it
+  'rdFailureCancel', // "Cancel" is the button label in Hinglish too — no other word fits a 44px tap target
   'maBannerSlot', // "banner slot" — no shorter Hinglish form
   'maStorePlaceholder', // a sample store name, not copy
   'maFmtHomeHint', // "(1/2/3)" is the payload; only "homepage banner slot" is copy

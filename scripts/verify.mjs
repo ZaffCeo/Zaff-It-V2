@@ -64,6 +64,21 @@ const GATES = {
    * could have noticed — a stale bundle and an obese one look the same on disk.
    */
   export: { cmd: 'node', args: ['scripts/verify-export.mjs'] },
+  /**
+   * `boundaries` enforces docs/ARCHITECTURE_BOUNDARY_POLICY.md — which tier owns
+   * which decision. Every other gate here asks "is this specific thing correct";
+   * this one asks "is this thing in the right place at all".
+   *
+   * It exists because all five serious incidents in this repo were layer
+   * violations, not bugs: the ?role=admin backdoor, the rider screen accepting
+   * any 4 digits, `cod_cash_collected: true`, client-supplied cart totals, and a
+   * service-role key in the bundle. Each was a correct-looking implementation of
+   * the wrong layer's job, and nothing in the build could see it.
+   *
+   * The ten rules are mutation-tested: injecting each violation makes this gate
+   * fail, verified 2026-11-26.
+   */
+  boundaries: { cmd: 'node', args: ['scripts/check-boundaries.mjs'] },
 };
 
 const only = process.argv.slice(2).filter((a) => !a.startsWith('-'));

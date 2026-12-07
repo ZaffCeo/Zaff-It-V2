@@ -34,12 +34,49 @@ export type PaymentMethod = 'razorpay' | 'cod';
  */
 export const UPI_LITE_LIMIT_PAISE = 100_000;
 
+/**
+ * What the server says about Cash on Delivery for this customer, from the
+ * `my_cod_status()` RPC.
+ *
+ * ── WHY THE CLIENT DOES NOT DECIDE THIS ─────────────────────────────────────────
+ * COD availability depends on risk band, active-order count and admin
+ * restrictions — all of which live in the database and change while the app is
+ * open. Before this, COD was always offered and refused at `create_checkout_order`,
+ * so a restricted customer filled in a whole checkout before being told no.
+ *
+ * `reason` is deliberately a friendly sentence written by the database, not a score
+ * or a signal list: the brief forbids exposing detection internals, and a cashier
+ * does not need them either.
+ */
+export interface CodAvailability {
+  available: boolean;
+  reason?: string | null;
+  activeOrders?: number;
+  maxOrders?: number;
+  /** From `shield_config.cod_high_value_paise`; never hard-coded in the app. */
+  highValueThresholdPaise?: number;
+}
+
 export interface PaymentSelectorProps {
   selected: PaymentMethod;
   onSelect: (method: PaymentMethod) => void;
   /** Subtotal minus discount, from the server-validated summary. */
   payablePaise: number;
   t: ProcT;
+  /**
+   * Server verdict on COD. Defaults to available so an older caller, or a failed
+   * status fetch, does not silently remove a payment method — the order RPC still
+   * refuses at the final gate.
+   */
+  codAvailability?: CodAvailability;
+  /** True when the order is high-value and COD needs an extra confirmation. */
+  codNeedsConfirmation?: boolean;
+  /**
+   * Opens the appeal flow. Shown only when COD is blocked, because that is the
+   * only moment the customer needs it — an always-visible "appeal" button would
+   * invite people to contest a restriction they have not hit.
+   */
+  onAppealCod?: () => void;
 }
 
 export const PaymentSelector: React.FC<PaymentSelectorProps> = ({
@@ -47,8 +84,13 @@ export const PaymentSelector: React.FC<PaymentSelectorProps> = ({
   onSelect,
   payablePaise,
   t,
+  codAvailability,
+  codNeedsConfirmation = false,
+  onAppealCod,
 }) => {
   const surface = SURFACE_CREAM;
+
+  const codAvailable = codAvailability?.available ?? true;
 
   const options = [
     {
@@ -60,13 +102,24 @@ export const PaymentSelector: React.FC<PaymentSelectorProps> = ({
         payablePaise <= UPI_LITE_LIMIT_PAISE
           ? 'UPI Lite · PIN-free ≤ ₹1,000'
           : 'UPI · Fastest checkout',
+      disabled: false,
     },
     {
       id: 'cod' as PaymentMethod,
       title: t.codTitle,
-      subtitle: t.codSubtitle,
+      /*
+       * The subtitle carries the server's explanation when COD is blocked, and a
+       * confirmation hint when the order is high-value. Both come from the server;
+       * neither is computed here.
+       */
+      subtitle: codAvailable
+        ? codNeedsConfirmation
+          ? `${t.codSubtitle}${t.ccaConfirmationHint}`
+          : t.codSubtitle
+        : (codAvailability?.reason ?? t.ccaUnavailable),
       icon: 'cash-outline' as const,
       badge: null,
+      disabled: !codAvailable,
     },
   ] as const;
 
@@ -80,15 +133,27 @@ export const PaymentSelector: React.FC<PaymentSelectorProps> = ({
 
       {options.map((option) => {
         const isSelected = selected === option.id;
+        const isDisabled = option.disabled;
         return (
           <Pressable
             key={option.id}
-            onPress={() => onSelect(option.id)}
+            onPress={() => {
+              /*
+               * A disabled option stays visible and explains itself. Hiding COD
+               * would make a restricted customer think the app is broken; the
+               * subtitle carries the server's own wording.
+               */
+              if (isDisabled) return;
+              onSelect(option.id);
+            }}
+            disabled={isDisabled}
             accessibilityRole="radio"
-            accessibilityState={{ checked: isSelected }}
+            accessibilityState={{ checked: isSelected, disabled: isDisabled }}
             accessibilityLabel={option.title}
+            accessibilityHint={isDisabled ? option.subtitle : undefined}
             style={[
               styles.paymentOption,
+              isDisabled ? styles.paymentOptionDisabled : null,
               {
                 backgroundColor: isSelected ? BRAND_COLORS.goldenYellowGlow : surface.surface2,
                 borderColor: isSelected ? BRAND_COLORS.goldenYellow : surface.border,
@@ -117,6 +182,26 @@ export const PaymentSelector: React.FC<PaymentSelectorProps> = ({
           </Pressable>
         );
       })}
+
+      {/*
+        * The way out. A restriction with no visible appeal is a permanent ban in
+        * practice, which the brief forbids: every restriction must be reviewable
+        * and customer-contestable. The wording explains the consequence and the
+        * path, never the signals behind it.
+        */}
+      {!codAvailable && onAppealCod ? (
+        <Pressable
+          onPress={onAppealCod}
+          accessibilityRole="button"
+          accessibilityLabel={t.ccaAppealLink}
+          accessibilityHint={t.ccaA11y}
+          style={styles.codAppealRow}
+        >
+          <Text style={[styles.codAppealText, { color: surface.textMuted }]}>
+            {t.ccaAppealLink}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 };

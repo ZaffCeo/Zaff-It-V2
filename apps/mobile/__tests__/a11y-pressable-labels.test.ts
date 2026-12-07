@@ -42,7 +42,7 @@ const UNLABELLED_DEBT: Record<string, number> = {
   "screens/customer/account/WalletScreen.tsx": 4,
   "screens/customer/discovery/StoreDetailScreen.tsx": 4,
   "screens/merchant/MerchantInventoryScreen.tsx": 4,
-  "screens/rider/RiderDeliveryOtpScreen.tsx": 4,
+  "screens/rider/RiderDeliveryOtpScreen.tsx": 2,
   "components/Chrome.tsx": 3,
   "screens/customer/discovery/CategoryDeepDiveScreen.tsx": 3,
   "screens/customer/home/ParchiSheet.tsx": 3,
@@ -67,7 +67,7 @@ const UNLABELLED_DEBT: Record<string, number> = {
   "screens/customer/services/ServicesScreen.tsx": 1,
 };
 
-const TOTAL_CEILING = 105;
+const TOTAL_CEILING = 103;
 
 const sourceFiles = (): string[] =>
   execFileSync('git', ['ls-files', 'apps/mobile/src'], { cwd: root, encoding: 'utf8' })

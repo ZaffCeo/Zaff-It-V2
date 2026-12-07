@@ -460,6 +460,58 @@ export interface TranslationDictionary {
   rhSessionExpired: string;
   rhNetworkError: string;
 
+  // Rider COD cash entry + failure reporting — round 16 (Shield).
+  // A rider states the cash they actually took, and can report a failed attempt
+  // instead of abandoning the order. Both were English-only before.
+  rdCashLabel: string;
+  rdCashA11y: string;
+  rdCashAmountA11y: string;
+  rdCashInvalid: string;
+  rdCashTooHigh: string;
+  rdShortfallPrefix: string;
+  rdShortfallSuffix: string;
+  rdShortfallWhyLabel: string;
+  rdShortfallCustomerLess: string;
+  rdShortfallCustomerRefused: string;
+  rdShortfallRiderAccepted: string;
+  rdShortfallOther: string;
+  rdCannotComplete: string;
+  rdCannotCompleteA11y: string;
+  rdFailureTitle: string;
+  rdFailureHint: string;
+  rdFailureDetailPlaceholder: string;
+  rdFailureDetailA11y: string;
+  rdFailureSubmit: string;
+  rdFailureCancel: string;
+  rdFailureReported: string;
+  rdReasonUnreachable: string;
+  rdReasonRefused: string;
+  rdReasonWrongAddress: string;
+  rdReasonReschedule: string;
+  rdReasonOutOfStock: string;
+  rdReasonPrepFailed: string;
+  rdReasonOwnAttempt: string;
+  rdReasonVehicle: string;
+  rdReasonTechnical: string;
+  rdReasonOther: string;
+
+  // Customer COD appeal — round 16 (Shield).
+  ccaAppealLink: string;
+  ccaModalTitle: string;
+  ccaModalBody: string;
+  ccaPlaceholder: string;
+  ccaSubmit: string;
+  ccaSending: string;
+  ccaClose: string;
+  ccaA11y: string;
+  ccaMessageTooShort: string;
+  ccaNoBackend: string;
+  ccaAppealReceived: string;
+  ccaAppealDuplicate: string;
+  ccaSendFailed: string;
+  ccaConfirmationHint: string;
+  ccaUnavailable: string;
+
   // Merchant ads manager — Pass 33.
   maTitle: string;
   maCampaigns: string;
