@@ -93,6 +93,8 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'razorpayTitle', // product name
   'privacyPolicyTitle', // legal document title, quoted verbatim
   'liveStatusBadge', // "LIVE" read as a badge, not a sentence
+  'zaffidStatusActive', // "ACTIVE" on a status pill — Hinglish keeps the English badge
+
   'orderNumberLabel', // "Order #1234" is how Hinglish says it
   'guestModeLabel', // "Guest mode" is standard
   'zaffyScreenRequestIt', // "Request-It" is the product feature name, said as-is in Hinglish

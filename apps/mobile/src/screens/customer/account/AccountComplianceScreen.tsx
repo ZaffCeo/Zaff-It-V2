@@ -508,7 +508,9 @@ export const AccountComplianceScreen: React.FC = () => {
                 >
                   <Ionicons name="id-card" size={11} color={BRAND_COLORS.goldInkDeep} />
                   <Text style={[styles.heroChipText, { color: BRAND_COLORS.goldPressedText }]}>
-                    {zaffPublicId ?? (isGuest ? t.guestZaffIdTileLabel : 'Create your ZaffID')}
+                    {/* No ID yet → the card says Coming Soon, so this chip must not
+                        promise a claim either. The ID appears here once one is issued. */}
+                    {zaffPublicId ?? t.zaffidStatusComingSoon}
                   </Text>
                   {zaffStatus === 'deactivated' && (
                     <Text style={[styles.heroChipText, { color: STATUS_COLORS.error }]}>

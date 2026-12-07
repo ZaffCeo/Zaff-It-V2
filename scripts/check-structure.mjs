@@ -248,7 +248,7 @@ const HEX_BUDGET = {
   'screens/customer/account/VipConciergeScreen.tsx': 6,
   'screens/customer/account/WalletScreen.tsx': 9,
   'screens/customer/account/walletStyles.ts': 3,
-  'screens/customer/account/ZaffIdScreen.tsx': 3,
+  'screens/customer/account/ZaffIdScreen.tsx': 1, // pass 32: hex 3 -> 1 (dark palette tokens, one surface)
   'screens/customer/auth/LoginOtpScreen.tsx': 1,
   'screens/customer/auth/loginStyles.ts': 11, // pass 13: 13 dead demo-OTP/channel keys removed
   'screens/customer/auth/LoginTrustFooter.tsx': 1,
@@ -352,7 +352,7 @@ const I18N_BUDGET = {
   'screens/customer/account/ProScreen.tsx': 5,
   'screens/customer/account/StreakTracker.tsx': 1,
   'screens/customer/account/VipConciergeScreen.tsx': 0, // pass 24: 16 -> 0
-  'screens/customer/account/ZaffIdScreen.tsx': 3,
+  'screens/customer/account/ZaffIdScreen.tsx': 0, // pass 32: all copy in i18n
   'screens/customer/auth/LoginOtpScreen.tsx': 8,
   'screens/customer/auth/LoginHero.tsx': 3,
   'screens/customer/auth/LoginTrustFooter.tsx': 1,
@@ -389,7 +389,7 @@ const I18N_BUDGET = {
   'features/catalogue/categoryMeta.ts': 1, // pass 27: 16 -> 1 (titleKey fallbacks are not debt; the 1 is the dormant Request-It tile)
   'features/customer/hooks/useOrderReturn.ts': 5,
   'features/home/homeData.ts': 4,
-  'screens/customer/account/ZaffIdCard.tsx': 1,
+  'screens/customer/account/ZaffIdCard.tsx': 0, // pass 32: status pills + copy now translated
   'screens/customer/account/walletRewards.ts': 11,
 };
 try {
