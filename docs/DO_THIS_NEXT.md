@@ -66,6 +66,24 @@ Sab pin ho gaya — 403 tests, 10/10 verify gates.
 > Deploy ab apne aap chalta hai: `supabase/functions/` me koi bhi change push karo.
 > Token (repo secret `SUPABASE_ACCESS_TOKEN`) ek baar daal diya, kaafi hai.
 
+### Ek chhupa hua blocker jo saath me theek hua
+
+`razorpay-create-refund` — wo function jo admin panel se **paise wapas** karta hai —
+live chal raha tha v1 se, par uska **source repo me hi nahi tha**. `git log --all`
+me us path ka ek bhi entry nahi. Matlab: CI se deploy karne par wo function tree se
+gayab ho jata, aur clean checkout se dobara banaya nahi ja sakta. Paise hilane wale
+code ki ekmatra copy ek deployed bundle ke andar thi.
+
+Usko teen cheezon se dobara banaya gaya jo uske purane contract par likhi thi
+(migration 050, `razorpay-webhook`, admin screen) — aur **v12** ke roop me deploy
+ho gaya. Do live-schema trap pakde gaye jo runtime par paisa fail karte:
+`refunds.status` sirf `pending|processed|failed` leta hai, aur
+`razorpay_refund_id` UNIQUE hai. 12 tests isko pin karte hain.
+
+> **Isse seekh:** naya edge function sirf dashboard/CLI se deploy mat karo —
+> source `supabase/functions/<naam>/` me hona chahiye, warna wo agle tree deploy
+> par chup-chaap purana version reh jayega.
+
 ## Step 1 — Fast2SMS hook (10 min) · 🔴 LAUNCH BLOCKER
 
 Yahi wo cheez hai jiske bina koi customer sign-in nahi kar sakta.
