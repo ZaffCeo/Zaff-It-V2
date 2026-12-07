@@ -2,7 +2,7 @@
   "name": "zaff-it-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "ZAFF-IT — Hyperlocal Quick-Commerce Ecosystem (Makrana Merchant-First Pilot -> Dark Store at 500 orders/day)",
+  "description": "ZAFF-IT \u2014 Hyperlocal Quick-Commerce Ecosystem (Makrana Merchant-First Pilot -> Dark Store at 500 orders/day)",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -37,7 +37,9 @@
     "arch:graph": "depcruise apps/mobile/src --config .dependency-cruiser.cjs --output-type dot | dot -T svg > docs/architecture/dependency-graph.svg",
     "format:check": "prettier --check \"apps/mobile/src/**/*.{ts,tsx}\" \"packages/shared/src/**/*.ts\"",
     "format:write": "prettier --write \"apps/mobile/src/**/*.{ts,tsx}\" \"packages/shared/src/**/*.ts\"",
-    "smoke:web": "node scripts/smoke-web.mjs"
+    "smoke:web": "node scripts/smoke-web.mjs",
+    "variant:isolation": "node scripts/check-variant-isolation.mjs",
+    "variant:isolation:fast": "node scripts/check-variant-isolation.mjs --skip-build"
   },
   "engines": {
     "node": ">=20.0.0"

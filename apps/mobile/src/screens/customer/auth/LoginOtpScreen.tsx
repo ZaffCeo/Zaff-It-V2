@@ -26,8 +26,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { RootStackParamList } from '@/navigation/types';
+
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n/types'; // labels for the picker
@@ -153,7 +152,14 @@ export const LoginOtpScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
   const setLanguage = useAppStore((s) => s.setLanguage);
   const setSession = useAppStore((s) => s.setSession);
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  /*
+   * Untyped on purpose. This screen is shared by all three apps, whose stacks
+   * have different route lists, and the only thing it does with `navigation` is
+   * `canGoBack()` / `goBack()` — neither of which depends on a route name. Typing
+   * it against one app's stack would have forced the other two to depend on that
+   * app's param list.
+   */
+  const navigation = useNavigation();
   const t = getTranslation(language);
   const { width, height } = useWindowDimensions();
   /**

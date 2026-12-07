@@ -7,23 +7,20 @@
  * wrong). Route types belong to navigation, not to the thing that mounts the
  * routes.
  *
- * `RootNavigator.tsx` re-exports all of these, so existing imports keep working
- * while new code imports from here.
+ * Each variant's root imports only its own list, so a customer build cannot
+ * type-reference a seller route.
  */
 
 import type { ZaffyScreen } from '@/integrations/ai/zaffy';
 import type { ProductDetailInput } from '@zaff-it/shared/types';
 
-export type RootStackParamList = {
-  SplashAndOnboarding: undefined;
-  LoginOtp: undefined;
-  CustomerRoot: undefined;
-  MerchantRoot: undefined;
-  RiderRoot: undefined;
-  AdminRoot: undefined;
-};
-
 export type CustomerStackParamList = {
+  /**
+   * Onboarding is a route in the customer stack, not a separate root navigator.
+   * A first-run user sees it before the tabs; `CustomerApp` chooses which of the
+   * two grids to mount, so the back stack never contains both.
+   */
+  SplashAndOnboarding: undefined;
   CustomerTabs: undefined;
   // Guest -> sign-in (only mounted for the customer role; merchants/riders/
   // admins keep the root-level login wall).
@@ -63,6 +60,22 @@ export type CustomerTabParamList = {
   TrackingTab: { orderId?: string } | undefined;
   CartTab: undefined;
   AccountTab: undefined;
+};
+
+/**
+ * Staff stacks.
+ *
+ * The seller and rider apps are a login wall in front of their tabs, so the
+ * stack has exactly two routes.
+ */
+export type MerchantStackParamList = {
+  LoginOtp: undefined;
+  SellerTabs: undefined;
+};
+
+export type RiderStackParamList = {
+  LoginOtp: undefined;
+  RiderTabs: undefined;
 };
 
 export type MerchantTabParamList = {

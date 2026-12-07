@@ -4,8 +4,11 @@
  * the call-site micro-effect layer (W30).
  */
 import React, { useEffect, useRef } from 'react';
-import { Animated, Pressable } from 'react-native';
-import type { View } from 'react-native';
+import {
+  Animated,
+  Pressable,
+  type ViewInstance,
+} from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
 /** Pop-in on mount — ADD button / stepper entrance delight. */
@@ -34,7 +37,7 @@ export function PopInView({ children }: { children: React.ReactNode }) {
  * component's own wrapper.
  */
 export const BouncePress = React.forwardRef<
-  View,
+  ViewInstance,
   {
     onPress: () => void;
     style?: StyleProp<ViewStyle>;

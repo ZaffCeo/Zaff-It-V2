@@ -11,18 +11,7 @@
  * review bonus, referral bonus).
  */
 import React, { useMemo, useRef, useState } from 'react';
-import {
-  Linking,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  View,
-  Image,
-  Animated,
-  Dimensions,
-} from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, View, Image, Animated, Dimensions, type ScrollViewInstance } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -109,7 +98,7 @@ export const WalletScreen: React.FC = () => {
   const [bazaarFilter, setBazaarFilter] = useState<'all' | 'flat' | 'free' | 'vip'>('all');
   const [autoApply, setAutoApply] = useState(true);
   const [first500Claiming, setFirst500Claiming] = useState(false);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const bazaarYRef = useRef(0);
   const faqYRef = useRef(0);
 

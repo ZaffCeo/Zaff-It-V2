@@ -30,7 +30,15 @@
  * dozens of simultaneous animations.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Platform, StyleSheet, View } from 'react-native';
+import {
+  Animated,
+  Easing,
+  Image,
+  Platform,
+  StyleSheet,
+  View,
+  type ViewInstance,
+} from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { onCartFlight, type CartFlightEvent } from '../cartFlightBus';
 
@@ -51,7 +59,7 @@ const REMOVE_DURATION = 420;
 
 export interface CartFlightLayerProps {
   /** Window rect of the cart pill's centre, or null when the pill is hidden. */
-  targetRef: React.RefObject<View | null>;
+  targetRef: React.RefObject<ViewInstance | null>;
   /** Snap animations; tokens then appear and vanish without travel. */
   reduceMotion?: boolean;
 }

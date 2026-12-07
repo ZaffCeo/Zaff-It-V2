@@ -18,6 +18,9 @@
       ],
       "react-native-svg": [
         "node_modules/react-native-svg"
+      ],
+      "variant-root": [
+        "src/variants/customer/index.ts"
       ]
     },
     "allowImportingTsExtensions": true,

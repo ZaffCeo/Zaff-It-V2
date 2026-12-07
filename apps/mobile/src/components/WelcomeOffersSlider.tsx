@@ -13,6 +13,7 @@ import {
   type AppStateStatus,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewInstance,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
@@ -135,7 +136,7 @@ export function WelcomeOffersSlider({
   const { width: windowWidth } = useWindowDimensions();
   /* Every word in this slider is customer copy — rules, status tags, the lot. */
   const t = getTranslation(useAppStore((st) => st.language));
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   const [index, setIndex] = useState(0);
   const [reduceMotion, setReduceMotion] = useState(false);

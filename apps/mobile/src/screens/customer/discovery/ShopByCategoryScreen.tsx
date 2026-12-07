@@ -38,6 +38,7 @@ import {
   ScrollView,
   View,
   type LayoutChangeEvent,
+  type ScrollViewInstance,
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -176,7 +177,7 @@ export const ShopByCategoryScreen: React.FC = () => {
   const onScrollChrome = useAutoHideBar();
   const bottomBarHeight = useBottomBarHeight();
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   /** Y offset of each tier, measured on layout — no magic numbers. */
   const tierOffsets = useRef<Record<string, number>>({});
   const [activeTier, setActiveTier] = useState<string>('kwick');

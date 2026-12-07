@@ -662,7 +662,7 @@ export const CustomerHomeScreen: React.FC = () => {
                   mode="light"
                 />
               </View>
-            ) : null
+            ) : undefined
           }
           contentContainerStyle={[styles.listContent, { paddingBottom: bottomBarHeight }]}
           showsVerticalScrollIndicator={false}
@@ -696,7 +696,7 @@ export const CustomerHomeScreen: React.FC = () => {
                   mode="light"
                 />
               </View>
-            ) : null
+            ) : undefined
           }
           contentContainerStyle={[styles.listContent, { paddingBottom: bottomBarHeight }]}
           showsVerticalScrollIndicator={false}

@@ -1,10 +1,34 @@
+/**
+ * App shell — everything the three variants share.
+ *
+ * ## Why the root arrives through a module specifier
+ *
+ * This file used to import `CustomerApp`, `SellerApp` and `RiderApp` and pick
+ * one with a ternaries-on-`APP_VARIANT`. That *reads* like a build-time switch,
+ * and the bundler does fold the branch — but it folds it *after* resolving
+ * imports, so all three roots stayed in the module graph and all three shipped.
+ * A probe of the customer Hermes bundle found `RiderDeliveryOtpScreen`,
+ * `MerchantDashboardScreen` and the deposit reason codes inside it: 3 of 3
+ * foreign-role markers leaked.
+ *
+ * So the only place a variant is chosen is now `metro.config.js`, which maps the
+ * specifier `variant-root` to `src/variants/<APP_VARIANT>/index.ts` before
+ * resolution ever happens. Metro walks exactly one tree. There is no branch to
+ * fold correctly, so there is nothing for a missed fold to leak.
+ *
+ * `tsconfig.json` maps the same specifier to the customer root, which is the
+ * least-privileged variant and the one this file must always typecheck against.
+ * The seller and rider roots are typechecked as roots of their own (`tsc` on
+ * their entry files), so a full app can never be unchecked.
+ */
 import React, { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { RootNavigator } from '@/navigation/RootNavigator';
+import { APP_VARIANT, VARIANT_LABEL } from '@/core/config/variant';
+import AppRoot from 'variant-root';
 import { supabase } from '@/core/api/supabase';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { useIndicFonts } from '@/i18n/fonts';
@@ -25,12 +49,31 @@ export default function App(): React.JSX.Element {
    * in a customer's browser and nothing anywhere else.
    */
   useEffect(() => installGlobalErrorHooks(), []);
+
+  /*
+   * Name the tab on web. All three variants can be open at once there, and three
+   * tabs called "ZAFF-IT" are indistinguishable. Native apps get their name from
+   * the launcher, which the build config sets per variant.
+   */
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.title = VARIANT_LABEL[APP_VARIANT];
+    }
+  }, []);
+
   const colorScheme = useAppStore((s) => s.colorScheme);
   const setSession = useAppStore((s) => s.setSession);
 
   useEffect(() => {
     let isMounted = true;
 
+    /*
+     * Session restore, once, for every variant. Restored rather than assumed:
+     * Supabase keeps the session in storage, and the store is memory-only, so a
+     * cold start has no role until this runs. `getSession` handles an absent
+     * session by doing nothing (the setters below are the only place a role is
+     * ever written), and the subscription covers sign-in and sign-out after it.
+     */
     supabase.auth.getSession().then(({ data }) => {
       if (!isMounted) return;
       const user = data.session?.user ?? null;
@@ -62,15 +105,21 @@ export default function App(): React.JSX.Element {
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
-        {/*
-         * The boundary sits INSIDE the providers so a crash in a screen still
-         * gets safe-area insets and a themed background, and OUTSIDE the
-         * navigator so a render error in any screen cannot unmount the tree.
-         * Before this, any throw in any of 43 screens was a blank white page.
-         */}
         <ErrorBoundary>
           <NavigationContainer>
-            <RootNavigator />
+            {/*
+             * Exactly one root is in this build. `variant-root` is resolved by
+             * Metro to `src/variants/<APP_VARIANT>/index.ts`, so a customer APK
+             * contains no merchant, rider or admin screen: not hidden, absent —
+             * and `npm run verify` proves it by grepping the built bundle.
+             *
+             * There is no omnibus fallback. `RootNavigator` (all four roles
+             * behind a runtime `role ===` check) was deleted with this change, so
+             * that shape cannot reappear by accident. The web build gets the
+             * customer app; the admin console is its own app (`apps/admin`) on
+             * the same RPCs.
+             */}
+            <AppRoot />
           </NavigationContainer>
         </ErrorBoundary>
       </SafeAreaProvider>

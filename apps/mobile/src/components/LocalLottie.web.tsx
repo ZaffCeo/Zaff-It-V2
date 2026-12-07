@@ -26,7 +26,12 @@
  * boot.
  */
 import React, { useEffect, useMemo, useRef } from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  View,
+  type StyleProp,
+  type ViewStyle,
+  type ViewInstance,
+} from 'react-native';
 
 /** Local, same-origin copy — see `public/wasm/` and the deploy note in README. */
 const WASM_URL = '/wasm/dotlottie-player.wasm';
@@ -82,7 +87,7 @@ export function LocalLottie({
   loop = true,
   style,
 }: LocalLottieProps): React.JSX.Element {
-  const hostRef = useRef<View | null>(null);
+  const hostRef = useRef<ViewInstance | null>(null);
   // The narrow `View` type is a lie on web: RNW hands us the DOM element.
   // Widened at the cast site below rather than here, to keep native typing intact.
   const playerRef = useRef<{ destroy: () => void } | null>(null);

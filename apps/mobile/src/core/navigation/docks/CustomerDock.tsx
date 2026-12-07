@@ -50,7 +50,14 @@
  * paint outside the silhouette except the disc, which is intentional.
  */
 import React, { useMemo } from 'react';
-import { Animated, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+  Animated,
+  Platform,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ViewInstance,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { LinearGradient as SvgLinearGradient, Path, Stop as SvgStop } from 'react-native-svg';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -204,7 +211,7 @@ export function CustomerDock({
    * The pill's measured position, captured here and read by the flight layer so
    * tokens land exactly on the pill rather than near a hard-coded guess.
    */
-  const pillRef = React.useRef<View | null>(null);
+  const pillRef = React.useRef<ViewInstance | null>(null);
 
   const { width: windowWidth } = useWindowDimensions();
   const safeInsets = useSafeAreaInsets();

@@ -1,12 +1,28 @@
+/**
+ * Customer app — tabs, stack and root.
+ *
+ * Extracted from the omnibus `RootNavigator` so a customer build imports only
+ * the customer tree. That file statically imported `AdminTabs`, `MerchantTabs`
+ * and `RiderTabs`, so every customer APK carried 2,711 lines of admin screens
+ * plus the merchant and rider trees. RLS protected the data; nothing protected
+ * the code.
+ *
+ * This file is the boundary. Nothing in it reaches another role's screens, so
+ * Metro cannot put them in a customer bundle.
+ *
+ * Behaviour is unchanged from the navigator this came out of — cart pill, dock
+ * tones, tab order and guest browsing are all as they were.
+ */
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { useAppStore, type UserRole } from '@/store/useAppStore';
-import { StaffDock } from '@/core/navigation/docks/StaffDock';
 import { useNavigationState } from '@react-navigation/native';
+
+import { useAppStore, computeLocalCartTotalsPaise, formatPaise } from '@/store/useAppStore';
 import { CustomerDock } from '@/core/navigation/docks/CustomerDock';
 import { useCartThumbnails } from '@/core/cart/useCartThumbnails';
-import { computeLocalCartTotalsPaise, formatPaise } from '@/store/useAppStore';
+
+/* Screens — customer tree only. */
 import { SplashAndOnboardingScreen } from '@/screens/customer/auth/SplashAndOnboardingScreen';
 import { LoginOtpScreen } from '@/screens/customer/auth/LoginOtpScreen';
 import { CustomerHomeScreen } from '@/screens/customer/home/CustomerHomeScreen';
@@ -14,6 +30,7 @@ import { OrdersAndSupportScreen } from '@/screens/customer/orders/OrdersAndSuppo
 import { CartCheckoutScreen } from '@/screens/customer/cart/CartCheckoutScreen';
 import { AccountComplianceScreen } from '@/screens/customer/account/AccountComplianceScreen';
 import { AddressBookScreen } from '@/screens/customer/account/AddressBookScreen';
+import { WalletScreen } from '@/screens/customer/account/WalletScreen';
 import { ProductDetailScreen } from '@/screens/customer/discovery/ProductDetailScreen';
 import { OrderTrackingScreen } from '@/screens/customer/orders/OrderTrackingScreen';
 import { UniversalSearchScreen } from '@/screens/customer/discovery/UniversalSearchScreen';
@@ -34,55 +51,30 @@ import { MedicineScreen } from '@/screens/customer/services/MedicineScreen';
 import { ServicesScreen } from '@/screens/customer/services/ServicesScreen';
 import { ServiceJobsScreen } from '@/screens/customer/services/ServiceJobsScreen';
 import { MerchantRegistrationScreen } from '@/screens/customer/merchant/MerchantRegistrationScreen';
-import { MerchantKhataScreen } from '@/screens/merchant/MerchantKhataScreen';
-import { MerchantInventoryScreen } from '@/screens/merchant/MerchantInventoryScreen';
-import { MerchantDashboardScreen } from '@/screens/merchant/MerchantDashboardScreen';
-import { MerchantOrdersScreen } from '@/screens/merchant/MerchantOrdersScreen';
-import { MerchantAdsScreen } from '@/screens/merchant/MerchantAdsScreen';
-import { RiderShiftKycScreen } from '@/screens/rider/RiderShiftKycScreen';
-import { RiderTasksScreen } from '@/screens/rider/RiderTasksScreen';
-import { RiderDeliveryOtpScreen } from '@/screens/rider/RiderDeliveryOtpScreen';
-import { AdminOpsBoardScreen } from '@/screens/admin/AdminOpsBoardScreen';
-import { AdminApprovalsScreen } from '@/screens/admin/AdminApprovalsScreen';
-import { CatalogReviewScreen } from '@/screens/admin/CatalogReviewScreen';
-import { AdminVaultScreen } from '@/screens/admin/AdminVaultScreen';
-import { AdminMerchantsScreen } from '@/screens/admin/AdminMerchantsScreen';
-import { AdminZonesScreen } from '@/screens/admin/AdminZonesScreen';
-import { MerchantStoreScreen } from '@/screens/merchant/MerchantStoreScreen';
-import { WalletScreen } from '@/screens/customer/account/WalletScreen';
 
-/*
- * Route types live in ./types (see the note there). Imported for use in this
- * file's navigator generics and re-exported so existing `from '@/navigation/
- * RootNavigator'` imports across the app keep working unchanged.
- */
-import type {
-  RootStackParamList,
-  CustomerStackParamList,
-  CustomerTabParamList,
-  MerchantTabParamList,
-  RiderTabParamList,
-  AdminTabParamList,
-} from './types';
+import type { CustomerStackParamList, CustomerTabParamList } from './types';
 
-export type {
-  RootStackParamList,
-  CustomerStackParamList,
-  CustomerTabParamList,
-  MerchantTabParamList,
-  RiderTabParamList,
-  AdminTabParamList,
-};
-
-
-const RootStack = createNativeStackNavigator<RootStackParamList>();
 const CustomerStackNav = createNativeStackNavigator<CustomerStackParamList>();
 const CustomerTab = createBottomTabNavigator<CustomerTabParamList>();
-const MerchantTab = createBottomTabNavigator<MerchantTabParamList>();
-const RiderTab = createBottomTabNavigator<RiderTabParamList>();
-const AdminTab = createBottomTabNavigator<AdminTabParamList>();
 
-const CustomerTabs: React.FC = () => {
+/**
+ * Tabs whose page ground is dark — the dock's ground is the page colour (see
+ * `ZaffTabBar`'s `tone` prop), so this belongs beside the tab definitions rather
+ * than in the navigator.
+ *
+ * Empty today: every customer tab renders on `SURFACE_CREAM`. The set stays
+ * because a dark tab is a real possibility — getting it wrong is exactly what
+ * once put a dark band across a cream page — and when one is added it must be
+ * named here, at the tab, not matched by colour somewhere else.
+ *
+ * Do not "tidy" this away as dead code. When this navigator was extracted from
+ * the omnibus `RootNavigator`, `HomeTab` and `AccountTab` were added to it by
+ * mistake: the extraction looked plausible, typechecked, and silently turned two
+ * cream tabs dark. The empty set is the correct state.
+ */
+const DARK_TABS = new Set<string>();
+
+export const CustomerTabs: React.FC = () => {
   /*
    * The deepest focused route *above* these tabs.
    *
@@ -253,7 +245,14 @@ const CustomerTabs: React.FC = () => {
   );
 };
 
-const CustomerStack: React.FC = () => (
+/**
+ * The customer stack: tabs, plus every screen pushed over them.
+ *
+ * `MerchantRegister` lives here rather than in a merchant build on purpose — a
+ * customer applies to become a merchant from inside the customer app, and that
+ * form is not the merchant console.
+ */
+export const CustomerStack: React.FC = () => (
   <CustomerStackNav.Navigator screenOptions={{ headerShown: false }}>
     <CustomerStackNav.Screen name="CustomerTabs" component={CustomerTabs} />
     <CustomerStackNav.Screen name="LoginOtp" component={LoginOtpScreen} />
@@ -282,165 +281,30 @@ const CustomerStack: React.FC = () => (
   </CustomerStackNav.Navigator>
 );
 
-const MerchantTabs: React.FC = () => (
-  <MerchantTab.Navigator
-    tabBar={(props) => <StaffDock {...props} />}
-    screenOptions={{ headerShown: false }}
-  >
-    {/*
-      "Today" is the merchant's first screen. A shopkeeper opening the app in
-      the morning wants one question answered — what is today doing, and is
-      anything late? — before a list of individual orders. The dashboard was
-      fully built (852 lines) and never mounted anywhere, so this is also the
-      only place that data could have appeared.
-    */}
-    <MerchantTab.Screen
-      name="MerchantDashboard"
-      options={{ title: 'Today' }}
-    >
-      {() => <MerchantDashboardScreen />}
-    </MerchantTab.Screen>
-    <MerchantTab.Screen
-      name="MerchantOrders"
-      options={{ title: 'Orders' }}
-    >
-      {() => <MerchantOrdersScreen />}
-    </MerchantTab.Screen>
-    <MerchantTab.Screen
-      name="MerchantCatalog"
-      options={{ title: 'Inventory' }}
-    >
-      {() => <MerchantInventoryScreen />}
-    </MerchantTab.Screen>
-    <MerchantTab.Screen
-      name="MerchantKhata"
-      options={{ title: 'Khata' }}
-    >
-      {() => <MerchantKhataScreen />}
-    </MerchantTab.Screen>
-    <MerchantTab.Screen
-      name="MerchantAds"
-      options={{ title: 'Ads' }}
-    >
-      {() => <MerchantAdsScreen />}
-    </MerchantTab.Screen>
-    <MerchantTab.Screen
-      name="MerchantStore"
-      options={{ title: 'Store' }}
-    >
-      {() => <MerchantStoreScreen />}
-    </MerchantTab.Screen>
-  </MerchantTab.Navigator>
-);
-
-const RiderTabs: React.FC = () => (
-  <RiderTab.Navigator
-    tabBar={(props) => <StaffDock {...props} />}
-    screenOptions={{ headerShown: false }}
-  >
-    <RiderTab.Screen name="RiderDuty" options={{ title: 'Duty' }}>
-      {({ navigation }) => (
-        <RiderTasksScreen onProceedToOtp={() => navigation.navigate('RiderEarnings')} />
-      )}
-    </RiderTab.Screen>
-    <RiderTab.Screen name="RiderEarnings" options={{ title: 'Handover' }}>
-      {({ navigation }) => (
-        <RiderDeliveryOtpScreen onFinishHandover={() => navigation.navigate('RiderDuty')} />
-      )}
-    </RiderTab.Screen>
-    <RiderTab.Screen name="RiderProfile" options={{ title: 'KYC' }}>
-      {() => <RiderShiftKycScreen />}
-    </RiderTab.Screen>
-  </RiderTab.Navigator>
-);
-
-const AdminTabs: React.FC = () => (
-  <AdminTab.Navigator
-    tabBar={(props) => <StaffDock {...props} />}
-    screenOptions={{ headerShown: false }}
-  >
-    <AdminTab.Screen name="AdminApprovals" options={{ title: 'Approvals' }}>
-      {() => <AdminApprovalsScreen />}
-    </AdminTab.Screen>
-    <AdminTab.Screen name="AdminRadar" options={{ title: 'Radar' }}>
-      {() => <AdminOpsBoardScreen />}
-    </AdminTab.Screen>
-    <AdminTab.Screen name="AdminCatalog" options={{ title: 'Catalog' }}>
-      {() => <CatalogReviewScreen />}
-    </AdminTab.Screen>
-    <AdminTab.Screen name="AdminMerchants" options={{ title: 'Merchants' }}>
-      {() => <AdminMerchantsScreen />}
-    </AdminTab.Screen>
-    <AdminTab.Screen name="AdminVault" options={{ title: 'COD Vault' }}>
-      {() => <AdminVaultScreen />}
-    </AdminTab.Screen>
-    <AdminTab.Screen name="AdminGeofence" options={{ title: 'Geofence' }}>
-      {() => <AdminZonesScreen />}
-    </AdminTab.Screen>
-  </AdminTab.Navigator>
-);
-
-function getRoleRootRoute(role: UserRole): keyof RootStackParamList {
-  switch (role) {
-    case 'merchant':
-      return 'MerchantRoot';
-    case 'rider':
-      return 'RiderRoot';
-    case 'admin':
-      return 'AdminRoot';
-    case 'customer':
-    default:
-      return 'CustomerRoot';
-  }
-}
-
 /**
- * Customer tabs whose page ground is dark.
+ * The customer app root — onboarding, then the stack.
  *
- * The dock's ground is the page colour (see `ZaffTabBar`'s `tone` prop), so this
- * is the only place that has to know which tabs are not cream. Keep it next to
- * the navigator rather than in the dock: a new tab should have to declare its
- * tone where it is registered, not by matching colours somewhere else.
- *
- * Empty today — every customer tab renders on `SURFACE_CREAM`. The set stays
- * because a dark tab is a real possibility (and getting this wrong is exactly
- * what put a dark band across a cream page); when one is added, name it here.
+ * Guest browsing (founder decision 2026-12-02): a customer can explore the
+ * catalogue, stores, search and cart without an account. Sign-in is only
+ * demanded at checkout, which pushes `LoginOtp` from inside the stack. That is
+ * why there is no auth wall here: unlike the staff roots, a customer's first
+ * screen is not a login form.
  */
-const DARK_TABS = new Set<string>();
-
-export const RootNavigator: React.FC = () => {
+export const CustomerApp: React.FC = () => {
   const hasCompletedOnboarding = useAppStore((s) => s.hasCompletedOnboarding);
-  const userId = useAppStore((s) => s.userId);
-  const role = useAppStore((s) => s.role);
 
-  const isAuthenticated = userId !== null;
-  const activeRoleRoute = getRoleRootRoute(role);
-
-  // Guest browsing (founder decision 2026-12-02): a customer can explore the
-  // catalogue, stores, search and cart without an account. Sign-in is only
-  // demanded at checkout (CartCheckoutScreen pushes the customer-stack
-  // LoginOtp route). Merchant / rider / admin keep the hard root-level wall —
-  // their tabs expose order data and money surfaces.
-  const isGuestCustomer = !isAuthenticated && role === 'customer';
-
-  return (
-    <RootStack.Navigator screenOptions={{ headerShown: false }}>
-      {!hasCompletedOnboarding ? (
-        <RootStack.Screen
+  if (!hasCompletedOnboarding) {
+    return (
+      <CustomerStackNav.Navigator screenOptions={{ headerShown: false }}>
+        <CustomerStackNav.Screen
           name="SplashAndOnboarding"
           component={SplashAndOnboardingScreen}
         />
-      ) : !isAuthenticated && !isGuestCustomer ? (
-        <RootStack.Screen name="LoginOtp" component={LoginOtpScreen} />
-      ) : activeRoleRoute === 'MerchantRoot' ? (
-        <RootStack.Screen name="MerchantRoot" component={MerchantTabs} />
-      ) : activeRoleRoute === 'RiderRoot' ? (
-        <RootStack.Screen name="RiderRoot" component={RiderTabs} />
-      ) : activeRoleRoute === 'AdminRoot' ? (
-        <RootStack.Screen name="AdminRoot" component={AdminTabs} />
-      ) : (
-        <RootStack.Screen name="CustomerRoot" component={CustomerStack} />
-      )}
-    </RootStack.Navigator>
-  );
+      </CustomerStackNav.Navigator>
+    );
+  }
+
+  return <CustomerStack />;
 };
+
+export default CustomerApp;

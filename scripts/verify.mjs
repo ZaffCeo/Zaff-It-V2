@@ -78,6 +78,18 @@ const GATES = {
    * The ten rules are mutation-tested: injecting each violation makes this gate
    * fail, verified 2026-11-26.
    */
+  /**
+   * `variant-isolation` is the only gate that proves the *acceptance criterion*
+   * for the three APKs: that a customer build physically excludes the merchant,
+   * rider and admin screens. It builds three real Android bundles and greps the
+   * Hermes bytecode, because a source check cannot see a branch the bundler
+   * resolves after it has already walked the imports — which is exactly how all
+   * three trees once shipped inside the customer APK.
+   *
+   * Slow (three exports). `npm run variant:isolation:fast` reuses the last
+   * build, for a quick loop while working on navigation.
+   */
+  variants: { cmd: 'node', args: ['scripts/check-variant-isolation.mjs'] },
   boundaries: { cmd: 'node', args: ['scripts/check-boundaries.mjs'] },
 };
 
