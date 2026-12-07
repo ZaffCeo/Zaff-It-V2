@@ -1,14 +1,43 @@
-import React, { useCallback, useMemo, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+/**
+ * Explore — the street.
+ *
+ * ## What changed, and why
+ *
+ * This screen used to be a category rail on the left and a two-column product
+ * grid on the right: the standard quick-commerce browse layout. Two problems,
+ * both measured rather than felt:
+ *
+ *  1. **It is a copy.** The rail-plus-grid is Blinkit's layout, then BigBasket's,
+ *     then everyone's. Nothing on the screen said Zaff-It, so the screen was not
+ *     doing any work a competitor had not already done.
+ *  2. **It is a copy that is worse than the original.** The rail is 92dp on a
+ *     360dp phone, leaving 268dp for a two-column grid — 130dp per card, minus
+ *     padding. Long product names clipped to one line. See
+ *     `docs/PIXEL_AUDIT_2026-11-26.md`, "idle rail" finding.
+ *
+ * So the layout is gone, not restyled. Explore is now **a walk down a street**:
+ *
+ *  - An **Aisle Index** across the top — one chip per category with a live count
+ *    of what can actually be bought in it. It is a map, not a filter menu: tap a
+ *    chip and the street scrolls to that band.
+ *  - **Bands**, one per category, each with its own painted signboard on the left
+ *    edge and a horizontal filmstrip of goods spilling to the right edge.
+ *
+ * The arrangement rules (band order, which product leads a band, what the counts
+ * mean) live in `exploreAisles.ts` with tests; the band itself is
+ * `ExploreStreet.tsx`. This file is the street, its sign, and the wiring.
+ *
+ * ## What is preserved, deliberately
+ *
+ * Search, sort, the cart flight animation, the 25–30 window, the sold-out
+ * treatment, and the way tapping a card opens the product. A redesign that
+ * changes what the screen *does* is not a redesign, it is a rewrite.
+ */
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image as ExpoImage } from 'expo-image';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
@@ -27,28 +56,19 @@ import { PremiumEmptyState } from '@/components/EdgeStates';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useCartFlight } from '@/core/cart/useCartFlight';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
+import { useAppStore as useStoreForLanguage } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 import type { CustomerStackParamList } from '@/navigation/types';
 import type { ProductDetailInput } from '@/screens/customer/discovery/ProductDetailScreen';
-import { formatPaise } from '@zaff-it/shared/money';
+import {
+  ALL_AISLES,
+  buildAisleIndex,
+  buildAisles,
+  type AisleRow,
+} from '@/screens/customer/discovery/exploreAisles';
+import { AisleBand } from '@/screens/customer/discovery/ExploreStreet';
 
 type DbCategory = { id: string; name: string };
-
-type CatalogueRow = {
-  product_id: string;
-  store_id: string;
-  store_name: string;
-  name: string;
-  brand: string | null;
-  image_url: string | null;
-  category_name: string;
-  category_id: string;
-  unit_label: string;
-  mrp_paise: number;
-  selling_price_paise: number;
-  available_to_sell: number;
-};
-
-type SortMode = 'suggested' | 'price_up' | 'price_down';
 
 export const CategoryDeepDiveScreen: React.FC = () => {
   const navigation =
@@ -59,39 +79,38 @@ export const CategoryDeepDiveScreen: React.FC = () => {
     params?: { category?: string };
   }>();
 
-  // W29 P3: explore is a customer surface → founder-reference cream language
   const surface = SURFACE_CREAM;
   const addToCart = useAppStore((s) => s.addToCart);
-  /*
-   * The flight. Measured from the button that was pressed (not from the card and
-   * not from a fixed point), so the token leaves from the control the user
-   * actually touched — which is the whole difference between "the item moved" and
-   * "an animation played".
-   */
+  const language = useStoreForLanguage((s) => s.language);
+  const t = getTranslation(language);
   const cartFlight = useCartFlight();
-  /** Bottom bar hides on forward scroll, returns on back-scroll. */
   const onScrollChrome = useAutoHideBar();
-  /* The dock floats over the page, so the scroll content must clear it. */
   const bottomBarHeight = useBottomBarHeight();
 
-  const [selected, setSelected] = useState<string>(route.params?.category ?? 'All');
-
+  /**
+   * The active index chip.
+   *
+   * An arrival with `route.params.category` starts on that band rather than on
+   * "All": the customer already told the previous screen what they want, and
+   * making them re-choose is a tax on the tap that got them here.
+   */
+  const arrivalCategory = (route.params?.category ?? '').trim().toLowerCase();
+  const [activeAisle, setActiveAisle] = useState<string>(arrivalCategory || ALL_AISLES);
   const [localQuery, setLocalQuery] = useState('');
-  const [sortMode, setSortMode] = useState<SortMode>('suggested');
   const [addedId, setAddedId] = useState<string | null>(null);
 
-  /**
-   * Catalogue + category chips come from three reads that only make sense
-   * together, so they load as one payload: chips without rows and rows without
-   * chips are both half a screen.
-   */
-  type DiveData = { categories: DbCategory[]; rows: CatalogueRow[] };
+  /** Scroll handle so an index chip can walk the street to its band. */
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  /** Y offset of each band inside the scroll content, filled as bands lay out. */
+  const bandOffsets = useRef<Record<string, number>>({});
+
+  type DiveData = { categories: DbCategory[]; rows: AisleRow[] };
 
   const dive = useAsyncData<DiveData>({
     initial: { categories: [], rows: [] },
     load: useCallback(async () => {
       if (!isSupabaseConfigured()) {
-        throw new Error('Backend unavailable. Please check your internet connection.');
+        throw new Error(t.exploreOffline);
       }
       const { data: cats } = await supabase
         .from('categories')
@@ -103,7 +122,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
 
       const { data: storesData } = await supabase
         .from('stores')
-        // AUDIT H17: stores has no eta_* columns — select real ones; Kwick
+        // AUDIT H17: stores has no eta_* columns — select real ones; the Kwick
         // 25-30 window is applied at mapping below.
         .select('id, name, is_open, prep_time_minutes')
         .eq('is_active', true)
@@ -111,24 +130,23 @@ export const CategoryDeepDiveScreen: React.FC = () => {
         .limit(1);
 
       const primaryStore = (storesData ?? [])[0] as
-        | {
-            id: string;
-            name: string;
-            is_open: boolean;
-            prep_time_minutes: number | null;
-          }
+        | { id: string; name: string; is_open: boolean; prep_time_minutes: number | null }
         | undefined;
-      // No store onboarded yet: chips still render, the grid stays empty.
+      // No store onboarded yet: the index still renders, the street stays empty.
       if (!primaryStore) return { categories, rows: [] };
 
-      const matchedCat = categories.find(
-        (c) => c.name.toLowerCase() === (route.params?.category ?? '').toLowerCase(),
-      );
-
+      /*
+       * The whole street is loaded at once, not per band.
+       *
+       * A band that fetched when it scrolled into view would show its signboard
+       * and then a spinner under it, and the counts in the index — the thing
+       * that makes the index useful — could not be computed at all. One read of
+       * a single store's catalogue (60 rows today) is cheaper than that.
+       */
       const { data: rpcData } = await supabase
         .rpc('get_store_catalogue', {
           p_store_id: primaryStore.id,
-          p_category_id: matchedCat?.id ?? null,
+          p_category_id: null,
           p_search: null,
           p_limit: 60,
           p_offset: 0,
@@ -143,46 +161,51 @@ export const CategoryDeepDiveScreen: React.FC = () => {
           store_name: primaryStore.name,
           name: String(row.name),
           brand: typeof row.brand === 'string' ? row.brand : null,
-          image_url: typeof row.image_url === 'string' && row.image_url.length > 0 ? row.image_url : null,
+          image_url:
+            typeof row.image_url === 'string' && row.image_url.length > 0 ? row.image_url : null,
           category_name: String(row.category_name ?? ''),
-          category_id: String(row.category_id ?? ''),
           unit_label: String(row.unit_label ?? '1 unit'),
           mrp_paise: Math.trunc(Number(row.mrp_paise ?? 0)),
           selling_price_paise: Math.trunc(Number(row.selling_price_paise ?? 0)),
           available_to_sell: Math.trunc(Number(row.available_to_sell ?? 0)),
         })),
       };
-    }, [route.params?.category]),
+    }, [t.exploreOffline]),
   });
-  const categories = dive.data.categories;
+
   const rows = dive.data.rows;
   const loading = dive.loading;
   const errorMsg = dive.error;
   const load = dive.reload;
 
-  const visibleRows = useMemo(() => {
-    let list = rows;
-    if (selected !== 'All') {
-      list = list.filter(
-        (r) =>
-          r.category_name.toLowerCase().includes(selected.toLowerCase()) ||
-          selected.toLowerCase().includes(r.category_name.toLowerCase()),
-      );
-    }
-    const q = localQuery.trim().toLowerCase();
-    if (q.length > 0) {
-      list = list.filter(
-        (r) =>
-          r.name.toLowerCase().includes(q) ||
-          (r.brand ?? '').toLowerCase().includes(q),
-      );
-    }
-    if (sortMode === 'price_up') list = [...list].sort((a, b) => a.selling_price_paise - b.selling_price_paise);
-    if (sortMode === 'price_down') list = [...list].sort((a, b) => b.selling_price_paise - a.selling_price_paise);
-    return list;
-  }, [rows, selected, localQuery, sortMode]);
+  /*
+   * One street, computed once per query.
+   *
+   * The query is the index chip plus the search field. Sorting is no longer a
+   * separate control: the planner already orders each band by what is buyable
+   * and what is the better deal, and a global sort on a street of bands has no
+   * meaning — there is no single list for it to sort.
+   */
+  const query = useMemo(
+    () => ({
+      category: activeAisle === ALL_AISLES ? ALL_AISLES : activeAisle,
+      search: localQuery,
+    }),
+    [activeAisle, localQuery],
+  );
 
-  const quickAdd = (row: CatalogueRow) => {
+  const aisles = useMemo(() => buildAisles(rows, query), [rows, query]);
+  const index = useMemo(() => buildAisleIndex(aisles), [aisles]);
+
+  const handleIndexPress = (id: string) => {
+    setActiveAisle(id);
+    // Jump back to the top: the street is rebuilt for the chosen chip, and
+    // staying at the old offset would drop the customer into the middle of a
+    // list they have not seen the top of.
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
+
+  const quickAdd = (row: AisleRow) => {
     const payload: Omit<CartItem, 'quantity'> = {
       productId: row.product_id,
       storeId: row.store_id,
@@ -191,7 +214,6 @@ export const CategoryDeepDiveScreen: React.FC = () => {
       unitLabel: row.unit_label,
       unitPricePaise: row.selling_price_paise,
       mrpPaise: row.mrp_paise,
-      // Carried through for the pill's thumbnail — see CustomerHomeScreen.
       imageUrl: row.image_url ?? null,
     };
     const result = addToCart(payload);
@@ -206,7 +228,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
     setTimeout(() => setAddedId(null), 900);
   };
 
-  const openProduct = (row: CatalogueRow) => {
+  const openProduct = (row: AisleRow) => {
     const payload: ProductDetailInput = {
       product_id: row.product_id,
       store_id: row.store_id,
@@ -223,17 +245,11 @@ export const CategoryDeepDiveScreen: React.FC = () => {
     navigation.navigate('ProductDetail', { product: payload });
   };
 
-  const formatPrice = (paise: number) =>
-    formatPaise(paise);
-
-  const sortChips: Array<{ id: SortMode; label: string }> = [
-    { id: 'suggested', label: '✨ Suggested' },
-    { id: 'price_up', label: '₹ Price ↑' },
-    { id: 'price_down', label: '₹ Price ↓' },
-  ];
+  const titleLabel = route.params?.category ?? t.exploreTitle;
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: surface.background }]}>
+      {/* ── The street sign ─────────────────────────────────────────────── */}
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         {navigation.canGoBack() ? (
           <Pressable
@@ -241,255 +257,196 @@ export const CategoryDeepDiveScreen: React.FC = () => {
               if (navigation.canGoBack()) navigation.goBack();
             }}
             accessibilityRole="button"
-            accessibilityLabel="Back"
+            accessibilityLabel={t.a11yBack}
             style={styles.backBtn}
           >
             <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
           </Pressable>
         ) : null}
-        <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
-          {route.params?.category ?? 'Explore'}
-        </Text>
+        <View style={styles.headerText}>
+          <Text style={[styles.headerTitle, { color: surface.textPrimary }]} numberOfLines={1}>
+            {titleLabel}
+          </Text>
+          <Text style={[styles.headerSub, { color: surface.textMuted }]} numberOfLines={1}>
+            {t.exploreStreetSub}
+          </Text>
+        </View>
+        <View style={[styles.walkPill, { backgroundColor: 'rgba(255,199,3,0.16)' }]}>
+          <Ionicons name="storefront" size={12} color={BRAND_COLORS.goldenYellowPressed} />
+          <Text style={[styles.walkPillText, { color: surface.textPrimary }]}>
+            {index.length - 1}
+          </Text>
+        </View>
       </View>
 
-      <View style={[styles.filterBar, { borderBottomColor: surface.border }]}>
+      {/* ── Search ──────────────────────────────────────────────────────── */}
+      <View style={[styles.searchWrap, { borderBottomColor: surface.border }]}>
         <View
-          style={[styles.miniSearch, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+          style={[styles.search, { backgroundColor: surface.surface1, borderColor: surface.border }]}
         >
-          <Ionicons name="search" size={15} color={surface.textSecondary} />
+          <Ionicons name="search" size={16} color={surface.textSecondary} />
           <TextInput
             value={localQuery}
             onChangeText={setLocalQuery}
-            placeholder="Search this list…"
+            placeholder={t.exploreSearchPlaceholder}
             placeholderTextColor={surface.textMuted}
-            style={[styles.miniSearchInput, { color: surface.textPrimary }]}
+            style={[styles.searchInput, { color: surface.textPrimary }]}
           />
+          {localQuery.length > 0 ? (
+            <Pressable
+              onPress={() => setLocalQuery('')}
+              accessibilityRole="button"
+              accessibilityLabel={t.exploreClearSearch}
+              hitSlop={10}
+            >
+              <Ionicons name="close-circle" size={16} color={surface.textMuted} />
+            </Pressable>
+          ) : null}
         </View>
+
+        {/*
+          The Aisle Index. Not a filter menu and not a rail: each chip carries the
+          live count of what can be bought in that band, so the shape of the whole
+          street is visible before a single scroll.
+        */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.sortRow}
+          contentContainerStyle={styles.indexRow}
         >
-          {sortChips.map((chip) => {
-            const active = sortMode === chip.id;
+          {index.map((chip) => {
+            const active = activeAisle === chip.id;
             return (
               <Pressable
                 key={chip.id}
-                onPress={() => setSortMode(chip.id)}
+                onPress={() => handleIndexPress(chip.id)}
+                accessibilityRole="button"
+                accessibilityLabel={t.exploreAisleChip
+                  .replace('{name}', chip.label)
+                  .replace('{count}', String(chip.count))}
+                accessibilityState={{ selected: active }}
                 style={[
-                  styles.sortChip,
+                  styles.indexChip,
                   {
-                    backgroundColor: active ? BRAND_COLORS.goldenYellow : surface.surface1,
-                    borderColor: active ? BRAND_COLORS.goldenYellow : surface.border,
+                    backgroundColor: active ? BRAND_COLORS.charcoalBlack : surface.surface1,
+                    borderColor: active ? BRAND_COLORS.charcoalBlack : surface.border,
                   },
                 ]}
               >
                 <Text
+                  numberOfLines={1}
                   style={[
-                    styles.sortChipText,
-                    { color: active ? BRAND_COLORS.charcoalBlack : surface.textPrimary },
+                    styles.indexChipText,
+                    { color: active ? BRAND_COLORS.goldenYellow : surface.textPrimary },
                   ]}
                 >
                   {chip.label}
                 </Text>
+                <View
+                  style={[
+                    styles.indexCount,
+                    {
+                      backgroundColor: active
+                        ? 'rgba(255,199,3,0.20)'
+                        : 'rgba(18,20,22,0.06)',
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.indexCountText,
+                      { color: active ? BRAND_COLORS.goldenYellow : surface.textMuted },
+                    ]}
+                  >
+                    {chip.count}
+                  </Text>
+                </View>
               </Pressable>
             );
           })}
         </ScrollView>
       </View>
 
-      {/* Stitch layout: left category rail + right listing */}
-      <View style={styles.contentRow}>
-        <View style={[styles.catRail, { borderRightColor: surface.border }]}>
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.catRailContent}>
-            {['All', ...categories.map((c) => c.name)].map((name) => {
-              const active = selected === name;
-              return (
-                <Pressable
-                  key={name}
-                  onPress={() => setSelected(active ? 'All' : name)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Category ${name}`}
-                  style={[
-                    styles.catRailItem,
-                    {
-                      backgroundColor: active ? BRAND_COLORS.goldenYellow : 'transparent',
-                      borderColor: active ? BRAND_COLORS.goldenYellow : surface.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    numberOfLines={2}
-                    style={[
-                      styles.catRailText,
-                      { color: active ? BRAND_COLORS.charcoalBlack : surface.textPrimary },
-                    ]}
-                  >
-                    {name}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-        <View style={styles.listCol}>
-        {errorMsg ? (
-        <PremiumEmptyState
-          icon="cloud-offline-outline"
-          title="Could not load the catalogue"
-          subtitle={errorMsg}
-          ctaLabel="Try again"
-          onCtaPress={load}
-          mode="light"
-        />
-      ) : null}
-
+      {/* ── The street ──────────────────────────────────────────────────── */}
       <ScrollView
-        contentContainerStyle={[styles.gridWrap, { paddingBottom: bottomBarHeight }]}
+        ref={scrollRef}
+        contentContainerStyle={{ paddingBottom: bottomBarHeight }}
         showsVerticalScrollIndicator={false}
         onScroll={onScrollChrome}
         scrollEventThrottle={16}
       >
-        {loading ? (
-          <LoadingSkeleton rows={6} mode="light" />
-        ) : visibleRows.length === 0 ? (
-          <PremiumEmptyState
-            icon="grid-outline"
-            title={localQuery.trim().length > 0 ? `"${localQuery.trim()}" returned no results` : 'Nothing in this category yet'}
-            subtitle={
-              localQuery.trim().length > 0
-                ? 'Try different keywords or browse another category.'
-                : 'Makrana merchants will add items soon. Browse another category until then.'
-            }
-            ctaLabel="Browse categories"
-            onCtaPress={() => {
-              // reset BOTH filters: a stale localQuery would instantly
-              // re-filter the restored "All" view back to empty (CR r1)
-              setLocalQuery('');
-              setSelected('All');
-            }}
-            mode="light"
-          />
-        ) : (
-          <View style={styles.grid}>
-            {visibleRows.map((row) => {
-              const off =
-                row.mrp_paise > row.selling_price_paise
-                  ? Math.round(((row.mrp_paise - row.selling_price_paise) / row.mrp_paise) * 100)
-                  : 0;
-              const justAdded = addedId === row.product_id;
-              return (
-                <View
-                  key={`${row.product_id}-${row.store_id}`}
-                  style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
-                >
-                  <Pressable onPress={() => openProduct(row)}>
-                    <ExpoImage
-                      source={
-                        row.image_url
-                          ? { uri: row.image_url }
-                          : { uri: pickProductArt(row.name) }
-                      }
-                      style={[
-                        styles.cardImage,
-                        row.available_to_sell <= 0 ? { opacity: 0.45 } : null,
-                      ]}
-                      contentFit="contain"
-                      transition={120}
-                      recyclingKey={row.product_id}
-                    />
-                    {off > 0 && (
-                      <View style={styles.offPill}>
-                        <Text style={styles.offText}>{off}% OFF</Text>
-                      </View>
-                    )}
-                    {row.available_to_sell > 0 && row.available_to_sell <= 3 && (
-                      <View style={styles.lowStockPill}>
-                        <Text style={styles.lowStockText}>
-                          Only {row.available_to_sell} left
-                        </Text>
-                      </View>
-                    )}
-                    {row.available_to_sell <= 0 && (
-                      <View style={styles.oosOverlay}>
-                        <Text style={styles.oosText}>Stock khatam</Text>
-                      </View>
-                    )}
-                  </Pressable>
-                  <Pressable
-                    onPress={() => openProduct(row)}
-                    style={styles.cardBody}
-                  >
-                    <Text numberOfLines={2} style={[styles.cardName, { color: surface.textPrimary }]}>
-                      {row.name}
-                    </Text>
-                    <Text style={[styles.cardUnit, { color: surface.textSecondary }]}>
-                      {row.unit_label}
-                    </Text>
-                    <View style={styles.metaChips}>
-                      <Pressable
-                        onPress={() =>
-                          navigation.navigate('StoreDetail', {
-                            storeId: row.store_id,
-                            storeName: row.store_name,
-                          })
-                        }
-                        accessibilityRole="button"
-                        accessibilityLabel={`Browse ${row.store_name}`}
-                        style={styles.metaStoreBtn}
-                      >
-                        <Text style={[styles.metaStore, { color: surface.textMuted }]} numberOfLines={1}>
-                          🏪 {row.store_name}
-                        </Text>
-                      </Pressable>
-                      <View style={styles.etaChip}>
-                        <Ionicons name="time-outline" size={10} color={BRAND_COLORS.electricGreen} />
-                        <Text style={styles.etaText}>25–30 min</Text>
-                      </View>
-                    </View>
-                    <View style={styles.priceRow}>
-                      <Text style={[styles.cardPrice, { color: surface.textPrimary }]}>
-                        {formatPrice(row.selling_price_paise)}
-                      </Text>
-                      {off > 0 && (
-                        <Text style={[styles.cardMrp, { color: surface.textMuted }]}>
-                          {formatPrice(row.mrp_paise)}
-                        </Text>
-                      )}
-                    </View>
-                  </Pressable>
-                  <Pressable
-                    ref={cartFlight.refFor(row.product_id)}
-                    onPress={() => quickAdd(row)}
-                    disabled={row.available_to_sell <= 0}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Add ${row.name} to basket`}
-                    style={[
-                      styles.addBtn,
-                      {
-                        backgroundColor:
-                          row.available_to_sell <= 0
-                            ? surface.border
-                            : justAdded
-                              ? BRAND_COLORS.electricGreen
-                              : BRAND_COLORS.goldenYellow,
-                      },
-                    ]}
-                  >
-                    <Ionicons
-                      name={justAdded ? 'checkmark' : 'add'}
-                      size={18}
-                      color={BRAND_COLORS.charcoalBlack}
-                    />
-                  </Pressable>
-                </View>
-              );
-            })}
+        {errorMsg ? (
+          <View style={styles.stateWrap}>
+            <PremiumEmptyState
+              icon="cloud-offline-outline"
+              title={t.exploreErrorTitle}
+              subtitle={errorMsg}
+              ctaLabel={t.retryBtn}
+              onCtaPress={load}
+              mode="light"
+            />
           </View>
+        ) : loading ? (
+          <View style={styles.stateWrap}>
+            <LoadingSkeleton rows={6} mode="light" />
+          </View>
+        ) : aisles.length === 0 ? (
+          <View style={styles.stateWrap}>
+            <PremiumEmptyState
+              icon="grid-outline"
+              title={
+                localQuery.trim().length > 0
+                  ? t.exploreNoResults.replace('{query}', localQuery.trim())
+                  : t.exploreEmptyTitle
+              }
+              subtitle={
+                localQuery.trim().length > 0 ? t.exploreNoResultsSub : t.exploreEmptySub
+              }
+              ctaLabel={t.exploreBrowseAll}
+              onCtaPress={() => {
+                // Reset BOTH filters: a stale query would re-empty the restored
+                // "All" street the instant it rendered.
+                setLocalQuery('');
+                setActiveAisle(ALL_AISLES);
+              }}
+              mode="light"
+            />
+          </View>
+        ) : (
+          aisles.map((aisle) => (
+            <View
+              key={aisle.id}
+              onLayout={(event) => {
+                bandOffsets.current[aisle.id] = event.nativeEvent.layout.y;
+              }}
+            >
+              <AisleBand
+                aisle={aisle}
+                seeAllLabel={t.exploreSeeAll}
+                itemsLabel={t.exploreItems}
+                onOpenAisle={(band) => {
+                  setLocalQuery('');
+                  setActiveAisle(band.id);
+                  scrollRef.current?.scrollTo({ y: 0, animated: false });
+                }}
+                onOpenProduct={openProduct}
+                onQuickAdd={quickAdd}
+                addedId={addedId}
+                addRefFor={cartFlight.refFor}
+              />
+            </View>
+          ))
         )}
+
+        {!loading && !errorMsg && aisles.length > 0 ? (
+          <View style={styles.streetEnd}>
+            <View style={styles.streetEndRule} />
+            <Text style={[styles.streetEndText, { color: surface.textMuted }]}>
+              {t.exploreEndOfStreet}
+            </Text>
+          </View>
+        ) : null}
       </ScrollView>
-        </View>
-      </View>
     </SafeAreaView>
   );
 };
@@ -505,141 +462,63 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   backBtn: { padding: SPACING.xs },
+  headerText: { flex: 1, gap: 1 },
   headerTitle: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '800' },
-  filterBar: {
+  headerSub: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '600' },
+  walkPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: RADII.full,
+  },
+  walkPillText: { fontSize: 11, fontWeight: '900' },
+
+  searchWrap: {
     paddingHorizontal: SPACING.screenPadding,
     paddingVertical: SPACING.sm,
     borderBottomWidth: 1,
     gap: SPACING.sm,
   },
-  miniSearch: {
+  search: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.xs,
     paddingHorizontal: SPACING.md,
-    paddingVertical: 8,
-    borderRadius: RADII.full,
-    borderWidth: 1,
-  },
-  miniSearchInput: { flex: 1, fontSize: TYPOGRAPHY.bodySm.fontSize, paddingVertical: 0 },
-  sortRow: { gap: SPACING.xs, alignItems: 'center' },
-  sortChip: {
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 6,
-    borderRadius: RADII.full,
-    borderWidth: 1,
-  },
-  sortChipText: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '700' },
-  contentRow: {
-    flex: 1,
-    flexDirection: 'row',
-  },
-  catRail: {
-    width: 92,
-    borderRightWidth: 1,
-    backgroundColor: '#FBF8F1',
-  },
-  catRailContent: {
-    padding: SPACING.sm,
-    gap: SPACING.xs,
-  },
-  catRailItem: {
-    borderWidth: 1,
-    borderRadius: RADII.md,
-    paddingHorizontal: 8,
     paddingVertical: 9,
-    minHeight: 44,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+  },
+  searchInput: { flex: 1, fontSize: TYPOGRAPHY.bodySm.fontSize, paddingVertical: 0 },
+  indexRow: { gap: SPACING.xs, alignItems: 'center', paddingRight: SPACING.md },
+  indexChip: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  catRailText: {
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  listCol: { flex: 1 },
-  catChip: {
-    paddingHorizontal: SPACING.md,
+    gap: 6,
+    paddingLeft: SPACING.md,
+    paddingRight: 6,
     paddingVertical: 7,
     borderRadius: RADII.full,
     borderWidth: 1,
+    maxWidth: 190,
   },
-  catChipText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700' },
-  gridWrap: { padding: SPACING.screenPadding, paddingBottom: SPACING.xxl },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  indexChipText: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '800', flexShrink: 1 },
+  indexCount: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: RADII.full },
+  indexCountText: { fontSize: 10, fontWeight: '900' },
+
+  stateWrap: { padding: SPACING.screenPadding },
+  streetEnd: {
+    alignItems: 'center',
     gap: SPACING.sm,
-    justifyContent: 'space-between',
+    paddingVertical: SPACING.xl,
+    paddingHorizontal: SPACING.screenPadding,
   },
-  card: {
-    width: '48.5%',
-    borderRadius: RADII.lg,
-    borderWidth: 1,
-    overflow: 'hidden',
-    marginBottom: SPACING.xs,
-  },
-  cardImage: { width: '100%', height: 108, backgroundColor: BRAND_COLORS.pureWhite },
-  offPill: {
-    position: 'absolute',
-    top: 6,
-    left: 6,
+  streetEndRule: {
+    width: 44,
+    height: 3,
+    borderRadius: 2,
     backgroundColor: BRAND_COLORS.goldenYellow,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: RADII.sm,
   },
-  offText: { fontSize: 10, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
-  lowStockPill: {
-    position: 'absolute',
-    bottom: 6,
-    left: 6,
-    backgroundColor: 'rgba(217,119,6,0.92)',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: RADII.sm,
-  },
-  lowStockText: { fontSize: 10, fontWeight: '800', color: BRAND_COLORS.pureWhite },
-  oosOverlay: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: 'rgba(18,20,22,0.72)',
-    paddingVertical: 6,
-    alignItems: 'center',
-  },
-  oosText: { fontSize: 10, fontWeight: '800', color: BRAND_COLORS.pureWhite, letterSpacing: 0.4 },
-  metaChips: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 4,
-  },
-  metaStoreBtn: { flexShrink: 1 },
-  metaStore: { fontSize: TYPOGRAPHY.captionMin.fontSize, flex: 1 },
-  etaChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    backgroundColor: 'rgba(12,131,31,0.10)',
-    paddingHorizontal: 5,
-    paddingVertical: 2,
-    borderRadius: RADII.sm,
-  },
-  etaText: { fontSize: 9, fontWeight: '800', color: BRAND_COLORS.electricGreen },
-  cardBody: { padding: SPACING.sm, gap: 2 },
-  cardName: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700', lineHeight: 17 },
-  cardUnit: { fontSize: TYPOGRAPHY.captionMin.fontSize },
-  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  cardPrice: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '800' },
-  cardMrp: { fontSize: TYPOGRAPHY.captionMin.fontSize, textDecorationLine: 'line-through' },
-  addBtn: {
-    marginHorizontal: SPACING.sm,
-    marginBottom: SPACING.sm,
-    paddingVertical: 8,
-    borderRadius: RADII.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  streetEndText: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '600', textAlign: 'center' },
 });

@@ -12,9 +12,7 @@ import { ScrollView, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
-import { AskZaffyBanner } from '@/components/AskZaffyBanner';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
-import type { HomeRow } from '@/features/home/homeRows';
 import type { CartFlight } from '@/core/cart/useCartFlight';
 import type { TranslationDictionary } from '@/i18n';
 import { CompactProductCard } from '@/features/home/components/CompactProductCard';
@@ -144,14 +142,3 @@ export const ThemedRow: React.FC<ThemedRowProps> = ({
     </ScrollView>
   </View>
 );
-
-export interface BannerRowProps {
-  onPress: () => void;
-}
-
-/** The full-width Ask Zaffy CTA that sits between grid rows. */
-export const BannerRow: React.FC<BannerRowProps> = ({ onPress }) => (
-  <AskZaffyBanner onPress={onPress} />
-);
-
-export type { HomeRow };

@@ -229,3 +229,69 @@ test('empty shelf card: hidden when an error arrives mid-load', () => {
 test('empty shelf card: shown only for a settled, successful, empty shelf', () => {
   assert.equal(shouldShowEmptyShelf({ loading: false, errorMsg: null }), true);
 });
+
+// ---------------------------------------------------------------------------
+// Paging — the mechanic the endless feed stands on.
+//
+// The screen asks for the next page when the customer nears the end of what is
+// rendered. Two things must hold or the feed either duplicates rows or promises
+// an end that is not there.
+// ---------------------------------------------------------------------------
+
+test('a full page reports that more exists and where the next page starts', async () => {
+  const rows = Array.from({ length: 30 }, (_, i) => ({ ...ROW, product_id: `p${i}` }));
+  const result = await loadCatalogue(
+    client({ stores: { data: [STORE] }, rpc: { data: rows } }),
+    { limit: 30 },
+  );
+  assert.equal(result.kind, 'ready');
+  if (result.kind !== 'ready') return;
+  assert.equal(result.hasMore, true, 'a full page means the store may have more');
+  assert.equal(result.nextOffset, 30, 'the next request starts where this one stopped');
+});
+
+test('a short page ends the feed instead of asking forever', async () => {
+  const result = await loadCatalogue(
+    client({ stores: { data: [STORE] }, rpc: { data: [ROW] } }),
+    { limit: 30 },
+  );
+  assert.equal(result.kind, 'ready');
+  if (result.kind !== 'ready') return;
+  assert.equal(result.hasMore, false);
+  assert.equal(result.nextOffset, 1);
+});
+
+test('an empty second page is the normal end, not an empty shelf', async () => {
+  /*
+   * A store with exactly 30 products returns nothing for offset 30. That is a
+   * finished catalogue — the end card belongs there. Treating it as "empty"
+   * would replace a screen full of products with "nothing in stock", which is
+   * the kind of bug that only shows up on the one store that happens to be a
+   * round number.
+   */
+  const result = await loadCatalogue(
+    client({ stores: { data: [STORE] }, rpc: { data: [] } }),
+    { offset: 30 },
+  );
+  assert.equal(result.kind, 'ready');
+  if (result.kind !== 'ready') return;
+  assert.equal(result.products.length, 0);
+  assert.equal(result.hasMore, false);
+});
+
+test('the offset is passed through to the backend, not ignored', async () => {
+  let asked: Record<string, unknown> | null = null;
+  const spy = {
+    from: () => ({
+      select: () => ({ eq: () => ({ limit: async () => ({ data: [STORE], error: null }) }) }),
+    }),
+    rpc: async (_fn: string, params: Record<string, unknown>) => {
+      asked = params;
+      return { data: [ROW], error: null };
+    },
+  } satisfies CatalogueClient;
+
+  await loadCatalogue(spy, { offset: 60, limit: 30 });
+  assert.equal(asked?.p_offset, 60);
+  assert.equal(asked?.p_limit, 30);
+});

@@ -718,6 +718,29 @@ export interface TranslationDictionary {
   /* Legal & Safety documents (see legalCopy.ts). Explicit so a
      missing translation in any language is a compile error. */
   // ── Legal & Safety (copy lives in i18n/legalCopy.ts) ──────────────────
+  sponsoredToast: string;
+  homeCategoriesTitle: string;
+  askZaffyCta: string;
+  askZaffyPrompt: string;
+  feedEndMessage: string;
+  feedLoadingMore: string;
+  exploreTitle: string;
+  exploreStreetSub: string;
+  exploreSearchPlaceholder: string;
+  a11yBack: string;
+  exploreClearSearch: string;
+  exploreAisleChip: string;
+  exploreSeeAll: string;
+  exploreItems: string;
+  exploreEndOfStreet: string;
+  exploreOffline: string;
+  exploreErrorTitle: string;
+  exploreEmptyTitle: string;
+  exploreEmptySub: string;
+  exploreNoResults: string;
+  exploreNoResultsSub: string;
+  exploreBrowseAll: string;
+  feedEndCta: string;
   legalLastUpdated: string;
   legalContactFootnote: string;
   accGroupActivity: string;

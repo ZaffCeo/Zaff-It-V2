@@ -254,7 +254,7 @@ const HEX_BUDGET = {
   'screens/customer/auth/LoginTrustFooter.tsx': 1,
   'screens/customer/cart/CartCheckoutScreen.tsx': 1,
   'screens/customer/cart/RazorpayCheckoutScreen.tsx': 2,
-  'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 1,
+  'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 0, // pass 38: street redesign is token-only (1 -> 0)
   'screens/customer/discovery/ProductDetailScreen.tsx': 3,
   'screens/customer/discovery/UniversalSearchScreen.tsx': 1,
   'screens/customer/orders/invoiceBill.ts': 11,
