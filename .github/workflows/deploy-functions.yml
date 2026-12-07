@@ -150,6 +150,34 @@ jobs:
             exit 1
           fi
 
+      # One function, visible on its own, before the tree. If zaffy-ai-assistant
+      # cannot deploy, nothing else in this workflow matters — that is the
+      # function the app calls, and a green run over fourteen others would look
+      # like success while the assistant stayed on v28.
+      - name: Deploy zaffy-ai-assistant
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ steps.target.outputs.ref }}
+          SINGLE_FUNCTION: ${{ inputs.function }}
+        run: |
+          set -euo pipefail
+          if [ -n "${SINGLE_FUNCTION:-}" ] && [ "$SINGLE_FUNCTION" != "zaffy-ai-assistant" ]; then
+            echo "Manual run for $SINGLE_FUNCTION; skipping the assistant step."
+            exit 0
+          fi
+          out=$(supabase functions deploy zaffy-ai-assistant \
+            --project-ref "$PROJECT_REF" 2>&1) || status=$?
+          echo "$out"
+          if [ -n "${status:-}" ]; then
+            {
+              echo "### zaffy-ai-assistant deploy failed (exit $status)"
+              echo '```'
+              echo "$out" | tail -50
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit "$status"
+          fi
+
       - name: Deploy
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -184,15 +212,30 @@ jobs:
 
           deploy_one () {
             echo "::group::$1"
+            local extra=()
             if [[ "$VERIFIED" == *" $1 "* ]]; then
-              supabase functions deploy "$1" --project-ref "$PROJECT_REF"
+              :
             elif [[ "$OPEN" == *" $1 "* ]]; then
-              supabase functions deploy "$1" --project-ref "$PROJECT_REF" --no-verify-jwt
+              extra=(--no-verify-jwt)
             else
               echo "::notice::$1 is not in the JWT list; deploying with verification ON."
-              supabase functions deploy "$1" --project-ref "$PROJECT_REF"
             fi
+            # Capture the CLI's output so the failure reason reaches the job
+            # summary. An exit code alone has already cost this repo a day.
+            local out status
+            out=$(supabase functions deploy "$1" --project-ref "$PROJECT_REF" "${extra[@]}" 2>&1) || status=$?
+            echo "$out"
             echo "::endgroup::"
+            if [ -n "${status:-}" ]; then
+              {
+                echo "### Deploy failed: $1 (exit $status)"
+                echo '```'
+                echo "$out" | tail -40
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+              echo "::error::$1 failed to deploy (exit $status) — see the step summary."
+              return "$status"
+            fi
           }
 
           # Manual runs name one function; everything else deploys the tree.
