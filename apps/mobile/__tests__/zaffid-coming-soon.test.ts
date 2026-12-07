@@ -123,18 +123,32 @@ test('the product state is one constant, defaulting to coming_soon', () => {
     'ZAFFID_STATUS must default to coming_soon. Flipping it to live is a product ' +
       'decision that must be made deliberately, in this file, with the product shipped.',
   );
+});
+
+test('no product is badged as connected to ZaffID', () => {
   /*
-   * A product may only be marked live if it is Zaff-It or Zaff Ads — the two
-   * whose identity genuinely rides the existing account today (verified against
-   * migration 029's own seed: zaff_it and zaff_ads are 'connected').
+   * ── WHY THIS IS STRICTER THAN IT LOOKS ──────────────────────────────────
+   * Migration 029 seeds `zaff_ads` as 'connected' with the comment "advertiser
+   * identity rides ZaffID". That comment is false: `028_w4c_zaff_ads.sql` and
+   * `030_zaff_ads_phase1.sql` never mention `zaff_identities` — Zaff Ads
+   * resolves its advertiser from `auth.uid()`.
+   *
+   * A previous version of this very test asserted "Zaff-It and Zaff Ads may be
+   * live", because it was written by reading 029's comment rather than the code
+   * that would have had to back it. The badge shipped. This test exists so that
+   * mistake cannot recur: a `live` badge requires an integration, and there are
+   * zero of those today.
+   *
+   * When ZaffID authentication is real, this test should be updated *together
+   * with* the code that makes the claim true — not before it.
    */
   const live = [...code(config).matchAll(/name:\s*'([^']+)'[^}]*state:\s*'live'/g)].map(
     (m) => m[1],
   );
   assert.deepEqual(
-    live.sort(),
-    ['Zaff Ads', 'Zaff-It'],
-    `only Zaff-It and Zaff Ads may be marked live with ZaffID; found: ${live.join(', ')}`,
+    live,
+    [],
+    `no Zaff product authenticates against ZaffID yet, so no row may be 'live'; found: ${live.join(', ')}`,
   );
 });
 

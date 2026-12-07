@@ -214,12 +214,14 @@ export const ZaffIdScreen: React.FC = () => {
                 <Ionicons name={p.icon} size={15} color={BRAND_COLORS.goldenYellow} />
               </View>
               <Text style={styles.appName}>{p.name}</Text>
-              <Text style={styles.appState}>{p.state === 'live' ? 'Connected' : 'Coming soon'}</Text>
+              {/* `live` renders "Connected" only once an integration exists — today none do. */}
+            <Text style={styles.appState}>{p.state === 'live' ? 'Connected' : 'Coming soon'}</Text>
             </View>
           ))}
           <Text style={styles.sectionFootnote}>
-            “Connected” appears only for products that are actually live with ZaffID. The rest
-            are future products, listed so the promise is concrete rather than vague.
+            Every product is listed as coming soon because none of them signs you in
+            with ZaffID yet — including this app. They are listed so the promise is
+            concrete rather than vague.
           </Text>
         </View>
 
