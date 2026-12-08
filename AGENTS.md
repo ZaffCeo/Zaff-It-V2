@@ -42,6 +42,25 @@ Cursor or VS Code gets it without any global install. It is deliberately not
 placed in `~/.config`, and it is deliberately not given an API key: the MCP
 server uses OAuth, and each person signs in from their own editor.
 
+Set it up with every flag spelled out:
+
+```bash
+npx ctx7@latest setup --cursor --mcp --oauth --project --yes
+```
+
+**`npx ctx7 setup` on its own does not do this.** With no flags it opens an
+interactive picker (`? How should your agent access Context7?`) and in a
+non-interactive shell it hangs on that prompt and then exits without writing
+anything. The flags are the point, not decoration:
+
+| Flag | Why it is needed |
+|---|---|
+| `--cursor` | picks the client; `--vscode`, `--codex`, `--claude`, `--opencode`, `--gemini`, `--copilot` also work |
+| `--mcp` | MCP server mode. The alternative, `--cli`, installs a skill that shells out to `ctx7` — which cannot work in this sandbox (see below) |
+| `--oauth` | browser sign-in per person. Without it the CLI wants an API key |
+| `--project` | writes `.cursor/` in the repo instead of the home directory, so the setup is reviewable and shared |
+| `--yes` | skips the remaining prompts |
+
 **But the agent sandbox cannot reach it.** Measured 2026-12-08:
 `mcp.context7.com` and `context7.com` both fail at TLS with
 `SSL_ERROR_SYSCALL`, status `000` — the network allowlist does not include them.
