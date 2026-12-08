@@ -174,15 +174,26 @@ is waste:
 
 ### The one thing that must change before anything else
 
-**The app never calls the server's search.** All four catalogue call sites pass
-`p_search: null`, and the visible search is a client-side `String.includes()` over
-whatever page is loaded (`SearchBar.tsx`, ~60 products).
+> **CORRECTED 2026-11-26 (round 41).** This section originally claimed the app
+> "never calls the server's search" and that `search_products` was unused. That is
+> **false**, and the error was caught by re-reading the file rather than trusting the
+> earlier note. `UniversalSearchScreen` calls `search_products` with a real
+> `p_query` on mount and on a 300 ms-debounced keystroke (lines 149–168); the home
+> `SearchBar` only navigates there with `initialQuery`. The four `p_search: null`
+> sites call `get_store_catalogue`, a different function. See
+> `docs/REPO_AUDIT_2026-11-26.md` §3.7 for the commands that prove it.
 
-Meanwhile `search_products` — with `tsvector` GIN, `pg_trgm` typo tolerance, and the
-Hindi/Hinglish synonym dictionary — has been sitting unused since migration `016`.
+**What is actually wrong with search**, in order of customer impact:
 
-**Spec:** wire `UniversalSearch` to `search_products`. Keep the client suggestions
-for instant feedback while typing, but the *result set* must come from the RPC.
+1. `search_products` has **no `p_offset`** and the screen asks for `p_limit: 40`.
+   A broad query silently truncates at 40 with no "load more".
+2. Sort (`price ↑`, `price ↓`, best off) is computed **client-side over those 40
+   rows** (`sortedRows`, line 310), so "cheapest" means "cheapest of page one".
+3. The result set is already cross-store (`p_store_id IS NULL` is legal and is the
+   default), so the "searched all stores" legend is truthful.
+
+**Spec:** add `p_offset` and a `p_sort` parameter to the RPC; page results on
+scroll; keep client sort only as an optimistic re-order of the rows already held.
 
 ```
 on submit → rpc('search_products', { p_query, p_limit: 20, p_offset })
@@ -204,9 +215,16 @@ the same rule as the feed.
 
 ### Limit, stated honestly
 
-`search_products` searches **one store's catalogue** today (it takes the primary
-store). True universal search across all shops needs a cross-store variant. That is
-a new RPC, phase 2, and the UI must not promise it before it exists.
+> **CORRECTED 2026-11-26 (round 41).** The original text here said
+> `search_products` "searches one store's catalogue". Also false: the RPC's WHERE
+> clause is `AND (p_store_id IS NULL OR sp.store_id = p_store_id)`, and the screen
+> passes `p_store_id: null` unless a store chip is selected — the search is already
+> cross-store. The real limit is the cap: **40 rows, no offset** (see above).
+
+`search_products` supports `p_store_id` scoping (used by the store-filter chips) and
+`p_category_id` filtering, but **not** pagination. Until `p_offset` exists, the UI must
+say "showing the first 40" rather than implying completeness — an honest cap beats a
+silent one.
 
 ---
 
@@ -453,7 +471,7 @@ Ordered so that each step unblocks the next. Estimates are relative size, not da
 
 | # | Work | Unblocks | Size |
 |---|---|---|---|
-| 1 | Wire `UniversalSearch` to `search_products` (§3) | Real search; 1,000+ lines of DB work becomes live | S |
+| 1 | Search pagination: `p_offset` + server sort on `search_products` (§3) | Results past the 40-row cap; "cheapest" true across the whole set | S |
 | 2 | `delivery_mode` + window/pickup columns + `get_fulfilment_modes_for_store` (§4) | Kwick/Same Day/Scheduled/Pickup selector | M |
 | 3 | Server-computed ETA replacing the hardcoded 25–30 window (§4) | Honest delivery promise | M |
 | 4 | `stores.business_type` + `get_nearby_stores` RPC | Explore → Nearby Shops, Wholesale, Manufacturers | M |
@@ -470,6 +488,14 @@ each other.
 
 **Do not start 9 or 10 in the same phase as 1–6.** They are the two "large" items
 and they are the two the brief correctly defers.
+
+> **Round 41 addendum.** This register was written before
+> `docs/REPO_AUDIT_2026-11-26.md`. That audit keeps this ordering, corrects row 1
+> (search was already wired; the defect is the cap, not the wiring), and adds three
+> items this register missed: **Zaffy's cart unification** (a confirmed AI basket is
+> currently priced from the server cart, not the items the customer reviewed — money
+> bug), **Zaff Fresh weight-based consent**, and **notification preferences**. Read
+> the audit's §8 for the phase plan; read this register for the per-screen detail.
 
 ---
 
