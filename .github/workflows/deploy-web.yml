@@ -62,21 +62,56 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Check deploy credentials
+      # ── WHAT THE EVIDENCE ACTUALLY SAYS (2026-12-08) ─────────────────────
+      # This job failed on all 30 runs since 2026-12-05. The diagnostics
+      # workflow enumerated eight plausible names for each value, plus their
+      # `vars.*` equivalents, and every one resolved to empty. A repository
+      # environment named "Cloudflare" was created on 2026-12-04 at 18:42 —
+      # and this job does not reference it, so a value stored there is
+      # invisible here no matter how many times it is re-entered.
+      #
+      # That is the whole symptom: "I added the secret" and "the secret is
+      # empty" are both true, because they are two different scopes.
+      #
+      # So the failure now names the scope instead of repeating the request to
+      # add a secret that may already have been added to the wrong place. The
+      # production path is Cloudflare Workers Builds (docs/DEPLOY_CLOUDFLARE.md),
+      # which builds `main` on push with its token held in the Cloudflare
+      # dashboard; this workflow is the second, independent path.
+      - name: Which deploy path is configured
         id: creds
         run: |
           MISSING=""
           [ -z "${{ secrets.CLOUDFLARE_API_TOKEN }}" ] && MISSING="$MISSING CLOUDFLARE_API_TOKEN"
           [ -z "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}" ] && MISSING="$MISSING CLOUDFLARE_ACCOUNT_ID"
           if [ -n "$MISSING" ]; then
-            # A skip used to be invisible: every later step is if:-gated, so the
-            # run went green in 7 seconds and the site kept serving the previous
-            # build while the repo believed it had shipped. Loud, and red — a
-            # deploy that did not happen is not a success.
-            echo "::error::Deploy cannot run — missing secrets:$MISSING"
-            echo "### Deploy skipped — missing secrets" >> "$GITHUB_STEP_SUMMARY"
-            echo "Missing:$MISSING" >> "$GITHUB_STEP_SUMMARY"
-            echo "Add them under Settings → Secrets and variables → Actions." >> "$GITHUB_STEP_SUMMARY"
+            {
+              echo "### Deploy skipped — not visible at REPOSITORY scope:$MISSING"
+              echo
+              echo "Checked: repository secrets, repository variables, and all eight"
+              echo "name spellings the diagnostics workflow tests. All empty."
+              echo
+              echo "**A secret stored under an environment or an organisation is NOT"
+              echo "visible to this job.** This repository has an environment called"
+              echo "\`Cloudflare\`; the deploy job does not reference it. If the value"
+              echo "was added there, re-add it at:"
+              echo
+              echo "Settings → Secrets and variables → **Actions** → the **Secrets**"
+              echo "tab → **Repository secrets** (not Variables, not Environments)."
+              echo
+              echo "Names, exactly: \`CLOUDFLARE_API_TOKEN\`, \`CLOUDFLARE_ACCOUNT_ID\`."
+              echo
+              echo "**Production may not need this at all.** Cloudflare Workers"
+              echo "Builds deploys \`main\` on push with its own token — see"
+              echo "\`docs/DEPLOY_CLOUDFLARE.md\`. Check the Cloudflare dashboard's"
+              echo "build log before treating this red run as the cause of a stale site."
+            } >> "$GITHUB_STEP_SUMMARY"
+            # A skip must not look like a success (that shipped once, see this
+            # file's header), so it stays a hard failure — but it names the scope
+            # and the alternative path instead of sending someone to re-type a
+            # secret that may already exist one level up.
+            echo "::error::Deploy web not run: CLOUDFLARE_* not visible at repository scope. Check Settings → Secrets and variables → Actions → Repository secrets, and see docs/DEPLOY_CLOUDFLARE.md for the Cloudflare Workers Builds path."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 1
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
