@@ -32,6 +32,10 @@
 >   updates production. If it says `preview`, nothing ships.
 > - **Preview command → leave empty**, or `npx wrangler preview` now that the
 >   `previews` block exists.
+>
+> Both live under **Settings → Build → Branch control**, next to the
+> production-branch dropdown. If builds for non-production branches are
+> switched off there, the preview command cannot strand a build at all.
 
 > Why no build step: `apps/mobile/dist` is COMMITTED, and `verify:export` proves
 > it is complete and matches the source tree. Building again in the dashboard
@@ -159,9 +163,20 @@ verifies the export and uploads it with `wrangler`. Zero Cloudflare build
 minutes, because nothing runs on their builder. The repo and the site are both
 public, so GitHub Actions is unmetered too.
 
-**2. Turn off "Build for non-production branches."** Settings → Build &
-Deploy. Every push to a feature branch currently starts a build that can never
-reach production. This is the single largest leak.
+**2. Turn off builds for non-production branches.** The setting is not called
+"Build for non-production branches" and it is not under "Build & Deploy":
+
+> **Settings → Build → Branch control** → uncheck
+> **"Builds for non-production branches"**
+
+Two things worth knowing about that screen, because they explain most of the
+"sudden red X on every PR" reports:
+
+- Branch control also sets the **production branch** (must be `main`).
+- Each branch class has its **own deploy command**. The non-production one
+  **defaults to `npx wrangler preview`**, which is why a feature-branch build
+  fails with `missing a previews block` while `main` deploys fine — the two
+  paths run different commands. See the 2026-12-08 log in the next section.
 
 **3. If Workers Builds is kept, set Build watch paths.** Settings → Build →
 Build watch paths. This is the one that actually keeps it cheap, because the
