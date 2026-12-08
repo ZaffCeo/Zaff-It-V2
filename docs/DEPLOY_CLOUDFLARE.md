@@ -8,14 +8,37 @@
 
 | Field | Value |
 |---|---|
-| Deploy command | `cd apps/mobile && CI=1 npx expo export --platform web --output-dir dist --clear && cd ../.. && npx wrangler deploy` |
-| Build command | *(empty — deploy command handles build too)* |
+| **Deploy command** | `npx wrangler deploy` |
+| **Preview command** | `npx wrangler preview` (leave empty if unused) |
+| Build command | *(empty — `dist/` is committed and verified, see below)* |
 | Install command | default (`npm clean-install`) |
 | Node | 22 (auto-detected) |
 
-> Why deploy-command-does-build: Workers Builds runs `npx wrangler deploy` as the deploy
-> step; the Expo export must produce `apps/mobile/dist` BEFORE wrangler packages assets
-> (`wrangler.jsonc` → `assets.directory: ./apps/mobile/dist`).
+> **⚠️ The dashboard has TWO commands. On 2026-12-08 the *preview* one was set to
+> `npx wrangler preview` and the build log showed:**
+>
+> ```
+> Executing user deploy command: npx wrangler preview
+> ✘ [ERROR] Your Wrangler configuration is missing a `previews` block
+> Failed: error occurred while running deploy command
+> ```
+>
+> Every build died there, `wrangler deploy` never executed, and production kept
+> serving a bundle from before the ZaffID rebuild. `wrangler.jsonc` now carries
+> an (empty) `previews` block so that step cannot abort the build, but the two
+> fields must still be set deliberately:
+>
+> - **Deploy command → `npx wrangler deploy`.** This is the only command that
+>   updates production. If it says `preview`, nothing ships.
+> - **Preview command → leave empty**, or `npx wrangler preview` now that the
+>   `previews` block exists.
+
+> Why no build step: `apps/mobile/dist` is COMMITTED, and `verify:export` proves
+> it is complete and matches the source tree. Building again in the dashboard
+> needs every `EXPO_PUBLIC_*` value as a build input and would produce different
+> bytes from the ones CI smoke-tested. `wrangler deploy` packages what is in the
+> repo. When the export must be regenerated, run `npm run build` locally — with
+> `--clear`, see lesson 8 — and commit `dist/`.
 
 > `wrangler` is now a pinned devDependency (`^4.170.0`). Previously it was undeclared, so
 > every build ran whatever `npx` fetched that minute — a build could change behaviour with

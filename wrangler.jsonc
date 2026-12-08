@@ -6,5 +6,29 @@
     "directory": "./apps/mobile/dist",
     "not_found_handling": "single-page-application",
     "binding": "ASSETS"
-  }
+  },
+  // ── WHY A `previews` BLOCK EXISTS ON A PRODUCTION WORKER ──────────────────
+  //
+  // Cloudflare's dashboard has TWO commands per Worker, and they were conflated
+  // here: a "deploy command" and a "preview command". The build logs on
+  // 2026-12-08 show the preview one running:
+  //
+  //     Executing user deploy command: npx wrangler preview
+  //     ✘ [ERROR] Your Wrangler configuration is missing a `previews` block
+  //     Failed: error occurred while running deploy command
+  //
+  // So every build died at the preview step, `wrangler deploy` never ran, and
+  // production kept serving the bundle from before the ZaffID rebuild. That is
+  // the whole "changes not showing" symptom — not quota, not secrets, not npm.
+  //
+  // `wrangler preview` requires this block even when it is empty: assets,
+  // compatibility settings, migrations and placement stay at the top level.
+  // Adding it makes the preview step succeed instead of aborting the build.
+  //
+  // Kept deliberately empty rather than configuring a preview host: this Worker
+  // serves a static SPA from committed assets, so a preview deployment differs
+  // from production only in where it is reachable. If a Preview host is later
+  // wanted, its domain goes here — see
+  // https://developers.cloudflare.com/workers/previews/configuration/
+  "previews": {}
 }
