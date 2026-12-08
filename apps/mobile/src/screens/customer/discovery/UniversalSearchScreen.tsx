@@ -566,7 +566,7 @@ export const UniversalSearchScreen: React.FC = () => {
 
             <View style={styles.mascotBlock}>
               <Image
-                source={require('../../../../assets/zaffy-mascot-v2.png')}
+                source={require('../../../../assets/zaffy-mascot-v2.webp')}
                 style={styles.mascotImage}
                 resizeMode="contain"
               />

@@ -580,7 +580,7 @@ export const WalletScreen: React.FC = () => {
           accessibilityLabel={t.wlCardsNotInLaunch}
         >
           <Image
-            source={require('../../../../assets/wallet-hero.png')}
+            source={require('../../../../assets/wallet-hero.webp')}
             style={{ width: 78, height: 68 }}
             resizeMode="contain"
           />

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -126,7 +127,7 @@ export default function ReorderRail() {
           >
             <View style={styles.art}>
               {item.image_url !== null ? (
-                <Image source={{ uri: item.image_url }} style={styles.artImg} />
+                <Image source={{ uri: item.image_url }} style={styles.artImg} contentFit="cover" cachePolicy="memory-disk" />
               ) : (
                 <Ionicons
                   name="bag-handle-outline"
