@@ -41,6 +41,70 @@
 > same Build variables list.** The two are a pair: `ENV=production` is what arms the
 > fail-closed guard, and the key is what satisfies it.
 
+## Deploying TODAY, when Workers Builds is broken and Actions has no secrets
+
+**Status on 2026-12-08:** Cloudflare Workers Builds has not updated the site
+since 2026-12-06 (35 failed builds, 2 zero-second no-ops), and the GitHub
+`Deploy web` workflow cannot run at all — repository secrets resolve empty and
+the job does not reference the `Cloudflare` environment. So there are two
+working paths, and only one of them can be run today.
+
+### Path A — from a laptop, one command (works now)
+
+The export is committed and `verify:export` (pure `node:fs`/`node:crypto`)
+proves it matches the source. Nothing needs installing except `wrangler`, which
+`npx` fetches.
+
+```bash
+# 1. Cloudflare dashboard → My Profile → API Tokens → Create Token
+#    → template "Edit Cloudflare Workers". Copy the token.
+# 2. Account ID: Workers & Pages → right sidebar → Account ID.
+
+export CLOUDFLARE_API_TOKEN=...      # never commit this
+export CLOUDFLARE_ACCOUNT_ID=...
+
+# 3. Prove the committed export is current, then upload it.
+npm run verify:export
+npx wrangler@4.170.0 deploy
+
+# 4. Prove the live site is THIS build, not last week's.
+node scripts/verify-live.mjs https://zaff-it-v2.ripplebitceo.workers.dev
+```
+
+Step 4 is the one that matters: HTTP 200 also describes a stale bundle.
+`verify-live` fetches the exact asset filename named in `dist/index.html` and
+compares its bytes.
+
+### Path B — in GitHub, once the workflow is on `main`
+
+`.github/workflows/deploy-web-manual.yml` is that command, wrapped in a job that
+downloads nothing but `wrangler`. It has **no secret requirement**: paste the
+token into the run, or add it as a repository secret and leave the box empty.
+
+`workflow_dispatch` workflows only become dispatchable after the file exists on
+the **default branch**, so this needs one merge to `main` first. After that:
+
+Actions → **Deploy web (manual, no secrets required)** → Run workflow.
+
+### What to switch OFF (this is the actual fix, not a workaround)
+
+Workers Builds is burning the free quota: **511 builds in the 10 days to
+2026-12-07**, roughly 3 minutes each (`npm ci` + Expo export + upload) —
+about 1,530 of the 3,000 monthly minutes, at ~50 builds a day.
+
+Cloudflare dashboard → `zaff-it-v2` → Settings → Build & Deploy:
+
+1. **Turn off "Build for non-production branches."** Every push to a feature
+   branch currently starts a build that can never deploy. This alone cuts the
+   burn by most of it.
+2. If the build keeps failing for a reason the log names (memory, install),
+   leave automatic builds **off** and use Path A/B. Deploying is then a
+   deliberate action, which is the correct default for a production site.
+
+The site is public and the repo is public, so Path A/B costs nothing: GitHub
+Actions minutes are unmetered on public repositories, and static asset serving
+on Workers is free and unlimited.
+
 ## Serving architecture
 - `wrangler.jsonc`: explicit `main: worker/index.ts` + `assets.binding: ASSETS`
   + `not_found_handling: single-page-application` (SPA deep-link fallback — do NOT
