@@ -396,6 +396,10 @@ export interface TranslationDictionary {
   perAdminDesc: string;
   perAdminSwitch: string;
   perActive: string;
+  /* Short tab labels for the workspace switch (round 43). */
+  perCustomer: string;
+  perMerchant: string;
+  perRider: string;
   perVerified: string;
   perOpen: string;
   perClosed: string;
@@ -751,6 +755,35 @@ export interface TranslationDictionary {
   accGroupServices: string;
   accGroupPrefs: string;
   accGroupLegal: string;
+  /* Round 43 — Account screen restructure. */
+  accEditName: string;
+  accPhoneHidden: string;
+  accGroupOrders: string;
+  accGroupPartner: string;
+  accOrdersSub: string;
+  accAddressSub: string;
+  accHelpTitle: string;
+  accHelpSub: string;
+  accNotificationsSub: string;
+  accLanguageSub: string;
+  accPasskeysGuest: string;
+  accPasskeysSub: string;
+  accZaffIdSub: string;
+  accPartnerTitle: string;
+  accPartnerCta: string;
+  accPrivacyPill: string;
+  accDataSafety: string;
+  accSwitchWorkspace: string;
+  accProActive: string;
+  accProJoin: string;
+  accActionActivate: string;
+  accActionInvite: string;
+  accOrdersTitle: string;
+  accAddressTitle: string;
+  accPasskeysTitle: string;
+  accPasskeyAdding: string;
+  accVipSub: string;
+  accOpenVip: string;
   accGroupWorkspace: string;
   legalPrivacySubtitle: string;
   legalTermsSubtitle: string;

@@ -12,6 +12,11 @@
  * this app's job is to explain it, not to issue it. That is a one-line change
  * to get wrong in either direction —
  *
+ * (Round 43 note: the account surface for this went from `ZaffIdCard.tsx` to
+ * `ZaffIdRow.tsx` when the card was collapsed to a single row. The rules below
+ * did not change and were moved with it. The old file is deleted rather than
+ * kept as a second, divergent implementation of the same rules.)
+ *
  *   - wiring `get_or_create_my_zaffid` back in silently starts creating real
  *     identities for anyone who opens the screen;
  *   - a placeholder `ZAFF-000000` would put a fake ID in front of a customer.
@@ -35,7 +40,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const appDir = join(here, '..');
 
 const screen = readFileSync(join(appDir, 'src/screens/customer/account/ZaffIdScreen.tsx'), 'utf8');
-const card = readFileSync(join(appDir, 'src/screens/customer/account/ZaffIdCard.tsx'), 'utf8');
+const card = readFileSync(join(appDir, 'src/screens/customer/account/ZaffIdRow.tsx'), 'utf8');
 const config = readFileSync(join(appDir, 'src/core/config/zaffId.ts'), 'utf8');
 
 /**
@@ -85,7 +90,7 @@ test('it still READS an identity that already exists', () => {
 test('no fake or placeholder ZaffID anywhere', () => {
   for (const [name, src] of [
     ['ZaffIdScreen', screen],
-    ['ZaffIdCard', card],
+    ['ZaffIdRow', card],
   ] as const) {
     assert.doesNotMatch(
       code(src),
@@ -99,7 +104,7 @@ test('no fake or placeholder ZaffID anywhere', () => {
 test('no claim, create or sign-in-with-ZaffID affordance', () => {
   for (const [name, src] of [
     ['ZaffIdScreen', screen],
-    ['ZaffIdCard', card],
+    ['ZaffIdRow', card],
   ] as const) {
     const src_ = code(src);
     assert.doesNotMatch(
@@ -155,7 +160,7 @@ test('no product is badged as connected to ZaffID', () => {
 test('existing auth and role logic are untouched by the ZaffID surface', () => {
   for (const [name, src] of [
     ['ZaffIdScreen', screen],
-    ['ZaffIdCard', card],
+    ['ZaffIdRow', card],
   ] as const) {
     const src_ = code(src);
     assert.doesNotMatch(

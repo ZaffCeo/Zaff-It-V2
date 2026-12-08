@@ -112,7 +112,7 @@ const en: LegalCopy = {
   legalTerms5Body:
     'Do not place fake orders, abuse a rider, or list prohibited items as a seller. Accounts that do are suspended. We will tell you why, and you can appeal by replying to that message.',
 
-  legalDataSafetyTitle: 'Data Safety aur Privacy',
+  legalDataSafetyTitle: 'Data Safety & Account Deletion',
   legalDataPromise: 'Private by default · encrypted in transit · deleted when you ask.',
   legalData1Head: 'Data encryption',
   legalData1Body:
