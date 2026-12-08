@@ -433,6 +433,49 @@ node scripts/verify.mjs                                                         
 
 ---
 
-*This audit changes no code. It corrects one claim in `MOBILE_UI_SPEC_V1.md` §3 in place, and
+*This audit changed no code. It corrected one claim in `MOBILE_UI_SPEC_V1.md` §3 in place, and
 records the two places where the brief and the design system genuinely disagree so that the
 founder decides them rather than an agent.*
+
+---
+
+## 10. Phase A — done, and what it turned up
+
+**2026-11-26, same branch.** The founder approved all five Phase A items. What shipped, and the
+three findings that only appeared once the work was actually done:
+
+| # | Item | Shipped | Notes |
+|---|---|---|---|
+| A1 | Zaffy cart pricing | `cartSnapshot` returns `store_id`; the proposal freezes `items`/`store_id`/`expected_total_paise`; `placeOrderPayload` carries `items`; the executor passes `p_items`; the card prints the frozen basket. Pinned by `zaffy-place-order-contract.test.ts` (8 tests). | §3.2's "the app never calls search" was wrong; this was the real defect — see below. |
+| A2 | Search paging + sort | `088_search_pagination_and_sort.sql` adds `p_offset` + `p_sort`; `total_count` was already in the rettype and is now read; the screen shows "Showing 40 of 312" with a Show-more control; the four sort chips moved to the server. | The card and filter strip were extracted to `SearchResultCard.tsx` / `SearchFilterBar.tsx` because the 859-line budget had **zero** slack. |
+| A3 | Dead controls | Substitution radios **deleted** (6 dictionary keys × 4 locales removed with them) and replaced by the rule the backend actually enforces; `sub*` styles deleted. | §6.5's "dead exports" claim was partly wrong — see below. |
+| A4 | Offline | `useNetworkStatus` (expo-network) + `OfflineBanner` mounted once above the customer stack; `NoInternetState` grew a `compact` banner mode; its hardcoded "Delivery in 25–30 min in Makrana" chip removed. | Mounted as a banner, not a screen: the basket and order history are readable offline, so a full-screen block would hide working content. |
+| A5 | Rider decline | `089_rider_offer_response.sql`: `respond_to_delivery_offer(task, intent)` + `delivery_offer_declines` + allocator exclusion. Hook and screen wired. Pinned by `rider-offer-response.test.ts` (8 tests). | The accept button has **never worked** — see below. |
+
+### Three corrections this phase found in the audit's own §6
+
+1. **§3.2 / the spec's "the app never calls search" — wrong.** `UniversalSearchScreen` calls
+   `search_products` directly and always has. The real defect was the missing `p_offset` and the
+   client-side sort. (Corrected in the spec during round 41; recorded here because this file is
+   where the number was first written down.)
+
+2. **§6.5 "`CoreKit.PrimaryButton` is dead" — wrong.** `StateViews.tsx` exports its own
+   `PrimaryButton` and *that* is the one screens import; `CoreKit`'s is shadowed, not unused.
+   `SecondaryButton` and `PriceText` are re-exported by `shared/ui/index.ts`, which
+   `DEAD_CODE_DECISIONS.md` already records as deliberate API — and the dead-export test does not
+   flag them. So A3's real target was the substitution control and `AskZaffyBanner`, not the kit.
+
+3. **§6.7 understated the rider bug.** The audit said "a rider cannot decline". The truth is
+   worse: **a rider cannot accept either.** `005:53` dropped the rider UPDATE policy, so
+   `acceptOffer`'s direct write matches no policy, affects zero rows and returns `204 []` — no
+   error. `.throwOnError()` never fires, the UI reports success, and the countdown keeps running.
+   Decline, meanwhile, had a button whose handler prop was never passed by the screen.
+
+**Still open from A3:** `AskZaffyBanner.tsx` (606 lines) is not mounted — `FeedSlotView` renders the
+lighter `AskZaffyBreak` instead. It is not deleted here because `ask-zaffy-banner.test.ts` pins its
+copy, mascot assets and motion contract, and deleting it would mean rewriting that test file's
+premise. It is recorded in `DEAD_CODE_DECISIONS.md` as kept-with-a-reason.
+
+**Still broken, and now pinned as such:** `confirmPickup` in `useRiderTask` has the same RLS
+defect as accept did. It is left alone deliberately — pickup is a custody transition that belongs
+with the OTP handover and needs its own RPC and its own tests, not a footnote in A5.

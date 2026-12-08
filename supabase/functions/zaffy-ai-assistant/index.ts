@@ -1293,6 +1293,7 @@ async function cartSnapshot(ctx: ToolCtx): Promise<Json> {
   const deliveryFee = itemsTotal >= freeAt ? 0 : feeBase;
   return {
     cart: {
+      store_id: String((cart as Json).store_id),
       store: stores ? { name: stores.name, is_open: stores.is_open, min_order_paise: stores.min_order_paise } : null,
       items: rows.map((r) => {
         const sp = r.store_products as Json;
@@ -2016,6 +2017,61 @@ async function runChat(
         if (!(type in proposalTools)) continue;
         if (proposalTools[type] === 'merchant' && ctx.actorRole !== 'merchant') continue;
         if (type === 'place_order' && (ctx.accessMode === 'anon' || ctx.actorRole !== 'customer')) continue;
+
+        /*
+         * ── A1: freeze the basket into the proposal ──────────────────────
+         *
+         * The bug this prevents is a money bug, and it was live.
+         *
+         * `place_order` used to be confirmed against `carts`/`cart_items` as they
+         * stood at CONFIRM time, because the RPC prices from the cart row and the
+         * confirm path passed no `p_items`. Three things make that the wrong cart:
+         *
+         *   1. The mobile app keeps its basket in zustand and never writes
+         *      `cart_items`; the only writer is the assistant's own `add_to_cart`
+         *      tool. So the server cart is "what Zaffy last added", not "what the
+         *      customer is looking at".
+         *   2. The customer may confirm the proposal minutes later, after adding,
+         *      removing or replacing items in the app.
+         *   3. A "replace your basket?" store switch empties the server cart's
+         *      store entirely.
+         *
+         * So the items the customer was SHOWN must be the items that get PRICED.
+         * They are captured here, at proposal creation, and carried in the
+         * payload to `create_checkout_order(..., p_items)`, which rebuilds
+         * `cart_items` inside the pricing transaction (044 "AUDIT B1"). If the
+         * cart has changed by then, the price comes from the frozen snapshot —
+         * which is exactly what the customer agreed to.
+         *
+         * `expected_total_paise` is recorded for the confirmation UI to compare
+         * against, never to charge: the RPC remains the only authority on the
+         * amount. A mismatch is shown, not silently corrected.
+         */
+        if (type === 'place_order') {
+          const snap = (await cartSnapshot(ctx)) as Json;
+          const cart = snap.cart as Json | null;
+          if (!cart) {
+            /* Nothing to place. Say so instead of creating an unconfirmable card. */
+            reply = locale === 'hi'
+              ? 'Aapki basket abhi khaali hai. Pehle kuch add karwaiye, phir order confirm karunga.'
+              : 'Your basket is empty right now. Add something first and I will prepare the order.';
+            break;
+          }
+          const frozen = (cart.items as Json[]).map((i) => ({
+            product_id: String(i.product_id),
+            quantity: Math.trunc(Number(i.qty ?? 0)),
+          })).filter((i) => i.quantity > 0);
+          if (frozen.length === 0) {
+            reply = locale === 'hi'
+              ? 'Aapki basket abhi khaali hai. Pehle kuch add karwaiye, phir order confirm karunga.'
+              : 'Your basket is empty right now. Add something first and I will prepare the order.';
+            break;
+          }
+          payload.items = frozen;
+          payload.store_id = String(cart.store_id ?? '');
+          payload.expected_total_paise = Number(cart.grand_total_estimate_paise ?? 0);
+        }
+
         try {
           const { data: prop } = await ctx.user
             .from('zaffy_action_proposals')
@@ -2117,6 +2173,18 @@ const placeOrderPayload = z.object({
   address_id: z.string().uuid(),
   payment_method: z.enum(['cod', 'razorpay']),
   coupon_code: z.string().trim().max(40).optional(),
+  /**
+   * A1 — the basket frozen at proposal creation. See the note at the insert
+   * site: these are the items the customer was shown, and they are what gets
+   * priced. `store_id` and `expected_total_paise` are recorded for the
+   * confirmation UI; the RPC remains the only authority on the amount.
+   */
+  items: z
+    .array(z.object({ product_id: z.string().uuid(), quantity: z.number().int().min(1).max(99) }))
+    .max(100)
+    .optional(),
+  store_id: z.string().uuid().optional(),
+  expected_total_paise: z.number().int().nonnegative().optional(),
 });
 const pricePayload = z.object({ store_id: z.string().uuid(), product_id: z.string().uuid(), selling_price_paise: z.number().int().min(100).max(10_000_000) });
 const stockPayload = z.object({ store_id: z.string().uuid(), product_id: z.string().uuid(), on_hand_qty: z.number().int().min(0).max(10_000) });
@@ -2163,6 +2231,22 @@ async function executeProposal(
     if (!cart || !Array.isArray(cart.items) || (cart.items as Json[]).length === 0) return fail(409, 'EMPTY_CART', 'Cart is empty');
     const { data: cartRow } = await user.from('carts').select('id').eq('status', 'active').maybeSingle();
     if (!cartRow) return fail(409, 'EMPTY_CART', 'Cart is empty');
+    /*
+     * A1 — price the basket the customer CONFIRMED, not the cart as it stands.
+     *
+     * `p_items` was omitted here, so the RPC priced `cart_items`. That table is
+     * only ever written by this assistant, never by the app's basket, so a
+     * customer who added something in the app after the proposal was drawn, or
+     * replaced the basket on a store switch, was charged for a different set of
+     * items than the card showed. The snapshot frozen at proposal creation is
+     * what they agreed to; passing it makes `create_checkout_order` rebuild
+     * `cart_items` from it inside the pricing transaction (044).
+     *
+     * A legacy proposal created before A1 has no `items`; those fall back to the
+     * cart, which is the old behaviour and is still correct for the assistant-only
+     * flow that created them.
+     */
+    const frozenItems = Array.isArray(p.items) && p.items.length > 0 ? p.items : null;
     // Execute exactly like checkout-create-order: server-side RPC pricing.
     const { data: rpcOrder, error: rpcErr } = await user.rpc('create_checkout_order', {
       p_cart_id: (cartRow as Json).id as string,
@@ -2170,6 +2254,7 @@ async function executeProposal(
       p_payment_method: p.payment_method,
       p_idempotency_key: idemKey,
       p_coupon_code: p.coupon_code ?? null,
+      ...(frozenItems ? { p_items: frozenItems } : {}),
     });
     if (rpcErr || !rpcOrder) {
       const msg = rpcErr?.message ?? 'Order creation failed';

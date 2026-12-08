@@ -44,6 +44,9 @@ export interface TranslationDictionary {
   appName: string;
   continueBtn: string;
   retryBtn: string;
+  /** A4 — the offline banner. Must say what WORKS offline, not just what does not. */
+  offlineTitle: string;
+  offlineBody: string;
   cancelBtn: string;
   confirmBtn: string;
   loadingText: string;
@@ -324,18 +327,14 @@ export interface TranslationDictionary {
   pdFromLocalShops: string;
   pdProductInfo: string;
   pdIfUnavailable: string;
+  /** A3 — replaces the substitution radios that read nothing. */
+  pdUnavailableNote: string;
   pdReplaceTitle: string;
   pdReplaceBtn: string;
   pdBrowseShop: string;
   pdProductInfoLabel: string;
   pdCancelReplace: string;
   pdReplaceWithStore: string;
-  pdPolicyCallMe: string;
-  pdPolicyCallMeSub: string;
-  pdPolicyBestTitle: string;
-  pdPolicyBestSub: string;
-  pdPolicyRefundTitle: string;
-  pdPolicyRefundSub: string;
   pdLocalSourced: string;
   pdEasyReturns: string;
 
@@ -741,6 +740,10 @@ export interface TranslationDictionary {
   exploreNoResultsSub: string;
   exploreBrowseAll: string;
   feedEndCta: string;
+  /* A2 — search paging. `{n}` is substituted by the caller, not by the engine. */
+  searchAllStores: string;
+  searchShowMore: string;
+  searchAllResultsShown: string;
   legalLastUpdated: string;
   legalContactFootnote: string;
   accGroupActivity: string;

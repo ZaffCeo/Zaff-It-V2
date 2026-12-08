@@ -99,6 +99,27 @@ function proposalTitle(p: ZaffyProposal): string {
   }
 }
 
+/**
+ * A1 — what will actually be charged, printed on the confirmation card.
+ *
+ * The brief is explicit: "AI can prepare a basket, but must show the exact items
+ * and prices before the customer confirms checkout." This renders the snapshot
+ * the server froze into the proposal, so the card and the charge come from the
+ * same data. It is a *summary*, not an authority: the ORDER total is whatever
+ * `create_checkout_order` returns, and that is what the success bubble reports.
+ *
+ * Legacy proposals (created before A1) have no `items`, so the card shows nothing
+ * extra rather than inventing a count.
+ */
+function proposalBasketLines(p: ZaffyProposal): string[] {
+  if (p.action_type !== 'place_order') return [];
+  const payload = p.action_payload as { items?: Array<{ quantity?: number }> };
+  const items = Array.isArray(payload.items) ? payload.items : [];
+  if (items.length === 0) return [];
+  const units = items.reduce((n, i) => n + Math.max(0, Math.trunc(Number(i.quantity ?? 0))), 0);
+  return [`${items.length} item${items.length === 1 ? '' : 's'} · ${units} unit${units === 1 ? '' : 's'}`];
+}
+
 export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const initialQuery = route.params?.initialQuery?.trim() ?? '';
   const [bubbles, setBubbles] = useState<ChatBubble[]>([]);
@@ -474,6 +495,11 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
               <Ionicons name="hand-left" size={13} color={BRAND_COLORS.charcoalBlack} />
               <Text style={styles.proposalTitle}>{proposalTitle(p)}</Text>
             </View>
+            {proposalBasketLines(p).map((line) => (
+              <Text key={line} style={styles.proposalBasket} accessibilityLabel={`Basket: ${line}`}>
+                {line}
+              </Text>
+            ))}
             <Text style={styles.proposalMeta}>Confirmation required · expires in 10 minutes</Text>
             <View style={styles.proposalActions}>
               <Pressable

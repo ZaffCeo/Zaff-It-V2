@@ -1,7 +1,59 @@
 # Dead code: what was deleted and what was deliberately kept
 
-**Date:** 2026-11-26
+**Date:** 2026-11-26 · **updated** same day (Phase A: A3, A4)
 **Branch:** `arena/565f9ef2-zaff-it-v2`
+
+---
+
+## Phase A (A3/A4) — what changed in this file
+
+### Deleted: the substitution policy control
+
+Three radio options ("Call me", "Best substitute", "Refund item") in
+`ProductDetailScreen`'s info panel. They persisted to local component state and
+nothing else — no column in `orders` or `order_items`, no parameter on
+`create_checkout_order`, no merchant-side action that could read them. A customer
+could choose "Refund item" on every product and the choice reached nothing.
+
+The panel now states the rule the backend **does** enforce: stock is checked inside
+the pricing transaction, and a short item fails the order with
+`Insufficient stock for <item> (available: N, requested: M)` rather than being
+silently swapped or shrunk. Six dictionary keys per locale were deleted with the
+control (`pdPolicyCallMe`, `pdPolicyCallMeSub`, `pdPolicyBestTitle`,
+`pdPolicyBestSub`, `pdPolicyRefundTitle`, `pdPolicyRefundSub`), and one added
+(`pdUnavailableNote`) — a net loss of 20 translated strings across four locales.
+
+### Promoted out of `KNOWN_UNUSED`: `EdgeStates.tsx :: NoInternetState`
+
+It is mounted now — `OfflineBanner` (above the customer stack) renders its new
+`compact` form whenever `useNetworkStatus` says the OS is certain the device is
+offline. Its entry came off the pinned list in `dead-exports.test.ts` in the same
+commit, which is what the stale-entry half of that test demands.
+
+While wiring it, one promise had to go: the component ended with a chip reading
+"Delivery in 25–30 min in Makrana" — a hardcoded delivery promise, on the offline
+screen, where the app cannot know store status, rider pool or traffic. Removed
+rather than mounted. It is one of the occurrences audit §6.2 counted.
+
+### Kept, with the reason now explicit: `AskZaffyBanner.tsx`
+
+606 lines, exported, and imported by nothing. The live feed renders
+`AskZaffyBreak` from `FeedSlots.tsx` instead — a smaller component whose copy comes
+from the dictionary (`askZaffyTitle` / `askZaffySubtitle` / `askZaffyCta`), so it is
+already translated in all four locales.
+
+`AskZaffyBanner` is **not** the same design: it is the founder's original card with
+the mascot art, three required PNG assets, and a reduce-motion resting frame. Its
+own test file pins all of that. It is kept because deleting it is not a cleanup —
+it is discarding a finished design and the test that specifies it, and the feed's
+`askZaffy` slot is the obvious place it would land if the founder prefers the
+richer card. `dead-exports.test.ts` does not flag it (its constants are used inside
+the file and by the test), so nothing forces the decision.
+
+**If you decide to use it:** replace the `AskZaffyBreak` call in
+`FeedSlotView.tsx:140` with `<AskZaffyBanner onPress={onAskZaffy} />`. The slot,
+the density rule and the once-only guarantee already exist; no other change is
+needed.
 
 A reference-count sweep of `apps/mobile/src` found three modules with **zero
 imports**. "Zero imports" does not mean "delete" — two of the three are a
@@ -125,7 +177,7 @@ that the kit now has one declared surface, and these two are on it.
 | --- | --- | --- |
 | `SecondaryButton` | `shared/ui/CoreKit.tsx` | The outline counterpart to `PrimaryButton`, which is used everywhere. Screens currently hand-roll the outline button; deleting this would mean writing it a fourth time. |
 | `PriceText` | `shared/ui/CoreKit.tsx` | Renders a price with a struck-through MRP — the pattern every product card and the PDP implement by hand today. Same reasoning. |
-| `NoInternetState` | `components/EdgeStates.tsx` | The sibling of the `EmptyState`/`ErrorState` pair already in use. Offline detection is not wired yet. |
+| ~~`NoInternetState`~~ | `components/EdgeStates.tsx` | **Mounted in Phase A (A4)** via `OfflineBanner`; entry removed from `KNOWN_UNUSED`. |
 
 These three are the only ones that are API rather than leftovers.
 

@@ -124,7 +124,7 @@ const SCREEN_LINE_BUDGET = {
   'screens/customer/account/WalletScreen.tsx': 1011,
   // pass 5: LoginTrustFooter + its 2 icons out (1094 -> 1051)
   'screens/customer/auth/LoginOtpScreen.tsx': 1051,
-  'screens/customer/discovery/UniversalSearchScreen.tsx': 859,
+  'screens/customer/discovery/UniversalSearchScreen.tsx': 790, // A2: 859 -> 790; card + filter strip extracted to real files, paging added inside the reclaimed room
   // extracted in pass 2: three modals moved out of this screen (1379 -> 829)
   'screens/customer/orders/OrdersAndSupportScreen.tsx': 829,
 };
@@ -256,7 +256,7 @@ const HEX_BUDGET = {
   'screens/customer/cart/RazorpayCheckoutScreen.tsx': 2,
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 0, // pass 38: street redesign is token-only (1 -> 0)
   'screens/customer/discovery/ProductDetailScreen.tsx': 3,
-  'screens/customer/discovery/UniversalSearchScreen.tsx': 1,
+  'screens/customer/discovery/UniversalSearchScreen.tsx': 0, // A2: the card's one literal moved out with the card, and it became SEMANTIC.danger
   'screens/customer/orders/invoiceBill.ts': 11,
   'screens/customer/orders/InvoiceModal.tsx': 1,
   'screens/customer/orders/RatingTipScreen.tsx': 1,
@@ -363,7 +363,7 @@ const I18N_BUDGET = {
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 2,
   'screens/customer/discovery/ProductDetailScreen.tsx': 1, // pass 21: 18 -> 1 (the 1 is the demo FALLBACK_PRODUCT description)
   'screens/customer/discovery/StoreDetailScreen.tsx': 5,
-  'screens/customer/discovery/UniversalSearchScreen.tsx': 10,
+  'screens/customer/discovery/UniversalSearchScreen.tsx': 9, // A2: paging copy is in the dictionary; two strings left with the extracted card/filters
   'screens/customer/home/CustomerHomeScreen.tsx': 0,
   'screens/customer/home/ParchiSheet.tsx': 6,
   'screens/customer/merchant/MerchantRegistrationScreen.tsx': 2,

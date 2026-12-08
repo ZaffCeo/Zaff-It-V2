@@ -108,6 +108,29 @@ export const styles = StyleSheet.create({
   },
   intentChipText: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '700' },
   resultCount: { fontSize: TYPOGRAPHY.bodySm.fontSize, marginBottom: SPACING.sm },
+  /**
+   * A2 — the "Show more" affordance.
+   *
+   * 52px tall because it is a real control the thumb must hit at the bottom of a
+   * scrolling list, and full width because a narrow button under a full-width
+   * card invites a miss. The border matches the card border so it reads as part
+   * of the result list rather than as a new section.
+   */
+  loadMore: {
+    minHeight: 52,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: SPACING.sm,
+  },
+  loadMoreText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '800' },
+  endOfResults: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    textAlign: 'center',
+    marginTop: SPACING.md,
+    marginBottom: SPACING.sm,
+  },
   resultCard: {
     flexDirection: 'row',
     gap: SPACING.md,

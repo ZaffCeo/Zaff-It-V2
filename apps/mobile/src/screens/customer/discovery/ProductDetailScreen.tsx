@@ -38,8 +38,6 @@ import {
 import type { ProductDetailInput } from '@zaff-it/shared/types';
 import { styles } from './productDetailStyles';
 
-export type SubstitutionPolicy = 'call_me' | 'best_substitute' | 'refund_item';
-
 /* Canonical in @zaff-it/shared/types — re-exported so existing imports keep
  * working while `navigation/types.ts` no longer has to import a screen. */
 export type { ProductDetailInput } from '@zaff-it/shared/types';
@@ -59,31 +57,6 @@ const FALLBACK_PRODUCT: ProductDetailInput = {
   image_url: null,
 };
 
-const substitutionOptions = (t: ReturnType<typeof getTranslation>): Array<{
-  id: SubstitutionPolicy;
-  title: string;
-  subtitle: string;
-  icon: keyof typeof Ionicons.glyphMap;
-}> => [
-  {
-    id: 'call_me',
-    title: t.pdPolicyCallMe,
-    subtitle: t.pdPolicyCallMeSub,
-    icon: 'call-outline',
-  },
-  {
-    id: 'best_substitute',
-    title: t.pdPolicyBestTitle,
-    subtitle: t.pdPolicyBestSub,
-    icon: 'swap-horizontal-outline',
-  },
-  {
-    id: 'refund_item',
-    title: t.pdPolicyRefundTitle,
-    subtitle: t.pdPolicyRefundSub,
-    icon: 'wallet-outline',
-  },
-];
 
 // W29: local wishlist — a REAL persisted feature (AsyncStorage), not a fake
 // heart. Shows no fabricated data anywhere; the screen only reflects what the
@@ -137,8 +110,6 @@ export const ProductDetailScreen: React.FC = () => {
     enabled: boolean;
     buyers_24h: number;
   } | null>(null);
-  const [substitutionPolicy, setSubstitutionPolicy] =
-    useState<SubstitutionPolicy>('call_me');
   // W29: cross-platform replace-basket confirm (Alert.alert is a no-op on
   // react-native-web — the decision dialog is a real Modal)
   const [replaceConfirm, setReplaceConfirm] = useState<{
@@ -657,47 +628,29 @@ export const ProductDetailScreen: React.FC = () => {
                   {product.description}
                 </Text>
               ) : null}
-              <Text style={[styles.infoSubTitle, { color: D.textPrimary }]}>
-                {t.pdIfUnavailable}
+              {/*
+                A3 — the three substitution radios are GONE.
+              
+                They were a dead control: three options that nothing read. No
+                column in `order_items` or `orders` carries a substitution
+                preference, `create_checkout_order` takes no such parameter, and
+                the merchant app has no "item unavailable, substitute?" action to
+                consult it. A radio group that persists nothing is not a feature
+                with a missing backend — it is a promise the customer can make
+                and the shop can never see.
+              
+                So the panel now states the rule that IS enforced, which is the
+                one the checkout RPC raises:
+              
+                  'Insufficient stock for <item> (available: N, requested: M)'
+              
+                The order does not silently shrink or swap. If stock is short at
+                checkout time the order fails with that message and nothing is
+                charged. That is honest and already true; the radios were neither.
+              */}
+              <Text style={[styles.infoSubtitleNote, { color: D.textMuted }]}>
+                {t.pdUnavailableNote}
               </Text>
-              {substitutionOptions(t).map((opt) => {
-                const selected = substitutionPolicy === opt.id;
-                return (
-                  <PressableScale
-                    key={opt.id}
-                    onPress={() => setSubstitutionPolicy(opt.id)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: selected }}
-                    accessibilityLabel={opt.title}
-                    style={styles.subOptionWrap}
-                  >
-                    <View
-                      style={[
-                        styles.subOption,
-                        {
-                          backgroundColor: selected ? D.cream : D.surface1,
-                          borderColor: selected ? D.selectedBorder : D.border,
-                        },
-                      ]}
-                    >
-                      <Ionicons name={opt.icon} size={18} color={D.textPrimary} />
-                      <View style={styles.subTextWrap}>
-                        <Text style={[styles.subTitle, { color: D.textPrimary }]}>
-                          {opt.title}
-                        </Text>
-                        <Text style={[styles.subSubtitle, { color: D.textMuted }]}>
-                          {opt.subtitle}
-                        </Text>
-                      </View>
-                      <Ionicons
-                        name={selected ? 'radio-button-on' : 'radio-button-off'}
-                        size={20}
-                        color={selected ? D.selectedBorder : D.faint}
-                      />
-                    </View>
-                  </PressableScale>
-                );
-              })}
             </View>
           ) : null}
         </View>
