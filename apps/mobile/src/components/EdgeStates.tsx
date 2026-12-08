@@ -9,6 +9,8 @@ import {
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   BRAND_COLORS,
@@ -125,28 +127,92 @@ function SoftChip({ label, icon }: { label: string; icon: keyof typeof Ionicons.
   );
 }
 
-/** Internet down / network error — retry-driven, no fabricated helplines. */
+/**
+ * A4 — offline, as a BANNER rather than a full-screen state.
+ *
+ * ── WHY NOT A SCREEN ────────────────────────────────────────────────────────
+ * The obvious wiring was to render this full-screen whenever the device is
+ * offline. That is wrong for this app in a way that is easy to miss: the basket
+ * lives in zustand and is persisted to the device, and order history is cached.
+ * A customer on a train with no signal can still read their basket and their
+ * last order — and a full-screen "no internet" removes exactly that. Offline is
+ * a degraded mode, not an empty one.
+ *
+ * So this renders as a strip ABOVE content, never instead of it, and it says
+ * what still works. The screen keeps its cached content and its own error
+ * handling for requests that fail; this only tells the truth about why.
+ *
+ * ── WHY `onRetry` IS OPTIONAL ───────────────────────────────────────────────
+ * The banner disappears on its own when connectivity returns (see
+ * `useNetworkStatus`), so a retry is not required for correctness — it is a
+ * convenience for a customer who does not want to wait for the listener. A
+ * caller that cannot retry anything passes nothing, rather than passing a
+ * no-op that makes a button that does nothing.
+ *
+ * ── THE PROMISE THAT WAS REMOVED ────────────────────────────────────────────
+ * This component used to end with a chip reading "Delivery in 25–30 min in
+ * Makrana" — a hardcoded delivery promise on the OFFLINE screen, of all places,
+ * where the app cannot know the store's status, the rider pool, or anything
+ * else. It is one of the 37 occurrences audit §6.2 counted. Removing it here
+ * rather than mounting the component with it is the difference between wiring a
+ * state up and shipping a lie on it.
+ */
 export const NoInternetState: React.FC<
-  BaseProps & { onRetry: () => void; title?: string; subtitle?: string }
-> = ({ mode = 'light', style, onRetry, title, subtitle }) => {
+  BaseProps & { onRetry?: () => void; title?: string; subtitle?: string; compact?: boolean }
+> = ({ mode = 'light', style, onRetry, title, subtitle, compact = false }) => {
   const surface = useSurface(mode);
+  const t = getTranslation(useAppStore((st) => st.language));
   return (
-    <View style={[styles.wrap, style]}>
-      <View style={styles.haloAlt}>
-        <Ionicons name="wifi-outline" size={44} color={BRAND_COLORS.goldenYellow} />
-      </View>
-      <Text style={[styles.title, { color: surface.textPrimary }]}>
-        {title ?? 'No internet connection'}
-      </Text>
-      <Text style={[styles.subtitle, { color: surface.textSecondary }]}>
-        {subtitle ??
-          'Zaffy is ready to look up your orders. Reconnect and try again.'}
-      </Text>
-      <GoldCta label="Try again" onPress={onRetry} icon="refresh" />
-      <SoftChip label="Delivery in 25–30 min in Makrana" icon="time-outline" />
+    <View
+      style={[
+        compact ? styles.offlineStrip : styles.wrap,
+        compact && { backgroundColor: surface.surface2, borderColor: surface.border },
+        style,
+      ]}
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+    >
+      {compact ? (
+        <>
+          <Ionicons name="cloud-offline-outline" size={18} color={BRAND_COLORS.charcoalBlack} />
+          <View style={styles.offlineText}>
+            <Text style={[styles.offlineTitle, { color: surface.textPrimary }]}>
+              {title ?? t.offlineTitle}
+            </Text>
+            <Text style={[styles.offlineBody, { color: surface.textSecondary }]}>
+              {subtitle ?? t.offlineBody}
+            </Text>
+          </View>
+          {onRetry ? (
+            <Pressable
+              onPress={onRetry}
+              accessibilityRole="button"
+              accessibilityLabel={t.retryBtn}
+              hitSlop={8}
+              style={({ pressed }) => [styles.offlineRetry, { opacity: pressed ? 0.7 : 1 }]}
+            >
+              <Ionicons name="refresh" size={18} color={BRAND_COLORS.charcoalBlack} />
+            </Pressable>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <View style={styles.haloAlt}>
+            <Ionicons name="wifi-outline" size={44} color={BRAND_COLORS.goldenYellow} />
+          </View>
+          <Text style={[styles.title, { color: surface.textPrimary }]}>
+            {title ?? t.offlineTitle}
+          </Text>
+          <Text style={[styles.subtitle, { color: surface.textSecondary }]}>
+            {subtitle ?? t.offlineBody}
+          </Text>
+          {onRetry ? <GoldCta label={t.retryBtn} onPress={onRetry} icon="refresh" /> : null}
+        </>
+      )}
     </View>
   );
 };
+
 
 /** Delivery zone unserviceable — honest "coming soon" promise already backed
  * by the zone serviceability system (no fake notify-me API). */
@@ -274,6 +340,28 @@ export const PremiumEmptyState: React.FC<
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', paddingVertical: SPACING.xl, paddingHorizontal: SPACING.lg },
+  /**
+   * A4 — the banner form. 16px side padding to match the app's page gutter, and
+   * a fixed row height that does not jump when the retry button is absent.
+   */
+  offlineStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    minHeight: 48,
+  },
+  offlineText: { flex: 1 },
+  offlineTitle: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '800' },
+  offlineBody: { fontSize: TYPOGRAPHY.captionMin.fontSize, lineHeight: 15 },
+  offlineRetry: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   haloAlt: {
     width: 116,
     height: 116,

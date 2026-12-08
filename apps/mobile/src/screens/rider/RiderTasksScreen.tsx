@@ -527,6 +527,20 @@ export const RiderTasksScreen: React.FC<{ onProceedToOtp?: (a: RiderAssignment) 
       onAcceptOffer={async (id) => {
         await feed.acceptOffer(id);
       }}
+      /*
+       * A5 — this was NOT passed, which is why Decline only ever hid the card.
+       * `handleDecline` cleared local state and called `onDeclineOffer` only if
+       * it existed; the screen never supplied it, so the task stayed assigned to
+       * this rider and the offer did not return to the pool. The rider believed
+       * they had refused and the order sat waiting for them.
+       *
+       * `feed.reload()` inside `declineOffer` then either shows the next offer
+       * or the empty state, so the optimistic `setAssignment(null)` in
+       * `handleDecline` is corrected by the server either way.
+       */
+      onDeclineOffer={async (id) => {
+        await feed.declineOffer(id);
+      }}
       onConfirmPickup={async (id) => {
         await feed.confirmPickup(id);
       }}

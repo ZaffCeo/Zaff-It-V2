@@ -113,7 +113,10 @@ const SCREEN_LINE_BUDGET = {
   // pass 3: three modals out (1367 -> 1200); pass 5: ZaffIdCard out (1200 -> 1146)
   // pass 15: persona cards -> PersonaWorkspace (1146 -> 971)
   // pass 27: merchant-recruit banner extracted (971 -> 953)
-  'screens/customer/account/AccountComplianceScreen.tsx': 951,
+  // round 43: identity hero, ZaffID row and partner section extracted; the
+  // services strip, the duplicate sign-in banner and the persona cards removed
+  // (951 -> 767). Budget set to the measured value: the growth ratchet is slack 0.
+  'screens/customer/account/AccountComplianceScreen.tsx': 767,
   // pass 5: PaymentSelector + ForgotRail out (1197 -> 1051)
   'screens/customer/cart/CartCheckoutScreen.tsx': 1051,
   // pass 6: ParchiSheet modal out (1181 -> 918)
@@ -124,7 +127,7 @@ const SCREEN_LINE_BUDGET = {
   'screens/customer/account/WalletScreen.tsx': 1011,
   // pass 5: LoginTrustFooter + its 2 icons out (1094 -> 1051)
   'screens/customer/auth/LoginOtpScreen.tsx': 1051,
-  'screens/customer/discovery/UniversalSearchScreen.tsx': 859,
+  'screens/customer/discovery/UniversalSearchScreen.tsx': 790, // A2: 859 -> 790; card + filter strip extracted to real files, paging added inside the reclaimed room
   // extracted in pass 2: three modals moved out of this screen (1379 -> 829)
   'screens/customer/orders/OrdersAndSupportScreen.tsx': 829,
 };
@@ -243,12 +246,13 @@ const HEX_BUDGET = {
   'screens/admin/AdminApprovalsScreen.tsx': 24,
   'screens/admin/adminApprovalsStyles.ts': 4,
   'screens/admin/CatalogReviewScreen.tsx': 2,
-  'screens/customer/account/AccountComplianceScreen.tsx': 2,
+  'screens/customer/account/AccountComplianceScreen.tsx': 1, // round 43: the hero's literal moved out with IdentityHero
   'screens/customer/account/InviteScreen.tsx': 2,
   'screens/customer/account/VipConciergeScreen.tsx': 6,
   'screens/customer/account/WalletScreen.tsx': 9,
   'screens/customer/account/walletStyles.ts': 3,
-  'screens/customer/account/ZaffIdScreen.tsx': 1, // pass 32: hex 3 -> 1 (dark palette tokens, one surface)
+  // round 44: ZaffIdScreen's last literal moved into zaffIdTheme.ts — a zero-
+  // literal file drops its line entirely (see the rule's comment above).
   'screens/customer/auth/LoginOtpScreen.tsx': 1,
   'screens/customer/auth/loginStyles.ts': 11, // pass 13: 13 dead demo-OTP/channel keys removed
   'screens/customer/auth/LoginTrustFooter.tsx': 1,
@@ -256,7 +260,7 @@ const HEX_BUDGET = {
   'screens/customer/cart/RazorpayCheckoutScreen.tsx': 2,
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 0, // pass 38: street redesign is token-only (1 -> 0)
   'screens/customer/discovery/ProductDetailScreen.tsx': 3,
-  'screens/customer/discovery/UniversalSearchScreen.tsx': 1,
+  'screens/customer/discovery/UniversalSearchScreen.tsx': 0, // A2: the card's one literal moved out with the card, and it became SEMANTIC.danger
   'screens/customer/orders/invoiceBill.ts': 11,
   'screens/customer/orders/InvoiceModal.tsx': 1,
   'screens/customer/orders/RatingTipScreen.tsx': 1,
@@ -338,9 +342,10 @@ const I18N_BUDGET = {
   'screens/admin/AdminMerchantsScreen.tsx': 2,
   'screens/admin/AdminOpsBoardScreen.tsx': 20,
   'screens/admin/CatalogReviewScreen.tsx': 2,
-  'screens/customer/account/AccountComplianceScreen.tsx': 5, // pass 34: legal rows + headings now translated
+  'screens/customer/account/AccountComplianceScreen.tsx': 2, // round 43: services strip + passkey copy removed/translated
   'screens/customer/account/MerchantRecruitBanner.tsx': 2,
-  'screens/customer/account/PersonaWorkspace.tsx': 0, // pass 27: 9 -> 0, dictionary keys
+  // round 43: PersonaWorkspace merged into PartnerSection (see i18n-audit-coverage test)
+  'screens/customer/account/PartnerSection.tsx': 0,
   // pass 16: mission copy is a data list inside the screen now, and the wider
   // audit sees it — these four were always hardcoded, just never counted.
   'screens/customer/account/WalletScreen.tsx': 4,
@@ -363,7 +368,7 @@ const I18N_BUDGET = {
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 2,
   'screens/customer/discovery/ProductDetailScreen.tsx': 1, // pass 21: 18 -> 1 (the 1 is the demo FALLBACK_PRODUCT description)
   'screens/customer/discovery/StoreDetailScreen.tsx': 5,
-  'screens/customer/discovery/UniversalSearchScreen.tsx': 10,
+  'screens/customer/discovery/UniversalSearchScreen.tsx': 9, // A2: paging copy is in the dictionary; two strings left with the extracted card/filters
   'screens/customer/home/CustomerHomeScreen.tsx': 0,
   'screens/customer/home/ParchiSheet.tsx': 6,
   'screens/customer/merchant/MerchantRegistrationScreen.tsx': 2,

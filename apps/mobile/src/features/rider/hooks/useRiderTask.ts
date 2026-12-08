@@ -142,6 +142,8 @@ export type RiderFeed = {
   actionError: string | null;
   reload: () => Promise<void>;
   acceptOffer: (taskId: string) => Promise<boolean>;
+  /** A5 — hand the offer back to the pool. Only meaningful before pickup. */
+  declineOffer: (taskId: string) => Promise<boolean>;
   confirmPickup: (taskId: string) => Promise<boolean>;
 };
 
@@ -199,20 +201,48 @@ export function useRiderTask(): RiderFeed {
     }, []),
   });
 
-  const acceptOffer = useCallback(
-    async (taskId: string): Promise<boolean> => {
+  /**
+   * A5 — accept and decline go through `respond_to_delivery_offer`.
+   *
+   * ── THE BUG IN THE VERSION THIS REPLACES ────────────────────────────────
+   * It was `supabase.from('delivery_tasks').update({ status: 'accepted' })`.
+   * There is no rider UPDATE policy on that table — 005 dropped the only one
+   * and left `delivery_tasks_admin_update` (admins). PostgREST does not error
+   * when an update matches no permitting policy: it affects zero rows and
+   * returns 204 with an empty array. `.throwOnError()` therefore never threw,
+   * `result.ok` was true, the screen showed a success, and the task went on
+   * showing the same countdown. The accept button has never worked.
+   *
+   * Widening RLS is not the fix: that would let a rider write `delivered`
+   * without a handover, bypassing the OTP vault. The RPC takes an INTENT and
+   * owns the transition, so the rider gets the verb and not the pen.
+   */
+  const respond = useCallback(
+    async (taskId: string, intent: 'accept' | 'decline'): Promise<boolean> => {
       const result = await feed.run(async () => {
         const { error } = await supabase
-          .from('delivery_tasks')
-          .update({ status: 'accepted' })
-          .eq('id', taskId)
+          .rpc('respond_to_delivery_offer', { p_task_id: taskId, p_intent: intent })
           .throwOnError();
         if (error) throw error;
       });
-      if (result.ok) await feed.reload();
+      /* Reload either way: on success the task's phase changed (or vanished,
+       * for a decline); on failure the offer may have expired underneath the
+       * tap, and showing a dead countdown is exactly what this hook is here to
+       * stop. Replacing it with a stale screen would be the same bug, newer. */
+      await feed.reload();
       return result.ok;
     },
     [feed],
+  );
+
+  const acceptOffer = useCallback(
+    (taskId: string) => respond(taskId, 'accept'),
+    [respond],
+  );
+
+  const declineOffer = useCallback(
+    (taskId: string) => respond(taskId, 'decline'),
+    [respond],
   );
 
   const confirmPickup = useCallback(
@@ -240,6 +270,7 @@ export function useRiderTask(): RiderFeed {
     actionError: feed.actionError,
     reload: feed.reload,
     acceptOffer,
+    declineOffer,
     confirmPickup,
   };
 }

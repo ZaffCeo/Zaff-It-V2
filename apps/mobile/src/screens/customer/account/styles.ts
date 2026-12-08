@@ -48,6 +48,64 @@ export const styles = StyleSheet.create({
     ...TYPOGRAPHY.bodyMd,
     fontWeight: '600',
   },
+  /*
+   * Identity hero (round 43). One card replaces the old black banner + avatar
+   * card pair. 20px inline padding, 16px block: the founder's spacing scale, and
+   * the same as the group cards below it so the column reads as one stack.
+   */
+  identityHero: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+    padding: SPACING.lg,
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+  },
+  guestHero: {
+    alignItems: 'flex-start',
+  },
+  heroMonogram: {
+    width: 52,
+    height: 52,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroMonogramText: {
+    fontSize: 22,
+    fontWeight: '900',
+  },
+  heroAvatar: {
+    width: 52,
+    height: 52,
+    borderRadius: RADII.full,
+  },
+  heroGuestTitle: {
+    fontSize: 16,
+    fontWeight: '900',
+    letterSpacing: -0.2,
+  },
+  heroGuestSub: {
+    fontSize: 12,
+    lineHeight: 16,
+    marginTop: 2,
+  },
+  /* The CTA inside the guest card, not a second card. alignSelf keeps it the
+   * width of its own label instead of stretching across the whole row. */
+  heroCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 14,
+    height: 44,
+    borderRadius: RADII.full,
+    marginTop: 10,
+  },
+  heroCtaText: {
+    fontSize: 13,
+    fontWeight: '900',
+  },
   heroCard: {
     padding: SPACING.lg,
   },
@@ -111,6 +169,18 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.full,
   },
   heroChipText: {
+    ...TYPOGRAPHY.captionMin,
+    fontWeight: '800',
+  },
+  /* Round 43 header: title + one status pill, no phone subline. */
+  headerPill: {
+    marginLeft: 'auto',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+  },
+  headerPillText: {
     ...TYPOGRAPHY.captionMin,
     fontWeight: '800',
   },
@@ -361,6 +431,107 @@ export const styles = StyleSheet.create({
   },
   guestCtaTitle: { fontSize: 15.5, fontWeight: '800' },
   guestCtaSub: { fontSize: 12, marginTop: 3, lineHeight: 17 },
+  /* Round 43 — ZaffID collapsed from a card to a row (see ZaffIdRow.tsx). */
+  zaffIdRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    minHeight: 56,
+  },
+  zaffIdRowIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: RADII.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  zaffIdRowText: { flex: 1, gap: 1 },
+  zaffIdRowTitle: { fontSize: 13.5, fontWeight: '800' },
+  zaffIdRowSub: { fontSize: 11 },
+  zaffIdRowPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: RADII.full,
+  },
+  zaffIdRowPillText: { fontSize: 9.5, fontWeight: '900', letterSpacing: 0.3 },
+  /* Round 43 — Partner section: gradient pitch (single role) or the workspace
+   * switch (multi-role). Only ever one of the two is mounted. */
+  partnerBanner: {
+    borderRadius: RADII.lg,
+    padding: SPACING.md,
+    gap: 8,
+  },
+  partnerTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  partnerTitle: {
+    flex: 1,
+    fontSize: 14.5,
+    fontWeight: '900',
+    color: BRAND_COLORS.charcoalBlack,
+  },
+  partnerCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    height: 46,
+    borderRadius: RADII.md,
+    backgroundColor: BRAND_COLORS.charcoalBlack,
+    paddingHorizontal: SPACING.md,
+  },
+  partnerCtaText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '900',
+    color: BRAND_COLORS.goldenYellow,
+    textAlign: 'center',
+  },
+  partnerSwitchCard: {
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    padding: SPACING.md,
+    gap: 8,
+  },
+  partnerSwitchHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  partnerSwitchLabel: {
+    ...TYPOGRAPHY.captionMin,
+    fontWeight: '800',
+  },
+  partnerSwitchRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  partnerSwitchOption: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 46,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    paddingHorizontal: 6,
+  },
+  partnerSwitchOptionText: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    flexShrink: 1,
+  },
+  partnerSwitchFoot: {
+    fontSize: 11,
+    paddingHorizontal: 2,
+  },
   zaffIdCard: {
     borderWidth: 1.5,
     borderRadius: RADII.lg,

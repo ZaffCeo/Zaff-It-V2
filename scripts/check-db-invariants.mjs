@@ -25,6 +25,11 @@ const DIR = 'infrastructure/database';
 const INTERNAL_ONLY = new Set([
   'catalog_ingest_queue',
   'delivery_handover_otps',
+  // A5 (089): the per-(task, rider) refusal ledger. Written only by
+  // respond_to_delivery_offer, read only by auto_assign_delivery_task — both
+  // definer functions. A rider learns their decline worked from the offer
+  // vanishing, not from reading this.
+  'delivery_offer_declines',
   'notification_dispatches',
   'notify_sweep_state',
   'ops_catalog_ingest_token',

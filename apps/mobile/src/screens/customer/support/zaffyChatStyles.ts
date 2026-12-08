@@ -159,6 +159,19 @@ export const styles = StyleSheet.create({
   },
   proposalHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   proposalTitle: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: BRAND_COLORS.charcoalBlack, flexShrink: 1 },
+  /**
+   * A1 — the frozen basket line on a place-order proposal.
+   *
+   * It sits between the title and the expiry, one step above `proposalMeta` in
+   * weight and one step below the title in size: it is the fact the customer is
+   * being asked to agree to, so it must be read before the "expires" line.
+   */
+  proposalBasket: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    color: BRAND_COLORS.charcoalBlack,
+    fontWeight: '800',
+    marginTop: 3,
+  },
   proposalMeta: { fontSize: 10, color: 'rgba(14,42,22,0.7)', fontWeight: '600', marginTop: 2 },
   proposalActions: { flexDirection: 'row', gap: 8, marginTop: 8 },
   proposalConfirm: {

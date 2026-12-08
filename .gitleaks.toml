@@ -71,7 +71,6 @@ paths = [
   '''apps/mobile/dist/''',
 ]
 regexes = [
-  # Deliberate placeholders used across docs and .env.example.
   '''your-[\w-]+''',
   '''xxxxxxxx+''',
   '''placeholder''',
@@ -87,4 +86,24 @@ regexes = [
   '''eyJhbGciOi\.\.\.''',
   # Founder demo account: a dev-only fixture gated by __DEV__ (services/otpAuth.ts).
   '''demo0000000000@demo\.zaff-it\.app''',
+  # ── i18n DICTIONARY KEY NAMES (2026-12-08) ────────────────────────────────
+  # `security.yml` was red on every push for a week over this line in
+  # `legalDocs.ts`:
+  #
+  #     { headingKey: 'legalPriv5Head', bodyKey: 'legalPriv5Body' }
+  #
+  # Gitleaks' generic-api-key rule saw `bodyKey:` (a credential-shaped name)
+  # followed by a quoted 15-character string, and its entropy check scored that
+  # string at 3.66 — over the threshold. It is the NAME OF A DICTIONARY ENTRY.
+  # There was never a secret.
+  #
+  # This belongs in `regexes`, not as a custom rule: the finding is a FALSE
+  # POSITIVE on a default rule, and the documented way to suppress one is to
+  # allowlist the matched text. A custom rule that fired on the same text and
+  # cleared it would only restate the default rule to itself.
+  #
+  # Scoped to the shapes this repo actually uses — a `…Key:` property assigned
+  # a dictionary-name prefix — so it cannot swallow a token. A JWT starts
+  # `eyJ`, a Razorpay id starts `rzp_`, and neither matches these prefixes.
+  '''(?i)(headingKey|bodyKey|titleKey|labelKey|descKey|noteKey|hintKey|captionKey)\s*:\s*['"](legal|zaffid|home|acc|per|vip|med|laundry|svc|order|cart|wallet|inv)[A-Za-z0-9]+['"]''',
 ]

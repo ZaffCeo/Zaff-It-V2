@@ -14,6 +14,7 @@
  * tones, tab order and guest browsing are all as they were.
  */
 import React from 'react';
+import { View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useNavigationState } from '@react-navigation/native';
@@ -22,6 +23,7 @@ import { useAppStore, computeLocalCartTotalsPaise, formatPaise } from '@/store/u
 import { CustomerDock } from '@/core/navigation/docks/CustomerDock';
 import { useCartThumbnails } from '@/core/cart/useCartThumbnails';
 import { usePendingOrderCount } from '@/features/merchant/usePendingOrderCount';
+import { OfflineBanner } from '@/components/OfflineBanner';
 
 /*
  * The merchant console.
@@ -361,7 +363,25 @@ export const CustomerApp: React.FC = () => {
     );
   }
 
-  return <CustomerStack />;
+  return (
+    /*
+     * A4 — the offline banner sits ABOVE the stack, not inside a screen.
+     *
+     * Placed here rather than in Home/Search/Basket/Orders individually for three
+     * reasons: it is one mount instead of four, it cannot be forgotten when a
+     * fifth screen is added, and it stays visible while the customer navigates —
+     * which is the point. A banner that disappears when you switch tabs is a
+     * banner that tells you once.
+     *
+     * It does not cover content: the stack still renders, the basket is still
+     * readable, and every screen keeps its own error handling for requests that
+     * fail. This says why; it does not take the app away.
+     */
+    <View style={{ flex: 1 }}>
+      <OfflineBanner />
+      <CustomerStack />
+    </View>
+  );
 };
 
 export default CustomerApp;

@@ -391,12 +391,61 @@ export const ProScreen: React.FC = () => {
         <Text style={[styles.bodyText, { color: surface.textMuted, paddingHorizontal: 4 }]}>
           Once Zaff Pro is active, free delivery and zero handling fees apply automatically at checkout.
         </Text>
+
+        {/*
+          Round 43 — Zaff VIP Concierge lives here now.
+
+          It used to be a row in the Account tab's "Orders & activity" card,
+          beside Notifications and Zaffy AI, which made it look like an order
+          feature. It is not: it is the concierge/mandir-run benefit of the
+          membership, backed by `my_pro_status` — the same RPC this screen
+          already reads. Moving it here puts the benefit next to the thing you
+          buy to get it, and takes a row out of the orders card, where it never
+          belonged.
+
+          This stays a real route: `VipConcierge` is registered in the customer
+          stack, and this row is now its only entry point. Deleting the row
+          would orphan the screen.
+        */}
+        <Pressable
+          onPress={() => navigation.navigate('VipConcierge')}
+          accessibilityRole="button"
+          accessibilityLabel={t.accOpenVip}
+          style={({ pressed }) => [
+            styles.vipLink,
+            { borderColor: surface.border, backgroundColor: surface.surface2, opacity: pressed ? 0.9 : 1 },
+          ]}
+        >
+          <Ionicons name="sparkles" size={18} color={BRAND_COLORS.goldenYellow} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.vipLinkTitle, { color: surface.textPrimary }]}>
+              {t.vipTitle}
+            </Text>
+            <Text style={[styles.bodyText, { color: surface.textMuted, marginTop: 0 }]}>
+              {t.accVipSub}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={16} color={surface.textMuted} />
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
+  /* Round 43 — the VIP Concierge row on the Pro screen. */
+  vipLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    minHeight: 56,
+    marginTop: 4,
+  },
+  vipLinkTitle: { fontSize: 13.5, fontWeight: '800' },
   screen: { flex: 1 },
   header: {
     flexDirection: 'row',
