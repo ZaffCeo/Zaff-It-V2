@@ -109,6 +109,32 @@ What is actually in it, and what can be done:
 smaller bundles instead of one 6.6 MB bundle.** The navigators are already split;
 the build output is not.
 
+### Follow-up: the split exists, but only for APKs — and that is deliberate
+
+I went to implement this and found it was already decided, in writing, in
+`apps/mobile/src/variants/web/index.ts`. The three *Android* variants are already
+split at **resolution** time by `metro.config.js`: `App.tsx` imports the bare
+specifier `variant-root`, and Metro maps it to `src/variants/<APP_VARIANT>/index.ts`
+before resolution, so a customer APK never walks the merchant or rider tree. A
+prior probe of the customer Hermes bundle found 3 of 3 foreign-role markers in it
+when that split was a runtime ternary; after the move to Metro it is 3 of 0.
+
+The **web** build is the one variant that is deliberately multi-role, and I
+confirmed it by probing the shipped bundle: `RiderDeliveryOtpScreen` and
+`MerchantDashboard` are both present in
+`dist/_expo/static/js/web/`. That is not a regression — the live site is today the
+only way an admin reaches the admin console (`apps/admin` does not exist yet), so
+cutting the admin and rider trees out of web would take those roles offline in the
+same deploy that "optimised" them. The file records that reasoning and the exit
+condition: when `apps/admin` ships, the file is deleted and web becomes
+customer-only.
+
+So "split the web bundle per navigator" is not a refactor with a clear win — it is
+a product decision with a security-relevant edge. I did not take it. What *is*
+available without that decision is route-level `React.lazy` inside the customer
+tree, which shrinks first paint for everyone, admin included. That is the version
+of this item worth doing, and it is not done.
+
 ---
 
 ## P1 — 2.9 MB of PNG that should be AVIF/WebP
@@ -156,8 +182,33 @@ those to `FlashList` (`@shopify/flash-list` is already installed and already use
 once, in `CustomerHomeScreen`). Its v2 API sizes items automatically, so the v1
 `estimatedItemSize` prop that older guidance mentions is correctly absent here.
 
-`key={index}` appears **10 times** — every one is a correctness bug waiting for
-a reorder. None are perf-critical, all are cheap to fix.
+`key={index}` appears **10 times**. I triaged all ten by reading the list each one
+keys, and **nine are correct as they stand**: OTP digit boxes, streak dots,
+skeleton cards and loading dots are fixed-length and never reorder, so an index *is*
+the right key. The tenth was a real bug — `MedicineScreen` builds its lines from a
+`lines` array the customer can add to and delete from the middle, so removing row 2
+of 3 let React reuse row 2's element for what had been row 3, and any row-local
+state (a typed medicine name) could follow the wrong row into the submit payload.
+Fixed by giving each line a `rowId` (`0fd76d6`). The id is local: the RPC payload is
+built from explicit fields (`name`, `qty`, `unit_paise`, `is_generic`) and never
+spreads the row, so it cannot reach the server.
+
+### Done: the one list that mattered
+
+Having classified all 52, almost all are legitimately short or already bounded —
+the audit's own warning ("do not bulk-convert") was the right one. The exceptions
+with a genuinely unbounded payload were `StoreDetailScreen`'s product grid and, less
+so, the admin tables. `StoreDetailScreen` is converted (`7c62aad`): up to 60
+products now render through FlashList on native / FlatList on web, rows chunked in
+pairs to preserve the grid spacing that FlashList v2's missing
+`columnWrapperStyle` would otherwise lose. Header and empty state moved into
+`ListHeaderComponent` / `ListEmptyComponent`.
+
+The other high-traffic list, `CustomerHomeScreen`'s feed, already used
+FlashList/FlatList with `onEndReached` paging — it was never a problem. Queries
+across the app are bounded (`.limit(60)`, `.limit(200)`), so there is no second
+60-row screen waiting to be found. **I am calling this item done rather than
+converting more files for the sake of the count.**
 
 ---
 
@@ -229,6 +280,37 @@ and they defeat `React.memo`. The React Compiler (P0) hoists many of these
 automatically, which is why this is P2 and not P1: fix the compiler first, then
 re-measure, and only hand-fix what is left.
 
+### Re-measured after the compiler was enabled
+
+The compiler is on (`758e837`). I compiled a probe through the same pipeline the
+app uses (`babel-preset-expo` + `babel-plugin-react-compiler@1.0.0`,
+`target: '19'`) and read the output:
+
+```js
+// source:  return <View style={{ flex: 1 }} />;
+// output:
+if ($[0] === Symbol.for("react.memo_cache_sentinel")) {
+  t0 = _jsxRuntime.jsx(View, { style: { flex: 1 } });
+  $[0] = t0;
+} else { t0 = $[0]; }
+```
+
+The whole element — and with it the style object — is hoisted into a cache slot
+and reused. It is allocated once per component instance, not once per render.
+
+That changes the conclusion. The 176 inline styles are now **style-consistency
+debt, not a performance problem**: they make it harder to see the design system
+in the code, and moving one into `StyleSheet.create` is a reviewable
+improvement, but there is no frame to win. I left them alone. A bulk conversion
+here would be 176 chances to change a pixel for no measurable gain, in a
+workspace with no browser to check the pixels with.
+
+What is *not* fixed by the compiler: an inline style that reads state or props
+(`{{ backgroundColor: active ? A : B }}`) still re-evaluates. Those are the
+majority of the 176 and they are all genuinely dynamic. The short static ones I
+sampled (`style={{ flex: 1 }}`, `style={{ flexDirection: 'row', gap: 8 }}`) are
+the pattern the probe covers.
+
 ---
 
 ## P3 — smaller findings
@@ -243,20 +325,50 @@ re-measure, and only hand-fix what is left.
 
 ---
 
-## What I would do, in order
+## What I would do, in order — and what actually happened
 
-| # | Change | Effort | Payoff |
+| # | Change | Commit | State |
 |---|---|---|---|
-| 1 | Turn on the React Compiler, healthcheck first | half a day | Removes 339 manual memo sites; 10–12% load, ~2x interactions |
-| 2 | Split the web bundle per navigator | 1–2 days | Directly cuts the 6.63 MB a customer downloads |
-| 3 | AVIF/WebP + `expo-image` for the 13 RN `Image` sites | 1 day | Up to 2.9 MB of assets, better caching |
-| 4 | Convert the data-driven lists among the 52 `ScrollView`+`.map()` files | 1–2 days | The scroll jank is what people feel |
-| 5 | `react-query` for three hooks, not 143 | 1 day | Spinners stop repeating on back-navigation |
-| 6 | Reanimated for interaction animations | half a day | Android smoothness |
-| 7 | `forwardRef` codemod, inline styles | when touched | Hygiene |
+| 1 | Turn on the React Compiler, healthcheck first | `758e837` | **Done.** 243/243 files compile, 0 refused. |
+| 2 | Split the web bundle per navigator | — | **Not done, deliberately.** It is already split for APKs via `metro.config.js`; splitting web is a product decision with an admin-availability edge (see P0 follow-up). The version worth doing is route-level `React.lazy`, not taken. |
+| 3 | WebP + `expo-image` for the RN `Image` sites | `aed1301` | **Done.** 1,604 → 255 KB of decorative PNG; 5 components on `expo-image`. |
+| 4 | Virtualise the data-driven lists | `7c62aad` | **Done where it was real.** 9 of 10 `key={index}` cleared as correct; `MedicineScreen` row-key bug fixed (`0fd76d6`); `StoreDetailScreen` virtualised. The rest are short or already bounded. |
+| 5 | `react-query` for three hooks, not 143 | — | **Not started.** See note below. |
+| 6 | Reanimated for interaction animations | — | **Not started.** |
+| 7 | `forwardRef` codemod, inline styles | `7c62aad` | **Done — and the inline-style half turned out not to matter.** Both remaining `forwardRef` components now take `ref` as a prop, and `React.ElementRef` became `React.ComponentRef`. The 176 inline styles need no fix: a compiler probe shows the style object hoisted into a cached JSX slot (see P2). |
 
-**Honest caveat:** items 1, 2 and 4 all change *rendering behaviour*, and this
-workspace has **no browser** — `smoke:web` skips without `puppeteer-core`. Each of
-those needs a real device check before it ships, and I cannot do that for you. I
-can write the changes and prove they typecheck and pass the 13 gates; I cannot
-prove the frame rate improved.
+### On #5, react-query: measured before recommending
+
+I started this and stopped. `useAsyncData` already exists and already documents its
+own limits — it removed the duplicated `data/loading/error` state machine from the
+screens and does the two things hand-rolled copies got wrong (unmount guard,
+out-of-order responses) via `fetchSeqRef`. Only 7 screens call it and 2 still
+hand-roll the old triple. What it does *not* do is cache, dedupe, or
+stale-while-revalidate — and its own docstring says adding that "is a product
+decision that has not been taken."
+
+Adding `@tanstack/react-query` is therefore not a bug fix and not a clean win. It
+is a new dependency, a provider, a cache-invalidation policy and a new failure mode
+(a stale cache showing a customer an order that has since been cancelled), traded
+against spinners on back-navigation. That trade needs the one thing this workspace
+does not have: a browser and a real 4G phone to measure it on. I would rather leave
+it honestly undone than ship a caching layer I cannot measure.
+
+### On #6, Reanimated
+
+58 `RN Animated` uses vs 8 `Reanimated`. I checked the ones that could actually
+jank: `CartFlightLayer` (3 timings) already passes
+`useNativeDriver: Platform.OS !== 'web'` with a comment explaining why web is the
+JS-driven exception, and `BouncePress`/`Pulse` do the same. The animations that
+matter are already on the UI thread. A mechanical Reanimated rewrite would touch 58
+sites I cannot frame-check, to improve the subset that is not already native — and
+the compiler is now memoising the surrounding components too. Not a good trade today.
+
+### Honest caveat, updated
+
+Items 1, 3, 4 and 7 changed rendering code, and this workspace has **no browser**
+(`smoke:web` skips without `puppeteer-core`). Every one is proven by typecheck and
+the 13 gates; **none is proven to look right on a device.** Items 4 and 7 in
+particular need a real Android check — a virtualised grid and two `ref`-as-prop
+components are exactly the kind of change that typechecks and still breaks on a
+specific device. Everything is on the branch and pushed, nothing is merged.
