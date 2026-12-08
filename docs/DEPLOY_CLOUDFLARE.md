@@ -64,6 +64,68 @@
 > same Build variables list.** The two are a pair: `ENV=production` is what arms the
 > fail-closed guard, and the key is what satisfies it.
 
+## Seeing your changes without deploying
+
+Deploying to see a change is the slowest possible loop: `npm run build`, commit
+the new `dist/`, then wait for Cloudflare. Use one of these instead — neither
+needs a token, a merge, or a build minute.
+
+### 1. The live dev server (best for layout work)
+
+```bash
+npm run dev:web          # → http://localhost:8082 (or whatever port it picks)
+```
+
+Metro watches `apps/mobile/src` and rebuilds what changed. Save a file, the
+browser updates in about a second. This renders the real screens against the
+real Supabase project, so data, states and empty cases behave as they will in
+production.
+
+It is also what makes the slow path unnecessary: a screen that looks wrong here
+would look wrong after a deploy too, and you find out in a second instead of
+ten minutes.
+
+Notes:
+- First load compiles the whole bundle — **~45 seconds / 3,800 modules** — then
+  it is cached. That wait is Metro, not your code.
+- The dev server is not the production worker: it does not apply the CSP and
+  security headers from `worker/index.ts`. Test those after a real deploy.
+
+### 2. The committed export
+
+```bash
+npx serve apps/mobile/dist          # or any static server
+```
+
+This serves exactly the bytes that would be deployed, including the built
+`index-*.js` asset name. Useful for "is the committed export actually what I
+think it is" — which is what `verify:export` checks numerically:
+
+```bash
+npm run verify:export
+# export: index.html + 1 referenced asset(s) present
+# export: built from the current source (263 input files, 32dd1105c45d…)
+```
+
+If that fingerprint stops matching the source tree, the export is stale and a
+deploy would ship the wrong thing. That is the failure this check exists for.
+
+### 3. The smoke harness (regression, not eyeballing)
+
+```bash
+npm run build && npm run smoke:web
+```
+
+Loads the real export in headless Chromium at 385×850 and asserts feed offset,
+scroll height, rows above the fold, and that every bottom tab switches. It
+needs `puppeteer-core` installed; without it the script says so and exits
+cleanly rather than pretending to pass.
+
+### What none of this replaces
+
+A browser cannot tell you why a deploy failed. When the site is stale, check
+the deploy path (below), not the app.
+
 ## Quota strategy — the arithmetic that decides it
 
 Measured over 2026-11-28 → 12-07 (10 days), against the free-plan 3,000 build
