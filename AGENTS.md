@@ -35,17 +35,59 @@ Rules of thumb:
 - If a package is not installed, `api-lookup` says so (exit 2) rather than
   guessing. Believe it.
 
-## 2. Context7 is not available here
+## 2. Context7 is configured for the editors; the sandbox cannot reach it
 
-`mcp.context7.com` and `api.context7.com` both return `000` from this sandbox —
-the network allowlist does not include them. Context7's model (version-specific
-docs injected into context) is right; its endpoint is not reachable. `api-lookup.mjs`
-is the local substitute, and it is *more* precise for this repo because it reflects
-the lockfile rather than the latest published version.
+Context7 is set up at **project scope** (`.cursor/mcp.json`), so a checkout in
+Cursor or VS Code gets it without any global install. It is deliberately not
+placed in `~/.config`, and it is deliberately not given an API key: the MCP
+server uses OAuth, and each person signs in from their own editor.
 
-If you are working outside this sandbox and have Context7 configured, pin the
-version explicitly (`--tag`), because "latest docs" for a project pinned to Expo 58
-can describe APIs this repo does not have.
+Set it up with every flag spelled out:
+
+```bash
+npx ctx7@latest setup --cursor --mcp --oauth --project --yes
+```
+
+**`npx ctx7 setup` on its own does not do this.** With no flags it opens an
+interactive picker (`? How should your agent access Context7?`) and in a
+non-interactive shell it hangs on that prompt and then exits without writing
+anything. The flags are the point, not decoration:
+
+| Flag | Why it is needed |
+|---|---|
+| `--cursor` | picks the client; `--vscode`, `--codex`, `--claude`, `--opencode`, `--gemini`, `--copilot` also work |
+| `--mcp` | MCP server mode. The alternative, `--cli`, installs a skill that shells out to `ctx7` — which cannot work in this sandbox (see below) |
+| `--oauth` | browser sign-in per person. Without it the CLI wants an API key |
+| `--project` | writes `.cursor/` in the repo instead of the home directory, so the setup is reviewable and shared |
+| `--yes` | skips the remaining prompts |
+
+**But the agent sandbox cannot reach it.** Measured 2026-12-08:
+`mcp.context7.com` and `context7.com` both fail at TLS with
+`SSL_ERROR_SYSCALL`, status `000` — the network allowlist does not include them.
+So an agent running *here* must not plan around Context7; see the failure mode
+below.
+
+`scripts/api-lookup.mjs` is the local substitute and is **more precise for this
+repo**, because it reads the `.d.ts` of the version in the lockfile rather than
+the latest published version. Both are useful, for different questions:
+
+| Question | Tool |
+|---|---|
+| "What does this installed version actually accept?" | `api-lookup.mjs` |
+| "What is the current recommended way to do X in this library?" | Context7 |
+| "What changed between the pinned version and today?" | `check-doc-drift.mjs` |
+
+### The trap: Context7 answers about `latest`, this repo is pinned
+
+This repo runs Expo 58, react-native 0.88 and **TypeScript 5.8**, while
+`latest` is TypeScript 7.x. A Context7 answer is only safe if the version is
+pinned, or if the API in question has not moved:
+
+- Pass the version explicitly when the question is version-sensitive.
+- Never let a Context7 answer override `api-lookup`: if they disagree about
+  what exists **in this install**, the install wins and the docs are describing
+  a version this repo does not have.
+- A Context7 answer that contradicts `npx tsc --noEmit` is wrong here.
 
 ## 3. Measure drift before trusting memory about a package
 

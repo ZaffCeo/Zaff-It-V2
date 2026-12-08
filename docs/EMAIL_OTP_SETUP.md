@@ -33,6 +33,90 @@ team ko. Iske saath launch din 50 log aaye to 2 ko code milta.
 **Nateeja:** email OTP ko kaam karne ke liye custom SMTP **zaroori** hai, optional
 nahi. Ye ek 15-minute ka setup hai.
 
+### (0) Live config, verified 2026-12-08 (not assumed)
+
+Read from the Management API, not inferred:
+
+| Setting | Live value | Meaning |
+|---|---|---|
+| `smtp_host` | **`null`** | No custom SMTP. Built-in mailer only, and it delivers **only to members of the Supabase org**. |
+| `rate_limit_email_sent` | **`2`** per hour | Two emails an hour, project-wide. |
+| `mailer_otp_exp` | **`3600`** | Codes and links expire in **1 hour**. |
+| `mailer_otp_length` | **`8`** | The token is 8 digits — matches `EMAIL_OTP_LENGTH = 8`. |
+| `mailer_templates_magic_link_content` | `<a href="{{ .ConfirmationURL }}">Sign in</a>` | **No `{{ .Token }}`. The email contains a link and no code.** |
+| `mailer_templates_custom_contents.MAGIC_LINK` | `false` | Template is the factory default, not edited. |
+| `sms_provider` | `twilio` (no credentials) | Superseded by the Send SMS hook below. |
+| `hook_send_sms_enabled` | **`true`** → `send-sms-hook` | SMS delivery is wired. |
+| `sms_autoconfirm` | **`true`** | Phone signups are **auto-confirmed** — a new number needs no OTP. |
+
+**This explains the whole symptom.** The founder's own address is a Supabase org
+member, so the built-in mailer *does* deliver to it — which is why an email
+arrives. And that email is a **magic link**, because the template has never
+contained `{{ .Token }}`. Everyone outside the org gets
+`email_address_not_authorized` instead, and the app's error mapping turns that
+into "Email sign-in is not available right now" — see `emailOtpErrors.ts`.
+
+The two audiences therefore fail differently, and both look like the same bug:
+
+| Who | What happens | Why |
+|---|---|---|
+| Supabase org member (you) | Email arrives, it is a **link**, it expires in 1h, the app has 8 empty boxes and nothing to type | template sends no token |
+| Anybody else | No email at all, immediate "not available" | built-in mailer refuses non-members |
+
+### (c) Template code bhejta hi nahi — link bhejta hai
+
+Isse "OTP nahi aata, link aata hai" ka seedha jawab milta hai. Screen 8-digit
+code ke liye 8 boxes banata hai (`EMAIL_OTP_LENGTH = 8`), par bhejne wali call
+ye hai:
+
+```ts
+const { error } = await supabase.auth.signInWithOtp({ email: addr });
+```
+
+Na `options.emailRedirectTo`, na koi template variable. **Supabase ka template
+decide karta hai mail me kya jaata hai**, aur factory default "Magic Link" hai —
+yaani `<a href="{{ .ConfirmationURL }}">Log In</a>`. Us mail me **koi code
+nahi hota**, kyunki template ne `{{ .Token }}` kabhi use hi nahi kiya.
+
+Aur wo link is app me kaam nahi kar sakta, teen alag wajahon se:
+
+| Wajah | Kyun link bekaar hai |
+|---|---|
+| `detectSessionInUrl: false` | `core/api/supabase.ts:72` — client URL se session nikaalega hi nahi |
+| `emailRedirectTo` kabhi nahi bheja | Link Supabase ke default **Site URL** par jaata hai, app par nahi |
+| Link ki apni expiry | Default OTP expiry **1 hour** (3600s) — aur purge ke liye click hona zaroori hai |
+
+Teesri wajah wahi hai jo aap dekh rahe ho: "expire ho jata hai".
+
+**Do me se ek raasta chuno — dono valid hain, par dono ki apni setup hai:**
+
+**Raasta A — code (recommended, app already iske liye bana hai)**
+
+Supabase → Authentication → **Email Templates** → "Magic Link" → body me link
+hatao aur code daalo:
+
+```html
+<h2>Your ZAFF-IT code</h2>
+<p style="font-size:28px;letter-spacing:6px;font-weight:700">{{ .Token }}</p>
+<p>This code expires in 1 hour. If you did not ask for it, ignore this email.</p>
+```
+
+App ka code side already taiyaar hai — `verifyOtp({ type: 'email', token })`
+aur 8 boxes. Template badalne ke baad **turant** kaam karega, app deploy kiye
+bina.
+
+**Raasta B — link (app me code chahiye)**
+
+`emailRedirectTo` bhejo, `detectSessionInUrl` ko link handle karne do, aur link
+ka destination ek aise page par le jao jo session establish karke app me
+wapas bheje. Ye zyada kaam hai aur mobile par deep-link plumbing maangta hai.
+App ke current design (8 boxes, `type: 'email'`) ke saath **Raasta A hi sahi
+hai**.
+
+> **Ek gotcha:** "Email OTP" Supabase me alag se on/off nahi hota. Email
+> channel par `{{ .Token }}` ho to code jaata hai, warna link. Toggle dhoondhne
+> me time mat lagao — template hi switch hai.
+
 ## 2. Code side pe kya theek kiya (is PR me)
 
 Screen raw Supabase error print kar raha tha:

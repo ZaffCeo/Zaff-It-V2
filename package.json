@@ -2,7 +2,7 @@
   "name": "zaff-it-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "ZAFF-IT \u2014 Hyperlocal Quick-Commerce Ecosystem (Makrana Merchant-First Pilot -> Dark Store at 500 orders/day)",
+  "description": "ZAFF-IT — Hyperlocal Quick-Commerce Ecosystem (Makrana Merchant-First Pilot -> Dark Store at 500 orders/day)",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -12,6 +12,7 @@
     "dev:web": "npm run start:web -w @zaff-it/mobile",
     "build": "npm run build:web -w @zaff-it/mobile",
     "verify:export": "node scripts/verify-export.mjs",
+    "deploy:web": "node scripts/deploy-web.mjs",
     "android": "npm run android -w @zaff-it/mobile",
     "ios": "npm run ios -w @zaff-it/mobile",
     "typecheck": "tsc -p apps/mobile/tsconfig.json --noEmit",

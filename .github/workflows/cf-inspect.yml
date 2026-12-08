@@ -1,0 +1,103 @@
+name: Cloudflare inspect (read-only)
+
+# Why this exists
+#
+# The agent sandbox cannot reach api.cloudflare.com (network allowlist returns
+# 000), so every Cloudflare diagnosis in this repo has been inference. GitHub
+# Actions can reach Cloudflare and already holds the token, so the HTTP calls
+# move here and only the interpretation stays with the agent.
+#
+# Read-only by construction: this workflow runs one script, that script only
+# sends GETs, and nothing is deployed, cancelled, retried or patched. It exists
+# to answer three questions that have cost this project days of guessing:
+#
+#   1. What is the production deploy command? (`deploy` or `preview`?)
+#   2. Are builds for non-production branches on, and are watch paths set?
+#   3. What does the newest FAILED build's log actually say?
+#
+# The report is printed to the job summary and uploaded as an artifact.
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_token:
+        description: 'Cloudflare API token (user-scoped, read-only). Leave empty to use the CLOUDFLARE_API_TOKEN secret.'
+        required: false
+        type: string
+      account_id:
+        description: 'Cloudflare account ID. Leave empty to use the CLOUDFLARE_ACCOUNT_ID secret.'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Read the Cloudflare account
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      CF_INSPECT_OUT: cf-inspect.md
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Resolve credentials
+        id: creds
+        env:
+          IN_TOKEN: ${{ inputs.api_token }}
+          IN_ACCOUNT: ${{ inputs.account_id }}
+          SECRET_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SECRET_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          TOKEN="${IN_TOKEN:-$SECRET_TOKEN}"
+          ACCOUNT="${IN_ACCOUNT:-$SECRET_ACCOUNT}"
+          if [ -z "$TOKEN" ]; then
+            echo "::error::No Cloudflare API token. Pass it as the api_token input, or add CLOUDFLARE_API_TOKEN as a repository secret."
+            exit 1
+          fi
+          if [ -z "$ACCOUNT" ]; then
+            echo "::error::No account ID. Pass it as the account_id input, or add CLOUDFLARE_ACCOUNT_ID as a repository secret."
+            exit 1
+          fi
+          # Mask before anything can echo them. ::add-mask:: also covers the
+          # case where a later step prints an env block on failure.
+          echo "::add-mask::$TOKEN"
+          echo "::add-mask::$ACCOUNT"
+          {
+            echo "CLOUDFLARE_API_TOKEN=$TOKEN"
+            echo "CLOUDFLARE_ACCOUNT_ID=$ACCOUNT"
+          } >> "$GITHUB_ENV"
+          echo "resolved=true" >> "$GITHUB_OUTPUT"
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # No `npm ci`: the script imports nothing but node:fs, and installing
+      # 881 packages to run it would be the same waste this repo spent a week
+      # diagnosing. If it ever needs a dependency, that is a reviewable change.
+      - name: Inspect the account
+        run: node scripts/cf-inspect.mjs
+
+      - name: Publish the report
+        if: always()
+        run: |
+          if [ -f cf-inspect.md ]; then
+            cat cf-inspect.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "The inspector wrote no report — see the job log above." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload the full log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudflare-inspect
+          path: cf-inspect.md
+          if-no-files-found: warn
+          retention-days: 30
