@@ -17,7 +17,7 @@ import { StaffDock } from '@/core/navigation/docks/StaffDock';
 
 import { LoginOtpScreen } from '@/screens/customer/auth/LoginOtpScreen';
 import { RiderTasksScreen } from '@/screens/rider/RiderTasksScreen';
-import { RiderDeliveryOtpScreen } from '@/screens/rider/RiderDeliveryOtpScreen';
+import { HandoverScreen } from '@/screens/rider/HandoverScreen';
 import { RiderShiftKycScreen } from '@/screens/rider/RiderShiftKycScreen';
 
 import type { RiderStackParamList, RiderTabParamList } from './types';
@@ -37,7 +37,7 @@ export const RiderTabs: React.FC = () => (
     </RiderTab.Screen>
     <RiderTab.Screen name="RiderEarnings" options={{ title: 'Handover' }}>
       {({ navigation }) => (
-        <RiderDeliveryOtpScreen onFinishHandover={() => navigation.navigate('RiderDuty')} />
+        <HandoverScreen onFinishHandover={() => navigation.navigate('RiderDuty')} />
       )}
     </RiderTab.Screen>
     <RiderTab.Screen name="RiderProfile" options={{ title: 'KYC' }}>
