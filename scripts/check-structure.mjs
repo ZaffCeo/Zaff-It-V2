@@ -251,7 +251,8 @@ const HEX_BUDGET = {
   'screens/customer/account/VipConciergeScreen.tsx': 6,
   'screens/customer/account/WalletScreen.tsx': 9,
   'screens/customer/account/walletStyles.ts': 3,
-  'screens/customer/account/ZaffIdScreen.tsx': 1, // pass 32: hex 3 -> 1 (dark palette tokens, one surface)
+  // round 44: ZaffIdScreen's last literal moved into zaffIdTheme.ts — a zero-
+  // literal file drops its line entirely (see the rule's comment above).
   'screens/customer/auth/LoginOtpScreen.tsx': 1,
   'screens/customer/auth/loginStyles.ts': 11, // pass 13: 13 dead demo-OTP/channel keys removed
   'screens/customer/auth/LoginTrustFooter.tsx': 1,

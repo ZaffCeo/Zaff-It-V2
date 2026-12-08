@@ -182,6 +182,13 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'accAddressTitle',
   'perCustomer',
   'perRider',
+  /*
+   * Round 44 — "Zaff-ID" is the product's wordmark. It is the same string in
+   * every script because it is a name, not a phrase: transliterating the
+   * hyphenated mark into "ज़ैफ-आईडी" would be inventing a second spelling of the
+   * brand on the one screen that is entirely about the brand.
+   */
+  'zaffidHeaderTitle',
 ]);
 
 test('hi-Latn does not quietly fall back to English copy', async () => {
