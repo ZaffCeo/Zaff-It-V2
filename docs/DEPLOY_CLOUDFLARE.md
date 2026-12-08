@@ -64,6 +64,75 @@
 > same Build variables list.** The two are a pair: `ENV=production` is what arms the
 > fail-closed guard, and the key is what satisfies it.
 
+## Quota strategy — the arithmetic that decides it
+
+Measured over 2026-11-28 → 12-07 (10 days), against the free-plan 3,000 build
+minutes/month:
+
+| Quantity | Number |
+|---|---|
+| Build attempts | **511** (~51/day) |
+| Commits reaching `main` | 503 |
+| ...that changed `apps/mobile/dist` | **64** |
+| ...that changed nothing we deploy | 422 |
+| Waste | **8x** |
+| Build cost per attempt | `npm ci` 26s + toolchain 10s + wrangler ≈ **45-60s** |
+| Cost at 51/day, 30 days | ≈ 3,800-4,700 min → **over 3,000** |
+| Cost at 1 merge/day | **≈ 45-90 min → 3% of budget** |
+
+Two independent facts fall out of that table, and they matter more than any
+tuning:
+
+1. **`dist/` is committed, so a Cloudflare "build" builds nothing.** `npm ci`
+   exists to produce a build, and the build output is already in the repo. The
+   install is 26 of the ~45 seconds.
+2. **93% of the burn was builds that could not change the site.** 422 of 503
+   commits never touched `apps/mobile/dist`, so those builds re-uploaded
+   identical bytes.
+
+### The plan, in order of how much it saves
+
+**1. Deploy from CI or a laptop, not from Workers Builds.** `npm run deploy:web`
+verifies the export and uploads it with `wrangler`. Zero Cloudflare build
+minutes, because nothing runs on their builder. The repo and the site are both
+public, so GitHub Actions is unmetered too.
+
+**2. Turn off "Build for non-production branches."** Settings → Build &
+Deploy. Every push to a feature branch currently starts a build that can never
+reach production. This is the single largest leak.
+
+**3. If Workers Builds is kept, set Build watch paths.** Settings → Build →
+Build watch paths. This is the one that actually keeps it cheap, because the
+filter is evaluated *before* a build starts — a skipped build costs nothing:
+
+- **Include:** `apps/mobile/dist/*`, `worker/*`
+- **Exclude:** (empty)
+
+That is 67 of 503 commits instead of 503. Paths are matched with `*` across
+directory separators, exclusions win over inclusions, and a push with 3,000+
+files or 20+ commits bypasses the filter entirely and always builds.
+
+> **Do not rely on watch paths for preview builds.** They are applied to
+> production-branch pushes but **ignored on non-production branches** — every
+> push to a feature branch builds a preview even when no changed file matches
+> the include list. That is documented behaviour, reported repeatedly, so the
+> only real control over branch build volume is turning those builds off.
+
+**4. Pin `wrangler` and keep it pinned.** It is a devDependency at `~4.170.0`.
+Before that it was undeclared, so every build resolved whatever `npx` fetched
+that minute — a build could change behaviour with no repo change at all.
+
+**5. Keep one merge a day if it suits you — but it is not the lever.** At 1
+merge/24h the month costs 3-5% of budget whether or not anything above is done.
+The lever is *what triggers a build*, not *how often `main` moves*.
+
+### Two things to check when a deploy "doesn't show up"
+
+1. **Deploy command says `deploy`, not `preview`.** Covered below — this exact
+   mix-up silently stranded production for two days.
+2. **`verify-live` passes.** HTTP 200 also describes a stale bundle; the script
+   compares the live asset bytes against the repo.
+
 ## Deploying TODAY, when Workers Builds is broken and Actions has no secrets
 
 **Status on 2026-12-08:** Cloudflare Workers Builds has not updated the site
