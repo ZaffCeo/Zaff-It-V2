@@ -195,6 +195,56 @@ The lever is *what triggers a build*, not *how often `main` moves*.
 2. **`verify-live` passes.** HTTP 200 also describes a stale bundle; the script
    compares the live asset bytes against the repo.
 
+## The single-PR, daily-merge workflow
+
+One pull request is kept open against `main` for the whole day and every change
+lands on it. Once a day it is merged. That gives one deploy a day, one set of
+review comments, and one CI run to read instead of forty.
+
+**Why a long-lived branch is safe here.** Workers Builds runs on every push to
+the branch and posts a `Workers Builds: zaff-it-v2` check on each commit. Since
+2026-12-08 that check is a real build, not a zero-second no-op, so a red check
+is a genuine signal that the branch will not deploy. That is the gate that makes
+"merge once a day" riskier without and reasonable with.
+
+**The rule that keeps it honest:** the branch must be merged from, not lived on
+forever. A PR open for a week is a PR whose merge conflicts are discovered at
+the end, on the day you wanted to ship.
+
+Practical edges worth knowing:
+
+| Situation | Do this |
+|---|---|
+| Urgent fix, cannot wait for the daily merge | Cherry-pick it to a small `hotfix/*` PR and merge that. Do not force the big one early. |
+| `main` moved and the PR conflicts | Merge `main` into the branch (`git merge origin/main`), resolve, push. Do not rebase a branch others can see. |
+| Two people editing the same screens | Separate PRs with separate owners. One long PR per person, not one for everybody. |
+| Something broke after the merge | Revert the merge commit on `main` — it is one commit, so one revert. |
+
+### Reading the branch without deploying
+
+GitHub shows the diff and CI. It does **not** show the running app, and it
+cannot: the screens are React Native, not HTML. For "what does it look like":
+
+```bash
+git fetch origin arena/565f9ef2-zaff-it-v2
+git switch arena/565f9ef2-zaff-it-v2
+npm run dev:web        # live, hot-reloading, real Supabase data
+```
+
+The committed export at `apps/mobile/dist` is also exactly what a deploy would
+upload, so `npx serve apps/mobile/dist` shows the branch's built output.
+
+### The Cloudflare preview URL is not a shareable link
+
+Each branch build writes a deployment, but Workers Builds only surfaces it as a
+**dashboard link** — the check's `details_url` points at
+`dash.cloudflare.com/.../previews/<branch>/builds/<id>`, not at a URL anyone
+can open. Preview URLs only exist once a Preview host or `workers.dev` preview
+is enabled for the Worker, which this one does not use.
+
+So for "show me the branch", the link is `npm run dev:web`, not a URL. The one
+public URL is production.
+
 ## Deploying TODAY, when Workers Builds is broken and Actions has no secrets
 
 **Status on 2026-12-08:** Cloudflare Workers Builds has not updated the site
