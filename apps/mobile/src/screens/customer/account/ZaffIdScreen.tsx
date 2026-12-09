@@ -4,7 +4,7 @@
  * ## What this screen is
  *
  * An explanation, not a signup. ZaffID is being built as its own product by
- * ZaffMind Technology; it will become the single identity across Zaff-It,
+ * ZaffmIND Technology; it will become the single identity across Zaff-It,
  * ZaffMail, ZaffDrive and everything after them. This screen tells a customer
  * what that means, what happens to the account they already have, and what is
  * actually true today.

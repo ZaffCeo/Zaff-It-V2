@@ -173,9 +173,9 @@ export const hi: TranslationDictionary = {
   zaffidHowTitle: 'यह कैसे काम करेगा',
 
   zaffidHeaderTitle: 'Zaff-ID',
-  zaffidHeaderBy: 'ZaffMind Technology द्वारा',
+  zaffidHeaderBy: 'ZaffmIND Technology द्वारा',
   zaffidHeroTitle: 'एक पहचान. हर Zaff ऐप.',
-  zaffidHeroSub: 'ZaffID को ZaffMind Technology एक अलग पहचान उत्पाद के रूप में बना रही है. जब यह आएगा, तो एक ही ZaffID आपको हर Zaff ऐप में साइन इन कराएगा — कोई अलग अकाउंट नहीं, बार-बार फ़ोन वेरिफ़िकेशन नहीं.',
+  zaffidHeroSub: 'ZaffID को ZaffmIND Technology एक अलग पहचान उत्पाद के रूप में बना रही है. जब यह आएगा, तो एक ही ZaffID आपको हर Zaff ऐप में साइन इन कराएगा — कोई अलग अकाउंट नहीं, बार-बार फ़ोन वेरिफ़िकेशन नहीं.',
   zaffidPill: 'जल्द आ रहा है · मौजूदा अकाउंट के लिए मुफ़्त',
   zaffidPillLive: 'उपलब्ध · मौजूदा अकाउंट के लिए मुफ़्त',
   zaffidIntactTitle: 'आपका Zaff-It अकाउंट वैसा ही रहेगा',

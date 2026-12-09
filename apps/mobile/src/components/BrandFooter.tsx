@@ -45,7 +45,7 @@ export interface BrandFooterProps {
 
 export const BrandFooter: React.FC<BrandFooterProps> = ({
   mode = 'light',
-  buildLabel = 'Makrana Pilot · ZaffMind Technology',
+  buildLabel = 'Makrana Pilot · ZaffmIND Technology',
 }) => {
   const dark = mode === 'dark';
   const t = getTranslation(useAppStore((st) => st.language));

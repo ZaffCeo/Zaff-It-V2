@@ -577,7 +577,7 @@ export const LoginOtpScreen: React.FC = () => {
             <View style={styles.brandLockup}>
               <View style={styles.brandBar} />
               <View>
-                <Text style={styles.brandTitle}>ZaffMind Technology</Text>
+                <Text style={styles.brandTitle}>ZaffmIND Technology</Text>
                 <Text style={styles.brandSubtitle}>Innovate &amp; Dominate</Text>
               </View>
             </View>

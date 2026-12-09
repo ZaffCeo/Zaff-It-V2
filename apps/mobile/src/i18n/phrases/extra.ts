@@ -322,10 +322,10 @@ export const UI_TEXT_EXTRA: Record<string, UiTranslation> = {
     'hi-Latn': 'Is device par abhi Passkey set nahi hai. Sign in ke liye OTP use karein.',
     mwr: 'इस डिवाइस पर इबै Passkey सूंट कोनी है। साइन इन रा खातर OTP रो इस्तेमाल करो।'
   },
-  'Your data is safe with ZaffMind Technology': {
-    hi: 'आपका डेटा ZaffMind Technology के साथ सुरक्षित है',
-    'hi-Latn': 'Aapka data ZaffMind Technology ke saath safe hai',
-    mwr: 'थारो डेटा ZaffMind Technology रा साथे सुरक्षित है'
+  'Your data is safe with ZaffmIND Technology': {
+    hi: 'आपका डेटा ZaffmIND Technology के साथ सुरक्षित है',
+    'hi-Latn': 'Aapka data ZaffmIND Technology ke saath safe hai',
+    mwr: 'थारो डेटा ZaffmIND Technology रा साथे सुरक्षित है'
   },
   '— Powered by ZaffID': { hi: '— ZaffID द्वारा संचालित', 'hi-Latn': '— ZaffID se chalta hai', mwr: '— ZaffID द्वारा संचालित' },
   'Makrana • Rajasthan • India': {

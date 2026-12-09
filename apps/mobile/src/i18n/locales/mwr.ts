@@ -173,9 +173,9 @@ export const mwr: TranslationDictionary = {
   zaffidHowTitle: 'यो कियां काम करसी',
 
   zaffidHeaderTitle: 'Zaff-ID',
-  zaffidHeaderBy: 'ZaffMind Technology सूं',
+  zaffidHeaderBy: 'ZaffmIND Technology सूं',
   zaffidHeroTitle: 'एक पछाण. हर Zaff ऐप.',
-  zaffidHeroSub: 'ZaffID नै ZaffMind Technology एक अलग पछाण उत्पाद रे रूप माँय बणावे है. जद यो आसी, तो एकई ZaffID थमने हर Zaff ऐप माँय साइन इन करासी — कोई अलग अकाउंट कोनी, बार-बार फ़ोन वेरिफ़िकेशन कोनी.',
+  zaffidHeroSub: 'ZaffID नै ZaffmIND Technology एक अलग पछाण उत्पाद रे रूप माँय बणावे है. जद यो आसी, तो एकई ZaffID थमने हर Zaff ऐप माँय साइन इन करासी — कोई अलग अकाउंट कोनी, बार-बार फ़ोन वेरिफ़िकेशन कोनी.',
   zaffidPill: 'जल्दी आवे है · मौजूदा अकाउंट खातर मुफ़्त',
   zaffidPillLive: 'उपलब्ध · मौजूदा अकाउंट खातर मुफ़्त',
   zaffidIntactTitle: 'थारो Zaff-It अकाउंट वैसोई रैसी',

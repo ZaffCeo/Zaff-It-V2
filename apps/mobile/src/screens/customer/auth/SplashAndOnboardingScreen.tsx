@@ -178,7 +178,7 @@ export const SplashAndOnboardingScreen: React.FC = () => {
           <SocialFollowRow variant="footer" mode="dark" />
 
           <Text style={styles.footerText}>
-            Makrana Pilot · ZaffMind Technology
+            Makrana Pilot · ZaffmIND Technology
           </Text>
         </Animated.View>
       </SafeAreaView>

@@ -66,7 +66,7 @@ export const LoginTrustFooter: React.FC = () => (
         <ShieldCheckIcon />
       </View>
       <View style={styles.trustCopy}>
-        <Text style={styles.trustTitle}>Your data is safe with ZaffMind Technology</Text>
+        <Text style={styles.trustTitle}>Your data is safe with ZaffmIND Technology</Text>
         <Text style={styles.trustSub}>— Powered by ZaffID</Text>
       </View>
     </View>

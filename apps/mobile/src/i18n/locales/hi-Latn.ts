@@ -177,9 +177,9 @@ export const hiLatn: TranslationDictionary = {
   zaffidHowTitle: 'Ye kaise kaam karega',
 
   zaffidHeaderTitle: 'Zaff-ID',
-  zaffidHeaderBy: 'ZaffMind Technology dwara',
+  zaffidHeaderBy: 'ZaffmIND Technology dwara',
   zaffidHeroTitle: 'Ek Pehchaan. Har Zaff App.',
-  zaffidHeroSub: 'ZaffID ko ZaffMind Technology ek alag identity product ki tarah bana rahi hai. Jab ye aayega, ek hi ZaffID aapko har Zaff app me sign in karega — koi alag account nahi, baar-baar phone verification nahi.',
+  zaffidHeroSub: 'ZaffID ko ZaffmIND Technology ek alag identity product ki tarah bana rahi hai. Jab ye aayega, ek hi ZaffID aapko har Zaff app me sign in karega — koi alag account nahi, baar-baar phone verification nahi.',
   zaffidPill: 'JALD AA RAHA HAI · MOJODA ACCOUNTS KE LIYE FREE',
   zaffidPillLive: 'LIVE · MOJODA ACCOUNTS KE LIYE FREE',
   zaffidIntactTitle: 'Aapka Zaff-It Account Waisa Hi Rahega',
