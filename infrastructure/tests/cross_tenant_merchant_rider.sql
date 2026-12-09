@@ -256,8 +256,11 @@ BEGIN
 
   -- M8. B must not create a store underneath A's merchant id.
   BEGIN
+    /* Column list matches public.stores. The first draft also named `area`, which
+     * the schema does not have, so the attempt failed on a missing column instead
+     * of on the RLS WITH CHECK — a green-looking refusal for the wrong reason. */
     INSERT INTO public.stores
-      (merchant_id, service_zone_id, name, slug, address_line1, area, pincode, lat, lng, phone)
+      (merchant_id, service_zone_id, name, slug, address_line1, pincode, lat, lng, phone)
     VALUES
       (v_merch_a, v_zone_b, 'B hijack (xtest)', 'xtest-hijack-0003',
        'x', '341505', 27.0, 74.7, '9000000012');
@@ -310,8 +313,16 @@ BEGIN
   IF v_n <> 0 THEN RAISE EXCEPTION 'R3: rider Y completed X''s task (% rows)', v_n; END IF;
 
   -- R7. Y must not read X's live location.
-  INSERT INTO public.rider_locations (rider_id, delivery_task_id, lat, lng)
-  VALUES (v_rider_x, v_task_a, 27.01, 74.72);
+  -- The insert itself is refused by `rider_locations_insert_own_rider`
+  -- (rider_id = auth.uid()), so Y cannot even plant a row pretending to be X.
+  -- That refusal is a failure of the attack, not a failure of the test: catch
+  -- it, then assert Y still reads nothing.
+  BEGIN
+    INSERT INTO public.rider_locations (rider_id, delivery_task_id, lat, lng)
+    VALUES (v_rider_x, v_task_a, 27.01, 74.72);
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'R7: rider Y cannot plant a location on X''s task (RLS WITH CHECK) — good';
+  END;
   SELECT count(*) INTO v_n FROM public.rider_locations WHERE rider_id = v_rider_x;
   IF v_n <> 0 THEN RAISE EXCEPTION 'R7: rider Y reads X''s location (%)', v_n; END IF;
 

@@ -46,14 +46,22 @@ DO $$
 DECLARE
   v_affected INT;
 BEGIN
+  /* By OID, not by name. The first version read information_schema.tables and
+   * called has_table_privilege('anon', 'public.'||table_name, …). On a fresh
+   * database that aborted the whole migration with
+   *     relation "public.users" does not exist
+   * even though no such table exists — the planner inlines the information_schema
+   * view and evaluates the function on a row whose schema filter has not been
+   * applied yet. The oid form cannot mis-resolve a name, and it is faster. */
   SELECT count(*) INTO v_affected
-  FROM information_schema.tables t
-  WHERE t.table_schema = 'public'
-    AND t.table_type = 'BASE TABLE'
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relkind = 'r'
     AND (
-      has_table_privilege('anon', format('public.%I', t.table_name), 'INSERT')
-      OR has_table_privilege('anon', format('public.%I', t.table_name), 'UPDATE')
-      OR has_table_privilege('anon', format('public.%I', t.table_name), 'DELETE')
+      has_table_privilege('anon', c.oid, 'INSERT')
+      OR has_table_privilege('anon', c.oid, 'UPDATE')
+      OR has_table_privilege('anon', c.oid, 'DELETE')
     );
   RAISE NOTICE '065: anon had write grants on % public tables', v_affected;
 END $$;

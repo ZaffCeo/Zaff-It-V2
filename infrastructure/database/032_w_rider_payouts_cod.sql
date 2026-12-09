@@ -91,6 +91,37 @@ CREATE TRIGGER trg_rider_payout_stamp
 
 -- ============================================================================
 -- 4. COD compliance — overdue detection (missed the 9PM IST office deposit)
+-- ----------------------------------------------------------------------------
+-- ORDERING. This function used to sit here, above the table it reads. It is
+-- LANGUAGE sql, so PostgreSQL resolves its body when the statement runs, not on
+-- first call: on a fresh database 032 aborted with
+--     relation "public.rider_cod_deposits" does not exist
+-- and took 075, 083 and 087 down with it (they need this function). 075 failed
+-- with `function public.rider_has_overdue_cod(uuid) does not exist`. The table is
+-- section 5 below, so the function now comes after it, in section 4b.
+-- Nothing changes for a database where this migration already applied.
+-- ============================================================================
+
+-- ============================================================================
+-- 5. rider_cod_deposits — 9PM office deposit batches
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.rider_cod_deposits (
+    id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    rider_id      UUID NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+    amount_paise  INTEGER NOT NULL CHECK (amount_paise > 0),
+    order_ids     UUID[] NOT NULL CHECK (array_length(order_ids, 1) > 0),
+    deposit_date  DATE NOT NULL DEFAULT (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    status        TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'verified', 'rejected')),
+    verified_by   UUID REFERENCES auth.users(id),
+    verified_at   TIMESTAMPTZ,
+    note          TEXT,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_cod_deposits_rider ON public.rider_cod_deposits (rider_id, status);
+
+-- ============================================================================
+-- 4b. COD compliance — overdue detection (reads rider_cod_deposits above)
 -- ============================================================================
 CREATE OR REPLACE FUNCTION public.rider_has_overdue_cod(p_rider UUID)
 RETURNS BOOLEAN
@@ -129,24 +160,6 @@ AS $function$
           )
     );
 $function$;
-
--- ============================================================================
--- 5. rider_cod_deposits — 9PM office deposit batches
--- ============================================================================
-CREATE TABLE IF NOT EXISTS public.rider_cod_deposits (
-    id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    rider_id      UUID NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
-    amount_paise  INTEGER NOT NULL CHECK (amount_paise > 0),
-    order_ids     UUID[] NOT NULL CHECK (array_length(order_ids, 1) > 0),
-    deposit_date  DATE NOT NULL DEFAULT (now() AT TIME ZONE 'Asia/Kolkata')::date,
-    status        TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'verified', 'rejected')),
-    verified_by   UUID REFERENCES auth.users(id),
-    verified_at   TIMESTAMPTZ,
-    note          TEXT,
-    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-CREATE INDEX IF NOT EXISTS idx_cod_deposits_rider ON public.rider_cod_deposits (rider_id, status);
 
 ALTER TABLE public.rider_cod_deposits ENABLE ROW LEVEL SECURITY;
 

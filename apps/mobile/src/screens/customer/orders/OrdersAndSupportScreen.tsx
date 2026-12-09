@@ -77,10 +77,6 @@ function canCancelOrder(status: OrderStatus): boolean {
   );
 }
 
-function canRequestRefund(status: OrderStatus): boolean {
-  return status === 'delivered' || status === 'cancelled';
-}
-
 /**
  * The columns this screen reads from `orders`.
  *
@@ -676,11 +672,14 @@ export const OrdersAndSupportScreen: React.FC = () => {
                   mode="light"
                 />
               ) : null}
-              {canRequestRefund(selectedOrder.status) ? (
+              {/* Refund on a delivered order is a return request (048/052). */}
+              {selectedOrder.status === 'delivered' ? (
                 <PrimaryButton
                   label="Request Refund"
-                  onPress={() => orderLifecycle.trigger(selectedOrder, 'request_refund')}
-                  loading={orderLifecycle.busy}
+                  onPress={() => {
+                    orderReturn.openFor(selectedOrder);
+                    setSelectedOrder(null);
+                  }}
                   variant="outline"
                   icon="refresh-circle-outline"
                   mode="light"
