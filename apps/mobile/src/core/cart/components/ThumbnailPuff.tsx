@@ -24,7 +24,8 @@
  * That also means the effect cannot be broken by the list re-rendering mid-flight.
  */
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
 import { Text } from '@/components/LocalizedText';
 import { pickProductArt } from '@zaff-it/shared/tokens';
 import type { ThumbnailEntry } from '../cartThumbnails';
@@ -93,7 +94,7 @@ export function ThumbnailPuff({ entry, onDone, reduceMotion = false }: Thumbnail
         ]}
       >
         {entry.imageUrl ? (
-          <Image source={{ uri: entry.imageUrl }} style={styles.image} resizeMode="cover" />
+          <Image source={{ uri: entry.imageUrl }} style={styles.image} contentFit="cover" cachePolicy="memory-disk" />
         ) : (
           <Text style={styles.glyph} allowFontScaling={false}>
             {pickProductArt(entry.name)}

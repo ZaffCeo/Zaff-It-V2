@@ -272,7 +272,7 @@ const ZaffDisc: React.FC<{
 
           <View style={styles.discContent} pointerEvents="none">
             <Image
-              source={require('../../../../assets/zaff-logo-mark.png')}
+              source={require('../../../../assets/zaff-logo-mark.webp')}
               style={styles.discLogo}
               resizeMode="contain"
               accessibilityIgnoresInvertColors

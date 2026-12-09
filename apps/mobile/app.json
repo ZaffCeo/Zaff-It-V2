@@ -31,6 +31,9 @@
     "web": {
       "lang": "hi"
     },
-    "_comment": "Identity (name, slug, package, versionCode, permissions, splash) is generated per variant by app.config.ts \u2014 see APP_VARIANT. This file holds only what does not vary between the three apps."
+    "_comment": "Identity (name, slug, package, versionCode, permissions, splash) is generated per variant by app.config.ts — see APP_VARIANT. This file holds only what does not vary between the three apps.",
+    "experiments": {
+      "reactCompiler": true
+    }
   }
 }

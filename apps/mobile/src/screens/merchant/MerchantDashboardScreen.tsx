@@ -244,7 +244,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
         <View style={styles.headerCard}>
           <View style={styles.headerLogoTile}>
             <Image
-              source={require('../../../assets/zaff-logo-mark.png')}
+              source={require('../../../assets/zaff-logo-mark.webp')}
               style={styles.headerLogoImage}
               resizeMode="contain"
               accessibilityLabel={t.mdPartnerLogoA11y}

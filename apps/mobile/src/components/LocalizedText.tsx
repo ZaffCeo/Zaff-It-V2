@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react';
+import React from 'react';
 import { Text as RNText, TextInput as RNTextInput, StyleSheet } from 'react-native';
 import type { TextProps, TextInputProps } from 'react-native';
 import { useAppStore } from '@/store/useAppStore';
@@ -37,7 +37,13 @@ const flattenText = (node: React.ReactNode): string => {
   return '';
 };
 
-export const Text = forwardRef<React.ElementRef<typeof RNText>, TextProps>((props, ref) => {
+/*
+ * `ref` is a plain prop (React 19). `forwardRef` is deprecated and, worse, it
+ * hides the prop from the compiler and from anything that spreads props on.
+ */
+type TextComponentProps = TextProps & { ref?: React.Ref<React.ComponentRef<typeof RNText>> };
+
+export const Text = ({ ref, ...props }: TextComponentProps) => {
   const language = useAppStore((s) => s.language);
   const children = localizeChildren(props.children, language);
 
@@ -53,40 +59,42 @@ export const Text = forwardRef<React.ElementRef<typeof RNText>, TextProps>((prop
       {children}
     </RNText>
   );
-});
+};
 Text.displayName = 'Text';
 
 // Instance types keep `useRef<Array<TextInput | null>>` style code working.
-export type Text = React.ElementRef<typeof RNText>;
-export type TextInput = React.ElementRef<typeof RNTextInput>;
+export type Text = React.ComponentRef<typeof RNText>;
+export type TextInput = React.ComponentRef<typeof RNTextInput>;
 
-export const TextInput = forwardRef<React.ElementRef<typeof RNTextInput>, TextInputProps>(
-  (props, ref) => {
-    const language = useAppStore((s) => s.language);
-    const placeholder =
-      typeof props.placeholder === 'string'
-        ? translateText(props.placeholder, language)
-        : props.placeholder;
+type TextInputComponentProps = TextInputProps & {
+  ref?: React.Ref<React.ComponentRef<typeof RNTextInput>>;
+};
 
-    /* The input's own value AND its placeholder both need the Indic face.
-     *
-     * This was the ▯▯▯ bug: the placeholder was translated into Devanagari and
-     * then handed to <TextInput>, which — unlike our <Text> — applied no font.
-     * A browser with no Indic face (desktop Linux, some Windows installs, kiosk
-     * webviews) drew boxes where the search hint should be.
-     *
-     * The family is chosen from the translated placeholder because that is the
-     * Devanagari that is always present; typed Latin input keeps its own face
-     * via the comma-separated fallback on web.
-     */
-    const currentFamily = StyleSheet.flatten(props.style)?.fontFamily;
-    const indicFamily = indicFontFamilyFor(
-      `${flattenText(placeholder)}${typeof props.value === 'string' ? props.value : ''}`,
-      currentFamily,
-    );
-    const style = indicFamily ? [props.style, { fontFamily: indicFamily }] : props.style;
+export const TextInput = ({ ref, ...props }: TextInputComponentProps) => {
+  const language = useAppStore((s) => s.language);
+  const placeholder =
+    typeof props.placeholder === 'string'
+      ? translateText(props.placeholder, language)
+      : props.placeholder;
 
-    return <RNTextInput ref={ref} {...props} style={style} placeholder={placeholder} />;
-  },
-);
+  /* The input's own value AND its placeholder both need the Indic face.
+   *
+   * This was the ▯▯▯ bug: the placeholder was translated into Devanagari and
+   * then handed to <TextInput>, which — unlike our <Text> — applied no font.
+   * A browser with no Indic face (desktop Linux, some Windows installs, kiosk
+   * webviews) drew boxes where the search hint should be.
+   *
+   * The family is chosen from the translated placeholder because that is the
+   * Devanagari that is always present; typed Latin input keeps its own face
+   * via the comma-separated fallback on web.
+   */
+  const currentFamily = StyleSheet.flatten(props.style)?.fontFamily;
+  const indicFamily = indicFontFamilyFor(
+    `${flattenText(placeholder)}${typeof props.value === 'string' ? props.value : ''}`,
+    currentFamily,
+  );
+  const style = indicFamily ? [props.style, { fontFamily: indicFamily }] : props.style;
+
+  return <RNTextInput ref={ref} {...props} style={style} placeholder={placeholder} />;
+};
 TextInput.displayName = 'TextInput';

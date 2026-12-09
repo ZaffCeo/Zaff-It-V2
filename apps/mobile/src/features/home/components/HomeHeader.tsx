@@ -89,7 +89,7 @@ function HeaderBrand() {
   return (
     <View style={styles.brandGroup}>
       <Image
-        source={require('../../../../assets/zaff-logo-mark.png')}
+        source={require('../../../../assets/zaff-logo-mark.webp')}
         style={styles.brandLogo}
         resizeMode="contain"
         accessibilityLabel="Zaff-It logo"

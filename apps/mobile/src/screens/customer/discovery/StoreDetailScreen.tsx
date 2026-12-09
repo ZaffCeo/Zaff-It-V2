@@ -12,12 +12,8 @@
  * web-safe confirm Modal (Alert.alert no-op on react-native-web).
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  View,
-} from 'react-native';
+import { FlatList, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -72,12 +68,10 @@ type StoreMeta = {
 
 type SortMode = 'suggested' | 'price_up' | 'price_down';
 
-const formatPrice = (paise: number) =>
-  formatPaise(paise);
+const formatPrice = (paise: number) => formatPaise(paise);
 
 export const StoreDetailScreen: React.FC = () => {
-  const navigation =
-    useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+  const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const route = useRoute<{
     key: string;
     name: 'StoreDetail';
@@ -155,16 +149,13 @@ export const StoreDetailScreen: React.FC = () => {
         setIsOwnStore(false);
       }
 
-      const { data: rpcData, error: rpcErr } = await supabase.rpc(
-        'get_store_catalogue',
-        {
-          p_store_id: storeId,
-          p_category_id: null,
-          p_search: null,
-          p_limit: 60,
-          p_offset: 0,
-        },
-      );
+      const { data: rpcData, error: rpcErr } = await supabase.rpc('get_store_catalogue', {
+        p_store_id: storeId,
+        p_category_id: null,
+        p_search: null,
+        p_limit: 60,
+        p_offset: 0,
+      });
       if (seq !== fetchSeqRef.current) return;
       if (rpcErr) {
         setErrorMsg(rpcErr.message);
@@ -176,9 +167,7 @@ export const StoreDetailScreen: React.FC = () => {
           name: String(row.name),
           brand: typeof row.brand === 'string' ? row.brand : null,
           image_url:
-            typeof row.image_url === 'string' && row.image_url.length > 0
-              ? row.image_url
-              : null,
+            typeof row.image_url === 'string' && row.image_url.length > 0 ? row.image_url : null,
           category_name: String(row.category_name ?? ''),
           unit_label: String(row.unit_label ?? '1 unit'),
           mrp_paise: Math.trunc(Number(row.mrp_paise ?? 0)),
@@ -212,9 +201,7 @@ export const StoreDetailScreen: React.FC = () => {
     const q = localQuery.trim().toLowerCase();
     if (q.length > 0) {
       list = list.filter(
-        (r) =>
-          r.name.toLowerCase().includes(q) ||
-          (r.brand ?? '').toLowerCase().includes(q),
+        (r) => r.name.toLowerCase().includes(q) || (r.brand ?? '').toLowerCase().includes(q),
       );
     }
     if (sortMode === 'price_up')
@@ -274,6 +261,104 @@ export const StoreDetailScreen: React.FC = () => {
     });
   };
 
+  /*
+   * One product card, as a list item.
+   *
+   * This used to be `.map()` inside the screen's ScrollView, which mounts all
+   * 60 cards of a full catalogue the moment the store opens — including the six
+   * off-screen rows of images. The list below virtualises; this function is the
+   * same JSX that was in the map, unchanged.
+   */
+  const renderCard = (row: CatalogueRow) => {
+    const off =
+      row.mrp_paise > row.selling_price_paise
+        ? Math.round(((row.mrp_paise - row.selling_price_paise) * 100) / row.mrp_paise)
+        : 0;
+    const justAdded = addedId === row.product_id;
+    const oos = row.available_to_sell <= 0;
+    return (
+      <View
+        key={row.product_id}
+        style={[styles.card, { backgroundColor: D.surface1, borderColor: D.border }]}
+      >
+        <Pressable onPress={() => openProduct(row)}>
+          <ExpoImage
+            source={row.image_url ? { uri: row.image_url } : { uri: pickProductArt(row.name) }}
+            style={[styles.cardImage, oos ? { opacity: 0.45 } : null]}
+            contentFit="cover"
+            transition={120}
+            recyclingKey={row.product_id}
+          />
+          {off > 0 && (
+            <View style={styles.offPill}>
+              <Text style={styles.offText}>{off}% OFF</Text>
+            </View>
+          )}
+          {!oos && row.available_to_sell <= 3 && (
+            <View style={styles.lowStockPill}>
+              <Text style={styles.lowStockText}>Sirf {row.available_to_sell} bache</Text>
+            </View>
+          )}
+          {oos && (
+            <View style={styles.oosOverlay}>
+              <Text style={styles.oosText}>Stock khatam</Text>
+            </View>
+          )}
+        </Pressable>
+        <Pressable onPress={() => openProduct(row)} style={styles.cardBody}>
+          <Text numberOfLines={2} style={[styles.cardName, { color: D.textPrimary }]}>
+            {row.name}
+          </Text>
+          <Text style={[styles.cardUnit, { color: D.textSecondary }]}>{row.unit_label}</Text>
+          <View style={styles.priceRow}>
+            <Text style={[styles.cardPrice, { color: D.textPrimary }]}>
+              {formatPrice(row.selling_price_paise)}
+            </Text>
+            {off > 0 && (
+              <Text style={[styles.cardMrp, { color: D.faint }]}>{formatPrice(row.mrp_paise)}</Text>
+            )}
+          </View>
+        </Pressable>
+        <Pressable
+          onPress={() => quickAdd(row)}
+          disabled={oos || isOwnStore}
+          accessibilityRole="button"
+          accessibilityLabel={
+            isOwnStore ? 'Your own store — add disabled' : `Add ${row.name} to basket`
+          }
+          style={[
+            styles.addBtn,
+            {
+              backgroundColor: justAdded ? BRAND_COLORS.electricGreen : BRAND_COLORS.goldenYellow,
+            },
+            (oos || isOwnStore) && { opacity: 0.35 },
+          ]}
+        >
+          <Ionicons
+            name={justAdded ? 'checkmark' : 'add'}
+            size={16}
+            color={justAdded ? BRAND_COLORS.pureWhite : D.onPrimary}
+          />
+        </Pressable>
+      </View>
+    );
+  };
+
+  /*
+   * Two cards per row, chunked here rather than with `numColumns`.
+   *
+   * FlashList v2 dropped `columnWrapperStyle` (it sizes items itself), so
+   * `numColumns` would give us a grid with no way to keep the 48.5% / gap
+   * spacing the design uses. Chunking is the one shape that renders identically
+   * on both list implementations, and the card style is percentage-width so a
+   * single leftover card in the last row still sits left.
+   */
+  const rowPairs = useMemo(() => {
+    const out: CatalogueRow[][] = [];
+    for (let i = 0; i < visibleRows.length; i += 2) out.push(visibleRows.slice(i, i + 2));
+    return out;
+  }, [visibleRows]);
+
   const sortChips: Array<{ id: SortMode; label: string }> = [
     { id: 'suggested', label: '✨ Suggested' },
     { id: 'price_up', label: '₹ Price ↑' },
@@ -281,6 +366,161 @@ export const StoreDetailScreen: React.FC = () => {
   ];
 
   const displayName = store?.name ?? storeNameParam;
+
+  /*
+   * The above-the-fold content, handed to the list as a header.
+   *
+   * A list owns the scroll viewport, so anything above the catalogue has to
+   * travel inside it — that is what `ListHeaderComponent` is for. This is the
+   * same JSX that used to sit above the `.map()`; it moved, it did not change.
+   */
+  const listHeader = (
+    <>
+      {/* store hero card */}
+      <View style={[styles.heroCard, { backgroundColor: D.surface1, borderColor: D.border }]}>
+        <View style={styles.heroIcon}>
+          <Ionicons name="storefront" size={22} color={D.onPrimary} />
+        </View>
+        <View style={styles.heroInfo}>
+          <Text style={[styles.heroName, { color: D.textPrimary }]} numberOfLines={1}>
+            {displayName}
+          </Text>
+          <View style={styles.heroMeta}>
+            <Ionicons name="location-outline" size={12} color={D.faint} />
+            <Text style={[styles.heroMetaText, { color: D.textMuted }]}>
+              {store?.city ?? 'Makrana'}
+            </Text>
+            <View
+              style={[
+                styles.openChip,
+                {
+                  backgroundColor: store?.is_open ? D.greenChipBg : D.surface2,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.openChipText,
+                  { color: store?.is_open ? D.greenChipText : D.stockGreyText },
+                ]}
+              >
+                {store ? (store.is_open ? 'Open' : 'Closed') : '—'}
+              </Text>
+            </View>
+          </View>
+        </View>
+        <View style={styles.heroChips}>
+          <View style={[styles.etaChip, { backgroundColor: D.creamDeep }]}>
+            <Ionicons name="time-outline" size={12} color={BRAND_COLORS.electricGreen} />
+            <Text style={[styles.etaText, { color: D.textPrimary }]}>25–30 min</Text>
+          </View>
+          {store?.min_order_paise && store.min_order_paise > 0 ? (
+            <View style={[styles.etaChip, { backgroundColor: D.creamDeep }]}>
+              <Ionicons name="bag-outline" size={12} color={D.selectText} />
+              <Text style={[styles.etaText, { color: D.textPrimary }]}>
+                Min {formatPrice(store.min_order_paise)}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      </View>
+
+      {/*
+      Your own shop. Says why adding is disabled instead of leaving a row of
+      dim buttons to be interpreted — the alternative reading is "the app is
+      broken", which is what a shopkeeper will conclude at 8am.
+    */}
+      {isOwnStore ? (
+        <View
+          style={[styles.ownStoreNote, { backgroundColor: D.creamDeep, borderColor: D.border }]}
+        >
+          <Ionicons name="storefront" size={14} color={BRAND_COLORS.electricGreen} />
+          <Text style={[styles.ownStoreNoteText, { color: D.textPrimary }]}>
+            This is your store. Order from another shop — manage this one from the Business tab.
+          </Text>
+        </View>
+      ) : null}
+
+      {/* search + sort */}
+      <View style={styles.filterBar}>
+        <View style={[styles.miniSearch, { backgroundColor: D.surface1, borderColor: D.border }]}>
+          <Ionicons name="search" size={15} color={D.textMuted} />
+          <TextInput
+            value={localQuery}
+            onChangeText={setLocalQuery}
+            placeholder="Search this store…"
+            placeholderTextColor={D.faint}
+            style={[styles.miniSearchInput, { color: D.textPrimary }]}
+          />
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.sortRow}
+        >
+          {sortChips.map((chip) => {
+            const active = sortMode === chip.id;
+            return (
+              <Pressable
+                key={chip.id}
+                onPress={() => setSortMode(chip.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`Sort ${chip.label}`}
+                style={[
+                  styles.sortChip,
+                  {
+                    backgroundColor: active ? BRAND_COLORS.goldenYellow : D.surface1,
+                    borderColor: active ? BRAND_COLORS.goldenYellow : D.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[styles.sortChipText, { color: active ? D.onPrimary : D.textPrimary }]}
+                >
+                  {chip.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+    </>
+  );
+
+  /*
+   * Loading, failed and genuinely-empty are not list items — they are what the
+   * list has *instead of* items, which is why this is a `ListEmptyComponent`.
+   */
+  const emptyState = loading ? (
+    <LoadingSkeleton rows={4} mode="light" />
+  ) : errorMsg && rows.length === 0 ? (
+    <PremiumEmptyState
+      icon="storefront-outline"
+      title="Could not load the store"
+      subtitle={errorMsg}
+      ctaLabel="Try again"
+      onCtaPress={load}
+      mode="light"
+    />
+  ) : visibleRows.length === 0 ? (
+    <PremiumEmptyState
+      icon="grid-outline"
+      title={
+        localQuery.trim().length > 0
+          ? `"${localQuery.trim()}" returned no results`
+          : 'This store has no items yet'
+      }
+      subtitle={
+        localQuery.trim().length > 0 ? 'Try different keywords.' : 'The store will add items soon.'
+      }
+      ctaLabel={localQuery.trim().length > 0 ? 'Clear search' : 'Back Jayein'}
+      onCtaPress={() => {
+        if (localQuery.trim().length > 0) setLocalQuery('');
+        else if (navigation.canGoBack()) navigation.goBack();
+      }}
+      mode="light"
+    />
+  ) : null;
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: D.background }]}>
@@ -302,244 +542,45 @@ export const StoreDetailScreen: React.FC = () => {
         </Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        {/* store hero card */}
-        <View style={[styles.heroCard, { backgroundColor: D.surface1, borderColor: D.border }]}>
-          <View style={styles.heroIcon}>
-            <Ionicons name="storefront" size={22} color={D.onPrimary} />
-          </View>
-          <View style={styles.heroInfo}>
-            <Text style={[styles.heroName, { color: D.textPrimary }]} numberOfLines={1}>
-              {displayName}
-            </Text>
-            <View style={styles.heroMeta}>
-              <Ionicons name="location-outline" size={12} color={D.faint} />
-              <Text style={[styles.heroMetaText, { color: D.textMuted }]}>
-                {store?.city ?? 'Makrana'}
-              </Text>
-              <View
-                style={[
-                  styles.openChip,
-                  {
-                    backgroundColor: store?.is_open
-                      ? D.greenChipBg
-                      : D.surface2,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.openChipText,
-                    { color: store?.is_open ? D.greenChipText : D.stockGreyText },
-                  ]}
-                >
-                  {store ? (store.is_open ? 'Open' : 'Closed') : '—'}
-                </Text>
-              </View>
-            </View>
-          </View>
-          <View style={styles.heroChips}>
-            <View style={[styles.etaChip, { backgroundColor: D.creamDeep }]}>
-              <Ionicons name="time-outline" size={12} color={BRAND_COLORS.electricGreen} />
-              <Text style={[styles.etaText, { color: D.textPrimary }]}>25–30 min</Text>
-            </View>
-            {store?.min_order_paise && store.min_order_paise > 0 ? (
-              <View style={[styles.etaChip, { backgroundColor: D.creamDeep }]}>
-                <Ionicons name="bag-outline" size={12} color={D.selectText} />
-                <Text style={[styles.etaText, { color: D.textPrimary }]}>
-                  Min {formatPrice(store.min_order_paise)}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-        </View>
+      {/*
+        The catalogue is a list, not a ScrollView.
 
-        {/*
-          Your own shop. Says why adding is disabled instead of leaving a row of
-          dim buttons to be interpreted — the alternative reading is "the app is
-          broken", which is what a shopkeeper will conclude at 8am.
-        */}
-        {isOwnStore ? (
-          <View
-            style={[
-              styles.ownStoreNote,
-              { backgroundColor: D.creamDeep, borderColor: D.border },
-            ]}
-          >
-            <Ionicons name="storefront" size={14} color={BRAND_COLORS.electricGreen} />
-            <Text style={[styles.ownStoreNoteText, { color: D.textPrimary }]}>
-              This is your store. Order from another shop — manage this one from the Business tab.
-            </Text>
-          </View>
-        ) : null}
+        A full store returns up to 60 products (`get_store_catalogue`, p_limit
+        60). Rendered with `.map()` inside a ScrollView that is 60 cards mounted
+        at once — 60 `expo-image` decoders and 120 Pressables before the customer
+        has scrolled past the third row. On the ₹8,000 Android phones this app is
+        built for that is the difference between a scroll and a slideshow.
 
-        {/* search + sort */}
-        <View style={styles.filterBar}>
-          <View style={[styles.miniSearch, { backgroundColor: D.surface1, borderColor: D.border }]}>
-            <Ionicons name="search" size={15} color={D.textMuted} />
-            <TextInput
-              value={localQuery}
-              onChangeText={setLocalQuery}
-              placeholder="Search this store…"
-              placeholderTextColor={D.faint}
-              style={[styles.miniSearchInput, { color: D.textPrimary }]}
-            />
-          </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sortRow}>
-            {sortChips.map((chip) => {
-              const active = sortMode === chip.id;
-              return (
-                <Pressable
-                  key={chip.id}
-                  onPress={() => setSortMode(chip.id)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Sort ${chip.label}`}
-                  style={[
-                    styles.sortChip,
-                    {
-                      backgroundColor: active ? BRAND_COLORS.goldenYellow : D.surface1,
-                      borderColor: active ? BRAND_COLORS.goldenYellow : D.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.sortChipText,
-                      { color: active ? D.onPrimary : D.textPrimary },
-                    ]}
-                  >
-                    {chip.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
+        FlashList on native, FlatList on web (react-native-web has no native
+        FlashList), which is the same split `CustomerHomeScreen` already uses.
+        Both take the same props here, so there is one shape to reason about.
 
-        {loading ? (
-          <LoadingSkeleton rows={4} mode="light" />
-        ) : errorMsg && rows.length === 0 ? (
-          <PremiumEmptyState
-            icon="storefront-outline"
-            title="Could not load the store"
-            subtitle={errorMsg}
-            ctaLabel="Try again"
-            onCtaPress={load}
-            mode="light"
-          />
-        ) : visibleRows.length === 0 ? (
-          <PremiumEmptyState
-            icon="grid-outline"
-            title={
-              localQuery.trim().length > 0
-                ? `"${localQuery.trim()}" returned no results`
-                : 'This store has no items yet'
-            }
-            subtitle={
-              localQuery.trim().length > 0
-                ? 'Try different keywords.'
-                : 'The store will add items soon.'
-            }
-            ctaLabel={localQuery.trim().length > 0 ? 'Clear search' : 'Back Jayein'}
-            onCtaPress={() => {
-              if (localQuery.trim().length > 0) setLocalQuery('');
-              else if (navigation.canGoBack()) navigation.goBack();
-            }}
-            mode="light"
-          />
-        ) : (
-          <View style={styles.grid}>
-            {visibleRows.map((row) => {
-              const off =
-                row.mrp_paise > row.selling_price_paise
-                  ? Math.round(
-                      ((row.mrp_paise - row.selling_price_paise) * 100) / row.mrp_paise,
-                    )
-                  : 0;
-              const justAdded = addedId === row.product_id;
-              const oos = row.available_to_sell <= 0;
-              return (
-                <View
-                  key={row.product_id}
-                  style={[styles.card, { backgroundColor: D.surface1, borderColor: D.border }]}
-                >
-                  <Pressable onPress={() => openProduct(row)}>
-                    <ExpoImage
-                      source={
-                        row.image_url
-                          ? { uri: row.image_url }
-                          : { uri: pickProductArt(row.name) }
-                      }
-                      style={[styles.cardImage, oos ? { opacity: 0.45 } : null]}
-                      contentFit="cover"
-                      transition={120}
-                      recyclingKey={row.product_id}
-                    />
-                    {off > 0 && (
-                      <View style={styles.offPill}>
-                        <Text style={styles.offText}>{off}% OFF</Text>
-                      </View>
-                    )}
-                    {!oos && row.available_to_sell <= 3 && (
-                      <View style={styles.lowStockPill}>
-                        <Text style={styles.lowStockText}>
-                          Sirf {row.available_to_sell} bache
-                        </Text>
-                      </View>
-                    )}
-                    {oos && (
-                      <View style={styles.oosOverlay}>
-                        <Text style={styles.oosText}>Stock khatam</Text>
-                      </View>
-                    )}
-                  </Pressable>
-                  <Pressable onPress={() => openProduct(row)} style={styles.cardBody}>
-                    <Text numberOfLines={2} style={[styles.cardName, { color: D.textPrimary }]}>
-                      {row.name}
-                    </Text>
-                    <Text style={[styles.cardUnit, { color: D.textSecondary }]}>
-                      {row.unit_label}
-                    </Text>
-                    <View style={styles.priceRow}>
-                      <Text style={[styles.cardPrice, { color: D.textPrimary }]}>
-                        {formatPrice(row.selling_price_paise)}
-                      </Text>
-                      {off > 0 && (
-                        <Text style={[styles.cardMrp, { color: D.faint }]}>
-                          {formatPrice(row.mrp_paise)}
-                        </Text>
-                      )}
-                    </View>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => quickAdd(row)}
-                    disabled={oos || isOwnStore}
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      isOwnStore ? 'Your own store — add disabled' : `Add ${row.name} to basket`
-                    }
-                    style={[
-                      styles.addBtn,
-                      {
-                        backgroundColor: justAdded
-                          ? BRAND_COLORS.electricGreen
-                          : BRAND_COLORS.goldenYellow,
-                      },
-                      (oos || isOwnStore) && { opacity: 0.35 },
-                    ]}
-                  >
-                    <Ionicons
-                      name={justAdded ? 'checkmark' : 'add'}
-                      size={16}
-                      color={justAdded ? BRAND_COLORS.pureWhite : D.onPrimary}
-                    />
-                  </Pressable>
-                </View>
-              );
-            })}
-          </View>
-        )}
-      </ScrollView>
+        Rows are chunked into pairs by `rowPairs` above rather than using
+        `numColumns`: FlashList v2 removed `columnWrapperStyle`, and without it
+        there is no way to keep the 48.5%-per-card + gap spacing this design
+        relies on.
+      */}
+      {Platform.OS === 'web' ? (
+        <FlatList
+          data={rowPairs}
+          keyExtractor={(pair) => pair[0]?.product_id ?? 'row'}
+          renderItem={({ item }) => <View style={styles.grid}>{item.map(renderCard)}</View>}
+          ListHeaderComponent={listHeader}
+          ListEmptyComponent={emptyState ?? undefined}
+          contentContainerStyle={styles.body}
+          showsVerticalScrollIndicator={false}
+        />
+      ) : (
+        <FlashList
+          data={rowPairs}
+          keyExtractor={(pair) => pair[0]?.product_id ?? 'row'}
+          renderItem={({ item }) => <View style={styles.grid}>{item.map(renderCard)}</View>}
+          ListHeaderComponent={listHeader}
+          ListEmptyComponent={emptyState ?? undefined}
+          contentContainerStyle={styles.body}
+          showsVerticalScrollIndicator={false}
+        />
+      )}
 
       {/* cross-store confirm — web-safe Modal */}
       <Modal
@@ -566,7 +607,13 @@ export const StoreDetailScreen: React.FC = () => {
                 onPress={() => setReplaceConfirm(null)}
                 style={[styles.modalCancel, { borderColor: D.border }]}
               >
-                <Text style={{ color: D.textPrimary, fontWeight: '700', fontSize: TYPOGRAPHY.bodySm.fontSize }}>
+                <Text
+                  style={{
+                    color: D.textPrimary,
+                    fontWeight: '700',
+                    fontSize: TYPOGRAPHY.bodySm.fontSize,
+                  }}
+                >
                   Cancel
                 </Text>
               </Pressable>
@@ -584,7 +631,13 @@ export const StoreDetailScreen: React.FC = () => {
                 }}
                 style={styles.modalReplace}
               >
-                <Text style={{ color: D.onPrimary, fontWeight: '800', fontSize: TYPOGRAPHY.bodySm.fontSize }}>
+                <Text
+                  style={{
+                    color: D.onPrimary,
+                    fontWeight: '800',
+                    fontSize: TYPOGRAPHY.bodySm.fontSize,
+                  }}
+                >
                   Replace
                 </Text>
               </Pressable>

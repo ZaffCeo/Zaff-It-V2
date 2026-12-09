@@ -20,7 +20,8 @@
  *  `updateItemQuantity(..., +1)` here would silently skip both.
  */
 import React from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { BRAND_COLORS, SURFACE_CREAM, TOUCH_TARGETS, pickProductArt } from '@zaff-it/shared/tokens';
@@ -66,7 +67,9 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
           <Image
             source={{ uri: imageUrl }}
             style={styles.rowCardImage}
-            resizeMode="contain"
+            contentFit="contain"
+            cachePolicy="memory-disk"
+            transition={120}
             accessibilityLabel={item.name}
           />
         ) : (

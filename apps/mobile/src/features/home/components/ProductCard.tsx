@@ -12,7 +12,8 @@
  * the list virtualise without the tile depending on cart shape.
  */
 import React from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import {
@@ -85,7 +86,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <Image
             source={{ uri: imageUrl }}
             style={styles.productImage}
-            resizeMode="contain"
+            contentFit="contain"
+            /*
+             * `memory-disk` is the reason this moved off RN's Image at all:
+             * a product card is re-rendered every time the feed recycles a row,
+             * and without a disk cache each recycle is a fresh network request
+             * on the 4G connection this app targets.
+             */
+            cachePolicy="memory-disk"
+            transition={120}
             accessibilityLabel={item.name}
           />
         ) : (

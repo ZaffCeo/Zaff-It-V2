@@ -59,6 +59,16 @@ import { styles } from './medicineStyles';
 import { formatPaise } from '@zaff-it/shared/money';
 
 type MedicineLine = {
+  /**
+   * Stable identity for React keys.
+   *
+   * These rows are added and removed by the customer, and `removeLine` deletes
+   * from the middle of the list. With `key={i}` React reuses the row that moved
+   * into the removed index, so the name typed into row 3 could end up attached
+   * to row 2's quantity after a delete — a silently wrong order, discovered at
+   * checkout. `rowId` is local to this screen and is never sent to the server.
+   */
+  rowId: string;
   name: string;
   qty: number;
   /** Rupees per unit as printed on the strip. Converted to paise on submit. */
@@ -129,7 +139,14 @@ function isNightNow(): boolean {
   return h >= 22 || h < 6;
 }
 
-const EMPTY_LINE: MedicineLine = { name: '', qty: 1, unitRupees: 0, isGeneric: false };
+let medicineRowSeq = 0;
+const emptyLine = (): MedicineLine => ({
+  rowId: `ml-${++medicineRowSeq}`,
+  name: '',
+  qty: 1,
+  unitRupees: 0,
+  isGeneric: false,
+});
 
 export const MedicineScreen: React.FC = () => {
   const navigation = useNavigation<any>();
@@ -141,7 +158,7 @@ export const MedicineScreen: React.FC = () => {
   // Customer surfaces are pinned to light-cream (same delegation as Laundry).
   const surface = SURFACE_CREAM;
 
-  const [lines, setLines] = useState<MedicineLine[]>([{ ...EMPTY_LINE }]);
+  const [lines, setLines] = useState<MedicineLine[]>([emptyLine()]);
   const [needsPrescription, setNeedsPrescription] = useState(false);
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -194,11 +211,11 @@ export const MedicineScreen: React.FC = () => {
       setToast('Maximum 20 medicines per order — split into two orders');
       return;
     }
-    setLines((prev) => [...prev, { ...EMPTY_LINE }]);
+    setLines((prev) => [...prev, emptyLine()]);
   };
 
   const removeLine = (index: number) => {
-    setLines((prev) => (prev.length === 1 ? [{ ...EMPTY_LINE }] : prev.filter((_, i) => i !== index)));
+    setLines((prev) => (prev.length === 1 ? [emptyLine()] : prev.filter((_, i) => i !== index)));
   };
 
   const submit = async () => {
@@ -244,7 +261,7 @@ export const MedicineScreen: React.FC = () => {
           res?.is_night_order ? ' (night delivery)' : ''
         }. Pharmacy will confirm shortly.`,
       );
-      setLines([{ ...EMPTY_LINE }]);
+      setLines([emptyLine()]);
       setNotes('');
       setNeedsPrescription(false);
       await orders.reload();
@@ -349,7 +366,7 @@ export const MedicineScreen: React.FC = () => {
         <View style={[styles.card, { backgroundColor: surface.surface1 }]}>
           <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>{t.medYourMedicines}</Text>
           {lines.map((line, i) => (
-            <View key={i} style={styles.lineBlock}>
+            <View key={line.rowId} style={styles.lineBlock}>
               <View style={styles.lineRow}>
                 <TextInput
                   value={line.name}

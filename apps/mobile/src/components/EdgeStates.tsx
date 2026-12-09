@@ -81,7 +81,7 @@ function MascotHalo({ size = 132 }: { size?: number }) {
       }}
     >
       <Animated.Image
-        source={require('../../assets/zaffy-mascot-v2.png')}
+        source={require('../../assets/zaffy-mascot-v2.webp')}
         style={{
           width: size * 0.66,
           height: size * 0.62,

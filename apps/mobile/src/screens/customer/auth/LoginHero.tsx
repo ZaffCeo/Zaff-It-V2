@@ -80,13 +80,13 @@ export const LoginHero: React.FC<Props> = ({
     ]}
   >
     <Image
-      source={require('../../../../assets/login-palace-bg-v2.png')}
+      source={require('../../../../assets/login-palace-bg-v2.webp')}
       style={[styles.palaceBg, { height: Math.round(170 * Math.max(heroScale, 0.5)) }]}
       resizeMode="cover"
       accessibilityLabel="Makrana palace skyline"
     />
     <Image
-      source={require('../../../../assets/login-mascot-cheetah-v2.png')}
+      source={require('../../../../assets/login-mascot-cheetah-v2.webp')}
       style={[styles.mascot, { width: mascotWidth, height: mascotWidth * 1.09 }]}
       resizeMode="contain"
       accessibilityLabel="Zaffy mascot"
@@ -94,7 +94,7 @@ export const LoginHero: React.FC<Props> = ({
 
     <View style={[styles.logoBlock, { width: logoWidth + 14, top: isVeryShort ? '8%' : '20%' }]}>
       <Image
-        source={require('../../../../assets/zaff-logo-mark.png')}
+        source={require('../../../../assets/zaff-logo-mark.webp')}
         style={[styles.logoMark, { width: logoWidth, height: logoWidth * 0.5 }]}
         resizeMode="contain"
         accessibilityLabel="Zaff-It logo"

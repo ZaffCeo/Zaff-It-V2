@@ -3,7 +3,7 @@
  *
  * ## Why this is a path and not an <Image>
  *
- * The brand ships `assets/zaff-logo-mark.png` — a gold infinity-Z. Placing that
+ * The brand ships `assets/zaff-logo-mark.webp` — a gold infinity-Z. Placing that
  * artwork on the gold disc puts two low-contrast neighbours together, and at
  * 26dp its Z closes up into a smudge. A path fixes contrast (carbon ink on gold,
  * the same as the "ZAFF" wordmark below it), follows the theme, and stays crisp
