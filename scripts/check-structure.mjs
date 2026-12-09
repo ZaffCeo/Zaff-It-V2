@@ -369,7 +369,7 @@ const I18N_BUDGET = {
   'screens/admin/AdminCoinVaultScreen.tsx': 4,
   // Same decision: admin surface, English by design. See the note above.
   // 7: the "Create campaign draft" a11y label joins six visible strings.
-  'screens/admin/AdminCampaignComposer.tsx': 7,
+  'features/zaffcoin/components/CampaignComposer.tsx': 7,
   /*
    * PASS 15 — why so many numbers moved up at once.
    *
