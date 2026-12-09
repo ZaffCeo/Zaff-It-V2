@@ -244,7 +244,6 @@ export const ExploreHubScreen: React.FC = () => {
   const openStore = (store: StoreInfo) =>
     navigation.navigate('StoreDetail', { storeId: store.id, storeName: store.name });
 
-
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
@@ -327,9 +326,7 @@ export const ExploreHubScreen: React.FC = () => {
                       <Text style={[styles.doorCtaText, !open && { color: HERO_INK.base }]}>
                         {t[door.cta]}
                       </Text>
-                      {open ? (
-                        <Ionicons name="arrow-forward" size={13} color={GOLD_INK} />
-                      ) : null}
+                      {open ? <Ionicons name="arrow-forward" size={13} color={GOLD_INK} /> : null}
                     </View>
                   </View>
                 </View>

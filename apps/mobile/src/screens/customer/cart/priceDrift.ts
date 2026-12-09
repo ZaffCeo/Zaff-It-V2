@@ -152,7 +152,8 @@ export function computePriceDrift(
     totalIncreasePaise,
     totalDecreasePaise,
     hasChanges: lines.some(
-      (line) => line.removed || line.outOfStock || line.deltaPaise !== 0 || line.quantityReducedTo !== null,
+      (line) =>
+        line.removed || line.outOfStock || line.deltaPaise !== 0 || line.quantityReducedTo !== null,
     ),
   };
 }

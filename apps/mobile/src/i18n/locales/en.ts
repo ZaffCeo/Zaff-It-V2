@@ -245,7 +245,8 @@ export const en: TranslationDictionary = {
 
   homeBreakfastTitle: 'Breakfast & Dairy',
   homeRailClosed: 'Closed now',
-  homeRailClosedNote: 'Opens again at 6 AM',  homeStealDealsTitle: 'Steal Deals — Under ₹99 Store',
+  homeRailClosedNote: 'Opens again at 6 AM',
+  homeStealDealsTitle: 'Steal Deals — Under ₹99 Store',
   homeFastMovingBadge: 'FAST MOVING',
   homeStoresNearYou: 'Stores near you',
   homeMoreServices: 'More services',
@@ -792,7 +793,8 @@ export const en: TranslationDictionary = {
   exploreFeaturedTitle: 'Explore more with Zaff',
   exploreDoorMoveTitle: 'Zaff Move',
   exploreDoorMoveBody: 'Local rides. Easy journeys.',
-  exploreDoorMoveBodyLong: 'Marble, machinery and tempo — the heavy loads this town actually moves.',
+  exploreDoorMoveBodyLong:
+    'Marble, machinery and tempo — the heavy loads this town actually moves.',
   exploreDoorServicesTitle: 'Zaff Services',
   exploreDoorServicesBody: 'Karigar, repairs, help at home.',
   exploreDoorServicesBodyLong: 'Plumbers, electricians and hands you can trust — booked in a tap.',

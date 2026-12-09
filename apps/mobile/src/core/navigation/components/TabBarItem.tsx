@@ -273,7 +273,10 @@ export function TabBarItem({
             pointerEvents="none"
             style={[
               styles.capsule,
-              { opacity: glowOpacity, transform: [{ scale: Animated.multiply(glowScale, breath) }] },
+              {
+                opacity: glowOpacity,
+                transform: [{ scale: Animated.multiply(glowScale, breath) }],
+              },
             ]}
           />
 

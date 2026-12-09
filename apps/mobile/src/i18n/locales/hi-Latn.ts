@@ -246,7 +246,8 @@ export const hiLatn: TranslationDictionary = {
 
   homeBreakfastTitle: 'Nashta aur dairy',
   homeRailClosed: 'Abhi band hai',
-  homeRailClosedNote: 'Subah 6 baje se phir khulega',  homeStealDealsTitle: 'Steal deals — ₹99 se kam',
+  homeRailClosedNote: 'Subah 6 baje se phir khulega',
+  homeStealDealsTitle: 'Steal deals — ₹99 se kam',
   homeFastMovingBadge: 'TEZ BIKTA',
   homeStoresNearYou: 'Aapke paas ki dukaanein',
   homeMoreServices: 'Aur services',
@@ -792,7 +793,8 @@ export const hiLatn: TranslationDictionary = {
   exploreFeaturedTitle: 'Zaff ke saath aur dekho',
   exploreDoorMoveTitle: 'Zaff Move',
   exploreDoorMoveBody: 'Shehar mein safar, aasaan aur tay.',
-  exploreDoorMoveBodyLong: 'Marble, machinery aur tempo — jo bhaari bojh is shehar mein chalta hai.',
+  exploreDoorMoveBodyLong:
+    'Marble, machinery aur tempo — jo bhaari bojh is shehar mein chalta hai.',
   exploreDoorServicesTitle: 'Zaff Services',
   exploreDoorServicesBody: 'Karigar, repair, ghar pe madad.',
   exploreDoorServicesBodyLong: 'Plumber, mistri aur kaarigar — ek tap mein book.',

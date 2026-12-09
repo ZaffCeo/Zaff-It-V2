@@ -70,10 +70,7 @@ const styles = StyleSheet.create({
  * The returned component keeps its display name for React DevTools, because a
  * navigator full of `Anonymous` components is unreadable when something suspends.
  */
-export function withRouteFallback(
-  Screen: ComponentType<any>,
-  displayName: string,
-): React.FC<any> {
+export function withRouteFallback(Screen: ComponentType<any>, displayName: string): React.FC<any> {
   const Wrapped: React.FC<any> = (props) => (
     <Suspense fallback={<RouteFallback />}>
       <Screen {...props} />

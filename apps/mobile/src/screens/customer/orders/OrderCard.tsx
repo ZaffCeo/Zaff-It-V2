@@ -55,19 +55,14 @@ export const OrderCard: React.FC<OrderCardProps> = ({
   return (
     <View
       key={order.id}
-      style={[
-        styles.card,
-        { backgroundColor: surface.surface1, borderColor: surface.border },
-      ]}
+      style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
     >
       <View style={styles.orderTopRow}>
         <View style={styles.orderTitleWrap}>
           <Text style={[styles.orderNum, { color: surface.textPrimary }]}>
             {order.order_number}
           </Text>
-          <Text style={[styles.storeName, { color: surface.textMuted }]}>
-            {order.store_name}
-          </Text>
+          <Text style={[styles.storeName, { color: surface.textMuted }]}>{order.store_name}</Text>
         </View>
         <View style={[styles.statusPill, { backgroundColor: pill.bg }]}>
           <Text style={[styles.statusPillText, { color: pill.fg }]}>{pill.label}</Text>
@@ -125,9 +120,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
           ]}
         >
           <Ionicons name="document-text-outline" size={16} color={surface.textPrimary} />
-          <Text style={[styles.secondaryBtnText, { color: surface.textPrimary }]}>
-            Invoice
-          </Text>
+          <Text style={[styles.secondaryBtnText, { color: surface.textPrimary }]}>Invoice</Text>
         </Pressable>
 
         <Pressable
@@ -142,14 +135,8 @@ export const OrderCard: React.FC<OrderCardProps> = ({
             },
           ]}
         >
-          <Ionicons
-            name="chatbubble-ellipses-outline"
-            size={16}
-            color={surface.textPrimary}
-          />
-          <Text style={[styles.secondaryBtnText, { color: surface.textPrimary }]}>
-            Support
-          </Text>
+          <Ionicons name="chatbubble-ellipses-outline" size={16} color={surface.textPrimary} />
+          <Text style={[styles.secondaryBtnText, { color: surface.textPrimary }]}>Support</Text>
         </Pressable>
 
         {order.status === 'delivered' && returnsUnavailable ? (
@@ -168,8 +155,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
               Return state?
             </Text>
           </View>
-        ) : (order.status === 'delivered' || order.status === 'refunded') &&
-          openReturn ? (
+        ) : (order.status === 'delivered' || order.status === 'refunded') && openReturn ? (
           <View
             style={[
               styles.secondaryBtn,
@@ -180,14 +166,8 @@ export const OrderCard: React.FC<OrderCardProps> = ({
             ]}
             accessibilityLabel={`Return ${openReturn.status} for ${order.order_number}`}
           >
-            <Ionicons
-              name="return-down-back"
-              size={16}
-              color={BRAND_COLORS.goldInkDeep}
-            />
-            <Text
-              style={[styles.secondaryBtnText, { color: BRAND_COLORS.goldPressedText }]}
-            >
+            <Ionicons name="return-down-back" size={16} color={BRAND_COLORS.goldInkDeep} />
+            <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.goldPressedText }]}>
               RETURN: {openReturn.status.toUpperCase()}
             </Text>
           </View>
@@ -206,14 +186,8 @@ export const OrderCard: React.FC<OrderCardProps> = ({
               },
             ]}
           >
-            <Ionicons
-              name="return-down-back"
-              size={16}
-              color={BRAND_COLORS.goldInkDeep}
-            />
-            <Text
-              style={[styles.secondaryBtnText, { color: BRAND_COLORS.goldPressedText }]}
-            >
+            <Ionicons name="return-down-back" size={16} color={BRAND_COLORS.goldInkDeep} />
+            <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.goldPressedText }]}>
               Return
             </Text>
           </Pressable>

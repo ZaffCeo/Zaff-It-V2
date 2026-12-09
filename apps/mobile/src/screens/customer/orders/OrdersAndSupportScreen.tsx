@@ -66,7 +66,6 @@ export interface OrderRecord {
   items: OrderItemSummary[];
 }
 
-
 function canCancelOrder(status: OrderStatus): boolean {
   return (
     status === 'created' ||
@@ -139,9 +138,7 @@ function mapOrderRow(row: OrderRow): OrderRecord {
     total_paise: Math.trunc(row.total_paise ?? 0),
     created_at: String(row.created_at),
     delivered_at:
-      row.delivered_at !== null && row.delivered_at !== undefined
-        ? String(row.delivered_at)
-        : null,
+      row.delivered_at !== null && row.delivered_at !== undefined ? String(row.delivered_at) : null,
     items: Array.isArray(row.order_items) ? (row.order_items as OrderItemSummary[]) : [],
   };
 }

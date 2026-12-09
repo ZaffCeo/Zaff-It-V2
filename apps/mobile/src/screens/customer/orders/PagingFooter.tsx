@@ -50,9 +50,7 @@ export const PagingFooter: React.FC<PagingFooterProps> = ({
     return (
       <View style={styles.footer} accessibilityLabel="Loading older orders">
         <ActivityIndicator size="small" color={BRAND_COLORS.goldenYellowPressed} />
-        <Text style={[styles.text, { color: SURFACE_CREAM.textMuted }]}>
-          Loading older orders…
-        </Text>
+        <Text style={[styles.text, { color: SURFACE_CREAM.textMuted }]}>Loading older orders…</Text>
       </View>
     );
   }

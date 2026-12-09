@@ -231,9 +231,8 @@ const jsKb = Math.round(
  */
 const ENTRY_KB_BUDGET = 6650;
 const entryKb = Math.round(
-  distFiles
-    .filter((f) => /\/index-[^/]+\.js$/.test(f))
-    .reduce((n, f) => n + statSync(f).size, 0) / 1024,
+  distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
+    1024,
 );
 if (entryKb > ENTRY_KB_BUDGET) {
   problems.push(
