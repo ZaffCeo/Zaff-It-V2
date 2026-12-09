@@ -15,6 +15,7 @@ import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/a
 import { openRazorpayCheckout } from '@/integrations/razorpay/checkout';
 import { ScreenBackChip } from '@/components/Chrome';
 import { styles } from './merchantAdsStyles';
+import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
 interface AdCampaign {
   id: string;
@@ -136,7 +137,7 @@ export const MerchantAdsScreen: React.FC = () => {
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured()) {
-      setErrorMsg('Ad campaigns need the Zaff-It backend. Check your connection and try again.');
+      setErrorMsg(OFFLINE_MESSAGE);
       setLoading(false);
       return;
     }
@@ -432,7 +433,7 @@ export const MerchantAdsScreen: React.FC = () => {
                     accessibilityLabel={`Pay for campaign ${c.headline}`}
                   >
                     <Text style={[styles.actionBtnText, { color: BRAND_COLORS.charcoalBlack }]}>
-                      {payingId === c.id ? 'Opening Razorpay…' : `Pay ${formatPaise(c.budget_paise)}`}
+                      {payingId === c.id ? 'Opening secure payment…' : `Pay ${formatPaise(c.budget_paise)}`}
                     </Text>
                   </Pressable>
                 ) : null}

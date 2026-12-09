@@ -38,10 +38,10 @@ const rows: Row[] = [
     'Zaff-It aapka data aapke paas rakhta hai. Naam, phone, delivery addresses aur order history sirf service dene ke liye use hote hain.',
   'Zaff-It थारो डेटा थारा पास रखता है। नाम, फ़ोन, डिलीवरी पते अर ऑर्डर इतिहास सिर्फ़ सूंवा देने रा खातर उपयोग होते है।'],
   [
-    'Payments are processed by Razorpay. Card details are never stored on our servers.',
-    'भुगतान Razorpay से होता है। कार्ड विवरण हमारे सर्वर पर कभी सेव नहीं होता।',
-    'Payment Razorpay se hota hai. Card details hamare server par kabhi save nahi hote.',
-  'भुगतान Razorpay सूं होता है। रोर्ड विवरण म्हारा सर्वर पर कभी सूंव कोनी होता।'],
+    'Payments are processed by our payment gateway. Card details are never stored on our servers.',
+    'भुगतान हमारे पेमेंट गेटवे से होता है। कार्ड विवरण हमारे सर्वर पर कभी सेव नहीं होता।',
+    'Payment hamare payment gateway se hota hai. Card details hamare server par kabhi save nahi hote.',
+  'भुगतान म्हारे पेमेंट गेटवे सूं होता है। रोर्ड विवरण म्हारा सर्वर पर कभी सूंव कोनी होता।'],
   [
     'Zaff-It is a hyperlocal marketplace. Makrana stores list their own products and remain responsible for quality and fulfilment.',
     'Zaff-It एक हाइपरलोकल मार्केटप्लेस है। मकराना की दुकानें अपने प्रोडक्ट खुद लिस्ट करती हैं और गुणवत्ता व डिलीवरी की ज़िम्मेदारी उनकी है।',
@@ -105,7 +105,6 @@ const rows: Row[] = [
   // ── Laundry ─────────────────────────────────────────────────────────────
   ['Laundry — Wash + Press', 'लॉन्ड्री — वॉश + प्रेस', 'Laundry — wash + press', 'लॉन्ड्री — वॉश + प्रेस'],
   ['Pair at ₹40 · ₹50 in the bazaar — you save ₹10', 'जोड़ी ₹40 · बाज़ार में ₹50 — आप ₹10 बचाएँ', 'Jodi ₹40 · bazaar me ₹50 — ₹10 bachayein', 'जोड़ी ₹40 · बाज़ार में ₹50 — थां ₹10 बचाएँ'],
-  ['Demo mode — real pickup booking starts after sign-in.', 'डेमो मोड — असली पिकअप बुकिंग साइन-इन के बाद शुरू होगी।', 'Demo mode — real pickup booking sign-in ke baad shuru hogi.', 'डेमो मोड — असली पिकअप बुकिंग साइन-इन रा बाद शुरू हुवै।'],
   ['Preferred pickup time', 'पिकअप का समय', 'Pickup ka time', 'पिकअप रो समय'],
   ['Note (optional)', 'नोट (वैकल्पिक)', 'Note (optional)', 'नोट (मर्जी हो तो)'],
   ['Total (display)', 'कुल (डिस्प्ले)', 'Total (display)', 'कुल (डिस्प्ले)'],
@@ -207,7 +206,7 @@ const rows: Row[] = [
   'टिप राइडर रा पेआउट में जुड़ती है; कैश ऑन डिलीवरी ऑर्डर में राइडर इसूं खुद लेता है।'],
   ['How was the store experience?', 'दुकान का अनुभव कैसा रहा?', 'Dukan ka experience kaisa raha?', 'दुरोन रो अनुभव कैसा रहा?'],
   ['Maybe Later / Skip to Home', 'बाद में / होम पर जाएँ', 'Baad me / Home par jayein', 'बाद में / होम पर जाओ'],
-  ['Razorpay Secure Payment', 'Razorpay सुरक्षित भुगतान', 'Razorpay secure payment', 'Razorpay सुरक्षित भुगतान'],
+  ['Secure Payment', 'सुरक्षित भुगतान', 'Secure payment', 'सुरक्षित भुगतान'],
   ['View order', 'ऑर्डर देखें', 'Order dekhein', 'ऑर्डर देखो'],
   ['Opening the payment window…', 'पेमेंट विंडो खुल रही है…', 'Payment window khul rahi hai…', 'पेमेंट विंडो खुल रही है…'],
   ['Continue shopping', 'खरीदारी जारी रखें', 'Shopping continue karein', 'खरीदारी चालू राखो'],

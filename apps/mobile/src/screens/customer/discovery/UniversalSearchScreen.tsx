@@ -39,6 +39,7 @@ import {
   type SponsoredRow,
 } from './searchData';
 import { formatPaise } from '@zaff-it/shared/money';
+import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
 const RECENTS_KEY = 'zaff_search_recents_v1';
 
@@ -172,7 +173,7 @@ export const UniversalSearchScreen: React.FC = () => {
     const stale = () => seq !== searchSeqRef.current;
     if (!isSupabaseConfigured()) {
       if (stale()) return;
-      setErrorMsg('Search needs the Zaff-It backend. Check your connection.');
+      setErrorMsg(OFFLINE_MESSAGE);
       setRows([]);
       setTotalCount(0);
       return;

@@ -33,6 +33,7 @@ import { useCallback, useMemo } from 'react';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { useScreenLoad } from '@/shared/hooks/useScreenLoad';
 import type { MerchantOrderRecord, MerchantOrderStatus } from '@/features/merchant/types';
+import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
 /** Row shape as PostgREST returns it for this select. */
 type MerchantOrderRow = {
@@ -146,7 +147,7 @@ export function useMerchantOrders(): MerchantOrdersFeed {
     initial: [],
     load: useCallback(async () => {
       if (!isSupabaseConfigured()) {
-        throw new Error('Orders need the Zaff-It backend. Check your connection.');
+        throw new Error(OFFLINE_MESSAGE);
       }
       // No store filter here on purpose: RLS already limits the rows to stores
       // this user owns, and repeating the rule in the client is how the two

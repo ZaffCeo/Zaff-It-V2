@@ -39,6 +39,7 @@ import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { MerchantKhataCard } from '@/features/merchant/components/MerchantKhataCard';
 import { MerchantSettlementCard } from '@/features/merchant/components/MerchantSettlementCard';
 import { formatPaise as formatPaiseShared } from '@zaff-it/shared/money';
+import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
 type KhataDetail = {
   bound: boolean;
@@ -170,7 +171,7 @@ export const MerchantKhataScreen: React.FC = () => {
     initial: null,
     load: useCallback(async () => {
       if (!isSupabaseConfigured()) {
-        throw new Error('Khata needs the Zaff-It backend. Check your connection.');
+        throw new Error(OFFLINE_MESSAGE);
       }
       // throwOnError keeps the server's own line ("permission denied for
       // function merchant_khata_detail") instead of flattening it.

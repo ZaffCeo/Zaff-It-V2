@@ -38,6 +38,7 @@ import type {
   MakranaZoneRules,
   OrderExceptionItem,
 } from '@/features/admin/types';
+import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
 export type OpsBoardData = {
   exceptions: OrderExceptionItem[];
@@ -167,7 +168,7 @@ export function useOpsBoard(): OpsBoardFeed {
     initial: { exceptions: [], zoneRules: EMPTY_RULES, readiness: EMPTY_READINESS, zoneId: null },
     load: useCallback(async () => {
       if (!isSupabaseConfigured()) {
-        throw new Error('The ops board needs the Zaff-It backend. Check your connection.');
+        throw new Error(OFFLINE_MESSAGE);
       }
 
       const [

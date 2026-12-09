@@ -35,6 +35,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import type { CustomerStackParamList } from '@/navigation/types';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
 interface RequestItScreenProps {
   navigation: NativeStackNavigationProp<CustomerStackParamList, 'RequestIt'>;
@@ -75,7 +76,7 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
       .join('\n');
 
     if (!isSupabaseConfigured()) {
-      setState({ phase: 'error', message: 'Request-It needs the Zaff-It backend. Check your connection.' });
+      setState({ phase: 'error', message: OFFLINE_MESSAGE });
       return;
     }
     if (userId === null) {

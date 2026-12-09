@@ -375,7 +375,7 @@ const I18N_BUDGET = {
   'screens/customer/orders/InvoiceModal.tsx': 8,
   'screens/customer/orders/OrderTrackingScreen.tsx': 9,
   'screens/customer/orders/OrdersAndSupportScreen.tsx': 7,
-  'screens/customer/orders/RequestItScreen.tsx': 7,
+  'screens/customer/orders/RequestItScreen.tsx': 6, // R60: the backend-named offline string became OFFLINE_MESSAGE, which is translated once for the whole app
   'screens/customer/orders/ReturnRequestModal.tsx': 4,
   'screens/customer/orders/SupportTicketModal.tsx': 9,
   'screens/customer/orders/invoiceBill.ts': 7,

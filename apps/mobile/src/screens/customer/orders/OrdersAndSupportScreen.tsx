@@ -618,7 +618,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
 
                 <Text style={[styles.orderMeta, { color: surface.textSecondary }]}>
                   {order.items.length} item(s) •{' '}
-                  {order.payment_method === 'cod' ? 'Cash on Delivery' : 'Razorpay UPI/Card'} •{' '}
+                  {order.payment_method === 'cod' ? 'Cash on Delivery' : 'Paid online'} •{' '}
                   {formatPaise(order.total_paise)}
                 </Text>
 

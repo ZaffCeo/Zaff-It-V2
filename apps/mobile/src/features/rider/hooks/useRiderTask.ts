@@ -29,6 +29,7 @@ import { useCallback } from 'react';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { useScreenLoad } from '@/shared/hooks/useScreenLoad';
 import type { RiderAssignment, TaskPhase } from '@/features/rider/types';
+import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
 type DeliveryTaskRow = {
   id: string;
@@ -152,7 +153,7 @@ export function useRiderTask(): RiderFeed {
     initial: null,
     load: useCallback(async () => {
       if (!isSupabaseConfigured()) {
-        throw new Error('Dispatch needs the Zaff-It backend. Check your connection.');
+        throw new Error(OFFLINE_MESSAGE);
       }
       // RLS scopes this to tasks where rider_id = auth.uid(); the service is
       // also used by the allocator to *offer* work, so filter on the rider

@@ -116,16 +116,16 @@ const en: LegalCopy = {
   legalDataPromise: 'Private by default · encrypted in transit · deleted when you ask.',
   legalData1Head: 'Data encryption',
   legalData1Body:
-    'Everything you send travels over HTTPS. Your session token is stored in the device secure store, not in plain app storage, and it is refreshed automatically. Card details never reach our servers at all — Razorpay handles them in their own hosted flow.',
+    'Everything you send travels over HTTPS. Your sign-in is remembered on this device only, in this device’s protected storage — never in ordinary app storage — and it renews itself automatically. Card details never reach our servers at all; our payment gateway takes them in its own secure flow.',
   legalData2Head: 'What is never collected',
   legalData2Body:
     'No contacts, no photos, no SMS, no call logs, no background location. The app asks for location only while you are placing an order, to find your delivery zone, and you can type an address instead.',
   legalData3Head: 'Who processes it',
   legalData3Body:
-    'Supabase stores the database and handles sign-in. Razorpay processes payments. Both are processors under contract, not partners who can use your data for their own purposes.',
+    'A cloud hosting provider stores your account data and handles sign-in, and a payment gateway processes payments. Both work for us under contract as processors — they cannot use your data for their own purposes, and the current list of these providers is given in the Privacy Policy on our website.',
   legalData4Head: 'Security kaise rakhi jaati hai',
   legalData4Body:
-    'Your account can only ever read its own data — this is enforced by the database itself, not by hiding buttons in the app. Admin actions are logged, and nobody at Zaff-It can browse customer records.',
+    'Your account can only ever read its own data. That rule is enforced at the storage layer, not by hiding buttons in the app — so it holds even if the app is modified. Admin actions are logged, and nobody at Zaff-It can browse customer records.',
   legalData5Head: 'Deleting your data',
   legalData5Body:
     'Delete Account removes your profile, addresses, wallet balance and ZaffID, and revokes your sessions immediately. A confirmation is shown before anything is deleted, and the action cannot be undone — which is the point.',
@@ -178,13 +178,13 @@ const hi: LegalCopy = {
   legalDataPromise: 'डिफ़ॉल्ट रूप से निजी · ट्रांज़िट में एन्क्रिप्टेड · माँगने पर मिटा दिया जाता है।',
   legalData1Head: 'एन्क्रिप्शन',
   legalData1Body:
-    'आप जो भी भेजते हैं वह HTTPS से जाता है। आपका सेशन टोकन डिवाइस के सुरक्षित स्टोर में रहता है, सामान्य ऐप स्टोरेज में नहीं, और अपने आप रिफ़्रेश होता है। कार्ड की जानकारी हमारे सर्वर तक कभी नहीं पहुँचती — Razorpay उसे अपने सुरक्षित फ़्लो में संभालता है।',
+    'आप जो भी भेजते हैं वह HTTPS से जाता है। आपका साइन-इन सिर्फ़ इस डिवाइस पर, इस डिवाइस की सुरक्षित स्टोरेज में याद रहता है — सामान्य ऐप स्टोरेज में नहीं — और अपने आप रिन्यू होता है। कार्ड की जानकारी हमारे सर्वर तक कभी नहीं पहुँचती; हमारा पेमेंट गेटवे उसे अपने सुरक्षित फ़्लो में लेता है।',
   legalData2Head: 'क्या कभी नहीं इकट्ठा किया जाता',
   legalData2Body:
     'कोई कॉन्टैक्ट नहीं, फ़ोटो नहीं, SMS नहीं, कॉल लॉग नहीं, बैकग्राउंड लोकेशन नहीं। ऐप लोकेशन सिर्फ़ ऑर्डर करते समय माँगता है, आपका डिलीवरी ज़ोन खोजने के लिए, और आप पता टाइप भी कर सकते हैं।',
   legalData3Head: 'डेटा कौन प्रोसेस करता है',
   legalData3Body:
-    'Supabase डेटाबेस रखता है और साइन-इन संभालता है। Razorpay भुगतान प्रोसेस करता है। दोनों अनुबंध के तहत प्रोसेसर हैं, ऐसे साझेदार नहीं जो आपके डेटा का अपना इस्तेमाल कर सकें।',
+    'एक क्लाउड होस्टिंग प्रोवाइडर आपका खाता डेटा रखता है और साइन-इन संभालता है, और एक पेमेंट गेटवे भुगतान प्रोसेस करता है। दोनों अनुबंध के तहत हमारे लिए प्रोसेसर की तरह काम करते हैं — वे आपके डेटा का अपना इस्तेमाल नहीं कर सकते, और इन प्रोवाइडर की मौजूदा सूची हमारी वेबसाइट की प्राइवेसी पॉलिसी में दी गई है।',
   legalData4Head: 'सुरक्षा नियंत्रण',
   legalData4Body:
     'आपका अकाउंट सिर्फ़ अपना डेटा पढ़ सकता है — यह डेटाबेस खुद लागू करता है, ऐप में बटन छिपाकर नहीं। एडमिन क्रियाएँ लॉग होती हैं, और Zaff-It में कोई भी ग्राहक रिकॉर्ड नहीं देख सकता।',
@@ -240,13 +240,13 @@ const hiLatn: LegalCopy = {
   legalDataPromise: 'Default se private · transit me encrypted · maangne pe delete.',
   legalData1Head: 'Encryption',
   legalData1Body:
-    'Aap jo bhi bhejte ho wo HTTPS se jaata hai. Aapka session token device ke secure store me rehta hai, normal app storage me nahi, aur apne aap refresh hota hai. Card ki detail hamare server tak kabhi nahi pahunchti — Razorpay use apne secure flow me sambhalta hai.',
+    'Aap jo bhi bhejte ho wo HTTPS se jaata hai. Aapka sign-in sirf is device par, is device ki surakshit storage me yaad rehta hai — normal app storage me nahi — aur apne aap renew hota hai. Card ki detail hamare server tak kabhi nahi pahunchti; hamara payment gateway use apne secure flow me leta hai.',
   legalData2Head: 'Kya kabhi collect nahi hota',
   legalData2Body:
     'Koi contacts nahi, photos nahi, SMS nahi, call logs nahi, background location nahi. App location sirf order karte waqt maangta hai, aapka delivery zone dhoondhne ke liye, aur aap address type bhi kar sakte ho.',
   legalData3Head: 'Data kaun process karta hai',
   legalData3Body:
-    'Supabase database rakhta hai aur sign-in sambhalta hai. Razorpay payment process karta hai. Dono contract ke tahat processor hain, aise partner nahi jo aapke data ka apna use kar sakein.',
+    'Ek cloud hosting provider aapka account data rakhta hai aur sign-in sambhalta hai, aur ek payment gateway payment process karta hai. Dono contract ke tahat hamare liye processor hain — wo aapke data ka apna use nahi kar sakte, aur in providers ki maujooda list hamari website ki Privacy Policy me di gayi hai.',
   legalData4Head: 'Security controls',
   legalData4Body:
     'Aapka account sirf apna data padh sakta hai — ye database khud enforce karta hai, app me button chhupa kar nahi. Admin actions log hote hain, aur Zaff-It me koi bhi customer record nahi dekh sakta.',
@@ -302,13 +302,13 @@ const mwr: LegalCopy = {
   legalDataPromise: 'डिफॉल्ट सूं निजी · ट्रांजिट में एन्क्रिप्टेड · मांगण पे मिटा दियो जावै।',
   legalData1Head: 'एन्क्रिप्शन',
   legalData1Body:
-    'थां जो भी भेजो वो HTTPS सूं जावै। थारो सेशन टोकन डिवाइस रै सुरक्षित स्टोर में रहवै, सामान्य ऐप स्टोरेज में कोनी, अर आपरै आप रिफ्रेश होवै। कार्ड री जाणकारी हमारे सर्वर तांई कदै नीं पौंचै — Razorpay उणने आपरे सुरक्षित फ्लो में सांभालै।',
+    'थां जो भी भेजो वो HTTPS सूं जावै। थारो साइन-इन सिर्फ इस डिवाइस पर, इस डिवाइस री सुरक्षित स्टोरेज में याद रहवै — सामान्य ऐप स्टोरेज में कोनी — अर आपरै आप रिन्यू होवै। कार्ड री जाणकारी म्हारे सर्वर तांई कदै नीं पौंचै; म्हारो पेमेंट गेटवे उणने आपरे सुरक्षित फ्लो में लेवै।',
   legalData2Head: 'कांई कदै जमा नीं होवै',
   legalData2Body:
     'कोई कॉन्टैक्ट कोनी, फोटो कोनी, SMS कोनी, कॉल लॉग कोनी, बैकग्राउंड लोकेशन कोनी। ऐप लोकेशन सिरफ ऑर्डर करता वक्त मांगै, थारो डिलीवरी जोन खोजण खातर, अर थां पतो टाइप भी कर सको।',
   legalData3Head: 'डेटा कुण प्रोसेस करै',
   legalData3Body:
-    'Supabase डेटाबेस राखै अर साइन-इन सांभालै। Razorpay भुगतान प्रोसेस करै। दोनों अनुबंध रै तहत प्रोसेसर हैं, ऐसा साझेदार कोनी जो थारे डेटा रो आपरो इस्तेमाल कर सकै।',
+    'एक क्लाउड होस्टिंग प्रोवाइडर थारो खाता डेटा राखै अर साइन-इन सांभालै, अर एक पेमेंट गेटवे भुगतान प्रोसेस करै। दोनों अनुबंध रै तहत म्हारे लिए प्रोसेसर हैं — वे थारे डेटा रो आपरो इस्तेमाल कोनी कर सकै, अर इन प्रोवाइडर री मौजूदा लिस्ट म्हारी वेबसाइट री प्राइवेसी पॉलिसी में दी गई है।',
   legalData4Head: 'सुरक्षा नियंत्रण',
   legalData4Body:
     'थारो अकाउंट सिरफ आपरो डेटा पढ़ सकै — यो डेटाबेस खुद लागू करै, ऐप में बटन छिपाकर नीं। एडमिन क्रिया लॉग होवै, अर Zaff-It में कोई भी ग्राहक रिकॉर्ड नीं देख सकै।',

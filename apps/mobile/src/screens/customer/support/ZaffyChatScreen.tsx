@@ -84,7 +84,7 @@ function proposalTitle(p: ZaffyProposal): string {
   switch (p.action_type) {
     case 'place_order': {
       const pm = String((p.action_payload as { payment_method?: string }).payment_method ?? 'cod');
-      return pm === 'razorpay' ? 'Place order (pay with Razorpay)' : 'Place order (cash on delivery)';
+      return pm === 'razorpay' ? 'Place order (pay online)' : 'Place order (cash on delivery)';
     }
     case 'update_product_price':
       return 'Update product price';
