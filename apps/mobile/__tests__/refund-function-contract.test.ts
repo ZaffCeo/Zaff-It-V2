@@ -24,27 +24,41 @@ const fn = read('supabase/functions/razorpay-create-refund/index.ts');
 const webhook = read('supabase/functions/razorpay-webhook/index.ts');
 const screen = read('apps/mobile/src/screens/admin/AdminApprovalsScreen.tsx');
 const migration = read('infrastructure/database/050_refund_execution.sql');
+/* 090 moved the completion (statuses, the seller reversal, the return close)
+ * into one database function that both this endpoint and the webhook call. */
+const migration090 = read('infrastructure/database/090_refund_execution_and_seller_reversal.sql');
 
 test('the source exists at all — the regression that started this', () => {
   assert.ok(fn.length > 2000, 'function source must be in the repo, not only in a deployed bundle');
   assert.match(fn, /Deno\.serve/);
 });
 
-test('the idempotency key is exactly what the webhook parses', () => {
-  /* razorpay-webhook does `idem.slice(4)` on keys that start with `ret_` and
-   * uses the remainder as a return_requests uuid. Anything else here silently
-   * stops the webhook from ever closing the return. */
-  assert.match(fn, /const idempotencyKey = `ret_\$\{returnId\}`/);
-  assert.match(webhook, /idem\.startsWith\('ret_'\)/);
-  assert.match(webhook, /const linkedReturnId = idem\.slice\(4\)/);
+test('the idempotency key is exactly what the completion resolves', () => {
+  /* The key prefix decides which record `complete_refund` closes:
+   *   ret_<uuid>   a return_requests row
+   *   ord_<uuid>   a cancelled prepaid order
+   * A prefix written here but not parsed there silently stops the record from
+   * ever reaching its final state. */
+  assert.match(fn, /const returnKey = `ret_\$\{returnId\}`/);
+  assert.match(fn, /idempotencyKey = `ord_\$\{orderId\}`/);
+  assert.match(webhook, /rpc\('complete_refund'/);
+  assert.match(migration090, /\^ret_\[0-9a-fA-F-\]\{36\}\$/);
+  assert.match(migration090, /substring\(v_ref\.idempotency_key from 5\)/);
 });
 
-test('the return status this function writes is one the webhook then advances', () => {
-  /* The webhook only completes returns sitting at 'refund_initiated'. Writing
-   * 'completed' here (or 'processed') would strand the webhook, and writing
-   * nothing would leave the return invisible to it entirely. */
-  assert.match(fn, /status: 'refund_initiated'/);
-  assert.match(webhook, /\.eq\('status', 'refund_initiated'\)/);
+test('the return status this function leaves is one the completion accepts', () => {
+  /* 090's complete_refund only closes a return sitting at 'approved' or
+   * 'refund_initiated'. Writing 'completed' before the money moves, or writing
+   * nothing, would strand the return. */
+  assert.match(fn, /rpc\('complete_refund'/);
+  assert.match(migration090, /status IN \('approved', 'refund_initiated'\)/);
+});
+
+test('a cancelled order is executed from the database claim, not the request body', () => {
+  /* No amount from the caller: `claim_order_refund` reads the captured payment
+   * and refuses anything that is not refund_pending. */
+  assert.match(fn, /order_id: z\.string\(\)\.uuid\(\)/);
+  assert.match(fn, /rpc\('claim_order_refund', \{\s*p_order_id: orderId,/);
 });
 
 test('only statuses allowed by the live CHECK constraint are used', () => {
@@ -88,13 +102,25 @@ test('a network failure does not mark the refund failed', () => {
 });
 
 test('COD returns are refused here, pointing at the wallet RPC', () => {
-  assert.match(fn, /row\.refund_mode !== 'razorpay'/);
+  assert.match(fn, /PREPAID_REFUND_MODES = new Set\(\['razorpay', 'razorpay_refund'\]\)/);
+  assert.match(fn, /row\.refund_mode === null \|\| !PREPAID_REFUND_MODES\.has\(row\.refund_mode\)/);
   assert.match(fn, /complete_manual_refund/);
   assert.match(migration, /IF v_row\.refund_mode <> 'manual'/);
 });
 
+test('the mode the database writes is a mode this function accepts', () => {
+  /*
+   * The original bug: decide_return_request wrote 'razorpay_refund' and this
+   * function accepted only 'razorpay', so every approved prepaid return was
+   * refused after the customer had already been told it was approved.
+   */
+  const decide = read('infrastructure/database/048_returns_disputes.sql');
+  assert.match(decide, /THEN 'razorpay_refund' ELSE 'manual' END/);
+  assert.match(decide, /refund_mode = ANY \(ARRAY\[\s*'razorpay_refund'/);
+});
+
 test('the refund can never exceed the captured payment', () => {
-  assert.match(fn, /amountPaise > \(paymentRow\.amount_paise \?\? 0\)/);
+  assert.match(fn, /returnAmountPaise > \(returnPayment\.amount_paise \?\? 0\)/);
   assert.match(fn, /\.eq\('status', 'captured'\)/);
 });
 
@@ -110,19 +136,28 @@ test('the argument and response shape still match the admin screen', () => {
   assert.match(screen, /body: JSON\.stringify\(\{ return_id: ret\.id \}\)/);
   assert.match(screen, /json\.deduplicated/);
   assert.match(screen, /json\.razorpay_refund_id/);
-  assert.match(fn, /deduplicated: false/);
+  assert.match(fn, /deduplicated,/);
   assert.match(fn, /razorpay_refund_id: rzpBody\.id/);
 });
 
 test('every column written exists in the live schema', () => {
   /* Read from the running project on 2026-12-07. Listed here so a rename in a
    * migration cannot quietly break money movement without a red test. */
-  const refundsColumns = [
-    'payment_id', 'order_id', 'razorpay_refund_id', 'amount_paise',
-    'reason', 'status', 'idempotency_key', 'initiated_by', 'processed_at',
+  const claimColumns = [
+    'payment_id',
+    'order_id',
+    'amount_paise',
+    'reason',
+    'status',
+    'idempotency_key',
+    'initiated_by',
   ];
-  for (const col of refundsColumns) {
+  for (const col of claimColumns) {
     assert.match(fn, new RegExp(`\\b${col}:`), `refunds.${col} is written in the function`);
+  }
+  /* Since 090 the completion columns are written by complete_refund. */
+  for (const col of ['razorpay_refund_id', 'status', 'processed_at']) {
+    assert.match(migration090, new RegExp(`\\b${col} =`), `refunds.${col} is written by complete_refund`);
   }
   assert.match(fn, /'X-Razorpay-Idempotency-Key'/);
 });

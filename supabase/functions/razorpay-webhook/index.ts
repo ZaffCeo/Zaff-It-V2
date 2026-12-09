@@ -374,7 +374,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const nextStatus = eventBody.event === 'refund.processed' ? 'processed' : 'failed';
     const { data: refund, error: refundLookupErr } = await adminClient
       .from('refunds')
-      .select('id, payment_id, order_id, status, idempotency_key')
+      .select('id, payment_id, order_id, status')
       .eq('razorpay_refund_id', entity.id)
       .maybeSingle();
     if (refundLookupErr) {
@@ -382,54 +382,42 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     if (refund) {
-      // Wave 050: this refund was executed by razorpay-create-refund for a
-      // return_request (claim idempotency_key 'ret_<uuid>'). Runs for EVERY
-      // processed delivery — including replays that hit the dedup branch —
-      // because an earlier non-dedup delivery may have failed at this step.
-      // The status='refund_initiated' guard keeps the completion idempotent.
-      const idem = (refund as { idempotency_key?: string | null }).idempotency_key;
-      if (nextStatus === 'processed' && typeof idem === 'string' && idem.startsWith('ret_')) {
-        const linkedReturnId = idem.slice(4);
-        const { error: retErr } = await adminClient
-          .from('return_requests')
-          .update({ status: 'completed', updated_at: nowIso })
-          .eq('id', linkedReturnId)
-          .eq('status', 'refund_initiated');
-        if (retErr) {
-          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Return completion failed: ${retErr.message}`, request_id: requestId } });
+      /*
+       * 090: one RPC carries the whole completion — refunds → processed,
+       * payments → refunded, orders → refunded, a 'ret_<uuid>' claim closes its
+       * return_request, and the seller gets one `refund_debit`. Four separate
+       * PostgREST writes could stop half way and leave a paid customer next to
+       * an unpaid reversal; this cannot.
+       *
+       * It runs on EVERY processed delivery, including replays. That is on
+       * purpose: if an earlier delivery failed after the refund row was marked,
+       * the replay is the repair path. The function is idempotent, so a replay
+       * returns deduplicated and writes no second debit.
+       */
+      if (nextStatus === 'processed') {
+        const { data: completed, error: completeErr } = await adminClient.rpc('complete_refund', {
+          p_refund_id: refund.id,
+          p_razorpay_refund_id: entity.id,
+        });
+        if (completeErr) {
+          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Refund completion failed: ${completeErr.message}`, request_id: requestId } });
         }
-      }
-
-      if (refund.status === nextStatus) {
-        deduplicated = true;
+        if ((completed as { deduplicated?: boolean } | null)?.deduplicated || refund.status === 'processed') {
+          deduplicated = true;
+        }
       } else {
         // AUDIT H9 fix: 'processed' is terminal — a replayed refund.failed can
         // no longer reverse it; every write propagates errors for retry.
-        const { error: refundErr } = await adminClient
-          .from('refunds')
-          .update({ status: nextStatus, ...(nextStatus === 'processed' ? { processed_at: nowIso } : {}) })
-          .eq('id', refund.id)
-          .neq('status', 'processed');
-        if (refundErr) {
-          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Refund update failed: ${refundErr.message}`, request_id: requestId } });
-        }
-
-        if (nextStatus === 'processed') {
-          const { error: payRefErr } = await adminClient
-            .from('payments')
-            .update({ status: 'refunded' })
-            .eq('id', refund.payment_id)
-            .eq('status', 'captured');
-          if (payRefErr) {
-            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Refund payment update failed: ${payRefErr.message}`, request_id: requestId } });
-          }
-          const { error: ordRefErr } = await adminClient
-            .from('orders')
-            .update({ status: 'refunded' })
-            .eq('id', refund.order_id)
-            .neq('status', 'refunded');
-          if (ordRefErr) {
-            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Refund order update failed: ${ordRefErr.message}`, request_id: requestId } });
+        if (refund.status === 'processed') {
+          deduplicated = true;
+        } else {
+          const { error: refundErr } = await adminClient
+            .from('refunds')
+            .update({ status: 'failed' })
+            .eq('id', refund.id)
+            .neq('status', 'processed');
+          if (refundErr) {
+            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Refund update failed: ${refundErr.message}`, request_id: requestId } });
           }
         }
       }

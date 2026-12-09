@@ -19,6 +19,13 @@
  *   * `AdminApprovalsScreen` — POST `{ return_id }`, expects
  *     `{ ok, deduplicated?, razorpay_refund_id? }`.
  *
+ * ── SINCE 090: THE CANCELLATION EXECUTOR ────────────────────────────────────
+ * `POST { order_id }` executes the refund for a prepaid order that the customer
+ * cancelled. `cancel_order_and_release_stock` writes the claim (`ord_<order>`)
+ * in the same transaction as the cancellation, so this endpoint only has to run
+ * it. The completion is one database call (`complete_refund`) for both entry
+ * points, together with the seller's `refund_debit`.
+ *
  * ── THE ORDER OF OPERATIONS IS THE SAFETY PROPERTY ──────────────────────────
  * Razorpay refunds are NOT idempotent: call twice, the customer is paid twice.
  * So the row is claimed (and committed) BEFORE the network call. If the process
@@ -87,9 +94,23 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
   const callerId = authData.user.id;
 
-  const parsed = z.object({ return_id: z.string().uuid() }).safeParse(await req.json().catch(() => null));
+  /*
+   * Two entry points, one executor:
+   *   { return_id } — an approved prepaid return. Behaviour unchanged.
+   *   { order_id }  — 090: a prepaid order the customer cancelled. The
+   *                   cancellation already wrote the claim row (key
+   *                   'ord_<order_id>'), so this call executes it. Because the
+   *                   claim exists before this request, a claim left `pending`
+   *                   is also the retry path after a crash.
+   */
+  const parsed = z
+    .union([
+      z.object({ return_id: z.string().uuid() }),
+      z.object({ order_id: z.string().uuid() }),
+    ])
+    .safeParse(await req.json().catch(() => null));
   if (!parsed.success) return fail(400, 'VALIDATION_ERROR', 'Invalid refund payload', requestId);
-  const returnId = parsed.data.return_id;
+  const body = parsed.data;
 
   /*
    * Role gate, read from the database. `user_roles` is the same source the
@@ -106,116 +127,177 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return fail(403, 'FORBIDDEN', 'Admin access required', requestId);
   }
 
-  const { data: ret, error: retError } = await admin
-    .from('return_requests')
-    .select('id, order_id, customer_id, status, refund_mode, refund_amount_paise, decision_note')
-    .eq('id', returnId)
-    .maybeSingle();
-  if (retError) return fail(500, 'INTERNAL_ERROR', `Return lookup failed: ${retError.message}`, requestId);
-  if (!ret) return fail(404, 'NOT_FOUND', 'Return request not found', requestId);
+  let paymentRow: { id: string; amount_paise: number; razorpay_payment_id: string | null };
+  let amountPaise: number;
+  let refundId: string;
+  let idempotencyKey: string;
+  let orderId: string;
+  let previousStatus: string;
+  let deduplicated = false;
 
-  const row = ret as {
-    id: string;
-    order_id: string;
-    status: string;
-    refund_mode: string | null;
-    refund_amount_paise: number | null;
-  };
-
-  if (row.refund_mode !== 'razorpay') {
-    return fail(
-      400,
-      'VALIDATION_ERROR',
-      `This return is not a prepaid (razorpay) refund — mode: ${row.refund_mode ?? 'unset'}. Use complete_manual_refund for COD.`,
-      requestId,
-    );
-  }
-  if (!['approved', 'refund_initiated'].includes(row.status)) {
-    return fail(400, 'VALIDATION_ERROR', `Return must be approved before refunding (now: ${row.status})`, requestId);
-  }
-  const amountPaise = row.refund_amount_paise ?? 0;
-  if (amountPaise <= 0) {
-    return fail(400, 'VALIDATION_ERROR', 'Refund amount is missing on the return request', requestId);
-  }
-
-  /*
-   * The payment being reversed. Exactly one captured payment per order is the
-   * invariant the checkout functions maintain; ordering by created_at desc and
-   * requiring `captured` makes a stray failed attempt harmless.
-   */
-  const { data: payment, error: payError } = await admin
-    .from('payments')
-    .select('id, order_id, razorpay_payment_id, amount_paise, status')
-    .eq('order_id', row.order_id)
-    .eq('status', 'captured')
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (payError) return fail(500, 'INTERNAL_ERROR', `Payment lookup failed: ${payError.message}`, requestId);
-  if (!payment) return fail(409, 'INVALID_STATE', 'No captured payment found for this order', requestId);
-
-  const paymentRow = payment as { id: string; amount_paise: number; razorpay_payment_id: string | null };
-  if (amountPaise > (paymentRow.amount_paise ?? 0)) {
-    return fail(
-      400,
-      'VALIDATION_ERROR',
-      `Refund ${inr(amountPaise)} exceeds the captured payment ${inr(paymentRow.amount_paise ?? 0)}`,
-      requestId,
-    );
-  }
-  if (!paymentRow.razorpay_payment_id) {
-    return fail(409, 'INVALID_STATE', 'Payment has no Razorpay id on record', requestId);
-  }
-
-  /* ---------------------------------------------------------------- claim --
-   * INSERT, not upsert: the unique index is the guard. A duplicate key here
-   * means another admin (or a double tap) already claimed this return, and the
-   * correct answer is the existing row, not a second API call.
-   */
-  const idempotencyKey = `ret_${returnId}`;
-  const { data: claimed, error: claimError } = await admin
-    .from('refunds')
-    .insert({
-      payment_id: paymentRow.id,
-      order_id: row.order_id,
-      amount_paise: amountPaise,
-      reason: `Return ${returnId} — approved refund`,
-      /*
-       * 'pending', not an invented status. refunds_status_check allows exactly
-       * pending | processed | failed, and the webhook moves pending →
-       * processed/failed on refund.processed/refund.failed. A claimed row is
-       * pending with a null razorpay_refund_id — which is also the marker for
-       * "claimed, outcome unknown" if this process dies.
-       */
-      status: 'pending',
-      idempotency_key: idempotencyKey,
-      initiated_by: callerId,
-    })
-    .select('id, status, razorpay_refund_id')
-    .single();
-
-  if (claimError) {
-    /* 23505 = unique_violation: somebody else holds the claim. */
-    if (claimError.code === '23505') {
-      const { data: existing } = await admin
-        .from('refunds')
-        .select('id, status, razorpay_refund_id')
-        .eq('idempotency_key', idempotencyKey)
-        .maybeSingle();
-      const held = existing as { id: string; razorpay_refund_id: string | null; status: string } | null;
+  if ('order_id' in body) {
+    /* ------------------------------------------------------ cancellation --
+     * The database owns this decision. `claim_order_refund` refuses a non
+     * refund_pending order, refuses a payment with no captured Razorpay id, and
+     * returns the existing claim when one is already held.
+     */
+    orderId = body.order_id;
+    const { data: claim, error: claimErr } = await admin.rpc('claim_order_refund', {
+      p_order_id: orderId,
+    });
+    if (claimErr) {
+      return fail(409, 'INVALID_STATE', `Refund claim failed: ${claimErr.message}`, requestId);
+    }
+    const claimRow = claim as {
+      refund_id: string;
+      payment_id: string;
+      amount_paise: number;
+      status: string;
+      razorpay_payment_id: string | null;
+    };
+    if (claimRow.status === 'processed') {
       return json({
         ok: true,
         deduplicated: true,
-        refund_id: held?.id ?? null,
-        razorpay_refund_id: held?.razorpay_refund_id ?? null,
-        status: held?.status ?? 'pending',
+        refund_id: claimRow.refund_id,
+        status: 'processed',
         request_id: requestId,
       });
     }
-    return fail(500, 'INTERNAL_ERROR', `Refund claim failed: ${claimError.message}`, requestId);
-  }
+    if (!claimRow.razorpay_payment_id) {
+      return fail(409, 'INVALID_STATE', 'Payment has no Razorpay id on record', requestId);
+    }
+    deduplicated = true;   // the claim existed before this call
+    idempotencyKey = `ord_${orderId}`;
+    refundId = claimRow.refund_id;
+    amountPaise = claimRow.amount_paise;
+    previousStatus = 'refund_pending';
+    paymentRow = {
+      id: claimRow.payment_id,
+      amount_paise: claimRow.amount_paise,
+      razorpay_payment_id: claimRow.razorpay_payment_id,
+    };
+  } else {
+    const returnId = body.return_id;
 
-  const refundRow = claimed as { id: string };
+    const { data: ret, error: retError } = await admin
+      .from('return_requests')
+      .select('id, order_id, customer_id, status, refund_mode, refund_amount_paise, decision_note')
+      .eq('id', returnId)
+      .maybeSingle();
+    if (retError) return fail(500, 'INTERNAL_ERROR', `Return lookup failed: ${retError.message}`, requestId);
+    if (!ret) return fail(404, 'NOT_FOUND', 'Return request not found', requestId);
+
+    const row = ret as {
+      id: string;
+      order_id: string;
+      status: string;
+      refund_mode: string | null;
+      refund_amount_paise: number | null;
+    };
+
+    // 048 writes 'razorpay_refund'; older rows used 'razorpay'. Both are prepaid.
+    const PREPAID_REFUND_MODES = new Set(['razorpay', 'razorpay_refund']);
+    if (row.refund_mode === null || !PREPAID_REFUND_MODES.has(row.refund_mode)) {
+      return fail(
+        400,
+        'VALIDATION_ERROR',
+        `This return is not a prepaid (razorpay) refund — mode: ${row.refund_mode ?? 'unset'}. Use complete_manual_refund for COD.`,
+        requestId,
+      );
+    }
+    if (!['approved', 'refund_initiated'].includes(row.status)) {
+      return fail(400, 'VALIDATION_ERROR', `Return must be approved before refunding (now: ${row.status})`, requestId);
+    }
+    const returnAmountPaise = row.refund_amount_paise ?? 0;
+    if (returnAmountPaise <= 0) {
+      return fail(400, 'VALIDATION_ERROR', 'Refund amount is missing on the return request', requestId);
+    }
+
+    /*
+     * The payment being reversed. Exactly one captured payment per order is the
+     * invariant the checkout functions maintain; ordering by created_at desc and
+     * requiring `captured` makes a stray failed attempt harmless.
+     */
+    const { data: payment, error: payError } = await admin
+      .from('payments')
+      .select('id, order_id, razorpay_payment_id, amount_paise, status')
+      .eq('order_id', row.order_id)
+      .eq('status', 'captured')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (payError) return fail(500, 'INTERNAL_ERROR', `Payment lookup failed: ${payError.message}`, requestId);
+    if (!payment) return fail(409, 'INVALID_STATE', 'No captured payment found for this order', requestId);
+
+    const returnPayment = payment as { id: string; amount_paise: number; razorpay_payment_id: string | null };
+    if (returnAmountPaise > (returnPayment.amount_paise ?? 0)) {
+      return fail(
+        400,
+        'VALIDATION_ERROR',
+        `Refund ${inr(returnAmountPaise)} exceeds the captured payment ${inr(returnPayment.amount_paise ?? 0)}`,
+        requestId,
+      );
+    }
+    if (!returnPayment.razorpay_payment_id) {
+      return fail(409, 'INVALID_STATE', 'Payment has no Razorpay id on record', requestId);
+    }
+
+    /* -------------------------------------------------------------- claim --
+     * INSERT, not upsert: the unique index is the guard. A duplicate key here
+     * means another admin (or a double tap) already claimed this return, and the
+     * correct answer is the existing row, not a second API call.
+     */
+    const returnKey = `ret_${returnId}`;
+    const { data: claimed, error: claimError } = await admin
+      .from('refunds')
+      .insert({
+        payment_id: returnPayment.id,
+        order_id: row.order_id,
+        amount_paise: returnAmountPaise,
+        reason: `Return ${returnId} — approved refund`,
+        /*
+         * 'pending', not an invented status. refunds_status_check allows exactly
+         * pending | processed | failed, and the webhook moves pending →
+         * processed/failed on refund.processed/refund.failed. A claimed row is
+         * pending with a null razorpay_refund_id — which is also the marker for
+         * "claimed, outcome unknown" if this process dies.
+         */
+        status: 'pending',
+        idempotency_key: returnKey,
+        initiated_by: callerId,
+      })
+      .select('id, status, razorpay_refund_id')
+      .single();
+
+    if (claimError) {
+      /* 23505 = unique_violation: somebody else holds the claim. */
+      if (claimError.code === '23505') {
+        const { data: existing } = await admin
+          .from('refunds')
+          .select('id, status, razorpay_refund_id')
+          .eq('idempotency_key', returnKey)
+          .maybeSingle();
+        const held = existing as { id: string; razorpay_refund_id: string | null; status: string } | null;
+        return json({
+          ok: true,
+          deduplicated: true,
+          refund_id: held?.id ?? null,
+          razorpay_refund_id: held?.razorpay_refund_id ?? null,
+          status: held?.status ?? 'pending',
+          request_id: requestId,
+        });
+      }
+      return fail(500, 'INTERNAL_ERROR', `Refund claim failed: ${claimError.message}`, requestId);
+    }
+
+    idempotencyKey = returnKey;
+    refundId = (claimed as { id: string }).id;
+    amountPaise = returnAmountPaise;
+    orderId = row.order_id;
+    previousStatus = row.status;
+    paymentRow = returnPayment;
+  }
 
   /* ----------------------------------------------------------- razorpay ---- */
   const auth = btoa(`${rzpKeyId}:${rzpKeySecret}`);
@@ -236,7 +318,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       body: JSON.stringify({
         amount: amountPaise,
         speed: 'normal',
-        notes: { return_id: returnId, order_id: row.order_id, initiated_by: callerId },
+        notes: { order_id: orderId, initiated_by: callerId },
       }),
       signal: AbortSignal.timeout(20_000),
     });
@@ -250,11 +332,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
     await admin
       .from('refunds')
       .update({ updated_at: new Date().toISOString() })
-      .eq('id', refundRow.id);
+      .eq('id', refundId);
     return fail(
       502,
       'PAYMENT_GATEWAY_ERROR',
-      `Razorpay did not answer (${e instanceof Error ? e.message : 'network error'}). Claim ${refundRow.id} is held as 'pending' with no refund id — check the Razorpay dashboard before retrying.`,
+      `Razorpay did not answer (${e instanceof Error ? e.message : 'network error'}). Claim ${refundId} is held as 'pending' with no refund id — check the Razorpay dashboard before retrying.`,
       requestId,
     );
   }
@@ -270,7 +352,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     await admin
       .from('refunds')
       .update({ status: definite ? 'failed' : 'pending', updated_at: new Date().toISOString() })
-      .eq('id', refundRow.id);
+      .eq('id', refundId);
     return fail(
       502,
       'PAYMENT_GATEWAY_ERROR',
@@ -280,37 +362,29 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   /* ----------------------------------------------------------- record ------ */
-  const nowIso = new Date().toISOString();
   /*
-   * refunds.razorpay_refund_id is UNIQUE in the live schema, so the row is only
-   * claimed if no other row already points at this Razorpay refund. Losing that
-   * race means another refunds row owns it — not a reason to fail this one, so
-   * the update is reported rather than thrown.
+   * 090: `complete_refund` is the one completion path, shared with the webhook.
+   * It marks the refund processed, the payment refunded, the order refunded,
+   * closes a 'ret_<uuid>' return, and writes the seller's `refund_debit` in the
+   * same transaction. Doing that here with four PostgREST calls could stop half
+   * way and leave a paid customer beside a still-credited seller.
+   *
+   * The money DID move by now. A failure here is reported, not retried by this
+   * handler: the claim exists, so a retry collapses to `deduplicated`, and the
+   * webhook runs the same call on refund.processed.
    */
-  const { error: updateError } = await admin
-    .from('refunds')
-    .update({ razorpay_refund_id: rzpBody.id, status: 'processed', processed_at: nowIso, updated_at: nowIso })
-    .eq('id', refundRow.id);
-  if (updateError) {
-    /*
-     * The money DID move. Returning 500 here would be honest but the client
-     * would retry; the claim already exists, so a retry collapses to
-     * `deduplicated` and this update is attempted again by the webhook.
-     */
+  const { error: completeError } = await admin.rpc('complete_refund', {
+    p_refund_id: refundId,
+    p_razorpay_refund_id: rzpBody.id,
+  });
+  if (completeError) {
     return fail(
       500,
       'INTERNAL_ERROR',
-      `Refund ${rzpBody.id} created at Razorpay but the record failed to update: ${updateError.message}`,
+      `Refund ${rzpBody.id} created at Razorpay but the record failed to update: ${completeError.message}`,
       requestId,
     );
   }
-
-  /* The webhook does this too, on refund.processed — idempotent either way. */
-  await admin
-    .from('return_requests')
-    .update({ status: 'refund_initiated', updated_at: nowIso })
-    .eq('id', returnId)
-    .eq('status', 'approved');
 
   /*
    * Audit is best-effort here — the refunds row is the authoritative record and
@@ -321,16 +395,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
     actor_id: callerId,
     actor_role: 'admin',
     action: 'razorpay_refund_initiated',
-    entity_type: 'return_requests',
-    entity_id: returnId,
-    old_data: { status: row.status },
-    new_data: { refund_id: rzpBody.id, amount_paise: amountPaise, order_id: row.order_id },
+    entity_type: 'orders',
+    entity_id: orderId,
+    old_data: { status: previousStatus },
+    new_data: { refund_id: rzpBody.id, amount_paise: amountPaise, order_id: orderId },
   });
 
   return json({
     ok: true,
-    deduplicated: false,
-    refund_id: refundRow.id,
+    deduplicated,
+    refund_id: refundId,
     razorpay_refund_id: rzpBody.id,
     amount_paise: amountPaise,
     status: 'processed',
