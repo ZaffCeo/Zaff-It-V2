@@ -26,8 +26,12 @@ jobs:
         working-directory: apps/mobile
         run: npx tsc --noEmit
 
-      - name: Unit tests (node --test)
-        run: node --test apps/mobile/__tests__/*.test.ts packages/shared/__tests__/*.test.ts
+      # Two runners, one command. `npm test` runs the 66 `node:test` files first
+      # (pure logic, no renderer) and then the Jest/RNTL component suite, which
+      # only picks up `*.rntl.test.tsx`. Chaining them here rather than adding a
+      # second step means CI and a developer run exactly the same thing.
+      - name: Unit + component tests (node --test, then Jest/RNTL)
+        run: npm test
 
       - name: DB invariants (RLS enabled + SECURITY DEFINER search_path)
         run: node scripts/check-db-invariants.mjs

@@ -429,3 +429,93 @@ to a full campaign. I will not guess at that.
 grants, drift, features, permissions, export, variant isolation, boundaries.
 Green at `f3d8347`. Every commit in this plan must keep it green, and the report
 for each phase will show the before/after, not a claim.
+
+---
+
+# Execution record (round 61)
+
+The audit above was written before any source change. This section records what
+was actually built, with the numbers each phase moved. Every row is a
+measurement from `npm run verify`, not an intention.
+
+| Phase | Commit | Change | Before → after |
+|---|---|---|---|
+| P1 | `6d5401f` | husky 9.1.7 + lint-staged 16.1.2, pre-commit hook | no enforcement → every commit runs eslint on staged files + `tsc --noEmit` |
+| P2 | `fd7761a` | `ZaffMind` → `ZaffmIND` | 17 occurrences in 10 src files + README + package.json → 0 (`customer-copy.test.ts` now fails on any reappearance in `src`) |
+| P3 | `adacea7` | ZaffmIND and Zaffy on customer-facing surfaces | dead `AskZaffyBanner.tsx` (606 lines, 0 importers) deleted; live feed card shows the mascot instead of a generic sparkle; footer names ZaffmIND in 4 languages |
+| P4 | `2472376` | `react-hooks/refs` warning → **error** | 197 warnings in 18 files → 0; compiler warnings 308 → 63 |
+| P5 | `42fe5f5` | `CartFlightLayer` on Reanimated | 1 of 18 animated files was JS-driving on web → 0; arithmetic extracted to `cartFlightMath.ts` + 6 tests |
+| P6 | `596cf30` | Jest + jest-expo + RNTL | 0 component tests → 10, across the feed offer and the global toast |
+| P7 | this commit | Maestro workflow + CI component tests | Maestro flow existed since round 43 and nothing ran it → `e2e-maestro.yml` (on demand + on merge) |
+
+## P4 detail — why `refs` became an error
+
+The rule was a warning because 197 instances is discouraging, and a warning that
+fires 197 times is a warning nobody reads. But the rule is not stylistic: a ref
+read or written during render is invisible to the compiler's memoisation, so the
+component can render a value it did not ask for.
+
+193 of the 197 were one idiom — `useRef(new Animated.Value(0)).current` — which
+React Native's own `useAnimatedValue` exists to replace. That is a 14-file
+mechanical change with identical behaviour. The remaining four were real and got
+individual fixes (see the `2472376` message for each).
+
+With the number at zero the rule moved to `error`, so the next instance fails a
+commit instead of joining a pile.
+
+## P5 detail — why only one file
+
+`CartFlightLayer` was the only animated component driving three properties per
+frame **from JavaScript on a shipping platform**. Its own comment said so:
+
+```
+// Web's Animated cannot drive these transforms natively; JS driving is slower
+// but correct, and correctness is what this animation is for.
+```
+
+The other 17 files pass `useNativeDriver: true` unconditionally — already the UI
+thread on native. Migrating them to Reanimated would change what users see (RN's
+spring and Reanimated's spring are different curves, and the tab dock's
+tension/friction would become a different bounce) in exchange for no measurable
+frame-time win. Reanimated is the target for new motion and for anything that has
+to animate on web; RN Animated stays where it is already native.
+
+Writing the worklet by hand nearly shipped an inverted fade — the old
+`outputRange: [1, 0]` means the token fades *out* as its progress rises. That is
+why the four per-frame numbers moved into `cartFlightMath.ts` as pure functions
+with a test that states the inversion in words.
+
+## P6 detail — two runners, and they cannot collide
+
+`npm run test:node` (66 files) is unchanged and stays the fast path for data.
+`npm run test:component` (Jest) has a `testMatch` of `*.rntl.test.tsx` only, so
+neither runner can pick up the other's files. `npm test` runs both, and
+`npm run verify` calls `npm test` — so the 13-gate verify covers component tests
+without a new gate.
+
+The harness needed three non-obvious fixes, each documented where it lives:
+`moduleDirectories` (React resolves from `apps/mobile`, RNTL from the root),
+RNTL v14's async `render` with no `screen` singleton and no `UNSAFE_*` queries,
+and linting the Jest CJS files with the other harness files rather than with the
+app's `no-undef`.
+
+## P7 detail — what the E2E workflow will and will not claim
+
+The Maestro flow has never run. Wiring it up honestly means deciding what happens
+when it cannot run, and "skipped" is not an option: a green tick on a skipped
+E2E step says checkout works when nobody checked.
+
+`e2e-maestro.yml` therefore **fails with the reason** when `EXPO_TOKEN` is absent
+rather than skipping. It runs on `workflow_dispatch` and on merges that touch the
+flow. The blockers, stated plainly:
+
+- an APK must be built (`eas build --local`, needs the token and ~10 minutes);
+- the preview variant logs in through OTP against a Supabase project, and the
+  flow should not point at the pilot's production data.
+
+Both are decisions for the repository owner, not for this document. Until they
+are made, checkout E2E remains a manual step — and now a visible one.
+
+**APK build:** still not possible in the sandbox this round ran in (no JDK, no
+Android SDK, no `android/` directory). Not built, not claimed. `eas build` is the
+path, and it needs the credentials above.
