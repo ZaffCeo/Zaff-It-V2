@@ -206,3 +206,5 @@ that the kit now has one declared surface, and these two are on it.
 | `activeOtpChannelLabel` | `core/auth/otpAuth.ts` | Returned "Demo OTP" / "Supabase SMS" for a caption the login screen no longer renders. |
 | `revealBar` | `core/navigation/useScrollVisibility.ts` | Force-shows the bottom bar when a modal opens. The modals added since own their own backdrop and never needed it. |
 | `isBannerRow` | `features/home/homeRows.ts` | A type guard for the banner row; `buildHomeRows` constructs the banner and its consumer switches on `row.kind` directly. |
+
+| `FRESH_VOCABULARY` | `features/fresh/freshArtIndex.ts` | An alias for `VOCABULARY` added in the Explore rewrite (`2471abb`) as the intended public name for the Fresh artwork vocabulary. Its consumer is the category deep-dive screen reading `VOCABULARY` directly. Kept so the intended name survives until that call site is switched over. |

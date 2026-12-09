@@ -33,11 +33,12 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { PressableScale } from '@/shared/ui';
 import { PremiumToast } from '@/components/PremiumToast';
-import { EmptyState } from '@/components/StateViews';
-import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
 import { CoinHeroCard } from './CoinHeroCard';
 import { styles } from './walletStyles';
+import { initialWalletState, visibleLedger } from './walletState';
+import { PassbookList } from './PassbookList';
 import { StreakTracker } from './StreakTracker';
 import { BoosterMissions, type MissionId, type MissionSpec } from './BoosterMissions';
 import { getTranslation } from '@/i18n';
@@ -50,7 +51,6 @@ import {
   BAZAAR_FILTERS,
   HOW_IT_WORKS,
   REDEMPTIONS,
-  SEED_LEDGER,
   canAfford,
   coinsShort,
   type LedgerEntry,
@@ -68,7 +68,17 @@ export const WalletScreen: React.FC = () => {
   /** Guest (no session): show the real zero state — never seeded coins/ledger. */
   const isGuest = userId === null;
 
-  const [balance, setBalance] = useState(isGuest ? 0 : 425);
+  /*
+   * The wallet mounts at UNKNOWN, never at a number.
+   *
+   * This used to be `useState(isGuest ? 0 : 425)` with `SEED_LEDGER` underneath:
+   * a signed-in customer saw 425 coins and five orders they never placed until
+   * the summary RPC answered. On a money screen a plausible fabrication is worse
+   * than a crash. `initialWalletState` is pure and tested — see
+   * `walletState.ts` for why the state has to be `null` and not `0`.
+   */
+  const initial = useMemo(() => initialWalletState(isGuest), [isGuest]);
+  const [balance, setBalance] = useState<number | null>(initial.balance);
   /*
    * The funded/issued split.
    *
@@ -82,7 +92,7 @@ export const WalletScreen: React.FC = () => {
   const [coinSummary, setCoinSummary] = useState<ZaffCoinSummary | null>(null);
   // Wave 17: lifetime EARNED coins drive tiers (redeem must not demote you);
   // spendable `balance` only drives what can still be redeemed.
-  const [lifetime, setLifetime] = useState(isGuest ? 0 : 425);
+  const [lifetime, setLifetime] = useState<number | null>(initial.lifetime);
   const [celebrateIdx, setCelebrateIdx] = useState<number | null>(null);
   const [tierLoadFailed, setTierLoadFailed] = useState(false);
   // CR fix: animation values are created at RENDER time via useMemo (keyed to
@@ -95,11 +105,11 @@ export const WalletScreen: React.FC = () => {
       opacs: Array.from({ length: 10 }, () => new Animated.Value(0)),
     };
   }, [celebrateIdx]);
-  const [ledger, setLedger] = useState<LedgerEntry[]>(isGuest ? [] : SEED_LEDGER);
+  const [ledger, setLedger] = useState<LedgerEntry[]>([]);
   // CR fix: 'seed' | 'loaded' | 'error' — failed ledger loads must not parade
   // seed rows as a real statement.
   const [ledgerState, setLedgerState] = useState<'seed' | 'loaded' | 'error'>(
-    isGuest ? 'loaded' : 'seed',
+    initial.ledgerState === 'loading' ? 'seed' : 'loaded',
   );
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [toast, setToast] = useState<string | null>(null);
@@ -123,7 +133,13 @@ export const WalletScreen: React.FC = () => {
   const bazaarYRef = useRef(0);
   const faqYRef = useRef(0);
 
-  const tier = useMemo(() => tierProgressFor(lifetime), [lifetime]);
+  /*
+   * `lifetime === null` means "the server has not told us yet". Tier progress is
+   * a claim about the customer's history, so an unknown history must not render
+   * as tier zero — it renders as the loading skeleton below. `?? 0` is only used
+   * where a *drawing* needs a number, downstream of `summaryState`.
+   */
+  const tier = useMemo(() => tierProgressFor(lifetime ?? 0), [lifetime]);
 
   const redeem = (r: (typeof REDEMPTIONS)[number]) => {
     if (isLive) {
@@ -133,11 +149,16 @@ export const WalletScreen: React.FC = () => {
       setToast(`${r.label} applies at checkout — turn on Use Z-Coins while placing the order`);
       return;
     }
+    if (balance === null) {
+      // Unknown balance: never guess whether they can afford it.
+      setToast('Still loading your coin balance — try again in a moment.');
+      return;
+    }
     if (!canAfford(balance, r)) {
       setToast(`${coinsShort(balance, r)} more coins needed for ${r.label}`);
       return;
     }
-    setBalance((b) => b - r.coins);
+    setBalance((b) => (b === null ? null : b - r.coins));
     setLedger((l) => [
       {
         id: `rd${Date.now()}`,
@@ -213,7 +234,7 @@ export const WalletScreen: React.FC = () => {
         }
       } else {
         const credited = (data as { credited_coins?: number } | null)?.credited_coins ?? 0;
-        setBalance((b) => b + credited);
+        setBalance((b) => (b === null ? credited : b + credited));
         setToast(`First 500 bonus mile — ${credited} coins!`);
       }
     } catch {
@@ -455,7 +476,7 @@ export const WalletScreen: React.FC = () => {
             style={styles.headerCoinIcon}
             resizeMode="contain"
           />
-          <Text style={styles.headerChipText}>{balance}</Text>
+          <Text style={styles.headerChipText}>{balance === null ? '—' : balance}</Text>
         </View>
       </View>
 
@@ -642,7 +663,7 @@ export const WalletScreen: React.FC = () => {
                 style={[
                   styles.tierLegendText,
                   {
-                    color: lifetime >= t.min ? BRAND_COLORS.goldenYellowPressed : surface.textMuted,
+                    color: (lifetime ?? -1) >= t.min ? BRAND_COLORS.goldenYellowPressed : surface.textMuted,
                   },
                 ]}
               >
@@ -710,7 +731,8 @@ export const WalletScreen: React.FC = () => {
         </View>
         <View style={styles.rewardsGrid}>
           {REDEMPTIONS.filter((r) => bazaarFilter === 'all' || r.cat === bazaarFilter).map((r) => {
-            const affordable = canAfford(balance, r);
+            // An unknown balance is not affordable — the tap explains why.
+            const affordable = balance !== null && canAfford(balance, r);
             return (
               <PressableScale
                 key={r.id}
@@ -820,74 +842,24 @@ export const WalletScreen: React.FC = () => {
           })}
         </ScrollView>
         <View style={[styles.card, { backgroundColor: surface.surface1 }]}>
-          {/* An empty list used to render an empty card — a white box with no
-              explanation. Say what the customer is looking at instead. */}
-          {(() => {
-            const passbookRows = ledger
-              .filter((e) =>
-                passbookFilter === 'all'
-                  ? true
-                  : passbookFilter === 'earn'
-                    ? e.kind === 'earn'
-                    : e.kind === 'redeem',
-              )
-              .slice(0, 8);
-            if (passbookRows.length === 0) {
-              return (
-                <EmptyState
-                  icon="receipt-outline"
-                  title="No transactions yet"
-                  subtitle="Earn coins on your first order and they will show up here."
-                  mode="light"
-                />
-              );
+          {/*
+            The passbook owns its own four states (loading / failed / empty /
+            rows) so the screen cannot accidentally render seed or stale rows.
+            `visibleLedger` has already cleared anything that is not confirmed by
+            the server — see `walletState.ts`.
+          */}
+          <PassbookList
+            rows={visibleLedger(
+              ledgerState === 'loaded' ? 'ready' : ledgerState === 'error' ? 'error' : 'loading',
+              ledger,
+            )}
+            state={
+              ledgerState === 'loaded' ? 'ready' : ledgerState === 'error' ? 'error' : 'loading'
             }
-            return passbookRows.map((e, i) => (
-              <View
-                key={e.id}
-                style={[
-                  styles.ledgerRow,
-                  i > 0 && {
-                    borderTopWidth: StyleSheet.hairlineWidth,
-                    borderTopColor: surface.border,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={e.kind === 'earn' ? 'add-circle' : 'remove-circle'}
-                  size={22}
-                  color={
-                    e.kind === 'earn'
-                      ? STATUS_COLORS.successBright
-                      : BRAND_COLORS.goldenYellowPressed
-                  }
-                />
-                <View style={styles.ledgerMid}>
-                  <Text
-                    style={[styles.ledgerLabel, { color: surface.textPrimary }]}
-                    numberOfLines={1}
-                  >
-                    {e.label}
-                  </Text>
-                  <Text style={[styles.ledgerWhen, { color: surface.textMuted }]}>{e.when}</Text>
-                </View>
-                <Text
-                  style={[
-                    styles.ledgerCoins,
-                    {
-                      color:
-                        e.kind === 'earn'
-                          ? STATUS_COLORS.successTextLight
-                          : BRAND_COLORS.goldenYellowPressed,
-                    },
-                  ]}
-                >
-                  {e.coins > 0 ? '+' : ''}
-                  {e.coins}
-                </Text>
-              </View>
-            ));
-          })()}
+            filter={passbookFilter}
+            onRetry={() => setTierRetryTick((t) => t + 1)}
+            surface={surface}
+          />
         </View>
 
         {/* How Z-Coins work FAQ */}

@@ -146,9 +146,21 @@ const WEIGHT_BUDGET = {
    * i18n side was paid for by deleting 8 duplicate keys before this number was
    * touched.
    *
+   * 7,045 KB — code splitting (2026-11-27). `React.lazy` moved 22 screens into
+   * their own chunks, which costs ~5 KB of duplicated module-header glue in the
+   * main chunk. The trade is not a wash and the numbers are the reason: the main
+   * entry chunk went 7,030 -> 6,571 KB (-459 KB, -6.5%), so a cold start parses
+   * 6.5% less JavaScript before first paint. The files that grew are the ones
+   * nobody has downloaded yet.
+   *
+   * **This budget now measures the total, and total is no longer the number that
+   * matters.** The number that matters is the entry chunk, checked separately
+   * below — a future growth in a *lazy* screen must not be able to hide inside a
+   * total that has 470 KB of slack in it.
+   *
    * Do not raise this again to pay for a library. Split the bundle instead.
    */
-  jsKb: 7030,
+  jsKb: 7045,
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {
@@ -171,6 +183,26 @@ const fontKb = Math.round(BUNDLE.fonts.reduce((n, f) => n + statSync(f).size, 0)
 const jsKb = Math.round(
   distFiles.filter((f) => f.endsWith('.js')).reduce((n, f) => n + statSync(f).size, 0) / 1024,
 );
+
+/*
+ * The entry chunk gets its own ceiling, because it is the only JS a cold start
+ * parses before the first pixel. Measured 6,571 KB after code splitting; the
+ * ceiling sits just above today's number so a regression in an *eager* import
+ * fails here rather than hiding inside the total's slack.
+ */
+const ENTRY_KB_BUDGET = 6650;
+const entryKb = Math.round(
+  distFiles
+    .filter((f) => /\/index-[^/]+\.js$/.test(f))
+    .reduce((n, f) => n + statSync(f).size, 0) / 1024,
+);
+if (entryKb > ENTRY_KB_BUDGET) {
+  problems.push(
+    `the entry chunk (what a cold start parses first) is ${entryKb} KB, budget ` +
+      `${ENTRY_KB_BUDGET} KB. This is the number that matters — move the import to a ` +
+      `React.lazy route rather than raising this.`,
+  );
+}
 
 if (BUNDLE.fonts.length > WEIGHT_BUDGET.fonts) {
   problems.push(

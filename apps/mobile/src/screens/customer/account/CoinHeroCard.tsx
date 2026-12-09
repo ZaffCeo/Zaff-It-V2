@@ -26,7 +26,15 @@ import { formatINR, coinsToPaise } from '@zaff-it/shared/money';
 import type { ZaffCoinSummary } from '@/core/api/zaffcoin';
 
 export interface CoinHeroCardProps {
-  balance: number;
+  /**
+   * The spendable balance, or `null` while it is unknown.
+   *
+   * `null` renders as a skeleton with the word "Loading" — it must never render
+   * as `0`, because zero is a claim about the account and loading is a claim
+   * about us. This card is the single place a balance is stated; getting it
+   * wrong here is what made a fabricated 425 believable.
+   */
+  balance: number | null;
   coinSummary: ZaffCoinSummary | null;
   /** Auto-apply switch value; the parent owns the state that is submitted. */
   autoApply: boolean;
@@ -51,7 +59,7 @@ export const CoinHeroCard: React.FC<CoinHeroCardProps> = ({
   onRedeem,
   labels,
 }) => {
-  const cashValueINR = formatINR(coinsToPaise(balance));
+  const cashValueINR = balance === null ? null : formatINR(coinsToPaise(balance));
 
   /*
    * The switch's "off" track, mixed from the card's own gradient.
@@ -73,10 +81,24 @@ export const CoinHeroCard: React.FC<CoinHeroCardProps> = ({
       <View style={styles.heroTopRow}>
         <View style={{ flex: 1 }}>
           <Text style={styles.heroLabel}>TOTAL Z-COINS STASH</Text>
-          <Text style={styles.heroBalance}>
-            {balance} <Text style={styles.heroBalanceUnit}>Coins</Text>
-          </Text>
-          <Text style={styles.heroSub}>= {cashValueINR} Instant Checkout Cash</Text>
+          {balance === null ? (
+            /*
+             * Unknown balance. The row keeps the same height so the card does not
+             * jump when the number arrives, and it says what is happening rather
+             * than showing a dash the customer has to interpret.
+             */
+            <View style={styles.heroLoadingRow}>
+              <View style={styles.heroLoadingBar} />
+              <Text style={styles.heroLoadingText}>Loading your coins…</Text>
+            </View>
+          ) : (
+            <>
+              <Text style={styles.heroBalance}>
+                {balance} <Text style={styles.heroBalanceUnit}>Coins</Text>
+              </Text>
+              <Text style={styles.heroSub}>= {cashValueINR} Instant Checkout Cash</Text>
+            </>
+          )}
         </View>
         <Image
           source={require('../../../../assets/zaffcoin-v2.png')}
@@ -163,6 +185,19 @@ export const CoinHeroCard: React.FC<CoinHeroCardProps> = ({
 };
 
 const styles = StyleSheet.create({
+  /*
+   * Loading placeholders for the balance line. Sized to the line they replace so
+   * the hero does not reflow when the number lands — a card that jumps on a money
+   * screen reads as an error.
+   */
+  heroLoadingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 34 },
+  heroLoadingBar: {
+    width: 96,
+    height: 22,
+    borderRadius: 6,
+    backgroundColor: `${BRAND_COLORS.goldInkDeep}26`,
+  },
+  heroLoadingText: { fontSize: 11.5, color: BRAND_COLORS.goldInkDeep, opacity: 0.8 },
   autoApplyRow: {
     flexDirection: 'row',
     alignItems: 'center',

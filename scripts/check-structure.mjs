@@ -459,6 +459,10 @@ const I18N_BUDGET = {
   'features/home/homeData.ts': 4,
   'screens/customer/account/ZaffIdCard.tsx': 0, // pass 32: status pills + copy now translated
   'screens/customer/account/walletRewards.ts': 11,
+  // Extracted from WalletScreen, which is itself at 11 (walletRewards) + 0 -- the
+  // passbook copy has always been English-literal; extracting it did not add debt,
+  // it moved it somewhere it can be counted. Translating the wallet is one pass.
+  'screens/customer/account/PassbookList.tsx': 1,
 };
 try {
   const audit = JSON.parse(

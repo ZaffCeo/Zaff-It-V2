@@ -10,6 +10,8 @@ import type { CustomerStackParamList } from '@/navigation/types';
 import { BRAND_COLORS, pickProductArt, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 import { styles } from './styles';
+import { computePriceDrift, type PriceDrift } from './priceDrift';
+import { PriceDriftBanner, PriceDriftLineMeta } from './PriceDriftBanner';
 import { PromoCodeCard } from './PromoCodeCard';
 import { PaymentSelector, type PaymentMethod, type CodAvailability } from './PaymentSelector';
 import { useShieldCodStatus } from '@/features/customer/hooks/useShieldCodStatus';
@@ -89,6 +91,13 @@ export const CartCheckoutScreen: React.FC = () => {
   /** store-level blocker (closed / out-of-zone) — friendly card, not an error dump */
   const [storeIssue, setStoreIssue] = useState<{ code: string; message: string } | null>(null);
   const [serverTotals, setServerTotals] = useState<CartTotalsPaise | null>(null);
+  /*
+   * What moved between the basket's remembered prices and the server's live quote.
+   * `null` means "not compared yet", which is deliberately distinct from a drift
+   * with `hasChanges: false` — the banner stays hidden in both, but only the
+   * latter lets us stop worrying about it.
+   */
+  const [priceDrift, setPriceDrift] = useState<PriceDrift | null>(null);
   const [applyWallet, setApplyWallet] = useState(false);
   const [walletInfo, setWalletInfo] = useState<{
     balanceCoins: number;
@@ -227,6 +236,22 @@ export const CartCheckoutScreen: React.FC = () => {
         discount_paise?: number;
         grand_total_paise?: number;
         wallet?: { balance_coins?: number; usable_coins?: number; usable_paise?: number };
+        /*
+         * The per-line truth. `cart-preview` has always returned this and the
+         * screen has always thrown it away, reading only the totals — which is
+         * exactly how a ₹40 line ended up next to a ₹45 total with no
+         * explanation. Typed here so it cannot be ignored again silently.
+         */
+        items?: Array<{
+          product_id: string;
+          name: string;
+          quantity: number;
+          unit_price_paise: number;
+          mrp_paise: number;
+          in_stock: boolean;
+          available_to_sell: number;
+          max_qty_per_order: number;
+        }>;
         promo_error?: string;
         error?: { message?: string; code?: string };
       };
@@ -260,6 +285,25 @@ export const CartCheckoutScreen: React.FC = () => {
           balanceCoins: Math.trunc(json.wallet?.balance_coins ?? 0),
           usablePaise: Math.trunc(json.wallet?.usable_paise ?? 0),
         });
+        /*
+         * Compare the basket's remembered prices with the server's live ones.
+         * Only computed when the server actually sent lines: an absent `items`
+         * means we know nothing new, and "no news" must not render as "no
+         * changes" — the banner simply stays as it was.
+         */
+        if (Array.isArray(json.items)) {
+          setPriceDrift(
+            computePriceDrift(
+              cartItems.map((i) => ({
+                productId: i.productId,
+                name: i.name,
+                quantity: i.quantity,
+                unitPricePaise: i.unitPricePaise,
+              })),
+              json.items,
+            ),
+          );
+        }
       }
       // AUDIT H6: surface the server's promo verdict — no more stuck
       // "Validating…" when the code is rejected; clear the dead code.
@@ -714,9 +758,14 @@ export const CartCheckoutScreen: React.FC = () => {
                         >
                           {item.name}
                         </Text>
-                        <Text style={[styles.itemMeta, { color: surface.textMuted }]}>
-                          {item.unitLabel} • {formatPaise(item.unitPricePaise)}
-                        </Text>
+                        <PriceDriftLineMeta
+                          drift={priceDrift}
+                          productId={item.productId}
+                          snapshotUnitPricePaise={item.unitPricePaise}
+                          unitLabel={item.unitLabel}
+                          formatPaise={formatPaise}
+                          mutedColor={surface.textMuted}
+                        />
                       </View>
 
                       <View style={styles.stepperBox}>
@@ -929,6 +978,14 @@ export const CartCheckoutScreen: React.FC = () => {
                   Idempotency Ref: {idempotencyKey.slice(0, 13)}...
                 </Text>
               </ScrollView>
+
+              {/*
+                Price movement, directly above the CTA the customer is about to
+                press. Somewhere at the top of a long scroll would be missed; this
+                is the one place the eye already is. The component owns the copy and
+                the colour; this screen only says whether there is anything to say.
+              */}
+              <PriceDriftBanner drift={priceDrift} formatPaise={formatPaise} />
 
               {/* Sticky bottom place-order CTA — always visible total (thumb-friendly) */}
               <View
