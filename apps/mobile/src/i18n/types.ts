@@ -277,8 +277,20 @@ export interface TranslationDictionary {
   homeDirectSupplyBadge: string;
   homeMandiTitle: string;
   homeDirectHarvestBadge: string;
-  homeEssentialsTitle: string;
-  homeBefore7Badge: string;
+  /** Buy Again — the recency rail above the hero banner. */
+  homeBuyAgainTitle: string;
+  /** Morning Essentials — only ever rendered between 06:00 and 11:00 IST. */
+  homeMorningTitle: string;
+  /** The one Add label shared by both rails. */
+  homeAddLabel: string;
+  /** The quiet "till 11 am" chip on the morning rail. */
+  homeMorningTill11: string;
+  /** The rail's name after 11:00 — same items, honest label. */
+  homeBreakfastTitle: string;
+  /** Chip on the rail when no store can deliver right now. */
+  homeRailClosed: string;
+  /** Under the header when closed — when it comes back. */
+  homeRailClosedNote: string;
   homeStealDealsTitle: string;
   homeFastMovingBadge: string;
   homeStoresNearYou: string;
@@ -778,6 +790,41 @@ export interface TranslationDictionary {
   exploreFeaturedSection: string;
   exploreFeaturedTitle: string;
   exploreDoorMoveTitle: string;
+  exploreDoorMoveBodyLong: string;
+  exploreDoorServicesTitle: string;
+  exploreDoorServicesBody: string;
+  exploreDoorServicesBodyLong: string;
+  exploreDoorFreshTitle: string;
+  exploreDoorFreshBody: string;
+  exploreEverydayShops: string;
+  exploreDoorShopsTitle: string;
+  exploreDoorShopsBody: string;
+  exploreServicesTitle: string;
+  exploreServicesSub: string;
+  exploreServicesEmpty: string;
+  exploreServicesHaircut: string;
+  exploreServicesPlumber: string;
+  exploreServicesElectrician: string;
+  exploreServicesTutor: string;
+  exploreServicesPorter: string;
+  exploreServicesRepair: string;
+  exploreMoveTitle: string;
+  exploreMoveSub: string;
+  exploreMoveTagline: string;
+  exploreMoveEnquire: string;
+  exploreMoveTempo: string;
+  exploreMoveTrolley: string;
+  exploreMovePickup: string;
+  exploreMoveMarble: string;
+  exploreMoveInterstate: string;
+  explorePrintTitle: string;
+  explorePrintSub: string;
+  explorePrintBody: string;
+  explorePrintBadge: string;
+  exploreEcoTitle: string;
+  exploreEcoSub: string;
+  exploreEcoBody: string;
+  exploreEcoBadge: string;
   exploreDoorMoveBody: string;
   exploreEverydayTitle: string;
   exploreEverydaySub: string;

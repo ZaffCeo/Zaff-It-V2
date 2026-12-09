@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Platform, View } from 'react-native';
+import { FlatList, Platform, RefreshControl, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
@@ -19,7 +19,6 @@ import {
 import { getTranslation } from '@/i18n';
 import { registerPushToken } from '@/integrations/notifications/push';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
-import { EmptyState } from '@/components/StateViews';
 import { WELCOME_OFFERS } from '@/components/welcomeOffersConfig';
 import {
   FALLBACK_STORES,
@@ -28,6 +27,8 @@ import {
   type CatalogueProduct,
 } from '@/features/home/homeData';
 import { buildFreshRail } from '@/features/fresh/freshRail';
+import { useHomeRails } from '@/features/home/hooks/useHomeRails';
+import { HomeEmptyShelf } from '@/features/home/components/HomeEmptyShelf';
 import { buildSearchSuggestions } from '@/features/home/searchSuggestions';
 /*
  * Grid chunking and the Ask Zaffy placement rule live in a pure module so they
@@ -214,6 +215,17 @@ export const CustomerHomeScreen: React.FC = () => {
       .filter((p): p is CatalogueProduct => p !== undefined && p.available_to_sell > 0)
       .slice(0, 8);
   }, [regularProductIds, products]);
+
+  /*
+   * `deliveryClosed` is computed inside the hook from the same store list the
+   * header already renders — see `useHomeRails`. The screen passes the data, not
+   * the judgement.
+   */
+  const { buyAgainProducts, breakfastProducts, railState, bumpRefreshKey } = useHomeRails({
+    products,
+    regularProductIds,
+    stores: nearbyStores,
+  });
 
   /*
    * The Zaff Fresh counter. Built from the same live `products` array every
@@ -528,6 +540,41 @@ export const CustomerHomeScreen: React.FC = () => {
 
   const cartLine = (productId: string) => cartItems.find((c) => c.productId === productId);
 
+  /*
+   * ── Pull to refresh ──────────────────────────────────────────────────────
+   *
+   * Home had no refresh gesture at all, which meant a customer who closed the app
+   * overnight had no way to ask for today's prices short of force-quitting. It is
+   * also what makes the Buy Again rail spin: `refreshKey` only moves when the
+   * customer pulls, so the rail changing is *evidence* that the gesture did
+   * something — the rotation is a receipt, not a slot machine.
+   *
+   * The gesture awaits the catalogue, then bumps the key. Bumping first would
+   * reshuffle the rail while a stale catalogue is still on screen, which is the
+   * one thing this must not do: a "Buy Again" card pointing at a price that is
+   * about to change.
+   */
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await loadCatalogue();
+    } finally {
+      setRefreshing(false);
+      bumpRefreshKey();
+    }
+  }, [loadCatalogue, bumpRefreshKey]);
+
+  /*
+   * One opener for the rails. The header used to inline this navigate call in its
+   * own prop; the new rails need the same navigation, so it is a named function
+   * here rather than three copies of a route string.
+   */
+  const openProductDetail = useCallback(
+    (item: CatalogueProduct) => navigation.navigate('ProductDetail', { product: item }),
+    [navigation],
+  );
+
   /** One slot of the interleaved feed — see `FeedSlotView`. */
   const renderFeedSlot = ({ item }: { item: FeedSlot }) => (
     <FeedSlotView
@@ -581,7 +628,7 @@ export const CustomerHomeScreen: React.FC = () => {
     />
   );
 
-  // Header is its own component now (features/home/components/HomeHeader).
+  // Header is its own component (features/home/components/HomeHeader).
   const renderListHeader = () => (
     <HomeHeader
       navigation={navigation}
@@ -606,6 +653,13 @@ export const CustomerHomeScreen: React.FC = () => {
       selectedCategory={selectedCategory}
       selectedWelcomeCode={selectedWelcomeCode}
       regularProducts={regularProducts}
+      buyAgainProducts={buyAgainProducts}
+      breakfastProducts={breakfastProducts}
+      railState={railState}
+      cartLine={cartLine}
+      onAddToBasket={handleAddItem}
+      onChangeQuantity={updateItemQuantity}
+      onOpenProduct={openProductDetail}
       freshRail={freshRail}
       nearbyStores={nearbyStores}
       promoIndex={promoIndex}
@@ -615,86 +669,46 @@ export const CustomerHomeScreen: React.FC = () => {
       setParchiOpen={setParchiOpen}
     />
   );
+
+  /*
+   * One props object for both list implementations.
+   *
+   * Web and native pick FlatList or FlashList, and the two blocks were the same
+   * forty lines copy-pasted — which is how a prop gets added to one and not the
+   * other. The empty state, the footer, the header and the refresh gesture are now
+   * written once and spread into whichever list the platform needs.
+   */
+  const listProps = {
+    data: loading ? [] : feedPlan,
+    keyExtractor: (item: FeedSlot) => item.key,
+    renderItem: renderFeedSlot,
+    onEndReached: loadMore,
+    onEndReachedThreshold: 0.6,
+    refreshControl: (
+      <RefreshControl
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        tintColor={BRAND_COLORS.goldenYellowPressed}
+        colors={[BRAND_COLORS.goldenYellowPressed]}
+      />
+    ),
+    ListFooterComponent: loadingMore ? <FeedLoadingMore label={t.feedLoadingMore} /> : undefined,
+    onScroll: onScrollChrome,
+    scrollEventThrottle: 16,
+    ListHeaderComponent: renderListHeader(),
+    ListEmptyComponent: shouldShowEmptyShelf({ loading, errorMsg }) ? (
+      <HomeEmptyShelf t={t} hasActiveFilter={hasActiveFilter} onRetry={loadCatalogue} />
+    ) : undefined,
+    contentContainerStyle: [styles.listContent, { paddingBottom: bottomBarHeight }],
+    showsVerticalScrollIndicator: false,
+  };
+
   return (
     <SafeAreaView
       style={[styles.safe, { backgroundColor: surface.canvasLowest }]}
       edges={['top', 'left', 'right']}
     >
-      {Platform.OS === 'web' ? (
-        <FlatList
-          data={loading ? [] : feedPlan}
-          keyExtractor={(item) => item.key}
-          renderItem={renderFeedSlot}
-          onEndReached={loadMore}
-          onEndReachedThreshold={0.6}
-          ListFooterComponent={
-            loadingMore ? <FeedLoadingMore label={t.feedLoadingMore} /> : undefined
-          }
-          onScroll={onScrollChrome}
-          scrollEventThrottle={16}
-          ListHeaderComponent={renderListHeader()}
-          ListEmptyComponent={
-            // One message per event: the banner owns failures, the card owns
-            // a genuinely empty shelf.
-            shouldShowEmptyShelf({ loading, errorMsg }) ? (
-              <View style={styles.emptyPad}>
-                {/*
-                 * The home grid, not the cart. This used to render the cart's
-                 * empty copy ("Your cart is empty") on a screen that has no
-                 * cart, whenever the catalogue came back empty.
-                 */}
-                <EmptyState
-                  icon={hasActiveFilter ? 'search-outline' : 'storefront-outline'}
-                  title={hasActiveFilter ? t.noResultsTitle : t.emptyCatalogueTitle}
-                  subtitle={hasActiveFilter ? t.noResultsSubtitle : t.emptyCatalogueSubtitle}
-                  ctaLabel={hasActiveFilter ? undefined : t.emptyCatalogueCta}
-                  onCtaPress={hasActiveFilter ? undefined : loadCatalogue}
-                  mode="light"
-                />
-              </View>
-            ) : undefined
-          }
-          contentContainerStyle={[styles.listContent, { paddingBottom: bottomBarHeight }]}
-          showsVerticalScrollIndicator={false}
-        />
-      ) : (
-        <FlashList
-          data={loading ? [] : feedPlan}
-          keyExtractor={(item) => item.key}
-          renderItem={renderFeedSlot}
-          onEndReached={loadMore}
-          onEndReachedThreshold={0.6}
-          ListFooterComponent={
-            loadingMore ? <FeedLoadingMore label={t.feedLoadingMore} /> : undefined
-          }
-          onScroll={onScrollChrome}
-          scrollEventThrottle={16}
-          ListHeaderComponent={renderListHeader()}
-          ListEmptyComponent={
-            // One message per event: the banner owns failures, the card owns
-            // a genuinely empty shelf.
-            shouldShowEmptyShelf({ loading, errorMsg }) ? (
-              <View style={styles.emptyPad}>
-                {/*
-                 * The home grid, not the cart. This used to render the cart's
-                 * empty copy ("Your cart is empty") on a screen that has no
-                 * cart, whenever the catalogue came back empty.
-                 */}
-                <EmptyState
-                  icon={hasActiveFilter ? 'search-outline' : 'storefront-outline'}
-                  title={hasActiveFilter ? t.noResultsTitle : t.emptyCatalogueTitle}
-                  subtitle={hasActiveFilter ? t.noResultsSubtitle : t.emptyCatalogueSubtitle}
-                  ctaLabel={hasActiveFilter ? undefined : t.emptyCatalogueCta}
-                  onCtaPress={hasActiveFilter ? undefined : loadCatalogue}
-                  mode="light"
-                />
-              </View>
-            ) : undefined
-          }
-          contentContainerStyle={[styles.listContent, { paddingBottom: bottomBarHeight }]}
-          showsVerticalScrollIndicator={false}
-        />
-      )}
+      {Platform.OS === 'web' ? <FlatList {...listProps} /> : <FlashList {...listProps} />}
 
       {/*
         Cart preview — a fast look, not the cart.

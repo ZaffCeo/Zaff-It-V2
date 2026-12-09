@@ -146,9 +146,60 @@ const WEIGHT_BUDGET = {
    * i18n side was paid for by deleting 8 duplicate keys before this number was
    * touched.
    *
+   * 7,045 KB — code splitting (2026-11-27). `React.lazy` moved 22 screens into
+   * their own chunks, which costs ~5 KB of duplicated module-header glue in the
+   * main chunk. The trade is not a wash and the numbers are the reason: the main
+   * entry chunk went 7,030 -> 6,571 KB (-459 KB, -6.5%), so a cold start parses
+   * 6.5% less JavaScript before first paint. The files that grew are the ones
+   * nobody has downloaded yet.
+   *
+   * **This budget now measures the total, and total is no longer the number that
+   * matters.** The number that matters is the entry chunk, checked separately
+   * below — a future growth in a *lazy* screen must not be able to hide inside a
+   * total that has 470 KB of slack in it.
+   *
+   * 7,060 KB — the Explore hub becomes a real services surface (2026-11-27).
+   *
+   * This one is worth being precise about, because it is the kind of raise the
+   * note below exists to forbid. It is **not** a library: `package.json` gained
+   * no dependency. What it is, measured:
+   *
+   *   +140 translation strings   35 new keys x 4 locales (en, hi-Latn, hi, mwr).
+   *                              Content, and the reason Hinglish no longer shows
+   *                              four blanks on the two biggest cards.
+   *   +6 sections                Services grid, Move chips, Print, Eco return.
+   *   +1 animation module        `SectionReveal`, which the tab pays for once.
+   *
+   * The entry chunk moved 6,571 -> 6,590 KB (+19). Explore is a tab root and stays
+   * eager on purpose: a tab one tap from a cold start must not show a spinner.
+   *
+   * 7,080 KB — Buy Again and Morning Essentials on Home (2026-11-26).
+   *
+   * Same rule, same answer: no dependency was added. What the +20 KB is, measured
+   * against the 6,590 KB entry chunk:
+   *
+   *   +2 rails                  BuyAgainRail + MorningEssentialsRail, both eager
+   *                             because they render above the feed's first card —
+   *                             lazy-loading them would blank the top of the
+   *                             screen a customer opens the app on.
+   *   +1 empty shelf            `HomeEmptyShelf`, extracted out of the screen.
+   *   +16 strings               4 keys x 4 locales, minus 2 dead ones removed.
+   *   -0 libraries              `package.json` is unchanged by this round.
+   *
+   * The rails reuse `expo-image`, `Ionicons` and the shared token module, all of
+   * which were already in the entry chunk.
+   *
+   * 7,082 KB — the rail renames itself instead of vanishing (2026-11-26).
+   *
+   * +2 KB, and again not a library: `useBreakfastRail` replaces `useMorningWindow`
+   * (a phase instead of a boolean, so the rename can happen on screen), and three
+   * new strings x 4 locales land in the entry chunk because Home is the first
+   * screen. The closed state adds no dependency at all — it reads `stores.is_open`,
+   * which the header was already rendering for the shop cards.
+   *
    * Do not raise this again to pay for a library. Split the bundle instead.
    */
-  jsKb: 7030,
+  jsKb: 7082,
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {
@@ -171,6 +222,26 @@ const fontKb = Math.round(BUNDLE.fonts.reduce((n, f) => n + statSync(f).size, 0)
 const jsKb = Math.round(
   distFiles.filter((f) => f.endsWith('.js')).reduce((n, f) => n + statSync(f).size, 0) / 1024,
 );
+
+/*
+ * The entry chunk gets its own ceiling, because it is the only JS a cold start
+ * parses before the first pixel. Measured 6,571 KB after code splitting; the
+ * ceiling sits just above today's number so a regression in an *eager* import
+ * fails here rather than hiding inside the total's slack.
+ */
+const ENTRY_KB_BUDGET = 6650;
+const entryKb = Math.round(
+  distFiles
+    .filter((f) => /\/index-[^/]+\.js$/.test(f))
+    .reduce((n, f) => n + statSync(f).size, 0) / 1024,
+);
+if (entryKb > ENTRY_KB_BUDGET) {
+  problems.push(
+    `the entry chunk (what a cold start parses first) is ${entryKb} KB, budget ` +
+      `${ENTRY_KB_BUDGET} KB. This is the number that matters — move the import to a ` +
+      `React.lazy route rather than raising this.`,
+  );
+}
 
 if (BUNDLE.fonts.length > WEIGHT_BUDGET.fonts) {
   problems.push(

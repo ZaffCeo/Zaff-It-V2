@@ -311,4 +311,20 @@ export const styles = StyleSheet.create({
   bazaarChipText: { fontSize: 12, fontWeight: '800' },
   rewardTagRow: { marginBottom: 3 },
   rewardTagText: { fontSize: 9, fontWeight: '900', letterSpacing: 0.5 },
+  /*
+   * Passbook loading placeholders. Same row height as a real entry so the card
+   * does not grow when the data lands — a statement that reflows as it loads reads
+   * as a glitch on the one screen where steadiness is the point.
+   */
+  ledgerSkeletonIcon: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: 'rgba(18,20,22,0.08)',
+  },
+  ledgerSkeletonBar: {
+    height: 11,
+    borderRadius: 4,
+    backgroundColor: 'rgba(18,20,22,0.08)',
+  },
 });

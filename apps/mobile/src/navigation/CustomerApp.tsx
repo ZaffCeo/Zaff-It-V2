@@ -13,9 +13,10 @@
  * Behaviour is unchanged from the navigator this came out of — cart pill, dock
  * tones, tab order and guest browsing are all as they were.
  */
-import React from 'react';
+import React, { lazy } from 'react';
 import { View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { withRouteFallback } from './lazyScreens';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useNavigationState } from '@react-navigation/native';
 
@@ -38,36 +39,124 @@ import { BusinessTabs } from './BusinessTabs';
 
 /* Screens — customer tree only. */
 import { SplashAndOnboardingScreen } from '@/screens/customer/auth/SplashAndOnboardingScreen';
-import { LoginOtpScreen } from '@/screens/customer/auth/LoginOtpScreen';
 import { CustomerHomeScreen } from '@/screens/customer/home/CustomerHomeScreen';
 import { OrdersAndSupportScreen } from '@/screens/customer/orders/OrdersAndSupportScreen';
 import { CartCheckoutScreen } from '@/screens/customer/cart/CartCheckoutScreen';
 import { AccountComplianceScreen } from '@/screens/customer/account/AccountComplianceScreen';
-import { AddressBookScreen } from '@/screens/customer/account/AddressBookScreen';
-import { WalletScreen } from '@/screens/customer/account/WalletScreen';
-import { ProductDetailScreen } from '@/screens/customer/discovery/ProductDetailScreen';
-import { OrderTrackingScreen } from '@/screens/customer/orders/OrderTrackingScreen';
-import { UniversalSearchScreen } from '@/screens/customer/discovery/UniversalSearchScreen';
-import { CategoryDeepDiveScreen } from '@/screens/customer/discovery/CategoryDeepDiveScreen';
 import { ExploreHubScreen } from '@/screens/customer/explore/ExploreHubScreen';
-import { ShopByCategoryScreen } from '@/screens/customer/discovery/ShopByCategoryScreen';
-import { StoreDetailScreen } from '@/screens/customer/discovery/StoreDetailScreen';
-import { NotificationCenterScreen } from '@/screens/customer/account/NotificationCenterScreen';
-import { RequestItScreen } from '@/screens/customer/orders/RequestItScreen';
-import { VipConciergeScreen } from '@/screens/customer/account/VipConciergeScreen';
-import { ZaffyChatScreen } from '@/screens/customer/support/ZaffyChatScreen';
-import { RazorpayCheckoutScreen } from '@/screens/customer/cart/RazorpayCheckoutScreen';
-import { RatingTipScreen } from '@/screens/customer/orders/RatingTipScreen';
-import { InviteScreen } from '@/screens/customer/account/InviteScreen';
-import { ProScreen } from '@/screens/customer/account/ProScreen';
-import { ZaffIdScreen } from '@/screens/customer/account/ZaffIdScreen';
-import { LaundryScreen } from '@/screens/customer/services/LaundryScreen';
-import { MedicineScreen } from '@/screens/customer/services/MedicineScreen';
-import { ServicesScreen } from '@/screens/customer/services/ServicesScreen';
-import { ServiceJobsScreen } from '@/screens/customer/services/ServiceJobsScreen';
-import { MerchantRegistrationScreen } from '@/screens/customer/merchant/MerchantRegistrationScreen';
 
 import type { CustomerStackParamList, CustomerTabParamList } from './types';
+
+/*
+ * ── CODE SPLITTING ───────────────────────────────────────────────────────────────
+ *
+ * The five tab roots and the search overlay stay eager (see `lazyScreens.tsx` for
+ * exactly why: a tab one tap from a cold start must not show a spinner). Everything
+ * reached by an explicit intent is deferred — the customer has already decided to
+ * wait, and what they get is a cream field matching the page, not a white flash.
+ *
+ * Measured effect is recorded in `docs/PERF_AUDIT_2026-11-27.md`; the short version
+ * is that 24 screens that used to be parsed before first paint now are not.
+ */
+const AddressBookScreen = lazy(() =>
+  import('@/screens/customer/account/AddressBookScreen').then((m) => ({ default: m.AddressBookScreen })),
+);
+const WalletScreen = lazy(() =>
+  import('@/screens/customer/account/WalletScreen').then((m) => ({ default: m.WalletScreen })),
+);
+const ProductDetailScreen = lazy(() =>
+  import('@/screens/customer/discovery/ProductDetailScreen').then((m) => ({ default: m.ProductDetailScreen })),
+);
+const OrderTrackingScreen = lazy(() =>
+  import('@/screens/customer/orders/OrderTrackingScreen').then((m) => ({ default: m.OrderTrackingScreen })),
+);
+const CategoryDeepDiveScreen = lazy(() =>
+  import('@/screens/customer/discovery/CategoryDeepDiveScreen').then((m) => ({ default: m.CategoryDeepDiveScreen })),
+);
+const ShopByCategoryScreen = lazy(() =>
+  import('@/screens/customer/discovery/ShopByCategoryScreen').then((m) => ({ default: m.ShopByCategoryScreen })),
+);
+const StoreDetailScreen = lazy(() =>
+  import('@/screens/customer/discovery/StoreDetailScreen').then((m) => ({ default: m.StoreDetailScreen })),
+);
+const NotificationCenterScreen = lazy(() =>
+  import('@/screens/customer/account/NotificationCenterScreen').then((m) => ({ default: m.NotificationCenterScreen })),
+);
+const RequestItScreen = lazy(() =>
+  import('@/screens/customer/orders/RequestItScreen').then((m) => ({ default: m.RequestItScreen })),
+);
+const VipConciergeScreen = lazy(() =>
+  import('@/screens/customer/account/VipConciergeScreen').then((m) => ({ default: m.VipConciergeScreen })),
+);
+const ZaffyChatScreen = lazy(() =>
+  import('@/screens/customer/support/ZaffyChatScreen').then((m) => ({ default: m.ZaffyChatScreen })),
+);
+const RazorpayCheckoutScreen = lazy(() =>
+  import('@/screens/customer/cart/RazorpayCheckoutScreen').then((m) => ({ default: m.RazorpayCheckoutScreen })),
+);
+const RatingTipScreen = lazy(() =>
+  import('@/screens/customer/orders/RatingTipScreen').then((m) => ({ default: m.RatingTipScreen })),
+);
+const InviteScreen = lazy(() =>
+  import('@/screens/customer/account/InviteScreen').then((m) => ({ default: m.InviteScreen })),
+);
+const ProScreen = lazy(() =>
+  import('@/screens/customer/account/ProScreen').then((m) => ({ default: m.ProScreen })),
+);
+const ZaffIdScreen = lazy(() =>
+  import('@/screens/customer/account/ZaffIdScreen').then((m) => ({ default: m.ZaffIdScreen })),
+);
+const LaundryScreen = lazy(() =>
+  import('@/screens/customer/services/LaundryScreen').then((m) => ({ default: m.LaundryScreen })),
+);
+const MedicineScreen = lazy(() =>
+  import('@/screens/customer/services/MedicineScreen').then((m) => ({ default: m.MedicineScreen })),
+);
+const ServicesScreen = lazy(() =>
+  import('@/screens/customer/services/ServicesScreen').then((m) => ({ default: m.ServicesScreen })),
+);
+const ServiceJobsScreen = lazy(() =>
+  import('@/screens/customer/services/ServiceJobsScreen').then((m) => ({ default: m.ServiceJobsScreen })),
+);
+const MerchantRegistrationScreen = lazy(() =>
+  import('@/screens/customer/merchant/MerchantRegistrationScreen').then((m) => ({ default: m.MerchantRegistrationScreen })),
+);
+const LoginOtpScreen = lazy(() =>
+  import('@/screens/customer/auth/LoginOtpScreen').then((m) => ({ default: m.LoginOtpScreen })),
+);
+const UniversalSearchScreen = lazy(() =>
+  import('@/screens/customer/discovery/UniversalSearchScreen').then((m) => ({ default: m.UniversalSearchScreen })),
+);
+
+/*
+ * React Navigation needs a component, not a suspending value: without a boundary
+ * above each route React throws as soon as the chunk is not cached. Wrapped once
+ * here so no route can be registered bare by mistake.
+ */
+const LazyAddressBookScreen = withRouteFallback(AddressBookScreen, 'AddressBookScreen');
+const LazyWalletScreen = withRouteFallback(WalletScreen, 'WalletScreen');
+const LazyProductDetailScreen = withRouteFallback(ProductDetailScreen, 'ProductDetailScreen');
+const LazyOrderTrackingScreen = withRouteFallback(OrderTrackingScreen, 'OrderTrackingScreen');
+const LazyCategoryDeepDiveScreen = withRouteFallback(CategoryDeepDiveScreen, 'CategoryDeepDiveScreen');
+const LazyShopByCategoryScreen = withRouteFallback(ShopByCategoryScreen, 'ShopByCategoryScreen');
+const LazyStoreDetailScreen = withRouteFallback(StoreDetailScreen, 'StoreDetailScreen');
+const LazyNotificationCenterScreen = withRouteFallback(NotificationCenterScreen, 'NotificationCenterScreen');
+const LazyRequestItScreen = withRouteFallback(RequestItScreen, 'RequestItScreen');
+const LazyVipConciergeScreen = withRouteFallback(VipConciergeScreen, 'VipConciergeScreen');
+const LazyZaffyChatScreen = withRouteFallback(ZaffyChatScreen, 'ZaffyChatScreen');
+const LazyRazorpayCheckoutScreen = withRouteFallback(RazorpayCheckoutScreen, 'RazorpayCheckoutScreen');
+const LazyRatingTipScreen = withRouteFallback(RatingTipScreen, 'RatingTipScreen');
+const LazyInviteScreen = withRouteFallback(InviteScreen, 'InviteScreen');
+const LazyProScreen = withRouteFallback(ProScreen, 'ProScreen');
+const LazyZaffIdScreen = withRouteFallback(ZaffIdScreen, 'ZaffIdScreen');
+const LazyLaundryScreen = withRouteFallback(LaundryScreen, 'LaundryScreen');
+const LazyMedicineScreen = withRouteFallback(MedicineScreen, 'MedicineScreen');
+const LazyServicesScreen = withRouteFallback(ServicesScreen, 'ServicesScreen');
+const LazyServiceJobsScreen = withRouteFallback(ServiceJobsScreen, 'ServiceJobsScreen');
+const LazyMerchantRegistrationScreen = withRouteFallback(MerchantRegistrationScreen, 'MerchantRegistrationScreen');
+const LazyLoginOtpScreen = withRouteFallback(LoginOtpScreen, 'LoginOtpScreen');
+const LazyUniversalSearchScreen = withRouteFallback(UniversalSearchScreen, 'UniversalSearchScreen');
+
 
 const CustomerStackNav = createNativeStackNavigator<CustomerStackParamList>();
 const CustomerTab = createBottomTabNavigator<CustomerTabParamList>();
@@ -317,29 +406,29 @@ export const CustomerTabs: React.FC = () => {
 export const CustomerStack: React.FC = () => (
   <CustomerStackNav.Navigator screenOptions={{ headerShown: false }}>
     <CustomerStackNav.Screen name="CustomerTabs" component={CustomerTabs} />
-    <CustomerStackNav.Screen name="LoginOtp" component={LoginOtpScreen} />
-    <CustomerStackNav.Screen name="AddressBook" component={AddressBookScreen} />
-    <CustomerStackNav.Screen name="Wallet" component={WalletScreen} />
-    <CustomerStackNav.Screen name="ProductDetail" component={ProductDetailScreen} />
-    <CustomerStackNav.Screen name="OrderTracking" component={OrderTrackingScreen} />
-    <CustomerStackNav.Screen name="UniversalSearch" component={UniversalSearchScreen} />
-    <CustomerStackNav.Screen name="CategoryDeepDive" component={CategoryDeepDiveScreen} />
-    <CustomerStackNav.Screen name="ShopByCategory" component={ShopByCategoryScreen} />
-    <CustomerStackNav.Screen name="StoreDetail" component={StoreDetailScreen} />
-    <CustomerStackNav.Screen name="NotificationCenter" component={NotificationCenterScreen} />
-    <CustomerStackNav.Screen name="RequestIt" component={RequestItScreen} />
-    <CustomerStackNav.Screen name="VipConcierge" component={VipConciergeScreen} />
-    <CustomerStackNav.Screen name="ZaffyChat" component={ZaffyChatScreen} />
-    <CustomerStackNav.Screen name="RazorpayCheckout" component={RazorpayCheckoutScreen} />
-    <CustomerStackNav.Screen name="RatingTip" component={RatingTipScreen} />
-    <CustomerStackNav.Screen name="Invite" component={InviteScreen} />
-    <CustomerStackNav.Screen name="Pro" component={ProScreen} />
-    <CustomerStackNav.Screen name="ZaffId" component={ZaffIdScreen} />
-    <CustomerStackNav.Screen name="Laundry" component={LaundryScreen} />
-    <CustomerStackNav.Screen name="Medicine" component={MedicineScreen} />
-    <CustomerStackNav.Screen name="Services" component={ServicesScreen} />
-    <CustomerStackNav.Screen name="ServiceJobs" component={ServiceJobsScreen} />
-    <CustomerStackNav.Screen name="MerchantRegister" component={MerchantRegistrationScreen} />
+    <CustomerStackNav.Screen name="LoginOtp" component={LazyLoginOtpScreen} />
+    <CustomerStackNav.Screen name="AddressBook" component={LazyAddressBookScreen} />
+    <CustomerStackNav.Screen name="Wallet" component={LazyWalletScreen} />
+    <CustomerStackNav.Screen name="ProductDetail" component={LazyProductDetailScreen} />
+    <CustomerStackNav.Screen name="OrderTracking" component={LazyOrderTrackingScreen} />
+    <CustomerStackNav.Screen name="UniversalSearch" component={LazyUniversalSearchScreen} />
+    <CustomerStackNav.Screen name="CategoryDeepDive" component={LazyCategoryDeepDiveScreen} />
+    <CustomerStackNav.Screen name="ShopByCategory" component={LazyShopByCategoryScreen} />
+    <CustomerStackNav.Screen name="StoreDetail" component={LazyStoreDetailScreen} />
+    <CustomerStackNav.Screen name="NotificationCenter" component={LazyNotificationCenterScreen} />
+    <CustomerStackNav.Screen name="RequestIt" component={LazyRequestItScreen} />
+    <CustomerStackNav.Screen name="VipConcierge" component={LazyVipConciergeScreen} />
+    <CustomerStackNav.Screen name="ZaffyChat" component={LazyZaffyChatScreen} />
+    <CustomerStackNav.Screen name="RazorpayCheckout" component={LazyRazorpayCheckoutScreen} />
+    <CustomerStackNav.Screen name="RatingTip" component={LazyRatingTipScreen} />
+    <CustomerStackNav.Screen name="Invite" component={LazyInviteScreen} />
+    <CustomerStackNav.Screen name="Pro" component={LazyProScreen} />
+    <CustomerStackNav.Screen name="ZaffId" component={LazyZaffIdScreen} />
+    <CustomerStackNav.Screen name="Laundry" component={LazyLaundryScreen} />
+    <CustomerStackNav.Screen name="Medicine" component={LazyMedicineScreen} />
+    <CustomerStackNav.Screen name="Services" component={LazyServicesScreen} />
+    <CustomerStackNav.Screen name="ServiceJobs" component={LazyServiceJobsScreen} />
+    <CustomerStackNav.Screen name="MerchantRegister" component={LazyMerchantRegistrationScreen} />
   </CustomerStackNav.Navigator>
 );
 

@@ -413,6 +413,45 @@ export function StickyCartPill({
     }).start();
   }, [pulse, pulseKey, reduceMotion]);
 
+  /*
+   * The sheen.
+   *
+   * A single light band that crosses the capsule once, from left to right, at the
+   * moment a token lands. It is the pill acknowledging the hit — the squash says
+   * "I felt that", the sheen says "and it went in". Without it the compression is
+   * the only feedback on a 30dp target and reads as a rendering stutter.
+   *
+   * Runs on the UI thread as a `translateX` on a fixed-width band, so it costs one
+   * transform and no layout. It is *not* a repeating animation: a shine that loops
+   * is an advertisement, and this pill lives above every product feed in the app.
+   *
+   * `pulseKey` drives it for the same reason it drives the squash — so the sweep
+   * and the landing are one event, not two queued behind each other.
+   */
+  const sheen = useAnimatedValue(0);
+  const previousSheenKey = useRef(pulseKey);
+  useEffect(() => {
+    if (previousSheenKey.current === pulseKey) return;
+    previousSheenKey.current = pulseKey;
+    if (reduceMotion) return;
+    sheen.setValue(0);
+    const anim = Animated.timing(sheen, {
+      toValue: 1,
+      duration: 620,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    anim.start();
+    /*
+     * Reset to 0 rather than leaving it at 1: the value is reused for the next
+     * token, and a sheen parked at the right edge is a permanent highlight on the
+     * CTA — which is where it ends up if the animation is interrupted.
+     */
+    return () => {
+      anim.stop();
+    };
+  }, [pulseKey, reduceMotion, sheen]);
+
   const summary = useMemo(
     () => `${itemCount} ${itemsLabel} • ${formatPaise(totalPaise)}`,
     [formatPaise, itemCount, itemsLabel, totalPaise],
@@ -505,6 +544,35 @@ export function StickyCartPill({
         locations={[0, 0.55, 1]}
         style={[StyleSheet.absoluteFill, { borderRadius: 24 }]}
       />
+
+      {/*
+        The sheen band. Above the shell gradient and below the content, so the text
+        and CTA stay legible while the light passes under them.
+
+        `pointerEvents="none"` is not optional: the band spans the capsule and would
+        otherwise swallow the CTA tap for the 620ms it is on screen — a bug that
+        only reproduces when someone taps fast, which is exactly how people add to
+        a basket.
+      */}
+      {!reduceMotion ? (
+        <View pointerEvents="none" style={styles.sheenClip}>
+          <Animated.View
+            style={[
+              styles.sheenBand,
+              {
+                opacity: sheen.interpolate({
+                  inputRange: [0, 0.15, 0.85, 1],
+                  outputRange: [0, 0.55, 0.55, 0],
+                }),
+                transform: [
+                  { translateX: sheen.interpolate({ inputRange: [0, 1], outputRange: [-140, 420] }) },
+                  { rotate: '18deg' },
+                ],
+              },
+            ]}
+          />
+        </View>
+      ) : null}
 
       {/* ── the content ─────────────────────────────────────────────────── */}
       <Animated.View style={[styles.row, { transform: [{ scale: pulse }] }]}>
@@ -856,6 +924,22 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
     letterSpacing: 0.1,
+  },
+  /*
+   * Sheen. The clip is the capsule's own rounded box, so the band may travel
+   * further than the pill and still never paint outside it.
+   */
+  sheenClip: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: 24,
+    overflow: 'hidden',
+  },
+  sheenBand: {
+    position: 'absolute',
+    top: -24,
+    bottom: -24,
+    width: 64,
+    backgroundColor: 'rgba(255,255,255,0.16)',
   },
 });
 

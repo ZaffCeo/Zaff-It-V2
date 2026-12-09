@@ -34,6 +34,16 @@ const surface = SURFACE_CREAM;
  * this screen where the background is an image, so it is the only place where a
  * token would be guessing at contrast.
  */
+/**
+ * Ink used *on* the gold CTA.
+ *
+ * A warm near-black rather than `#000`: pure black on `#FFC703` vibrates at the
+ * edge and reads as a printing error. Aliased to the brand token instead of
+ * hard-coded so the warm dark stays one value across the app — this is the same
+ * ink the wallet and the sticky cart pill put on their gold.
+ */
+export const GOLD_INK = BRAND_COLORS.goldInkDeep;
+
 export const HERO_INK = {
   base: '#FFFFFF',
   soft: 'rgba(255,255,255,0.82)',
@@ -56,27 +66,28 @@ export const styles = StyleSheet.create({
   header: { paddingHorizontal: SPACING.screenPadding, marginBottom: SPACING.xl },
   h1: { ...TYPOGRAPHY.displayLg, fontFamily: FONT_FAMILIES.display, fontSize: 30 },
   h1Sub: { ...TYPOGRAPHY.bodyMd, marginTop: 2, lineHeight: 20 },
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, marginTop: SPACING.md },
-  locationPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: RADII.full,
-    paddingHorizontal: SPACING.md,
-    minHeight: 38,
-    maxWidth: '48%',
-  },
-  locationText: { ...TYPOGRAPHY.labelMd, fontSize: 12, fontWeight: '700' },
+  /*
+   * Header row.
+   *
+   * The location pill used to live here and has been removed: Home is now the only
+   * screen that owns "where am I shopping", and one address switcher in the app is
+   * one fewer place to disagree with itself. What is left is the search field, which
+   * takes the full width — it was competing for 48% of a row with a control that is
+   * no longer here.
+   *
+   * `minHeight: 44` is the accessibility floor, not a style value. At 38 the field
+   * was below the touch-target minimum and it is the single most-tapped control on
+   * this screen.
+   */
+  headerRow: { marginTop: SPACING.md },
   searchCapsule: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: RADII.full,
     paddingHorizontal: SPACING.md,
-    minHeight: 38,
+    minHeight: 44,
   },
   searchPlaceholder: { ...TYPOGRAPHY.bodySm, fontSize: 12.5 },
 
@@ -93,50 +104,6 @@ export const styles = StyleSheet.create({
   sectionAction: { ...TYPOGRAPHY.labelMd, fontSize: 12, fontWeight: '800' },
   sectionSub: { ...TYPOGRAPHY.bodySm, marginTop: 2, lineHeight: 17 },
   sectionBody: { marginTop: SPACING.md, gap: SPACING.sm },
-
-  /* 02 · Heroes */
-  heroCard: {
-    height: 168,
-    borderRadius: RADII.xl,
-    overflow: 'hidden',
-    justifyContent: 'flex-end',
-    backgroundColor: SURFACE_DARK.surface2,
-  },
-  heroScrim: {
-    ...StyleSheet.absoluteFill,
-    top: '38%',
-    backgroundColor: HERO_INK.scrim,
-  },
-  heroCopy: { padding: SPACING.md, gap: 3 },
-  heroBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: HERO_INK.badge,
-    borderRadius: RADII.full,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 2,
-    marginBottom: 2,
-  },
-  heroBadgeText: {
-    ...TYPOGRAPHY.captionMin,
-    fontSize: 9,
-    fontWeight: '800',
-    color: HERO_INK.base,
-    letterSpacing: 0.7,
-  },
-  heroTitle: {
-    ...TYPOGRAPHY.titleMd,
-    fontFamily: FONT_FAMILIES.body,
-    fontSize: 19,
-    fontWeight: '800',
-    color: HERO_INK.base,
-  },
-  heroFootRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: SPACING.sm,
-  },
-  heroBody: { ...TYPOGRAPHY.bodySm, color: HERO_INK.soft, flex: 1 },
 
   /* 03 / 05 · Tiles */
   tileGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
@@ -257,4 +224,123 @@ export const styles = StyleSheet.create({
   },
   ecoName: { ...TYPOGRAPHY.labelLg, fontSize: 13, fontWeight: '700', color: HERO_INK.base },
   ecoNote: { ...TYPOGRAPHY.captionMin, fontSize: 9.5, color: ECO_INK.soft },
+
+  /*
+   * ── Hero doors ────────────────────────────────────────────────────────────────
+   *
+   * Two wide photographic cards, redesigned from the tile grammar the rest of the
+   * screen uses. The reason is hierarchy: Move and Services are the two things this
+   * screen exists to introduce, and a 48%-wide icon tile says "one of four options"
+   * while a full-width photograph says "a place to go".
+   *
+   * The badge and the footer are separate rows so the title never has to share a
+   * line with a pill, which is what made the old card's copy truncate at 320dp.
+   */
+  doorCard: {
+    height: 176,
+    borderRadius: RADII.xl,
+    overflow: 'hidden',
+    justifyContent: 'flex-end',
+    backgroundColor: SURFACE_DARK.surface2,
+  },
+  doorPressed: { opacity: 0.94 },
+  doorScrim: {
+    ...StyleSheet.absoluteFill,
+    top: '30%',
+    backgroundColor: HERO_INK.scrim,
+  },
+  doorCopy: { padding: SPACING.md, gap: 4 },
+  doorTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  doorBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: HERO_INK.badge,
+    borderRadius: RADII.full,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 3,
+  },
+  doorBadgeText: {
+    ...TYPOGRAPHY.captionMin,
+    fontSize: 9,
+    fontWeight: '800',
+    color: HERO_INK.base,
+    letterSpacing: 0.7,
+  },
+  doorGlyph: {
+    width: 30,
+    height: 30,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: HERO_INK.badge,
+  },
+  doorTitle: {
+    ...TYPOGRAPHY.titleMd,
+    fontFamily: FONT_FAMILIES.body,
+    fontSize: 21,
+    fontWeight: '800',
+    color: HERO_INK.base,
+    letterSpacing: -0.3,
+  },
+  doorBody: { ...TYPOGRAPHY.bodySm, color: HERO_INK.soft, lineHeight: 18 },
+  doorFootRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    marginTop: SPACING.xs,
+  },
+  doorCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderRadius: RADII.full,
+    paddingHorizontal: SPACING.md,
+    minHeight: 32,
+    backgroundColor: BRAND_COLORS.goldenYellow,
+  },
+  doorCtaText: {
+    ...TYPOGRAPHY.labelMd,
+    fontSize: 12,
+    fontWeight: '800',
+    color: GOLD_INK,
+  },
+
+  /* ── Move vehicle chips ─────────────────────────────────────────────────────── */
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: RADII.full,
+    paddingHorizontal: SPACING.md,
+    minHeight: 34,
+  },
+  chipLabel: { ...TYPOGRAPHY.labelMd, fontSize: 12, fontWeight: '700' },
+
+  /* ── Service tiles: 2-up, icon + label + honest sublabel ────────────────────── */
+  serviceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
+  serviceTile: {
+    width: '48%',
+    flexGrow: 1,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: RADII.lg,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.md,
+    gap: 8,
+    minHeight: 92,
+  },
+  serviceIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: RADII.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: `${BRAND_COLORS.goldenYellow}1F`,
+  },
+  serviceLabel: {
+    ...TYPOGRAPHY.labelLg,
+    fontFamily: FONT_FAMILIES.body,
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
 });

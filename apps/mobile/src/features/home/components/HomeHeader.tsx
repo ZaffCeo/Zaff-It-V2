@@ -18,6 +18,9 @@ import { PROMO_SLIDES } from '@/features/home/homeData';
 import { CategoryGrid } from '@/features/catalogue/components/CategoryGrid';
 import { KWICK_CATEGORIES, type CategoryTile } from '@/features/catalogue/categoryTiles';
 import { styles } from '@/features/home/homeStyles';
+import { BuyAgainRail } from './BuyAgainRail';
+import { MorningEssentialsRail } from './MorningEssentialsRail';
+import type { BreakfastRailState } from '../hooks/useBreakfastRail';
 
 /**
  * Home shows the eight quick-commerce tiles — the ones that answer "I need it
@@ -59,7 +62,32 @@ type Props = {
   loadCatalogue: () => void;
   selectedCategory: string;
   selectedWelcomeCode: string | null;
+  /** Your Usuals — the frequency rail. */
   regularProducts: CatalogueProduct[];
+  /**
+   * Buy Again — the *recency* rail, above the hero.
+   *
+   * Ranked by what was bought most recently rather than most often, and rotated
+   * by one card on each refresh. Distinct from `regularProducts` on purpose: the
+   * two rails answer different questions and the brief asked for both.
+   */
+  buyAgainProducts: CatalogueProduct[];
+  /**
+   * The breakfast rail — same items all day, only the header changes.
+   *
+   * It used to be `morningProducts: [] | null` because the row vanished at 11:00.
+   * It no longer does: milk and bread are not morning-only, and a row that
+   * disappears taught customers not to trust the top of the screen. The name
+   * follows the clock instead.
+   */
+  breakfastProducts: CatalogueProduct[];
+  /** `morning` (before 11:00 IST) or `day`, plus whether anything can be delivered. */
+  railState: BreakfastRailState;
+  /** The cart line for a product, if it is in the basket. */
+  cartLine: (productId: string) => { quantity: number } | undefined;
+  onAddToBasket: (item: CatalogueProduct) => void;
+  onChangeQuantity: (productId: string, delta: number) => void;
+  onOpenProduct: (item: CatalogueProduct) => void;
   /**
    * The Zaff Fresh counter, already mixed and deduped by `buildFreshRail`.
    *
@@ -132,6 +160,13 @@ function HeaderBrand() {
   selectedCategory,
   selectedWelcomeCode,
   regularProducts,
+  buyAgainProducts,
+  breakfastProducts,
+  railState,
+  cartLine,
+  onAddToBasket,
+  onChangeQuantity,
+  onOpenProduct,
   freshRail,
   nearbyStores,
   promoIndex,
@@ -277,6 +312,60 @@ function HeaderBrand() {
           </View>
         </View>
       ) : null}
+
+      {/*
+        ── The breakfast rail ─────────────────────────────────────────────
+        
+        Above Buy Again and above the banner, because it is the most *seasonal*
+        thing on the screen — the only row whose name is earned by the clock.
+        
+        Two axes, deliberately separate:
+          1. `railState.phase` changes the NAME  — "Morning Essentials" before
+             11:00 IST, "Breakfast & Dairy" after. Same cards, same order, same
+             scroll position.
+          2. `railState.closed` changes what you can DO — Add disabled, one chip
+             saying so. It comes from real store state, never from an hour,
+             because MKN-CENTRAL runs until 01:00 while the zone closes at 21:00.
+        
+        The row never disappears. That was the first version's mistake: hiding milk
+        and bread at 11 AM taught customers the top of the screen is unreliable,
+        and the "BEFORE 7 AM" row this replaced had already spent months teaching
+        them that badges here are decorative.
+      */}
+      {breakfastProducts.length > 0 ? (
+        <MorningEssentialsRail
+          items={breakfastProducts}
+          cartLine={cartLine}
+          onAdd={onAddToBasket}
+          onChangeQuantity={onChangeQuantity}
+          onOpenDetail={onOpenProduct}
+          title={railState.phase === 'morning' ? t.homeMorningTitle : t.homeBreakfastTitle}
+          addLabel={t.homeAddLabel}
+          deliveryClosed={railState.closed}
+          closedLabel={t.homeRailClosed}
+          closedNote={t.homeRailClosedNote}
+          closingLabel={railState.phase === 'morning' ? t.homeMorningTill11 : undefined}
+        />
+      ) : null}
+
+      {/*
+        ── Buy Again ──────────────────────────────────────────────────────
+        
+        Recency, not frequency — what you bought last, one tap to repeat. It sits
+        above the hero banner because a repeat purchase is the single most likely
+        thing a returning customer came to do, and because it is the only rail on
+        this screen that is *personal*: everything above it is the same for
+        everybody in Makrana.
+      */}
+      <BuyAgainRail
+        items={buyAgainProducts}
+        cartLine={cartLine}
+        onAdd={onAddToBasket}
+        onChangeQuantity={onChangeQuantity}
+        onOpenDetail={onOpenProduct}
+        title={t.homeBuyAgainTitle}
+        addLabel={t.homeAddLabel}
+      />
 
       {/*
               Welcome offers — where the ZAFFFIRST hero banner used to sit.
@@ -468,13 +557,14 @@ function HeaderBrand() {
         </ScrollView>
       </View>
 
-      {/* Daily Morning Essentials */}
-      {renderThemedRow(
-        t.homeEssentialsTitle,
-        'sunny-outline',
-        products.filter((pr) => pr.category_name.toLowerCase().includes('dairy')).slice(0, 8),
-        t.homeBefore7Badge,
-      )}
+      {/*
+        NOTE: the old "Daily Morning Essentials" row lived here — a dairy filter
+        with a "BEFORE 7 AM" badge, shown at every hour of the day. It is gone.
+        The IST-gated rail at the top of the screen replaces it: same idea, but
+        it actually stops existing at 11:00 instead of claiming 7 AM at noon.
+        `homeEssentialsTitle` / `homeBefore7Badge` are now unused and removed from
+        the dictionary.
+      */}
 
       {/* Steal Deals Under ₹99 */}
       {renderThemedRow(

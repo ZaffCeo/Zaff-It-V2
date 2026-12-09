@@ -149,8 +149,40 @@ test('guest mode never shows a fake phone number or a destructive account action
 });
 
 test('Wallet shows an empty state instead of a blank card', () => {
+  /*
+   * The string moved when the passbook was extracted out of the 1,019-line wallet
+   * screen into `PassbookList` — into the file that now owns all four of its
+   * states (loading, failed, empty, rows). Asserted on the owning file, which is
+   * the stricter place to assert it: the wallet screen no longer *can* render an
+   * empty card, because it does not render the card at all.
+   */
+  const passbook = read('screens/customer/account/PassbookList.tsx');
+  assert.match(passbook, /No transactions yet/);
+  // And the screen must still route through the component that owns it.
   const wallet = read('screens/customer/account/WalletScreen.tsx');
-  assert.match(wallet, /No transactions yet/);
+  assert.match(wallet, /<PassbookList/);
+});
+
+test('the wallet cannot mount a signed-in customer on invented money', () => {
+  /*
+   * The bug this pins: `useState(isGuest ? 0 : 425)` plus `SEED_LEDGER` meant a
+   * customer saw four hundred coins they did not have until the RPC answered.
+   * Checked at the source level so a future copy-paste of the old initialiser
+   * fails here as well as in `wallet-state.test.ts`.
+   */
+  /*
+   * Scanned *without comments*, deliberately. The old initialiser survives in this
+   * file as a comment explaining what was wrong, and a naive text scan flagged the
+   * explanation as the bug — which is its own small lesson: a source-scanning test
+   * must scan code, not prose about code.
+   */
+  const wallet = withoutComments(read('screens/customer/account/WalletScreen.tsx'));
+  assert.doesNotMatch(
+    wallet,
+    /useState\(\s*isGuest\s*\?\s*0\s*:\s*425\s*\)/,
+    'the wallet must not seed a fabricated balance',
+  );
+  assert.match(wallet, /initialWalletState\(/, 'the balance must come from the tested initial state');
 });
 
 test('the tier bar can actually read 0%', () => {

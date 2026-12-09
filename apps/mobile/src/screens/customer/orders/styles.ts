@@ -270,4 +270,16 @@ export const styles = StyleSheet.create({
     padding: SPACING.md,
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
   },
+  /*
+   * Paging footer. Centred and quiet — it is a status line, not a call to action,
+   * and it sits at the end of a list where anything loud reads as an error.
+   */
+  pagingFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 20,
+  },
+  pagingFooterText: { fontSize: 12, fontWeight: '600' },
 });
