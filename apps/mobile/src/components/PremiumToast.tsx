@@ -4,7 +4,8 @@
  * reduced-motion = simple fade). Replaces per-screen ad-hoc toast blocks.
  */
 import React, { useEffect } from 'react';
-import { Animated, StyleSheet, useAnimatedValue } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
+import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { Text } from '@/components/LocalizedText';
 import { BRAND_COLORS, ELEVATION, RADII } from '@zaff-it/shared/tokens';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';

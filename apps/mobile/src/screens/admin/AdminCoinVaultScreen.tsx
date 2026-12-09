@@ -43,7 +43,7 @@ import {
 import { formatINR } from '@zaff-it/shared/money';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { recordCampaignFunding, type CoinCampaign } from '@/core/api/zaffcoin';
-import { CampaignComposer } from './AdminCampaignComposer';
+import { CampaignComposer } from '@/features/zaffcoin/components/CampaignComposer';
 import { useAppStore } from '@/store/useAppStore';
 
 type CampaignRow = CoinCampaign & {

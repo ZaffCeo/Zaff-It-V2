@@ -24,7 +24,8 @@
  * That also means the effect cannot be broken by the list re-rendering mid-flight.
  */
 import React, { useEffect } from 'react';
-import { Animated, Easing, StyleSheet, useAnimatedValue, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { Image } from 'expo-image';
 import { Text } from '@/components/LocalizedText';
 import { pickProductArt } from '@zaff-it/shared/tokens';

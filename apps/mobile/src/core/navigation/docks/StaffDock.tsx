@@ -48,7 +48,6 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  useAnimatedValue,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -58,6 +57,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { LocalLottie } from '@/components/LocalLottie';
+import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { BRAND_COLORS, ELEVATION, RADII, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
 

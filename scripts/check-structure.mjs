@@ -300,7 +300,7 @@ const HEX_BUDGET = {
   'screens/customer/orders/InvoiceModal.tsx': 1,
   'screens/customer/orders/RatingTipScreen.tsx': 1,
   'screens/customer/orders/RequestItScreen.tsx': 2,
-  'screens/customer/services/ServiceJobsScreen.tsx': 4,
+  'screens/customer/services/ServiceJobsScreen.tsx': 2,
   // pass 14: modal markup (and its literals) moved to PostJobModal/ProviderApplyModal
   'screens/customer/services/ServicesScreen.tsx': 6,
   'screens/customer/services/PostJobModal.tsx': 4,
@@ -369,7 +369,7 @@ const I18N_BUDGET = {
   'screens/admin/AdminCoinVaultScreen.tsx': 4,
   // Same decision: admin surface, English by design. See the note above.
   // 7: the "Create campaign draft" a11y label joins six visible strings.
-  'screens/admin/AdminCampaignComposer.tsx': 7,
+  'features/zaffcoin/components/CampaignComposer.tsx': 7,
   /*
    * PASS 15 — why so many numbers moved up at once.
    *

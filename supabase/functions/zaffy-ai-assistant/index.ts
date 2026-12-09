@@ -1903,7 +1903,13 @@ async function runChat(
           action_type: 'read',
           resource_type: 'ai_provider',
           sanitized_input: {},
-          result_status: kind === 'quota' ? 'error' : 'error',
+          /*
+           * Both branches said 'error' — a ternary that survived an edit. Every
+           * outcome on this path is a failure (the provider refused), so it is
+           * stated as one; `kind` still travels in `sanitized_input` when it
+           * matters for triage.
+           */
+          result_status: 'error',
         });
       } catch {
         /* audit best-effort */

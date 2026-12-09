@@ -5,6 +5,7 @@
   "main": "index.ts",
   "scripts": {
     "start": "expo start",
+    "start:web": "APP_VARIANT=web expo start --web",
     "start:web": "expo start --web",
     "build:web": "APP_VARIANT=web expo export --platform web --output-dir dist --clear && node ../../scripts/build-fingerprint.mjs --write",
     "android": "expo run:android",

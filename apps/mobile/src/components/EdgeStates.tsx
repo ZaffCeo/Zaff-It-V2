@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { Animated, Easing, Pressable, StyleSheet, useAnimatedValue, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { Text } from '@/components/LocalizedText';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { getTranslation } from '@/i18n';
