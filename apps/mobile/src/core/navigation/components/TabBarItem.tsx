@@ -37,7 +37,7 @@
  * bounding box's, and it can animate a count change.
  */
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, useAnimatedValue, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { getTranslation } from '@/i18n';
@@ -117,9 +117,9 @@ export function TabBarItem({
   onPressFeedback,
   compact = false,
 }: TabBarItemProps): React.ReactElement {
-  const press = useRef(new Animated.Value(1)).current;
-  const active = useRef(new Animated.Value(focused ? 1 : 0)).current;
-  const badgePop = useRef(new Animated.Value(1)).current;
+  const press = useAnimatedValue(1);
+  const active = useAnimatedValue(focused ? 1 : 0);
+  const badgePop = useAnimatedValue(1);
   const previousBadge = useRef(badgeCount);
 
   /* Active-state transition: opaque glow + slight lift. */

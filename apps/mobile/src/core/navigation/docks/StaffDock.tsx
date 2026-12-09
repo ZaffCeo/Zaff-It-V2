@@ -41,16 +41,7 @@
  *   • Every touch target stays >= 44dp tall (label + icon + padding).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Animated,
-  Easing,
-  Image,
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { Animated, Easing, Image, Platform, Pressable, StyleSheet, useAnimatedValue, useWindowDimensions, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -160,8 +151,8 @@ const ZaffDisc: React.FC<{
   onLongPress: () => void;
   accessibilityLabel: string;
 }> = ({ focused, reduced, onPress, onLongPress, accessibilityLabel }) => {
-  const press = useRef(new Animated.Value(1)).current;
-  const lift = useRef(new Animated.Value(focused ? 1 : 0)).current;
+  const press = useAnimatedValue(1);
+  const lift = useAnimatedValue(focused ? 1 : 0);
   const [fireTick, setFireTick] = useState(0);
 
   useEffect(() => {
@@ -323,9 +314,9 @@ const TabItem: React.FC<{
   onLongPress,
   accessibilityLabel,
 }) => {
-  const scale = useRef(new Animated.Value(1)).current;
-  const focus = useRef(new Animated.Value(focused ? 1 : 0)).current;
-  const badgePop = useRef(new Animated.Value(1)).current;
+  const scale = useAnimatedValue(1);
+  const focus = useAnimatedValue(focused ? 1 : 0);
+  const badgePop = useAnimatedValue(1);
   /**
    * A one-shot bounce, fired the moment this tab becomes the active one.
    *
@@ -335,9 +326,9 @@ const TabItem: React.FC<{
    * gets a separate, shorter, overshooting spring. Driving both from one value
    * would force a compromise curve that is mediocre at both jobs.
    */
-  const iconPop = useRef(new Animated.Value(1)).current;
+  const iconPop = useAnimatedValue(1);
   /** Slow drift of the idle glow, so an inactive bar is never fully static. */
-  const idleBreath = useRef(new Animated.Value(0)).current;
+  const idleBreath = useAnimatedValue(0);
   const prevBadge = useRef(badgeCount ?? 0);
   const wasFocused = useRef(focused);
   /** Increments on every added item; re-keys the burst so it replays. */

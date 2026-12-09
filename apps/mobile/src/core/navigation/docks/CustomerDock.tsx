@@ -50,14 +50,7 @@
  * paint outside the silhouette except the disc, which is intentional.
  */
 import React, { useMemo } from 'react';
-import {
-  Animated,
-  Platform,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-  type ViewInstance,
-} from 'react-native';
+import { Animated, Platform, StyleSheet, type ViewInstance, useAnimatedValue, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { LinearGradient as SvgLinearGradient, Path, Stop as SvgStop } from 'react-native-svg';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -259,7 +252,7 @@ export function CustomerDock({
    * bridge traffic per frame, no React re-render, nothing that can drop a frame
    * while the user is flicking.
    */
-  const hideProgress = React.useRef(new Animated.Value(0)).current;
+  const hideProgress = useAnimatedValue(0);
 
   React.useEffect(() => {
     if (reduced) {

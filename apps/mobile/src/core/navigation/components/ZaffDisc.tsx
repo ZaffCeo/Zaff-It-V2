@@ -28,8 +28,8 @@
  * UI thread and cannot be starved while a product list is still virtualising.
  * Reduce-motion is honoured: the springs snap and the halo holds a fixed value.
  */
-import React, { useCallback, useRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import React, { useCallback } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, useAnimatedValue, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/LocalizedText';
 import { MOTION } from '@zaff-it/shared/tokens';
@@ -72,8 +72,8 @@ export function ZaffDisc({
   onPressFeedback,
   reduceMotion = false,
 }: ZaffDiscProps): React.ReactElement {
-  const press = useRef(new Animated.Value(1)).current;
-  const lift = useRef(new Animated.Value(focused ? 1 : 0)).current;
+  const press = useAnimatedValue(1);
+  const lift = useAnimatedValue(focused ? 1 : 0);
 
   /*
    * `focused` can change from outside a press (deep link, programmatic

@@ -10,16 +10,7 @@
  *   - Subtle press feedback (scale) — no decorative animation.
  */
 import React, { useRef } from 'react';
-import {
-  Animated,
-  Image,
-  Pressable,
-  StyleSheet,
-  View,
-  type StyleProp,
-  type TextProps,
-  type ViewStyle,
-} from 'react-native';
+import { Animated, Image, Pressable, StyleSheet, type StyleProp, type TextProps, type ViewStyle, useAnimatedValue, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -203,7 +194,7 @@ export const QuantityStepper: React.FC<{
   onDecrement: () => void;
   height?: number;
 }> = ({ qty, onIncrement, onDecrement, height = 44 }) => {
-  const bump = useRef(new Animated.Value(1)).current;
+  const bump = useAnimatedValue(1);
   const lastQty = useRef(qty);
   React.useEffect(() => {
     if (qty !== lastQty.current) {

@@ -1,13 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  Pressable,
-  StyleSheet,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import React, { useEffect } from 'react';
+import { Animated, ActivityIndicator, Pressable, StyleSheet, type StyleProp, type ViewStyle, useAnimatedValue, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
@@ -123,7 +115,7 @@ export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({
   mode = 'light',
 }) => {
   const surface = getSurface(mode);
-  const pulseAnim = useRef(new Animated.Value(0.45)).current;
+  const pulseAnim = useAnimatedValue(0.45);
 
   useEffect(() => {
     const loop = Animated.loop(

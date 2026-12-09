@@ -1,11 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import {
-  Animated,
-  Image,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import React, { useEffect } from 'react';
+import { Animated, Image, Pressable, StyleSheet, useAnimatedValue, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -44,9 +38,9 @@ export const SplashAndOnboardingScreen: React.FC = () => {
   const completeOnboarding = useAppStore((s) => s.completeOnboarding);
   const t = getTranslation(language);
 
-  const heroOpacity = useRef(new Animated.Value(0)).current;
-  const heroScale = useRef(new Animated.Value(1.04)).current;
-  const contentOpacity = useRef(new Animated.Value(0)).current;
+  const heroOpacity = useAnimatedValue(0);
+  const heroScale = useAnimatedValue(1.04);
+  const contentOpacity = useAnimatedValue(0);
 
   useEffect(() => {
     Animated.parallel([

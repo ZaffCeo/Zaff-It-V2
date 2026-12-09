@@ -29,16 +29,8 @@
  * is no pool and no idle cost. A hard cap prevents a fast tapper from stacking
  * dozens of simultaneous animations.
  */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Animated,
-  Easing,
-  Image,
-  Platform,
-  StyleSheet,
-  View,
-  type ViewInstance,
-} from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Animated, Easing, Image, Platform, StyleSheet, type ViewInstance, useAnimatedValue, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { onCartFlight, type CartFlightEvent } from '../cartFlightBus';
 
@@ -100,15 +92,15 @@ function TokenView({ event, target, reduceMotion, onDone }: TokenViewProps): Rea
    *   arc    → y, from the button's centre to the pill's centre, eased so it
    *            lags at the start (visually rising) and catches up at the end.
    */
-  const travel = useRef(new Animated.Value(0)).current;
-  const arc = useRef(new Animated.Value(0)).current;
+  const travel = useAnimatedValue(0);
+  const arc = useAnimatedValue(0);
   /*
    * Runs only over the last 26% of the flight: it starts partway through, so the
    * token is opaque for the bulk of the travel and dissolves as it enters the
    * pill. A separate value because `delay` on a shared value would delay the
    * movement too.
    */
-  const fade = useRef(new Animated.Value(0)).current;
+  const fade = useAnimatedValue(0);
 
   useEffect(() => {
     if (reduceMotion) {

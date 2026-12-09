@@ -4,13 +4,8 @@
  * order-creation success (honest data rule). Reduced-motion users get a
  * static check with the same message, no particles.
  */
-import React, { useEffect, useRef } from 'react';
-import {
-  Animated,
-  Easing,
-  StyleSheet,
-  View,
-} from 'react-native';
+import React, { useEffect } from 'react';
+import { Animated, Easing, StyleSheet, useAnimatedValue, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
@@ -48,10 +43,10 @@ export const OrderPlacedCelebration: React.FC<{
   onDone: () => void;
 }> = ({ orderNumber, onDone }) => {
   const reduced = usePrefersReducedMotion();
-  const check = useRef(new Animated.Value(reduced ? 1 : 0.3)).current;
-  const scrim = useRef(new Animated.Value(0)).current;
-  const burst = useRef(new Animated.Value(0)).current;
-  const label = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  const check = useAnimatedValue(reduced ? 1 : 0.3);
+  const scrim = useAnimatedValue(0);
+  const burst = useAnimatedValue(0);
+  const label = useAnimatedValue(reduced ? 1 : 0);
 
   useEffect(() => {
     if (reduced) {

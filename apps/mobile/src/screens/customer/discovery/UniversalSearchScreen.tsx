@@ -87,8 +87,9 @@ export const UniversalSearchScreen: React.FC = () => {
   const [totalCount, setTotalCount] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
   const [sponsored, setSponsored] = useState<SponsoredRow[]>([]);
-  // Per-session viewer salt: dedups repeated impressions/clicks server-side per 10-min bucket.
-  const viewerSaltRef = React.useRef(`vs-${Math.random().toString(36).slice(2, 10)}`);
+  // Per-session viewer salt (impressions dedup per 10-min bucket): lazy state, not
+  // a ref — Math.random() inside a render body is impure.
+  const [viewerSalt] = useState(() => `vs-${Math.random().toString(36).slice(2, 10)}`);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [recents, setRecents] = useState<string[]>([]);
@@ -229,7 +230,7 @@ export const UniversalSearchScreen: React.FC = () => {
           void supabase.rpc('record_ad_event', {
             p_campaign_id: ad.campaign_id,
             p_event_type: 'impression',
-            p_viewer_key: viewerSaltRef.current,
+            p_viewer_key: viewerSalt,
           });
         }
       } catch {
@@ -243,13 +244,13 @@ export const UniversalSearchScreen: React.FC = () => {
     } finally {
       if (!stale()) setLoading(false);
     }
-    /*
-     * `sortMode` is a dependency because the sort is the server's now (A2):
-     * changing the chip re-runs the query instead of re-ordering a page.
-     */
-  }, [storeScope, sortMode]);
+    // `sortMode` re-runs the query because the sort is the server's now (A2).
+  }, [storeScope, sortMode, viewerSalt]);
 
-  runSearchRef.current = runSearch;
+  // Latest-ref synced in an effect: render-body ref writes break compiler memoisation.
+  useEffect(() => {
+    runSearchRef.current = runSearch;
+  }, [runSearch]);
 
   // W27 store-filter switch: scope -> refetch (empty query = whole store).
   // A pending debounced keystroke would fire runSearch with the OLD scope
@@ -352,7 +353,7 @@ export const UniversalSearchScreen: React.FC = () => {
     void supabase.rpc('record_ad_event', {
       p_campaign_id: ad.campaign_id,
       p_event_type: 'click',
-      p_viewer_key: viewerSaltRef.current,
+      p_viewer_key: viewerSalt,
     });
     rememberRecent(query);
     const payload: ProductDetailInput = {

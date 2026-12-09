@@ -1,12 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import {
-  Animated,
-  Easing,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, useAnimatedValue, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { getTranslation } from '@/i18n';
@@ -43,7 +37,7 @@ function MascotHalo({ size = 132 }: { size?: number }) {
   // W30 founder: Zaffy idle "breathing" — the ONE permitted looping
   // animation on edge-state screens (max-1-loop rule). Reduced-motion
   // users get the static crisp mascot instead.
-  const breathe = useRef(new Animated.Value(1)).current;
+  const breathe = useAnimatedValue(1);
   useEffect(() => {
     if (reduced) return;
     const loop = Animated.loop(

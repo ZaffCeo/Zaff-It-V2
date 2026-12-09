@@ -3,11 +3,8 @@
  * charcoal ink, slide+fade in from bottom, 2.4s auto-dismiss (loop=false,
  * reduced-motion = simple fade). Replaces per-screen ad-hoc toast blocks.
  */
-import React, { useEffect, useRef } from 'react';
-import {
-  Animated,
-  StyleSheet,
-} from 'react-native';
+import React, { useEffect } from 'react';
+import { Animated, StyleSheet, useAnimatedValue } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { BRAND_COLORS, ELEVATION, RADII } from '@zaff-it/shared/tokens';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
@@ -16,7 +13,7 @@ export const PremiumToast: React.FC<{ message: string | null }> = ({
   message,
 }) => {
   const reduced = usePrefersReducedMotion();
-  const slide = useRef(new Animated.Value(0)).current;
+  const slide = useAnimatedValue(0);
 
   useEffect(() => {
     if (!message) {

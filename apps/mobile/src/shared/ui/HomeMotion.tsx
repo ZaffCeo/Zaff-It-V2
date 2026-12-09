@@ -3,13 +3,13 @@
  * CustomerHomeScreen; zero behavior change). Reduced-motion is respected at
  * the call-site micro-effect layer (W30).
  */
-import React, { useEffect, useRef } from 'react';
-import { Animated, Pressable, type ViewInstance } from 'react-native';
+import React, { useEffect } from 'react';
+import { Animated, Pressable, type ViewInstance, useAnimatedValue } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
 /** Pop-in on mount — ADD button / stepper entrance delight. */
 export function PopInView({ children }: { children: React.ReactNode }) {
-  const anim = useRef(new Animated.Value(0.75)).current;
+  const anim = useAnimatedValue(0.75);
   useEffect(() => {
     Animated.spring(anim, {
       toValue: 1,
@@ -53,7 +53,7 @@ export const BouncePress = function BouncePress({
    */
   ref?: React.Ref<ViewInstance>;
 }) {
-  const scale = useRef(new Animated.Value(1)).current;
+  const scale = useAnimatedValue(1);
   return (
     <Animated.View ref={ref} style={{ transform: [{ scale }] }}>
       <Pressable
