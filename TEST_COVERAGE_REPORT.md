@@ -29,8 +29,10 @@ There are **no component render tests** (no React Native Testing Library), **no 
 | `apps/mobile/__tests__/grant-hygiene.test.ts` | yes | **yes** | Static grant rules (PUBLIC revoke, CREATE OR REPLACE ordering) |
 | `apps/mobile/__tests__/shield-invariants.test.ts` | yes | **yes** | Static properties of 082–086 (not execution) |
 
-**Conclusion:** the only tests that can prove an RLS policy is correct are never executed by CI.
-`schema`, grants and function bodies are reviewed as text. C-1 and C-2 lived in exactly this blind spot.
+**Conclusion:** the tests that can prove an RLS policy is correct now run in CI. The `sql-tamper` job in
+`.github/workflows/ci.yml` builds a throwaway PostgreSQL 16 database from the migrations and runs all
+five suites; a red suite fails the build. Before that job, `schema`, grants and function bodies were
+reviewed as text only — exactly where C-1 and C-2 lived.
 
 ### 2a. First real execution of a tamper suite (2026-12-09)
 
@@ -67,7 +69,7 @@ hard-coded `8000` baseline, and A10's `UPDATE … SET 1=1`, which is a parse err
 |---|---|---|
 | Unit tests | **Good** | 592 passing; money, pricing, promo, wallet, Zaffy, i18n, hooks |
 | Integration tests (function handler + DB) | **Missing** | No test invokes an Edge Function handler or a real Postgres |
-| RLS authorization tests | **Exists, not run** | 4 SQL suites; `scripts/run-rls-tests.mjs` needs `DATABASE_URL` |
+| RLS authorization tests | **Exists, runs in CI** | 5 SQL suites via `infrastructure/tests/disposable/run.sh all`, job `sql-tamper` in `.github/workflows/ci.yml`; `scripts/run-rls-tests.mjs` also works but needs `DATABASE_URL` |
 | End-to-end tests | **Partial** | Web smoke only (render + tabs). No purchase, refund or rider flow |
 | Duplicate payment/order tests | **Static only** | Idempotency contract is pinned by text; no concurrent replay test |
 | Concurrent inventory tests | **Missing** | `FOR UPDATE` logic is reviewed, never stressed |

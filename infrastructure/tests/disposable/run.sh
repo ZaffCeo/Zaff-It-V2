@@ -6,9 +6,10 @@
 #
 # WHY THIS EXISTS
 # ---------------
-# The RLS and tamper suites in infrastructure/tests are never executed by CI,
-# and applying the migrations needs a database. This script creates one from
-# scratch, with no Docker, no root and no credentials:
+# Applying the migrations needs a database, and the RLS and tamper suites in
+# infrastructure/tests only mean something when they run against a real one.
+# The `sql-tamper` job in .github/workflows/ci.yml calls this script. It creates
+# a database from scratch, with no Docker, no root and no credentials:
 #
 #   * PostgreSQL 16 is unpacked under /tmp/pgroot (downloaded with apt-get
 #     download, not installed system-wide).
@@ -18,8 +19,9 @@
 #     service_role/supabase_admin, schema `auth` with users/sessions/uid()/role()/
 #     jwt(), storage.buckets, pgcrypto in schema `extensions`.
 #   * Every file in infrastructure/database is applied in filename order.
-#     Failures are reported, not hidden. See AUDIT_REPORT.md Appendix A for the
-#     8 migrations that do not apply to an empty database.
+#     Failures are reported, not hidden. All 105 files apply to an empty
+#     database as of 2026-12-09; AUDIT_REPORT.md Appendix A records the four
+#     root causes that stopped the last 8.
 #
 # USAGE
 #   infrastructure/tests/disposable/run.sh up      # download + init + start
@@ -84,8 +86,21 @@ start_cluster() {
 }
 
 build_db() {
-  psql_master -d postgres -q -c "drop database if exists $TEST_DB" >/dev/null
-  psql_master -d postgres -q -c "create database $TEST_DB" >/dev/null
+  # A leftover session made `drop database` fail once, and the run then applied
+  # every migration on top of the previous build: 11 files failed with "already
+  # exists" and the real result was unreadable. Kill stragglers, and stop if the
+  # database cannot be recreated — a dirty database must never look like a build.
+  psql_master -d postgres -q -c \
+    "select pg_terminate_backend(pid) from pg_stat_activity where datname = '$TEST_DB' and pid <> pg_backend_pid()" \
+    >/dev/null 2>&1 || true
+  if ! psql_master -d postgres -q -c "drop database if exists $TEST_DB" >/dev/null; then
+    echo "FATAL: could not drop $TEST_DB" >&2
+    return 1
+  fi
+  if ! psql_master -d postgres -q -c "create database $TEST_DB" >/dev/null; then
+    echo "FATAL: could not create $TEST_DB" >&2
+    return 1
+  fi
   psql_db -q -f "$ROOT/infrastructure/tests/disposable/bootstrap.sql"
   psql_db -q -c 'alter database '"$TEST_DB"' set search_path = "$user", public, extensions'
   local failed=0

@@ -148,7 +148,7 @@ fail.
 
 **Files**
 - `.github/workflows/ci.yml` (add `local-gates` job: `node scripts/verify.mjs`)
-- `.github/workflows/ci.yml` or a staging workflow (add `variant:isolation` + `run-rls-tests.mjs`)
+- `.github/workflows/ci.yml` — **done**: `sql-tamper` job runs `infrastructure/tests/disposable/run.sh all`, so the five suites block a merge. A staging job with `variant:isolation` is no longer needed for this gap.
 - `scripts/audit-features.mjs` (scan `SRC/variants/**`; `process.exit(1)` on broken RPCs)
 
 **Acceptance**

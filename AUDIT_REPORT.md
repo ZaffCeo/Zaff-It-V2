@@ -36,7 +36,7 @@ fix). It is **not applied to production and not deployed**. `npm run verify` is 
 | Inventory | **B+** | Row locks + reserve/release RPCs; stale `payment_pending` sweep exists (010); coupon limit still leaked by abandoned orders (fixed in 088). |
 | COD | **B** | Shortfall recording (083), deposit reconciliation (087), OTP hash (085). Deposit bearer secret compared non-constant-time (**Low**). |
 | Client reliability | **C+** | Good loading/error contracts (`useAsyncData`); 55 direct DB calls in 25 screens; checkout fetch has no timeout. |
-| Testing | **C** | 592 static/unit tests, 0 integration tests against a database, 4 RLS SQL suites never run in CI. |
+| Testing | **C** | 592 static/unit tests, 5 RLS/tamper SQL suites that run against a real database in CI (`sql-tamper` job, added after this audit). |
 | CI coverage | **C** | 6 of 11 local gates run; the 5 that do not include the two the repo claims run on every PR. |
 | Accessibility / i18n | **B−** | 311/390 pressables labelled; 20/34 images unlabelled; 281 hardcoded strings. |
 | Docs accuracy | **C+** | README says migrations `001 → 060`; the tree has 104. Eight edge env vars undocumented. |
@@ -371,6 +371,13 @@ admin screens registered in `apps/mobile/src/variants/web/index.tsx:63-78` are r
 
 **Correction** Run them in a staging job with a disposable Supabase branch. **Test** The suites themselves.
 
+**Fixed (2026-12-09)** `.github/workflows/ci.yml` now has a `sql-tamper` job: it runs
+`infrastructure/tests/disposable/run.sh all`, which fetches PostgreSQL 16 without root, applies every
+migration that applies, and runs all five suites. A second step fails the job unless the number of
+`PASS` lines equals the number of `*.sql` files in `infrastructure/tests`, so a glob that stops matching
+cannot report success over zero files. Logs of the run and of every migration are uploaded on failure. Verified by running the same command from scratch on a fresh cluster (5/5 pass,
+exit 0); it has not yet run on a GitHub runner, because nothing was pushed.
+
 ---
 
 ### M-4 · MEDIUM · 55 direct database calls in 25 screens
@@ -554,22 +561,32 @@ executed against a database built from the migrations, not only reviewed as text
 `uid()`, `role()`, `jwt()`; `storage.buckets`; `pgcrypto` in schema `extensions`. Every migration then
 runs in filename order. Nothing here touches a real project.
 
-**Migration apply result on the fresh cluster: 97 of 105 applied; 8 stopped.** These are pre-existing
-ordering/portability defects in the migration set, not effects of 088:
+**Migration apply result on the fresh cluster: 105 of 105 apply.** The first run applied 97 and stopped 8.
+All eight are fixed; four were root causes and four were cascade failures from those four.
 
-| Migration | Stops at | Cause |
+| Migration | First-run failure | Fix |
 |---|---|---|
-| `032_w_rider_payouts_cod.sql` | line 131 | `rider_has_overdue_cod()` references `public.rider_cod_deposits`, which the same file creates at line 136. A SQL-language function body is validated at creation, so the file cannot apply to an empty database. |
-| `065_anon_write_lockdown.sql` | line 59 | `has_table_privilege('anon','public.users',…)` on a row of `information_schema.tables`; fails with `relation "public.users" does not exist`. |
-| `074_anon_execute_and_truncate_lockdown.sql` | line 153 | `MAINTAIN` privilege is PostgreSQL 17; this is 16.16, and Supabase runs 15/16. |
-| `075_service_only_maintenance_rpcs.sql` | line 104 | depends on `rider_has_overdue_cod`, which 032 never created. |
-| `083`, `086`, `087` | — | cascade from 032/084 (`rider_cod_deposits`, `shield_risk_decisions` missing). |
-| `084_shield_risk_engine.sql` | line 102 | `create index … where counts_until > now()` — a non-IMMUTABLE index predicate. Fails on any PostgreSQL version. |
+| `032_w_rider_payouts_cod.sql` | `rider_has_overdue_cod()` read `public.rider_cod_deposits`, which the same file created 5 lines later. A `LANGUAGE sql` body is resolved at creation, so the file could not apply to an empty database. | The function moved below the table, into section 4b. Object order in a database that already applied it does not change. |
+| `065_anon_write_lockdown.sql` | the `information_schema.tables` count called `has_table_privilege('anon', 'public.'||table_name, …)` and raised `relation "public.users" does not exist`. No such table exists: the planner inlines that view and evaluates the function before the schema filter. | counted from `pg_class` with the oid form, which cannot mis-resolve a name. |
+| `074_anon_execute_and_truncate_lockdown.sql` | `unrecognized privilege type "maintain"`. `MAINTAIN` is PostgreSQL 17+, and no statement after it ran — including the DEFAULT PRIVILEGES fix. | the privilege list is built from `server_version_num`, so one file works on 16 and 17. |
+| `084_shield_risk_engine.sql` | `functions in index predicate must be marked IMMUTABLE`: `where counts_until > now()`. Fails on every PostgreSQL version, 17 included. | the index is `(subject_type, subject_id, counts_until)` with no predicate. A time-relative predicate has no legal form, because the matching rows change without a write. |
+| `075`, `083`, `087` | needed `rider_has_overdue_cod` / `rider_cod_deposits` from 032. | resolved by 032. |
+| `086` | needed `shield_risk_decisions` from 084. | resolved by 084. |
+
+Re-applying the edited files to a database that already has them: 065, 074 and 084 succeed. 032 fails at its
+`verify_cod_deposit` definition (`cannot remove parameter defaults from existing function`), because 087
+later redefines that function without the default. That is pre-existing and does not affect a fresh build,
+where 032 runs before 087.
+
+A related defect was found while re-testing the harness: `drop database` could fail because of a leftover
+session, and the build then applied every migration on top of the previous build. That produced 11
+misleading "already exists" failures and hid the real result. `run.sh build` now terminates stragglers and
+stops with `FATAL: could not drop …` if the database cannot be recreated, so a dirty database can never look
+like a clean build.
 
 Note the partial-apply behaviour: most migrations do not wrap themselves in `BEGIN … COMMIT`, so a file that
-stops at line 131 leaves its first 130 lines applied. `032` left `ops_rider_payout_config` and
-`trg_rider_payout_stamp` behind but never created `rider_cod_deposits`. This is worth a separate fix
-(wrap each migration, or add a `check:migrations-fresh-apply` gate); it is out of scope for 088.
+stops mid-way leaves its earlier statements applied. Now that all 105 apply, this only matters for a future
+broken migration; a `check:migrations-fresh-apply` gate would catch it.
 
 **Tests that matter for 088 run on the resulting schema**, because 088 depends only on tables created
 before line 130 of 032. Real output (NOTICEs, verbatim):
