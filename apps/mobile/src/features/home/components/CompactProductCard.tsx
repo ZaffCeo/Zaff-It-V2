@@ -26,6 +26,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { BRAND_COLORS, SURFACE_CREAM, TOUCH_TARGETS, pickProductArt } from '@zaff-it/shared/tokens';
 import { formatPaise } from '@/store/useAppStore';
+import { freshImageFor } from '@/features/fresh/freshArt';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import type { ProductCardCartLine } from '@/features/home/components/ProductCard';
 import { styles } from '@/features/home/homeStyles';
@@ -51,6 +52,14 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
   const outOfStock = item.available_to_sell <= 0;
   const imageUrl =
     typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
+  /*
+   * Three sources, in order of authority: the seller's own upload, then the
+   * founder's catalogue photograph for that exact item, then the emoji. The
+   * photo is only consulted when there is no upload, so a merchant who shoots
+   * their own mango always wins — see `freshArt.ts` for why the local table is
+   * narrow enough to trust.
+   */
+  const freshImage = imageUrl ? null : freshImageFor(item.name);
   const discountPct =
     item.mrp_paise > item.selling_price_paise
       ? Math.round(((item.mrp_paise - item.selling_price_paise) / item.mrp_paise) * 100)
@@ -66,6 +75,15 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
         {imageUrl ? (
           <Image
             source={{ uri: imageUrl }}
+            style={styles.rowCardImage}
+            contentFit="contain"
+            cachePolicy="memory-disk"
+            transition={120}
+            accessibilityLabel={item.name}
+          />
+        ) : freshImage ? (
+          <Image
+            source={freshImage}
             style={styles.rowCardImage}
             contentFit="contain"
             cachePolicy="memory-disk"

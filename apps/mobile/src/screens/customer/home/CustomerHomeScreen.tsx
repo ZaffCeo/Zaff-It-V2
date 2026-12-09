@@ -27,6 +27,7 @@ import {
   PROMO_SLIDES,
   type CatalogueProduct,
 } from '@/features/home/homeData';
+import { buildFreshRail } from '@/features/fresh/freshRail';
 import { buildSearchSuggestions } from '@/features/home/searchSuggestions';
 /*
  * Grid chunking and the Ask Zaffy placement rule live in a pure module so they
@@ -213,6 +214,15 @@ export const CustomerHomeScreen: React.FC = () => {
       .filter((p): p is CatalogueProduct => p !== undefined && p.available_to_sell > 0)
       .slice(0, 8);
   }, [regularProductIds, products]);
+
+  /*
+   * The Zaff Fresh counter. Built from the same live `products` array every
+   * other row uses, so a price change or a sold-out listing is reflected on the
+   * next fetch with no extra state. `buildFreshRail` owns the "what counts as
+   * produce / one card per item / alternate fruit and veg" rules; see its
+   * header. `useMemo` keyed on `products` alone because that is its only input.
+   */
+  const freshRail = useMemo(() => buildFreshRail(products), [products]);
 
   // SearchBar dataset — pure builder in features/home/searchSuggestions.ts so the
   // category list cannot drift from the grid again.
@@ -550,12 +560,16 @@ export const CustomerHomeScreen: React.FC = () => {
     icon: keyof typeof Ionicons.glyphMap,
     items: CatalogueProduct[],
     badge?: string,
+    extra?: { subtitle?: string; onSeeAll?: () => void; seeAllLabel?: string },
   ) => (
     <ThemedRow
       title={title}
       icon={icon}
       items={items}
       badge={badge}
+      subtitle={extra?.subtitle}
+      onSeeAll={extra?.onSeeAll}
+      seeAllLabel={extra?.seeAllLabel}
       cartLine={cartLine}
       onAdd={handleAddItem}
       onChangeQuantity={updateItemQuantity}
@@ -592,6 +606,7 @@ export const CustomerHomeScreen: React.FC = () => {
       selectedCategory={selectedCategory}
       selectedWelcomeCode={selectedWelcomeCode}
       regularProducts={regularProducts}
+      freshRail={freshRail}
       nearbyStores={nearbyStores}
       promoIndex={promoIndex}
       formatPaise={formatPaise}

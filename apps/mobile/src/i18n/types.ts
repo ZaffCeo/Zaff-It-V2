@@ -273,6 +273,7 @@ export interface TranslationDictionary {
   homeUsualsTitle: string;
   homeUsualsBadge: string;
   homeZaffFreshTitle: string;
+  homeZaffFreshSubtitle: string;
   homeDirectSupplyBadge: string;
   homeMandiTitle: string;
   homeDirectHarvestBadge: string;
@@ -283,8 +284,6 @@ export interface TranslationDictionary {
   homeStoresNearYou: string;
   homeMoreServices: string;
   homeTrendingNow: string;
-  homeRequestProduct: string;
-  homeBulkConciergeBody: string;
   homeGodownCatalogueToast: string;
   homeMedicineTitle: string;
   homeMedicineNote: string;
@@ -659,6 +658,7 @@ export interface TranslationDictionary {
 
   homeShopByCategory: string;
   homeExploreAll: string;
+  homeSeeAll: string;
   homePhotoOrList: string;
   homeParchiIntro: string;
   homeParchiOcrNote: string;
@@ -671,15 +671,12 @@ export interface TranslationDictionary {
   homeStoresListedAbove: string;
 
   // ── Home feed: concierge, parchi tabs ──
-  homeFreshGodownBody: string;
-  homeConciergeTitle: string;
   homeParchiInputHint: string;
   homeParchiTabText: string;
   homeParchiTabPhoto: string;
   homeSingleStoreNote: string;
 
   // ── Home: basket switch, Zaffy copy ──
-  homeSeeAll: string;
   homeReplaceBasketTitle: string;
   homeReplaceBasketBody: string;
   homeReplaceBasketCancel: string;
@@ -776,6 +773,62 @@ export interface TranslationDictionary {
   exploreNoResults: string;
   exploreNoResultsSub: string;
   exploreBrowseAll: string;
+  exploreHeaderSub: string;
+  exploreSearchHint: string;
+  exploreFeaturedSection: string;
+  exploreFeaturedTitle: string;
+  exploreDoorMoveTitle: string;
+  exploreDoorMoveBody: string;
+  exploreEverydayTitle: string;
+  exploreEverydaySub: string;
+  exploreEverydayMove: string;
+  exploreEverydayMore: string;
+  exploreAroundSection: string;
+  exploreAroundSub: string;
+  exploreAroundBody: string;
+  exploreAroundEmpty: string;
+  exploreOpenNow: string;
+  exploreClosedNow: string;
+  exploreViewShop: string;
+  exploreCategoryTitle: string;
+  exploreCategorySub: string;
+  exploreCatRepairs: string;
+  exploreCatMobility: string;
+  exploreCatHealth: string;
+  exploreCatShops: string;
+  exploreCatLearning: string;
+  exploreCatPersonalCare: string;
+  exploreCatHomeCare: string;
+  exploreExclusivesTitle: string;
+  exploreExclusivesSub: string;
+  exploreExclusiveFestival: string;
+  exploreExclusiveFestivalBody: string;
+  exploreExclusiveCombos: string;
+  exploreExclusiveCombosBody: string;
+  exploreExclusiveLocal: string;
+  exploreExclusiveLocalBody: string;
+  exploreExploreCollection: string;
+  exploreExploreCombos: string;
+  exploreExploreLocal: string;
+  exploreRewardsTitle: string;
+  exploreRewardsSub: string;
+  exploreRewardsCoinBody: string;
+  exploreRewardsInviteTitle: string;
+  exploreRewardsInviteBody: string;
+  exploreRewardsPicksTitle: string;
+  exploreRewardsPicksBody: string;
+  exploreRewardsFeedbackTitle: string;
+  exploreRewardsFeedbackBody: string;
+  exploreGrowTitle: string;
+  exploreGrowSub: string;
+  exploreGrowSellerTitle: string;
+  exploreGrowSellerBody: string;
+  exploreGrowRiderTitle: string;
+  exploreGrowRiderBody: string;
+  exploreGrowPartnerTitle: string;
+  exploreGrowPartnerBody: string;
+  exploreEcosystemTitle: string;
+  exploreEcosystemSub: string;
   feedEndCta: string;
   /* A2 — search paging. `{n}` is substituted by the caller, not by the engine. */
   searchAllStores: string;

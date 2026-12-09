@@ -8,10 +8,10 @@
  * someone rewrites the list.
  */
 import React from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
-import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SURFACE_CREAM, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import type { CartFlight } from '@/core/cart/useCartFlight';
 import type { TranslationDictionary } from '@/i18n';
@@ -92,6 +92,23 @@ export interface ThemedRowProps {
    */
   emptyLabel: string;
   surface?: typeof SURFACE_CREAM;
+  /**
+   * A second line under the title — the promise the rail is making.
+   *
+   * Optional and unused by most rows: a title is enough for "Steal Deals", but
+   * Zaff Fresh has to say *why* it is fresh ("Fresh From Mandi, daily
+   * Delivery.") or the green card above it reads as decoration.
+   */
+  subtitle?: string;
+  /**
+   * Adds a "See all" button to the header, which opens `onSeeAll`.
+   *
+   * Omitted for rows that are a taste rather than a slice — "Your Usuals" has no
+   * complete list to open, so it gets no button. The label comes from the
+   * dictionary (`t.homeSeeAll`), never from a literal here.
+   */
+  onSeeAll?: () => void;
+  seeAllLabel?: string;
 }
 
 /** Horizontal themed row: title + icon + optional badge + scrolling cards. */
@@ -106,6 +123,9 @@ export const ThemedRow: React.FC<ThemedRowProps> = ({
   onOpenDetail,
   emptyLabel,
   surface = SURFACE_CREAM,
+  subtitle,
+  onSeeAll,
+  seeAllLabel,
 }) => (
   <View style={styles.rowSection}>
     <View style={styles.sectionHeaderRow}>
@@ -113,12 +133,31 @@ export const ThemedRow: React.FC<ThemedRowProps> = ({
         <Ionicons name={icon} size={16} color={BRAND_COLORS.goldenYellowPressed} />
         <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>{title}</Text>
       </View>
-      {badge ? (
+      {/*
+        Badge and See-all share the right-hand slot. When both exist the button
+        wins: a badge states a fact, a button is the thing the customer can act
+        on, and the fresh row already repeats the fact in its subtitle.
+      */}
+      {onSeeAll && seeAllLabel ? (
+        <Pressable
+          onPress={onSeeAll}
+          accessibilityRole="button"
+          accessibilityLabel={seeAllLabel}
+          style={styles.seeAllBtn}
+          hitSlop={TOUCH_TARGETS.hitSlopDefault}
+        >
+          <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>{seeAllLabel}</Text>
+          <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
+        </Pressable>
+      ) : badge ? (
         <View style={styles.rowBadge}>
           <Text style={styles.rowBadgeText}>{badge}</Text>
         </View>
       ) : null}
     </View>
+    {subtitle ? (
+      <Text style={[styles.rowSubtitle, { color: surface.textMuted }]}>{subtitle}</Text>
+    ) : null}
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}

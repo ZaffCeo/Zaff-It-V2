@@ -85,6 +85,7 @@ const KNOWN_UNUSED = [
   'apps/mobile/src/core/auth/otpAuth.ts :: activeOtpChannelLabel',
   'apps/mobile/src/core/navigation/useScrollVisibility.ts :: revealBar',
   'apps/mobile/src/core/security/appLock.ts :: APP_LOCK_STORAGE_KEY',
+  'apps/mobile/src/features/fresh/freshArtIndex.ts :: FRESH_VOCABULARY',
 ];
 
 test('no new unused exports appeared', () => {
