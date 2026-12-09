@@ -136,7 +136,6 @@ const BuyAgainPill: React.FC<{
             contentFit="contain"
             cachePolicy="memory-disk"
             transition={120}
-            accessibilityLabel={item.name}
           />
         ) : catalogueArt ? (
           <Image
@@ -145,12 +144,9 @@ const BuyAgainPill: React.FC<{
             contentFit="contain"
             cachePolicy="memory-disk"
             transition={120}
-            accessibilityLabel={item.name}
           />
         ) : (
-          <Text style={styles.artEmoji} accessibilityLabel={item.name}>
-            {pickProductArt(item.name)}
-          </Text>
+          <Text style={styles.artEmoji}>{pickProductArt(item.name)}</Text>
         )}
       </Pressable>
 
