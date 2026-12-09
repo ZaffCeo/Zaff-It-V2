@@ -347,7 +347,7 @@ export const CustomerHomeScreen: React.FC = () => {
 
   useEffect(() => {
     loadCatalogue();
-  }, [loadCatalogue, bumpRefreshKey]);
+  }, [loadCatalogue]);
 
   /*
    * Is the customer looking at a filtered view? Decides which empty state to
