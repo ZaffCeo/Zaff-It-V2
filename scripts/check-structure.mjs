@@ -145,7 +145,7 @@ const SCREEN_LINE_BUDGET = {
   // inside the reclaimed room. round 61: 790 -> 824, Prettier re-wrap.
   'screens/customer/discovery/UniversalSearchScreen.tsx': 824,
   // extracted in pass 2: three modals moved out of this screen (1379 -> 829)
-  'screens/customer/orders/OrdersAndSupportScreen.tsx': 829,
+  'screens/customer/orders/OrdersAndSupportScreen.tsx': 760, // paging extracted to useOrderPaging/PagingFooter; card to OrderCard
 };
 const OVER_BUDGET_SLACK = 0; // any growth fails
 for (const [relPath, budget] of Object.entries(SCREEN_LINE_BUDGET)) {
@@ -437,7 +437,7 @@ const I18N_BUDGET = {
   'screens/customer/merchant/MerchantRegistrationScreen.tsx': 2,
   'screens/customer/orders/InvoiceModal.tsx': 8,
   'screens/customer/orders/OrderTrackingScreen.tsx': 9,
-  'screens/customer/orders/OrdersAndSupportScreen.tsx': 7,
+  'screens/customer/orders/OrdersAndSupportScreen.tsx': 3, // card copy moved to OrderCard.tsx, which carries the rest
   'screens/customer/orders/RequestItScreen.tsx': 6, // R60: the backend-named offline string became OFFLINE_MESSAGE, which is translated once for the whole app
   'screens/customer/orders/ReturnRequestModal.tsx': 4,
   'screens/customer/orders/SupportTicketModal.tsx': 9,
@@ -459,10 +459,17 @@ const I18N_BUDGET = {
   'features/home/homeData.ts': 4,
   'screens/customer/account/ZaffIdCard.tsx': 0, // pass 32: status pills + copy now translated
   'screens/customer/account/walletRewards.ts': 11,
-  // Extracted from WalletScreen, which is itself at 11 (walletRewards) + 0 -- the
+  // Extracted from WalletScreen, which is itself at 11 (walletRewards) — the
   // passbook copy has always been English-literal; extracting it did not add debt,
   // it moved it somewhere it can be counted. Translating the wallet is one pass.
-  'screens/customer/account/PassbookList.tsx': 1,
+  // Budget 2: the empty-state copy plus the retry label (an a11y label, which the
+  // audit only counts, not renders).
+  'screens/customer/account/PassbookList.tsx': 2,
+  // Two sentences at the end of a list. The paging footer is the next thing to
+  // translate with the orders screen it belongs to (currently 7 there).
+  'screens/customer/orders/PagingFooter.tsx': 2,
+  'screens/customer/orders/orderStatus.ts': 1, // status pill labels (DELIVERED/CANCELLED) — read as badges, Hinglish keeps them
+  'screens/customer/orders/OrderCard.tsx': 3, // item/payment/return labels; the order card's dictionary pass is with the screen's
 };
 try {
   const audit = JSON.parse(

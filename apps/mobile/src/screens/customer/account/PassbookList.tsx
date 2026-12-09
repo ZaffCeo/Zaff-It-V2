@@ -72,7 +72,11 @@ export const PassbookList: React.FC<PassbookListProps> = ({
    */
   if (state === 'error') {
     return (
-      <PressableScale onPress={onRetry} accessibilityRole="button">
+      <PressableScale
+        onPress={onRetry}
+        accessibilityRole="button"
+        accessibilityLabel="Retry loading your Z-Coin passbook"
+      >
         <EmptyState
           icon="cloud-offline-outline"
           title="Could not load your passbook"

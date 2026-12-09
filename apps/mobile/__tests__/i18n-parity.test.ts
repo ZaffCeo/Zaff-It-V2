@@ -100,6 +100,25 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'zaffyScreenRequestIt', // "Request-It" is the product feature name, said as-is in Hinglish
   'tierKwick', // brand name of the tier
   'tierSameDay', // brand name of the tier
+  /*
+   * Zaff Move and its vehicle types.
+   *
+   * "Tempo", "tractor trolley", "pickup" and "marble gang saw" are the words this
+   * town uses for these things — they are not English loanwords to be translated,
+   * they are the local names. Same for the trades: a plumber in Makrana says he is
+   * a plumber.
+   */
+  'exploreMoveTitle',
+  'exploreMoveTempo',
+  'exploreMoveTrolley',
+  'exploreMovePickup',
+  'exploreMoveMarble',
+  'exploreServicesPlumber',
+  'exploreServicesElectrician',
+  'exploreServicesTutor',
+  'exploreDoorFreshTitle', // "Zaff Fresh" is a brand name
+  'explorePrintTitle', // "Print & Xerox" — the shop's own signage
+  'exploreEcoTitle', // "Eco return" is a programme name
   'navHome', // dock nouns Hinglish keeps
   'navOrders',
   'catPharmacy', // "Zaff Pharmacy" — brand

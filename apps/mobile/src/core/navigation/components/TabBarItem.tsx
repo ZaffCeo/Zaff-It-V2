@@ -119,6 +119,41 @@ export function TabBarItem({
   const previousBadge = useRef(badgeCount);
 
   /* Active-state transition: opaque glow + slight lift. */
+  /*
+   * Breathing loop for the selected capsule.
+   *
+   * Only runs while focused, and only when the OS has not asked for reduced
+   * motion. `Animated.loop` with `resetBeforeIteration: false` lets the value walk
+   * 1 → 1.04 → 1 instead of snapping back, which is the difference between a
+   * breath and a blink.
+   */
+  const breath = useAnimatedValue(1);
+  useEffect(() => {
+    if (!focused || reduceMotion) {
+      breath.setValue(1);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(breath, {
+          toValue: 1.04,
+          duration: 2400,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(breath, {
+          toValue: 1,
+          duration: 2400,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+      { iterations: -1, resetBeforeIteration: false },
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [breath, focused, reduceMotion]);
+
   useEffect(() => {
     if (reduceMotion) {
       active.setValue(focused ? 1 : 0);
@@ -176,6 +211,21 @@ export function TabBarItem({
   const glowOpacity = active.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
   const glowScale = active.interpolate({ inputRange: [0, 1], outputRange: [0.82, 1] });
 
+  /*
+   * The selected icon rises 2dp, and the capsule behind it breathes.
+   *
+   * The rise is what makes the tab read as *selected* rather than merely tinted —
+   * a colour change alone is easy to miss at a glance on a warm cream bar, and the
+   * reference does the same lift. The two `useNativeDriver: true` values below add
+   * no JS work per frame.
+   *
+   * The breath is deliberately slow (2.4s each way) and shallow (4% scale). A
+   * faster pulse reads as an alert asking to be tapped; this is meant to be a
+   * quiet sign of life that a focused customer never notices and a glancing one
+   * does. It stops the moment the tab is not focused — see `breath` below.
+   */
+  const lift = active.interpolate({ inputRange: [0, 1], outputRange: [0, -2] });
+
   const iconSize = compact ? 19 : 21;
   const labelSize = compact ? 9 : 10;
 
@@ -221,14 +271,19 @@ export function TabBarItem({
         <View style={styles.iconStack}>
           <Animated.View
             pointerEvents="none"
-            style={[styles.capsule, { opacity: glowOpacity, transform: [{ scale: glowScale }] }]}
+            style={[
+              styles.capsule,
+              { opacity: glowOpacity, transform: [{ scale: Animated.multiply(glowScale, breath) }] },
+            ]}
           />
 
-          <Ionicons
-            name={focused ? visual.iconActive : visual.icon}
-            size={iconSize}
-            color={color}
-          />
+          <Animated.View style={{ transform: [{ translateY: lift }] }}>
+            <Ionicons
+              name={focused ? visual.iconActive : visual.icon}
+              size={iconSize}
+              color={color}
+            />
+          </Animated.View>
 
           {badgeText ? (
             <Animated.View

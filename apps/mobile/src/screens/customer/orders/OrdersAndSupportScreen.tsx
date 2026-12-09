@@ -17,9 +17,13 @@ import { useSupportTicket } from '@/features/customer/hooks/useSupportTicket';
 import { useOrderLifecycle } from '@/features/customer/hooks/useOrderLifecycle';
 import type { BillCustomer } from './invoiceBill';
 import type { OrderStatus } from '@zaff-it/shared/types';
-import { formatPaise, useAppStore } from '@/store/useAppStore';
+import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { nextPageRequest } from '@/shared/data/keysetPaging';
+import { useOrderPaging } from './useOrderPaging';
+import { PagingFooter } from './PagingFooter';
+import { OrderCard } from './OrderCard';
 import {
   EmptyState,
   ErrorRetryBanner,
@@ -40,7 +44,7 @@ interface OrderItemSummary {
   line_total_paise: number;
 }
 
-interface OrderRecord {
+export interface OrderRecord {
   id: string;
   order_number: string;
   store_id?: string | null;
@@ -62,48 +66,6 @@ interface OrderRecord {
   items: OrderItemSummary[];
 }
 
-const RETURN_WINDOW_MS = 48 * 60 * 60 * 1000;
-
-function getStatusPillStyle(status: OrderStatus): {
-  label: string;
-  bg: string;
-  fg: string;
-} {
-  switch (status) {
-    case 'delivered':
-      return {
-        label: 'DELIVERED',
-        bg: STATUS_COLORS.successBgLight,
-        fg: STATUS_COLORS.successTextLight,
-      };
-    case 'cancelled':
-      return {
-        label: 'CANCELLED',
-        bg: STATUS_COLORS.errorBgLight,
-        fg: STATUS_COLORS.errorTextLight,
-      };
-    case 'refund_pending':
-    case 'refunded':
-      return {
-        label: status === 'refunded' ? 'REFUNDED' : 'REFUND PENDING',
-        bg: STATUS_COLORS.infoBgLight,
-        fg: STATUS_COLORS.infoTextLight,
-      };
-    case 'out_for_delivery':
-    case 'picked_up':
-      return {
-        label: 'ON THE WAY',
-        bg: STATUS_COLORS.successBgLight,
-        fg: STATUS_COLORS.successTextLight,
-      };
-    default:
-      return {
-        label: status.replace(/_/g, ' ').toUpperCase(),
-        bg: STATUS_COLORS.warningBgLight,
-        fg: STATUS_COLORS.warningTextLight,
-      };
-  }
-}
 
 function canCancelOrder(status: OrderStatus): boolean {
   return (
@@ -118,6 +80,106 @@ function canCancelOrder(status: OrderStatus): boolean {
 function canRequestRefund(status: OrderStatus): boolean {
   return status === 'delivered' || status === 'cancelled';
 }
+
+/**
+ * The columns this screen reads from `orders`.
+ *
+ * Declared rather than inferred from the query, because Supabase's builder returns
+ * a very wide conditional type for a nested `select` and inferring it here made
+ * the mapper's own body unreadable in errors. The field names mirror the select
+ * string; a column added there but not here is a compile error in one place.
+ */
+interface OrderRow {
+  id: string;
+  store_id: string | null;
+  order_number: string;
+  status: string;
+  payment_method: string;
+  subtotal_paise: number;
+  delivery_fee_paise: number;
+  handling_fee_paise: number;
+  discount_paise: number;
+  tax_paise: number;
+  total_paise: number;
+  created_at: string;
+  delivered_at: string | null;
+  stores: unknown;
+  order_items: unknown;
+}
+
+/**
+ * One `orders` row, in the shape this screen renders.
+ *
+ * Lifted out of the fetch so the first page and every later page go through the
+ * same conversion. Two inline copies would drift: the second one is always the one
+ * somebody forgets to update when a column is added, and the symptom is a field
+ * that is right on page one and missing on page two.
+ */
+function mapOrderRow(row: OrderRow): OrderRecord {
+  const storeObj = row.stores as unknown as {
+    name?: string;
+    address_line1?: string | null;
+    city?: string | null;
+    pincode?: string | null;
+  } | null;
+  const addrParts = [
+    storeObj?.address_line1 ?? null,
+    storeObj?.city ?? null,
+    storeObj?.pincode ?? null,
+  ].filter((x): x is string => typeof x === 'string' && x.length > 0);
+  return {
+    store_address: addrParts.length > 0 ? addrParts.join(', ') : null,
+    id: String(row.id),
+    store_id: typeof row.store_id === 'string' ? row.store_id : null,
+    order_number: String(row.order_number),
+    store_name: storeObj?.name ?? 'Makrana Store',
+    status: row.status as OrderStatus,
+    payment_method: row.payment_method as 'razorpay' | 'cod',
+    subtotal_paise: Math.trunc(row.subtotal_paise ?? 0),
+    delivery_fee_paise: Math.trunc(row.delivery_fee_paise ?? 0),
+    handling_fee_paise: Math.trunc(row.handling_fee_paise ?? 0),
+    discount_paise: Math.trunc(row.discount_paise ?? 0),
+    tax_paise: Math.trunc(row.tax_paise ?? 0),
+    total_paise: Math.trunc(row.total_paise ?? 0),
+    created_at: String(row.created_at),
+    delivered_at:
+      row.delivered_at !== null && row.delivered_at !== undefined
+        ? String(row.delivered_at)
+        : null,
+    items: Array.isArray(row.order_items) ? (row.order_items as OrderItemSummary[]) : [],
+  };
+}
+
+/** The columns both page queries select. Kept in one place so they cannot drift. */
+const ORDERS_SELECT = `
+          id,
+          order_number,
+          store_id,
+          status,
+          payment_method,
+          subtotal_paise,
+          delivery_fee_paise,
+          handling_fee_paise,
+          discount_paise,
+          tax_paise,
+          total_paise,
+          created_at,
+          delivered_at,
+          stores:store_id ( name, address_line1, city, pincode ),
+          order_items (
+            id,
+            product_id,
+            product_name_snapshot,
+            unit_label_snapshot,
+            qty,
+            mrp_paise,
+            unit_price_paise,
+            line_total_paise
+          )
+        `;
+
+/** Rows per page. 25 was the old hard cap; it is now the page size. */
+const ORDERS_PAGE_SIZE = 25;
 
 export const OrdersAndSupportScreen: React.FC = () => {
   const navigation = useNavigation();
@@ -139,6 +201,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
 
   const [orders, setOrders] = useState<OrderRecord[]>([]);
+
   const [loading, setLoading] = useState(true);
   /**
    * Two failures, two channels — see `useScreenLoad` for the reasoning.
@@ -153,6 +216,26 @@ export const OrdersAndSupportScreen: React.FC = () => {
    */
   const [loadErrorMsg, setLoadErrorMsg] = useState<string | null>(null);
   const [actionErrorMsg, setActionErrorMsg] = useState<string | null>(null);
+
+  /*
+   * Paging lives in `useOrderPaging` — the cursor, the exhausted flag and the
+   * in-flight guard are correct in exactly one place or they are not correct, and
+   * two of the three are invisible until someone scrolls fast.
+   */
+  const paging = useOrderPaging<OrderRow, OrderRecord>({
+    select: ORDERS_SELECT,
+    userId,
+    pageSize: ORDERS_PAGE_SIZE,
+    mapRow: mapOrderRow,
+    onError: setActionErrorMsg,
+  });
+  /*
+   * Destructured because `paging` is a fresh object every render: depending on it
+   * in a `useCallback` would rebuild `loadOrders` on every keystroke elsewhere on
+   * the screen and re-fetch the whole first page. `reset` is the only member these
+   * callbacks need, and the hook memoises it.
+   */
+  const resetPaging = paging.reset;
   const setErrorMsg = setActionErrorMsg;
   // Session phone first (instant, offline-safe); profile fetch only refines it.
   const [billCustomer, setBillCustomer] = useState<BillCustomer>(() => ({
@@ -190,34 +273,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
     try {
       const { data, error } = await supabase
         .from('orders')
-        .select(
-          `
-          id,
-          order_number,
-          store_id,
-          status,
-          payment_method,
-          subtotal_paise,
-          delivery_fee_paise,
-          handling_fee_paise,
-          discount_paise,
-          tax_paise,
-          total_paise,
-          created_at,
-          delivered_at,
-          stores:store_id ( name, address_line1, city, pincode ),
-          order_items (
-            id,
-            product_id,
-            product_name_snapshot,
-            unit_label_snapshot,
-            qty,
-            mrp_paise,
-            unit_price_paise,
-            line_total_paise
-          )
-        `,
-        )
+        .select(ORDERS_SELECT)
         // AUDIT B3: demo/dev ids must never reach uuid-filtered queries —
         // an impossible uuid returns an empty (honest) result set instead of
         // a 400 invalid-input error.
@@ -228,48 +284,30 @@ export const OrdersAndSupportScreen: React.FC = () => {
             : '00000000-0000-0000-0000-000000000000',
         )
         .order('created_at', { ascending: false })
-        .limit(25);
+        /*
+         * Ordered by time, then by id, so the keyset cursor below is a total order.
+         * Without the second key two orders created in the same millisecond have no
+         * defined order and `lt(created_at)` can drop whichever sits on a boundary.
+         */
+        .order('id', { ascending: false })
+        // One extra row: its presence is how `readPage` knows there is another page
+        // without paying for a `count: 'exact'` on every request.
+        .limit(nextPageRequest(0, null, ORDERS_PAGE_SIZE, false).fetchLimit);
 
       if (error) {
         setLoadErrorMsg(error.message);
         // No fabricated rows on failure — the banner already says what broke.
         setOrders([]);
       } else if (data && data.length > 0) {
-        const mapped: OrderRecord[] = data.map((row) => {
-          const storeObj = row.stores as unknown as {
-            name?: string;
-            address_line1?: string | null;
-            city?: string | null;
-            pincode?: string | null;
-          } | null;
-          const addrParts = [
-            storeObj?.address_line1 ?? null,
-            storeObj?.city ?? null,
-            storeObj?.pincode ?? null,
-          ].filter((x): x is string => typeof x === 'string' && x.length > 0);
-          return {
-            store_address: addrParts.length > 0 ? addrParts.join(', ') : null,
-            id: String(row.id),
-            store_id: typeof row.store_id === 'string' ? row.store_id : null,
-            order_number: String(row.order_number),
-            store_name: storeObj?.name ?? 'Makrana Store',
-            status: row.status as OrderStatus,
-            payment_method: row.payment_method as 'razorpay' | 'cod',
-            subtotal_paise: Math.trunc(row.subtotal_paise ?? 0),
-            delivery_fee_paise: Math.trunc(row.delivery_fee_paise ?? 0),
-            handling_fee_paise: Math.trunc(row.handling_fee_paise ?? 0),
-            discount_paise: Math.trunc(row.discount_paise ?? 0),
-            tax_paise: Math.trunc(row.tax_paise ?? 0),
-            total_paise: Math.trunc(row.total_paise ?? 0),
-            created_at: String(row.created_at),
-            delivered_at:
-              row.delivered_at !== null && row.delivered_at !== undefined
-                ? String(row.delivered_at)
-                : null,
-            items: Array.isArray(row.order_items) ? (row.order_items as OrderItemSummary[]) : [],
-          };
-        });
+        // One mapper for both pages — see `mapOrderRow`.
+        const mapped: OrderRecord[] = (data as unknown[]).map((r) => mapOrderRow(r as OrderRow));
         setOrders(mapped);
+        /*
+         * A fresh load is a new list. Resetting here — and not on every render — is
+         * what makes pull-to-refresh safe: without it, refreshing after paging would
+         * keep an old cursor and append page four of the previous list.
+         */
+        resetPaging(mapped);
 
         // Invoice slip enrichment (wave 6): payment ref + customer block.
         // Fire-and-forget — invoice works without these, they only decorate it.
@@ -368,7 +406,25 @@ export const OrdersAndSupportScreen: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [userId]);
+  }, [resetPaging, userId]);
+
+  /*
+   * The screen's half of paging: ask the hook, then append.
+   *
+   * The dedupe is here rather than in the hook because only the screen knows what
+   * is already rendered. React keys on `id`, so a duplicate page would surface as a
+   * duplicate-key warning in production rather than as a visible bug — worth one
+   * `Set` to close.
+   */
+  const loadMoreFromHook = paging.loadMore;
+  const loadMore = useCallback(async () => {
+    const page = await loadMoreFromHook();
+    if (page === null || page.length === 0) return;
+    setOrders((prev) => {
+      const seen = new Set(prev.map((o) => o.id));
+      return [...prev, ...page.filter((o) => !seen.has(o.id))];
+    });
+  }, [loadMoreFromHook]);
 
   useEffect(() => {
     loadOrders();
@@ -504,7 +560,19 @@ export const OrdersAndSupportScreen: React.FC = () => {
 
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomBarHeight }]}
-        onScroll={onScrollChrome}
+        onScroll={(e) => {
+          // Existing chrome hide/show behaviour runs first and unchanged.
+          onScrollChrome(e);
+          /*
+           * End-reach. `onEndReached` is a FlatList prop and this list is a
+           * ScrollView, so the distance is measured directly — with 400px of
+           * runway, so the next page is usually already in hand by the time the
+           * customer reaches the bottom rather than appearing after it.
+           */
+          const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+          const distanceFromEnd = contentSize.height - (contentOffset.y + layoutMeasurement.height);
+          if (distanceFromEnd < 400) void loadMore();
+        }}
         scrollEventThrottle={16}
       >
         {statusNotice !== null ? (
@@ -563,179 +631,29 @@ export const OrdersAndSupportScreen: React.FC = () => {
             mode="light"
           />
         ) : (
-          orders.map((order) => {
-            const pill = getStatusPillStyle(order.status);
-            return (
-              <View
-                key={order.id}
-                style={[
-                  styles.card,
-                  { backgroundColor: surface.surface1, borderColor: surface.border },
-                ]}
-              >
-                <View style={styles.orderTopRow}>
-                  <View style={styles.orderTitleWrap}>
-                    <Text style={[styles.orderNum, { color: surface.textPrimary }]}>
-                      {order.order_number}
-                    </Text>
-                    <Text style={[styles.storeName, { color: surface.textMuted }]}>
-                      {order.store_name}
-                    </Text>
-                  </View>
-                  <View style={[styles.statusPill, { backgroundColor: pill.bg }]}>
-                    <Text style={[styles.statusPillText, { color: pill.fg }]}>{pill.label}</Text>
-                  </View>
-                </View>
-
-                <Text style={[styles.orderMeta, { color: surface.textSecondary }]}>
-                  {order.items.length} item(s) •{' '}
-                  {order.payment_method === 'cod' ? 'Cash on Delivery' : 'Paid online'} •{' '}
-                  {formatPaise(order.total_paise)}
-                </Text>
-
-                {reorderNotice !== null && reorderNotice.orderId === order.id ? (
-                  <Text
-                    style={[
-                      styles.orderMeta,
-                      {
-                        color: reorderNotice.ok ? STATUS_COLORS.success : STATUS_COLORS.warning,
-                      },
-                    ]}
-                  >
-                    {reorderNotice.text}
-                  </Text>
-                ) : null}
-
-                <View style={styles.actionRow}>
-                  <Pressable
-                    onPress={() => handleReorderOrder(order)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Order again from ${order.order_number}`}
-                    style={[
-                      styles.secondaryBtn,
-                      {
-                        backgroundColor: BRAND_COLORS.goldenYellow,
-                        borderColor: BRAND_COLORS.goldenYellow,
-                      },
-                    ]}
-                  >
-                    <Ionicons name="repeat" size={16} color={BRAND_COLORS.charcoalBlack} />
-                    <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.charcoalBlack }]}>
-                      Order again
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    onPress={() => setSelectedOrder(order)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`View invoice for ${order.order_number}`}
-                    style={[
-                      styles.secondaryBtn,
-                      {
-                        backgroundColor: surface.surface2,
-                        borderColor: surface.borderStrong,
-                      },
-                    ]}
-                  >
-                    <Ionicons name="document-text-outline" size={16} color={surface.textPrimary} />
-                    <Text style={[styles.secondaryBtnText, { color: surface.textPrimary }]}>
-                      Invoice
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    onPress={() => openSupportForOrder(order.id)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Get help for ${order.order_number}`}
-                    style={[
-                      styles.secondaryBtn,
-                      {
-                        backgroundColor: surface.surface2,
-                        borderColor: surface.borderStrong,
-                      },
-                    ]}
-                  >
-                    <Ionicons
-                      name="chatbubble-ellipses-outline"
-                      size={16}
-                      color={surface.textPrimary}
-                    />
-                    <Text style={[styles.secondaryBtnText, { color: surface.textPrimary }]}>
-                      Support
-                    </Text>
-                  </Pressable>
-
-                  {order.status === 'delivered' && returnsUnavailable ? (
-                    <View
-                      style={[
-                        styles.secondaryBtn,
-                        {
-                          backgroundColor: surface.surface2,
-                          borderColor: surface.borderStrong,
-                        },
-                      ]}
-                      accessibilityLabel="Return status unavailable"
-                    >
-                      <Ionicons name="cloud-offline-outline" size={16} color={surface.textMuted} />
-                      <Text style={[styles.secondaryBtnText, { color: surface.textMuted }]}>
-                        Return state?
-                      </Text>
-                    </View>
-                  ) : (order.status === 'delivered' || order.status === 'refunded') &&
-                    openReturns[order.id] ? (
-                    <View
-                      style={[
-                        styles.secondaryBtn,
-                        {
-                          backgroundColor: 'rgba(255,199,3,0.14)',
-                          borderColor: BRAND_COLORS.goldenYellow,
-                        },
-                      ]}
-                      accessibilityLabel={`Return ${openReturns[order.id].status} for ${order.order_number}`}
-                    >
-                      <Ionicons
-                        name="return-down-back"
-                        size={16}
-                        color={BRAND_COLORS.goldInkDeep}
-                      />
-                      <Text
-                        style={[styles.secondaryBtnText, { color: BRAND_COLORS.goldPressedText }]}
-                      >
-                        RETURN: {openReturns[order.id].status.toUpperCase()}
-                      </Text>
-                    </View>
-                  ) : order.status === 'delivered' &&
-                    order.delivered_at !== null &&
-                    Date.now() - new Date(order.delivered_at).getTime() < RETURN_WINDOW_MS ? (
-                    <Pressable
-                      onPress={() => openReturnForOrder(order)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Request return for ${order.order_number}`}
-                      style={[
-                        styles.secondaryBtn,
-                        {
-                          backgroundColor: 'rgba(255,199,3,0.10)',
-                          borderColor: BRAND_COLORS.goldenYellow,
-                        },
-                      ]}
-                    >
-                      <Ionicons
-                        name="return-down-back"
-                        size={16}
-                        color={BRAND_COLORS.goldInkDeep}
-                      />
-                      <Text
-                        style={[styles.secondaryBtnText, { color: BRAND_COLORS.goldPressedText }]}
-                      >
-                        Return
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-              </View>
-            );
-          })
+          orders.map((order) => (
+            <OrderCard
+              key={order.id}
+              order={order}
+              reorderNotice={reorderNotice}
+              openReturn={openReturns[order.id] ?? null}
+              returnsUnavailable={returnsUnavailable && openReturns[order.id] === undefined}
+              onInvoice={() => setSelectedOrder(order)}
+              onReorder={() => handleReorderOrder(order)}
+              onSupport={() => openSupportForOrder(order.id)}
+              onReturn={() => openReturnForOrder(order)}
+            />
+          ))
         )}
+
+        {/* Paging status: spinner / retry / "that's everything". See the component. */}
+        <PagingFooter
+          loading={paging.loadingMore}
+          failed={paging.failed}
+          exhausted={paging.exhausted}
+          hasRows={orders.length > 0}
+          onRetry={() => void loadMore()}
+        />
       </ScrollView>
 
       <SupportTicketModal state={supportTicket} />

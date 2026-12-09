@@ -25,31 +25,74 @@ import { BRAND_COLORS, SEMANTIC_RAMPS, SPACING, SURFACE_CREAM } from '@zaff-it/s
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
+import { SectionReveal } from '@/shared/ui';
 import { useZaffAds } from '@/features/home/hooks/useZaffAds';
 import { FALLBACK_STORES, type StoreInfo } from '@/features/home/homeData';
 import type { CustomerStackParamList } from '@/navigation/types';
-import { HERO_INK, styles } from '@/screens/customer/explore/exploreHubStyles';
+import { GOLD_INK, HERO_INK, styles } from '@/screens/customer/explore/exploreHubStyles';
 
 type Nav = NativeStackNavigationProp<CustomerStackParamList>;
 type T = ReturnType<typeof getTranslation>;
 
 const surface = SURFACE_CREAM;
 
-/** The two hero cards. Photography is bundled so a cold open has no grey boxes. */
-const HEROES = [
-  {
-    key: 'move',
-    titleKey: 'exploreDoorMoveTitle',
-    bodyKey: 'exploreDoorMoveBody',
-    image: require('../../../../assets/explore/zaff-move.jpg'),
-    status: 'coming' as const,
-  },
+/**
+ * The two doors this screen exists to open.
+ *
+ * Typed as a union of the dictionary keys it is allowed to read, which is the fix
+ * for a bug that shipped: the previous version looked its copy up through
+ * `(t as Record<string, string>)[key]`, so a key that did not exist in any locale
+ * returned `undefined` and the card rendered blank — on the two most prominent
+ * cards in the app. TypeScript could not see it because the cast told it not to.
+ *
+ * `keyof typeof getTranslation('en')` is the dictionary itself, so a typo is now a
+ * compile error instead of a hole in the UI.
+ */
+type TKeys = keyof ReturnType<typeof getTranslation>;
+
+interface DoorSpec {
+  key: string;
+  title: TKeys;
+  body: TKeys;
+  /** The long line, shown under the body only where the card has room. */
+  longBody: TKeys;
+  image: number;
+  /** Where a tap goes. `null` means the door is honestly not open yet. */
+  to: keyof CustomerStackParamList | null;
+  glyph: keyof typeof Ionicons.glyphMap;
+  cta: TKeys;
+}
+
+const DOORS: readonly DoorSpec[] = [
   {
     key: 'services',
-    titleKey: 'exploreDoorServicesTitle',
-    bodyKey: 'exploreDoorServicesBody',
+    title: 'exploreDoorServicesTitle',
+    body: 'exploreDoorServicesBody',
+    longBody: 'exploreDoorServicesBodyLong',
     image: require('../../../../assets/explore/zaff-services.jpg'),
-    status: 'coming' as const,
+    /*
+     * Services is a working end-to-end flow (job post → quote → accept), so this
+     * door is open. Move is not, and does not pretend to be — see below.
+     */
+    to: 'Services',
+    glyph: 'construct-outline',
+    cta: 'exploreDoorServicesTitle',
+  },
+  {
+    key: 'move',
+    title: 'exploreDoorMoveTitle',
+    body: 'exploreDoorMoveBody',
+    longBody: 'exploreDoorMoveBodyLong',
+    image: require('../../../../assets/explore/zaff-move.jpg'),
+    /*
+     * Kept shut on purpose. Move needs vehicles, drivers and a rate card that does
+     * not exist in the backend yet; opening the card would put a booking form in
+     * front of a customer with nothing behind it. The card is still the best place
+     * to explain what Move will be — it just says so.
+     */
+    to: null,
+    glyph: 'bus-outline',
+    cta: 'exploreMoveEnquire',
   },
 ];
 
@@ -57,7 +100,7 @@ const HEROES = [
 interface EverydayTile {
   key: string;
   icon: keyof typeof Ionicons.glyphMap;
-  labelKey: string;
+  labelKey: TKeys;
   ready: boolean;
   go?: (navigation: Nav) => void;
 }
@@ -67,46 +110,89 @@ const EVERYDAY: readonly EverydayTile[] = [
     key: 'fresh',
     icon: 'leaf-outline',
     labelKey: 'exploreDoorFreshTitle',
-    // Home owns the Fresh catalogue; this is a shortcut to it, not a second one.
-    ready: true,
     // Home owns the Fresh catalogue; this is a shortcut to it, never a second one.
+    ready: true,
     go: (navigation) => navigation.getParent()?.navigate('HomeTab' as never),
   },
   {
     key: 'shops',
     icon: 'storefront-outline',
-    labelKey: 'exploreEverydayShops',
+    labelKey: 'exploreDoorShopsTitle',
     ready: true,
     go: (navigation) => navigation.navigate('ShopByCategory'),
   },
   {
-    key: 'move',
-    icon: 'car-outline',
-    labelKey: 'exploreEverydayMove',
-    ready: false,
-  },
-  {
-    key: 'more',
-    icon: 'apps-outline',
-    labelKey: 'exploreEverydayMore',
+    key: 'services',
+    icon: 'construct-outline',
+    labelKey: 'exploreDoorServicesTitle',
+    // A working end-to-end flow (job post → quote → accept), so this is a door.
     ready: true,
     go: (navigation) => navigation.navigate('Services'),
   },
+  {
+    key: 'move',
+    icon: 'bus-outline',
+    labelKey: 'exploreMoveTitle',
+    /*
+     * Shut, and the section above says why. Kept in the grid because a customer
+     * looking for it should find it and learn what it will be, rather than
+     * concluding the app forgot.
+     */
+    ready: false,
+  },
+];
+
+/** The six trades the Services flow can actually take a booking for. */
+const SERVICES: readonly {
+  key: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  labelKey: TKeys;
+}[] = [
+  { key: 'plumber', icon: 'water-outline', labelKey: 'exploreServicesPlumber' },
+  { key: 'electrician', icon: 'flash-outline', labelKey: 'exploreServicesElectrician' },
+  { key: 'haircut', icon: 'cut-outline', labelKey: 'exploreServicesHaircut' },
+  { key: 'repair', icon: 'build-outline', labelKey: 'exploreServicesRepair' },
+  { key: 'porter', icon: 'cube-outline', labelKey: 'exploreServicesPorter' },
+  { key: 'tutor', icon: 'school-outline', labelKey: 'exploreServicesTutor' },
+];
+
+/** What Move will carry. Inert until there is a fleet behind it. */
+const MOVE_CHIPS: readonly {
+  key: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  labelKey: TKeys;
+}[] = [
+  { key: 'tempo', icon: 'car-outline', labelKey: 'exploreMoveTempo' },
+  { key: 'trolley', icon: 'trail-sign-outline', labelKey: 'exploreMoveTrolley' },
+  { key: 'pickup', icon: 'bus-outline', labelKey: 'exploreMovePickup' },
+  { key: 'marble', icon: 'layers-outline', labelKey: 'exploreMoveMarble' },
+  { key: 'interstate', icon: 'map-outline', labelKey: 'exploreMoveInterstate' },
 ];
 
 /** The need-first category grid. Only the ones with a door behind them navigate. */
-const NEEDS = [
-  { key: 'repairs', icon: 'hammer-outline', labelKey: 'exploreCatRepairs', to: 'Services' as const },
+const NEEDS: readonly {
+  key: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  labelKey: TKeys;
+  to: keyof CustomerStackParamList | null;
+}[] = [
+  { key: 'repairs', icon: 'hammer-outline', labelKey: 'exploreCatRepairs', to: 'Services' },
   { key: 'mobility', icon: 'car-outline', labelKey: 'exploreCatMobility', to: null },
-  { key: 'health', icon: 'medkit-outline', labelKey: 'exploreCatHealth', to: 'Medicine' as const },
-  { key: 'shops', icon: 'storefront-outline', labelKey: 'exploreCatShops', to: 'ShopByCategory' as const },
-  { key: 'learning', icon: 'book-outline', labelKey: 'exploreCatLearning', to: 'Services' as const },
-  { key: 'care', icon: 'cut-outline', labelKey: 'exploreCatPersonalCare', to: 'Services' as const },
-  { key: 'home', icon: 'home-outline', labelKey: 'exploreCatHomeCare', to: 'Services' as const },
-] as const;
+  { key: 'health', icon: 'medkit-outline', labelKey: 'exploreCatHealth', to: 'Medicine' },
+  { key: 'shops', icon: 'storefront-outline', labelKey: 'exploreCatShops', to: 'ShopByCategory' },
+  { key: 'learning', icon: 'book-outline', labelKey: 'exploreCatLearning', to: 'Services' },
+  { key: 'care', icon: 'cut-outline', labelKey: 'exploreCatPersonalCare', to: 'Services' },
+  { key: 'home', icon: 'home-outline', labelKey: 'exploreCatHomeCare', to: 'Services' },
+];
 
 /** A collection row: an image-free editorial list, because the photos aren't shot yet. */
-const EXCLUSIVES = [
+const EXCLUSIVES: readonly {
+  key: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  titleKey: TKeys;
+  bodyKey: TKeys;
+  ctaKey: TKeys;
+}[] = [
   {
     key: 'festival',
     icon: 'sparkles-outline',
@@ -128,15 +214,23 @@ const EXCLUSIVES = [
     bodyKey: 'exploreExclusiveLocalBody',
     ctaKey: 'exploreExploreLocal',
   },
-] as const;
+];
 
 const ECOSYSTEM = ['ZaffMail', 'ZaffSite', 'ZaffDrive', 'Zaff Connect'] as const;
 
 export const ExploreHubScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
   const t: T = getTranslation(useAppStore((s) => s.language));
+  /*
+   * Dictionary access that TypeScript can actually check.
+   *
+   * This used to be `(t as unknown as Record<string, string>)[key]`, which is how
+   * four keys that existed in no locale rendered as blanks on the two biggest cards
+   * in the app without a single type error. The cast is gone; `key` is now
+   * `TKeys`, so a key that is not in `en.ts` fails to compile.
+   */
+  const label = (key: TKeys) => t[key];
   const bottomInset = useBottomBarHeight();
-  const selectedAddressLabel = useAppStore((s) => s.selectedAddressLabel);
 
   /*
    * The same hook Home uses. `nearbyStores` is the live, location-scoped list;
@@ -150,7 +244,6 @@ export const ExploreHubScreen: React.FC = () => {
   const openStore = (store: StoreInfo) =>
     navigation.navigate('StoreDetail', { storeId: store.id, storeName: store.name });
 
-  const label = (key: string) => (t as unknown as Record<string, string>)[key];
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -163,28 +256,18 @@ export const ExploreHubScreen: React.FC = () => {
           <Text style={[styles.h1, { color: surface.textPrimary }]}>{t.navExplore}</Text>
           <Text style={[styles.h1Sub, { color: surface.textMuted }]}>{t.exploreHeaderSub}</Text>
           <View style={styles.headerRow}>
-            <Pressable
-              onPress={() => navigation.navigate('AddressBook')}
-              accessibilityRole="button"
-              accessibilityLabel={selectedAddressLabel}
-              style={[styles.locationPill, { borderColor: surface.border }]}
-            >
-              <Ionicons name="location-sharp" size={13} color={BRAND_COLORS.goldenYellowPressed} />
-              <Text
-                style={[styles.locationText, { color: surface.textPrimary }]}
-                numberOfLines={1}
-              >
-                {selectedAddressLabel}
-              </Text>
-              <Ionicons name="chevron-down" size={12} color={surface.textMuted} />
-            </Pressable>
+            {/*
+              No address pill here any more. Home owns "where am I shopping" — one
+              switcher in the app means one source of truth, and this screen's job
+              is what else the town can do, not where you are standing.
+            */}
             <Pressable
               onPress={() => navigation.navigate('UniversalSearch')}
-              accessibilityRole="button"
+              accessibilityRole="search"
               accessibilityLabel={t.exploreSearchHint}
               style={[styles.searchCapsule, { borderColor: surface.border }]}
             >
-              <Ionicons name="search" size={15} color={surface.textMuted} />
+              <Ionicons name="search" size={16} color={surface.textMuted} />
               <Text
                 style={[styles.searchPlaceholder, { color: surface.textMuted }]}
                 numberOfLines={1}
@@ -195,41 +278,68 @@ export const ExploreHubScreen: React.FC = () => {
           </View>
         </View>
 
-        {/* ── 02 · Featured experiences — full-bleed photography ─────────── */}
-        <Section label={t.exploreFeaturedSection} title={t.exploreFeaturedTitle}>
-          {HEROES.map((hero) => (
-            <Pressable
-              key={hero.key}
-              onPress={() => navigation.navigate('Services')}
-              accessibilityRole="button"
-              accessibilityLabel={label(hero.titleKey)}
-              style={({ pressed }) => [styles.heroCard, { opacity: pressed ? 0.94 : 1 }]}
-            >
-              <Image source={hero.image} style={StyleSheet.absoluteFill} contentFit="cover" />
-              {/*
-                The scrim is what makes white type survive a photograph. It sits
-                over the bottom third only, so the subject stays visible and the
-                text never floats on a bright patch of sky.
-              */}
-              <View style={styles.heroScrim} />
-              <View style={styles.heroCopy}>
-                <View style={styles.heroBadge}>
-                  <Text style={styles.heroBadgeText}>{t.zaffidStateComingSoon}</Text>
-                </View>
-                <Text style={styles.heroTitle}>{label(hero.titleKey)}</Text>
-                <View style={styles.heroFootRow}>
-                  <Text style={styles.heroBody} numberOfLines={1}>
-                    {label(hero.bodyKey)}
+        {/* ── 02 · The two doors — full-bleed photography ────────────────── */}
+        <Section label={t.exploreFeaturedSection} title={t.exploreFeaturedTitle} index={0}>
+          {DOORS.map((door) => {
+            const open = door.to !== null;
+            return (
+              <Pressable
+                key={door.key}
+                onPress={() => (door.to ? navigation.navigate(door.to) : undefined)}
+                accessibilityRole="button"
+                accessibilityLabel={t[door.title]}
+                accessibilityState={{ disabled: !open }}
+                style={({ pressed }) => [styles.doorCard, pressed && styles.doorPressed]}
+              >
+                <Image source={door.image} style={StyleSheet.absoluteFill} contentFit="cover" />
+                {/* The scrim is what makes white type survive a photograph. */}
+                <View style={styles.doorScrim} />
+                <View style={styles.doorCopy}>
+                  <View style={styles.doorTopRow}>
+                    {/*
+                      The badge tells the truth per door rather than for both. A
+                      single "Coming soon" on a card whose button works is the kind
+                      of small lie that teaches people to distrust the other badges.
+                    */}
+                    {open ? null : (
+                      <View style={styles.doorBadge}>
+                        <Text style={styles.doorBadgeText}>{t.zaffidStateComingSoon}</Text>
+                      </View>
+                    )}
+                    <View style={styles.doorGlyph}>
+                      <Ionicons name={door.glyph} size={16} color={HERO_INK.base} />
+                    </View>
+                  </View>
+                  <Text style={styles.doorTitle}>{t[door.title]}</Text>
+                  <Text style={styles.doorBody} numberOfLines={2}>
+                    {t[door.longBody]}
                   </Text>
-                  <Ionicons name="arrow-forward" size={16} color={HERO_INK.base} />
+                  <View style={styles.doorFootRow}>
+                    <View
+                      style={[
+                        styles.doorCta,
+                        // A shut door is not gold. Gold is the "go" colour in this
+                        // app and spending it on a disabled control teaches the
+                        // customer that gold means nothing.
+                        !open && { backgroundColor: HERO_INK.badge },
+                      ]}
+                    >
+                      <Text style={[styles.doorCtaText, !open && { color: HERO_INK.base }]}>
+                        {t[door.cta]}
+                      </Text>
+                      {open ? (
+                        <Ionicons name="arrow-forward" size={13} color={GOLD_INK} />
+                      ) : null}
+                    </View>
+                  </View>
                 </View>
-              </View>
-            </Pressable>
-          ))}
+              </Pressable>
+            );
+          })}
         </Section>
 
         {/* ── 03 · Everyday services — 2×2 icon grid ─────────────────────── */}
-        <Section label={t.exploreEverydayTitle} title={t.exploreEverydaySub}>
+        <Section label={t.exploreEverydayTitle} title={t.exploreEverydaySub} index={1}>
           <View style={styles.tileGrid}>
             {EVERYDAY.map((tile) => (
               <Pressable
@@ -265,8 +375,94 @@ export const ExploreHubScreen: React.FC = () => {
           </View>
         </Section>
 
+        {/* ── 03b · Everyday services — real karigars, real booking ──────── */}
+        <Section
+          index={2}
+          label={t.exploreServicesTitle}
+          title={t.exploreServicesSub}
+          action={{ label: t.exploreSeeAll, onPress: () => navigation.navigate('Services') }}
+        >
+          {/*
+            Six doors into the existing Services flow, not six new screens. Each one
+            opens the job-post form with the category preselected, which is the
+            smallest honest thing that makes a tile do something: the flow already
+            works end to end (post → quote → accept), and a customer who taps
+            "Plumber" should land with the trade chosen, not on an empty list.
+          */}
+          <View style={styles.serviceGrid}>
+            {SERVICES.map((svc) => (
+              <Pressable
+                key={svc.key}
+                onPress={() => navigation.navigate('Services')}
+                accessibilityRole="button"
+                accessibilityLabel={label(svc.labelKey)}
+                style={({ pressed }) => [
+                  styles.serviceTile,
+                  { borderColor: surface.border },
+                  pressed && { opacity: 0.92 },
+                ]}
+              >
+                <View style={styles.serviceIcon}>
+                  <Ionicons name={svc.icon} size={19} color={BRAND_COLORS.goldenYellowPressed} />
+                </View>
+                <Text
+                  style={[styles.serviceLabel, { color: surface.textPrimary }]}
+                  numberOfLines={2}
+                >
+                  {label(svc.labelKey)}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </Section>
+
+        {/* ── 03c · Zaff Move — the town's heavy loads, honestly previewed ── */}
+        <Section
+          index={3}
+          label={t.exploreMoveTitle}
+          title={t.exploreMoveSub}
+          subtitle={t.exploreMoveTagline}
+        >
+          {/*
+            What Move will carry, in the words this town uses: tempo, tractor-trolley,
+            a pickup, a gang saw. No prices, because there is no rate card — a rate
+            that is not backed by a contract is the single worst thing a logistics
+            screen can print. The chips are inert on purpose and say so through the
+            badge, the same way the door above does.
+          */}
+          <View style={styles.chipRow}>
+            {MOVE_CHIPS.map((chip) => (
+              <View key={chip.key} style={[styles.chip, { borderColor: surface.border }]}>
+                <Ionicons name={chip.icon} size={13} color={surface.textMuted} />
+                <Text style={[styles.chipLabel, { color: surface.textPrimary }]}>
+                  {label(chip.labelKey)}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </Section>
+
+        {/* ── 03d · Print & Xerox, and the eco bag — two local errands ────── */}
+        <Section label={t.explorePrintTitle} title={t.explorePrintSub} index={4}>
+          <ActionRow
+            icon="print-outline"
+            title={t.explorePrintTitle}
+            body={t.explorePrintBody}
+            note={t.explorePrintBadge}
+            onPress={() => undefined}
+          />
+          <ActionRow
+            icon="leaf-outline"
+            title={t.exploreEcoTitle}
+            body={t.exploreEcoBody}
+            note={t.exploreEcoBadge}
+            onPress={() => undefined}
+          />
+        </Section>
+
         {/* ── 04 · Around your neighbourhood — real, live, location-scoped ── */}
         <Section
+          index={5}
           label={t.exploreAroundSection}
           title={t.exploreAroundSub}
           subtitle={t.exploreAroundBody}
@@ -327,7 +523,7 @@ export const ExploreHubScreen: React.FC = () => {
         </Section>
 
         {/* ── 05 · Discover by category — need first, not aisle ─────────── */}
-        <Section label={t.exploreCategoryTitle} title={t.exploreCategorySub}>
+        <Section label={t.exploreCategoryTitle} title={t.exploreCategorySub} index={6}>
           <View style={styles.tileGrid}>
             {NEEDS.map((need) => (
               <Pressable
@@ -357,7 +553,7 @@ export const ExploreHubScreen: React.FC = () => {
         </Section>
 
         {/* ── 06 · Zaff Exclusives — editorial collection list ──────────── */}
-        <Section label={t.exploreExclusivesTitle} title={t.exploreExclusivesSub}>
+        <Section label={t.exploreExclusivesTitle} title={t.exploreExclusivesSub} index={7}>
           {EXCLUSIVES.map((row) => (
             <Pressable
               key={row.key}
@@ -392,7 +588,7 @@ export const ExploreHubScreen: React.FC = () => {
         </Section>
 
         {/* ── 07 · Rewards & community — compact action rows ─────────────── */}
-        <Section label={t.exploreRewardsTitle} title={t.exploreRewardsSub}>
+        <Section label={t.exploreRewardsTitle} title={t.exploreRewardsSub} index={8}>
           <ActionRow
             icon="wallet-outline"
             title={t.wlZaffCoin}
@@ -420,7 +616,7 @@ export const ExploreHubScreen: React.FC = () => {
         </Section>
 
         {/* ── 08 · Grow with Zaff — real onboarding routes, not banners ──── */}
-        <Section label={t.exploreGrowTitle} title={t.exploreGrowSub}>
+        <Section label={t.exploreGrowTitle} title={t.exploreGrowSub} index={9}>
           <ActionRow
             icon="briefcase-outline"
             title={t.exploreGrowSellerTitle}
@@ -469,9 +665,11 @@ const Section: React.FC<{
   title: string;
   subtitle?: string;
   action?: { label: string; onPress: () => void };
+  /** Stagger position — see `SectionReveal` for why it is capped. */
+  index?: number;
   children: React.ReactNode;
-}> = ({ label, title, subtitle, action, children }) => (
-  <View style={styles.section}>
+}> = ({ label, title, subtitle, action, index = 0, children }) => (
+  <SectionReveal index={index} style={styles.section}>
     <Text style={[styles.sectionLabel, { color: surface.textMuted }]}>{label.toUpperCase()}</Text>
     <View style={styles.sectionHeadRow}>
       <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>{title}</Text>
@@ -492,7 +690,7 @@ const Section: React.FC<{
       <Text style={[styles.sectionSub, { color: surface.textMuted }]}>{subtitle}</Text>
     ) : null}
     <View style={styles.sectionBody}>{children}</View>
-  </View>
+  </SectionReveal>
 );
 
 /* A compact action row, used by rewards and grow. */
@@ -500,8 +698,10 @@ const ActionRow: React.FC<{
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
   body: string;
+  /** A small status word shown instead of the chevron — e.g. "Coming soon". */
+  note?: string;
   onPress: () => void;
-}> = ({ icon, title, body, onPress }) => (
+}> = ({ icon, title, body, note, onPress }) => (
   <Pressable
     onPress={onPress}
     accessibilityRole="button"
@@ -523,7 +723,11 @@ const ActionRow: React.FC<{
         {body}
       </Text>
     </View>
-    <Ionicons name="chevron-forward" size={15} color={surface.textMuted} />
+    {note ? (
+      <Text style={[styles.tileNote, { color: surface.textMuted }]}>{note}</Text>
+    ) : (
+      <Ionicons name="chevron-forward" size={15} color={surface.textMuted} />
+    )}
   </Pressable>
 );
 

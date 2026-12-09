@@ -158,9 +158,24 @@ const WEIGHT_BUDGET = {
    * below — a future growth in a *lazy* screen must not be able to hide inside a
    * total that has 470 KB of slack in it.
    *
+   * 7,060 KB — the Explore hub becomes a real services surface (2026-11-27).
+   *
+   * This one is worth being precise about, because it is the kind of raise the
+   * note below exists to forbid. It is **not** a library: `package.json` gained
+   * no dependency. What it is, measured:
+   *
+   *   +140 translation strings   35 new keys x 4 locales (en, hi-Latn, hi, mwr).
+   *                              Content, and the reason Hinglish no longer shows
+   *                              four blanks on the two biggest cards.
+   *   +6 sections                Services grid, Move chips, Print, Eco return.
+   *   +1 animation module        `SectionReveal`, which the tab pays for once.
+   *
+   * The entry chunk moved 6,571 -> 6,590 KB (+19). Explore is a tab root and stays
+   * eager on purpose: a tab one tap from a cold start must not show a spinner.
+   *
    * Do not raise this again to pay for a library. Split the bundle instead.
    */
-  jsKb: 7045,
+  jsKb: 7060,
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {

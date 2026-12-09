@@ -1,0 +1,224 @@
+/**
+ * One order, as a card.
+ *
+ * ## Why it moved out of the screen
+ *
+ * It was 172 lines inside `OrdersAndSupportScreen`'s render, which put the screen
+ * over its line budget the moment paging was added. The budget is not decoration:
+ * a screen that also carries a full card layout is two files wearing one name, and
+ * the list's scroll structure is what a reader is looking for there.
+ *
+ * ## What it deliberately still does not do
+ *
+ * It takes callbacks rather than navigation, and it does not fetch. Every action —
+ * track, invoice, reorder, support, return — is decided by the screen, which owns
+ * the modals these buttons open. A card that opened its own modals would need the
+ * same modals twice.
+ */
+import React from 'react';
+import { Pressable, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Text } from '@/components/LocalizedText';
+import { formatPaise } from '@/store/useAppStore';
+import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { styles } from './styles';
+import { getStatusPillStyle, RETURN_WINDOW_MS } from './orderStatus';
+import type { OrderRecord } from './OrdersAndSupportScreen';
+
+const surface = SURFACE_CREAM;
+
+export interface OrderCardProps {
+  order: OrderRecord;
+  /** The reorder banner, when this is the order it refers to. */
+  reorderNotice: { orderId: string; text: string; ok: boolean } | null;
+  /** The return state for this order, when one is open. */
+  openReturn: { status: string; createdAt: string } | null;
+  /** True when the return lookup itself failed — not the same as "no return". */
+  returnsUnavailable: boolean;
+  onInvoice: () => void;
+  onReorder: () => void;
+  onSupport: () => void;
+  onReturn: () => void;
+}
+
+export const OrderCard: React.FC<OrderCardProps> = ({
+  order,
+  reorderNotice,
+  openReturn,
+  returnsUnavailable,
+  onInvoice,
+  onReorder,
+  onSupport,
+  onReturn,
+}) => {
+  const pill = getStatusPillStyle(order.status);
+  return (
+    <View
+      key={order.id}
+      style={[
+        styles.card,
+        { backgroundColor: surface.surface1, borderColor: surface.border },
+      ]}
+    >
+      <View style={styles.orderTopRow}>
+        <View style={styles.orderTitleWrap}>
+          <Text style={[styles.orderNum, { color: surface.textPrimary }]}>
+            {order.order_number}
+          </Text>
+          <Text style={[styles.storeName, { color: surface.textMuted }]}>
+            {order.store_name}
+          </Text>
+        </View>
+        <View style={[styles.statusPill, { backgroundColor: pill.bg }]}>
+          <Text style={[styles.statusPillText, { color: pill.fg }]}>{pill.label}</Text>
+        </View>
+      </View>
+
+      <Text style={[styles.orderMeta, { color: surface.textSecondary }]}>
+        {order.items.length} item(s) •{' '}
+        {order.payment_method === 'cod' ? 'Cash on Delivery' : 'Paid online'} •{' '}
+        {formatPaise(order.total_paise)}
+      </Text>
+
+      {reorderNotice !== null && reorderNotice.orderId === order.id ? (
+        <Text
+          style={[
+            styles.orderMeta,
+            {
+              color: reorderNotice.ok ? STATUS_COLORS.success : STATUS_COLORS.warning,
+            },
+          ]}
+        >
+          {reorderNotice.text}
+        </Text>
+      ) : null}
+
+      <View style={styles.actionRow}>
+        <Pressable
+          onPress={onReorder}
+          accessibilityRole="button"
+          accessibilityLabel={`Order again from ${order.order_number}`}
+          style={[
+            styles.secondaryBtn,
+            {
+              backgroundColor: BRAND_COLORS.goldenYellow,
+              borderColor: BRAND_COLORS.goldenYellow,
+            },
+          ]}
+        >
+          <Ionicons name="repeat" size={16} color={BRAND_COLORS.charcoalBlack} />
+          <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.charcoalBlack }]}>
+            Order again
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={onInvoice}
+          accessibilityRole="button"
+          accessibilityLabel={`View invoice for ${order.order_number}`}
+          style={[
+            styles.secondaryBtn,
+            {
+              backgroundColor: surface.surface2,
+              borderColor: surface.borderStrong,
+            },
+          ]}
+        >
+          <Ionicons name="document-text-outline" size={16} color={surface.textPrimary} />
+          <Text style={[styles.secondaryBtnText, { color: surface.textPrimary }]}>
+            Invoice
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={onSupport}
+          accessibilityRole="button"
+          accessibilityLabel={`Get help for ${order.order_number}`}
+          style={[
+            styles.secondaryBtn,
+            {
+              backgroundColor: surface.surface2,
+              borderColor: surface.borderStrong,
+            },
+          ]}
+        >
+          <Ionicons
+            name="chatbubble-ellipses-outline"
+            size={16}
+            color={surface.textPrimary}
+          />
+          <Text style={[styles.secondaryBtnText, { color: surface.textPrimary }]}>
+            Support
+          </Text>
+        </Pressable>
+
+        {order.status === 'delivered' && returnsUnavailable ? (
+          <View
+            style={[
+              styles.secondaryBtn,
+              {
+                backgroundColor: surface.surface2,
+                borderColor: surface.borderStrong,
+              },
+            ]}
+            accessibilityLabel="Return status unavailable"
+          >
+            <Ionicons name="cloud-offline-outline" size={16} color={surface.textMuted} />
+            <Text style={[styles.secondaryBtnText, { color: surface.textMuted }]}>
+              Return state?
+            </Text>
+          </View>
+        ) : (order.status === 'delivered' || order.status === 'refunded') &&
+          openReturn ? (
+          <View
+            style={[
+              styles.secondaryBtn,
+              {
+                backgroundColor: 'rgba(255,199,3,0.14)',
+                borderColor: BRAND_COLORS.goldenYellow,
+              },
+            ]}
+            accessibilityLabel={`Return ${openReturn.status} for ${order.order_number}`}
+          >
+            <Ionicons
+              name="return-down-back"
+              size={16}
+              color={BRAND_COLORS.goldInkDeep}
+            />
+            <Text
+              style={[styles.secondaryBtnText, { color: BRAND_COLORS.goldPressedText }]}
+            >
+              RETURN: {openReturn.status.toUpperCase()}
+            </Text>
+          </View>
+        ) : order.status === 'delivered' &&
+          order.delivered_at !== null &&
+          Date.now() - new Date(order.delivered_at).getTime() < RETURN_WINDOW_MS ? (
+          <Pressable
+            onPress={onReturn}
+            accessibilityRole="button"
+            accessibilityLabel={`Request return for ${order.order_number}`}
+            style={[
+              styles.secondaryBtn,
+              {
+                backgroundColor: 'rgba(255,199,3,0.10)',
+                borderColor: BRAND_COLORS.goldenYellow,
+              },
+            ]}
+          >
+            <Ionicons
+              name="return-down-back"
+              size={16}
+              color={BRAND_COLORS.goldInkDeep}
+            />
+            <Text
+              style={[styles.secondaryBtnText, { color: BRAND_COLORS.goldPressedText }]}
+            >
+              Return
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+};
