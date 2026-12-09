@@ -137,9 +137,18 @@ const WEIGHT_BUDGET = {
    * load. Paying 2% of download for that is the right trade — but it is still a
    * raise, which is why this comment exists and a reviewer sees it.
    *
+   * 7,018 KB — the Explore hub (2026-11-27). This is a **screen, not a library**:
+   * the founder's nine-section premium IA replaced a four-door list with a full
+   * discovery surface (231-line screen + 224-line stylesheet + two bundled hero
+   * photographs, which cost 423 KB of *assets*, not JS). No dependency was added;
+   * `git diff apps/mobile/package.json` is empty for that change. The raise is
+   * the smallest honest one that fits the code the brief asked for, and the
+   * i18n side was paid for by deleting 8 duplicate keys before this number was
+   * touched.
+   *
    * Do not raise this again to pay for a library. Split the bundle instead.
    */
-  jsKb: 7000,
+  jsKb: 7030,
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {

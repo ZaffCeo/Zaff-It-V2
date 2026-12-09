@@ -434,6 +434,16 @@ export const styles = StyleSheet.create({
   // ---- Themed horizontal rows ----
   rowSection: { marginTop: SPACING.lg },
   rowTitleWrap: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  /*
+   * The promise line under a row title ("Fresh From Mandi, daily Delivery.").
+   * Two lines maximum so a long translation cannot push the cards below the fold.
+   */
+  rowSubtitle: {
+    fontSize: 11.5,
+    lineHeight: 15,
+    marginTop: 2,
+    marginBottom: 2,
+  },
   rowBadge: {
     backgroundColor: 'rgba(255,199,3,0.2)',
     borderRadius: 5,
@@ -562,46 +572,6 @@ export const styles = StyleSheet.create({
     color: BRAND_COLORS.charcoalBlack,
   },
   // ---- Concierge card ----
-  conciergeCard: { marginTop: SPACING.lg },
-  conciergeGradient: {
-    borderRadius: RADII.lg,
-    padding: SPACING.md,
-  },
-  conciergeBadge: { marginBottom: 6 },
-  conciergeBadgeText: {
-    fontSize: 9,
-    fontWeight: '900',
-    color: BRAND_COLORS.goldenYellow,
-    letterSpacing: 0.6,
-  },
-  conciergeTitle: {
-    fontSize: TYPOGRAPHY.headlineLg.fontSize,
-    fontWeight: '900',
-    color: BRAND_COLORS.pureWhite,
-    lineHeight: TYPOGRAPHY.headlineLg.lineHeight,
-  },
-  conciergeSub: {
-    fontSize: TYPOGRAPHY.bodySm.fontSize,
-    lineHeight: TYPOGRAPHY.bodySm.lineHeight,
-    color: 'rgba(255,255,255,0.72)',
-    marginTop: 5,
-  },
-  conciergeCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 6,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    borderRadius: RADII.md,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    marginTop: SPACING.md,
-  },
-  conciergeCtaText: {
-    fontSize: TYPOGRAPHY.bodyMd.fontSize,
-    fontWeight: '900',
-    color: BRAND_COLORS.charcoalBlack,
-  },
   // ---- Home toast ----
   homeToastWrap: {
     position: 'absolute',
@@ -801,65 +771,4 @@ export const styles = StyleSheet.create({
     color: BRAND_COLORS.charcoalBlack,
   },
   // ---- Zaff Fresh godown banner ----
-  zaffFreshWrap: { marginTop: SPACING.lg },
-  zaffFreshGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: RADII.lg,
-    padding: SPACING.md,
-  },
-  zaffFreshLeft: { flex: 1, paddingRight: SPACING.sm },
-  zaffFreshBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 4,
-    backgroundColor: 'rgba(14,42,22,0.35)',
-    borderRadius: 6,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    marginBottom: 6,
-  },
-  zaffFreshBadgeText: {
-    fontSize: 9,
-    fontWeight: '900',
-    color: BRAND_COLORS.goldSoftStrong,
-    letterSpacing: 0.6,
-  },
-  zaffFreshTitle: {
-    fontSize: TYPOGRAPHY.titleMd.fontSize,
-    fontWeight: '900',
-    color: BRAND_COLORS.pureWhite,
-  },
-  zaffFreshSub: {
-    fontSize: TYPOGRAPHY.bodySm.fontSize,
-    lineHeight: TYPOGRAPHY.bodySm.lineHeight,
-    color: 'rgba(255,255,255,0.88)',
-    marginTop: 3,
-  },
-  zaffFreshCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 5,
-    backgroundColor: BRAND_COLORS.goldSoftStrong,
-    borderRadius: RADII.sm,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 7,
-    marginTop: SPACING.sm,
-  },
-  zaffFreshCtaText: {
-    fontSize: TYPOGRAPHY.bodySm.fontSize,
-    fontWeight: '900',
-    color: BRAND_COLORS.greenInk,
-  },
-  zaffFreshArt: {
-    width: 62,
-    height: 62,
-    borderRadius: RADII.md,
-    backgroundColor: 'rgba(255,235,153,0.92)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  zaffFreshArtText: { fontSize: 22 },
 });

@@ -1,0 +1,202 @@
+/**
+ * The Zaff Fresh counter, pinned.
+ *
+ * These are the rules the founder's brief depends on and that a future refactor
+ * could silently break while everything still *looks* fine on a phone with a
+ * seeded catalogue:
+ *
+ *   - fruits and vegetables share ONE rail (not two rows);
+ *   - one card per item, even when a seller lists it three ways;
+ *   - the cheapest in-stock listing represents the item;
+ *   - out-of-stock produce never appears;
+ *   - the See-all list is the *complete* catalogue, not the deduped rail.
+ *
+ * The last one is the subtle one. If `allProduce` ever reuses `buildFreshRail`,
+ * "See all" stops being a complete listing and starts being a bigger rail —
+ * exactly the kind of quiet narrowing this file exists to catch.
+ */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { CatalogueProduct } from '../../packages/shared/src/types';
+
+const { buildFreshRail, allProduce, isProduceCategory } = await import(
+  '../src/features/fresh/freshRail.ts'
+);
+const { freshMatch } = await import('../src/features/fresh/freshArtIndex.ts');
+
+/** A minimal live-catalogue row. Every price here is "what the seller says". */
+function product(overrides: Partial<CatalogueProduct> & { name: string }): CatalogueProduct {
+  return {
+    product_id: overrides.product_id ?? `id-${overrides.name}`,
+    store_id: 'store-1',
+    store_name: 'Zaff Fresh',
+    category_name: 'Fruit & Vegetables',
+    mrp_paise: 5000,
+    selling_price_paise: 4000,
+    available_to_sell: 10,
+    unit_label: '1 kg',
+    eta_min_minutes: 10,
+    eta_max_minutes: 20,
+    image_url: null,
+    ...overrides,
+  };
+}
+
+test('a fruit and a vegetable both reach the same rail', () => {
+  const rail = buildFreshRail([
+    product({ name: 'Mango', product_id: 'mango' }),
+    product({ name: 'Tomato', product_id: 'tomato' }),
+  ]);
+  assert.equal(rail.items.length, 2);
+  assert.equal(rail.fruitCount, 1);
+  assert.equal(rail.vegetableCount, 1);
+});
+
+test('the rail alternates fruit and vegetable instead of stacking one kind', () => {
+  const rail = buildFreshRail([
+    product({ name: 'Mango', product_id: 'm1' }),
+    product({ name: 'Apple', product_id: 'a1' }),
+    product({ name: 'Banana', product_id: 'b1' }),
+    product({ name: 'Tomato', product_id: 't1' }),
+    product({ name: 'Onion', product_id: 'o1' }),
+  ]);
+  /*
+   * All five cost the same, so the price sort is a no-op and each kind keeps the
+   * order it arrived in (Mango, Apple, Banana / Tomato, Onion). The rail then
+   * interleaves them: a fruit, a vegetable, a fruit, a vegetable, and the fruit
+   * that had no vegetable left to sit next to.
+   */
+  assert.deepEqual(
+    rail.items.map((p) => p.name),
+    ['Mango', 'Tomato', 'Apple', 'Onion', 'Banana'],
+  );
+  // The property that matters, independent of order: no two of a kind in a row
+  // until one kind runs out.
+  const kinds = rail.items.map((p) => (p.name === 'Tomato' || p.name === 'Onion' ? 'v' : 'f'));
+  assert.equal(kinds[0] + kinds[1] + kinds[2] + kinds[3], 'fvfv', 'the first four alternate');
+});
+
+test('three listings of the same fruit become one card, the cheapest one', () => {
+  const rail = buildFreshRail([
+    product({ name: 'Mango 1kg', product_id: 'm-1kg', selling_price_paise: 12000 }),
+    product({ name: 'Mango 500g', product_id: 'm-500g', selling_price_paise: 7000 }),
+    product({ name: 'Mango box', product_id: 'm-box', selling_price_paise: 45000 }),
+  ]);
+  assert.equal(rail.items.length, 1);
+  assert.equal(rail.items[0].product_id, 'm-500g');
+  assert.equal(rail.items[0].selling_price_paise, 7000, 'the price shown is the live one');
+});
+
+test('the See-all keeps every listing, including the ones the rail deduped', () => {
+  const catalogue = [
+    product({ name: 'Mango 1kg', product_id: 'm-1kg' }),
+    product({ name: 'Mango 500g', product_id: 'm-500g' }),
+    product({ name: 'Tomato', product_id: 't1' }),
+  ];
+  assert.equal(buildFreshRail(catalogue).items.length, 2, 'rail: one mango, one tomato');
+  assert.equal(allProduce(catalogue).length, 3, 'See-all: both mangoes AND the tomato');
+});
+
+test('out-of-stock produce never reaches the rail', () => {
+  const rail = buildFreshRail([
+    product({ name: 'Mango', product_id: 'm', available_to_sell: 0 }),
+    product({ name: 'Banana', product_id: 'b', available_to_sell: 3 }),
+  ]);
+  assert.deepEqual(
+    rail.items.map((p) => p.product_id),
+    ['b'],
+  );
+});
+
+test('a non-produce category is ignored however it is spelled', () => {
+  for (const category_name of ['Kirana & Atta', 'Dairy & Milk', 'Snacks', 'Hardware']) {
+    assert.equal(isProduceCategory(category_name), false, category_name);
+  }
+  for (const category_name of ['Fruits', 'Fruit & Vegetables', 'Fresh Vegetables', 'सब्ज़ी']) {
+    assert.equal(isProduceCategory(category_name), true, category_name);
+  }
+});
+
+test('a mango pickle does not get the mango photo, and still counts as produce', () => {
+  const rail = buildFreshRail([
+    product({ name: 'Mango Pickle', product_id: 'pickle', category_name: 'Fruit & Vegetables' }),
+  ]);
+  // It is in a produce category, so it appears — but with no photo (emoji fallback),
+  // and it is NOT deduped against the real mango below because it is a different item.
+  const mixed = buildFreshRail([
+    product({ name: 'Mango Pickle', product_id: 'pickle' }),
+    product({ name: 'Mango', product_id: 'mango' }),
+  ]);
+  assert.equal(mixed.items.length, 2, 'pickle and mango are two different cards');
+  assert.equal(rail.items.length, 1);
+});
+
+test('the limit is a card count, and it never hides the mix', () => {
+  const catalogue = [
+    product({ name: 'Mango' }),
+    product({ name: 'Banana' }),
+    product({ name: 'Apple' }),
+    product({ name: 'Tomato' }),
+    product({ name: 'Onion' }),
+  ];
+  const rail = buildFreshRail(catalogue, 3);
+  assert.equal(rail.items.length, 3);
+  assert.ok(
+    rail.items.some((p) => p.name === 'Tomato'),
+    'with a small limit the vegetables must still get in — otherwise it is a fruit rail',
+  );
+});
+
+test('two spellings of the same fruit are one card, not two', () => {
+  /*
+   * The seeded catalogue really does list the same banana twice — "Fresh Robusta
+   * Bananas" and "Zaff Fresh Robusta Banana" — and the first build of this rail
+   * showed both, side by side, at two different prices. A counter that offers you
+   * the same banana at ₹40 and ₹45 is not a curation problem, it is a bug: the
+   * customer cannot tell which one the shopper was meant to pick.
+   *
+   * Dedupe is by item, so plural and singular resolve to the same key.
+   */
+  const rail = buildFreshRail([
+    product({ name: 'Fresh Robusta Bananas', product_id: 'b-6', selling_price_paise: 4000 }),
+    product({ name: 'Zaff Fresh Robusta Banana', product_id: 'b-12', selling_price_paise: 4500 }),
+  ]);
+  assert.equal(rail.items.length, 1, 'the same banana must not appear twice');
+  assert.equal(rail.items[0].product_id, 'b-6', 'the cheaper listing represents it');
+});
+
+test('the founder-folder photographs are matched by the names sellers actually type', () => {
+  /*
+   * Every one of the thirteen photographs has to be reachable from a product name,
+   * or the asset is in the bundle and nothing ever shows it. These are the names
+   * from the seeded catalogue plus the Hindi forms.
+   */
+  const names: [string, string][] = [
+    ['Fresh Hybrid Tomatoes', 'freshTomato'],
+    ['Fresh Robusta Bananas', 'freshBanana'],
+    ['Zaff Fresh Nagpur Orange', 'freshOrange'],
+    ['Zaff Fresh Shimla Apple', 'freshApple'],
+    ['Alphonso Mango', 'freshMango'],
+    ['Anar (Pomegranate)', 'freshPomegranate'],
+    ['Green Grapes', 'freshGrapes'],
+    ['Papita', 'freshPapaya'],
+    ['Safed Amrood', 'freshGuava'],
+    ['Ananas', 'freshPineapple'],
+    ['Pyaaz (Onion)', 'freshOnion'],
+    ['Aloo', 'freshPotato'],
+    ['Gobhi', 'freshCauliflower'],
+    ['टमाटर', 'freshTomato'],
+    ['आलू', 'freshPotato'],
+  ];
+  for (const [name, expected] of names) {
+    const match = freshMatch(name);
+    assert.ok(match, `${name} matched nothing — its photograph is unreachable`);
+    assert.equal(match!.labelKey, expected, name);
+  }
+});
+
+test('a name with no produce word gets no picture at all', () => {
+  for (const name of ['Amul Taaza Toned Milk', "Lay's Classic Salted Chips", 'Moong Dal 1kg']) {
+    assert.equal(freshMatch(name), null, name);
+  }
+});

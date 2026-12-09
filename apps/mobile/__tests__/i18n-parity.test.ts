@@ -189,6 +189,41 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
    * brand on the one screen that is entirely about the brand.
    */
   'zaffidHeaderTitle',
+  /*
+   * The Explore hub. Four of these are brand names — Zaff Service, Zaff Coins,
+   * Zaff Concierge VIP, Laundry — and Hinglish says all four in English (the
+   * phrase catalog has said "Laundry" since before this screen existed). The
+   * fifth is Makrana: a place is called what it is called. Every door *body*
+   * around them is real Hinglish, which is the part that carries meaning.
+   */
+  'exploreDoorServicesTitle',
+  'exploreDoorCoinsTitle',
+  'exploreDoorVipTitle',
+  'exploreDoorLaundryTitle',
+  'exploreSectionMakrana',
+  // The hero badge names the trade itself, in the words the trade uses.
+  'exploreMarbleBadge',
+  // "Zaff Fresh" is the counter's name, not a phrase: the founder chose the
+  // words and Hinglish says them as they are. The subtitle beneath it is real
+  // Hinglish, which is where the meaning lives.
+  'homeZaffFreshTitle',
+  /*
+   * The Explore hub, round 2. Every entry here is a name, not a sentence:
+   * "Explore" is the tab's own label (the dock has said it in English since the
+   * first build), "Zaff Move" / "Zaff Meds" / "ZaffCoin" / "Zaff Exclusives" are
+   * product names, "Move" is the shortened form of one, "Smart combos" is a
+   * retail term Hinglish keeps, and "Community picks" is the shelf label the
+   * brief specified. All their body copy underneath is real Hinglish — that is
+   * where the meaning is, and none of it is on this list.
+   */
+  'exploreHeaderTitle',
+  'exploreDoorMoveTitle',
+  'exploreEverydayMeds',
+  'exploreEverydayMove',
+  'exploreExclusiveCombos',
+  'exploreExclusivesTitle',
+  'exploreRewardsCoinTitle',
+  'exploreRewardsPicksTitle',
 ]);
 
 test('hi-Latn does not quietly fall back to English copy', async () => {
