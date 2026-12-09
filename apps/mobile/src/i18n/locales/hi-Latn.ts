@@ -243,7 +243,10 @@ export const hiLatn: TranslationDictionary = {
   homeMorningTitle: 'Subah ki zarooratein',
   homeAddLabel: 'Jodein',
   homeMorningTill11: 'subah 11 baje tak',
-  homeStealDealsTitle: 'Steal deals — ₹99 se kam',
+
+  homeBreakfastTitle: 'Nashta aur dairy',
+  homeRailClosed: 'Abhi band hai',
+  homeRailClosedNote: 'Subah 6 baje se phir khulega',  homeStealDealsTitle: 'Steal deals — ₹99 se kam',
   homeFastMovingBadge: 'TEZ BIKTA',
   homeStoresNearYou: 'Aapke paas ki dukaanein',
   homeMoreServices: 'Aur services',

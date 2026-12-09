@@ -30,7 +30,7 @@ const {
   buildMorningRail,
   alternateSlice,
   istDayKey,
-  minutesUntilMorning,
+  railPhase,
   MORNING_RAIL_LIMIT,
 } = await import('../src/features/home/morningEssentials.ts');
 
@@ -70,11 +70,6 @@ test('midnight is 0, not 24', () => {
   assert.equal(isMorningWindow(atIst(0)), false);
 });
 
-test('the countdown to tomorrow points at 06:00', () => {
-  assert.equal(minutesUntilMorning(atIst(8)), 0, 'already open');
-  assert.equal(minutesUntilMorning(atIst(12)), 18 * 60, 'noon is 18h away');
-  assert.equal(minutesUntilMorning(atIst(5)), 60, '5 AM is one hour away');
-});
 
 /* ── which items ────────────────────────────────────────────────────────────── */
 
@@ -215,5 +210,47 @@ test('the dead 7 AM row cannot come back', () => {
     /homeBefore7Badge|homeEssentialsTitle/.test(header),
     false,
     'the dairy row with a hard-coded "BEFORE 7 AM" badge was replaced by the IST-gated rail',
+  );
+});
+
+/*
+ * ── The rename, which is the compromise this round landed on ─────────────────
+ *
+ * The rail used to vanish at 11:00. It does not any more: milk and bread are not
+ * morning-only, and a row that disappears teaches customers not to trust the top
+ * of the screen. What changes at 11:00 is the NAME.
+ *
+ * These tests exist because the whole honesty claim of the rail now rests on the
+ * rename actually happening — a stale phase means the screen says "Morning
+ * Essentials" at 9 PM, which is the exact lie the first version set out to avoid.
+ */
+test('the rail is "morning" up to 10:59 and "day" from 11:00 sharp', () => {
+  assert.equal(railPhase(atIst(5, 59)), 'day');
+  assert.equal(railPhase(atIst(6, 0)), 'morning');
+  assert.equal(railPhase(atIst(10, 59)), 'morning');
+  assert.equal(railPhase(atIst(11, 0)), 'day');
+  assert.equal(railPhase(atIst(21, 30)), 'day');
+  assert.equal(railPhase(atIst(0, 0)), 'day');
+});
+
+test('there are only two phases — "closed" is not a time of day', () => {
+  /*
+   * `closed` has to come from the caller, because stores know it and a clock does
+   * not: the zone closes at 21:00 but MKN-CENTRAL runs kwick until 01:00, and a
+   * merchant can shut early. If a third phase ever appears here, someone has
+   * hard-coded a closing hour into the app and the next test in this file is what
+   * catches it.
+   */
+  const phases = new Set<string>();
+  for (let hour = 0; hour < 24; hour += 1) phases.add(railPhase(atIst(hour)));
+  assert.deepEqual([...phases].sort(), ['day', 'morning']);
+
+  const source = code(
+    join(ROOT, 'src', 'features', 'home', 'morningEssentials.ts'),
+  );
+  assert.equal(
+    /21|0[12]:00|closedAfter|CLOSING_HOUR/.test(source),
+    false,
+    'no hard-coded closing hour: delivery closure comes from stores.is_open',
   );
 });

@@ -216,9 +216,15 @@ export const CustomerHomeScreen: React.FC = () => {
       .slice(0, 8);
   }, [regularProductIds, products]);
 
-  const { buyAgainProducts, morningProducts, bumpRefreshKey } = useHomeRails({
+  /*
+   * `deliveryClosed` is computed inside the hook from the same store list the
+   * header already renders — see `useHomeRails`. The screen passes the data, not
+   * the judgement.
+   */
+  const { buyAgainProducts, breakfastProducts, railState, bumpRefreshKey } = useHomeRails({
     products,
     regularProductIds,
+    stores: nearbyStores,
   });
 
   /*
@@ -648,7 +654,8 @@ export const CustomerHomeScreen: React.FC = () => {
       selectedWelcomeCode={selectedWelcomeCode}
       regularProducts={regularProducts}
       buyAgainProducts={buyAgainProducts}
-      morningProducts={morningProducts}
+      breakfastProducts={breakfastProducts}
+      railState={railState}
       cartLine={cartLine}
       onAddToBasket={handleAddItem}
       onChangeQuantity={updateItemQuantity}

@@ -20,6 +20,7 @@ import { KWICK_CATEGORIES, type CategoryTile } from '@/features/catalogue/catego
 import { styles } from '@/features/home/homeStyles';
 import { BuyAgainRail } from './BuyAgainRail';
 import { MorningEssentialsRail } from './MorningEssentialsRail';
+import type { BreakfastRailState } from '../hooks/useBreakfastRail';
 
 /**
  * Home shows the eight quick-commerce tiles — the ones that answer "I need it
@@ -72,13 +73,16 @@ type Props = {
    */
   buyAgainProducts: CatalogueProduct[];
   /**
-   * The morning rail, or `null` when it is not morning.
+   * The breakfast rail — same items all day, only the header changes.
    *
-   * `null` — not an empty array — is the signal to render nothing at all, and it
-   * comes from `useMorningWindow()` in the screen so the 06:00–11:00 IST rule is
-   * decided once rather than tested in JSX.
+   * It used to be `morningProducts: [] | null` because the row vanished at 11:00.
+   * It no longer does: milk and bread are not morning-only, and a row that
+   * disappears taught customers not to trust the top of the screen. The name
+   * follows the clock instead.
    */
-  morningProducts: CatalogueProduct[] | null;
+  breakfastProducts: CatalogueProduct[];
+  /** `morning` (before 11:00 IST) or `day`, plus whether anything can be delivered. */
+  railState: BreakfastRailState;
   /** The cart line for a product, if it is in the basket. */
   cartLine: (productId: string) => { quantity: number } | undefined;
   onAddToBasket: (item: CatalogueProduct) => void;
@@ -157,7 +161,8 @@ function HeaderBrand() {
   selectedWelcomeCode,
   regularProducts,
   buyAgainProducts,
-  morningProducts,
+  breakfastProducts,
+  railState,
   cartLine,
   onAddToBasket,
   onChangeQuantity,
@@ -309,26 +314,37 @@ function HeaderBrand() {
       ) : null}
 
       {/*
-        ── Morning Essentials (06:00–11:00 IST only) ──────────────────────
+        ── The breakfast rail ─────────────────────────────────────────────
         
-        Above Buy Again and above the banner, because it is time-boxed: if a
-        customer only sees one thing on this screen before 11am, it should be the
-        thing they can only buy now. `morningProducts === null` means the window is
-        closed and the whole section renders nothing — not a dimmed row, not "come
-        back tomorrow". A "Morning Essentials" header at 9 PM is a lie, and a lie
-        about *when* something is true is what makes people stop believing every
-        other badge on the screen.
+        Above Buy Again and above the banner, because it is the most *seasonal*
+        thing on the screen — the only row whose name is earned by the clock.
+        
+        Two axes, deliberately separate:
+          1. `railState.phase` changes the NAME  — "Morning Essentials" before
+             11:00 IST, "Breakfast & Dairy" after. Same cards, same order, same
+             scroll position.
+          2. `railState.closed` changes what you can DO — Add disabled, one chip
+             saying so. It comes from real store state, never from an hour,
+             because MKN-CENTRAL runs until 01:00 while the zone closes at 21:00.
+        
+        The row never disappears. That was the first version's mistake: hiding milk
+        and bread at 11 AM taught customers the top of the screen is unreliable,
+        and the "BEFORE 7 AM" row this replaced had already spent months teaching
+        them that badges here are decorative.
       */}
-      {morningProducts !== null && morningProducts.length > 0 ? (
+      {breakfastProducts.length > 0 ? (
         <MorningEssentialsRail
-          items={morningProducts}
+          items={breakfastProducts}
           cartLine={cartLine}
           onAdd={onAddToBasket}
           onChangeQuantity={onChangeQuantity}
           onOpenDetail={onOpenProduct}
-          title={t.homeMorningTitle}
+          title={railState.phase === 'morning' ? t.homeMorningTitle : t.homeBreakfastTitle}
           addLabel={t.homeAddLabel}
-          closingLabel={t.homeMorningTill11}
+          deliveryClosed={railState.closed}
+          closedLabel={t.homeRailClosed}
+          closedNote={t.homeRailClosedNote}
+          closingLabel={railState.phase === 'morning' ? t.homeMorningTill11 : undefined}
         />
       ) : null}
 

@@ -62,14 +62,61 @@ describe('MorningEssentialsRail', () => {
     expect(view.getByText(/· 30 Min/)).toBeOnTheScreen();
   });
 
-  it('renders nothing at all when it is not morning', async () => {
-    // The caller passes `null` outside the window; an empty array is the other
-    // "nothing to show" and must behave the same — no header, no empty rail.
+  it('renders nothing when the catalogue genuinely has no breakfast items', async () => {
+    // `[]` means "nothing matched" — still nothing to show, at any hour. This is
+    // the only case where the rail is allowed to be absent.
     const view = await render(
       <MorningEssentialsRail {...baseProps} items={[]} title="Morning Essentials" />,
     );
     expect(view.toJSON()).toBeNull();
     expect(view.queryByText(/Morning Essentials/)).toBeNull();
+  });
+
+  it('STAYS on screen after 11:00 under its honest name', async () => {
+    /*
+     * The rule this file used to assert — "the rail does not exist after eleven" —
+     * was wrong, and the reason is in `morningEssentials.ts`: milk and bread are
+     * not morning-only purchases. Hiding them at 11 AM taught customers that the
+     * top of the screen is unreliable.
+     *
+     * What replaced it: same cards, different name. This test renders the `day`
+     * header with the same items and asserts the cards are still there — the
+     * failure it guards against is someone "restoring" the vanish behaviour.
+     */
+    const items = [product({ product_id: 'a', name: 'Milk' })];
+    const view = await render(
+      <MorningEssentialsRail {...baseProps} items={items} title="Breakfast & Dairy" />,
+    );
+    expect(view.getByText(/Breakfast & Dairy/)).toBeOnTheScreen();
+    expect(view.getByText('Milk')).toBeOnTheScreen();
+    expect(view.queryByText(/Morning Essentials/)).toBeNull();
+  });
+
+  it('keeps the cards visible when delivery is closed, but takes Add away', async () => {
+    /*
+     * The brief for this state: "dikhao, par abhi band hai". A row that vanishes
+     * at an hour nobody can predict is the thing this whole round is fixing; a row
+     * that shows the product and refuses the tap is a true statement.
+     */
+    const onAdd = jest.fn();
+    const view = await render(
+      <MorningEssentialsRail
+        {...baseProps}
+        items={[product({ product_id: 'a', name: 'Eggs' })]}
+        title="Breakfast & Dairy"
+        onAdd={onAdd}
+        deliveryClosed
+        closedLabel="Closed now"
+        closedNote="Opens again at 6 AM"
+      />,
+    );
+    expect(view.getByText('Eggs')).toBeOnTheScreen();
+    expect(view.getByText('Closed now')).toBeOnTheScreen();
+    expect(view.getByText('Opens again at 6 AM')).toBeOnTheScreen();
+    expect(view.queryByLabelText('Add Eggs')).toBeNull();
+    // No ETA either: "· 25 Min" next to a disabled button is the mismatch this
+    // rail exists to avoid.
+    expect(view.queryByText(/\d+ Min/)).toBeNull();
   });
 
   it('shows the closing chip so the disappearance is not a surprise', async () => {

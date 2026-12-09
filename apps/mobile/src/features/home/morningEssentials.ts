@@ -1,33 +1,44 @@
 /**
- * Morning Essentials — the row that only exists in the morning.
+ * The breakfast rail — one row, three names, one honest one at a time.
  *
- * ## The rule
+ * ## What changed and why
  *
- * Between **06:00 and 11:00 IST** the home screen shows a rail of things people
- * actually buy before work: milk, bread, eggs, tea, poha, curd. Outside that
- * window the rail does not exist — not dimmed, not "come back tomorrow", gone.
+ * The first version hid this rail entirely outside 06:00–11:00. That was too
+ * strict, and the reason is not aesthetic: the rail's contents — milk, bread,
+ * eggs, curd, poha — are **not** morning-only purchases. A parent cooking Maggi
+ * at 11 PM needs milk; a tiffin packed the night before needs bread. Hiding a rail
+ * of things people need all day, at 11 AM sharp, taught customers that this part
+ * of the screen is unreliable — and an unreliable row is worse than no row,
+ * because it also makes the badges around it look decorative.
  *
- * This is the whole point of it. A "Morning Essentials" header at 9 PM is a lie
- * dressed as a feature, and the second time a customer sees it they stop believing
- * every other badge on the screen too. A row that is only there when it is true is
- * worth more than a row that is always there.
+ * Making it permanently "Morning Essentials" was the other tempting answer, and it
+ * is worse in a subtler way: at 8 PM the *contents* are right and the *name* is a
+ * small lie that repeats every single evening. A brand that says a small false
+ * thing nightly should not be surprised when nobody believes the big claims.
  *
- * ## Why IST and not the phone's timezone
+ * So the rail keeps its items and its place, and changes its **name** with the
+ * clock:
  *
- * The window is an operations fact, not a customer preference: the dairy counter
- * opens at six and the breakfast rush is over by eleven, in Makrana, on the clock
- * the shop uses. A phone set to a different zone — a driver passing through, a
- * customer with a factory-reset device — must still see the same schedule as the
- * shop. So the hour is computed in `Asia/Kolkata` regardless of the device zone.
+ * | IST           | Phase     | Header                  |
+ * |---------------|-----------|-------------------------|
+ * | 06:00 – 11:00 | `morning` | ☀ Morning Essentials    |
+ * | 11:00 – 06:00 | `day`     | Breakfast & Dairy       |
+ * | closed        | `closed`  | same items, Add disabled|
  *
- * ## Why a hook with a timer instead of a render-time check
+ * ## The third phase is not a clock
  *
- * `isMorning()` at render is correct the moment the screen mounts and then goes
- * stale: a customer who opens the app at 10:58 and keeps reading it still sees
- * "Morning Essentials" at 11:20. The hook re-checks on a timer and flips itself
- * off, so the row disappears while the customer is looking at the screen — which
- * is the honest behaviour, and the reason this is testable pure logic with a thin
- * timer around it rather than a `new Date().getHours()` inline in a component.
+ * Phase is `morning` / `day`, and then — separately — the row can be `closed`. That
+ * is deliberate: **whether Zaff can deliver right now is not something the phone's
+ * clock knows.** Zone hours are `06:00–21:00` with MKN-CENTRAL running kwick until
+ * `01:00`, and a merchant can close early or open late with `stores.is_open`. A
+ * hard-coded "closed after 9 PM" would be wrong for exactly the customers most
+ * likely to be ordering late, which is the population that uses this app at 11 PM.
+ *
+ * So `closed` comes from the caller — from the stores the app already has — and
+ * this module never invents it. The rail still renders when it is closed, with Add
+ * disabled and one line of copy saying so, because "you can see it, you cannot buy
+ * it yet" is a true thing to say, whereas a row that vanishes at an hour nobody
+ * can see coming is not.
  */
 
 /** The morning window, in IST hours. `[start, end)` — 11:00 is already "after". */
@@ -101,27 +112,19 @@ export function isMorningWindow(now: Date = new Date()): boolean {
 }
 
 /**
- * Minutes until the window next opens, or `0` when it is already open.
+ * Which name the rail wears right now.
  *
- * Used only for the "back tomorrow at 6" affordance if one is ever wanted; kept
- * here so the arithmetic lives with the rule rather than in a component.
+ * Two phases, not three. `closed` is not a phase — it is a fact about the
+ * *delivery zone*, supplied by the caller, and it can be true at any hour (`day`
+ * at 6 AM when every store is shut for a holiday). Folding it in here would make
+ * this function claim to know something a clock cannot.
  */
-export function minutesUntilMorning(now: Date = new Date()): number {
-  if (isMorningWindow(now)) return 0;
-  const hour = istHourOf(now);
-  // Hours until 06:00 tomorrow, wrapped.
-  const hoursUntil = (MORNING_WINDOW.startHour - hour + 24) % 24;
-  return hoursUntil * 60;
+export type RailPhase = 'morning' | 'day';
+
+export function railPhase(now: Date = new Date()): RailPhase {
+  return isMorningWindow(now) ? 'morning' : 'day';
 }
 
-/**
- * Does this product belong in a morning rail?
- *
- * Category **or** name — not both. A bakery item called "Whole Wheat Bread" has
- * `category_name: 'Dairy & Breakfast'` and matches on category alone; poha sits
- * under plain `Groceries` and matches only on its name. Requiring both would drop
- * half the rail, and requiring neither-match-never would fill it with chips.
- */
 export function isMorningProduct(product: {
   name: string;
   category_name: string;

@@ -1,35 +1,49 @@
 /**
- * Morning Essentials · 25 Min — the rail that only exists before eleven.
+ * The breakfast rail — one row, and it tells you what time it is.
  *
  * ```
- *   ☀ Morning Essentials · 25 Min        [till 11 am]
- *   ┌─────────┐ ┌─────────┐ ┌─────────┐
- *   │  [art]  │ │  [art]  │ │  [art]  │
- *   │  Milk   │ │  Bread  │ │  Eggs   │
- *   │ ₹33 [+] │ │ ₹45 [+] │ │ ₹60 [+] │
- *   └─────────┘ └─────────┘ └─────────┘
+ *   06:00–11:00 IST                       11:00–06:00 IST
+ *   ☀ Morning Essentials · 25 Min         Breakfast & Dairy · 25 Min
+ *   ┌─────────┐ ┌─────────┐               ┌─────────┐ ┌─────────┐
+ *   │  Milk   │ │  Bread  │               │  Milk   │ │  Bread  │
+ *   │ ₹33 [+] │ │ ₹45 [+] │               │ ₹33 [+] │ │ ₹45 [+] │
+ *   └─────────┘ └─────────┘               └─────────┘ └─────────┘
+ *
+ *   after the shops close
+ *   [] Breakfast & Dairy          [Abhi band hai]
+ *   cards visible, Add disabled
  * ```
  *
- * ## Why this rail looks different from Buy Again
+ * ## Why the same cards keep their place all day
  *
- * Buy Again is a *shortcut* — you already know what butter is, so the pill is just
- * artwork and a button. Morning Essentials is *discovery*: the customer is being
- * shown what is available at 7am that they might not have thought of. So it takes
- * the full card grammar — artwork, name, price, Add — and it is the only rail on
- * the top of this screen that shows prices.
+ * Milk, bread, eggs and curd are not morning-only purchases — a parent cooking at
+ * 11 PM needs milk, and hiding this row at 11 AM taught customers that the top of
+ * the screen is unreliable. So the row stays and the **name** follows the clock.
+ * Nothing else changes: same cards, same order, same scroll position, because the
+ * products are memoised on the catalogue rather than on the hour.
+ *
+ * ## Why it is still worth calling "Morning" at all
+ *
+ * Because at 7 AM it is the truest thing on the screen. The name is earned by the
+ * clock, not asserted against it — which is the difference between this rail and
+ * the "BEFORE 7 AM" badge it replaced, which claimed the same thing at every hour
+ * of the day.
  *
  * ## The ETA, and why it is honest
  *
- * "· 25 Min" is the **median** ETA of the items in the rail, floored at the
- * fastest and capped at the slowest so the header never promises something the
- * listing cannot hold. It is not a hard-coded marketing number: if every item in
- * the rail is a 40-minute listing, the header says 40.
+ * "· 25 Min" is the **median** ETA of the items in the rail, rounded to five
+ * minutes. It is not a hard-coded marketing number: if every listing in the rail
+ * is 40 minutes, the header says 40. And when nothing can be delivered, there is no
+ * ETA at all — promising 25 minutes next to a disabled Add button would be the
+ * exact mismatch this file exists to avoid.
  *
- * ## The "till 11 am" chip
+ * ## The closing chip, and its replacement
  *
- * The whole rail's honesty rests on it disappearing at 11:00, and a customer has
- * no way to know that unless it says so. One quiet chip, not a countdown timer —
- * a ticking clock turns a grocery rail into a pressure tactic.
+ * `till 11 am` sits on the header during the morning because the rename is coming
+ * and a customer deserves to know. After dark the chip becomes the opposite fact —
+ * `Abhi band hai` — and every Add on the rail is disabled. Both are one quiet chip;
+ * neither is a countdown timer, because a ticking clock turns a grocery rail into a
+ * pressure tactic.
  */
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -60,8 +74,20 @@ export interface MorningEssentialsRailProps {
   onOpenDetail: (item: CatalogueProduct) => void;
   title: string;
   addLabel: string;
+  /**
+   * True when no store can deliver right now.
+   *
+   * Comes from real store state (`stores.is_open`), never from a hard-coded hour:
+   * the zone closes at 21:00 but MKN-CENTRAL runs kwick until 01:00, so a clock
+   * would be wrong for exactly the late-night customers this state exists for.
+   */
+  deliveryClosed?: boolean;
+  /** Copy for the "nothing can be delivered" chip, e.g. "Abhi band hai". */
+  closedLabel?: string;
   /** e.g. "till 11 am" — passed in so the copy stays in the dictionary. */
   closingLabel?: string;
+  /** Sub-label under the header in the closed state, e.g. "Subah 6 baje se". */
+  closedNote?: string;
 }
 
 /**
@@ -86,9 +112,18 @@ export const MorningEssentialsRail: React.FC<MorningEssentialsRailProps> = ({
   onOpenDetail,
   title,
   addLabel,
+  deliveryClosed = false,
+  closedLabel,
   closingLabel,
+  closedNote,
 }) => {
-  const eta = useMemo(() => railEtaMinutes(items), [items]);
+  /*
+   * No ETA while nothing can be delivered. `railEtaMinutes` answers "how long once
+   * someone is riding", which is a promise this screen cannot keep at 11 PM — and a
+   * "· 20 Min" sitting next to a disabled Add button is the specific mismatch this
+   * rail exists to avoid. The ETA comes back when the shops do.
+   */
+  const eta = useMemo(() => (deliveryClosed ? null : railEtaMinutes(items)), [items, deliveryClosed]);
   if (items.length === 0) return null;
 
   return (
@@ -103,12 +138,32 @@ export const MorningEssentialsRail: React.FC<MorningEssentialsRailProps> = ({
             ) : null}
           </Text>
         </View>
-        {closingLabel ? (
+        {/*
+          One chip, two facts, never both: "till 11 am" while the rename is coming,
+          "Abhi band hai" while nothing can be delivered. A customer should never
+          have to guess which of the two states they are looking at.
+        */}
+        {deliveryClosed && closedLabel ? (
+          <View style={[styles.closingChip, styles.closedChip]}>
+            <Ionicons name="moon-outline" size={10} color={BRAND_COLORS.goldInkDeep} />
+            <Text style={styles.closingText}>{closedLabel}</Text>
+          </View>
+        ) : closingLabel ? (
           <View style={styles.closingChip}>
             <Text style={styles.closingText}>{closingLabel}</Text>
           </View>
         ) : null}
       </View>
+
+      {/*
+        The note under the header, only in the closed state. It says *when* the row
+        comes back to life, because "band hai" without a time is just a dead end —
+        and the time is the shop's opening hour, not a promise Zaff makes about
+        delivery.
+      */}
+      {deliveryClosed && closedNote ? (
+        <Text style={[styles.closedNote, { color: surface.textMuted }]}>{closedNote}</Text>
+      ) : null}
 
       <ScrollView
         horizontal
@@ -125,6 +180,7 @@ export const MorningEssentialsRail: React.FC<MorningEssentialsRailProps> = ({
             onChangeQuantity={onChangeQuantity}
             onOpenDetail={onOpenDetail}
             addLabel={addLabel}
+            deliveryClosed={deliveryClosed}
           />
         ))}
       </ScrollView>
@@ -141,7 +197,8 @@ const MorningCard: React.FC<{
   onChangeQuantity: (productId: string, delta: number) => void;
   onOpenDetail: (item: CatalogueProduct) => void;
   addLabel: string;
-}> = ({ item, quantity, onAdd, onChangeQuantity, onOpenDetail, addLabel }) => {
+  deliveryClosed: boolean;
+}> = ({ item, quantity, onAdd, onChangeQuantity, onOpenDetail, addLabel, deliveryClosed }) => {
   const upload = typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
   const catalogueArt = upload ? null : freshImageFor(item.name);
   const soldOut = item.available_to_sell <= 0;
@@ -190,6 +247,16 @@ const MorningCard: React.FC<{
         {soldOut ? (
           <View style={[styles.addBtn, { backgroundColor: surface.surface3 }]}>
             <Ionicons name="snow-outline" size={13} color={surface.textMuted} />
+          </View>
+        ) : deliveryClosed ? (
+          /*
+           * Closed beats in-cart: the stepper cannot add either, and showing it
+           * would imply an increase that the order guard will refuse. The item in
+           * the basket still ships when delivery reopens — this is a delivery
+           * window, not a stock problem.
+           */
+          <View style={[styles.addBtn, { backgroundColor: surface.surface3 }]}>
+            <Ionicons name="time-outline" size={13} color={surface.textMuted} />
           </View>
         ) : quantity > 0 ? (
           <View style={styles.stepper}>
@@ -253,6 +320,7 @@ const styles = StyleSheet.create({
    * fact about the morning, not an alarm. A red "ends in 4h" is a pressure
    * tactic and this screen does not do those.
    */
+  closedChip: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   closingChip: {
     borderRadius: RADII.full,
     backgroundColor: `${BRAND_COLORS.goldenYellow}26`,
@@ -265,6 +333,14 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: BRAND_COLORS.goldInkDeep,
     letterSpacing: 0.3,
+  },
+  closedNote: {
+    ...TYPOGRAPHY.captionMin,
+    fontSize: 11,
+    fontWeight: '600',
+    paddingHorizontal: SPACING.screenPadding,
+    marginTop: -SPACING.xs,
+    marginBottom: SPACING.sm,
   },
   rail: { paddingHorizontal: SPACING.screenPadding, gap: SPACING.sm },
   card: {

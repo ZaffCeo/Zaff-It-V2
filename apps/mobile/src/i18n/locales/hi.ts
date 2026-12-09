@@ -236,7 +236,10 @@ export const hi: TranslationDictionary = {
   homeMorningTitle: 'सुबह की ज़रूरतें',
   homeAddLabel: 'जोड़ें',
   homeMorningTill11: 'सुबह 11 बजे तक',
-  homeStealDealsTitle: 'सस्ते सौदे — ₹99 से कम',
+
+  homeBreakfastTitle: 'नाश्ता और डेयरी',
+  homeRailClosed: 'अभी बंद है',
+  homeRailClosedNote: 'सुबह 6 बजे से फिर खुलेगा',  homeStealDealsTitle: 'सस्ते सौदे — ₹99 से कम',
   homeFastMovingBadge: 'तेज़ बिकने वाला',
   homeStoresNearYou: 'आपके पास की दुकानें',
   homeMoreServices: 'और सेवाएँ',

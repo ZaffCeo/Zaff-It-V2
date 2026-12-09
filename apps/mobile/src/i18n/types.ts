@@ -285,6 +285,12 @@ export interface TranslationDictionary {
   homeAddLabel: string;
   /** The quiet "till 11 am" chip on the morning rail. */
   homeMorningTill11: string;
+  /** The rail's name after 11:00 — same items, honest label. */
+  homeBreakfastTitle: string;
+  /** Chip on the rail when no store can deliver right now. */
+  homeRailClosed: string;
+  /** Under the header when closed — when it comes back. */
+  homeRailClosedNote: string;
   homeStealDealsTitle: string;
   homeFastMovingBadge: string;
   homeStoresNearYou: string;

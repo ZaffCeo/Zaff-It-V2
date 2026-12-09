@@ -236,7 +236,10 @@ export const mwr: TranslationDictionary = {
   homeMorningTitle: 'Binsa ki jarurat',
   homeAddLabel: 'Jodo',
   homeMorningTill11: 'binsa 11 baje tak',
-  homeStealDealsTitle: 'सस्ता सौदो — ₹99 सूं कम',
+
+  homeBreakfastTitle: 'Nashto aur dairy',
+  homeRailClosed: 'Abhi band hai',
+  homeRailClosedNote: 'Binsa 6 baje se pher khulso',  homeStealDealsTitle: 'सस्ता सौदो — ₹99 सूं कम',
   homeFastMovingBadge: 'तेज़ बिकण वालो',
   homeStoresNearYou: 'थारै कने की दुकानां',
   homeMoreServices: 'अधिक सेवा',

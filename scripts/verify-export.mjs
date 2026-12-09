@@ -187,10 +187,19 @@ const WEIGHT_BUDGET = {
    *   -0 libraries              `package.json` is unchanged by this round.
    *
    * The rails reuse `expo-image`, `Ionicons` and the shared token module, all of
-   * which were already in the entry chunk. Do not raise this again to pay for a
-   * library. Split the bundle instead.
+   * which were already in the entry chunk.
+   *
+   * 7,082 KB — the rail renames itself instead of vanishing (2026-11-26).
+   *
+   * +2 KB, and again not a library: `useBreakfastRail` replaces `useMorningWindow`
+   * (a phase instead of a boolean, so the rename can happen on screen), and three
+   * new strings x 4 locales land in the entry chunk because Home is the first
+   * screen. The closed state adds no dependency at all — it reads `stores.is_open`,
+   * which the header was already rendering for the shop cards.
+   *
+   * Do not raise this again to pay for a library. Split the bundle instead.
    */
-  jsKb: 7080,
+  jsKb: 7082,
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {

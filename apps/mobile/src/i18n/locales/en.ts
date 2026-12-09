@@ -242,7 +242,10 @@ export const en: TranslationDictionary = {
   homeMorningTitle: 'Morning Essentials',
   homeAddLabel: 'Add',
   homeMorningTill11: 'till 11 am',
-  homeStealDealsTitle: 'Steal Deals — Under ₹99 Store',
+
+  homeBreakfastTitle: 'Breakfast & Dairy',
+  homeRailClosed: 'Closed now',
+  homeRailClosedNote: 'Opens again at 6 AM',  homeStealDealsTitle: 'Steal Deals — Under ₹99 Store',
   homeFastMovingBadge: 'FAST MOVING',
   homeStoresNearYou: 'Stores near you',
   homeMoreServices: 'More services',

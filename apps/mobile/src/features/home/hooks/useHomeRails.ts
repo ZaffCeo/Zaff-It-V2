@@ -16,24 +16,30 @@
  * window exactly one place per pull, which is what the brief asked for and what a
  * customer can actually perceive.
  *
- * ## Why `morningProducts` is `null` rather than `[]`
+ * ## Why the rail is no longer `null` after 11:00
  *
- * `[]` means "the window is open and nothing matched"; `null` means "it is not
- * morning". The header renders nothing for `null` and nothing for `[]`, but only
- * `null` is the honest statement about the clock, and keeping the distinction here
- * stops the view from having to test the hour itself.
+ * It used to vanish, and the rationale was "a Morning Essentials header at 9 PM is
+ * a lie". That is still true — but the fix was wrong. The items (milk, bread,
+ * curd) are needed all day, so the row now stays and its **name** follows the
+ * clock: `Morning Essentials` before 11:00, `Breakfast & Dairy` after. `[]` still
+ * means "genuinely nothing matched" and still renders nothing.
+ *
+ * The delivery-closed case is separate and comes from the caller's store state,
+ * not from this hook — see `useBreakfastRail`.
  */
 import { useCallback, useMemo, useState } from 'react';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import { buildMorningRail, istDayKey } from '../morningEssentials';
 import { nextBuyAgainIds } from '../buyAgain';
-import { useMorningWindow } from './useMorningWindow';
+import { useBreakfastRail, type BreakfastRailState } from './useBreakfastRail';
 
 export interface HomeRailsResult {
   /** Buy Again — recency-ranked, rotated by `refreshKey`. Empty means no history. */
   buyAgainProducts: CatalogueProduct[];
-  /** Morning Essentials, or `null` when the 06:00–11:00 IST window is closed. */
-  morningProducts: CatalogueProduct[] | null;
+  /** The breakfast rail — same items all day, only the header changes. */
+  breakfastProducts: CatalogueProduct[];
+  /** Which name to wear, and whether delivery is currently shut. */
+  railState: BreakfastRailState;
   /** Only read to hand the rotation its offset; not needed by the view. */
   refreshKey: number;
   /** Call after a successful pull-to-refresh to move the Buy Again window. */
@@ -43,8 +49,25 @@ export interface HomeRailsResult {
 export function useHomeRails(input: {
   products: CatalogueProduct[];
   regularProductIds: string[];
+  /**
+   * The stores the header already shows. Only `is_open` is read.
+   *
+   * Delivery closure is decided **here** and not in the screen because it is a
+   * judgement, not data: the zone closes at 21:00 but MKN-CENTRAL runs kwick until
+   * 01:00, and a merchant can shut early with their own toggle — so the only honest
+   * source is store state. A hard-coded hour would be wrong for exactly the
+   * late-night customers this state exists for.
+   */
+  stores: readonly { is_open: boolean }[];
 }): HomeRailsResult {
-  const { products, regularProductIds } = input;
+  const { products, regularProductIds, stores } = input;
+
+  /*
+   * Closed only when there is at least one store and none of them is open. An
+   * empty list means "we do not know yet", and guessing "closed" from missing data
+   * would disable every Add button on a cold start.
+   */
+  const deliveryClosed = stores.length > 0 && !stores.some((st) => st.is_open);
   const [refreshKey, setRefreshKey] = useState(0);
 
   /*
@@ -62,17 +85,19 @@ export function useHomeRails(input: {
   }, [regularProductIds, products, refreshKey]);
 
   /*
-   * The window is decided by `useMorningWindow`, which re-checks on a timer so the
-   * rail disappears at 11:00 while the customer is still looking at the screen,
-   * rather than lingering until the next cold start.
+   * The rail itself does not depend on the hour any more — only its header does, so
+   * the products are built once per catalogue and the phase is a separate value.
+   * That is why a customer crossing 11:00 sees a rename rather than a rebuild: the
+   * cards keep their images, their scroll position and their cart steppers.
    */
-  const isMorning = useMorningWindow();
-  const morningProducts = useMemo<CatalogueProduct[] | null>(() => {
-    if (!isMorning) return null;
-    return buildMorningRail(products, istDayKey());
-  }, [isMorning, products]);
+  const breakfastProducts = useMemo<CatalogueProduct[]>(
+    () => buildMorningRail(products, istDayKey()),
+    [products],
+  );
+
+  const railState = useBreakfastRail(deliveryClosed);
 
   const bumpRefreshKey = useCallback(() => setRefreshKey((k) => k + 1), []);
 
-  return { buyAgainProducts, morningProducts, refreshKey, bumpRefreshKey };
+  return { buyAgainProducts, breakfastProducts, railState, refreshKey, bumpRefreshKey };
 }
