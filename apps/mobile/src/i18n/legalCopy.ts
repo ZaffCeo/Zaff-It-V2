@@ -249,7 +249,7 @@ const hiLatn: LegalCopy = {
     'Ek cloud hosting provider aapka account data rakhta hai aur sign-in sambhalta hai, aur ek payment gateway payment process karta hai. Dono contract ke tahat hamare liye processor hain — wo aapke data ka apna use nahi kar sakte, aur in providers ki maujooda list hamari website ki Privacy Policy me di gayi hai.',
   legalData4Head: 'Security controls',
   legalData4Body:
-    'Aapka account sirf apna data padh sakta hai — ye database khud enforce karta hai, app me button chhupa kar nahi. Admin actions log hote hain, aur Zaff-It me koi bhi customer record nahi dekh sakta.',
+    'Aapka account sirf apna data padh sakta hai. Ye niyam storage layer par lagu hota hai, app me button chhupa kar nahi — isliye app badalne par bhi lagu rehta hai. Admin actions log hote hain, aur Zaff-It me koi bhi customer record nahi dekh sakta.',
   legalData5Head: 'Apna data delete karna',
   legalData5Body:
     'Delete Account aapki profile, addresses, wallet balance aur ZaffID hata deta hai, aur aapke sessions turant revoke kar deta hai. Kuch bhi delete hone se pehle confirmation dikhti hai, aur ye action wapas nahi ho sakta — yahi maqsad hai.',
