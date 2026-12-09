@@ -465,23 +465,36 @@ DECLARE
   v_sp uuid := current_setting('test.sp', true)::uuid;
   v_rows_before int;
   v_rows int;
+  v_before int;
+  v_target int;
   v_latest record;
   v_err text := '';
 BEGIN
   /* Read the baseline as the session role, BEFORE impersonating anything. The first
    * draft counted rows while still under `authenticated` and RLS policy
    * `price_history_read_owner_or_admin` hid the fixture store's rows — a count of 0
-   * that had nothing to do with the trigger. Read first, then write, then read. */
+   * that had nothing to do with the trigger. Read first, then write, then read.
+   *
+   * The previous price is READ, not assumed to be 8000. A7 already moved the fixture
+   * (a refused 80x drop, then an accepted in-band change), so a hard-coded 8000 here
+   * failed with "audit row has wrong values (7200 -> 7500)" — a test that depends on
+   * the order of the blocks above it breaks the moment one of them changes. */
   SELECT count(*) INTO v_rows_before FROM public.price_history WHERE store_product_id = v_sp;
+  SELECT selling_price_paise INTO v_before FROM public.store_products WHERE id = v_sp;
+  v_target := v_before - 500;
+  IF v_target <= 0 THEN
+    RAISE EXCEPTION 'A9 FAILED: fixture price % is too low to move down by 500', v_before;
+  END IF;
 
   BEGIN
-    UPDATE public.store_products SET selling_price_paise = 7500 WHERE id = v_sp; -- 8000 -> 7500
+    UPDATE public.store_products SET selling_price_paise = v_target WHERE id = v_sp;
   EXCEPTION WHEN others THEN
     v_err := SQLERRM;
   END;
 
   IF v_err <> '' THEN
-    RAISE EXCEPTION 'A9 FAILED: a legitimate 6%% price change was rejected (% )', v_err;
+    RAISE EXCEPTION 'A9 FAILED: a small legitimate price change (% -> %) was rejected (%)',
+      v_before, v_target, v_err;
   END IF;
 
   SELECT count(*) INTO v_rows FROM public.price_history WHERE store_product_id = v_sp;
@@ -496,9 +509,11 @@ BEGIN
    ORDER BY version DESC
    LIMIT 1;
 
-  IF v_latest.previous_selling_price_paise <> 8000 OR v_latest.new_selling_price_paise <> 7500 THEN
-    RAISE EXCEPTION 'A9 FAILED: audit row has wrong values (% -> %)',
-      v_latest.previous_selling_price_paise, v_latest.new_selling_price_paise;
+  IF v_latest.previous_selling_price_paise <> v_before
+     OR v_latest.new_selling_price_paise <> v_target THEN
+    RAISE EXCEPTION 'A9 FAILED: audit row has wrong values (% -> %, expected % -> %)',
+      v_latest.previous_selling_price_paise, v_latest.new_selling_price_paise,
+      v_before, v_target;
   END IF;
   IF v_latest.version IS NULL THEN
     RAISE EXCEPTION 'A9 FAILED: audit row has no version';
@@ -523,7 +538,14 @@ BEGIN
   SET LOCAL ROLE anon;
   FOREACH v_t IN ARRAY v_tables LOOP
     BEGIN
-      EXECUTE format('UPDATE public.%I SET 1=1 WHERE false', v_t);
+      /*
+       * `SET 1=1` is not valid SQL — Postgres rejects it at parse time, before any
+       * privilege check, so the first draft raised 42601 (uncaught) the moment the
+       * loop reached a table. It never ran because A9 aborted the file first.
+       * A DELETE that matches no row needs no column name and only touches the
+       * PRIVILEGE layer, which is what this block measures.
+       */
+      EXECUTE format('DELETE FROM public.%I WHERE false', v_t);
     EXCEPTION WHEN insufficient_privilege THEN
       v_ok := v_ok + 1;
     END;

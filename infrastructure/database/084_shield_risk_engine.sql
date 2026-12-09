@@ -97,9 +97,19 @@ create table if not exists public.shield_fraud_events (
 
 create index if not exists idx_shield_fraud_events_subject
     on public.shield_fraud_events (subject_type, subject_id, created_at desc);
+/* The "active signals" index cannot be partial. Its first version was
+ *     create index … where counts_until > now();
+ * and PostgreSQL refuses it:
+ *     functions in index predicate must be marked IMMUTABLE
+ * A partial index predicate may only use immutable expressions, and now() moves.
+ * There is no correct partial form of "still inside the decay window", because
+ * the set of matching rows changes without any write. `counts_until` is therefore
+ * the third key column: a lookup by subject reads only that subject's rows, and
+ * the caller's `counts_until > now()` filter stops at the right place in the
+ * index instead of scanning the whole subject history. */
+drop index if exists public.idx_shield_fraud_events_active;
 create index if not exists idx_shield_fraud_events_active
-    on public.shield_fraud_events (subject_type, subject_id)
-    where counts_until > now();
+    on public.shield_fraud_events (subject_type, subject_id, counts_until);
 
 /* One signal per (subject, signal, order). A retried webhook or a double-submitted
  * delivery confirmation must not double-charge the score. */

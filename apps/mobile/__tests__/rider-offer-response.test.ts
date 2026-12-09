@@ -164,18 +164,16 @@ test('E — the screen passes onDeclineOffer', () => {
   assert.match(screen, /onAcceptOffer=\{async \(id\) => \{\s*await feed\.acceptOffer\(id\);/);
 });
 
-test('F — confirmPickup has the same RLS problem and is NOT claimed to work', () => {
+test('F — confirmPickup goes through the custody RPC (fixed by 092)', () => {
   /*
-   * `confirmPickup` still does a direct `delivery_tasks` update. Under 005 that
-   * is the same zero-row no-op. It is left alone in A5 deliberately: pickup is a
-   * custody transition that belongs with the OTP handover, not with the offer
-   * response, and fixing it means a second RPC with its own tests. This test
-   * pins the known state so nobody reads the hook's docstring as a claim that
-   * every write in it works.
+   * A5 left `confirmPickup` as a direct `delivery_tasks` update. Under 005 that
+   * is a zero-row no-op: the screen reports success and the parcel never moves.
+   * 092 adds `rider_confirm_pickup`, which owns the status, checks ownership and
+   * stamps `picked_up_at` from the server clock. This test now pins the fix.
    */
   assert.match(
     hook,
-    /from\('delivery_tasks'\)[\s\S]{0,120}update\(\{ status: 'picked_up'/,
-    'confirmPickup still writes directly — see docs/DO_THIS_NEXT.md',
+    /rpc\('rider_confirm_pickup', \{ p_task_id: taskId \}\)/,
+    'confirmPickup must call rider_confirm_pickup',
   );
 });

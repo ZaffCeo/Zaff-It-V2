@@ -150,16 +150,34 @@ BEGIN
   RAISE NOTICE '074: anon could TRUNCATE % public tables', v_affected;
 END $$;
 
-REVOKE TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON ALL TABLES IN SCHEMA public FROM anon;
-REVOKE TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON ALL TABLES IN SCHEMA public FROM PUBLIC;
--- Keep `authenticated` exactly as it is today: these grants existed explicitly
--- before PUBLIC was revoked, and no PostgREST path uses them.
-GRANT TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON ALL TABLES IN SCHEMA public TO authenticated;
+/* MAINTAIN is PostgreSQL 17+. The first version named it unconditionally, so on
+ * a 16 server the migration died with
+ *     unrecognized privilege type "maintain"
+ * and every statement after it — including the DEFAULT PRIVILEGES fix — never
+ * ran. The privilege list is now built from the server version, so the same file
+ * runs on 16 and on 17 (Supabase offers both). */
+DO $$
+DECLARE
+  v_privs text := 'TRUNCATE, REFERENCES, TRIGGER';
+BEGIN
+  IF current_setting('server_version_num')::int >= 170000 THEN
+    v_privs := v_privs || ', MAINTAIN';
+    RAISE NOTICE '074: server is 17+, MAINTAIN included';
+  ELSE
+    RAISE NOTICE '074: server is < 17, MAINTAIN does not exist and is skipped';
+  END IF;
 
--- Fix the rule, not only today's rows (same reasoning as 073).
-ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON TABLES FROM anon;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON TABLES FROM PUBLIC;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON TABLES TO authenticated;
+  EXECUTE format('REVOKE %s ON ALL TABLES IN SCHEMA public FROM anon', v_privs);
+  EXECUTE format('REVOKE %s ON ALL TABLES IN SCHEMA public FROM PUBLIC', v_privs);
+  -- Keep `authenticated` exactly as it is today: these grants existed explicitly
+  -- before PUBLIC was revoked, and no PostgREST path uses them.
+  EXECUTE format('GRANT %s ON ALL TABLES IN SCHEMA public TO authenticated', v_privs);
+
+  -- Fix the rule, not only today's rows (same reasoning as 073).
+  EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE %s ON TABLES FROM anon', v_privs);
+  EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE %s ON TABLES FROM PUBLIC', v_privs);
+  EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT %s ON TABLES TO authenticated', v_privs);
+END $$;
 
 COMMIT;
 

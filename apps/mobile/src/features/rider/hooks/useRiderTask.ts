@@ -20,6 +20,11 @@
  * - **The payout is the database's.** `delivery_tasks.rider_payout_paise` was
  *   computed by `calc_rider_payout` at assignment time. Recomputing it from
  *   distance in the client would disagree the moment the payout config changed.
+ * - **Transitions go through RPCs.** `rider_accept_task` and
+ *   `rider_confirm_pickup` (migration 092) own `assigned -> accepted` and
+ *   `accepted -> picked_up`. Direct table writes matched zero rows: migration
+ *   005 removed the rider UPDATE policy, and `.throwOnError()` does not raise
+ *   on a zero-row write, so the screen reported success and nothing moved.
  * - **ETAs are estimates, and are labelled as such.** No stored ETA exists, so
  *   it is derived from distance at ~18 km/h for a two-wheeler in a small town,
  *   padded. The screen shows a range, never a promise.
@@ -247,13 +252,9 @@ export function useRiderTask(): RiderFeed {
   const confirmPickup = useCallback(
     async (taskId: string): Promise<boolean> => {
       const result = await feed.run(async () => {
-        // The DB owns the timestamp so a device with a wrong clock cannot
-        // backdate a pickup and win a payout dispute.
-        const { error } = await supabase
-          .from('delivery_tasks')
-          .update({ status: 'picked_up', picked_up_at: new Date().toISOString() })
-          .eq('id', taskId)
-          .throwOnError();
+        // The RPC owns the timestamp on the server, so a device with a wrong
+        // clock cannot backdate a pickup and win a payout dispute.
+        const { error } = await supabase.rpc('rider_confirm_pickup', { p_task_id: taskId });
         if (error) throw error;
       });
       if (result.ok) await feed.reload();

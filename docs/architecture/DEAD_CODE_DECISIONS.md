@@ -197,6 +197,7 @@ that the kit now has one declared surface, and these two are on it.
 | --- | --- | --- |
 | `APP_LOCK_STORAGE_KEY` | `core/security/appLock.ts` | The whole module is deliberately unwired (see above); this re-export is part of its surface for the screen that turns the lock on. |
 | `WELCOME_TRANSITION_MS` | `components/welcomeOffersConfig.ts` | The slide duration for the welcome-offer carousel. The carousel animates, but the number is inlined at the call site; this is the constant that should have been used. Left as-is rather than re-plumbed during a refactor. |
+| `FRESH_VOCABULARY` | `features/fresh/freshArtIndex.ts` | The full word list behind the Zaff Fresh counter, exported "for the legend and for tests". The explore hub ships the counter without the legend, so nothing imports it yet. Delete it or mount the legend; either is a product call, not a refactor. |
 
 ### Genuinely dead — delete on the next sweep of their file
 
