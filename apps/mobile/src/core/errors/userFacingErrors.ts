@@ -59,12 +59,6 @@ function isDevBuild(): boolean {
 export const OFFLINE_MESSAGE = 'We could not reach Zaff-It. Check your connection and try again.';
 
 /**
- * For a screen that knows the customer is offline before it even tries —
- * the happy-path variant, no failure implied.
- */
-export const OFFLINE_HINT = 'You are offline. Check your connection and try again.';
-
-/**
  * A missing build secret, at runtime.
  *
  * In a **development** build this is a builder's problem and naming the
