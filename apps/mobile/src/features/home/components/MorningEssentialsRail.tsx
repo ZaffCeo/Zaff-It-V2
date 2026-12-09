@@ -123,7 +123,10 @@ export const MorningEssentialsRail: React.FC<MorningEssentialsRailProps> = ({
    * "· 20 Min" sitting next to a disabled Add button is the specific mismatch this
    * rail exists to avoid. The ETA comes back when the shops do.
    */
-  const eta = useMemo(() => (deliveryClosed ? null : railEtaMinutes(items)), [items, deliveryClosed]);
+  const eta = useMemo(
+    () => (deliveryClosed ? null : railEtaMinutes(items)),
+    [items, deliveryClosed],
+  );
   if (items.length === 0) return null;
 
   return (
@@ -199,7 +202,8 @@ const MorningCard: React.FC<{
   addLabel: string;
   deliveryClosed: boolean;
 }> = ({ item, quantity, onAdd, onChangeQuantity, onOpenDetail, addLabel, deliveryClosed }) => {
-  const upload = typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
+  const upload =
+    typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
   const catalogueArt = upload ? null : freshImageFor(item.name);
   const soldOut = item.available_to_sell <= 0;
 

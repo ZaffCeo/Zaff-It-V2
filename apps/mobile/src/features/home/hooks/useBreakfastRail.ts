@@ -46,13 +46,14 @@ export function useBreakfastRail(closed: boolean): BreakfastRailState {
   const appState = useRef<AppStateStatus>(AppState.currentState as AppStateStatus);
 
   useEffect(() => {
-    const check = () => setPhase((prev) => {
-      const next = railPhase();
-      // Same phase → same state object. Setting an equal string would not re-render
-      // in React, but returning `prev` keeps the intent explicit and survives a
-      // future change to an object-shaped phase.
-      return next === prev ? prev : next;
-    });
+    const check = () =>
+      setPhase((prev) => {
+        const next = railPhase();
+        // Same phase → same state object. Setting an equal string would not re-render
+        // in React, but returning `prev` keeps the intent explicit and survives a
+        // future change to an object-shaped phase.
+        return next === prev ? prev : next;
+      });
 
     /*
      * Re-check on the two events that make the value stale even though the poll has

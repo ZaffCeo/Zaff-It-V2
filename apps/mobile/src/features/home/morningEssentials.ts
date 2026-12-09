@@ -125,10 +125,7 @@ export function railPhase(now: Date = new Date()): RailPhase {
   return isMorningWindow(now) ? 'morning' : 'day';
 }
 
-export function isMorningProduct(product: {
-  name: string;
-  category_name: string;
-}): boolean {
+export function isMorningProduct(product: { name: string; category_name: string }): boolean {
   const category = product.category_name.toLowerCase();
   const name = product.name.toLowerCase();
   return (
@@ -156,7 +153,12 @@ export const MORNING_RAIL_LIMIT = 10;
  * which is the same array every other row renders.
  */
 export function buildMorningRail<
-  T extends { name: string; category_name: string; available_to_sell: number; selling_price_paise: number },
+  T extends {
+    name: string;
+    category_name: string;
+    available_to_sell: number;
+    selling_price_paise: number;
+  },
 >(products: readonly T[], dayKey: number, limit = MORNING_RAIL_LIMIT): T[] {
   const inStock = products.filter((p) => p.available_to_sell > 0 && isMorningProduct(p));
 

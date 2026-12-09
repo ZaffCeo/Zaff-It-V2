@@ -239,7 +239,8 @@ export const mwr: TranslationDictionary = {
 
   homeBreakfastTitle: 'Nashto aur dairy',
   homeRailClosed: 'Abhi band hai',
-  homeRailClosedNote: 'Binsa 6 baje se pher khulso',  homeStealDealsTitle: 'सस्ता सौदो — ₹99 सूं कम',
+  homeRailClosedNote: 'Binsa 6 baje se pher khulso',
+  homeStealDealsTitle: 'सस्ता सौदो — ₹99 सूं कम',
   homeFastMovingBadge: 'तेज़ बिकण वालो',
   homeStoresNearYou: 'थारै कने की दुकानां',
   homeMoreServices: 'अधिक सेवा',
@@ -565,6 +566,8 @@ export const mwr: TranslationDictionary = {
   rtRefreshRadar: 'रडार रिफ्रेश करो',
   rtAcceptOffer: 'ऑर्डर मान लो',
   rtConfirmPickup: 'दुकान सूं पिकअप पक्को करो',
+  /** Rider map box, when the order has no usable coordinates. */
+  rtMapUnavailable: 'Is order ki location koni hai',
   rtSosA11y: 'राइडर इमरजेंसी SOS',
   rtToggleDutyA11y: 'राइडर ऑनलाइन या ऑफ़लाइन करो',
   rtSosRecorded: 'SOS दर्ज होग्यो',

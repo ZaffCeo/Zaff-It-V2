@@ -17,6 +17,20 @@ import { getTranslation } from '@/i18n';
 import { ScreenBackChip } from '@/components/Chrome';
 import { useRiderTask } from '@/features/rider/hooks/useRiderTask';
 import { RiderSosModal, type SosResultUi } from '@/components/RiderSosModal';
+/*
+ * Lazy, because the map is the one heavy thing on this screen.
+ *
+ * `LiveRouteMap` pulls in `react-native-webview` and the Leaflet page builder. The
+ * export gate caught it: adding this eagerly moved the entry chunk by 17 KB for
+ * every cold start — including the customer app's, since the rider screen is
+ * reachable from the same tree.
+ *
+ * A rider only needs the map once they have an assignment, and the map is worth
+ * ~120 ms of chunk load at exactly that moment. A rider with no task never pays.
+ */
+const LiveRouteMap = React.lazy(() =>
+  import('@/features/rider/components/LiveRouteMap').then((m) => ({ default: m.LiveRouteMap })),
+);
 import { useAppStore } from '@/store/useAppStore';
 
 // Shared with the data layer: features -> screens would be a cycle (the arch
@@ -441,6 +455,40 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
                 </Text>
               </View>
             </View>
+
+            {/*
+              The live map, where the external browser link used to be the only
+              way to see where you were going.
+
+              It shows the store and the drop, whichever leg the rider is on
+              highlighted by order — but the *Navigate* button below still hands
+              off to the phone's own maps app, because a rider steering with one
+              hand at 30 km/h should get turn-by-turn from a real navigator, not
+              from a WebView. The map answers "where is this", the button answers
+              "which way do I ride".
+            */}
+            <React.Suspense fallback={<View style={[styles.liveMap, styles.liveMapSkeleton]} />}>
+              <LiveRouteMap
+                points={[
+                  {
+                    lat: assignment.storeLat,
+                    lng: assignment.storeLng,
+                    label: assignment.storeName,
+                    tone: 'store' as const,
+                  },
+                  {
+                    lat: assignment.customerLat,
+                    lng: assignment.customerLng,
+                    label: assignment.customerLocality,
+                    tone: 'customer' as const,
+                  },
+                ]}
+                distanceKm={assignment.distanceKm}
+                height={190}
+                style={styles.liveMap}
+                unavailableLabel={t.rtMapUnavailable}
+              />
+            </React.Suspense>
 
             {/* 56dp High-Contrast Rider CTAs */}
             {assignment.phase === 'offer' ? (

@@ -239,7 +239,8 @@ export const hi: TranslationDictionary = {
 
   homeBreakfastTitle: 'नाश्ता और डेयरी',
   homeRailClosed: 'अभी बंद है',
-  homeRailClosedNote: 'सुबह 6 बजे से फिर खुलेगा',  homeStealDealsTitle: 'सस्ते सौदे — ₹99 से कम',
+  homeRailClosedNote: 'सुबह 6 बजे से फिर खुलेगा',
+  homeStealDealsTitle: 'सस्ते सौदे — ₹99 से कम',
   homeFastMovingBadge: 'तेज़ बिकने वाला',
   homeStoresNearYou: 'आपके पास की दुकानें',
   homeMoreServices: 'और सेवाएँ',
@@ -565,6 +566,8 @@ export const hi: TranslationDictionary = {
   rtRefreshRadar: 'रडार रिफ्रेश करें',
   rtAcceptOffer: 'ऑर्डर स्वीकारें',
   rtConfirmPickup: 'दुकान से पिकअप पक्का करें',
+  /** Rider map box, when the order has no usable coordinates. */
+  rtMapUnavailable: 'इस ऑर्डर की लोकेशन नहीं है',
   rtSosA11y: 'राइडर इमरजेंसी SOS',
   rtToggleDutyA11y: 'राइडर ऑनलाइन या ऑफ़लाइन करें',
   rtSosRecorded: 'SOS दर्ज हो गया',

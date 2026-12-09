@@ -430,5 +430,4 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: BRAND_COLORS.goldenYellow,
   },
-
 });

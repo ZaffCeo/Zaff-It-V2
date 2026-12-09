@@ -117,7 +117,8 @@ const BuyAgainPill: React.FC<{
   onOpenDetail: (item: CatalogueProduct) => void;
   addLabel: string;
 }> = ({ item, quantity, onAdd, onChangeQuantity, onOpenDetail, addLabel }) => {
-  const upload = typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
+  const upload =
+    typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
   const catalogueArt = upload ? null : freshImageFor(item.name);
   const soldOut = item.available_to_sell <= 0;
 

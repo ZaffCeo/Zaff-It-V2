@@ -59,40 +59,60 @@ import type { CustomerStackParamList, CustomerTabParamList } from './types';
  * is that 24 screens that used to be parsed before first paint now are not.
  */
 const AddressBookScreen = lazy(() =>
-  import('@/screens/customer/account/AddressBookScreen').then((m) => ({ default: m.AddressBookScreen })),
+  import('@/screens/customer/account/AddressBookScreen').then((m) => ({
+    default: m.AddressBookScreen,
+  })),
 );
 const WalletScreen = lazy(() =>
   import('@/screens/customer/account/WalletScreen').then((m) => ({ default: m.WalletScreen })),
 );
 const ProductDetailScreen = lazy(() =>
-  import('@/screens/customer/discovery/ProductDetailScreen').then((m) => ({ default: m.ProductDetailScreen })),
+  import('@/screens/customer/discovery/ProductDetailScreen').then((m) => ({
+    default: m.ProductDetailScreen,
+  })),
 );
 const OrderTrackingScreen = lazy(() =>
-  import('@/screens/customer/orders/OrderTrackingScreen').then((m) => ({ default: m.OrderTrackingScreen })),
+  import('@/screens/customer/orders/OrderTrackingScreen').then((m) => ({
+    default: m.OrderTrackingScreen,
+  })),
 );
 const CategoryDeepDiveScreen = lazy(() =>
-  import('@/screens/customer/discovery/CategoryDeepDiveScreen').then((m) => ({ default: m.CategoryDeepDiveScreen })),
+  import('@/screens/customer/discovery/CategoryDeepDiveScreen').then((m) => ({
+    default: m.CategoryDeepDiveScreen,
+  })),
 );
 const ShopByCategoryScreen = lazy(() =>
-  import('@/screens/customer/discovery/ShopByCategoryScreen').then((m) => ({ default: m.ShopByCategoryScreen })),
+  import('@/screens/customer/discovery/ShopByCategoryScreen').then((m) => ({
+    default: m.ShopByCategoryScreen,
+  })),
 );
 const StoreDetailScreen = lazy(() =>
-  import('@/screens/customer/discovery/StoreDetailScreen').then((m) => ({ default: m.StoreDetailScreen })),
+  import('@/screens/customer/discovery/StoreDetailScreen').then((m) => ({
+    default: m.StoreDetailScreen,
+  })),
 );
 const NotificationCenterScreen = lazy(() =>
-  import('@/screens/customer/account/NotificationCenterScreen').then((m) => ({ default: m.NotificationCenterScreen })),
+  import('@/screens/customer/account/NotificationCenterScreen').then((m) => ({
+    default: m.NotificationCenterScreen,
+  })),
 );
 const RequestItScreen = lazy(() =>
   import('@/screens/customer/orders/RequestItScreen').then((m) => ({ default: m.RequestItScreen })),
 );
 const VipConciergeScreen = lazy(() =>
-  import('@/screens/customer/account/VipConciergeScreen').then((m) => ({ default: m.VipConciergeScreen })),
+  import('@/screens/customer/account/VipConciergeScreen').then((m) => ({
+    default: m.VipConciergeScreen,
+  })),
 );
 const ZaffyChatScreen = lazy(() =>
-  import('@/screens/customer/support/ZaffyChatScreen').then((m) => ({ default: m.ZaffyChatScreen })),
+  import('@/screens/customer/support/ZaffyChatScreen').then((m) => ({
+    default: m.ZaffyChatScreen,
+  })),
 );
 const RazorpayCheckoutScreen = lazy(() =>
-  import('@/screens/customer/cart/RazorpayCheckoutScreen').then((m) => ({ default: m.RazorpayCheckoutScreen })),
+  import('@/screens/customer/cart/RazorpayCheckoutScreen').then((m) => ({
+    default: m.RazorpayCheckoutScreen,
+  })),
 );
 const RatingTipScreen = lazy(() =>
   import('@/screens/customer/orders/RatingTipScreen').then((m) => ({ default: m.RatingTipScreen })),
@@ -116,16 +136,22 @@ const ServicesScreen = lazy(() =>
   import('@/screens/customer/services/ServicesScreen').then((m) => ({ default: m.ServicesScreen })),
 );
 const ServiceJobsScreen = lazy(() =>
-  import('@/screens/customer/services/ServiceJobsScreen').then((m) => ({ default: m.ServiceJobsScreen })),
+  import('@/screens/customer/services/ServiceJobsScreen').then((m) => ({
+    default: m.ServiceJobsScreen,
+  })),
 );
 const MerchantRegistrationScreen = lazy(() =>
-  import('@/screens/customer/merchant/MerchantRegistrationScreen').then((m) => ({ default: m.MerchantRegistrationScreen })),
+  import('@/screens/customer/merchant/MerchantRegistrationScreen').then((m) => ({
+    default: m.MerchantRegistrationScreen,
+  })),
 );
 const LoginOtpScreen = lazy(() =>
   import('@/screens/customer/auth/LoginOtpScreen').then((m) => ({ default: m.LoginOtpScreen })),
 );
 const UniversalSearchScreen = lazy(() =>
-  import('@/screens/customer/discovery/UniversalSearchScreen').then((m) => ({ default: m.UniversalSearchScreen })),
+  import('@/screens/customer/discovery/UniversalSearchScreen').then((m) => ({
+    default: m.UniversalSearchScreen,
+  })),
 );
 
 /*
@@ -137,14 +163,23 @@ const LazyAddressBookScreen = withRouteFallback(AddressBookScreen, 'AddressBookS
 const LazyWalletScreen = withRouteFallback(WalletScreen, 'WalletScreen');
 const LazyProductDetailScreen = withRouteFallback(ProductDetailScreen, 'ProductDetailScreen');
 const LazyOrderTrackingScreen = withRouteFallback(OrderTrackingScreen, 'OrderTrackingScreen');
-const LazyCategoryDeepDiveScreen = withRouteFallback(CategoryDeepDiveScreen, 'CategoryDeepDiveScreen');
+const LazyCategoryDeepDiveScreen = withRouteFallback(
+  CategoryDeepDiveScreen,
+  'CategoryDeepDiveScreen',
+);
 const LazyShopByCategoryScreen = withRouteFallback(ShopByCategoryScreen, 'ShopByCategoryScreen');
 const LazyStoreDetailScreen = withRouteFallback(StoreDetailScreen, 'StoreDetailScreen');
-const LazyNotificationCenterScreen = withRouteFallback(NotificationCenterScreen, 'NotificationCenterScreen');
+const LazyNotificationCenterScreen = withRouteFallback(
+  NotificationCenterScreen,
+  'NotificationCenterScreen',
+);
 const LazyRequestItScreen = withRouteFallback(RequestItScreen, 'RequestItScreen');
 const LazyVipConciergeScreen = withRouteFallback(VipConciergeScreen, 'VipConciergeScreen');
 const LazyZaffyChatScreen = withRouteFallback(ZaffyChatScreen, 'ZaffyChatScreen');
-const LazyRazorpayCheckoutScreen = withRouteFallback(RazorpayCheckoutScreen, 'RazorpayCheckoutScreen');
+const LazyRazorpayCheckoutScreen = withRouteFallback(
+  RazorpayCheckoutScreen,
+  'RazorpayCheckoutScreen',
+);
 const LazyRatingTipScreen = withRouteFallback(RatingTipScreen, 'RatingTipScreen');
 const LazyInviteScreen = withRouteFallback(InviteScreen, 'InviteScreen');
 const LazyProScreen = withRouteFallback(ProScreen, 'ProScreen');
@@ -153,10 +188,12 @@ const LazyLaundryScreen = withRouteFallback(LaundryScreen, 'LaundryScreen');
 const LazyMedicineScreen = withRouteFallback(MedicineScreen, 'MedicineScreen');
 const LazyServicesScreen = withRouteFallback(ServicesScreen, 'ServicesScreen');
 const LazyServiceJobsScreen = withRouteFallback(ServiceJobsScreen, 'ServiceJobsScreen');
-const LazyMerchantRegistrationScreen = withRouteFallback(MerchantRegistrationScreen, 'MerchantRegistrationScreen');
+const LazyMerchantRegistrationScreen = withRouteFallback(
+  MerchantRegistrationScreen,
+  'MerchantRegistrationScreen',
+);
 const LazyLoginOtpScreen = withRouteFallback(LoginOtpScreen, 'LoginOtpScreen');
 const LazyUniversalSearchScreen = withRouteFallback(UniversalSearchScreen, 'UniversalSearchScreen');
-
 
 const CustomerStackNav = createNativeStackNavigator<CustomerStackParamList>();
 const CustomerTab = createBottomTabNavigator<CustomerTabParamList>();

@@ -197,9 +197,29 @@ const WEIGHT_BUDGET = {
    * screen. The closed state adds no dependency at all — it reads `stores.is_open`,
    * which the header was already rendering for the shop cards.
    *
+   * 7,088 KB — the rider's live map (2026-11-26).
+   *
+   * +6 KB, measured, and the split was done first — this is the residual, not the
+   * whole feature:
+   *
+   *   - `LiveRouteMap` itself is **not** in the entry chunk. It is
+   *     `React.lazy`'d and ships as its own 44 KB chunk, loaded only when a rider
+   *     actually has an assignment. Adding it eagerly moved the entry chunk by
+   *     17 KB; the gate rejected that and was right to.
+   *   - +3 KB  `mapHtml.ts` — the page builder. Stays eager because the screen
+   *            imports it for types and the CSP string; it is pure string work
+   *            with no dependency.
+   *   - +1 KB  one new string x 4 locales (the "no location" fallback).
+   *   - -0     no dependency added: `react-native-webview` was already in the
+   *            tree and in every shipped APK.
+   *
+   * The tile server is OpenStreetMap's public one, for the pilot only — see
+   * `OSM_TILE_URL`. It is a hosted tile service, not a library, so it costs
+   * nothing in this bundle; swapping it before volume grows changes one constant.
+   *
    * Do not raise this again to pay for a library. Split the bundle instead.
    */
-  jsKb: 7082,
+  jsKb: 7088,
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {
@@ -231,9 +251,8 @@ const jsKb = Math.round(
  */
 const ENTRY_KB_BUDGET = 6650;
 const entryKb = Math.round(
-  distFiles
-    .filter((f) => /\/index-[^/]+\.js$/.test(f))
-    .reduce((n, f) => n + statSync(f).size, 0) / 1024,
+  distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
+    1024,
 );
 if (entryKb > ENTRY_KB_BUDGET) {
   problems.push(

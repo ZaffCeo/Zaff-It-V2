@@ -138,6 +138,17 @@ export const styles = StyleSheet.create({
   },
   acceptBtn56Text: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.onSuccess },
   activeCtaStack: { gap: SPACING.md },
+  /*
+   * The map sits directly above the CTA stack and shares its horizontal inset, so
+   * the two read as one block: "here it is, now go".
+   */
+  liveMap: { marginHorizontal: 16, marginBottom: 12 },
+  /*
+   * The lazy map's ground. The same dark surface the map paints itself, so the
+   * chunk loading reads as "the map is arriving" and never as a white flash.
+   */
+  liveMapSkeleton: { height: 190, borderRadius: 16, backgroundColor: SURFACE_DARK.surface2 },
+
   osmNavBtn56: {
     minHeight: TOUCH_TARGETS.riderActionHeight,
     borderRadius: RADII.md,

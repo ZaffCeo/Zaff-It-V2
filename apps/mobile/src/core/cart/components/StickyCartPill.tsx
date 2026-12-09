@@ -565,7 +565,9 @@ export function StickyCartPill({
                   outputRange: [0, 0.55, 0.55, 0],
                 }),
                 transform: [
-                  { translateX: sheen.interpolate({ inputRange: [0, 1], outputRange: [-140, 420] }) },
+                  {
+                    translateX: sheen.interpolate({ inputRange: [0, 1], outputRange: [-140, 420] }),
+                  },
                   { rotate: '18deg' },
                 ],
               },
