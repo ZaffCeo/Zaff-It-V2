@@ -153,7 +153,7 @@ service_role it must still work. Add to `infrastructure/tests/cross_tenant_merch
 
 ---
 
-### H-1 · HIGH · Prepaid cancellations enter `refund_pending` with no refund executor
+### H-1 · HIGH · Prepaid cancellations enter `refund_pending` with no refund executor — **fixed in source** (migration 093)
 
 **Evidence**
 - `infrastructure/database/025_w6_wallet_rules.sql:876-884` — a captured Razorpay payment sets
@@ -290,7 +290,7 @@ can be spammed to generate notifications and audit rows.
 
 ---
 
-### H-7 · HIGH · No seller reversal when a refund is paid
+### H-7 · HIGH · No seller reversal when a refund is paid — **fixed in source** (migration 093)
 
 **Evidence**
 - `infrastructure/database/031_w_seller_settlement.sql:100-130` credits `order_credit` on delivery.

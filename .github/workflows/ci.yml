@@ -44,6 +44,9 @@ jobs:
       - name: DB invariants (RLS enabled + SECURITY DEFINER search_path)
         run: node scripts/check-db-invariants.mjs
 
+      - name: Grant hygiene (no anon/authenticated EXECUTE on money RPCs)
+        run: node scripts/check-grant-hygiene.mjs
+
       # Regressions of verified audit findings: demo-auth gating, tokens in
       # AsyncStorage, REVOKE-from-anon-without-PUBLIC, unguarded webhooks.
       - name: Security regression gate
@@ -152,7 +155,7 @@ jobs:
   # AUDIT_REPORT.md Appendix A records how the last 8 were fixed.
   sql-tamper:
     name: SQL tamper suites (disposable PostgreSQL 16)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
       contents: read
