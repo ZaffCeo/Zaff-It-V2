@@ -17,7 +17,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   View,
   Image,
   Animated,
@@ -37,6 +36,7 @@ import { PremiumToast } from '@/components/PremiumToast';
 import { EmptyState } from '@/components/StateViews';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
+import { CoinHeroCard } from './CoinHeroCard';
 import { styles } from './walletStyles';
 import { StreakTracker } from './StreakTracker';
 import { BoosterMissions, type MissionId, type MissionSpec } from './BoosterMissions';
@@ -44,6 +44,7 @@ import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { ZCOIN_TIERS, tierProgressFor, shouldCelebrate } from '@/shared/utils/zCoinTiers';
+import { fetchZaffCoinSummary, type ZaffCoinSummary } from '@/core/api/zaffcoin';
 import type { CustomerStackParamList, CustomerTabParamList } from '@/navigation/types';
 import {
   BAZAAR_FILTERS,
@@ -54,7 +55,6 @@ import {
   coinsShort,
   type LedgerEntry,
 } from './walletRewards';
-import { formatINR, coinsToPaise } from '@zaff-it/shared/money';
 
 export const WalletScreen: React.FC = () => {
   const navigation = useNavigation<
@@ -69,7 +69,17 @@ export const WalletScreen: React.FC = () => {
   const isGuest = userId === null;
 
   const [balance, setBalance] = useState(isGuest ? 0 : 425);
-  const cashValueINR = formatINR(coinsToPaise(balance)); // 10 coins = ₹1
+  /*
+   * The funded/issued split.
+   *
+   * `balance` above is what the customer can spend; `funded` is the part of it
+   * that somebody has actually paid for. They are normally the same number and
+   * become different only when a coin was issued without funding — which the
+   * engine now prevents. Showing the distinction on the one screen that states a
+   * balance is what keeps "10% of cart" from reading as a promise: the wallet
+   * says what is spendable *because it is backed*, not just what is numeric.
+   */
+  const [coinSummary, setCoinSummary] = useState<ZaffCoinSummary | null>(null);
   // Wave 17: lifetime EARNED coins drive tiers (redeem must not demote you);
   // spendable `balance` only drives what can still be redeemed.
   const [lifetime, setLifetime] = useState(isGuest ? 0 : 425);
@@ -254,6 +264,19 @@ export const WalletScreen: React.FC = () => {
             } catch {
               // celebration persistence unavailable — skip celebration only
             }
+          }
+          /*
+           * Independent of the tier summary: the funding split is a different
+           * question and a failure here must not blank the tier card (or vice
+           * versa). Its own try, its own staleness check.
+           */
+          try {
+            const coin = await fetchZaffCoinSummary();
+            if (stale()) return;
+            setCoinSummary(coin);
+          } catch {
+            if (stale()) return;
+            setCoinSummary(null);
           }
         } catch {
           if (stale()) return;
@@ -506,85 +529,32 @@ export const WalletScreen: React.FC = () => {
             </LinearGradient>
           </Pressable>
         ) : (
-          <LinearGradient
-            colors={[
-              BRAND_COLORS.goldenYellowLight,
-              BRAND_COLORS.goldenYellow,
-              BRAND_COLORS.goldDeep,
-            ]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.hero}
-          >
-            <View style={styles.heroTopRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.heroLabel}>TOTAL Z-COINS STASH</Text>
-                <Text style={styles.heroBalance}>
-                  {balance} <Text style={styles.heroBalanceUnit}>Coins</Text>
-                </Text>
-                <Text style={styles.heroSub}>= {cashValueINR} Instant Checkout Cash</Text>
-              </View>
-              <Image
-                source={require('../../../../assets/zaffcoin-v2.png')}
-                style={styles.coinFaceImage}
-                resizeMode="contain"
-                accessibilityLabel={t.wlZaffCoin}
-              />
-            </View>
-
-            <View style={styles.heroRateChip}>
-              <Ionicons name="swap-horizontal" size={13} color={BRAND_COLORS.goldInkDeep} />
-              <Text style={styles.heroRateText}>10 Z-Coins = ₹1 Direct Cash Discount</Text>
-            </View>
-
-            {/* Auto-apply at checkout */}
-            <View style={styles.autoApplyRow}>
-              <View style={styles.autoApplyTextWrap}>
-                <Text style={styles.autoApplyTitle}>Auto-Apply at Checkout</Text>
-                <Text style={styles.autoApplySub}>Saves maximum ₹ on every order</Text>
-              </View>
-              <Switch
-                value={autoApply}
-                onValueChange={(v) => {
-                  setAutoApply(v);
-                  setToast(
-                    v
-                      ? 'Auto-apply on — the maximum discount applies automatically at checkout'
-                      : 'Auto-apply OFF',
-                  );
-                }}
-                trackColor={{ false: 'rgba(74,58,8,0.35)', true: '#16A34A' }}
-                thumbColor="#FFFFFF"
-                ios_backgroundColor="rgba(74,58,8,0.35)"
-              />
-            </View>
-
-            <View style={styles.heroBtnRow}>
-              <Pressable
-                onPress={() =>
-                  scrollRef.current?.scrollTo({ y: bazaarYRef.current, animated: true })
-                }
-                accessibilityRole="button"
-                accessibilityLabel={t.wlRedeemCoins}
-                style={({ pressed }) => [styles.heroBtnDark, { opacity: pressed ? 0.9 : 1 }]}
-              >
-                <Ionicons name="bag-handle" size={15} color={BRAND_COLORS.goldenYellow} />
-                <Text style={styles.heroBtnDarkText}>Redeem ({cashValueINR})</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  setOpenFaq(0);
-                  scrollRef.current?.scrollTo({ y: faqYRef.current, animated: true });
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={t.wlHowToEarnCoins}
-                style={({ pressed }) => [styles.heroBtnLight, { opacity: pressed ? 0.9 : 1 }]}
-              >
-                <Ionicons name="bulb-outline" size={15} color={BRAND_COLORS.charcoalBlack} />
-                <Text style={styles.heroBtnLightText}>{t.wlHowToEarn}</Text>
-              </Pressable>
-            </View>
-          </LinearGradient>
+          <CoinHeroCard
+            balance={balance}
+            coinSummary={coinSummary}
+            autoApply={autoApply}
+            onToggleAutoApply={(v) => {
+              setAutoApply(v);
+              setToast(
+                v
+                  ? 'Auto-apply on — the maximum discount applies automatically at checkout'
+                  : 'Auto-apply OFF',
+              );
+            }}
+            onRedeem={() =>
+              scrollRef.current?.scrollTo({ y: bazaarYRef.current, animated: true })
+            }
+            onHowToEarn={() => {
+              setOpenFaq(0);
+              scrollRef.current?.scrollTo({ y: faqYRef.current, animated: true });
+            }}
+            labels={{
+              zaffCoin: t.wlZaffCoin,
+              howToEarn: t.wlHowToEarn,
+              redeemA11y: t.wlRedeemCoins,
+              howToEarnA11y: t.wlHowToEarnCoins,
+            }}
+          />
         )}
 
         {/* W20: payment-methods teaser (founder's gold-wallet art, Drive 2026-11-30) */}

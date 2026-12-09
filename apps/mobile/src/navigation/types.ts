@@ -116,5 +116,6 @@ export type AdminTabParamList = {
   AdminCatalog: undefined;
   AdminMerchants: undefined;
   AdminVault: undefined;
+  AdminCoinVault: undefined;
   AdminGeofence: undefined;
 };

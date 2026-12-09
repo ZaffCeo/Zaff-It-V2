@@ -117,6 +117,14 @@ const TAB_VISUALS: Record<string, TabVisual> = {
   AdminRadar: { icon: 'pulse-outline', iconActive: 'pulse', label: 'Radar' },
   AdminMerchants: { icon: 'business-outline', iconActive: 'business', label: 'Shops' },
   AdminVault: { icon: 'lock-closed-outline', iconActive: 'lock-closed', label: 'Vault' },
+  /*
+   * Coin Vault sits next to COD Vault but is a different job: COD Vault releases
+   * money that already exists, Coin Vault decides how much reward money to commit
+   * before any coin is issued. `cash` is the honest glyph for a budget you fund;
+   * a coin glyph would suggest this screen mints coins, which is the one thing it
+   * cannot do.
+   */
+  AdminCoinVault: { icon: 'cash-outline', iconActive: 'cash', label: 'Coins' },
   AdminGeofence: { icon: 'map-outline', iconActive: 'map', label: 'Zones' },
 };
 

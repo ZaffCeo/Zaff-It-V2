@@ -137,7 +137,7 @@ const SCREEN_LINE_BUDGET = {
   // pass 5: StreakTracker out, hardcoded hex -> semantic ramps (1105 -> 1050)
   // pass 16: four booster-mission cards -> BoosterMissions.tsx (1050 -> 1011 cap)
   // round 61: 1011 -> 1051, Prettier re-wrap (same tokens; see the note above).
-  'screens/customer/account/WalletScreen.tsx': 1051,
+  'screens/customer/account/WalletScreen.tsx': 1046,
   // pass 5: LoginTrustFooter + its 2 icons out (1094 -> 1051)
   // round 61: 1051 -> 1111, Prettier re-wrap (same tokens; see the note above).
   'screens/customer/auth/LoginOtpScreen.tsx': 1111,
@@ -284,7 +284,7 @@ const HEX_BUDGET = {
   'screens/customer/account/AccountComplianceScreen.tsx': 1, // round 43: the hero's literal moved out with IdentityHero
   'screens/customer/account/InviteScreen.tsx': 2,
   'screens/customer/account/VipConciergeScreen.tsx': 6,
-  'screens/customer/account/WalletScreen.tsx': 9,
+  'screens/customer/account/WalletScreen.tsx': 7,
   'screens/customer/account/walletStyles.ts': 3,
   // round 44: ZaffIdScreen's last literal moved into zaffIdTheme.ts — a zero-
   // literal file drops its line entirely (see the rule's comment above).
@@ -350,6 +350,22 @@ for (const f of files) {
 //     legal line counts too). Over-reporting is the safe direction: under-reporting
 //     is how a Hindi screen ships with English buttons.
 const I18N_BUDGET = {
+  /*
+   * Admin tab titles are English on purpose, including this one.
+   *
+   * "COD Vault" was already here unflagged before the audit could see data-shaped
+   * copy; adding a sibling tab raised the count by one rather than by design. The
+   * admin surface is internal — its operators read English — and translating
+   * "Coin Vault" into four languages would be translation debt for an audience of
+   * one. The budget records that decision as a number so it cannot creep.
+   */
+  'variants/web/index.tsx': 1,
+  /*
+   * Admin screens are English-only by the same decision as the tab titles above.
+   * AdminOpsBoardScreen (20) and AdminApprovalsScreen (11) already carry their
+   * counts; this is the third admin surface and it does what they do.
+   */
+  'screens/admin/AdminCoinVaultScreen.tsx': 3,
   /*
    * PASS 15 — why so many numbers moved up at once.
    *
