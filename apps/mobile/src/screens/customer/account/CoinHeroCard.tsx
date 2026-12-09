@@ -189,7 +189,6 @@ const styles = StyleSheet.create({
   autoApplyTextWrap: { flex: 1, paddingRight: 8 },
   autoApplyTitle: { fontSize: 13, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
 
-
   coinFaceImage: {
     width: 84,
     height: 84,
@@ -232,7 +231,6 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
 
-
   heroBtnDarkText: { fontSize: 13, fontWeight: '900', color: BRAND_COLORS.goldenYellow },
   heroBtnLight: {
     flex: 1,
@@ -245,7 +243,6 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
 
-
   heroBtnLightText: { fontSize: 13, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
   // ---- Streak ----
   streakHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -257,7 +254,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-
 
   heroFundedRow: {
     flexDirection: 'row',
@@ -290,14 +286,12 @@ const styles = StyleSheet.create({
     color: BRAND_COLORS.goldenYellow,
   },
 
-
   heroRateText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.goldInkDeep },
   /*
    * The funded/expiry lines sit under the rate chip, not inside it: the chip is
    * the programme's terms (unchanging), these are facts about *this* balance.
    * Same row shape, quieter weight, so they read as footnotes to the chip.
    */
-
 
   heroTopRow: { flexDirection: 'row', alignItems: 'center' },
 });

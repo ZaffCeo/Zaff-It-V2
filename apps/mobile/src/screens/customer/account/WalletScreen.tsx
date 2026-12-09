@@ -541,9 +541,7 @@ export const WalletScreen: React.FC = () => {
                   : 'Auto-apply OFF',
               );
             }}
-            onRedeem={() =>
-              scrollRef.current?.scrollTo({ y: bazaarYRef.current, animated: true })
-            }
+            onRedeem={() => scrollRef.current?.scrollTo({ y: bazaarYRef.current, animated: true })}
             onHowToEarn={() => {
               setOpenFaq(0);
               scrollRef.current?.scrollTo({ y: faqYRef.current, animated: true });

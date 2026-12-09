@@ -73,7 +73,6 @@ export async function fetchRedemptionQuote(
   return normaliseQuote(data);
 }
 
-
 /**
  * Admin: record money into a campaign.
  *
@@ -96,6 +95,65 @@ export async function recordCampaignFunding(
   if (error) throw new Error(error.message);
   if (typeof data !== 'string') throw new Error('Funding was not recorded');
   return data;
+}
+
+/**
+ * Admin: open a campaign. The database validates the economics, not this file.
+ *
+ * Every refusal that matters lives in `zaffcoin_create_campaign`: a reward the
+ * budget cannot pay for, a seller campaign with no shop, a window that ends
+ * before it starts. Duplicating those checks here would mean two places to keep
+ * in step and a client that disagrees with the engine about what is legal — so
+ * this wrapper converts units and gets out of the way.
+ *
+ * `budgetRupees` / `rewardRupees` are rupees because that is what an admin types.
+ * The conversion to paise happens once, here, at the boundary.
+ */
+export async function createCampaign(input: {
+  name: string;
+  funderKind: 'seller' | 'zaff_campaign' | 'referral' | 'service_recovery';
+  budgetRupees: number;
+  rewardCoins: number;
+  storeId?: string | null;
+  maxRewards?: number | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  productIds?: string[];
+}): Promise<string> {
+  const { data, error } = await supabase.rpc('zaffcoin_create_campaign', {
+    p_name: input.name,
+    p_funder_kind: input.funderKind,
+    p_budget_paise: Math.round(input.budgetRupees * 100),
+    p_coins_per_reward: Math.round(input.rewardCoins),
+    p_store_id: input.storeId ?? null,
+    p_max_rewards: input.maxRewards ?? null,
+    p_starts_at: input.startsAt ?? null,
+    p_ends_at: input.endsAt ?? null,
+    p_product_ids: input.productIds ?? [],
+  });
+  if (error) throw new Error(messageFor(error.message));
+  if (typeof data !== 'string') throw new Error('Campaign was not created');
+  return data;
+}
+
+/**
+ * Turn the engine's exception text into something an admin can act on.
+ *
+ * The function raises with a `zaffcoin_create_campaign:` prefix, which is right
+ * for logs and wrong for a screen. Everything unrecognised passes through whole:
+ * an error nobody anticipated is more useful untranslated than swallowed.
+ */
+function messageFor(raw: string): string {
+  const body = raw.split('zaffcoin_create_campaign:').pop()?.trim() ?? raw;
+  if (body.includes('admin only')) return 'Only an admin can create campaigns.';
+  if (body.includes('need a store')) return 'Seller campaigns need a shop selected.';
+  if (body.includes('budget must be positive')) return 'Budget must be more than zero.';
+  if (body.includes('reward must be positive')) return 'Reward must be more than zero.';
+  if (body.includes('window ends before it starts')) return 'End date is before the start date.';
+  if (body.includes('cannot fund even one reward')) {
+    return 'That budget cannot pay for a single reward. Raise the budget or lower the reward.';
+  }
+  return body;
 }
 
 /** Admin: what is still owed on a lot. Derived server-side, never cached here. */

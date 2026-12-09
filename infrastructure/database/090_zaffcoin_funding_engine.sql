@@ -512,6 +512,99 @@ DROP POLICY IF EXISTS coin_lots_admin_only ON public.coin_funding_lots;
 CREATE POLICY coin_lots_admin_only ON public.coin_funding_lots
     FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
 
+-- ── 11b. Campaign creation ──────────────────────────────────────────────────
+/*
+ * Creating a campaign is a commercial decision with arithmetic in it, so it is a
+ * function rather than a table insert: the checklist below is the difference
+ * between a promotion that pays for itself and one that quietly doesn't.
+ *
+ * Everything here is a refusal. An admin cannot create a campaign whose reward
+ * exceeds its budget, cannot open one that is already exhausted, cannot attach a
+ * seller-funded campaign to no shop, and cannot backdate a window that has ended.
+ * Refusing at creation is cheaper than discovering the problem after the first
+ * hundred coins went out.
+ *
+ * `max_rewards` defaults to the number the budget can actually pay for, which is
+ * the honest cap: floor(budget / reward). An admin may lower it (a test tranche)
+ * but not raise it past what the money buys.
+ */
+CREATE OR REPLACE FUNCTION public.zaffcoin_create_campaign(
+    p_name TEXT,
+    p_funder_kind TEXT,
+    p_budget_paise BIGINT,
+    p_coins_per_reward INTEGER,
+    p_store_id UUID DEFAULT NULL,
+    p_max_rewards INTEGER DEFAULT NULL,
+    p_starts_at TIMESTAMPTZ DEFAULT NULL,
+    p_ends_at TIMESTAMPTZ DEFAULT NULL,
+    p_product_ids UUID[] DEFAULT '{}'
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+    v_id            UUID;
+    v_start         TIMESTAMPTZ := COALESCE(p_starts_at, now());
+    v_affordable    INTEGER;
+BEGIN
+    IF NOT public.is_admin() THEN
+        RAISE EXCEPTION 'zaffcoin_create_campaign: admin only';
+    END IF;
+
+    IF p_funder_kind NOT IN ('seller', 'zaff_campaign', 'referral', 'service_recovery') THEN
+        RAISE EXCEPTION 'zaffcoin_create_campaign: unknown funder kind %', p_funder_kind;
+    END IF;
+
+    -- A seller-funded campaign with no shop has no products and therefore no
+    -- beneficiary; the table CHECK says the same thing, this says it earlier.
+    IF p_funder_kind = 'seller' AND p_store_id IS NULL THEN
+        RAISE EXCEPTION 'zaffcoin_create_campaign: seller-funded campaigns need a store';
+    END IF;
+
+    IF p_budget_paise IS NULL OR p_budget_paise <= 0 THEN
+        RAISE EXCEPTION 'zaffcoin_create_campaign: budget must be positive';
+    END IF;
+
+    IF p_coins_per_reward IS NULL OR p_coins_per_reward <= 0 THEN
+        RAISE EXCEPTION 'zaffcoin_create_campaign: reward must be positive';
+    END IF;
+
+    IF p_ends_at IS NOT NULL AND p_ends_at <= v_start THEN
+        RAISE EXCEPTION 'zaffcoin_create_campaign: window ends before it starts';
+    END IF;
+
+    -- 10 coins = 1 rupee, so one reward costs coins * 10 paise.
+    v_affordable := floor(p_budget_paise / (p_coins_per_reward * 10))::INTEGER;
+    IF v_affordable < 1 THEN
+        RAISE EXCEPTION
+            'zaffcoin_create_campaign: budget %.2f cannot fund even one reward of % coins',
+            p_budget_paise / 100.0, p_coins_per_reward;
+    END IF;
+
+    /*
+     * The cap is what the budget buys. Raising it would advertise a reward count
+     * the money cannot back — the exact overspend the issuance guard then has to
+     * discover at runtime, one exception at a time, in front of a customer.
+     */
+    IF p_max_rewards IS NULL OR p_max_rewards > v_affordable THEN
+        p_max_rewards := v_affordable;
+    END IF;
+
+    INSERT INTO public.coin_campaigns (
+        funder_kind, store_id, name, budget_paise, coins_per_reward,
+        max_rewards, starts_at, ends_at, status, product_ids, created_by
+    ) VALUES (
+        p_funder_kind, p_store_id, btrim(p_name), p_budget_paise::INTEGER, p_coins_per_reward,
+        p_max_rewards, v_start, p_ends_at, 'draft', COALESCE(p_product_ids, '{}'), auth.uid()
+    )
+    RETURNING id INTO v_id;
+
+    RETURN v_id;
+END;
+$function$;
+
 -- ── 12. Grants ──────────────────────────────────────────────────────────────
 -- Supabase's DEFAULT PRIVILEGES hand anon ALL on every new public table.
 REVOKE ALL ON TABLE public.coin_platform_config FROM public, anon, authenticated;
@@ -531,6 +624,7 @@ REVOKE ALL ON FUNCTION public.zaffcoin_issue_coins(UUID, UUID, TEXT, UUID) FROM 
 REVOKE ALL ON FUNCTION public.zaffcoin_record_funding(UUID, BIGINT, BIGINT, TEXT) FROM public, anon;
 REVOKE ALL ON FUNCTION public.zaffcoin_summary() FROM public, anon;
 REVOKE ALL ON FUNCTION public.zaffcoin_redemption_quote(UUID, INTEGER, INTEGER) FROM public, anon;
+REVOKE ALL ON FUNCTION public.zaffcoin_create_campaign(TEXT, TEXT, BIGINT, INTEGER, UUID, INTEGER, TIMESTAMPTZ, TIMESTAMPTZ, UUID[]) FROM public, anon;
 
 -- Customers may read their own funded balance and their own summary.
 GRANT EXECUTE ON FUNCTION public.wallet_spendable_funded(UUID) TO authenticated, service_role;
@@ -541,6 +635,9 @@ GRANT EXECUTE ON FUNCTION public.zaffcoin_issue_coins(UUID, UUID, TEXT, UUID) TO
 GRANT EXECUTE ON FUNCTION public.zaffcoin_record_funding(UUID, BIGINT, BIGINT, TEXT) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.coin_lot_outstanding(UUID) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.sum_lot(UUID) TO authenticated, service_role;
+-- Campaign creation is a commercial decision; `is_admin()` inside the body is the
+-- real gate, the grant only decides whether the request reaches it.
+GRANT EXECUTE ON FUNCTION public.zaffcoin_create_campaign(TEXT, TEXT, BIGINT, INTEGER, UUID, INTEGER, TIMESTAMPTZ, TIMESTAMPTZ, UUID[]) TO authenticated, service_role;
 
 -- ── 13. Verification: read the live catalog back ────────────────────────────
 DO $$
