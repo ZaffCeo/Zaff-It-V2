@@ -84,7 +84,7 @@ function proposalTitle(p: ZaffyProposal): string {
   switch (p.action_type) {
     case 'place_order': {
       const pm = String((p.action_payload as { payment_method?: string }).payment_method ?? 'cod');
-      return pm === 'razorpay' ? 'Place order (pay with Razorpay)' : 'Place order (cash on delivery)';
+      return pm === 'razorpay' ? 'Place order (pay online)' : 'Place order (cash on delivery)';
     }
     case 'update_product_price':
       return 'Update product price';
@@ -299,8 +299,8 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           kind: 'system',
           text:
             res.action === 'place_order'
-              ? `✅ Order confirmed: ${String((res.result as { order_number?: string }).order_number ?? '')} — total ${formatPaise(Number((res.result as { total_paise?: number }).total_paise ?? 0))}. Verified by the backend.`
-              : 'Action completed on the backend.',
+              ? `✅ Order confirmed: ${String((res.result as { order_number?: string }).order_number ?? '')} — total ${formatPaise(Number((res.result as { total_paise?: number }).total_paise ?? 0))}. Confirmed.`
+              : 'Done.',
         });
         setBubbles((prev) => prev.map((b) => ({ ...b, proposals: b.proposals?.filter((x) => x.id !== p.id) })));
       } catch (e) {

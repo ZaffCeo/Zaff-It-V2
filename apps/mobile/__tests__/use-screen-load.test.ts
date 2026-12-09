@@ -108,7 +108,7 @@ test('run reports failure as a value instead of throwing at the caller', async (
   assert.equal(screen.state.actionBusy, false, 'busy always resets, including on failure');
 });
 
-test('a Supabase-shaped action rejection keeps the server message', async () => {
+test('a Supabase-shaped action rejection is humanized, not shown raw', async () => {
   const screen = makeScreen();
 
   await screen.run(async () => {
@@ -116,7 +116,26 @@ test('a Supabase-shaped action rejection keeps the server message', async () => 
     throw { message: 'permission denied for function request_refund', code: '42501' };
   });
 
-  assert.equal(screen.state.actionError, 'permission denied for function request_refund');
+  /*
+   * Round 60: this used to assert the raw line. `permission denied for function
+   * request_refund` names a database function and a Postgres error code — it is
+   * a message for us, and a customer reading it learns nothing they can act on.
+   *
+   * The shape is still read (an object with `message` is not `[object Object]`),
+   * which is what this test was originally written to protect; the *wording*
+   * now comes from the humanizer.
+   */
+  assert.equal(screen.state.actionError, 'Something went wrong. Please try again.');
+});
+
+test('an action rejection a customer CAN act on still reaches them', async () => {
+  const screen = makeScreen();
+
+  await screen.run(async () => {
+    throw { message: 'This store is closed right now.', code: 'STORE_CLOSED' };
+  });
+
+  assert.equal(screen.state.actionError, 'This store is closed right now.');
 });
 
 test('busy is true only while the action is in flight', async () => {

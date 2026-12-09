@@ -104,7 +104,7 @@ td.c { text-align: right; white-space: nowrap; }
   <div><b>Invoice No</b>${escHtml(o.order_number)}</div>
   <div><b>Order Date</b>${fmtBillDate(o.created_at)}</div>
   <div><b>Delivered</b>${o.delivered_at ? fmtBillDate(o.delivered_at) : '—'}</div>
-  <div><b>Payment</b>${o.payment_method === 'cod' ? 'Cash on Delivery' : 'Prepaid · Razorpay'}${o.payment_id ? ` · ${escHtml(o.payment_id)}` : ''}</div>
+  <div><b>Payment</b>${o.payment_method === 'cod' ? 'Cash on Delivery' : 'Prepaid · Online'}${o.payment_id ? ` · ${escHtml(o.payment_id)}` : ''}</div>
   <div><b>Billed To</b>${escHtml(customer.name ?? 'Customer')}${customer.phone ? ` · ${escHtml(customer.phone)}` : ''}</div>
 </div>
 <table>
@@ -137,7 +137,7 @@ export const buildInvoiceText = (o: InvoiceOrder, customer: BillCustomer) => {
     `Billed To: ${customer.name ?? 'Customer'}${customer.phone ? ` (${customer.phone})` : ''}`,
     `Order Date: ${fmtBillDate(o.created_at)}`,
     o.delivered_at ? `Delivered: ${fmtBillDate(o.delivered_at)}` : 'Delivered: —',
-    `Payment: ${o.payment_method === 'cod' ? 'Cash on Delivery' : 'Prepaid (Razorpay)'}${o.payment_id ? ` [${o.payment_id}]` : ''}`,
+    `Payment: ${o.payment_method === 'cod' ? 'Cash on Delivery' : 'Prepaid (online)'}${o.payment_id ? ` [${o.payment_id}]` : ''}`,
     '',
     '— Items —',
   ];

@@ -36,6 +36,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { formatPaise } from '@zaff-it/shared/money';
+import { humanizeError } from '@/core/errors/userFacingErrors';
 
 type ServiceRequest = {
   id: string;
@@ -207,7 +208,7 @@ export const ServicesScreen: React.FC = () => {
       const rows = (roles ?? []) as Array<{ role: string; is_active: boolean }>;
       setIsProvider(rows.some((r) => r.role === 'service_provider' && r.is_active));
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Something went wrong');
+      setErr(humanizeError(e, 'Something went wrong. Please try again.'));
     } finally {
       setLoading(false);
     }

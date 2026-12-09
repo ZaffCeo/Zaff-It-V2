@@ -109,7 +109,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
           />
         </Pressable>
         <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>Razorpay Secure Payment</Text>
+          <Text style={styles.headerTitle}>Secure Payment</Text>
           <Text style={styles.headerSub}>
             {orderNumber} · {formatINR(amountPaise)}
           </Text>

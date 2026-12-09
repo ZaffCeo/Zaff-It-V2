@@ -785,8 +785,8 @@ export const WalletScreen: React.FC = () => {
               : ledgerState === 'error'
                 ? 'Ledger temporarily unavailable'
                 : isLive && ledgerState === 'loaded'
-                  ? 'Real-time ledger'
-                  : 'Demo statement'}
+                  ? 'Live statement'
+                  : 'Statement'}
           </Text>
         </View>
         <ScrollView

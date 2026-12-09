@@ -20,6 +20,7 @@ import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { formatINR, coinsToPaise } from '@zaff-it/shared/money';
+import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
 interface ReferralSummary {
   code: string;
@@ -62,7 +63,7 @@ export const InviteScreen: React.FC = () => {
     initial: { summary: null, rewards: [] },
     load: useCallback(async () => {
       if (!isSupabaseConfigured()) {
-        throw new Error('Invites need the Zaff-It backend. Check your connection and try again.');
+        throw new Error(OFFLINE_MESSAGE);
       }
       const { data, error } = await supabase.rpc('my_referral_summary');
       // Same user-facing line the screen showed before this refactor.

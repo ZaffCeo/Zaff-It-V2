@@ -32,6 +32,7 @@ import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
+import { humanizeError } from '@/core/errors/userFacingErrors';
 
 interface MerchantRegistrationScreenProps {
   navigation: NativeStackNavigationProp<CustomerStackParamList, 'MerchantRegister'>;
@@ -101,7 +102,7 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
         p_pincode: pincode.trim(),
       });
       if (error) {
-        setErrorText(error.message);
+        setErrorText(humanizeError(error));
         return;
       }
       const res = (data ?? {}) as { ok?: boolean; existing?: boolean };

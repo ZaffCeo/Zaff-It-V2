@@ -47,6 +47,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { humanizeError } from '../../core/errors/userFacingErrors.ts';
+
 /** What a caller sees. `T` is the shape of a successful load. */
 export type AsyncData<T> = {
   data: T;
@@ -87,22 +89,33 @@ export type UseAsyncDataOptions<T> = {
  * Turn a thrown value into the string a screen should show.
  *
  * The object branch matters more than it looks: Supabase does not reject with
- * `Error`, it rejects with `{ message, details, hint, code }`. Falling through to
- * a generic string there throws away the only line that explains the failure
- * ("jwt expired", "permission denied for table orders"), which is exactly the
- * line support needs. A foreign object without a usable `message` still gets the
- * generic line — `String({})` would print "[object Object]".
+ * `Error`, it rejects with `{ message, details, hint, code }`. Reading `.message`
+ * there is the only way to see the underlying line at all, and `String({})` would
+ * print "[object Object]".
+ *
+ * ## Why it then goes through `humanizeError`
+ *
+ * Reading the line and *showing* it are different questions, and this function
+ * used to answer only the first. Supabase's message for a policy violation is
+ * `new row violates row-level security policy for table "orders"` — useful to us,
+ * meaningless and slightly alarming to a customer. `humanizeError` keeps the raw
+ * text for the console and returns a sentence for the screen, and it leaves
+ * genuinely specific messages ("This store is closed right now") alone.
  */
 export function errorMessage(thrown: unknown): string {
-  if (thrown instanceof Error && thrown.message) return thrown.message;
-  if (typeof thrown === 'string' && thrown.trim().length > 0) return thrown;
+  const raw =
+    thrown instanceof Error && thrown.message
+      ? thrown.message
+      : typeof thrown === 'string' && thrown.trim().length > 0
+        ? thrown
+        : typeof thrown === 'object' && thrown !== null
+          ? (thrown as { message?: unknown }).message
+          : undefined;
 
-  if (typeof thrown === 'object' && thrown !== null) {
-    const message = (thrown as { message?: unknown }).message;
-    if (typeof message === 'string' && message.trim().length > 0) return message;
+  if (typeof raw === 'string' && raw.trim().length > 0) {
+    return humanizeError(raw, 'Something went wrong. Please try again.');
   }
-
-  return 'Something went wrong.';
+  return 'Something went wrong. Please try again.';
 }
 
 export function useAsyncData<T>({

@@ -67,25 +67,21 @@ export const UI_TEXT: Record<string, UiTranslation> = {
     'hi-Latn': 'Load nahi hua — retry ke liye tap karein',
     mwr: 'लोड कोनी हुयो — फिर कोशिश करने रा खातर टैप करो'
   },
-  'Backend unavailable. Please check your internet connection.': {
-    hi: 'सर्वर उपलब्ध नहीं है। कृपया इंटरनेट कनेक्शन जाँचें।',
-    'hi-Latn': 'Server available nahi hai. Internet check karein.',
-    mwr: 'सर्वर उपलब्ध कोनी है। कृपया इंटरनेट कनेक्शन जाँचें।'
+  /*
+   * The one offline sentence, so it translates wherever it is rendered. The
+   * wording is owned by `core/errors/userFacingErrors.ts`; this entry exists
+   * because the localized <Text> looks source strings up by exact match, and
+   * three languages of "backend unavailable" were the old form.
+   */
+  'We could not reach Zaff-It. Check your connection and try again.': {
+    hi: 'Zaff-It से संपर्क नहीं हुआ। कनेक्शन जाँचें और फिर कोशिश करें।',
+    'hi-Latn': 'Zaff-It se contact nahi hua. Connection jaancho aur phir try karo.',
+    mwr: 'Zaff-It सूं संपर्क कोनी हुयो। कनेक्शन जाँचो अर फिर कोशिश करो।'
   },
   'Could not load your identity': {
     hi: 'आपकी पहचान लोड नहीं हो सकी',
     'hi-Latn': 'Aapki identity load nahi hui',
     mwr: 'थारी पहचान लोड कोनी हो सरी'
-  },
-  'Demo mode — live data will not load': {
-    hi: 'डेमो मोड — लाइव डेटा लोड नहीं होगा',
-    'hi-Latn': 'Demo mode — live data load nahi hoga',
-    mwr: 'डेमो मोड — लाइव डेटा लोड कोनी हुवै'
-  },
-  'Demo data — live backend coming soon': {
-    hi: 'डेमो डेटा — लाइव बैकएंड जल्द आ रहा है',
-    'hi-Latn': 'Demo data — live backend jald aa raha hai',
-    mwr: 'डेमो डेटा — लाइव बैकएंड जल्दी आ रयो है'
   },
 
   // ── Home & discovery ──────────────────────────────────────────────────────
@@ -127,8 +123,8 @@ export const UI_TEXT: Record<string, UiTranslation> = {
   'Items from another store': { hi: 'दूसरी दुकान का सामान', 'hi-Latn': 'Dusri dukan ka saman', mwr: 'दूसरी दुरोन रो सामान' },
   'Replace': { hi: 'बदलें', 'hi-Latn': 'Badlein', mwr: 'बदलो' },
   'Cash on Delivery': { hi: 'कैश ऑन डिलीवरी', 'hi-Latn': 'Delivery par cash', mwr: 'डिलीवरी पर कैश' },
-  'Prepaid · Razorpay': { hi: 'प्रीपेड · Razorpay', 'hi-Latn': 'Prepaid · Razorpay', mwr: 'प्रीपेड · Razorpay' },
-  'Opening Razorpay…': { hi: 'Razorpay खुल रहा है…', 'hi-Latn': 'Razorpay khul raha hai…', mwr: 'Razorpay खुल रयो है…' },
+  'Prepaid · Online': { hi: 'प्रीपेड · ऑनलाइन', 'hi-Latn': 'Prepaid · Online', mwr: 'प्रीपेड · ऑनलैन' },
+  'Opening secure payment…': { hi: 'सुरक्षित भुगतान खुल रहा है…', 'hi-Latn': 'Secure payment khul raha hai…', mwr: 'सुरक्षित भुगतान खुल रयो है…' },
   'Order Placed! 🎉': { hi: 'ऑर्डर मिल गया', 'hi-Latn': 'Order place ho gaya', mwr: 'ऑर्डर मिल गयो' },
   'Invoice No': { hi: 'बिल नंबर', 'hi-Latn': 'Invoice no.', mwr: 'बिल नंबर' },
   'Order Date': { hi: 'ऑर्डर की तारीख', 'hi-Latn': 'Order date', mwr: 'ऑर्डर री तारीख' },

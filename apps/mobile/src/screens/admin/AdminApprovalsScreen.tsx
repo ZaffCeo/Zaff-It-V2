@@ -33,6 +33,7 @@ import { formatPaise } from '@/store/useAppStore';
 import { ScreenBackChip } from '@/components/Chrome';
 import { styles } from './adminApprovalsStyles';
 import { RejectReasonDialog } from '@/features/admin/components/RejectReasonDialog';
+import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
 type VKind = 'seller' | 'rider' | 'service_provider';
 type VStatus = 'pending' | 'approved' | 'rejected';
@@ -156,7 +157,7 @@ export const AdminApprovalsScreen: React.FC = () => {
   const loadReturns = useCallback(async () => {
     const seq = ++returnsSeq.current;
     if (!isSupabaseConfigured()) {
-      setReturnsErr('Backend not configured. Supabase is required.');
+      setReturnsErr(OFFLINE_MESSAGE);
       setReturnsLoading(false);
       return;
     }
@@ -289,7 +290,7 @@ export const AdminApprovalsScreen: React.FC = () => {
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured()) {
-      setErr('Backend not configured. Supabase is required for live approvals.');
+      setErr(OFFLINE_MESSAGE);
       setLoading(false);
       return;
     }
@@ -599,7 +600,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                     <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 6 }}>
                       <Text style={{ color: surface.textMuted, fontSize: 11.5, fontWeight: '600' }}>
                         {ret.status === 'refund_initiated'
-                          ? 'Razorpay refund in progress — completes automatically on the refund.processed webhook'
+                          ? 'Refund in progress — it completes automatically once the payment provider confirms it'
                           : ret.status}
                       </Text>
                     </View>

@@ -19,6 +19,7 @@ import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import { openRazorpayCheckout } from '@/integrations/razorpay/checkout';
 import { formatPaise } from '@zaff-it/shared/money';
+import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
 interface ProStatus {
   customer_pro_active: boolean;
@@ -55,7 +56,7 @@ export const ProScreen: React.FC = () => {
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured()) {
-      setErrorMsg('Pro status needs the Zaff-It backend. Check your connection and try again.');
+      setErrorMsg(OFFLINE_MESSAGE);
       setLoading(false);
       return;
     }
@@ -111,7 +112,7 @@ export const ProScreen: React.FC = () => {
   const handleBuyCustomerPro = useCallback(async () => {
     if (buying || !isSupabaseConfigured()) return;
     if (Platform.OS !== 'web') {
-      setNotice('Native Razorpay checkout arrives with the EAS build. Please purchase on web for now.');
+      setNotice('In-app purchase is not available on this device yet. Please buy Zaff Pro on the website for now.');
       return;
     }
     setBuying(true);
@@ -374,10 +375,10 @@ export const ProScreen: React.FC = () => {
                   {status?.customer_pro_active
                     ? 'Zaff Pro is active'
                     : buying
-                      ? 'Opening Razorpay…'
+                      ? 'Opening secure payment…'
                       : loading
                         ? 'Checking your plan…'
-                        : 'Get Zaff Pro — pay with Razorpay'}
+                        : 'Get Zaff Pro — pay online'}
                 </Text>
               </Pressable>
             ) : (

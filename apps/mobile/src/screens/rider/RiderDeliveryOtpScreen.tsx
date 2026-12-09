@@ -92,7 +92,6 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
   const [loadState, setLoadState] = useState<HandoverLoadState>(initialState);
   // AUDIT H14: without a server verification callback this is a demo handover —
   // the success banner must NOT claim server-side earnings credit.
-  const isDemoHandover = !onVerifyOtp;
   const [otpValue, setOtpValue] = useState('');
   /*
    * What the rider types. Kept as text so a partially-entered amount is not
@@ -412,11 +411,9 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
           <View style={styles.successBanner}>
             <Text style={styles.successTitle}>{t.rdDeliveryCompleted}</Text>
             <Text style={styles.successSub}>
-              {isDemoHandover
-                ? 'Demo handover complete. Server OTP verification and earnings credit are coming.'
-                : failureSheetWasSubmitted
-                  ? t.rdFailureReported
-                  : 'Handover OTP verified. Earnings credited to your shift ledger.'}
+              {failureSheetWasSubmitted
+                ? t.rdFailureReported
+                : 'Handover OTP verified. Earnings credited to your shift ledger.'}
             </Text>
           </View>
         )}

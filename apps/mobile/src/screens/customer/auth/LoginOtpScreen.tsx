@@ -37,6 +37,7 @@ import { GOLD, GOLD_DEEP, GREEN, INK, INK_SOFT } from './authPalette';
 import { LoginTrustFooter } from './LoginTrustFooter';
 import { styles } from './loginStyles';
 import { LoginHero } from './LoginHero';
+import { configErrorMessage, humanizeError } from '@/core/errors/userFacingErrors';
 
 type Step = 'options' | 'phone' | 'otp';
 
@@ -244,7 +245,7 @@ export const LoginOtpScreen: React.FC = () => {
       return;
     }
     if (!isSupabaseConfigured()) {
-      setErrorMsg('Backend is not configured. Set EXPO_PUBLIC_SUPABASE_URL.');
+      setErrorMsg(configErrorMessage('Sign-in', 'EXPO_PUBLIC_SUPABASE_URL'));
       return;
     }
     setResendIn(60);
@@ -284,7 +285,7 @@ export const LoginOtpScreen: React.FC = () => {
 
     // One path: Supabase native SMS (the only auth provider).
     if (!isSupabaseConfigured()) {
-      setErrorMsg('Backend is not configured. Set EXPO_PUBLIC_SUPABASE_URL.');
+      setErrorMsg(configErrorMessage('Sign-in', 'EXPO_PUBLIC_SUPABASE_URL'));
       return;
     }
     setResendIn(60); // server-side OTP resend windows (Supabase) + client spam guard
@@ -294,7 +295,7 @@ export const LoginOtpScreen: React.FC = () => {
         phone: normalizedPhone,
       });
       if (error) {
-        setErrorMsg(error.message);
+        setErrorMsg(humanizeError(error, t.errorGeneric));
         return;
       }
       setOtpSlots(Array<string>(otpLen).fill(''));
@@ -323,7 +324,7 @@ export const LoginOtpScreen: React.FC = () => {
 
     // Real path: Supabase SMS verify.
     if (!isSupabaseConfigured()) {
-      setErrorMsg('Backend is not configured. Set EXPO_PUBLIC_SUPABASE_URL.');
+      setErrorMsg(configErrorMessage('Sign-in', 'EXPO_PUBLIC_SUPABASE_URL'));
       return;
     }
 
@@ -342,7 +343,7 @@ export const LoginOtpScreen: React.FC = () => {
               type: 'sms',
             });
       if (error) {
-        setErrorMsg(error.message);
+        setErrorMsg(humanizeError(error, t.errorGeneric));
         return;
       }
       const user = data.user;

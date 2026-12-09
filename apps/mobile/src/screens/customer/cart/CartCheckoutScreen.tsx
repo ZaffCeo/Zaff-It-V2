@@ -56,6 +56,7 @@ import {
   SavingsChip,
 } from '@/shared/ui';
 import type { CustomerTabParamList } from '@/navigation/types';
+import { humanizeError } from '@/core/errors/userFacingErrors';
 
 
 /** W33 Phase 1: "Did you forget?" — same store ke live catalogue se ek
@@ -268,7 +269,7 @@ export const CartCheckoutScreen: React.FC = () => {
           setStoreIssue({ code: errCode, message: json.error?.message ?? t.errorGeneric });
           setErrorMsg(null);
         } else {
-          setErrorMsg(json.error?.message ?? t.errorGeneric);
+          setErrorMsg(humanizeError(json.error?.message, t.errorGeneric));
         }
         setServerTotals(localTotals);
         return;
@@ -490,7 +491,7 @@ export const CartCheckoutScreen: React.FC = () => {
       };
 
       if (!response.ok || json.order_id === undefined) {
-        setErrorMsg(json.error?.message ?? t.errorGeneric);
+        setErrorMsg(humanizeError(json.error?.message, t.errorGeneric));
         return;
       }
 

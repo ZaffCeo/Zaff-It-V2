@@ -22,6 +22,7 @@ import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { EmptyState, ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import type { CustomerStackParamList } from '@/navigation/types';
+import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
 type NotificationRow = {
   id: string;
@@ -69,7 +70,7 @@ export const NotificationCenterScreen: React.FC = () => {
     initial: [],
     load: useCallback(async () => {
       if (!isSupabaseConfigured()) {
-        throw new Error('Backend unavailable. Please check your internet connection.');
+        throw new Error(OFFLINE_MESSAGE);
       }
       // throwOnError: a PostgREST failure becomes a rejected promise carrying
       // the server's own message ("permission denied for table notifications"),

@@ -18,6 +18,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { formatPaise } from '@zaff-it/shared/money';
+import { useAsyncData } from '@/shared/hooks/useAsyncData';
 
 type ProStatus = {
   customer_pro_active: boolean;
@@ -39,39 +40,37 @@ export const VipConciergeScreen: React.FC = () => {
   const userId = useAppStore((s) => s.userId);
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
 
-  const [status, setStatus] = useState<ProStatus | null>(null);
-  const [loading, setLoading] = useState(true);
   const [runText, setRunText] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    if (!isSupabaseConfigured()) {
-      setLoading(false);
-      return;
-    }
-    try {
+  /**
+   * Membership status, through the shared load contract rather than a local
+   * `loading` flag.
+   *
+   * The hand-rolled version this replaced had the same three-state triple as
+   * twenty-five other screens, and it swallowed every failure: a `catch {}` that
+   * simply stopped the spinner meant a network error and a genuine non-member
+   * rendered identically. Both still render the upsell — a customer who cannot
+   * reach the server is not going to be sold a membership by an error banner
+   * either — but `error` now exists for anything that wants to distinguish them.
+   */
+  const { data: status, loading } = useAsyncData<ProStatus | null>({
+    initial: null,
+    enabled: isSupabaseConfigured(),
+    load: useCallback(async () => {
       const { data } = await supabase.rpc('my_pro_status');
-      if (data && typeof data === 'object') {
-        setStatus({
-          customer_pro_active: Boolean(
-            (data as { customer_pro_active?: boolean }).customer_pro_active,
-          ),
-          expires_at:
-            (data as { expires_at?: string | null }).expires_at ?? null,
-          next_price_paise: Number(
-            (data as { next_price_paise?: number }).next_price_paise ?? 0,
-          ),
-        });
-      }
-    } catch {
-      // non-member / demo fallback: upsell state renders
-    }
-    setLoading(false);
-  }, []);
-
-  React.useEffect(() => {
-    void load();
-  }, [load]);
+      if (!data || typeof data !== 'object') return null;
+      return {
+        customer_pro_active: Boolean(
+          (data as { customer_pro_active?: boolean }).customer_pro_active,
+        ),
+        expires_at: (data as { expires_at?: string | null }).expires_at ?? null,
+        next_price_paise: Number(
+          (data as { next_price_paise?: number }).next_price_paise ?? 0,
+        ),
+      };
+    }, []),
+  });
 
   const isVip = status?.customer_pro_active === true;
   const memberTag = isVip && userId ? `#ZAF-VIP-${userId.slice(0, 4).toUpperCase()}` : null;

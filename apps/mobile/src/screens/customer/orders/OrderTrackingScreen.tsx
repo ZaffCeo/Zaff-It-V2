@@ -31,6 +31,7 @@ import {
 import { PulsingDot } from '@/shared/ui';
 import type { CustomerTabParamList } from '@/navigation/types';
 import { styles } from './orderTrackingStyles';
+import { humanizeError } from '@/core/errors/userFacingErrors';
 
 interface TrackedOrder {
   id: string;
@@ -154,7 +155,7 @@ export const OrderTrackingScreen: React.FC = () => {
         .single();
 
       if (error) {
-        setErrorMsg(error.message);
+        setErrorMsg(humanizeError(error, t.errorGeneric));
         return;
       }
 

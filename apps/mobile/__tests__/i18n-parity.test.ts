@@ -240,7 +240,7 @@ test('the legacy phrase catalogs translate hi-Latn too', async () => {
     'Innovate & Dominate', 'Makrana • Rajasthan • India',
     '₹40 jodi · ₹20 single · ₹10 press', 'Emergency SOS', 'Back',
     'Gaadi kharab', 'Tabiyat kharab', 'Stock khatam', 'Pincode', // Hinglish as spoken
-    'Prepaid · Razorpay', 'Verified', // payment terms + status badge
+    'Prepaid · Online', 'Verified', // payment terms + status badge
   ]);
 
   const entry = /'((?:[^'\\]|\\.)*)':\s*\{[^}]*'hi-Latn':\s*'((?:[^'\\]|\\.)*)'/g;
