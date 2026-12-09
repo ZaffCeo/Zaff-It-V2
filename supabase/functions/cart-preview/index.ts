@@ -468,14 +468,44 @@ Deno.serve(async (req: Request): Promise<Response> => {
    * wallet spend before comparing against the free-delivery threshold, so the preview
    * has to know the wallet amount before it can price delivery.
    */
+  /*
+   * Funded-aware, as of 090.
+   *
+   * The preview used to compute `min(balance, 10% of subtotal)` itself and
+   * `create_checkout_order` computed the same expression independently. Two
+   * implementations of one money rule diverge eventually, and the failure is a
+   * customer seeing a discount at checkout that the server then refuses.
+   *
+   * `zaffcoin_redemption_quote` is now the single implementation of
+   * `R = min(C x 0.10, W, F, S)`. The preview calls it and renders the answer;
+   * the quote also carries the four terms, so the screen can say which one bound.
+   */
   let walletBalanceCoins = 0;
+  let walletUsableCoins = 0;
+  let walletQuote: Record<string, unknown> | null = null;
   try {
     const { data: bal } = await adminClient.rpc('wallet_spendable', { p_user_id: userId });
     walletBalanceCoins = Math.trunc(Number(bal ?? 0));
+
+    const { data: quote } = await adminClient.rpc('zaffcoin_redemption_quote', {
+      p_user_id: userId,
+      p_cart_paise: subtotalPaise,
+      p_coupon_paise: discountPaise,
+    });
+    if (quote && typeof quote === 'object') {
+      walletQuote = quote as Record<string, unknown>;
+      walletUsableCoins = Math.trunc(Number(walletQuote.coins ?? 0));
+    }
   } catch {
-    walletBalanceCoins = 0;
+    /*
+     * Fall back to zero, not to the old formula. A preview that shows a discount
+     * the ledger cannot honour is worse than a preview that shows none: the
+     * checkout re-quotes anyway, and the customer sees the correct number one
+     * screen later rather than a number that disappears.
+     */
+    walletBalanceCoins = walletBalanceCoins || 0;
+    walletUsableCoins = 0;
   }
-  const walletUsableCoins = Math.min(walletBalanceCoins, Math.floor(subtotalPaise / 100));
   const walletDiscountPreviewPaise = walletUsableCoins * 10;
 
   /*
@@ -546,6 +576,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
       balance_coins: walletBalanceCoins,
       usable_coins: walletUsableCoins,
       usable_paise: walletUsableCoins * 10,
+      /*
+       * Why `usable_coins` is what it is. Null when the quote failed — the screen
+       * then says nothing rather than inventing a reason.
+       */
+      limits: walletQuote?.limits ?? null,
+      reason: walletQuote?.reason ?? null,
     },
     promo_code: promoCode,
     coupon_applied: couponApplied,

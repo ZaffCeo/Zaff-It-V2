@@ -9,6 +9,9 @@ export const hiLatn: TranslationDictionary = {
   appName: 'ZAFF-IT',
   continueBtn: 'Aage badhein',
   retryBtn: 'Phir koshish karein',
+  offlineTitle: 'Aap offline hain',
+  offlineBody:
+    'Aapki basket aur pichhle order yahin hain. Dobara judne par price aur stock check kar liye jayenge.',
   cancelBtn: 'Cancel karein',
   confirmBtn: 'Confirm karein',
   loadingText: 'Load ho raha hai…',
@@ -120,7 +123,7 @@ export const hiLatn: TranslationDictionary = {
   freeLabel: 'FREE',
   paymentMethodTitle: 'Payment ka tarika',
   razorpayTitle: 'UPI / Cards',
-  razorpaySubtitle: 'GPay, PhonePe, Paytm ya debit/credit card',
+  razorpaySubtitle: 'Koi bhi UPI app, ya debit/credit card',
   codTitle: 'Delivery par cash',
   codSubtitle: 'Darwaze par cash ya UPI se pay karein',
   placeOrderBtn: 'Order place karein',
@@ -164,8 +167,10 @@ export const hiLatn: TranslationDictionary = {
   guestWalletCta: 'Wallet activate karein',
   guestWalletTileLabel: 'Wallet Activate',
   zaffidCardTitle: 'Ek Pehchaan. Har Zaff Product.',
-  zaffidCardExplainer: 'Zaff-It, ZaffMail, ZaffDrive aur aane wale har Zaff product ke liye ek hi pehchaan. Isse alag product ke roop me banaya ja raha hai — aaj claim karne ke liye kuch nahi hai.',
-  zaffidIssuedExplainer: 'Aapki ZaffID jari ho chuki hai. Public ID kabhi sign in ke liye istemaal nahi hoti; ye aapka sthaayi pehchaan label hai. Zaff apps me ZaffID se sign-in tab aayega jab ZaffID khud launch hoga.',
+  zaffidCardExplainer:
+    'Zaff-It, ZaffMail, ZaffDrive aur aane wale har Zaff product ke liye ek hi pehchaan. Isse alag product ke roop me banaya ja raha hai — aaj claim karne ke liye kuch nahi hai.',
+  zaffidIssuedExplainer:
+    'Aapki ZaffID jari ho chuki hai. Public ID kabhi sign in ke liye istemaal nahi hoti; ye aapka sthaayi pehchaan label hai. Zaff apps me ZaffID se sign-in tab aayega jab ZaffID khud launch hoga.',
   zaffidStatusActive: 'ACTIVE',
   zaffidStatusDeactivated: 'BAND',
   zaffidStatusComingSoon: 'JALD AA RAHA HAI',
@@ -173,9 +178,49 @@ export const hiLatn: TranslationDictionary = {
   zaffidNothingTitle: 'Aaj aapko kuch karne ki zaroorat nahi',
   zaffidAcrossTitle: 'Ek pehchaan, yahan tak',
   zaffidHowTitle: 'Ye kaise kaam karega',
+
+  zaffidHeaderTitle: 'Zaff-ID',
+  zaffidHeaderBy: 'ZaffmIND Technology dwara',
+  zaffidHeroTitle: 'Ek Pehchaan. Har Zaff App.',
+  zaffidHeroSub:
+    'ZaffID ko ZaffmIND Technology ek alag identity product ki tarah bana rahi hai. Jab ye aayega, ek hi ZaffID aapko har Zaff app me sign in karega — koi alag account nahi, baar-baar phone verification nahi.',
+  zaffidPill: 'JALD AA RAHA HAI · MOJODA ACCOUNTS KE LIYE FREE',
+  zaffidPillLive: 'LIVE · MOJODA ACCOUNTS KE LIYE FREE',
+  zaffidIntactTitle: 'Aapka Zaff-It Account Waisa Hi Rahega',
+  zaffidIntactBody:
+    'Aaj kuch nahi badalta. Aapke order, wallet, Z-Coins aur saved pate usi account pe rehte hain jo aap abhi use karte ho. ZaffID aane par aapko ek optional one-tap link milega — migration nahi.',
+  zaffidNoActionTitle: 'Abhi Kuch Karne Ki Zaroorat Nahi',
+  zaffidNoActionBody:
+    'Abhi kuch claim ya reserve karne ko nahi hai. ZaffID pehle mojooda accounts ko diya jayega, aur wo poori tarah free hoga.',
+  zaffidAcrossHeading: 'Ek pehchaan, in sab me',
+  zaffidAcrossFoot:
+    'Har product "jald aa raha hai" dikhaya hai kyunki abhi koi bhi ZaffID se sign in nahi karta — ye app bhi nahi. Wo yahan isliye likhe hain taaki vaada thos lage, dhundla nahi.',
+  zaffidHowHeading: 'ZaffID kaise kaam karega',
+  zaffidStep1Title: 'Ek Pehchaan',
+  zaffidStep1Body: 'Aapki ZaffID har us Zaff app ki identity banegi jisme aap sign in karte ho.',
+  zaffidStep2Title: 'Ek Baar Verify, Bas',
+  zaffidStep2Body: 'Ek baar verification — har product ke liye dobara phone OTP nahi.',
+  zaffidStep3Title: 'Aapka Poora Control',
+  zaffidStep3Body:
+    'Kaun-se products jude hain ye aap tay karte ho, aur aap kabhi bhi kisi ko hata sakte ho.',
+  zaffidStep4Title: 'Label, Password Nahi',
+  zaffidStep4Body:
+    'Aapki public ZaffID sirf ek label hai — password kabhi nahi. Ise jaanne se koi aapke naam se sign in nahi kar sakta.',
+  zaffidAskZaffyBadge: 'Zaffy AI se poochho',
+  zaffidCtaLaunch: 'Launch par kya hoga',
+  zaffidLaunchTitle: 'Koi list nahi, koi claim nahi',
+  zaffidLaunchBody:
+    'Na koi waitlist hai, na koi form. ZaffID live hone par pehle mojooda accounts ko offer milega, aur wo isi screen par aur aapke notifications me dikhega — usi account par jo aap abhi use karte ho.',
+  zaffidCtaFoot: 'Sirf jaankari · Launch tak kuch banaya ya joda nahi jaata',
+  zaffidStateComingSoon: 'Jald aa raha hai',
+  zaffidStateConnected: 'Juda hua',
+  zaffidEmblemA11y: 'ZaffID nishaan: sone ki pehchaan mohar me dhansa infinity-Z',
   shareAppA11y: 'Zaff-It kisi dost ko share karein',
   shareAppLabel: 'Zaff-It share karein',
+  brandFooterMaker: 'ZaffmIND Technology dwara banaya gaya',
   zaffidCopyLabel: 'ZaffID copy karein',
+  zaffidCopyShort: 'Copy karo',
+  zaffidCopied: 'Copy ho gaya',
   guestInviteTileLabel: 'Invite karein',
   guestProfileTileLabel: 'Sign in karein',
   guestOrdersEmptyTitle: 'Abhi koi order nahi',
@@ -251,7 +296,6 @@ export const hiLatn: TranslationDictionary = {
   homeShopByCategory: 'Category se kharidein',
   homeExploreAll: 'Sab dekhein',
 
-
   /*
    * Shop-by-Category. The tile names live in the dictionary rather than in
    * categoryMeta.ts because a category name is customer-facing copy, and copy in
@@ -288,11 +332,14 @@ export const hiLatn: TranslationDictionary = {
   woAddMore: 'Aur jodein',
   woGotIt: 'Samajh gaya',
   woRule1: 'Sirf Zaff-It par pehla order dene wale customers ke liye.',
-  woRule2: 'Har customer ko zindagi mein ek hi welcome offer — teenon mein se ek use karne par baaki do nahi milenge.',
+  woRule2:
+    'Har customer ko zindagi mein ek hi welcome offer — teenon mein se ek use karne par baaki do nahi milenge.',
   woRule3: 'Minimum order sirf saaman ki keemat hai; delivery aur handling fees ismein nahi ginti.',
   woRule4: 'Ek order par ek hi code. Offers aapas mein ya kisi aur coupon ke saath nahi judte.',
-  woRule5: 'Offer checkout par lagta hai. Yahan banner chunne se sirf code chunta hai — total cart mein update hota hai.',
-  woRule6: 'Zaff-It welcome campaign kabhi bhi band kar sakta hai; pehle se laga code place hue order par maany rahega.',
+  woRule5:
+    'Offer checkout par lagta hai. Yahan banner chunne se sirf code chunta hai — total cart mein update hota hai.',
+  woRule6:
+    'Zaff-It welcome campaign kabhi bhi band kar sakta hai; pehle se laga code place hue order par maany rahega.',
   navHome: 'Home',
   navExplore: 'Khojein',
   navBasket: 'Cart',
@@ -310,7 +357,8 @@ export const hiLatn: TranslationDictionary = {
   shopRequestA11y: 'Request-It — aisa saaman mangao jo hamare paas nahi',
   shopBrowseAll: 'Saara saaman dekho',
   shopBrowseAllA11y: 'Har saaman dekho',
-  shopComingSoonNote: 'categories jald Makrana me aa rahi hain. Kisi par tap karo, Zaffy paas ke store dhoond dega.',
+  shopComingSoonNote:
+    'categories jald Makrana me aa rahi hain. Kisi par tap karo, Zaffy paas ke store dhoond dega.',
   shopNotLiveBadge: ', abhi available nahi',
   shopTierJumpA11y: 'par jao: ',
   homePhotoOrList: 'Photo ya WhatsApp list',
@@ -325,23 +373,28 @@ export const hiLatn: TranslationDictionary = {
   homeErrMatchFirst: 'Pehle koi item match karein ya quantity daalein.',
   homeStoresListedAbove: 'Dukaanein upar Nearby stores mein di gayi hain',
   // ── Home feed: concierge, parchi tabs ──
-  homeFreshGodownBody: 'Seedha hamare godown se fruits — mandi rate, roz taaza stock, 15 minute mein pack aur dispatch.',
+  homeFreshGodownBody:
+    'Seedha hamare godown se fruits — mandi rate, roz taaza stock, 15 minute mein pack aur dispatch.',
   homeConciergeTitle: 'Shaadi, party, ya kuch aisa jo catalogue mein nahi hai?',
-  homeParchiInputHint: 'Ek item per line ya comma — hum ise catalogue se match karke aapke cart mein jodte hain.',
+  homeParchiInputHint:
+    'Ek item per line ya comma — hum ise catalogue se match karke aapke cart mein jodte hain.',
   homeParchiTabText: 'WhatsApp / Text',
   homeParchiTabPhoto: 'List ki photo (OCR)',
-  homeSingleStoreNote: 'Zaff-It ek order mein ek hi store se deliver karta hai taaki saaman saath aaye.',
+  homeSingleStoreNote:
+    'Zaff-It ek order mein ek hi store se deliver karta hai taaki saaman saath aaye.',
   // ── Home: basket switch, Zaffy copy ──
   homeSeeAll: 'Sab dekhein',
   homeReplaceBasketTitle: 'Basket replace karein?',
   homeReplaceBasketBody: 'Apna current basket {store} se replace karein?',
   homeReplaceBasketCancel: 'Current basket rakhein',
   homeReplaceBasketConfirm: 'Basket replace karein',
-  homeZaffyDemoReply: 'Zaffy AI (Read-Only): Fresh Hybrid Tomatoes 500g (₹25), India Gate Basmati Rice 5kg (₹459), aur Amul Taaza Milk 1L (₹66) — sab Makrana mein stock mein hain. Kisi bhi item ka price ya availability poochhein.',
-  homeZaffySessionExpired: 'Aapka session expire ho gaya. Profile mein jaakar sign out karein aur phir sign in karein — phir Zaffy aapke live data se jawab dega.',  homeThisStore: 'yeh store',
+  homeZaffyDemoReply:
+    'Zaffy AI (Read-Only): Fresh Hybrid Tomatoes 500g (₹25), India Gate Basmati Rice 5kg (₹459), aur Amul Taaza Milk 1L (₹66) — sab Makrana mein stock mein hain. Kisi bhi item ka price ya availability poochhein.',
+  homeZaffySessionExpired:
+    'Aapka session expire ho gaya. Profile mein jaakar sign out karein aur phir sign in karein — phir Zaffy aapke live data se jawab dega.',
+  homeThisStore: 'yeh store',
   homeVerifiedPartnersOne: '{city} mein {count} verified partner',
   homeVerifiedPartnersMany: '{city} mein {count} verified partners',
-
 
   // Medicine delivery — Pass 19 (screen copy that was English-only)
   medTitle: 'Dawa delivery',
@@ -400,18 +453,14 @@ export const hiLatn: TranslationDictionary = {
   pdFromLocalShops: 'Aas-paas ki dukanon me available',
   pdProductInfo: 'Product ki jaankari',
   pdIfUnavailable: 'Agar ye samaan available na ho',
+  pdUnavailableNote:
+    'Agar checkout par stock kam pade, to order ruk jaata hai aur bataata hai kitne bache hain. Chupchaap kuch badla nahi jaata aur paise nahi katte.',
   pdReplaceTitle: 'Basket badlein?',
   pdReplaceBtn: 'Basket badlo',
   pdBrowseShop: 'Is dukan ka poora catalog dekho',
   pdProductInfoLabel: 'Product ki jaankari',
   pdCancelReplace: 'Badalna cancel karo',
   pdReplaceWithStore: 'Basket ko is dukan ke samaan se badlo',
-  pdPolicyCallMe: 'Mujhe phone karo',
-  pdPolicyCallMeSub: 'Samaan khatam ho to badalne se pehle dukandar aapko phone karega',
-  pdPolicyBestTitle: 'Best substitute',
-  pdPolicyBestSub: 'Nazdeeki brand aur pack size se badlo — keemat barabar ya kam',
-  pdPolicyRefundTitle: 'Samaan ka refund',
-  pdPolicyRefundSub: 'Available na ho to chhod do aur paisa usi tarike se wapas',
   pdLocalSourced: 'Local dukan se',
   pdEasyReturns: 'Aasan returns',
 
@@ -440,10 +489,12 @@ export const hiLatn: TranslationDictionary = {
   vipOrderPlaceholder: 'Aap kya mangwana chahenge? (jaise Station Road se dawaiyan)',
   vipRunMeds: 'Emergency dawaiyan',
   vipRunMedsSub: 'Station Road chemist se parche ka samaan',
-  vipRunMedsPreset: 'Emergency dawa run: Station Road Chemist se parche ki dawaiyan lekar pahunchao',
+  vipRunMedsPreset:
+    'Emergency dawa run: Station Road Chemist se parche ki dawaiyan lekar pahunchao',
   vipRunHardware: 'VIP run — Marble hardware',
   vipRunHardwareSub: 'Emery grit #80 aur diamond-cut blade seedha laao',
-  vipRunHardwarePreset: 'Marble hardware run: Makrana hardware market se Emery Grit #80 aur diamond-cut blade laao',
+  vipRunHardwarePreset:
+    'Marble hardware run: Makrana hardware market se Emery Grit #80 aur diamond-cut blade laao',
   vipRunMandi: 'Mandi Pure',
   vipRunMandiSub: 'Nagaur mandi se taazi sabzi aur dairy lot',
   vipRunMandiPreset: 'Mandi run: Nagaur mandi se taazi sabziyan, pyaz aur dairy ka thok lot laao',
@@ -462,7 +513,8 @@ export const hiLatn: TranslationDictionary = {
 
   // Persona workspace — Pass 27 (the file I created in pass 15 still had 9 English strings).
   perCustomerTitle: 'Customer / Personal mode',
-  perCustomerDesc: 'Makrana ki dukanon se roz ka kirana aur chhote kaam 25–30 minute me — Zaff Kwick delivery, ghar tak rider aur Request-It kaam.',
+  perCustomerDesc:
+    'Makrana ki dukanon se roz ka kirana aur chhote kaam 25–30 minute me — Zaff Kwick delivery, ghar tak rider aur Request-It kaam.',
   perMerchantTitle: 'Business aur dukan partner',
   perMerchantSwitch: 'Merchant app me switch karo',
   perMerchantPending: 'Dukan setup baaki — Store tab me jaankari bharo.',
@@ -473,6 +525,9 @@ export const hiLatn: TranslationDictionary = {
   perAdminDesc: 'Approvals, payouts aur poora city console.',
   perAdminSwitch: 'Admin console kholo',
   perActive: 'ABHI ACTIVE',
+  perCustomer: 'Customer',
+  perMerchant: 'Dukaandar',
+  perRider: 'Rider',
   perVerified: 'Verified',
   perOpen: 'KHULI',
   perClosed: 'BAND',
@@ -487,7 +542,8 @@ export const hiLatn: TranslationDictionary = {
 
   // Merchant orders queue — Pass 29.
   moFeedDisconnected: 'Order feed kat gayi',
-  moFeedDisconnectedBody: 'Naye order nahi aa rahe. Dobara koshish karo taaki taiyari ka time na chhoote.',
+  moFeedDisconnectedBody:
+    'Naye order nahi aa rahe. Dobara koshish karo taaki taiyari ka time na chhoote.',
   moRetryConnection: 'Dobara jodo',
   moLiveOrdersTitle: 'Live orders aur taiyari',
   moIncomingPacking: 'Naye aur pack hote',
@@ -502,7 +558,8 @@ export const hiLatn: TranslationDictionary = {
 
   // Rider surface — Pass 31 (last non-customer surface with no language).
   rdHandoverFailed: 'Handover jaanch nahi ho payi',
-  rdHandoverFailedBody: 'Customer ka OTP jaanchte waqt network me dikkat aayi. Dobara koshish karo.',
+  rdHandoverFailedBody:
+    'Customer ka OTP jaanchte waqt network me dikkat aayi. Dobara koshish karo.',
   rdRetryHandover: 'Handover dobara karo',
   rdNoActiveDelivery: 'Handover ke liye koi delivery chalu nahi',
   rdVerifyOtpTitle: 'OTP jaancho aur delivery poori karo',
@@ -535,11 +592,14 @@ export const hiLatn: TranslationDictionary = {
   rkCaptureSelfie: 'Live shift selfie lo',
   rtSosFail: 'SOS nahi bheja ja saka',
   rtSosCallNow: 'Control room ko turant call karo.',
-  rtSosTransferred: 'Aapka chalu order backup rider ko de diya gaya. Madad chahiye to hamein call karo.',
-  rtSosReleasedPool: 'Aapka chalu order backup rider pool me chhod diya gaya. Madad chahiye to hamein call karo.',
-  rtSosGoodsWithYou: 'Saaman ka order aapke paas hi hai. Control room ke SOS me ye darj ho gaya. Madad chahiye to hamein call karo.',
+  rtSosTransferred:
+    'Aapka chalu order backup rider ko de diya gaya. Madad chahiye to hamein call karo.',
+  rtSosReleasedPool:
+    'Aapka chalu order backup rider pool me chhod diya gaya. Madad chahiye to hamein call karo.',
+  rtSosGoodsWithYou:
+    'Saaman ka order aapke paas hi hai. Control room ke SOS me ye darj ho gaya. Madad chahiye to hamein call karo.',
   rtSosRecordedForRoom: 'SOS control room ke liye darj ho gaya. Madad chahiye to hamein call karo.',
-  rhNoBackend: 'Handover ke liye Zaff-It backend chahiye. Connection jaancho.',
+  rhNoBackend: 'Zaff-It se contact nahi hua. Connection jaancho aur phir try karo.',
   rhOtpFormat: 'Customer se mila 4 ank ka code daalo.',
   rhSessionExpired: 'Session khatam ho gaya — dobara sign in karo.',
   rhNetworkError: 'OTP jaanchte waqt network me dikkat. Dobara koshish karo.',
@@ -558,12 +618,14 @@ export const hiLatn: TranslationDictionary = {
   rdCannotComplete: 'Delivery poori nahi ho saki',
   rdCannotCompleteA11y: 'Delivery poori na hone ke karanon ki list kholein',
   rdFailureTitle: 'Kya hua?',
-  rdFailureHint: 'Office isse tay karta hai ki order dobara bhejna hai ya wapas lena hai. Dukaan ya pate ki dikkat aapke khilaf nahi ginti.',
+  rdFailureHint:
+    'Office isse tay karta hai ki order dobara bhejna hai ya wapas lena hai. Dukaan ya pate ki dikkat aapke khilaf nahi ginti.',
   rdFailureDetailPlaceholder: 'Office ko kuch aur batana hai (optional)',
   rdFailureDetailA11y: 'Asafal delivery ka extra vivaran',
   rdFailureSubmit: 'Report bhejein',
   rdFailureCancel: 'Cancel',
-  rdFailureReported: 'Report bhej di gayi. Office tay karega ki order dobara bhejna hai ya wapas lena hai.',
+  rdFailureReported:
+    'Report bhej di gayi. Office tay karega ki order dobara bhejna hai ya wapas lena hai.',
   rdReasonUnreachable: 'Customer phone ya darwaza nahi utha raha',
   rdReasonRefused: 'Customer ne order lene se mana kiya',
   rdReasonWrongAddress: 'Pata galat tha ya nahi mila',
@@ -576,7 +638,8 @@ export const hiLatn: TranslationDictionary = {
   rdReasonOther: 'Kuch aur',
   ccaAppealLink: 'Lagta hai galti hui hai? Pratibandh ke khilaf appeal karein',
   ccaModalTitle: 'Cash on Delivery pratibandh ke khilaf appeal',
-  ccaModalBody: 'Bataayen kya hua. Hamari team har appeal dekhti hai, aur tab tak aap online payment kar sakte hain.',
+  ccaModalBody:
+    'Bataayen kya hua. Hamari team har appeal dekhti hai, aur tab tak aap online payment kar sakte hain.',
   ccaPlaceholder: 'Jaise: kaam par tha isliye ek delivery call nahi utha paaya.',
   ccaSubmit: 'Appeal bhejein',
   ccaSending: 'Bhej rahe hain…',
@@ -662,7 +725,6 @@ export const hiLatn: TranslationDictionary = {
   mStTitle: 'Settlement',
   mStRefreshA11y: 'Seller settlement refresh karo',
 
-
   // Legal & Safety documents — kept in their own module (see i18n/legalCopy.ts)
   legalPrivacySubtitle: 'Aapka data, aapka control — kisi ko nahi becha',
   legalTermsSubtitle: 'Buyer, dukaandaar aur rider ke liye fair-use niyam',
@@ -672,6 +734,34 @@ export const hiLatn: TranslationDictionary = {
   accGroupServices: 'Aas-paas ki services',
   accGroupPrefs: 'Aapki pasand',
   accGroupLegal: 'Legal aur safety',
+  accEditName: 'Apna naam badlo',
+  accPhoneHidden: 'Phone chhupa hai',
+  accGroupOrders: 'Order aur delivery',
+  accGroupPartner: 'Zaff-It ke saath judein',
+  accActionActivate: 'Chalu karo',
+  accActionInvite: 'Bulaiye',
+  accOrdersTitle: 'Aapke Orders',
+  accAddressTitle: 'Address Book',
+  accPasskeysTitle: 'Passkey aur Sign-In',
+  accPasskeyAdding: 'Passkey jod rahe hain…',
+  accVipSub: 'Express run, mandi bhaav aur member lounge',
+  accOpenVip: 'Zaff VIP Concierge kholo',
+  accOrdersSub: 'Delivery, bill aur return track karo',
+  accAddressSub: 'Makrana ke saved pate aur pin',
+  accHelpSub: 'Order, support aur Zaffy, 24x7',
+  accHelpTitle: 'Madad aur Zaffy AI',
+  accNotificationsSub: 'Order status, rider alert aur offer',
+  accLanguageSub: 'App ki bhasha',
+  accPasskeysGuest: 'Passkey sambhalne ke liye sign in karo',
+  accPasskeysSub: 'Fingerprint, chehra ya PIN se sign-in',
+  accZaffIdSub: 'Saare Zaff apps me ek hi sign-in',
+  accPartnerTitle: 'Makrana me dukaan ya service chalate ho?',
+  accPartnerCta: 'Merchant / Partner bano',
+  accPrivacyPill: 'Aapka phone number kabhi saamne nahi aata · Default se private',
+  accDataSafety: 'Data Safety aur Account Delete',
+  accSwitchWorkspace: 'Workspace badlo',
+  accProActive: 'Chalu',
+  accProJoin: 'Judein',
   accGroupWorkspace: 'Kaam ki jagah',
   sponsoredToast: '{store} ka catalogue dikh raha hai · Sponsored',
   homeCategoriesTitle: 'Category se kharidein',
@@ -688,7 +778,7 @@ export const hiLatn: TranslationDictionary = {
   exploreSeeAll: 'Sab dekho',
   exploreItems: 'cheezein',
   exploreEndOfStreet: 'Poori street yahi hai. Har hafte nayi dukaanein khulti hain.',
-  exploreOffline: 'Backend nahi mila. Internet check karo.',
+  exploreOffline: 'Zaff-It se contact nahi hua. Connection jaancho aur phir try karo.',
   exploreErrorTitle: 'Street load nahi hui',
   exploreEmptyTitle: 'Ye street khaali hai',
   exploreEmptySub: 'Makrana ke vyapari jaldi items jodenge. Tab tak doosra band dekho.',
@@ -696,5 +786,8 @@ export const hiLatn: TranslationDictionary = {
   exploreNoResultsSub: 'Chhota shabd try karo, ya doosri gali chalo.',
   exploreBrowseAll: 'Poori street dekho',
   feedEndCta: 'Category se dukaanein dekhein',
+  searchAllStores: 'Sab dukaanein',
+  searchShowMore: 'Aur dikhaiye · {n} baaki',
+  searchAllResultsShown: 'Bas, {n} nateeje poore hue',
   ...LEGAL_COPY['hi-Latn'],
 };

@@ -96,15 +96,37 @@ test('"CURRENT ACTIVE" (ungrammatical) never returns', () => {
   assert.equal(src.includes('CURRENT ACTIVE'), false);
 });
 
-test('"ZaffmIND" typo stays fixed everywhere', () => {
-  const files = [
-    'screens/customer/auth/LoginOtpScreen.tsx',
-    'screens/customer/auth/SplashAndOnboardingScreen.tsx',
-    'i18n/phrases/extra.ts',
-  ];
-  for (const file of files) {
-    assert.equal(read(file).includes('ZaffmIND'), false, `${file} still says ZaffmIND`);
-  }
+test('the company name is spelled "ZaffmIND" everywhere, never "ZaffMind"', () => {
+  /*
+   * This test used to assert the opposite — that `ZaffmIND` was the typo — and
+   * the founder corrected it on 2026-12-09: the brand is **ZaffmIND**, with the
+   * capital IND for "India". The old assertion was protecting a mistake.
+   *
+   * It also only checked three files. The name appears in eleven, including all
+   * four locale dictionaries and the brand footer, so a fix in three would have
+   * left the wrong spelling on the login screen the founder was looking at.
+   */
+  const offending: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+        continue;
+      }
+      if (!/\.(ts|tsx)$/.test(entry.name)) continue;
+      if (readFileSync(full, 'utf8').includes('ZaffMind')) {
+        offending.push(full.slice(ROOT.length + 1));
+      }
+    }
+  };
+  walk(ROOT);
+
+  assert.deepEqual(
+    offending,
+    [],
+    `these files still spell the company "ZaffMind" — it is "ZaffmIND": ${offending.join(', ')}`,
+  );
 });
 
 test('guest mode never shows a fake phone number or a destructive account action', () => {

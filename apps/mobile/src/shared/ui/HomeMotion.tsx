@@ -3,17 +3,14 @@
  * CustomerHomeScreen; zero behavior change). Reduced-motion is respected at
  * the call-site micro-effect layer (W30).
  */
-import React, { useEffect, useRef } from 'react';
-import {
-  Animated,
-  Pressable,
-  type ViewInstance,
-} from 'react-native';
+import React, { useEffect } from 'react';
+import { Animated, Pressable, type ViewInstance } from 'react-native';
+import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import type { StyleProp, ViewStyle } from 'react-native';
 
 /** Pop-in on mount — ADD button / stepper entrance delight. */
 export function PopInView({ children }: { children: React.ReactNode }) {
-  const anim = useRef(new Animated.Value(0.75)).current;
+  const anim = useAnimatedValue(0.75);
   useEffect(() => {
     Animated.spring(anim, {
       toValue: 1,
@@ -36,17 +33,28 @@ export function PopInView({ children }: { children: React.ReactNode }) {
  * position, and a ref on the inner `Pressable` would be buried behind this
  * component's own wrapper.
  */
-export const BouncePress = React.forwardRef<
-  ViewInstance,
-  {
-    onPress: () => void;
-    style?: StyleProp<ViewStyle>;
-    children: React.ReactNode;
-    accessibilityRole?: 'button';
-    accessibilityLabel?: string;
-  }
->(function BouncePress({ onPress, style, children, accessibilityRole, accessibilityLabel }, ref) {
-  const scale = useRef(new Animated.Value(1)).current;
+export const BouncePress = function BouncePress({
+  onPress,
+  style,
+  children,
+  accessibilityRole,
+  accessibilityLabel,
+  ref,
+}: {
+  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+  children: React.ReactNode;
+  accessibilityRole?: 'button';
+  accessibilityLabel?: string;
+  /*
+   * React 19 passes `ref` as an ordinary prop. `forwardRef` still works and is
+   * deprecated — it also hides `ref` from the compiler and from the type of
+   * anything that spreads props, so the two components in this app that had it
+   * were moved over. No codemod: there were two.
+   */
+  ref?: React.Ref<ViewInstance>;
+}) {
+  const scale = useAnimatedValue(1);
   return (
     <Animated.View ref={ref} style={{ transform: [{ scale }] }}>
       <Pressable
@@ -73,5 +81,4 @@ export const BouncePress = React.forwardRef<
       </Pressable>
     </Animated.View>
   );
-});
-
+};

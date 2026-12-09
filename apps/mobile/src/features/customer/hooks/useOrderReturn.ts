@@ -16,13 +16,7 @@ import { useState } from 'react';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 
 export type ReturnReason =
-  | 'damaged'
-  | 'wrong_item'
-  | 'missing_item'
-  | 'quality'
-  | 'not_as_described'
-  | 'late'
-  | 'other';
+  'damaged' | 'wrong_item' | 'missing_item' | 'quality' | 'not_as_described' | 'late' | 'other';
 
 /**
  * The reasons the modal renders. Labels are customer-facing copy and are
@@ -119,7 +113,9 @@ export function useOrderReturn({ userId, onRequested, onNotice }: Params): Order
         }
       }
       onRequested(order.id);
-      onNotice(`Return request bhej diya — ${order.order_number}. Merchant/admin jald decide karega.`);
+      onNotice(
+        `Return request bhej diya — ${order.order_number}. Merchant/admin jald decide karega.`,
+      );
       setOrder(null);
       setDescription('');
     } catch {

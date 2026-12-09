@@ -47,11 +47,7 @@ export function useRiderHandover(): {
     collectedPaise: number | null,
     shortfallReason?: string,
   ) => Promise<HandoverResult>;
-  reportFailure: (
-    orderId: string,
-    reason: string,
-    detail?: string,
-  ) => Promise<HandoverResult>;
+  reportFailure: (orderId: string, reason: string, detail?: string) => Promise<HandoverResult>;
 } {
   const t = getTranslation(useAppStore((st) => st.language));
   const [busy, setBusy] = useState(false);
@@ -115,7 +111,8 @@ export function useRiderHandover(): {
             ok: false,
             // The function distinguishes a wrong code from a locked task; both
             // messages are rider-facing and are passed through unchanged.
-            message: json.error?.message ?? 'Could not verify the OTP. Ask the customer to re-read it.',
+            message:
+              json.error?.message ?? 'Could not verify the OTP. Ask the customer to re-read it.',
             cashCollectedPaise: null,
           };
         }

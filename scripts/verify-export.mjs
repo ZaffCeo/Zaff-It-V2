@@ -65,10 +65,13 @@ if (html) {
   }
   // Every script/stylesheet the shell references must exist on disk, or the
   // page loads blank: the exact symptom this whole check exists to prevent.
-  const referenced = [...html.matchAll(/(?:src|href)="(\/_expo\/[^"]+)"/g)].map((m) => m[1].replace(/^\//, ''));
+  const referenced = [...html.matchAll(/(?:src|href)="(\/_expo\/[^"]+)"/g)].map((m) =>
+    m[1].replace(/^\//, ''),
+  );
   if (referenced.length === 0) problems.push('index.html references no /_expo/ assets.');
   for (const asset of referenced) {
-    if (mtime(join(DIST, asset)) === 0) problems.push(`index.html references ${asset}, which is not in dist/.`);
+    if (mtime(join(DIST, asset)) === 0)
+      problems.push(`index.html references ${asset}, which is not in dist/.`);
   }
   console.log(`export: index.html + ${referenced.length} referenced asset(s) present`);
 }
@@ -94,7 +97,9 @@ if (recorded) {
         `      Run \`npm run build\` and commit apps/mobile/dist.`,
     );
   } else {
-    console.log(`export: built from the current source (${fileCount} input files, ${fingerprint.slice(0, 12)}…)`);
+    console.log(
+      `export: built from the current source (${fileCount} input files, ${fingerprint.slice(0, 12)}…)`,
+    );
   }
 }
 
@@ -119,8 +124,22 @@ const WEIGHT_BUDGET = {
   fonts: 1,
   /** KB of .ttf in dist. Ionicons is ~384 KB. */
   fontKb: 420,
-  /** KB of JS. 6,672 KB after the font fix, 7,087 KB before it. */
-  jsKb: 6900,
+  /**
+   * KB of JS.
+   *
+   * History: 7,087 KB before the icon-font fix, 6,672 KB after it, 6,788 KB
+   * with the ZaffID work, 6,926 KB with the React Compiler on.
+   *
+   * The compiler costs **+138 KB raw (+2.0%)** and is the only raise here that
+   * was bought rather than absorbed. It is deliberate: the app carried 250
+   * `useCallback` + 89 `useMemo` sites because the compiler was off, all 243
+   * source files compile clean under it, and Meta measures ~12% faster initial
+   * load. Paying 2% of download for that is the right trade — but it is still a
+   * raise, which is why this comment exists and a reviewer sees it.
+   *
+   * Do not raise this again to pay for a library. Split the bundle instead.
+   */
+  jsKb: 7000,
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {
@@ -161,7 +180,9 @@ if (jsKb > WEIGHT_BUDGET.jsKb) {
       `Find the added dependency before raising this number.`,
   );
 }
-console.log(`export: weight ${jsKb} KB JS + ${fontKb} KB fonts (${BUNDLE.fonts.length} family/ies)`);
+console.log(
+  `export: weight ${jsKb} KB JS + ${fontKb} KB fonts (${BUNDLE.fonts.length} family/ies)`,
+);
 
 // ── Result ──────────────────────────────────────────────────────────────────
 if (problems.length > 0) {

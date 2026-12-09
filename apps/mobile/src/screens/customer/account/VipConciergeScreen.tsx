@@ -1,11 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -18,6 +12,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { formatPaise } from '@zaff-it/shared/money';
+import { useAsyncData } from '@/shared/hooks/useAsyncData';
 
 type ProStatus = {
   customer_pro_active: boolean;
@@ -33,45 +28,40 @@ type ProStatus = {
  * surface yet render as Coming Soon — no fabricated tickets/countdowns.
  */
 export const VipConciergeScreen: React.FC = () => {
-  const navigation =
-    useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+  const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const t = getTranslation(useAppStore((s) => s.language));
   const userId = useAppStore((s) => s.userId);
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
 
-  const [status, setStatus] = useState<ProStatus | null>(null);
-  const [loading, setLoading] = useState(true);
   const [runText, setRunText] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    if (!isSupabaseConfigured()) {
-      setLoading(false);
-      return;
-    }
-    try {
+  /**
+   * Membership status, through the shared load contract rather than a local
+   * `loading` flag.
+   *
+   * The hand-rolled version this replaced had the same three-state triple as
+   * twenty-five other screens, and it swallowed every failure: a `catch {}` that
+   * simply stopped the spinner meant a network error and a genuine non-member
+   * rendered identically. Both still render the upsell — a customer who cannot
+   * reach the server is not going to be sold a membership by an error banner
+   * either — but `error` now exists for anything that wants to distinguish them.
+   */
+  const { data: status, loading } = useAsyncData<ProStatus | null>({
+    initial: null,
+    enabled: isSupabaseConfigured(),
+    load: useCallback(async () => {
       const { data } = await supabase.rpc('my_pro_status');
-      if (data && typeof data === 'object') {
-        setStatus({
-          customer_pro_active: Boolean(
-            (data as { customer_pro_active?: boolean }).customer_pro_active,
-          ),
-          expires_at:
-            (data as { expires_at?: string | null }).expires_at ?? null,
-          next_price_paise: Number(
-            (data as { next_price_paise?: number }).next_price_paise ?? 0,
-          ),
-        });
-      }
-    } catch {
-      // non-member / demo fallback: upsell state renders
-    }
-    setLoading(false);
-  }, []);
-
-  React.useEffect(() => {
-    void load();
-  }, [load]);
+      if (!data || typeof data !== 'object') return null;
+      return {
+        customer_pro_active: Boolean(
+          (data as { customer_pro_active?: boolean }).customer_pro_active,
+        ),
+        expires_at: (data as { expires_at?: string | null }).expires_at ?? null,
+        next_price_paise: Number((data as { next_price_paise?: number }).next_price_paise ?? 0),
+      };
+    }, []),
+  });
 
   const isVip = status?.customer_pro_active === true;
   const memberTag = isVip && userId ? `#ZAF-VIP-${userId.slice(0, 4).toUpperCase()}` : null;
@@ -86,7 +76,13 @@ export const VipConciergeScreen: React.FC = () => {
     navigation.navigate('RequestIt', { initialRequest: text });
   };
 
-  const QUICK_RUNS: Array<{ icon: string; title: string; sub: string; preset: string; chip: string }> = [
+  const QUICK_RUNS: Array<{
+    icon: string;
+    title: string;
+    sub: string;
+    preset: string;
+    chip: string;
+  }> = [
     {
       icon: 'medical-services',
       title: t.vipRunMeds,
@@ -158,9 +154,7 @@ export const VipConciergeScreen: React.FC = () => {
           <Text style={[styles.headerKicker, { color: BRAND_COLORS.goldenYellow }]}>
             MAKRANA EXPRESS
           </Text>
-          <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
-            {t.vipTitle}
-          </Text>
+          <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.vipTitle}</Text>
         </View>
         <View
           style={[
@@ -190,24 +184,23 @@ export const VipConciergeScreen: React.FC = () => {
           <View style={styles.heroTopRow}>
             <View style={{ flex: 1 }}>
               <Ionicons name="diamond" size={26} color={BRAND_COLORS.goldenYellow} />
-              <Text style={styles.heroTitle}>
-                {isVip ? 'ZAFF Gold Member' : 'ZAFF VIP Lounge'}
-              </Text>
-              <Text style={styles.heroTag}>
-                {memberTag ?? '#ZAF-VIP-••••'}
-              </Text>
+              <Text style={styles.heroTitle}>{isVip ? 'ZAFF Gold Member' : 'ZAFF VIP Lounge'}</Text>
+              <Text style={styles.heroTag}>{memberTag ?? '#ZAF-VIP-••••'}</Text>
               {isVip && status?.expires_at ? (
                 <Text style={styles.heroSub}>
-                  Valid till {new Date(status.expires_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  Valid till{' '}
+                  {new Date(status.expires_at).toLocaleDateString('en-IN', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}
                 </Text>
               ) : (
-                <Text style={styles.heroSub}>
-                  Ultra-fast hyperlocal privilege lounge — Makrana
-                </Text>
+                <Text style={styles.heroSub}>Ultra-fast hyperlocal privilege lounge — Makrana</Text>
               )}
             </View>
             <Image
-              source={require('../../../../assets/zaffcoin.png')}
+              source={require('../../../../assets/zaffcoin.webp')}
               style={styles.heroCoin}
               resizeMode="contain"
               accessibilityLabel={t.vipCoinLabel}
@@ -223,9 +216,7 @@ export const VipConciergeScreen: React.FC = () => {
               <Ionicons name="flash" size={15} color={BRAND_COLORS.charcoalBlack} />
               <Text style={styles.joinBtnText}>
                 Join VIP
-                {status?.next_price_paise
-                  ? ` — ${formatPaise(status.next_price_paise)}`
-                  : ''}
+                {status?.next_price_paise ? ` — ${formatPaise(status.next_price_paise)}` : ''}
               </Text>
               <Ionicons name="arrow-forward" size={14} color={BRAND_COLORS.charcoalBlack} />
             </Pressable>
@@ -238,15 +229,24 @@ export const VipConciergeScreen: React.FC = () => {
             {t.vipPrivileges}
           </Text>
           <Text style={[styles.sectionSub, { color: surface.textMuted }]}>
-            {isVip ? 'All 5 active on your account' : 'Everything activates as soon as you become a member'}
+            {isVip
+              ? 'All 5 active on your account'
+              : 'Everything activates as soon as you become a member'}
           </Text>
           {PERKS.map((p) => (
             <View
               key={p.title}
-              style={[styles.perkRow, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+              style={[
+                styles.perkRow,
+                { backgroundColor: surface.surface1, borderColor: surface.border },
+              ]}
             >
               <View style={styles.perkIconWrap}>
-                <Ionicons name={p.icon as keyof typeof Ionicons.glyphMap} size={16} color={BRAND_COLORS.goldenYellow} />
+                <Ionicons
+                  name={p.icon as keyof typeof Ionicons.glyphMap}
+                  size={16}
+                  color={BRAND_COLORS.goldenYellow}
+                />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.perkTitle, { color: surface.textPrimary }]}>{p.title}</Text>
@@ -267,12 +267,16 @@ export const VipConciergeScreen: React.FC = () => {
             {t.vipInstantConcierge}
           </Text>
           <Text style={[styles.sectionSub, { color: surface.textMuted }]}>
-            Need anything in Makrana? A local runner fetches and delivers it — Hindi / Marwari / English
+            Need anything in Makrana? A local runner fetches and delivers it — Hindi / Marwari /
+            English
           </Text>
           <View
             style={[
               styles.composer,
-              { backgroundColor: surface.surface1, borderColor: isVip ? BRAND_COLORS.goldenYellow : surface.border },
+              {
+                backgroundColor: surface.surface1,
+                borderColor: isVip ? BRAND_COLORS.goldenYellow : surface.border,
+              },
             ]}
           >
             <TextInput
@@ -315,10 +319,17 @@ export const VipConciergeScreen: React.FC = () => {
               onPress={() => dispatchRun(q.preset)}
               accessibilityRole="button"
               accessibilityLabel={`Quick run: ${q.title}`}
-              style={[styles.runCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+              style={[
+                styles.runCard,
+                { backgroundColor: surface.surface1, borderColor: surface.border },
+              ]}
             >
               <View style={styles.runIconWrap}>
-                <Ionicons name={q.icon as keyof typeof Ionicons.glyphMap} size={18} color={BRAND_COLORS.goldenYellow} />
+                <Ionicons
+                  name={q.icon as keyof typeof Ionicons.glyphMap}
+                  size={18}
+                  color={BRAND_COLORS.goldenYellow}
+                />
               </View>
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -351,9 +362,9 @@ export const VipConciergeScreen: React.FC = () => {
               </Text>
             </View>
             <Text style={[styles.drawSub, { color: surface.textMuted }]}>
-              Not part of the 31 Dec launch — a draw needs published rules and a
-              licence before money is involved, and neither is signed yet. Your VIP
-              benefits above are live today and need nothing extra.
+              Not part of the 31 Dec launch — a draw needs published rules and a licence before
+              money is involved, and neither is signed yet. Your VIP benefits above are live today
+              and need nothing extra.
             </Text>
             <View style={styles.soonPill}>
               <Text style={styles.soonPillText}>COMING SOON</Text>
@@ -493,7 +504,12 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: 'rgba(255,199,3,0.2)',
   },
-  runChipText: { fontSize: 8, fontWeight: '900', color: BRAND_COLORS.goldenYellow, letterSpacing: 0.6 },
+  runChipText: {
+    fontSize: 8,
+    fontWeight: '900',
+    color: BRAND_COLORS.goldenYellow,
+    letterSpacing: 0.6,
+  },
   runSub: { fontSize: 11, marginTop: 2 },
   drawCard: {
     borderRadius: RADII.lg,
@@ -509,7 +525,12 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: BRAND_COLORS.goldenYellow,
   },
-  soonPillText: { fontSize: 9, fontWeight: '900', color: BRAND_COLORS.charcoalBlack, letterSpacing: 0.8 },
+  soonPillText: {
+    fontSize: 9,
+    fontWeight: '900',
+    color: BRAND_COLORS.charcoalBlack,
+    letterSpacing: 0.8,
+  },
   footNote: {
     textAlign: 'center',
     fontSize: 10,

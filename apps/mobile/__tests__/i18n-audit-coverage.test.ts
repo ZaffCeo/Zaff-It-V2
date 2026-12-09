@@ -68,34 +68,40 @@ test('object-field matching stays narrow enough to be trustworthy', () => {
   );
 });
 
-test('PersonaWorkspace copy comes from the dictionary, not from the data table', () => {
+test('the workspace switch and partner pitch read the dictionary, not literals', () => {
   /*
-   * Pass 15 caught this file signalling "0 untranslated strings" while holding
-   * nine English ones, because the audit could not see object-field copy. Pass 27
-   * finished the job the right way: those strings became dictionary keys, so the
-   * file now measures 0 because the debt is genuinely gone.
+   * Pass 15 caught `PersonaWorkspace` signalling "0 untranslated strings" while
+   * holding nine English ones, because the audit could not see object-field copy.
+   * Pass 27 fixed it by making those strings dictionary keys.
    *
-   * Both halves matter. The data table must *reference* `t` (not a literal), and
-   * the budget must be 0 — if someone pastes English back into a `title:` field,
-   * the audit catches it and this test's budget assertion fails too.
+   * Round 43 replaced `PersonaWorkspace` with `PartnerSection` (the role switch
+   * and the merchant pitch are the same question, so they are one section). The
+   * property this test protects did not change, so it moved with the code:
+   *
+   *   - the role options are built from `t`, never from a literal table;
+   *   - the section measures 0 hardcoded strings, because there are none.
+   *
+   * If someone pastes English back into an option label, the i18n audit catches
+   * it and this budget assertion fails with it.
    */
-  const persona = readFileSync(
-    new URL('../src/screens/customer/account/PersonaWorkspace.tsx', import.meta.url),
+  const partner = readFileSync(
+    new URL('../src/screens/customer/account/PartnerSection.tsx', import.meta.url),
     'utf8',
   );
   const budgetSrc = readFileSync(new URL('../../../scripts/check-structure.mjs', import.meta.url), 'utf8');
 
-  // The card data is built from `t`, not from literals.
-  assert.ok(
-    persona.includes('const personas = (t:'),
-    'the persona table no longer takes a dictionary',
+  assert.match(
+    partner,
+    /label:\s*t\.per(Customer|Merchant|Rider)/,
+    'the workspace options are no longer dictionary keys',
   );
-  assert.match(persona, /perCustomerTitle/, 'the persona titles are no longer dictionary keys');
+  assert.match(partner, /t\.accPartnerTitle/, 'the partner pitch title is not a dictionary key');
+  assert.match(partner, /t\.accPartnerCta/, 'the partner CTA is not a dictionary key');
 
   // …and it stays measured at zero.
-  const budget = budgetSrc.match(/'screens\/customer\/account\/PersonaWorkspace\.tsx':\s*(\d+)/);
-  assert.ok(budget, 'PersonaWorkspace has no i18n budget entry');
-  assert.equal(Number(budget![1]), 0, 'PersonaWorkspace has English copy again — the budget should not have moved');
+  const budget = budgetSrc.match(/'screens\/customer\/account\/PartnerSection\.tsx':\s*(\d+)/);
+  assert.ok(budget, 'PartnerSection has no i18n budget entry (it must be measured at 0)');
+  assert.equal(Number(budget![1]), 0, 'PartnerSection has English copy — the budget should not have moved');
 });
 
 test('the merchant khata screen reads the language, so a Marwari shopkeeper sees his own khata', () => {

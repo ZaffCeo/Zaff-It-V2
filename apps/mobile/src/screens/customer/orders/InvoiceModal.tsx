@@ -165,7 +165,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                     ['Delivered', order.delivered_at ? fmtBillDate(order.delivered_at) : '—'],
                     [
                       'Payment',
-                      order.payment_method === 'cod' ? 'Cash on Delivery' : 'Prepaid · Razorpay',
+                      order.payment_method === 'cod' ? 'Cash on Delivery' : 'Prepaid · Online',
                     ],
                   ] as Array<[string, string]>
                 ).map(([label, value]) => (

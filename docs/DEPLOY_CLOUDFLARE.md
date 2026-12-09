@@ -8,14 +8,41 @@
 
 | Field | Value |
 |---|---|
-| Deploy command | `cd apps/mobile && CI=1 npx expo export --platform web --output-dir dist --clear && cd ../.. && npx wrangler deploy` |
-| Build command | *(empty — deploy command handles build too)* |
+| **Deploy command** | `npx wrangler deploy` |
+| **Preview command** | `npx wrangler preview` (leave empty if unused) |
+| Build command | *(empty — `dist/` is committed and verified, see below)* |
 | Install command | default (`npm clean-install`) |
 | Node | 22 (auto-detected) |
 
-> Why deploy-command-does-build: Workers Builds runs `npx wrangler deploy` as the deploy
-> step; the Expo export must produce `apps/mobile/dist` BEFORE wrangler packages assets
-> (`wrangler.jsonc` → `assets.directory: ./apps/mobile/dist`).
+> **⚠️ The dashboard has TWO commands. On 2026-12-08 the *preview* one was set to
+> `npx wrangler preview` and the build log showed:**
+>
+> ```
+> Executing user deploy command: npx wrangler preview
+> ✘ [ERROR] Your Wrangler configuration is missing a `previews` block
+> Failed: error occurred while running deploy command
+> ```
+>
+> Every build died there, `wrangler deploy` never executed, and production kept
+> serving a bundle from before the ZaffID rebuild. `wrangler.jsonc` now carries
+> an (empty) `previews` block so that step cannot abort the build, but the two
+> fields must still be set deliberately:
+>
+> - **Deploy command → `npx wrangler deploy`.** This is the only command that
+>   updates production. If it says `preview`, nothing ships.
+> - **Preview command → leave empty**, or `npx wrangler preview` now that the
+>   `previews` block exists.
+>
+> Both live under **Settings → Build → Branch control**, next to the
+> production-branch dropdown. If builds for non-production branches are
+> switched off there, the preview command cannot strand a build at all.
+
+> Why no build step: `apps/mobile/dist` is COMMITTED, and `verify:export` proves
+> it is complete and matches the source tree. Building again in the dashboard
+> needs every `EXPO_PUBLIC_*` value as a build input and would produce different
+> bytes from the ones CI smoke-tested. `wrangler deploy` packages what is in the
+> repo. When the export must be regenerated, run `npm run build` locally — with
+> `--clear`, see lesson 8 — and commit `dist/`.
 
 > `wrangler` is now a pinned devDependency (`^4.170.0`). Previously it was undeclared, so
 > every build ran whatever `npx` fetched that minute — a build could change behaviour with
@@ -40,6 +67,262 @@
 > **Do NOT set `EXPO_PUBLIC_ENV=production` until `EXPO_PUBLIC_RAZORPAY_KEY_ID` is in the
 > same Build variables list.** The two are a pair: `ENV=production` is what arms the
 > fail-closed guard, and the key is what satisfies it.
+
+## Seeing your changes without deploying
+
+Deploying to see a change is the slowest possible loop: `npm run build`, commit
+the new `dist/`, then wait for Cloudflare. Use one of these instead — neither
+needs a token, a merge, or a build minute.
+
+### 1. The live dev server (best for layout work)
+
+```bash
+npm run dev:web          # → http://localhost:8082 (or whatever port it picks)
+```
+
+Metro watches `apps/mobile/src` and rebuilds what changed. Save a file, the
+browser updates in about a second. This renders the real screens against the
+real Supabase project, so data, states and empty cases behave as they will in
+production.
+
+It is also what makes the slow path unnecessary: a screen that looks wrong here
+would look wrong after a deploy too, and you find out in a second instead of
+ten minutes.
+
+Notes:
+- First load compiles the whole bundle — **~45 seconds / 3,800 modules** — then
+  it is cached. That wait is Metro, not your code.
+- The dev server is not the production worker: it does not apply the CSP and
+  security headers from `worker/index.ts`. Test those after a real deploy.
+
+### 2. The committed export
+
+```bash
+npx serve apps/mobile/dist          # or any static server
+```
+
+This serves exactly the bytes that would be deployed, including the built
+`index-*.js` asset name. Useful for "is the committed export actually what I
+think it is" — which is what `verify:export` checks numerically:
+
+```bash
+npm run verify:export
+# export: index.html + 1 referenced asset(s) present
+# export: built from the current source (263 input files, 32dd1105c45d…)
+```
+
+If that fingerprint stops matching the source tree, the export is stale and a
+deploy would ship the wrong thing. That is the failure this check exists for.
+
+### 3. The smoke harness (regression, not eyeballing)
+
+```bash
+npm run build && npm run smoke:web
+```
+
+Loads the real export in headless Chromium at 385×850 and asserts feed offset,
+scroll height, rows above the fold, and that every bottom tab switches. It
+needs `puppeteer-core` installed; without it the script says so and exits
+cleanly rather than pretending to pass.
+
+### What none of this replaces
+
+A browser cannot tell you why a deploy failed. When the site is stale, check
+the deploy path (below), not the app.
+
+## Quota strategy — the arithmetic that decides it
+
+Measured over 2026-11-28 → 12-07 (10 days), against the free-plan 3,000 build
+minutes/month:
+
+| Quantity | Number |
+|---|---|
+| Build attempts | **511** (~51/day) |
+| Commits reaching `main` | 503 |
+| ...that changed `apps/mobile/dist` | **64** |
+| ...that changed nothing we deploy | 422 |
+| Waste | **8x** |
+| Build cost per attempt | `npm ci` 26s + toolchain 10s + wrangler ≈ **45-60s** |
+| Cost at 51/day, 30 days | ≈ 3,800-4,700 min → **over 3,000** |
+| Cost at 1 merge/day | **≈ 45-90 min → 3% of budget** |
+
+Two independent facts fall out of that table, and they matter more than any
+tuning:
+
+1. **`dist/` is committed, so a Cloudflare "build" builds nothing.** `npm ci`
+   exists to produce a build, and the build output is already in the repo. The
+   install is 26 of the ~45 seconds.
+2. **93% of the burn was builds that could not change the site.** 422 of 503
+   commits never touched `apps/mobile/dist`, so those builds re-uploaded
+   identical bytes.
+
+### The plan, in order of how much it saves
+
+**1. Deploy from CI or a laptop, not from Workers Builds.** `npm run deploy:web`
+verifies the export and uploads it with `wrangler`. Zero Cloudflare build
+minutes, because nothing runs on their builder. The repo and the site are both
+public, so GitHub Actions is unmetered too.
+
+**2. Turn off builds for non-production branches.** The setting is not called
+"Build for non-production branches" and it is not under "Build & Deploy":
+
+> **Settings → Build → Branch control** → uncheck
+> **"Builds for non-production branches"**
+
+Two things worth knowing about that screen, because they explain most of the
+"sudden red X on every PR" reports:
+
+- Branch control also sets the **production branch** (must be `main`).
+- Each branch class has its **own deploy command**. The non-production one
+  **defaults to `npx wrangler preview`**, which is why a feature-branch build
+  fails with `missing a previews block` while `main` deploys fine — the two
+  paths run different commands. See the 2026-12-08 log in the next section.
+
+**3. If Workers Builds is kept, set Build watch paths.** Settings → Build →
+Build watch paths. This is the one that actually keeps it cheap, because the
+filter is evaluated *before* a build starts — a skipped build costs nothing:
+
+- **Include:** `apps/mobile/dist/*`, `worker/*`
+- **Exclude:** (empty)
+
+That is 67 of 503 commits instead of 503. Paths are matched with `*` across
+directory separators, exclusions win over inclusions, and a push with 3,000+
+files or 20+ commits bypasses the filter entirely and always builds.
+
+> **Do not rely on watch paths for preview builds.** They are applied to
+> production-branch pushes but **ignored on non-production branches** — every
+> push to a feature branch builds a preview even when no changed file matches
+> the include list. That is documented behaviour, reported repeatedly, so the
+> only real control over branch build volume is turning those builds off.
+
+**4. Pin `wrangler` and keep it pinned.** It is a devDependency at `~4.170.0`.
+Before that it was undeclared, so every build resolved whatever `npx` fetched
+that minute — a build could change behaviour with no repo change at all.
+
+**5. Keep one merge a day if it suits you — but it is not the lever.** At 1
+merge/24h the month costs 3-5% of budget whether or not anything above is done.
+The lever is *what triggers a build*, not *how often `main` moves*.
+
+### Two things to check when a deploy "doesn't show up"
+
+1. **Deploy command says `deploy`, not `preview`.** Covered below — this exact
+   mix-up silently stranded production for two days.
+2. **`verify-live` passes.** HTTP 200 also describes a stale bundle; the script
+   compares the live asset bytes against the repo.
+
+## The single-PR, daily-merge workflow
+
+One pull request is kept open against `main` for the whole day and every change
+lands on it. Once a day it is merged. That gives one deploy a day, one set of
+review comments, and one CI run to read instead of forty.
+
+**Why a long-lived branch is safe here.** Workers Builds runs on every push to
+the branch and posts a `Workers Builds: zaff-it-v2` check on each commit. Since
+2026-12-08 that check is a real build, not a zero-second no-op, so a red check
+is a genuine signal that the branch will not deploy. That is the gate that makes
+"merge once a day" riskier without and reasonable with.
+
+**The rule that keeps it honest:** the branch must be merged from, not lived on
+forever. A PR open for a week is a PR whose merge conflicts are discovered at
+the end, on the day you wanted to ship.
+
+Practical edges worth knowing:
+
+| Situation | Do this |
+|---|---|
+| Urgent fix, cannot wait for the daily merge | Cherry-pick it to a small `hotfix/*` PR and merge that. Do not force the big one early. |
+| `main` moved and the PR conflicts | Merge `main` into the branch (`git merge origin/main`), resolve, push. Do not rebase a branch others can see. |
+| Two people editing the same screens | Separate PRs with separate owners. One long PR per person, not one for everybody. |
+| Something broke after the merge | Revert the merge commit on `main` — it is one commit, so one revert. |
+
+### Reading the branch without deploying
+
+GitHub shows the diff and CI. It does **not** show the running app, and it
+cannot: the screens are React Native, not HTML. For "what does it look like":
+
+```bash
+git fetch origin arena/565f9ef2-zaff-it-v2
+git switch arena/565f9ef2-zaff-it-v2
+npm run dev:web        # live, hot-reloading, real Supabase data
+```
+
+The committed export at `apps/mobile/dist` is also exactly what a deploy would
+upload, so `npx serve apps/mobile/dist` shows the branch's built output.
+
+### The Cloudflare preview URL is not a shareable link
+
+Each branch build writes a deployment, but Workers Builds only surfaces it as a
+**dashboard link** — the check's `details_url` points at
+`dash.cloudflare.com/.../previews/<branch>/builds/<id>`, not at a URL anyone
+can open. Preview URLs only exist once a Preview host or `workers.dev` preview
+is enabled for the Worker, which this one does not use.
+
+So for "show me the branch", the link is `npm run dev:web`, not a URL. The one
+public URL is production.
+
+## Deploying TODAY, when Workers Builds is broken and Actions has no secrets
+
+**Status on 2026-12-08:** Cloudflare Workers Builds has not updated the site
+since 2026-12-06 (35 failed builds, 2 zero-second no-ops), and the GitHub
+`Deploy web` workflow cannot run at all — repository secrets resolve empty and
+the job does not reference the `Cloudflare` environment. So there are two
+working paths, and only one of them can be run today.
+
+### Path A — from a laptop, one command (works now)
+
+The export is committed and `verify:export` (pure `node:fs`/`node:crypto`)
+proves it matches the source. Nothing needs installing except `wrangler`, which
+`npx` fetches.
+
+```bash
+# 1. Cloudflare dashboard → My Profile → API Tokens → Create Token
+#    → template "Edit Cloudflare Workers". Copy the token.
+# 2. Account ID: Workers & Pages → right sidebar → Account ID.
+
+export CLOUDFLARE_API_TOKEN=...      # never commit this
+export CLOUDFLARE_ACCOUNT_ID=...
+
+# 3. Prove the committed export is current, then upload it.
+npm run verify:export
+npx wrangler@4.170.0 deploy
+
+# 4. Prove the live site is THIS build, not last week's.
+node scripts/verify-live.mjs https://zaff-it-v2.ripplebitceo.workers.dev
+```
+
+Step 4 is the one that matters: HTTP 200 also describes a stale bundle.
+`verify-live` fetches the exact asset filename named in `dist/index.html` and
+compares its bytes.
+
+### Path B — in GitHub, once the workflow is on `main`
+
+`.github/workflows/deploy-web-manual.yml` is that command, wrapped in a job that
+downloads nothing but `wrangler`. It has **no secret requirement**: paste the
+token into the run, or add it as a repository secret and leave the box empty.
+
+`workflow_dispatch` workflows only become dispatchable after the file exists on
+the **default branch**, so this needs one merge to `main` first. After that:
+
+Actions → **Deploy web (manual, no secrets required)** → Run workflow.
+
+### What to switch OFF (this is the actual fix, not a workaround)
+
+Workers Builds is burning the free quota: **511 builds in the 10 days to
+2026-12-07**, roughly 3 minutes each (`npm ci` + Expo export + upload) —
+about 1,530 of the 3,000 monthly minutes, at ~50 builds a day.
+
+Cloudflare dashboard → `zaff-it-v2` → Settings → Build & Deploy:
+
+1. **Turn off "Build for non-production branches."** Every push to a feature
+   branch currently starts a build that can never deploy. This alone cuts the
+   burn by most of it.
+2. If the build keeps failing for a reason the log names (memory, install),
+   leave automatic builds **off** and use Path A/B. Deploying is then a
+   deliberate action, which is the correct default for a production site.
+
+The site is public and the repo is public, so Path A/B costs nothing: GitHub
+Actions minutes are unmetered on public repositories, and static asset serving
+on Workers is free and unlimited.
 
 ## Serving architecture
 - `wrangler.jsonc`: explicit `main: worker/index.ts` + `assets.binding: ASSETS`

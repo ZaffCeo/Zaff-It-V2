@@ -68,7 +68,8 @@ for (const [name, set] of [
   ['LEVEL_2_TOOLS', l2],
   ['LEVEL_3_TOOLS', l3],
 ]) {
-  if (set === null) problems.push(`_shared/permissions.ts: ${name} not found — the gate cannot check it`);
+  if (set === null)
+    problems.push(`_shared/permissions.ts: ${name} not found — the gate cannot check it`);
 }
 
 if (problems.length === 0) {

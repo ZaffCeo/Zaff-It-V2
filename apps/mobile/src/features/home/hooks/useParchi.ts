@@ -163,7 +163,8 @@ export function useParchi({ t, products, addToCart, toast }: UseParchiOptions): 
         setNote(`OCR failed: ${error.message ?? 'unknown error'}`);
         return;
       }
-      const items = ((data as { items?: Array<{ name: string; qty: number }> })?.items ?? []) as Array<{
+      const items = ((data as { items?: Array<{ name: string; qty: number }> })?.items ??
+        []) as Array<{
         name: string;
         qty: number;
       }>;

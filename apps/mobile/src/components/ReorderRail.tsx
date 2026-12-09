@@ -1,16 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Text } from '@/components/LocalizedText';
-import {
-  BRAND_COLORS,
-  RADII,
-  SPACING,
-  SURFACE_CREAM,
-  TYPOGRAPHY,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import type { CustomerStackParamList } from '@/navigation/types';
@@ -38,8 +33,7 @@ interface ReorderSuggestion {
  * empty chrome.
  */
 export default function ReorderRail() {
-  const navigation =
-    useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+  const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const cartStoreId = useAppStore((s) => s.cartStoreId);
   const addToCart = useAppStore((s) => s.addToCart);
   const isGuest = useAppStore((s) => s.userId === null);
@@ -73,9 +67,7 @@ export default function ReorderRail() {
       imageUrl: item.image_url,
     });
     setNotice(
-      result.switchedStore
-        ? 'Cart cleared — reorder from this store'
-        : `${item.name} added`,
+      result.switchedStore ? 'Cart cleared — reorder from this store' : `${item.name} added`,
     );
   };
 
@@ -83,12 +75,8 @@ export default function ReorderRail() {
     <View style={styles.wrap}>
       <View style={styles.headerRow}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.title, { color: SURFACE_CREAM.textPrimary }]}>
-            Buy it again
-          </Text>
-          <Text style={styles.subtitle}>
-            Based on your usual restock rhythm
-          </Text>
+          <Text style={[styles.title, { color: SURFACE_CREAM.textPrimary }]}>Buy it again</Text>
+          <Text style={styles.subtitle}>Based on your usual restock rhythm</Text>
         </View>
         {cartStoreId !== null && notice !== null ? (
           <Text style={styles.notice} numberOfLines={1}>
@@ -126,13 +114,14 @@ export default function ReorderRail() {
           >
             <View style={styles.art}>
               {item.image_url !== null ? (
-                <Image source={{ uri: item.image_url }} style={styles.artImg} />
-              ) : (
-                <Ionicons
-                  name="bag-handle-outline"
-                  size={26}
-                  color={BRAND_COLORS.charcoalBlack}
+                <Image
+                  source={{ uri: item.image_url }}
+                  style={styles.artImg}
+                  contentFit="cover"
+                  cachePolicy="memory-disk"
                 />
+              ) : (
+                <Ionicons name="bag-handle-outline" size={26} color={BRAND_COLORS.charcoalBlack} />
               )}
             </View>
             <Text style={styles.due} numberOfLines={1}>
@@ -151,11 +140,7 @@ export default function ReorderRail() {
                 hitSlop={8}
                 style={styles.addBtn}
               >
-                <Ionicons
-                  name="add"
-                  size={18}
-                  color={BRAND_COLORS.charcoalBlack}
-                />
+                <Ionicons name="add" size={18} color={BRAND_COLORS.charcoalBlack} />
               </Pressable>
             </View>
           </Pressable>

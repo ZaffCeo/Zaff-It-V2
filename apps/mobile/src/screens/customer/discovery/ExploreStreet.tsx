@@ -151,12 +151,22 @@ export const StreetCard: React.FC<StreetCardProps> = ({ row, added, onOpen, onAd
             storefront was a blank rectangle. A merchant with no photo still needs
             a tile that reads as the product, so the emoji is drawn as text.
           */}
+          {/*
+              `priority` and `transition` are read from this repo's installed
+              expo-image typings (`node scripts/api-lookup.mjs expo-image
+              "priority?:"`), not from memory: `priority` is
+              'low' | 'normal' | 'high' | null, and `transition` accepts a number
+              of milliseconds. A filmstrip is a horizontal scroller, so the cards
+              just off-screen are the ones about to be seen — `normal` warms them
+              without competing with the visible row.
+            */}
           {row.image_url ? (
             <ExpoImage
               source={{ uri: row.image_url }}
               style={[styles.cardArt, out ? { opacity: 0.4 } : null]}
               contentFit="contain"
               transition={120}
+              priority="normal"
               recyclingKey={row.product_id}
             />
           ) : (
@@ -205,7 +215,11 @@ export const StreetCard: React.FC<StreetCardProps> = ({ row, added, onOpen, onAd
             },
           ]}
         >
-          <Ionicons name={added ? 'checkmark' : 'add'} size={17} color={BRAND_COLORS.charcoalBlack} />
+          <Ionicons
+            name={added ? 'checkmark' : 'add'}
+            size={17}
+            color={BRAND_COLORS.charcoalBlack}
+          />
         </Pressable>
       </View>
     </View>

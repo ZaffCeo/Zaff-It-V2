@@ -30,6 +30,7 @@ import { useCallback, useMemo } from 'react';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { useScreenLoad } from '@/shared/hooks/useScreenLoad';
 import type { MerchantDashboardMetrics } from '@/features/merchant/types';
+import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
 type StoreRow = {
   id: string;
@@ -92,7 +93,11 @@ function buildMetrics(
   for (const o of dayOrders) {
     if (TERMINAL.has(o.status)) {
       if (o.status === 'delivered') counts.delivered += 1;
-    } else if (o.status === 'pending' || o.status === 'confirmed' || o.status === 'payment_pending') {
+    } else if (
+      o.status === 'pending' ||
+      o.status === 'confirmed' ||
+      o.status === 'payment_pending'
+    ) {
       counts.pending += 1;
     } else if (o.status === 'packing' || o.status === 'preparing') {
       counts.packing += 1;
@@ -155,7 +160,7 @@ export function useMerchantDashboard(): MerchantDashboardFeed {
     initial: EMPTY_METRICS,
     load: useCallback(async () => {
       if (!isSupabaseConfigured()) {
-        throw new Error('Dashboard needs the Zaff-It backend. Check your connection.');
+        throw new Error(OFFLINE_MESSAGE);
       }
 
       // A merchant owns exactly one store in this product (registration creates

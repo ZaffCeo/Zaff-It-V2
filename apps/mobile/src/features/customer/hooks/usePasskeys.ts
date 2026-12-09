@@ -15,6 +15,7 @@ import { Alert, Platform } from 'react-native';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 
 import { friendlyPasskeyError } from './passkeyErrors';
+import { configErrorMessage } from '@/core/errors/userFacingErrors';
 
 export type PasskeyRecord = {
   id: string;
@@ -57,9 +58,7 @@ export function usePasskeys({ userId }: { userId: string | null }): PasskeysHook
       }
       setPasskeys(Array.isArray(data) ? data : []);
     } catch (e) {
-      setMessage(
-        e instanceof Error ? friendlyPasskeyError(e.message) : 'Could not load passkeys.',
-      );
+      setMessage(e instanceof Error ? friendlyPasskeyError(e.message) : 'Could not load passkeys.');
     } finally {
       setLoading(false);
     }
@@ -83,7 +82,7 @@ export function usePasskeys({ userId }: { userId: string | null }): PasskeysHook
       return;
     }
     if (!isSupabaseConfigured()) {
-      setMessage('Backend is not configured. Passkeys need Supabase Auth.');
+      setMessage(configErrorMessage('Passkeys'));
       return;
     }
 
@@ -97,9 +96,7 @@ export function usePasskeys({ userId }: { userId: string | null }): PasskeysHook
       setMessage('Passkey added. You can now sign in with fingerprint, face or PIN.');
     } catch (e) {
       setMessage(
-        e instanceof Error
-          ? friendlyPasskeyError(e.message)
-          : 'Could not add passkey. Try again.',
+        e instanceof Error ? friendlyPasskeyError(e.message) : 'Could not add passkey. Try again.',
       );
     } finally {
       setBusy(false);
@@ -130,9 +127,7 @@ export function usePasskeys({ userId }: { userId: string | null }): PasskeysHook
             setMessage('Passkey removed.');
           } catch (e) {
             setMessage(
-              e instanceof Error
-                ? friendlyPasskeyError(e.message)
-                : 'Could not remove passkey.',
+              e instanceof Error ? friendlyPasskeyError(e.message) : 'Could not remove passkey.',
             );
           } finally {
             setDeletingId(null);

@@ -86,7 +86,22 @@ module.exports = [
        * can be driven down deliberately; the classic rules above stay blocking.
        * When the compiler is actually adopted, flip these back to 'error'.
        */
-      'react-hooks/refs': 'warn',
+      /*
+       * `refs` is an error, not a warning.
+       *
+       * A ref read or written during render is invisible to the compiler's
+       * memoisation: the render body can be skipped or replayed and the ref will
+       * not follow, so the component renders a value it did not ask for. That is
+       * a correctness bug, not a style preference.
+       *
+       * The tree was carrying 197 of these on 2026-12-09, all of them the same
+       * shape: `useRef(new Animated.Value(0)).current` to keep an animation
+       * handle stable. `useAnimatedValue` from react-native does exactly that and
+       * is legal, so the fix was mechanical on 14 files; the remaining 4 were
+       * genuine ref-during-render and each got a real fix (previous-value diff in
+       * state, latest-ref synced in an effect). See the P4 commit.
+       */
+      'react-hooks/refs': 'error',
       'react-hooks/set-state-in-effect': 'warn',
       'react-hooks/purity': 'warn',
       'react-hooks/immutability': 'warn',
@@ -154,13 +169,22 @@ module.exports = [
     files: [
       'eslint.config.js',
       '.dependency-cruiser.cjs',
+      '.lintstagedrc.cjs',
       'prettier.config.cjs',
       'apps/mobile/metro.config.js',
+      /*
+       * Jest's config and setup are CJS and run inside Jest's own global scope
+       * (`jest`, `describe`, `expect` are injected, not imported). Linting them
+       * with the app's `no-undef` and `no-require-imports` rules reports every
+       * legitimate line, so they belong with the other harness files.
+       */
+      'apps/mobile/jest.config.cjs',
+      'apps/mobile/jest.setup.cjs',
       'scripts/**/*.mjs',
       'apps/mobile/tests/typing-harness/**/*.mjs',
       'apps/mobile/tests/typing-harness/stubs/**/*.js',
     ],
-    languageOptions: { globals: { console: 'readonly', process: 'readonly', require: 'readonly', module: 'writable', __dirname: 'readonly', fetch: 'readonly', setTimeout: 'readonly', URL: 'readonly' } },
+    languageOptions: { globals: { console: 'readonly', process: 'readonly', require: 'readonly', module: 'writable', __dirname: 'readonly', fetch: 'readonly', setTimeout: 'readonly', URL: 'readonly', jest: 'readonly', describe: 'readonly', it: 'readonly', expect: 'readonly', beforeEach: 'readonly', afterEach: 'readonly', beforeAll: 'readonly', afterAll: 'readonly' } },
     rules: {
       '@typescript-eslint/no-unused-vars': 'off',
       'no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],

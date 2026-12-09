@@ -1,0 +1,137 @@
+# Deploy web — from a laptop, with no GitHub secrets
+#
+# ## Why this exists
+#
+# `deploy-web.yml` cannot run on this repository: its two values
+# (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) are not visible at repository
+# scope — all eight spellings and their `vars.*` equivalents come back empty —
+# and the deploy job does not reference the `Cloudflare` environment where a
+# value may have been saved. Every run since 2026-12-05 has failed at its first
+# step, and Cloudflare's own Workers Builds has not replaced the site either
+# (the only "success" it reports is a zero-second no-op).
+#
+# So the site keeps serving a bundle from before the ZaffID rebuild, and there
+# is no way to fix that from inside GitHub. This workflow is the way out: one
+# manual run, one token, no secrets to configure, no install, no build.
+#
+# ## Why it does not run `npm ci` or `npm run build`
+#
+# The export is COMMITTED (`apps/mobile/dist`, 13 MB) and `verify:export` —
+# which is pure `node:fs`/`node:crypto` and needs no `node_modules` — proves it
+# is complete and was built from the current source. Rebuilding here would:
+#
+#   - need every `EXPO_PUBLIC_*` value as a build input again (they are not
+#     readable from this repo), and
+#   - produce different bytes from the ones `ci.yml` smoke-tested.
+#
+# So the job uploads exactly the committed export, and `wrangler` is fetched on
+# demand rather than from the lockfile. `wrangler deploy` on this config reads
+# 83 files / 13 MB and uploads a 2 KB worker — it does not need the workspace
+# installed to do that.
+#
+# ## The one value you supply
+#
+# `CLOUDFLARE_API_TOKEN` — Workers Scripts:Edit + Account Settings:Read.
+#
+# Either add it at **Settings → Secrets and variables → Actions → Repository
+# secrets** (then this runs with nothing typed), or paste it when the run asks.
+# The `workflow_dispatch` input is `required: false` so the secret path works;
+# an empty input falls back to the secret, and an empty secret falls back to the
+# input.
+name: Deploy web (manual, no secrets required)
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_token:
+        description: 'Cloudflare API token (leave empty to use the repo secret, if one exists)'
+        required: false
+        type: string
+      account_id:
+        description: 'Cloudflare account id (leave empty to use the repo secret)'
+        required: false
+        type: string
+
+concurrency:
+  group: deploy-web-manual
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Upload the committed export to Cloudflare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      # Resolve credentials from input first, then secret. Written to the env
+      # rather than to a file so it never lands on disk.
+      - name: Resolve credentials
+        id: creds
+        env:
+          IN_TOKEN: ${{ inputs.api_token }}
+          IN_ACCOUNT: ${{ inputs.account_id }}
+          SEC_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SEC_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          TOKEN="${IN_TOKEN:-$SEC_TOKEN}"
+          ACCOUNT="${IN_ACCOUNT:-$SEC_ACCOUNT}"
+          if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ]; then
+            {
+              echo "### Nothing to deploy with"
+              echo
+              echo "Neither the workflow input nor a repository secret supplied:"
+              [ -z "$TOKEN" ] && echo "- \`api_token\` is empty"
+              [ -z "$ACCOUNT" ] && echo "- \`account_id\` is empty"
+              echo
+              echo "Re-run **Deploy web (manual)** and paste both values, or add"
+              echo "them at Settings → Secrets and variables → Actions → Repository secrets."
+              echo
+              echo "Account id: Cloudflare dashboard → Workers & Pages → right sidebar → Account ID."
+              echo "Token: My Profile → API Tokens → Create Token → **Edit Cloudflare Workers**."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::No Cloudflare credentials supplied."
+            exit 1
+          fi
+          # Mask before anything else can print it.
+          echo "::add-mask::$TOKEN"
+          echo "::add-mask::$ACCOUNT"
+          {
+            echo "CLOUDFLARE_API_TOKEN=$TOKEN"
+            echo "CLOUDFLARE_ACCOUNT_ID=$ACCOUNT"
+          } >> "$GITHUB_ENV"
+          echo "credentials resolved (token length ${#TOKEN}, account ${ACCOUNT:0:6}…)"
+
+      # Pure node — proves the committed bytes are complete and match this
+      # source tree before they are uploaded. No node_modules required.
+      - name: The committed export is complete and current
+        run: npm run verify:export
+
+      # Fetch wrangler alone. The workspace is not installed and does not need
+      # to be: the export is already built and committed.
+      - name: Deploy
+        run: npx --yes wrangler@4.170.0 deploy
+
+      # Proves the upload is actually serving, and is actually THIS build —
+      # HTTP 200 alone would also describe last week's bundle.
+      - name: Smoke the deployment
+        run: |
+          URL="https://zaff-it-v2.ripplebitceo.workers.dev/"
+          for i in 1 2 3 4 5 6; do
+            CODE=$(curl -s -o /tmp/page.html -w '%{http_code}' "$URL" || echo 000)
+            if [ "$CODE" = "200" ] && grep -qi '<div id="root"' /tmp/page.html; then
+              echo "deployment healthy: HTTP $CODE, app shell present"
+              exit 0
+            fi
+            echo "attempt $i: HTTP $CODE — retrying in 10s"
+            sleep 10
+          done
+          echo "::error::The Worker is not serving the app (last HTTP $CODE)."
+          head -c 400 /tmp/page.html || true
+          exit 1
+
+      - name: Prove the deployed bytes match this build
+        run: node scripts/verify-live.mjs https://zaff-it-v2.ripplebitceo.workers.dev

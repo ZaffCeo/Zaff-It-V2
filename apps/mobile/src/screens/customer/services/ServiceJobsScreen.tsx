@@ -21,6 +21,7 @@ import {
   BRAND_COLORS,
   RADII,
   SPACING,
+  STATUS_COLORS,
   SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
@@ -150,7 +151,11 @@ export const ServiceJobsScreen: React.FC = () => {
 
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: SPACING.screenPadding, paddingBottom: 40, gap: SPACING.md }}
+        contentContainerStyle={{
+          padding: SPACING.screenPadding,
+          paddingBottom: 40,
+          gap: SPACING.md,
+        }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {loading ? (
@@ -174,7 +179,13 @@ export const ServiceJobsScreen: React.FC = () => {
           </View>
         ) : (
           jobs.map((j) => (
-            <View key={j.id} style={[styles.jobCard, { borderColor: surface.border, backgroundColor: surface.surface1 }]}>
+            <View
+              key={j.id}
+              style={[
+                styles.jobCard,
+                { borderColor: surface.border, backgroundColor: surface.surface1 },
+              ]}
+            >
               <Text style={[styles.jobTitle, { color: surface.textPrimary }]}>{j.title}</Text>
               {!!j.description && (
                 <Text style={[styles.jobDesc, { color: surface.textMuted }]} numberOfLines={3}>
@@ -205,14 +216,28 @@ export const ServiceJobsScreen: React.FC = () => {
       </ScrollView>
 
       {/* Quote modal */}
-      <Modal visible={qJob !== null} animationType="slide" transparent onRequestClose={() => setQJob(null)}>
+      <Modal
+        visible={qJob !== null}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setQJob(null)}
+      >
         <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+          <View
+            style={[
+              styles.modalCard,
+              { backgroundColor: surface.surface1, borderColor: surface.border },
+            ]}
+          >
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: surface.textPrimary }]} numberOfLines={1}>
                 {qJob?.title ?? ''}
               </Text>
-              <Pressable onPress={() => setQJob(null)} accessibilityRole="button" accessibilityLabel="Close quote form">
+              <Pressable
+                onPress={() => setQJob(null)}
+                accessibilityRole="button"
+                accessibilityLabel="Close quote form"
+              >
                 <Ionicons name="close" size={22} color={surface.textMuted} />
               </Pressable>
             </View>
@@ -235,10 +260,15 @@ export const ServiceJobsScreen: React.FC = () => {
               placeholder="e.g. Capacitor and fitting included, this evening"
               placeholderTextColor={surface.textMuted}
               multiline
-              style={[styles.input, styles.inputMulti, { color: surface.textPrimary, borderColor: surface.border }]}
+              style={[
+                styles.input,
+                styles.inputMulti,
+                { color: surface.textPrimary, borderColor: surface.border },
+              ]}
             />
             <Text style={[styles.qHint, { color: surface.textMuted }]}>
-              The customer sees the lowest quote first. Night jobs (night duty on) are 1.5x — mention the breakdown in your note.
+              The customer sees the lowest quote first. Night jobs (night duty on) are 1.5x —
+              mention the breakdown in your note.
             </Text>
             {!!qErr && <Text style={styles.qErr}>{qErr}</Text>}
             <Pressable
@@ -269,8 +299,21 @@ export const ServiceJobsScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  backBtn: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,199,3,0.10)', marginRight: 4 },
-  header: { paddingHorizontal: SPACING.screenPadding, paddingTop: SPACING.sm, paddingBottom: SPACING.md, borderBottomWidth: 1 },
+  backBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,199,3,0.10)',
+    marginRight: 4,
+  },
+  header: {
+    paddingHorizontal: SPACING.screenPadding,
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.md,
+    borderBottomWidth: 1,
+  },
   title: { ...TYPOGRAPHY.headlineLg, fontWeight: '800' },
   subtitle: { ...TYPOGRAPHY.bodySm, marginTop: 2 },
   jobCard: { borderWidth: 1, borderRadius: RADII.lg, padding: SPACING.md, gap: 8 },
@@ -278,23 +321,92 @@ const styles = StyleSheet.create({
   jobDesc: { fontSize: 12.5, lineHeight: 18 },
   jobMeta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   jobMetaText: { fontSize: 11.5 },
-  quoteBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: BRAND_COLORS.goldenYellow, borderRadius: RADII.full, paddingVertical: 11 },
+  quoteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    backgroundColor: BRAND_COLORS.goldenYellow,
+    borderRadius: RADII.full,
+    paddingVertical: 11,
+  },
   quoteBtnText: { color: BRAND_COLORS.charcoalBlack, fontWeight: '900', fontSize: 13 },
-  emptyCard: { borderWidth: 1, borderRadius: RADII.lg, padding: SPACING.lg, alignItems: 'center', gap: 8 },
+  emptyCard: {
+    borderWidth: 1,
+    borderRadius: RADII.lg,
+    padding: SPACING.lg,
+    alignItems: 'center',
+    gap: 8,
+  },
   emptyTitle: { ...TYPOGRAPHY.bodyMd, fontWeight: '800', textAlign: 'center' },
   emptyText: { fontSize: 12.5, textAlign: 'center', lineHeight: 19 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(10,11,12,0.55)', justifyContent: 'flex-end' },
-  modalCard: { borderTopLeftRadius: RADII.xl, borderTopRightRadius: RADII.xl, borderWidth: 1, padding: SPACING.lg, gap: 6 },
-  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
+  modalCard: {
+    borderTopLeftRadius: RADII.xl,
+    borderTopRightRadius: RADII.xl,
+    borderWidth: 1,
+    padding: SPACING.lg,
+    gap: 6,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
   modalTitle: { ...TYPOGRAPHY.titleMd, fontWeight: '800', flex: 1, marginRight: 10 },
   qDesc: { fontSize: 12.5, lineHeight: 18, marginBottom: 4 },
-  fieldLabel: { fontSize: 11.5, fontWeight: '700', marginTop: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
-  input: { borderWidth: 1.2, borderRadius: RADII.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, marginTop: 6 },
+  fieldLabel: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    marginTop: 6,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  input: {
+    borderWidth: 1.2,
+    borderRadius: RADII.md,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    marginTop: 6,
+  },
   inputMulti: { minHeight: 68, textAlignVertical: 'top' },
   qHint: { fontSize: 10.5, fontStyle: 'italic', lineHeight: 15, marginTop: 6 },
-  qErr: { color: BRAND_COLORS.goldenYellow === BRAND_COLORS.goldenYellow ? '#DC2626' : '#DC2626', fontSize: 12, fontWeight: '700', marginTop: 6 },
-  submitBtn: { backgroundColor: BRAND_COLORS.goldenYellow, borderRadius: RADII.full, paddingVertical: 13, marginTop: 10, alignItems: 'center' },
+  qErr: {
+    /*
+     * Both branches used to be '#DC2626', which is what a copy-paste looks like
+     * from the outside: a ternary nobody finished. It is an error message, so it
+     * is the danger colour, stated once.
+     */
+    color: STATUS_COLORS.error,
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 6,
+  },
+  submitBtn: {
+    backgroundColor: BRAND_COLORS.goldenYellow,
+    borderRadius: RADII.full,
+    paddingVertical: 13,
+    marginTop: 10,
+    alignItems: 'center',
+  },
   submitBtnText: { color: BRAND_COLORS.charcoalBlack, fontWeight: '900', fontSize: 14 },
-  toast: { position: 'absolute', bottom: 34, left: 20, right: 20, backgroundColor: BRAND_COLORS.charcoalBlack, borderRadius: RADII.md, paddingVertical: 11, paddingHorizontal: 14, elevation: 6 },
-  toastText: { color: BRAND_COLORS.pureWhite, fontSize: 12.5, fontWeight: '700', textAlign: 'center' },
+  toast: {
+    position: 'absolute',
+    bottom: 34,
+    left: 20,
+    right: 20,
+    backgroundColor: BRAND_COLORS.charcoalBlack,
+    borderRadius: RADII.md,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    elevation: 6,
+  },
+  toastText: {
+    color: BRAND_COLORS.pureWhite,
+    fontSize: 12.5,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
 });

@@ -210,5 +210,10 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND_COLORS.goldenYellow,
   },
   buttonLabel: { fontSize: 15, fontWeight: '700', color: BRAND_COLORS.charcoalBlack },
-  detail: { marginTop: SPACING.xs, fontSize: 11, color: 'rgba(255,255,255,0.35)', textAlign: 'center' },
+  detail: {
+    marginTop: SPACING.xs,
+    fontSize: 11,
+    color: 'rgba(255,255,255,0.35)',
+    textAlign: 'center',
+  },
 });

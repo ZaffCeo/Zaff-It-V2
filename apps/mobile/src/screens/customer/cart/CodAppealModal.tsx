@@ -50,7 +50,10 @@ export const CodAppealModal: React.FC<CodAppealModalProps> = ({
           <Text style={[styles.appealBody, { color: surface.textMuted }]}>{t.ccaModalBody}</Text>
 
           <TextInput
-            style={[styles.appealInput, { backgroundColor: surface.surface2, color: surface.textPrimary }]}
+            style={[
+              styles.appealInput,
+              { backgroundColor: surface.surface2, color: surface.textPrimary },
+            ]}
             value={message}
             onChangeText={onChangeMessage}
             placeholder={t.ccaPlaceholder}
@@ -81,7 +84,9 @@ export const CodAppealModal: React.FC<CodAppealModalProps> = ({
             accessibilityLabel={t.ccaClose}
             style={styles.appealCancel}
           >
-            <Text style={[styles.appealCancelText, { color: surface.textMuted }]}>{t.ccaClose}</Text>
+            <Text style={[styles.appealCancelText, { color: surface.textMuted }]}>
+              {t.ccaClose}
+            </Text>
           </Pressable>
         </View>
       </View>

@@ -41,7 +41,12 @@ export const ReplaceBasketModal: React.FC<Props> = ({
 }) => (
   <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
     <View style={styles.modalBackdrop}>
-      <View style={[styles.modalCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+      <View
+        style={[
+          styles.modalCard,
+          { backgroundColor: surface.surface1, borderColor: surface.border },
+        ]}
+      >
         <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>{labels.title}</Text>
         <Text style={[styles.modalBody, { color: surface.textMuted }]}>
           {labels.note}
@@ -54,11 +59,7 @@ export const ReplaceBasketModal: React.FC<Props> = ({
             onPress={onCancel}
             style={styles.modalBtn}
           />
-          <PrimaryButton
-            label={labels.confirm}
-            onPress={onConfirm}
-            style={styles.modalBtn}
-          />
+          <PrimaryButton label={labels.confirm} onPress={onConfirm} style={styles.modalBtn} />
         </View>
       </View>
     </View>

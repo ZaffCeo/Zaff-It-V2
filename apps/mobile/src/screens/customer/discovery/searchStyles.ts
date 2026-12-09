@@ -69,11 +69,20 @@ export const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: BRAND_COLORS.goldenYellow,
   },
-  searchInput: { flex: 1, fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '700', paddingVertical: 0 },
+  searchInput: {
+    flex: 1,
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+    fontWeight: '700',
+    paddingVertical: 0,
+  },
   scrollContent: { padding: SPACING.screenPadding, paddingBottom: SPACING.xxl },
   sectionBlock: { marginBottom: SPACING.lg },
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  sectionTitle: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '700', marginBottom: SPACING.sm },
+  sectionTitle: {
+    fontSize: TYPOGRAPHY.titleMd.fontSize,
+    fontWeight: '700',
+    marginBottom: SPACING.sm,
+  },
   clearText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '600' },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs },
   chip: {
@@ -88,7 +97,11 @@ export const styles = StyleSheet.create({
   chipText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '600' },
   mascotBlock: { alignItems: 'center', paddingVertical: SPACING.xl },
   mascotImage: { width: 120, height: 110 },
-  mascotTitle: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '800', marginTop: SPACING.sm },
+  mascotTitle: {
+    fontSize: TYPOGRAPHY.headlineMd.fontSize,
+    fontWeight: '800',
+    marginTop: SPACING.sm,
+  },
   mascotSub: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     textAlign: 'center',
@@ -108,6 +121,29 @@ export const styles = StyleSheet.create({
   },
   intentChipText: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '700' },
   resultCount: { fontSize: TYPOGRAPHY.bodySm.fontSize, marginBottom: SPACING.sm },
+  /**
+   * A2 — the "Show more" affordance.
+   *
+   * 52px tall because it is a real control the thumb must hit at the bottom of a
+   * scrolling list, and full width because a narrow button under a full-width
+   * card invites a miss. The border matches the card border so it reads as part
+   * of the result list rather than as a new section.
+   */
+  loadMore: {
+    minHeight: 52,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: SPACING.sm,
+  },
+  loadMoreText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '800' },
+  endOfResults: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    textAlign: 'center',
+    marginTop: SPACING.md,
+    marginBottom: SPACING.sm,
+  },
   resultCard: {
     flexDirection: 'row',
     gap: SPACING.md,
@@ -116,7 +152,12 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: SPACING.sm,
   },
-  resultImage: { width: 72, height: 72, borderRadius: RADII.md, backgroundColor: 'rgba(0,0,0,0.06)' },
+  resultImage: {
+    width: 72,
+    height: 72,
+    borderRadius: RADII.md,
+    backgroundColor: 'rgba(0,0,0,0.06)',
+  },
   resultBody: { flex: 1, gap: 3 },
   resultName: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '700', lineHeight: 19 },
   storeTap: { flexShrink: 1, alignSelf: 'flex-start' },

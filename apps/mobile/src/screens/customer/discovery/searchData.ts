@@ -21,6 +21,39 @@ export type SearchRow = {
   available_to_sell: number;
 };
 
+/**
+ * A2 — the server row's shape, mapped once.
+ *
+ * This mapping used to live inline in `runSearch`. It now runs for the first page
+ * AND for every "load more" page, and a duplicated mapper is how a field quietly
+ * goes missing on page two (the `category_name` of every third card, typically).
+ */
+export function mapSearchRow(row: Record<string, unknown>): SearchRow {
+  return {
+    product_id: String(row.product_id),
+    store_id: String(row.store_id),
+    store_name: String(row.store_name ?? ''),
+    name: String(row.name),
+    brand: typeof row.brand === 'string' ? row.brand : null,
+    image_url: typeof row.image_url === 'string' && row.image_url.length > 0 ? row.image_url : null,
+    category_name: String(row.category_name ?? ''),
+    unit_label: String(row.unit_label ?? '1 unit'),
+    mrp_paise: Math.trunc(Number(row.mrp_paise ?? 0)),
+    selling_price_paise: Math.trunc(Number(row.selling_price_paise ?? 0)),
+    available_to_sell: Math.trunc(Number(row.available_to_sell ?? 0)),
+  };
+}
+
+/**
+ * A2 — one page is 40 rows, which is also the RPC's per-call ceiling.
+ * A larger `p_limit` is clamped to 100 server-side, so asking for more here
+ * would produce a page that is not the size it claims to be.
+ */
+export const SEARCH_PAGE_SIZE = 40;
+
+/** A2 — the four sort chips. Value is passed straight to `search_products(p_sort)`. */
+export type SearchSortMode = 'relevance' | 'price_up' | 'price_down' | 'discount';
+
 export type SponsoredRow = {
   campaign_id: string;
   headline: string;
@@ -40,16 +73,30 @@ export type SponsoredRow = {
  * this map just explains to the user what their Hindi/Hinglish query matched.
  */
 export const INTENT_HINTS: Record<string, string> = {
-  doodh: 'Milk', dudh: 'Milk', 'दूध': 'Milk',
-  makkhan: 'Butter', 'मक्खन': 'Butter',
-  aata: 'Atta', 'आटा': 'Atta',
-  chawal: 'Rice', 'चावल': 'Rice', chaawal: 'Rice',
-  namak: 'Salt', 'नमक': 'Salt',
-  tel: 'Oil', 'तेल': 'Oil',
-  biskut: 'Biscuit', 'बिस्कुट': 'Biscuit',
-  aalu: 'Potato', aloo: 'Potato', 'आलू': 'Potato',
-  pyaaz: 'Onion', pyaz: 'Onion', 'प्याज़': 'Onion',
-  tamatar: 'Tomato', 'टमाटर': 'Tomato',
+  doodh: 'Milk',
+  dudh: 'Milk',
+  दूध: 'Milk',
+  makkhan: 'Butter',
+  मक्खन: 'Butter',
+  aata: 'Atta',
+  आटा: 'Atta',
+  chawal: 'Rice',
+  चावल: 'Rice',
+  chaawal: 'Rice',
+  namak: 'Salt',
+  नमक: 'Salt',
+  tel: 'Oil',
+  तेल: 'Oil',
+  biskut: 'Biscuit',
+  बिस्कुट: 'Biscuit',
+  aalu: 'Potato',
+  aloo: 'Potato',
+  आलू: 'Potato',
+  pyaaz: 'Onion',
+  pyaz: 'Onion',
+  प्याज़: 'Onion',
+  tamatar: 'Tomato',
+  टमाटर: 'Tomato',
 };
 
 export const SUGGESTED_PROMPTS = [

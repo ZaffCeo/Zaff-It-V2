@@ -5,22 +5,22 @@
 --
 -- WHY THIS FILE EXISTS
 -- --------------------
--- Migration 088 (`088_financial_authority_and_client_write_guards.sql`) makes
+-- Migration 091 (`091_financial_authority_and_client_write_guards.sql`) makes
 -- three claims that a static `check:db` run cannot prove:
 --
 --   C-1  A rider cannot raise `delivery_tasks.rider_payout_paise` and cannot
 --        set `status = 'delivered'` with a direct PostgREST PATCH. `delivered`
 --        needs no OTP on this table, so before the fix a rider could close a
---        cash delivery and keep the cash. 088 adds a column guard, because the
+--        cash delivery and keep the cash. 091 adds a column guard, because the
 --        row-level policy alone scopes WHICH ROW, never WHICH COLUMN.
 --
 --   C-2  A merchant cannot set `orders.status = 'delivered'` directly. That
 --        write fires `trg_seller_earnings_on_delivered` (031) and credits the
---        seller settlement ledger for goods never handed over. 088 therefore
+--        seller settlement ledger for goods never handed over. 091 therefore
 --        revokes UPDATE on `orders` from `authenticated`.
 --
 --   H-7  `profiles.preferred_language` accepts every locale the app ships
---        (`en`, `hi`, `mwr`, `hi-Latn`) plus legacy `hinglish`. Before 088 the
+--        (`en`, `hi`, `mwr`, `hi-Latn`) plus legacy `hinglish`. Before 091 the
 --        CHECK allowed only `en`/`hi`/`hinglish`, so choosing Marwari or
 --        Hinglish failed the constraint and the client ignored the error.
 --
@@ -31,7 +31,7 @@
 -- `current_user` see exactly what they see for a signed-in user. Nothing is
 -- mocked; service_role is never used to do the attacker's work.
 --
--- Section 6 (T1–T7) covers migration 089: the accept and pickup RPCs. The
+-- Section 6 (T1–T7) covers migration 092: the accept and pickup RPCs. The
 -- assigned rider succeeds; another rider is refused with one message for
 -- "not found" and "not yours", so task ids cannot be probed; a retry is
 -- idempotent; and a signed-in user WITHOUT the rider role is refused by the
@@ -116,7 +116,7 @@ BEGIN
                   WHERE tgname = 'trg_delivery_task_write_guard'
                     AND tgrelid = 'public.delivery_tasks'::regclass
                     AND tgenabled = 'O') THEN
-    RAISE EXCEPTION 'PRECONDITION: migration 088 is not applied (trg_delivery_task_write_guard missing or disabled)';
+    RAISE EXCEPTION 'PRECONDITION: migration 091 is not applied (trg_delivery_task_write_guard missing or disabled)';
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_proc
@@ -125,7 +125,7 @@ BEGIN
   END IF;
 
   IF has_table_privilege('authenticated', 'public.orders', 'UPDATE') THEN
-    RAISE EXCEPTION 'PRECONDITION: authenticated still holds UPDATE on public.orders — the 088 revoke did not apply';
+    RAISE EXCEPTION 'PRECONDITION: authenticated still holds UPDATE on public.orders — the 091 revoke did not apply';
   END IF;
   IF has_table_privilege('anon', 'public.orders', 'UPDATE') THEN
     RAISE EXCEPTION 'PRECONDITION: anon still holds UPDATE on public.orders';
@@ -138,7 +138,7 @@ BEGIN
        AND pg_get_constraintdef(oid) LIKE '%mwr%'
        AND pg_get_constraintdef(oid) LIKE '%hi-Latn%'
   ) THEN
-    RAISE EXCEPTION 'PRECONDITION: profiles_preferred_language_check does not accept mwr and hi-Latn — 088 section 3 did not apply';
+    RAISE EXCEPTION 'PRECONDITION: profiles_preferred_language_check does not accept mwr and hi-Latn — 091 section 3 did not apply';
   END IF;
 
   SELECT id INTO v_zone FROM public.service_zones ORDER BY id LIMIT 1;
@@ -162,13 +162,13 @@ BEGIN
   ON CONFLICT DO NOTHING;
 
   INSERT INTO public.merchants (owner_user_id, business_name, phone)
-  VALUES (v_owner, 'Guard Test Merchant (088)', '9100000021')
+  VALUES (v_owner, 'Guard Test Merchant (091)', '9100000021')
   RETURNING id INTO v_merchant;
 
   INSERT INTO public.stores
     (merchant_id, service_zone_id, name, slug, address_line1, pincode, lat, lng, phone)
   VALUES
-    (v_merchant, v_zone, 'Guard Test Store (088)', 'guard-test-store-088',
+    (v_merchant, v_zone, 'Guard Test Store (091)', 'guard-test-store-091',
      'test adda', '341505', 27.01, 74.72, '9100000021')
   RETURNING id INTO v_store;
 
@@ -177,9 +177,9 @@ BEGIN
     delivery_address_snapshot, fulfillment_type, payment_method,
     subtotal_paise, total_paise, idempotency_key
   ) VALUES (
-    'GUARD-088-0001', v_cust, v_store, v_zone,
+    'GUARD-091-0001', v_cust, v_store, v_zone,
     jsonb_build_object('label', 'test', 'line1', 'test ghar'),
-    'merchant', 'cod', 5000, 5000, 'guard-088-0001'
+    'merchant', 'cod', 5000, 5000, 'guard-091-0001'
   )
   RETURNING id INTO v_order;
 
@@ -194,9 +194,9 @@ BEGIN
     delivery_address_snapshot, fulfillment_type, payment_method,
     subtotal_paise, total_paise, idempotency_key
   ) VALUES (
-    'GUARD-088-0002', v_cust, v_store, v_zone,
+    'GUARD-091-0002', v_cust, v_store, v_zone,
     jsonb_build_object('label', 'test', 'line1', 'test ghar 2'),
-    'merchant', 'cod', 4000, 4000, 'guard-088-0002'
+    'merchant', 'cod', 4000, 4000, 'guard-091-0002'
   )
   RETURNING id INTO v_order2;
 
@@ -214,9 +214,9 @@ BEGIN
     delivery_address_snapshot, fulfillment_type, payment_method,
     subtotal_paise, total_paise, idempotency_key
   ) VALUES (
-    'GUARD-088-0003', v_cust, v_store, v_zone,
+    'GUARD-091-0003', v_cust, v_store, v_zone,
     jsonb_build_object('label', 'test', 'line1', 'test ghar 3'),
-    'merchant', 'cod', 4000, 4000, 'guard-088-0003'
+    'merchant', 'cod', 4000, 4000, 'guard-091-0003'
   )
   RETURNING id INTO v_order3;
 
@@ -299,7 +299,7 @@ BEGIN
     v_rows, coalesce(nullif(v_err, ''), 'none');
 
   -- ═════════════════════════════════════════════════════════════════════════
-  -- 2. LAYER TWO — the 088 column guard, on a row RLS does let through.
+  -- 2. LAYER TWO — the 091 column guard, on a row RLS does let through.
   --    A throwaway policy restores exactly the historical 002 predicate
   --    (rider_id = auth.uid() AND role rider). With that in place RLS says YES
   --    to the whole row, so only the trigger can stop the attack. This is the
@@ -540,14 +540,14 @@ BEGIN
   RAISE NOTICE 'L2 ok: unsupported locale still rejected (%)', v_err;
 
   -- ═════════════════════════════════════════════════════════════════════════
-  -- 6. RIDER TRANSITIONS — the accept and pickup RPCs (migration 089)
+  -- 6. RIDER TRANSITIONS — the accept and pickup RPCs (migration 092)
   --    The rider app can no longer move a task with a table write (section 1),
   --    so these two functions are the only path. Each one must work for the
   --    assigned rider and refuse every other caller.
   -- ═════════════════════════════════════════════════════════════════════════
   IF (SELECT count(DISTINCT proname) FROM pg_proc
        WHERE proname IN ('rider_accept_task', 'rider_confirm_pickup')) < 2 THEN
-    RAISE EXCEPTION 'PRECONDITION: migration 089 is not applied (rider transition RPCs missing)';
+    RAISE EXCEPTION 'PRECONDITION: migration 092 is not applied (rider transition RPCs missing)';
   END IF;
   IF has_function_privilege('anon', 'public.rider_accept_task(uuid)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.rider_confirm_pickup(uuid)', 'EXECUTE') THEN
@@ -776,7 +776,7 @@ SELECT 'financial_authority_tamper: all checks completed' AS result;
 -- ============================================================================
 -- AFTER RUNNING: there must be ZERO rows left behind.
 --   SELECT count(*) FROM auth.users WHERE email LIKE 'fguard-%';             -- 0
---   SELECT count(*) FROM public.stores WHERE slug = 'guard-test-store-088';  -- 0
---   SELECT count(*) FROM public.orders WHERE order_number LIKE 'GUARD-088-%'; -- 0
+--   SELECT count(*) FROM public.stores WHERE slug = 'guard-test-store-091';  -- 0
+--   SELECT count(*) FROM public.orders WHERE order_number LIKE 'GUARD-091-%'; -- 0
 --   SELECT count(*) FROM pg_policies WHERE policyname = 'zz_guard_probe_rider_update'; -- 0
 -- ============================================================================

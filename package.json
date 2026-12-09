@@ -12,11 +12,14 @@
     "dev:web": "npm run start:web -w @zaff-it/mobile",
     "build": "npm run build:web -w @zaff-it/mobile",
     "verify:export": "node scripts/verify-export.mjs",
+    "deploy:web": "node scripts/deploy-web.mjs",
     "android": "npm run android -w @zaff-it/mobile",
     "ios": "npm run ios -w @zaff-it/mobile",
     "typecheck": "tsc -p apps/mobile/tsconfig.json --noEmit",
     "lint": "eslint .",
-    "test": "node --test apps/mobile/__tests__/*.test.ts packages/shared/__tests__/*.test.ts",
+    "api": "node scripts/api-lookup.mjs",
+    "api:drift": "node scripts/check-doc-drift.mjs",
+    "test": "node --test apps/mobile/__tests__/*.test.ts packages/shared/__tests__/*.test.ts && npm run test:component -w @zaff-it/mobile",
     "check:db": "node scripts/check-db-invariants.mjs",
     "db:push": "npx supabase db push",
     "db:reset": "npx supabase db reset",
@@ -39,7 +42,10 @@
     "format:write": "prettier --write \"apps/mobile/src/**/*.{ts,tsx}\" \"packages/shared/src/**/*.ts\"",
     "smoke:web": "node scripts/smoke-web.mjs",
     "variant:isolation": "node scripts/check-variant-isolation.mjs",
-    "variant:isolation:fast": "node scripts/check-variant-isolation.mjs --skip-build"
+    "variant:isolation:fast": "node scripts/check-variant-isolation.mjs --skip-build",
+    "prepare": "husky",
+    "test:staged": "lint-staged",
+    "test:node": "node --test apps/mobile/__tests__/*.test.ts packages/shared/__tests__/*.test.ts"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -48,11 +54,17 @@
   "license": "PROPRIETARY",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@react-native/jest-preset": "0.88.1",
+    "@testing-library/react-native": "14.1.1",
     "dependency-cruiser": "^18.9.0",
     "eslint": "^9.39.5",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-native": "^4.1.0",
+    "husky": "9.1.7",
+    "jest": "30.5.2",
+    "jest-expo": "58.0.16",
+    "lint-staged": "16.1.2",
     "prettier": "^3.10.2",
     "typescript-eslint": "^8.74.0",
     "wrangler": "^4.170.0"

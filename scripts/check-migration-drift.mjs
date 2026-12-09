@@ -51,7 +51,9 @@ const strip = (sql) =>
 function expectedTables(file) {
   const sql = strip(readFileSync(join(DIR, file), 'utf8'));
   const tables = new Set();
-  for (const m of sql.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?public\.([a-z0-9_]+)/gi)) {
+  for (const m of sql.matchAll(
+    /create\s+table\s+(?:if\s+not\s+exists\s+)?public\.([a-z0-9_]+)/gi,
+  )) {
     tables.add(m[1].toLowerCase());
   }
   for (const m of sql.matchAll(/drop\s+table\s+(?:if\s+exists\s+)?public\.([a-z0-9_]+)/gi)) {
@@ -79,7 +81,9 @@ function calledRpcs() {
   return [...found].sort();
 }
 
-const files = readdirSync(DIR).filter((f) => f.endsWith('.sql')).sort();
+const files = readdirSync(DIR)
+  .filter((f) => f.endsWith('.sql'))
+  .sort();
 const tableRows = files.flatMap((f) => expectedTables(f).map((t) => ({ file: f, name: t })));
 const tables = [...new Set(tableRows.map((r) => r.name))].sort();
 const rpcs = calledRpcs();
@@ -118,7 +122,9 @@ select 'rpc', f, '(called from app code)'
 if (process.argv.includes('--static')) {
   const allSql = strip(files.map((f) => readFileSync(join(DIR, f), 'utf8')).join('\n'));
   const defined = new Set();
-  for (const m of allSql.matchAll(/create\s+(?:or\s+replace\s+)?function\s+public\.([a-z0-9_]+)/gi)) {
+  for (const m of allSql.matchAll(
+    /create\s+(?:or\s+replace\s+)?function\s+public\.([a-z0-9_]+)/gi,
+  )) {
     defined.add(m[1].toLowerCase());
   }
   const dropped = new Set();
@@ -133,7 +139,9 @@ if (process.argv.includes('--static')) {
   }
   console.error(`drift (static): ${undefinedRpcs.length} called RPC(s) are defined NOWHERE:\n`);
   for (const r of undefinedRpcs) console.error(`  ${r}`);
-  console.error('\nApp code calls a function no migration creates. Either the migration is\nmissing, or the call site is dead.');
+  console.error(
+    '\nApp code calls a function no migration creates. Either the migration is\nmissing, or the call site is dead.',
+  );
   process.exit(1);
 }
 
@@ -156,7 +164,9 @@ let postgres;
 try {
   ({ default: postgres } = await import('pg'));
 } catch {
-  console.error('The `pg` package is not installed. Use --dump and run the SQL through your console.');
+  console.error(
+    'The `pg` package is not installed. Use --dump and run the SQL through your console.',
+  );
   process.exit(2);
 }
 

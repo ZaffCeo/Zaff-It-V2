@@ -128,6 +128,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...config,
     name: v.name,
     slug: `zaff-it-${variant}`,
+    /*
+     * The EAS account slug, and it is **lowercase on purpose**.
+     *
+     * The company is branded "ZaffmIND Technology" and the copy says so (see
+     * i18n/locales/*). This string is not copy: it is the slug of the Expo
+     * account that owns the project, and changing it detaches every build from
+     * that account. A find-and-replace of the brand name walked into this once.
+     */
     owner: 'zaffmind-technology',
     scheme: 'zaffit',
     version: '1.0.0',

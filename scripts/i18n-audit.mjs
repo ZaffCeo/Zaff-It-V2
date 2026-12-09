@@ -102,7 +102,10 @@ const harvest = (src) => {
     if (m[1] && TITLE_KEYED.test(m[0] + m[1])) continue;
     const line = m[0];
     // Skip a `title:` value when its object also declares titleKey nearby.
-    if (/^title:/.test(line) && TITLE_KEYED.test(src.slice(Math.max(0, m.index - 400), m.index + 400))) {
+    if (
+      /^title:/.test(line) &&
+      TITLE_KEYED.test(src.slice(Math.max(0, m.index - 400), m.index + 400))
+    ) {
       continue;
     }
     found.push(m[1]);

@@ -92,20 +92,23 @@ export function useScreenLoad<T>({
 
   const clearActionError = useCallback(() => setActionError(null), []);
 
-  const run = useCallback(async <R,>(action: () => Promise<R>): Promise<{ ok: boolean; value: R | undefined }> => {
-    setActionBusy(true);
-    setActionError(null);
-    try {
-      const value = await action();
-      return { ok: true, value };
-    } catch (thrown) {
-      // Same narrowing as the loader so server messages survive.
-      setActionError(errorMessage(thrown));
-      return { ok: false, value: undefined };
-    } finally {
-      setActionBusy(false);
-    }
-  }, []);
+  const run = useCallback(
+    async <R>(action: () => Promise<R>): Promise<{ ok: boolean; value: R | undefined }> => {
+      setActionBusy(true);
+      setActionError(null);
+      try {
+        const value = await action();
+        return { ok: true, value };
+      } catch (thrown) {
+        // Same narrowing as the loader so server messages survive.
+        setActionError(errorMessage(thrown));
+        return { ok: false, value: undefined };
+      } finally {
+        setActionBusy(false);
+      }
+    },
+    [],
+  );
 
   return { ...data, actionError, clearActionError, actionBusy, run };
 }

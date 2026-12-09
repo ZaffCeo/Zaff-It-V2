@@ -7,7 +7,13 @@
  */
 import { StyleSheet } from 'react-native';
 
-import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM as D, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  BRAND_COLORS,
+  RADII,
+  SPACING,
+  SURFACE_CREAM as D,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   safe: { flex: 1 },
@@ -177,28 +183,18 @@ export const styles = StyleSheet.create({
     marginTop: -RADII.sm,
   },
   infoDescription: { fontSize: TYPOGRAPHY.bodySm.fontSize, lineHeight: 20 },
-  infoSubTitle: {
-    fontSize: TYPOGRAPHY.bodySm.fontSize,
-    fontWeight: '800',
-    marginTop: SPACING.md,
-    marginBottom: SPACING.xs,
-  },
-  subOptionWrap: { width: '100%' },
-  subOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderWidth: 1,
-    borderRadius: RADII.md,
-    padding: SPACING.md,
-    marginBottom: SPACING.xs,
-  },
-  subTextWrap: { flex: 1 },
-  subTitle: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '800' },
-  subSubtitle: {
+  /**
+   * A3 — the five `sub*` styles above (option wrapper, row, text wrap, title,
+   * subtitle) were deleted with the substitution radios they served. A style
+   * whose only consumer was a dead control is dead itself.
+   *
+   * This one replaces them: a plain paragraph stating what happens when an item
+   * runs out. No border, no row, nothing that reads as tappable.
+   */
+  infoSubtitleNote: {
     fontSize: TYPOGRAPHY.captionMin.fontSize,
-    lineHeight: 15,
-    marginTop: 1,
+    lineHeight: 16,
+    marginTop: 2,
   },
   bottomBar: {
     flexDirection: 'row',

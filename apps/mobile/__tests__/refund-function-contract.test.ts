@@ -24,9 +24,9 @@ const fn = read('supabase/functions/razorpay-create-refund/index.ts');
 const webhook = read('supabase/functions/razorpay-webhook/index.ts');
 const screen = read('apps/mobile/src/screens/admin/AdminApprovalsScreen.tsx');
 const migration = read('infrastructure/database/050_refund_execution.sql');
-/* 090 moved the completion (statuses, the seller reversal, the return close)
+/* 093 moved the completion (statuses, the seller reversal, the return close)
  * into one database function that both this endpoint and the webhook call. */
-const migration090 = read('infrastructure/database/090_refund_execution_and_seller_reversal.sql');
+const migration093 = read('infrastructure/database/093_refund_execution_and_seller_reversal.sql');
 
 test('the source exists at all — the regression that started this', () => {
   assert.ok(fn.length > 2000, 'function source must be in the repo, not only in a deployed bundle');
@@ -42,16 +42,16 @@ test('the idempotency key is exactly what the completion resolves', () => {
   assert.match(fn, /const returnKey = `ret_\$\{returnId\}`/);
   assert.match(fn, /idempotencyKey = `ord_\$\{orderId\}`/);
   assert.match(webhook, /rpc\('complete_refund'/);
-  assert.match(migration090, /\^ret_\[0-9a-fA-F-\]\{36\}\$/);
-  assert.match(migration090, /substring\(v_ref\.idempotency_key from 5\)/);
+  assert.match(migration093, /\^ret_\[0-9a-fA-F-\]\{36\}\$/);
+  assert.match(migration093, /substring\(v_ref\.idempotency_key from 5\)/);
 });
 
 test('the return status this function leaves is one the completion accepts', () => {
-  /* 090's complete_refund only closes a return sitting at 'approved' or
+  /* 093's complete_refund only closes a return sitting at 'approved' or
    * 'refund_initiated'. Writing 'completed' before the money moves, or writing
    * nothing, would strand the return. */
   assert.match(fn, /rpc\('complete_refund'/);
-  assert.match(migration090, /status IN \('approved', 'refund_initiated'\)/);
+  assert.match(migration093, /status IN \('approved', 'refund_initiated'\)/);
 });
 
 test('a cancelled order is executed from the database claim, not the request body', () => {
@@ -155,9 +155,9 @@ test('every column written exists in the live schema', () => {
   for (const col of claimColumns) {
     assert.match(fn, new RegExp(`\\b${col}:`), `refunds.${col} is written in the function`);
   }
-  /* Since 090 the completion columns are written by complete_refund. */
+  /* Since 093 the completion columns are written by complete_refund. */
   for (const col of ['razorpay_refund_id', 'status', 'processed_at']) {
-    assert.match(migration090, new RegExp(`\\b${col} =`), `refunds.${col} is written by complete_refund`);
+    assert.match(migration093, new RegExp(`\\b${col} =`), `refunds.${col} is written by complete_refund`);
   }
   assert.match(fn, /'X-Razorpay-Idempotency-Key'/);
 });

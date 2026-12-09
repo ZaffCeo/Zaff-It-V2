@@ -5,12 +5,7 @@ import { useNavigation } from '@react-navigation/native';
  * Read-only (zone writes stay SQL-side, audited).
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -24,12 +19,7 @@ import {
 } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
-import {
-  ScreenHeader,
-  SectionCard,
-  StatusChip,
-  type ChromeMode,
-} from '@/components/Chrome';
+import { ScreenHeader, SectionCard, StatusChip, type ChromeMode } from '@/components/Chrome';
 import { formatPaise } from '@zaff-it/shared/money';
 import { getTranslation } from '@/i18n';
 
@@ -78,7 +68,7 @@ export const AdminZonesScreen: React.FC = () => {
         setLoad('error');
         return;
       }
-      setZones(((data ?? []) as unknown) as ZoneRow[]);
+      setZones((data ?? []) as unknown as ZoneRow[]);
       setLoad('idle');
     } catch {
       setLoad('error');
@@ -106,7 +96,10 @@ export const AdminZonesScreen: React.FC = () => {
             onPress={() => void loadData()}
             accessibilityRole="button"
             accessibilityLabel={t.a11yRetryZones}
-            style={[styles.retryBox, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+            style={[
+              styles.retryBox,
+              { backgroundColor: surface.surface1, borderColor: surface.border },
+            ]}
           >
             <Ionicons name="refresh" size={18} color={BRAND_COLORS.goldenYellow} />
             <Text style={[styles.retryText, { color: surface.textPrimary }]}>
@@ -163,7 +156,8 @@ export const AdminZonesScreen: React.FC = () => {
               </View>
               <View style={[styles.zoneStat, { backgroundColor: surface.surface2 }]}>
                 <Text style={[styles.zoneStatValue, { color: surface.textPrimary }]}>
-                  {fmtTime(z.service_open_time)}–{fmtTime(z.night_close_time ?? z.service_close_time)}
+                  {fmtTime(z.service_open_time)}–
+                  {fmtTime(z.night_close_time ?? z.service_close_time)}
                 </Text>
                 <Text style={[styles.zoneStatLabel, { color: surface.textMuted }]}>hours IST</Text>
               </View>

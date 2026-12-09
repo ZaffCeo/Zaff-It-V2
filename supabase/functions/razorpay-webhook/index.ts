@@ -383,7 +383,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     if (refund) {
       /*
-       * 090: one RPC carries the whole completion — refunds → processed,
+       * 093: one RPC carries the whole completion — refunds → processed,
        * payments → refunded, orders → refunded, a 'ret_<uuid>' claim closes its
        * return_request, and the seller gets one `refund_debit`. Four separate
        * PostgREST writes could stop half way and leave a paid customer next to

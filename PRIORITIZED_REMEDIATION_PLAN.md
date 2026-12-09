@@ -23,7 +23,7 @@ Test requirements: `TEST_COVERAGE_REPORT.md`.
 
 **Fixes:** C-1, C-2, H-2, H-3, H-4, H-8
 **Files**
-- `infrastructure/database/088_financial_authority_and_client_write_guards.sql` (new)
+- `infrastructure/database/091_financial_authority_and_client_write_guards.sql` (new)
 - `supabase/functions/razorpay-create-refund/index.ts`
 - `apps/mobile/src/screens/customer/orders/OrdersAndSupportScreen.tsx`
 - `apps/mobile/__tests__/financial-authority-guards.test.ts` (new)
@@ -65,7 +65,7 @@ infrastructure/tests/financial_authority_tamper.sql   ALL CHECKS PASSED (17 chec
 - `en`, `hi`, `mwr`, `hi-Latn`, `hinglish` each save and read back; `klingon` still rejected.
 - Mutation runs (trigger dropped, `orders` UPDATE re-granted, guard body gutted) each fail the suite.
 
-**Two 088 defects found and fixed by that run:** the guard named columns 005 had dropped
+**Two 091 defects found and fixed by that run:** the guard named columns 005 had dropped
 (`NEW.pickup_otp`), and the service-role exemption required a missing JWT claim. Both are now
 `AUDIT_REPORT.md` C-1a and C-1b.
 
@@ -75,14 +75,14 @@ infrastructure/tests/financial_authority_tamper.sql   ALL CHECKS PASSED (17 chec
 - The UI change has not been opened in a browser or on a device.
 
 **Apply order (requires explicit approval)**
-1. Apply `088` to staging; run the extended cross-tenant SQL suite.
+1. Apply `091` to staging; run the extended cross-tenant SQL suite.
 2. Deploy `razorpay-create-refund` (accepting both modes is backward compatible).
 3. Ship the client change.
 Acceptance: merchant `UPDATE orders` → `42501`; rider `PATCH delivery_tasks` payout → refusal;
 rider `accepted`/`picked_up` still succeed; a prepaid return refund returns 200.
 
 **Done in this round (C-1, HIGH): the rider can accept and pick up from the app again.**
-`infrastructure/database/089_rider_task_transition_rpcs.sql` adds `rider_accept_task(uuid)` and
+`infrastructure/database/092_rider_task_transition_rpcs.sql` adds `rider_accept_task(uuid)` and
 `rider_confirm_pickup(uuid)`: SECURITY DEFINER with a pinned `search_path`, requiring a signed-in user,
 `has_role('rider')`, `rider_id = auth.uid()` and a status allow-list, locking the row, retry-safe, and
 stamping `picked_up_at` from `now()`. `useRiderTask.ts` calls them instead of writing the table.
@@ -101,7 +101,7 @@ fail.
 - `infrastructure/database/089_refund_execution_and_seller_reversal.sql` (new)
 - `supabase/functions/razorpay-create-refund/index.ts` (accept `order_id` for cancellation refunds)
 - `supabase/functions/razorpay-webhook/index.ts` (write the seller debit in `refund.processed`)
-- `infrastructure/database/031_w_seller_settlement.sql` successor or `089` replacement of
+- `infrastructure/database/031_w_seller_settlement.sql` successor or `092` replacement of
   `build_seller_settlements`
 
 **Design**
@@ -188,7 +188,7 @@ first-load JS measured before and after.
 - Add the 8 missing Edge env names to `.env.example`.
 - Convert `useRef(new Animated.Value()).current` to `useState(() => new Animated.Value())` in the top four
   files (~137 of 244 warnings).
-- Document 088’s column authority in `docs/CODE_STRUCTURE.md` and `BACKEND_CONNECT.md`.
+- Document 091’s column authority in `docs/CODE_STRUCTURE.md` and `BACKEND_CONNECT.md`.
 
 ---
 

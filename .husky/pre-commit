@@ -1,0 +1,66 @@
+#!/usr/bin/env sh
+#
+# Pre-commit: fast checks only, on staged files only.
+#
+# ## What is deliberately NOT here
+#
+# `husky init` writes `npm test` here by default. That is the wrong hook: the
+# suite takes ~20 s, the export/variant gates take ~3 min, and a hook that slow
+# teaches people to type `--no-verify`, which turns every hook off rather than
+# one. A slow hook is worse than no hook.
+#
+# The full 13-gate `npm run verify` still runs in CI on every push. This hook
+# exists to catch the failure that is expensive to discover in CI — a type error
+# or a lint error in the file you just wrote — while it is still cheap to fix.
+#
+# ## Two checks, in order of speed
+#
+#   1. eslint on the staged TS/TSX files (about a second for a typical commit)
+#   2. `tsc --noEmit` for the whole project (about 13 s, and it must be the
+#      whole project: a change in one file can break another, which is exactly
+#      the bug a per-file check cannot see)
+#
+# ## Why a lint warning does not block the commit
+#
+# The repo carries ~301 warnings from the React Compiler ruleset (see
+# docs/ENGINEERING_QUALITY_UPGRADE_2026.md). Blocking on warnings today would
+# block every commit in the repository. `eslint` with no `--max-warnings` exits
+# 0 when there are only warnings and non-zero on errors, which is the behaviour
+# we want: errors block, the warning count stays visible in the output.
+#
+# ## The exit-code trap this file was written twice to avoid
+#
+# The first version of this hook printed the tsc error and then exited 0, so the
+# commit it was supposed to block went through. Cause: `command | xargs` returns
+# the status of the *last* command in the pipeline, and `set -e` does not see a
+# failure in a pipeline's earlier stage unless `pipefail` is set — which `sh`
+# (dash) does not support. Every check below therefore captures its own exit
+# status explicitly and returns it. Do not "simplify" this back into a pipeline.
+
+# Nothing staged that this hook cares about? Do not make the developer wait 13 s.
+changed=$(git diff --cached --name-only --diff-filter=ACMR -- '*.ts' '*.tsx' || true)
+
+if [ -n "$changed" ]; then
+  echo "pre-commit: eslint on staged files"
+  # A `for` loop rather than piping into xargs: this keeps the exit status of the
+  # loop equal to the status of the last command that ran, and `return 1` below
+  # is what actually stops the commit.
+  printf '%s\n' "$changed" | while IFS= read -r file; do
+    [ -f "$file" ] || continue
+    npx eslint --no-warn-ignored "$file" || exit 1
+  done
+  if [ $? -ne 0 ]; then
+    echo "pre-commit: eslint failed — fix the errors above, or stage the fix."
+    exit 1
+  fi
+else
+  echo "pre-commit: no staged TypeScript, skipping eslint"
+fi
+
+echo "pre-commit: tsc --noEmit (whole project)"
+if ! npx tsc -p apps/mobile/tsconfig.json --noEmit; then
+  echo "pre-commit: typecheck failed. Run 'npm run typecheck' to see it without --pretty."
+  exit 1
+fi
+
+echo "pre-commit: OK"

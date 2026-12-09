@@ -38,6 +38,7 @@ import type {
   MakranaZoneRules,
   OrderExceptionItem,
 } from '@/features/admin/types';
+import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
 export type OpsBoardData = {
   exceptions: OrderExceptionItem[];
@@ -167,7 +168,7 @@ export function useOpsBoard(): OpsBoardFeed {
     initial: { exceptions: [], zoneRules: EMPTY_RULES, readiness: EMPTY_READINESS, zoneId: null },
     load: useCallback(async () => {
       if (!isSupabaseConfigured()) {
-        throw new Error('The ops board needs the Zaff-It backend. Check your connection.');
+        throw new Error(OFFLINE_MESSAGE);
       }
 
       const [
@@ -191,7 +192,10 @@ export function useOpsBoard(): OpsBoardFeed {
           .limit(100),
         supabase.from('feature_flags').select('key, is_enabled'),
         supabase.from('stores').select('id', { count: 'exact', head: true }).eq('is_active', true),
-        supabase.from('rider_duty_state').select('rider_id', { count: 'exact', head: true }).eq('is_on_duty', true),
+        supabase
+          .from('rider_duty_state')
+          .select('rider_id', { count: 'exact', head: true })
+          .eq('is_on_duty', true),
         supabase
           .from('orders')
           .select('id', { count: 'exact', head: true })
@@ -206,7 +210,10 @@ export function useOpsBoard(): OpsBoardFeed {
 
       const zone = ((zones ?? []) as unknown as ZoneRow[])[0];
       const flagMap = new Map(
-        ((flags ?? []) as Array<{ key: string; is_enabled: boolean }>).map((f) => [f.key, f.is_enabled]),
+        ((flags ?? []) as Array<{ key: string; is_enabled: boolean }>).map((f) => [
+          f.key,
+          f.is_enabled,
+        ]),
       );
 
       return {
@@ -219,7 +226,8 @@ export function useOpsBoard(): OpsBoardFeed {
                 zoneName: zone.name ?? '',
                 centerLat: zone.center_lat === null ? '' : String(zone.center_lat),
                 centerLng: zone.center_lng === null ? '' : String(zone.center_lng),
-                serviceRadiusKm: zone.radius_meters === null ? '' : String(zone.radius_meters / 1000),
+                serviceRadiusKm:
+                  zone.radius_meters === null ? '' : String(zone.radius_meters / 1000),
                 // The form edits ETA bounds, which are not a zone column; they
                 // are shown from the stored open/close window rather than
                 // invented, and saving them is therefore a no-op today (see
@@ -275,9 +283,10 @@ export function useOpsBoard(): OpsBoardFeed {
   const toggleFlag = useCallback(
     async (flag: 'enableDarkStore' | 'enableP1Verticals', next: boolean): Promise<boolean> => {
       const key = FLAG_KEYS[flag];
-      const previous = flag === 'enableDarkStore'
-        ? feed.data.readiness.enableDarkStore
-        : feed.data.readiness.enableP1Verticals;
+      const previous =
+        flag === 'enableDarkStore'
+          ? feed.data.readiness.enableDarkStore
+          : feed.data.readiness.enableP1Verticals;
       feed.setData((d) => ({ ...d, readiness: { ...d.readiness, [flag]: next } }));
 
       const result = await feed.run(async () => {

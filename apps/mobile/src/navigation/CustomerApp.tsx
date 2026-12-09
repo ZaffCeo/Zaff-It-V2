@@ -14,6 +14,7 @@
  * tones, tab order and guest browsing are all as they were.
  */
 import React from 'react';
+import { View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useNavigationState } from '@react-navigation/native';
@@ -22,6 +23,7 @@ import { useAppStore, computeLocalCartTotalsPaise, formatPaise } from '@/store/u
 import { CustomerDock } from '@/core/navigation/docks/CustomerDock';
 import { useCartThumbnails } from '@/core/cart/useCartThumbnails';
 import { usePendingOrderCount } from '@/features/merchant/usePendingOrderCount';
+import { OfflineBanner } from '@/components/OfflineBanner';
 
 /*
  * The merchant console.
@@ -121,9 +123,7 @@ export const CustomerTabs: React.FC = () => {
 
   const cartItems = useAppStore((s) => s.cartItems);
   const zone = useAppStore((s) => s.zone);
-  const cartCount = useAppStore((s) =>
-    s.cartItems.reduce((sum, item) => sum + item.quantity, 0),
-  );
+  const cartCount = useAppStore((s) => s.cartItems.reduce((sum, item) => sum + item.quantity, 0));
 
   /*
    * The floating cart pill needs three numbers: how many items, what they cost,
@@ -191,9 +191,7 @@ export const CustomerTabs: React.FC = () => {
              */
             focusedRouteName={focusedRouteName === 'CustomerTabs' ? undefined : focusedRouteName}
             tone={
-              DARK_TABS.has(props.state.routes[props.state.index]?.name ?? '')
-                ? 'dark'
-                : 'cream'
+              DARK_TABS.has(props.state.routes[props.state.index]?.name ?? '') ? 'dark' : 'cream'
             }
             cart={
               cartSummary
@@ -204,8 +202,7 @@ export const CustomerTabs: React.FC = () => {
                     deliveryHint: `Add ${formatPaise(cartSummary.remainingForFreePaise)} for Free Delivery`,
                     deliveryUnlockedLabel: 'Free delivery unlocked',
                     ctaLabel: 'Basket →',
-                    onPressCta: () =>
-                      navigationForCart.current?.navigate('CartTab'),
+                    onPressCta: () => navigationForCart.current?.navigate('CartTab'),
                     onPress: () => navigationForCart.current?.navigate('CartTab'),
                     thumbnails: cartThumbnails.visible,
                     overflowCount: cartThumbnails.overflow,
@@ -353,15 +350,30 @@ export const CustomerApp: React.FC = () => {
   if (!hasCompletedOnboarding) {
     return (
       <CustomerStackNav.Navigator screenOptions={{ headerShown: false }}>
-        <CustomerStackNav.Screen
-          name="SplashAndOnboarding"
-          component={SplashAndOnboardingScreen}
-        />
+        <CustomerStackNav.Screen name="SplashAndOnboarding" component={SplashAndOnboardingScreen} />
       </CustomerStackNav.Navigator>
     );
   }
 
-  return <CustomerStack />;
+  return (
+    /*
+     * A4 — the offline banner sits ABOVE the stack, not inside a screen.
+     *
+     * Placed here rather than in Home/Search/Basket/Orders individually for three
+     * reasons: it is one mount instead of four, it cannot be forgotten when a
+     * fifth screen is added, and it stays visible while the customer navigates —
+     * which is the point. A banner that disappears when you switch tabs is a
+     * banner that tells you once.
+     *
+     * It does not cover content: the stack still renders, the basket is still
+     * readable, and every screen keeps its own error handling for requests that
+     * fail. This says why; it does not take the app away.
+     */
+    <View style={{ flex: 1 }}>
+      <OfflineBanner />
+      <CustomerStack />
+    </View>
+  );
 };
 
 export default CustomerApp;

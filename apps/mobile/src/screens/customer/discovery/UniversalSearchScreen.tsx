@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Image, Modal, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image as ExpoImage } from 'expo-image';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { BRAND_COLORS, pickProductArt, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 import type { CartItem } from '@/store/useAppStore';
 
 type SpeechRecognitionLike = {
@@ -27,14 +27,24 @@ import type { CustomerStackParamList } from '@/navigation/types';
 import type { ProductDetailInput } from '@/screens/customer/discovery/ProductDetailScreen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { styles } from './searchStyles';
-import { INTENT_HINTS, SUGGESTED_PROMPTS, type SearchRow, type SponsoredRow } from './searchData';
+import { SearchResultCard } from './SearchResultCard';
+import { SearchFilterBar } from './SearchFilterBar';
+import {
+  INTENT_HINTS,
+  SEARCH_PAGE_SIZE,
+  SUGGESTED_PROMPTS,
+  mapSearchRow as mapRow,
+  type SearchRow,
+  type SearchSortMode,
+  type SponsoredRow,
+} from './searchData';
 import { formatPaise } from '@zaff-it/shared/money';
+import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
 const RECENTS_KEY = 'zaff_search_recents_v1';
 
 export const UniversalSearchScreen: React.FC = () => {
-  const navigation =
-    useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+  const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const route = useRoute<{
     key: string;
     name: 'UniversalSearch';
@@ -43,6 +53,7 @@ export const UniversalSearchScreen: React.FC = () => {
 
   // W29 P4: search is a customer surface → founder-reference cream language
   const surface = SURFACE_CREAM;
+  const t = getTranslation(useAppStore((st) => st.language));
   // W27 quick-add from result cards (single-store basket enforced in store)
   const addToCart = useAppStore((s) => s.addToCart);
   const replaceCartWithItem = useAppStore((s) => s.replaceCartWithItem);
@@ -57,18 +68,25 @@ export const UniversalSearchScreen: React.FC = () => {
   // Shop suggestion deep-link: scope results to that store's products (the
   // search_products WHERE clause never matches store NAMES, only p_store_id).
   // W27: also settable in-screen via the store filter chips.
-  const [storeScope, setStoreScope] = useState<string | null>(
-    route.params?.initialStoreId ?? null,
-  );
+  const [storeScope, setStoreScope] = useState<string | null>(route.params?.initialStoreId ?? null);
   // W27 client-side result sort: relevance = server order (best match first)
-  const [sortMode, setSortMode] = useState<'relevance' | 'price_up' | 'price_down' | 'discount'>(
-    'relevance',
-  );
+  const [sortMode, setSortMode] = useState<SearchSortMode>('relevance');
   const [voiceListening, setVoiceListening] = useState(false);
   const [rows, setRows] = useState<SearchRow[]>([]);
+  /*
+   * A2 — paging past the 40-row cap (migration 088).
+   *
+   * `totalCount` is the server's pre-pagination match count, which is what lets
+   * the screen say "showing 40 of 312" instead of implying it found 40 things.
+   * The old behaviour was worse than a silent cap: it printed "40 results" as if
+   * that were the answer.
+   */
+  const [totalCount, setTotalCount] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [sponsored, setSponsored] = useState<SponsoredRow[]>([]);
-  // Per-session viewer salt: dedups repeated impressions/clicks server-side per 10-min bucket.
-  const viewerSaltRef = React.useRef(`vs-${Math.random().toString(36).slice(2, 10)}`);
+  // Per-session viewer salt (impressions dedup per 10-min bucket): lazy state, not
+  // a ref — Math.random() inside a render body is impure.
+  const [viewerSalt] = useState(() => `vs-${Math.random().toString(36).slice(2, 10)}`);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [recents, setRecents] = useState<string[]>([]);
@@ -145,84 +163,98 @@ export const UniversalSearchScreen: React.FC = () => {
     rec.start();
   };
 
-  const runSearchRef = useRef<((q: string, scopeOverride?: string | null) => Promise<void>) | null>(null);
-  const runSearch = useCallback(async (q: string, scopeOverride?: string | null) => {
-    const seq = ++searchSeqRef.current;
-    // effective scope for THIS run (explicit override wins over state)
-    const effectiveScope = scopeOverride !== undefined ? scopeOverride : storeScope;
-    const stale = () => seq !== searchSeqRef.current;
-    if (!isSupabaseConfigured()) {
-      if (stale()) return;
-      setErrorMsg('Search needs the Zaff-It backend. Check your connection.');
-      setRows([]);
-      return;
-    }
-    if (stale()) return;
-    setLoading(true);
-    setErrorMsg(null);
-    try {
-      const { data, error } = await supabase.rpc('search_products', {
-        p_query: q.trim().length > 0 ? q.trim() : null,
-        p_store_id: effectiveScope,
-        p_category_id: null,
-        p_limit: 40,
-      });
-      if (stale()) return;
-      if (error) {
-        setErrorMsg(error.message);
+  const runSearchRef = useRef<((q: string, scopeOverride?: string | null) => Promise<void>) | null>(
+    null,
+  );
+  const runSearch = useCallback(
+    async (q: string, scopeOverride?: string | null) => {
+      const seq = ++searchSeqRef.current;
+      // effective scope for THIS run (explicit override wins over state)
+      const effectiveScope = scopeOverride !== undefined ? scopeOverride : storeScope;
+      const stale = () => seq !== searchSeqRef.current;
+      if (!isSupabaseConfigured()) {
+        if (stale()) return;
+        setErrorMsg(OFFLINE_MESSAGE);
         setRows([]);
+        setTotalCount(0);
         return;
       }
-      setRows(
-        ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
-          product_id: String(row.product_id),
-          store_id: String(row.store_id),
-          store_name: String(row.store_name ?? ''),
-          name: String(row.name),
-          brand: typeof row.brand === 'string' ? row.brand : null,
-          image_url: typeof row.image_url === 'string' && row.image_url.length > 0 ? row.image_url : null,
-          category_name: String(row.category_name ?? ''),
-          unit_label: String(row.unit_label ?? '1 unit'),
-          mrp_paise: Math.trunc(Number(row.mrp_paise ?? 0)),
-          selling_price_paise: Math.trunc(Number(row.selling_price_paise ?? 0)),
-          available_to_sell: Math.trunc(Number(row.available_to_sell ?? 0)),
-        })),
-      );
-
-      // W4c Zaff Ads: admin-approved sponsored placements (always labelled).
+      if (stale()) return;
+      setLoading(true);
+      setErrorMsg(null);
       try {
-        const { data: adRows } = await supabase.rpc('get_sponsored_search', {
-          p_query: q.trim(),
+        const { data, error } = await supabase.rpc('search_products', {
+          p_query: q.trim().length > 0 ? q.trim() : null,
+          p_store_id: effectiveScope,
+          p_category_id: null,
+          p_limit: SEARCH_PAGE_SIZE,
+          p_offset: 0,
+          /*
+           * A2 — the sort is the SERVER's now. Sorting the first page client-side
+           * answered "cheapest of what I happened to receive", which on a broad
+           * query is not the cheapest product. 'relevance' is null on purpose:
+           * the RPC's default order is the ranked one, and passing the word would
+           * imply the client knows better.
+           */
+          p_sort: sortMode === 'relevance' ? null : sortMode,
         });
         if (stale()) return;
-        const adList = ((adRows ?? []) as unknown) as SponsoredRow[];
-        // Store-scoped search: only THIS run's effective store's sponsored
-        // cards, filtered BEFORE the impression loop (unshown ads must not
-        // be counted) — uses the run's effective scope, not a stale closure
-        const scopedAds = effectiveScope
-          ? adList.filter((ad) => ad.store_id === effectiveScope)
-          : adList;
-        setSponsored(Array.isArray(scopedAds) ? scopedAds : []);
-        for (const ad of scopedAds) {
-          void supabase.rpc('record_ad_event', {
-            p_campaign_id: ad.campaign_id,
-            p_event_type: 'impression',
-            p_viewer_key: viewerSaltRef.current,
+        if (error) {
+          setErrorMsg(error.message);
+          setRows([]);
+          setTotalCount(0);
+          return;
+        }
+        const mapped = ((data ?? []) as Array<Record<string, unknown>>).map(mapRow);
+        // total_count is identical on every row of a page (window function); an
+        // empty page has none, which correctly reads as "no matches".
+        const total = Math.trunc(
+          Number((data as Array<Record<string, unknown>> | null)?.[0]?.total_count ?? 0),
+        );
+        setRows(mapped);
+        setTotalCount(total);
+
+        // W4c Zaff Ads: admin-approved sponsored placements (always labelled).
+        try {
+          const { data: adRows } = await supabase.rpc('get_sponsored_search', {
+            p_query: q.trim(),
           });
+          if (stale()) return;
+          const adList = (adRows ?? []) as unknown as SponsoredRow[];
+          // Store-scoped search: only THIS run's effective store's sponsored
+          // cards, filtered BEFORE the impression loop (unshown ads must not
+          // be counted) — uses the run's effective scope, not a stale closure
+          const scopedAds = effectiveScope
+            ? adList.filter((ad) => ad.store_id === effectiveScope)
+            : adList;
+          setSponsored(Array.isArray(scopedAds) ? scopedAds : []);
+          for (const ad of scopedAds) {
+            void supabase.rpc('record_ad_event', {
+              p_campaign_id: ad.campaign_id,
+              p_event_type: 'impression',
+              p_viewer_key: viewerSalt,
+            });
+          }
+        } catch {
+          setSponsored([]);
         }
       } catch {
-        setSponsored([]);
+        if (stale()) return;
+        setErrorMsg('Something went wrong. Please try again.');
+        setRows([]);
+        setTotalCount(0);
+      } finally {
+        if (!stale()) setLoading(false);
       }
-    } catch {
-      if (stale()) return;
-      setErrorMsg('Something went wrong. Please try again.');
-      setRows([]);
-    } finally {
-      if (!stale()) setLoading(false);
-    }
-  }, [storeScope]);
+      // `sortMode` re-runs the query because the sort is the server's now (A2).
+    },
+    [storeScope, sortMode, viewerSalt],
+  );
 
-  runSearchRef.current = runSearch;
+  // Latest-ref synced in an effect: render-body ref writes break compiler memoisation.
+  useEffect(() => {
+    runSearchRef.current = runSearch;
+  }, [runSearch]);
 
   // W27 store-filter switch: scope -> refetch (empty query = whole store).
   // A pending debounced keystroke would fire runSearch with the OLD scope
@@ -241,6 +273,67 @@ export const UniversalSearchScreen: React.FC = () => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => runSearch(text), 300);
   };
+
+  /**
+   * A2 — append the next page.
+   *
+   * Deliberately a *separate* function from `runSearch`, for three reasons:
+   *
+   *  1. It must not clear `rows` — the customer is looking at them.
+   *  2. It must not re-run the sponsored-impression loop, or every page-two
+   *     scroll would count a new impression for the same ad.
+   *  3. It must not bump `searchSeqRef` in a way that makes the in-flight first
+   *     page think it is stale, so it takes its own guard: a page-two request is
+   *     discarded if the query, scope or sort changed underneath it.
+   */
+  const pageGuardRef = useRef({ q: '', scope: null as string | null, sort: 'relevance' });
+  const canLoadMore = rows.length > 0 && rows.length < totalCount && !loading && !loadingMore;
+  const loadMore = useCallback(async () => {
+    if (loading || loadingMore || rows.length === 0 || rows.length >= totalCount) return;
+    const q = query.trim();
+    pageGuardRef.current = { q, scope: storeScope, sort: sortMode };
+    const guard = pageGuardRef.current;
+    setLoadingMore(true);
+    try {
+      const { data, error } = await supabase.rpc('search_products', {
+        p_query: q.length > 0 ? q : null,
+        p_store_id: storeScope,
+        p_category_id: null,
+        p_limit: SEARCH_PAGE_SIZE,
+        p_offset: rows.length,
+        p_sort: sortMode === 'relevance' ? null : sortMode,
+      });
+      // The query/scope/sort must still be the ones this page was requested for.
+      const same =
+        guard.q === pageGuardRef.current.q &&
+        guard.scope === pageGuardRef.current.scope &&
+        guard.sort === pageGuardRef.current.sort;
+      if (!same) return;
+      if (error) {
+        setErrorMsg(error.message);
+        return;
+      }
+      const next = ((data ?? []) as Array<Record<string, unknown>>).map(mapRow);
+      /*
+       * De-duplicate on (product, store): the ORDER BY ends in product_id, but a
+       * row can move between pages if stock changes mid-scroll. A duplicate key
+       * is a React warning and a double-rendered card, and both are cheap to
+       * avoid here.
+       */
+      setRows((prev) => {
+        const seen = new Set(prev.map((r) => `${r.product_id}:${r.store_id}`));
+        return [...prev, ...next.filter((r) => !seen.has(`${r.product_id}:${r.store_id}`))];
+      });
+      const total = Math.trunc(
+        Number((data as Array<Record<string, unknown>> | null)?.[0]?.total_count ?? totalCount),
+      );
+      setTotalCount(total);
+    } catch {
+      setErrorMsg('Could not load more results. Please try again.');
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [loading, loadingMore, rows, totalCount, query, storeScope, sortMode]);
 
   const openProduct = (row: SearchRow) => {
     rememberRecent(query);
@@ -264,7 +357,7 @@ export const UniversalSearchScreen: React.FC = () => {
     void supabase.rpc('record_ad_event', {
       p_campaign_id: ad.campaign_id,
       p_event_type: 'click',
-      p_viewer_key: viewerSaltRef.current,
+      p_viewer_key: viewerSalt,
     });
     rememberRecent(query);
     const payload: ProductDetailInput = {
@@ -283,8 +376,7 @@ export const UniversalSearchScreen: React.FC = () => {
     navigation.navigate('ProductDetail', { product: payload });
   };
 
-  const formatPrice = (paise: number) =>
-    formatPaise(paise);
+  const formatPrice = (paise: number) => formatPaise(paise);
 
   const quickAddRow = (row: SearchRow) => {
     if (row.available_to_sell <= 0) return;
@@ -307,23 +399,16 @@ export const UniversalSearchScreen: React.FC = () => {
     }
   };
 
-  const sortedRows = useMemo(() => {
-    if (sortMode === 'relevance') return rows;
-    const list = [...rows];
-    if (sortMode === 'price_up') list.sort((a, b) => a.selling_price_paise - b.selling_price_paise);
-    if (sortMode === 'price_down') list.sort((a, b) => b.selling_price_paise - a.selling_price_paise);
-    if (sortMode === 'discount')
-      list.sort(
-        (a, b) =>
-          (b.mrp_paise > b.selling_price_paise
-            ? (b.mrp_paise - b.selling_price_paise) / b.mrp_paise
-            : 0) -
-          (a.mrp_paise > a.selling_price_paise
-            ? (a.mrp_paise - a.selling_price_paise) / a.mrp_paise
-            : 0),
-      );
-    return list;
-  }, [rows, sortMode]);
+  /*
+   * A2 — there is no `sortedRows` any more.
+   *
+   * The four sort chips used to re-order the page the client happened to hold.
+   * That is not a sort of the results, it is a sort of the first 40 of them, and
+   * the two only agree by luck. `p_sort` moved it to the server, where the ORDER
+   * BY sees every matching row before the LIMIT. The rows come back in the order
+   * they must be rendered, so rendering `rows` directly is now correct.
+   */
+  const visibleRows = rows;
 
   // unique stores present in the results (W27 store filter row)
   const storeChips = useMemo(() => {
@@ -403,11 +488,7 @@ export const UniversalSearchScreen: React.FC = () => {
             accessibilityLabel="Voice search"
             style={{ paddingHorizontal: 2 }}
           >
-            <Ionicons
-              name="mic-outline"
-              size={18}
-              color={BRAND_COLORS.goldenYellow}
-            />
+            <Ionicons name="mic-outline" size={18} color={BRAND_COLORS.goldenYellow} />
           </Pressable>
         </View>
       </View>
@@ -421,10 +502,7 @@ export const UniversalSearchScreen: React.FC = () => {
         />
       ) : null}
 
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         {loading ? (
           <LoadingSkeleton rows={5} mode="light" />
         ) : showIdleState ? (
@@ -454,7 +532,10 @@ export const UniversalSearchScreen: React.FC = () => {
                         setQuery(r);
                         runSearch(r);
                       }}
-                      style={[styles.chip, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+                      style={[
+                        styles.chip,
+                        { backgroundColor: surface.surface1, borderColor: surface.border },
+                      ]}
                     >
                       <Ionicons name="time-outline" size={14} color={surface.textSecondary} />
                       <Text style={[styles.chipText, { color: surface.textPrimary }]}>{r}</Text>
@@ -476,7 +557,10 @@ export const UniversalSearchScreen: React.FC = () => {
                       setQuery(p.query);
                       runSearch(p.query);
                     }}
-                    style={[styles.chip, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+                    style={[
+                      styles.chip,
+                      { backgroundColor: surface.surface1, borderColor: surface.border },
+                    ]}
                   >
                     <Text style={[styles.chipText, { color: surface.textPrimary }]}>{p.label}</Text>
                   </Pressable>
@@ -486,7 +570,7 @@ export const UniversalSearchScreen: React.FC = () => {
 
             <View style={styles.mascotBlock}>
               <Image
-                source={require('../../../../assets/zaffy-mascot-v2.png')}
+                source={require('../../../../assets/zaffy-mascot-v2.webp')}
                 style={styles.mascotImage}
                 resizeMode="contain"
               />
@@ -513,7 +597,12 @@ export const UniversalSearchScreen: React.FC = () => {
         ) : (
           <>
             {intentHint ? (
-              <View style={[styles.intentChip, { backgroundColor: 'rgba(255,199,3,0.12)', borderColor: 'rgba(255,199,3,0.35)' }]}>
+              <View
+                style={[
+                  styles.intentChip,
+                  { backgroundColor: 'rgba(255,199,3,0.12)', borderColor: 'rgba(255,199,3,0.35)' },
+                ]}
+              >
                 <Ionicons name="swap-horizontal" size={13} color={BRAND_COLORS.goldenYellow} />
                 <Text style={[styles.intentChipText, { color: surface.textPrimary }]}>
                   {intentHintLabel}
@@ -549,15 +638,35 @@ export const UniversalSearchScreen: React.FC = () => {
                         <Ionicons name="megaphone" size={18} color={BRAND_COLORS.charcoalBlack} />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text numberOfLines={1} style={{ fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: surface.textPrimary }}>
+                        <Text
+                          numberOfLines={1}
+                          style={{
+                            fontSize: TYPOGRAPHY.bodyMd.fontSize,
+                            fontWeight: '900',
+                            color: surface.textPrimary,
+                          }}
+                        >
                           {ad.headline}
                         </Text>
-                        <Text numberOfLines={1} style={{ fontSize: TYPOGRAPHY.bodySm.fontSize, color: surface.textMuted, marginTop: 1 }}>
+                        <Text
+                          numberOfLines={1}
+                          style={{
+                            fontSize: TYPOGRAPHY.bodySm.fontSize,
+                            color: surface.textMuted,
+                            marginTop: 1,
+                          }}
+                        >
                           {ad.product_name} · {ad.store_name}
                         </Text>
                       </View>
                       <View style={{ alignItems: 'flex-end' }}>
-                        <Text style={{ fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '900', color: surface.textPrimary }}>
+                        <Text
+                          style={{
+                            fontSize: TYPOGRAPHY.bodySm.fontSize,
+                            fontWeight: '900',
+                            color: surface.textPrimary,
+                          }}
+                        >
                           {formatPrice(ad.selling_price_paise)}
                         </Text>
                         <View
@@ -569,7 +678,13 @@ export const UniversalSearchScreen: React.FC = () => {
                             backgroundColor: BRAND_COLORS.goldenYellow,
                           }}
                         >
-                          <Text style={{ fontSize: 9, fontWeight: '900', color: BRAND_COLORS.charcoalBlack }}>
+                          <Text
+                            style={{
+                              fontSize: 9,
+                              fontWeight: '900',
+                              color: BRAND_COLORS.charcoalBlack,
+                            }}
+                          >
                             SPONSORED
                           </Text>
                         </View>
@@ -578,226 +693,76 @@ export const UniversalSearchScreen: React.FC = () => {
                   </Pressable>
                 ))
               : null}
-            <View style={styles.filterRow}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.filterScroll}
-              >
-                {([
-                  { id: 'relevance', label: '✨ Best Match' },
-                  { id: 'price_up', label: '₹ Price ↑' },
-                  { id: 'price_down', label: '₹ Price ↓' },
-                  { id: 'discount', label: '🏷️ Best OFF' },
-                ] as Array<{ id: typeof sortMode; label: string }>).map((chip) => {
-                  const active = sortMode === chip.id;
-                  return (
-                    <Pressable
-                      key={chip.id}
-                      onPress={() => setSortMode(chip.id)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Sort ${chip.label}`}
-                      style={[
-                        styles.filterChip,
-                        {
-                          backgroundColor: active ? BRAND_COLORS.goldenYellow : surface.surface1,
-                          borderColor: active ? BRAND_COLORS.goldenYellow : surface.border,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.filterChipText,
-                          { color: active ? BRAND_COLORS.charcoalBlack : surface.textPrimary },
-                        ]}
-                      >
-                        {chip.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
-            {storeChips.length > 1 || storeScope !== null ? (
-              <View style={styles.filterRow}>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.filterScroll}
-                >
-                  <Pressable
-                    onPress={() => switchStoreScope(null)}
-                    accessibilityRole="button"
-                    accessibilityLabel="All stores"
-                    style={[
-                      styles.filterChip,
-                      {
-                        backgroundColor: storeScope === null ? BRAND_COLORS.goldenYellow : surface.surface1,
-                        borderColor: storeScope === null ? BRAND_COLORS.goldenYellow : surface.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.filterChipText,
-                        { color: storeScope === null ? BRAND_COLORS.charcoalBlack : surface.textPrimary },
-                      ]}
-                    >
-                      🏪 Sab dukaney
-                    </Text>
-                  </Pressable>
-                  {storeChips.map((st) => {
-                    const active = storeScope === st.id;
-                    return (
-                      <Pressable
-                        key={st.id}
-                        onPress={() => switchStoreScope(st.id)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Filter store ${st.name}`}
-                        style={[
-                          styles.filterChip,
-                          {
-                            backgroundColor: active ? BRAND_COLORS.goldenYellow : surface.surface1,
-                            borderColor: active ? BRAND_COLORS.goldenYellow : surface.border,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.filterChipText,
-                            { color: active ? BRAND_COLORS.charcoalBlack : surface.textPrimary },
-                          ]}
-                        >
-                          {st.name} ({st.count})
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-            ) : null}
+            <SearchFilterBar
+              surface={surface}
+              sortMode={sortMode}
+              onSortChange={setSortMode}
+              storeChips={storeChips}
+              storeScope={storeScope}
+              onStoreScopeChange={switchStoreScope}
+            />
+            {/*
+              A2 — the old line said "{rows.length} results" no matter how many
+              matched, so a page-capped 40 looked like a complete answer. It now
+              reports what is on screen against what exists.
+            */}
             <Text style={[styles.resultCount, { color: surface.textSecondary }]}>
-              {rows.length} result{rows.length === 1 ? '' : 's'}
+              {totalCount > rows.length
+                ? `Showing ${rows.length} of ${totalCount} results`
+                : `${totalCount} result${totalCount === 1 ? '' : 's'}`}
               {storeScope ? ' · in this store' : ' · searched all stores'}
             </Text>
-            {sortedRows.map((row) => {
-              const off = row.mrp_paise > row.selling_price_paise
-                ? Math.round(((row.mrp_paise - row.selling_price_paise) / row.mrp_paise) * 100)
-                : 0;
-              return (
-                <Pressable
-                  key={`${row.product_id}-${row.store_id}`}
-                  onPress={() => openProduct(row)}
-                  style={({ pressed }) => [
-                    styles.resultCard,
-                    {
-                      backgroundColor: surface.surface1,
-                      borderColor: surface.border,
-                      opacity: pressed ? 0.92 : 1,
-                    },
-                  ]}
-                >
-                  <ExpoImage
-                    source={
-                      row.image_url
-                        ? { uri: row.image_url }
-                        : { uri: pickProductArt(row.name) }
-                    }
-                    style={styles.resultImage}
-                    contentFit="cover"
-                    transition={120}
-                    recyclingKey={row.product_id}
-                  />
-                  <View style={styles.resultBody}>
-                    <Text numberOfLines={2} style={[styles.resultName, { color: surface.textPrimary }]}>
-                      {row.name}
-                    </Text>
-                    <Pressable
-                      onPress={() =>
-                        navigation.navigate('StoreDetail', {
-                          storeId: row.store_id,
-                          storeName: row.store_name,
-                        })
-                      }
-                      accessibilityRole="button"
-                      accessibilityLabel={`Browse ${row.store_name}`}
-                      style={styles.storeTap}
-                    >
-                      <Text numberOfLines={1} style={[styles.resultStore, { color: surface.textSecondary }]}>
-                        🏪 {row.store_name}
-                        {row.category_name ? ` · ${row.category_name}` : ''}
-                      </Text>
-                    </Pressable>
-                    <View style={styles.priceRow}>
-                      <Text style={[styles.resultPrice, { color: surface.textPrimary }]}>
-                        {formatPrice(row.selling_price_paise)}
-                      </Text>
-                      {off > 0 && (
-                        <>
-                          <Text style={[styles.resultMrp, { color: surface.textMuted }]}>
-                            {formatPrice(row.mrp_paise)}
-                          </Text>
-                          <View style={styles.offPill}>
-                            <Text style={styles.offText}>{off}% OFF</Text>
-                          </View>
-                        </>
-                      )}
-                    </View>
-                    <View style={styles.metaRow}>
-                      <View
-                        style={[
-                          styles.stockPill,
-                          {
-                            backgroundColor:
-                              row.available_to_sell > 0
-                                ? 'rgba(12,131,31,0.12)'
-                                : 'rgba(220,38,38,0.12)',
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.stockPillText,
-                            {
-                              color:
-                                row.available_to_sell > 0
-                                  ? BRAND_COLORS.electricGreen
-                                  : STATUS_RED,
-                            },
-                          ]}
-                        >
-                          {row.available_to_sell > 0
-                            ? `In stock · ${row.unit_label}`
-                            : 'Out of stock'}
-                        </Text>
-                      </View>
-                      {row.available_to_sell > 0 ? (
-                        <Pressable
-                          onPress={() => quickAddRow(row)}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Add ${row.name} to basket`}
-                          style={({ pressed }) => [
-                            styles.quickAddBtn,
-                            { opacity: pressed ? 0.85 : 1 },
-                          ]}
-                        >
-                          {inCartQty(row.product_id, row.store_id) > 0 ? (
-                            <Text style={styles.quickAddQty}>
-                              {inCartQty(row.product_id, row.store_id)}
-                            </Text>
-                          ) : null}
-                          <Ionicons
-                            name="add"
-                            size={16}
-                            color={BRAND_COLORS.charcoalBlack}
-                          />
-                        </Pressable>
-                      ) : null}
-                    </View>
-                  </View>
-                </Pressable>
-              );
-            })}
+            {visibleRows.map((row) => (
+              <SearchResultCard
+                key={`${row.product_id}-${row.store_id}`}
+                row={row}
+                surface={surface}
+                inCartQty={inCartQty(row.product_id, row.store_id)}
+                onOpen={() => openProduct(row)}
+                onOpenStore={() =>
+                  navigation.navigate('StoreDetail', {
+                    storeId: row.store_id,
+                    storeName: row.store_name,
+                  })
+                }
+                onQuickAdd={() => quickAddRow(row)}
+              />
+            ))}
+            {/*
+              A2 — paging. A button rather than onEndReached auto-fetch: this is a
+              ScrollView with a filter strip and sponsored cards above the list,
+              its own scroll events are already doing work, and an accidental
+              auto-page while scrolling past results is a query the customer did
+              not ask for. One tap, one page, and it says how many are left.
+            */}
+            {canLoadMore ? (
+              <Pressable
+                onPress={() => void loadMore()}
+                disabled={loadingMore}
+                accessibilityRole="button"
+                accessibilityLabel={`Load more results, ${totalCount - rows.length} remaining`}
+                style={({ pressed }) => [
+                  styles.loadMore,
+                  {
+                    borderColor: surface.border,
+                    backgroundColor: surface.surface1,
+                    opacity: pressed || loadingMore ? 0.85 : 1,
+                  },
+                ]}
+              >
+                {loadingMore ? (
+                  <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
+                ) : (
+                  <Text style={[styles.loadMoreText, { color: surface.textPrimary }]}>
+                    {t.searchShowMore.replace('{n}', String(totalCount - rows.length))}
+                  </Text>
+                )}
+              </Pressable>
+            ) : rows.length > 0 && totalCount > SEARCH_PAGE_SIZE ? (
+              <Text style={[styles.endOfResults, { color: surface.textSecondary }]}>
+                {t.searchAllResultsShown.replace('{n}', String(totalCount))}
+              </Text>
+            ) : null}
           </>
         )}
       </ScrollView>
@@ -815,7 +780,10 @@ export const UniversalSearchScreen: React.FC = () => {
           onPress={() => setReplaceConfirm(null)}
         >
           <Pressable
-            style={[styles.modalCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+            style={[
+              styles.modalCard,
+              { backgroundColor: surface.surface1, borderColor: surface.border },
+            ]}
             onPress={() => undefined}
           >
             <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
@@ -854,6 +822,3 @@ export const UniversalSearchScreen: React.FC = () => {
     </SafeAreaView>
   );
 };
-
-const STATUS_RED = '#EF4444';
-

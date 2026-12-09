@@ -14,9 +14,9 @@ verification and pricing authority are good. The gaps are in **column-level auth
    not in application code.
 2. A prepaid cancellation reaches `refund_pending` and **nothing executes the refund**. A prepaid return was
    also refused by the refund function because the database and the function spelled the mode differently.
-3. An abandoned Razorpay checkout kept the customer's wallet coins. This is now fixed in migration 088.
+3. An abandoned Razorpay checkout kept the customer's wallet coins. This is now fixed in migration 091.
 
-Phase 1 of the remediation is implemented in this tree (migration 088 + refund-function fix + refund-button
+Phase 1 of the remediation is implemented in this tree (migration 091 + refund-function fix + refund-button
 fix). It is **not applied to production and not deployed**. `npm run verify` is **13/13 green** (592 tests,
 0 failures) after rebuilding the committed web export.
 
@@ -30,10 +30,10 @@ fix). It is **not applied to production and not deployed**. `npm run verify` is 
 | Payment verification | **A−** | Razorpay HMAC + timing-safe compare; amount/currency checked; event-level idempotency (066); monotonic capture. |
 | Refund lifecycle | **D** | Prepaid cancellation has no executor; prepaid return mode mismatch (fixed in source); seller credit is never reversed on refund. |
 | RLS row scoping | **A−** | 117 tables, RLS everywhere or deny-all; cross-tenant policies verified statically and by 4 SQL suites that CI does not run. |
-| RLS column scoping | **F** | `orders` and `delivery_tasks` let `authenticated` update money/state columns directly. Fixed in 088. |
+| RLS column scoping | **F** | `orders` and `delivery_tasks` let `authenticated` update money/state columns directly. Fixed in 091. |
 | Auth / edge access | **A−** | 8/8 `--no-verify-jwt` functions authenticate the caller themselves. No demo bypass in production paths. |
 | Secrets | **A** | No key in the tree; service keys only in Edge env; gitleaks + CodeQL + Semgrep + Trivy in `security.yml`. |
-| Inventory | **B+** | Row locks + reserve/release RPCs; stale `payment_pending` sweep exists (010); coupon limit still leaked by abandoned orders (fixed in 088). |
+| Inventory | **B+** | Row locks + reserve/release RPCs; stale `payment_pending` sweep exists (010); coupon limit still leaked by abandoned orders (fixed in 091). |
 | COD | **B** | Shortfall recording (083), deposit reconciliation (087), OTP hash (085). Deposit bearer secret compared non-constant-time (**Low**). |
 | Client reliability | **C+** | Good loading/error contracts (`useAsyncData`); 55 direct DB calls in 25 screens; checkout fetch has no timeout. |
 | Testing | **C** | 592 static/unit tests, 5 RLS/tamper SQL suites that run against a real database in CI (`sql-tamper` job, added after this audit). |
@@ -70,7 +70,7 @@ rider, `UPDATE delivery_tasks SET rider_payout_paise = 50000` and `SET status='d
 **Business impact** A rider cannot accept an offer or confirm a pickup through the app. Dispatch cannot
 progress past `assigned` on the client path; the order stalls until an operator moves it.
 
-**Correction applied (089)** `infrastructure/database/089_rider_task_transition_rpcs.sql` adds
+**Correction applied (092)** `infrastructure/database/092_rider_task_transition_rpcs.sql` adds
 `rider_accept_task(uuid)` and `rider_confirm_pickup(uuid)`. Both are SECURITY DEFINER with a pinned
 `search_path`; both require a signed-in user, `has_role('rider')`, `rider_id = auth.uid()` and a status in
 an allow-list; both lock the row (`FOR UPDATE`) and are retry-safe; `picked_up_at` comes from `now()`.
@@ -82,7 +82,7 @@ error names the role check, and assert the task stays `assigned`/`accepted` with
 NULL; T6b then lets the assigned rider make the same call, so the refusal is provably the role alone.
 Before this, only the static test read that branch out of the SQL text.
 
-**Defence in depth (088) still kept** `guard_delivery_task_write` (SECURITY INVOKER) rejects client
+**Defence in depth (091) still kept** `guard_delivery_task_write` (SECURITY INVOKER) rejects client
 changes to `order_id`, `store_id`, `rider_id`, `rider_payout_paise`, `distance_meters`, and any client
 transition to `delivered`/`failed`. If the rider policy returns, the money columns stay server-written.
 Proven by tamper tests G1, G2 and G4.
@@ -92,7 +92,7 @@ plus static `apps/mobile/__tests__/financial-authority-guards.test.ts`.
 
 ---
 
-### C-1a · HIGH · Migration 088 as first written blocked every app-role write to `delivery_tasks`
+### C-1a · HIGH · Migration 091 as first written blocked every app-role write to `delivery_tasks`
 
 **Evidence** The guard read `NEW.pickup_otp` and `NEW.delivery_otp`. `005_security_hardening.sql:46-47`
 dropped both columns (OTPs live in `delivery_handover_otps`, RLS deny-all). Postgres raises
@@ -110,13 +110,13 @@ fail on the intended message, and G3 proves `picked_up` still lands.
 
 ---
 
-### C-1b · HIGH · The 088 service-role exemption would have blocked real delivery commits
+### C-1b · HIGH · The 091 service-role exemption would have blocked real delivery commits
 
 **Evidence** The first draft exempted `current_user = 'service_role' AND request.jwt.claim.role IS NULL`.
 PostgREST sets `request.jwt.claim.role = 'service_role'` on a service-key request, so the claim is never
 NULL for the `order-lifecycle` edge function. The guard would raise on the verified handover write.
 
-**Failure scenario** Every delivery completion through `order-lifecycle` fails after 088 is applied.
+**Failure scenario** Every delivery completion through `order-lifecycle` fails after 091 is applied.
 The failure is invisible to the static tests and to `check:db`.
 
 **Correction applied** the exemption is by role: `current_user IN ('postgres','supabase_admin','service_role')`.
@@ -144,7 +144,7 @@ stock or returning wallet coins.
 **Business impact** Fraudulent seller payable; false delivery evidence; phantom stock for cancelled orders.
 No rider, OTP or COD record is required.
 
-**Correction implemented (088)** `REVOKE UPDATE ON public.orders FROM authenticated, anon`. No client file
+**Correction implemented (091)** `REVOKE UPDATE ON public.orders FROM authenticated, anon`. No client file
 updates `orders` directly (grep: 0 hits); every transition goes through a SECURITY DEFINER RPC or the
 service-role `order-lifecycle` function.
 
@@ -218,7 +218,7 @@ later the order is cancelled and the coins are gone. The same order also consume
 **Business impact** Customer loses wallet value through normal abandonment; coupon limits exhaust without a
 sale; support cannot reconstruct the loss from the order row alone.
 
-**Correction implemented (088)** The sweeper now calls `wallet_credit(..., 180 days, 'order', id, true)` for
+**Correction implemented (091)** The sweeper now calls `wallet_credit(..., 180 days, 'order', id, true)` for
 `wallet_coins_used > 0`, and decrements `promotions.used_count` for the order's coupon.
 
 **Test required** Live SQL: create a `payment_pending` order with wallet coins, backdate it, run the
@@ -328,7 +328,7 @@ be zero or negative, never the original credit.
 and the app silently ignores it. The next login returns Hindi/English. The same happens for Hinglish
 (`hi-Latn`).
 
-**Correction implemented (088)** The CHECK now accepts `en, hi, mwr, hi-Latn, hinglish`.
+**Correction implemented (091)** The CHECK now accepts `en, hi, mwr, hi-Latn, hinglish`.
 
 **Test required** Live SQL insert/update for each locale; static test added.
 
@@ -518,7 +518,7 @@ large files to the bucket. Add a declared size and sign `content-length`.
 
 - **No production access.** No SQL was executed against the live database. RLS, grants and function bodies
   were read from `infrastructure/database/`. The four `infrastructure/tests/*.sql` suites were not run.
-- **No deployment.** Migration 088 and the Edge Function change are in the tree, not applied or deployed.
+- **No deployment.** Migration 091 and the Edge Function change are in the tree, not applied or deployed.
 - **No Razorpay E2E.** The refund and cancellation paths were not exercised against the gateway.
 - **No device QA.** Native safe areas, Hermes startup, animation frame cost and Android back-button
   behaviour were not measured. No browser was opened for this round.
@@ -588,7 +588,7 @@ Note the partial-apply behaviour: most migrations do not wrap themselves in `BEG
 stops mid-way leaves its earlier statements applied. Now that all 105 apply, this only matters for a future
 broken migration; a `check:migrations-fresh-apply` gate would catch it.
 
-**Tests that matter for 088 run on the resulting schema**, because 088 depends only on tables created
+**Tests that matter for 091 run on the resulting schema**, because 091 depends only on tables created
 before line 130 of 032. Real output (NOTICEs, verbatim):
 
 ```
@@ -630,7 +630,7 @@ The suite is `BEGIN … ROLLBACK`, so it is safe against a shared database.
 | ownership check removed from `rider_accept_task` | `ATTACK SUCCEEDED (T1): rider Y accepted X's task …` |
 
 **What this run changed in the audit:** C-1 was wrong about the rider RLS layer (005 already removed it);
-C-1a and C-1b are new HIGH findings in the 088 draft, both fixed; S-1 is downgraded and S-1a/S-1b added.
+C-1a and C-1b are new HIGH findings in the 091 draft, both fixed; S-1 is downgraded and S-1a/S-1b added.
 The rider app's zero-row `accepted`/`picked_up` writes are the real defect on that table and are now C-1.
 
 **The other four suites also ran here for the first time. Three failed; all three are fixed now:**
@@ -638,7 +638,7 @@ The rider app's zero-row `accepted`/`picked_up` writes are the real defect on th
 | Suite | First-run failure | Fix |
 |---|---|---|
 | `cross_tenant_merchant_rider.sql` | M8/R7 inserted `stores(…, area, …)` — no such column — so the hijack attempt died on a missing column instead of on the policy; R7's `rider_locations` insert raised on the RLS WITH CHECK. | column list corrected; the refused insert is caught and reported, then the read check still asserts 0 rows. |
-| `cross_tenant_rls.sql` | never created the two `auth.users` rows, so `addresses` failed on `addresses_user_id_fkey`; then 088's `REVOKE UPDATE ON orders` made B's cross-tenant UPDATE raise `42501` instead of matching 0 rows. | seeds `auth.users` (the trigger makes the profile); the write attempts accept either refusal and decide on the stored value. |
+| `cross_tenant_rls.sql` | never created the two `auth.users` rows, so `addresses` failed on `addresses_user_id_fkey`; then 091's `REVOKE UPDATE ON orders` made B's cross-tenant UPDATE raise `42501` instead of matching 0 rows. | seeds `auth.users` (the trigger makes the profile); the write attempts accept either refusal and decide on the stored value. |
 | `pricing_tamper.sql` | A9 hard-coded `8000 → 7500`, but A7 already moved the price to 7200; A10 executed `UPDATE … SET 1=1`, which is a parse error, so it had never run. | A9 reads the current price and asserts against it; A10 uses `DELETE … WHERE false` and reports `6 refusals`. |
 | `shield_tamper.sql` | passed, but ends with `shield_tamper: completed` instead of `ALL CHECKS PASSED`, which `scripts/run-rls-tests.mjs` treats as a failure. | `disposable/run.sh` accepts both end markers and still requires one. |
 

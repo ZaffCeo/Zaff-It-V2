@@ -36,17 +36,17 @@ Authorization: Bearer <rider jwt>
 policy exists, so both writes land on 0 rows. `.throwOnError()` does not raise on 0 rows, so the app
 reports success and the task never moves. See `AUDIT_REPORT.md` **C-1**.
 
-**Status:** defence in depth kept — migration 088 rejects client writes to `rider_payout_paise`,
+**Status:** defence in depth kept — migration 091 rejects client writes to `rider_payout_paise`,
 assignment, distance and the terminal statuses, proven by tamper checks G1, G2 and G4 with a
 rider-scoped policy restored inside the test transaction. The rider RPC/policy gap is open.
 
-### S-1a · HIGH · Migration 088 first draft raised on every app-role `delivery_tasks` write
+### S-1a · HIGH · Migration 091 first draft raised on every app-role `delivery_tasks` write
 
 It named `NEW.pickup_otp` / `NEW.delivery_otp`, columns that 005 dropped, so Postgres raised
 `record "new" has no field "pickup_otp"` before any check ran. Fixed; the guard now names only existing
 columns. Found by tamper check G3 on a disposable database, not by any static gate.
 
-### S-1b · HIGH · Migration 088 first draft blocked the service-role delivery commit
+### S-1b · HIGH · Migration 091 first draft blocked the service-role delivery commit
 
 The exemption required `request.jwt.claim.role IS NULL`, but PostgREST sets that claim to
 `service_role` on a service-key request. Every `order-lifecycle` delivery write would have failed.
@@ -60,14 +60,14 @@ Proven by tamper check S1 with the realistic claim present.
 Full evidence: `AUDIT_REPORT.md` **C-2**. A store owner holds table-wide `UPDATE` on their orders; the
 settlement trigger fires on `status='delivered'`.
 
-**Exploit (pre-088):**
+**Exploit (pre-091):**
 ```
 PATCH /rest/v1/orders?id=eq.<own-order>
 Authorization: Bearer <merchant jwt>
 {"status": "delivered"}
 ```
 
-**Status:** fixed in source — `REVOKE UPDATE ON public.orders FROM authenticated, anon` (088).
+**Status:** fixed in source — `REVOKE UPDATE ON public.orders FROM authenticated, anon` (091).
 
 ---
 

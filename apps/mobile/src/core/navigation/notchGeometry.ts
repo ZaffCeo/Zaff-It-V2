@@ -92,7 +92,6 @@ export const CRADLE_RADIUS = DISC_SIZE / 2 + CRADLE_CLEARANCE;
  */
 export const CRADLE_FILLET = 16;
 
-
 export interface NotchGeometry {
   width: number;
   height: number;

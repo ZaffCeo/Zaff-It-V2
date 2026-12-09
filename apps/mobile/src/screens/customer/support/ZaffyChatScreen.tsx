@@ -84,7 +84,7 @@ function proposalTitle(p: ZaffyProposal): string {
   switch (p.action_type) {
     case 'place_order': {
       const pm = String((p.action_payload as { payment_method?: string }).payment_method ?? 'cod');
-      return pm === 'razorpay' ? 'Place order (pay with Razorpay)' : 'Place order (cash on delivery)';
+      return pm === 'razorpay' ? 'Place order (pay online)' : 'Place order (cash on delivery)';
     }
     case 'update_product_price':
       return 'Update product price';
@@ -97,6 +97,29 @@ function proposalTitle(p: ZaffyProposal): string {
     default:
       return 'Confirm action';
   }
+}
+
+/**
+ * A1 — what will actually be charged, printed on the confirmation card.
+ *
+ * The brief is explicit: "AI can prepare a basket, but must show the exact items
+ * and prices before the customer confirms checkout." This renders the snapshot
+ * the server froze into the proposal, so the card and the charge come from the
+ * same data. It is a *summary*, not an authority: the ORDER total is whatever
+ * `create_checkout_order` returns, and that is what the success bubble reports.
+ *
+ * Legacy proposals (created before A1) have no `items`, so the card shows nothing
+ * extra rather than inventing a count.
+ */
+function proposalBasketLines(p: ZaffyProposal): string[] {
+  if (p.action_type !== 'place_order') return [];
+  const payload = p.action_payload as { items?: Array<{ quantity?: number }> };
+  const items = Array.isArray(payload.items) ? payload.items : [];
+  if (items.length === 0) return [];
+  const units = items.reduce((n, i) => n + Math.max(0, Math.trunc(Number(i.quantity ?? 0))), 0);
+  return [
+    `${items.length} item${items.length === 1 ? '' : 's'} · ${units} unit${units === 1 ? '' : 's'}`,
+  ];
 }
 
 export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
@@ -161,7 +184,12 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
          * ZaffyChat is reached from many places; the screen the user came from
          * is what makes "yeh le lo" resolvable to a product rather than a guess.
          */
-        const res = await zaffyApi.chat(query, convId ?? conversationId, locale, route.params?.fromScreen);
+        const res = await zaffyApi.chat(
+          query,
+          convId ?? conversationId,
+          locale,
+          route.params?.fromScreen,
+        );
         setRetryPrompt(null);
         setMode(res.mode);
         if (res.conversation_id) setConversationId(res.conversation_id);
@@ -258,7 +286,8 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
            the same question again. Keep the prompt so Retry can resend it. */
         setRetryPrompt({ text, error: msg });
         pushBubble({ id: uid(), kind: 'error', text: msg });
-        if (e instanceof ZaffyApiError && e.status === 429) setLimitToast('You can send up to 10 messages per minute.');
+        if (e instanceof ZaffyApiError && e.status === 429)
+          setLimitToast('You can send up to 10 messages per minute.');
       } finally {
         setSending(false);
       }
@@ -278,10 +307,12 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           kind: 'system',
           text:
             res.action === 'place_order'
-              ? `✅ Order confirmed: ${String((res.result as { order_number?: string }).order_number ?? '')} — total ${formatPaise(Number((res.result as { total_paise?: number }).total_paise ?? 0))}. Verified by the backend.`
-              : 'Action completed on the backend.',
+              ? `✅ Order confirmed: ${String((res.result as { order_number?: string }).order_number ?? '')} — total ${formatPaise(Number((res.result as { total_paise?: number }).total_paise ?? 0))}. Confirmed.`
+              : 'Done.',
         });
-        setBubbles((prev) => prev.map((b) => ({ ...b, proposals: b.proposals?.filter((x) => x.id !== p.id) })));
+        setBubbles((prev) =>
+          prev.map((b) => ({ ...b, proposals: b.proposals?.filter((x) => x.id !== p.id) })),
+        );
       } catch (e) {
         const msg =
           e instanceof ZaffyApiError
@@ -309,30 +340,38 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   }, []);
 
-  const openConversation = useCallback(async (id: string) => {
-    setHistoryOpen(false);
-    try {
-      const res = await zaffyApi.getConversation(id);
-      setConversationId(id);
-      const loaded: ChatBubble[] = [];
-      for (const m of res.messages) {
-        if (m.role === 'user') loaded.push({ id: m.id, kind: 'user', text: m.content });
-        else if (m.role === 'assistant') {
-          const meta = m.message_metadata as { tool_trace?: Array<{ tool: string; ok: boolean; write: boolean }>; proposals?: string[] } | undefined;
-          loaded.push({
-            id: m.id,
-            kind: 'assistant',
-            text: m.content,
-            tools: meta?.tool_trace,
-            proposals: [],
-          });
+  const openConversation = useCallback(
+    async (id: string) => {
+      setHistoryOpen(false);
+      try {
+        const res = await zaffyApi.getConversation(id);
+        setConversationId(id);
+        const loaded: ChatBubble[] = [];
+        for (const m of res.messages) {
+          if (m.role === 'user') loaded.push({ id: m.id, kind: 'user', text: m.content });
+          else if (m.role === 'assistant') {
+            const meta = m.message_metadata as
+              | {
+                  tool_trace?: Array<{ tool: string; ok: boolean; write: boolean }>;
+                  proposals?: string[];
+                }
+              | undefined;
+            loaded.push({
+              id: m.id,
+              kind: 'assistant',
+              text: m.content,
+              tools: meta?.tool_trace,
+              proposals: [],
+            });
+          }
         }
+        setBubbles(loaded);
+      } catch {
+        pushBubble({ id: uid(), kind: 'error', text: 'Could not load the conversation.' });
       }
-      setBubbles(loaded);
-    } catch {
-      pushBubble({ id: uid(), kind: 'error', text: 'Could not load the conversation.' });
-    }
-  }, [pushBubble]);
+    },
+    [pushBubble],
+  );
 
   const openSettings = useCallback(async () => {
     setSettingsOpen(true);
@@ -402,7 +441,10 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
     }
     if (item.kind === 'error') {
       // Offer a way forward on the LAST error only — older ones are history.
-      const isLatestError = retryPrompt !== null && item.text === retryPrompt.error && item === bubbles[bubbles.length - 1];
+      const isLatestError =
+        retryPrompt !== null &&
+        item.text === retryPrompt.error &&
+        item === bubbles[bubbles.length - 1];
       return (
         <View style={styles.zaffyRow}>
           <View style={styles.errorBubble}>
@@ -459,7 +501,11 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
             <View style={styles.toolRow}>
               {item.tools.map((t, i) => (
                 <View key={`${t.tool}-${i}`} style={styles.toolChip}>
-                  <Ionicons name={t.write ? 'construct' : 'search'} size={10} color={BRAND_COLORS.charcoalBlack} />
+                  <Ionicons
+                    name={t.write ? 'construct' : 'search'}
+                    size={10}
+                    color={BRAND_COLORS.charcoalBlack}
+                  />
                   <Text style={styles.toolChipText}>
                     {t.tool} {t.ok ? '✓' : '✗'}
                   </Text>
@@ -474,6 +520,11 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
               <Ionicons name="hand-left" size={13} color={BRAND_COLORS.charcoalBlack} />
               <Text style={styles.proposalTitle}>{proposalTitle(p)}</Text>
             </View>
+            {proposalBasketLines(p).map((line) => (
+              <Text key={line} style={styles.proposalBasket} accessibilityLabel={`Basket: ${line}`}>
+                {line}
+              </Text>
+            ))}
             <Text style={styles.proposalMeta}>Confirmation required · expires in 10 minutes</Text>
             <View style={styles.proposalActions}>
               <Pressable
@@ -492,7 +543,10 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
               <Pressable
                 onPress={() =>
                   setBubbles((prev) =>
-                    prev.map((b) => ({ ...b, proposals: b.proposals?.filter((x) => x.id !== p.id) })),
+                    prev.map((b) => ({
+                      ...b,
+                      proposals: b.proposals?.filter((x) => x.id !== p.id),
+                    })),
                   )
                 }
                 style={styles.proposalReject}
@@ -510,10 +564,22 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'android' ? undefined : 'padding'}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'android' ? undefined : 'padding'}
+      >
         {/* Header */}
-        <LinearGradient colors={[BRAND_COLORS.goldenYellow, BRAND_COLORS.goldenYellowHover]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.header}>
-          <Pressable onPress={() => navigation.goBack()} style={styles.headerBtn} accessibilityLabel="Back">
+        <LinearGradient
+          colors={[BRAND_COLORS.goldenYellow, BRAND_COLORS.goldenYellowHover]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.header}
+        >
+          <Pressable
+            onPress={() => navigation.goBack()}
+            style={styles.headerBtn}
+            accessibilityLabel="Back"
+          >
             <Ionicons name="arrow-back" size={20} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
           <View style={styles.headerCenter}>
@@ -522,10 +588,18 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
               {mode === 'anon' ? 'Guest mode · sign in for full power' : personalityHint}
             </Text>
           </View>
-          <Pressable onPress={() => void openHistory()} style={styles.headerBtn} accessibilityLabel="Chat history">
+          <Pressable
+            onPress={() => void openHistory()}
+            style={styles.headerBtn}
+            accessibilityLabel="Chat history"
+          >
             <Ionicons name="time-outline" size={20} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
-          <Pressable onPress={() => void openSettings()} style={styles.headerBtn} accessibilityLabel="Zaffy settings">
+          <Pressable
+            onPress={() => void openSettings()}
+            style={styles.headerBtn}
+            accessibilityLabel="Zaffy settings"
+          >
             <Ionicons name="settings-outline" size={19} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
         </LinearGradient>
@@ -549,11 +623,16 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
               <Text style={styles.emptyMascot}>🤖</Text>
               <Text style={styles.emptyTitle}>Main Zaffy hoon!</Text>
               <Text style={styles.emptySub}>
-                I can help with shopping, order tracking and support — in Hindi, Hinglish or English.
+                I can help with shopping, order tracking and support — in Hindi, Hinglish or
+                English.
               </Text>
               <View style={styles.suggestionWrap}>
                 {SUGGESTIONS.map((s) => (
-                  <Pressable key={s} onPress={() => void send(s, null)} style={styles.suggestionChip}>
+                  <Pressable
+                    key={s}
+                    onPress={() => void send(s, null)}
+                    style={styles.suggestionChip}
+                  >
                     <Text style={styles.suggestionText}>{s}</Text>
                   </Pressable>
                 ))}
@@ -581,11 +660,18 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
               void send(t, null);
             }}
             disabled={sending || input.trim().length === 0}
-            style={({ pressed }) => [styles.sendBtn, (pressed || sending || input.trim().length === 0) && { opacity: 0.6 }]}
+            style={({ pressed }) => [
+              styles.sendBtn,
+              (pressed || sending || input.trim().length === 0) && { opacity: 0.6 },
+            ]}
             accessibilityRole="button"
             accessibilityLabel="Send message"
           >
-            {sending ? <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} /> : <Ionicons name="send" size={18} color={BRAND_COLORS.charcoalBlack} />}
+            {sending ? (
+              <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
+            ) : (
+              <Ionicons name="send" size={18} color={BRAND_COLORS.charcoalBlack} />
+            )}
           </Pressable>
         </View>
 
@@ -602,14 +688,21 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 </Pressable>
               </View>
               <ScrollView style={styles.historyList}>
-                {history.length === 0 ? <Text style={styles.historyEmpty}>No chats yet.</Text> : null}
+                {history.length === 0 ? (
+                  <Text style={styles.historyEmpty}>No chats yet.</Text>
+                ) : null}
                 {history.map((c) => (
                   <View key={c.id} style={styles.historyRow}>
-                    <Pressable style={styles.historyMain} onPress={() => void openConversation(c.id)}>
+                    <Pressable
+                      style={styles.historyMain}
+                      onPress={() => void openConversation(c.id)}
+                    >
                       <Text style={styles.historyTitle} numberOfLines={1}>
                         {c.title}
                       </Text>
-                      <Text style={styles.historyTime}>{new Date(c.updated_at).toLocaleString()}</Text>
+                      <Text style={styles.historyTime}>
+                        {new Date(c.updated_at).toLocaleString()}
+                      </Text>
                     </Pressable>
                     <Pressable
                       onPress={() => {

@@ -37,10 +37,7 @@ import {
   SURFACE_DARK,
 } from '@zaff-it/shared/tokens';
 import { LinearGradient } from 'expo-linear-gradient';
-import {
-  PASTEL,
-  type CategoryTile,
-} from '@/features/catalogue/categoryTiles';
+import { PASTEL, type CategoryTile } from '@/features/catalogue/categoryTiles';
 import type { CategoryTitleKey } from '@/features/catalogue/categoryMeta';
 import { NOT_LIVE_TILE_IDS, REQUEST_IT_TILE } from '@/features/catalogue/categoryMeta';
 import { cardWidthFor, styles } from './categoryGridStyles';
@@ -163,12 +160,12 @@ const CategoryCard: React.FC<{
         ) : null}
 
         {/*
-          * The gold disc sits on the artwork, bottom-left (the reference's own
-          * position). It used to be in the footer — which on a 87pt card left the
-          * label only 55pt, enough for "ReSha Modest..." but never for
-          * "Fresh Fruits & Veg". Overlaying it costs no text width, because the
-          * artwork above it is a picture, not a line of type.
-          */}
+         * The gold disc sits on the artwork, bottom-left (the reference's own
+         * position). It used to be in the footer — which on a 87pt card left the
+         * label only 55pt, enough for "ReSha Modest..." but never for
+         * "Fresh Fruits & Veg". Overlaying it costs no text width, because the
+         * artwork above it is a picture, not a line of type.
+         */}
         <View
           style={[
             styles.cardDiscOnArt,
@@ -195,11 +192,11 @@ const CategoryCard: React.FC<{
           numberOfLines={2}
         >
           {/*
-            * Full density honours the designed line break. Flattening "Fresh\nFruits
-            * & Veg" into one string lets the browser wrap wherever it likes and
-            * loses the intended two-line rhythm; keeping it means the label uses
-            * the card's width exactly as drawn.
-            */}
+           * Full density honours the designed line break. Flattening "Fresh\nFruits
+           * & Veg" into one string lets the browser wrap wherever it likes and
+           * loses the intended two-line rhythm; keeping it means the label uses
+           * the card's width exactly as drawn.
+           */}
           {compact ? label.replace('\n', ' ') : label}
         </Text>
         {showChevron ? (

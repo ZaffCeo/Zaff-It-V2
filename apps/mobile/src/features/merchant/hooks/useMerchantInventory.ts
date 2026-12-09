@@ -33,6 +33,7 @@ import { useCallback } from 'react';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { useScreenLoad } from '@/shared/hooks/useScreenLoad';
 import type { StoreProductItem } from '@/features/merchant/types';
+import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
 type InventoryRow = {
   id: string;
@@ -85,7 +86,7 @@ export function useMerchantInventory(): InventoryFeed {
     initial: [],
     load: useCallback(async () => {
       if (!isSupabaseConfigured()) {
-        throw new Error('Inventory needs the Zaff-It backend. Check your connection.');
+        throw new Error(OFFLINE_MESSAGE);
       }
       // RLS scopes inventory to stores this merchant owns; no client-side
       // ownership filter, for the same reason as merchant orders — two copies
@@ -152,7 +153,8 @@ export function useMerchantInventory(): InventoryFeed {
         // still correct, so it must not undo the adjustment — but it must be
         // visible, because an unlogged adjustment is what makes "the app ate my
         // stock" unanswerable.
-        const storeProductId = (updated?.[0] as { store_product_id?: string } | undefined)?.store_product_id;
+        const storeProductId = (updated?.[0] as { store_product_id?: string } | undefined)
+          ?.store_product_id;
         const { error: moveErr } = await supabase.from('inventory_movements').insert({
           inventory_id: inventoryId,
           store_product_id: storeProductId ?? null,

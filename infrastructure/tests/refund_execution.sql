@@ -5,7 +5,7 @@
 --
 -- WHY THIS FILE EXISTS
 -- --------------------
--- Migration 090 (`090_refund_execution_and_seller_reversal.sql`) claims:
+-- Migration 093 (`093_refund_execution_and_seller_reversal.sql`) claims:
 --
 --   H-1  A prepaid cancellation leaves `orders.status='refund_pending'` with a
 --        `refunds` row keyed `ord_<order_id>`. A second cancel cannot open a
@@ -13,7 +13,7 @@
 --        final state in one transaction, and a replay is a no-op.
 --
 --   H-7  A completed refund writes `settlement_ledger.entry_type='refund_debit'`
---        with the seller's net reversed. Before 090 that entry_type existed in
+--        with the seller's net reversed. Before 093 that entry_type existed in
 --        the CHECK constraint and no function ever wrote it, so every refund
 --        paid the customer AND still paid the seller.
 --
@@ -77,7 +77,7 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'complete_refund')
      OR NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'claim_order_refund')
      OR NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'record_seller_refund_debit') THEN
-    RAISE EXCEPTION 'PRECONDITION: migration 090 is not applied (refund executor functions missing)';
+    RAISE EXCEPTION 'PRECONDITION: migration 093 is not applied (refund executor functions missing)';
   END IF;
 
   SELECT id INTO v_zone FROM public.service_zones ORDER BY id LIMIT 1;
@@ -96,13 +96,13 @@ BEGIN
   ON CONFLICT DO NOTHING;
 
   INSERT INTO public.merchants (owner_user_id, business_name, phone)
-  VALUES (v_owner, 'Refund Test Merchant (090)', '9300000032')
+  VALUES (v_owner, 'Refund Test Merchant (093)', '9300000032')
   RETURNING id INTO v_merchant;
 
   INSERT INTO public.stores
     (merchant_id, service_zone_id, name, slug, address_line1, pincode, lat, lng, phone)
   VALUES
-    (v_merchant, v_zone, 'Refund Test Store (090)', 'refund-test-store-090',
+    (v_merchant, v_zone, 'Refund Test Store (093)', 'refund-test-store-093',
      'test adda', '341505', 27.01, 74.72, '9300000032')
   RETURNING id INTO v_store;
 
@@ -112,9 +112,9 @@ BEGIN
     delivery_address_snapshot, fulfillment_type, payment_method,
     subtotal_paise, total_paise, idempotency_key, status
   ) VALUES (
-    'REFUND-090-A', v_cust, v_store, v_zone,
+    'REFUND-093-A', v_cust, v_store, v_zone,
     jsonb_build_object('label', 'test', 'line1', 'test ghar'),
-    'merchant', 'razorpay', 5000, 5000, 'refund-090-a', 'placed'
+    'merchant', 'razorpay', 5000, 5000, 'refund-093-a', 'placed'
   )
   RETURNING id INTO v_order_a;
 
@@ -122,7 +122,7 @@ BEGIN
     order_id, customer_id, idempotency_key, provider,
     razorpay_order_id, razorpay_payment_id, amount_paise, status
   ) VALUES (
-    v_order_a, v_cust, 'refund-090-a-pay', 'razorpay',
+    v_order_a, v_cust, 'refund-093-a-pay', 'razorpay',
     'order_TEST090A', 'pay_TEST090A', 5000, 'captured'
   )
   RETURNING id INTO v_pay_a;
@@ -133,9 +133,9 @@ BEGIN
     delivery_address_snapshot, fulfillment_type, payment_method,
     subtotal_paise, total_paise, idempotency_key, status, delivered_at
   ) VALUES (
-    'REFUND-090-B', v_cust, v_store, v_zone,
+    'REFUND-093-B', v_cust, v_store, v_zone,
     jsonb_build_object('label', 'test', 'line1', 'test ghar b'),
-    'merchant', 'razorpay', 5000, 5000, 'refund-090-b', 'delivered', now()
+    'merchant', 'razorpay', 5000, 5000, 'refund-093-b', 'delivered', now()
   )
   RETURNING id INTO v_order_b;
 
@@ -143,7 +143,7 @@ BEGIN
     order_id, customer_id, idempotency_key, provider,
     razorpay_order_id, razorpay_payment_id, amount_paise, status
   ) VALUES (
-    v_order_b, v_cust, 'refund-090-b-pay', 'razorpay',
+    v_order_b, v_cust, 'refund-093-b-pay', 'razorpay',
     'order_TEST090B', 'pay_TEST090B', 5000, 'captured'
   )
   RETURNING id INTO v_pay_b;
@@ -348,9 +348,9 @@ BEGIN
     delivery_address_snapshot, fulfillment_type, payment_method,
     subtotal_paise, total_paise, idempotency_key, status, delivered_at
   ) VALUES (
-    'REFUND-090-C', v_cust, v_store, v_zone,
+    'REFUND-093-C', v_cust, v_store, v_zone,
     jsonb_build_object('label', 'test', 'line1', 'test ghar c'),
-    'merchant', 'cod', 2000, 2000, 'refund-090-c', 'delivered', now()
+    'merchant', 'cod', 2000, 2000, 'refund-093-c', 'delivered', now()
   )
   RETURNING id INTO v_order_c;
 

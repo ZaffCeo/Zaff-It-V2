@@ -1,27 +1,17 @@
 import React, { useCallback } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import {
-  BRAND_COLORS,
-  RADII,
-  SPACING,
-  SURFACE_CREAM,
-  TYPOGRAPHY,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { EmptyState, ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import type { CustomerStackParamList } from '@/navigation/types';
+import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
 type NotificationRow = {
   id: string;
@@ -53,8 +43,7 @@ function relativeTime(iso: string): string {
 }
 
 export const NotificationCenterScreen: React.FC = () => {
-  const navigation =
-    useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+  const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
   const setUnreadCount = useAppStore((s) => s.setUnreadNotificationCount);
 
@@ -69,7 +58,7 @@ export const NotificationCenterScreen: React.FC = () => {
     initial: [],
     load: useCallback(async () => {
       if (!isSupabaseConfigured()) {
-        throw new Error('Backend unavailable. Please check your internet connection.');
+        throw new Error(OFFLINE_MESSAGE);
       }
       // throwOnError: a PostgREST failure becomes a rejected promise carrying
       // the server's own message ("permission denied for table notifications"),
@@ -109,10 +98,7 @@ export const NotificationCenterScreen: React.FC = () => {
     const next = rows.map((r) => ({ ...r, read_at: r.read_at ?? nowIso }));
     setRows(next);
     syncUnread(next);
-    await supabase
-      .from('notifications')
-      .update({ read_at: nowIso })
-      .is('read_at', null);
+    await supabase.from('notifications').update({ read_at: nowIso }).is('read_at', null);
   };
 
   const unread = rows.filter((r) => r.read_at === null).length;
@@ -128,9 +114,7 @@ export const NotificationCenterScreen: React.FC = () => {
         >
           <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
         </Pressable>
-        <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
-          Notifications
-        </Text>
+        <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>Notifications</Text>
         {unread > 0 && (
           <Pressable
             onPress={markAllRead}
@@ -146,7 +130,12 @@ export const NotificationCenterScreen: React.FC = () => {
       </View>
 
       {errorMsg ? (
-        <ErrorRetryBanner message={errorMsg} retryLabel="Retry" onRetry={() => void notifications.reload()} mode="light" />
+        <ErrorRetryBanner
+          message={errorMsg}
+          retryLabel="Retry"
+          onRetry={() => void notifications.reload()}
+          mode="light"
+        />
       ) : null}
 
       <ScrollView contentContainerStyle={styles.listWrap} showsVerticalScrollIndicator={false}>
@@ -199,7 +188,10 @@ export const NotificationCenterScreen: React.FC = () => {
                     </Text>
                   </View>
                   {row.body ? (
-                    <Text numberOfLines={2} style={[styles.itemBodyText, { color: surface.textSecondary }]}>
+                    <Text
+                      numberOfLines={2}
+                      style={[styles.itemBodyText, { color: surface.textSecondary }]}
+                    >
                       {row.body}
                     </Text>
                   ) : null}
@@ -245,7 +237,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   itemBody: { flex: 1, gap: 3 },
-  itemTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: SPACING.sm },
+  itemTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
   itemTitle: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '700', flexShrink: 1 },
   itemTime: { fontSize: TYPOGRAPHY.captionMin.fontSize },
   itemBodyText: { fontSize: TYPOGRAPHY.bodySm.fontSize, lineHeight: 17 },

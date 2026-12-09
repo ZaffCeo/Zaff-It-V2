@@ -63,9 +63,27 @@ const WORDMARK_H = 163;
 const SLICES = [
   { key: 'z', x: 0, w: 121, delay: 0, source: require('../../assets/wordmark/wordmark-z.webp') },
   { key: 'a', x: 128, w: 120, delay: 0, source: require('../../assets/wordmark/wordmark-a.webp') },
-  { key: 'ff', x: 263, w: 157, delay: 70, source: require('../../assets/wordmark/wordmark-ff.webp') },
-  { key: 'dash', x: 422, w: 63, delay: 150, source: require('../../assets/wordmark/wordmark-dash.webp') },
-  { key: 'it', x: 506, w: 123, delay: 230, source: require('../../assets/wordmark/wordmark-it.webp') },
+  {
+    key: 'ff',
+    x: 263,
+    w: 157,
+    delay: 70,
+    source: require('../../assets/wordmark/wordmark-ff.webp'),
+  },
+  {
+    key: 'dash',
+    x: 422,
+    w: 63,
+    delay: 150,
+    source: require('../../assets/wordmark/wordmark-dash.webp'),
+  },
+  {
+    key: 'it',
+    x: 506,
+    w: 123,
+    delay: 230,
+    source: require('../../assets/wordmark/wordmark-it.webp'),
+  },
 ] as const;
 
 /** Total width of the run, in the same units as `x` above. */

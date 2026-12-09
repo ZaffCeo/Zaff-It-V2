@@ -62,5 +62,7 @@ export function paiseToRupeeInput(paise: number): string {
   const whole = Math.floor(abs / 100);
   const remainder = abs % 100;
   const sign = truncated < 0 ? '-' : '';
-  return remainder === 0 ? `${sign}${whole}` : `${sign}${whole}.${String(remainder).padStart(2, '0')}`;
+  return remainder === 0
+    ? `${sign}${whole}`
+    : `${sign}${whole}.${String(remainder).padStart(2, '0')}`;
 }

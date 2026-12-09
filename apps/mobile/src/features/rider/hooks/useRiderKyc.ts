@@ -34,6 +34,7 @@ import { useCallback } from 'react';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { useScreenLoad } from '@/shared/hooks/useScreenLoad';
 import type { DocVerifyStatus, RiderKycProfile } from '@/features/rider/kyc-types';
+import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
 type VerificationRow = {
   id: string;
@@ -110,7 +111,7 @@ export function useRiderKyc(): RiderKycFeed {
     initial: EMPTY_PROFILE,
     load: useCallback(async () => {
       if (!isSupabaseConfigured()) {
-        throw new Error('KYC needs the Zaff-It backend. Check your connection.');
+        throw new Error(OFFLINE_MESSAGE);
       }
       const { data: sess } = await supabase.auth.getSession();
       const uid = sess.session?.user.id ?? null;
@@ -159,7 +160,10 @@ export function useRiderKyc(): RiderKycFeed {
     }, []),
   });
 
-  const captureSelfie = useCallback(async (): Promise<{ verified: boolean; timestamp: string } | null> => {
+  const captureSelfie = useCallback(async (): Promise<{
+    verified: boolean;
+    timestamp: string;
+  } | null> => {
     // No camera pipeline and no R2 bucket yet — see the header. Reporting a
     // false verification would open the cash-carrying gate the screen enforces.
     return { verified: false, timestamp: new Date().toISOString() };

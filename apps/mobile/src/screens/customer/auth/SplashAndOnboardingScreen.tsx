@@ -1,11 +1,6 @@
-import React, { useEffect, useRef } from 'react';
-import {
-  Animated,
-  Image,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import React, { useEffect } from 'react';
+import { Animated, Image, Pressable, StyleSheet, View } from 'react-native';
+import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -21,12 +16,7 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
-import {
-  getTranslation,
-  LANGUAGE_LABELS,
-  LANGUAGE_ORDER,
-  type AppLanguage,
-} from '@/i18n';
+import { getTranslation, LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n';
 import { PrimaryButton } from '@/components/StateViews';
 import { SocialFollowRow } from '@/components/SocialFollowRow';
 
@@ -44,9 +34,9 @@ export const SplashAndOnboardingScreen: React.FC = () => {
   const completeOnboarding = useAppStore((s) => s.completeOnboarding);
   const t = getTranslation(language);
 
-  const heroOpacity = useRef(new Animated.Value(0)).current;
-  const heroScale = useRef(new Animated.Value(1.04)).current;
-  const contentOpacity = useRef(new Animated.Value(0)).current;
+  const heroOpacity = useAnimatedValue(0);
+  const heroScale = useAnimatedValue(1.04);
+  const contentOpacity = useAnimatedValue(0);
 
   useEffect(() => {
     Animated.parallel([
@@ -76,10 +66,7 @@ export const SplashAndOnboardingScreen: React.FC = () => {
       <StatusBar style="light" />
       {/* Cinematic hero: logo, wordmark & rider rendered in the artwork */}
       <Animated.View
-        style={[
-          styles.heroWrap,
-          { opacity: heroOpacity, transform: [{ scale: heroScale }] },
-        ]}
+        style={[styles.heroWrap, { opacity: heroOpacity, transform: [{ scale: heroScale }] }]}
       >
         <Image
           source={require('../../../../assets/splash-rider-hero.jpg')}
@@ -94,20 +81,14 @@ export const SplashAndOnboardingScreen: React.FC = () => {
       </Animated.View>
 
       <SafeAreaView style={styles.bottomSheet} edges={['bottom', 'left', 'right']}>
-        <Animated.View
-          style={[styles.bottomContent, { opacity: contentOpacity }]}
-        >
+        <Animated.View style={[styles.bottomContent, { opacity: contentOpacity }]}>
           <View style={styles.trustRow}>
             <View style={styles.trustPill}>
               <Ionicons name="flash" size={13} color={BRAND_COLORS.goldenYellow} />
               <Text style={styles.trustText}>{t.dynamicEtaBadge}</Text>
             </View>
             <View style={styles.trustPill}>
-              <Ionicons
-                name="shield-checkmark"
-                size={13}
-                color={BRAND_COLORS.goldenYellow}
-              />
+              <Ionicons name="shield-checkmark" size={13} color={BRAND_COLORS.goldenYellow} />
               <Text style={styles.trustText}>{t.trustSecure}</Text>
             </View>
             <View style={styles.trustPill}>
@@ -132,12 +113,8 @@ export const SplashAndOnboardingScreen: React.FC = () => {
                   style={({ pressed }) => [
                     styles.langChip,
                     {
-                      backgroundColor: active
-                        ? BRAND_COLORS.goldenYellow
-                        : SURFACE_DARK.surface2,
-                      borderColor: active
-                        ? BRAND_COLORS.goldenYellow
-                        : SURFACE_DARK.borderStrong,
+                      backgroundColor: active ? BRAND_COLORS.goldenYellow : SURFACE_DARK.surface2,
+                      borderColor: active ? BRAND_COLORS.goldenYellow : SURFACE_DARK.borderStrong,
                       opacity: pressed ? 0.85 : 1,
                     },
                   ]}
@@ -146,9 +123,7 @@ export const SplashAndOnboardingScreen: React.FC = () => {
                     style={[
                       styles.langChipText,
                       {
-                        color: active
-                          ? BRAND_COLORS.charcoalBlack
-                          : SURFACE_DARK.textPrimary,
+                        color: active ? BRAND_COLORS.charcoalBlack : SURFACE_DARK.textPrimary,
                       },
                     ]}
                   >
@@ -177,9 +152,7 @@ export const SplashAndOnboardingScreen: React.FC = () => {
           */}
           <SocialFollowRow variant="footer" mode="dark" />
 
-          <Text style={styles.footerText}>
-            Makrana Pilot · ZaffMind Technology
-          </Text>
+          <Text style={styles.footerText}>Makrana Pilot · ZaffmIND Technology</Text>
         </Animated.View>
       </SafeAreaView>
     </View>

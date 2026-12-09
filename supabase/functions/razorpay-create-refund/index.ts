@@ -19,7 +19,7 @@
  *   * `AdminApprovalsScreen` — POST `{ return_id }`, expects
  *     `{ ok, deduplicated?, razorpay_refund_id? }`.
  *
- * ── SINCE 090: THE CANCELLATION EXECUTOR ────────────────────────────────────
+ * ── SINCE 093: THE CANCELLATION EXECUTOR ────────────────────────────────────
  * `POST { order_id }` executes the refund for a prepaid order that the customer
  * cancelled. `cancel_order_and_release_stock` writes the claim (`ord_<order>`)
  * in the same transaction as the cancellation, so this endpoint only has to run
@@ -97,7 +97,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   /*
    * Two entry points, one executor:
    *   { return_id } — an approved prepaid return. Behaviour unchanged.
-   *   { order_id }  — 090: a prepaid order the customer cancelled. The
+   *   { order_id }  — 093: a prepaid order the customer cancelled. The
    *                   cancellation already wrote the claim row (key
    *                   'ord_<order_id>'), so this call executes it. Because the
    *                   claim exists before this request, a claim left `pending`
@@ -363,7 +363,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   /* ----------------------------------------------------------- record ------ */
   /*
-   * 090: `complete_refund` is the one completion path, shared with the webhook.
+   * 093: `complete_refund` is the one completion path, shared with the webhook.
    * It marks the refund processed, the payment refunded, the order refunded,
    * closes a 'ret_<uuid>' return, and writes the seller's `refund_debit` in the
    * same transaction. Doing that here with four PostgREST calls could stop half

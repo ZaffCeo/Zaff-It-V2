@@ -45,12 +45,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import {
-  BRAND_COLORS,
-  SEMANTIC_RAMPS,
-  SPACING,
-  SURFACE_CREAM,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SEMANTIC_RAMPS, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
@@ -68,10 +63,7 @@ import {
   TIER_ACCENTS,
   type TierAccent,
 } from '@/features/catalogue/components/CategoryGrid';
-import {
-  DELIVERY_TIER_META,
-  NOT_LIVE_TILE_IDS,
-} from '@/features/catalogue/categoryMeta';
+import { DELIVERY_TIER_META, NOT_LIVE_TILE_IDS } from '@/features/catalogue/categoryMeta';
 import { styles } from './shopByCategoryStyles';
 
 type Nav = NativeStackNavigationProp<CustomerStackParamList>;
@@ -309,13 +301,13 @@ export const ShopByCategoryScreen: React.FC = () => {
 
         {DELIVERY_TIERS.map((tier) => (
           <TierSection
-              key={tier.id}
-              tier={tier}
-              surface={surface}
-              accent={TIER_ACCENTS[tier.id]}
-              panel={TIER_PANELS[tier.id]}
-              t={t}
-              onPress={handleSelectCategory}
+            key={tier.id}
+            tier={tier}
+            surface={surface}
+            accent={TIER_ACCENTS[tier.id]}
+            panel={TIER_PANELS[tier.id]}
+            t={t}
+            onPress={handleSelectCategory}
             onLayout={(e) => {
               tierOffsets.current[tier.id] = e.nativeEvent.layout.y;
             }}
@@ -333,7 +325,9 @@ export const ShopByCategoryScreen: React.FC = () => {
             pressed && { opacity: 0.85 },
           ]}
         >
-          <View style={[styles.requestBannerIcon, { backgroundColor: BRAND_COLORS.goldenYellowGlow }]}>
+          <View
+            style={[styles.requestBannerIcon, { backgroundColor: BRAND_COLORS.goldenYellowGlow }]}
+          >
             <Ionicons name="flash" size={18} color={BRAND_COLORS.goldenYellow} />
           </View>
           <View style={{ flex: 1 }}>

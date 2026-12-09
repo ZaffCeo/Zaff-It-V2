@@ -5,12 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import {
-  BRAND_COLORS,
-  SPACING,
-  STATUS_COLORS,
-  SURFACE_CREAM,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SPACING, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
 import { ComingSoonCard } from '@/components/Chrome';
 import ReorderRail from '@/components/ReorderRail';
@@ -89,7 +84,7 @@ function HeaderBrand() {
   return (
     <View style={styles.brandGroup}>
       <Image
-        source={require('../../../../assets/zaff-logo-mark.png')}
+        source={require('../../../../assets/zaff-logo-mark.webp')}
         style={styles.brandLogo}
         resizeMode="contain"
         accessibilityLabel="Zaff-It logo"
@@ -106,7 +101,7 @@ function HeaderBrand() {
  *
  * Extracted verbatim from CustomerHomeScreen; it stays a pure pass-through of
  * the screen's state so rendering is byte-identical.
- */export function HomeHeader({
+ */ export function HomeHeader({
   navigation,
   t,
   surface,
@@ -138,146 +133,142 @@ function HeaderBrand() {
 }: Props) {
   return (
     <View style={styles.headerSections}>
-            {/* Top Header: Infinity-Z Logo + ZAFF-IT + Notification Bell + Golden Profile Avatar */}
-            <View style={styles.topHeader}>
-              <HeaderBrand />
+      {/* Top Header: Infinity-Z Logo + ZAFF-IT + Notification Bell + Golden Profile Avatar */}
+      <View style={styles.topHeader}>
+        <HeaderBrand />
 
-              <View style={styles.headerActions}>
-                {/* W29 founder: header coin = naya premium Zaff Coin mark, profile
+        <View style={styles.headerActions}>
+          {/* W29 founder: header coin = naya premium Zaff Coin mark, profile
                     avatar ke barabar 44dp, quantity nahi. Tap -> Wallet. */}
-                <Pressable
-                  onPress={() => navigation.navigate('Wallet')}
-                  accessibilityRole="button"
-                  accessibilityLabel="Z-Coins Wallet"
-                  style={styles.coinChip}
-                >
-                  <Image
-                    source={require('../../../../assets/zaffcoin-v2.png')}
-                    style={styles.coinMark}
-                    resizeMode="contain"
-                    accessibilityLabel="Zaff Coin"
-                  />
-                </Pressable>
-                          <Pressable
-                  onPress={() => navigation.navigate('AccountTab')}
-                  accessibilityRole="button"
-                  accessibilityLabel="Account Profile"
-                  style={styles.avatarBtn}
-                >
-                  <Ionicons
-                    name="person"
-                    size={20}
-                    color={BRAND_COLORS.charcoalBlack}
-                  />
-                </Pressable>
-              </View>
-            </View>
-
-            {/* Location Pill — real selected address, tap → Address Book */}
-            <Pressable
-              onPress={() => navigation.navigate('AddressBook')}
-              accessibilityRole="button"
-              accessibilityLabel="Delivery location — change address"
-              style={[
-                styles.locationPill,
-                {
-                  backgroundColor: zone.serviceable
-                    ? surface.surface2
-                    : STATUS_COLORS.warningBgLight,
-                },
-              ]}
-            >
-              <Ionicons
-                name={zone.serviceable ? 'location' : 'warning-outline'}
-                size={18}
-                color={BRAND_COLORS.goldenYellowPressed}
-              />
-              <View style={styles.locationTextWrap}>
-                <Text style={[styles.locationSub, { color: surface.textMuted }]}>
-                  {zone.serviceable ? t.deliveringTo : t.outsideServiceArea}
-                </Text>
-                <Text
-                  style={[styles.locationMain, { color: surface.textPrimary }]}
-                  numberOfLines={1}
-                >
-                  {selectedAddressLabel || `Home • ${zone.city}`}
-                </Text>
-              </View>
-              <View style={[styles.etaPill, { backgroundColor: BRAND_COLORS.goldSoft }]}>
-                <Ionicons name="flash" size={13} color={BRAND_COLORS.goldInkDeep} />
-                <Text style={styles.etaPillText}>25-30 MIN</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={surface.textSecondary} />
-            </Pressable>
-
-                  {/* ✦ Founder search design (Wave 16) — suggestions synon-p aware, Parchi
-                scan button live: photo-OCR modal. Parchi strip retired. */}
-            <SearchBar
-              searchItems={searchBarItems}
-              onSearch={(query) => navigation.navigate('UniversalSearch', { initialQuery: query })}
-              onSelectItem={(item) => {
-                if (item.type === 'product') {
-                  const found = products.find((p) => p.product_id === item.id);
-                  if (found) {
-                    navigation.navigate('ProductDetail', { product: found });
-                    return;
-                  }
-                }
-                if (item.type === 'category') {
-                  setSearchQuery('');
-                  setSelectedCategory(item.id);
-                  setHomeToast(`${item.title} catalogue is shown below`);
-                  return;
-                }
-                // Shop: real backend ids are UUIDs -> scope results to that store
-                // (p_store_id; no text query — a store NAME matches no products).
-                // Fallback/demo ids (str_*) would fail the UUID-typed RPC, so they
-                // keep the plain title search.
-                if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.id)) {
-                  navigation.navigate('UniversalSearch', { initialStoreId: item.id });
-                  return;
-                }
-                navigation.navigate('UniversalSearch', { initialQuery: item.title });
-              }}
-              onVoicePress={() =>
-                startVoice(
-                  (t) => navigation.navigate('UniversalSearch', { initialQuery: t }),
-                  (m) => setHomeToast(m),
-                )
-              }
-              onParchiPress={() => {
-                setParchiTab('photo');
-                setParchiOpen(true);
-              }}
-              onZaffyPress={() => openZaffyWithPrompt('')}
+          <Pressable
+            onPress={() => navigation.navigate('Wallet')}
+            accessibilityRole="button"
+            accessibilityLabel="Z-Coins Wallet"
+            style={styles.coinChip}
+          >
+            <Image
+              source={require('../../../../assets/zaffcoin-v2.png')}
+              style={styles.coinMark}
+              resizeMode="contain"
+              accessibilityLabel="Zaff Coin"
             />
+          </Pressable>
+          <Pressable
+            onPress={() => navigation.navigate('AccountTab')}
+            accessibilityRole="button"
+            accessibilityLabel="Account Profile"
+            style={styles.avatarBtn}
+          >
+            <Ionicons name="person" size={20} color={BRAND_COLORS.charcoalBlack} />
+          </Pressable>
+        </View>
+      </View>
 
-            {/* Active text filter chip — searchbar removed, but store/sponsored taps
+      {/* Location Pill — real selected address, tap → Address Book */}
+      <Pressable
+        onPress={() => navigation.navigate('AddressBook')}
+        accessibilityRole="button"
+        accessibilityLabel="Delivery location — change address"
+        style={[
+          styles.locationPill,
+          {
+            backgroundColor: zone.serviceable ? surface.surface2 : STATUS_COLORS.warningBgLight,
+          },
+        ]}
+      >
+        <Ionicons
+          name={zone.serviceable ? 'location' : 'warning-outline'}
+          size={18}
+          color={BRAND_COLORS.goldenYellowPressed}
+        />
+        <View style={styles.locationTextWrap}>
+          <Text style={[styles.locationSub, { color: surface.textMuted }]}>
+            {zone.serviceable ? t.deliveringTo : t.outsideServiceArea}
+          </Text>
+          <Text style={[styles.locationMain, { color: surface.textPrimary }]} numberOfLines={1}>
+            {selectedAddressLabel || `Home • ${zone.city}`}
+          </Text>
+        </View>
+        <View style={[styles.etaPill, { backgroundColor: BRAND_COLORS.goldSoft }]}>
+          <Ionicons name="flash" size={13} color={BRAND_COLORS.goldInkDeep} />
+          <Text style={styles.etaPillText}>25-30 MIN</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={surface.textSecondary} />
+      </Pressable>
+
+      {/* ✦ Founder search design (Wave 16) — suggestions synon-p aware, Parchi
+                scan button live: photo-OCR modal. Parchi strip retired. */}
+      <SearchBar
+        searchItems={searchBarItems}
+        onSearch={(query) => navigation.navigate('UniversalSearch', { initialQuery: query })}
+        onSelectItem={(item) => {
+          if (item.type === 'product') {
+            const found = products.find((p) => p.product_id === item.id);
+            if (found) {
+              navigation.navigate('ProductDetail', { product: found });
+              return;
+            }
+          }
+          if (item.type === 'category') {
+            setSearchQuery('');
+            setSelectedCategory(item.id);
+            setHomeToast(`${item.title} catalogue is shown below`);
+            return;
+          }
+          // Shop: real backend ids are UUIDs -> scope results to that store
+          // (p_store_id; no text query — a store NAME matches no products).
+          // Fallback/demo ids (str_*) would fail the UUID-typed RPC, so they
+          // keep the plain title search.
+          if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.id)) {
+            navigation.navigate('UniversalSearch', { initialStoreId: item.id });
+            return;
+          }
+          navigation.navigate('UniversalSearch', { initialQuery: item.title });
+        }}
+        onVoicePress={() =>
+          startVoice(
+            (t) => navigation.navigate('UniversalSearch', { initialQuery: t }),
+            (m) => setHomeToast(m),
+          )
+        }
+        onParchiPress={() => {
+          setParchiTab('photo');
+          setParchiOpen(true);
+        }}
+        onZaffyPress={() => openZaffyWithPrompt('')}
+      />
+
+      {/* Active text filter chip — searchbar removed, but store/sponsored taps
                 still set a hidden catalogue filter; isko clear karna zaroori hai. */}
-            {searchQuery.trim().length > 0 ? (
-              <View style={styles.activeFilterRow}>
-                <View style={[styles.activeFilterChip, { backgroundColor: surface.surface2, borderColor: surface.border }]}>
-                  <Ionicons name="funnel" size={12} color={BRAND_COLORS.goldenYellowPressed} />
-                  <Text
-                    style={[styles.activeFilterText, { color: surface.textPrimary }]}
-                    numberOfLines={1}
-                  >
-                    {searchQuery.trim()}
-                  </Text>
-                  <Pressable
-                    onPress={() => setSearchQuery('')}
-                    accessibilityRole="button"
-                    accessibilityLabel="Clear catalogue filter"
-                    style={styles.activeFilterClear}
-                    hitSlop={8}
-                  >
-                    <Ionicons name="close-circle" size={16} color={surface.textSecondary} />
-                  </Pressable>
-                </View>
-              </View>
-            ) : null}
+      {searchQuery.trim().length > 0 ? (
+        <View style={styles.activeFilterRow}>
+          <View
+            style={[
+              styles.activeFilterChip,
+              { backgroundColor: surface.surface2, borderColor: surface.border },
+            ]}
+          >
+            <Ionicons name="funnel" size={12} color={BRAND_COLORS.goldenYellowPressed} />
+            <Text
+              style={[styles.activeFilterText, { color: surface.textPrimary }]}
+              numberOfLines={1}
+            >
+              {searchQuery.trim()}
+            </Text>
+            <Pressable
+              onPress={() => setSearchQuery('')}
+              accessibilityRole="button"
+              accessibilityLabel="Clear catalogue filter"
+              style={styles.activeFilterClear}
+              hitSlop={8}
+            >
+              <Ionicons name="close-circle" size={16} color={surface.textSecondary} />
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
 
-            {/*
+      {/*
               Welcome offers — where the ZAFFFIRST hero banner used to sit.
 
               That banner was a single 190dp gold block that carried one offer
@@ -291,374 +282,359 @@ function HeaderBrand() {
               screen is "what do I get", so it comes before Ask Zaffy and before the
               promo carousel — not after them.
             */}
-            {showWelcomeOffers ? (
-              <View style={styles.welcomeOffersWrap}>
-                <WelcomeOffersSlider
-                  selectedCode={selectedWelcomeCode}
-                  onSelect={(_id, code) => handleWelcomeSelect(code)}
-                  subtotalPaise={totals.subtotalPaise}
-                />
-              </View>
-            ) : null}
+      {showWelcomeOffers ? (
+        <View style={styles.welcomeOffersWrap}>
+          <WelcomeOffersSlider
+            selectedCode={selectedWelcomeCode}
+            onSelect={(_id, code) => handleWelcomeSelect(code)}
+            subtotalPaise={totals.subtotalPaise}
+          />
+        </View>
+      ) : null}
 
-            {/* Shop By Category — Stitch 2x3 grid */}
-            <View style={styles.sectionHeaderRow}>
-              <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-                {t.homeShopByCategory}
-              </Text>
-              <Pressable
-                onPress={() => navigation.navigate('ShopByCategory')}
-                accessibilityRole="button"
-                style={styles.seeAllBtn}
-              >
-                <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>
-                  {t.homeExploreAll}
-                </Text>
-                <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
-              </Pressable>
-            </View>
+      {/* Shop By Category — Stitch 2x3 grid */}
+      <View style={styles.sectionHeaderRow}>
+        <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
+          {t.homeShopByCategory}
+        </Text>
+        <Pressable
+          onPress={() => navigation.navigate('ShopByCategory')}
+          accessibilityRole="button"
+          style={styles.seeAllBtn}
+        >
+          <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>
+            {t.homeExploreAll}
+          </Text>
+          <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
+        </Pressable>
+      </View>
 
-            {/*
-              * One grid, shared with the ShopByCategory screen (see
-              * features/catalogue/components/CategoryGrid). Compact density:
-              * artwork + one line, because Home already has a heading and an
-              * "Explore all". Tapping still filters this feed in place, which is
-              * what the old tiles did — the redesign must not cost a behaviour.
-              */}
-            <CategoryGrid
-              tiles={HOME_TILES}
-              density="compact"
-              t={t}
-              /*
-               * No Request-It card here. Home already has a dedicated Request-It
-               * door further down (the concierge card), and the tile would make
-               * the grid nine cards — two clean rows become two rows and a
-               * straggler. The screen keeps its tile because there it *is* the only
-               * door.
-               */
-              onSelectTile={(tile) => {
-                setSearchQuery('');
-                const catId = tile.catalogueCategories[0];
-                setSelectedCategory(
-                  catId && selectedCategory !== catId ? catId : 'All',
-                );
-              }}
-            />
+      {/*
+       * One grid, shared with the ShopByCategory screen (see
+       * features/catalogue/components/CategoryGrid). Compact density:
+       * artwork + one line, because Home already has a heading and an
+       * "Explore all". Tapping still filters this feed in place, which is
+       * what the old tiles did — the redesign must not cost a behaviour.
+       */}
+      <CategoryGrid
+        tiles={HOME_TILES}
+        density="compact"
+        t={t}
+        /*
+         * No Request-It card here. Home already has a dedicated Request-It
+         * door further down (the concierge card), and the tile would make
+         * the grid nine cards — two clean rows become two rows and a
+         * straggler. The screen keeps its tile because there it *is* the only
+         * door.
+         */
+        onSelectTile={(tile) => {
+          setSearchQuery('');
+          const catId = tile.catalogueCategories[0];
+          setSelectedCategory(catId && selectedCategory !== catId ? catId : 'All');
+        }}
+      />
 
-            {/* W33 Phase 1: Your Usuals — repeat purchase rail (Blinkit "Your
+      {/* W33 Phase 1: Your Usuals — repeat purchase rail (Blinkit "Your
                 usuals" pattern, sirf real order history se). */}
-            {regularProducts.length > 0
-              ? renderThemedRow(
-                  t.homeUsualsTitle,
-                  'repeat',
-                  regularProducts,
-                  t.homeUsualsBadge,
-                )
-              : null}
+      {regularProducts.length > 0
+        ? renderThemedRow(t.homeUsualsTitle, 'repeat', regularProducts, t.homeUsualsBadge)
+        : null}
 
-            {/* Zaff Fresh — hamara apna fruits godown (own supply) */}
-            <View style={styles.zaffFreshWrap}>
-              <LinearGradient
-                colors={['#0E7A38', '#16A34A', '#4ADE80']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.zaffFreshGradient}
-              >
-                <View style={styles.zaffFreshLeft}>
-                  <View style={styles.zaffFreshBadge}>
-                    <Ionicons name="leaf" size={10} color="#0E2A16" />
-                    <Text style={styles.zaffFreshBadgeText}>ZAFF FRESH · OWN SUPPLY</Text>
-                  </View>
-                  <Text style={styles.zaffFreshTitle}>Our own fruits godown</Text>
-                  <Text style={styles.zaffFreshSub} numberOfLines={2}>
-                    {t.homeFreshGodownBody}
-                  </Text>
-                  <Pressable
-                    onPress={() => {
-                      setSelectedCategory('All');
-                      setSearchQuery('Zaff Fresh');
-                      setHomeToast(t.homeGodownCatalogueToast);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel="Shop Zaff Fresh fruits"
-                    style={({ pressed }) => [
-                      styles.zaffFreshCta,
-                      { opacity: pressed ? 0.9 : 1 },
-                    ]}
-                  >
-                    <Text style={styles.zaffFreshCtaText}>Shop fresh fruits</Text>
-                    <Ionicons name="arrow-forward" size={14} color="#0E2A16" />
-                  </Pressable>
-                </View>
-                <View style={styles.zaffFreshArt}>
-                  <Text style={styles.zaffFreshArtText}>🍎🍌🍊</Text>
-                </View>
-              </LinearGradient>
+      {/* Zaff Fresh — hamara apna fruits godown (own supply) */}
+      <View style={styles.zaffFreshWrap}>
+        <LinearGradient
+          colors={['#0E7A38', '#16A34A', '#4ADE80']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.zaffFreshGradient}
+        >
+          <View style={styles.zaffFreshLeft}>
+            <View style={styles.zaffFreshBadge}>
+              <Ionicons name="leaf" size={10} color="#0E2A16" />
+              <Text style={styles.zaffFreshBadgeText}>ZAFF FRESH · OWN SUPPLY</Text>
             </View>
+            <Text style={styles.zaffFreshTitle}>Our own fruits godown</Text>
+            <Text style={styles.zaffFreshSub} numberOfLines={2}>
+              {t.homeFreshGodownBody}
+            </Text>
+            <Pressable
+              onPress={() => {
+                setSelectedCategory('All');
+                setSearchQuery('Zaff Fresh');
+                setHomeToast(t.homeGodownCatalogueToast);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Shop Zaff Fresh fruits"
+              style={({ pressed }) => [styles.zaffFreshCta, { opacity: pressed ? 0.9 : 1 }]}
+            >
+              <Text style={styles.zaffFreshCtaText}>Shop fresh fruits</Text>
+              <Ionicons name="arrow-forward" size={14} color="#0E2A16" />
+            </Pressable>
+          </View>
+          <View style={styles.zaffFreshArt}>
+            <Text style={styles.zaffFreshArtText}>🍎🍌🍊</Text>
+          </View>
+        </LinearGradient>
+      </View>
 
-            {/* Zaff Fresh — godown direct row */}
-            {renderThemedRow(
-              t.homeZaffFreshTitle,
-              'leaf-outline',
-              products.filter((pr) =>
-                pr.store_name.toLowerCase().includes('zaff fresh'),
-              ),
-              t.homeDirectSupplyBadge,
-            )}
+      {/* Zaff Fresh — godown direct row */}
+      {renderThemedRow(
+        t.homeZaffFreshTitle,
+        'leaf-outline',
+        products.filter((pr) => pr.store_name.toLowerCase().includes('zaff fresh')),
+        t.homeDirectSupplyBadge,
+      )}
 
-            {/* Fresh from the mandi — fresh harvest row */}
-            {renderThemedRow(
-              t.homeMandiTitle,
-              'leaf-outline',
-              products.filter((pr) => {
-                const c = pr.category_name.toLowerCase();
-                return c.includes('fruit') || c.includes('vegg');
-              }).slice(0, 8),
-              t.homeDirectHarvestBadge,
-            )}
+      {/* Fresh from the mandi — fresh harvest row */}
+      {renderThemedRow(
+        t.homeMandiTitle,
+        'leaf-outline',
+        products
+          .filter((pr) => {
+            const c = pr.category_name.toLowerCase();
+            return c.includes('fruit') || c.includes('vegg');
+          })
+          .slice(0, 8),
+        t.homeDirectHarvestBadge,
+      )}
 
-            {/* Stores near you — real stores */}
-            <View style={styles.rowSection}>
-              {/* A plain block, not `sectionHeaderRow`: that row is `space-between`
+      {/* Stores near you — real stores */}
+      <View style={styles.rowSection}>
+        {/* A plain block, not `sectionHeaderRow`: that row is `space-between`
                   and existed only to hold the count on the opposite side. With the
                   count moved below, a single-child row pushes the count away. */}
-              <View style={styles.rowTitleWrap}>
-                <Ionicons name="storefront-outline" size={16} color={BRAND_COLORS.goldenYellowPressed} />
-                <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-                  {t.homeStoresNearYou}
-                </Text>
-              </View>
-              {/*
+        <View style={styles.rowTitleWrap}>
+          <Ionicons name="storefront-outline" size={16} color={BRAND_COLORS.goldenYellowPressed} />
+          <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
+            {t.homeStoresNearYou}
+          </Text>
+        </View>
+        {/*
                 Moved out of the title row: in Hindi the section title is far longer
                 than in English, and sharing a row with this line wrapped both of them
                 into each other. The count belongs under the heading it describes.
               */}
-              <Text style={[styles.storesCount, { color: surface.textMuted }]}>
-                {(nearbyStores.length === 1
-                  ? t.homeVerifiedPartnersOne
-                  : t.homeVerifiedPartnersMany
-                )
-                  .replace('{count}', String(nearbyStores.length))
-                  .replace('{city}', zone.city)}
-              </Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.rowScroll}
-              >
-                {nearbyStores.map((st) => (
-                  <Pressable
-                    key={st.id}
-                    onPress={() => {
-                      // Filter the product grid to this store's catalogue (real filter).
-                      setSelectedCategory('All');
-                      setSearchQuery(st.name);
-                      setHomeToast(`${st.name} catalogue is shown below`);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={st.name}
-                    style={[styles.storeCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}
-                  >
-                    <View style={styles.storeCardTop}>
-                      <View style={[styles.storeAvatar, { backgroundColor: BRAND_COLORS.goldenYellowGlow }]}>
-                        <Ionicons name="storefront" size={18} color={BRAND_COLORS.goldenYellowPressed} />
-                      </View>
-                      <View
-                        style={[
-                          styles.storeOpenChip,
-                          { backgroundColor: st.is_open ? 'rgba(22,163,74,0.14)' : 'rgba(220,38,38,0.14)' },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.storeOpenText,
-                            { color: st.is_open ? '#16A34A' : STATUS_COLORS.error },
-                          ]}
-                        >
-                          {st.is_open ? 'OPEN NOW' : 'CLOSED'}
-                        </Text>
-                      </View>
-                    </View>
-                    <Text style={[styles.storeName, { color: surface.textPrimary }]} numberOfLines={2}>
-                      {st.name}
-                    </Text>
-                    <Text style={[styles.storeAddr, { color: surface.textMuted }]} numberOfLines={1}>
-                      {st.address_line1}
-                    </Text>
-                    <View style={styles.storeMetaRow}>
-                      <Ionicons name="time-outline" size={12} color={surface.textMuted} />
-                      <Text style={[styles.storeMetaText, { color: surface.textMuted }]}>
-                        {st.prep_time_minutes} min prep · min {formatPaise(st.min_order_paise)}
-                      </Text>
-                    </View>
-                    <View style={styles.storeCta}>
-                      <Text style={styles.storeCtaText}>View catalogue</Text>
-                      <Ionicons name="arrow-forward" size={12} color={BRAND_COLORS.charcoalBlack} />
-                    </View>
-                  </Pressable>
-                ))}
-              </ScrollView>
-            </View>
-
-            {/* Daily Morning Essentials */}
-            {renderThemedRow(
-              t.homeEssentialsTitle,
-              'sunny-outline',
-              products.filter((pr) => pr.category_name.toLowerCase().includes('dairy')).slice(0, 8),
-              t.homeBefore7Badge,
-            )}
-
-            {/* Steal Deals Under ₹99 */}
-            {renderThemedRow(
-              t.homeStealDealsTitle,
-              'pricetag-outline',
-              products
-                .filter((pr) => pr.selling_price_paise <= 9900 && pr.available_to_sell > 0)
-                .slice(0, 8),
-              t.homeFastMovingBadge,
-            )}
-
-            {/* Makrana Marble & Bulk Concierge (Stitch dark card) */}
-            <View style={styles.conciergeCard}>
-              <LinearGradient
-                colors={['#121316', '#242018']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.conciergeGradient}
-              >
-                <View style={styles.conciergeBadge}>
-                  <Text style={styles.conciergeBadgeText}>◆ MAKRANA MARBLE & BULK CONCIERGE</Text>
+        <Text style={[styles.storesCount, { color: surface.textMuted }]}>
+          {(nearbyStores.length === 1 ? t.homeVerifiedPartnersOne : t.homeVerifiedPartnersMany)
+            .replace('{count}', String(nearbyStores.length))
+            .replace('{city}', zone.city)}
+        </Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.rowScroll}
+        >
+          {nearbyStores.map((st) => (
+            <Pressable
+              key={st.id}
+              onPress={() => {
+                // Filter the product grid to this store's catalogue (real filter).
+                setSelectedCategory('All');
+                setSearchQuery(st.name);
+                setHomeToast(`${st.name} catalogue is shown below`);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={st.name}
+              style={[
+                styles.storeCard,
+                { backgroundColor: surface.surface1, borderColor: surface.border },
+              ]}
+            >
+              <View style={styles.storeCardTop}>
+                <View
+                  style={[styles.storeAvatar, { backgroundColor: BRAND_COLORS.goldenYellowGlow }]}
+                >
+                  <Ionicons name="storefront" size={18} color={BRAND_COLORS.goldenYellowPressed} />
                 </View>
-                <Text style={styles.conciergeTitle}>
-                  {t.homeConciergeTitle}
-                </Text>
-                <Text style={styles.conciergeSub}>
-                  {t.homeBulkConciergeBody}
-                </Text>
-                <Pressable
-                  onPress={() => navigation.navigate('RequestIt')}
-                  accessibilityRole="button"
-                  accessibilityLabel={t.homeRequestProduct}
-                  style={({ pressed }) => [
-                    styles.conciergeCta,
-                    { opacity: pressed ? 0.9 : 1 },
+                <View
+                  style={[
+                    styles.storeOpenChip,
+                    {
+                      backgroundColor: st.is_open ? 'rgba(22,163,74,0.14)' : 'rgba(220,38,38,0.14)',
+                    },
                   ]}
                 >
-                  <Ionicons name="sparkles" size={15} color={BRAND_COLORS.charcoalBlack} />
-                  <Text style={styles.conciergeCtaText}>{t.homeRequestProduct}</Text>
-                </Pressable>
-              </LinearGradient>
-            </View>
-
-            {/* Golden Promo Carousel — offers stack (Stitch-faithful placement) */}
-            <View style={styles.promoBanner}>
-              <GradientBanner
-                slide={PROMO_SLIDES[promoIndex]}
-                index={promoIndex}
-                totalSlides={PROMO_SLIDES.length}
-                image={PROMO_SLIDES[promoIndex].image}
-                onPressCta={() => {
-                  const slide = PROMO_SLIDES[promoIndex];
-                  if (slide.openZaffy) openZaffyWithPrompt('What would you like to order?');
-                  else if (slide.action === 'request') navigation.navigate('RequestIt');
-                  else if (slide.action === 'stores') {
-                    setSelectedCategory('All');
-                    setHomeToast(t.homeStoresListedAbove);
-                  } else setSelectedCategory(slide.category);
-                }}
-              />
-              <View style={{ marginTop: SPACING.sm }}>
-                <AssuranceStrip
-                  mode="light"
-                  items={[
-                    { icon: 'shield-checkmark', label: '100% Original' },
-                    { icon: 'flash', label: '25-30 Min Drop' },
-                    { icon: 'trending-down', label: 'Mandi Pricing' },
-                    { icon: 'cash-outline', label: 'COD' },
-                  ]}
-                />
+                  <Text
+                    style={[
+                      styles.storeOpenText,
+                      { color: st.is_open ? '#16A34A' : STATUS_COLORS.error },
+                    ]}
+                  >
+                    {st.is_open ? 'OPEN NOW' : 'CLOSED'}
+                  </Text>
+                </View>
               </View>
-            </View>
+              <Text style={[styles.storeName, { color: surface.textPrimary }]} numberOfLines={2}>
+                {st.name}
+              </Text>
+              <Text style={[styles.storeAddr, { color: surface.textMuted }]} numberOfLines={1}>
+                {st.address_line1}
+              </Text>
+              <View style={styles.storeMetaRow}>
+                <Ionicons name="time-outline" size={12} color={surface.textMuted} />
+                <Text style={[styles.storeMetaText, { color: surface.textMuted }]}>
+                  {st.prep_time_minutes} min prep · min {formatPaise(st.min_order_paise)}
+                </Text>
+              </View>
+              <View style={styles.storeCta}>
+                <Text style={styles.storeCtaText}>View catalogue</Text>
+                <Ionicons name="arrow-forward" size={12} color={BRAND_COLORS.charcoalBlack} />
+              </View>
+            </Pressable>
+          ))}
+        </ScrollView>
+      </View>
 
-            <ReorderRail />
+      {/* Daily Morning Essentials */}
+      {renderThemedRow(
+        t.homeEssentialsTitle,
+        'sunny-outline',
+        products.filter((pr) => pr.category_name.toLowerCase().includes('dairy')).slice(0, 8),
+        t.homeBefore7Badge,
+      )}
 
-            {/*
+      {/* Steal Deals Under ₹99 */}
+      {renderThemedRow(
+        t.homeStealDealsTitle,
+        'pricetag-outline',
+        products
+          .filter((pr) => pr.selling_price_paise <= 9900 && pr.available_to_sell > 0)
+          .slice(0, 8),
+        t.homeFastMovingBadge,
+      )}
+
+      {/* Makrana Marble & Bulk Concierge (Stitch dark card) */}
+      <View style={styles.conciergeCard}>
+        <LinearGradient
+          colors={['#121316', '#242018']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.conciergeGradient}
+        >
+          <View style={styles.conciergeBadge}>
+            <Text style={styles.conciergeBadgeText}>◆ MAKRANA MARBLE & BULK CONCIERGE</Text>
+          </View>
+          <Text style={styles.conciergeTitle}>{t.homeConciergeTitle}</Text>
+          <Text style={styles.conciergeSub}>{t.homeBulkConciergeBody}</Text>
+          <Pressable
+            onPress={() => navigation.navigate('RequestIt')}
+            accessibilityRole="button"
+            accessibilityLabel={t.homeRequestProduct}
+            style={({ pressed }) => [styles.conciergeCta, { opacity: pressed ? 0.9 : 1 }]}
+          >
+            <Ionicons name="sparkles" size={15} color={BRAND_COLORS.charcoalBlack} />
+            <Text style={styles.conciergeCtaText}>{t.homeRequestProduct}</Text>
+          </Pressable>
+        </LinearGradient>
+      </View>
+
+      {/* Golden Promo Carousel — offers stack (Stitch-faithful placement) */}
+      <View style={styles.promoBanner}>
+        <GradientBanner
+          slide={PROMO_SLIDES[promoIndex]}
+          index={promoIndex}
+          totalSlides={PROMO_SLIDES.length}
+          image={PROMO_SLIDES[promoIndex].image}
+          onPressCta={() => {
+            const slide = PROMO_SLIDES[promoIndex];
+            if (slide.openZaffy) openZaffyWithPrompt('What would you like to order?');
+            else if (slide.action === 'request') navigation.navigate('RequestIt');
+            else if (slide.action === 'stores') {
+              setSelectedCategory('All');
+              setHomeToast(t.homeStoresListedAbove);
+            } else setSelectedCategory(slide.category);
+          }}
+        />
+        <View style={{ marginTop: SPACING.sm }}>
+          <AssuranceStrip
+            mode="light"
+            items={[
+              { icon: 'shield-checkmark', label: '100% Original' },
+              { icon: 'flash', label: '25-30 Min Drop' },
+              { icon: 'trending-down', label: 'Mandi Pricing' },
+              { icon: 'cash-outline', label: 'COD' },
+            ]}
+          />
+        </View>
+      </View>
+
+      <ReorderRail />
+
+      {/*
               More services. All three cards here are LIVE (Medicine, Laundry,
               Home Services) — the heading said "Coming soon" because the
               backend shipped after the heading did, and a live service
               advertised as unavailable looks dead on the first screen anyone
               sees. Each card also carries its own LIVE chip.
             */}
-            <View style={styles.sectionHeaderRow}>
-              <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-                {t.homeMoreServices}
-              </Text>
-            </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{
-                gap: SPACING.md,
-                paddingHorizontal: SPACING.screenPadding,
-                paddingBottom: SPACING.xs,
-              }}
-            >
-              <ComingSoonCard
-                mode="light"
-                icon="medkit-outline"
-                title={t.homeMedicineTitle}
-                subtitle="₹69 din · ₹99 raat (10PM–6AM)"
-                note={t.homeMedicineNote}
-                status="live"
-                onPress={() => navigation.navigate('Medicine')}
-              />
-              <ComingSoonCard
-                mode="light"
-                icon="shirt-outline"
-                title={t.homeLaundryTitle}
-                subtitle="₹40 jodi · ₹20 single · ₹10 press"
-                note="Wash + Press included · free pickup"
-                status="live"
-                onPress={() => navigation.navigate('Laundry')}
-              />
-              <ComingSoonCard
-                mode="light"
-                icon="build-outline"
-                title={t.homeServiceTitle}
-                subtitle={t.homeServiceSubtitle}
-                note={t.homeServiceNote}
-                status="live"
-                onPress={() => navigation.navigate('Services')}
-              />
-            </ScrollView>
+      <View style={styles.sectionHeaderRow}>
+        <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
+          {t.homeMoreServices}
+        </Text>
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{
+          gap: SPACING.md,
+          paddingHorizontal: SPACING.screenPadding,
+          paddingBottom: SPACING.xs,
+        }}
+      >
+        <ComingSoonCard
+          mode="light"
+          icon="medkit-outline"
+          title={t.homeMedicineTitle}
+          subtitle="₹69 din · ₹99 raat (10PM–6AM)"
+          note={t.homeMedicineNote}
+          status="live"
+          onPress={() => navigation.navigate('Medicine')}
+        />
+        <ComingSoonCard
+          mode="light"
+          icon="shirt-outline"
+          title={t.homeLaundryTitle}
+          subtitle="₹40 jodi · ₹20 single · ₹10 press"
+          note="Wash + Press included · free pickup"
+          status="live"
+          onPress={() => navigation.navigate('Laundry')}
+        />
+        <ComingSoonCard
+          mode="light"
+          icon="build-outline"
+          title={t.homeServiceTitle}
+          subtitle={t.homeServiceSubtitle}
+          note={t.homeServiceNote}
+          status="live"
+          onPress={() => navigation.navigate('Services')}
+        />
+      </ScrollView>
 
-            {/* Trending Right Now Section Header */}
-            <View style={styles.sectionHeaderRow}>
-              <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-                {t.homeTrendingNow}
-              </Text>
-              <Pressable
-                onPress={() => navigation.navigate('CategoryDeepDive', { category: undefined })}
-                accessibilityRole="button"
-                style={styles.seeAllBtn}
-              >
-                <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>
-                  {t.homeSeeAll}
-                </Text>
-                <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
-              </Pressable>
-            </View>
+      {/* Trending Right Now Section Header */}
+      <View style={styles.sectionHeaderRow}>
+        <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
+          {t.homeTrendingNow}
+        </Text>
+        <Pressable
+          onPress={() => navigation.navigate('CategoryDeepDive', { category: undefined })}
+          accessibilityRole="button"
+          style={styles.seeAllBtn}
+        >
+          <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>{t.homeSeeAll}</Text>
+          <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
+        </Pressable>
+      </View>
 
-            {errorMsg !== null ? (
-              <ErrorRetryBanner
-                message={errorMsg}
-                retryLabel={t.retryBtn}
-                onRetry={loadCatalogue}
-                mode="light"
-              />
-            ) : null}
+      {errorMsg !== null ? (
+        <ErrorRetryBanner
+          message={errorMsg}
+          retryLabel={t.retryBtn}
+          onRetry={loadCatalogue}
+          mode="light"
+        />
+      ) : null}
 
-            {loading ? <LoadingSkeleton rows={4} mode="light" /> : null}
+      {loading ? <LoadingSkeleton rows={4} mode="light" /> : null}
     </View>
   );
 }

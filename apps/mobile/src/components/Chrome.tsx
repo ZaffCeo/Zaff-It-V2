@@ -4,12 +4,7 @@
  * Every component is mode-aware (dark/light) and uses the shared token system.
  */
 import React from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
@@ -26,8 +21,7 @@ import { useNavigation } from '@react-navigation/native';
 
 export type ChromeMode = 'dark' | 'light';
 
-const surfaceFor = (mode: ChromeMode): any =>
-  mode === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
+const surfaceFor = (mode: ChromeMode): any => (mode === 'dark' ? SURFACE_DARK : SURFACE_LIGHT);
 
 const TONE_PALETTE = {
   success: {
@@ -93,17 +87,11 @@ export const ScreenHeader: React.FC<{
         <View style={styles.headerSpacer} />
       )}
       <View style={styles.headerTextWrap}>
-        <Text
-          numberOfLines={1}
-          style={[styles.headerTitle, { color: surface.textPrimary }]}
-        >
+        <Text numberOfLines={1} style={[styles.headerTitle, { color: surface.textPrimary }]}>
           {title}
         </Text>
         {subtitle !== undefined ? (
-          <Text
-            numberOfLines={1}
-            style={[styles.headerSub, { color: surface.textMuted }]}
-          >
+          <Text numberOfLines={1} style={[styles.headerSub, { color: surface.textMuted }]}>
             {subtitle}
           </Text>
         ) : null}
@@ -178,10 +166,7 @@ export const StatTile: React.FC<{
         size={16}
         color={accent ? BRAND_COLORS.goldenYellow : surface.textMuted}
       />
-      <Text
-        numberOfLines={1}
-        style={[styles.statValue, { color: surface.textPrimary }]}
-      >
+      <Text numberOfLines={1} style={[styles.statValue, { color: surface.textPrimary }]}>
         {value}
       </Text>
       {/*
@@ -191,10 +176,7 @@ export const StatTile: React.FC<{
         plus an ellipsis turns a label into a puzzle; two lines costs 14px of
         height and keeps the meaning.
       */}
-      <Text
-        numberOfLines={2}
-        style={[styles.statLabel, { color: surface.textMuted }]}
-      >
+      <Text numberOfLines={2} style={[styles.statLabel, { color: surface.textMuted }]}>
         {label}
       </Text>
     </Pressable>
@@ -246,22 +228,17 @@ export const LinkRow: React.FC<{
         <Ionicons name={icon} size={18} color={rowTint} />
       </View>
       <View style={styles.linkTextWrap}>
-        <Text
-          numberOfLines={1}
-          style={[styles.linkTitle, { color: surface.textPrimary }]}
-        >
+        <Text numberOfLines={1} style={[styles.linkTitle, { color: surface.textPrimary }]}>
           {title}
           {badge !== undefined ? (
             <Text style={[styles.linkBadge, { color: BRAND_COLORS.goldenYellow }]}>
-              {'  '}{badge}
+              {'  '}
+              {badge}
             </Text>
           ) : null}
         </Text>
         {subtitle !== undefined ? (
-          <Text
-            numberOfLines={1}
-            style={[styles.linkSub, { color: surface.textMuted }]}
-          >
+          <Text numberOfLines={1} style={[styles.linkSub, { color: surface.textMuted }]}>
             {subtitle}
           </Text>
         ) : null}
@@ -321,31 +298,29 @@ export const ComingSoonCard: React.FC<{
         <View
           style={[
             styles.comingChip,
-            isLive ? { backgroundColor: BRAND_COLORS.electricGreen, borderColor: BRAND_COLORS.electricGreen } : null,
+            isLive
+              ? {
+                  backgroundColor: BRAND_COLORS.electricGreen,
+                  borderColor: BRAND_COLORS.electricGreen,
+                }
+              : null,
           ]}
         >
-          <Text style={[styles.comingChipText, { color: isLive ? BRAND_COLORS.charcoalBlack : chipFg }]}>
+          <Text
+            style={[styles.comingChipText, { color: isLive ? BRAND_COLORS.charcoalBlack : chipFg }]}
+          >
             {isLive ? 'LIVE' : 'COMING SOON'}
           </Text>
         </View>
       </View>
-      <Text
-        numberOfLines={1}
-        style={[styles.comingTitle, { color: surface.textPrimary }]}
-      >
+      <Text numberOfLines={1} style={[styles.comingTitle, { color: surface.textPrimary }]}>
         {title}
       </Text>
-      <Text
-        numberOfLines={2}
-        style={[styles.comingSub, { color: surface.textSecondary }]}
-      >
+      <Text numberOfLines={2} style={[styles.comingSub, { color: surface.textSecondary }]}>
         {subtitle}
       </Text>
       {note !== undefined ? (
-        <Text
-          numberOfLines={1}
-          style={[styles.comingNote, { color: surface.textMuted }]}
-        >
+        <Text numberOfLines={1} style={[styles.comingNote, { color: surface.textMuted }]}>
           {note}
         </Text>
       ) : null}
@@ -364,16 +339,10 @@ export const StatusChip: React.FC<{
   const palette = TONE_PALETTE[tone];
   return (
     <View
-      style={[
-        styles.chip,
-        { backgroundColor: mode === 'dark' ? palette.bgDark : palette.bgLight },
-      ]}
+      style={[styles.chip, { backgroundColor: mode === 'dark' ? palette.bgDark : palette.bgLight }]}
     >
       <Text
-        style={[
-          styles.chipText,
-          { color: mode === 'dark' ? palette.fgDark : palette.fgLight },
-        ]}
+        style={[styles.chipText, { color: mode === 'dark' ? palette.fgDark : palette.fgLight }]}
       >
         {label}
       </Text>

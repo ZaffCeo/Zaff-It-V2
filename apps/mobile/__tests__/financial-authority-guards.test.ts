@@ -1,10 +1,10 @@
 /**
- * Financial-authority guards (migration 088).
+ * Financial-authority guards (migration 091).
  *
  * These are static assertions for the same reason `shield-invariants.test.ts`
  * is static: the real proof is a live RLS session, but the property that must
  * not be deleted by accident is visible in the migration text. Each assertion
- * below corresponds to an attack that was possible before 088.
+ * below corresponds to an attack that was possible before 091.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,8 +16,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 
-const guard = read('infrastructure/database/088_financial_authority_and_client_write_guards.sql');
-const riderRpcs = read('infrastructure/database/089_rider_task_transition_rpcs.sql');
+const guard = read('infrastructure/database/091_financial_authority_and_client_write_guards.sql');
+const riderRpcs = read('infrastructure/database/092_rider_task_transition_rpcs.sql');
 const riderHook = read('apps/mobile/src/features/rider/hooks/useRiderTask.ts');
 const screen = read('apps/mobile/src/screens/customer/orders/OrdersAndSupportScreen.tsx');
 
@@ -86,12 +86,19 @@ test('the rider app does not write delivery_tasks directly', () => {
   /* 005 removed the rider UPDATE policy, so those writes matched zero rows and
    * `.throwOnError()` never noticed: the screen reported success and the task
    * stayed assigned (AUDIT_REPORT.md C-1). */
-  assert.doesNotMatch(riderHook, /update\(\{ status/);
-  assert.doesNotMatch(riderHook, /from\('delivery_tasks'\)[\s\S]{0,200}?\.update\(/);
+  /* Comments in the hook quote the old broken call, so only code is read. */
+  const hookCode = stripComments(riderHook);
+  assert.doesNotMatch(hookCode, /update\(\{ status/);
+  assert.doesNotMatch(hookCode, /from\('delivery_tasks'\)[\s\S]{0,200}?\.update\(/);
 });
 
-test('the rider app moves a task through the 089 RPCs', () => {
-  assert.match(riderHook, /rpc\('rider_accept_task', \{ p_task_id: taskId \}\)/);
+test('the rider app moves a task through RPCs, never a table write', () => {
+  /* Accept and decline belong to respond_to_delivery_offer (089); pickup belongs
+   * to rider_confirm_pickup (092). Neither is a table write. */
+  assert.match(
+    riderHook,
+    /rpc\('respond_to_delivery_offer', \{ p_task_id: taskId, p_intent: intent \}\)/,
+  );
   assert.match(riderHook, /rpc\('rider_confirm_pickup', \{ p_task_id: taskId \}\)/);
 });
 
@@ -100,7 +107,7 @@ test('both rider transition RPCs check role, ownership and status', () => {
     const body = new RegExp(
       `CREATE OR REPLACE FUNCTION public\\.${fn}\\(p_task_id uuid\\)([\\s\\S]*?)\\$\\$;`,
     ).exec(riderRpcs);
-    assert.ok(body, `${fn} not found in 089`);
+    assert.ok(body, `${fn} not found in 092`);
     const text = stripComments(body![1]);
     assert.match(text, /SECURITY DEFINER/, `${fn} must bypass RLS to write the row`);
     assert.match(text, /SET search_path TO 'public', 'auth'/, `${fn} must pin search_path`);

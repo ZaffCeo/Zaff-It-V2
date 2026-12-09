@@ -42,7 +42,6 @@ export type SpeechRecognitionLike = {
   onresult: ((e: { results?: ArrayLike<ArrayLike<{ transcript?: string }>> }) => void) | null;
 };
 
-
 export interface StoreInfo {
   id: string;
   name: string;
@@ -210,7 +209,6 @@ export type SponsoredStoreAd = {
   store_name: string;
   prep_time_minutes: number | null;
 };
-
 
 export type AdBanner = {
   campaign_id: string;

@@ -5,7 +5,7 @@
  * preferences, legal & DPDP account deletion.
  */
 import React, { useCallback, useEffect, useState, useRef } from 'react';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -13,49 +13,29 @@ import { CommonActions } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import {
-  BRAND_COLORS,
-  STATUS_COLORS,
-  SURFACE_CREAM,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
 import { styles } from './styles';
-import { PersonaWorkspace } from './PersonaWorkspace';
-import { MerchantRecruitBanner } from './MerchantRecruitBanner';
 import { DeleteAccountModal } from './DeleteAccountModal';
 import { LegalModal, type LegalDoc } from './LegalModal';
 import { LEGAL_DOCS, LEGAL_SUBTITLE_KEYS } from './legalDocs';
 import { NameEditorModal } from './NameEditorModal';
-import { ZaffIdCard } from './ZaffIdCard';
+import { ZaffIdRow } from './ZaffIdRow';
+import { IdentityHero } from './IdentityHero';
+import { PartnerSection } from './PartnerSection';
 import { SocialFollowRow } from '@/components/SocialFollowRow';
 import { BrandFooter } from '@/components/BrandFooter';
 import { usePasskeys } from '@/features/customer/hooks/usePasskeys';
-import { initialsFor } from './accountUtils';
 import { useProfileName } from '@/features/customer/hooks/useProfileName';
 import { useAppStore } from '@/store/useAppStore';
-import {
-  getTranslation,
-  LANGUAGE_LABELS,
-  LANGUAGE_ORDER,
-  type AppLanguage,
-} from '@/i18n';
-import {
-  isSupabaseConfigured,
-  supabase,
-  SUPABASE_FUNCTIONS_URL,
-} from '@/core/api/supabase';
+import { getTranslation, LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n';
+import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import { registerPushToken, unregisterPushToken } from '@/integrations/notifications/push';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 import { ScreenBackChip } from '@/components/Chrome';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
-import {
-  ComingSoonCard,
-  LinkRow,
-  SectionCard,
-  StatTile,
-  type ChromeMode,
-} from '@/components/Chrome';
+import { LinkRow, SectionCard, StatTile, type ChromeMode } from '@/components/Chrome';
 import { formatPaise } from '@zaff-it/shared/money';
 
 const LANGUAGES: AppLanguage[] = LANGUAGE_ORDER;
@@ -64,7 +44,6 @@ type ProfileData = {
   avatarUrl: string | null;
   phone: string | null;
 };
-
 
 export const AccountComplianceScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
@@ -91,12 +70,6 @@ export const AccountComplianceScreen: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [myMerchantName, setMyMerchantName] = useState<string | null>(null);
-  const [myStore, setMyStore] = useState<{
-    name: string;
-    isOpen: boolean;
-    opensAt: string;
-    closesAt: string;
-  } | null>(null);
 
   // Profile 2.0 live data
   const [profile, setProfile] = useState<ProfileData>({
@@ -127,7 +100,6 @@ export const AccountComplianceScreen: React.FC = () => {
     nameEditorRef.current = nameEditor;
   }, [nameEditor]);
 
-
   // Passkeys are self-contained: the hook owns its list, busy and message state.
   const passkeysHook = usePasskeys({ userId });
   const passkeyBusy = passkeysHook.busy;
@@ -137,8 +109,6 @@ export const AccountComplianceScreen: React.FC = () => {
   const passkeyDeletingId = passkeysHook.deletingId;
   const handleRegisterPasskey = passkeysHook.register;
   const handleDeletePasskey = passkeysHook.remove;
-
-  const initials = initialsFor(profile.fullName, phone);
 
   const loadProfileData = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
@@ -178,9 +148,7 @@ export const AccountComplianceScreen: React.FC = () => {
             : null;
           nameEditorRef.current.hydrate(
             used,
-            last && used >= 2
-              ? new Date(last.getTime() + 30 * 86_400_000).toISOString()
-              : null,
+            last && used >= 2 ? new Date(last.getTime() + 30 * 86_400_000).toISOString() : null,
           );
         }
       })();
@@ -249,21 +217,13 @@ export const AccountComplianceScreen: React.FC = () => {
         .eq('is_active', true)
         .limit(1);
       if (mRows && mRows.length > 0) {
+        /*
+         * Round 43: the second query here fetched the store's name and opening
+         * hours for the persona cards' "Store setup pending / Open 9–9" line.
+         * The workspace switch shows the business name only, so the store row
+         * is no longer read — one fewer round trip on every Account open.
+         */
         setMyMerchantName(String(mRows[0].business_name ?? 'Merchant'));
-        const { data: sRows } = await supabase
-          .from('stores')
-          .select('name, is_open, opens_at, closes_at')
-          .eq('merchant_id', mRows[0].id)
-          .eq('is_active', true)
-          .limit(1);
-        if (sRows && sRows.length > 0) {
-          setMyStore({
-            name: String(sRows[0].name ?? ''),
-            isOpen: Boolean(sRows[0].is_open),
-            opensAt: String(sRows[0].opens_at ?? '').slice(0, 5),
-            closesAt: String(sRows[0].closes_at ?? '').slice(0, 5),
-          });
-        }
       }
     })();
   }, [userId]);
@@ -271,13 +231,9 @@ export const AccountComplianceScreen: React.FC = () => {
   const handleLanguageChange = async (nextLang: AppLanguage) => {
     setLanguage(nextLang);
     if (isSupabaseConfigured() && userId !== null) {
-      await supabase
-        .from('profiles')
-        .update({ preferred_language: nextLang })
-        .eq('id', userId);
+      await supabase.from('profiles').update({ preferred_language: nextLang }).eq('id', userId);
     }
   };
-
 
   const handleDeleteAccount = async () => {
     setErrorMsg(null);
@@ -291,16 +247,13 @@ export const AccountComplianceScreen: React.FC = () => {
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token ?? '';
-      const response = await fetch(
-        `${SUPABASE_FUNCTIONS_URL}/auth-delete-account`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
+      const response = await fetch(`${SUPABASE_FUNCTIONS_URL}/auth-delete-account`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
         },
-      );
+      });
       if (!response.ok) {
         setErrorMsg(t.errorGeneric);
         return;
@@ -338,30 +291,37 @@ export const AccountComplianceScreen: React.FC = () => {
     signOutReset();
   };
 
-
-
-
-
-  const walletRupees =
-    walletCoins === null ? '—' : formatPaise(walletCoins * 10);
+  const walletRupees = walletCoins === null ? '—' : formatPaise(walletCoins * 10);
 
   /** Guest (browsing without an account) — several tiles must show an honest
    *  sign-in prompt instead of implying data the account does not have. */
   const isGuest = userId === null;
+  /* The delivery city the app is actually configured for, from the store's
+   * zone — not a hardcoded "Makrana". If the zone moves, the pill moves. */
+  const surfZoneCity = useAppStore((st) => st.zone?.city) ?? t.guestModeLabel;
 
   return (
     <SafeAreaView
       style={[styles.safe, { backgroundColor: surface.background }]}
       edges={['top', 'left', 'right']}
     >
+      {/*
+        Round 43 — the header used to print the phone number under the title,
+        and the hero card printed it again two rows later. The subline is now a
+        single status pill: which mode this account is in. The number lives in
+        the hero, masked, once.
+      */}
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <ScreenBackChip />
-        <View>
-          <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
-            {t.accountTitle}
-          </Text>
-          <Text style={[styles.phoneSub, { color: surface.textMuted }]}>
-            {profile.phone ?? phone ?? (isGuest ? t.guestModeLabel : 'Customer')}
+        <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.accountTitle}</Text>
+        <View
+          style={[
+            styles.headerPill,
+            { backgroundColor: surface.surface2, borderColor: surface.border },
+          ]}
+        >
+          <Text style={[styles.headerPillText, { color: surface.textMuted }]}>
+            {isGuest ? t.guestModeLabel : surfZoneCity}
           </Text>
         </View>
       </View>
@@ -390,171 +350,40 @@ export const AccountComplianceScreen: React.FC = () => {
         ) : null}
 
         {deleteDone ? (
-          <View
-            style={[
-              styles.successBanner,
-              { backgroundColor: STATUS_COLORS.successBgLight },
-            ]}
-          >
-            <Text
-              style={[
-                styles.successBannerText,
-                { color: STATUS_COLORS.successTextLight },
-              ]}
-            >
+          <View style={[styles.successBanner, { backgroundColor: STATUS_COLORS.successBgLight }]}>
+            <Text style={[styles.successBannerText, { color: STATUS_COLORS.successTextLight }]}>
               {t.deleteAccountSuccess}
             </Text>
           </View>
         ) : null}
 
-        {/* ── Guest call-to-action ───────────────────────────────────
-            A guest has no obvious way back to sign-in once they are browsing.
-            This card is the only entry point in the Account tab, so it must
-            state the benefit (cart + orders) and lead straight to LoginOtp. */}
-        {isGuest ? (
-          <Pressable
-            onPress={() => navigation.navigate('LoginOtp')}
-            accessibilityRole="button"
-            accessibilityLabel="Sign in or create account"
-            style={({ pressed }) => [
-              styles.guestCta,
-              {
-                backgroundColor: BRAND_COLORS.charcoalBlack,
-                borderColor: BRAND_COLORS.goldBorder,
-              },
-              pressed && { opacity: 0.9 },
-            ]}
-          >
-            <Ionicons name="person-circle-outline" size={34} color={BRAND_COLORS.goldenYellow} />
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.guestCtaTitle, { color: BRAND_COLORS.softWhite }]}>
-                {t.guestSignInTitle}
-              </Text>
-              <Text style={[styles.guestCtaSub, { color: '#D6D3C8' }]}>
-                {t.guestSignInSubtitle}
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={BRAND_COLORS.goldenYellow} />
-          </Pressable>
-        ) : null}
+        {/* ── Identity hero ──────────────────────────────────────────
+            Round 43: the black sign-in banner and the avatar card beneath it
+            were the same instruction twice, and a guest's name slot read
+            "Sign in" under a lit sign-in button. One card now — IdentityHero
+            renders the guest pitch OR the signed-in identity, never both. */}
+        <IdentityHero
+          isGuest={isGuest}
+          fullName={profile.fullName}
+          avatarUrl={profile.avatarUrl}
+          phone={profile.phone ?? phone}
+          zaffPublicId={zaffPublicId}
+          proActive={proPlan !== null}
+          t={t}
+          onSignIn={() => navigation.navigate('LoginOtp')}
+          onEditName={() => nameEditor.open()}
+        />
 
-        {/* ── Hero identity ─────────────────────────────────────────── */}
-        <SectionCard mode={mode} style={styles.heroCard}>
-          <View style={styles.heroRow}>
-            {profile.avatarUrl !== null && profile.avatarUrl !== '' ? (
-              <Image source={{ uri: profile.avatarUrl }} style={styles.avatarImg} />
-            ) : (
-              <View
-                style={[
-                  styles.avatar,
-                  {
-                    backgroundColor: BRAND_COLORS.charcoalBlack,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.avatarText,
-                    {
-                      color: BRAND_COLORS.goldenYellow,
-                    },
-                  ]}
-                >
-                  {initials}
-                </Text>
-              </View>
-            )}
-            <View style={styles.heroTextWrap}>
-              <View style={styles.heroNameRow}>
-                <Text
-                  numberOfLines={1}
-                  style={[styles.heroName, { color: surface.textPrimary }]}
-                >
-                  {profile.fullName ?? (isGuest ? t.guestProfileTileLabel : 'Set your name')}
-                </Text>
-                {/* Guest has no profile yet — an edit pencil next to "Sign in" invites
-                    them to rename nobody. The sign-in CTA below is the action. */}
-                {!isGuest && (
-                  <Pressable
-                    onPress={() => {
-                      nameEditor.open();
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel="Edit name"
-                    style={[
-                      styles.nameEditBtn,
-                      { backgroundColor: surface.surface2, borderColor: surface.border },
-                    ]}
-                  >
-                    <Ionicons
-                      name="pencil"
-                      size={14}
-                      color={surface.textSecondary}
-                    />
-                  </Pressable>
-                )}
-              </View>
-              <Text style={[styles.heroPhone, { color: surface.textMuted }]}>
-                {profile.phone ?? phone ?? '—'}
-              </Text>
-              <View style={styles.heroChips}>
-                <Pressable
-                  onPress={() => navigation.navigate('ZaffId')}
-                  accessibilityRole="button"
-                  accessibilityLabel="Open ZaffID"
-                  style={[styles.heroChip, { backgroundColor: BRAND_COLORS.goldSoft }]}
-                >
-                  <Ionicons name="id-card" size={11} color={BRAND_COLORS.goldInkDeep} />
-                  <Text style={[styles.heroChipText, { color: BRAND_COLORS.goldPressedText }]}>
-                    {/* No ID yet → the card says Coming Soon, so this chip must not
-                        promise a claim either. The ID appears here once one is issued. */}
-                    {zaffPublicId ?? t.zaffidStatusComingSoon}
-                  </Text>
-                  {zaffStatus === 'deactivated' && (
-                    <Text style={[styles.heroChipText, { color: STATUS_COLORS.error }]}>
-                      · OFF
-                    </Text>
-                  )}
-                  <Ionicons name="chevron-forward" size={11} color={BRAND_COLORS.goldInkDeep} />
-                </Pressable>
-                {proPlan !== null ? (
-                  <View
-                    style={[
-                      styles.heroChip,
-                      {
-                        backgroundColor: STATUS_COLORS.successBgLight,
-                      },
-                    ]}
-                  >
-                    <Ionicons name="shield-checkmark" size={11} color={BRAND_COLORS.electricGreen} />
-                    <Text style={[styles.heroChipText, { color: BRAND_COLORS.electricGreen }]}>
-                      PRO
-                    </Text>
-                  </View>
-                ) : null}
-                <View
-                  style={[
-                    styles.heroChip,
-                    { backgroundColor: surface.surface2 },
-                  ]}
-                >
-                  <Text style={[styles.heroChipText, { color: surface.textSecondary }]}>
-                    {activePersona.toUpperCase()}
-                  </Text>
-                </View>
-              </View>
-            </View>
-          </View>
-        </SectionCard>
-
-        {/* ── Live stats (workable) ────────────────────────────────── */}
+        {/* ── Quick actions ──────────────────────────────────────────
+            Wallet · Refer · Pro, as three even tiles. A guest sees the ACTION
+            ("Activate", "Invite") instead of an em dash: a dash is not a value,
+            it is the rendering of "no data", and three of them in a row read as
+            a broken screen rather than an empty wallet. */}
         <View style={styles.statsRow}>
           <StatTile
             mode={mode}
             icon="wallet-outline"
-            // Founder request: a guest sees "Activate Wallet" and the tap
-            // starts signup instead of opening an empty wallet.
-            value={isGuest ? '—' : walletRupees}
+            value={isGuest ? t.accActionActivate : walletRupees}
             label={isGuest ? t.guestWalletTileLabel : 'Z-Wallet'}
             accent
             onPress={() => navigation.navigate(isGuest ? 'LoginOtp' : 'Wallet')}
@@ -562,61 +391,56 @@ export const AccountComplianceScreen: React.FC = () => {
           <StatTile
             mode={mode}
             icon="gift-outline"
-            // ₹50 is the referral reward for a SHARED code — a guest has no
-            // code yet, so showing ₹50 would promise money they cannot have.
-            value={isGuest ? '—' : '₹50'}
+            value={isGuest ? t.accActionInvite : '₹50'}
             label={isGuest ? t.guestInviteTileLabel : 'Invite & Earn'}
             accent
             onPress={() => navigation.navigate(isGuest ? 'LoginOtp' : 'Invite')}
           />
           <StatTile
             mode={mode}
-            icon="shield-checkmark-outline"
-            value={proPlan !== null ? 'ON' : 'OFF'}
+            icon="sparkles-outline"
+            value={proPlan !== null ? t.accProActive : t.accProJoin}
             label="Zaff-It Pro"
             onPress={() => navigation.navigate('Pro')}
           />
         </View>
 
-        {/* ── Zaff VIP Concierge row (Wave 21) ─────────────────────── */}
-        {/* ── Shopping & activity ──────────────────────────────────── */}
+        {/* ── Orders & delivery ──────────────────────────────────────
+            Address Book moved up here from Account & security: a delivery
+            address is part of buying something, not part of the account's
+            security. Help & Zaffy AI is one row — "Orders & Support" (which
+            already carries the support ticket) and the assistant were two
+            doors to the same help.
+
+            VIP Concierge is NOT here. It lives inside Zaff-It Pro (ProScreen),
+            because it is a benefit of the membership rather than an order. */}
         <SectionCard mode={mode} style={styles.groupCard}>
           <Text style={[styles.groupTitle, { color: surface.textMuted }]}>
-            {t.accGroupActivity.toUpperCase()}
+            {t.accGroupOrders.toUpperCase()}
           </Text>
           <LinkRow
             mode={mode}
             icon="receipt-outline"
-            title="Orders & Support"
-            subtitle="Invoices, cancellations, help desk"
+            title={t.accOrdersTitle}
+            subtitle={t.accOrdersSub}
             tint={BRAND_COLORS.goldenYellow}
-            onPress={() =>
-              navigation.dispatch(CommonActions.navigate({ name: 'TrackingTab' }))
-            }
+            onPress={() => navigation.dispatch(CommonActions.navigate({ name: 'TrackingTab' }))}
           />
           <LinkRow
             mode={mode}
-            icon="notifications-outline"
-            title="Notifications"
-            subtitle="Order updates & offers"
+            icon="location-outline"
+            title={t.accAddressTitle}
+            subtitle={t.accAddressSub}
             tint={BRAND_COLORS.goldenYellow}
-            onPress={() => navigation.navigate('NotificationCenter')}
+            onPress={() => navigation.navigate('AddressBook')}
           />
           <LinkRow
             mode={mode}
             icon="chatbubble-ellipses-outline"
-            title="Zaffy AI Help"
-            subtitle="24×7 Makrana assistant"
+            title={t.accHelpTitle}
+            subtitle={t.accHelpSub}
             tint={BRAND_COLORS.goldenYellow}
             onPress={() => navigation.navigate('ZaffyChat')}
-          />
-          <LinkRow
-            mode={mode}
-            icon="sparkles"
-            title="Zaff VIP Concierge"
-            subtitle="Express runs · mandi rates · lounge"
-            tint={BRAND_COLORS.goldenYellow}
-            onPress={() => navigation.navigate('VipConcierge')}
             last
           />
         </SectionCard>
@@ -627,11 +451,16 @@ export const AccountComplianceScreen: React.FC = () => {
             {t.accGroupAccount.toUpperCase()}
           </Text>
 
-          {/* ZaffID — three states, own file (see ZaffIdCard.tsx) */}
-          <ZaffIdCard
+          {/*
+            ZaffID as one row, not a card (round 43). It used to be ~150px of
+            brand chip + explainer + status pill, fifth from the top, for a
+            product nobody can claim yet. The honesty rules are unchanged and
+            still pinned by zaffid-coming-soon.test.ts: a real ID shows as the
+            ID, no claim CTA, no placeholder.
+          */}
+          <ZaffIdRow
             zaffPublicId={zaffPublicId}
             zaffStatus={zaffStatus}
-            isGuest={isGuest}
             t={t}
             onPress={() =>
               // Founder rule: for a guest, claiming a Zaff-ID starts signup.
@@ -639,146 +468,153 @@ export const AccountComplianceScreen: React.FC = () => {
             }
           />
 
-          <LinkRow
-            mode={mode}
-            icon="finger-print-outline"
-            title="Passkeys"
-            subtitle={
-              passkeyBusy ? 'Adding passkey…' : 'Add a passkey for faster sign-in'
-            }
-            tint={BRAND_COLORS.goldenYellow}
-            onPress={() => {
-              // Guard double-tap: every tap runs a full WebAuthn ceremony and
-              // Supabase stores each one — repeated taps silently pile up
-              // duplicate passkeys on the account. handleRegisterPasskey also
-              // re-checks passkeyBusy so both entry points are safe.
-              if (passkeyBusy) return;
-              void handleRegisterPasskey();
-            }}
-          />
-          {passkeyMsg !== null ? (
-            <Text style={[styles.comingNoteText, { color: surface.textSecondary, paddingHorizontal: 4 }]}>
-              {passkeyMsg}
-            </Text>
-          ) : null}
-          {passkeysLoading ? (
-            <Text style={[styles.comingNoteText, { color: surface.textSecondary, paddingHorizontal: 4 }]}>
-              Loading passkeys…
-            </Text>
-          ) : passkeys.length === 0 ? (
-            <Text style={[styles.comingNoteText, { color: surface.textSecondary, paddingHorizontal: 4 }]}>
-              No passkeys registered yet.
-            </Text>
+          {/*
+            Round 43 — passkeys in guest mode were three lines of noise ("Add a
+            passkey for faster sign-in", "No passkeys registered yet.", and a
+            register handler that could only fail: `usePasskeys.register` returns
+            early when userId is null). A guest gets one row that goes where the
+            action actually is.
+          */}
+          {isGuest ? (
+            <LinkRow
+              mode={mode}
+              icon="finger-print-outline"
+              title={t.accPasskeysTitle}
+              subtitle={t.accPasskeysGuest}
+              tint={BRAND_COLORS.goldenYellow}
+              onPress={() => navigation.navigate('LoginOtp')}
+            />
           ) : (
-            <View style={{ alignSelf: 'stretch', paddingHorizontal: 4, gap: 6, marginTop: 4 }}>
-              {passkeys.map((pk) => (
-                <View
-                  key={pk.id}
+            <LinkRow
+              mode={mode}
+              icon="finger-print-outline"
+              title={t.accPasskeysTitle}
+              subtitle={passkeyBusy ? t.accPasskeyAdding : t.accPasskeysSub}
+              tint={BRAND_COLORS.goldenYellow}
+              onPress={() => {
+                // Guard double-tap: every tap runs a full WebAuthn ceremony and
+                // Supabase stores each one — repeated taps silently pile up
+                // duplicate passkeys on the account. handleRegisterPasskey also
+                // re-checks passkeyBusy so both entry points are safe.
+                if (passkeyBusy) return;
+                void handleRegisterPasskey();
+              }}
+            />
+          )}
+          {!isGuest ? (
+            <>
+              {passkeyMsg !== null ? (
+                <Text
                   style={[
-                    {
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 10,
-                      paddingVertical: 8,
-                      paddingHorizontal: 6,
-                    },
+                    styles.comingNoteText,
+                    { color: surface.textSecondary, paddingHorizontal: 4 },
                   ]}
                 >
-                  <View
-                    style={[
-                      {
-                        width: 34,
-                        height: 34,
-                        borderRadius: 10,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: BRAND_COLORS.goldSoft,
-                      },
-                    ]}
-                  >
-                    <Ionicons name="finger-print-outline" size={18} color={BRAND_COLORS.goldenYellow} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text numberOfLines={1} style={[{ fontSize: 14, fontWeight: '700' }, { color: surface.textPrimary }]}>
-                      {pk.friendly_name || 'Passkey'}
-                    </Text>
-                    <Text numberOfLines={1} style={[{ fontSize: 11.5 }, { color: surface.textMuted }]}>
-                      {pk.last_used_at
-                        ? `Last used ${new Date(pk.last_used_at).toLocaleDateString()}`
-                        : `Added ${new Date(pk.created_at).toLocaleDateString()}`}
-                    </Text>
-                  </View>
-                  <Pressable
-                    onPress={() => void handleDeletePasskey(pk.id)}
-                    disabled={passkeyDeletingId === pk.id}
-                    accessibilityRole="button"
-                    accessibilityLabel="Remove passkey"
-                    hitSlop={8}
-                    style={({ pressed }) => [{ opacity: pressed || passkeyDeletingId === pk.id ? 0.5 : 1 }]}
-                  >
-                    <Ionicons name="trash-outline" size={18} color={STATUS_COLORS?.error ?? '#DC2626'} />
-                  </Pressable>
+                  {passkeyMsg}
+                </Text>
+              ) : null}
+              {passkeysLoading ? (
+                <Text
+                  style={[
+                    styles.comingNoteText,
+                    { color: surface.textSecondary, paddingHorizontal: 4 },
+                  ]}
+                >
+                  Loading passkeys…
+                </Text>
+              ) : passkeys.length === 0 ? (
+                <Text
+                  style={[
+                    styles.comingNoteText,
+                    { color: surface.textSecondary, paddingHorizontal: 4 },
+                  ]}
+                >
+                  No passkeys registered yet.
+                </Text>
+              ) : (
+                <View style={{ alignSelf: 'stretch', paddingHorizontal: 4, gap: 6, marginTop: 4 }}>
+                  {passkeys.map((pk) => (
+                    <View
+                      key={pk.id}
+                      style={[
+                        {
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 10,
+                          paddingVertical: 8,
+                          paddingHorizontal: 6,
+                        },
+                      ]}
+                    >
+                      <View
+                        style={[
+                          {
+                            width: 34,
+                            height: 34,
+                            borderRadius: 10,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: BRAND_COLORS.goldSoft,
+                          },
+                        ]}
+                      >
+                        <Ionicons
+                          name="finger-print-outline"
+                          size={18}
+                          color={BRAND_COLORS.goldenYellow}
+                        />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text
+                          numberOfLines={1}
+                          style={[
+                            { fontSize: 14, fontWeight: '700' },
+                            { color: surface.textPrimary },
+                          ]}
+                        >
+                          {pk.friendly_name || 'Passkey'}
+                        </Text>
+                        <Text
+                          numberOfLines={1}
+                          style={[{ fontSize: 11.5 }, { color: surface.textMuted }]}
+                        >
+                          {pk.last_used_at
+                            ? `Last used ${new Date(pk.last_used_at).toLocaleDateString()}`
+                            : `Added ${new Date(pk.created_at).toLocaleDateString()}`}
+                        </Text>
+                      </View>
+                      <Pressable
+                        onPress={() => void handleDeletePasskey(pk.id)}
+                        disabled={passkeyDeletingId === pk.id}
+                        accessibilityRole="button"
+                        accessibilityLabel="Remove passkey"
+                        hitSlop={8}
+                        style={({ pressed }) => [
+                          { opacity: pressed || passkeyDeletingId === pk.id ? 0.5 : 1 },
+                        ]}
+                      >
+                        <Ionicons
+                          name="trash-outline"
+                          size={18}
+                          color={STATUS_COLORS?.error ?? '#DC2626'}
+                        />
+                      </Pressable>
+                    </View>
+                  ))}
                 </View>
-              ))}
-            </View>
-          )}
-          <LinkRow
-            mode={mode}
-            icon="location-outline"
-            title="Address Book"
-            subtitle="Delivery addresses & pins"
-            tint={BRAND_COLORS.goldenYellow}
-            onPress={() => navigation.navigate('AddressBook')}
-            last
-          />
+              )}
+            </>
+          ) : null}
         </SectionCard>
 
         {/*
-          More services. Two of the three are LIVE (Laundry, Home Services —
-          both routed, both backed by RPCs), so the section heading must not say
-          "COMING SOON" above them; each card carries its own honest chip
-          instead.
+          Round 43 — the Local Services strip (Medicine, Laundry, Home Services)
+          left this screen. All three are discovery surfaces and all three are
+          already on Home, in the services row of the header, at full width.
+          A profile tab that lists products is a second catalogue with worse
+          navigation; the founder's read was right and the page is ~20% shorter
+          for it.
         */}
-        <View style={styles.comingSection}>
-          <Text style={[styles.groupTitle, { color: surface.textMuted }]}>
-            {t.accGroupServices.toUpperCase()}
-          </Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.comingScroll}
-          >
-            <ComingSoonCard
-              mode={mode}
-              icon="medkit-outline"
-              title="Medicine Delivery"
-              subtitle="₹69 din · ₹99 raat (10PM–6AM)"
-              note="Licensed pharmacy · rider to your door"
-              status="live"
-              onPress={() => navigation.navigate('Medicine')}
-            />
-            <ComingSoonCard
-              mode={mode}
-              icon="shirt-outline"
-              title="Laundry Pickup"
-              subtitle="₹40 jodi · ₹20 single · ₹10 press"
-              note="Wash + Press included · free pickup"
-              status="live"
-              onPress={() => navigation.navigate('Laundry')}
-            />
-            <ComingSoonCard
-              mode={mode}
-              icon="build-outline"
-              title="Home Services"
-              subtitle="Quotes from verified professionals"
-              note="Repair · Cleaning · Appliance"
-              status="live"
-              onPress={() => navigation.navigate('Services')}
-            />
-          </ScrollView>
-
-        </View>
-
         {/* ── Preferences ──────────────────────────────────────────── */}
         <SectionCard mode={mode} style={styles.groupCard}>
           <Text style={[styles.groupTitle, { color: surface.textMuted }]}>
@@ -796,12 +632,8 @@ export const AccountComplianceScreen: React.FC = () => {
                   style={[
                     styles.choiceChip,
                     {
-                      backgroundColor: active
-                        ? BRAND_COLORS.goldenYellow
-                        : surface.surface2,
-                      borderColor: active
-                        ? BRAND_COLORS.goldenYellow
-                        : surface.borderStrong,
+                      backgroundColor: active ? BRAND_COLORS.goldenYellow : surface.surface2,
+                      borderColor: active ? BRAND_COLORS.goldenYellow : surface.borderStrong,
                     },
                   ]}
                 >
@@ -809,9 +641,7 @@ export const AccountComplianceScreen: React.FC = () => {
                     style={[
                       styles.choiceChipText,
                       {
-                        color: active
-                          ? BRAND_COLORS.charcoalBlack
-                          : surface.textPrimary,
+                        color: active ? BRAND_COLORS.charcoalBlack : surface.textPrimary,
                       },
                     ]}
                   >
@@ -823,22 +653,19 @@ export const AccountComplianceScreen: React.FC = () => {
           </View>
         </SectionCard>
 
-        {/* ── Persona workspace (earned roles only) ── */}
-        <PersonaWorkspace
-          mode={mode}
+        {/* ── Partner with Zaff-It ────────────────────────────────────
+            Round 43: PersonaWorkspace and MerchantRecruitBanner were two blocks
+            answering the same question. One role → the pitch; two or more →
+            the switch. Never a green "You are a customer" card telling a
+            customer what the tab already says. */}
+        <PartnerSection
           t={t}
           heldRoles={heldPersonas}
           activeRole={activePersona}
           onSwitch={setActivePersona}
+          onRegister={() => navigation.navigate('MerchantRegister')}
           merchantName={myMerchantName}
-          store={myStore}
-          surface={surface}
         />
-
-        {/* ── Business banner (no merchant persona yet) ── */}
-        {!heldPersonas.includes('merchant') && (
-          <MerchantRecruitBanner onRegister={() => navigation.navigate('MerchantRegister')} />
-        )}
 
         {/* ── Legal & safety (premium, detailed) ───────────────────── */}
         <SectionCard mode={mode} style={styles.groupCard}>
@@ -854,7 +681,7 @@ export const AccountComplianceScreen: React.FC = () => {
           >
             <Ionicons name="shield-checkmark" size={15} color={BRAND_COLORS.electricGreen} />
             <Text style={[styles.trustText, { color: surface.textPrimary }]}>
-              Only you can see your account · No profiling · Your phone number is never exposed
+              {t.accPrivacyPill}
             </Text>
           </View>
 
@@ -909,21 +736,41 @@ export const AccountComplianceScreen: React.FC = () => {
         <BrandFooter />
       </ScrollView>
 
-      <NameEditorModal state={nameEditor} labels={{ cancelBtn: t.cancelBtn, confirmBtn: t.confirmBtn, a11yCloseScrim: t.a11yCloseWithoutSaving, a11yCancel: t.a11yCancelNameChange, a11yConfirm: t.a11ySaveName }} />
+      <NameEditorModal
+        state={nameEditor}
+        labels={{
+          cancelBtn: t.cancelBtn,
+          confirmBtn: t.confirmBtn,
+          a11yCloseScrim: t.a11yCloseWithoutSaving,
+          a11yCancel: t.a11yCancelNameChange,
+          a11yConfirm: t.a11ySaveName,
+        }}
+      />
       <LegalModal
         doc={legalModal}
         onClose={() => setLegalModal(null)}
         t={t}
-        labels={{ privacyPolicyTitle: t.privacyPolicyTitle, termsOfServiceTitle: t.termsOfServiceTitle, confirmBtn: t.confirmBtn, a11yClosePolicy: t.a11yClosePolicy }}
+        labels={{
+          privacyPolicyTitle: t.privacyPolicyTitle,
+          termsOfServiceTitle: t.termsOfServiceTitle,
+          confirmBtn: t.confirmBtn,
+          a11yClosePolicy: t.a11yClosePolicy,
+        }}
       />
       <DeleteAccountModal
         visible={deleteModalOpen}
         deleting={deleting}
         onCancel={() => setDeleteModalOpen(false)}
         onConfirm={() => void handleDeleteAccount()}
-        labels={{ deleteAccountTitle: t.deleteAccountTitle, cancelBtn: t.cancelBtn, deleteAccountConfirmBtn: t.deleteAccountConfirmBtn, a11yCloseScrim: t.a11yCloseWithoutDeleting, a11yCancel: t.a11yCancelDeleteAccount, a11yConfirm: t.a11yConfirmDeleteAccount }}
+        labels={{
+          deleteAccountTitle: t.deleteAccountTitle,
+          cancelBtn: t.cancelBtn,
+          deleteAccountConfirmBtn: t.deleteAccountConfirmBtn,
+          a11yCloseScrim: t.a11yCloseWithoutDeleting,
+          a11yCancel: t.a11yCancelDeleteAccount,
+          a11yConfirm: t.a11yConfirmDeleteAccount,
+        }}
       />
     </SafeAreaView>
   );
 };
-

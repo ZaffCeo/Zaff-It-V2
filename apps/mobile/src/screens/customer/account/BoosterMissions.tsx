@@ -69,7 +69,10 @@ export const BoosterMissions: React.FC<Props> = ({ missions, onAction, tapHint, 
     {missions.map((m) => (
       <View
         key={m.id}
-        style={[styles.missionCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+        style={[
+          styles.missionCard,
+          { backgroundColor: surface.surface1, borderColor: surface.border },
+        ]}
       >
         <View style={[styles.missionIcon, { backgroundColor: m.iconBg }]}>
           <Ionicons name={m.icon} size={18} color={m.iconColor} />
@@ -106,9 +109,7 @@ export const BoosterMissions: React.FC<Props> = ({ missions, onAction, tapHint, 
           {m.ctaIcon && (
             <Ionicons name={m.ctaIcon} size={13} color={m.ctaIconColor ?? BRAND_COLORS.pureWhite} />
           )}
-          <Text
-            style={[styles.missionBtnText, m.darkCta && { color: BRAND_COLORS.pureWhite }]}
-          >
+          <Text style={[styles.missionBtnText, m.darkCta && { color: BRAND_COLORS.pureWhite }]}>
             {m.cta}
           </Text>
         </Pressable>

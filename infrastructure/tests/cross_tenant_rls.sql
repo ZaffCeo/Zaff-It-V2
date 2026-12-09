@@ -103,9 +103,15 @@ BEGIN
   -- wallet_ledger has check constraints tying entry_type <-> source_type <->
   -- sign(coins) <-> remaining_coins. 'earn' requires positive coins and
   -- 0 <= remaining_coins <= coins.
+  -- 090 (zaffcoin funding) added wallet_ledger_funded_chk: a CREDIT (earn,
+  -- bonus, refund, topup) must point at a coin_funding_lots row, or pre-date
+  -- 2026-12-09. This seed only needs one row owned by tenant A for the RLS
+  -- counts, and a debit is exempt from that rule, so it is written as a redeem.
+  -- A credit here would need a coin_campaigns + funding lot fixture, which this
+  -- suite is not about.
   INSERT INTO public.wallet_ledger
     (user_id, entry_type, source_type, coins, remaining_coins, reason, balance_after)
-  VALUES (v_user_a, 'earn', 'earn', 100, 100, 'xtest seed', 100);
+  VALUES (v_user_a, 'redeem', 'redeem', -10, 0, 'xtest seed', 0);
 
   -- Sanity: A's data really exists (as owner, no RLS).
   SELECT count(*) INTO v_n FROM public.orders WHERE idempotency_key = 'xtest-a-0001';

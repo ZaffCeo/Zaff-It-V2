@@ -14,7 +14,8 @@
  * those two ever drift, this is the file to compare against.
  */
 import React from 'react';
-import { Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BRAND_COLORS, BRAND_GRADIENTS } from '@zaff-it/shared/tokens';
@@ -106,7 +107,9 @@ export const CartPreviewSheet: React.FC<Props> = ({
                   <Image
                     source={{ uri: item.imageUrl }}
                     style={styles.cartPreviewThumbImg}
-                    resizeMode="cover"
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                    transition={100}
                   />
                 ) : (
                   <Ionicons name="cube-outline" size={22} color={surface.textMuted} />
@@ -119,7 +122,10 @@ export const CartPreviewSheet: React.FC<Props> = ({
                 >
                   {item.name}
                 </Text>
-                <Text style={[styles.cartPreviewItemMeta, { color: surface.textMuted }]} numberOfLines={1}>
+                <Text
+                  style={[styles.cartPreviewItemMeta, { color: surface.textMuted }]}
+                  numberOfLines={1}
+                >
                   {item.unitLabel} · {formatPaise(item.unitPricePaise)}
                 </Text>
               </View>

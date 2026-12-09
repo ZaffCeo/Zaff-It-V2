@@ -25,7 +25,7 @@ There are **no component render tests** (no React Native Testing Library), **no 
 | `infrastructure/tests/cross_tenant_merchant_rider.sql` | yes | **no** | Merchant/rider takeover attempts, unassigned-pool reach |
 | `infrastructure/tests/pricing_tamper.sql` | yes | **no** | Client cannot rewrite price/total |
 | `infrastructure/tests/shield_tamper.sql` | yes | **no** | OTP replay, COD ledger mutation, risk-score tampering |
-| `infrastructure/tests/financial_authority_tamper.sql` | yes | **no** | 088: rider payout/`delivered` writes, merchant `orders.status`, `service_role` delivery path, all five shipped locales; 089: accept/pickup RPCs (X succeeds, Y refused, retry idempotent, signed-in non-rider refused by both with the status unchanged) |
+| `infrastructure/tests/financial_authority_tamper.sql` | yes | **no** | 091: rider payout/`delivered` writes, merchant `orders.status`, `service_role` delivery path, all five shipped locales; 092: accept/pickup RPCs (X succeeds, Y refused, retry idempotent, signed-in non-rider refused by both with the status unchanged) |
 | `apps/mobile/__tests__/grant-hygiene.test.ts` | yes | **yes** | Static grant rules (PUBLIC revoke, CREATE OR REPLACE ordering) |
 | `apps/mobile/__tests__/shield-invariants.test.ts` | yes | **yes** | Static properties of 082–086 (not execution) |
 
@@ -38,8 +38,8 @@ reviewed as text only — exactly where C-1 and C-2 lived.
 
 `financial_authority_tamper.sql` was written and executed against a disposable PostgreSQL 16.16 cluster
 (bare Postgres plus a small Supabase shim: `auth.users`, `auth.uid()`, roles, `pg_cron`). It runs green, and
-it found two defects that every static gate missed: the 088 guard named columns that 005 had dropped, and
-the 088 service-role exemption would have blocked real delivery commits. Both are fixed. Mutation runs
+it found two defects that every static gate missed: the 091 guard named columns that 005 had dropped, and
+the 091 service-role exemption would have blocked real delivery commits. Both are fixed. Mutation runs
 (drop the trigger, re-grant `orders` UPDATE, replace the guard body with `RETURN NEW`) each make the suite
 fail, so it is not a test that passes for the wrong reason.
 
@@ -60,7 +60,7 @@ suites failed: 0
 
 Getting there needed six fixture fixes in the three suites that had never run: a `stores.area` column that
 does not exist, two missing `auth.users` rows in `cross_tenant_rls`, a `rider_locations` insert that RLS
-refuses (now caught), an `orders` UPDATE that 088 turns into `42501` (now accepted as a refusal), A9's
+refuses (now caught), an `orders` UPDATE that 091 turns into `42501` (now accepted as a refusal), A9's
 hard-coded `8000` baseline, and A10's `UPDATE … SET 1=1`, which is a parse error and had never executed.
 
 ## 3. Coverage against the required test classes

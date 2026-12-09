@@ -7,23 +7,39 @@
  * `rejectText` stayed behind — the screen still uses them on its own rows.
  */
 import { StyleSheet } from 'react-native';
-import {
-  RADII,
-  SEMANTIC_RAMPS,
-  SPACING,
-  TYPOGRAPHY,
-} from '@zaff-it/shared/tokens';
+import { RADII, SEMANTIC_RAMPS, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(10,11,12,0.55)', justifyContent: 'flex-end' },
-  modalCard: { borderTopLeftRadius: RADII.xl, borderTopRightRadius: RADII.xl, borderWidth: 1, padding: SPACING.lg, gap: 8 },
+  modalCard: {
+    borderTopLeftRadius: RADII.xl,
+    borderTopRightRadius: RADII.xl,
+    borderWidth: 1,
+    padding: SPACING.lg,
+    gap: 8,
+  },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   modalTitle: { ...TYPOGRAPHY.titleMd, fontWeight: '800' },
   modalSub: { fontSize: 12 },
   /* The scrim is a dim, not a colour — it is the one literal this file keeps. */
-  noteInput: { borderWidth: 1.2, borderRadius: RADII.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, minHeight: 84, textAlignVertical: 'top', marginTop: 4 },
+  noteInput: {
+    borderWidth: 1.2,
+    borderRadius: RADII.md,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    minHeight: 84,
+    textAlignVertical: 'top',
+    marginTop: 4,
+  },
   rejectErr: { color: SEMANTIC_RAMPS.danger.textOnLight, fontSize: 12, fontWeight: '700' },
-  rejectConfirm: { backgroundColor: SEMANTIC_RAMPS.danger.base, borderRadius: RADII.full, paddingVertical: 12, alignItems: 'center', marginTop: 6 },
+  rejectConfirm: {
+    backgroundColor: SEMANTIC_RAMPS.danger.base,
+    borderRadius: RADII.full,
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginTop: 6,
+  },
   rejectConfirmText: { color: SEMANTIC_RAMPS.danger.onBase, fontWeight: '900', fontSize: 13.5 },
   /* Cancel button. The screen keeps its own rejectBtn for inline row actions; this
      copy exists so the dialog does not reach back into a screen's stylesheet. */

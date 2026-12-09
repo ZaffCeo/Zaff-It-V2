@@ -1,10 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import {
-  Linking,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
@@ -49,13 +44,17 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
   const [failureText, setFailureText] = useState<string>('');
   const [reloadKey, setReloadKey] = useState(0);
 
-  const html = useMemo(() => buildCheckoutHtml({ razorpayOrderId, amountPaise, currency, orderNumber, keyId: razorpayKeyId }), [
-    razorpayOrderId,
-    amountPaise,
-    currency,
-    orderNumber,
-    razorpayKeyId,
-  ]);
+  const html = useMemo(
+    () =>
+      buildCheckoutHtml({
+        razorpayOrderId,
+        amountPaise,
+        currency,
+        orderNumber,
+        keyId: razorpayKeyId,
+      }),
+    [razorpayOrderId, amountPaise, currency, orderNumber, razorpayKeyId],
+  );
 
   const [celebrating, setCelebrating] = useState(false);
 
@@ -101,15 +100,15 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       {/* Header */}
       <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} style={styles.headerBtn} accessibilityLabel="Back">
-          <Ionicons
-            name="arrow-back"
-            size={20}
-            color={SURFACE_CREAM.textPrimary}
-          />
+        <Pressable
+          onPress={() => navigation.goBack()}
+          style={styles.headerBtn}
+          accessibilityLabel="Back"
+        >
+          <Ionicons name="arrow-back" size={20} color={SURFACE_CREAM.textPrimary} />
         </Pressable>
         <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>Razorpay Secure Payment</Text>
+          <Text style={styles.headerTitle}>Secure Payment</Text>
           <Text style={styles.headerSub}>
             {orderNumber} · {formatINR(amountPaise)}
           </Text>
@@ -130,7 +129,8 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
           <Ionicons name="alert-circle" size={54} color={BRAND_COLORS.coralRed} />
           <Text style={styles.stateTitle}>Payments are not available yet</Text>
           <Text style={styles.stateSub}>
-            Online payment is switched off on this build. Your order is saved — it will appear under Orders once payments are enabled.
+            Online payment is switched off on this build. Your order is saved — it will appear under
+            Orders once payments are enabled.
           </Text>
           <Pressable
             onPress={() => finishToTracking()}
@@ -172,9 +172,15 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
             {outcome === 'failed' ? 'Payment failed' : 'Payment window closed'}
           </Text>
           <Text style={styles.stateSub}>
-            {failureText ? `${failureText}. ` : ''}Your order is saved. You can retry the payment from Orders later — your order status updates once the payment is confirmed.
+            {failureText ? `${failureText}. ` : ''}Your order is saved. You can retry the payment
+            from Orders later — your order status updates once the payment is confirmed.
           </Text>
-          <Pressable onPress={retry} style={styles.retryBtn} accessibilityRole="button" accessibilityLabel="Retry payment">
+          <Pressable
+            onPress={retry}
+            style={styles.retryBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Retry payment"
+          >
             <Text style={styles.retryText}>Try again</Text>
           </Pressable>
           <Pressable
@@ -286,11 +292,25 @@ const styles = StyleSheet.create({
     backgroundColor: SURFACE_CREAM.surface2,
   },
   headerCenter: { flex: 1, marginLeft: 2 },
-  headerTitle: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '700', color: SURFACE_CREAM.textPrimary },
+  headerTitle: {
+    fontSize: TYPOGRAPHY.titleMd.fontSize,
+    fontWeight: '700',
+    color: SURFACE_CREAM.textPrimary,
+  },
   headerSub: { fontSize: TYPOGRAPHY.bodySm.fontSize, color: SURFACE_CREAM.textMuted, marginTop: 1 },
   webview: { flex: 1, backgroundColor: SURFACE_CREAM.background },
-  stateWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.xl, gap: SPACING.sm },
-  stateTitle: { fontSize: TYPOGRAPHY.headlineLg.fontSize, fontWeight: '800', color: SURFACE_CREAM.textPrimary },
+  stateWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SPACING.xl,
+    gap: SPACING.sm,
+  },
+  stateTitle: {
+    fontSize: TYPOGRAPHY.headlineLg.fontSize,
+    fontWeight: '800',
+    color: SURFACE_CREAM.textPrimary,
+  },
   stateSub: {
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
     lineHeight: 20,
@@ -304,7 +324,11 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     marginTop: SPACING.sm,
   },
-  retryText: { color: BRAND_COLORS.charcoalBlack, fontWeight: '800', fontSize: TYPOGRAPHY.bodyMd.fontSize },
+  retryText: {
+    color: BRAND_COLORS.charcoalBlack,
+    fontWeight: '800',
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+  },
   laterBtn: {
     borderWidth: 1,
     borderColor: SURFACE_CREAM.borderStrong,
@@ -312,5 +336,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xl,
     paddingVertical: 12,
   },
-  laterText: { color: SURFACE_CREAM.textPrimary, fontWeight: '700', fontSize: TYPOGRAPHY.bodyMd.fontSize },
+  laterText: {
+    color: SURFACE_CREAM.textPrimary,
+    fontWeight: '700',
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+  },
 });

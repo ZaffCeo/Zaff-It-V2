@@ -1,11 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
-import {
-  Image,
-  Platform,
-  Pressable,
-  ScrollView,
-  View,
-} from 'react-native';
+import { Image, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -13,12 +7,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
-import {
-  BRAND_COLORS,
-  pickProductArt,
-  SURFACE_CREAM,
-  TYPOGRAPHY,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, pickProductArt, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 import { styles } from './styles';
 import { PromoCodeCard } from './PromoCodeCard';
@@ -35,28 +24,17 @@ import {
   type CartTotalsPaise,
 } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
-import {
-  isSupabaseConfigured,
-  supabase,
-  SUPABASE_FUNCTIONS_URL,
-} from '@/core/api/supabase';
+import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import { openRazorpayCheckout } from '@/integrations/razorpay/checkout';
 import { UnserviceableState } from '@/components/EdgeStates';
-import {
-  ErrorRetryBanner,
-  LoadingSkeleton,
-  PrimaryButton,
-} from '@/components/StateViews';
+import { ErrorRetryBanner, LoadingSkeleton, PrimaryButton } from '@/components/StateViews';
 import { EmptyCartPremium } from '@/components/EdgeStates';
 import { OrderPlacedCelebration } from '@/components/Celebration';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
-import {
-  FreeDeliveryProgressBar,
-  SavingsChip,
-} from '@/shared/ui';
+import { FreeDeliveryProgressBar, SavingsChip } from '@/shared/ui';
 import type { CustomerTabParamList } from '@/navigation/types';
-
+import { humanizeError } from '@/core/errors/userFacingErrors';
 
 /** W33 Phase 1: "Did you forget?" — same store ke live catalogue se ek
  * add-on suggestion. Sirf real rows, koi fabricated discount/rating nahi. */
@@ -69,12 +47,11 @@ function generateUuidV4(): string {
   });
 }
 
-
 export const CartCheckoutScreen: React.FC = () => {
-  const navigation =
-    useNavigation<
-      BottomTabNavigationProp<CustomerTabParamList> & NativeStackNavigationProp<CustomerStackParamList>
-    >();
+  const navigation = useNavigation<
+    BottomTabNavigationProp<CustomerTabParamList> &
+      NativeStackNavigationProp<CustomerStackParamList>
+  >();
   const language = useAppStore((s) => s.language);
   /** Bottom bar hides on forward scroll, returns on back-scroll. */
   const onScrollChrome = useAutoHideBar();
@@ -113,9 +90,10 @@ export const CartCheckoutScreen: React.FC = () => {
   const [storeIssue, setStoreIssue] = useState<{ code: string; message: string } | null>(null);
   const [serverTotals, setServerTotals] = useState<CartTotalsPaise | null>(null);
   const [applyWallet, setApplyWallet] = useState(false);
-  const [walletInfo, setWalletInfo] = useState<{ balanceCoins: number; usablePaise: number } | null>(
-    null,
-  );
+  const [walletInfo, setWalletInfo] = useState<{
+    balanceCoins: number;
+    usablePaise: number;
+  } | null>(null);
 
   // Stable Idempotency-Key per cart state to prevent duplicate orders on retry
   const cartSignature = useMemo(
@@ -172,15 +150,10 @@ export const CartCheckoutScreen: React.FC = () => {
           mrpPaise: Math.trunc(Number(row.mrp_paise ?? 0)),
           availableToSell: Math.trunc(Number(row.available_to_sell ?? 0)),
           imageUrl:
-            typeof row.image_url === 'string' && row.image_url.length > 0
-              ? row.image_url
-              : null,
+            typeof row.image_url === 'string' && row.image_url.length > 0 ? row.image_url : null,
         }))
         .filter(
-          (row) =>
-            row.availableToSell > 0 &&
-            row.unitPricePaise > 0 &&
-            !inCart.has(row.productId),
+          (row) => row.availableToSell > 0 && row.unitPricePaise > 0 && !inCart.has(row.productId),
         )
         .sort((a, b) => a.unitPricePaise - b.unitPricePaise)
         .slice(0, 6);
@@ -268,7 +241,7 @@ export const CartCheckoutScreen: React.FC = () => {
           setStoreIssue({ code: errCode, message: json.error?.message ?? t.errorGeneric });
           setErrorMsg(null);
         } else {
-          setErrorMsg(json.error?.message ?? t.errorGeneric);
+          setErrorMsg(humanizeError(json.error?.message, t.errorGeneric));
         }
         setServerTotals(localTotals);
         return;
@@ -277,16 +250,10 @@ export const CartCheckoutScreen: React.FC = () => {
       if (seq !== previewSeqRef.current) return;
       setServerTotals({
         subtotalPaise: Math.trunc(json.subtotal_paise ?? localTotals.subtotalPaise),
-        deliveryFeePaise: Math.trunc(
-          json.delivery_fee_paise ?? localTotals.deliveryFeePaise,
-        ),
-        handlingFeePaise: Math.trunc(
-          json.handling_fee_paise ?? localTotals.handlingFeePaise,
-        ),
+        deliveryFeePaise: Math.trunc(json.delivery_fee_paise ?? localTotals.deliveryFeePaise),
+        handlingFeePaise: Math.trunc(json.handling_fee_paise ?? localTotals.handlingFeePaise),
         discountPaise: Math.trunc(json.discount_paise ?? 0),
-        grandTotalPaise: Math.trunc(
-          json.grand_total_paise ?? localTotals.grandTotalPaise,
-        ),
+        grandTotalPaise: Math.trunc(json.grand_total_paise ?? localTotals.grandTotalPaise),
       });
       if (seq === previewSeqRef.current) {
         setWalletInfo({
@@ -401,9 +368,7 @@ export const CartCheckoutScreen: React.FC = () => {
     // AUDIT H16 fix: AddressBook lives in the PARENT customer stack (this
     // screen is a tab) — the old tab-level route check always failed and fell
     // back to a hard-coded address id. Navigate via the parent stack.
-    const parent = navigation.getParent() as
-      | { navigate: (name: never) => void }
-      | undefined;
+    const parent = navigation.getParent() as { navigate: (name: never) => void } | undefined;
     if (parent?.navigate) {
       parent.navigate('AddressBook' as never);
       return;
@@ -430,9 +395,7 @@ export const CartCheckoutScreen: React.FC = () => {
     }
 
     if (outsideZone) {
-      setErrorMsg(
-        `${t.outsideServiceArea} — change the delivery address and try again.`,
-      );
+      setErrorMsg(`${t.outsideServiceArea} — change the delivery address and try again.`);
       return;
     }
 
@@ -454,28 +417,25 @@ export const CartCheckoutScreen: React.FC = () => {
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token ?? '';
-      const response = await fetch(
-        `${SUPABASE_FUNCTIONS_URL}/checkout-create-order`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-            'Idempotency-Key': idempotencyKey,
-          },
-          body: JSON.stringify({
-            store_id: cartStoreId,
-            address_id: selectedAddressId,
-            payment_method: paymentMethod,
-            coupon_code: promoCode,
-            use_wallet: applyWallet,
-            items: cartItems.map((i) => ({
-              product_id: i.productId,
-              quantity: i.quantity,
-            })),
-          }),
+      const response = await fetch(`${SUPABASE_FUNCTIONS_URL}/checkout-create-order`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          'Idempotency-Key': idempotencyKey,
         },
-      );
+        body: JSON.stringify({
+          store_id: cartStoreId,
+          address_id: selectedAddressId,
+          payment_method: paymentMethod,
+          coupon_code: promoCode,
+          use_wallet: applyWallet,
+          items: cartItems.map((i) => ({
+            product_id: i.productId,
+            quantity: i.quantity,
+          })),
+        }),
+      });
 
       const json = (await response.json()) as {
         order_id?: string;
@@ -490,7 +450,7 @@ export const CartCheckoutScreen: React.FC = () => {
       };
 
       if (!response.ok || json.order_id === undefined) {
-        setErrorMsg(json.error?.message ?? t.errorGeneric);
+        setErrorMsg(humanizeError(json.error?.message, t.errorGeneric));
         return;
       }
 
@@ -570,8 +530,7 @@ export const CartCheckoutScreen: React.FC = () => {
     (sum, i) => sum + Math.max(0, i.mrpPaise - i.unitPricePaise) * i.quantity,
     0,
   );
-  const hasSelectedAddress =
-    selectedAddressId !== null && selectedAddressLabel.trim().length > 0;
+  const hasSelectedAddress = selectedAddressId !== null && selectedAddressLabel.trim().length > 0;
 
   return (
     <SafeAreaView
@@ -580,13 +539,9 @@ export const CartCheckoutScreen: React.FC = () => {
     >
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <View style={styles.headerTextCol}>
-          <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
-            {t.cartTitle}
-          </Text>
+          <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.cartTitle}</Text>
           {cartStoreName !== null ? (
-            <Text style={[styles.storeSub, { color: surface.textMuted }]}>
-              {cartStoreName}
-            </Text>
+            <Text style={[styles.storeSub, { color: surface.textMuted }]}>{cartStoreName}</Text>
           ) : null}
         </View>
         <Pressable
@@ -612,405 +567,397 @@ export const CartCheckoutScreen: React.FC = () => {
         </View>
       ) : (
         <View style={styles.contentWrap}>
-        {outsideZone ? (
-          <View style={styles.emptyWrap}>
-            <UnserviceableState
-              mode="light"
-              areaLabel={selectedAddressLabel ?? undefined}
-              onAreaCheck={() => navigation.navigate('AddressBook')}
-            />
-          </View>
-        ) : (
-        <>
-        <ScrollView
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomBarHeight }]}
-          onScroll={onScrollChrome}
-          scrollEventThrottle={16}
-        >
-          {errorMsg !== null ? (
-            <ErrorRetryBanner
-              message={errorMsg}
-              retryLabel={t.retryBtn}
-              onRetry={validateCartTotals}
-              mode="light"
-            />
-          ) : null}
-
-          {storeIssue !== null ? (
-            <View
-              style={[
-                styles.addressCard,
-                {
-                  backgroundColor: '#FFF9E6',
-                  borderColor: BRAND_COLORS.goldenYellow,
-                },
-              ]}
-            >
-              <View style={styles.addressIconCircle}>
-                <Ionicons name="storefront-outline" size={20} color={BRAND_COLORS.charcoalBlack} />
-              </View>
-              <View style={styles.addressTextWrap}>
-                <Text style={[styles.addressLabelTitle, { color: surface.textPrimary }]} numberOfLines={2}>
-                  {cartStoreName ?? 'This store'} {t.storeIssueTitle}
-                </Text>
-                <Text style={[styles.addressSubText, { color: surface.textMuted }]} numberOfLines={3}>
-                  {storeIssue.code === 'STORE_CLOSED'
-                    ? t.storeIssueClosedNote
-                    : t.storeIssueZoneNote}
-                </Text>
-              </View>
-              <View style={styles.storeIssueActions}>
-                <Pressable
-                  onPress={() => {
-                    setStoreIssue(null);
-                    validateCartTotals();
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={t.retryBtn}
-                  style={styles.storeIssueBrowseBtn}
-                >
-                  <Text style={styles.storeIssueBrowseText}>{t.retryBtn}</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => navigation.navigate('HomeTab')}
-                  accessibilityRole="button"
-                  accessibilityLabel={t.storeIssueBrowse}
-                  style={styles.storeIssueBrowseBtn}
-                >
-                  <Text style={styles.storeIssueBrowseText}>{t.storeIssueBrowse}</Text>
-                </Pressable>
-              </View>
-            </View>
-          ) : null}
-          {/* OUT_OF_SERVICE_ZONE = address-level fixable: card ke neeche
-              address selector UPALETHA hi rakhta hai — dusra address chuno. */}
-          {storeIssue === null || storeIssue.code === 'OUT_OF_SERVICE_ZONE' ? (
-          <Pressable
-            onPress={handleSelectAddressPress}
-            accessibilityRole="button"
-            accessibilityLabel="Select or change delivery address"
-            style={[
-              styles.addressCard,
-              {
-                backgroundColor: surface.surface1,
-                borderColor: hasSelectedAddress
-                  ? BRAND_COLORS.electricGreen
-                  : BRAND_COLORS.goldenYellow,
-              },
-            ]}
-          >
-            <View style={styles.addressIconCircle}>
-              <Ionicons
-                name="location"
-                size={20}
-                color={BRAND_COLORS.charcoalBlack}
+          {outsideZone ? (
+            <View style={styles.emptyWrap}>
+              <UnserviceableState
+                mode="light"
+                areaLabel={selectedAddressLabel ?? undefined}
+                onAreaCheck={() => navigation.navigate('AddressBook')}
               />
             </View>
-            <View style={styles.addressTextWrap}>
-              <Text style={[styles.addressLabelTitle, { color: surface.textPrimary }]}>
-                {hasSelectedAddress ? t.deliveringTo : t.selectDeliveryAddress}
-              </Text>
-              <Text
-                style={[styles.addressSubText, { color: surface.textMuted }]}
-                numberOfLines={2}
+          ) : (
+            <>
+              <ScrollView
+                contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomBarHeight }]}
+                onScroll={onScrollChrome}
+                scrollEventThrottle={16}
               >
-                {hasSelectedAddress
-                  ? selectedAddressLabel
-                  : 'Tap to choose your Makrana home or shop address'}
-              </Text>
-            </View>
-            <Text style={styles.changeLinkText}>
-              {hasSelectedAddress ? 'Change' : 'Select'}
-            </Text>
-          </Pressable>
-          ) : null}
-
-          {/* Cart Items */}
-          <View
-            style={[
-              styles.sectionCard,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
-          >
-            {cartItems.map((item) => (
-              <View key={item.productId} style={styles.cartItemRow}>
-                {item.imageUrl ? (
-                  <Image
-                    source={{ uri: item.imageUrl }}
-                    style={styles.itemThumb}
-                    resizeMode="contain"
-                    accessibilityLabel={item.name}
+                {errorMsg !== null ? (
+                  <ErrorRetryBanner
+                    message={errorMsg}
+                    retryLabel={t.retryBtn}
+                    onRetry={validateCartTotals}
+                    mode="light"
                   />
-                ) : (
-                  <View style={styles.itemThumbFallback}>
-                    <Text style={styles.itemThumbEmoji}>
-                      {pickProductArt(item.name)}
+                ) : null}
+
+                {storeIssue !== null ? (
+                  <View
+                    style={[
+                      styles.addressCard,
+                      {
+                        backgroundColor: '#FFF9E6',
+                        borderColor: BRAND_COLORS.goldenYellow,
+                      },
+                    ]}
+                  >
+                    <View style={styles.addressIconCircle}>
+                      <Ionicons
+                        name="storefront-outline"
+                        size={20}
+                        color={BRAND_COLORS.charcoalBlack}
+                      />
+                    </View>
+                    <View style={styles.addressTextWrap}>
+                      <Text
+                        style={[styles.addressLabelTitle, { color: surface.textPrimary }]}
+                        numberOfLines={2}
+                      >
+                        {cartStoreName ?? 'This store'} {t.storeIssueTitle}
+                      </Text>
+                      <Text
+                        style={[styles.addressSubText, { color: surface.textMuted }]}
+                        numberOfLines={3}
+                      >
+                        {storeIssue.code === 'STORE_CLOSED'
+                          ? t.storeIssueClosedNote
+                          : t.storeIssueZoneNote}
+                      </Text>
+                    </View>
+                    <View style={styles.storeIssueActions}>
+                      <Pressable
+                        onPress={() => {
+                          setStoreIssue(null);
+                          validateCartTotals();
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel={t.retryBtn}
+                        style={styles.storeIssueBrowseBtn}
+                      >
+                        <Text style={styles.storeIssueBrowseText}>{t.retryBtn}</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => navigation.navigate('HomeTab')}
+                        accessibilityRole="button"
+                        accessibilityLabel={t.storeIssueBrowse}
+                        style={styles.storeIssueBrowseBtn}
+                      >
+                        <Text style={styles.storeIssueBrowseText}>{t.storeIssueBrowse}</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                ) : null}
+                {/* OUT_OF_SERVICE_ZONE = address-level fixable: card ke neeche
+              address selector UPALETHA hi rakhta hai — dusra address chuno. */}
+                {storeIssue === null || storeIssue.code === 'OUT_OF_SERVICE_ZONE' ? (
+                  <Pressable
+                    onPress={handleSelectAddressPress}
+                    accessibilityRole="button"
+                    accessibilityLabel="Select or change delivery address"
+                    style={[
+                      styles.addressCard,
+                      {
+                        backgroundColor: surface.surface1,
+                        borderColor: hasSelectedAddress
+                          ? BRAND_COLORS.electricGreen
+                          : BRAND_COLORS.goldenYellow,
+                      },
+                    ]}
+                  >
+                    <View style={styles.addressIconCircle}>
+                      <Ionicons name="location" size={20} color={BRAND_COLORS.charcoalBlack} />
+                    </View>
+                    <View style={styles.addressTextWrap}>
+                      <Text style={[styles.addressLabelTitle, { color: surface.textPrimary }]}>
+                        {hasSelectedAddress ? t.deliveringTo : t.selectDeliveryAddress}
+                      </Text>
+                      <Text
+                        style={[styles.addressSubText, { color: surface.textMuted }]}
+                        numberOfLines={2}
+                      >
+                        {hasSelectedAddress
+                          ? selectedAddressLabel
+                          : 'Tap to choose your Makrana home or shop address'}
+                      </Text>
+                    </View>
+                    <Text style={styles.changeLinkText}>
+                      {hasSelectedAddress ? 'Change' : 'Select'}
                     </Text>
+                  </Pressable>
+                ) : null}
+
+                {/* Cart Items */}
+                <View
+                  style={[
+                    styles.sectionCard,
+                    { backgroundColor: surface.surface1, borderColor: surface.border },
+                  ]}
+                >
+                  {cartItems.map((item) => (
+                    <View key={item.productId} style={styles.cartItemRow}>
+                      {item.imageUrl ? (
+                        <Image
+                          source={{ uri: item.imageUrl }}
+                          style={styles.itemThumb}
+                          resizeMode="contain"
+                          accessibilityLabel={item.name}
+                        />
+                      ) : (
+                        <View style={styles.itemThumbFallback}>
+                          <Text style={styles.itemThumbEmoji}>{pickProductArt(item.name)}</Text>
+                        </View>
+                      )}
+                      <View style={styles.itemText}>
+                        <Text
+                          style={[styles.itemName, { color: surface.textPrimary }]}
+                          numberOfLines={2}
+                        >
+                          {item.name}
+                        </Text>
+                        <Text style={[styles.itemMeta, { color: surface.textMuted }]}>
+                          {item.unitLabel} • {formatPaise(item.unitPricePaise)}
+                        </Text>
+                      </View>
+
+                      <View style={styles.stepperBox}>
+                        <Pressable
+                          onPress={() => updateItemQuantity(item.productId, -1)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Decrease ${item.name}`}
+                          style={styles.stepperBtn}
+                        >
+                          <Ionicons name="remove" size={16} color={BRAND_COLORS.pureWhite} />
+                        </Pressable>
+                        <Text style={styles.stepperQty}>{item.quantity}</Text>
+                        <Pressable
+                          onPress={() => updateItemQuantity(item.productId, 1)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Increase ${item.name}`}
+                          style={styles.stepperBtn}
+                        >
+                          <Ionicons name="add" size={16} color={BRAND_COLORS.pureWhite} />
+                        </Pressable>
+                      </View>
+
+                      <Text style={[styles.lineTotal, { color: surface.textPrimary }]}>
+                        {formatPaise(item.unitPricePaise * item.quantity)}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+
+                {/* W33 Phase 1: Did you forget? — own file, see ForgotRail.tsx */}
+                <ForgotRail items={forgotItems} onAdd={handleAddSuggested} />
+
+                {/* Coupon / Promo Input — own file, see PromoCodeCard.tsx */}
+                <PromoCodeCard
+                  value={promoInput}
+                  onChangeText={setPromoInput}
+                  appliedCode={promoCode}
+                  onApply={handleApplyPromo}
+                  onRemove={handleRemovePromo}
+                  feedback={promoFeedback}
+                  discountApplied={activeTotals.discountPaise > 0}
+                  surface={surface}
+                />
+
+                {/* Server-Validated Paise Summary */}
+                {validating ? (
+                  <LoadingSkeleton rows={2} mode="light" />
+                ) : (
+                  <View
+                    style={[
+                      styles.sectionCard,
+                      { backgroundColor: surface.surface1, borderColor: surface.border },
+                    ]}
+                  >
+                    <View style={styles.billHeaderRow}>
+                      <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
+                        {t.billSummaryTitle}
+                      </Text>
+                      <View style={styles.verifiedPill}>
+                        <Ionicons
+                          name="shield-checkmark"
+                          size={13}
+                          color={BRAND_COLORS.electricGreen}
+                        />
+                        <Text style={styles.verifiedText}>{t.serverValidatedBadge}</Text>
+                      </View>
+                    </View>
+
+                    {activeTotals.deliveryFeePaise > 0 ? (
+                      <FreeDeliveryProgressBar
+                        currentPaise={activeTotals.subtotalPaise - activeTotals.discountPaise}
+                        thresholdPaise={activeTotals.subtotalPaise + activeTotals.deliveryFeePaise}
+                      />
+                    ) : null}
+                    <SavingsChip savedPaise={activeTotals.discountPaise} />
+                    {mrpSavingsPaise > 0 ? (
+                      <View style={styles.billLine}>
+                        <Text style={[styles.billLabel, { color: BRAND_COLORS.electricGreen }]}>
+                          Total MRP Savings
+                        </Text>
+                        <Text style={[styles.billValue, { color: BRAND_COLORS.electricGreen }]}>
+                          {formatPaise(mrpSavingsPaise)}
+                        </Text>
+                      </View>
+                    ) : null}
+
+                    <View style={styles.billLine}>
+                      <Text style={[styles.billLabel, { color: surface.textSecondary }]}>
+                        {t.subtotalLabel}
+                      </Text>
+                      <Text style={[styles.billValue, { color: surface.textPrimary }]}>
+                        {formatPaise(activeTotals.subtotalPaise)}
+                      </Text>
+                    </View>
+
+                    <View style={styles.billLine}>
+                      <Text style={[styles.billLabel, { color: surface.textSecondary }]}>
+                        {t.deliveryFeeLabel}
+                      </Text>
+                      <Text style={[styles.billValue, { color: surface.textPrimary }]}>
+                        {activeTotals.deliveryFeePaise === 0
+                          ? t.freeLabel
+                          : formatPaise(activeTotals.deliveryFeePaise)}
+                      </Text>
+                    </View>
+
+                    <View style={styles.billLine}>
+                      <Text style={[styles.billLabel, { color: surface.textSecondary }]}>
+                        {t.handlingFeeLabel}
+                      </Text>
+                      <Text style={[styles.billValue, { color: surface.textPrimary }]}>
+                        {formatPaise(activeTotals.handlingFeePaise)}
+                      </Text>
+                    </View>
+
+                    {activeTotals.discountPaise > 0 ? (
+                      <View style={styles.billLine}>
+                        <Text style={[styles.billLabel, { color: BRAND_COLORS.electricGreen }]}>
+                          {t.discountLabel}
+                        </Text>
+                        <Text style={[styles.billValue, { color: BRAND_COLORS.electricGreen }]}>
+                          -{formatPaise(activeTotals.discountPaise)}
+                        </Text>
+                      </View>
+                    ) : null}
+
+                    {(walletInfo?.balanceCoins ?? 0) > 0 ? (
+                      <Pressable
+                        onPress={() => setApplyWallet((v) => !v)}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 8,
+                          marginTop: 8,
+                          paddingVertical: 8,
+                          paddingHorizontal: 10,
+                          borderRadius: 10,
+                          backgroundColor: applyWallet ? 'rgba(30,215,96,0.10)' : 'transparent',
+                          borderWidth: 1,
+                          borderColor: applyWallet ? BRAND_COLORS.electricGreen : surface.border,
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel="Apply wallet coins"
+                      >
+                        <Ionicons
+                          name={applyWallet ? 'checkbox' : 'square-outline'}
+                          size={18}
+                          color={BRAND_COLORS.electricGreen}
+                        />
+                        <Text
+                          style={{
+                            flex: 1,
+                            fontSize: TYPOGRAPHY.bodySm.fontSize,
+                            fontWeight: '700',
+                            color: surface.textPrimary,
+                          }}
+                        >
+                          Z-Coins wallet · {walletInfo?.balanceCoins ?? 0} coins
+                          {applyWallet && walletDiscountPaise > 0
+                            ? ` (−${formatPaise(walletDiscountPaise)})`
+                            : ` · save up to ${formatPaise(walletInfo?.usablePaise ?? 0)}`}
+                        </Text>
+                      </Pressable>
+                    ) : null}
+
+                    {walletDiscountPaise > 0 ? (
+                      <View style={styles.billLine}>
+                        <Text style={[styles.billLabel, { color: BRAND_COLORS.electricGreen }]}>
+                          Wallet (Z-Coins)
+                        </Text>
+                        <Text style={[styles.billValue, { color: BRAND_COLORS.electricGreen }]}>
+                          -{formatPaise(walletDiscountPaise)}
+                        </Text>
+                      </View>
+                    ) : null}
+
+                    <View style={[styles.totalDivider, { backgroundColor: surface.border }]} />
+
+                    <View style={styles.billLine}>
+                      <Text style={[styles.grandLabel, { color: surface.textPrimary }]}>
+                        {t.grandTotalLabel}
+                      </Text>
+                      <Text style={[styles.grandValue, { color: surface.textPrimary }]}>
+                        {formatPaise(payableTotalPaise)}
+                      </Text>
+                    </View>
                   </View>
                 )}
-                <View style={styles.itemText}>
-                  <Text
-                    style={[styles.itemName, { color: surface.textPrimary }]}
-                    numberOfLines={2}
-                  >
-                    {item.name}
-                  </Text>
-                  <Text style={[styles.itemMeta, { color: surface.textMuted }]}>
-                    {item.unitLabel} • {formatPaise(item.unitPricePaise)}
-                  </Text>
-                </View>
 
-                <View style={styles.stepperBox}>
-                  <Pressable
-                    onPress={() => updateItemQuantity(item.productId, -1)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Decrease ${item.name}`}
-                    style={styles.stepperBtn}
-                  >
-                    <Ionicons name="remove" size={16} color={BRAND_COLORS.pureWhite} />
-                  </Pressable>
-                  <Text style={styles.stepperQty}>{item.quantity}</Text>
-                  <Pressable
-                    onPress={() => updateItemQuantity(item.productId, 1)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Increase ${item.name}`}
-                    style={styles.stepperBtn}
-                  >
-                    <Ionicons name="add" size={16} color={BRAND_COLORS.pureWhite} />
-                  </Pressable>
-                </View>
-
-                <Text style={[styles.lineTotal, { color: surface.textPrimary }]}>
-                  {formatPaise(item.unitPricePaise * item.quantity)}
-                </Text>
-              </View>
-            ))}
-          </View>
-
-          {/* W33 Phase 1: Did you forget? — own file, see ForgotRail.tsx */}
-          <ForgotRail items={forgotItems} onAdd={handleAddSuggested} />
-
-          {/* Coupon / Promo Input — own file, see PromoCodeCard.tsx */}
-          <PromoCodeCard
-            value={promoInput}
-            onChangeText={setPromoInput}
-            appliedCode={promoCode}
-            onApply={handleApplyPromo}
-            onRemove={handleRemovePromo}
-            feedback={promoFeedback}
-            discountApplied={activeTotals.discountPaise > 0}
-            surface={surface}
-          />
-
-          {/* Server-Validated Paise Summary */}
-          {validating ? (
-            <LoadingSkeleton rows={2} mode="light" />
-          ) : (
-            <View
-              style={[
-                styles.sectionCard,
-                { backgroundColor: surface.surface1, borderColor: surface.border },
-              ]}
-            >
-              <View style={styles.billHeaderRow}>
-                <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-                  {t.billSummaryTitle}
-                </Text>
-                <View style={styles.verifiedPill}>
-                  <Ionicons
-                    name="shield-checkmark"
-                    size={13}
-                    color={BRAND_COLORS.electricGreen}
-                  />
-                  <Text style={styles.verifiedText}>{t.serverValidatedBadge}</Text>
-                </View>
-              </View>
-
-              {activeTotals.deliveryFeePaise > 0 ? (
-                <FreeDeliveryProgressBar
-                  currentPaise={activeTotals.subtotalPaise - activeTotals.discountPaise}
-                  thresholdPaise={
-                    activeTotals.subtotalPaise + activeTotals.deliveryFeePaise
+                {/* Payment methods — own file, see PaymentSelector.tsx */}
+                <PaymentSelector
+                  selected={paymentMethod}
+                  onSelect={setPaymentMethod}
+                  payablePaise={activeTotals.subtotalPaise - activeTotals.discountPaise}
+                  t={t}
+                  codAvailability={codAvailability}
+                  onAppealCod={appeal.open}
+                  /* Launch policy: orders above the server's COD verification threshold
+                   * get an extra confirmation. The threshold is read from
+                   * `shield_config`, never hard-coded — retuning it is a config change,
+                   * not an app release. */
+                  codNeedsConfirmation={
+                    codAvailability?.highValueThresholdPaise !== undefined &&
+                    activeTotals.subtotalPaise - activeTotals.discountPaise >
+                      codAvailability.highValueThresholdPaise
                   }
                 />
-              ) : null}
-              <SavingsChip savedPaise={activeTotals.discountPaise} />
-              {mrpSavingsPaise > 0 ? (
-                <View style={styles.billLine}>
-                  <Text
-                    style={[
-                      styles.billLabel,
-                      { color: BRAND_COLORS.electricGreen },
-                    ]}
-                  >
-                    Total MRP Savings
+
+                <Text style={[styles.idempotencyCaption, { color: surface.textMuted }]}>
+                  Idempotency Ref: {idempotencyKey.slice(0, 13)}...
+                </Text>
+              </ScrollView>
+
+              {/* Sticky bottom place-order CTA — always visible total (thumb-friendly) */}
+              <View
+                style={[
+                  styles.bottomBar,
+                  { backgroundColor: surface.surface1, borderTopColor: surface.border },
+                ]}
+              >
+                <View style={styles.bottomTotalWrap}>
+                  <Text style={[styles.bottomTotalLabel, { color: surface.textMuted }]}>
+                    {t.grandTotalLabel}
                   </Text>
-                  <Text
-                    style={[
-                      styles.billValue,
-                      { color: BRAND_COLORS.electricGreen },
-                    ]}
-                  >
-                    {formatPaise(mrpSavingsPaise)}
-                  </Text>
-                </View>
-              ) : null}
-
-              <View style={styles.billLine}>
-                <Text style={[styles.billLabel, { color: surface.textSecondary }]}>
-                  {t.subtotalLabel}
-                </Text>
-                <Text style={[styles.billValue, { color: surface.textPrimary }]}>
-                  {formatPaise(activeTotals.subtotalPaise)}
-                </Text>
-              </View>
-
-              <View style={styles.billLine}>
-                <Text style={[styles.billLabel, { color: surface.textSecondary }]}>
-                  {t.deliveryFeeLabel}
-                </Text>
-                <Text style={[styles.billValue, { color: surface.textPrimary }]}>
-                  {activeTotals.deliveryFeePaise === 0
-                    ? t.freeLabel
-                    : formatPaise(activeTotals.deliveryFeePaise)}
-                </Text>
-              </View>
-
-              <View style={styles.billLine}>
-                <Text style={[styles.billLabel, { color: surface.textSecondary }]}>
-                  {t.handlingFeeLabel}
-                </Text>
-                <Text style={[styles.billValue, { color: surface.textPrimary }]}>
-                  {formatPaise(activeTotals.handlingFeePaise)}
-                </Text>
-              </View>
-
-              {activeTotals.discountPaise > 0 ? (
-                <View style={styles.billLine}>
-                  <Text style={[styles.billLabel, { color: BRAND_COLORS.electricGreen }]}>
-                    {t.discountLabel}
-                  </Text>
-                  <Text style={[styles.billValue, { color: BRAND_COLORS.electricGreen }]}>
-                    -{formatPaise(activeTotals.discountPaise)}
+                  <Text style={[styles.bottomTotalValue, { color: surface.textPrimary }]}>
+                    {formatPaise(activeTotals.grandTotalPaise)}
                   </Text>
                 </View>
-              ) : null}
-
-              {(walletInfo?.balanceCoins ?? 0) > 0 ? (
-                <Pressable
-                  onPress={() => setApplyWallet((v) => !v)}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 8,
-                    marginTop: 8,
-                    paddingVertical: 8,
-                    paddingHorizontal: 10,
-                    borderRadius: 10,
-                    backgroundColor: applyWallet ? 'rgba(30,215,96,0.10)' : 'transparent',
-                    borderWidth: 1,
-                    borderColor: applyWallet ? BRAND_COLORS.electricGreen : surface.border,
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Apply wallet coins"
-                >
-                  <Ionicons
-                    name={applyWallet ? 'checkbox' : 'square-outline'}
-                    size={18}
-                    color={BRAND_COLORS.electricGreen}
+                <View style={styles.bottomCtaWrap}>
+                  <PrimaryButton
+                    label={t.placeOrderBtn}
+                    onPress={handlePlaceOrder}
+                    loading={submitting}
+                    variant="success"
+                    mode="light"
+                    icon="bag-check-outline"
                   />
-                  <Text
-                    style={{
-                      flex: 1,
-                      fontSize: TYPOGRAPHY.bodySm.fontSize,
-                      fontWeight: '700',
-                      color: surface.textPrimary,
-                    }}
-                  >
-                    Z-Coins wallet · {walletInfo?.balanceCoins ?? 0} coins
-                    {applyWallet && walletDiscountPaise > 0
-                      ? ` (−${formatPaise(walletDiscountPaise)})`
-                      : ` · save up to ${formatPaise(walletInfo?.usablePaise ?? 0)}`}
-                  </Text>
-                </Pressable>
-              ) : null}
-
-              {walletDiscountPaise > 0 ? (
-                <View style={styles.billLine}>
-                  <Text style={[styles.billLabel, { color: BRAND_COLORS.electricGreen }]}>
-                    Wallet (Z-Coins)
-                  </Text>
-                  <Text style={[styles.billValue, { color: BRAND_COLORS.electricGreen }]}>
-                    -{formatPaise(walletDiscountPaise)}
-                  </Text>
                 </View>
-              ) : null}
-
-              <View style={[styles.totalDivider, { backgroundColor: surface.border }]} />
-
-              <View style={styles.billLine}>
-                <Text style={[styles.grandLabel, { color: surface.textPrimary }]}>
-                  {t.grandTotalLabel}
-                </Text>
-                <Text style={[styles.grandValue, { color: surface.textPrimary }]}>
-                  {formatPaise(payableTotalPaise)}
-                </Text>
               </View>
-            </View>
+            </>
           )}
-
-          {/* Payment methods — own file, see PaymentSelector.tsx */}
-          <PaymentSelector
-            selected={paymentMethod}
-            onSelect={setPaymentMethod}
-            payablePaise={activeTotals.subtotalPaise - activeTotals.discountPaise}
-            t={t}
-            codAvailability={codAvailability}
-            onAppealCod={appeal.open}
-            /* Launch policy: orders above the server's COD verification threshold
-             * get an extra confirmation. The threshold is read from
-             * `shield_config`, never hard-coded — retuning it is a config change,
-             * not an app release. */
-            codNeedsConfirmation={
-              codAvailability?.highValueThresholdPaise !== undefined &&
-              activeTotals.subtotalPaise - activeTotals.discountPaise >
-                codAvailability.highValueThresholdPaise
-            }
-          />
-
-          <Text style={[styles.idempotencyCaption, { color: surface.textMuted }]}>
-            Idempotency Ref: {idempotencyKey.slice(0, 13)}...
-          </Text>
-        </ScrollView>
-
-        {/* Sticky bottom place-order CTA — always visible total (thumb-friendly) */}
-        <View
-          style={[
-            styles.bottomBar,
-            { backgroundColor: surface.surface1, borderTopColor: surface.border },
-          ]}
-        >
-          <View style={styles.bottomTotalWrap}>
-            <Text style={[styles.bottomTotalLabel, { color: surface.textMuted }]}>
-              {t.grandTotalLabel}
-            </Text>
-            <Text style={[styles.bottomTotalValue, { color: surface.textPrimary }]}>
-              {formatPaise(activeTotals.grandTotalPaise)}
-            </Text>
-          </View>
-          <View style={styles.bottomCtaWrap}>
-            <PrimaryButton
-              label={t.placeOrderBtn}
-              onPress={handlePlaceOrder}
-              loading={submitting}
-              variant="success"
-              mode="light"
-              icon="bag-check-outline"
-            />
-          </View>
-        </View>
-        </>
-        )}
         </View>
       )}
       <CodAppealModal
@@ -1037,4 +984,3 @@ export const CartCheckoutScreen: React.FC = () => {
     </SafeAreaView>
   );
 };
-

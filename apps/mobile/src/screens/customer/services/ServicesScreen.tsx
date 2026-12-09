@@ -9,13 +9,7 @@
  * display-only and never trusted by the backend.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -36,6 +30,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { formatPaise } from '@zaff-it/shared/money';
+import { humanizeError } from '@/core/errors/userFacingErrors';
 
 type ServiceRequest = {
   id: string;
@@ -65,7 +60,12 @@ type ServiceRequest = {
  */
 const categories = (t: ReturnType<typeof getTranslation>): ServiceCategory[] => [
   { key: 'repair', label: t.svcCatRepair, icon: 'hammer-outline', hint: t.svcCatRepairHint },
-  { key: 'cleaning', label: t.svcCatCleaning, icon: 'sparkles-outline', hint: t.svcCatCleaningHint },
+  {
+    key: 'cleaning',
+    label: t.svcCatCleaning,
+    icon: 'sparkles-outline',
+    hint: t.svcCatCleaningHint,
+  },
   { key: 'appliance', label: t.svcCatAppliance, icon: 'tv-outline', hint: t.svcCatApplianceHint },
   { key: 'tutoring', label: t.svcCatTutoring, icon: 'book-outline', hint: t.svcCatTutoringHint },
   { key: 'beauty', label: t.svcCatBeauty, icon: 'cut-outline', hint: t.svcCatBeautyHint },
@@ -74,11 +74,49 @@ const categories = (t: ReturnType<typeof getTranslation>): ServiceCategory[] => 
 
 const statusMeta = (
   t: ReturnType<typeof getTranslation>,
-): Record<string, { label: string; icon: keyof typeof Ionicons.glyphMap; dark: string; light: string; chipDark: string; chipLight: string }> => ({
-  open: { label: t.svcStatusOpen, icon: 'time-outline', dark: STATUS_COLORS.warningBright, light: STATUS_COLORS.warningTextLight, chipDark: STATUS_COLORS.warningBgDark, chipLight: STATUS_COLORS.warningBgLight },
-  accepted: { label: t.svcStatusAccepted, icon: 'shield-checkmark-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
-  closed: { label: t.svcStatusClosed, icon: 'checkmark-done-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
-  cancelled: { label: t.svcStatusCancelled, icon: 'close-circle-outline', dark: STATUS_COLORS.errorBright, light: STATUS_COLORS.errorTextLight, chipDark: STATUS_COLORS.errorBgDark, chipLight: STATUS_COLORS.errorBgLight },
+): Record<
+  string,
+  {
+    label: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    dark: string;
+    light: string;
+    chipDark: string;
+    chipLight: string;
+  }
+> => ({
+  open: {
+    label: t.svcStatusOpen,
+    icon: 'time-outline',
+    dark: STATUS_COLORS.warningBright,
+    light: STATUS_COLORS.warningTextLight,
+    chipDark: STATUS_COLORS.warningBgDark,
+    chipLight: STATUS_COLORS.warningBgLight,
+  },
+  accepted: {
+    label: t.svcStatusAccepted,
+    icon: 'shield-checkmark-outline',
+    dark: STATUS_COLORS.successBright,
+    light: STATUS_COLORS.successTextLight,
+    chipDark: STATUS_COLORS.successBgDark,
+    chipLight: STATUS_COLORS.successBgLight,
+  },
+  closed: {
+    label: t.svcStatusClosed,
+    icon: 'checkmark-done-outline',
+    dark: STATUS_COLORS.successBright,
+    light: STATUS_COLORS.successTextLight,
+    chipDark: STATUS_COLORS.successBgDark,
+    chipLight: STATUS_COLORS.successBgLight,
+  },
+  cancelled: {
+    label: t.svcStatusCancelled,
+    icon: 'close-circle-outline',
+    dark: STATUS_COLORS.errorBright,
+    light: STATUS_COLORS.errorTextLight,
+    chipDark: STATUS_COLORS.errorBgDark,
+    chipLight: STATUS_COLORS.errorBgLight,
+  },
 });
 
 const rupees = (paise: number) => formatPaise(paise);
@@ -141,9 +179,7 @@ export const ServicesScreen: React.FC = () => {
     if (!isSupabaseConfigured() || userId === null) return;
     const { data } = await supabase.rpc('my_verification_requests');
     const mine = (Array.isArray(data) ? data : []) as Array<{ kind: string; status: string }>;
-    setApplyPending(
-      mine.some((r) => r.kind === 'service_provider' && r.status === 'pending'),
-    );
+    setApplyPending(mine.some((r) => r.kind === 'service_provider' && r.status === 'pending'));
   }, [userId]);
 
   useEffect(() => {
@@ -207,7 +243,7 @@ export const ServicesScreen: React.FC = () => {
       const rows = (roles ?? []) as Array<{ role: string; is_active: boolean }>;
       setIsProvider(rows.some((r) => r.role === 'service_provider' && r.is_active));
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Something went wrong');
+      setErr(humanizeError(e, 'Something went wrong. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -335,13 +371,15 @@ export const ServicesScreen: React.FC = () => {
   const minutesSince = (iso: string) =>
     Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
 
-  const chip = (meta: { label: string; icon: keyof typeof Ionicons.glyphMap; dark: string; light: string; chipDark: string; chipLight: string }) => (
-    <View
-      style={[
-        styles.statusChip,
-        { backgroundColor: dark ? meta.chipDark : meta.chipLight },
-      ]}
-    >
+  const chip = (meta: {
+    label: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    dark: string;
+    light: string;
+    chipDark: string;
+    chipLight: string;
+  }) => (
+    <View style={[styles.statusChip, { backgroundColor: dark ? meta.chipDark : meta.chipLight }]}>
       <Ionicons name={meta.icon} size={13} color={dark ? meta.dark : meta.light} />
       <Text style={[styles.statusChipText, { color: dark ? meta.dark : meta.light }]}>
         {meta.label}
@@ -364,9 +402,7 @@ export const ServicesScreen: React.FC = () => {
             <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
           </Pressable>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.title, { color: surface.textPrimary }]}>
-              {t.svcTitle}
-            </Text>
+            <Text style={[styles.title, { color: surface.textPrimary }]}>{t.svcTitle}</Text>
             <Text style={[styles.subtitle, { color: surface.textMuted }]}>
               {zone.city} · Verified pros · Secure booking
             </Text>
@@ -391,7 +427,12 @@ export const ServicesScreen: React.FC = () => {
       </View>
 
       {/* Trust strip */}
-      <View style={[styles.trustStrip, { backgroundColor: dark ? 'rgba(255,199,3,0.08)' : SURFACE_CREAM.cream }]}>
+      <View
+        style={[
+          styles.trustStrip,
+          { backgroundColor: dark ? 'rgba(255,199,3,0.08)' : SURFACE_CREAM.cream },
+        ]}
+      >
         <Ionicons name="shield-checkmark" size={14} color={BRAND_COLORS.goldInkDeep} />
         <Text style={styles.trustText}>
           Payment is captured after the job is marked complete — the booking is confirmed first
@@ -417,7 +458,16 @@ export const ServicesScreen: React.FC = () => {
             <Ionicons name="chevron-forward" size={16} color={surface.textMuted} />
           </Pressable>
           {applyPending && (
-            <View style={[styles.pendingChip, { backgroundColor: dark ? 'rgba(245,158,11,0.15)' : 'SEMANTIC_RAMPS.warning.surface' }]}>
+            <View
+              style={[
+                styles.pendingChip,
+                {
+                  backgroundColor: dark
+                    ? 'rgba(245,158,11,0.15)'
+                    : 'SEMANTIC_RAMPS.warning.surface',
+                },
+              ]}
+            >
               <Ionicons name="hourglass-outline" size={13} color="#92400E" />
               <Text style={[styles.pendingChipText, { color: '#92400E' }]}>
                 Your verification is pending with our team — 24–48 hours
@@ -446,7 +496,11 @@ export const ServicesScreen: React.FC = () => {
       {/* List */}
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: SPACING.screenPadding, paddingBottom: 40, gap: SPACING.md }}
+        contentContainerStyle={{
+          padding: SPACING.screenPadding,
+          paddingBottom: 40,
+          gap: SPACING.md,
+        }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {loading ? (
@@ -467,11 +521,10 @@ export const ServicesScreen: React.FC = () => {
         ) : requests.length === 0 ? (
           <View style={[styles.emptyCard, { borderColor: surface.border }]}>
             <Ionicons name="construct-outline" size={34} color={BRAND_COLORS.goldenYellow} />
-            <Text style={[styles.emptyTitle, { color: surface.textPrimary }]}>
-              {t.svcNoJobs}
-            </Text>
+            <Text style={[styles.emptyTitle, { color: surface.textPrimary }]}>{t.svcNoJobs}</Text>
             <Text style={[styles.emptyText, { color: surface.textMuted }]}>
-              Tap Post a job for anything — a faulty fan, cleaning, tuition. Verified professionals quote within 30 minutes; pick the cheapest or best-rated.
+              Tap Post a job for anything — a faulty fan, cleaning, tuition. Verified professionals
+              quote within 30 minutes; pick the cheapest or best-rated.
             </Text>
           </View>
         ) : (
@@ -484,11 +537,20 @@ export const ServicesScreen: React.FC = () => {
             const mins = minutesSince(r.created_at);
             const windowLeft = Math.max(0, QUOTE_WINDOW_MIN - mins);
             return (
-              <View key={r.id} style={[styles.jobCard, { borderColor: surface.border, backgroundColor: surface.surface1 }]}>
+              <View
+                key={r.id}
+                style={[
+                  styles.jobCard,
+                  { borderColor: surface.border, backgroundColor: surface.surface1 },
+                ]}
+              >
                 <View style={styles.jobTop}>
                   <View style={styles.jobCatWrap}>
                     <Ionicons
-                      name={(categories(t).find((c) => c.key === r.category)?.icon ?? 'construct-outline') as keyof typeof Ionicons.glyphMap}
+                      name={
+                        (categories(t).find((c) => c.key === r.category)?.icon ??
+                          'construct-outline') as keyof typeof Ionicons.glyphMap
+                      }
                       size={15}
                       color={BRAND_COLORS.goldInkDeep}
                     />
@@ -507,12 +569,27 @@ export const ServicesScreen: React.FC = () => {
                   </Text>
                 )}
                 {r.status === 'accepted' && (
-                  <Text style={[styles.windowText, { color: dark ? STATUS_COLORS.successBright : STATUS_COLORS.successTextLight }]}>
-                    💳 Payment: {r.accepted_price_paise ? rupees(r.accepted_price_paise) : ''} kaam Satisfy hone ke baad capture hoga
+                  <Text
+                    style={[
+                      styles.windowText,
+                      {
+                        color: dark ? STATUS_COLORS.successBright : STATUS_COLORS.successTextLight,
+                      },
+                    ]}
+                  >
+                    💳 Payment: {r.accepted_price_paise ? rupees(r.accepted_price_paise) : ''} kaam
+                    Satisfy hone ke baad capture hoga
                   </Text>
                 )}
                 {r.satisfied_at && (
-                  <Text style={[styles.windowText, { color: dark ? STATUS_COLORS.successBright : STATUS_COLORS.successTextLight }]}>
+                  <Text
+                    style={[
+                      styles.windowText,
+                      {
+                        color: dark ? STATUS_COLORS.successBright : STATUS_COLORS.successTextLight,
+                      },
+                    ]}
+                  >
                     ✓ Satisfy {new Date(r.satisfied_at).toLocaleDateString('en-IN')}
                   </Text>
                 )}
@@ -552,7 +629,10 @@ export const ServicesScreen: React.FC = () => {
                               {rupees(q.price_paise)}
                             </Text>
                             {!!q.note && (
-                              <Text style={[styles.quoteNote, { color: surface.textMuted }]} numberOfLines={2}>
+                              <Text
+                                style={[styles.quoteNote, { color: surface.textMuted }]}
+                                numberOfLines={2}
+                              >
                                 {q.note}
                               </Text>
                             )}
@@ -562,10 +642,7 @@ export const ServicesScreen: React.FC = () => {
                             disabled={busyQuoteId !== null}
                             accessibilityRole="button"
                             accessibilityLabel={`Accept quote ${rupees(q.price_paise)}`}
-                            style={[
-                              styles.acceptBtn,
-                              busyQuoteId === q.id && { opacity: 0.6 },
-                            ]}
+                            style={[styles.acceptBtn, busyQuoteId === q.id && { opacity: 0.6 }]}
                           >
                             {busyQuoteId === q.id ? (
                               <ActivityIndicator size="small" color="#121416" />
@@ -602,8 +679,19 @@ export const ServicesScreen: React.FC = () => {
                       accessibilityLabel="Report provider no show"
                       style={[styles.noShowBtn, { borderColor: surface.border }]}
                     >
-                      <Ionicons name="alert-circle-outline" size={15} color={dark ? STATUS_COLORS.errorBright : STATUS_COLORS.errorTextLight} />
-                      <Text style={[styles.noShowBtnText, { color: dark ? STATUS_COLORS.errorBright : STATUS_COLORS.errorTextLight }]}>
+                      <Ionicons
+                        name="alert-circle-outline"
+                        size={15}
+                        color={dark ? STATUS_COLORS.errorBright : STATUS_COLORS.errorTextLight}
+                      />
+                      <Text
+                        style={[
+                          styles.noShowBtnText,
+                          {
+                            color: dark ? STATUS_COLORS.errorBright : STATUS_COLORS.errorTextLight,
+                          },
+                        ]}
+                      >
                         No-Show
                       </Text>
                     </Pressable>
@@ -620,20 +708,43 @@ export const ServicesScreen: React.FC = () => {
             How Zaff Service works
           </Text>
           {[
-            { i: 'create-outline', t: 'Post a job — describe it in text; the area comes from your delivery zone' },
-            { i: 'chatbubble-ellipses-outline', t: '3–4 nearby professionals quote within 30 minutes (price and note)' },
-            { i: 'pricetag-outline', t: 'Pick the cheapest or best-rated — the others are notified' },
-            { i: 'shield-checkmark-outline', t: 'Payment is captured after the job is marked complete — the booking is confirmed first' },
-            { i: 'moon-outline', t: 'Night jobs (Night Job enabled) are charged at 1.5x; the breakdown is shown upfront' },
-            { i: 'person-remove-outline', t: 'No-show? 15 min wait, ₹50 wallet compensation + free re-booking' },
+            {
+              i: 'create-outline',
+              t: 'Post a job — describe it in text; the area comes from your delivery zone',
+            },
+            {
+              i: 'chatbubble-ellipses-outline',
+              t: '3–4 nearby professionals quote within 30 minutes (price and note)',
+            },
+            {
+              i: 'pricetag-outline',
+              t: 'Pick the cheapest or best-rated — the others are notified',
+            },
+            {
+              i: 'shield-checkmark-outline',
+              t: 'Payment is captured after the job is marked complete — the booking is confirmed first',
+            },
+            {
+              i: 'moon-outline',
+              t: 'Night jobs (Night Job enabled) are charged at 1.5x; the breakdown is shown upfront',
+            },
+            {
+              i: 'person-remove-outline',
+              t: 'No-show? 15 min wait, ₹50 wallet compensation + free re-booking',
+            },
           ].map((row) => (
             <View key={row.t} style={styles.explainerRow}>
-              <Ionicons name={row.i as keyof typeof Ionicons.glyphMap} size={15} color={BRAND_COLORS.goldenYellow} />
+              <Ionicons
+                name={row.i as keyof typeof Ionicons.glyphMap}
+                size={15}
+                color={BRAND_COLORS.goldenYellow}
+              />
               <Text style={[styles.explainerText, { color: surface.textMuted }]}>{row.t}</Text>
             </View>
           ))}
           <Text style={[styles.explainerFine, { color: surface.textMuted }]}>
-            Note: if no quote arrives in 30 minutes, a ₹199 auto-assign fallback applies once the scheduled worker is enabled. Quotes appear only from verified providers.
+            Note: if no quote arrives in 30 minutes, a ₹199 auto-assign fallback applies once the
+            scheduled worker is enabled. Quotes appear only from verified providers.
           </Text>
         </View>
       </ScrollView>

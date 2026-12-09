@@ -28,33 +28,47 @@ test('a thrown string is shown as itself', () => {
   assert.equal(errorMessage('Sign in required'), 'Sign in required');
 });
 
+const GENERIC = 'Something went wrong. Please try again.';
+
 test('an empty string is not shown as a blank error', () => {
-  assert.equal(errorMessage(''), 'Something went wrong.');
+  assert.equal(errorMessage(''), GENERIC);
 });
 
-test('a Supabase-shaped rejection keeps its message', () => {
-  // Supabase rejects with { message, details, hint, code } — not an Error. Its
-  // message is the only line that explains the failure, so it must survive.
+test('a Supabase-shaped rejection is read, then humanized', () => {
+  /*
+   * Supabase rejects with { message, details, hint, code } — not an Error — so
+   * the message has to be *read* from the object. What changed (round 60) is
+   * that reading it no longer means showing it: `jwt expired` is plumbing and a
+   * customer cannot act on it, so it becomes the generic sentence while the raw
+   * line goes to the console.
+   *
+   * A message that a person *can* act on still survives — that is the second
+   * assertion, and it is the one that stops this from being a blanket hide.
+   */
   assert.equal(
     errorMessage({ message: 'jwt expired', code: 'PGRST301', hint: null }),
-    'jwt expired',
+    GENERIC,
+  );
+  assert.equal(
+    errorMessage({ message: 'This store is closed right now.', code: 'STORE_CLOSED' }),
+    'This store is closed right now.',
   );
 });
 
 test('a thrown non-Error object without a message does not become [object Object]', () => {
-  assert.equal(errorMessage({ code: 'PGRST301' }), 'Something went wrong.');
+  assert.equal(errorMessage({ code: 'PGRST301' }), GENERIC);
   assert.ok(!errorMessage({ code: 'PGRST301' }).includes('[object'));
   assert.ok(!errorMessage({}).includes('[object'));
 });
 
 test('a blank message falls through instead of rendering an empty banner', () => {
-  assert.equal(errorMessage({ message: '   ' }), 'Something went wrong.');
-  assert.equal(errorMessage(new Error('')), 'Something went wrong.');
+  assert.equal(errorMessage({ message: '   ' }), GENERIC);
+  assert.equal(errorMessage(new Error('')), GENERIC);
 });
 
 test('null and undefined do not become "null"/"undefined" on screen', () => {
-  assert.equal(errorMessage(null), 'Something went wrong.');
-  assert.equal(errorMessage(undefined), 'Something went wrong.');
+  assert.equal(errorMessage(null), GENERIC);
+  assert.equal(errorMessage(undefined), GENERIC);
 });
 
 /**

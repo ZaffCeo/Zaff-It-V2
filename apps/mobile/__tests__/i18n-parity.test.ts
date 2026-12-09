@@ -172,6 +172,23 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
    * chose.
    */
   'askZaffyPrompt',
+  /*
+   * Round 43 — the Account restructure. Three keys are identical in Hinglish on
+   * purpose: "Address Book" is what the row is called on every app in this
+   * market, and "Customer" / "Rider" are the two words the workspace switch's
+   * own users use for themselves. Translating them would make the switch read
+   * like a form rather than a mode.
+   */
+  'accAddressTitle',
+  'perCustomer',
+  'perRider',
+  /*
+   * Round 44 — "Zaff-ID" is the product's wordmark. It is the same string in
+   * every script because it is a name, not a phrase: transliterating the
+   * hyphenated mark into "ज़ैफ-आईडी" would be inventing a second spelling of the
+   * brand on the one screen that is entirely about the brand.
+   */
+  'zaffidHeaderTitle',
 ]);
 
 test('hi-Latn does not quietly fall back to English copy', async () => {
@@ -223,7 +240,7 @@ test('the legacy phrase catalogs translate hi-Latn too', async () => {
     'Innovate & Dominate', 'Makrana • Rajasthan • India',
     '₹40 jodi · ₹20 single · ₹10 press', 'Emergency SOS', 'Back',
     'Gaadi kharab', 'Tabiyat kharab', 'Stock khatam', 'Pincode', // Hinglish as spoken
-    'Prepaid · Razorpay', 'Verified', // payment terms + status badge
+    'Prepaid · Online', 'Verified', // payment terms + status badge
   ]);
 
   const entry = /'((?:[^'\\]|\\.)*)':\s*\{[^}]*'hi-Latn':\s*'((?:[^'\\]|\\.)*)'/g;

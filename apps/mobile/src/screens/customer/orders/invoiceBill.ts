@@ -70,9 +70,7 @@ export const buildInvoiceHtml = (o: InvoiceOrder, customer: BillCustomer) => {
     .join('');
   // Tax (GST) row only when tax_paise > 0 — otherwise the honest Phase-2 note.
   const taxNote =
-    o.tax_paise > 0
-      ? `<tr><td>Tax (GST)</td><td class="c">${rs(o.tax_paise)}</td></tr>`
-      : '';
+    o.tax_paise > 0 ? `<tr><td>Tax (GST)</td><td class="c">${rs(o.tax_paise)}</td></tr>` : '';
   return `<!doctype html><html><head><meta charset="utf-8" />
 <style>
 body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; color: #121416; margin: 24px; }
@@ -104,7 +102,7 @@ td.c { text-align: right; white-space: nowrap; }
   <div><b>Invoice No</b>${escHtml(o.order_number)}</div>
   <div><b>Order Date</b>${fmtBillDate(o.created_at)}</div>
   <div><b>Delivered</b>${o.delivered_at ? fmtBillDate(o.delivered_at) : '—'}</div>
-  <div><b>Payment</b>${o.payment_method === 'cod' ? 'Cash on Delivery' : 'Prepaid · Razorpay'}${o.payment_id ? ` · ${escHtml(o.payment_id)}` : ''}</div>
+  <div><b>Payment</b>${o.payment_method === 'cod' ? 'Cash on Delivery' : 'Prepaid · Online'}${o.payment_id ? ` · ${escHtml(o.payment_id)}` : ''}</div>
   <div><b>Billed To</b>${escHtml(customer.name ?? 'Customer')}${customer.phone ? ` · ${escHtml(customer.phone)}` : ''}</div>
 </div>
 <table>
@@ -137,12 +135,14 @@ export const buildInvoiceText = (o: InvoiceOrder, customer: BillCustomer) => {
     `Billed To: ${customer.name ?? 'Customer'}${customer.phone ? ` (${customer.phone})` : ''}`,
     `Order Date: ${fmtBillDate(o.created_at)}`,
     o.delivered_at ? `Delivered: ${fmtBillDate(o.delivered_at)}` : 'Delivered: —',
-    `Payment: ${o.payment_method === 'cod' ? 'Cash on Delivery' : 'Prepaid (Razorpay)'}${o.payment_id ? ` [${o.payment_id}]` : ''}`,
+    `Payment: ${o.payment_method === 'cod' ? 'Cash on Delivery' : 'Prepaid (online)'}${o.payment_id ? ` [${o.payment_id}]` : ''}`,
     '',
     '— Items —',
   ];
   for (const it of o.items) {
-    lines.push(`${it.product_name_snapshot} (${it.unit_label_snapshot}) × ${it.qty} = ${rs(it.line_total_paise)}`);
+    lines.push(
+      `${it.product_name_snapshot} (${it.unit_label_snapshot}) × ${it.qty} = ${rs(it.line_total_paise)}`,
+    );
   }
   lines.push('');
   lines.push(`Subtotal: ${rs(o.subtotal_paise)}`);

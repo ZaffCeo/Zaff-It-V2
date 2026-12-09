@@ -38,6 +38,7 @@
  */
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { getTranslation } from '@/i18n';
@@ -84,12 +85,7 @@ export interface TabVisual {
 }
 
 /** The dock labels that exist in the dictionary, so typos fail at compile time. */
-export type TabLabelKey =
-  | 'navHome'
-  | 'navExplore'
-  | 'navBasket'
-  | 'navOrders'
-  | 'navAccount';
+export type TabLabelKey = 'navHome' | 'navExplore' | 'navBasket' | 'navOrders' | 'navAccount';
 
 export interface TabBarItemProps {
   visual: TabVisual;
@@ -117,9 +113,9 @@ export function TabBarItem({
   onPressFeedback,
   compact = false,
 }: TabBarItemProps): React.ReactElement {
-  const press = useRef(new Animated.Value(1)).current;
-  const active = useRef(new Animated.Value(focused ? 1 : 0)).current;
-  const badgePop = useRef(new Animated.Value(1)).current;
+  const press = useAnimatedValue(1);
+  const active = useAnimatedValue(focused ? 1 : 0);
+  const badgePop = useAnimatedValue(1);
   const previousBadge = useRef(badgeCount);
 
   /* Active-state transition: opaque glow + slight lift. */
@@ -225,13 +221,14 @@ export function TabBarItem({
         <View style={styles.iconStack}>
           <Animated.View
             pointerEvents="none"
-            style={[
-              styles.capsule,
-              { opacity: glowOpacity, transform: [{ scale: glowScale }] },
-            ]}
+            style={[styles.capsule, { opacity: glowOpacity, transform: [{ scale: glowScale }] }]}
           />
 
-          <Ionicons name={focused ? visual.iconActive : visual.icon} size={iconSize} color={color} />
+          <Ionicons
+            name={focused ? visual.iconActive : visual.icon}
+            size={iconSize}
+            color={color}
+          />
 
           {badgeText ? (
             <Animated.View
@@ -269,9 +266,7 @@ export function TabBarItem({
           box and the label row cannot jump by 4dp on a press.
         */}
         <View style={styles.dotSlot} pointerEvents="none">
-          {focused ? (
-            <Animated.View style={[styles.dot, { opacity: glowOpacity }]} />
-          ) : null}
+          {focused ? <Animated.View style={[styles.dot, { opacity: glowOpacity }]} /> : null}
         </View>
       </Animated.View>
     </Pressable>

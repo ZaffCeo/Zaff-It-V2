@@ -50,7 +50,9 @@ const read = (p) => {
   try {
     return readFileSync(join(ROOT, p), 'utf8');
   } catch {
-    problems.push(`SEC-CHECK-FILE: ${p} is missing — the gate follows a file that moved. Update this script.`);
+    problems.push(
+      `SEC-CHECK-FILE: ${p} is missing — the gate follows a file that moved. Update this script.`,
+    );
     return '';
   }
 };
@@ -139,9 +141,7 @@ for (const f of SRC) {
 // session/token/refresh field in AppState would be persisted in the clear.
 for (const f of SRC) {
   const src = read(f);
-  for (const m of src.matchAll(
-    /AsyncStorage\.setItem\(\s*[^,]+,\s*([^)]{0,200})\)/g,
-  )) {
+  for (const m of src.matchAll(/AsyncStorage\.setItem\(\s*[^,]+,\s*([^)]{0,200})\)/g)) {
     if (/(access_token|refresh_token|password|jwt|secret|bearer)/i.test(m[1])) {
       problems.push(
         `AUTH-3 ${f}:${lineOf(src, m.index)} — auth material written to AsyncStorage. ` +
@@ -310,12 +310,20 @@ for (const f of SRC) {
       // (`import {\n  a,\n  b,\n} from ...`), so look back to the statement.
       const before = src.slice(Math.max(0, m.index - 400), m.index);
       const stmtStart = Math.max(before.lastIndexOf(';'), before.lastIndexOf('\n\n'));
-      const stmt = (stmtStart >= 0 ? before.slice(stmtStart + 1) : before) + src.slice(m.index, m.index + 120);
+      const stmt =
+        (stmtStart >= 0 ? before.slice(stmtStart + 1) : before) + src.slice(m.index, m.index + 120);
       if (/^\s*(import|export)\b/.test(stmt)) continue;
       problems.push(
-        'CALL-1 ' + f + ':' + lineOf(src, m.index) + ' — ' + name +
+        'CALL-1 ' +
+          f +
+          ':' +
+          lineOf(src, m.index) +
+          ' — ' +
+          name +
           ' used without (). It is a function, so the condition is always ' +
-          'truthy and the guard silently disappears. Write ' + name + '().',
+          'truthy and the guard silently disappears. Write ' +
+          name +
+          '().',
       );
     }
   }

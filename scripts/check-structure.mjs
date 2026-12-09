@@ -29,7 +29,11 @@ const walk = (dir, out = []) => {
   return out;
 };
 
-const files = walk(SRC).map((p) => ({ path: p, rel: relative(SRC, p), src: readFileSync(p, 'utf8') }));
+const files = walk(SRC).map((p) => ({
+  path: p,
+  rel: relative(SRC, p),
+  src: readFileSync(p, 'utf8'),
+}));
 
 /** Every file under a directory, recursively (no filtering). */
 const walkAll = (dir, out = []) => {
@@ -66,7 +70,10 @@ const kitExports = files
   .filter((f) => /export (const|function) PressableScale/.test(f.src))
   .map((f) => f.rel);
 if (kitExports.length > 1) {
-  fail(kitExports.join(', '), `${kitExports.length} PressableScale implementations — keep one in PremiumKit and re-export`);
+  fail(
+    kitExports.join(', '),
+    `${kitExports.length} PressableScale implementations — keep one in PremiumKit and re-export`,
+  );
 }
 
 // 3. No screenshot or capture output tracked in Git. 92 PNGs (20 MB) were.
@@ -93,7 +100,6 @@ for (const f of files) {
   }
 }
 
-
 // 5. The UI kit has exactly one public surface. New developers should not have
 //    to learn which of PremiumKit/CoreKit/HomeMotion a button lives in, and the
 //    kits must stay free to reorganise internally.
@@ -113,7 +119,16 @@ const SCREEN_LINE_BUDGET = {
   // pass 3: three modals out (1367 -> 1200); pass 5: ZaffIdCard out (1200 -> 1146)
   // pass 15: persona cards -> PersonaWorkspace (1146 -> 971)
   // pass 27: merchant-recruit banner extracted (971 -> 953)
-  'screens/customer/account/AccountComplianceScreen.tsx': 951,
+  // round 43: identity hero, ZaffID row and partner section extracted; the
+  // services strip, the duplicate sign-in banner and the persona cards removed
+  // (951 -> 767). Budget set to the measured value: the growth ratchet is slack 0.
+  // round 61: 767 -> 776, re-wrapped by the Prettier sweep. Not one token changed
+  // (proven by comparing stripped token streams before/after), but Prettier breaks
+  // JSX attributes onto their own lines, so a 100-column screen gains lines. The
+  // ratchet tracks lines as a proxy for "how much is in this file"; a formatting
+  // pass that adds no code still has to be recorded, or the next real growth hides
+  // behind the same number.
+  'screens/customer/account/AccountComplianceScreen.tsx': 776,
   // pass 5: PaymentSelector + ForgotRail out (1197 -> 1051)
   'screens/customer/cart/CartCheckoutScreen.tsx': 1051,
   // pass 6: ParchiSheet modal out (1181 -> 918)
@@ -121,10 +136,14 @@ const SCREEN_LINE_BUDGET = {
   'screens/customer/home/CustomerHomeScreen.tsx': 791,
   // pass 5: StreakTracker out, hardcoded hex -> semantic ramps (1105 -> 1050)
   // pass 16: four booster-mission cards -> BoosterMissions.tsx (1050 -> 1011 cap)
-  'screens/customer/account/WalletScreen.tsx': 1011,
+  // round 61: 1011 -> 1051, Prettier re-wrap (same tokens; see the note above).
+  'screens/customer/account/WalletScreen.tsx': 1046,
   // pass 5: LoginTrustFooter + its 2 icons out (1094 -> 1051)
-  'screens/customer/auth/LoginOtpScreen.tsx': 1051,
-  'screens/customer/discovery/UniversalSearchScreen.tsx': 859,
+  // round 61: 1051 -> 1111, Prettier re-wrap (same tokens; see the note above).
+  'screens/customer/auth/LoginOtpScreen.tsx': 1111,
+  // A2: 859 -> 790; card + filter strip extracted to real files, paging added
+  // inside the reclaimed room. round 61: 790 -> 824, Prettier re-wrap.
+  'screens/customer/discovery/UniversalSearchScreen.tsx': 824,
   // extracted in pass 2: three modals moved out of this screen (1379 -> 829)
   'screens/customer/orders/OrdersAndSupportScreen.tsx': 829,
 };
@@ -134,10 +153,16 @@ for (const [relPath, budget] of Object.entries(SCREEN_LINE_BUDGET)) {
   if (!f) continue; // file moved or was split: delete its budget line too
   const lines = f.src.replace(/\n$/, '').split('\n').length;
   if (lines > budget + OVER_BUDGET_SLACK) {
-    fail(relPath, `${lines} lines, budget ${budget} — extract before you add (see docs/CODE_STRUCTURE.md)`);
+    fail(
+      relPath,
+      `${lines} lines, budget ${budget} — extract before you add (see docs/CODE_STRUCTURE.md)`,
+    );
   }
   if (lines < budget - 100) {
-    fail(relPath, `shrank to ${lines} lines from ${budget} — lower its budget in scripts/check-structure.mjs`);
+    fail(
+      relPath,
+      `shrank to ${lines} lines from ${budget} — lower its budget in scripts/check-structure.mjs`,
+    );
   }
 }
 
@@ -158,13 +183,18 @@ for (const f of files) {
   const budgeted = MULTI_MODAL_BUDGET[f.rel];
   const allowed = budgeted ?? 1;
   if (modals > allowed) {
-    fail(f.rel, `${modals} <Modal> elements in one screen (budget ${allowed}) — move each one to its own component file`);
+    fail(
+      f.rel,
+      `${modals} <Modal> elements in one screen (budget ${allowed}) — move each one to its own component file`,
+    );
   }
   if (budgeted !== undefined && modals < budgeted) {
-    fail(f.rel, `down to ${modals} modals from ${budgeted} — lower its budget in scripts/check-structure.mjs`);
+    fail(
+      f.rel,
+      `down to ${modals} modals from ${budgeted} — lower its budget in scripts/check-structure.mjs`,
+    );
   }
 }
-
 
 // 8. `core/` is plumbing, and plumbing rots into a junk drawer. The rule: a
 //    folder under core/ holds one concern, and its files are named for it.
@@ -173,30 +203,35 @@ for (const f of files) {
 //    nine files, 2,900 lines, no way to tell what "navigation" meant.
 const CORE_FOLDER_MAX_FILES = 8;
 const CORE_FOLDER_MAX_LINES = 1400;
-for (const folder of new Set(files.filter((f) => f.rel.startsWith('core/')).map((f) => f.rel.split('/').slice(0, 2).join('/')))) {
-  const own = files.filter((f) => f.rel.split('/').slice(0, 2).join('/') === folder && f.rel.split('/').length === 3);
+for (const folder of new Set(
+  files.filter((f) => f.rel.startsWith('core/')).map((f) => f.rel.split('/').slice(0, 2).join('/')),
+)) {
+  const own = files.filter(
+    (f) => f.rel.split('/').slice(0, 2).join('/') === folder && f.rel.split('/').length === 3,
+  );
   const lines = own.reduce((n, f) => n + f.src.replace(/\n$/, '').split('\n').length, 0);
   if (own.length > CORE_FOLDER_MAX_FILES || lines > CORE_FOLDER_MAX_LINES) {
-    fail(folder + '/', `${own.length} files / ${lines} lines — split by concern (max ${CORE_FOLDER_MAX_FILES} files / ${CORE_FOLDER_MAX_LINES} lines, subfolders welcome)`);
+    fail(
+      folder + '/',
+      `${own.length} files / ${lines} lines — split by concern (max ${CORE_FOLDER_MAX_FILES} files / ${CORE_FOLDER_MAX_LINES} lines, subfolders welcome)`,
+    );
   }
 }
-
 
 // 9. The build output is exempt from the secret scan (a fresh bundle filename
 //    makes the Supabase anon key look new on every build — see .gitleaks.toml).
 //    That exemption must never cover a privileged key, so this rule is the check
 //    the allowlist cannot make for itself.
 const DIST = join(ROOT, 'apps/mobile/dist');
-const distFiles = [
-  join(DIST, 'index.html'),
-  ...walkAll(join(DIST, '_expo/static/js/web')),
-].filter((f) => {
-  try {
-    return statSync(f).isFile();
-  } catch {
-    return false;
-  }
-});
+const distFiles = [join(DIST, 'index.html'), ...walkAll(join(DIST, '_expo/static/js/web'))].filter(
+  (f) => {
+    try {
+      return statSync(f).isFile();
+    } catch {
+      return false;
+    }
+  },
+);
 for (const distFile of distFiles) {
   if (!/\.(js|html|json)$/.test(distFile)) continue;
   const text = readFileSync(distFile, 'utf8');
@@ -207,7 +242,10 @@ for (const distFile of distFiles) {
     [/AKIA[0-9A-Z]{16}/, 'an AWS access key'],
   ].find(([pat]) => (pat instanceof RegExp ? pat.test(text) : text.includes(pat)));
   if (bad) {
-    fail(relative(ROOT, distFile), `the committed bundle contains ${bad[1]} — the dist allowlist must not hide this`);
+    fail(
+      relative(ROOT, distFile),
+      `the committed bundle contains ${bad[1]} — the dist allowlist must not hide this`,
+    );
   }
 }
 
@@ -243,12 +281,13 @@ const HEX_BUDGET = {
   'screens/admin/AdminApprovalsScreen.tsx': 24,
   'screens/admin/adminApprovalsStyles.ts': 4,
   'screens/admin/CatalogReviewScreen.tsx': 2,
-  'screens/customer/account/AccountComplianceScreen.tsx': 2,
+  'screens/customer/account/AccountComplianceScreen.tsx': 1, // round 43: the hero's literal moved out with IdentityHero
   'screens/customer/account/InviteScreen.tsx': 2,
   'screens/customer/account/VipConciergeScreen.tsx': 6,
-  'screens/customer/account/WalletScreen.tsx': 9,
+  'screens/customer/account/WalletScreen.tsx': 7,
   'screens/customer/account/walletStyles.ts': 3,
-  'screens/customer/account/ZaffIdScreen.tsx': 1, // pass 32: hex 3 -> 1 (dark palette tokens, one surface)
+  // round 44: ZaffIdScreen's last literal moved into zaffIdTheme.ts — a zero-
+  // literal file drops its line entirely (see the rule's comment above).
   'screens/customer/auth/LoginOtpScreen.tsx': 1,
   'screens/customer/auth/loginStyles.ts': 11, // pass 13: 13 dead demo-OTP/channel keys removed
   'screens/customer/auth/LoginTrustFooter.tsx': 1,
@@ -256,12 +295,12 @@ const HEX_BUDGET = {
   'screens/customer/cart/RazorpayCheckoutScreen.tsx': 2,
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 0, // pass 38: street redesign is token-only (1 -> 0)
   'screens/customer/discovery/ProductDetailScreen.tsx': 3,
-  'screens/customer/discovery/UniversalSearchScreen.tsx': 1,
+  'screens/customer/discovery/UniversalSearchScreen.tsx': 0, // A2: the card's one literal moved out with the card, and it became SEMANTIC.danger
   'screens/customer/orders/invoiceBill.ts': 11,
   'screens/customer/orders/InvoiceModal.tsx': 1,
   'screens/customer/orders/RatingTipScreen.tsx': 1,
   'screens/customer/orders/RequestItScreen.tsx': 2,
-  'screens/customer/services/ServiceJobsScreen.tsx': 4,
+  'screens/customer/services/ServiceJobsScreen.tsx': 2,
   // pass 14: modal markup (and its literals) moved to PostJobModal/ProviderApplyModal
   'screens/customer/services/ServicesScreen.tsx': 6,
   'screens/customer/services/PostJobModal.tsx': 4,
@@ -312,6 +351,26 @@ for (const f of files) {
 //     is how a Hindi screen ships with English buttons.
 const I18N_BUDGET = {
   /*
+   * Admin tab titles are English on purpose, including this one.
+   *
+   * "COD Vault" was already here unflagged before the audit could see data-shaped
+   * copy; adding a sibling tab raised the count by one rather than by design. The
+   * admin surface is internal — its operators read English — and translating
+   * "Coin Vault" into four languages would be translation debt for an audience of
+   * one. The budget records that decision as a number so it cannot creep.
+   */
+  'variants/web/index.tsx': 1,
+  /*
+   * Admin screens are English-only by the same decision as the tab titles above.
+   * AdminOpsBoardScreen (20) and AdminApprovalsScreen (11) already carry their
+   * counts; this is the third admin surface and it does what they do.
+   */
+  // 4: the "Record funding" a11y label joins the heading and two body strings.
+  'screens/admin/AdminCoinVaultScreen.tsx': 4,
+  // Same decision: admin surface, English by design. See the note above.
+  // 7: the "Create campaign draft" a11y label joins six visible strings.
+  'features/zaffcoin/components/CampaignComposer.tsx': 7,
+  /*
    * PASS 15 — why so many numbers moved up at once.
    *
    * The audit used to only see copy written inline in JSX (`<Text>Post a job</Text>`).
@@ -338,9 +397,10 @@ const I18N_BUDGET = {
   'screens/admin/AdminMerchantsScreen.tsx': 2,
   'screens/admin/AdminOpsBoardScreen.tsx': 20,
   'screens/admin/CatalogReviewScreen.tsx': 2,
-  'screens/customer/account/AccountComplianceScreen.tsx': 5, // pass 34: legal rows + headings now translated
+  'screens/customer/account/AccountComplianceScreen.tsx': 2, // round 43: services strip + passkey copy removed/translated
   'screens/customer/account/MerchantRecruitBanner.tsx': 2,
-  'screens/customer/account/PersonaWorkspace.tsx': 0, // pass 27: 9 -> 0, dictionary keys
+  // round 43: PersonaWorkspace merged into PartnerSection (see i18n-audit-coverage test)
+  'screens/customer/account/PartnerSection.tsx': 0,
   // pass 16: mission copy is a data list inside the screen now, and the wider
   // audit sees it — these four were always hardcoded, just never counted.
   'screens/customer/account/WalletScreen.tsx': 4,
@@ -363,14 +423,14 @@ const I18N_BUDGET = {
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 2,
   'screens/customer/discovery/ProductDetailScreen.tsx': 1, // pass 21: 18 -> 1 (the 1 is the demo FALLBACK_PRODUCT description)
   'screens/customer/discovery/StoreDetailScreen.tsx': 5,
-  'screens/customer/discovery/UniversalSearchScreen.tsx': 10,
+  'screens/customer/discovery/UniversalSearchScreen.tsx': 9, // A2: paging copy is in the dictionary; two strings left with the extracted card/filters
   'screens/customer/home/CustomerHomeScreen.tsx': 0,
   'screens/customer/home/ParchiSheet.tsx': 6,
   'screens/customer/merchant/MerchantRegistrationScreen.tsx': 2,
   'screens/customer/orders/InvoiceModal.tsx': 8,
   'screens/customer/orders/OrderTrackingScreen.tsx': 9,
   'screens/customer/orders/OrdersAndSupportScreen.tsx': 7,
-  'screens/customer/orders/RequestItScreen.tsx': 7,
+  'screens/customer/orders/RequestItScreen.tsx': 6, // R60: the backend-named offline string became OFFLINE_MESSAGE, which is translated once for the whole app
   'screens/customer/orders/ReturnRequestModal.tsx': 4,
   'screens/customer/orders/SupportTicketModal.tsx': 9,
   'screens/customer/orders/invoiceBill.ts': 7,
@@ -394,7 +454,10 @@ const I18N_BUDGET = {
 };
 try {
   const audit = JSON.parse(
-    execFileSync('node', ['scripts/i18n-audit.mjs', '--json'], { cwd: ROOT_OF_REPO, encoding: 'utf8' }),
+    execFileSync('node', ['scripts/i18n-audit.mjs', '--json'], {
+      cwd: ROOT_OF_REPO,
+      encoding: 'utf8',
+    }),
   );
   for (const [rel, actual] of Object.entries(audit.files)) {
     const budgeted = I18N_BUDGET[rel] ?? 0;

@@ -18,12 +18,7 @@ import React from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import {
-  BRAND_COLORS,
-  pickProductArt,
-  SURFACE_CREAM,
-  TOUCH_TARGETS,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, pickProductArt, SURFACE_CREAM, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import { formatPaise } from '@/store/useAppStore';
 import { styles } from './styles';
 
@@ -48,7 +43,10 @@ export const ForgotRail: React.FC<ForgotRailProps> = ({ items, onAdd }) => {
 
   return (
     <View
-      style={[styles.sectionCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+      style={[
+        styles.sectionCard,
+        { backgroundColor: surface.surface1, borderColor: surface.border },
+      ]}
     >
       <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>Did you forget? 🛒</Text>
       <Text style={[styles.forgotSub, { color: surface.textMuted }]}>

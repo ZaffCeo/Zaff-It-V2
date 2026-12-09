@@ -47,6 +47,7 @@ import { AdminApprovalsScreen } from '@/screens/admin/AdminApprovalsScreen';
 import { AdminOpsBoardScreen } from '@/screens/admin/AdminOpsBoardScreen';
 import { AdminMerchantsScreen } from '@/screens/admin/AdminMerchantsScreen';
 import { AdminVaultScreen } from '@/screens/admin/AdminVaultScreen';
+import { AdminCoinVaultScreen } from '@/screens/admin/AdminCoinVaultScreen';
 import { AdminZonesScreen } from '@/screens/admin/AdminZonesScreen';
 import { CatalogReviewScreen } from '@/screens/admin/CatalogReviewScreen';
 
@@ -70,6 +71,16 @@ const AdminTabs: React.FC = () => (
     </AdminTab.Screen>
     <AdminTab.Screen name="AdminMerchants" options={{ title: 'Merchants' }}>
       {() => <AdminMerchantsScreen />}
+    </AdminTab.Screen>
+    {/*
+      Funded rewards, separate from cash-on-delivery: two vaults, two questions.
+      Ordered before COD Vault because `AdminVault` is the dock's raised disc —
+      it splits the row [left] disc [right], so the three tabs to its right
+      balance the three to its left. Adding a seventh tab anywhere else would
+      have left the disc off-centre by half an item.
+    */}
+    <AdminTab.Screen name="AdminCoinVault" options={{ title: 'Coin Vault' }}>
+      {() => <AdminCoinVaultScreen />}
     </AdminTab.Screen>
     <AdminTab.Screen name="AdminVault" options={{ title: 'COD Vault' }}>
       {() => <AdminVaultScreen />}

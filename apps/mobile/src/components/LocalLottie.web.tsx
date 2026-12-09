@@ -26,12 +26,7 @@
  * boot.
  */
 import React, { useEffect, useMemo, useRef } from 'react';
-import {
-  View,
-  type StyleProp,
-  type ViewStyle,
-  type ViewInstance,
-} from 'react-native';
+import { View, type StyleProp, type ViewStyle, type ViewInstance } from 'react-native';
 
 /** Local, same-origin copy — see `public/wasm/` and the deploy note in README. */
 const WASM_URL = '/wasm/dotlottie-player.wasm';
@@ -125,9 +120,7 @@ export function LocalLottie({
        * same quiet way.
        */
       const host = hostRef.current as unknown as
-        | HTMLElement
-        | { node?: HTMLElement; _nativeTag?: HTMLElement }
-        | null;
+        HTMLElement | { node?: HTMLElement; _nativeTag?: HTMLElement } | null;
       const node =
         (host as HTMLElement | null)?.nodeType === 1
           ? (host as HTMLElement)

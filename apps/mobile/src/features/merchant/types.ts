@@ -11,11 +11,7 @@
 export type OrdersLoadState = 'ready' | 'loading' | 'empty' | 'error';
 
 export type MerchantOrderStatus =
-  | 'pending'
-  | 'accepted'
-  | 'packing'
-  | 'ready_for_pickup'
-  | 'cancelled';
+  'pending' | 'accepted' | 'packing' | 'ready_for_pickup' | 'cancelled';
 
 export interface MerchantOrderItemLine {
   name: string;
@@ -70,4 +66,3 @@ export interface MerchantDashboardMetrics {
   dynamicEtaMax: number;
   lastUpdatedLabel: string;
 }
-

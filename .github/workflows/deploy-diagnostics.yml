@@ -131,13 +131,24 @@ jobs:
             echo "::error::At least one deploy secret is not visible. See the summary."
             cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
 
-          **Fix:** Settings → Secrets and variables → **Actions** → *Repository*
-          secrets (not Environment, not Organisation). Names must match exactly:
+          **What was checked:** every repository secret, every repository
+          variable, and eight spellings of each name. All empty — so this is not
+          a typo.
 
-          - `CLOUDFLARE_API_TOKEN`
-          - `CLOUDFLARE_ACCOUNT_ID`
+          **Most likely cause:** the value is stored in a scope this job cannot
+          see. This repository has two environments (`Cloudflare` and
+          `copilot`); a secret saved inside one of them is invisible to a job
+          that does not name it. Add the values at:
 
-          Then re-run **Deploy web**.
+          Settings → Secrets and variables → **Actions** → **Secrets** tab →
+          **Repository secrets** (not Variables, not Environments).
+
+          Names, exactly: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+
+          **Before doing that, check the other path.** Production may deploy via
+          Cloudflare Workers Builds on push to `main`, with the token held in the
+          Cloudflare dashboard — see `docs/DEPLOY_CLOUDFLARE.md`. If that path is
+          live, a stale site is a Cloudflare build problem, not a GitHub secret.
           EOF
             exit 1
           fi

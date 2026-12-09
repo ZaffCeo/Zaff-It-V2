@@ -76,9 +76,7 @@ export function distanceKm(lat1: number, lng1: number, lat2: number, lng2: numbe
 export function zoneForPoint(lat: number, lng: number): ServiceZone | null {
   const match = MAKRANA_ZONES.filter(
     (zone) => distanceKm(lat, lng, zone.lat, zone.lng) <= zone.radiusKm,
-  ).sort(
-    (a, b) => distanceKm(lat, lng, a.lat, a.lng) - distanceKm(lat, lng, b.lat, b.lng),
-  );
+  ).sort((a, b) => distanceKm(lat, lng, a.lat, a.lng) - distanceKm(lat, lng, b.lat, b.lng));
   return match[0] ?? null;
 }
 

@@ -37,20 +37,13 @@ export const personasFor = (roles: UserRole[]): PersonaRole[] => {
  * storage key; hydrating those into today's store makes PostgREST fail with
  * `invalid input syntax for type uuid`. Sanitize on rehydrate AND on set.
  */
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const isUuid = (v: unknown): v is string =>
-  typeof v === 'string' && UUID_RE.test(v);
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID_RE.test(v);
 /** Null out any persisted value that is non-null and not a uuid. */
 const uuidOrNull = (v: unknown): string | null => (isUuid(v) ? v : null);
 
 export type OrderStatus =
-  | 'pending'
-  | 'accepted'
-  | 'packing'
-  | 'dispatched'
-  | 'delivered'
-  | 'cancelled';
+  'pending' | 'accepted' | 'packing' | 'dispatched' | 'delivered' | 'cancelled';
 
 export interface CartItem {
   productId: string;
@@ -59,7 +52,7 @@ export interface CartItem {
   name: string;
   unitLabel: string;
   unitPricePaise: number; // Strictly integer paise
-  mrpPaise: number;       // Strictly integer paise
+  mrpPaise: number; // Strictly integer paise
   quantity: number;
   imageUrl?: string | null;
 }
@@ -278,7 +271,7 @@ export const useAppStore = create<AppState>()(
           userId:
             userId === null
               ? null
-              : uuidOrNull(userId) ?? (opts?.allowNonUuid === true ? userId : null),
+              : (uuidOrNull(userId) ?? (opts?.allowNonUuid === true ? userId : null)),
           phone,
           role: role ?? state.role,
         })),
@@ -307,18 +300,16 @@ export const useAppStore = create<AppState>()(
       setLanguage: (language) => set({ language, languageChosen: true }),
       setColorScheme: (colorScheme) => set({ colorScheme }),
       completeOnboarding: () => set({ hasCompletedOnboarding: true }),
-      setUnreadNotificationCount: (count: number) => set({ unreadNotificationCount: Math.max(0, Math.trunc(count)) }),
+      setUnreadNotificationCount: (count: number) =>
+        set({ unreadNotificationCount: Math.max(0, Math.trunc(count)) }),
       setZone: (zone) => set({ zone }),
       setSelectedAddressId: (selectedAddressId) => set({ selectedAddressId }),
-      setSelectedAddressLabel: (selectedAddressLabel) =>
-        set({ selectedAddressLabel }),
+      setSelectedAddressLabel: (selectedAddressLabel) => set({ selectedAddressLabel }),
       setSelectedAddress: (selectedAddressId, selectedAddressLabel) =>
         set({ selectedAddressId, selectedAddressLabel }),
       setActiveOrderId: (activeOrderId) => set({ activeOrderId }),
-      setCouponCode: (couponCode) =>
-        set({ couponCode, promoCode: couponCode }),
-      setPromoCode: (promoCode) =>
-        set({ promoCode, couponCode: promoCode }),
+      setCouponCode: (couponCode) => set({ couponCode, promoCode: couponCode }),
+      setPromoCode: (promoCode) => set({ promoCode, couponCode: promoCode }),
 
       setParchiRequestTick: (tick) => set({ parchiRequestTick: tick }),
 
@@ -339,9 +330,7 @@ export const useAppStore = create<AppState>()(
           return { switchedStore: true };
         }
 
-        const existingIndex = state.cartItems.findIndex(
-          (i) => i.productId === safeItem.productId,
-        );
+        const existingIndex = state.cartItems.findIndex((i) => i.productId === safeItem.productId);
         const nextItems = [...state.cartItems];
         if (existingIndex >= 0) {
           const existing = nextItems[existingIndex];
