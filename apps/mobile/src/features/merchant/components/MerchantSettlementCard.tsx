@@ -1,20 +1,10 @@
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import {
-  BRAND_COLORS,
-  RADII,
-  SPACING,
-  SURFACE_DARK,
-  TYPOGRAPHY,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SPACING, SURFACE_DARK, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { formatPaise } from '@zaff-it/shared/money';
 
@@ -69,8 +59,7 @@ export const MerchantSettlementCard: React.FC = () => {
 
   if (!summary) return null;
 
-  const pendingTotal =
-    summary.pending_unbatched_paise + summary.pending_batched_paise;
+  const pendingTotal = summary.pending_unbatched_paise + summary.pending_batched_paise;
 
   return (
     <Pressable
@@ -118,16 +107,19 @@ export const MerchantSettlementCard: React.FC = () => {
                 styles.batchChip,
                 {
                   backgroundColor:
-                    s.status === 'settled'
-                      ? 'rgba(16,185,129,0.16)'
-                      : 'rgba(255,199,3,0.16)',
+                    s.status === 'settled' ? 'rgba(16,185,129,0.16)' : 'rgba(255,199,3,0.16)',
                 },
               ]}
             >
               <Text
                 style={[
                   styles.batchChipText,
-                  { color: s.status === 'settled' ? BRAND_COLORS.electricGreen : BRAND_COLORS.goldenYellow },
+                  {
+                    color:
+                      s.status === 'settled'
+                        ? BRAND_COLORS.electricGreen
+                        : BRAND_COLORS.goldenYellow,
+                  },
                 ]}
               >
                 {s.status.toUpperCase()}
@@ -140,15 +132,17 @@ export const MerchantSettlementCard: React.FC = () => {
           </View>
           <View style={styles.batchRight}>
             <Text style={styles.batchNet}>{formatPaise(s.net_paise)}</Text>
-            {s.utr ? <Text style={styles.batchUtr} numberOfLines={1}>UTR {s.utr}</Text> : null}
+            {s.utr ? (
+              <Text style={styles.batchUtr} numberOfLines={1}>
+                UTR {s.utr}
+              </Text>
+            ) : null}
           </View>
         </View>
       ))}
 
       <View style={styles.footRow}>
-        <Text style={styles.footText}>
-          Daily 8-10AM IST batch · UTR-tracked bank transfer
-        </Text>
+        <Text style={styles.footText}>Daily 8-10AM IST batch · UTR-tracked bank transfer</Text>
         <Ionicons name="refresh" size={13} color={SURFACE_DARK.textMuted} />
       </View>
     </Pressable>
@@ -225,9 +219,17 @@ const styles = StyleSheet.create({
     borderRadius: RADII.full,
   },
   batchChipText: { fontSize: 9, fontWeight: '800' },
-  batchMeta: { color: SURFACE_DARK.textMuted, fontSize: TYPOGRAPHY.captionMin.fontSize, flexShrink: 1 },
+  batchMeta: {
+    color: SURFACE_DARK.textMuted,
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    flexShrink: 1,
+  },
   batchRight: { alignItems: 'flex-end', gap: 1 },
-  batchNet: { color: SURFACE_DARK.textPrimary, fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '800' },
+  batchNet: {
+    color: SURFACE_DARK.textPrimary,
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    fontWeight: '800',
+  },
   batchUtr: { color: SURFACE_DARK.textMuted, fontSize: 10 },
   footRow: {
     flexDirection: 'row',

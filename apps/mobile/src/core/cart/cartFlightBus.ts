@@ -83,9 +83,13 @@ export function onCartFlight(listener: Listener): () => void {
  * throwing when the view is gone — a flight without an origin is better skipped
  * than crashed.
  */
-export type MeasuredView = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null;
+export type MeasuredView = {
+  measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void;
+} | null;
 
-export function measureOrigin(view: MeasuredView): Promise<{ x: number; y: number; width: number; height: number } | null> {
+export function measureOrigin(
+  view: MeasuredView,
+): Promise<{ x: number; y: number; width: number; height: number } | null> {
   return new Promise((resolve) => {
     if (!view) {
       resolve(null);

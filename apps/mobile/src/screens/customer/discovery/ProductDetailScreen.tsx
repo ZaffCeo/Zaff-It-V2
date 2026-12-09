@@ -1,11 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  Share,
-  View,
-} from 'react-native';
+import { Modal, Pressable, ScrollView, Share, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -14,11 +8,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import {
-  BRAND_COLORS,
-  SURFACE_CREAM as D,
-  TYPOGRAPHY,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SURFACE_CREAM as D, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
@@ -57,7 +47,6 @@ const FALLBACK_PRODUCT: ProductDetailInput = {
   image_url: null,
 };
 
-
 // W29: local wishlist — a REAL persisted feature (AsyncStorage), not a fake
 // heart. Shows no fabricated data anywhere; the screen only reflects what the
 // platform truly tracks.
@@ -74,8 +63,7 @@ type ShopOffer = {
 };
 
 export const ProductDetailScreen: React.FC = () => {
-  const navigation =
-    useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+  const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const route = useRoute();
   const params = (route.params ?? {}) as {
     product?: ProductDetailInput;
@@ -92,9 +80,7 @@ export const ProductDetailScreen: React.FC = () => {
   const replaceCartWithItem = useAppStore((s) => s.replaceCartWithItem);
   const updateItemQuantity = useAppStore((s) => s.updateItemQuantity);
 
-  const [product, setProduct] = useState<ProductDetailInput>(
-    params.product ?? FALLBACK_PRODUCT,
-  );
+  const [product, setProduct] = useState<ProductDetailInput>(params.product ?? FALLBACK_PRODUCT);
   // CR-W25 r4: request identity — a superseded fetch (zone change etc.) must
   // never write stale offers/product over a newer one.
   const fetchSeqRef = useRef(0);
@@ -170,14 +156,12 @@ export const ProductDetailScreen: React.FC = () => {
       } = { prod: null };
 
       rows.forEach((row) => {
-        const store = row.stores as unknown as
-          | {
-              id: string;
-              name: string;
-              city: string | null;
-              service_zone_id: string | null;
-            }
-          | null;
+        const store = row.stores as unknown as {
+          id: string;
+          name: string;
+          city: string | null;
+          service_zone_id: string | null;
+        } | null;
         if (!meta.prod) {
           meta.prod = row.products as unknown as typeof meta.prod;
         }
@@ -221,8 +205,7 @@ export const ProductDetailScreen: React.FC = () => {
           unit_label: prod.unit_label,
           mrp_paise: sel?.mrp_paise ?? Math.trunc(Number(rows[0]?.mrp_paise ?? 0)),
           selling_price_paise:
-            sel?.selling_price_paise ??
-            Math.trunc(Number(rows[0]?.selling_price_paise ?? 0)),
+            sel?.selling_price_paise ?? Math.trunc(Number(rows[0]?.selling_price_paise ?? 0)),
           available_to_sell: sel?.available_to_sell ?? 0,
           image_url: prod.image_url,
         });
@@ -291,22 +274,17 @@ export const ProductDetailScreen: React.FC = () => {
   // CR-W25: quantity scoped to THIS store — a different-store offer must show
   // Add to Basket (replacement flow), never hijack another store's stepper.
   const cartEntry = cartItems.find(
-    (i) =>
-      i.productId === product.product_id && i.storeId === product.store_id,
+    (i) => i.productId === product.product_id && i.storeId === product.store_id,
   );
   const inCartQty = cartEntry?.quantity ?? 0;
   // CR-W25 r2: basket totals use the price the item was ADDED at — live offer
   // price changes must not silently rewrite an existing basket line.
-  const basketUnitPaise =
-    cartEntry?.unitPricePaise ?? product.selling_price_paise;
+  const basketUnitPaise = cartEntry?.unitPricePaise ?? product.selling_price_paise;
   const outOfStock = product.available_to_sell <= 0;
   const lowStock = product.available_to_sell > 0 && product.available_to_sell <= 5;
   const hasSavings = product.mrp_paise > product.selling_price_paise;
   const savingsPct = hasSavings
-    ? Math.round(
-        ((product.mrp_paise - product.selling_price_paise) * 100) /
-          product.mrp_paise,
-      )
+    ? Math.round(((product.mrp_paise - product.selling_price_paise) * 100) / product.mrp_paise)
     : 0;
 
   const selectShop = (offer: ShopOffer) => {
@@ -358,10 +336,7 @@ export const ProductDetailScreen: React.FC = () => {
     >
       {loading ? <LoadingSkeleton rows={2} mode="light" /> : null}
 
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* ── HERO — warm cream, floating chips + circular actions ── */}
         <View style={styles.heroWrap}>
           <LinearGradient
@@ -409,18 +384,14 @@ export const ProductDetailScreen: React.FC = () => {
               <View style={styles.heroChipLeft} pointerEvents="none">
                 <View style={[styles.chip, { backgroundColor: D.greenChipBg }]}>
                   <Ionicons name="leaf" size={13} color={D.greenChipText} />
-                  <Text style={[styles.chipText, { color: D.greenChipText }]}>
-                    {categoryName}
-                  </Text>
+                  <Text style={[styles.chipText, { color: D.greenChipText }]}>{categoryName}</Text>
                 </View>
               </View>
             ) : null}
             {savingsPct > 0 ? (
               <View style={styles.heroChipRight} pointerEvents="none">
                 <View style={[styles.chip, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
-                  <Text style={[styles.chipText, { color: D.onPrimary }]}>
-                    {savingsPct}% OFF
-                  </Text>
+                  <Text style={[styles.chipText, { color: D.onPrimary }]}>{savingsPct}% OFF</Text>
                 </View>
               </View>
             ) : null}
@@ -432,9 +403,7 @@ export const ProductDetailScreen: React.FC = () => {
                   style={[
                     styles.chipText,
                     {
-                      color: outOfStock
-                        ? D.dangerText
-                        : D.amberChipText,
+                      color: outOfStock ? D.dangerText : D.amberChipText,
                     },
                   ]}
                 >
@@ -442,7 +411,6 @@ export const ProductDetailScreen: React.FC = () => {
                 </Text>
               </View>
             ) : null}
-
           </LinearGradient>
         </View>
 
@@ -453,9 +421,7 @@ export const ProductDetailScreen: React.FC = () => {
               <View style={styles.categoryIcon}>
                 <Ionicons name="nutrition-outline" size={13} color={D.onPrimary} />
               </View>
-              <Text style={[styles.categoryText, { color: D.textPrimary }]}>
-                {categoryName}
-              </Text>
+              <Text style={[styles.categoryText, { color: D.textPrimary }]}>{categoryName}</Text>
             </View>
           ) : null}
 
@@ -495,9 +461,7 @@ export const ProductDetailScreen: React.FC = () => {
               {formatPaise(product.selling_price_paise)}
             </Text>
             {hasSavings ? (
-              <Text style={[styles.mrp, { color: D.faint }]}>
-                {formatPaise(product.mrp_paise)}
-              </Text>
+              <Text style={[styles.mrp, { color: D.faint }]}>{formatPaise(product.mrp_paise)}</Text>
             ) : null}
             <OffBadge pct={savingsPct} />
           </View>
@@ -505,9 +469,7 @@ export const ProductDetailScreen: React.FC = () => {
           {/* ── Choose Pack Size (real catalog unit — no invented sizes) ── */}
           <View style={styles.sectionRow}>
             <Ionicons name="scale-outline" size={16} color={D.textPrimary} />
-            <Text style={[styles.sectionTitle, { color: D.textPrimary }]}>
-              {t.pdChoosePack}
-            </Text>
+            <Text style={[styles.sectionTitle, { color: D.textPrimary }]}>{t.pdChoosePack}</Text>
           </View>
           <View style={styles.packRow}>
             <PressableScale
@@ -612,9 +574,7 @@ export const ProductDetailScreen: React.FC = () => {
             <View style={styles.infoAccordionIcon}>
               <Ionicons name="document-text-outline" size={16} color={D.onPrimary} />
             </View>
-            <Text style={[styles.infoTitle, { color: D.textPrimary }]}>
-              {t.pdProductInfo}
-            </Text>
+            <Text style={[styles.infoTitle, { color: D.textPrimary }]}>{t.pdProductInfo}</Text>
             <Ionicons
               name={infoOpen ? 'chevron-up' : 'chevron-down'}
               size={18}
@@ -680,7 +640,13 @@ export const ProductDetailScreen: React.FC = () => {
             accessibilityLabel={`Add to Basket ${product.name}`}
             style={styles.ctaWrap}
           >
-            <View style={[styles.cta, { backgroundColor: BRAND_COLORS.goldenYellow }, outOfStock && { opacity: 0.4 }]}>
+            <View
+              style={[
+                styles.cta,
+                { backgroundColor: BRAND_COLORS.goldenYellow },
+                outOfStock && { opacity: 0.4 },
+              ]}
+            >
               <Ionicons name="cart-outline" size={19} color={D.onPrimary} />
               <Text style={[styles.ctaText, { color: D.onPrimary }]}>
                 {outOfStock ? 'Out of Stock' : 'Add to Basket'}
@@ -697,20 +663,14 @@ export const ProductDetailScreen: React.FC = () => {
         animationType="fade"
         onRequestClose={() => setReplaceConfirm(null)}
       >
-        <Pressable
-          style={styles.modalScrim}
-          onPress={() => setReplaceConfirm(null)}
-        >
+        <Pressable style={styles.modalScrim} onPress={() => setReplaceConfirm(null)}>
           <Pressable
             style={[styles.modalCard, { backgroundColor: D.surface1, borderColor: D.border }]}
             onPress={() => undefined}
           >
-            <Text style={[styles.modalTitle, { color: D.textPrimary }]}>
-              {t.pdReplaceTitle}
-            </Text>
+            <Text style={[styles.modalTitle, { color: D.textPrimary }]}>{t.pdReplaceTitle}</Text>
             <Text style={[styles.modalBody, { color: D.textMuted }]}>
-              Your basket currently has items from another store. Switch to{' '}
-              {product.store_name}?
+              Your basket currently has items from another store. Switch to {product.store_name}?
             </Text>
             <View style={styles.modalActions}>
               <Pressable
@@ -719,7 +679,13 @@ export const ProductDetailScreen: React.FC = () => {
                 onPress={() => setReplaceConfirm(null)}
                 style={[styles.modalCancel, { borderColor: D.border }]}
               >
-                <Text style={{ color: D.textPrimary, fontWeight: '700', fontSize: TYPOGRAPHY.bodySm.fontSize }}>
+                <Text
+                  style={{
+                    color: D.textPrimary,
+                    fontWeight: '700',
+                    fontSize: TYPOGRAPHY.bodySm.fontSize,
+                  }}
+                >
                   Cancel
                 </Text>
               </Pressable>
@@ -733,7 +699,13 @@ export const ProductDetailScreen: React.FC = () => {
                 }}
                 style={styles.modalReplace}
               >
-                <Text style={{ color: D.onPrimary, fontWeight: '800', fontSize: TYPOGRAPHY.bodySm.fontSize }}>
+                <Text
+                  style={{
+                    color: D.onPrimary,
+                    fontWeight: '800',
+                    fontSize: TYPOGRAPHY.bodySm.fontSize,
+                  }}
+                >
                   {t.pdReplaceBtn}
                 </Text>
               </Pressable>
@@ -744,4 +716,3 @@ export const ProductDetailScreen: React.FC = () => {
     </SafeAreaView>
   );
 };
-

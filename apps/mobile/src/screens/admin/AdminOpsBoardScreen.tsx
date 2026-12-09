@@ -10,11 +10,7 @@ import {
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  BRAND_COLORS,
-  STATUS_COLORS,
-  SURFACE_DARK,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAppStore } from '@/store/useAppStore';
 import { ScreenBackChip } from '@/components/Chrome';
@@ -48,7 +44,7 @@ export interface AdminOpsBoardScreenProps {
   onSaveZoneRules?: (rules: MakranaZoneRules) => Promise<void> | void;
   onToggleFeatureFlag?: (
     flag: 'enableDarkStore' | 'enableP1Verticals',
-    nextValue: boolean
+    nextValue: boolean,
   ) => Promise<void> | void;
   onRefresh?: () => Promise<void> | void;
 }
@@ -133,7 +129,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
       setExceptions((prev) => prev.filter((item) => item.id !== id));
       if (onResolveException) void onResolveException(id);
     },
-    [onResolveException]
+    [onResolveException],
   );
 
   const handleSaveRules = useCallback(() => {
@@ -170,7 +166,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
       setReadiness((prev) => ({ ...prev, enableDarkStore: nextVal }));
       if (onToggleFeatureFlag) void onToggleFeatureFlag('enableDarkStore', nextVal);
     },
-    [onToggleFeatureFlag, readiness.currentDailyOrders, readiness.targetDailyOrders]
+    [onToggleFeatureFlag, readiness.currentDailyOrders, readiness.targetDailyOrders],
   );
 
   if (loadState === 'loading') {
@@ -195,7 +191,11 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
           <Text style={styles.stateBody}>
             Unable to load live Makrana ops board, geofence rules, or feature flags.
           </Text>
-          <TouchableOpacity style={styles.primaryCta} onPress={handleRefresh} accessibilityRole="button">
+          <TouchableOpacity
+            style={styles.primaryCta}
+            onPress={handleRefresh}
+            accessibilityRole="button"
+          >
             <Text style={styles.primaryCtaText}>Retry Ops Sync</Text>
           </TouchableOpacity>
         </View>
@@ -212,7 +212,11 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
           <Text style={styles.stateBody}>
             Configure the Makrana service polygon and merchant zones to start monitoring.
           </Text>
-          <TouchableOpacity style={styles.primaryCta} onPress={handleRefresh} accessibilityRole="button">
+          <TouchableOpacity
+            style={styles.primaryCta}
+            onPress={handleRefresh}
+            accessibilityRole="button"
+          >
             <Text style={styles.primaryCtaText}>Reload Control Tower</Text>
           </TouchableOpacity>
         </View>
@@ -264,9 +268,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
           </View>
 
           <View style={styles.readinessMetaRow}>
-            <Text style={styles.metaChip}>
-              {readiness.activeMerchantsCount} Active Merchants
-            </Text>
+            <Text style={styles.metaChip}>{readiness.activeMerchantsCount} Active Merchants</Text>
             <Text style={styles.metaChip}>{readiness.activeRidersCount} Active Riders</Text>
           </View>
 
@@ -572,7 +574,13 @@ export const AdminOpsBoardScreen: React.FC = () => {
   return (
     <AdminOpsBoardView
       initialState={
-        board.loading ? 'loading' : board.error !== null ? 'error' : board.data.zoneId === null ? 'empty' : 'ready'
+        board.loading
+          ? 'loading'
+          : board.error !== null
+            ? 'error'
+            : board.data.zoneId === null
+              ? 'empty'
+              : 'ready'
       }
       initialExceptions={board.data.exceptions}
       initialZoneRules={board.data.zoneRules}

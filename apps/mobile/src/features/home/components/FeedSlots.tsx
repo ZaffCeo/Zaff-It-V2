@@ -33,12 +33,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import {
-  BRAND_COLORS,
-  RADII,
-  SPACING,
-  SURFACE_CREAM,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
 /* ────────────────────────────────────────────────────────────────────────────
    Editorial: category strip
@@ -73,7 +68,7 @@ export const CategoryBreak: React.FC<CategoryBreakProps> = ({
   onOpen,
   onSeeAll,
 }) => {
-    if (categories.length === 0) return null;
+  if (categories.length === 0) return null;
 
   return (
     <View style={styles.break}>
@@ -162,7 +157,7 @@ export const AdBannerBreak: React.FC<AdBannerBreakProps> = ({
   slot,
   onPress,
 }) => {
-    return (
+  return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
@@ -186,10 +181,7 @@ export const AdBannerBreak: React.FC<AdBannerBreakProps> = ({
         >
           {headline}
         </Text>
-        <Text
-          numberOfLines={1}
-          style={[styles.adBannerMeta, { color: SURFACE_CREAM.textMuted }]}
-        >
+        <Text numberOfLines={1} style={[styles.adBannerMeta, { color: SURFACE_CREAM.textMuted }]}>
           {storeName} · Slot {slot}
         </Text>
       </View>
@@ -224,12 +216,8 @@ export interface SponsoredBreakProps {
  *    Fresh produce at mandi rates, delivered in 20 min" is a useful suggestion
  *    that happens to be paid. The merchant writes the line; we do not invent it.
  */
-export const SponsoredBreak: React.FC<SponsoredBreakProps> = ({
-  storeName,
-  pitch,
-  onPress,
-}) => {
-    return (
+export const SponsoredBreak: React.FC<SponsoredBreakProps> = ({ storeName, pitch, onPress }) => {
+  return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"

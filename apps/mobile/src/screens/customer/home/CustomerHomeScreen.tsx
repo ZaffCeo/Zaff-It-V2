@@ -1,9 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Platform, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -62,10 +57,11 @@ import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import type { CustomerTabParamList } from '@/navigation/types';
 
-
 export const CustomerHomeScreen: React.FC = () => {
-  const navigation =
-    useNavigation<BottomTabNavigationProp<CustomerTabParamList> & NativeStackNavigationProp<CustomerStackParamList>>();
+  const navigation = useNavigation<
+    BottomTabNavigationProp<CustomerTabParamList> &
+      NativeStackNavigationProp<CustomerStackParamList>
+  >();
   const language = useAppStore((s) => s.language);
   const userId = useAppStore((s) => s.userId);
 
@@ -177,19 +173,16 @@ export const CustomerHomeScreen: React.FC = () => {
       }
       // Recency-weighted tally — naya order purane se zyada weight rakhta hai.
       const score = new Map<string, number>();
-      (data as Array<{ order_items?: Array<{ product_id?: unknown; qty?: unknown }> | null }>).forEach(
-        (row, idx) => {
-          const weight = data.length - idx;
-          (row.order_items ?? []).forEach((item) => {
-            if (typeof item.product_id !== 'string') return;
-            const qty = Math.max(1, Math.trunc(Number(item.qty ?? 1)));
-            score.set(
-              item.product_id,
-              (score.get(item.product_id) ?? 0) + weight * qty,
-            );
-          });
-        },
-      );
+      (
+        data as Array<{ order_items?: Array<{ product_id?: unknown; qty?: unknown }> | null }>
+      ).forEach((row, idx) => {
+        const weight = data.length - idx;
+        (row.order_items ?? []).forEach((item) => {
+          if (typeof item.product_id !== 'string') return;
+          const qty = Math.max(1, Math.trunc(Number(item.qty ?? 1)));
+          score.set(item.product_id, (score.get(item.product_id) ?? 0) + weight * qty);
+        });
+      });
       const ranked = Array.from(score.entries())
         .sort((a, b) => b[1] - a[1])
         .slice(0, 12)
@@ -217,9 +210,7 @@ export const CustomerHomeScreen: React.FC = () => {
     const byId = new Map(products.map((p) => [p.product_id, p]));
     return regularProductIds
       .map((productId) => byId.get(productId))
-      .filter(
-        (p): p is CatalogueProduct => p !== undefined && p.available_to_sell > 0,
-      )
+      .filter((p): p is CatalogueProduct => p !== undefined && p.available_to_sell > 0)
       .slice(0, 8);
   }, [regularProductIds, products]);
 
@@ -234,10 +225,9 @@ export const CustomerHomeScreen: React.FC = () => {
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [wishlistIds, setWishlistIds] = useState<Record<string, boolean>>({});
-  const [pendingSwitchItem, setPendingSwitchItem] = useState<Omit<
-    CartItem,
-    'quantity'
-  > | null>(null);
+  const [pendingSwitchItem, setPendingSwitchItem] = useState<Omit<CartItem, 'quantity'> | null>(
+    null,
+  );
 
   // Ask Zaffy AI modal state
 
@@ -327,7 +317,6 @@ export const CustomerHomeScreen: React.FC = () => {
     void registerPushToken();
   }, []);
 
-
   useEffect(() => {
     if (!homeToast) return;
     const id = setTimeout(() => setHomeToast(null), 3200);
@@ -336,10 +325,7 @@ export const CustomerHomeScreen: React.FC = () => {
 
   // Wallet "Upload list" mission jumps here and opens the list modal.
   useEffect(() => {
-    const id = setInterval(
-      () => setPromoIndex((i) => (i + 1) % PROMO_SLIDES.length),
-      4200,
-    );
+    const id = setInterval(() => setPromoIndex((i) => (i + 1) % PROMO_SLIDES.length), 4200);
     return () => clearInterval(id);
   }, []);
 
@@ -434,7 +420,6 @@ export const CustomerHomeScreen: React.FC = () => {
     }));
   };
 
-
   /*
    * Parchi: photo → OCR, pasted list → catalogue matches, matches → cart.
    * All of it lives in the hook; these aliases keep the JSX below readable.
@@ -467,13 +452,10 @@ export const CustomerHomeScreen: React.FC = () => {
     }
   }, [parchiRequestTick, setParchiRequestTick, setParchiOpen]);
 
-
-
   const openZaffyWithPrompt = (presetPrompt: string) => {
     // Zaffy v14: full chat screen (history, tools, confirmations) replaces the inline modal.
     navigation.navigate('ZaffyChat', { initialQuery: presetPrompt || undefined });
   };
-
 
   const totals = computeLocalCartTotalsPaise(cartItems, zone);
   const totalCount = cartItems.reduce((sum, i) => sum + i.quantity, 0);
@@ -499,7 +481,6 @@ export const CustomerHomeScreen: React.FC = () => {
     },
     [setPromoCode, setHomeToast],
   );
-
 
   /**
    * One row of the home list.
@@ -631,7 +612,9 @@ export const CustomerHomeScreen: React.FC = () => {
           renderItem={renderFeedSlot}
           onEndReached={loadMore}
           onEndReachedThreshold={0.6}
-          ListFooterComponent={loadingMore ? <FeedLoadingMore label={t.feedLoadingMore} /> : undefined}
+          ListFooterComponent={
+            loadingMore ? <FeedLoadingMore label={t.feedLoadingMore} /> : undefined
+          }
           onScroll={onScrollChrome}
           scrollEventThrottle={16}
           ListHeaderComponent={renderListHeader()}
@@ -646,9 +629,7 @@ export const CustomerHomeScreen: React.FC = () => {
                  * cart, whenever the catalogue came back empty.
                  */}
                 <EmptyState
-                  icon={
-                    hasActiveFilter ? 'search-outline' : 'storefront-outline'
-                  }
+                  icon={hasActiveFilter ? 'search-outline' : 'storefront-outline'}
                   title={hasActiveFilter ? t.noResultsTitle : t.emptyCatalogueTitle}
                   subtitle={hasActiveFilter ? t.noResultsSubtitle : t.emptyCatalogueSubtitle}
                   ctaLabel={hasActiveFilter ? undefined : t.emptyCatalogueCta}
@@ -668,7 +649,9 @@ export const CustomerHomeScreen: React.FC = () => {
           renderItem={renderFeedSlot}
           onEndReached={loadMore}
           onEndReachedThreshold={0.6}
-          ListFooterComponent={loadingMore ? <FeedLoadingMore label={t.feedLoadingMore} /> : undefined}
+          ListFooterComponent={
+            loadingMore ? <FeedLoadingMore label={t.feedLoadingMore} /> : undefined
+          }
           onScroll={onScrollChrome}
           scrollEventThrottle={16}
           ListHeaderComponent={renderListHeader()}
@@ -683,9 +666,7 @@ export const CustomerHomeScreen: React.FC = () => {
                  * cart, whenever the catalogue came back empty.
                  */}
                 <EmptyState
-                  icon={
-                    hasActiveFilter ? 'search-outline' : 'storefront-outline'
-                  }
+                  icon={hasActiveFilter ? 'search-outline' : 'storefront-outline'}
                   title={hasActiveFilter ? t.noResultsTitle : t.emptyCatalogueTitle}
                   subtitle={hasActiveFilter ? t.noResultsSubtitle : t.emptyCatalogueSubtitle}
                   ctaLabel={hasActiveFilter ? undefined : t.emptyCatalogueCta}
@@ -700,8 +681,6 @@ export const CustomerHomeScreen: React.FC = () => {
         />
       )}
 
-      
-
       {/*
         Cart preview — a fast look, not the cart.
 
@@ -714,11 +693,7 @@ export const CustomerHomeScreen: React.FC = () => {
       {homeToast ? (
         <View style={styles.homeToastWrap} pointerEvents="none">
           <View style={styles.homeToastPill}>
-            <Ionicons
-              name="checkmark-circle"
-              size={16}
-              color={BRAND_COLORS.electricGreen}
-            />
+            <Ionicons name="checkmark-circle" size={16} color={BRAND_COLORS.electricGreen} />
             <Text style={styles.homeToastText} numberOfLines={2}>
               {homeToast}
             </Text>
@@ -781,7 +756,6 @@ export const CustomerHomeScreen: React.FC = () => {
         }}
         surface={surface}
       />
-
     </SafeAreaView>
   );
 };

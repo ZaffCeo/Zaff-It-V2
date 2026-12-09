@@ -137,7 +137,12 @@ function stripSqlComments(text) {
       const code = line.replace(/\/\/.*$/, '').replace(/\/\*.*?\*\//g, '');
       for (const re of PATTERNS) {
         if (re.test(code)) {
-          fail('BND-1', rel(f), i + 1, `service-role material in client code: ${line.trim().slice(0, 90)}`);
+          fail(
+            'BND-1',
+            rel(f),
+            i + 1,
+            `service-role material in client code: ${line.trim().slice(0, 90)}`,
+          );
         }
       }
     });
@@ -245,7 +250,12 @@ function stripSqlComments(text) {
     if (r.includes('/screens/admin/')) continue;
     readLines(f).forEach((line, i) => {
       if (/const\s+\w*[Ii]s[Aa]dmin\s*=\s*(true|role\s*===)/.test(line)) {
-        fail('BND-3', r, i + 1, 'locally-derived admin flag decides UI authorisation; ask the server');
+        fail(
+          'BND-3',
+          r,
+          i + 1,
+          'locally-derived admin flag decides UI authorisation; ask the server',
+        );
       }
     });
   }
@@ -258,7 +268,12 @@ function stripSqlComments(text) {
 // ═══════════════════════════════════════════════════════════════════════════
 {
   const fns = walk(join(ROOT, 'supabase', 'functions')).filter(isTs);
-  const PRESENTATION = [/from ['"]react['"]/, /from ['"]react-native['"]/, /\bReact\.(FC|Component)\b/, /\bStyleSheet\.create\b/];
+  const PRESENTATION = [
+    /from ['"]react['"]/,
+    /from ['"]react-native['"]/,
+    /\bReact\.(FC|Component)\b/,
+    /\bStyleSheet\.create\b/,
+  ];
 
   for (const f of fns) {
     const lines = readLines(f);
@@ -266,7 +281,12 @@ function stripSqlComments(text) {
       if (/^\s*(\*|\/\/)/.test(line)) return;
       for (const re of PRESENTATION) {
         if (re.test(line)) {
-          fail('BND-4', rel(f), i + 1, `presentation code in an edge function: ${line.trim().slice(0, 80)}`);
+          fail(
+            'BND-4',
+            rel(f),
+            i + 1,
+            `presentation code in an edge function: ${line.trim().slice(0, 80)}`,
+          );
         }
       }
     });
@@ -360,7 +380,10 @@ function stripSqlComments(text) {
 
       /* The gate must appear after `where`, not inside the select list. */
       const selectList = body.split(/\bwhere\b/i)[0];
-      const whereClause = body.split(/\bwhere\b/i).slice(1).join('where');
+      const whereClause = body
+        .split(/\bwhere\b/i)
+        .slice(1)
+        .join('where');
 
       if (new RegExp(`${fnCall}\\s*\\(`, 'i').test(selectList)) {
         fail(
@@ -399,7 +422,11 @@ function stripSqlComments(text) {
     if (num < RULES_START_AT) continue;
 
     const text = readFileSync(join(dir, f), 'utf8');
-    const grants = [...text.matchAll(/grant\s+execute\s+on\s+function\s+public\.(\w+)\s*\([^)]*\)\s+to\s+([^;]+);/gi)];
+    const grants = [
+      ...text.matchAll(
+        /grant\s+execute\s+on\s+function\s+public\.(\w+)\s*\([^)]*\)\s+to\s+([^;]+);/gi,
+      ),
+    ];
 
     for (const g of grants) {
       const fn = g[1];
@@ -440,7 +467,14 @@ function stripSqlComments(text) {
    * physical cash, which the server validates against an immutable order total.
    * Same for `amount_paise` on a deposit — the server checks it against the ledger.
    */
-  const FORBIDDEN = ['total_paise', 'payable_paise', 'discount_paise', 'price_paise', 'subtotal_paise', 'gst_paise'];
+  const FORBIDDEN = [
+    'total_paise',
+    'payable_paise',
+    'discount_paise',
+    'price_paise',
+    'subtotal_paise',
+    'gst_paise',
+  ];
   const EXCEPTIONS = new Map([
     ['apps/mobile/src/screens/rider/RiderDeliveryOtpScreen.tsx', 'reads server totals for display'],
     ['apps/mobile/src/screens/customer/cart/CartCheckoutScreen.tsx', 'display + cart preview only'],
@@ -485,14 +519,23 @@ function stripSqlComments(text) {
    * ALLOWED with a reason.
    */
   const THRESHOLDS = [
-    { re: /\b150_?000\b/, what: 'COD high-value threshold (from shield_config.cod_high_value_paise)' },
+    {
+      re: /\b150_?000\b/,
+      what: 'COD high-value threshold (from shield_config.cod_high_value_paise)',
+    },
     { re: /\brisk_?band\b/i, what: 'risk band boundaries (server-owned)' },
     { re: /\bcod_?max_?active_?orders\s*[:=]\s*\d/i, what: 'max active COD orders' },
   ];
 
   const ALLOWED = new Map([
-    ['apps/mobile/src/screens/customer/cart/PaymentSelector.tsx', 'UPI-Lite RBI ceiling is a regulatory constant'],
-    ['apps/mobile/src/screens/customer/cart/CartCheckoutScreen.tsx', '10_000 paise change tolerance mirrors the DB CHECK'],
+    [
+      'apps/mobile/src/screens/customer/cart/PaymentSelector.tsx',
+      'UPI-Lite RBI ceiling is a regulatory constant',
+    ],
+    [
+      'apps/mobile/src/screens/customer/cart/CartCheckoutScreen.tsx',
+      '10_000 paise change tolerance mirrors the DB CHECK',
+    ],
   ]);
 
   for (const f of targets) {
@@ -577,10 +620,14 @@ if (problems.length === 0) {
   process.exit(0);
 }
 
-console.error(`\nboundaries FAILED — ${problems.length} violation(s) of docs/ARCHITECTURE_BOUNDARY_POLICY.md\n`);
+console.error(
+  `\nboundaries FAILED — ${problems.length} violation(s) of docs/ARCHITECTURE_BOUNDARY_POLICY.md\n`,
+);
 for (const p of problems) {
   console.error(`  ${p.rule}  ${p.file}:${p.line}`);
   console.error(`        ${p.message}`);
 }
-console.error('\nSee docs/ARCHITECTURE_BOUNDARY_POLICY.md §6 for the rule and §9 for documented exceptions.\n');
+console.error(
+  '\nSee docs/ARCHITECTURE_BOUNDARY_POLICY.md §6 for the rule and §9 for documented exceptions.\n',
+);
 process.exit(1);

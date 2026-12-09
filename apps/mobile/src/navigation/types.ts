@@ -42,7 +42,15 @@ export type CustomerStackParamList = {
    * from the tab bar, where there is no specific context worth claiming.
    */
   ZaffyChat: { initialQuery?: string; fromScreen?: ZaffyScreen } | undefined;
-  RazorpayCheckout: { razorpayOrderId: string; amountPaise: number; currency: string; orderNumber: string; orderId: string } | undefined;
+  RazorpayCheckout:
+    | {
+        razorpayOrderId: string;
+        amountPaise: number;
+        currency: string;
+        orderNumber: string;
+        orderId: string;
+      }
+    | undefined;
   RatingTip: { orderId: string } | undefined;
   Invite: undefined;
   Pro: undefined;

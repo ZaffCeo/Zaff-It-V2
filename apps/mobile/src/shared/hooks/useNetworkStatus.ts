@@ -42,8 +42,7 @@ export function useNetworkStatus(): { offline: boolean } {
 
     const apply = (state: Network.NetworkState) => {
       if (cancelled) return;
-      const known =
-        state.isConnected === false || state.isInternetReachable === false;
+      const known = state.isConnected === false || state.isInternetReachable === false;
       setOffline(known);
     };
 

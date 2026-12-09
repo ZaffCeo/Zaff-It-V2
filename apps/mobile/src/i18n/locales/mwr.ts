@@ -162,8 +162,10 @@ export const mwr: TranslationDictionary = {
   guestWalletCta: 'वॉलेट चालू करो',
   guestWalletTileLabel: 'वॉलेट चालू करो',
   zaffidCardTitle: 'एक पछाण। हर Zaff उत्पाद।',
-  zaffidCardExplainer: 'Zaff-It, ZaffMail, ZaffDrive अर आवण वाला हर Zaff उत्पाद खातर एक ही पछाण। इणने अलग उत्पाद रे बणावे जा रयो है — आज दावो करण खातर कुछ कोनी।',
-  zaffidIssuedExplainer: 'थारी ZaffID जारी हो गी है। सार्वजनिक ID कदै साइन इन खातर काम कोनी आवै; यो थारो स्थायी पछाण लेबल है। Zaff ऐप्स में ZaffID सूं साइन-इन जद आसी जद ZaffID खुद लॉन्च होसी।',
+  zaffidCardExplainer:
+    'Zaff-It, ZaffMail, ZaffDrive अर आवण वाला हर Zaff उत्पाद खातर एक ही पछाण। इणने अलग उत्पाद रे बणावे जा रयो है — आज दावो करण खातर कुछ कोनी।',
+  zaffidIssuedExplainer:
+    'थारी ZaffID जारी हो गी है। सार्वजनिक ID कदै साइन इन खातर काम कोनी आवै; यो थारो स्थायी पछाण लेबल है। Zaff ऐप्स में ZaffID सूं साइन-इन जद आसी जद ZaffID खुद लॉन्च होसी।',
   zaffidStatusActive: 'सक्रिय',
   zaffidStatusDeactivated: 'बंद',
   zaffidStatusComingSoon: 'जल्दी आवण वाळो है',
@@ -175,15 +177,19 @@ export const mwr: TranslationDictionary = {
   zaffidHeaderTitle: 'Zaff-ID',
   zaffidHeaderBy: 'ZaffmIND Technology सूं',
   zaffidHeroTitle: 'एक पछाण. हर Zaff ऐप.',
-  zaffidHeroSub: 'ZaffID नै ZaffmIND Technology एक अलग पछाण उत्पाद रे रूप माँय बणावे है. जद यो आसी, तो एकई ZaffID थमने हर Zaff ऐप माँय साइन इन करासी — कोई अलग अकाउंट कोनी, बार-बार फ़ोन वेरिफ़िकेशन कोनी.',
+  zaffidHeroSub:
+    'ZaffID नै ZaffmIND Technology एक अलग पछाण उत्पाद रे रूप माँय बणावे है. जद यो आसी, तो एकई ZaffID थमने हर Zaff ऐप माँय साइन इन करासी — कोई अलग अकाउंट कोनी, बार-बार फ़ोन वेरिफ़िकेशन कोनी.',
   zaffidPill: 'जल्दी आवे है · मौजूदा अकाउंट खातर मुफ़्त',
   zaffidPillLive: 'उपलब्ध · मौजूदा अकाउंट खातर मुफ़्त',
   zaffidIntactTitle: 'थारो Zaff-It अकाउंट वैसोई रैसी',
-  zaffidIntactBody: 'आज कुछ कोनी बदले. थारा ऑर्डर, वॉलेट, Z-Coins अर सेव कर्या पता उसई अकाउंट पर रैवे हैं जो थे अबार काम लेवो हो. ZaffID आवण पर थमने एक वैकल्पिक वन-टैप लिंक मिलसी — माइग्रेशन कोनी.',
+  zaffidIntactBody:
+    'आज कुछ कोनी बदले. थारा ऑर्डर, वॉलेट, Z-Coins अर सेव कर्या पता उसई अकाउंट पर रैवे हैं जो थे अबार काम लेवो हो. ZaffID आवण पर थमने एक वैकल्पिक वन-टैप लिंक मिलसी — माइग्रेशन कोनी.',
   zaffidNoActionTitle: 'अबार कुछ करण की ज़रूरत कोनी',
-  zaffidNoActionBody: 'अबार कुछ claim या reserve करण को कोनी है. ZaffID पैली मौजूदा अकाउंट नै दियो जासी, अर वो पूरी तरह मुफ़्त होसी.',
+  zaffidNoActionBody:
+    'अबार कुछ claim या reserve करण को कोनी है. ZaffID पैली मौजूदा अकाउंट नै दियो जासी, अर वो पूरी तरह मुफ़्त होसी.',
   zaffidAcrossHeading: 'एक पछाण, इण सगळा माँय',
-  zaffidAcrossFoot: 'हर उत्पाद "जल्दी आवे है" दिखायो है क्योंकि अबार कोई भी ZaffID सूं साइन इन कोनी करे — यो ऐप भी कोनी. वे यठे इस खातर लिख्या हैं ताकि वादो ठोस लागे, धुँधलो कोनी.',
+  zaffidAcrossFoot:
+    'हर उत्पाद "जल्दी आवे है" दिखायो है क्योंकि अबार कोई भी ZaffID सूं साइन इन कोनी करे — यो ऐप भी कोनी. वे यठे इस खातर लिख्या हैं ताकि वादो ठोस लागे, धुँधलो कोनी.',
   zaffidHowHeading: 'ZaffID कियां काम करसी',
   zaffidStep1Title: 'एक पछाण',
   zaffidStep1Body: 'थारी ZaffID हर उस Zaff ऐप की पछाण बणसी जिण माँय थे साइन इन करो हो.',
@@ -192,11 +198,13 @@ export const mwr: TranslationDictionary = {
   zaffidStep3Title: 'थारो पूरो काबू',
   zaffidStep3Body: 'कुण-सा उत्पाद जुड़्या हैं यो थे तय करो हो, अर थे कदी भी किसी नै हटा सको हो.',
   zaffidStep4Title: 'लेबल, पासवर्ड कोनी',
-  zaffidStep4Body: 'थारी सार्वजनिक ZaffID सिर्फ़ एक लेबल है — पासवर्ड कदी कोनी. इण नै जाणण सूं कोई थारे नांव सूं साइन इन कोनी कर सके.',
+  zaffidStep4Body:
+    'थारी सार्वजनिक ZaffID सिर्फ़ एक लेबल है — पासवर्ड कदी कोनी. इण नै जाणण सूं कोई थारे नांव सूं साइन इन कोनी कर सके.',
   zaffidAskZaffyBadge: 'Zaffy AI सूं पूछो',
   zaffidCtaLaunch: 'लॉन्च पर कांई होसी',
   zaffidLaunchTitle: 'कोई लिस्ट कोनी, कोई दावो कोनी',
-  zaffidLaunchBody: 'ना कोई वेटलिस्ट है, ना कोई फ़ॉर्म. ZaffID लाइव होवण पर पैली मौजूदा अकाउंट नै ऑफ़र मिलसी, अर वो इसी स्क्रीन पर अर थारे नोटिफ़िकेशन माँय दिखसी — उसई अकाउंट पर जो थे अबार काम लेवो हो.',
+  zaffidLaunchBody:
+    'ना कोई वेटलिस्ट है, ना कोई फ़ॉर्म. ZaffID लाइव होवण पर पैली मौजूदा अकाउंट नै ऑफ़र मिलसी, अर वो इसी स्क्रीन पर अर थारे नोटिफ़िकेशन माँय दिखसी — उसई अकाउंट पर जो थे अबार काम लेवो हो.',
   zaffidCtaFoot: 'सिर्फ़ जाणकारी · लॉन्च तक कुछ बणायो या जोड़्यो कोनी जावे',
   zaffidStateComingSoon: 'जल्दी आवे है',
   zaffidStateConnected: 'जुड़्यो हुयो',
@@ -280,7 +288,6 @@ export const mwr: TranslationDictionary = {
 
   homeShopByCategory: 'श्रेणी सूं ख़रीदो',
   homeExploreAll: 'सगळो देखो',
-
 
   /*
    * Shop-by-Category. The tile names live in the dictionary rather than in
@@ -366,11 +373,13 @@ export const mwr: TranslationDictionary = {
   homeReplaceBasketBody: 'थारो मौजूदा कार्ट {store} सूं बदलो?',
   homeReplaceBasketCancel: 'मौजूदा कार्ट राखो',
   homeReplaceBasketConfirm: 'कार्ट बदलो',
-  homeZaffyDemoReply: 'ज़फ़ी AI (रीड-ओनली): फ्रेश हाइब्रिड टमाटर 500g (₹25), इंडिया गेट बासमती चावल 5kg (₹459), अर अमूल ताज़ा दूध 1L (₹66) मकराना में स्टॉक में है। किसी भी सामान रो भाव या उपलब्धता पूछो।',
-  homeZaffySessionExpired: 'थारो सेशन ख़त्म हो गयो। Profile में जा कर साइन आउट करो अर फेर साइन इन करो — फेर ज़फ़ी थारै लाइव डेटा सूं जवाब देवैगो।',  homeThisStore: 'इण दुकान',
+  homeZaffyDemoReply:
+    'ज़फ़ी AI (रीड-ओनली): फ्रेश हाइब्रिड टमाटर 500g (₹25), इंडिया गेट बासमती चावल 5kg (₹459), अर अमूल ताज़ा दूध 1L (₹66) मकराना में स्टॉक में है। किसी भी सामान रो भाव या उपलब्धता पूछो।',
+  homeZaffySessionExpired:
+    'थारो सेशन ख़त्म हो गयो। Profile में जा कर साइन आउट करो अर फेर साइन इन करो — फेर ज़फ़ी थारै लाइव डेटा सूं जवाब देवैगो।',
+  homeThisStore: 'इण दुकान',
   homeVerifiedPartnersOne: '{count} सत्यापित पार्टनर {city} में',
   homeVerifiedPartnersMany: '{count} सत्यापित पार्टनर {city} में',
-
 
   // Medicine delivery — Pass 19 (screen copy that was English-only)
   medTitle: 'दवाई डिलीवरी',
@@ -429,7 +438,8 @@ export const mwr: TranslationDictionary = {
   pdFromLocalShops: 'आस-पास री दुकानां में मिले है',
   pdProductInfo: 'सामान री जाणकारी',
   pdIfUnavailable: 'जै यो सामान कोनी मिले',
-  pdUnavailableNote: 'जै checkout पर स्टॉक कम पड़े, तो ऑर्डर रुक जावे अर बतावे कितना बच्या है। चुपचाप कुछ बदल्यो कोनी जावे अर पैसा कोनी कटे।',
+  pdUnavailableNote:
+    'जै checkout पर स्टॉक कम पड़े, तो ऑर्डर रुक जावे अर बतावे कितना बच्या है। चुपचाप कुछ बदल्यो कोनी जावे अर पैसा कोनी कटे।',
   pdReplaceTitle: 'बास्केट बदलां?',
   pdReplaceBtn: 'बास्केट बदलो',
   pdBrowseShop: 'यो दुकान रो पूरो कैटलॉग देखो',
@@ -467,7 +477,8 @@ export const mwr: TranslationDictionary = {
   vipRunMedsPreset: 'इमरजेंसी दवाई रन: स्टेशन रोड केमिस्ट स्यूं परचा री दवाईयां लेई आओ',
   vipRunHardware: 'VIP रन — मार्बल हार्डवेयर',
   vipRunHardwareSub: 'इमरी ग्रिट #80 अर डायमंड-कट ब्लेड सीधा ल्याओ',
-  vipRunHardwarePreset: 'मार्बल हार्डवेयर रन: मकराना हार्डवेयर मार्केट स्यूं इमरी ग्रिट #80 अर डायमंड-कट ब्लेड ल्याओ',
+  vipRunHardwarePreset:
+    'मार्बल हार्डवेयर रन: मकराना हार्डवेयर मार्केट स्यूं इमरी ग्रिट #80 अर डायमंड-कट ब्लेड ल्याओ',
   vipRunMandi: 'मंडी प्योर',
   vipRunMandiSub: 'नागौर मंडी स्यूं ताज़ी सब्जी अर डेयरी लॉट',
   vipRunMandiPreset: 'मंडी रन: नागौर मंडी स्यूं ताज़ी सब्जियां, कांदा अर डेयरी रो थोक लॉट ल्याओ',
@@ -486,7 +497,8 @@ export const mwr: TranslationDictionary = {
 
   // Persona workspace — Pass 27 (the file I created in pass 15 still had 9 English strings).
   perCustomerTitle: 'ग्राहक / पर्सनल मोड',
-  perCustomerDesc: 'मकराना री दुकानां स्यूं रोज़ रो किरानो अर छोटा काम 25–30 मिनट में — Zaff Kwick डिलीवरी, घर तांई राइडर अर Request-It काम।',
+  perCustomerDesc:
+    'मकराना री दुकानां स्यूं रोज़ रो किरानो अर छोटा काम 25–30 मिनट में — Zaff Kwick डिलीवरी, घर तांई राइडर अर Request-It काम।',
   perMerchantTitle: 'व्यापार अर दुकान पार्टनर',
   perMerchantSwitch: 'मर्चेंट ऐप में स्विच करो',
   perMerchantPending: 'दुकान सेटअप बाकी — Store टैब में जाणकारी भरो।',
@@ -564,7 +576,8 @@ export const mwr: TranslationDictionary = {
   rtSosCallNow: 'कंट्रोल रूम नै तुरंत कॉल करो।',
   rtSosTransferred: 'थारो चालू ऑर्डर बैकअप राइडर नै दे दियो। मदद चाहिजै तो हमनै कॉल करो।',
   rtSosReleasedPool: 'थारो चालू ऑर्डर बैकअप राइडर पूल में छोड़ दियो। मदद चाहिजै तो हमनै कॉल करो।',
-  rtSosGoodsWithYou: 'सामान रो ऑर्डर थारै कोल है। कंट्रोल रूम रा SOS में इ दर्ज होग्यो। मदद चाहिजै तो हमनै कॉल करो।',
+  rtSosGoodsWithYou:
+    'सामान रो ऑर्डर थारै कोल है। कंट्रोल रूम रा SOS में इ दर्ज होग्यो। मदद चाहिजै तो हमनै कॉल करो।',
   rtSosRecordedForRoom: 'SOS कंट्रोल रूम खातर दर्ज होग्यो। मदद चाहिजै तो हमनै कॉल करो।',
   rhNoBackend: 'Zaff-It सूं संपर्क कोनी हुयो। कनेक्शन जाँचो अर फिर कोशिश करो।',
   rhOtpFormat: 'ग्राहक सूं मिल्यो 4 अंकां रो कोड घालो।',
@@ -585,7 +598,8 @@ export const mwr: TranslationDictionary = {
   rdCannotComplete: 'डिलीवरी पूरी कोनी हो सकी',
   rdCannotCompleteA11y: 'डिलीवरी पूरी ना होवा रा कारणां री सूची खोलो',
   rdFailureTitle: 'काई हुयो?',
-  rdFailureHint: 'ऑफिस इण स्यूं तय करे है के ऑर्डर फेर भेजणो है के वापस लेणो। दुकान या पता री दिक्कत तांय खिलाफ कोनी गिणी जावे।',
+  rdFailureHint:
+    'ऑफिस इण स्यूं तय करे है के ऑर्डर फेर भेजणो है के वापस लेणो। दुकान या पता री दिक्कत तांय खिलाफ कोनी गिणी जावे।',
   rdFailureDetailPlaceholder: 'ऑफिस नै काई और बतावणो है (वैकल्पिक)',
   rdFailureDetailA11y: 'असफल डिलीवरी रो अतिरिक्त विवरण',
   rdFailureSubmit: 'रिपोर्ट भेजो',
@@ -688,7 +702,6 @@ export const mwr: TranslationDictionary = {
   mKhRefreshA11y: 'आज रो खातो रिफ्रेश करो',
   mStTitle: 'सेटलमेंट',
   mStRefreshA11y: 'सेलर सेटलमेंट रिफ्रेश करो',
-
 
   // Legal & Safety documents — kept in their own module (see i18n/legalCopy.ts)
   legalPrivacySubtitle: 'थारो डेटा, थारो नियंत्रण — किसी नै नीं बेच्यो जावै',

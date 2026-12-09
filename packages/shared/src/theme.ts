@@ -64,9 +64,7 @@ export function deriveLightSurfaces(spec: PaletteSpec) {
   const { c, h } = hexToOklch(spec.brand);
   const canvasOverride = spec.canvas;
 
-  const canvas =
-    canvasOverride ??
-    oklchToHex({ l: 0.974, c: Math.min(c * 0.045, 0.006), h });
+  const canvas = canvasOverride ?? oklchToHex({ l: 0.974, c: Math.min(c * 0.045, 0.006), h });
 
   const paper = oklchToHex({ l: 0.987, c: Math.min(c * 0.03, 0.004), h });
   const surface2 = oklchToHex({ l: 0.951, c: Math.min(c * 0.05, 0.007), h });
@@ -140,16 +138,8 @@ export function deriveDarkSurfaces(spec: PaletteSpec) {
     borderStrong: 'rgba(255, 255, 255, 0.18)',
     borderAlt: 'rgba(255, 255, 255, 0.06)',
     textPrimary: oklchToHex({ l: 0.985, c: Math.min(c * 0.02, 0.004), h }),
-    textSecondary: ensureContrast(
-      oklchToHex({ l: 0.87, c: warm, h }),
-      background,
-      AA_TEXT,
-    ),
-    textMuted: ensureContrast(
-      oklchToHex({ l: 0.72, c: warm, h }),
-      background,
-      AA_TEXT,
-    ),
+    textSecondary: ensureContrast(oklchToHex({ l: 0.87, c: warm, h }), background, AA_TEXT),
+    textMuted: ensureContrast(oklchToHex({ l: 0.72, c: warm, h }), background, AA_TEXT),
     overlayScrim: 'rgba(8, 9, 11, 0.62)',
   } as const;
 }
@@ -190,11 +180,7 @@ export function deriveCreamSurfaces(spec: PaletteSpec) {
     textSecondary: light.textSecondary,
     textMuted: light.textMuted,
     faint: light.faint,
-    selectedBorder: ensureContrast(
-      tint(spec.brand, 0.42),
-      WHITE,
-      AA_LARGE,
-    ),
+    selectedBorder: ensureContrast(tint(spec.brand, 0.42), WHITE, AA_LARGE),
     selectBorder: ensureContrast(tint(spec.brand, 0.42), WHITE, AA_LARGE),
     selectText: ensureContrast(shade(spec.brand, 0.42), WHITE, AA_TEXT),
     stockGreyText: light.textMuted,
@@ -232,15 +218,9 @@ export function deriveBrand(spec: PaletteSpec) {
    * Largest step (down to `min`) that keeps `onBrand` readable on the result.
    * Returns the direction and magnitude the fill is allowed to travel.
    */
-  const safeStep = (
-    lighten: boolean,
-    preferred: number,
-    min: number,
-  ): string => {
+  const safeStep = (lighten: boolean, preferred: number, min: number): string => {
     for (let step = preferred; step >= min; step -= 0.02) {
-      const candidate = lighten
-        ? tint(b, step)
-        : shade(b, step);
+      const candidate = lighten ? tint(b, step) : shade(b, step);
       if (contrast(onBrand, candidate) >= AA_TEXT) return candidate;
     }
     // Nothing safe: stay at the base colour rather than ship a dim button.
@@ -548,7 +528,11 @@ export const hexToRgb = (hex: string): [number, number, number] => {
   const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
   if (!m) throw new Error(`[theme] not a hex colour: ${hex}`);
   let h = m[1];
-  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+  if (h.length === 3)
+    h = h
+      .split('')
+      .map((c) => c + c)
+      .join('');
   const n = Number.parseInt(h, 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
@@ -556,7 +540,9 @@ export const hexToRgb = (hex: string): [number, number, number] => {
 /** Historic alias: channels → hex. */
 export const rgbToHex = (r: number, g: number, b: number): string => {
   const c = (v: number) =>
-    Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+    Math.max(0, Math.min(255, Math.round(v)))
+      .toString(16)
+      .padStart(2, '0');
   return `#${c(r)}${c(g)}${c(b)}`.toUpperCase();
 };
 
@@ -586,8 +572,7 @@ export const isReadable = (color: string, background: string, target = AA_TEXT) 
   contrast(color, background) >= target;
 
 /** True when `color` clears AAA on a light surface. */
-export const isAAA = (color: string, background = WHITE) =>
-  contrast(color, background) >= AAA_TEXT;
+export const isAAA = (color: string, background = WHITE) => contrast(color, background) >= AAA_TEXT;
 
 /** Perceptual distance, for tests that assert two steps are distinguishable. */
 export const oklchDistance = (a: string, b: string): number => {

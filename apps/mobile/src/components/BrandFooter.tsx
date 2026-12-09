@@ -92,10 +92,14 @@ export const BrandFooter: React.FC<BrandFooterProps> = ({
         a footnote, which is the hierarchy the footer was already implying with
         its type scale.
       */}
-      <Text style={[styles.maker, { color: dark ? BRAND_COLORS.slateMuted : SURFACE_CREAM.textMuted }]}>
+      <Text
+        style={[styles.maker, { color: dark ? BRAND_COLORS.slateMuted : SURFACE_CREAM.textMuted }]}
+      >
         {t.brandFooterMaker}
       </Text>
-      <Text style={[styles.pilot, { color: dark ? BRAND_COLORS.slateMuted : SURFACE_CREAM.textMuted }]}>
+      <Text
+        style={[styles.pilot, { color: dark ? BRAND_COLORS.slateMuted : SURFACE_CREAM.textMuted }]}
+      >
         {buildLabel}
       </Text>
     </View>

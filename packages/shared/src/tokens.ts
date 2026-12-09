@@ -158,7 +158,6 @@ export const SURFACE_CREAM = {
   dangerText: DERIVED_SEMANTICS.danger.textOnLight,
 } as const;
 
-
 /**
  * Status colours — read from `SEMANTIC`, never from the brand.
  *
@@ -169,17 +168,37 @@ export const SURFACE_CREAM = {
 export const STATUS_COLORS = deriveStatusColors();
 
 export const ORDER_STATUS_TOKENS = {
-  pending: { color: STATUS_COLORS.warningBright, bgDark: STATUS_COLORS.warningBgDark, bgLight: STATUS_COLORS.warningBgLight },
-  accepted: { color: STATUS_COLORS.info, bgDark: STATUS_COLORS.infoBgDark, bgLight: STATUS_COLORS.infoBgLight },
+  pending: {
+    color: STATUS_COLORS.warningBright,
+    bgDark: STATUS_COLORS.warningBgDark,
+    bgLight: STATUS_COLORS.warningBgLight,
+  },
+  accepted: {
+    color: STATUS_COLORS.info,
+    bgDark: STATUS_COLORS.infoBgDark,
+    bgLight: STATUS_COLORS.infoBgLight,
+  },
   // "Packing" is a STATE, so it takes the warning ramp — not the brand colour.
   packing: {
     color: STATUS_COLORS.warning,
     bgDark: STATUS_COLORS.warningBgDark,
     bgLight: STATUS_COLORS.warningBgLight,
   },
-  dispatched: { color: BRAND_COLORS.electricGreen, bgDark: STATUS_COLORS.successBgDark, bgLight: STATUS_COLORS.successBgLight },
-  delivered: { color: BRAND_COLORS.electricGreen, bgDark: STATUS_COLORS.successBgDark, bgLight: STATUS_COLORS.successBgLight },
-  cancelled: { color: STATUS_COLORS.errorBright, bgDark: STATUS_COLORS.errorBgDark, bgLight: STATUS_COLORS.errorBgLight },
+  dispatched: {
+    color: BRAND_COLORS.electricGreen,
+    bgDark: STATUS_COLORS.successBgDark,
+    bgLight: STATUS_COLORS.successBgLight,
+  },
+  delivered: {
+    color: BRAND_COLORS.electricGreen,
+    bgDark: STATUS_COLORS.successBgDark,
+    bgLight: STATUS_COLORS.successBgLight,
+  },
+  cancelled: {
+    color: STATUS_COLORS.errorBright,
+    bgDark: STATUS_COLORS.errorBgDark,
+    bgLight: STATUS_COLORS.errorBgLight,
+  },
 } as const;
 
 export const FONT_FAMILIES = {
@@ -385,10 +404,26 @@ export const MOTION = {
 
 /** Emoji-based product art map for lightweight premium product tiles. */
 export const PRODUCT_ART: Record<string, string> = {
-  tomato: '🍅', banana: '🍌', rice: '🌾', milk: '🥛', onion: '🧅',
-  potato: '🥔', apple: '🍎', bread: '🍞', egg: '🥚', oil: '🛢️',
-  atta: '🌾', tea: '🍵', sugar: '🧂', snack: '🍿', cold_drink: '🥤',
-  vegetable: '🥬', fruit: '🍎', dairy: '🧈', grocery: '🛒', home_care: '🧴',
+  tomato: '🍅',
+  banana: '🍌',
+  rice: '🌾',
+  milk: '🥛',
+  onion: '🧅',
+  potato: '🥔',
+  apple: '🍎',
+  bread: '🍞',
+  egg: '🥚',
+  oil: '🛢️',
+  atta: '🌾',
+  tea: '🍵',
+  sugar: '🧂',
+  snack: '🍿',
+  cold_drink: '🥤',
+  vegetable: '🥬',
+  fruit: '🍎',
+  dairy: '🧈',
+  grocery: '🛒',
+  home_care: '🧴',
 } as const;
 
 export function pickProductArt(name: string): string {
@@ -477,7 +512,7 @@ export const DEPTH = {
   },
   cardLight: {
     shadowColor: 'rgba(15, 23, 42, 0.14)',
-    shadowOpacity: 0.10,
+    shadowOpacity: 0.1,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 2,

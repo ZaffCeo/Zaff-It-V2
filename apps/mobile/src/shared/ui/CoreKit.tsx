@@ -10,7 +10,17 @@
  *   - Subtle press feedback (scale) — no decorative animation.
  */
 import React, { useRef } from 'react';
-import { Animated, Image, Pressable, StyleSheet, type StyleProp, type TextProps, type ViewStyle, useAnimatedValue, View } from 'react-native';
+import {
+  Animated,
+  Image,
+  Pressable,
+  StyleSheet,
+  type StyleProp,
+  type TextProps,
+  type ViewStyle,
+  useAnimatedValue,
+  View,
+} from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -180,7 +190,13 @@ export const StatusChip: React.FC<{
             ? SURFACE_CREAM.textPrimary
             : SURFACE_CREAM.stockGreyText;
   return (
-    <View style={[styles.statusChip, { backgroundColor: bg }, small && { paddingHorizontal: 7, paddingVertical: 2 }]}>
+    <View
+      style={[
+        styles.statusChip,
+        { backgroundColor: bg },
+        small && { paddingHorizontal: 7, paddingVertical: 2 },
+      ]}
+    >
       {icon ? <Ionicons name={icon} size={12} color={fg} /> : null}
       <Text style={[styles.statusChipText, { color: fg }, small && { fontSize: 9 }]}>{label}</Text>
     </View>
@@ -347,7 +363,11 @@ export const ProductImage: React.FC<{
     />
   ) : (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <Ionicons name={fallbackIcon} size={Math.min(72, size * 0.4)} color={BRAND_COLORS.charcoalBlack} />
+      <Ionicons
+        name={fallbackIcon}
+        size={Math.min(72, size * 0.4)}
+        color={BRAND_COLORS.charcoalBlack}
+      />
     </View>
   );
 
@@ -441,10 +461,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   shopInfo: { flex: 1, gap: 3 },
-  shopName: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '800', color: SURFACE_CREAM.textPrimary },
+  shopName: {
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+    fontWeight: '800',
+    color: SURFACE_CREAM.textPrimary,
+  },
   shopMeta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   shopMetaText: { fontSize: TYPOGRAPHY.captionMin.fontSize, color: SURFACE_CREAM.textMuted },
-  shopPrice: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '900', color: SURFACE_CREAM.textPrimary },
+  shopPrice: {
+    fontSize: TYPOGRAPHY.titleMd.fontSize,
+    fontWeight: '900',
+    color: SURFACE_CREAM.textPrimary,
+  },
   shopSelect: {
     borderWidth: 1,
     borderColor: SURFACE_CREAM.selectBorder,

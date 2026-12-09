@@ -43,7 +43,6 @@ type Params = {
   onNotice: (message: string | null) => void;
 };
 
-
 export function useOrderLifecycle({
   onStatusResolved,
   onError,

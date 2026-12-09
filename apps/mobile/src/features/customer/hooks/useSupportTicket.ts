@@ -15,11 +15,7 @@ import { useState } from 'react';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 
 export type TicketCategory =
-  | 'order_issue'
-  | 'missing_item'
-  | 'payment_refund'
-  | 'delivery_delay'
-  | 'other';
+  'order_issue' | 'missing_item' | 'payment_refund' | 'delivery_delay' | 'other';
 
 const MIN_SUBJECT = 4;
 const MIN_DESCRIPTION = 8;
@@ -47,11 +43,7 @@ type Params = {
   onNotice: (message: string) => void;
 };
 
-export function useSupportTicket({
-  userId,
-  setScreenError,
-  onNotice,
-}: Params): SupportTicketState {
+export function useSupportTicket({ userId, setScreenError, onNotice }: Params): SupportTicketState {
   const [open, setOpen] = useState(false);
   const [orderId, setOrderId] = useState<string | null>(null);
   const [category, setCategory] = useState<TicketCategory>('order_issue');

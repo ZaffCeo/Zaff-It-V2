@@ -4,12 +4,7 @@
  * via the verify_cod_deposit RPC (admin-only, server-side guards).
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -26,12 +21,7 @@ import {
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
-import {
-  ScreenHeader,
-  SectionCard,
-  StatusChip,
-  type ChromeMode,
-} from '@/components/Chrome';
+import { ScreenHeader, SectionCard, StatusChip, type ChromeMode } from '@/components/Chrome';
 import { formatPaise, formatINR } from '@zaff-it/shared/money';
 
 type DepositRow = {
@@ -76,11 +66,9 @@ export const AdminVaultScreen: React.FC = () => {
         setLoad('error');
         return;
       }
-      const rows = ((data ?? []) as unknown) as DepositRow[];
+      const rows = (data ?? []) as unknown as DepositRow[];
       setDeposits(rows);
-      const riderIds = Array.from(
-        new Set(rows.map((r) => r.rider_id).filter(Boolean)),
-      );
+      const riderIds = Array.from(new Set(rows.map((r) => r.rider_id).filter(Boolean)));
       if (riderIds.length > 0) {
         const { data: riderRows } = await supabase
           .from('profiles')
@@ -145,7 +133,12 @@ export const AdminVaultScreen: React.FC = () => {
       />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.summaryRow}>
-          <View style={[styles.summaryCard, { backgroundColor: surface.surface1, borderColor: BRAND_COLORS.goldBorder }]}>
+          <View
+            style={[
+              styles.summaryCard,
+              { backgroundColor: surface.surface1, borderColor: BRAND_COLORS.goldBorder },
+            ]}
+          >
             <Text style={[styles.summaryValue, { color: surface.textPrimary }]}>
               {formatINR(pendingTotal)}
             </Text>
@@ -153,13 +146,16 @@ export const AdminVaultScreen: React.FC = () => {
               {pending.length} pending deposit{pending.length === 1 ? '' : 's'}
             </Text>
           </View>
-          <View style={[styles.summaryCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+          <View
+            style={[
+              styles.summaryCard,
+              { backgroundColor: surface.surface1, borderColor: surface.border },
+            ]}
+          >
             <Text style={[styles.summaryValue, { color: surface.textPrimary }]}>
               {deposits.filter((d) => d.status === 'verified').length}
             </Text>
-            <Text style={[styles.summaryLabel, { color: surface.textMuted }]}>
-              verified total
-            </Text>
+            <Text style={[styles.summaryLabel, { color: surface.textMuted }]}>verified total</Text>
           </View>
         </View>
 
@@ -182,7 +178,10 @@ export const AdminVaultScreen: React.FC = () => {
             onPress={() => void loadData()}
             accessibilityRole="button"
             accessibilityLabel={t.a11yRetryVault}
-            style={[styles.retryBox, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+            style={[
+              styles.retryBox,
+              { backgroundColor: surface.surface1, borderColor: surface.border },
+            ]}
           >
             <Ionicons name="refresh" size={18} color={BRAND_COLORS.goldenYellow} />
             <Text style={[styles.retryText, { color: surface.textPrimary }]}>
@@ -192,9 +191,7 @@ export const AdminVaultScreen: React.FC = () => {
         ) : null}
 
         {load === 'loading' ? (
-          <Text style={[styles.loadingText, { color: surface.textMuted }]}>
-            Loading deposits…
-          </Text>
+          <Text style={[styles.loadingText, { color: surface.textMuted }]}>Loading deposits…</Text>
         ) : null}
 
         {load === 'idle' && deposits.length === 0 ? (
@@ -202,7 +199,8 @@ export const AdminVaultScreen: React.FC = () => {
             <View style={styles.emptyWrap}>
               <Ionicons name="file-tray-outline" size={28} color={surface.textMuted} />
               <Text style={[styles.emptyText, { color: surface.textMuted }]}>
-                No cash-on-delivery deposits yet. Riders deposit cash at shift end; those entries appear here.
+                No cash-on-delivery deposits yet. Riders deposit cash at shift end; those entries
+                appear here.
               </Text>
             </View>
           </SectionCard>
@@ -277,9 +275,7 @@ export const AdminVaultScreen: React.FC = () => {
                     ]}
                   >
                     <Ionicons name="close" size={18} color={surface.textPrimary} />
-                    <Text style={[styles.rejectText, { color: surface.textPrimary }]}>
-                      Reject
-                    </Text>
+                    <Text style={[styles.rejectText, { color: surface.textPrimary }]}>Reject</Text>
                   </Pressable>
                 </View>
               ) : null}

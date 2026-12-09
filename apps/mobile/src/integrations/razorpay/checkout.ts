@@ -70,7 +70,10 @@ type RazorpayHandlerResponse = {
   };
 };
 
-type RazorpayInstance = { open: () => void; on: (event: string, cb: (r: RazorpayHandlerResponse) => void) => void };
+type RazorpayInstance = {
+  open: () => void;
+  on: (event: string, cb: (r: RazorpayHandlerResponse) => void) => void;
+};
 
 type RazorpayCtor = new (options: Record<string, unknown>) => RazorpayInstance;
 

@@ -1,20 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
-import {
-  BRAND_COLORS,
-  STATUS_COLORS,
-  SURFACE_CREAM,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
 import { styles } from './styles';
 import { InvoiceModal } from './InvoiceModal';
@@ -70,9 +62,7 @@ interface OrderRecord {
   items: OrderItemSummary[];
 }
 
-
 const RETURN_WINDOW_MS = 48 * 60 * 60 * 1000;
-
 
 function getStatusPillStyle(status: OrderStatus): {
   label: string;
@@ -182,7 +172,6 @@ export const OrdersAndSupportScreen: React.FC = () => {
   // return" — distinguish unavailable from absent.
   const [returnsUnavailable, setReturnsUnavailable] = useState(false);
 
-
   const loadOrders = useCallback(async () => {
     setLoading(true);
     setLoadErrorMsg(null);
@@ -232,7 +221,12 @@ export const OrdersAndSupportScreen: React.FC = () => {
         // AUDIT B3: demo/dev ids must never reach uuid-filtered queries —
         // an impossible uuid returns an empty (honest) result set instead of
         // a 400 invalid-input error.
-        .eq('customer_id', /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId) ? userId : '00000000-0000-0000-0000-000000000000')
+        .eq(
+          'customer_id',
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)
+            ? userId
+            : '00000000-0000-0000-0000-000000000000',
+        )
         .order('created_at', { ascending: false })
         .limit(25);
 
@@ -256,8 +250,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
           return {
             store_address: addrParts.length > 0 ? addrParts.join(', ') : null,
             id: String(row.id),
-            store_id:
-              typeof row.store_id === 'string' ? row.store_id : null,
+            store_id: typeof row.store_id === 'string' ? row.store_id : null,
             order_number: String(row.order_number),
             store_name: storeObj?.name ?? 'Makrana Store',
             status: row.status as OrderStatus,
@@ -273,9 +266,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
               row.delivered_at !== null && row.delivered_at !== undefined
                 ? String(row.delivered_at)
                 : null,
-            items: Array.isArray(row.order_items)
-              ? (row.order_items as OrderItemSummary[])
-              : [],
+            items: Array.isArray(row.order_items) ? (row.order_items as OrderItemSummary[]) : [],
           };
         });
         setOrders(mapped);
@@ -303,9 +294,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
             }
             if (Object.keys(payMap).length > 0) {
               setOrders((prev) =>
-                prev.map((o) =>
-                  payMap[o.id] ? { ...o, payment_id: payMap[o.id] } : o,
-                ),
+                prev.map((o) => (payMap[o.id] ? { ...o, payment_id: payMap[o.id] } : o)),
               );
               // open invoice modal ko bhi live enrich karo (same order only)
               setSelectedOrder((cur) =>
@@ -359,7 +348,8 @@ export const OrdersAndSupportScreen: React.FC = () => {
               created_at: string;
             }>) {
               // newest return per order wins (rows already created_at desc)
-              if (!rmap[r.order_id]) rmap[r.order_id] = { status: r.status, createdAt: r.created_at };
+              if (!rmap[r.order_id])
+                rmap[r.order_id] = { status: r.status, createdAt: r.created_at };
             }
             setOpenReturns(rmap);
             setReturnsUnavailable(false);
@@ -384,7 +374,6 @@ export const OrdersAndSupportScreen: React.FC = () => {
     loadOrders();
   }, [loadOrders]);
 
-
   // Cancel / refund lives in its own module; the screen only says where the
   // resolved status goes.
   const orderLifecycle = useOrderLifecycle({
@@ -399,7 +388,6 @@ export const OrdersAndSupportScreen: React.FC = () => {
   });
 
   const openSupportForOrder = (orderId: string | null) => supportTicket.open(orderId);
-
 
   const orderReturn = useOrderReturn({
     userId,
@@ -422,9 +410,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
   const handleReorderOrder = useCallback(
     (order: OrderRecord) => {
       const storeId =
-        typeof order.store_id === 'string' && order.store_id.length > 0
-          ? order.store_id
-          : null;
+        typeof order.store_id === 'string' && order.store_id.length > 0 ? order.store_id : null;
       const lines = order.items.filter(
         (item): item is OrderItemSummary & { product_id: string } =>
           typeof item.product_id === 'string' && item.product_id.length > 0,
@@ -479,8 +465,6 @@ export const OrdersAndSupportScreen: React.FC = () => {
 
   const openReturnForOrder = (order: OrderRecord) => orderReturn.openFor(order);
 
-
-
   return (
     <SafeAreaView
       style={[styles.safe, { backgroundColor: surface.background }]}
@@ -524,20 +508,9 @@ export const OrdersAndSupportScreen: React.FC = () => {
         scrollEventThrottle={16}
       >
         {statusNotice !== null ? (
-          <View
-            style={[
-              styles.noticeBanner,
-              { backgroundColor: STATUS_COLORS.successBgLight },
-            ]}
-          >
-            <Ionicons
-              name="checkmark-circle"
-              size={18}
-              color={STATUS_COLORS.successTextLight}
-            />
-            <Text
-              style={[styles.noticeText, { color: STATUS_COLORS.successTextLight }]}
-            >
+          <View style={[styles.noticeBanner, { backgroundColor: STATUS_COLORS.successBgLight }]}>
+            <Ionicons name="checkmark-circle" size={18} color={STATUS_COLORS.successTextLight} />
+            <Text style={[styles.noticeText, { color: STATUS_COLORS.successTextLight }]}>
               {statusNotice}
             </Text>
           </View>
@@ -610,9 +583,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                     </Text>
                   </View>
                   <View style={[styles.statusPill, { backgroundColor: pill.bg }]}>
-                    <Text style={[styles.statusPillText, { color: pill.fg }]}>
-                      {pill.label}
-                    </Text>
+                    <Text style={[styles.statusPillText, { color: pill.fg }]}>{pill.label}</Text>
                   </View>
                 </View>
 
@@ -627,9 +598,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                     style={[
                       styles.orderMeta,
                       {
-                        color: reorderNotice.ok
-                          ? STATUS_COLORS.success
-                          : STATUS_COLORS.warning,
+                        color: reorderNotice.ok ? STATUS_COLORS.success : STATUS_COLORS.warning,
                       },
                     ]}
                   >
@@ -650,17 +619,8 @@ export const OrdersAndSupportScreen: React.FC = () => {
                       },
                     ]}
                   >
-                    <Ionicons
-                      name="repeat"
-                      size={16}
-                      color={BRAND_COLORS.charcoalBlack}
-                    />
-                    <Text
-                      style={[
-                        styles.secondaryBtnText,
-                        { color: BRAND_COLORS.charcoalBlack },
-                      ]}
-                    >
+                    <Ionicons name="repeat" size={16} color={BRAND_COLORS.charcoalBlack} />
+                    <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.charcoalBlack }]}>
                       Order again
                     </Text>
                   </Pressable>
@@ -677,11 +637,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
                       },
                     ]}
                   >
-                    <Ionicons
-                      name="document-text-outline"
-                      size={16}
-                      color={surface.textPrimary}
-                    />
+                    <Ionicons name="document-text-outline" size={16} color={surface.textPrimary} />
                     <Text style={[styles.secondaryBtnText, { color: surface.textPrimary }]}>
                       Invoice
                     </Text>
@@ -720,16 +676,13 @@ export const OrdersAndSupportScreen: React.FC = () => {
                       ]}
                       accessibilityLabel="Return status unavailable"
                     >
-                      <Ionicons
-                        name="cloud-offline-outline"
-                        size={16}
-                        color={surface.textMuted}
-                      />
+                      <Ionicons name="cloud-offline-outline" size={16} color={surface.textMuted} />
                       <Text style={[styles.secondaryBtnText, { color: surface.textMuted }]}>
                         Return state?
                       </Text>
                     </View>
-                  ) : (order.status === 'delivered' || order.status === 'refunded') && openReturns[order.id] ? (
+                  ) : (order.status === 'delivered' || order.status === 'refunded') &&
+                    openReturns[order.id] ? (
                     <View
                       style={[
                         styles.secondaryBtn,
@@ -745,14 +698,15 @@ export const OrdersAndSupportScreen: React.FC = () => {
                         size={16}
                         color={BRAND_COLORS.goldInkDeep}
                       />
-                      <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.goldPressedText }]}>
+                      <Text
+                        style={[styles.secondaryBtnText, { color: BRAND_COLORS.goldPressedText }]}
+                      >
                         RETURN: {openReturns[order.id].status.toUpperCase()}
                       </Text>
                     </View>
                   ) : order.status === 'delivered' &&
                     order.delivered_at !== null &&
-                    Date.now() - new Date(order.delivered_at).getTime() <
-                      RETURN_WINDOW_MS ? (
+                    Date.now() - new Date(order.delivered_at).getTime() < RETURN_WINDOW_MS ? (
                     <Pressable
                       onPress={() => openReturnForOrder(order)}
                       accessibilityRole="button"
@@ -770,7 +724,9 @@ export const OrdersAndSupportScreen: React.FC = () => {
                         size={16}
                         color={BRAND_COLORS.goldInkDeep}
                       />
-                      <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.goldPressedText }]}>
+                      <Text
+                        style={[styles.secondaryBtnText, { color: BRAND_COLORS.goldPressedText }]}
+                      >
                         Return
                       </Text>
                     </Pressable>
@@ -781,9 +737,6 @@ export const OrdersAndSupportScreen: React.FC = () => {
           })
         )}
       </ScrollView>
-
-
-
 
       <SupportTicketModal state={supportTicket} />
       <ReturnRequestModal state={orderReturn} />
@@ -822,4 +775,3 @@ export const OrdersAndSupportScreen: React.FC = () => {
     </SafeAreaView>
   );
 };
-

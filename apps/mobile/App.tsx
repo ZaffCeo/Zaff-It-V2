@@ -94,17 +94,15 @@ export default function App(): React.JSX.Element {
       }
     });
 
-    const { data: authListener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        const user = session?.user ?? null;
-        if (user) {
-          const metaRole = user.app_metadata?.role as UserRole | undefined;
-          setSession(user.id, user.phone ?? null, metaRole ?? 'customer');
-        } else {
-          setSession(null, null);
-        }
-      },
-    );
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const user = session?.user ?? null;
+      if (user) {
+        const metaRole = user.app_metadata?.role as UserRole | undefined;
+        setSession(user.id, user.phone ?? null, metaRole ?? 'customer');
+      } else {
+        setSession(null, null);
+      }
+    });
 
     return () => {
       isMounted = false;

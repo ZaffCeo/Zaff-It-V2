@@ -26,7 +26,10 @@ const ShieldCheckIcon: React.FC<{ size?: number; color?: string }> = ({
   color = '#FFFFFF',
 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path d="M12 2.8l7.5 3v6.4c0 4.6-3.1 7.9-7.5 9.4-4.4-1.5-7.5-4.8-7.5-9.4V5.8l7.5-3z" fill={color} />
+    <Path
+      d="M12 2.8l7.5 3v6.4c0 4.6-3.1 7.9-7.5 9.4-4.4-1.5-7.5-4.8-7.5-9.4V5.8l7.5-3z"
+      fill={color}
+    />
     <Path
       d="M8.4 12.1l2.6 2.6 4.6-5"
       stroke={GREEN}

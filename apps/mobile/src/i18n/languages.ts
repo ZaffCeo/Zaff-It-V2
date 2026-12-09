@@ -42,7 +42,12 @@ import type { AppLanguage } from './types';
  * now, so no explanation is needed. Devices still report `mr` — `detect.ts`
  * maps that to `mwr`, which is the right place for it.
  */
-export const LAUNCHED_LANGUAGES = ['en', 'hi', 'mwr', 'hi-Latn'] as const satisfies readonly AppLanguage[];
+export const LAUNCHED_LANGUAGES = [
+  'en',
+  'hi',
+  'mwr',
+  'hi-Latn',
+] as const satisfies readonly AppLanguage[];
 
 /**
  * Languages we will add as Zaff-It opens new cities — listed so the decision is

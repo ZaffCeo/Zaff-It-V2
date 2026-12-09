@@ -30,7 +30,11 @@ export const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: RADII.md,
   },
-  bookBtnText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
+  bookBtnText: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    fontWeight: '900',
+    color: BRAND_COLORS.charcoalBlack,
+  },
   scroll: { padding: 16, paddingBottom: 40, gap: 12 },
   card: { borderRadius: RADII.lg, borderWidth: 1, padding: 14 },
   sectionTitle: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900' },
@@ -88,7 +92,12 @@ export const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
   },
-  previewAmount: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900', textAlignVertical: 'center', marginTop: 8 },
+  previewAmount: {
+    fontSize: TYPOGRAPHY.headlineMd.fontSize,
+    fontWeight: '900',
+    textAlignVertical: 'center',
+    marginTop: 8,
+  },
   draftToggle: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   sheetBtn: {
     flex: 1,

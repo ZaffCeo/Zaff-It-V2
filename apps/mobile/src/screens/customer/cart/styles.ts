@@ -13,7 +13,7 @@ import {
   SPACING,
   SURFACE_CREAM,
   TOUCH_TARGETS,
-  TYPOGRAPHY
+  TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({

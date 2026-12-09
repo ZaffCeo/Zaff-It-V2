@@ -11,7 +11,19 @@
  * review bonus, referral bonus).
  */
 import React, { useMemo, useRef, useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, View, Image, Animated, Dimensions, type ScrollViewInstance } from 'react-native';
+import {
+  Linking,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  View,
+  Image,
+  Animated,
+  Dimensions,
+  type ScrollViewInstance,
+} from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -23,11 +35,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { PressableScale } from '@/shared/ui';
 import { PremiumToast } from '@/components/PremiumToast';
 import { EmptyState } from '@/components/StateViews';
-import {
-  BRAND_COLORS,
-  STATUS_COLORS,
-  SURFACE_CREAM,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
 import { styles } from './walletStyles';
 import { StreakTracker } from './StreakTracker';
@@ -35,11 +43,7 @@ import { BoosterMissions, type MissionId, type MissionSpec } from './BoosterMiss
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
-import {
-  ZCOIN_TIERS,
-  tierProgressFor,
-  shouldCelebrate,
-} from '@/shared/utils/zCoinTiers';
+import { ZCOIN_TIERS, tierProgressFor, shouldCelebrate } from '@/shared/utils/zCoinTiers';
 import type { CustomerStackParamList, CustomerTabParamList } from '@/navigation/types';
 import {
   BAZAAR_FILTERS,
@@ -53,11 +57,10 @@ import {
 import { formatINR, coinsToPaise } from '@zaff-it/shared/money';
 
 export const WalletScreen: React.FC = () => {
-  const navigation =
-    useNavigation<
-      BottomTabNavigationProp<CustomerTabParamList> &
-        NativeStackNavigationProp<CustomerStackParamList>
-    >();
+  const navigation = useNavigation<
+    BottomTabNavigationProp<CustomerTabParamList> &
+      NativeStackNavigationProp<CustomerStackParamList>
+  >();
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
   const setParchiRequestTick = useAppStore((s) => s.setParchiRequestTick);
   const userId = useAppStore((s) => s.userId);
@@ -92,7 +95,15 @@ export const WalletScreen: React.FC = () => {
   const [toast, setToast] = useState<string | null>(null);
   // Stitch additions: live ledger, streak, missions, bazaar filters, auto-apply.
   const [isLive, setIsLive] = useState(false);
-  const [streakDays, setStreakDays] = useState<boolean[]>([false, false, false, false, false, false, false]);
+  const [streakDays, setStreakDays] = useState<boolean[]>([
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+  ]);
   const [dukanCount, setDukanCount] = useState(0);
   const [passbookFilter, setPassbookFilter] = useState<'all' | 'earn' | 'spent'>('all');
   const [bazaarFilter, setBazaarFilter] = useState<'all' | 'flat' | 'free' | 'vip'>('all');
@@ -118,7 +129,13 @@ export const WalletScreen: React.FC = () => {
     }
     setBalance((b) => b - r.coins);
     setLedger((l) => [
-      { id: `rd${Date.now()}`, kind: 'redeem', label: `${r.label} redeemed`, coins: -r.coins, when: 'Just now' },
+      {
+        id: `rd${Date.now()}`,
+        kind: 'redeem',
+        label: `${r.label} redeemed`,
+        coins: -r.coins,
+        when: 'Just now',
+      },
       ...l,
     ]);
     setToast(`${r.label} unlocked. It applies automatically at checkout.`);
@@ -403,9 +420,7 @@ export const WalletScreen: React.FC = () => {
           <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
         </Pressable>
         <View style={styles.headerTitleWrap}>
-          <Text style={[styles.headerKicker, { color: surface.textMuted }]}>
-            ZAFF-IT WALLET
-          </Text>
+          <Text style={[styles.headerKicker, { color: surface.textMuted }]}>ZAFF-IT WALLET</Text>
           <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
             Z Coins & Rewards • Wallet
           </Text>
@@ -491,77 +506,85 @@ export const WalletScreen: React.FC = () => {
             </LinearGradient>
           </Pressable>
         ) : (
-        <LinearGradient
-          colors={[BRAND_COLORS.goldenYellowLight, BRAND_COLORS.goldenYellow, BRAND_COLORS.goldDeep]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.hero}
-        >
-          <View style={styles.heroTopRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.heroLabel}>TOTAL Z-COINS STASH</Text>
-              <Text style={styles.heroBalance}>
-                {balance} <Text style={styles.heroBalanceUnit}>Coins</Text>
-              </Text>
-              <Text style={styles.heroSub}>= {cashValueINR} Instant Checkout Cash</Text>
+          <LinearGradient
+            colors={[
+              BRAND_COLORS.goldenYellowLight,
+              BRAND_COLORS.goldenYellow,
+              BRAND_COLORS.goldDeep,
+            ]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.hero}
+          >
+            <View style={styles.heroTopRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.heroLabel}>TOTAL Z-COINS STASH</Text>
+                <Text style={styles.heroBalance}>
+                  {balance} <Text style={styles.heroBalanceUnit}>Coins</Text>
+                </Text>
+                <Text style={styles.heroSub}>= {cashValueINR} Instant Checkout Cash</Text>
+              </View>
+              <Image
+                source={require('../../../../assets/zaffcoin-v2.png')}
+                style={styles.coinFaceImage}
+                resizeMode="contain"
+                accessibilityLabel={t.wlZaffCoin}
+              />
             </View>
-            <Image
-              source={require('../../../../assets/zaffcoin-v2.png')}
-              style={styles.coinFaceImage}
-              resizeMode="contain"
-              accessibilityLabel={t.wlZaffCoin}
-            />
-          </View>
 
-          <View style={styles.heroRateChip}>
-            <Ionicons name="swap-horizontal" size={13} color={BRAND_COLORS.goldInkDeep} />
-            <Text style={styles.heroRateText}>10 Z-Coins = ₹1 Direct Cash Discount</Text>
-          </View>
-
-          {/* Auto-apply at checkout */}
-          <View style={styles.autoApplyRow}>
-            <View style={styles.autoApplyTextWrap}>
-              <Text style={styles.autoApplyTitle}>Auto-Apply at Checkout</Text>
-              <Text style={styles.autoApplySub}>Saves maximum ₹ on every order</Text>
+            <View style={styles.heroRateChip}>
+              <Ionicons name="swap-horizontal" size={13} color={BRAND_COLORS.goldInkDeep} />
+              <Text style={styles.heroRateText}>10 Z-Coins = ₹1 Direct Cash Discount</Text>
             </View>
-            <Switch
-              value={autoApply}
-              onValueChange={(v) => {
-                setAutoApply(v);
-                setToast(v ? 'Auto-apply on — the maximum discount applies automatically at checkout' : 'Auto-apply OFF');
-              }}
-              trackColor={{ false: 'rgba(74,58,8,0.35)', true: '#16A34A' }}
-              thumbColor="#FFFFFF"
-              ios_backgroundColor="rgba(74,58,8,0.35)"
-            />
-          </View>
 
-          <View style={styles.heroBtnRow}>
-            <Pressable
-              onPress={() =>
-                scrollRef.current?.scrollTo({ y: bazaarYRef.current, animated: true })
-              }
-              accessibilityRole="button"
-              accessibilityLabel={t.wlRedeemCoins}
-              style={({ pressed }) => [styles.heroBtnDark, { opacity: pressed ? 0.9 : 1 }]}
-            >
-              <Ionicons name="bag-handle" size={15} color={BRAND_COLORS.goldenYellow} />
-              <Text style={styles.heroBtnDarkText}>Redeem ({cashValueINR})</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                setOpenFaq(0);
-                scrollRef.current?.scrollTo({ y: faqYRef.current, animated: true });
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t.wlHowToEarnCoins}
-              style={({ pressed }) => [styles.heroBtnLight, { opacity: pressed ? 0.9 : 1 }]}
-            >
-              <Ionicons name="bulb-outline" size={15} color={BRAND_COLORS.charcoalBlack} />
-              <Text style={styles.heroBtnLightText}>{t.wlHowToEarn}</Text>
-            </Pressable>
-          </View>
-        </LinearGradient>
+            {/* Auto-apply at checkout */}
+            <View style={styles.autoApplyRow}>
+              <View style={styles.autoApplyTextWrap}>
+                <Text style={styles.autoApplyTitle}>Auto-Apply at Checkout</Text>
+                <Text style={styles.autoApplySub}>Saves maximum ₹ on every order</Text>
+              </View>
+              <Switch
+                value={autoApply}
+                onValueChange={(v) => {
+                  setAutoApply(v);
+                  setToast(
+                    v
+                      ? 'Auto-apply on — the maximum discount applies automatically at checkout'
+                      : 'Auto-apply OFF',
+                  );
+                }}
+                trackColor={{ false: 'rgba(74,58,8,0.35)', true: '#16A34A' }}
+                thumbColor="#FFFFFF"
+                ios_backgroundColor="rgba(74,58,8,0.35)"
+              />
+            </View>
+
+            <View style={styles.heroBtnRow}>
+              <Pressable
+                onPress={() =>
+                  scrollRef.current?.scrollTo({ y: bazaarYRef.current, animated: true })
+                }
+                accessibilityRole="button"
+                accessibilityLabel={t.wlRedeemCoins}
+                style={({ pressed }) => [styles.heroBtnDark, { opacity: pressed ? 0.9 : 1 }]}
+              >
+                <Ionicons name="bag-handle" size={15} color={BRAND_COLORS.goldenYellow} />
+                <Text style={styles.heroBtnDarkText}>Redeem ({cashValueINR})</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  setOpenFaq(0);
+                  scrollRef.current?.scrollTo({ y: faqYRef.current, animated: true });
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={t.wlHowToEarnCoins}
+                style={({ pressed }) => [styles.heroBtnLight, { opacity: pressed ? 0.9 : 1 }]}
+              >
+                <Ionicons name="bulb-outline" size={15} color={BRAND_COLORS.charcoalBlack} />
+                <Text style={styles.heroBtnLightText}>{t.wlHowToEarn}</Text>
+              </Pressable>
+            </View>
+          </LinearGradient>
         )}
 
         {/* W20: payment-methods teaser (founder's gold-wallet art, Drive 2026-11-30) */}
@@ -589,8 +612,8 @@ export const WalletScreen: React.FC = () => {
               {t.wlCardsLater}
             </Text>
             <Text style={{ fontSize: 12, color: surface.textMuted, marginTop: 2 }}>
-              Cards need a banking partner, so this is not in the 31 Dec launch.
-              Z-Coins, wallet balance and COD all work today.
+              Cards need a banking partner, so this is not in the 31 Dec launch. Z-Coins, wallet
+              balance and COD all work today.
             </Text>
           </View>
           <View
@@ -650,7 +673,9 @@ export const WalletScreen: React.FC = () => {
                 key={t.name}
                 style={[
                   styles.tierLegendText,
-                  { color: lifetime >= t.min ? BRAND_COLORS.goldenYellowPressed : surface.textMuted },
+                  {
+                    color: lifetime >= t.min ? BRAND_COLORS.goldenYellowPressed : surface.textMuted,
+                  },
                 ]}
               >
                 {t.name} {t.min > 0 ? `• ${t.min}+` : ''}
@@ -667,7 +692,6 @@ export const WalletScreen: React.FC = () => {
           tapHint={t.wlTapToComplete}
           surface={surface}
         />
-
 
         {/* Z-Coins Rewards Bazaar — Stitch filter chips */}
         <View
@@ -735,13 +759,19 @@ export const WalletScreen: React.FC = () => {
                   <Text
                     style={[
                       styles.rewardTagText,
-                      { color: r.cat === 'vip' ? BRAND_COLORS.goldenYellowPressed : surface.textMuted },
+                      {
+                        color:
+                          r.cat === 'vip' ? BRAND_COLORS.goldenYellowPressed : surface.textMuted,
+                      },
                     ]}
                   >
                     {r.tag}
                   </Text>
                 </View>
-                <Text style={[styles.rewardLabel, { color: surface.textPrimary }]} numberOfLines={1}>
+                <Text
+                  style={[styles.rewardLabel, { color: surface.textPrimary }]}
+                  numberOfLines={1}
+                >
                   {r.label}
                 </Text>
                 <Text style={[styles.rewardSub, { color: surface.textMuted }]} numberOfLines={1}>
@@ -776,9 +806,7 @@ export const WalletScreen: React.FC = () => {
 
         {/* Coins Passbook — real-time statement + filters */}
         <View style={styles.sectionHeadRow}>
-          <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-            {t.wlPassbook}
-          </Text>
+          <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>{t.wlPassbook}</Text>
           <Text style={[styles.sectionSeeAll, { color: surface.textMuted }]}>
             {isGuest
               ? t.guestCoinsTitle
@@ -794,11 +822,11 @@ export const WalletScreen: React.FC = () => {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.bazaarChips}
         >
-          {([
+          {[
             { id: 'all' as const, label: 'All' },
             { id: 'earn' as const, label: 'Earned' },
             { id: 'spent' as const, label: 'Spent' },
-          ]).map((f) => {
+          ].map((f) => {
             const active = passbookFilter === f.id;
             return (
               <Pressable
@@ -837,42 +865,59 @@ export const WalletScreen: React.FC = () => {
               )
               .slice(0, 8);
             if (passbookRows.length === 0) {
-              return <EmptyState
-                icon="receipt-outline"
-                title="No transactions yet"
-                subtitle="Earn coins on your first order and they will show up here."
-                mode="light"
-              />;
+              return (
+                <EmptyState
+                  icon="receipt-outline"
+                  title="No transactions yet"
+                  subtitle="Earn coins on your first order and they will show up here."
+                  mode="light"
+                />
+              );
             }
             return passbookRows.map((e, i) => (
-            <View
-              key={e.id}
-              style={[
-                styles.ledgerRow,
-                i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: surface.border },
-              ]}
-            >
-              <Ionicons
-                name={e.kind === 'earn' ? 'add-circle' : 'remove-circle'}
-                size={22}
-                color={e.kind === 'earn' ? STATUS_COLORS.successBright : BRAND_COLORS.goldenYellowPressed}
-              />
-              <View style={styles.ledgerMid}>
-                <Text style={[styles.ledgerLabel, { color: surface.textPrimary }]} numberOfLines={1}>
-                  {e.label}
-                </Text>
-                <Text style={[styles.ledgerWhen, { color: surface.textMuted }]}>{e.when}</Text>
-              </View>
-              <Text
+              <View
+                key={e.id}
                 style={[
-                  styles.ledgerCoins,
-                  { color: e.kind === 'earn' ? STATUS_COLORS.successTextLight : BRAND_COLORS.goldenYellowPressed },
+                  styles.ledgerRow,
+                  i > 0 && {
+                    borderTopWidth: StyleSheet.hairlineWidth,
+                    borderTopColor: surface.border,
+                  },
                 ]}
               >
-                {e.coins > 0 ? '+' : ''}
-                {e.coins}
-              </Text>
-            </View>
+                <Ionicons
+                  name={e.kind === 'earn' ? 'add-circle' : 'remove-circle'}
+                  size={22}
+                  color={
+                    e.kind === 'earn'
+                      ? STATUS_COLORS.successBright
+                      : BRAND_COLORS.goldenYellowPressed
+                  }
+                />
+                <View style={styles.ledgerMid}>
+                  <Text
+                    style={[styles.ledgerLabel, { color: surface.textPrimary }]}
+                    numberOfLines={1}
+                  >
+                    {e.label}
+                  </Text>
+                  <Text style={[styles.ledgerWhen, { color: surface.textMuted }]}>{e.when}</Text>
+                </View>
+                <Text
+                  style={[
+                    styles.ledgerCoins,
+                    {
+                      color:
+                        e.kind === 'earn'
+                          ? STATUS_COLORS.successTextLight
+                          : BRAND_COLORS.goldenYellowPressed,
+                    },
+                  ]}
+                >
+                  {e.coins > 0 ? '+' : ''}
+                  {e.coins}
+                </Text>
+              </View>
             ));
           })()}
         </View>
@@ -889,7 +934,14 @@ export const WalletScreen: React.FC = () => {
         </View>
         <View style={[styles.card, { backgroundColor: surface.surface1 }]}>
           {HOW_IT_WORKS.map((f, i) => (
-            <View key={f.q} style={i > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: surface.border } : null}>
+            <View
+              key={f.q}
+              style={
+                i > 0
+                  ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: surface.border }
+                  : null
+              }
+            >
               <PressableScale onPress={() => setOpenFaq(openFaq === i ? null : i)} haptic={false}>
                 <View style={styles.faqRow}>
                   <Text style={[styles.faqQ, { color: surface.textPrimary }]}>{f.q}</Text>
@@ -997,4 +1049,3 @@ export const WalletScreen: React.FC = () => {
     </SafeAreaView>
   );
 };
-

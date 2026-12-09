@@ -62,9 +62,14 @@ export function describeEmailOtpError(error: {
   }
 
   /* Throttled — either the project's hourly cap or the provider's. */
-  if (code.includes('over_email_send_rate_limit') || message.includes('rate limit') || status === 429) {
+  if (
+    code.includes('over_email_send_rate_limit') ||
+    message.includes('rate limit') ||
+    status === 429
+  ) {
     return {
-      message: 'Too many codes requested. Please wait a few minutes and try again, or use your phone number.',
+      message:
+        'Too many codes requested. Please wait a few minutes and try again, or use your phone number.',
       retryable: true,
     };
   }
@@ -78,7 +83,8 @@ export function describeEmailOtpError(error: {
     return {
       /* Deliberately leads with "Our email service" — a customer should never
        * read an outage line and wonder what they did wrong. */
-      message: 'Our email service could not send the code just now. Please try again in a minute, or use your phone number.',
+      message:
+        'Our email service could not send the code just now. Please try again in a minute, or use your phone number.',
       retryable: true,
     };
   }
@@ -99,7 +105,11 @@ export function describeEmailOtpError(error: {
   }
 
   /* Network dropped before the request reached Supabase. */
-  if (message.includes('network') || message.includes('failed to fetch') || message.includes('timeout')) {
+  if (
+    message.includes('network') ||
+    message.includes('failed to fetch') ||
+    message.includes('timeout')
+  ) {
     return {
       message: 'No internet connection. Please check your network and try again.',
       retryable: true,

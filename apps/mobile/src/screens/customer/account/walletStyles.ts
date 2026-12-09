@@ -6,11 +6,7 @@
  */
 import { StyleSheet } from 'react-native';
 
-import {
-  BRAND_COLORS,
-  RADII,
-  SURFACE_CREAM
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   celeRoot: {
@@ -122,7 +118,12 @@ export const styles = StyleSheet.create({
     height: 14,
     marginRight: 4,
   },
-  heroLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, color: BRAND_COLORS.goldenYellow },
+  heroLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    color: BRAND_COLORS.goldenYellow,
+  },
   heroBalance: { fontSize: 44, fontWeight: '900', color: BRAND_COLORS.pureWhite, lineHeight: 52 },
   heroSub: { fontSize: 12, color: SURFACE_CREAM.borderStrong, marginTop: 2 },
   card: {
@@ -228,7 +229,12 @@ export const styles = StyleSheet.create({
   guestHero: { borderRadius: RADII.lg, overflow: 'hidden' },
   guestHeroGradient: { padding: 18, gap: 16 },
   guestHeroTop: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  guestHeroTitle: { fontSize: 17, fontWeight: '900', color: BRAND_COLORS.softWhite, marginBottom: 4 },
+  guestHeroTitle: {
+    fontSize: 17,
+    fontWeight: '900',
+    color: BRAND_COLORS.softWhite,
+    marginBottom: 4,
+  },
   guestHeroSub: { fontSize: 12, color: '#C9C5B8', lineHeight: 17 },
   guestHeroCta: {
     alignSelf: 'flex-start',

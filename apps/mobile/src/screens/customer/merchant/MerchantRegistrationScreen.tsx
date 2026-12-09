@@ -153,7 +153,11 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
         multiline={opts?.multiline}
         style={[
           styles.fieldInput,
-          { backgroundColor: surface.surface1, color: surface.textPrimary, borderColor: surface.border },
+          {
+            backgroundColor: surface.surface1,
+            color: surface.textPrimary,
+            borderColor: surface.border,
+          },
         ]}
       />
     </View>
@@ -161,7 +165,10 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: surface.canvasLowest }]} edges={['top']}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={{ flex: 1 }}
+      >
         <ScrollView contentContainerStyle={styles.scroll}>
           {/* Header */}
           <Pressable
@@ -180,18 +187,24 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
             <Ionicons name="storefront-outline" size={30} color={BRAND_COLORS.charcoalBlack} />
             <Text style={styles.heroTitle}>Merchant / Seller Registration</Text>
             <Text style={styles.heroSub}>
-              Connect your shop or service to Zaff-It — one account, switch between customer and business in a tap
+              Connect your shop or service to Zaff-It — one account, switch between customer and
+              business in a tap
             </Text>
           </LinearGradient>
 
           {done ? (
             <View style={[styles.doneCard, { backgroundColor: surface.surface1 }]}>
-              <Ionicons name="checkmark-done-circle-outline" size={40} color={BRAND_COLORS.electricGreen} />
+              <Ionicons
+                name="checkmark-done-circle-outline"
+                size={40}
+                color={BRAND_COLORS.electricGreen}
+              />
               <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>
                 Welcome, Business Partner! 🎉
               </Text>
               <Text style={[styles.doneSub, { color: surface.textSecondary }]}>
-                Your merchant account is ready. The merchant workspace is opening — complete your store details in the Store tab and set the store to OPEN.
+                Your merchant account is ready. The merchant workspace is opening — complete your
+                store details in the Store tab and set the store to OPEN.
               </Text>
               <Text style={[styles.doneNote, { color: surface.textMuted }]}>
                 An admin verifies KYC later. You can manage your store meanwhile.
@@ -200,16 +213,36 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
           ) : (
             <>
               {/* Form */}
-              {field('Business name *', businessName, setBusinessName, 'e.g. Aslam Kirana and General Store')}
-              {field('Store name (shown in the app) *', storeName, setStoreName, 'e.g. Makrana 10M Express')}
-              {field('Business phone *', phoneText, setPhoneText, '+91 98290 12345', { keyboardType: 'phone-pad' })}
-              {field('Store address *', addressText, setAddressText, 'Shop 14, Al-Madina Market, Station Road', { multiline: true })}
+              {field(
+                'Business name *',
+                businessName,
+                setBusinessName,
+                'e.g. Aslam Kirana and General Store',
+              )}
+              {field(
+                'Store name (shown in the app) *',
+                storeName,
+                setStoreName,
+                'e.g. Makrana 10M Express',
+              )}
+              {field('Business phone *', phoneText, setPhoneText, '+91 98290 12345', {
+                keyboardType: 'phone-pad',
+              })}
+              {field(
+                'Store address *',
+                addressText,
+                setAddressText,
+                'Shop 14, Al-Madina Market, Station Road',
+                { multiline: true },
+              )}
 
               <View style={styles.fieldWrap}>
                 <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Area / Zone *</Text>
                 <View style={styles.zoneRow}>
                   {zones.length === 0 && (
-                    <Text style={[styles.zoneEmpty, { color: surface.textMuted }]}>Loading zones…</Text>
+                    <Text style={[styles.zoneEmpty, { color: surface.textMuted }]}>
+                      Loading zones…
+                    </Text>
                   )}
                   {zones.map((z) => {
                     const active = zoneId === z.id;
@@ -251,8 +284,14 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
 
               {errorText && (
                 <View style={[styles.errorCard, { backgroundColor: surface.surface1 }]}>
-                  <Ionicons name="alert-circle-outline" size={16} color={BRAND_COLORS.goldenYellow} />
-                  <Text style={[styles.errorText, { color: surface.textSecondary }]}>{errorText}</Text>
+                  <Ionicons
+                    name="alert-circle-outline"
+                    size={16}
+                    color={BRAND_COLORS.goldenYellow}
+                  />
+                  <Text style={[styles.errorText, { color: surface.textSecondary }]}>
+                    {errorText}
+                  </Text>
                 </View>
               )}
 
@@ -269,13 +308,18 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
                   <ActivityIndicator color={BRAND_COLORS.charcoalBlack} />
                 ) : (
                   <>
-                    <Ionicons name="business-outline" size={18} color={BRAND_COLORS.charcoalBlack} />
+                    <Ionicons
+                      name="business-outline"
+                      size={18}
+                      color={BRAND_COLORS.charcoalBlack}
+                    />
                     <Text style={styles.ctaText}>Register and become a merchant</Text>
                   </>
                 )}
               </Pressable>
               <Text style={[styles.footNote, { color: surface.textMuted }]}>
-                Registration is free · Your store starts as CLOSED — fill in the details and open it whenever you are ready · An admin verifies KYC
+                Registration is free · Your store starts as CLOSED — fill in the details and open it
+                whenever you are ready · An admin verifies KYC
               </Text>
             </>
           )}

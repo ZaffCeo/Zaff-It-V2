@@ -30,7 +30,9 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'infrastructure/database/076_identity_answers_seed.sql');
 
-const { IDENTITY_ENTRIES, TAGLINES } = await import(join(ROOT, 'supabase/functions/_shared/identity.ts'));
+const { IDENTITY_ENTRIES, TAGLINES } = await import(
+  join(ROOT, 'supabase/functions/_shared/identity.ts')
+);
 const { cacheHash } = await import(join(ROOT, 'supabase/functions/_shared/answerCache.ts'));
 
 const LANGUAGES = ['en', 'hi', 'mwr', 'hi-Latn'];
@@ -124,7 +126,10 @@ function templateDoc() {
     const rows = LANGUAGES.map((l) => `| **${l}** | ${entry.answers[l]} |`).join('\n');
     return `## ${i + 1}. \`${entry.topic}\` — priority ${entry.priority}
 
-**Kab match hota hai:** ${entry.patterns.slice(0, 6).map((x) => `\`${x}\``).join(', ')}
+**Kab match hota hai:** ${entry.patterns
+      .slice(0, 6)
+      .map((x) => `\`${x}\``)
+      .join(', ')}
 
 | | Text |
 |---|---|
@@ -188,7 +193,9 @@ if (existing !== file) stale.push(OUT);
 if (existingDoc !== doc) stale.push(DOC);
 
 if (stale.length === 0) {
-  console.log(`identity seed + template doc up to date (${rows.length} rows, ${IDENTITY_ENTRIES.length} topics)`);
+  console.log(
+    `identity seed + template doc up to date (${rows.length} rows, ${IDENTITY_ENTRIES.length} topics)`,
+  );
   process.exit(0);
 }
 

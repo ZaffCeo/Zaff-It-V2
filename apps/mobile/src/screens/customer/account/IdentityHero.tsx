@@ -146,7 +146,10 @@ export const IdentityHero: React.FC<IdentityHeroProps> = ({
             accessibilityRole="button"
             accessibilityLabel={t.accEditName}
             hitSlop={8}
-            style={[styles.nameEditBtn, { backgroundColor: surface.surface2, borderColor: surface.border }]}
+            style={[
+              styles.nameEditBtn,
+              { backgroundColor: surface.surface2, borderColor: surface.border },
+            ]}
           >
             <Ionicons name="pencil" size={13} color={surface.textSecondary} />
           </Pressable>
@@ -165,9 +168,13 @@ export const IdentityHero: React.FC<IdentityHeroProps> = ({
               </View>
             ) : null}
             {proActive ? (
-              <View style={[styles.heroChip, { backgroundColor: BRAND_COLORS.electricGreenSurface }]}>
+              <View
+                style={[styles.heroChip, { backgroundColor: BRAND_COLORS.electricGreenSurface }]}
+              >
                 <Ionicons name="shield-checkmark" size={10} color={BRAND_COLORS.electricGreen} />
-                <Text style={[styles.heroChipText, { color: BRAND_COLORS.electricGreen }]}>PRO</Text>
+                <Text style={[styles.heroChipText, { color: BRAND_COLORS.electricGreen }]}>
+                  PRO
+                </Text>
               </View>
             ) : null}
           </View>
@@ -187,7 +194,9 @@ const HeroAvatarImage: React.FC<{ uri: string; initials: string }> = ({ uri, ini
   if (failed) {
     return (
       <View style={[styles.heroMonogram, { backgroundColor: BRAND_COLORS.charcoalBlack }]}>
-        <Text style={[styles.heroMonogramText, { color: BRAND_COLORS.goldenYellow }]}>{initials}</Text>
+        <Text style={[styles.heroMonogramText, { color: BRAND_COLORS.goldenYellow }]}>
+          {initials}
+        </Text>
       </View>
     );
   }

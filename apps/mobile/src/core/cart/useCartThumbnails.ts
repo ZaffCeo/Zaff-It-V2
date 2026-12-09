@@ -60,10 +60,7 @@ import {
  * element ends up at the front, and in a batched snapshot the basket's own order
  * is the order they were added.
  */
-function touchedSince(
-  before: readonly CartItem[],
-  after: readonly CartItem[],
-): string[] {
+function touchedSince(before: readonly CartItem[], after: readonly CartItem[]): string[] {
   const previousQty = new Map(before.map((item) => [item.productId, item.quantity]));
   const touched: string[] = [];
   for (const item of after) {

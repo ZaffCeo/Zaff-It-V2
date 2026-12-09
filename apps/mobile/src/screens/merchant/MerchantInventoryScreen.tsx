@@ -1,11 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import {
-  FlatList,
-  RefreshControl,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { lookupBarcodeAny } from '@/features/catalogue/services/productLookup';
@@ -37,7 +31,6 @@ export interface MerchantInventoryScreenProps {
   onAdjustStock?: (productId: string, nextOnHand: number) => Promise<void> | void;
   onRefresh?: () => Promise<StoreProductItem[] | void> | void;
 }
-
 
 function formatPaiseToINR(paise: number): string {
   return formatPaise(paise);
@@ -71,7 +64,9 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
     try {
       const found = await lookupBarcodeAny(code);
       if (!found) {
-        setBarcodeStatus('Barcode not found (Food Facts, Products Facts & UPCitemdb). Add manually.');
+        setBarcodeStatus(
+          'Barcode not found (Food Facts, Products Facts & UPCitemdb). Add manually.',
+        );
       } else {
         const nextItem: StoreProductItem = {
           id: `sp_off_${found.barcode}`,
@@ -84,7 +79,9 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
           lowStockThreshold: 3,
         };
         setProducts((prev) => [nextItem, ...prev.filter((p) => p.id !== nextItem.id)]);
-        setBarcodeStatus(`Auto-filled: ${nextItem.name} (${nextItem.unitLabel}) — set selling price`);
+        setBarcodeStatus(
+          `Auto-filled: ${nextItem.name} (${nextItem.unitLabel}) — set selling price`,
+        );
         setBarcodeInput('');
       }
     } catch (err) {
@@ -119,10 +116,10 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
             void onAdjustStock(productId, nextOnHand);
           }
           return { ...item, on_hand: nextOnHand };
-        })
+        }),
       );
     },
-    [onAdjustStock]
+    [onAdjustStock],
   );
 
   const filteredProducts = useMemo(() => {

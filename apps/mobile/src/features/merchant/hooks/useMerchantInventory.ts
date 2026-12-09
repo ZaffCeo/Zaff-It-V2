@@ -153,7 +153,8 @@ export function useMerchantInventory(): InventoryFeed {
         // still correct, so it must not undo the adjustment — but it must be
         // visible, because an unlogged adjustment is what makes "the app ate my
         // stock" unanswerable.
-        const storeProductId = (updated?.[0] as { store_product_id?: string } | undefined)?.store_product_id;
+        const storeProductId = (updated?.[0] as { store_product_id?: string } | undefined)
+          ?.store_product_id;
         const { error: moveErr } = await supabase.from('inventory_movements').insert({
           inventory_id: inventoryId,
           store_product_id: storeProductId ?? null,

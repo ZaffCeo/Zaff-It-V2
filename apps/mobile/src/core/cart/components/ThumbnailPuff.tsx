@@ -47,7 +47,11 @@ export interface ThumbnailPuffProps {
   reduceMotion?: boolean;
 }
 
-export function ThumbnailPuff({ entry, onDone, reduceMotion = false }: ThumbnailPuffProps): React.ReactElement {
+export function ThumbnailPuff({
+  entry,
+  onDone,
+  reduceMotion = false,
+}: ThumbnailPuffProps): React.ReactElement {
   /*
    * One value drives the disc (scale, opacity, lift) and a second drives the
    * particles, so particles can trail the disc rather than move with it.
@@ -94,7 +98,12 @@ export function ThumbnailPuff({ entry, onDone, reduceMotion = false }: Thumbnail
         ]}
       >
         {entry.imageUrl ? (
-          <Image source={{ uri: entry.imageUrl }} style={styles.image} contentFit="cover" cachePolicy="memory-disk" />
+          <Image
+            source={{ uri: entry.imageUrl }}
+            style={styles.image}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+          />
         ) : (
           <Text style={styles.glyph} allowFontScaling={false}>
             {pickProductArt(entry.name)}

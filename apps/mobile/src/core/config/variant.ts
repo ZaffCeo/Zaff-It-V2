@@ -67,9 +67,7 @@ export const APP_VARIANT: AppVariant = ((): AppVariant => {
    * a duplicate package ID and a confusing Play submission. Throwing here fails
    * the build in the first second instead.
    */
-  throw new Error(
-    `Unknown APP_VARIANT '${raw}'. Expected 'customer', 'seller' or 'rider'.`,
-  );
+  throw new Error(`Unknown APP_VARIANT '${raw}'. Expected 'customer', 'seller' or 'rider'.`);
 })();
 
 /** Human-facing product name for this variant. Used in headers and About. */

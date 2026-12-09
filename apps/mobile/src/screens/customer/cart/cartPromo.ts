@@ -37,10 +37,7 @@ export const PROMO_FLAT_PAISE: Record<string, number> = {
  * Returns `base` unchanged (same object) when the code does not apply, so callers
  * can rely on reference equality to skip a re-render.
  */
-export function applyLocalPromoTotals(
-  base: CartTotalsPaise,
-  code: string | null,
-): CartTotalsPaise {
+export function applyLocalPromoTotals(base: CartTotalsPaise, code: string | null): CartTotalsPaise {
   if (code === null || code.trim() === '' || base.subtotalPaise === 0) {
     return base;
   }

@@ -1,12 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import {
-  Linking,
-  Pressable,
-  ScrollView,
-  Share,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Linking, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -45,8 +38,7 @@ interface RewardRow {
  * No lucky-draw tickets (not in the master doc — no fake promises).
  */
 export const InviteScreen: React.FC = () => {
-  const navigation =
-    useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+  const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const t = getTranslation(useAppStore((s) => s.language));
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
   /** "Copied!" confirmation for the code chip — own state, unrelated to loading. */
@@ -128,22 +120,29 @@ export const InviteScreen: React.FC = () => {
         >
           <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
         </Pressable>
-        <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
-          Invite & Earn
-        </Text>
+        <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>Invite & Earn</Text>
         <View style={{ width: 38 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {errorMsg !== null ? (
-          <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: surface.surface1, borderColor: surface.border },
+            ]}
+          >
             <Text style={[styles.bodyText, { color: surface.textSecondary }]}>{errorMsg}</Text>
           </View>
         ) : null}
 
         {/* Gold hero — Gift 50, Get 50 */}
         <LinearGradient
-          colors={[BRAND_COLORS.goldenYellowLight, BRAND_COLORS.goldenYellow, BRAND_COLORS.goldDeep]}
+          colors={[
+            BRAND_COLORS.goldenYellowLight,
+            BRAND_COLORS.goldenYellow,
+            BRAND_COLORS.goldDeep,
+          ]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.hero}
@@ -154,7 +153,8 @@ export const InviteScreen: React.FC = () => {
           </View>
           <Text style={styles.heroTitle}>Gift ₹50, Get ₹50</Text>
           <Text style={styles.heroSub}>
-            You both get ₹50 in wallet coins when your friend’s first order is delivered. Complete more invites to unlock Pro and rewards.
+            You both get ₹50 in wallet coins when your friend’s first order is delivered. Complete
+            more invites to unlock Pro and rewards.
           </Text>
 
           {summary !== null ? (
@@ -178,7 +178,13 @@ export const InviteScreen: React.FC = () => {
                   color={BRAND_COLORS.charcoalBlack}
                 />
                 <Text style={[styles.heroStatLabel, { marginTop: 3 }]}>
-                  {summary.tiers.l4 ? 'Zaff Star' : summary.tiers.l3 ? 'L3 ✓' : summary.tiers.l2 ? 'Pro ✓' : 'Ladder'}
+                  {summary.tiers.l4
+                    ? 'Zaff Star'
+                    : summary.tiers.l3
+                      ? 'L3 ✓'
+                      : summary.tiers.l2
+                        ? 'Pro ✓'
+                        : 'Ladder'}
                 </Text>
               </View>
             </View>
@@ -186,8 +192,12 @@ export const InviteScreen: React.FC = () => {
         </LinearGradient>
 
         {/* Personal code */}
-        <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View
+          style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+        >
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+          >
             <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
               Your personal code
             </Text>
@@ -215,15 +225,15 @@ export const InviteScreen: React.FC = () => {
                 size={16}
                 color={BRAND_COLORS.charcoalBlack}
               />
-              <Text style={styles.actionBtnSolidText}>
-                {copied ? 'Shared' : 'Share Code'}
-              </Text>
+              <Text style={styles.actionBtnSolidText}>{copied ? 'Shared' : 'Share Code'}</Text>
             </Pressable>
           </View>
         </View>
 
         {/* Share channels */}
-        <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+        <View
+          style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+        >
           <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
             Send to your friends
           </Text>
@@ -262,14 +272,24 @@ export const InviteScreen: React.FC = () => {
         </View>
 
         {/* How it works */}
-        <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+        <View
+          style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+        >
           <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
             How It Works — 3 Steps
           </Text>
           {[
             { n: '1', t: 'Share your code', d: 'Send your code to friends on WhatsApp or SMS.' },
-            { n: '2', t: 'They place their first order', d: 'They apply your code after signing up and their first order gets delivered.' },
-            { n: '3', t: '₹50 for both of you', d: 'Wallet coins credit automatically (valid 90 days) plus ladder rewards.' },
+            {
+              n: '2',
+              t: 'They place their first order',
+              d: 'They apply your code after signing up and their first order gets delivered.',
+            },
+            {
+              n: '3',
+              t: '₹50 for both of you',
+              d: 'Wallet coins credit automatically (valid 90 days) plus ladder rewards.',
+            },
           ].map((step) => (
             <View key={step.n} style={styles.stepRow}>
               <View style={styles.stepNum}>
@@ -282,13 +302,19 @@ export const InviteScreen: React.FC = () => {
             </View>
           ))}
           <Text style={[styles.bodyText, { color: surface.textMuted, marginTop: 8 }]}>
-            Rewards: 5 invites = 1 month Pro · 10 = ₹100 extra and Pro · 25 = Zaff Star badge. One referral per device.
+            Rewards: 5 invites = 1 month Pro · 10 = ₹100 extra and Pro · 25 = Zaff Star badge. One
+            referral per device.
           </Text>
         </View>
 
         {/* Recent rewards */}
         {rewards.length > 0 ? (
-          <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: surface.surface1, borderColor: surface.border },
+            ]}
+          >
             <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
               Your recent rewards
             </Text>
@@ -299,7 +325,9 @@ export const InviteScreen: React.FC = () => {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.rewardTitle, { color: surface.textPrimary }]}>
-                    {r.status === 'rewarded' ? 'First order delivered' : 'Code applied — pehla order pending'}
+                    {r.status === 'rewarded'
+                      ? 'First order delivered'
+                      : 'Code applied — pehla order pending'}
                   </Text>
                   <Text style={[styles.bodyText, { color: surface.textMuted }]}>
                     {new Date(r.created_at).toLocaleDateString('en-IN')}
@@ -308,7 +336,12 @@ export const InviteScreen: React.FC = () => {
                 <Text
                   style={[
                     styles.rewardCoins,
-                    { color: r.reward_referrer_coins > 0 ? BRAND_COLORS.electricGreen : surface.textMuted },
+                    {
+                      color:
+                        r.reward_referrer_coins > 0
+                          ? BRAND_COLORS.electricGreen
+                          : surface.textMuted,
+                    },
                   ]}
                 >
                   {r.reward_referrer_coins > 0 ? `+${r.reward_referrer_coins}` : '+₹50 soon'}
@@ -352,7 +385,11 @@ const styles = StyleSheet.create({
   },
   heroBadgeText: { fontSize: 10, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
   heroTitle: { fontSize: 26, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
-  heroSub: { fontSize: TYPOGRAPHY.bodySm.fontSize, color: BRAND_COLORS.charcoalBlack, opacity: 0.85 },
+  heroSub: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    color: BRAND_COLORS.charcoalBlack,
+    opacity: 0.85,
+  },
   heroStatsRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -363,8 +400,17 @@ const styles = StyleSheet.create({
   },
   heroStat: { flex: 1, alignItems: 'center' },
   heroStatDivider: { width: 1, height: 28, backgroundColor: 'rgba(0,0,0,0.15)' },
-  heroStatValue: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
-  heroStatLabel: { fontSize: 10, fontWeight: '700', color: BRAND_COLORS.charcoalBlack, marginTop: 2 },
+  heroStatValue: {
+    fontSize: TYPOGRAPHY.headlineMd.fontSize,
+    fontWeight: '900',
+    color: BRAND_COLORS.charcoalBlack,
+  },
+  heroStatLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: BRAND_COLORS.charcoalBlack,
+    marginTop: 2,
+  },
   card: { borderRadius: RADII.lg, borderWidth: 1, padding: 14 },
   sectionTitle: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900' },
   bodyText: { fontSize: TYPOGRAPHY.bodySm.fontSize, marginTop: 2 },
@@ -390,7 +436,11 @@ const styles = StyleSheet.create({
     borderRadius: RADII.md,
     flex: 1,
   },
-  actionBtnSolidText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
+  actionBtnSolidText: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    fontWeight: '900',
+    color: BRAND_COLORS.charcoalBlack,
+  },
   waBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -400,7 +450,11 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: RADII.md,
   },
-  waBtnText: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: BRAND_COLORS.pureWhite },
+  waBtnText: {
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+    fontWeight: '900',
+    color: BRAND_COLORS.pureWhite,
+  },
   chipBtn: {
     flex: 1,
     flexDirection: 'row',
@@ -424,7 +478,13 @@ const styles = StyleSheet.create({
   stepNumText: { fontSize: 12, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
   stepTitle: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '800' },
   rewardRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
-  rewardAvatar: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  rewardAvatar: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   rewardTitle: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '800' },
   rewardCoins: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '900' },
 });

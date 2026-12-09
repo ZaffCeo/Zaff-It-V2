@@ -41,11 +41,11 @@ export function useZaffAds(): UseZaffAdsResult {
   const [sponsoredStores, setSponsoredStores] = useState<SponsoredStoreAd[]>([]);
   const [adBanners, setAdBanners] = useState<AdBanner[]>([]);
   /*
- * A per-mount random salt, so one install cannot be stitched into a single
- * profile from its ad views. State, not a ref: it is read during render (the
- * viewerKey handed back to the caller) and a lazy initialiser runs exactly once,
- * which is the same guarantee the ref gave without mutating during render.
- */
+   * A per-mount random salt, so one install cannot be stitched into a single
+   * profile from its ad views. State, not a ref: it is read during render (the
+   * viewerKey handed back to the caller) and a lazy initialiser runs exactly once,
+   * which is the same guarantee the ref gave without mutating during render.
+   */
   const [adViewerSalt] = useState(() => `vs-${Math.random().toString(36).slice(2, 10)}`);
   const [nearbyStores, setNearbyStores] = useState<StoreInfo[]>([]);
 
@@ -62,12 +62,9 @@ export function useZaffAds(): UseZaffAdsResult {
         supabase.rpc('get_sponsored_stores'),
         supabase.rpc('get_home_banner_ads'),
       ]);
-      const stores = !stRes.error && Array.isArray(stRes.data)
-        ? (stRes.data as SponsoredStoreAd[])
-        : [];
-      const banners = !bnRes.error && Array.isArray(bnRes.data)
-        ? (bnRes.data as AdBanner[])
-        : [];
+      const stores =
+        !stRes.error && Array.isArray(stRes.data) ? (stRes.data as SponsoredStoreAd[]) : [];
+      const banners = !bnRes.error && Array.isArray(bnRes.data) ? (bnRes.data as AdBanner[]) : [];
       setSponsoredStores(stores);
       setAdBanners(banners);
 

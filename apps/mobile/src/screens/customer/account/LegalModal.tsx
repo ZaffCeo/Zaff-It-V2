@@ -48,12 +48,7 @@ import { PrimaryButton } from '@/components/StateViews';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { legalStyles } from './legalStyles';
-import {
-  LEGAL_DOCS,
-  LEGAL_KEYS,
-  type LegalDocId,
-  type LegalSection,
-} from './legalDocs';
+import { LEGAL_DOCS, LEGAL_KEYS, type LegalDocId, type LegalSection } from './legalDocs';
 import type { TranslationDictionary } from '@/i18n';
 
 export type LegalDoc = LegalDocId;
@@ -84,12 +79,7 @@ const useSections = (doc: LegalDocId | null, t: TranslationDictionary): LegalSec
     }));
   }, [doc, t]);
 
-export const LegalModal: React.FC<LegalModalProps> = ({
-  doc,
-  onClose,
-  t,
-  labels,
-}) => {
+export const LegalModal: React.FC<LegalModalProps> = ({ doc, onClose, t, labels }) => {
   const surface = SURFACE_CREAM;
   const meta = doc !== null ? LEGAL_DOCS[doc] : null;
   const sections = useSections(doc, t);
@@ -131,7 +121,11 @@ export const LegalModal: React.FC<LegalModalProps> = ({
             hitSlop={10}
             style={({ pressed }) => [
               legalStyles.closeBtn,
-              { backgroundColor: surface.surface2, borderColor: surface.border, opacity: pressed ? 0.6 : 1 },
+              {
+                backgroundColor: surface.surface2,
+                borderColor: surface.border,
+                opacity: pressed ? 0.6 : 1,
+              },
             ]}
           >
             <Ionicons name="close" size={19} color={surface.textPrimary} />
@@ -197,4 +191,3 @@ export const LegalModal: React.FC<LegalModalProps> = ({
     </Modal>
   );
 };
-

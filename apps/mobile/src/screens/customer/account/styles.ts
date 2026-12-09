@@ -8,13 +8,7 @@
  */
 import { StyleSheet } from 'react-native';
 
-import {
-  BRAND_COLORS,
-  RADII,
-  SPACING,
-  TOUCH_TARGETS,
-  TYPOGRAPHY,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   safe: {

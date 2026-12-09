@@ -7,13 +7,7 @@
  */
 import { StyleSheet } from 'react-native';
 
-import {
-  BRAND_COLORS,
-  RADII,
-  SPACING,
-  TOUCH_TARGETS,
-  TYPOGRAPHY,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   safe: {
@@ -163,8 +157,18 @@ export const styles = StyleSheet.create({
     margin: SPACING.md,
     marginBottom: 0,
   },
-  billBandTitle: { fontSize: 16, fontWeight: '900', letterSpacing: 1.5, color: BRAND_COLORS.goldInkDeep },
-  billBandSub: { fontSize: 9.5, fontWeight: '700', letterSpacing: 0.6, color: BRAND_COLORS.goldInkDeep },
+  billBandTitle: {
+    fontSize: 16,
+    fontWeight: '900',
+    letterSpacing: 1.5,
+    color: BRAND_COLORS.goldInkDeep,
+  },
+  billBandSub: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    color: BRAND_COLORS.goldInkDeep,
+  },
   billBlock: { paddingHorizontal: SPACING.md, paddingTop: SPACING.sm },
   billStoreName: { fontSize: 14.5, fontWeight: '800' },
   billStoreAddr: { fontSize: 11, lineHeight: 16, marginTop: 2 },
@@ -185,8 +189,20 @@ export const styles = StyleSheet.create({
     marginHorizontal: SPACING.md,
     borderRadius: RADII.sm,
   },
-  billTableHeadCell: { fontSize: 9.5, fontWeight: '800', letterSpacing: 0.8, width: 62, textAlign: 'right' },
-  billItemRow: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: SPACING.md, paddingVertical: 7, gap: 8 },
+  billTableHeadCell: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+    width: 62,
+    textAlign: 'right',
+  },
+  billItemRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 7,
+    gap: 8,
+  },
   billUnit: { fontSize: 10, marginTop: 1 },
   billCellNum: { fontSize: 12, width: 62, textAlign: 'right' },
   billGrandRow: {

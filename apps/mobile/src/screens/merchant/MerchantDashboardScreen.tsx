@@ -13,11 +13,7 @@ import { Text } from '@/components/LocalizedText';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  BRAND_COLORS,
-  STATUS_COLORS,
-  SURFACE_DARK,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { styles } from './merchantDashboardStyles';
 import { MerchantInsightsCard } from '@/features/merchant/components/MerchantInsightsCard';
 import { MerchantKhataCard } from '@/features/merchant/components/MerchantKhataCard';
@@ -90,7 +86,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
   const [togglingStore, setTogglingStore] = useState(false);
   const [closeModalVisible, setCloseModalVisible] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string>(
-    'Unable to sync store dashboard with server. Check your connection and retry.'
+    'Unable to sync store dashboard with server. Check your connection and retry.',
   );
 
   // Live SLA countdown tick
@@ -138,7 +134,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
         setCloseModalVisible(false);
       }
     },
-    [onToggleStore]
+    [onToggleStore],
   );
 
   const handleStoreSwitchPress = useCallback(
@@ -149,7 +145,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
         void commitStoreToggle(true);
       }
     },
-    [commitStoreToggle, metrics.isOpen]
+    [commitStoreToggle, metrics.isOpen],
   );
 
   const slaUrgency = useMemo(() => {

@@ -246,9 +246,12 @@ async function main() {
         '',
         '| created | outcome | branch | commit | worker |',
         '|---|---|---|---|---|',
-        ...rows.slice(0, 100).map(
-          (r) => `| ${String(r.created).slice(0, 19)} | ${r.outcome} | ${r.branch} | ${r.commit} | ${r.worker} |`,
-        ),
+        ...rows
+          .slice(0, 100)
+          .map(
+            (r) =>
+              `| ${String(r.created).slice(0, 19)} | ${r.outcome} | ${r.branch} | ${r.commit} | ${r.worker} |`,
+          ),
         '',
         failures.length ? '## Unreadable\n' : '',
         ...failures.map((f) => `- \`${f.path}\` → ${f.status} ${f.error}`),

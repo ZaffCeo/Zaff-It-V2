@@ -52,15 +52,27 @@ export const ProviderApplyModal: React.FC<Props> = ({
 }) => (
   <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
     <View style={styles.modalBackdrop}>
-      <View style={[styles.modalCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+      <View
+        style={[
+          styles.modalCard,
+          { backgroundColor: surface.surface1, borderColor: surface.border },
+        ]}
+      >
         <View style={styles.modalHeader}>
-          <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>Service Provider — apply</Text>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close apply form">
+          <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
+            Service Provider — apply
+          </Text>
+          <Pressable
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Close apply form"
+          >
             <Ionicons name="close" size={22} color={surface.textMuted} />
           </Pressable>
         </View>
         <Text style={[styles.applyIntro, { color: surface.textMuted }]}>
-          ₹199 per month. Jobs unlock after document and identity verification. Payment is captured when the job is marked complete; a no-show earns ₹50 compensation.
+          ₹199 per month. Jobs unlock after document and identity verification. Payment is captured
+          when the job is marked complete; a no-show earns ₹50 compensation.
         </Text>
         <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Your name</Text>
         <TextInput
@@ -84,7 +96,11 @@ export const ProviderApplyModal: React.FC<Props> = ({
                   styles.catChip,
                   {
                     borderColor: on ? BRAND_COLORS.goldenYellow : surface.border,
-                    backgroundColor: on ? (dark ? 'rgba(255,199,3,0.12)' : '#FFF9E3') : 'transparent',
+                    backgroundColor: on
+                      ? dark
+                        ? 'rgba(255,199,3,0.12)'
+                        : '#FFF9E3'
+                      : 'transparent',
                   },
                 ]}
               >
@@ -107,7 +123,11 @@ export const ProviderApplyModal: React.FC<Props> = ({
           placeholder="e.g. 5 years of electrical work, in Makrana"
           placeholderTextColor={surface.textMuted}
           multiline
-          style={[styles.input, styles.inputMulti, { color: surface.textPrimary, borderColor: surface.border }]}
+          style={[
+            styles.input,
+            styles.inputMulti,
+            { color: surface.textPrimary, borderColor: surface.border },
+          ]}
         />
         {!!error && <Text style={styles.postErr}>{error}</Text>}
         <Pressable

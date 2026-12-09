@@ -84,12 +84,7 @@ export const OrderPlacedCelebration: React.FC<{
 
   return (
     <View style={StyleSheet.absoluteFill} accessibilityLabel="Order placed successfully">
-      <Animated.View
-        style={[
-          styles.scrim,
-          { opacity: scrim },
-        ]}
-      />
+      <Animated.View style={[styles.scrim, { opacity: scrim }]} />
       <View style={styles.centerCol} pointerEvents="none">
         <View style={styles.checkWrap}>
           {PARTICLES.map((pt, i) => {
@@ -123,23 +118,16 @@ export const OrderPlacedCelebration: React.FC<{
             );
           })}
           <Animated.View
-            style={[
-              styles.checkCircle,
-              { transform: [{ scale: check }], opacity: scrim },
-            ]}
+            style={[styles.checkCircle, { transform: [{ scale: check }], opacity: scrim }]}
           >
-            <Ionicons
-              name="checkmark"
-              size={54}
-              color={BRAND_COLORS.pureWhite}
-            />
+            <Ionicons name="checkmark" size={54} color={BRAND_COLORS.pureWhite} />
           </Animated.View>
         </View>
         <Animated.View style={{ opacity: label, alignItems: 'center' }}>
           <Text style={styles.title}>Order Placed! 🎉</Text>
           <Text style={styles.sub}>
-            {orderNumber ? `${orderNumber} · ` : ''}A rider will be assigned shortly.
-            Let&apos;s open live tracking.
+            {orderNumber ? `${orderNumber} · ` : ''}A rider will be assigned shortly. Let&apos;s
+            open live tracking.
           </Text>
         </Animated.View>
       </View>

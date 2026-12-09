@@ -70,9 +70,7 @@ export async function getLockAvailability(): Promise<LockAvailability> {
  * Prompts for biometrics. Resolves true only on a successful match.
  * `reason` is shown by the OS dialog — keep it short and specific.
  */
-export async function authenticateForAppLock(
-  reason = 'Unlock Zaff-It',
-): Promise<boolean> {
+export async function authenticateForAppLock(reason = 'Unlock Zaff-It'): Promise<boolean> {
   const { available } = await getLockAvailability();
   if (!available) return false;
   try {

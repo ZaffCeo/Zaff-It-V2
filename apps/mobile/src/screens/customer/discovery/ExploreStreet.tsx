@@ -215,7 +215,11 @@ export const StreetCard: React.FC<StreetCardProps> = ({ row, added, onOpen, onAd
             },
           ]}
         >
-          <Ionicons name={added ? 'checkmark' : 'add'} size={17} color={BRAND_COLORS.charcoalBlack} />
+          <Ionicons
+            name={added ? 'checkmark' : 'add'}
+            size={17}
+            color={BRAND_COLORS.charcoalBlack}
+          />
         </Pressable>
       </View>
     </View>

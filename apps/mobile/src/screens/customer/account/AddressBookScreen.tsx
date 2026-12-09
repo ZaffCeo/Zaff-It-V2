@@ -19,11 +19,9 @@ import { styles } from './addressBookStyles';
 import type { GeoResult, SavedAddress } from './addressBookTypes';
 import { AddAddressModal } from './AddAddressModal';
 
-
-
-
-
-function formatAddressLabel(addr: Pick<SavedAddress, 'label' | 'line1' | 'city' | 'pincode'>): string {
+function formatAddressLabel(
+  addr: Pick<SavedAddress, 'label' | 'line1' | 'city' | 'pincode'>,
+): string {
   return `${addr.label} • ${addr.line1}, ${addr.city} ${addr.pincode}`.trim();
 }
 
@@ -59,7 +57,6 @@ export const AddressBookScreen: React.FC = () => {
   const [newLng, setNewLng] = useState(MAKRANA_CENTER.lng);
   const [newInstructions, setNewInstructions] = useState('');
   const [saving, setSaving] = useState(false);
-
 
   /**
    * The book loads as one list, and a failed read must leave it EMPTY rather
@@ -100,7 +97,12 @@ export const AddressBookScreen: React.FC = () => {
   const loadAddresses = book.reload;
 
   const handleSelectAddress = (addr: SavedAddress) => {
-    const serviceable = isMakranaServiceable({ city: addr.city, pincode: addr.pincode, lat: addr.lat, lng: addr.lng });
+    const serviceable = isMakranaServiceable({
+      city: addr.city,
+      pincode: addr.pincode,
+      lat: addr.lat,
+      lng: addr.lng,
+    });
     const labelWithInstructions =
       deliveryInstructions.trim().length > 0
         ? `${formatAddressLabel(addr)} (${deliveryInstructions.trim()})`
@@ -140,10 +142,14 @@ export const AddressBookScreen: React.FC = () => {
       const res = (data ?? {}) as { results?: GeoResult[] };
       setGeoResults(res.results ?? []);
       if (!res.results || res.results.length === 0) {
-        setGeoError('No match found. Try the street or locality name, or enter the address manually below.');
+        setGeoError(
+          'No match found. Try the street or locality name, or enter the address manually below.',
+        );
       }
     } catch {
-      setGeoError('Location lookup is unavailable right now. Enter the street details manually below.');
+      setGeoError(
+        'Location lookup is unavailable right now. Enter the street details manually below.',
+      );
       setGeoResults([]);
     } finally {
       setSearchingGeo(false);
@@ -186,8 +192,7 @@ export const AddressBookScreen: React.FC = () => {
       lat: newLat,
       lng: newLng,
       is_default: addresses.length === 0,
-      delivery_instructions:
-        newInstructions.trim().length > 0 ? newInstructions.trim() : null,
+      delivery_instructions: newInstructions.trim().length > 0 ? newInstructions.trim() : null,
     };
 
     try {
@@ -295,10 +300,7 @@ export const AddressBookScreen: React.FC = () => {
 
         {/* Delivery Instructions Card */}
         <View
-          style={[
-            styles.card,
-            { backgroundColor: surface.surface1, borderColor: surface.border },
-          ]}
+          style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
         >
           <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
             Delivery Instructions (Optional)
@@ -334,7 +336,12 @@ export const AddressBookScreen: React.FC = () => {
         ) : (
           addresses.map((addr) => {
             const isSelected = selectedAddressId === addr.id;
-            const serviceable = isMakranaServiceable({ city: addr.city, pincode: addr.pincode, lat: addr.lat, lng: addr.lng });
+            const serviceable = isMakranaServiceable({
+              city: addr.city,
+              pincode: addr.pincode,
+              lat: addr.lat,
+              lng: addr.lng,
+            });
             return (
               <View
                 key={addr.id}
@@ -342,9 +349,7 @@ export const AddressBookScreen: React.FC = () => {
                   styles.card,
                   {
                     backgroundColor: surface.surface1,
-                    borderColor: isSelected
-                      ? BRAND_COLORS.electricGreen
-                      : surface.border,
+                    borderColor: isSelected ? BRAND_COLORS.electricGreen : surface.border,
                     borderWidth: isSelected ? 2 : 1,
                   },
                 ]}
@@ -353,9 +358,7 @@ export const AddressBookScreen: React.FC = () => {
                   <View style={styles.addrLabelRow}>
                     <Ionicons
                       name={
-                        addr.label.toLowerCase() === 'work'
-                          ? 'briefcase-outline'
-                          : 'home-outline'
+                        addr.label.toLowerCase() === 'work' ? 'briefcase-outline' : 'home-outline'
                       }
                       size={18}
                       color={BRAND_COLORS.charcoalBlack}
@@ -434,19 +437,13 @@ export const AddressBookScreen: React.FC = () => {
                   <Ionicons
                     name={isSelected ? 'checkmark-done' : 'location-sharp'}
                     size={18}
-                    color={
-                      isSelected
-                        ? BRAND_COLORS.pureWhite
-                        : BRAND_COLORS.charcoalBlack
-                    }
+                    color={isSelected ? BRAND_COLORS.pureWhite : BRAND_COLORS.charcoalBlack}
                   />
                   <Text
                     style={[
                       styles.selectBtnText,
                       {
-                        color: isSelected
-                          ? BRAND_COLORS.pureWhite
-                          : BRAND_COLORS.charcoalBlack,
+                        color: isSelected ? BRAND_COLORS.pureWhite : BRAND_COLORS.charcoalBlack,
                       },
                     ]}
                   >
@@ -471,14 +468,22 @@ export const AddressBookScreen: React.FC = () => {
         visible={addModalOpen}
         onClose={() => setAddModalOpen(false)}
         form={{
-          label: newLabel, setLabel: setNewLabel,
-          recipient: newRecipient, setRecipient: setNewRecipient,
-          phone: newPhone, setPhone: setNewPhone,
-          line1: newLine1, setLine1: setNewLine1,
-          landmark: newLandmark, setLandmark: setNewLandmark,
-          city: newCity, setCity: setNewCity,
-          pincode: newPincode, setPincode: setNewPincode,
-          instructions: newInstructions, setInstructions: setNewInstructions,
+          label: newLabel,
+          setLabel: setNewLabel,
+          recipient: newRecipient,
+          setRecipient: setNewRecipient,
+          phone: newPhone,
+          setPhone: setNewPhone,
+          line1: newLine1,
+          setLine1: setNewLine1,
+          landmark: newLandmark,
+          setLandmark: setNewLandmark,
+          city: newCity,
+          setCity: setNewCity,
+          pincode: newPincode,
+          setPincode: setNewPincode,
+          instructions: newInstructions,
+          setInstructions: setNewInstructions,
         }}
         query={searchQuery}
         onQuery={setSearchQuery}
@@ -495,4 +500,3 @@ export const AddressBookScreen: React.FC = () => {
     </SafeAreaView>
   );
 };
-

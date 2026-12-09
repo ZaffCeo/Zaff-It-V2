@@ -42,28 +42,43 @@ export const LEGAL_KEYS_LIST = [
 
   // ── Privacy ───────────────────────────────────────────────────────────────
   'legalPrivacyPromise',
-  'legalPriv1Head', 'legalPriv1Body',
-  'legalPriv2Head', 'legalPriv2Body',
-  'legalPriv3Head', 'legalPriv3Body',
-  'legalPriv4Head', 'legalPriv4Body',
-  'legalPriv5Head', 'legalPriv5Body',
+  'legalPriv1Head',
+  'legalPriv1Body',
+  'legalPriv2Head',
+  'legalPriv2Body',
+  'legalPriv3Head',
+  'legalPriv3Body',
+  'legalPriv4Head',
+  'legalPriv4Body',
+  'legalPriv5Head',
+  'legalPriv5Body',
 
   // ── Terms ─────────────────────────────────────────────────────────────────
   'legalTermsPromise',
-  'legalTerms1Head', 'legalTerms1Body',
-  'legalTerms2Head', 'legalTerms2Body',
-  'legalTerms3Head', 'legalTerms3Body',
-  'legalTerms4Head', 'legalTerms4Body',
-  'legalTerms5Head', 'legalTerms5Body',
+  'legalTerms1Head',
+  'legalTerms1Body',
+  'legalTerms2Head',
+  'legalTerms2Body',
+  'legalTerms3Head',
+  'legalTerms3Body',
+  'legalTerms4Head',
+  'legalTerms4Body',
+  'legalTerms5Head',
+  'legalTerms5Body',
 
   // ── Data Safety ───────────────────────────────────────────────────────────
   'legalDataSafetyTitle',
   'legalDataPromise',
-  'legalData1Head', 'legalData1Body',
-  'legalData2Head', 'legalData2Body',
-  'legalData3Head', 'legalData3Body',
-  'legalData4Head', 'legalData4Body',
-  'legalData5Head', 'legalData5Body',
+  'legalData1Head',
+  'legalData1Body',
+  'legalData2Head',
+  'legalData2Body',
+  'legalData3Head',
+  'legalData3Body',
+  'legalData4Head',
+  'legalData4Body',
+  'legalData5Head',
+  'legalData5Body',
 ] as const;
 
 export type LegalCopyKey = (typeof LEGAL_KEYS_LIST)[number];
@@ -139,7 +154,8 @@ const hi: LegalCopy = {
   legalContactFootnote:
     'Zaff-It को ZaffmIND Technology चलाती है। इस दस्तावेज़ पर सवाल है? Zaffy AI Help में पूछें या care@zafftechnology.in पर लिखें — जवाब एक इंसान देगा।',
 
-  legalPrivacyPromise: 'आपका डेटा आपका ही रहता है — कभी बेचा, किराए पर नहीं दिया, प्रोफ़ाइल नहीं बनाया जाता।',
+  legalPrivacyPromise:
+    'आपका डेटा आपका ही रहता है — कभी बेचा, किराए पर नहीं दिया, प्रोफ़ाइल नहीं बनाया जाता।',
   legalPriv1Head: 'हम क्या इकट्ठा करते हैं',
   legalPriv1Body:
     'आपका फ़ोन नंबर (साइन इन के लिए), आपका नाम अगर आप देते हैं, आपके सेव किए पते, और आपके ऑर्डर। बस इतना ही। हम आपके कॉन्टैक्ट, गैलरी, लोकेशन हिस्ट्री या फ़ोन की कोई और चीज़ नहीं पढ़ते।',
@@ -156,8 +172,7 @@ const hi: LegalCopy = {
   legalPriv5Body:
     'DPDP अधिनियम 2023 के तहत आप अपना डेटा देख सकते हैं, सुधार सकते हैं, या हटा सकते हैं। तीनों इस ऐप में बटन हैं, ईमेल फ़ॉर्म नहीं: आपकी जानकारी इसी स्क्रीन पर है, पते Address Book में हैं, और Delete Account इस स्क्रीन के नीचे है।',
 
-  legalTermsPromise:
-    'खरीदार, दुकानदार और राइडर के लिए साफ़ नियम — पढ़ने के लिए लिखे गए, छोड़ने के लिए नहीं।',
+  legalTermsPromise: 'खरीदार, दुकानदार और राइडर के लिए साफ़ नियम — पढ़ने के लिए लिखे गए, छोड़ने के लिए नहीं।',
   legalTerms1Head: 'Zaff-It क्या है',
   legalTerms1Body:
     'Zaff-It एक हाइपरलोकल मार्केटप्लेस है। मकराना की दुकानें अपना सामान खुद लिस्ट करती हैं और गुणवत्ता, कीमत और पूर्ति के लिए ज़िम्मेदार हैं। हम आपको उनसे जोड़ते हैं, ऑर्डर लेते हैं और आपके दरवाज़े तक पहुँचाते हैं।',
@@ -280,8 +295,7 @@ const mwr: LegalCopy = {
   legalPriv5Body:
     'DPDP अधिनियम 2023 रै तहत थां थारो डेटा देख सको, सुधार सको, या हटा सको। तीनों इण ऐप में बटन हैं, ईमेल फॉर्म कोनी: थारी जाणकारी इणी स्क्रीन पे है, पता Address Book में हैं, अर Delete Account इण स्क्रीन रै नीचे है।',
 
-  legalTermsPromise:
-    'खरीदार, दुकानदार अर राइडर खातर साफ नियम — पढ़ण खातर लिख्या, छोड़ण खातर नीं।',
+  legalTermsPromise: 'खरीदार, दुकानदार अर राइडर खातर साफ नियम — पढ़ण खातर लिख्या, छोड़ण खातर नीं।',
   legalTerms1Head: 'Zaff-It कांई है',
   legalTerms1Body:
     'Zaff-It एक हाइपरलोकल मार्केटप्लेस है। मकराना री दुकानां आपरो सामान खुद लिस्ट करै अर गुणवत्ता, कीमत अर पूर्ति री जिम्मेदार है। हम थांने उणसूं जोड़ाँ, ऑर्डर लेवाँ अर थारे दरवाजे तांई पौंचावाँ।',

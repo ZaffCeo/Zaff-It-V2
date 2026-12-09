@@ -36,12 +36,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import {
-  BRAND_COLORS,
-  GLOW,
-  RADII,
-  SPACING,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, GLOW, RADII, SPACING } from '@zaff-it/shared/tokens';
 import { formatINR, formatPaise } from '@zaff-it/shared/money';
 
 /* ------------------------------------------------------------------ */
@@ -239,11 +234,7 @@ export function ShimmerBox({
   useEffect(() => {
     sweep.value = withDelay(
       120,
-      withRepeat(
-        withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.quad) }),
-        -1,
-        false,
-      ),
+      withRepeat(withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.quad) }), -1, false),
     );
   }, [sweep]);
 
@@ -356,25 +347,15 @@ export function GradientBanner({
 
   useEffect(() => {
     enter.value = 0;
-    enter.value = withDelay(
-      30,
-      withSpring(1, { damping: 20, stiffness: 200 }),
-    );
+    enter.value = withDelay(30, withSpring(1, { damping: 20, stiffness: 200 }));
   }, [slide.headline, enter]);
 
   const entrance = useAnimatedStyle(() => ({
     opacity: enter.value,
-    transform: [
-      { translateY: (1 - enter.value) * 14 },
-      { scale: 0.985 + enter.value * 0.015 },
-    ],
+    transform: [{ translateY: (1 - enter.value) * 14 }, { scale: 0.985 + enter.value * 0.015 }],
   }));
 
-  const palette = slide.palette ?? [
-    '#1C1F23',
-    '#121416',
-    BRAND_COLORS.goldenYellow,
-  ];
+  const palette = slide.palette ?? ['#1C1F23', '#121416', BRAND_COLORS.goldenYellow];
 
   return (
     <Animated.View style={[bannerStyles.wrap, entrance]}>
@@ -386,9 +367,7 @@ export function GradientBanner({
       >
         <View style={bannerStyles.left}>
           <View style={bannerStyles.sponsoredPill}>
-            <Text style={bannerStyles.sponsoredText}>
-              {slide.badge ?? 'Offer'}
-            </Text>
+            <Text style={bannerStyles.sponsoredText}>{slide.badge ?? 'Offer'}</Text>
           </View>
           <Text style={bannerStyles.headline} numberOfLines={2}>
             {slide.headline}
@@ -404,11 +383,7 @@ export function GradientBanner({
           >
             <View style={bannerStyles.cta}>
               <Text style={bannerStyles.ctaText}>{slide.cta}</Text>
-              <Ionicons
-                name="arrow-forward"
-                size={14}
-                color={BRAND_COLORS.charcoalBlack}
-              />
+              <Ionicons name="arrow-forward" size={14} color={BRAND_COLORS.charcoalBlack} />
             </View>
           </PressableScale>
         </View>
@@ -445,10 +420,7 @@ export function GradientBanner({
             {Array.from({ length: totalSlides }).map((_, i) => (
               <View
                 key={i}
-                style={[
-                  bannerStyles.dot,
-                  i === index ? bannerStyles.dotActive : null,
-                ]}
+                style={[bannerStyles.dot, i === index ? bannerStyles.dotActive : null]}
               />
             ))}
           </View>
@@ -580,12 +552,7 @@ export function BentoTile({
   onPress?: () => void;
 }) {
   const content = (
-    <View
-      style={[
-        bentoStyles.tile,
-        { borderColor: `${accent}33` },
-      ]}
-    >
+    <View style={[bentoStyles.tile, { borderColor: `${accent}33` }]}>
       {icon ? (
         <Ionicons
           name={icon as React.ComponentProps<typeof Ionicons>['name']}
@@ -598,9 +565,7 @@ export function BentoTile({
     </View>
   );
   if (!onPress) return content;
-  return (
-    <PressableScale onPress={onPress}>{content}</PressableScale>
-  );
+  return <PressableScale onPress={onPress}>{content}</PressableScale>;
 }
 
 const bentoStyles = StyleSheet.create({
@@ -705,9 +670,7 @@ export function SavingsChip({ savedPaise }: { savedPaise: number }) {
   return (
     <View style={saveStyles.chip}>
       <Ionicons name="pricetag" color={BRAND_COLORS.electricGreen} size={14} />
-      <Text style={saveStyles.text}>
-        You saved {formatPaise(savedPaise)} on this order
-      </Text>
+      <Text style={saveStyles.text}>You saved {formatPaise(savedPaise)} on this order</Text>
     </View>
   );
 }
@@ -765,9 +728,7 @@ export function AssuranceStrip({
             color={BRAND_COLORS.goldenYellow}
             size={13}
           />
-          <Text style={[assureStyles.label, !dark && { color: '#FFFFFF' }]}>
-            {it.label}
-          </Text>
+          <Text style={[assureStyles.label, !dark && { color: '#FFFFFF' }]}>{it.label}</Text>
         </View>
       ))}
     </View>
@@ -824,27 +785,17 @@ export function StaggerIn({
     transform: [{ translateY: (1 - enter.value) * 18 }],
   }));
   const wrap = Array.isArray(style) ? style : style ? [style] : [];
-  return (
-    <Animated.View style={[a, ...wrap]}>{children}</Animated.View>
-  );
+  return <Animated.View style={[a, ...wrap]}>{children}</Animated.View>;
 }
 
 /* ------------------------------------------------------------------ */
 /* PulsingDot — live/active indicator (tracking, dashboards)           */
 /* ------------------------------------------------------------------ */
 
-export function PulsingDot({
-  color = BRAND_COLORS.electricGreen,
-}: {
-  color?: string;
-}) {
+export function PulsingDot({ color = BRAND_COLORS.electricGreen }: { color?: string }) {
   const pulse = useSharedValue(1);
   useEffect(() => {
-    pulse.value = withRepeat(
-      withSpring(1.35, { damping: 8, stiffness: 180 }),
-      -1,
-      true,
-    );
+    pulse.value = withRepeat(withSpring(1.35, { damping: 8, stiffness: 180 }), -1, true);
   }, [pulse]);
   const a = useAnimatedStyle(() => ({
     transform: [{ scale: pulse.value }],
@@ -860,10 +811,7 @@ export function PulsingDot({
       }}
     >
       <Animated.View
-        style={[
-          { width: 8, height: 8, borderRadius: 4, backgroundColor: color },
-          a,
-        ]}
+        style={[{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }, a]}
       />
     </View>
   );

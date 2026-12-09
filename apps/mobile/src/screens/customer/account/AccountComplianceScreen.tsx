@@ -13,11 +13,7 @@ import { CommonActions } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import {
-  BRAND_COLORS,
-  STATUS_COLORS,
-  SURFACE_CREAM,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
 import { styles } from './styles';
 import { DeleteAccountModal } from './DeleteAccountModal';
@@ -32,17 +28,8 @@ import { BrandFooter } from '@/components/BrandFooter';
 import { usePasskeys } from '@/features/customer/hooks/usePasskeys';
 import { useProfileName } from '@/features/customer/hooks/useProfileName';
 import { useAppStore } from '@/store/useAppStore';
-import {
-  getTranslation,
-  LANGUAGE_LABELS,
-  LANGUAGE_ORDER,
-  type AppLanguage,
-} from '@/i18n';
-import {
-  isSupabaseConfigured,
-  supabase,
-  SUPABASE_FUNCTIONS_URL,
-} from '@/core/api/supabase';
+import { getTranslation, LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n';
+import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import { registerPushToken, unregisterPushToken } from '@/integrations/notifications/push';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 import { ScreenBackChip } from '@/components/Chrome';
@@ -57,7 +44,6 @@ type ProfileData = {
   avatarUrl: string | null;
   phone: string | null;
 };
-
 
 export const AccountComplianceScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
@@ -114,7 +100,6 @@ export const AccountComplianceScreen: React.FC = () => {
     nameEditorRef.current = nameEditor;
   }, [nameEditor]);
 
-
   // Passkeys are self-contained: the hook owns its list, busy and message state.
   const passkeysHook = usePasskeys({ userId });
   const passkeyBusy = passkeysHook.busy;
@@ -124,7 +109,6 @@ export const AccountComplianceScreen: React.FC = () => {
   const passkeyDeletingId = passkeysHook.deletingId;
   const handleRegisterPasskey = passkeysHook.register;
   const handleDeletePasskey = passkeysHook.remove;
-
 
   const loadProfileData = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
@@ -164,9 +148,7 @@ export const AccountComplianceScreen: React.FC = () => {
             : null;
           nameEditorRef.current.hydrate(
             used,
-            last && used >= 2
-              ? new Date(last.getTime() + 30 * 86_400_000).toISOString()
-              : null,
+            last && used >= 2 ? new Date(last.getTime() + 30 * 86_400_000).toISOString() : null,
           );
         }
       })();
@@ -249,13 +231,9 @@ export const AccountComplianceScreen: React.FC = () => {
   const handleLanguageChange = async (nextLang: AppLanguage) => {
     setLanguage(nextLang);
     if (isSupabaseConfigured() && userId !== null) {
-      await supabase
-        .from('profiles')
-        .update({ preferred_language: nextLang })
-        .eq('id', userId);
+      await supabase.from('profiles').update({ preferred_language: nextLang }).eq('id', userId);
     }
   };
-
 
   const handleDeleteAccount = async () => {
     setErrorMsg(null);
@@ -269,16 +247,13 @@ export const AccountComplianceScreen: React.FC = () => {
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token ?? '';
-      const response = await fetch(
-        `${SUPABASE_FUNCTIONS_URL}/auth-delete-account`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
+      const response = await fetch(`${SUPABASE_FUNCTIONS_URL}/auth-delete-account`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
         },
-      );
+      });
       if (!response.ok) {
         setErrorMsg(t.errorGeneric);
         return;
@@ -316,12 +291,7 @@ export const AccountComplianceScreen: React.FC = () => {
     signOutReset();
   };
 
-
-
-
-
-  const walletRupees =
-    walletCoins === null ? '—' : formatPaise(walletCoins * 10);
+  const walletRupees = walletCoins === null ? '—' : formatPaise(walletCoins * 10);
 
   /** Guest (browsing without an account) — several tiles must show an honest
    *  sign-in prompt instead of implying data the account does not have. */
@@ -343,10 +313,13 @@ export const AccountComplianceScreen: React.FC = () => {
       */}
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <ScreenBackChip />
-        <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
-          {t.accountTitle}
-        </Text>
-        <View style={[styles.headerPill, { backgroundColor: surface.surface2, borderColor: surface.border }]}>
+        <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.accountTitle}</Text>
+        <View
+          style={[
+            styles.headerPill,
+            { backgroundColor: surface.surface2, borderColor: surface.border },
+          ]}
+        >
           <Text style={[styles.headerPillText, { color: surface.textMuted }]}>
             {isGuest ? t.guestModeLabel : surfZoneCity}
           </Text>
@@ -377,18 +350,8 @@ export const AccountComplianceScreen: React.FC = () => {
         ) : null}
 
         {deleteDone ? (
-          <View
-            style={[
-              styles.successBanner,
-              { backgroundColor: STATUS_COLORS.successBgLight },
-            ]}
-          >
-            <Text
-              style={[
-                styles.successBannerText,
-                { color: STATUS_COLORS.successTextLight },
-              ]}
-            >
+          <View style={[styles.successBanner, { backgroundColor: STATUS_COLORS.successBgLight }]}>
+            <Text style={[styles.successBannerText, { color: STATUS_COLORS.successTextLight }]}>
               {t.deleteAccountSuccess}
             </Text>
           </View>
@@ -461,9 +424,7 @@ export const AccountComplianceScreen: React.FC = () => {
             title={t.accOrdersTitle}
             subtitle={t.accOrdersSub}
             tint={BRAND_COLORS.goldenYellow}
-            onPress={() =>
-              navigation.dispatch(CommonActions.navigate({ name: 'TrackingTab' }))
-            }
+            onPress={() => navigation.dispatch(CommonActions.navigate({ name: 'TrackingTab' }))}
           />
           <LinkRow
             mode={mode}
@@ -543,16 +504,31 @@ export const AccountComplianceScreen: React.FC = () => {
           {!isGuest ? (
             <>
               {passkeyMsg !== null ? (
-                <Text style={[styles.comingNoteText, { color: surface.textSecondary, paddingHorizontal: 4 }]}>
+                <Text
+                  style={[
+                    styles.comingNoteText,
+                    { color: surface.textSecondary, paddingHorizontal: 4 },
+                  ]}
+                >
                   {passkeyMsg}
                 </Text>
               ) : null}
               {passkeysLoading ? (
-                <Text style={[styles.comingNoteText, { color: surface.textSecondary, paddingHorizontal: 4 }]}>
+                <Text
+                  style={[
+                    styles.comingNoteText,
+                    { color: surface.textSecondary, paddingHorizontal: 4 },
+                  ]}
+                >
                   Loading passkeys…
                 </Text>
               ) : passkeys.length === 0 ? (
-                <Text style={[styles.comingNoteText, { color: surface.textSecondary, paddingHorizontal: 4 }]}>
+                <Text
+                  style={[
+                    styles.comingNoteText,
+                    { color: surface.textSecondary, paddingHorizontal: 4 },
+                  ]}
+                >
                   No passkeys registered yet.
                 </Text>
               ) : (
@@ -582,13 +558,26 @@ export const AccountComplianceScreen: React.FC = () => {
                           },
                         ]}
                       >
-                        <Ionicons name="finger-print-outline" size={18} color={BRAND_COLORS.goldenYellow} />
+                        <Ionicons
+                          name="finger-print-outline"
+                          size={18}
+                          color={BRAND_COLORS.goldenYellow}
+                        />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text numberOfLines={1} style={[{ fontSize: 14, fontWeight: '700' }, { color: surface.textPrimary }]}>
+                        <Text
+                          numberOfLines={1}
+                          style={[
+                            { fontSize: 14, fontWeight: '700' },
+                            { color: surface.textPrimary },
+                          ]}
+                        >
                           {pk.friendly_name || 'Passkey'}
                         </Text>
-                        <Text numberOfLines={1} style={[{ fontSize: 11.5 }, { color: surface.textMuted }]}>
+                        <Text
+                          numberOfLines={1}
+                          style={[{ fontSize: 11.5 }, { color: surface.textMuted }]}
+                        >
                           {pk.last_used_at
                             ? `Last used ${new Date(pk.last_used_at).toLocaleDateString()}`
                             : `Added ${new Date(pk.created_at).toLocaleDateString()}`}
@@ -600,9 +589,15 @@ export const AccountComplianceScreen: React.FC = () => {
                         accessibilityRole="button"
                         accessibilityLabel="Remove passkey"
                         hitSlop={8}
-                        style={({ pressed }) => [{ opacity: pressed || passkeyDeletingId === pk.id ? 0.5 : 1 }]}
+                        style={({ pressed }) => [
+                          { opacity: pressed || passkeyDeletingId === pk.id ? 0.5 : 1 },
+                        ]}
                       >
-                        <Ionicons name="trash-outline" size={18} color={STATUS_COLORS?.error ?? '#DC2626'} />
+                        <Ionicons
+                          name="trash-outline"
+                          size={18}
+                          color={STATUS_COLORS?.error ?? '#DC2626'}
+                        />
                       </Pressable>
                     </View>
                   ))}
@@ -637,12 +632,8 @@ export const AccountComplianceScreen: React.FC = () => {
                   style={[
                     styles.choiceChip,
                     {
-                      backgroundColor: active
-                        ? BRAND_COLORS.goldenYellow
-                        : surface.surface2,
-                      borderColor: active
-                        ? BRAND_COLORS.goldenYellow
-                        : surface.borderStrong,
+                      backgroundColor: active ? BRAND_COLORS.goldenYellow : surface.surface2,
+                      borderColor: active ? BRAND_COLORS.goldenYellow : surface.borderStrong,
                     },
                   ]}
                 >
@@ -650,9 +641,7 @@ export const AccountComplianceScreen: React.FC = () => {
                     style={[
                       styles.choiceChipText,
                       {
-                        color: active
-                          ? BRAND_COLORS.charcoalBlack
-                          : surface.textPrimary,
+                        color: active ? BRAND_COLORS.charcoalBlack : surface.textPrimary,
                       },
                     ]}
                   >
@@ -747,21 +736,41 @@ export const AccountComplianceScreen: React.FC = () => {
         <BrandFooter />
       </ScrollView>
 
-      <NameEditorModal state={nameEditor} labels={{ cancelBtn: t.cancelBtn, confirmBtn: t.confirmBtn, a11yCloseScrim: t.a11yCloseWithoutSaving, a11yCancel: t.a11yCancelNameChange, a11yConfirm: t.a11ySaveName }} />
+      <NameEditorModal
+        state={nameEditor}
+        labels={{
+          cancelBtn: t.cancelBtn,
+          confirmBtn: t.confirmBtn,
+          a11yCloseScrim: t.a11yCloseWithoutSaving,
+          a11yCancel: t.a11yCancelNameChange,
+          a11yConfirm: t.a11ySaveName,
+        }}
+      />
       <LegalModal
         doc={legalModal}
         onClose={() => setLegalModal(null)}
         t={t}
-        labels={{ privacyPolicyTitle: t.privacyPolicyTitle, termsOfServiceTitle: t.termsOfServiceTitle, confirmBtn: t.confirmBtn, a11yClosePolicy: t.a11yClosePolicy }}
+        labels={{
+          privacyPolicyTitle: t.privacyPolicyTitle,
+          termsOfServiceTitle: t.termsOfServiceTitle,
+          confirmBtn: t.confirmBtn,
+          a11yClosePolicy: t.a11yClosePolicy,
+        }}
       />
       <DeleteAccountModal
         visible={deleteModalOpen}
         deleting={deleting}
         onCancel={() => setDeleteModalOpen(false)}
         onConfirm={() => void handleDeleteAccount()}
-        labels={{ deleteAccountTitle: t.deleteAccountTitle, cancelBtn: t.cancelBtn, deleteAccountConfirmBtn: t.deleteAccountConfirmBtn, a11yCloseScrim: t.a11yCloseWithoutDeleting, a11yCancel: t.a11yCancelDeleteAccount, a11yConfirm: t.a11yConfirmDeleteAccount }}
+        labels={{
+          deleteAccountTitle: t.deleteAccountTitle,
+          cancelBtn: t.cancelBtn,
+          deleteAccountConfirmBtn: t.deleteAccountConfirmBtn,
+          a11yCloseScrim: t.a11yCloseWithoutDeleting,
+          a11yCancel: t.a11yCancelDeleteAccount,
+          a11yConfirm: t.a11yConfirmDeleteAccount,
+        }}
       />
     </SafeAreaView>
   );
 };
-

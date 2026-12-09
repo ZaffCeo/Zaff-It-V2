@@ -119,7 +119,10 @@ function mapRow(row: DeliveryTaskRow): RiderAssignment | null {
     phase,
     // An offer that arrived more than 45s ago has expired server-side; showing
     // a positive countdown for it would invite a tap that always fails.
-    offerSecondsLeft: phase === 'offer' ? Math.max(0, 45 - Math.floor((Date.now() - new Date(row.created_at).getTime()) / 1000)) : 0,
+    offerSecondsLeft:
+      phase === 'offer'
+        ? Math.max(0, 45 - Math.floor((Date.now() - new Date(row.created_at).getTime()) / 1000))
+        : 0,
     payoutPaise: Math.trunc(row.rider_payout_paise ?? 0),
     distanceKm: Math.round((meters / 1000) * 10) / 10,
     etaMin: eta.min,
@@ -130,7 +133,8 @@ function mapRow(row: DeliveryTaskRow): RiderAssignment | null {
     storeAddress: store?.address_line1 ?? 'Address shared on acceptance',
     storeLat: store?.lat ?? 0,
     storeLng: store?.lng ?? 0,
-    customerLocality: [address?.line1, address?.city].filter(Boolean).join(', ') || 'Customer address on file',
+    customerLocality:
+      [address?.line1, address?.city].filter(Boolean).join(', ') || 'Customer address on file',
     customerLat: address?.lat ?? 0,
     customerLng: address?.lng ?? 0,
   };
@@ -236,15 +240,9 @@ export function useRiderTask(): RiderFeed {
     [feed],
   );
 
-  const acceptOffer = useCallback(
-    (taskId: string) => respond(taskId, 'accept'),
-    [respond],
-  );
+  const acceptOffer = useCallback((taskId: string) => respond(taskId, 'accept'), [respond]);
 
-  const declineOffer = useCallback(
-    (taskId: string) => respond(taskId, 'decline'),
-    [respond],
-  );
+  const declineOffer = useCallback((taskId: string) => respond(taskId, 'decline'), [respond]);
 
   const confirmPickup = useCallback(
     async (taskId: string): Promise<boolean> => {

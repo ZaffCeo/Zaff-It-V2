@@ -158,7 +158,10 @@ export const ZaffIdScreen: React.FC = () => {
   const isLive = ZAFFID_STATUS === 'live';
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: P.canvas }]} edges={['top', 'left', 'right']}>
+    <SafeAreaView
+      style={[styles.screen, { backgroundColor: P.canvas }]}
+      edges={['top', 'left', 'right']}
+    >
       <ScrollView
         contentContainerStyle={[styles.scroll, narrow && styles.scrollNarrow]}
         showsVerticalScrollIndicator={false}
@@ -243,7 +246,9 @@ export const ZaffIdScreen: React.FC = () => {
                     size={14}
                     color={ZAFFID_CTA_INK}
                   />
-                  <Text style={styles.copyBtnText}>{copied ? t.zaffidCopied : t.zaffidCopyShort}</Text>
+                  <Text style={styles.copyBtnText}>
+                    {copied ? t.zaffidCopied : t.zaffidCopyShort}
+                  </Text>
                 </Pressable>
               </View>
               <Text style={styles.issuedMeta}>

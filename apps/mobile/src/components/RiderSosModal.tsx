@@ -12,25 +12,12 @@
  * 062): the modal only collects input and displays honest outcomes.
  */
 import React, { useEffect, useState } from 'react';
-import {
-  Linking,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-import {
-  BRAND_COLORS,
-  RADII,
-  SPACING,
-  SURFACE_DARK,
-  TYPOGRAPHY,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SPACING, SURFACE_DARK, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 export type SosResultUi = {
   ok: boolean;
@@ -39,12 +26,13 @@ export type SosResultUi = {
   ticketNumber?: string | null;
 };
 
-const EMERGENCY_TYPES: Array<{ id: string; label: string; icon: keyof typeof Ionicons.glyphMap }> = [
-  { id: 'accident', label: 'Chot / Accident', icon: 'medkit-outline' },
-  { id: 'breakdown', label: 'Gaadi kharab', icon: 'bicycle-outline' },
-  { id: 'health', label: 'Tabiyat kharab', icon: 'heart-half-outline' },
-  { id: 'threat', label: 'Suraksha khatra', icon: 'warning-outline' },
-];
+const EMERGENCY_TYPES: Array<{ id: string; label: string; icon: keyof typeof Ionicons.glyphMap }> =
+  [
+    { id: 'accident', label: 'Chot / Accident', icon: 'medkit-outline' },
+    { id: 'breakdown', label: 'Gaadi kharab', icon: 'bicycle-outline' },
+    { id: 'health', label: 'Tabiyat kharab', icon: 'heart-half-outline' },
+    { id: 'threat', label: 'Suraksha khatra', icon: 'warning-outline' },
+  ];
 
 export const RiderSosModal: React.FC<{
   visible: boolean;
@@ -103,7 +91,12 @@ export const RiderSosModal: React.FC<{
         {result ? (
           /* ---------------- result step ---------------- */
           <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-            <View style={[styles.resultCard, { borderColor: result.ok ? 'rgba(16,185,129,0.4)' : 'rgba(248,113,113,0.4)' }]}>
+            <View
+              style={[
+                styles.resultCard,
+                { borderColor: result.ok ? 'rgba(16,185,129,0.4)' : 'rgba(248,113,113,0.4)' },
+              ]}
+            >
               <Ionicons
                 name={result.ok ? 'checkmark-circle' : 'close-circle'}
                 size={44}
@@ -176,7 +169,11 @@ export const RiderSosModal: React.FC<{
             />
 
             <View style={styles.summaryCard}>
-              <Ionicons name="information-circle-outline" size={15} color={SURFACE_DARK.textMuted} />
+              <Ionicons
+                name="information-circle-outline"
+                size={15}
+                color={SURFACE_DARK.textMuted}
+              />
               <Text style={styles.summaryText}>
                 {typeLabel} report hoga · active order backup pool me release hoga · SOS ticket
                 control room me record hoga

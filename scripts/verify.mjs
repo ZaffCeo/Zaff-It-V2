@@ -124,7 +124,9 @@ for (const name of names) {
 
 const failed = results.filter((r) => !r.ok);
 if (failed.length > 0) {
-  console.error(`\nverify: ${failed.length} gate(s) failed — ${failed.map((f) => f.name).join(', ')}`);
+  console.error(
+    `\nverify: ${failed.length} gate(s) failed — ${failed.map((f) => f.name).join(', ')}`,
+  );
   process.exit(1);
 }
 console.log(`\nverify: all ${results.length} gates green`);

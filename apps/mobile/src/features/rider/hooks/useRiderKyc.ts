@@ -160,7 +160,10 @@ export function useRiderKyc(): RiderKycFeed {
     }, []),
   });
 
-  const captureSelfie = useCallback(async (): Promise<{ verified: boolean; timestamp: string } | null> => {
+  const captureSelfie = useCallback(async (): Promise<{
+    verified: boolean;
+    timestamp: string;
+  } | null> => {
     // No camera pipeline and no R2 bucket yet — see the header. Reporting a
     // false verification would open the cash-carrying gate the screen enforces.
     return { verified: false, timestamp: new Date().toISOString() };

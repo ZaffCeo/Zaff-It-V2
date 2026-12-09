@@ -9,9 +9,7 @@ import { Text } from '@/components/LocalizedText';
 import { BRAND_COLORS, ELEVATION, RADII } from '@zaff-it/shared/tokens';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 
-export const PremiumToast: React.FC<{ message: string | null }> = ({
-  message,
-}) => {
+export const PremiumToast: React.FC<{ message: string | null }> = ({ message }) => {
   const reduced = usePrefersReducedMotion();
   const slide = useAnimatedValue(0);
 

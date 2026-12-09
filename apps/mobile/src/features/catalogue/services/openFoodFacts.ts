@@ -5,10 +5,7 @@ export interface OpenFoodFactsProduct {
   quantityLabel: string;
   imageUrl: string | null;
   categoryHint: string;
-  source:
-    | 'open_food_facts_india'
-    | 'open_products_facts'
-    | 'upcitemdb_free_tier';
+  source: 'open_food_facts_india' | 'open_products_facts' | 'upcitemdb_free_tier';
 }
 
 interface OffApiResponse {
@@ -30,7 +27,7 @@ interface OffApiResponse {
  * Store-specific MRP and selling price in paise must still be entered by the merchant.
  */
 export async function lookupBarcodeOpenFoodFacts(
-  rawBarcode: string
+  rawBarcode: string,
 ): Promise<OpenFoodFactsProduct | null> {
   const barcode = rawBarcode.replace(/\D/g, '');
   if (barcode.length < 8 || barcode.length > 14) {
@@ -38,7 +35,7 @@ export async function lookupBarcodeOpenFoodFacts(
   }
 
   const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(
-    barcode
+    barcode,
   )}.json?fields=product_name,product_name_en,brands,quantity,image_front_small_url,image_url,categories`;
 
   const res = await fetch(url, {

@@ -63,12 +63,19 @@ export const RejectReasonDialog: React.FC<RejectReasonDialogProps> = ({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.modalBackdrop} onPress={onClose}>
         <Pressable
-          style={[styles.modalCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+          style={[
+            styles.modalCard,
+            { backgroundColor: surface.surface1, borderColor: surface.border },
+          ]}
           onPress={(e) => e.stopPropagation()}
         >
           <View style={styles.modalHeader}>
             <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>{title}</Text>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close reject form">
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel="Close reject form"
+            >
               <Ionicons name="close" size={22} color={surface.textMuted} />
             </Pressable>
           </View>

@@ -58,9 +58,7 @@ export function usePasskeys({ userId }: { userId: string | null }): PasskeysHook
       }
       setPasskeys(Array.isArray(data) ? data : []);
     } catch (e) {
-      setMessage(
-        e instanceof Error ? friendlyPasskeyError(e.message) : 'Could not load passkeys.',
-      );
+      setMessage(e instanceof Error ? friendlyPasskeyError(e.message) : 'Could not load passkeys.');
     } finally {
       setLoading(false);
     }
@@ -98,9 +96,7 @@ export function usePasskeys({ userId }: { userId: string | null }): PasskeysHook
       setMessage('Passkey added. You can now sign in with fingerprint, face or PIN.');
     } catch (e) {
       setMessage(
-        e instanceof Error
-          ? friendlyPasskeyError(e.message)
-          : 'Could not add passkey. Try again.',
+        e instanceof Error ? friendlyPasskeyError(e.message) : 'Could not add passkey. Try again.',
       );
     } finally {
       setBusy(false);
@@ -131,9 +127,7 @@ export function usePasskeys({ userId }: { userId: string | null }): PasskeysHook
             setMessage('Passkey removed.');
           } catch (e) {
             setMessage(
-              e instanceof Error
-                ? friendlyPasskeyError(e.message)
-                : 'Could not remove passkey.',
+              e instanceof Error ? friendlyPasskeyError(e.message) : 'Could not remove passkey.',
             );
           } finally {
             setDeletingId(null);

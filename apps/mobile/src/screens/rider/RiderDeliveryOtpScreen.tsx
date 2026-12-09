@@ -55,7 +55,7 @@ export interface RiderDeliveryOtpScreenProps {
      * recorded against the order.
      */
     collectedPaise: number | null,
-    shortfallReason?: string
+    shortfallReason?: string,
   ) => Promise<boolean | string> | boolean | string;
   /**
    * Report a failed attempt instead of a handover. Riders had no way to do this:
@@ -65,7 +65,7 @@ export interface RiderDeliveryOtpScreenProps {
   onReportFailure?: (
     orderId: string,
     reason: string,
-    detail?: string
+    detail?: string,
   ) => Promise<boolean | string> | boolean | string;
   onFinishHandover?: () => void;
   onRetryLoad?: () => Promise<void> | void;
@@ -154,7 +154,7 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
           collectedPaise,
           collectedPaise !== null && collectedPaise < order.codAmountPaise
             ? shortfallReason
-            : undefined
+            : undefined,
         );
         if (result !== true) {
           // A string is the backend's own rider-facing message; a bare `false`
@@ -181,7 +181,11 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
     setSubmitting(true);
     setValidationError(null);
     try {
-      const result = await onReportFailure(order.orderId, failureReason, failureDetail || undefined);
+      const result = await onReportFailure(
+        order.orderId,
+        failureReason,
+        failureDetail || undefined,
+      );
       if (result !== true) {
         setValidationError(typeof result === 'string' && result ? result : t.rdOtpInvalid);
         return;
@@ -214,9 +218,7 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
         <ScreenBackChip />
         <View style={styles.stateContainer}>
           <Text style={styles.stateTitle}>{t.rdHandoverFailed}</Text>
-          <Text style={styles.stateBody}>
-            {t.rdHandoverFailedBody}
-          </Text>
+          <Text style={styles.stateBody}>{t.rdHandoverFailedBody}</Text>
           <TouchableOpacity
             style={styles.ctaPrimary56}
             onPress={() => {
@@ -273,12 +275,12 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
             <Text style={styles.codAmount}>{formatPaiseToINR(order.codAmountPaise)}</Text>
 
             {/*
-              * The rider states what they actually took. A shortfall is RECORDED,
-              * not refused: refusing would strand the customer's order over a few
-              * rupees, and the only alternative left to the rider would be to
-              * overstate the amount. Both numbers — expected and collected — reach
-              * the server, which owns the arithmetic.
-              */}
+             * The rider states what they actually took. A shortfall is RECORDED,
+             * not refused: refusing would strand the customer's order over a few
+             * rupees, and the only alternative left to the rider would be to
+             * overstate the amount. Both numbers — expected and collected — reach
+             * the server, which owns the arithmetic.
+             */}
             <Text style={styles.codFieldLabel}>{t.rdCashLabel}</Text>
             <TextInput
               style={styles.codAmountInput}
@@ -385,12 +387,12 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
             </TouchableOpacity>
 
             {/*
-              * A rider who cannot hand over needs somewhere to put that fact. Until
-              * now the only options were "verify with a code I do not have" or
-              * silently abandon the order — which is exactly how an order ends up
-              * stuck in out_for_delivery forever, and how riders get blamed for
-              * RTOs they did not cause.
-              */}
+             * A rider who cannot hand over needs somewhere to put that fact. Until
+             * now the only options were "verify with a code I do not have" or
+             * silently abandon the order — which is exactly how an order ends up
+             * stuck in out_for_delivery forever, and how riders get blamed for
+             * RTOs they did not cause.
+             */}
             {onReportFailure ? (
               <TouchableOpacity
                 style={styles.failureBtn}
@@ -421,9 +423,7 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
         {failureSheetOpen && !completed ? (
           <View style={styles.failureSheet}>
             <Text style={styles.sectionTitle}>{t.rdFailureTitle}</Text>
-            <Text style={styles.failureHint}>
-              {t.rdFailureHint}
-            </Text>
+            <Text style={styles.failureHint}>{t.rdFailureHint}</Text>
 
             {[
               { id: 'customer_unreachable', label: t.rdReasonUnreachable },
@@ -513,7 +513,7 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
             <Text style={styles.lineValue}>
               {formatPaiseToINR(
                 order.shiftTotalEarningsPaise +
-                  (completed && !failureSheetWasSubmitted ? orderEarningPaise : 0)
+                  (completed && !failureSheetWasSubmitted ? orderEarningPaise : 0),
               )}
             </Text>
           </View>
@@ -524,7 +524,7 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
                 order.shiftCodCashInHandPaise +
                   (completed && !failureSheetWasSubmitted && order.paymentMode === 'COD'
                     ? order.codAmountPaise
-                    : 0)
+                    : 0),
               )}
             </Text>
           </View>
@@ -543,7 +543,6 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
     </SafeAreaView>
   );
 };
-
 
 /**
  * The screen the navigator mounts.
@@ -588,7 +587,13 @@ export const RiderDeliveryOtpScreen: React.FC<{ onFinishHandover?: () => void }>
     <RiderDeliveryOtpView
       t={t}
       initialState={
-        task.loading ? 'loading' : task.error !== null ? 'error' : assignment === null ? 'empty' : 'ready'
+        task.loading
+          ? 'loading'
+          : task.error !== null
+            ? 'error'
+            : assignment === null
+              ? 'empty'
+              : 'ready'
       }
       order={context}
       onVerifyOtp={async (orderId, otp, collectedPaise, shortfallReason) => {

@@ -93,7 +93,11 @@ function buildMetrics(
   for (const o of dayOrders) {
     if (TERMINAL.has(o.status)) {
       if (o.status === 'delivered') counts.delivered += 1;
-    } else if (o.status === 'pending' || o.status === 'confirmed' || o.status === 'payment_pending') {
+    } else if (
+      o.status === 'pending' ||
+      o.status === 'confirmed' ||
+      o.status === 'payment_pending'
+    ) {
       counts.pending += 1;
     } else if (o.status === 'packing' || o.status === 'preparing') {
       counts.packing += 1;

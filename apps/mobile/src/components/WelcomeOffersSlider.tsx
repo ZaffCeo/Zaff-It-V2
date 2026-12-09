@@ -143,9 +143,7 @@ export function WelcomeOffersSlider({
   const [termsOpen, setTermsOpen] = useState(false);
   /** The shared preference, distinct from this component's own OS listener. */
   const reduced = usePrefersReducedMotion();
-  const [appActive, setAppActive] = useState(
-    () => AppState.currentState === 'active',
-  );
+  const [appActive, setAppActive] = useState(() => AppState.currentState === 'active');
   /**
    * Timestamp of the last user interaction. Auto-advance is suppressed while
    * `Date.now() - lastTouchAt < RESUME_AFTER_TOUCH_MS`. A timestamp rather than
@@ -179,10 +177,7 @@ export function WelcomeOffersSlider({
    * from the outer card width instead over-tallies the box by the padding and
    * stretches the banner off-ratio.
    */
-  const artworkWidth = Math.max(
-    0,
-    cardWidth - SLIDE_GUTTER * 2 - CARD_BORDER_WIDTH * 2,
-  );
+  const artworkWidth = Math.max(0, cardWidth - SLIDE_GUTTER * 2 - CARD_BORDER_WIDTH * 2);
   const cardHeight =
     artworkWidth > 0
       ? Math.round((artworkWidth * WELCOME_BANNER_SIZE.height) / WELCOME_BANNER_SIZE.width)
@@ -223,9 +218,8 @@ export function WelcomeOffersSlider({
       .catch(() => {
         // Not every platform implements this; default to motion.
       });
-    const sub = AccessibilityInfo.addEventListener(
-      'reduceMotionChanged',
-      (enabled: boolean) => setReduceMotion(enabled),
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', (enabled: boolean) =>
+      setReduceMotion(enabled),
     );
     return () => {
       mounted = false;
@@ -394,11 +388,7 @@ export function WelcomeOffersSlider({
                 */}
                 {selected ? (
                   <View style={styles.checkBadge} pointerEvents="none">
-                    <Ionicons
-                      name="checkmark"
-                      size={16}
-                      color={BRAND_COLORS.charcoalBlack}
-                    />
+                    <Ionicons name="checkmark" size={16} color={BRAND_COLORS.charcoalBlack} />
                   </View>
                 ) : null}
               </View>
@@ -415,10 +405,7 @@ export function WelcomeOffersSlider({
           importantForAccessibility="no-hide-descendants"
         >
           {WELCOME_OFFERS.map((offer, i) => (
-            <View
-              key={offer.id}
-              style={[styles.dot, i === index ? styles.dotActive : null]}
-            />
+            <View key={offer.id} style={[styles.dot, i === index ? styles.dotActive : null]} />
           ))}
         </View>
 
@@ -483,7 +470,8 @@ export function WelcomeOffersSlider({
             */}
             <View style={styles.termsStatusBox}>
               <Text style={styles.termsStatusTitle}>
-                {t.woBasket}{formatShort(subtotalPaise)}
+                {t.woBasket}
+                {formatShort(subtotalPaise)}
               </Text>
               {WELCOME_OFFERS.map((offer) => {
                 const ok = meetsWelcomeThreshold(offer, subtotalPaise);
@@ -510,10 +498,7 @@ export function WelcomeOffersSlider({
               })}
             </View>
 
-            <ScrollView
-              style={styles.termsList}
-              showsVerticalScrollIndicator={false}
-            >
+            <ScrollView style={styles.termsList} showsVerticalScrollIndicator={false}>
               {WELCOME_RULES(t).map((rule, i) => (
                 <View key={rule} style={styles.termsRuleRow}>
                   <Text style={styles.termsRuleNum}>{i + 1}</Text>

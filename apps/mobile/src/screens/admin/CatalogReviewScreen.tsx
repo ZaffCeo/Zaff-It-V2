@@ -84,43 +84,43 @@ export const CatalogReviewScreen: React.FC = () => {
     void load();
   }, [load]);
 
-  const decide = useCallback(
-    (row: ReviewRow, decision: 'approve' | 'reject') => {
-      Alert.alert(
-        decision === 'approve' ? 'Approve product?' : 'Reject product?',
-        `${row.name}\n\n${
-          decision === 'approve'
-            ? 'Goes live with a permanent Zaff product ID.'
-            : 'Will not be published to the catalogue.'
-        }`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: decision === 'approve' ? 'Approve' : 'Reject',
-            style: decision === 'approve' ? 'default' : 'destructive',
-            onPress: async () => {
-              setBusyId(row.id);
-              const { error } = await supabase.rpc('approve_catalog_product', {
-                p_product_id: row.id,
-                p_decision: decision,
-                p_note: decision === 'approve' ? 'admin approved via catalog review' : 'admin rejected via catalog review',
-              });
-              setBusyId(null);
-              if (error) {
-                Alert.alert('Action failed', error.message);
-                return;
-              }
-              setRows((prev) => prev.filter((r) => r.id !== row.id));
-              if (decision === 'approve') {
-                Alert.alert('Live', `${row.name} is now published with a permanent Zaff product ID.`);
-              }
-            },
+  const decide = useCallback((row: ReviewRow, decision: 'approve' | 'reject') => {
+    Alert.alert(
+      decision === 'approve' ? 'Approve product?' : 'Reject product?',
+      `${row.name}\n\n${
+        decision === 'approve'
+          ? 'Goes live with a permanent Zaff product ID.'
+          : 'Will not be published to the catalogue.'
+      }`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: decision === 'approve' ? 'Approve' : 'Reject',
+          style: decision === 'approve' ? 'default' : 'destructive',
+          onPress: async () => {
+            setBusyId(row.id);
+            const { error } = await supabase.rpc('approve_catalog_product', {
+              p_product_id: row.id,
+              p_decision: decision,
+              p_note:
+                decision === 'approve'
+                  ? 'admin approved via catalog review'
+                  : 'admin rejected via catalog review',
+            });
+            setBusyId(null);
+            if (error) {
+              Alert.alert('Action failed', error.message);
+              return;
+            }
+            setRows((prev) => prev.filter((r) => r.id !== row.id));
+            if (decision === 'approve') {
+              Alert.alert('Live', `${row.name} is now published with a permanent Zaff product ID.`);
+            }
           },
-        ],
-      );
-    },
-    [],
-  );
+        },
+      ],
+    );
+  }, []);
 
   const renderRow = (row: ReviewRow) => {
     const busy = busyId === row.id;
@@ -209,7 +209,13 @@ export const CatalogReviewScreen: React.FC = () => {
 
       <ScrollView
         contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={state === 'loading'} onRefresh={load} tintColor={BRAND_COLORS.goldenYellow} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={state === 'loading'}
+            onRefresh={load}
+            tintColor={BRAND_COLORS.goldenYellow}
+          />
+        }
       >
         {state === 'error' ? (
           <View style={styles.stateBox}>
@@ -219,7 +225,11 @@ export const CatalogReviewScreen: React.FC = () => {
         ) : null}
         {state === 'empty' ? (
           <View style={styles.stateBox}>
-            <Ionicons name="checkmark-done-circle-outline" size={28} color={STATUS_COLORS.success} />
+            <Ionicons
+              name="checkmark-done-circle-outline"
+              size={28}
+              color={STATUS_COLORS.success}
+            />
             <Text style={styles.stateText}>Queue clear — no products pending review.</Text>
           </View>
         ) : null}
@@ -240,7 +250,15 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.08)',
   },
-  backBtn: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginRight: 8, backgroundColor: 'rgba(255,199,3,0.10)' },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 8,
+    backgroundColor: 'rgba(255,199,3,0.10)',
+  },
   headerIcon: {
     width: 40,
     height: 40,

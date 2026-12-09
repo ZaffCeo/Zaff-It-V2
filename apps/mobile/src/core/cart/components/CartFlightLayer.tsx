@@ -58,7 +58,6 @@ import {
  */
 const MAX_CONCURRENT = 4;
 
-
 export interface CartFlightLayerProps {
   /** Window rect of the cart pill's centre, or null when the pill is hidden. */
   targetRef: React.RefObject<ViewInstance | null>;
@@ -186,13 +185,7 @@ function TokenView({ event, target, reduceMotion, onDone }: TokenViewProps): Rea
   });
 
   return (
-    <Animated.View
-      pointerEvents="none"
-      style={[
-        styles.token,
-        animatedStyle,
-      ]}
-    >
+    <Animated.View pointerEvents="none" style={[styles.token, animatedStyle]}>
       {event.imageUri ? (
         <Image source={{ uri: event.imageUri }} style={styles.tokenImage} resizeMode="cover" />
       ) : (
@@ -204,7 +197,10 @@ function TokenView({ event, target, reduceMotion, onDone }: TokenViewProps): Rea
   );
 }
 
-export function CartFlightLayer({ targetRef, reduceMotion = false }: CartFlightLayerProps): React.ReactElement | null {
+export function CartFlightLayer({
+  targetRef,
+  reduceMotion = false,
+}: CartFlightLayerProps): React.ReactElement | null {
   const [tokens, setTokens] = useState<Token[]>([]);
   const [target, setTarget] = useState<{ x: number; y: number } | null>(null);
 
@@ -244,7 +240,6 @@ export function CartFlightLayer({ targetRef, reduceMotion = false }: CartFlightL
     const unsubscribe = onCartFlight((event) => {
       if (cancelled) return;
       void measureTarget().then((measured) => {
-
         if (cancelled) return;
         if (!measured) return; // pill hidden: nothing to fly into
         setTarget(measured);

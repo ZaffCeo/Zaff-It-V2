@@ -45,7 +45,18 @@
  * that, the 10dp gap above the bar becomes a dead strip.
  */
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, AccessibilityInfo, Easing, Image, Platform, Pressable, StyleSheet, type ViewInstance, useAnimatedValue, View } from 'react-native';
+import {
+  Animated,
+  AccessibilityInfo,
+  Easing,
+  Image,
+  Platform,
+  Pressable,
+  StyleSheet,
+  type ViewInstance,
+  useAnimatedValue,
+  View,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/LocalizedText';
 import { MOTION, RADII, pickProductArt } from '@zaff-it/shared/tokens';
@@ -237,10 +248,7 @@ function ThumbnailStack({
       */}
       {overflow > 0 ? (
         <View
-          style={[
-            styles.overflowChip,
-            { marginLeft: thumbnails.length > 0 ? -THUMB_OVERLAP : 0 },
-          ]}
+          style={[styles.overflowChip, { marginLeft: thumbnails.length > 0 ? -THUMB_OVERLAP : 0 }]}
         >
           <Text style={styles.overflowText} allowFontScaling={false}>
             +{overflow > 99 ? '99' : overflow}
@@ -332,8 +340,6 @@ function Thumbnail({
     </Animated.View>
   );
 }
-
-
 
 export function StickyCartPill({
   itemCount,
@@ -545,16 +551,12 @@ export function StickyCartPill({
           accessibilityRole="button"
           accessibilityLabel={ctaLabel}
           hitSlop={8}
-          style={({ pressed }) => [
-            styles.cta,
-            pressed && styles.ctaPressed,
-          ]}
+          style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}
         >
           <Text style={styles.ctaText} numberOfLines={1} allowFontScaling={false}>
             {ctaLabel}
           </Text>
         </Pressable>
-
       </Animated.View>
     </>
   );
@@ -605,11 +607,7 @@ export function StickyCartPill({
           {content}
         </Pressable>
       ) : (
-        <View
-          style={styles.pill}
-        >
-          {content}
-        </View>
+        <View style={styles.pill}>{content}</View>
       )}
     </Animated.View>
   );
@@ -653,7 +651,6 @@ const styles = StyleSheet.create({
     // Clips the shell gradient to the pill's own rounded shape.
     // Without this the panel is a rectangle poking past the corners.
     overflow: 'hidden',
-
   },
   /**
    * Wide enough to cross the pill on a diagonal without its ends appearing, and

@@ -1,12 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import {
-  FlatList,
-  Modal,
-  RefreshControl,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { FlatList, Modal, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -33,10 +26,7 @@ export type {
   MerchantOrderItemLine,
   MerchantOrderRecord,
 } from '@/features/merchant/types';
-import type {
-  MerchantOrderRecord,
-  OrdersLoadState,
-} from '@/features/merchant/types';
+import type { MerchantOrderRecord, OrdersLoadState } from '@/features/merchant/types';
 import { formatPaise } from '@zaff-it/shared/money';
 
 export interface MerchantOrdersScreenProps {
@@ -48,7 +38,7 @@ export interface MerchantOrdersScreenProps {
   onRejectOrder?: (orderId: string, reason: string) => Promise<void> | void;
   onTransitionOrder?: (
     orderId: string,
-    nextStatus: 'packing' | 'ready_for_pickup'
+    nextStatus: 'packing' | 'ready_for_pickup',
   ) => Promise<void> | void;
   onRefresh?: () => Promise<MerchantOrderRecord[] | void> | void;
   /**
@@ -116,22 +106,18 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
 
   const handleAccept = useCallback(
     (orderId: string) => {
-      setOrders((prev) =>
-        prev.map((o) => (o.id === orderId ? { ...o, status: 'accepted' } : o))
-      );
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: 'accepted' } : o)));
       if (onAcceptOrder) void onAcceptOrder(orderId);
     },
-    [onAcceptOrder]
+    [onAcceptOrder],
   );
 
   const handleTransition = useCallback(
     (orderId: string, nextStatus: 'packing' | 'ready_for_pickup') => {
-      setOrders((prev) =>
-        prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o))
-      );
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o)));
       if (onTransitionOrder) void onTransitionOrder(orderId, nextStatus);
     },
-    [onTransitionOrder]
+    [onTransitionOrder],
   );
 
   const confirmReject = useCallback(() => {
@@ -139,8 +125,8 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
     const finalReason = customReason.trim() || selectedReason;
     setOrders((prev) =>
       prev.map((o) =>
-        o.id === rejectTargetId ? { ...o, status: 'cancelled', rejectReason: finalReason } : o
-      )
+        o.id === rejectTargetId ? { ...o, status: 'cancelled', rejectReason: finalReason } : o,
+      ),
     );
     if (onRejectOrder) void onRejectOrder(rejectTargetId, finalReason);
     setRejectTargetId(null);
@@ -152,14 +138,14 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
       return orders.filter((o) => o.status === 'ready_for_pickup' || o.status === 'cancelled');
     }
     return orders.filter(
-      (o) => o.status === 'pending' || o.status === 'accepted' || o.status === 'packing'
+      (o) => o.status === 'pending' || o.status === 'accepted' || o.status === 'packing',
     );
   }, [activeTab, orders]);
 
   if (loadState === 'loading') {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
+        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.skeletonWrap}>
           <View style={styles.skeletonCard} />
           <View style={styles.skeletonCard} />
@@ -174,9 +160,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
         <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.stateContainer}>
           <Text style={styles.stateTitle}>{t.moFeedDisconnected}</Text>
-          <Text style={styles.stateBody}>
-            {t.moFeedDisconnectedBody}
-          </Text>
+          <Text style={styles.stateBody}>{t.moFeedDisconnectedBody}</Text>
           <TouchableOpacity
             style={styles.primaryBtn}
             onPress={handleRefresh}
@@ -194,10 +178,20 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
       {feed?.error != null ? (
-        <ErrorRetryBanner message={feed.error} retryLabel="Retry" onRetry={() => void feed.reload()} mode="dark" />
+        <ErrorRetryBanner
+          message={feed.error}
+          retryLabel="Retry"
+          onRetry={() => void feed.reload()}
+          mode="dark"
+        />
       ) : null}
       {feed?.actionError != null ? (
-        <ErrorRetryBanner message={feed.actionError} retryLabel="Dismiss" onRetry={feed.clearActionError} mode="dark" />
+        <ErrorRetryBanner
+          message={feed.actionError}
+          retryLabel="Dismiss"
+          onRetry={feed.clearActionError}
+          mode="dark"
+        />
       ) : null}
       <View style={styles.topHeader}>
         <Text style={styles.screenTitle}>{t.moLiveOrdersTitle}</Text>
@@ -230,9 +224,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
       {loadState === 'empty' || visibleOrders.length === 0 ? (
         <View style={styles.stateContainer}>
           <Text style={styles.stateTitle}>{t.moNoOrdersTitle}</Text>
-          <Text style={styles.stateBody}>
-            {t.moNoOrdersBody}
-          </Text>
+          <Text style={styles.stateBody}>{t.moNoOrdersBody}</Text>
         </View>
       ) : (
         <FlatList

@@ -69,12 +69,20 @@ export type FulfillmentType = 'merchant' | 'dark_store';
 export type MovementType = 'restock' | 'reserve' | 'release' | 'deduct' | 'adjustment' | 'return';
 export type CartStatus = 'active' | 'converted' | 'abandoned';
 export type PaymentMethod = 'razorpay' | 'cod';
-export type PaymentStatus = 'created' | 'authorized' | 'captured' | 'failed' | 'refund_pending' | 'refunded';
+export type PaymentStatus =
+  'created' | 'authorized' | 'captured' | 'failed' | 'refund_pending' | 'refunded';
 export type RefundStatus = 'pending' | 'processed' | 'failed';
-export type LedgerEntryType = 'order_credit' | 'commission_debit' | 'refund_debit' | 'payout_debit' | 'adjustment';
+export type LedgerEntryType =
+  'order_credit' | 'commission_debit' | 'refund_debit' | 'payout_debit' | 'adjustment';
 export type LedgerStatus = 'pending' | 'settled' | 'reversed';
 export type DiscountType = 'flat_paise' | 'percent_bps';
-export type TicketCategory = 'order_issue' | 'payment_refund' | 'missing_item' | 'delivery_delay' | 'account_privacy' | 'other';
+export type TicketCategory =
+  | 'order_issue'
+  | 'payment_refund'
+  | 'missing_item'
+  | 'delivery_delay'
+  | 'account_privacy'
+  | 'other';
 export type TicketStatus = 'open' | 'in_progress' | 'waiting_user' | 'resolved' | 'closed';
 export type TicketPriority = 'low' | 'normal' | 'high' | 'urgent';
 

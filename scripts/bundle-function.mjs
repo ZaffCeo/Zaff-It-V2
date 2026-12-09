@@ -50,7 +50,8 @@ const functionsDir = join(root, 'supabase', 'functions');
  */
 const IMPORT_NAMED = /^import\s+\{([^}]*)\}\s+from\s+'((?:\.{1,2}\/)[^']+\.ts)';?[^\n]*\n/gm;
 /** `import X from './x.ts';` and `import * as X from './x.ts';` */
-const IMPORT_DEFAULT = /^import\s+(?:\*\s+as\s+)?([\w$]+)\s+from\s+'(\.{1,2}\/[^']+\.ts)';?[^\n]*\n/gm;
+const IMPORT_DEFAULT =
+  /^import\s+(?:\*\s+as\s+)?([\w$]+)\s+from\s+'(\.{1,2}\/[^']+\.ts)';?[^\n]*\n/gm;
 /** `export { A as B } from './y.ts';` */
 const REEXPORT = /^export\s+\{([^}]*)\}\s+from\s+'(\.{1,2}\/[^']+\.ts)';?[^\n]*\n/gm;
 /** `await import('./y.ts')` */
@@ -63,9 +64,7 @@ const DYNAMIC_IMPORT = /await\s+import\s*\(\s*'(\.{1,2}\/[^']+\.ts)'\s*\)/g;
  */
 function valueExports(code) {
   const names = new Set();
-  for (const m of code.matchAll(
-    /^export\s+(?:const|let|var|function|class|enum)\s+([\w$]+)/gm,
-  )) {
+  for (const m of code.matchAll(/^export\s+(?:const|let|var|function|class|enum)\s+([\w$]+)/gm)) {
     names.add(m[1]);
   }
   for (const m of code.matchAll(/^export\s+\{([^}]*)\}(?![\s]*from)/gm)) {
@@ -152,9 +151,7 @@ for (const { dynamicTargets } of order) {
   for (const target of dynamicTargets) needsNamespace.add(target);
 }
 for (const { absPath, code, raw } of order) {
-  const rel = absPath.startsWith(functionsDir)
-    ? absPath.slice(functionsDir.length + 1)
-    : absPath;
+  const rel = absPath.startsWith(functionsDir) ? absPath.slice(functionsDir.length + 1) : absPath;
   chunks.push(`// ===== ${rel} =====\n${code.trim()}\n`);
   // A module that some other module imports dynamically needs a namespace
   // object standing in for the module namespace the runtime would have built.
@@ -181,8 +178,7 @@ const out = [
 // over-reaches produces a bundle that only fails at runtime.
 for (const spec of ['npm:@supabase/supabase-js', 'npm:zod']) {
   if (
-    (readFileSync(entryPath, 'utf8').match(new RegExp(`from '${spec}`, 'g')) ?? []).length >
-      0 &&
+    (readFileSync(entryPath, 'utf8').match(new RegExp(`from '${spec}`, 'g')) ?? []).length > 0 &&
     (out.match(new RegExp(`from '${spec}`, 'g')) ?? []).length === 0
   ) {
     console.error(`bundle lost the entry file's ${spec} import`);

@@ -123,9 +123,7 @@ export const CustomerTabs: React.FC = () => {
 
   const cartItems = useAppStore((s) => s.cartItems);
   const zone = useAppStore((s) => s.zone);
-  const cartCount = useAppStore((s) =>
-    s.cartItems.reduce((sum, item) => sum + item.quantity, 0),
-  );
+  const cartCount = useAppStore((s) => s.cartItems.reduce((sum, item) => sum + item.quantity, 0));
 
   /*
    * The floating cart pill needs three numbers: how many items, what they cost,
@@ -193,9 +191,7 @@ export const CustomerTabs: React.FC = () => {
              */
             focusedRouteName={focusedRouteName === 'CustomerTabs' ? undefined : focusedRouteName}
             tone={
-              DARK_TABS.has(props.state.routes[props.state.index]?.name ?? '')
-                ? 'dark'
-                : 'cream'
+              DARK_TABS.has(props.state.routes[props.state.index]?.name ?? '') ? 'dark' : 'cream'
             }
             cart={
               cartSummary
@@ -206,8 +202,7 @@ export const CustomerTabs: React.FC = () => {
                     deliveryHint: `Add ${formatPaise(cartSummary.remainingForFreePaise)} for Free Delivery`,
                     deliveryUnlockedLabel: 'Free delivery unlocked',
                     ctaLabel: 'Basket →',
-                    onPressCta: () =>
-                      navigationForCart.current?.navigate('CartTab'),
+                    onPressCta: () => navigationForCart.current?.navigate('CartTab'),
                     onPress: () => navigationForCart.current?.navigate('CartTab'),
                     thumbnails: cartThumbnails.visible,
                     overflowCount: cartThumbnails.overflow,
@@ -355,10 +350,7 @@ export const CustomerApp: React.FC = () => {
   if (!hasCompletedOnboarding) {
     return (
       <CustomerStackNav.Navigator screenOptions={{ headerShown: false }}>
-        <CustomerStackNav.Screen
-          name="SplashAndOnboarding"
-          component={SplashAndOnboardingScreen}
-        />
+        <CustomerStackNav.Screen name="SplashAndOnboarding" component={SplashAndOnboardingScreen} />
       </CustomerStackNav.Navigator>
     );
   }

@@ -1,9 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -23,11 +19,7 @@ import { formatPaise, useAppStore, type OrderStatus } from '@/store/useAppStore'
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
-import {
-  EmptyState,
-  ErrorRetryBanner,
-  LoadingSkeleton,
-} from '@/components/StateViews';
+import { EmptyState, ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { PulsingDot } from '@/shared/ui';
 import type { CustomerTabParamList } from '@/navigation/types';
 import { styles } from './orderTrackingStyles';
@@ -46,21 +38,15 @@ interface TrackedOrder {
   rider_name: string | null;
 }
 
-const PIPELINE_STEPS: OrderStatus[] = [
-  'pending',
-  'accepted',
-  'packing',
-  'dispatched',
-  'delivered',
-];
+const PIPELINE_STEPS: OrderStatus[] = ['pending', 'accepted', 'packing', 'dispatched', 'delivered'];
 
 export const OrderTrackingScreen: React.FC = () => {
-  const navigation =
-    useNavigation<
-      BottomTabNavigationProp<CustomerTabParamList> & NativeStackNavigationProp<CustomerStackParamList>
-    >();
+  const navigation = useNavigation<
+    BottomTabNavigationProp<CustomerTabParamList> &
+      NativeStackNavigationProp<CustomerStackParamList>
+  >();
   const language = useAppStore((s) => s.language);
-    const activeOrderId = useAppStore((s) => s.activeOrderId);
+  const activeOrderId = useAppStore((s) => s.activeOrderId);
   const t = getTranslation(language);
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
 
@@ -148,9 +134,7 @@ export const OrderTrackingScreen: React.FC = () => {
       // deny-all vault table). Use the customer-scoped security-definer RPC.
       const { data, error } = await supabase
         .from('orders')
-        .select(
-          'id, order_number, status, total_paise',
-        )
+        .select('id, order_number, status, total_paise')
         .eq('id', activeOrderId)
         .single();
 
@@ -161,10 +145,9 @@ export const OrderTrackingScreen: React.FC = () => {
 
       let deliveryOtp: string | null = null;
       try {
-        const { data: otpData, error: otpError } = await supabase.rpc(
-          'get_my_delivery_otp',
-          { p_order_id: activeOrderId },
-        );
+        const { data: otpData, error: otpError } = await supabase.rpc('get_my_delivery_otp', {
+          p_order_id: activeOrderId,
+        });
         if (!otpError && typeof otpData === 'string') {
           deliveryOtp = otpData;
         }
@@ -253,7 +236,10 @@ export const OrderTrackingScreen: React.FC = () => {
         } else {
           const note = (data as { note?: string } | null)?.note ?? null;
           setEscalationNotice(
-            note ?? (choice === 'wait' ? 'Waiting for a rider — about 10 more minutes' : 'SameDay shift request recorded'),
+            note ??
+              (choice === 'wait'
+                ? 'Waiting for a rider — about 10 more minutes'
+                : 'SameDay shift request recorded'),
           );
         }
       } catch {
@@ -334,13 +320,9 @@ export const OrderTrackingScreen: React.FC = () => {
             prev
               ? {
                   ...prev,
-                  status: updated.status
-                    ? mapLiveOrderStatus(String(updated.status))
-                    : prev.status,
-                  eta_min_minutes:
-                    updated.eta_min_minutes ?? prev.eta_min_minutes,
-                  eta_max_minutes:
-                    updated.eta_max_minutes ?? prev.eta_max_minutes,
+                  status: updated.status ? mapLiveOrderStatus(String(updated.status)) : prev.status,
+                  eta_min_minutes: updated.eta_min_minutes ?? prev.eta_min_minutes,
+                  eta_max_minutes: updated.eta_max_minutes ?? prev.eta_max_minutes,
                 }
               : prev,
           );
@@ -353,8 +335,7 @@ export const OrderTrackingScreen: React.FC = () => {
     };
   }, [activeOrderId]);
 
-  const activeStepIndex =
-    order !== null ? PIPELINE_STEPS.indexOf(order.status) : -1;
+  const activeStepIndex = order !== null ? PIPELINE_STEPS.indexOf(order.status) : -1;
 
   return (
     <SafeAreaView
@@ -371,9 +352,7 @@ export const OrderTrackingScreen: React.FC = () => {
         >
           <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
         </Pressable>
-        <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
-          {t.trackingTitle}
-        </Text>
+        <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.trackingTitle}</Text>
         <View style={styles.livePill}>
           <View style={styles.liveDot} />
           <Text style={styles.liveText}>{t.liveStatusBadge}</Text>
@@ -464,21 +443,48 @@ export const OrderTrackingScreen: React.FC = () => {
               ]}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: BRAND_COLORS.goldenYellow, alignItems: 'center', justifyContent: 'center' }}>
+                <View
+                  style={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: 19,
+                    backgroundColor: BRAND_COLORS.goldenYellow,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
                   <Ionicons name="bicycle" size={18} color={BRAND_COLORS.charcoalBlack} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: surface.textPrimary }}>
+                  <Text
+                    style={{
+                      fontSize: TYPOGRAPHY.bodyMd.fontSize,
+                      fontWeight: '900',
+                      color: surface.textPrimary,
+                    }}
+                  >
                     No rider available
                   </Text>
-                  <Text style={{ fontSize: TYPOGRAPHY.bodySm.fontSize, color: surface.textMuted, marginTop: 1 }}>
+                  <Text
+                    style={{
+                      fontSize: TYPOGRAPHY.bodySm.fontSize,
+                      color: surface.textMuted,
+                      marginTop: 1,
+                    }}
+                  >
                     You choose — we will follow
                   </Text>
                 </View>
               </View>
 
               {escalationNotice !== null ? (
-                <Text style={{ fontSize: TYPOGRAPHY.bodySm.fontSize, color: surface.textSecondary, marginTop: 10 }}>
+                <Text
+                  style={{
+                    fontSize: TYPOGRAPHY.bodySm.fontSize,
+                    color: surface.textSecondary,
+                    marginTop: 10,
+                  }}
+                >
                   {escalationNotice}
                 </Text>
               ) : null}
@@ -499,7 +505,13 @@ export const OrderTrackingScreen: React.FC = () => {
                   accessibilityRole="button"
                   accessibilityLabel="Wait 10 more minutes for a rider"
                 >
-                  <Text style={{ color: BRAND_COLORS.pureWhite, fontWeight: '800', fontSize: TYPOGRAPHY.bodySm.fontSize }}>
+                  <Text
+                    style={{
+                      color: BRAND_COLORS.pureWhite,
+                      fontWeight: '800',
+                      fontSize: TYPOGRAPHY.bodySm.fontSize,
+                    }}
+                  >
                     10 min wait
                   </Text>
                 </Pressable>
@@ -518,7 +530,13 @@ export const OrderTrackingScreen: React.FC = () => {
                   accessibilityRole="button"
                   accessibilityLabel="Request SameDay shift"
                 >
-                  <Text style={{ color: surface.textPrimary, fontWeight: '800', fontSize: TYPOGRAPHY.bodySm.fontSize }}>
+                  <Text
+                    style={{
+                      color: surface.textPrimary,
+                      fontWeight: '800',
+                      fontSize: TYPOGRAPHY.bodySm.fontSize,
+                    }}
+                  >
                     SameDay shift
                   </Text>
                 </Pressable>
@@ -539,7 +557,13 @@ export const OrderTrackingScreen: React.FC = () => {
                   accessibilityRole="button"
                   accessibilityLabel="Free cancel order with full refund"
                 >
-                  <Text style={{ color: surface.textSecondary, fontWeight: '800', fontSize: TYPOGRAPHY.bodySm.fontSize }}>
+                  <Text
+                    style={{
+                      color: surface.textSecondary,
+                      fontWeight: '800',
+                      fontSize: TYPOGRAPHY.bodySm.fontSize,
+                    }}
+                  >
                     Free cancel
                   </Text>
                 </Pressable>
@@ -551,19 +575,43 @@ export const OrderTrackingScreen: React.FC = () => {
           {order.status === 'delivered' ? (
             <Pressable
               onPress={() => navigation.navigate('RatingTip', { orderId: order.id })}
-              style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+              style={[
+                styles.card,
+                { backgroundColor: surface.surface1, borderColor: surface.border },
+              ]}
               accessibilityRole="button"
               accessibilityLabel="Rate delivery and add tip"
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: BRAND_COLORS.goldenYellow, alignItems: 'center', justifyContent: 'center' }}>
+                <View
+                  style={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: 19,
+                    backgroundColor: BRAND_COLORS.goldenYellow,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
                   <Ionicons name="star" size={18} color={BRAND_COLORS.charcoalBlack} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: surface.textPrimary }}>
+                  <Text
+                    style={{
+                      fontSize: TYPOGRAPHY.bodyMd.fontSize,
+                      fontWeight: '900',
+                      color: surface.textPrimary,
+                    }}
+                  >
                     Rate Your Delivery Hero
                   </Text>
-                  <Text style={{ fontSize: TYPOGRAPHY.bodySm.fontSize, color: surface.textMuted, marginTop: 1 }}>
+                  <Text
+                    style={{
+                      fontSize: TYPOGRAPHY.bodySm.fontSize,
+                      color: surface.textMuted,
+                      marginTop: 1,
+                    }}
+                  >
                     Give stars and a tip — you earn +20 Z-Coins
                   </Text>
                 </View>
@@ -580,8 +628,7 @@ export const OrderTrackingScreen: React.FC = () => {
             ]}
           >
             {PIPELINE_STEPS.map((stepStatus, idx) => {
-              const isCompleted =
-                order.status !== 'cancelled' && activeStepIndex >= idx;
+              const isCompleted = order.status !== 'cancelled' && activeStepIndex >= idx;
               const isCurrent = order.status === stepStatus;
               const token = ORDER_STATUS_TOKENS[stepStatus];
 
@@ -592,20 +639,14 @@ export const OrderTrackingScreen: React.FC = () => {
                       style={[
                         styles.stepCircle,
                         {
-                          backgroundColor: isCompleted
-                            ? token.color
-                            : surface.surface3,
+                          backgroundColor: isCompleted ? token.color : surface.surface3,
                         },
                       ]}
                     >
                       <Ionicons
                         name={isCompleted ? 'checkmark' : 'ellipse-outline'}
                         size={14}
-                        color={
-                          isCompleted
-                            ? BRAND_COLORS.charcoalBlack
-                            : surface.textMuted
-                        }
+                        color={isCompleted ? BRAND_COLORS.charcoalBlack : surface.textMuted}
                       />
                     </View>
                     {idx < PIPELINE_STEPS.length - 1 ? (

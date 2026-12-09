@@ -197,4 +197,5 @@ export const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
     backgroundColor: BRAND_COLORS.goldenYellow,
-  },});
+  },
+});

@@ -141,9 +141,7 @@ export function useShieldCodStatus(): {
 
         return {
           ok: raw.ok !== false,
-          message:
-            raw.message ??
-            (raw.deduplicated ? t.ccaAppealDuplicate : t.ccaAppealReceived),
+          message: raw.message ?? (raw.deduplicated ? t.ccaAppealDuplicate : t.ccaAppealReceived),
           deduplicated: raw.deduplicated === true,
         };
       } catch {
