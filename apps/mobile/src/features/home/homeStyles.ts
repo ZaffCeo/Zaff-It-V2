@@ -153,9 +153,12 @@ export const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.labelMd.fontSize,
     fontWeight: '700',
   },
-  emptyPad: {
-    paddingVertical: SPACING.lg,
-  },
+  /*
+   * `emptyPad` used to live here. The empty shelf moved into
+   * components/HomeEmptyShelf.tsx, which carries its own padding — the shared
+   * stylesheet should not keep a key alive for a component that no longer reads
+   * it (the dead-style check rejects exactly that).
+   */
   /**
    * One row of the two-column product grid.
    *

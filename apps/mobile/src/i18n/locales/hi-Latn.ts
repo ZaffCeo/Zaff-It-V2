@@ -238,8 +238,11 @@ export const hiLatn: TranslationDictionary = {
   homeDirectSupplyBadge: 'SEEDHA SUPPLY',
   homeMandiTitle: 'Mandi se taaza',
   homeDirectHarvestBadge: 'SEEDHA HARVEST',
-  homeEssentialsTitle: 'Roz ki subah ki zarooratein',
-  homeBefore7Badge: 'Subah 7 baje se pehle',
+  /* Home rails — the two rows above the hero banner. */
+  homeBuyAgainTitle: 'Phir se mangayein',
+  homeMorningTitle: 'Subah ki zarooratein',
+  homeAddLabel: 'Jodein',
+  homeMorningTill11: 'subah 11 baje tak',
   homeStealDealsTitle: 'Steal deals — ₹99 se kam',
   homeFastMovingBadge: 'TEZ BIKTA',
   homeStoresNearYou: 'Aapke paas ki dukaanein',

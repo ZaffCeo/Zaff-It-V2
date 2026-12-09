@@ -237,8 +237,11 @@ export const en: TranslationDictionary = {
   homeDirectSupplyBadge: 'DIRECT SUPPLY',
   homeMandiTitle: 'Fresh from the mandi',
   homeDirectHarvestBadge: 'DIRECT HARVEST',
-  homeEssentialsTitle: 'Daily Morning Essentials',
-  homeBefore7Badge: 'BEFORE 7 AM',
+  /* Home rails — the two rows above the hero banner. */
+  homeBuyAgainTitle: 'Buy Again',
+  homeMorningTitle: 'Morning Essentials',
+  homeAddLabel: 'Add',
+  homeMorningTill11: 'till 11 am',
   homeStealDealsTitle: 'Steal Deals — Under ₹99 Store',
   homeFastMovingBadge: 'FAST MOVING',
   homeStoresNearYou: 'Stores near you',

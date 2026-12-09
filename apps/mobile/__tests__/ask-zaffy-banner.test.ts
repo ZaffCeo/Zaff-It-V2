@@ -276,8 +276,14 @@ test('the screen renders the plan rather than re-implementing it', () => {
    * above go blind to it.
    */
   assert.match(home, /useHomeFeedPlan\(\{/);
-  assert.match(home, /data=\{loading \? \[\] : feedPlan\}/);
-  assert.match(home, /renderItem=\{renderFeedSlot\}/);
+  /*
+   * The two platform lists now share one props object (`listProps`), so the data
+   * binding reads `data: loading ? [] : feedPlan` there rather than as JSX twice.
+   * The assertion follows the intent — the screen feeds the plan to the list — not
+   * the punctuation it used to be written with.
+   */
+  assert.match(home, /data(: |=\{)loading \? \[\] : feedPlan/);
+  assert.match(home, /renderItem(: |=\{)renderFeedSlot/);
   assert.match(home, /<FeedSlotView/);
   assert.equal(/ListFooterComponent[^\n]{0,200}AskZaffy/.test(home), false,
     'the CTA must not become a footer — it has to be inside the feed');

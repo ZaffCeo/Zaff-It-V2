@@ -18,6 +18,8 @@ import { PROMO_SLIDES } from '@/features/home/homeData';
 import { CategoryGrid } from '@/features/catalogue/components/CategoryGrid';
 import { KWICK_CATEGORIES, type CategoryTile } from '@/features/catalogue/categoryTiles';
 import { styles } from '@/features/home/homeStyles';
+import { BuyAgainRail } from './BuyAgainRail';
+import { MorningEssentialsRail } from './MorningEssentialsRail';
 
 /**
  * Home shows the eight quick-commerce tiles — the ones that answer "I need it
@@ -59,7 +61,29 @@ type Props = {
   loadCatalogue: () => void;
   selectedCategory: string;
   selectedWelcomeCode: string | null;
+  /** Your Usuals — the frequency rail. */
   regularProducts: CatalogueProduct[];
+  /**
+   * Buy Again — the *recency* rail, above the hero.
+   *
+   * Ranked by what was bought most recently rather than most often, and rotated
+   * by one card on each refresh. Distinct from `regularProducts` on purpose: the
+   * two rails answer different questions and the brief asked for both.
+   */
+  buyAgainProducts: CatalogueProduct[];
+  /**
+   * The morning rail, or `null` when it is not morning.
+   *
+   * `null` — not an empty array — is the signal to render nothing at all, and it
+   * comes from `useMorningWindow()` in the screen so the 06:00–11:00 IST rule is
+   * decided once rather than tested in JSX.
+   */
+  morningProducts: CatalogueProduct[] | null;
+  /** The cart line for a product, if it is in the basket. */
+  cartLine: (productId: string) => { quantity: number } | undefined;
+  onAddToBasket: (item: CatalogueProduct) => void;
+  onChangeQuantity: (productId: string, delta: number) => void;
+  onOpenProduct: (item: CatalogueProduct) => void;
   /**
    * The Zaff Fresh counter, already mixed and deduped by `buildFreshRail`.
    *
@@ -132,6 +156,12 @@ function HeaderBrand() {
   selectedCategory,
   selectedWelcomeCode,
   regularProducts,
+  buyAgainProducts,
+  morningProducts,
+  cartLine,
+  onAddToBasket,
+  onChangeQuantity,
+  onOpenProduct,
   freshRail,
   nearbyStores,
   promoIndex,
@@ -302,6 +332,49 @@ function HeaderBrand() {
         </View>
       ) : null}
 
+      {/*
+        ── Morning Essentials (06:00–11:00 IST only) ──────────────────────
+        
+        Above Buy Again and above the banner, because it is time-boxed: if a
+        customer only sees one thing on this screen before 11am, it should be the
+        thing they can only buy now. `morningProducts === null` means the window is
+        closed and the whole section renders nothing — not a dimmed row, not "come
+        back tomorrow". A "Morning Essentials" header at 9 PM is a lie, and a lie
+        about *when* something is true is what makes people stop believing every
+        other badge on the screen.
+      */}
+      {morningProducts !== null && morningProducts.length > 0 ? (
+        <MorningEssentialsRail
+          items={morningProducts}
+          cartLine={cartLine}
+          onAdd={onAddToBasket}
+          onChangeQuantity={onChangeQuantity}
+          onOpenDetail={onOpenProduct}
+          title={t.homeMorningTitle}
+          addLabel={t.homeAddLabel}
+          closingLabel={t.homeMorningTill11}
+        />
+      ) : null}
+
+      {/*
+        ── Buy Again ──────────────────────────────────────────────────────
+        
+        Recency, not frequency — what you bought last, one tap to repeat. It sits
+        above the hero banner because a repeat purchase is the single most likely
+        thing a returning customer came to do, and because it is the only rail on
+        this screen that is *personal*: everything above it is the same for
+        everybody in Makrana.
+      */}
+      <BuyAgainRail
+        items={buyAgainProducts}
+        cartLine={cartLine}
+        onAdd={onAddToBasket}
+        onChangeQuantity={onChangeQuantity}
+        onOpenDetail={onOpenProduct}
+        title={t.homeBuyAgainTitle}
+        addLabel={t.homeAddLabel}
+      />
+
       {/* Shop By Category — Stitch 2x3 grid */}
       <View style={styles.sectionHeaderRow}>
         <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
@@ -468,13 +541,14 @@ function HeaderBrand() {
         </ScrollView>
       </View>
 
-      {/* Daily Morning Essentials */}
-      {renderThemedRow(
-        t.homeEssentialsTitle,
-        'sunny-outline',
-        products.filter((pr) => pr.category_name.toLowerCase().includes('dairy')).slice(0, 8),
-        t.homeBefore7Badge,
-      )}
+      {/*
+        NOTE: the old "Daily Morning Essentials" row lived here — a dairy filter
+        with a "BEFORE 7 AM" badge, shown at every hour of the day. It is gone.
+        The IST-gated rail at the top of the screen replaces it: same idea, but
+        it actually stops existing at 11:00 instead of claiming 7 AM at noon.
+        `homeEssentialsTitle` / `homeBefore7Badge` are now unused and removed from
+        the dictionary.
+      */}
 
       {/* Steal Deals Under ₹99 */}
       {renderThemedRow(

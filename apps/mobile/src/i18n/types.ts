@@ -277,8 +277,14 @@ export interface TranslationDictionary {
   homeDirectSupplyBadge: string;
   homeMandiTitle: string;
   homeDirectHarvestBadge: string;
-  homeEssentialsTitle: string;
-  homeBefore7Badge: string;
+  /** Buy Again — the recency rail above the hero banner. */
+  homeBuyAgainTitle: string;
+  /** Morning Essentials — only ever rendered between 06:00 and 11:00 IST. */
+  homeMorningTitle: string;
+  /** The one Add label shared by both rails. */
+  homeAddLabel: string;
+  /** The quiet "till 11 am" chip on the morning rail. */
+  homeMorningTill11: string;
   homeStealDealsTitle: string;
   homeFastMovingBadge: string;
   homeStoresNearYou: string;

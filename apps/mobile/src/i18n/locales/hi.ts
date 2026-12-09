@@ -231,8 +231,11 @@ export const hi: TranslationDictionary = {
   homeDirectSupplyBadge: 'सीधी आपूर्ति',
   homeMandiTitle: 'मंडी से ताज़ा',
   homeDirectHarvestBadge: 'सीधी फ़सल',
-  homeEssentialsTitle: 'रोज़ की सुबह की ज़रूरतें',
-  homeBefore7Badge: 'सुबह 7 बजे से पहले',
+  /* Home rails — the two rows above the hero banner. */
+  homeBuyAgainTitle: 'फिर से मँगाएँ',
+  homeMorningTitle: 'सुबह की ज़रूरतें',
+  homeAddLabel: 'जोड़ें',
+  homeMorningTill11: 'सुबह 11 बजे तक',
   homeStealDealsTitle: 'सस्ते सौदे — ₹99 से कम',
   homeFastMovingBadge: 'तेज़ बिकने वाला',
   homeStoresNearYou: 'आपके पास की दुकानें',

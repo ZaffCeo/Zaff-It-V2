@@ -231,8 +231,11 @@ export const mwr: TranslationDictionary = {
   homeDirectSupplyBadge: 'सीधी आपूर्ति',
   homeMandiTitle: 'मंडी सूं ताज़ो',
   homeDirectHarvestBadge: 'सीधी फ़सल',
-  homeEssentialsTitle: 'रोज़ की स्याड़ की ज़रूरतां',
-  homeBefore7Badge: 'स्याड़ 7 बजे सूं पैलां',
+  /* Home rails — the two rows above the hero banner. */
+  homeBuyAgainTitle: 'Pher se mangao',
+  homeMorningTitle: 'Binsa ki jarurat',
+  homeAddLabel: 'Jodo',
+  homeMorningTill11: 'binsa 11 baje tak',
   homeStealDealsTitle: 'सस्ता सौदो — ₹99 सूं कम',
   homeFastMovingBadge: 'तेज़ बिकण वालो',
   homeStoresNearYou: 'थारै कने की दुकानां',
