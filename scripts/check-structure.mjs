@@ -368,7 +368,8 @@ const I18N_BUDGET = {
   // 4: the "Record funding" a11y label joins the heading and two body strings.
   'screens/admin/AdminCoinVaultScreen.tsx': 4,
   // Same decision: admin surface, English by design. See the note above.
-  'screens/admin/AdminCampaignComposer.tsx': 6,
+  // 7: the "Create campaign draft" a11y label joins six visible strings.
+  'screens/admin/AdminCampaignComposer.tsx': 7,
   /*
    * PASS 15 — why so many numbers moved up at once.
    *

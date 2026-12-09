@@ -113,10 +113,16 @@ export const CampaignComposer: React.FC<CampaignComposerProps> = ({ surface, onC
   }
 
   return (
-    <View style={[styles.panel, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+    <View
+      style={[styles.panel, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+    >
       <View style={styles.head}>
         <Text style={[styles.title, { color: surface.textPrimary }]}>New campaign</Text>
-        <Pressable onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel="Close">
+        <Pressable
+          onPress={() => setOpen(false)}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+        >
           <Ionicons name="close" size={18} color={surface.textMuted} />
         </Pressable>
       </View>
@@ -162,7 +168,12 @@ export const CampaignComposer: React.FC<CampaignComposerProps> = ({ surface, onC
       ) : null}
 
       <Field label="Budget (₹)" value={budget} onChange={setBudget} surface={surface} />
-      <Field label="Reward per order (coins)" value={reward} onChange={setReward} surface={surface} />
+      <Field
+        label="Reward per order (coins)"
+        value={reward}
+        onChange={setReward}
+        surface={surface}
+      />
 
       {preview !== null ? (
         <Text
@@ -181,6 +192,7 @@ export const CampaignComposer: React.FC<CampaignComposerProps> = ({ surface, onC
         onPress={() => void submit()}
         disabled={busy}
         accessibilityRole="button"
+        accessibilityLabel="Create campaign draft"
         accessibilityState={{ disabled: busy }}
         style={[styles.submit, busy && styles.submitBusy]}
       >
@@ -196,7 +208,10 @@ export const CampaignComposer: React.FC<CampaignComposerProps> = ({ surface, onC
 
       {note !== null ? (
         <Text
-          style={[styles.note, { color: note.kind === 'ok' ? STATUS_COLORS.success : STATUS_COLORS.error }]}
+          style={[
+            styles.note,
+            { color: note.kind === 'ok' ? STATUS_COLORS.success : STATUS_COLORS.error },
+          ]}
         >
           {note.text}
         </Text>
@@ -223,7 +238,11 @@ const Field: React.FC<{
       accessibilityLabel={label}
       style={[
         styles.input,
-        { color: surface.textPrimary, borderColor: surface.border, backgroundColor: surface.background },
+        {
+          color: surface.textPrimary,
+          borderColor: surface.border,
+          backgroundColor: surface.background,
+        },
       ]}
     />
   </View>

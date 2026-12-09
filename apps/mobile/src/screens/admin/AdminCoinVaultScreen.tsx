@@ -22,7 +22,14 @@
  * and an admin screen is not a reason to add a second one.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import {
@@ -66,7 +73,9 @@ export const AdminCoinVaultScreen: React.FC = () => {
     try {
       const { data, error } = await supabase
         .from('coin_campaigns')
-        .select('id, name, funder_kind, coins_per_reward, ends_at, store_id, budget_paise, status, starts_at')
+        .select(
+          'id, name, funder_kind, coins_per_reward, ends_at, store_id, budget_paise, status, starts_at',
+        )
         .order('created_at', { ascending: false })
         .limit(50);
       if (error !== null) {
@@ -171,7 +180,10 @@ export const AdminCoinVaultScreen: React.FC = () => {
             accessibilityLabel={`${c.name}, ${c.status}, ${exhausted ? 'budget exhausted' : `${formatINR(c.remaining_paise)} remaining`}`}
             style={[
               styles.card,
-              { backgroundColor: surface.surface1, borderColor: isSelected ? BRAND_COLORS.goldInkDeep : surface.border },
+              {
+                backgroundColor: surface.surface1,
+                borderColor: isSelected ? BRAND_COLORS.goldInkDeep : surface.border,
+              },
             ]}
           >
             <View style={styles.cardTop}>
@@ -201,7 +213,12 @@ export const AdminCoinVaultScreen: React.FC = () => {
                   ]}
                 />
               </View>
-              <Text style={[styles.remaining, { color: exhausted ? STATUS_COLORS.error : surface.textPrimary }]}>
+              <Text
+                style={[
+                  styles.remaining,
+                  { color: exhausted ? STATUS_COLORS.error : surface.textPrimary },
+                ]}
+              >
                 {formatINR(c.remaining_paise)} left
               </Text>
             </View>
@@ -211,12 +228,23 @@ export const AdminCoinVaultScreen: React.FC = () => {
 
       <Text style={[styles.section, { color: surface.textPrimary }]}>Record funding</Text>
       <Text style={[styles.hint, { color: surface.textMuted }]}>
-        Committed is what was agreed. Collected is what has arrived — the engine only spends collected.
+        Committed is what was agreed. Collected is what has arrived — the engine only spends
+        collected.
       </Text>
 
       <Field label="Committed (₹)" value={committed} onChange={setCommitted} surface={surface} />
-      <Field label="Collected (₹) — blank = same" value={collected} onChange={setCollected} surface={surface} />
-      <Field label="Reference (invoice / UTR)" value={reference} onChange={setReference} surface={surface} />
+      <Field
+        label="Collected (₹) — blank = same"
+        value={collected}
+        onChange={setCollected}
+        surface={surface}
+      />
+      <Field
+        label="Reference (invoice / UTR)"
+        value={reference}
+        onChange={setReference}
+        surface={surface}
+      />
 
       <Pressable
         onPress={() => void submit()}
@@ -237,7 +265,12 @@ export const AdminCoinVaultScreen: React.FC = () => {
       </Pressable>
 
       {note !== null ? (
-        <Text style={[styles.note, { color: note.kind === 'ok' ? STATUS_COLORS.success : STATUS_COLORS.error }]}>
+        <Text
+          style={[
+            styles.note,
+            { color: note.kind === 'ok' ? STATUS_COLORS.success : STATUS_COLORS.error },
+          ]}
+        >
           {note.text}
         </Text>
       ) : null}
@@ -260,7 +293,14 @@ const Field: React.FC<{
       placeholder="0"
       placeholderTextColor={surface.textMuted}
       accessibilityLabel={label}
-      style={[styles.input, { color: surface.textPrimary, borderColor: surface.border, backgroundColor: surface.surface1 }]}
+      style={[
+        styles.input,
+        {
+          color: surface.textPrimary,
+          borderColor: surface.border,
+          backgroundColor: surface.surface1,
+        },
+      ]}
     />
   </View>
 );
@@ -276,16 +316,32 @@ const styles = StyleSheet.create({
   cardName: { flex: 1, fontSize: 14, fontWeight: '800' },
   cardRow: { marginTop: 4 },
   cardMeta: { fontSize: 11 },
-  badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: RADII.sm, backgroundColor: BRAND_COLORS.goldSoft },
+  badge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: RADII.sm,
+    backgroundColor: BRAND_COLORS.goldSoft,
+  },
   badgeSpent: { backgroundColor: 'rgba(200,30,30,0.14)' },
-  badgeText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.4, color: BRAND_COLORS.charcoalBlack },
+  badgeText: {
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.4,
+    color: BRAND_COLORS.charcoalBlack,
+  },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   progressTrack: { flex: 1, height: 5, borderRadius: 3, overflow: 'hidden' },
   progressFill: { height: 5, borderRadius: 3 },
   remaining: { fontSize: 11, fontWeight: '700' },
   field: { marginTop: SPACING.sm },
   fieldLabel: { fontSize: 11, fontWeight: '700', marginBottom: 4 },
-  input: { borderWidth: 1, borderRadius: RADII.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14 },
+  input: {
+    borderWidth: 1,
+    borderRadius: RADII.md,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+  },
   submit: {
     flexDirection: 'row',
     alignItems: 'center',

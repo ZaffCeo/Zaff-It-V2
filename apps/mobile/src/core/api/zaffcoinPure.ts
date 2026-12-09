@@ -49,10 +49,7 @@ export type RedemptionLimits = {
 };
 
 export type RedemptionReason =
-  | 'ok'
-  | 'redemption_disabled'
-  | 'below_minimum_cart'
-  | 'no_funded_coins';
+  'ok' | 'redemption_disabled' | 'below_minimum_cart' | 'no_funded_coins';
 
 export type RedemptionQuote = {
   coins: number;

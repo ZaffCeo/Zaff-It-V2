@@ -73,7 +73,6 @@ export async function fetchRedemptionQuote(
   return normaliseQuote(data);
 }
 
-
 /**
  * Admin: record money into a campaign.
  *
