@@ -201,3 +201,5 @@ if (!dbUnused.length)
   );
 
 console.log('\nRead-only. Nothing here deletes anything.');
+
+if (rpcMissing.length > 0) process.exit(1);

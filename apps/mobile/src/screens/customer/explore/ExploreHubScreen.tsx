@@ -486,12 +486,20 @@ export const ExploreHubScreen: React.FC = () => {
                 ]}
               >
                 <View style={[styles.storeMonogram, { backgroundColor: surface.surface2 }]}>
-                  <Text style={[styles.storeMonogramText, { color: BRAND_COLORS.goldenYellowPressed }]}>
-                    {store.name.replace(/[^\p{L}\p{M}\p{N}]+/gu, '').slice(0, 2).toUpperCase()}
+                  <Text
+                    style={[styles.storeMonogramText, { color: BRAND_COLORS.goldenYellowPressed }]}
+                  >
+                    {store.name
+                      .replace(/[^\p{L}\p{M}\p{N}]+/gu, '')
+                      .slice(0, 2)
+                      .toUpperCase()}
                   </Text>
                 </View>
                 <View style={styles.storeCopy}>
-                  <Text style={[styles.storeName, { color: surface.textPrimary }]} numberOfLines={1}>
+                  <Text
+                    style={[styles.storeName, { color: surface.textPrimary }]}
+                    numberOfLines={1}
+                  >
                     {store.name}
                   </Text>
                   <Text style={[styles.storeMeta, { color: surface.textMuted }]} numberOfLines={1}>
@@ -501,7 +509,11 @@ export const ExploreHubScreen: React.FC = () => {
                     <View
                       style={[
                         styles.statusDot,
-                        { backgroundColor: store.is_open ? SEMANTIC_RAMPS.success.base : surface.textMuted },
+                        {
+                          backgroundColor: store.is_open
+                            ? SEMANTIC_RAMPS.success.base
+                            : surface.textMuted,
+                        },
                       ]}
                     />
                     <Text style={[styles.storeStatus, { color: surface.textMuted }]}>
@@ -730,5 +742,3 @@ const ActionRow: React.FC<{
     )}
   </Pressable>
 );
-
-

@@ -84,13 +84,13 @@ hard-coded `8000` baseline, and A10's `UPDATE … SET 1=1`, which is a parse err
 |---|---|---|
 | C-1 rider payout/status write | Live SQL: rider `UPDATE delivery_tasks SET rider_payout_paise=…` affects 0 rows / raises | **Static added**; live SQL pending |
 | C-2 merchant order status write | Live SQL: merchant `UPDATE orders SET status='delivered'` → `42501`; service_role works | **Static added**; live SQL pending |
-| H-1 refund executor | Mock Razorpay: cancel twice → 1 refund call, 1 row, order `refunded` | **Missing** |
+| H-1 refund executor | Cancel captured order → claim + complete_refund → order `refunded`; seller debit written | **Covered** (`refund_execution.sql`) |
 | H-2 refund mode | Contract test asserting the DB writer's value is accepted | **Added** (`refund-function-contract.test.ts`) |
 | H-3 wallet on expiry | Live SQL: order with coins → sweeper → ledger credit + `used_count` restored | **Static added**; live SQL pending |
 | H-4 refund button | Static: screen does not send `request_refund`; component: tapping opens return modal | **Static added**; component missing |
 | H-5 OTP atomicity | Failure injection after OTP verification; retry must work or be delivered | **Missing** |
 | H-6 rate limit | N+1 requests → 429 and no order row | **Missing** |
-| H-7 seller reversal | Deliver → refund → build settlements → net ≤ 0 | **Missing** |
+| H-7 seller reversal | Deliver → refund → build settlements → net ≤ 0 | **Covered** (`refund_execution.sql`) |
 | H-8 language persistence | Live SQL update for `mwr` and `hi-Latn` | **Static added**; live SQL pending |
 | M-1 CI gates | Break a grant; CI must fail | **Missing** |
 | M-2 feature audit | Add a fake RPC; script must exit 1 | **Missing** |
