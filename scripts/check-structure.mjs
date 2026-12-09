@@ -276,7 +276,15 @@ const HEX_BUDGET = {
   'core/navigation/components/ZaffDisc.tsx': 5,
   'core/navigation/docks/StaffDock.tsx': 2,
   'features/catalogue/categoryTiles.ts': 3,
-  'features/home/components/HomeHeader.tsx': 8,
+  'features/home/components/HomeHeader.tsx': 1, // Zaff Fresh + Makrana cards moved out; see docs
+  /*
+   * 1 literal: `HERO_INK.base` — white type on a photograph. This is the one
+   * colour in the app that cannot be a token, because the background is an image
+   * and white is the only ink that survives an arbitrary photograph. It is named
+   * and commented at its declaration; the budget exists so a second one has to be
+   * argued for rather than added.
+   */
+  'screens/customer/explore/exploreHubStyles.ts': 1,
   'features/home/homeStyles.ts': 1, // pass 13: 69 dead style keys removed (10 -> 1 literal)
   'screens/admin/AdminApprovalsScreen.tsx': 24,
   'screens/admin/adminApprovalsStyles.ts': 4,
@@ -392,7 +400,7 @@ const I18N_BUDGET = {
   'components/StateViews.tsx': 1,
   'features/admin/components/RejectReasonDialog.tsx': 4,
   'features/catalogue/components/CategoryGrid.tsx': 1,
-  'features/home/components/HomeHeader.tsx': 10,
+  'features/home/components/HomeHeader.tsx': 7, // hero copy and fresh subtitle now come from the dictionary
   'screens/admin/AdminApprovalsScreen.tsx': 11,
   'screens/admin/AdminMerchantsScreen.tsx': 2,
   'screens/admin/AdminOpsBoardScreen.tsx': 20,

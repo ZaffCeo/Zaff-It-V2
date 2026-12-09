@@ -49,6 +49,7 @@ import { ProductDetailScreen } from '@/screens/customer/discovery/ProductDetailS
 import { OrderTrackingScreen } from '@/screens/customer/orders/OrderTrackingScreen';
 import { UniversalSearchScreen } from '@/screens/customer/discovery/UniversalSearchScreen';
 import { CategoryDeepDiveScreen } from '@/screens/customer/discovery/CategoryDeepDiveScreen';
+import { ExploreHubScreen } from '@/screens/customer/explore/ExploreHubScreen';
 import { ShopByCategoryScreen } from '@/screens/customer/discovery/ShopByCategoryScreen';
 import { StoreDetailScreen } from '@/screens/customer/discovery/StoreDetailScreen';
 import { NotificationCenterScreen } from '@/screens/customer/account/NotificationCenterScreen';
@@ -229,9 +230,16 @@ export const CustomerTabs: React.FC = () => {
           title: 'Home',
         }}
       />
+      {/*
+        Explore is the town, not the shelf (founder split, 2026-11-26):
+        products, categories and offers all live on Home, so a tab that listed
+        them again was a second Home. `CategoryDeepDiveScreen` still exists and
+        is still where a category tile lands — it just is not a destination of
+        its own any more. See `ExploreHubScreen`'s header for the reasoning.
+      */}
       <CustomerTab.Screen
         name="ExploreTab"
-        component={CategoryDeepDiveScreen}
+        component={ExploreHubScreen}
         options={{
           title: 'Explore',
         }}

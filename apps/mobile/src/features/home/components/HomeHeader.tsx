@@ -2,7 +2,6 @@ import React from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { LinearGradient } from 'expo-linear-gradient';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BRAND_COLORS, SPACING, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
@@ -50,6 +49,8 @@ type Props = {
     icon: keyof typeof Ionicons.glyphMap,
     items: CatalogueProduct[],
     badge?: string,
+    /** Optional subtitle and See-all, used by Zaff Fresh. See `ThemedRowProps`. */
+    extra?: { subtitle?: string; onSeeAll?: () => void; seeAllLabel?: string },
   ) => React.ReactElement;
   totals: { subtotalPaise: number };
   showWelcomeOffers: boolean;
@@ -59,6 +60,14 @@ type Props = {
   selectedCategory: string;
   selectedWelcomeCode: string | null;
   regularProducts: CatalogueProduct[];
+  /**
+   * The Zaff Fresh counter, already mixed and deduped by `buildFreshRail`.
+   *
+   * Passed in rather than computed here so the header stays a view: the rule for
+   * what counts as produce, which listing represents an item, and the fruit/
+   * vegetable alternation all live in `features/fresh/freshRail.ts` with tests.
+   */
+  freshRail: { items: CatalogueProduct[] };
   nearbyStores: StoreInfo[];
   promoIndex: number;
   formatPaise: (paise: number) => string;
@@ -123,6 +132,7 @@ function HeaderBrand() {
   selectedCategory,
   selectedWelcomeCode,
   regularProducts,
+  freshRail,
   nearbyStores,
   promoIndex,
   formatPaise,
@@ -340,63 +350,36 @@ function HeaderBrand() {
         ? renderThemedRow(t.homeUsualsTitle, 'repeat', regularProducts, t.homeUsualsBadge)
         : null}
 
-      {/* Zaff Fresh — hamara apna fruits godown (own supply) */}
-      <View style={styles.zaffFreshWrap}>
-        <LinearGradient
-          colors={['#0E7A38', '#16A34A', '#4ADE80']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.zaffFreshGradient}
-        >
-          <View style={styles.zaffFreshLeft}>
-            <View style={styles.zaffFreshBadge}>
-              <Ionicons name="leaf" size={10} color="#0E2A16" />
-              <Text style={styles.zaffFreshBadgeText}>ZAFF FRESH · OWN SUPPLY</Text>
-            </View>
-            <Text style={styles.zaffFreshTitle}>Our own fruits godown</Text>
-            <Text style={styles.zaffFreshSub} numberOfLines={2}>
-              {t.homeFreshGodownBody}
-            </Text>
-            <Pressable
-              onPress={() => {
-                setSelectedCategory('All');
-                setSearchQuery('Zaff Fresh');
-                setHomeToast(t.homeGodownCatalogueToast);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Shop Zaff Fresh fruits"
-              style={({ pressed }) => [styles.zaffFreshCta, { opacity: pressed ? 0.9 : 1 }]}
-            >
-              <Text style={styles.zaffFreshCtaText}>Shop fresh fruits</Text>
-              <Ionicons name="arrow-forward" size={14} color="#0E2A16" />
-            </Pressable>
-          </View>
-          <View style={styles.zaffFreshArt}>
-            <Text style={styles.zaffFreshArtText}>🍎🍌🍊</Text>
-          </View>
-        </LinearGradient>
-      </View>
+      {/*
+        ── Zaff Fresh ─────────────────────────────────────────────────────
+        One counter, not three.
 
-      {/* Zaff Fresh — godown direct row */}
-      {renderThemedRow(
-        t.homeZaffFreshTitle,
-        'leaf-outline',
-        products.filter((pr) => pr.store_name.toLowerCase().includes('zaff fresh')),
-        t.homeDirectSupplyBadge,
-      )}
+        This spot used to hold a green gradient card ("Our own fruits
+        godown"), a "godown direct" row filtering `store_name` for the string
+        "zaff fresh", and a second "fresh from the mandi" row that filtered the
+        same fruit/veg categories again. Three blocks, two of which showed the
+        same goods, and neither of which could answer "show me everything
+        fresh" — the first one's CTA actually typed "Zaff Fresh" into the search
+        box, which is not a catalogue page.
 
-      {/* Fresh from the mandi — fresh harvest row */}
-      {renderThemedRow(
-        t.homeMandiTitle,
-        'leaf-outline',
-        products
-          .filter((pr) => {
-            const c = pr.category_name.toLowerCase();
-            return c.includes('fruit') || c.includes('vegg');
+        Now: one rail, fruits and vegetables mixed, titled and subtitled exactly
+        as the founder asked, with a See-all that opens the full Fruits &
+        Vegetables listing pre-filtered. The mixing/dedup/alternation rules live
+        in `features/fresh/freshRail.ts` with tests; the photographs live in
+        `features/fresh/freshArt.ts`.
+
+        Prices are whatever the live catalogue says — nothing on this row is
+        typed by hand, and an item with no stock never reaches it.
+      */}
+      {freshRail.items.length > 0
+        ? renderThemedRow(t.homeZaffFreshTitle, 'leaf-outline', freshRail.items, undefined, {
+            subtitle: t.homeZaffFreshSubtitle,
+            // Opens the full Fruits & Vegetables catalogue, pre-filtered — the
+            // founder's "See all" asks for the complete listing, not the rail.
+            onSeeAll: () => navigation.navigate('CategoryDeepDive', { category: 'fruits' }),
+            seeAllLabel: t.homeSeeAll,
           })
-          .slice(0, 8),
-        t.homeDirectHarvestBadge,
-      )}
+        : null}
 
       {/* Stores near you — real stores */}
       <View style={styles.rowSection}>
@@ -502,31 +485,6 @@ function HeaderBrand() {
           .slice(0, 8),
         t.homeFastMovingBadge,
       )}
-
-      {/* Makrana Marble & Bulk Concierge (Stitch dark card) */}
-      <View style={styles.conciergeCard}>
-        <LinearGradient
-          colors={['#121316', '#242018']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.conciergeGradient}
-        >
-          <View style={styles.conciergeBadge}>
-            <Text style={styles.conciergeBadgeText}>◆ MAKRANA MARBLE & BULK CONCIERGE</Text>
-          </View>
-          <Text style={styles.conciergeTitle}>{t.homeConciergeTitle}</Text>
-          <Text style={styles.conciergeSub}>{t.homeBulkConciergeBody}</Text>
-          <Pressable
-            onPress={() => navigation.navigate('RequestIt')}
-            accessibilityRole="button"
-            accessibilityLabel={t.homeRequestProduct}
-            style={({ pressed }) => [styles.conciergeCta, { opacity: pressed ? 0.9 : 1 }]}
-          >
-            <Ionicons name="sparkles" size={15} color={BRAND_COLORS.charcoalBlack} />
-            <Text style={styles.conciergeCtaText}>{t.homeRequestProduct}</Text>
-          </Pressable>
-        </LinearGradient>
-      </View>
 
       {/* Golden Promo Carousel — offers stack (Stitch-faithful placement) */}
       <View style={styles.promoBanner}>
