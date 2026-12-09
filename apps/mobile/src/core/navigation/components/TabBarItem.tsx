@@ -37,7 +37,8 @@
  * bounding box's, and it can animate a count change.
  */
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, useAnimatedValue, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { getTranslation } from '@/i18n';

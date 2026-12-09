@@ -54,9 +54,9 @@ import {
   Pressable,
   StyleSheet,
   type ViewInstance,
-  useAnimatedValue,
   View,
 } from 'react-native';
+import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/LocalizedText';
 import { MOTION, RADII, pickProductArt } from '@zaff-it/shared/tokens';

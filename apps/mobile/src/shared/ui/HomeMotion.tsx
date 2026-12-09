@@ -4,7 +4,8 @@
  * the call-site micro-effect layer (W30).
  */
 import React, { useEffect } from 'react';
-import { Animated, Pressable, type ViewInstance, useAnimatedValue } from 'react-native';
+import { Animated, Pressable, type ViewInstance } from 'react-native';
+import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import type { StyleProp, ViewStyle } from 'react-native';
 
 /** Pop-in on mount — ADD button / stepper entrance delight. */

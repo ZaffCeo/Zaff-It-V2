@@ -6,9 +6,9 @@ import {
   StyleSheet,
   type StyleProp,
   type ViewStyle,
-  useAnimatedValue,
   View,
 } from 'react-native';
+import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {

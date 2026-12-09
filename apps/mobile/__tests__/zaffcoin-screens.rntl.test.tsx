@@ -16,6 +16,8 @@
  * that `tsc` cannot see, and that is exactly the failure mode a refactor
  * introduces.
  */
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { fireEvent, render } from '@testing-library/react-native';
 
 import { CoinHeroCard } from '@/screens/customer/account/CoinHeroCard';
@@ -144,5 +146,44 @@ describe('AdminCoinVaultScreen', () => {
      */
     expect(view.getByText(/Rewards are funded before they are issued/)).toBeOnTheScreen();
     expect(view.getByText('New campaign')).toBeOnTheScreen();
+  });
+});
+
+/*
+ * A guard, not a ZaffCoin test — it lives here because this is the file that
+ * mounts the navigation chrome.
+ *
+ * `useAnimatedValue` is exported by `react-native` as a **getter** since 0.88,
+ * and `react-native-web` does not implement it at all. Importing it from
+ * `react-native` therefore produces a bundle where the web build calls
+ * `undefined` during the first render of the tab bar or the splash screen —
+ * `TypeError: (0, d.useAnimatedValue) is not a function` — and because that
+ * happens inside `ErrorBoundary`, every route shows "Something went wrong" and
+ * the app looks completely dead while the bundle and the data are fine.
+ *
+ * The fix is `@/core/navigation/useAnimatedValue`, which reimplements the hook's
+ * nine lines against `Animated.Value` and works on both platforms. This test
+ * fails if anyone imports the RN export again, which is the only way this bug
+ * can come back.
+ */
+describe('useAnimatedValue', () => {
+  it('is not imported from react-native anywhere in the app', () => {
+    const offenders: string[] = [];
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(dir)) {
+        const full = join(dir, entry);
+        if (statSync(full).isDirectory()) {
+          walk(full);
+          continue;
+        }
+        if (!/\.tsx?$/.test(entry)) continue;
+        const src = readFileSync(full, 'utf8');
+        const rnImport = /import\s*\{[^}]*\buseAnimatedValue\b[^}]*\}\s*from\s*'react-native'/s;
+        if (rnImport.test(src)) offenders.push(full);
+      }
+    };
+    walk(join(process.cwd(), 'src'));
+
+    expect(offenders).toEqual([]);
   });
 });

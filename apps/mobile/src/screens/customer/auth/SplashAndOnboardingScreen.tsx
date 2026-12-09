@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { Animated, Image, Pressable, StyleSheet, useAnimatedValue, View } from 'react-native';
+import { Animated, Image, Pressable, StyleSheet, View } from 'react-native';
+import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';

@@ -55,10 +55,10 @@ import {
   Platform,
   StyleSheet,
   type ViewInstance,
-  useAnimatedValue,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { LinearGradient as SvgLinearGradient, Path, Stop as SvgStop } from 'react-native-svg';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';

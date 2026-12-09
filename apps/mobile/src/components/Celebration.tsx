@@ -5,7 +5,8 @@
  * static check with the same message, no particles.
  */
 import React, { useEffect } from 'react';
-import { Animated, Easing, StyleSheet, useAnimatedValue, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, TYPOGRAPHY } from '@zaff-it/shared/tokens';

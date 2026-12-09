@@ -18,9 +18,9 @@ import {
   type StyleProp,
   type TextProps,
   type ViewStyle,
-  useAnimatedValue,
   View,
 } from 'react-native';
+import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 

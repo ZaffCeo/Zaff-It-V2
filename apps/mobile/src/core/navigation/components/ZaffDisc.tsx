@@ -29,7 +29,8 @@
  * Reduce-motion is honoured: the springs snap and the halo holds a fixed value.
  */
 import React, { useCallback } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, useAnimatedValue, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/LocalizedText';
 import { MOTION } from '@zaff-it/shared/tokens';
