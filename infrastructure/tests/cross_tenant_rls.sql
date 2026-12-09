@@ -55,12 +55,29 @@ DECLARE
   v_cart   uuid;
   v_ticket uuid;
   v_n      int;
+  v_err    text;
+  v_status text;
 BEGIN
   IF v_store IS NULL OR v_zone IS NULL THEN
     RAISE EXCEPTION 'need at least one store + service zone to run this test';
   END IF;
 
   -- ── 0. Seed tenant A's data as the owner role (RLS bypassed for setup only) ──
+  /*
+   * A and B need real identity rows. `addresses.user_id`, `carts.user_id`,
+   * `orders.customer_id`, `support_tickets.user_id` and `wallet_ledger.user_id`
+   * all reference public.profiles, which references auth.users. The first draft
+   * inserted the addresses straight away and failed with
+   *     addresses_user_id_fkey: Key (user_id)=… is not present in table "profiles"
+   * on any database that did not already contain those two ids. The
+   * `on_auth_user_created` trigger creates the profile row, so inserting the
+   * auth users is enough. Both rows roll back with the transaction. */
+  INSERT INTO auth.users (id, email, phone, created_at, updated_at)
+  VALUES
+    (v_user_a, 'xtest-tenant-a@invalid.test', '9000000001', now(), now()),
+    (v_user_b, 'xtest-tenant-b@invalid.test', '9000000002', now(), now())
+  ON CONFLICT (id) DO NOTHING;
+
   INSERT INTO public.addresses (user_id, recipient_name, phone, line1, pincode, lat, lng)
   VALUES (v_user_a, 'Tenant A', '9000000001', 'A-ka ghar', '341505', 27.0, 74.7)
   RETURNING id INTO v_addr;
@@ -146,13 +163,43 @@ BEGIN
   IF v_n <> 0 THEN RAISE EXCEPTION 'LEAK: B sees A''s wallet (%)', v_n; END IF;
 
   -- 2b. B must not be able to WRITE into A's rows either.
-  UPDATE public.orders SET status = 'cancelled' WHERE idempotency_key = 'xtest-a-0001';
-  GET DIAGNOSTICS v_n = ROW_COUNT;
+  --
+  -- Two layers can refuse, and they fail differently: migration 088 revoked
+  -- UPDATE on orders from `authenticated`, so the statement RAISES 42501; RLS
+  -- on the other tables matches no row, so the statement affects 0 rows and
+  -- raises nothing. The first draft treated only the second form as a refusal
+  -- and aborted the whole transaction on `permission denied for table orders`.
+  -- The verdict is the stored value, read back afterwards.
+  v_err := '';
+  BEGIN
+    UPDATE public.orders SET status = 'cancelled' WHERE idempotency_key = 'xtest-a-0001';
+    GET DIAGNOSTICS v_n = ROW_COUNT;
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_n := 0;
+    v_err := SQLERRM;
+  END;
   IF v_n <> 0 THEN RAISE EXCEPTION 'LEAK: B updated A''s order (% rows)', v_n; END IF;
 
-  DELETE FROM public.orders WHERE idempotency_key = 'xtest-a-0001';
-  GET DIAGNOSTICS v_n = ROW_COUNT;
+  v_err := '';
+  BEGIN
+    DELETE FROM public.orders WHERE idempotency_key = 'xtest-a-0001';
+    GET DIAGNOSTICS v_n = ROW_COUNT;
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_n := 0;
+    v_err := SQLERRM;
+  END;
   IF v_n <> 0 THEN RAISE EXCEPTION 'LEAK: B deleted A''s order (% rows)', v_n; END IF;
+
+  -- Read as the owner: the row must still be there and still be its old status.
+  EXECUTE 'RESET ROLE';
+  SELECT status INTO v_status FROM public.orders WHERE idempotency_key = 'xtest-a-0001';
+  IF v_status IS DISTINCT FROM 'created' THEN
+    RAISE EXCEPTION 'LEAK: A''s order status is now % (expected the original "created")', v_status;
+  END IF;
+  PERFORM set_config('request.jwt.claims',
+                     json_build_object('sub', v_user_b::text, 'role', 'authenticated')::text,
+                     true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
 
   UPDATE public.addresses SET line1 = 'hacked' WHERE user_id = v_user_a;
   GET DIAGNOSTICS v_n = ROW_COUNT;
