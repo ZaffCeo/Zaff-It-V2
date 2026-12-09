@@ -96,11 +96,26 @@ const EVERYDAY: readonly EverydayTile[] = [
 
 /** The need-first category grid. Only the ones with a door behind them navigate. */
 const NEEDS = [
-  { key: 'repairs', icon: 'hammer-outline', labelKey: 'exploreCatRepairs', to: 'Services' as const },
+  {
+    key: 'repairs',
+    icon: 'hammer-outline',
+    labelKey: 'exploreCatRepairs',
+    to: 'Services' as const,
+  },
   { key: 'mobility', icon: 'car-outline', labelKey: 'exploreCatMobility', to: null },
   { key: 'health', icon: 'medkit-outline', labelKey: 'exploreCatHealth', to: 'Medicine' as const },
-  { key: 'shops', icon: 'storefront-outline', labelKey: 'exploreCatShops', to: 'ShopByCategory' as const },
-  { key: 'learning', icon: 'book-outline', labelKey: 'exploreCatLearning', to: 'Services' as const },
+  {
+    key: 'shops',
+    icon: 'storefront-outline',
+    labelKey: 'exploreCatShops',
+    to: 'ShopByCategory' as const,
+  },
+  {
+    key: 'learning',
+    icon: 'book-outline',
+    labelKey: 'exploreCatLearning',
+    to: 'Services' as const,
+  },
   { key: 'care', icon: 'cut-outline', labelKey: 'exploreCatPersonalCare', to: 'Services' as const },
   { key: 'home', icon: 'home-outline', labelKey: 'exploreCatHomeCare', to: 'Services' as const },
 ] as const;
@@ -170,10 +185,7 @@ export const ExploreHubScreen: React.FC = () => {
               style={[styles.locationPill, { borderColor: surface.border }]}
             >
               <Ionicons name="location-sharp" size={13} color={BRAND_COLORS.goldenYellowPressed} />
-              <Text
-                style={[styles.locationText, { color: surface.textPrimary }]}
-                numberOfLines={1}
-              >
+              <Text style={[styles.locationText, { color: surface.textPrimary }]} numberOfLines={1}>
                 {selectedAddressLabel}
               </Text>
               <Ionicons name="chevron-down" size={12} color={surface.textMuted} />
@@ -290,12 +302,20 @@ export const ExploreHubScreen: React.FC = () => {
                 ]}
               >
                 <View style={[styles.storeMonogram, { backgroundColor: surface.surface2 }]}>
-                  <Text style={[styles.storeMonogramText, { color: BRAND_COLORS.goldenYellowPressed }]}>
-                    {store.name.replace(/[^\p{L}\p{M}\p{N}]+/gu, '').slice(0, 2).toUpperCase()}
+                  <Text
+                    style={[styles.storeMonogramText, { color: BRAND_COLORS.goldenYellowPressed }]}
+                  >
+                    {store.name
+                      .replace(/[^\p{L}\p{M}\p{N}]+/gu, '')
+                      .slice(0, 2)
+                      .toUpperCase()}
                   </Text>
                 </View>
                 <View style={styles.storeCopy}>
-                  <Text style={[styles.storeName, { color: surface.textPrimary }]} numberOfLines={1}>
+                  <Text
+                    style={[styles.storeName, { color: surface.textPrimary }]}
+                    numberOfLines={1}
+                  >
                     {store.name}
                   </Text>
                   <Text style={[styles.storeMeta, { color: surface.textMuted }]} numberOfLines={1}>
@@ -305,7 +325,11 @@ export const ExploreHubScreen: React.FC = () => {
                     <View
                       style={[
                         styles.statusDot,
-                        { backgroundColor: store.is_open ? SEMANTIC_RAMPS.success.base : surface.textMuted },
+                        {
+                          backgroundColor: store.is_open
+                            ? SEMANTIC_RAMPS.success.base
+                            : surface.textMuted,
+                        },
                       ]}
                     />
                     <Text style={[styles.storeStatus, { color: surface.textMuted }]}>
@@ -526,5 +550,3 @@ const ActionRow: React.FC<{
     <Ionicons name="chevron-forward" size={15} color={surface.textMuted} />
   </Pressable>
 );
-
-

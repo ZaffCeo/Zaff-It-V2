@@ -93,12 +93,12 @@ fail.
 
 ---
 
-## Phase 2 — Make refunds executable and reversible (HIGH)
+## Phase 2 — Make refunds executable and reversible (HIGH) — **IMPLEMENTED IN TREE** (migration 093, PR #218)
 
 **Fixes:** H-1 (no executor for `refund_pending`), H-7 (no seller `refund_debit`)
 
 **Files**
-- `infrastructure/database/089_refund_execution_and_seller_reversal.sql` (new)
+- `infrastructure/database/093_refund_execution_and_seller_reversal.sql` (new)
 - `supabase/functions/razorpay-create-refund/index.ts` (accept `order_id` for cancellation refunds)
 - `supabase/functions/razorpay-webhook/index.ts` (write the seller debit in `refund.processed`)
 - `infrastructure/database/031_w_seller_settlement.sql` successor or `092` replacement of
@@ -198,17 +198,17 @@ first-load JS measured before and after.
 |---|---|---|---|---|---|
 | 1 | Rider payout/status write | Critical | 2 h | 1 | in tree |
 | 2 | Merchant order status write | Critical | 1 h | 1 | in tree |
-| 3 | Refund executor for `refund_pending` | High | 1 day | 2 | open |
-| 4 | Seller `refund_debit` reversal | High | 1 day | 2 | open |
+| 3 | Refund executor for `refund_pending` | High | 1 day | 2 | in tree (093) |
+| 4 | Seller `refund_debit` reversal | High | 1 day | 2 | in tree (093) |
 | 5 | Refund mode mismatch | High | 1 h | 1 | in tree |
 | 6 | Wallet coins lost on expiry | High | 2 h | 1 | in tree |
 | 7 | Broken “Request Refund” | High | 2 h | 1 | in tree |
 | 8 | OTP consumed before commit | High | 1 day | 3 | open |
 | 9 | No rate limit on money endpoints | High | 4 h | 3 | open |
 | 10 | Upload size unbounded | Medium | 2 h | 3 | open |
-| 11 | CI skips 5 gates | Medium | 1 h | 4 | open |
-| 12 | Feature audit cannot fail | Medium | 1 h | 4 | open |
-| 13 | RLS suites never run | Medium | 3 h | 4 | open |
+| 11 | CI skips 5 gates | Medium | 1 h | 4 | partial (grants + audit-features added; sql-tamper present) |
+| 12 | Feature audit cannot fail | Medium | 1 h | 4 | in tree |
+| 13 | RLS suites never run | Medium | 3 h | 4 | in tree (sql-tamper) |
 | 14 | Language constraint | High | 30 min | 1 | in tree |
 | 15 | 55 direct DB calls | Medium | 2 days | 5 | open |
 | 16 | Screen-size ratchet | Medium | 30 min | 5 | open |

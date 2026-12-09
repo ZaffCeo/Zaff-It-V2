@@ -84,7 +84,12 @@ export const styles = StyleSheet.create({
   section: { paddingHorizontal: SPACING.screenPadding, marginBottom: SPACING.xl },
   sectionLabel: { ...TYPOGRAPHY.labelMd, fontSize: 9.5, letterSpacing: 1.2, marginBottom: 3 },
   sectionHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionTitle: { ...TYPOGRAPHY.titleMd, fontFamily: FONT_FAMILIES.body, fontSize: 18, fontWeight: '800' },
+  sectionTitle: {
+    ...TYPOGRAPHY.titleMd,
+    fontFamily: FONT_FAMILIES.body,
+    fontSize: 18,
+    fontWeight: '800',
+  },
   sectionAction: { ...TYPOGRAPHY.labelMd, fontSize: 12, fontWeight: '800' },
   sectionSub: { ...TYPOGRAPHY.bodySm, marginTop: 2, lineHeight: 17 },
   sectionBody: { marginTop: SPACING.md, gap: SPACING.sm },
@@ -111,7 +116,13 @@ export const styles = StyleSheet.create({
     paddingVertical: 2,
     marginBottom: 2,
   },
-  heroBadgeText: { ...TYPOGRAPHY.captionMin, fontSize: 9, fontWeight: '800', color: HERO_INK.base, letterSpacing: 0.7 },
+  heroBadgeText: {
+    ...TYPOGRAPHY.captionMin,
+    fontSize: 9,
+    fontWeight: '800',
+    color: HERO_INK.base,
+    letterSpacing: 0.7,
+  },
   heroTitle: {
     ...TYPOGRAPHY.titleMd,
     fontFamily: FONT_FAMILIES.body,
@@ -119,7 +130,12 @@ export const styles = StyleSheet.create({
     fontWeight: '800',
     color: HERO_INK.base,
   },
-  heroFootRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACING.sm },
+  heroFootRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
+  },
   heroBody: { ...TYPOGRAPHY.bodySm, color: HERO_INK.soft, flex: 1 },
 
   /* 03 / 05 · Tiles */
@@ -143,7 +159,12 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: `${BRAND_COLORS.goldenYellow}1F`,
   },
-  tileLabel: { ...TYPOGRAPHY.labelLg, fontFamily: FONT_FAMILIES.body, fontSize: 14, fontWeight: '700' },
+  tileLabel: {
+    ...TYPOGRAPHY.labelLg,
+    fontFamily: FONT_FAMILIES.body,
+    fontSize: 14,
+    fontWeight: '700',
+  },
   tileNote: { ...TYPOGRAPHY.captionMin, fontSize: 10 },
 
   /* 04 · Stores */
@@ -165,7 +186,12 @@ export const styles = StyleSheet.create({
   },
   storeMonogramText: { ...TYPOGRAPHY.labelLg, fontSize: 15, fontWeight: '900' },
   storeCopy: { flex: 1, gap: 1 },
-  storeName: { ...TYPOGRAPHY.labelLg, fontFamily: FONT_FAMILIES.body, fontSize: 14, fontWeight: '700' },
+  storeName: {
+    ...TYPOGRAPHY.labelLg,
+    fontFamily: FONT_FAMILIES.body,
+    fontSize: 14,
+    fontWeight: '700',
+  },
   storeMeta: { ...TYPOGRAPHY.bodySm, fontSize: 11.5 },
   storeTags: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
@@ -184,9 +210,20 @@ export const styles = StyleSheet.create({
     padding: SPACING.md,
     minHeight: 66,
   },
-  listIcon: { width: 36, height: 36, borderRadius: RADII.md, alignItems: 'center', justifyContent: 'center' },
+  listIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: RADII.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   listCopy: { flex: 1, gap: 1 },
-  listTitle: { ...TYPOGRAPHY.labelLg, fontFamily: FONT_FAMILIES.body, fontSize: 14, fontWeight: '700' },
+  listTitle: {
+    ...TYPOGRAPHY.labelLg,
+    fontFamily: FONT_FAMILIES.body,
+    fontSize: 14,
+    fontWeight: '700',
+  },
   listBody: { ...TYPOGRAPHY.bodySm, fontSize: 11.5, lineHeight: 16 },
   listCta: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   listCtaText: { ...TYPOGRAPHY.labelMd, fontSize: 11, fontWeight: '800' },

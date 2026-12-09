@@ -34,7 +34,11 @@ const VOCABULARY: readonly (FreshMatch & { words: readonly string[] })[] = [
   { labelKey: 'freshMango', kind: 'fruit', words: ['mango', 'mangoes', 'mangos', 'aam', 'आम'] },
   { labelKey: 'freshBanana', kind: 'fruit', words: ['banana', 'bananas', 'kela', 'केला'] },
   { labelKey: 'freshApple', kind: 'fruit', words: ['apple', 'apples', 'seb', 'सेब'] },
-  { labelKey: 'freshPomegranate', kind: 'fruit', words: ['pomegranate', 'pomegranates', 'anar', 'anaar', 'अनार'] },
+  {
+    labelKey: 'freshPomegranate',
+    kind: 'fruit',
+    words: ['pomegranate', 'pomegranates', 'anar', 'anaar', 'अनार'],
+  },
   {
     labelKey: 'freshOrange',
     kind: 'fruit',
@@ -43,10 +47,22 @@ const VOCABULARY: readonly (FreshMatch & { words: readonly string[] })[] = [
   { labelKey: 'freshGrapes', kind: 'fruit', words: ['grape', 'grapes', 'angoor', 'angur', 'अंगूर'] },
   { labelKey: 'freshPapaya', kind: 'fruit', words: ['papaya', 'papayas', 'papita', 'पपीता'] },
   { labelKey: 'freshGuava', kind: 'fruit', words: ['guava', 'guavas', 'amrood', 'amrud', 'अमरूद'] },
-  { labelKey: 'freshPineapple', kind: 'fruit', words: ['pineapple', 'pineapples', 'ananas', 'अनानास'] },
+  {
+    labelKey: 'freshPineapple',
+    kind: 'fruit',
+    words: ['pineapple', 'pineapples', 'ananas', 'अनानास'],
+  },
   { labelKey: 'freshTomato', kind: 'vegetable', words: ['tomato', 'tomatoes', 'tamatar', 'टमाटर'] },
-  { labelKey: 'freshOnion', kind: 'vegetable', words: ['onion', 'onions', 'pyaz', 'pyaaz', 'kanda', 'प्याज़', 'प्याज'] },
-  { labelKey: 'freshPotato', kind: 'vegetable', words: ['potato', 'potatoes', 'aalu', 'aloo', 'आलू'] },
+  {
+    labelKey: 'freshOnion',
+    kind: 'vegetable',
+    words: ['onion', 'onions', 'pyaz', 'pyaaz', 'kanda', 'प्याज़', 'प्याज'],
+  },
+  {
+    labelKey: 'freshPotato',
+    kind: 'vegetable',
+    words: ['potato', 'potatoes', 'aalu', 'aloo', 'आलू'],
+  },
   {
     labelKey: 'freshCauliflower',
     kind: 'vegetable',
