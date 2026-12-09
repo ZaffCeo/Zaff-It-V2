@@ -124,6 +124,62 @@ jobs:
           npm install --no-save --no-audit --no-fund puppeteer-core@23
           CHROME_PATH=/usr/bin/google-chrome npm run smoke:web
 
+  # The five SQL suites in infrastructure/tests prove things no static check can:
+  # RLS policies, column guards, role checks and the rider RPCs only fail when
+  # real Postgres impersonates a real user. They ran by hand on a disposable
+  # cluster for months and were never executed here, so a policy regression could
+  # merge green. This job builds that same cluster from the migrations and runs
+  # every suite. Red build if any suite fails.
+  #
+  # No `services: postgres` and no Supabase: run.sh downloads PostgreSQL 16 into
+  # /tmp (no root, no Docker), starts a socket-only cluster, then loads
+  # bootstrap.sql — the shim for what Supabase provides (auth.users, auth.uid(),
+  # the three roles, pg_cron). All 105 migrations now apply to an empty database.
+  # run.sh still reports any migration that fails and carries on, so one broken
+  # file cannot hide the suites; the job's log shows which files failed, and
+  # AUDIT_REPORT.md Appendix A records how the last 8 were fixed.
+  sql-tamper:
+    name: SQL tamper suites (disposable PostgreSQL 16)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      # `pipefail` matters: without it the pipeline exits with tee's status and a
+      # red suite would read as green — the same shape of bug as the old
+      # `|| echo` on the web smoke step.
+      - name: Build the database and run every SQL suite
+        run: |
+          set -o pipefail
+          bash infrastructure/tests/disposable/run.sh all 2>&1 | tee /tmp/sql-tamper.log
+
+      # run.sh already exits non-zero on a failed suite. This second gate catches
+      # the other failure mode: the harness stops finding suites (a rename, a glob
+      # that matches nothing) and reports "suites failed: 0" over zero files.
+      - name: Every suite file in infrastructure/tests ran and passed
+        run: |
+          set -o pipefail
+          passes=$(grep -c '^PASS  ' /tmp/sql-tamper.log || true)
+          files=$(ls infrastructure/tests/*.sql | wc -l)
+          echo "suites passed: $passes of $files files"
+          grep -E '^migrations: ' /tmp/sql-tamper.log || true
+          if [ "$passes" -ne "$files" ]; then
+            echo "::error::only $passes of $files SQL suites passed"
+            exit 1
+          fi
+
+      - name: Upload the run and migration logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sql-tamper-logs
+          path: |
+            /tmp/sql-tamper.log
+            /tmp/zaff-migration-logs/
+          if-no-files-found: ignore
+
   function-lint:
     name: Edge function syntax (deno check)
     runs-on: ubuntu-latest
