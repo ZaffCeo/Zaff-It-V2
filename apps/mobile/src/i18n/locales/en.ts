@@ -582,6 +582,8 @@ export const en: TranslationDictionary = {
   rtRefreshRadar: 'Refresh Radar',
   rtAcceptOffer: 'Accept Offer',
   rtConfirmPickup: 'Confirm Store Pickup',
+  /** Rider map box, when the order has no usable coordinates. */
+  rtMapUnavailable: 'Location not available for this order',
   rtSosA11y: 'Rider emergency SOS',
   rtToggleDutyA11y: 'Toggle rider online or offline',
   rtSosRecorded: 'SOS recorded',

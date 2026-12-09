@@ -583,6 +583,8 @@ export const hiLatn: TranslationDictionary = {
   rtRefreshRadar: 'Radar refresh karo',
   rtAcceptOffer: 'Order accept karo',
   rtConfirmPickup: 'Dukaan se pickup pakka karo',
+  /** Rider map box, when the order has no usable coordinates. */
+  rtMapUnavailable: 'Is order ki location nahi hai',
   rtSosA11y: 'Rider emergency SOS',
   rtToggleDutyA11y: 'Rider online ya offline karo',
   rtSosRecorded: 'SOS darj ho gaya',

@@ -495,6 +495,8 @@ export interface TranslationDictionary {
   rtRefreshRadar: string;
   rtAcceptOffer: string;
   rtConfirmPickup: string;
+  /** Shown in the rider map box when the order carries no usable coordinates. */
+  rtMapUnavailable: string;
   rtSosA11y: string;
   rtToggleDutyA11y: string;
   rtSosRecorded: string;

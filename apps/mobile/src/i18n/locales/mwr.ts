@@ -566,6 +566,8 @@ export const mwr: TranslationDictionary = {
   rtRefreshRadar: 'रडार रिफ्रेश करो',
   rtAcceptOffer: 'ऑर्डर मान लो',
   rtConfirmPickup: 'दुकान सूं पिकअप पक्को करो',
+  /** Rider map box, when the order has no usable coordinates. */
+  rtMapUnavailable: 'Is order ki location koni hai',
   rtSosA11y: 'राइडर इमरजेंसी SOS',
   rtToggleDutyA11y: 'राइडर ऑनलाइन या ऑफ़लाइन करो',
   rtSosRecorded: 'SOS दर्ज होग्यो',
