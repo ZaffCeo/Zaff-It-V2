@@ -256,6 +256,8 @@ export interface TranslationDictionary {
   zaffidEmblemA11y: string;
   shareAppA11y: string;
   shareAppLabel: string;
+  /** The maker line under the share button: who built Zaff-It, not which build. */
+  brandFooterMaker: string;
   zaffidCopyLabel: string;
   zaffidCopyShort: string;
   zaffidCopied: string;

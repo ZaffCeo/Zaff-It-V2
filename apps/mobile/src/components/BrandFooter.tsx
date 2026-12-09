@@ -82,7 +82,20 @@ export const BrandFooter: React.FC<BrandFooterProps> = ({
         </Pressable>
       ) : null}
 
+      {/*
+        Two lines, not one.
+
+        The old single line read "Makrana Pilot · ZaffmIND Technology" — the
+        build label and the company name welded together, so neither read as a
+        thing. The build label is a fact about *this install*; ZaffmIND is who
+        built it. Separated, the maker line is a signature and the pilot line is
+        a footnote, which is the hierarchy the footer was already implying with
+        its type scale.
+      */}
       <Text style={[styles.maker, { color: dark ? BRAND_COLORS.slateMuted : SURFACE_CREAM.textMuted }]}>
+        {t.brandFooterMaker}
+      </Text>
+      <Text style={[styles.pilot, { color: dark ? BRAND_COLORS.slateMuted : SURFACE_CREAM.textMuted }]}>
         {buildLabel}
       </Text>
     </View>
@@ -109,6 +122,12 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '700',
     color: BRAND_COLORS.goldInkDeep,
+  },
+  pilot: {
+    fontSize: 10,
+    letterSpacing: 0.2,
+    textAlign: 'center',
+    opacity: 0.75,
   },
   maker: {
     fontSize: 11,

@@ -75,7 +75,7 @@ export type LegalCopy = Record<LegalCopyKey, string>;
 const en: LegalCopy = {
   legalLastUpdated: 'Aakhri update 26 November 2026',
   legalContactFootnote:
-    'Questions about this document? Ask in Zaffy AI Help or email care@zafftechnology.in — you will get a human reply.',
+    'Zaff-It is operated by ZaffmIND Technology. Questions about this document? Ask in Zaffy AI Help or email care@zafftechnology.in — you will get a human reply.',
 
   legalPrivacyPromise: 'Your data stays yours — it is never sold, rented or profiled.',
   legalPriv1Head: 'What we collect',
@@ -137,7 +137,7 @@ const en: LegalCopy = {
 const hi: LegalCopy = {
   legalLastUpdated: 'अंतिम अद्यतन 26 नवंबर 2026',
   legalContactFootnote:
-    'इस दस्तावेज़ पर सवाल है? Zaffy AI Help में पूछें या care@zafftechnology.in पर लिखें — जवाब एक इंसान देगा।',
+    'Zaff-It को ZaffmIND Technology चलाती है। इस दस्तावेज़ पर सवाल है? Zaffy AI Help में पूछें या care@zafftechnology.in पर लिखें — जवाब एक इंसान देगा।',
 
   legalPrivacyPromise: 'आपका डेटा आपका ही रहता है — कभी बेचा, किराए पर नहीं दिया, प्रोफ़ाइल नहीं बनाया जाता।',
   legalPriv1Head: 'हम क्या इकट्ठा करते हैं',
@@ -199,7 +199,7 @@ const hi: LegalCopy = {
 const hiLatn: LegalCopy = {
   legalLastUpdated: 'Last updated 26 November 2026',
   legalContactFootnote:
-    'Is document pe sawaal hai? Zaffy AI Help me poochho ya care@zafftechnology.in par likho — jawab ek insaan dega.',
+    'Zaff-It ko ZaffmIND Technology chalati hai. Is document pe sawaal hai? Zaffy AI Help me poochho ya care@zafftechnology.in par likho — jawab ek insaan dega.',
 
   legalPrivacyPromise: 'Aapka data aapka hi rehta hai — kabhi becha ya kiraye pe nahi diya jaata.',
   legalPriv1Head: 'Hum kya collect karte hain',
@@ -261,7 +261,7 @@ const hiLatn: LegalCopy = {
 const mwr: LegalCopy = {
   legalLastUpdated: 'अंतिम अद्यतन 26 नवंबर 2026',
   legalContactFootnote:
-    'इण दस्तावेज पे सवाल है? Zaffy AI Help में पूछो या care@zafftechnology.in पर लिखो — जवाब एक माणस देसी।',
+    'Zaff-It नै ZaffmIND Technology चलावै। इण दस्तावेज पे सवाल है? Zaffy AI Help में पूछो या care@zafftechnology.in पर लिखो — जवाब एक माणस देसी।',
 
   legalPrivacyPromise: 'थारो डेटा थारो ही रहवै — कदै बेच्यो, किराये पे नीं दियो, प्रोफाइल नीं बणावै।',
   legalPriv1Head: 'हम कांई जमा कराँ',

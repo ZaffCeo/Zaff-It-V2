@@ -203,6 +203,7 @@ export const hi: TranslationDictionary = {
   zaffidEmblemA11y: 'ZaffID चिह्न: सोने की पहचान मुहर में धँसा इन्फ़िनिटी-Z',
   shareAppA11y: 'Zaff-It किसी मित्र को साझा करें',
   shareAppLabel: 'Zaff-It साझा करें',
+  brandFooterMaker: 'ZaffmIND Technology द्वारा निर्मित',
   zaffidCopyLabel: 'ZaffID कॉपी करें',
   zaffidCopyShort: 'कॉपी',
   zaffidCopied: 'कॉपी हो गया',

@@ -206,6 +206,7 @@ export const en: TranslationDictionary = {
   zaffidEmblemA11y: 'ZaffID emblem: an infinity-Z struck into a gold identity seal',
   shareAppA11y: 'Share Zaff-It with a friend',
   shareAppLabel: 'Share Zaff-It',
+  brandFooterMaker: 'Built by ZaffmIND Technology',
   zaffidCopyLabel: 'Copy ZaffID',
   zaffidCopyShort: 'Copy',
   zaffidCopied: 'Copied',

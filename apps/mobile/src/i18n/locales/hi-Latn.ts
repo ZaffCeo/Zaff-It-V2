@@ -207,6 +207,7 @@ export const hiLatn: TranslationDictionary = {
   zaffidEmblemA11y: 'ZaffID nishaan: sone ki pehchaan mohar me dhansa infinity-Z',
   shareAppA11y: 'Zaff-It kisi dost ko share karein',
   shareAppLabel: 'Zaff-It share karein',
+  brandFooterMaker: 'ZaffmIND Technology dwara banaya gaya',
   zaffidCopyLabel: 'ZaffID copy karein',
   zaffidCopyShort: 'Copy karo',
   zaffidCopied: 'Copy ho gaya',

@@ -203,6 +203,7 @@ export const mwr: TranslationDictionary = {
   zaffidEmblemA11y: 'ZaffID निशान: सोना री पछाण मोहर माँय धंस्यो इन्फ़िनिटी-Z',
   shareAppA11y: 'Zaff-It किसी मित्र नै साझा करो',
   shareAppLabel: 'Zaff-It साझा करो',
+  brandFooterMaker: 'ZaffmIND Technology ro banayo',
   zaffidCopyLabel: 'ZaffID कॉपी करो',
   zaffidCopyShort: 'कॉपी',
   zaffidCopied: 'कॉपी हो ग्यो',
