@@ -172,11 +172,19 @@ module.exports = [
       '.lintstagedrc.cjs',
       'prettier.config.cjs',
       'apps/mobile/metro.config.js',
+      /*
+       * Jest's config and setup are CJS and run inside Jest's own global scope
+       * (`jest`, `describe`, `expect` are injected, not imported). Linting them
+       * with the app's `no-undef` and `no-require-imports` rules reports every
+       * legitimate line, so they belong with the other harness files.
+       */
+      'apps/mobile/jest.config.cjs',
+      'apps/mobile/jest.setup.cjs',
       'scripts/**/*.mjs',
       'apps/mobile/tests/typing-harness/**/*.mjs',
       'apps/mobile/tests/typing-harness/stubs/**/*.js',
     ],
-    languageOptions: { globals: { console: 'readonly', process: 'readonly', require: 'readonly', module: 'writable', __dirname: 'readonly', fetch: 'readonly', setTimeout: 'readonly', URL: 'readonly' } },
+    languageOptions: { globals: { console: 'readonly', process: 'readonly', require: 'readonly', module: 'writable', __dirname: 'readonly', fetch: 'readonly', setTimeout: 'readonly', URL: 'readonly', jest: 'readonly', describe: 'readonly', it: 'readonly', expect: 'readonly', beforeEach: 'readonly', afterEach: 'readonly', beforeAll: 'readonly', afterAll: 'readonly' } },
     rules: {
       '@typescript-eslint/no-unused-vars': 'off',
       'no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
