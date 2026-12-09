@@ -17,7 +17,14 @@ import {
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  BRAND_COLORS,
+  RADII,
+  SPACING,
+  STATUS_COLORS,
+  SURFACE_CREAM,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 import { useNavigation } from '@react-navigation/native';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 
@@ -367,7 +374,12 @@ const styles = StyleSheet.create({
   inputMulti: { minHeight: 68, textAlignVertical: 'top' },
   qHint: { fontSize: 10.5, fontStyle: 'italic', lineHeight: 15, marginTop: 6 },
   qErr: {
-    color: BRAND_COLORS.goldenYellow === BRAND_COLORS.goldenYellow ? '#DC2626' : '#DC2626',
+    /*
+     * Both branches used to be '#DC2626', which is what a copy-paste looks like
+     * from the outside: a ternary nobody finished. It is an error message, so it
+     * is the danger colour, stated once.
+     */
+    color: STATUS_COLORS.error,
     fontSize: 12,
     fontWeight: '700',
     marginTop: 6,

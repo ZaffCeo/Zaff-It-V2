@@ -23,12 +23,27 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const passthrough = process.argv.slice(2);
 const dryRun = passthrough.includes('--dry-run');
 
+/**
+ * Run one command, and say so before it starts.
+ *
+ * `shell: process.platform === 'win32'` used to be here, because `npx` is a
+ * `.cmd` shim on Windows and Node cannot exec one without a shell. The cost of
+ * that shortcut is that every argument is re-parsed by `cmd.exe`, and this
+ * script forwards `process.argv` to wrangler — a path with a space, or a `&`,
+ * would change the command rather than the argument.
+ *
+ * The shim is named directly instead. `npx.cmd` is executable without a shell,
+ * so nothing re-parses anything, and Windows still gets its shim.
+ */
+function exe(command) {
+  return process.platform === 'win32' && command === 'npx' ? 'npx.cmd' : command;
+}
+
 function step(label, command, args) {
   process.stdout.write(`\n▶ ${label}\n`);
-  const result = spawnSync(command, args, {
+  const result = spawnSync(exe(command), args, {
     cwd: root,
     stdio: 'inherit',
-    shell: process.platform === 'win32',
   });
   if (result.error) {
     process.stderr.write(`\n✖ could not start "${command}": ${result.error.message}\n`);
