@@ -81,12 +81,7 @@ const ROLE_MARKERS = {
     'Verifications queue',
     'Rejected via Admin Vault app',
   ],
-  customer: [
-    'HomeTab',
-    'ZaffCoins',
-    'CustomerHomeScreen',
-    'ShopByCategoryScreen',
-  ],
+  customer: ['HomeTab', 'ZaffCoins', 'CustomerHomeScreen', 'ShopByCategoryScreen'],
 };
 
 /**
@@ -226,8 +221,14 @@ console.log('');
 console.log(`${pad('variant', 10)}${pad('size', 8)}${pad('present', 34)}verdict`);
 console.log('-'.repeat(70));
 for (const r of rows) {
-  const verdict = r.foreign.length ? `LEAK: ${r.foreign.join(', ')}` : r.missingOwn ? 'WRONG ROOT' : 'ok';
-  console.log(`${pad(r.variant, 10)}${pad(`${r.sizeMb} MB`, 8)}${pad(r.present.join(', ') || '—', 34)}${verdict}`);
+  const verdict = r.foreign.length
+    ? `LEAK: ${r.foreign.join(', ')}`
+    : r.missingOwn
+      ? 'WRONG ROOT'
+      : 'ok';
+  console.log(
+    `${pad(r.variant, 10)}${pad(`${r.sizeMb} MB`, 8)}${pad(r.present.join(', ') || '—', 34)}${verdict}`,
+  );
 }
 console.log('');
 

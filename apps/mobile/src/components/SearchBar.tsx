@@ -6,14 +6,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 
-import {
-  View,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  ActivityIndicator,
-  Keyboard,
-} from 'react-native';
+import { View, Pressable, ScrollView, StyleSheet, ActivityIndicator, Keyboard } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
@@ -22,7 +15,18 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { BRAND_COLORS, SURFACE_CREAM, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
 
-import { Search, Mic, ScanText, X, Clock3, ArrowUpLeft, ShoppingBag, Store, Wrench, Sparkles } from 'lucide-react-native';
+import {
+  Search,
+  Mic,
+  ScanText,
+  X,
+  Clock3,
+  ArrowUpLeft,
+  ShoppingBag,
+  Store,
+  Wrench,
+  Sparkles,
+} from 'lucide-react-native';
 
 const YELLOW = BRAND_COLORS.goldenYellow;
 const BLACK = '#121416';
@@ -117,16 +121,12 @@ function expandQuery(query: string) {
 
 // Popular searches — always visible on focus so fresh users (empty history)
 // still get instant suggestions (founder fix, Wave 23).
-const POPULAR_SEARCHES = [
-  'Aloo',
-  'Pyaaz',
-  'Tamatar',
-  'Doodh',
-  'Atta',
-  'Chawal',
-];
+const POPULAR_SEARCHES = ['Aloo', 'Pyaaz', 'Tamatar', 'Doodh', 'Atta', 'Chawal'];
 
-const FILTERS: { labelKey: 'filterAll' | 'filterProducts' | 'filterShops' | 'filterServices'; value: Filter }[] = [
+const FILTERS: {
+  labelKey: 'filterAll' | 'filterProducts' | 'filterShops' | 'filterServices';
+  value: Filter;
+}[] = [
   { labelKey: 'filterAll', value: 'all' },
   { labelKey: 'filterProducts', value: 'product' },
   { labelKey: 'filterShops', value: 'shop' },
@@ -204,8 +204,7 @@ export default function SearchBar({
       })
       .sort((a, b) => {
         // Available products first, then nearby results.
-        const availability =
-          Number(b.isAvailable !== false) - Number(a.isAvailable !== false);
+        const availability = Number(b.isAvailable !== false) - Number(a.isAvailable !== false);
 
         if (availability !== 0) return availability;
 
@@ -218,10 +217,7 @@ export default function SearchBar({
     const clean = normalize(value);
     if (!clean) return;
 
-    const updated = [clean, ...recent.filter((item) => item !== clean)].slice(
-      0,
-      MAX_HISTORY,
-    );
+    const updated = [clean, ...recent.filter((item) => item !== clean)].slice(0, MAX_HISTORY);
 
     setRecent(updated);
 
@@ -369,9 +365,7 @@ export default function SearchBar({
         <View style={styles.suggestionsBox}>
           {query.trim().length > 0 ? (
             <>
-              <Text style={styles.sectionTitle}>
-                {loading ? 'Searching...' : 'Suggestions'}
-              </Text>
+              <Text style={styles.sectionTitle}>{loading ? 'Searching...' : 'Suggestions'}</Text>
 
               {suggestions.map((item) => (
                 <Pressable
@@ -387,11 +381,8 @@ export default function SearchBar({
                     <Text style={styles.suggestionTitle}>{item.title}</Text>
 
                     <Text style={styles.suggestionSubtitle}>
-                      {item.subtitle ||
-                        item.type.charAt(0).toUpperCase() + item.type.slice(1)}
-                      {item.distanceKm != null
-                        ? ` · ${item.distanceKm.toFixed(1)} km`
-                        : ''}
+                      {item.subtitle || item.type.charAt(0).toUpperCase() + item.type.slice(1)}
+                      {item.distanceKm != null ? ` · ${item.distanceKm.toFixed(1)} km` : ''}
                     </Text>
                   </View>
 
@@ -404,9 +395,7 @@ export default function SearchBar({
               ))}
 
               {suggestions.length === 0 && !loading && (
-                <Text style={styles.emptyText}>
-                  No matching results. Try another spelling.
-                </Text>
+                <Text style={styles.emptyText}>No matching results. Try another spelling.</Text>
               )}
 
               <Pressable style={styles.viewAll} onPress={() => submitSearch()}>
@@ -446,12 +435,7 @@ export default function SearchBar({
               )}
 
               {/* Wave-23: popular searches — fresh users see suggestions too */}
-              <Text
-                style={[
-                  styles.sectionTitle,
-                  recent.length > 0 && { marginTop: 7 },
-                ]}
-              >
+              <Text style={[styles.sectionTitle, recent.length > 0 && { marginTop: 7 }]}>
                 Popular searches
               </Text>
               {POPULAR_SEARCHES.map((item) => (

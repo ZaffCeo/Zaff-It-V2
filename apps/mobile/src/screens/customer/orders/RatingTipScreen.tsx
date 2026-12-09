@@ -1,27 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import {
-  BRAND_COLORS,
-  RADII,
-  SPACING,
-  SURFACE_CREAM,
-  TYPOGRAPHY,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { formatPaise } from '@zaff-it/shared/money';
+import { styles } from './RatingTipScreenStyles';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RatingTip'>;
 
@@ -163,7 +152,9 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
   }, [fetchInfo]);
 
   const toggleTag = (key: string) => {
-    setTags((prev) => (prev.includes(key) ? prev.filter((t) => t !== key) : prev.length >= 5 ? prev : [...prev, key]));
+    setTags((prev) =>
+      prev.includes(key) ? prev.filter((t) => t !== key) : prev.length >= 5 ? prev : [...prev, key],
+    );
   };
 
   const pickTip = (paise: number) => {
@@ -202,7 +193,10 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
         return;
       }
       const res = (data ?? {}) as { coins_awarded?: number; tip_recorded_paise?: number };
-      setDone({ coins: Number(res.coins_awarded ?? 0), tipPaise: Number(res.tip_recorded_paise ?? 0) });
+      setDone({
+        coins: Number(res.coins_awarded ?? 0),
+        tipPaise: Number(res.tip_recorded_paise ?? 0),
+      });
     } catch {
       setError('Network issue. Please try again.');
     } finally {
@@ -213,15 +207,26 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
   const goHome = () => navigation.navigate('CustomerTabs', { screen: 'HomeTab' } as never);
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: surface.background }]} edges={['top', 'left', 'right']}>
+    <SafeAreaView
+      style={[styles.safe, { backgroundColor: surface.background }]}
+      edges={['top', 'left', 'right']}
+    >
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
-        <Pressable onPress={() => navigation.goBack()} style={styles.backBtn} accessibilityLabel="Back">
+        <Pressable
+          onPress={() => navigation.goBack()}
+          style={styles.backBtn}
+          accessibilityLabel="Back"
+        >
           <Ionicons name="arrow-back" size={20} color={surface.textPrimary} />
         </Pressable>
         <View style={styles.headerCenter}>
-          <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.rtDeliveryExperience}</Text>
+          <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
+            {t.rtDeliveryExperience}
+          </Text>
           {info !== null ? (
-            <Text style={[styles.headerSub, { color: surface.textMuted }]}>#{info.orderNumber}</Text>
+            <Text style={[styles.headerSub, { color: surface.textMuted }]}>
+              #{info.orderNumber}
+            </Text>
           ) : null}
         </View>
       </View>
@@ -234,7 +239,10 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
         <View style={styles.centerWrap}>
           <Ionicons name="alert-circle" size={40} color="#FF6B6B" />
           <Text style={[styles.errorText, { color: surface.textSecondary }]}>{error}</Text>
-          <Pressable onPress={() => void fetchInfo()} style={[styles.retryBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
+          <Pressable
+            onPress={() => void fetchInfo()}
+            style={[styles.retryBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}
+          >
             <Text style={styles.submitText}>{t.rtTryAgain}</Text>
           </Pressable>
         </View>
@@ -250,7 +258,10 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
               ? `${formatPaise(done.tipPaise)} tip is added to the rider weekly settlement — 100% to the rider, no platform fee.`
               : 'Your feedback improves the rider rating.'}
           </Text>
-          <Pressable onPress={goHome} style={[styles.submitBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
+          <Pressable
+            onPress={goHome}
+            style={[styles.submitBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}
+          >
             <Text style={styles.submitText}>{t.rtGoHome}</Text>
             <Ionicons name="arrow-forward" size={16} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
@@ -259,24 +270,39 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
         <View style={styles.centerWrap}>
           <Ionicons name="checkmark-circle" size={44} color={BRAND_COLORS.electricGreen} />
           <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>{t.rtAlreadyRated}</Text>
-          <Text style={[styles.doneSub, { color: surface.textSecondary }]}>{t.rtAlreadyRatedBody}</Text>
-          <Pressable onPress={goHome} style={[styles.submitBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
+          <Text style={[styles.doneSub, { color: surface.textSecondary }]}>
+            {t.rtAlreadyRatedBody}
+          </Text>
+          <Pressable
+            onPress={goHome}
+            style={[styles.submitBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}
+          >
             <Text style={styles.submitText}>{t.rtGoHome}</Text>
           </Pressable>
         </View>
       ) : info !== null ? (
         <ScrollView contentContainerStyle={styles.scroll}>
           {/* Delivered banner + rider */}
-          <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: surface.surface1, borderColor: surface.border },
+            ]}
+          >
             <View style={styles.deliveredRow}>
               <View style={styles.deliveredIcon}>
                 <Ionicons name="checkmark" size={18} color={BRAND_COLORS.electricGreen} />
               </View>
               <View style={styles.flex1}>
                 <Text style={[styles.deliveredLabel, { color: BRAND_COLORS.electricGreen }]}>
-                  DELIVERED{info.deliveredAt !== null ? ` · ${new Date(info.deliveredAt).toLocaleString()}` : ''}
+                  DELIVERED
+                  {info.deliveredAt !== null
+                    ? ` · ${new Date(info.deliveredAt).toLocaleString()}`
+                    : ''}
                 </Text>
-                <Text style={[styles.deliveredTitle, { color: surface.textPrimary }]}>{t.rtOrderDelivered}</Text>
+                <Text style={[styles.deliveredTitle, { color: surface.textPrimary }]}>
+                  {t.rtOrderDelivered}
+                </Text>
               </View>
             </View>
             <View style={[styles.riderRow, { backgroundColor: surface.surface2 }]}>
@@ -286,7 +312,9 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
                 </Text>
               </View>
               <View style={styles.flex1}>
-                <Text style={[styles.riderName, { color: surface.textPrimary }]}>{info.riderName ?? 'Zaff Rider'}</Text>
+                <Text style={[styles.riderName, { color: surface.textPrimary }]}>
+                  {info.riderName ?? 'Zaff Rider'}
+                </Text>
                 <Text style={[styles.riderMeta, { color: surface.textMuted }]}>
                   {info.riderDeliveries !== null
                     ? `${info.riderDeliveries}+ swift deliveries · Makrana zone`
@@ -303,13 +331,22 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
           </View>
 
           {/* STEP 1 — stars + tags */}
-          <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: surface.surface1, borderColor: surface.border },
+            ]}
+          >
             <Text style={[styles.stepLabel, { color: surface.textMuted }]}>STEP 1 OF 2</Text>
             <Text style={[styles.stepTitle, { color: surface.textPrimary }]}>{t.rtRateHero}</Text>
             <View style={styles.starsRow}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <Pressable key={n} onPress={() => setStars(n)} accessibilityLabel={`${n} star`}>
-                  <Ionicons name={n <= stars ? 'star' : 'star-outline'} size={36} color={BRAND_COLORS.goldenYellow} />
+                  <Ionicons
+                    name={n <= stars ? 'star' : 'star-outline'}
+                    size={36}
+                    color={BRAND_COLORS.goldenYellow}
+                  />
                 </Pressable>
               ))}
             </View>
@@ -318,7 +355,9 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
                 <Text style={styles.quickLabelText}>{QUICK_LABEL[stars]}</Text>
               </View>
             ) : null}
-            <Text style={[styles.sectionQ, { color: surface.textSecondary }]}>{t.rtWhatMadeItAwesome}</Text>
+            <Text style={[styles.sectionQ, { color: surface.textSecondary }]}>
+              {t.rtWhatMadeItAwesome}
+            </Text>
             <View style={styles.tagWrap}>
               {TAGS.map((tag) => {
                 const active = tags.includes(tag.key);
@@ -332,7 +371,12 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
                     ]}
                     accessibilityRole="button"
                   >
-                    <Text style={[styles.tagText, { color: active ? BRAND_COLORS.pureWhite : surface.textSecondary }]}>
+                    <Text
+                      style={[
+                        styles.tagText,
+                        { color: active ? BRAND_COLORS.pureWhite : surface.textSecondary },
+                      ]}
+                    >
                       {tag.label} {active ? '✓' : ''}
                     </Text>
                   </Pressable>
@@ -344,18 +388,32 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
               onChangeText={setComment}
               placeholder={t.rtAnythingToAdd}
               placeholderTextColor={surface.textMuted}
-              style={[styles.commentInput, { backgroundColor: surface.surface2, color: surface.textPrimary, borderColor: surface.border }]}
+              style={[
+                styles.commentInput,
+                {
+                  backgroundColor: surface.surface2,
+                  color: surface.textPrimary,
+                  borderColor: surface.border,
+                },
+              ]}
               multiline
               maxLength={300}
             />
           </View>
 
           {/* STEP 2 — tip */}
-          <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: surface.surface1, borderColor: surface.border },
+            ]}
+          >
             <View style={styles.tipHeadRow}>
               <View style={styles.flex1}>
                 <Text style={[styles.stepLabel, { color: surface.textMuted }]}>STEP 2 OF 2</Text>
-                <Text style={[styles.stepTitle, { color: surface.textPrimary }]}>{t.rtSayThanksTip}</Text>
+                <Text style={[styles.stepTitle, { color: surface.textPrimary }]}>
+                  {t.rtSayThanksTip}
+                </Text>
               </View>
               <View style={styles.toRiderBadge}>
                 <Text style={styles.toRiderText}>100% to Rider</Text>
@@ -380,16 +438,37 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
                     ]}
                     accessibilityRole="button"
                   >
-                    {preset.popular ? <View style={styles.popularBadge}><Text style={styles.popularText}>POPULAR</Text></View> : null}
-                    <Text style={[styles.tipAmount, { color: active ? BRAND_COLORS.charcoalBlack : surface.textPrimary }]}>
+                    {preset.popular ? (
+                      <View style={styles.popularBadge}>
+                        <Text style={styles.popularText}>POPULAR</Text>
+                      </View>
+                    ) : null}
+                    <Text
+                      style={[
+                        styles.tipAmount,
+                        { color: active ? BRAND_COLORS.charcoalBlack : surface.textPrimary },
+                      ]}
+                    >
                       {preset.label}
                     </Text>
-                    <Text style={[styles.tipSub, { color: active ? 'rgba(18,20,22,0.7)' : surface.textMuted }]}>{preset.sub}</Text>
+                    <Text
+                      style={[
+                        styles.tipSub,
+                        { color: active ? 'rgba(18,20,22,0.7)' : surface.textMuted },
+                      ]}
+                    >
+                      {preset.sub}
+                    </Text>
                   </Pressable>
                 );
               })}
             </View>
-            <View style={[styles.customTipRow, { backgroundColor: surface.surface2, borderColor: surface.border }]}>
+            <View
+              style={[
+                styles.customTipRow,
+                { backgroundColor: surface.surface2, borderColor: surface.border },
+              ]}
+            >
               <Ionicons name="pencil" size={14} color={surface.textMuted} />
               <TextInput
                 value={customTip}
@@ -405,37 +484,53 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
             <View style={styles.settleNoteRow}>
               <Ionicons name="bulb-outline" size={13} color={surface.textMuted} />
               <Text style={[styles.settleNote, { color: surface.textMuted }]}>
-                The tip is settled with the rider payout; on cash-on-delivery orders the rider collects it.
+                The tip is settled with the rider payout; on cash-on-delivery orders the rider
+                collects it.
               </Text>
             </View>
           </View>
 
           {/* Store thumbs */}
-          <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: surface.surface1, borderColor: surface.border },
+            ]}
+          >
             <Ionicons name="storefront-outline" size={18} color={surface.textPrimary} />
             <View style={styles.flex1}>
-              <Text style={[styles.storeName, { color: surface.textPrimary }]}>{info.storeName ?? 'Store'}</Text>
-              <Text style={[styles.storeQ, { color: surface.textMuted }]}>{t.rtStoreExperience}</Text>
+              <Text style={[styles.storeName, { color: surface.textPrimary }]}>
+                {info.storeName ?? 'Store'}
+              </Text>
+              <Text style={[styles.storeQ, { color: surface.textMuted }]}>
+                {t.rtStoreExperience}
+              </Text>
             </View>
             <Pressable
               onPress={() => setThumbsUp(true)}
               style={[styles.thumbBtn, thumbsUp === true && styles.thumbActive]}
               accessibilityLabel={t.rtStoreLiked}
             >
-              <Ionicons name="thumbs-up" size={18} color={thumbsUp === true ? BRAND_COLORS.electricGreen : surface.textMuted} />
+              <Ionicons
+                name="thumbs-up"
+                size={18}
+                color={thumbsUp === true ? BRAND_COLORS.electricGreen : surface.textMuted}
+              />
             </Pressable>
             <Pressable
               onPress={() => setThumbsUp(false)}
               style={[styles.thumbBtn, thumbsUp === false && styles.thumbActive]}
               accessibilityLabel={t.rtStoreDisliked}
             >
-              <Ionicons name="thumbs-down" size={18} color={thumbsUp === false ? BRAND_COLORS.coralRed : surface.textMuted} />
+              <Ionicons
+                name="thumbs-down"
+                size={18}
+                color={thumbsUp === false ? BRAND_COLORS.coralRed : surface.textMuted}
+              />
             </Pressable>
           </View>
 
-          {error !== null ? (
-            <Text style={styles.submitError}>{error}</Text>
-          ) : null}
+          {error !== null ? <Text style={styles.submitError}>{error}</Text> : null}
 
           {/* Submit */}
           <Pressable
@@ -443,7 +538,10 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
             disabled={submitting || stars === 0}
             style={({ pressed }) => [
               styles.submitBtn,
-              { backgroundColor: BRAND_COLORS.goldenYellow, opacity: pressed || submitting || stars === 0 ? 0.6 : 1 },
+              {
+                backgroundColor: BRAND_COLORS.goldenYellow,
+                opacity: pressed || submitting || stars === 0 ? 0.6 : 1,
+              },
             ]}
             accessibilityRole="button"
             accessibilityLabel={t.rtSubmit}
@@ -453,158 +551,21 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
             ) : (
               <>
                 <Text style={styles.submitText}>
-                  {tipPaise > 0 ? `Submit Review & Send ${formatPaise(tipPaise)} Tip` : 'Submit Review'}
+                  {tipPaise > 0
+                    ? `Submit Review & Send ${formatPaise(tipPaise)} Tip`
+                    : 'Submit Review'}
                 </Text>
                 <Ionicons name="arrow-forward" size={16} color={BRAND_COLORS.charcoalBlack} />
               </>
             )}
           </Pressable>
           <Pressable onPress={goHome} style={styles.skipBtn} accessibilityLabel="Skip">
-            <Text style={[styles.skipText, { color: surface.textMuted }]}>Maybe Later / Skip to Home</Text>
+            <Text style={[styles.skipText, { color: surface.textMuted }]}>
+              Maybe Later / Skip to Home
+            </Text>
           </Pressable>
         </ScrollView>
       ) : null}
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: SPACING.screenPadding,
-    paddingVertical: SPACING.md,
-    borderBottomWidth: 1,
-    gap: SPACING.sm,
-  },
-  backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headerCenter: { flex: 1 },
-  headerTitle: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '800' },
-  headerSub: { fontSize: TYPOGRAPHY.bodySm.fontSize, marginTop: 1 },
-  scroll: { padding: SPACING.screenPadding, paddingBottom: SPACING.xxl, gap: SPACING.md },
-  card: { borderRadius: RADII.md, borderWidth: 1, padding: SPACING.cardPadding },
-  deliveredRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-  deliveredIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: BRAND_COLORS.electricGreenSurface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  deliveredLabel: { fontSize: 10, fontWeight: '900', letterSpacing: 0.5 },
-  deliveredTitle: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900', marginTop: 1 },
-  riderRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, borderRadius: RADII.sm, padding: SPACING.sm, marginTop: SPACING.sm },
-  riderAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  riderAvatarText: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
-  riderName: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '800' },
-  riderMeta: { fontSize: 11, marginTop: 1 },
-  riderAvgBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: BRAND_COLORS.goldenYellowGlow,
-    borderRadius: RADII.sm,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  riderAvgText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
-  stepLabel: { fontSize: 10, fontWeight: '900', letterSpacing: 1 },
-  stepTitle: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900', marginTop: 2 },
-  starsRow: { flexDirection: 'row', gap: 10, marginTop: SPACING.md, justifyContent: 'center' },
-  quickLabelWrap: { alignSelf: 'center', backgroundColor: BRAND_COLORS.goldenYellowGlow, borderRadius: RADII.lg, paddingHorizontal: 12, paddingVertical: 6, marginTop: SPACING.sm },
-  quickLabelText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
-  sectionQ: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700', marginTop: SPACING.md },
-  tagWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: SPACING.sm },
-  tagChip: { borderRadius: RADII.lg, paddingHorizontal: 12, paddingVertical: 7 },
-  tagText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700' },
-  commentInput: {
-    borderRadius: RADII.sm,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginTop: SPACING.md,
-    minHeight: 44,
-    fontSize: TYPOGRAPHY.bodyMd.fontSize,
-  },
-  tipHeadRow: { flexDirection: 'row', alignItems: 'flex-start' },
-  toRiderBadge: { backgroundColor: BRAND_COLORS.electricGreenSurface, borderRadius: RADII.sm, paddingHorizontal: 9, paddingVertical: 5 },
-  toRiderText: { fontSize: 10, fontWeight: '900', color: BRAND_COLORS.electricGreen },
-  tipNote: { fontSize: TYPOGRAPHY.bodySm.fontSize, marginTop: 6 },
-  tipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: SPACING.md },
-  tipCard: {
-    width: '47.5%',
-    borderRadius: RADII.md,
-    borderWidth: 1.5,
-    padding: SPACING.sm,
-    minHeight: 66,
-    justifyContent: 'center',
-  },
-  popularBadge: { position: 'absolute', top: -8, right: 8, backgroundColor: BRAND_COLORS.charcoalBlack, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-  popularText: { fontSize: 8, fontWeight: '900', color: BRAND_COLORS.goldSoftStrong, letterSpacing: 0.5 },
-  tipAmount: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900' },
-  tipSub: { fontSize: TYPOGRAPHY.bodySm.fontSize, marginTop: 1 },
-  customTipRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderRadius: RADII.sm,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginTop: SPACING.md,
-  },
-  customTipInput: { flex: 1, fontSize: TYPOGRAPHY.bodyMd.fontSize, padding: 0 },
-  customTipUnit: { fontSize: TYPOGRAPHY.bodySm.fontSize },
-  settleNoteRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACING.sm },
-  settleNote: { fontSize: 11, flex: 1, lineHeight: 15 },
-  storeName: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '800' },
-  storeQ: { fontSize: 11, marginTop: 1 },
-  thumbBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: RADII.sm,
-    borderWidth: 1,
-    borderColor: 'rgba(128,128,128,0.3)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: 6,
-  },
-  thumbActive: { backgroundColor: BRAND_COLORS.goldenYellowGlow, borderColor: BRAND_COLORS.goldenYellow },
-  flex1: { flex: 1 },
-  submitBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    borderRadius: RADII.md,
-    paddingVertical: 15,
-  },
-  submitText: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
-  skipBtn: { alignItems: 'center', paddingVertical: 10 },
-  skipText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '600' },
-  submitError: { fontSize: TYPOGRAPHY.bodySm.fontSize, color: BRAND_COLORS.coralRed, fontWeight: '700', textAlign: 'center' },
-  centerWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.xl, gap: SPACING.sm },
-  errorText: { fontSize: TYPOGRAPHY.bodyMd.fontSize, textAlign: 'center' },
-  retryBtn: { borderRadius: RADII.sm, paddingHorizontal: SPACING.xl, paddingVertical: 12, marginTop: SPACING.sm },
-  doneCoinBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    borderRadius: RADII.md,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  doneCoinText: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
-  doneTitle: { fontSize: TYPOGRAPHY.headlineLg.fontSize, fontWeight: '900' },
-  doneSub: { fontSize: TYPOGRAPHY.bodyMd.fontSize, textAlign: 'center', lineHeight: 20, paddingHorizontal: SPACING.md },
-});

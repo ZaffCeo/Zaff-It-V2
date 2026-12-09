@@ -84,7 +84,9 @@ export function useShieldAdmin(): {
         supabase.from('shield_control_center').select('*').maybeSingle(),
         supabase
           .from('shield_reviews')
-          .select('id, order_id, subject_type, subject_id, review_type, priority, summary, status, created_at')
+          .select(
+            'id, order_id, subject_type, subject_id, review_type, priority, summary, status, created_at',
+          )
           .in('status', ['open', 'in_review'])
           .order('priority', { ascending: false })
           .order('created_at', { ascending: true })

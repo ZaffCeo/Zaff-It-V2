@@ -70,9 +70,7 @@ export const buildInvoiceHtml = (o: InvoiceOrder, customer: BillCustomer) => {
     .join('');
   // Tax (GST) row only when tax_paise > 0 — otherwise the honest Phase-2 note.
   const taxNote =
-    o.tax_paise > 0
-      ? `<tr><td>Tax (GST)</td><td class="c">${rs(o.tax_paise)}</td></tr>`
-      : '';
+    o.tax_paise > 0 ? `<tr><td>Tax (GST)</td><td class="c">${rs(o.tax_paise)}</td></tr>` : '';
   return `<!doctype html><html><head><meta charset="utf-8" />
 <style>
 body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; color: #121416; margin: 24px; }
@@ -142,7 +140,9 @@ export const buildInvoiceText = (o: InvoiceOrder, customer: BillCustomer) => {
     '— Items —',
   ];
   for (const it of o.items) {
-    lines.push(`${it.product_name_snapshot} (${it.unit_label_snapshot}) × ${it.qty} = ${rs(it.line_total_paise)}`);
+    lines.push(
+      `${it.product_name_snapshot} (${it.unit_label_snapshot}) × ${it.qty} = ${rs(it.line_total_paise)}`,
+    );
   }
   lines.push('');
   lines.push(`Subtotal: ${rs(o.subtotal_paise)}`);

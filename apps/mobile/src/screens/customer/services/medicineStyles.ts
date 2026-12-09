@@ -8,7 +8,14 @@
  * See docs/CODE_STRUCTURE.md.
  */
 import { StyleSheet } from 'react-native';
-import { BRAND_COLORS, RADII, SPACING, STATUS_COLORS, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  BRAND_COLORS,
+  RADII,
+  SPACING,
+  STATUS_COLORS,
+  SURFACE_CREAM,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: SURFACE_CREAM.background },
@@ -62,7 +69,12 @@ export const styles = StyleSheet.create({
   addressRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   addressLabel: { ...TYPOGRAPHY.bodyMd, fontWeight: '600' },
   addressHint: { ...TYPOGRAPHY.labelMd },
-  lineBlock: { gap: SPACING.xs, paddingBottom: SPACING.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(0,0,0,0.08)' },
+  lineBlock: {
+    gap: SPACING.xs,
+    paddingBottom: SPACING.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(0,0,0,0.08)',
+  },
   lineRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   input: {
     borderWidth: 1,

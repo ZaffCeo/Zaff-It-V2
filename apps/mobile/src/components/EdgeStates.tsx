@@ -1,12 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import {
-  Animated,
-  Easing,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, useAnimatedValue, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { getTranslation } from '@/i18n';
@@ -43,7 +37,7 @@ function MascotHalo({ size = 132 }: { size?: number }) {
   // W30 founder: Zaffy idle "breathing" — the ONE permitted looping
   // animation on edge-state screens (max-1-loop rule). Reduced-motion
   // users get the static crisp mascot instead.
-  const breathe = useRef(new Animated.Value(1)).current;
+  const breathe = useAnimatedValue(1);
   useEffect(() => {
     if (reduced) return;
     const loop = Animated.loop(
@@ -107,10 +101,7 @@ function GoldCta({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [
-        styles.cta,
-        { opacity: pressed ? 0.9 : 1 },
-      ]}
+      style={({ pressed }) => [styles.cta, { opacity: pressed ? 0.9 : 1 }]}
     >
       {icon ? <Ionicons name={icon} size={17} color={BRAND_COLORS.charcoalBlack} /> : null}
       <Text style={styles.ctaText}>{label}</Text>
@@ -213,7 +204,6 @@ export const NoInternetState: React.FC<
   );
 };
 
-
 /** Delivery zone unserviceable — honest "coming soon" promise already backed
  * by the zone serviceability system (no fake notify-me API). */
 export const UnserviceableState: React.FC<
@@ -247,11 +237,10 @@ export const EmptyCartPremium: React.FC<
   return (
     <View style={[styles.wrap, style]}>
       <MascotHalo size={120} />
-      <Text style={[styles.title, { color: surface.textPrimary }]}>
-        Your cart is empty
-      </Text>
+      <Text style={[styles.title, { color: surface.textPrimary }]}>Your cart is empty</Text>
       <Text style={[styles.subtitle, { color: surface.textSecondary }]}>
-        From milk to marble — everything from Makrana stores in 25–30 minutes. Ask Zaffy for anything.
+        From milk to marble — everything from Makrana stores in 25–30 minutes. Ask Zaffy for
+        anything.
       </Text>
       <GoldCta label="Browse stores" onPress={onBrowse} icon="storefront-outline" />
       {onExplore ? (
@@ -286,7 +275,8 @@ export const NoResultsState: React.FC<
         "{query}" returned no results
       </Text>
       <Text style={[styles.subtitle, { color: surface.textSecondary }]}>
-        Check the spelling, or try one of these popular items — Zaffy also understands close matches.
+        Check the spelling, or try one of these popular items — Zaffy also understands close
+        matches.
       </Text>
       <View style={styles.promptWrap}>
         {prompts.slice(0, 6).map((p) => (
@@ -300,9 +290,7 @@ export const NoResultsState: React.FC<
               { backgroundColor: surface.surface1, borderColor: surface.border },
             ]}
           >
-            <Text style={[styles.promptChipText, { color: surface.textPrimary }]}>
-              {p.label}
-            </Text>
+            <Text style={[styles.promptChipText, { color: surface.textPrimary }]}>{p.label}</Text>
           </Pressable>
         ))}
       </View>
@@ -331,9 +319,7 @@ export const PremiumEmptyState: React.FC<
       </View>
       <Text style={[styles.title, { color: surface.textPrimary }]}>{title}</Text>
       <Text style={[styles.subtitle, { color: surface.textSecondary }]}>{subtitle}</Text>
-      {ctaLabel && onCtaPress ? (
-        <GoldCta label={ctaLabel} onPress={onCtaPress} />
-      ) : null}
+      {ctaLabel && onCtaPress ? <GoldCta label={ctaLabel} onPress={onCtaPress} /> : null}
     </View>
   );
 };
@@ -393,12 +379,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minWidth: 200,
     shadowColor: '#000',
-    shadowOpacity: 0.10,
+    shadowOpacity: 0.1,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
     elevation: 3,
   },
-  ctaText: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
+  ctaText: {
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+    fontWeight: '800',
+    color: BRAND_COLORS.charcoalBlack,
+  },
   softChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -411,10 +401,30 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: BRAND_COLORS.goldBorder,
   },
-  softChipText: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '700', color: BRAND_COLORS.charcoalBlack },
-  linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: SPACING.sm, paddingVertical: 8 },
-  linkText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700', color: BRAND_COLORS.goldenYellow },
-  promptWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: SPACING.xs, marginBottom: SPACING.sm },
+  softChipText: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    fontWeight: '700',
+    color: BRAND_COLORS.charcoalBlack,
+  },
+  linkBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: SPACING.sm,
+    paddingVertical: 8,
+  },
+  linkText: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    fontWeight: '700',
+    color: BRAND_COLORS.goldenYellow,
+  },
+  promptWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: SPACING.xs,
+    marginBottom: SPACING.sm,
+  },
   promptChip: {
     paddingHorizontal: SPACING.md,
     paddingVertical: 8,

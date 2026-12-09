@@ -238,6 +238,12 @@ export const IDENTITY_ENTRIES: IdentityEntry[] = [
       'who developed you',
       'which company made',
       'kis company ne',
+      /*
+       * Lowercase on purpose: this list matches what a *user types*, and nobody
+       * types the brand's capitalisation into a chat box. The answer text three
+       * lines below spells it "ZaffmIND Technologies" — that is the copy, this
+       * is the matcher.
+       */
       'zaffmind',
       'zaff group',
       'जाफमाइंड',

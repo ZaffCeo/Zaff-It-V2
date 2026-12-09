@@ -32,12 +32,8 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import {
-  BRAND_COLORS,
-  RADII,
-  SPACING,
-  SURFACE_CREAM,
-} from '@zaff-it/shared/tokens';
+import { Image } from 'expo-image';
+import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
 /* ────────────────────────────────────────────────────────────────────────────
    Editorial: category strip
@@ -72,7 +68,7 @@ export const CategoryBreak: React.FC<CategoryBreakProps> = ({
   onOpen,
   onSeeAll,
 }) => {
-    if (categories.length === 0) return null;
+  if (categories.length === 0) return null;
 
   return (
     <View style={styles.break}>
@@ -161,7 +157,7 @@ export const AdBannerBreak: React.FC<AdBannerBreakProps> = ({
   slot,
   onPress,
 }) => {
-    return (
+  return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
@@ -185,10 +181,7 @@ export const AdBannerBreak: React.FC<AdBannerBreakProps> = ({
         >
           {headline}
         </Text>
-        <Text
-          numberOfLines={1}
-          style={[styles.adBannerMeta, { color: SURFACE_CREAM.textMuted }]}
-        >
+        <Text numberOfLines={1} style={[styles.adBannerMeta, { color: SURFACE_CREAM.textMuted }]}>
           {storeName} · Slot {slot}
         </Text>
       </View>
@@ -223,12 +216,8 @@ export interface SponsoredBreakProps {
  *    Fresh produce at mandi rates, delivered in 20 min" is a useful suggestion
  *    that happens to be paid. The merchant writes the line; we do not invent it.
  */
-export const SponsoredBreak: React.FC<SponsoredBreakProps> = ({
-  storeName,
-  pitch,
-  onPress,
-}) => {
-    return (
+export const SponsoredBreak: React.FC<SponsoredBreakProps> = ({ storeName, pitch, onPress }) => {
+  return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
@@ -301,9 +290,23 @@ export const AskZaffyBreak: React.FC<AskZaffyBreakProps> = ({
     style={({ pressed }) => [styles.askCard, { opacity: pressed ? 0.85 : 1 }]}
   >
     <View style={styles.askGlow} />
-    <View style={styles.askIcon}>
-      <Ionicons name="sparkles" size={20} color={BRAND_COLORS.charcoalBlack} />
-    </View>
+    {/*
+      Zaffy's own face, not a generic sparkle.
+
+      A sparkles glyph is what every app uses to mean "AI"; the mascot is what
+      makes this *our* assistant. The art is the founder's (ask-zaffy assets) and
+      was already sitting in the repo behind a component that nothing rendered —
+      see the note in `components/AskZaffyBanner.tsx`'s removal in this commit.
+      `expo-image` rather than RN `Image` for the same reason the product cards
+      use it: it caches to disk and does not flash on a list scroll.
+    */}
+    <Image
+      source={require('../../../../assets/ask-zaffy/ask-zaffy-mark.png')}
+      style={styles.askMascot}
+      contentFit="contain"
+      cachePolicy="memory-disk"
+      accessibilityIgnoresInvertColors
+    />
     <View style={styles.askBody}>
       <Text style={styles.askTitle}>{title}</Text>
       <Text style={styles.askSubtitle}>{subtitle}</Text>
@@ -494,6 +497,15 @@ const styles = StyleSheet.create({
   sponsoredPitch: { fontSize: 12, lineHeight: 16 },
 
   /* ask zaffy */
+  /*
+   * The mascot sits where the sparkle icon used to: same slot, same 40dp box, so
+   * the card's rhythm and the 68dp height are unchanged. `contain` because the
+   * art is a face with transparent margins — `cover` would crop the ears.
+   */
+  askMascot: {
+    width: 40,
+    height: 40,
+  },
   askCard: {
     flexDirection: 'row',
     alignItems: 'center',

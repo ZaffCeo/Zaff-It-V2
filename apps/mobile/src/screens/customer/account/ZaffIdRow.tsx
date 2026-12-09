@@ -49,7 +49,11 @@ export const ZaffIdRow: React.FC<ZaffIdRowProps> = ({ zaffPublicId, zaffStatus, 
   /* Pill: deactivated wins over "active", because it is the state that needs
    * acting on. An ID that exists but is switched off is not "Soon". */
   const pill = deactivated
-    ? { label: t.zaffidStatusDeactivated, fg: STATUS_COLORS.errorBright, bg: STATUS_COLORS.errorBgDark }
+    ? {
+        label: t.zaffidStatusDeactivated,
+        fg: STATUS_COLORS.errorBright,
+        bg: STATUS_COLORS.errorBgDark,
+      }
     : issued
       ? {
           label: t.zaffidStatusActive,
@@ -72,7 +76,11 @@ export const ZaffIdRow: React.FC<ZaffIdRowProps> = ({ zaffPublicId, zaffStatus, 
       accessibilityHint="Opens what ZaffID is and when it arrives"
       style={({ pressed }) => [
         styles.zaffIdRow,
-        { backgroundColor: surface.surface2, borderColor: surface.border, opacity: pressed ? 0.9 : 1 },
+        {
+          backgroundColor: surface.surface2,
+          borderColor: surface.border,
+          opacity: pressed ? 0.9 : 1,
+        },
       ]}
     >
       <View style={[styles.zaffIdRowIcon, { backgroundColor: BRAND_COLORS.charcoalBlack }]}>

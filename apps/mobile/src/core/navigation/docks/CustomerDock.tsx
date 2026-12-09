@@ -54,9 +54,10 @@ import {
   Animated,
   Platform,
   StyleSheet,
+  type ViewInstance,
+  useAnimatedValue,
   useWindowDimensions,
   View,
-  type ViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { LinearGradient as SvgLinearGradient, Path, Stop as SvgStop } from 'react-native-svg';
@@ -66,11 +67,7 @@ import { SURFACE_CREAM, SURFACE_DARK, Z_INDEX } from '@zaff-it/shared/tokens';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { TabBarItem, type TabVisual } from '../components/TabBarItem';
 import { ZaffDisc } from '../components/ZaffDisc';
-import {
-  DISC_SIZE,
-  buildBarPath,
-  notchGeometry,
-} from '../notchGeometry';
+import { DISC_SIZE, buildBarPath, notchGeometry } from '../notchGeometry';
 import { StickyCartPill, type StickyCartPillProps } from '@/core/cart/components/StickyCartPill';
 import { CartFlightLayer } from '@/core/cart/components/CartFlightLayer';
 import { resetScrollSignal, useScrollHiddenBar } from '../useScrollVisibility';
@@ -89,8 +86,6 @@ import { DOCK_BAR_HEIGHT as BAR_HEIGHT } from '../useDockHeight';
  * room. Shorter bars are supported (the geometry scales its dip rather than
  * cutting through), but this is the height the proportions were drawn for.
  */
-
-
 
 /**
  * How far the bar sits from the screen's left and right edges.
@@ -113,10 +108,25 @@ const BAR_GUTTER = 16;
 const TAB_VISUALS: Record<string, TabVisual> = {
   /* Customer — the brief's set */
   HomeTab: { icon: 'home-outline', iconActive: 'home', labelKey: 'navHome', label: 'Home' },
-  ExploreTab: { icon: 'compass-outline', iconActive: 'compass', labelKey: 'navExplore', label: 'Explore' },
+  ExploreTab: {
+    icon: 'compass-outline',
+    iconActive: 'compass',
+    labelKey: 'navExplore',
+    label: 'Explore',
+  },
   CartTab: { icon: 'basket-outline', iconActive: 'basket', labelKey: 'navBasket', label: 'Basket' },
-  TrackingTab: { icon: 'receipt-outline', iconActive: 'receipt', labelKey: 'navOrders', label: 'Orders' },
-  AccountTab: { icon: 'person-outline', iconActive: 'person', labelKey: 'navAccount', label: 'Account' },
+  TrackingTab: {
+    icon: 'receipt-outline',
+    iconActive: 'receipt',
+    labelKey: 'navOrders',
+    label: 'Orders',
+  },
+  AccountTab: {
+    icon: 'person-outline',
+    iconActive: 'person',
+    labelKey: 'navAccount',
+    label: 'Account',
+  },
   /* Merchant */
   MerchantOrders: { icon: 'receipt-outline', iconActive: 'receipt', label: 'Orders' },
   MerchantCatalog: { icon: 'cube-outline', iconActive: 'cube', label: 'Stock' },
@@ -128,11 +138,23 @@ const TAB_VISUALS: Record<string, TabVisual> = {
   RiderEarnings: { icon: 'cash-outline', iconActive: 'cash', label: 'Earnings' },
   RiderProfile: { icon: 'shield-checkmark-outline', iconActive: 'shield-checkmark', label: 'KYC' },
   /* Admin */
-  AdminApprovals: { icon: 'shield-checkmark-outline', iconActive: 'shield-checkmark', label: 'Approve' },
+  AdminApprovals: {
+    icon: 'shield-checkmark-outline',
+    iconActive: 'shield-checkmark',
+    label: 'Approve',
+  },
   AdminCatalog: { icon: 'checkmark-done-outline', iconActive: 'checkmark-done', label: 'Catalog' },
   AdminRadar: { icon: 'pulse-outline', iconActive: 'pulse', label: 'Radar' },
   AdminMerchants: { icon: 'business-outline', iconActive: 'business', label: 'Shops' },
   AdminVault: { icon: 'lock-closed-outline', iconActive: 'lock-closed', label: 'Vault' },
+  /*
+   * Coin Vault sits next to COD Vault but is a different job: COD Vault releases
+   * money that already exists, Coin Vault decides how much reward money to commit
+   * before any coin is issued. `cash` is the honest glyph for a budget you fund;
+   * a coin glyph would suggest this screen mints coins, which is the one thing it
+   * cannot do.
+   */
+  AdminCoinVault: { icon: 'cash-outline', iconActive: 'cash', label: 'Coins' },
   AdminGeofence: { icon: 'map-outline', iconActive: 'map', label: 'Zones' },
 };
 
@@ -259,7 +281,7 @@ export function CustomerDock({
    * bridge traffic per frame, no React re-render, nothing that can drop a frame
    * while the user is flicking.
    */
-  const hideProgress = React.useRef(new Animated.Value(0)).current;
+  const hideProgress = useAnimatedValue(0);
 
   React.useEffect(() => {
     if (reduced) {
@@ -345,7 +367,11 @@ export function CustomerDock({
 
   const makeHandlers = (route: (typeof state.routes)[number], focused: boolean) => {
     const onPress = () => {
-      const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+      const event = navigation.emit({
+        type: 'tabPress',
+        target: route.key,
+        canPreventDefault: true,
+      });
       if (!focused && !event.defaultPrevented) {
         navigation.navigate(route.name, route.params);
       }
@@ -389,7 +415,7 @@ export function CustomerDock({
 
   const discRoute = discIndex >= 0 ? state.routes[discIndex] : null;
   const discFocused = discIndex >= 0 && state.index === discIndex;
-  const discVisual = discRoute ? TAB_VISUALS[discRoute.name] ?? FALLBACK_VISUAL : null;
+  const discVisual = discRoute ? (TAB_VISUALS[discRoute.name] ?? FALLBACK_VISUAL) : null;
   const discHandlers = discRoute ? makeHandlers(discRoute, discFocused) : null;
 
   return (
@@ -442,10 +468,7 @@ export function CustomerDock({
         // silhouette); `box-none` lets taps pass to the screen in that margin.
         pointerEvents="box-none"
       >
-        <View
-          style={[styles.stage, { height: BAR_HEIGHT }]}
-          pointerEvents="box-none"
-        >
+        <View style={[styles.stage, { height: BAR_HEIGHT }]} pointerEvents="box-none">
           {/*
             The bar surface. `width: '100%'` on the SVG with the same viewBox as
             the geometry means the path is never stretched: barWidth is measured
@@ -508,7 +531,9 @@ export function CustomerDock({
             {/* Reserve the disc's footprint so the two inner labels do not run
                 under it. Slightly narrower than the disc: the cradle already
                 takes the visual space. */}
-            {discIndex >= 0 ? <View style={{ width: DISC_SIZE - 24 }} pointerEvents="none" /> : null}
+            {discIndex >= 0 ? (
+              <View style={{ width: DISC_SIZE - 24 }} pointerEvents="none" />
+            ) : null}
 
             {rightRoutes.map(renderItem)}
           </View>
@@ -519,10 +544,7 @@ export function CustomerDock({
             is `geo.cy - DISC_SIZE / 2` — which is exactly `-geo.discRise`.
           */}
           {discRoute && discVisual && discHandlers ? (
-            <View
-              style={[styles.discAnchor, { top: -geo.discRise }]}
-              pointerEvents="box-none"
-            >
+            <View style={[styles.discAnchor, { top: -geo.discRise }]} pointerEvents="box-none">
               <ZaffDisc
                 focused={discFocused}
                 reduceMotion={reduced}
@@ -604,7 +626,6 @@ function BarSurfaceDefs({ tone }: { tone: 'cream' | 'dark' }): React.ReactElemen
         <SvgStop offset="0" stopColor={ground} stopOpacity={1} />
         <SvgStop offset="1" stopColor={ground} stopOpacity={1} />
       </SvgLinearGradient>
-
     </>
   );
 }
@@ -661,7 +682,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 });
-
 
 export { TAB_VISUALS, DISC_ROUTES, BAR_HEIGHT, BAR_GUTTER };
 export default CustomerDock;

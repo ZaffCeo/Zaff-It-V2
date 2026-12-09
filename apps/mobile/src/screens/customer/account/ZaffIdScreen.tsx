@@ -4,7 +4,7 @@
  * ## What this screen is
  *
  * An explanation, not a signup. ZaffID is being built as its own product by
- * ZaffMind Technology; it will become the single identity across Zaff-It,
+ * ZaffmIND Technology; it will become the single identity across Zaff-It,
  * ZaffMail, ZaffDrive and everything after them. This screen tells a customer
  * what that means, what happens to the account they already have, and what is
  * actually true today.
@@ -158,7 +158,10 @@ export const ZaffIdScreen: React.FC = () => {
   const isLive = ZAFFID_STATUS === 'live';
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: P.canvas }]} edges={['top', 'left', 'right']}>
+    <SafeAreaView
+      style={[styles.screen, { backgroundColor: P.canvas }]}
+      edges={['top', 'left', 'right']}
+    >
       <ScrollView
         contentContainerStyle={[styles.scroll, narrow && styles.scrollNarrow]}
         showsVerticalScrollIndicator={false}
@@ -243,7 +246,9 @@ export const ZaffIdScreen: React.FC = () => {
                     size={14}
                     color={ZAFFID_CTA_INK}
                   />
-                  <Text style={styles.copyBtnText}>{copied ? t.zaffidCopied : t.zaffidCopyShort}</Text>
+                  <Text style={styles.copyBtnText}>
+                    {copied ? t.zaffidCopied : t.zaffidCopyShort}
+                  </Text>
                 </Pressable>
               </View>
               <Text style={styles.issuedMeta}>

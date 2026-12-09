@@ -262,8 +262,32 @@ BEGIN
 
     IF p_use_wallet THEN
         v_spendable := public.wallet_spendable(v_user_id);
-        v_wallet_coins := LEAST(v_spendable, FLOOR(v_subtotal_paise / 100));
+        /*
+         * 090: the wallet amount is NOT computed here any more.
+         *
+         * This block used to repeat `min(spendable, 10% of subtotal)` — the same
+         * expression cart-preview computed, in a second place, from a second
+         * reading of the same tables. After 090 the rule is
+         *
+         *     R = min(C x 0.10, W, F, S)
+         *
+         * and its only implementation is `zaffcoin_redemption_quote`. Calling it
+         * here means the checkout cannot grant more than the preview showed, and
+         * — the point of the whole migration — cannot grant coins that nobody
+         * funded. `v_spendable` is kept because other parts of this function
+         * report the balance.
+         */
+        v_spendable := public.wallet_spendable(v_user_id);
+        DECLARE
+            v_quote JSONB;
+        BEGIN
+            v_quote := public.zaffcoin_redemption_quote(
+                v_user_id, v_subtotal_paise, v_discount_paise
+            );
+            v_wallet_coins := GREATEST(0, COALESCE((v_quote->>'coins')::INTEGER, 0));
+        END;
         v_wallet_discount_paise := v_wallet_coins * 10;
+        -- Product payable only (025 R5): coins never pay fees.
         v_wallet_discount_paise := LEAST(
             v_wallet_discount_paise,
             GREATEST(0, v_subtotal_paise - v_discount_paise)

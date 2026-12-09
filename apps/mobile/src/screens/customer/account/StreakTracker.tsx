@@ -23,11 +23,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import {
-  BRAND_COLORS,
-  SEMANTIC_RAMPS,
-  SURFACE_CREAM,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SEMANTIC_RAMPS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { styles } from './walletStyles';
 
 export interface StreakTrackerProps {

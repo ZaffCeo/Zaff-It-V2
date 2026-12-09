@@ -1,12 +1,13 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import {
-  ActivityIndicator,
   Animated,
+  ActivityIndicator,
   Pressable,
   StyleSheet,
-  View,
   type StyleProp,
   type ViewStyle,
+  useAnimatedValue,
+  View,
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -97,12 +98,7 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
       ) : (
         <View style={styles.buttonContent}>
           {icon !== undefined ? (
-            <Ionicons
-              name={icon}
-              size={18}
-              color={textColor}
-              style={styles.buttonIcon}
-            />
+            <Ionicons name={icon} size={18} color={textColor} style={styles.buttonIcon} />
           ) : null}
           <Text style={[styles.buttonLabel, { color: textColor }]}>{label}</Text>
         </View>
@@ -118,12 +114,9 @@ export interface LoadingSkeletonProps extends ThemeProps {
   rows?: number;
 }
 
-export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({
-  rows = 3,
-  mode = 'light',
-}) => {
+export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({ rows = 3, mode = 'light' }) => {
   const surface = getSurface(mode);
-  const pulseAnim = useRef(new Animated.Value(0.45)).current;
+  const pulseAnim = useAnimatedValue(0.45);
 
   useEffect(() => {
     const loop = Animated.loop(
@@ -154,30 +147,16 @@ export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({
             {
               // W31 brand shimmer: gold pulse on cream in light mode; dark
               // consoles keep the neutral gray pulse.
-              backgroundColor:
-                mode === 'light' ? BRAND_COLORS.goldSoftStrong : surface.surface2,
-              borderColor:
-                mode === 'light' ? BRAND_COLORS.goldBorder : surface.border,
+              backgroundColor: mode === 'light' ? BRAND_COLORS.goldSoftStrong : surface.surface2,
+              borderColor: mode === 'light' ? BRAND_COLORS.goldBorder : surface.border,
               opacity: pulseAnim,
             },
           ]}
         >
-          <View
-            style={[styles.skeletonAvatar, { backgroundColor: surface.surface3 }]}
-          />
+          <View style={[styles.skeletonAvatar, { backgroundColor: surface.surface3 }]} />
           <View style={styles.skeletonLines}>
-            <View
-              style={[
-                styles.skeletonLineWide,
-                { backgroundColor: surface.surface3 },
-              ]}
-            />
-            <View
-              style={[
-                styles.skeletonLineShort,
-                { backgroundColor: surface.surface3 },
-              ]}
-            />
+            <View style={[styles.skeletonLineWide, { backgroundColor: surface.surface3 }]} />
+            <View style={[styles.skeletonLineShort, { backgroundColor: surface.surface3 }]} />
           </View>
         </Animated.View>
       ))}
@@ -216,27 +195,13 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         },
       ]}
     >
-      <View
-        style={[
-          styles.emptyIconCircle,
-          { backgroundColor: BRAND_COLORS.goldenYellowGlow },
-        ]}
-      >
+      <View style={[styles.emptyIconCircle, { backgroundColor: BRAND_COLORS.goldenYellowGlow }]}>
         <Ionicons name={icon} size={32} color={BRAND_COLORS.charcoalBlack} />
       </View>
-      <Text style={[styles.emptyTitle, { color: surface.textPrimary }]}>
-        {title}
-      </Text>
-      <Text style={[styles.emptySubtitle, { color: surface.textMuted }]}>
-        {subtitle}
-      </Text>
+      <Text style={[styles.emptyTitle, { color: surface.textPrimary }]}>{title}</Text>
+      <Text style={[styles.emptySubtitle, { color: surface.textMuted }]}>{subtitle}</Text>
       {ctaLabel !== undefined && onCtaPress !== undefined ? (
-        <PrimaryButton
-          label={ctaLabel}
-          onPress={onCtaPress}
-          mode={mode}
-          style={styles.emptyCta}
-        />
+        <PrimaryButton label={ctaLabel} onPress={onCtaPress} mode={mode} style={styles.emptyCta} />
       ) : null}
     </View>
   );
@@ -263,10 +228,7 @@ export const ErrorRetryBanner: React.FC<ErrorRetryBannerProps> = ({
 
   return (
     <View
-      style={[
-        styles.errorBanner,
-        { backgroundColor: bg, borderColor: STATUS_COLORS.error },
-      ]}
+      style={[styles.errorBanner, { backgroundColor: bg, borderColor: STATUS_COLORS.error }]}
       accessibilityRole="alert"
     >
       <View style={styles.errorHeaderRow}>

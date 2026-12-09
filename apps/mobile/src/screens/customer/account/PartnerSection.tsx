@@ -82,10 +82,10 @@ export const PartnerSection: React.FC<PartnerSectionProps> = ({
   /* Multi-role: the switch. Each role is a segmented control, and the active one
    * is marked — not a card per role explaining what a merchant is to somebody
    * who already runs a shop. */
-  const options: Array<{ role: PersonaRole; icon: keyof typeof Ionicons.glyphMap; label: string }> = [
-    { role: 'customer', icon: 'bag-handle-outline', label: t.perCustomer },
-  ];
-  if (isMerchant) options.push({ role: 'merchant', icon: 'storefront-outline', label: t.perMerchant });
+  const options: Array<{ role: PersonaRole; icon: keyof typeof Ionicons.glyphMap; label: string }> =
+    [{ role: 'customer', icon: 'bag-handle-outline', label: t.perCustomer }];
+  if (isMerchant)
+    options.push({ role: 'merchant', icon: 'storefront-outline', label: t.perMerchant });
   if (isRider) options.push({ role: 'rider', icon: 'bicycle-outline', label: t.perRider });
 
   return (

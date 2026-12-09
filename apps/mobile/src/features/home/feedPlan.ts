@@ -136,9 +136,7 @@ function makePlanner(inv: FeedInventory) {
 
   const remaining = (kind: 'banner' | 'sponsored' | 'editorial'): number => {
     const total =
-      kind === 'banner' ? inv.banners
-      : kind === 'sponsored' ? inv.sponsored
-      : inv.editorial;
+      kind === 'banner' ? inv.banners : kind === 'sponsored' ? inv.sponsored : inv.editorial;
     return total - used[kind];
   };
 

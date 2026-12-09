@@ -1,20 +1,10 @@
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import {
-  BRAND_COLORS,
-  RADII,
-  SPACING,
-  SURFACE_DARK,
-  TYPOGRAPHY,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SPACING, SURFACE_DARK, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { formatPaise } from '@zaff-it/shared/money';
 

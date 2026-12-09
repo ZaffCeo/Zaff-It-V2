@@ -162,8 +162,10 @@ export const hi: TranslationDictionary = {
   guestWalletCta: 'वॉलेट सक्रिय करें',
   guestWalletTileLabel: 'वॉलेट सक्रिय करें',
   zaffidCardTitle: 'एक पहचान। हर Zaff उत्पाद।',
-  zaffidCardExplainer: 'Zaff-It, ZaffMail, ZaffDrive और आने वाले हर Zaff उत्पाद के लिए एक ही पहचान। इसे अलग उत्पाद के रूप में बनाया जा रहा है — आज दावा करने के लिए कुछ नहीं है।',
-  zaffidIssuedExplainer: 'आपकी ZaffID जारी हो चुकी है। सार्वजनिक ID कभी साइन इन के लिए उपयोग नहीं होती; यह आपका स्थायी पहचान लेबल है। Zaff ऐप्स में ZaffID से साइन-इन तब आएगा जब ZaffID स्वयं लॉन्च होगा।',
+  zaffidCardExplainer:
+    'Zaff-It, ZaffMail, ZaffDrive और आने वाले हर Zaff उत्पाद के लिए एक ही पहचान। इसे अलग उत्पाद के रूप में बनाया जा रहा है — आज दावा करने के लिए कुछ नहीं है।',
+  zaffidIssuedExplainer:
+    'आपकी ZaffID जारी हो चुकी है। सार्वजनिक ID कभी साइन इन के लिए उपयोग नहीं होती; यह आपका स्थायी पहचान लेबल है। Zaff ऐप्स में ZaffID से साइन-इन तब आएगा जब ZaffID स्वयं लॉन्च होगा।',
   zaffidStatusActive: 'सक्रिय',
   zaffidStatusDeactivated: 'निष्क्रिय',
   zaffidStatusComingSoon: 'जल्द आ रहा है',
@@ -173,17 +175,21 @@ export const hi: TranslationDictionary = {
   zaffidHowTitle: 'यह कैसे काम करेगा',
 
   zaffidHeaderTitle: 'Zaff-ID',
-  zaffidHeaderBy: 'ZaffMind Technology द्वारा',
+  zaffidHeaderBy: 'ZaffmIND Technology द्वारा',
   zaffidHeroTitle: 'एक पहचान. हर Zaff ऐप.',
-  zaffidHeroSub: 'ZaffID को ZaffMind Technology एक अलग पहचान उत्पाद के रूप में बना रही है. जब यह आएगा, तो एक ही ZaffID आपको हर Zaff ऐप में साइन इन कराएगा — कोई अलग अकाउंट नहीं, बार-बार फ़ोन वेरिफ़िकेशन नहीं.',
+  zaffidHeroSub:
+    'ZaffID को ZaffmIND Technology एक अलग पहचान उत्पाद के रूप में बना रही है. जब यह आएगा, तो एक ही ZaffID आपको हर Zaff ऐप में साइन इन कराएगा — कोई अलग अकाउंट नहीं, बार-बार फ़ोन वेरिफ़िकेशन नहीं.',
   zaffidPill: 'जल्द आ रहा है · मौजूदा अकाउंट के लिए मुफ़्त',
   zaffidPillLive: 'उपलब्ध · मौजूदा अकाउंट के लिए मुफ़्त',
   zaffidIntactTitle: 'आपका Zaff-It अकाउंट वैसा ही रहेगा',
-  zaffidIntactBody: 'आज कुछ नहीं बदलता. आपके ऑर्डर, वॉलेट, Z-Coins और सेव किए पते उसी अकाउंट पर रहते हैं जो आप अभी इस्तेमाल करते हैं. ZaffID आने पर आपको एक वैकल्पिक वन-टैप लिंक मिलेगा — माइग्रेशन नहीं.',
+  zaffidIntactBody:
+    'आज कुछ नहीं बदलता. आपके ऑर्डर, वॉलेट, Z-Coins और सेव किए पते उसी अकाउंट पर रहते हैं जो आप अभी इस्तेमाल करते हैं. ZaffID आने पर आपको एक वैकल्पिक वन-टैप लिंक मिलेगा — माइग्रेशन नहीं.',
   zaffidNoActionTitle: 'अभी कुछ करने की ज़रूरत नहीं',
-  zaffidNoActionBody: 'अभी कुछ claim या reserve करने को नहीं है. ZaffID पहले मौजूदा अकाउंट को दिया जाएगा, और वह पूरी तरह मुफ़्त होगा.',
+  zaffidNoActionBody:
+    'अभी कुछ claim या reserve करने को नहीं है. ZaffID पहले मौजूदा अकाउंट को दिया जाएगा, और वह पूरी तरह मुफ़्त होगा.',
   zaffidAcrossHeading: 'एक पहचान, इन सब में',
-  zaffidAcrossFoot: 'हर उत्पाद "जल्द आ रहा है" दिखाया गया है क्योंकि अभी कोई भी ZaffID से साइन इन नहीं करता — यह ऐप भी नहीं. वे यहाँ इसलिए लिखे हैं ताकि वादा ठोस लगे, धुँधला नहीं.',
+  zaffidAcrossFoot:
+    'हर उत्पाद "जल्द आ रहा है" दिखाया गया है क्योंकि अभी कोई भी ZaffID से साइन इन नहीं करता — यह ऐप भी नहीं. वे यहाँ इसलिए लिखे हैं ताकि वादा ठोस लगे, धुँधला नहीं.',
   zaffidHowHeading: 'ZaffID कैसे काम करेगा',
   zaffidStep1Title: 'एक पहचान',
   zaffidStep1Body: 'आपकी ZaffID हर उस Zaff ऐप की पहचान बनेगी जिसमें आप साइन इन करते हैं.',
@@ -192,17 +198,20 @@ export const hi: TranslationDictionary = {
   zaffidStep3Title: 'आपका पूरा नियंत्रण',
   zaffidStep3Body: 'कौन-से उत्पाद जुड़े हैं यह आप तय करते हैं, और आप कभी भी किसी को हटा सकते हैं.',
   zaffidStep4Title: 'लेबल, पासवर्ड नहीं',
-  zaffidStep4Body: 'आपकी सार्वजनिक ZaffID सिर्फ़ एक लेबल है — पासवर्ड कभी नहीं. इसे जानने से कोई आपके नाम से साइन इन नहीं कर सकता.',
+  zaffidStep4Body:
+    'आपकी सार्वजनिक ZaffID सिर्फ़ एक लेबल है — पासवर्ड कभी नहीं. इसे जानने से कोई आपके नाम से साइन इन नहीं कर सकता.',
   zaffidAskZaffyBadge: 'Zaffy AI से पूछें',
   zaffidCtaLaunch: 'लॉन्च पर क्या होगा',
   zaffidLaunchTitle: 'कोई लिस्ट नहीं, कोई दावा नहीं',
-  zaffidLaunchBody: 'न कोई वेटलिस्ट है, न कोई फ़ॉर्म. ZaffID लाइव होने पर पहले मौजूदा अकाउंट को ऑफ़र मिलेगा, और वह इसी स्क्रीन पर और आपके नोटिफ़िकेशन में दिखेगा — उसी अकाउंट पर जो आप अभी इस्तेमाल करते हैं.',
+  zaffidLaunchBody:
+    'न कोई वेटलिस्ट है, न कोई फ़ॉर्म. ZaffID लाइव होने पर पहले मौजूदा अकाउंट को ऑफ़र मिलेगा, और वह इसी स्क्रीन पर और आपके नोटिफ़िकेशन में दिखेगा — उसी अकाउंट पर जो आप अभी इस्तेमाल करते हैं.',
   zaffidCtaFoot: 'सिर्फ़ जानकारी · लॉन्च तक कुछ बनाया या जोड़ा नहीं जाता',
   zaffidStateComingSoon: 'जल्द आ रहा है',
   zaffidStateConnected: 'जुड़ा हुआ',
   zaffidEmblemA11y: 'ZaffID चिह्न: सोने की पहचान मुहर में धँसा इन्फ़िनिटी-Z',
   shareAppA11y: 'Zaff-It किसी मित्र को साझा करें',
   shareAppLabel: 'Zaff-It साझा करें',
+  brandFooterMaker: 'ZaffmIND Technology द्वारा निर्मित',
   zaffidCopyLabel: 'ZaffID कॉपी करें',
   zaffidCopyShort: 'कॉपी',
   zaffidCopied: 'कॉपी हो गया',
@@ -279,7 +288,6 @@ export const hi: TranslationDictionary = {
 
   homeShopByCategory: 'श्रेणी से ख़रीदें',
   homeExploreAll: 'सब देखें',
-
 
   /*
    * Shop-by-Category. The tile names live in the dictionary rather than in
@@ -365,11 +373,13 @@ export const hi: TranslationDictionary = {
   homeReplaceBasketBody: 'अपना मौजूदा कार्ट {store} से बदलें?',
   homeReplaceBasketCancel: 'मौजूदा कार्ट रखें',
   homeReplaceBasketConfirm: 'कार्ट बदलें',
-  homeZaffyDemoReply: 'ज़फ़ी AI (रीड-ओनली): फ्रेश हाइब्रिड टमाटर 500g (₹25), इंडिया गेट बासमती चावल 5kg (₹459), और अमूल ताज़ा दूध 1L (₹66) मकराना में स्टॉक में हैं। किसी भी सामान का दाम या उपलब्धता पूछें।',
-  homeZaffySessionExpired: 'आपका सेशन ख़त्म हो गया। Profile में जाकर साइन आउट करें और फिर साइन इन करें — फिर ज़फ़ी आपके लाइव डेटा से जवाब देगा।',  homeThisStore: 'यह दुकान',
+  homeZaffyDemoReply:
+    'ज़फ़ी AI (रीड-ओनली): फ्रेश हाइब्रिड टमाटर 500g (₹25), इंडिया गेट बासमती चावल 5kg (₹459), और अमूल ताज़ा दूध 1L (₹66) मकराना में स्टॉक में हैं। किसी भी सामान का दाम या उपलब्धता पूछें।',
+  homeZaffySessionExpired:
+    'आपका सेशन ख़त्म हो गया। Profile में जाकर साइन आउट करें और फिर साइन इन करें — फिर ज़फ़ी आपके लाइव डेटा से जवाब देगा।',
+  homeThisStore: 'यह दुकान',
   homeVerifiedPartnersOne: '{count} सत्यापित पार्टनर {city} में',
   homeVerifiedPartnersMany: '{count} सत्यापित पार्टनर {city} में',
-
 
   // Medicine delivery — Pass 19 (screen copy that was English-only)
   medTitle: 'दवा डिलीवरी',
@@ -428,7 +438,8 @@ export const hi: TranslationDictionary = {
   pdFromLocalShops: 'आस-पास की दुकानों में उपलब्ध',
   pdProductInfo: 'उत्पाद जानकारी',
   pdIfUnavailable: 'अगर यह सामान उपलब्ध न हो',
-  pdUnavailableNote: 'अगर checkout पर स्टॉक कम पड़े, तो ऑर्डर रुक जाता है और बताता है कितने बचे हैं। चुपचाप कुछ बदला नहीं जाता और पैसे नहीं कटते।',
+  pdUnavailableNote:
+    'अगर checkout पर स्टॉक कम पड़े, तो ऑर्डर रुक जाता है और बताता है कितने बचे हैं। चुपचाप कुछ बदला नहीं जाता और पैसे नहीं कटते।',
   pdReplaceTitle: 'बास्केट बदलें?',
   pdReplaceBtn: 'बास्केट बदलें',
   pdBrowseShop: 'इस दुकान का पूरा कैटलॉग देखें',
@@ -466,7 +477,8 @@ export const hi: TranslationDictionary = {
   vipRunMedsPreset: 'इमरजेंसी दवा रन: स्टेशन रोड केमिस्ट से पर्चे की दवाइयाँ लेकर पहुँचाएँ',
   vipRunHardware: 'VIP रन — मार्बल हार्डवेयर',
   vipRunHardwareSub: 'इमरी ग्रिट #80 और डायमंड-कट ब्लेड सीधे लाएँ',
-  vipRunHardwarePreset: 'मार्बल हार्डवेयर रन: मकराना हार्डवेयर मार्केट से इमरी ग्रिट #80 और डायमंड-कट ब्लेड लाएँ',
+  vipRunHardwarePreset:
+    'मार्बल हार्डवेयर रन: मकराना हार्डवेयर मार्केट से इमरी ग्रिट #80 और डायमंड-कट ब्लेड लाएँ',
   vipRunMandi: 'मंडी प्योर',
   vipRunMandiSub: 'नागौर मंडी से ताज़ी सब्ज़ी और डेयरी लॉट',
   vipRunMandiPreset: 'मंडी रन: नागौर मंडी से ताज़ी सब्ज़ियाँ, प्याज़ और डेयरी का थोक लॉट लाएँ',
@@ -485,7 +497,8 @@ export const hi: TranslationDictionary = {
 
   // Persona workspace — Pass 27 (the file I created in pass 15 still had 9 English strings).
   perCustomerTitle: 'ग्राहक / पर्सनल मोड',
-  perCustomerDesc: 'मकराना की दुकानों से रोज़ का किराना और छोटे काम 25–30 मिनट में — Zaff Kwick डिलीवरी, घर तक राइडर और Request-It काम।',
+  perCustomerDesc:
+    'मकराना की दुकानों से रोज़ का किराना और छोटे काम 25–30 मिनट में — Zaff Kwick डिलीवरी, घर तक राइडर और Request-It काम।',
   perMerchantTitle: 'व्यापार और दुकान पार्टनर',
   perMerchantSwitch: 'मर्चेंट ऐप में स्विच करें',
   perMerchantPending: 'दुकान सेटअप बाकी — Store टैब में जानकारी भरें।',
@@ -563,7 +576,8 @@ export const hi: TranslationDictionary = {
   rtSosCallNow: 'कंट्रोल रूम को तुरंत कॉल करें।',
   rtSosTransferred: 'आपका चालू ऑर्डर बैकअप राइडर को दे दिया गया। मदद चाहिए तो हमें कॉल करें।',
   rtSosReleasedPool: 'आपका चालू ऑर्डर बैकअप राइडर पूल में छोड़ दिया गया। मदद चाहिए तो हमें कॉल करें।',
-  rtSosGoodsWithYou: 'सामान का ऑर्डर आपके पास ही है। कंट्रोल रूम के SOS में यह दर्ज हो गया। मदद चाहिए तो हमें कॉल करें।',
+  rtSosGoodsWithYou:
+    'सामान का ऑर्डर आपके पास ही है। कंट्रोल रूम के SOS में यह दर्ज हो गया। मदद चाहिए तो हमें कॉल करें।',
   rtSosRecordedForRoom: 'SOS कंट्रोल रूम के लिए दर्ज हो गया। मदद चाहिए तो हमें कॉल करें।',
   rhNoBackend: 'Zaff-It से संपर्क नहीं हुआ। कनेक्शन जाँचें और फिर कोशिश करें।',
   rhOtpFormat: 'ग्राहक से मिला 4 अंकों का कोड डालें।',
@@ -584,7 +598,8 @@ export const hi: TranslationDictionary = {
   rdCannotComplete: 'डिलीवरी पूरी नहीं हो सकी',
   rdCannotCompleteA11y: 'डिलीवरी पूरी न होने के कारणों की सूची खोलें',
   rdFailureTitle: 'क्या हुआ?',
-  rdFailureHint: 'ऑफिस इससे तय करता है कि ऑर्डर फिर भेजना है या वापस लेना है। दुकान या पते की समस्या आपके खिलाफ़ नहीं गिनी जाती।',
+  rdFailureHint:
+    'ऑफिस इससे तय करता है कि ऑर्डर फिर भेजना है या वापस लेना है। दुकान या पते की समस्या आपके खिलाफ़ नहीं गिनी जाती।',
   rdFailureDetailPlaceholder: 'ऑफिस को कुछ और बताना है (वैकल्पिक)',
   rdFailureDetailA11y: 'असफल डिलीवरी का अतिरिक्त विवरण',
   rdFailureSubmit: 'रिपोर्ट भेजें',
@@ -687,7 +702,6 @@ export const hi: TranslationDictionary = {
   mKhRefreshA11y: 'आज का खाता रिफ्रेश करें',
   mStTitle: 'सेटलमेंट',
   mStRefreshA11y: 'सेलर सेटलमेंट रिफ्रेश करें',
-
 
   // Legal & Safety documents — kept in their own module (see i18n/legalCopy.ts)
   legalPrivacySubtitle: 'आपका डेटा, आपका नियंत्रण — किसी को नहीं बेचा जाता',

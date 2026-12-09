@@ -23,7 +23,7 @@
  * - **The viewer key is per-session and random**, never the user id: the events
  *   table must not be able to identify who saw what.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import type { AdBanner, SponsoredStoreAd, StoreInfo } from '@/features/home/homeData';
 
@@ -40,7 +40,13 @@ export interface UseZaffAdsResult {
 export function useZaffAds(): UseZaffAdsResult {
   const [sponsoredStores, setSponsoredStores] = useState<SponsoredStoreAd[]>([]);
   const [adBanners, setAdBanners] = useState<AdBanner[]>([]);
-  const adViewerSaltRef = useRef(`vs-${Math.random().toString(36).slice(2, 10)}`);
+  /*
+   * A per-mount random salt, so one install cannot be stitched into a single
+   * profile from its ad views. State, not a ref: it is read during render (the
+   * viewerKey handed back to the caller) and a lazy initialiser runs exactly once,
+   * which is the same guarantee the ref gave without mutating during render.
+   */
+  const [adViewerSalt] = useState(() => `vs-${Math.random().toString(36).slice(2, 10)}`);
   const [nearbyStores, setNearbyStores] = useState<StoreInfo[]>([]);
 
   const fetchZaffAds = useCallback(async () => {
@@ -56,12 +62,9 @@ export function useZaffAds(): UseZaffAdsResult {
         supabase.rpc('get_sponsored_stores'),
         supabase.rpc('get_home_banner_ads'),
       ]);
-      const stores = !stRes.error && Array.isArray(stRes.data)
-        ? (stRes.data as SponsoredStoreAd[])
-        : [];
-      const banners = !bnRes.error && Array.isArray(bnRes.data)
-        ? (bnRes.data as AdBanner[])
-        : [];
+      const stores =
+        !stRes.error && Array.isArray(stRes.data) ? (stRes.data as SponsoredStoreAd[]) : [];
+      const banners = !bnRes.error && Array.isArray(bnRes.data) ? (bnRes.data as AdBanner[]) : [];
       setSponsoredStores(stores);
       setAdBanners(banners);
 
@@ -71,20 +74,20 @@ export function useZaffAds(): UseZaffAdsResult {
         void supabase.rpc('record_ad_event', {
           p_campaign_id: ad.campaign_id,
           p_event_type: 'impression',
-          p_viewer_key: adViewerSaltRef.current,
+          p_viewer_key: adViewerSalt,
         });
       }
       for (const b of banners) {
         void supabase.rpc('record_ad_event', {
           p_campaign_id: b.campaign_id,
           p_event_type: 'impression',
-          p_viewer_key: adViewerSaltRef.current,
+          p_viewer_key: adViewerSalt,
         });
       }
     } catch {
       // Ads are optional — the organic experience stays untouched.
     }
-  }, []);
+  }, [adViewerSalt]);
 
   useEffect(() => {
     void fetchZaffAds();
@@ -124,7 +127,7 @@ export function useZaffAds(): UseZaffAdsResult {
   return {
     sponsoredStores,
     adBanners,
-    viewerKey: adViewerSaltRef.current,
+    viewerKey: adViewerSalt,
     nearbyStores,
   };
 }

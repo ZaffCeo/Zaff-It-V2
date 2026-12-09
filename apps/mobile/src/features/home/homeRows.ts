@@ -31,15 +31,16 @@ export function filterCatalogue(
   return products.filter((item) => {
     const itemCategory = item.category_name.toLowerCase();
     const matchesCategory =
-      category.length === 0 || category === 'all'
-        || itemCategory.includes(category)
-        || category.includes(itemCategory);
+      category.length === 0 ||
+      category === 'all' ||
+      itemCategory.includes(category) ||
+      category.includes(itemCategory);
 
     const matchesSearch =
-      query.length === 0
-        || item.name.toLowerCase().includes(query)
-        || item.store_name.toLowerCase().includes(query)
-        || itemCategory.includes(query);
+      query.length === 0 ||
+      item.name.toLowerCase().includes(query) ||
+      item.store_name.toLowerCase().includes(query) ||
+      itemCategory.includes(query);
 
     return matchesCategory && matchesSearch;
   });

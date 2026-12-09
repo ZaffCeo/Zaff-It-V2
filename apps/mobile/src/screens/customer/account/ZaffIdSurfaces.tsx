@@ -230,9 +230,7 @@ export const ZaffyTrustBadge: React.FC<{ palette: ZaffIdPalette; label: string }
       <View style={{ width: 3, height: 1.5, backgroundColor: palette.gold, opacity: 0.75 }} />
       <View style={{ width: 8, height: 6, borderRadius: 3, backgroundColor: palette.gold }} />
     </View>
-    <Text style={{ fontSize: 11.5, fontWeight: '700', color: palette.textSecondary }}>
-      {label}
-    </Text>
+    <Text style={{ fontSize: 11.5, fontWeight: '700', color: palette.textSecondary }}>{label}</Text>
   </View>
 );
 

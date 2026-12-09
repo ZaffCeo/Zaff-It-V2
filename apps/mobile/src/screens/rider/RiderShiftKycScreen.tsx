@@ -18,7 +18,6 @@ import {
   SPACING,
   STATUS_COLORS,
   SURFACE_DARK,
-  TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
@@ -26,6 +25,7 @@ import { getTranslation } from '@/i18n';
 import { ScreenBackChip } from '@/components/Chrome';
 import { useRiderKyc } from '@/features/rider/hooks/useRiderKyc';
 import { useAppStore } from '@/store/useAppStore';
+import { styles } from './RiderShiftKycScreenStyles';
 
 // Shared with the data layer (features -> screens would be a cycle).
 export type { KycLoadState, DocVerifyStatus, RiderKycProfile } from '@/features/rider/kyc-types';
@@ -137,7 +137,14 @@ const RiderEarningsCard: React.FC = () => {
               <Text style={earningsStyles.statLabel}>total</Text>
             </View>
             <View style={earningsStyles.stat}>
-              <Text style={[earningsStyles.statValue, { color: state.overdue ? STATUS_COLORS.warningBright : BRAND_COLORS.goldenYellow }]}>
+              <Text
+                style={[
+                  earningsStyles.statValue,
+                  {
+                    color: state.overdue ? STATUS_COLORS.warningBright : BRAND_COLORS.goldenYellow,
+                  },
+                ]}
+              >
                 {rupees(state.pendingCodPaise)}
               </Text>
               <Text style={earningsStyles.statLabel}>pending COD</Text>
@@ -229,7 +236,7 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
 
   const allDocsVerified = useMemo(
     () => profile.documents.length > 0 && profile.documents.every((d) => d.status === 'verified'),
-    [profile.documents]
+    [profile.documents],
   );
 
   const canGoOnline = allDocsVerified && profile.shiftSelfieVerified;
@@ -315,7 +322,11 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
           <Text style={styles.stateBody}>
             Unable to load rider KYC profile or selfie check service. Check network and retry.
           </Text>
-          <TouchableOpacity style={styles.riderPrimaryBtn} onPress={handleRefresh} accessibilityRole="button">
+          <TouchableOpacity
+            style={styles.riderPrimaryBtn}
+            onPress={handleRefresh}
+            accessibilityRole="button"
+          >
             <Text style={styles.riderPrimaryBtnText}>{t.rkRetryVerification}</Text>
           </TouchableOpacity>
         </View>
@@ -332,7 +343,11 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
           <Text style={styles.stateBody}>
             Complete your Rider onboarding documents (DL, RC, Aadhaar, UPI) to unlock shifts.
           </Text>
-          <TouchableOpacity style={styles.riderPrimaryBtn} onPress={handleRefresh} accessibilityRole="button">
+          <TouchableOpacity
+            style={styles.riderPrimaryBtn}
+            onPress={handleRefresh}
+            accessibilityRole="button"
+          >
             <Text style={styles.riderPrimaryBtnText}>{t.rkRefreshKyc}</Text>
           </TouchableOpacity>
         </View>
@@ -484,10 +499,7 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
           ) : null}
 
           <TouchableOpacity
-            style={[
-              styles.selfieCta,
-              profile.shiftSelfieVerified && styles.selfieCtaRetake,
-            ]}
+            style={[styles.selfieCta, profile.shiftSelfieVerified && styles.selfieCtaRetake]}
             onPress={handleSelfieGate}
             disabled={capturingSelfie}
             accessibilityRole="button"
@@ -495,7 +507,9 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
           >
             {capturingSelfie ? (
               <ActivityIndicator
-                color={profile.shiftSelfieVerified ? SURFACE_DARK.textPrimary : SURFACE_DARK.onPrimary}
+                color={
+                  profile.shiftSelfieVerified ? SURFACE_DARK.textPrimary : SURFACE_DARK.onPrimary
+                }
               />
             ) : (
               <Text
@@ -512,11 +526,7 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
 
         {/* Go Online Gate CTA (56dp) */}
         <View style={styles.gateFooter}>
-          {!canGoOnline && (
-            <Text style={styles.gateWarningText}>
-              {t.rkKycUnlockBody}
-            </Text>
-          )}
+          {!canGoOnline && <Text style={styles.gateWarningText}>{t.rkKycUnlockBody}</Text>}
           <TouchableOpacity
             style={[
               styles.goOnlineBtn,
@@ -546,113 +556,15 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: SURFACE_DARK.background },
-  container: { padding: SPACING.screenPadding, gap: SPACING.lg, paddingBottom: SPACING.xxl },
-  backChip: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(18,20,22,0.10)', marginRight: 8 },
-  headerCard: {
-    backgroundColor: SURFACE_DARK.surface1,
-    borderRadius: RADII.lg,
-    padding: SPACING.lg,
-    borderWidth: 1,
-    borderColor: SURFACE_DARK.border,
-    gap: SPACING.xs,
-  },
-  eyebrow: { ...TYPOGRAPHY.captionMin, color: BRAND_COLORS.goldenYellow, letterSpacing: 0.8 },
-  riderName: { ...TYPOGRAPHY.headlineLg, color: SURFACE_DARK.textPrimary },
-  riderMeta: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary },
-  sectionCard: {
-    backgroundColor: SURFACE_DARK.surface1,
-    borderRadius: RADII.lg,
-    padding: SPACING.lg,
-    borderWidth: 1,
-    borderColor: SURFACE_DARK.border,
-    gap: SPACING.md,
-  },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  sectionTitle: { ...TYPOGRAPHY.titleMd, color: SURFACE_DARK.textPrimary },
-  statusBadge: { paddingHorizontal: SPACING.sm, paddingVertical: SPACING.xs, borderRadius: RADII.sm },
-  statusBadgeText: { ...TYPOGRAPHY.captionMin },
-  docRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: SURFACE_DARK.surface2,
-    borderRadius: RADII.md,
-    padding: SPACING.md,
-    gap: SPACING.sm,
-  },
-  docInfo: { flex: 1, gap: SPACING.xxs },
-  docLabel: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.textPrimary },
-  docDetail: { ...TYPOGRAPHY.bodySm, color: SURFACE_DARK.textMuted },
-  docPill: { paddingHorizontal: SPACING.sm, paddingVertical: SPACING.xs, borderRadius: RADII.sm },
-  docPillText: { ...TYPOGRAPHY.captionMin },
-  gateDescription: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary },
-  selfieVerifiedBox: {
-    backgroundColor: STATUS_COLORS.successBgDark,
-    borderRadius: RADII.md,
-    padding: SPACING.md,
-    borderWidth: 1,
-    borderColor: BRAND_COLORS.electricGreen,
-  },
-  selfieVerifiedText: { ...TYPOGRAPHY.labelMd, color: BRAND_COLORS.electricGreenLight },
-  selfieCta: {
-    minHeight: TOUCH_TARGETS.riderActionHeight,
-    borderRadius: RADII.md,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  selfieCtaRetake: {
-    backgroundColor: SURFACE_DARK.surface2,
-    borderWidth: 1,
-    borderColor: SURFACE_DARK.borderStrong,
-  },
-  selfieCtaText: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.onPrimary },
-  selfieCtaRetakeText: { color: SURFACE_DARK.textPrimary },
-  gateFooter: { gap: SPACING.sm },
-  gateWarningText: { ...TYPOGRAPHY.bodySm, color: STATUS_COLORS.warningBright, textAlign: 'center' },
-  goOnlineBtn: {
-    minHeight: TOUCH_TARGETS.riderActionHeight,
-    borderRadius: RADII.md,
-    backgroundColor: BRAND_COLORS.electricGreen,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: SPACING.lg,
-  },
-  goOnlineBtnLocked: { backgroundColor: SURFACE_DARK.surface3, opacity: 0.65 },
-  goOnlineBtnActive: { backgroundColor: BRAND_COLORS.electricGreen },
-  goOnlineBtnText: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.onSuccess },
-  riderPrimaryBtn: {
-    minHeight: TOUCH_TARGETS.riderActionHeight,
-    paddingHorizontal: SPACING.xl,
-    borderRadius: RADII.md,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  riderPrimaryBtnText: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.onPrimary },
-  stateContainer: {
-    flex: 1,
-    padding: SPACING.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.md,
-  },
-  stateTitle: { ...TYPOGRAPHY.headlineMd, color: SURFACE_DARK.textPrimary, textAlign: 'center' },
-  stateBody: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary, textAlign: 'center' },
-  skeletonWrap: { padding: SPACING.screenPadding, gap: SPACING.md },
-  skeletonCard: { height: 140, borderRadius: RADII.lg, backgroundColor: SURFACE_DARK.surface2 },
-});
-
 /**
- * The screen the rider KYC tab mounts.
+ * The screen: wires the live rider feed into the view.
  *
  * `RiderShiftKycView` gates "go online" on verified documents and a shift
- * selfie. Its fallback profile was `DEFAULT_PROFILE` — Imran Ansari, four green
- * documents — so `allDocsVerified` was always true and the gate reduced to a
- * selfie checkbox. A rider with no submitted documents could go online and
- * carry cash.
+ * selfie. Its fallback profile used to be `DEFAULT_PROFILE` — Imran Ansari, four
+ * green documents — so `allDocsVerified` was always true and the gate reduced to
+ * a selfie checkbox. A rider with no submitted documents could go online and
+ * carry cash. That is why the view takes the profile as a prop and this wrapper
+ * passes only what the database returned.
  */
 export const RiderShiftKycScreen: React.FC = () => {
   const t = getTranslation(useAppStore((st) => st.language));
@@ -662,7 +574,13 @@ export const RiderShiftKycScreen: React.FC = () => {
     <RiderShiftKycView
       t={t}
       initialState={
-        feed.loading ? 'loading' : feed.error !== null ? 'error' : feed.profile.documents.length === 0 ? 'empty' : 'ready'
+        feed.loading
+          ? 'loading'
+          : feed.error !== null
+            ? 'error'
+            : feed.profile.documents.length === 0
+              ? 'empty'
+              : 'ready'
       }
       initialProfile={feed.profile}
       onCaptureSelfie={async () => {

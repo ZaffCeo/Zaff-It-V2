@@ -166,8 +166,7 @@ const getJson = async (url, headers) => {
  * first version only guarded argument parsing, so an import exited 2 before a
  * single assertion ran — the guard has to cover the behaviour, not the arguments.
  */
-const isMain =
-  Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMain) {
   const args = process.argv.slice(2);
@@ -201,11 +200,15 @@ if (isMain) {
   const rawAttempts = Array.isArray(check.body.recentAttempts) ? check.body.recentAttempts : [];
   const attempts = rawAttempts.filter((a) => a && !a.error);
   if (check.body.ledgerAvailable === false) {
-    console.log(`\nattempt ledger unavailable: ${check.body.ledgerUnavailableReason ?? 'read failed'}`);
+    console.log(
+      `\nattempt ledger unavailable: ${check.body.ledgerUnavailableReason ?? 'read failed'}`,
+    );
   } else if (attempts.length) {
     console.log(`\nlast ${attempts.length} OTP attempt(s):`);
     for (const a of attempts) {
-      const when = a.attempted_at ? new Date(a.attempted_at).toISOString().replace('T', ' ').slice(0, 19) : '?';
+      const when = a.attempted_at
+        ? new Date(a.attempted_at).toISOString().replace('T', ' ').slice(0, 19)
+        : '?';
       console.log(
         `  ${when}  ${String(a.outcome ?? '?').padEnd(16)} ${a.phone_masked ?? ''} ${a.route ?? ''} ${a.upstream_reason ?? ''}`.trimEnd(),
       );

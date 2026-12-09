@@ -48,8 +48,9 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  View,
+  useAnimatedValue,
   useWindowDimensions,
+  View,
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -58,12 +59,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { LocalLottie } from '@/components/LocalLottie';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
-import {
-  BRAND_COLORS,
-  ELEVATION,
-  RADII,
-  SURFACE_LIGHT,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, ELEVATION, RADII, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
 
 /* ────────────────────────────  geometry  ──────────────────────────── */
 
@@ -112,11 +108,23 @@ const TAB_VISUALS: Record<string, TabVisual> = {
   RiderEarnings: { icon: 'cash-outline', iconActive: 'cash', label: 'Earnings' },
   RiderProfile: { icon: 'shield-checkmark-outline', iconActive: 'shield-checkmark', label: 'KYC' },
   // Admin
-  AdminApprovals: { icon: 'shield-checkmark-outline', iconActive: 'shield-checkmark', label: 'Approve' },
+  AdminApprovals: {
+    icon: 'shield-checkmark-outline',
+    iconActive: 'shield-checkmark',
+    label: 'Approve',
+  },
   AdminCatalog: { icon: 'checkmark-done-outline', iconActive: 'checkmark-done', label: 'Catalog' },
   AdminRadar: { icon: 'pulse-outline', iconActive: 'pulse', label: 'Radar' },
   AdminMerchants: { icon: 'business-outline', iconActive: 'business', label: 'Shops' },
   AdminVault: { icon: 'lock-closed-outline', iconActive: 'lock-closed', label: 'Vault' },
+  /*
+   * Coin Vault sits next to COD Vault but is a different job: COD Vault releases
+   * money that already exists, Coin Vault decides how much reward money to commit
+   * before any coin is issued. `cash` is the honest glyph for a budget you fund;
+   * a coin glyph would suggest this screen mints coins, which is the one thing it
+   * cannot do.
+   */
+  AdminCoinVault: { icon: 'cash-outline', iconActive: 'cash', label: 'Coins' },
   AdminGeofence: { icon: 'map-outline', iconActive: 'map', label: 'Zones' },
 };
 
@@ -160,8 +168,8 @@ const ZaffDisc: React.FC<{
   onLongPress: () => void;
   accessibilityLabel: string;
 }> = ({ focused, reduced, onPress, onLongPress, accessibilityLabel }) => {
-  const press = useRef(new Animated.Value(1)).current;
-  const lift = useRef(new Animated.Value(focused ? 1 : 0)).current;
+  const press = useAnimatedValue(1);
+  const lift = useAnimatedValue(focused ? 1 : 0);
   const [fireTick, setFireTick] = useState(0);
 
   useEffect(() => {
@@ -216,7 +224,10 @@ const ZaffDisc: React.FC<{
         pointerEvents="none"
         style={[
           styles.discHalo,
-          { opacity: reduced ? 0.5 : haloOpacity, transform: [{ scale: reduced ? 1.06 : haloScale }] },
+          {
+            opacity: reduced ? 0.5 : haloOpacity,
+            transform: [{ scale: reduced ? 1.06 : haloScale }],
+          },
         ]}
       />
 
@@ -323,9 +334,9 @@ const TabItem: React.FC<{
   onLongPress,
   accessibilityLabel,
 }) => {
-  const scale = useRef(new Animated.Value(1)).current;
-  const focus = useRef(new Animated.Value(focused ? 1 : 0)).current;
-  const badgePop = useRef(new Animated.Value(1)).current;
+  const scale = useAnimatedValue(1);
+  const focus = useAnimatedValue(focused ? 1 : 0);
+  const badgePop = useAnimatedValue(1);
   /**
    * A one-shot bounce, fired the moment this tab becomes the active one.
    *
@@ -335,9 +346,9 @@ const TabItem: React.FC<{
    * gets a separate, shorter, overshooting spring. Driving both from one value
    * would force a compromise curve that is mediocre at both jobs.
    */
-  const iconPop = useRef(new Animated.Value(1)).current;
+  const iconPop = useAnimatedValue(1);
   /** Slow drift of the idle glow, so an inactive bar is never fully static. */
-  const idleBreath = useRef(new Animated.Value(0)).current;
+  const idleBreath = useAnimatedValue(0);
   const prevBadge = useRef(badgeCount ?? 0);
   const wasFocused = useRef(focused);
   /** Increments on every added item; re-keys the burst so it replays. */
@@ -415,7 +426,12 @@ const TabItem: React.FC<{
     const wentUp = next > prevBadge.current;
     prevBadge.current = next;
     badgePop.setValue(0.4);
-    Animated.spring(badgePop, { toValue: 1, friction: 4, tension: 240, useNativeDriver: true }).start();
+    Animated.spring(badgePop, {
+      toValue: 1,
+      friction: 4,
+      tension: 240,
+      useNativeDriver: true,
+    }).start();
     // The spark burst is celebration, so it only fires when the count grows.
     // Removing an item is a correction; confetti for it would be tone-deaf.
     if (wentUp) setBurstTick((t) => t + 1);
@@ -433,7 +449,12 @@ const TabItem: React.FC<{
 
   const onPressOut = () => {
     if (reduced) return;
-    Animated.spring(scale, { toValue: 1, friction: 5, tension: 220, useNativeDriver: true }).start();
+    Animated.spring(scale, {
+      toValue: 1,
+      friction: 5,
+      tension: 220,
+      useNativeDriver: true,
+    }).start();
   };
 
   const handlePress = () => {
@@ -506,7 +527,7 @@ const TabItem: React.FC<{
             }}
           >
             <Ionicons
-              name={focused ? visual.iconActive ?? visual.icon : visual.icon}
+              name={focused ? (visual.iconActive ?? visual.icon) : visual.icon}
               size={focused ? 23 : 21}
               color={focused ? tint : muted}
             />
@@ -604,7 +625,11 @@ export const StaffDock: React.FC<BottomTabBarProps> = ({
   // and the route handed to it, so there is no stale-capture hazard to guard.
   const makeHandlers = (route: (typeof state.routes)[number], focused: boolean) => {
     const onPress = () => {
-      const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+      const event = navigation.emit({
+        type: 'tabPress',
+        target: route.key,
+        canPreventDefault: true,
+      });
       if (!focused && !event.defaultPrevented) {
         navigation.navigate(route.name, route.params);
       }
@@ -651,7 +676,7 @@ export const StaffDock: React.FC<BottomTabBarProps> = ({
 
   const discRoute = discIndex >= 0 ? state.routes[discIndex] : null;
   const discFocused = discIndex >= 0 && state.index === discIndex;
-  const discVisual = discRoute ? TAB_VISUALS[discRoute.name] ?? FALLBACK_VISUAL : null;
+  const discVisual = discRoute ? (TAB_VISUALS[discRoute.name] ?? FALLBACK_VISUAL) : null;
   const discHandlers = discRoute ? makeHandlers(discRoute, discFocused) : null;
 
   return (
@@ -699,7 +724,6 @@ export const StaffDock: React.FC<BottomTabBarProps> = ({
             </View>
           ) : null}
         </View>
-
       </View>
     </View>
   );

@@ -5,28 +5,14 @@
  */
 import { useNavigation } from '@react-navigation/native';
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  Switch,
-  View,
-} from 'react-native';
+import { Modal, Pressable, ScrollView, Switch, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import {
-  BRAND_COLORS,
-  SURFACE_DARK,
-  SURFACE_LIGHT,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SURFACE_DARK, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
-import {
-  ScreenHeader,
-  SectionCard,
-  type ChromeMode,
-} from '@/components/Chrome';
+import { ScreenHeader, SectionCard, type ChromeMode } from '@/components/Chrome';
 import { getTranslation } from '@/i18n';
 import { styles } from './merchantStoreStyles';
 import {
@@ -59,7 +45,8 @@ type ZoneRow = { id: string; code: string; name: string | null };
 export const MerchantStoreScreen: React.FC = () => {
   const t = getTranslation(useAppStore((st) => st.language));
 
-  const navigation = useNavigation<any>();  const colorScheme = useAppStore((s) => s.colorScheme);
+  const navigation = useNavigation<any>();
+  const colorScheme = useAppStore((s) => s.colorScheme);
   const setRole = useAppStore((s) => s.setRole);
   const mode: ChromeMode = colorScheme;
   const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
@@ -127,7 +114,7 @@ export const MerchantStoreScreen: React.FC = () => {
         zMap[z.id] = z;
       }
       setZones(zMap);
-      setStores(((storeRows ?? []) as unknown) as StoreRow[]);
+      setStores((storeRows ?? []) as unknown as StoreRow[]);
       setLoad('idle');
     } catch {
       setLoad('error');
@@ -143,16 +130,11 @@ export const MerchantStoreScreen: React.FC = () => {
     setNote(null);
     try {
       const next = store.is_open === null ? true : !store.is_open;
-      const { error } = await supabase
-        .from('stores')
-        .update({ is_open: next })
-        .eq('id', store.id);
+      const { error } = await supabase.from('stores').update({ is_open: next }).eq('id', store.id);
       if (error !== null) {
         setNote(`Toggle failed: ${error.message}`);
       } else {
-        setStores((rows) =>
-          rows.map((r) => (r.id === store.id ? { ...r, is_open: next } : r)),
-        );
+        setStores((rows) => rows.map((r) => (r.id === store.id ? { ...r, is_open: next } : r)));
         setNote(
           `${store.name ?? 'Store'} is now ${next ? 'OPEN' : 'CLOSED'} — customers see it immediately.`,
         );
@@ -178,7 +160,9 @@ export const MerchantStoreScreen: React.FC = () => {
       minOrder: store.min_order_paise === null ? '' : paiseToRupeeInput(store.min_order_paise),
       gstin: store.gstin ?? '',
     });
-    setInitialMinOrder(store.min_order_paise === null ? '' : paiseToRupeeInput(store.min_order_paise));
+    setInitialMinOrder(
+      store.min_order_paise === null ? '' : paiseToRupeeInput(store.min_order_paise),
+    );
   };
 
   const validateEdit = (): { error: string } | { payload: Record<string, unknown> } => {
@@ -334,7 +318,10 @@ export const MerchantStoreScreen: React.FC = () => {
         {load === 'error' ? (
           <Pressable
             onPress={() => void loadData()}
-            style={[styles.retryBox, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+            style={[
+              styles.retryBox,
+              { backgroundColor: surface.surface1, borderColor: surface.border },
+            ]}
           >
             <Ionicons name="refresh" size={18} color={BRAND_COLORS.goldenYellow} />
             <Text style={[styles.retryText, { color: surface.textPrimary }]}>
@@ -362,7 +349,10 @@ export const MerchantStoreScreen: React.FC = () => {
             <SectionCard mode={mode} key={s.id} style={styles.storeCard}>
               <View style={styles.storeTop}>
                 <View style={styles.storeNameWrap}>
-                  <Text numberOfLines={1} style={[styles.storeName, { color: surface.textPrimary }]}>
+                  <Text
+                    numberOfLines={1}
+                    style={[styles.storeName, { color: surface.textPrimary }]}
+                  >
                     {s.name ?? 'Store'}
                   </Text>
                   <Text style={[styles.storeSub, { color: surface.textMuted }]}>
@@ -423,9 +413,7 @@ export const MerchantStoreScreen: React.FC = () => {
                 <View style={[styles.fact, { backgroundColor: surface.surface2 }]}>
                   <Ionicons name="cash-outline" size={14} color={surface.textMuted} />
                   <Text style={[styles.factText, { color: surface.textSecondary }]}>
-                    {s.min_order_paise === null
-                      ? '—'
-                      : `min ${formatPaise(s.min_order_paise)}`}
+                    {s.min_order_paise === null ? '—' : `min ${formatPaise(s.min_order_paise)}`}
                   </Text>
                 </View>
                 <View style={[styles.fact, { backgroundColor: surface.surface2 }]}>
@@ -447,12 +435,12 @@ export const MerchantStoreScreen: React.FC = () => {
         transparent
         onRequestClose={dismissEdit}
       >
-        <Pressable
-          style={styles.editScrim}
-          onPress={dismissEdit}
-        >
+        <Pressable style={styles.editScrim} onPress={dismissEdit}>
           <Pressable
-            style={[styles.editSheet, { backgroundColor: colorScheme === 'dark' ? surface.surface1 : '#FFFFFF' }]}
+            style={[
+              styles.editSheet,
+              { backgroundColor: colorScheme === 'dark' ? surface.surface1 : '#FFFFFF' },
+            ]}
             onPress={() => undefined}
           >
             <Text style={[styles.editTitle, { color: surface.textPrimary }]}>
@@ -471,32 +459,57 @@ export const MerchantStoreScreen: React.FC = () => {
                   placeholder="07:00"
                   placeholderTextColor={surface.textMuted}
                   keyboardType="numbers-and-punctuation"
-                  style={[styles.editInput, { borderColor: surface.border, color: surface.textPrimary, backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9' }]}
+                  style={[
+                    styles.editInput,
+                    {
+                      borderColor: surface.border,
+                      color: surface.textPrimary,
+                      backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9',
+                    },
+                  ]}
                 />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.editLabel, { color: surface.textMuted }]}>{t.msCloseTime}</Text>
+                <Text style={[styles.editLabel, { color: surface.textMuted }]}>
+                  {t.msCloseTime}
+                </Text>
                 <TextInput
                   value={editForm.closes}
                   onChangeText={(t) => setEditForm((f) => ({ ...f, closes: t }))}
                   placeholder="22:30"
                   placeholderTextColor={surface.textMuted}
                   keyboardType="numbers-and-punctuation"
-                  style={[styles.editInput, { borderColor: surface.border, color: surface.textPrimary, backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9' }]}
+                  style={[
+                    styles.editInput,
+                    {
+                      borderColor: surface.border,
+                      color: surface.textPrimary,
+                      backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9',
+                    },
+                  ]}
                 />
               </View>
             </View>
 
             <View style={styles.editRow}>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.editLabel, { color: surface.textMuted }]}>Prep time (min)</Text>
+                <Text style={[styles.editLabel, { color: surface.textMuted }]}>
+                  Prep time (min)
+                </Text>
                 <TextInput
                   value={editForm.prep}
                   onChangeText={(t) => setEditForm((f) => ({ ...f, prep: t }))}
                   placeholder="10"
                   placeholderTextColor={surface.textMuted}
                   keyboardType="number-pad"
-                  style={[styles.editInput, { borderColor: surface.border, color: surface.textPrimary, backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9' }]}
+                  style={[
+                    styles.editInput,
+                    {
+                      borderColor: surface.border,
+                      color: surface.textPrimary,
+                      backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9',
+                    },
+                  ]}
                 />
               </View>
               <View style={{ flex: 1 }}>
@@ -507,7 +520,14 @@ export const MerchantStoreScreen: React.FC = () => {
                   placeholder="49"
                   placeholderTextColor={surface.textMuted}
                   keyboardType="number-pad"
-                  style={[styles.editInput, { borderColor: surface.border, color: surface.textPrimary, backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9' }]}
+                  style={[
+                    styles.editInput,
+                    {
+                      borderColor: surface.border,
+                      color: surface.textPrimary,
+                      backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9',
+                    },
+                  ]}
                 />
               </View>
             </View>
@@ -520,16 +540,22 @@ export const MerchantStoreScreen: React.FC = () => {
                 placeholder="08ABCDE1234F1Z5"
                 placeholderTextColor={surface.textMuted}
                 autoCapitalize="characters"
-                style={[styles.editInput, { borderColor: surface.border, color: surface.textPrimary, backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9' }]}
+                style={[
+                  styles.editInput,
+                  {
+                    borderColor: surface.border,
+                    color: surface.textPrimary,
+                    backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9',
+                  },
+                ]}
               />
               <Text style={[styles.editHint, { color: surface.textMuted }]}>
-                GSTIN is stored for records only. A line-wise GST breakup on invoices arrives in Phase 2.
+                GSTIN is stored for records only. A line-wise GST breakup on invoices arrives in
+                Phase 2.
               </Text>
             </View>
 
-            {editErr !== null ? (
-              <Text style={styles.editErr}>{editErr}</Text>
-            ) : null}
+            {editErr !== null ? <Text style={styles.editErr}>{editErr}</Text> : null}
 
             <View style={styles.editActions}>
               <Pressable
@@ -538,7 +564,9 @@ export const MerchantStoreScreen: React.FC = () => {
                 accessibilityLabel={t.msCancelEditA11y}
                 style={[styles.editCancelBtn, { borderColor: surface.border }]}
               >
-                <Text style={[styles.editCancelText, { color: surface.textSecondary }]}>Cancel</Text>
+                <Text style={[styles.editCancelText, { color: surface.textSecondary }]}>
+                  Cancel
+                </Text>
               </Pressable>
               <Pressable
                 onPress={() => void saveEdit()}

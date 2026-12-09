@@ -10,7 +10,8 @@ export const en: TranslationDictionary = {
   continueBtn: 'Continue',
   retryBtn: 'Try again',
   offlineTitle: 'You are offline',
-  offlineBody: 'Your basket and last orders are still here. Prices and stock will be checked when you reconnect.',
+  offlineBody:
+    'Your basket and last orders are still here. Prices and stock will be checked when you reconnect.',
   cancelBtn: 'Cancel',
   confirmBtn: 'Confirm',
   loadingText: 'Loading…',
@@ -165,8 +166,10 @@ export const en: TranslationDictionary = {
   guestWalletCta: 'Activate wallet',
   guestWalletTileLabel: 'Activate Wallet',
   zaffidCardTitle: 'One Identity. Every Zaff Product.',
-  zaffidCardExplainer: 'A single identity for Zaff-It, ZaffMail, ZaffDrive and every Zaff product to come. It is being built as its own product — nothing to claim today.',
-  zaffidIssuedExplainer: 'Your ZaffID is issued. A public ID is never used to sign in; it is your permanent identity label. Signing in across Zaff apps arrives with ZaffID itself.',
+  zaffidCardExplainer:
+    'A single identity for Zaff-It, ZaffMail, ZaffDrive and every Zaff product to come. It is being built as its own product — nothing to claim today.',
+  zaffidIssuedExplainer:
+    'Your ZaffID is issued. A public ID is never used to sign in; it is your permanent identity label. Signing in across Zaff apps arrives with ZaffID itself.',
   zaffidStatusActive: 'ACTIVE',
   zaffidStatusDeactivated: 'DEACTIVATED',
   zaffidStatusComingSoon: 'COMING SOON',
@@ -176,36 +179,44 @@ export const en: TranslationDictionary = {
   zaffidHowTitle: 'How it will work',
 
   zaffidHeaderTitle: 'Zaff-ID',
-  zaffidHeaderBy: 'Powered by ZaffMind Technology',
+  zaffidHeaderBy: 'Powered by ZaffmIND Technology',
   zaffidHeroTitle: 'One Identity. Every Zaff App.',
-  zaffidHeroSub: 'ZaffID is being built as a dedicated identity product by ZaffMind Technology. When it launches, a single ZaffID will sign you into every Zaff app — no separate accounts, no repeated phone verification.',
+  zaffidHeroSub:
+    'ZaffID is being built as a dedicated identity product by ZaffmIND Technology. When it launches, a single ZaffID will sign you into every Zaff app — no separate accounts, no repeated phone verification.',
   zaffidPill: 'COMING SOON · FREE FOR EXISTING ACCOUNTS',
   zaffidPillLive: 'LIVE · FREE FOR EXISTING ACCOUNTS',
   zaffidIntactTitle: 'Your Zaff-It Account Stays Intact',
-  zaffidIntactBody: 'Nothing changes today. Your orders, wallet, Z-Coins and saved addresses stay on the account you already use. When ZaffID arrives you will be offered an optional one-tap link — not a migration.',
+  zaffidIntactBody:
+    'Nothing changes today. Your orders, wallet, Z-Coins and saved addresses stay on the account you already use. When ZaffID arrives you will be offered an optional one-tap link — not a migration.',
   zaffidNoActionTitle: 'No Action Required Yet',
-  zaffidNoActionBody: 'There is nothing to claim or reserve. ZaffID will be offered to existing accounts first, and it will be completely free of charge.',
+  zaffidNoActionBody:
+    'There is nothing to claim or reserve. ZaffID will be offered to existing accounts first, and it will be completely free of charge.',
   zaffidAcrossHeading: 'One identity across',
-  zaffidAcrossFoot: 'Every product is listed as coming soon because none of them signs you in with ZaffID yet — including this app. They are listed so the promise is concrete rather than vague.',
+  zaffidAcrossFoot:
+    'Every product is listed as coming soon because none of them signs you in with ZaffID yet — including this app. They are listed so the promise is concrete rather than vague.',
   zaffidHowHeading: 'How ZaffID works',
   zaffidStep1Title: 'Single Identity',
   zaffidStep1Body: 'Your ZaffID becomes the identity behind every Zaff app you sign into.',
   zaffidStep2Title: 'Verify Once, Done',
   zaffidStep2Body: 'One-time verification — no phone OTP repeated for each product.',
   zaffidStep3Title: 'Granular Control',
-  zaffidStep3Body: 'You choose which products are connected, and you can disconnect any of them at any time.',
+  zaffidStep3Body:
+    'You choose which products are connected, and you can disconnect any of them at any time.',
   zaffidStep4Title: 'Label, Not a Credential',
-  zaffidStep4Body: 'Your public ZaffID is a label — never a password. Knowing it does not let anyone sign in as you.',
+  zaffidStep4Body:
+    'Your public ZaffID is a label — never a password. Knowing it does not let anyone sign in as you.',
   zaffidAskZaffyBadge: 'Ask Zaffy AI',
   zaffidCtaLaunch: 'What Happens At Launch',
   zaffidLaunchTitle: 'Nothing to join, nothing to claim',
-  zaffidLaunchBody: 'There is no waitlist and no form. When ZaffID goes live the offer reaches existing accounts first, and it appears on this screen and in your notifications — on the account you already use.',
+  zaffidLaunchBody:
+    'There is no waitlist and no form. When ZaffID goes live the offer reaches existing accounts first, and it appears on this screen and in your notifications — on the account you already use.',
   zaffidCtaFoot: 'Information only · Nothing is created or linked until launch',
   zaffidStateComingSoon: 'Coming soon',
   zaffidStateConnected: 'Connected',
   zaffidEmblemA11y: 'ZaffID emblem: an infinity-Z struck into a gold identity seal',
   shareAppA11y: 'Share Zaff-It with a friend',
   shareAppLabel: 'Share Zaff-It',
+  brandFooterMaker: 'Built by ZaffmIND Technology',
   zaffidCopyLabel: 'Copy ZaffID',
   zaffidCopyShort: 'Copy',
   zaffidCopied: 'Copied',
@@ -284,7 +295,6 @@ export const en: TranslationDictionary = {
   homeShopByCategory: 'Shop By Category',
   homeExploreAll: 'Explore All',
 
-
   /*
    * Shop-by-Category. The tile names live in the dictionary rather than in
    * categoryMeta.ts because a category name is customer-facing copy, and copy in
@@ -300,7 +310,7 @@ export const en: TranslationDictionary = {
   catBeautyCare: 'Beauty & Care',
   catHomeCleaning: 'Home & Cleaning',
   catModestWear: 'ReSha Modest Wear',
-  catMensFashion: 'Men\'s Fashion',
+  catMensFashion: "Men's Fashion",
   catTech: 'Zaff Tech & Gadgets',
   catKitchen: 'Kitchen & Cookware',
   catHardware: 'Zaff Hardware',
@@ -321,11 +331,16 @@ export const en: TranslationDictionary = {
   woAddMore: 'Add more',
   woGotIt: 'Got it',
   woRule1: 'Only for customers placing their first order on Zaff-It.',
-  woRule2: 'One welcome offer per customer, for life — once you use any one of the three, the other two cannot be used.',
-  woRule3: 'The minimum order is the value of the goods only; delivery and handling fees do not count towards it.',
-  woRule4: 'One code per order. Offers cannot be combined with each other or with any other coupon.',
-  woRule5: 'The offer is applied at checkout. Selecting a banner here only picks the code — your total updates in the cart.',
-  woRule6: 'Zaff-It may end the welcome campaign at any time; a code already applied to a placed order is honoured.',
+  woRule2:
+    'One welcome offer per customer, for life — once you use any one of the three, the other two cannot be used.',
+  woRule3:
+    'The minimum order is the value of the goods only; delivery and handling fees do not count towards it.',
+  woRule4:
+    'One code per order. Offers cannot be combined with each other or with any other coupon.',
+  woRule5:
+    'The offer is applied at checkout. Selecting a banner here only picks the code — your total updates in the cart.',
+  woRule6:
+    'Zaff-It may end the welcome campaign at any time; a code already applied to a placed order is honoured.',
   navHome: 'Home',
   navExplore: 'Explore',
   navBasket: 'Basket',
@@ -343,7 +358,8 @@ export const en: TranslationDictionary = {
   shopRequestA11y: 'Request-It — ask for something we don’t stock',
   shopBrowseAll: 'Browse all products',
   shopBrowseAllA11y: 'Browse every product',
-  shopComingSoonNote: 'categories are coming to Makrana soon. Tap one and Zaffy will search nearby stores for you.',
+  shopComingSoonNote:
+    'categories are coming to Makrana soon. Tap one and Zaffy will search nearby stores for you.',
   shopNotLiveBadge: ', not available yet',
   shopTierJumpA11y: 'Jump to ',
   homePhotoOrList: 'Photo or WhatsApp list',
@@ -358,9 +374,11 @@ export const en: TranslationDictionary = {
   homeErrMatchFirst: 'Match an item or set a quantity first.',
   homeStoresListedAbove: 'Stores are listed above under Nearby stores',
   // ── Home feed: concierge, parchi tabs ──
-  homeFreshGodownBody: 'Fruits straight from our godown — mandi rates, fresh stock daily, packed and dispatched in 15 minutes.',
+  homeFreshGodownBody:
+    'Fruits straight from our godown — mandi rates, fresh stock daily, packed and dispatched in 15 minutes.',
   homeConciergeTitle: 'A wedding, a party, or something not in the catalogue?',
-  homeParchiInputHint: 'One item per line or comma — we match it against the catalogue and add it to your cart.',
+  homeParchiInputHint:
+    'One item per line or comma — we match it against the catalogue and add it to your cart.',
   homeParchiTabText: 'WhatsApp / Text',
   homeParchiTabPhoto: 'Photo of a list (OCR)',
   homeSingleStoreNote: 'Zaff-It delivers one store per order so your items arrive together.',
@@ -370,11 +388,13 @@ export const en: TranslationDictionary = {
   homeReplaceBasketBody: 'Replace your current basket with {store}?',
   homeReplaceBasketCancel: 'Keep current basket',
   homeReplaceBasketConfirm: 'Replace basket',
-  homeZaffyDemoReply: 'Zaffy AI (Read-Only): Fresh Hybrid Tomatoes 500g (₹25), India Gate Basmati Rice 5kg (₹459), and Amul Taaza Milk 1L (₹66) are all in stock in Makrana. Ask me about any item price or availability.',
-  homeZaffySessionExpired: 'Your session expired. Go to Profile, sign out and sign in again — Zaffy will then answer with your live data.',  homeThisStore: 'this store',
+  homeZaffyDemoReply:
+    'Zaffy AI (Read-Only): Fresh Hybrid Tomatoes 500g (₹25), India Gate Basmati Rice 5kg (₹459), and Amul Taaza Milk 1L (₹66) are all in stock in Makrana. Ask me about any item price or availability.',
+  homeZaffySessionExpired:
+    'Your session expired. Go to Profile, sign out and sign in again — Zaffy will then answer with your live data.',
+  homeThisStore: 'this store',
   homeVerifiedPartnersOne: '{count} verified partner in {city}',
   homeVerifiedPartnersMany: '{count} verified partners in {city}',
-
 
   // Medicine delivery — Pass 19 (screen copy that was English-only)
   medTitle: 'Medicine delivery',
@@ -433,7 +453,8 @@ export const en: TranslationDictionary = {
   pdFromLocalShops: 'Available from Local Shops',
   pdProductInfo: 'Product Information',
   pdIfUnavailable: 'If this item is unavailable',
-  pdUnavailableNote: 'If stock runs short at checkout, the order stops and tells you how many are left. Nothing is swapped silently and nothing is charged.',
+  pdUnavailableNote:
+    'If stock runs short at checkout, the order stops and tells you how many are left. Nothing is swapped silently and nothing is charged.',
   pdReplaceTitle: 'Replace basket?',
   pdReplaceBtn: 'Replace Basket',
   pdBrowseShop: 'Browse this shop’s full catalog',
@@ -468,13 +489,16 @@ export const en: TranslationDictionary = {
   vipOrderPlaceholder: 'What would you like to order? (e.g. medicines from Station Road)',
   vipRunMeds: 'Emergency Meds',
   vipRunMedsSub: 'Station Road chemist prescription pickup',
-  vipRunMedsPreset: 'Emergency medicine run: pick up prescription medicines from Station Road Chemist and deliver them',
+  vipRunMedsPreset:
+    'Emergency medicine run: pick up prescription medicines from Station Road Chemist and deliver them',
   vipRunHardware: 'VIP Run — Marble Hardware',
   vipRunHardwareSub: 'Emery grit #80 & diamond-cut blades direct fetch',
-  vipRunHardwarePreset: 'Marble hardware run: fetch Emery Grit #80 and diamond-cut blades from the Makrana hardware market',
+  vipRunHardwarePreset:
+    'Marble hardware run: fetch Emery Grit #80 and diamond-cut blades from the Makrana hardware market',
   vipRunMandi: 'Mandi Pure',
   vipRunMandiSub: 'Fresh vegetables and dairy lot from Nagaur mandi',
-  vipRunMandiPreset: 'Mandi run: fetch a wholesale lot of fresh vegetables, onions and dairy from Nagaur mandi and deliver it',
+  vipRunMandiPreset:
+    'Mandi run: fetch a wholesale lot of fresh vegetables, onions and dairy from Nagaur mandi and deliver it',
   vipPerkDelivery: '100% Free Priority Delivery',
   vipPerkDeliverySub: 'Unlimited Makrana orders · ₹0 surge, ₹0 handling',
   vipPerkWallet: 'Instant Wallet Benefits',
@@ -490,7 +514,8 @@ export const en: TranslationDictionary = {
 
   // Persona workspace — Pass 27 (the file I created in pass 15 still had 9 English strings).
   perCustomerTitle: 'Customer / Personal Mode',
-  perCustomerDesc: 'Daily groceries and errands from Makrana stores in 25–30 minutes — Zaff Kwick delivery, doorstep riders and Request-It errands.',
+  perCustomerDesc:
+    'Daily groceries and errands from Makrana stores in 25–30 minutes — Zaff Kwick delivery, doorstep riders and Request-It errands.',
   perMerchantTitle: 'Business and store partner',
   perMerchantSwitch: 'Switch in the merchant app',
   perMerchantPending: 'Store setup pending — add your details in the Store tab.',
@@ -566,9 +591,12 @@ export const en: TranslationDictionary = {
   rkCaptureSelfie: 'Capture live shift selfie',
   rtSosFail: 'SOS fail',
   rtSosCallNow: 'Call the control room immediately.',
-  rtSosTransferred: 'Your active order was transferred to a backup rider. Call us if you need help.',
-  rtSosReleasedPool: 'Your active order was released to the backup rider pool. Call us if you need help.',
-  rtSosGoodsWithYou: 'The goods order stays with you. This was noted in the SOS for the control room. Call us if you need help.',
+  rtSosTransferred:
+    'Your active order was transferred to a backup rider. Call us if you need help.',
+  rtSosReleasedPool:
+    'Your active order was released to the backup rider pool. Call us if you need help.',
+  rtSosGoodsWithYou:
+    'The goods order stays with you. This was noted in the SOS for the control room. Call us if you need help.',
   rtSosRecordedForRoom: 'SOS recorded for the control room. Call us if you need help.',
   rhNoBackend: 'We could not reach Zaff-It. Check your connection and try again.',
   rhOtpFormat: 'Enter the 4-digit code from the customer.',
@@ -580,7 +608,8 @@ export const en: TranslationDictionary = {
   rdCashInvalid: 'Enter the cash you collected.',
   rdCashTooHigh: 'That is more than the order total. Check the amount.',
   rdShortfallPrefix: 'Short by ',
-  rdShortfallSuffix: ' — recorded against the order and reviewed by the office. The delivery still completes.',
+  rdShortfallSuffix:
+    ' — recorded against the order and reviewed by the office. The delivery still completes.',
   rdShortfallWhyLabel: 'Why is it short?',
   rdShortfallCustomerLess: 'Customer had less cash',
   rdShortfallCustomerRefused: 'Customer refused to pay the balance',
@@ -589,12 +618,14 @@ export const en: TranslationDictionary = {
   rdCannotComplete: 'Could not complete the delivery',
   rdCannotCompleteA11y: 'Opens a list of reasons the delivery could not be completed',
   rdFailureTitle: 'What happened?',
-  rdFailureHint: 'The office uses this to decide whether to retry or return the order. Problems with the shop or the address are not counted against you.',
+  rdFailureHint:
+    'The office uses this to decide whether to retry or return the order. Problems with the shop or the address are not counted against you.',
   rdFailureDetailPlaceholder: 'Anything else the office should know (optional)',
   rdFailureDetailA11y: 'Extra detail about the failed delivery',
   rdFailureSubmit: 'Submit report',
   rdFailureCancel: 'Cancel',
-  rdFailureReported: 'Failure reported. The office will decide whether to retry or return the order.',
+  rdFailureReported:
+    'Failure reported. The office will decide whether to retry or return the order.',
   rdReasonUnreachable: 'Customer not answering the phone or door',
   rdReasonRefused: 'Customer refused to take the order',
   rdReasonWrongAddress: 'Address was wrong or could not be found',
@@ -607,7 +638,8 @@ export const en: TranslationDictionary = {
   rdReasonOther: 'Something else',
   ccaAppealLink: 'Think this is a mistake? Appeal the restriction',
   ccaModalTitle: 'Appeal Cash on Delivery restriction',
-  ccaModalBody: 'Tell us what happened. Our team reviews every appeal, and you can still pay online in the meantime.',
+  ccaModalBody:
+    'Tell us what happened. Our team reviews every appeal, and you can still pay online in the meantime.',
   ccaPlaceholder: 'For example: I missed one delivery call because I was at work.',
   ccaSubmit: 'Submit appeal',
   ccaSending: 'Sending…',
@@ -693,7 +725,6 @@ export const en: TranslationDictionary = {
   mStTitle: 'Settlements',
   mStRefreshA11y: 'Refresh seller settlements',
 
-
   // Legal & Safety documents — kept in their own module (see i18n/legalCopy.ts)
   legalPrivacySubtitle: 'Your data, your control — never sold to anyone',
   legalTermsSubtitle: 'Fair-use rules for buyers, sellers and riders',
@@ -736,7 +767,7 @@ export const en: TranslationDictionary = {
   homeCategoriesTitle: 'Shop by category',
   askZaffyCta: 'Ask',
   askZaffyPrompt: 'Mujhe ye chahiye',
-  feedEndMessage: 'That\'s everything in your area right now.',
+  feedEndMessage: "That's everything in your area right now.",
   feedLoadingMore: 'Loading more shops…',
   exploreTitle: 'Explore the street',
   exploreStreetSub: 'Walk the shops, aisle by aisle',
@@ -746,7 +777,7 @@ export const en: TranslationDictionary = {
   exploreAisleChip: '{name}, {count} items',
   exploreSeeAll: 'See all',
   exploreItems: 'items',
-  exploreEndOfStreet: 'That\'s the whole street. New shops open every week.',
+  exploreEndOfStreet: "That's the whole street. New shops open every week.",
   exploreOffline: 'We could not reach Zaff-It. Check your connection and try again.',
   exploreErrorTitle: 'Could not load the street',
   exploreEmptyTitle: 'This street is empty',

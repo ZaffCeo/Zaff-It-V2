@@ -44,8 +44,7 @@ import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 const RECENTS_KEY = 'zaff_search_recents_v1';
 
 export const UniversalSearchScreen: React.FC = () => {
-  const navigation =
-    useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+  const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const route = useRoute<{
     key: string;
     name: 'UniversalSearch';
@@ -69,9 +68,7 @@ export const UniversalSearchScreen: React.FC = () => {
   // Shop suggestion deep-link: scope results to that store's products (the
   // search_products WHERE clause never matches store NAMES, only p_store_id).
   // W27: also settable in-screen via the store filter chips.
-  const [storeScope, setStoreScope] = useState<string | null>(
-    route.params?.initialStoreId ?? null,
-  );
+  const [storeScope, setStoreScope] = useState<string | null>(route.params?.initialStoreId ?? null);
   // W27 client-side result sort: relevance = server order (best match first)
   const [sortMode, setSortMode] = useState<SearchSortMode>('relevance');
   const [voiceListening, setVoiceListening] = useState(false);
@@ -87,8 +84,9 @@ export const UniversalSearchScreen: React.FC = () => {
   const [totalCount, setTotalCount] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
   const [sponsored, setSponsored] = useState<SponsoredRow[]>([]);
-  // Per-session viewer salt: dedups repeated impressions/clicks server-side per 10-min bucket.
-  const viewerSaltRef = React.useRef(`vs-${Math.random().toString(36).slice(2, 10)}`);
+  // Per-session viewer salt (impressions dedup per 10-min bucket): lazy state, not
+  // a ref — Math.random() inside a render body is impure.
+  const [viewerSalt] = useState(() => `vs-${Math.random().toString(36).slice(2, 10)}`);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [recents, setRecents] = useState<string[]>([]);
@@ -165,91 +163,98 @@ export const UniversalSearchScreen: React.FC = () => {
     rec.start();
   };
 
-  const runSearchRef = useRef<((q: string, scopeOverride?: string | null) => Promise<void>) | null>(null);
-  const runSearch = useCallback(async (q: string, scopeOverride?: string | null) => {
-    const seq = ++searchSeqRef.current;
-    // effective scope for THIS run (explicit override wins over state)
-    const effectiveScope = scopeOverride !== undefined ? scopeOverride : storeScope;
-    const stale = () => seq !== searchSeqRef.current;
-    if (!isSupabaseConfigured()) {
-      if (stale()) return;
-      setErrorMsg(OFFLINE_MESSAGE);
-      setRows([]);
-      setTotalCount(0);
-      return;
-    }
-    if (stale()) return;
-    setLoading(true);
-    setErrorMsg(null);
-    try {
-      const { data, error } = await supabase.rpc('search_products', {
-        p_query: q.trim().length > 0 ? q.trim() : null,
-        p_store_id: effectiveScope,
-        p_category_id: null,
-        p_limit: SEARCH_PAGE_SIZE,
-        p_offset: 0,
-        /*
-         * A2 — the sort is the SERVER's now. Sorting the first page client-side
-         * answered "cheapest of what I happened to receive", which on a broad
-         * query is not the cheapest product. 'relevance' is null on purpose:
-         * the RPC's default order is the ranked one, and passing the word would
-         * imply the client knows better.
-         */
-        p_sort: sortMode === 'relevance' ? null : sortMode,
-      });
-      if (stale()) return;
-      if (error) {
-        setErrorMsg(error.message);
+  const runSearchRef = useRef<((q: string, scopeOverride?: string | null) => Promise<void>) | null>(
+    null,
+  );
+  const runSearch = useCallback(
+    async (q: string, scopeOverride?: string | null) => {
+      const seq = ++searchSeqRef.current;
+      // effective scope for THIS run (explicit override wins over state)
+      const effectiveScope = scopeOverride !== undefined ? scopeOverride : storeScope;
+      const stale = () => seq !== searchSeqRef.current;
+      if (!isSupabaseConfigured()) {
+        if (stale()) return;
+        setErrorMsg(OFFLINE_MESSAGE);
         setRows([]);
         setTotalCount(0);
         return;
       }
-      const mapped = ((data ?? []) as Array<Record<string, unknown>>).map(mapRow);
-      // total_count is identical on every row of a page (window function); an
-      // empty page has none, which correctly reads as "no matches".
-      const total = Math.trunc(Number((data as Array<Record<string, unknown>> | null)?.[0]?.total_count ?? 0));
-      setRows(mapped);
-      setTotalCount(total);
-
-      // W4c Zaff Ads: admin-approved sponsored placements (always labelled).
+      if (stale()) return;
+      setLoading(true);
+      setErrorMsg(null);
       try {
-        const { data: adRows } = await supabase.rpc('get_sponsored_search', {
-          p_query: q.trim(),
+        const { data, error } = await supabase.rpc('search_products', {
+          p_query: q.trim().length > 0 ? q.trim() : null,
+          p_store_id: effectiveScope,
+          p_category_id: null,
+          p_limit: SEARCH_PAGE_SIZE,
+          p_offset: 0,
+          /*
+           * A2 — the sort is the SERVER's now. Sorting the first page client-side
+           * answered "cheapest of what I happened to receive", which on a broad
+           * query is not the cheapest product. 'relevance' is null on purpose:
+           * the RPC's default order is the ranked one, and passing the word would
+           * imply the client knows better.
+           */
+          p_sort: sortMode === 'relevance' ? null : sortMode,
         });
         if (stale()) return;
-        const adList = ((adRows ?? []) as unknown) as SponsoredRow[];
-        // Store-scoped search: only THIS run's effective store's sponsored
-        // cards, filtered BEFORE the impression loop (unshown ads must not
-        // be counted) — uses the run's effective scope, not a stale closure
-        const scopedAds = effectiveScope
-          ? adList.filter((ad) => ad.store_id === effectiveScope)
-          : adList;
-        setSponsored(Array.isArray(scopedAds) ? scopedAds : []);
-        for (const ad of scopedAds) {
-          void supabase.rpc('record_ad_event', {
-            p_campaign_id: ad.campaign_id,
-            p_event_type: 'impression',
-            p_viewer_key: viewerSaltRef.current,
+        if (error) {
+          setErrorMsg(error.message);
+          setRows([]);
+          setTotalCount(0);
+          return;
+        }
+        const mapped = ((data ?? []) as Array<Record<string, unknown>>).map(mapRow);
+        // total_count is identical on every row of a page (window function); an
+        // empty page has none, which correctly reads as "no matches".
+        const total = Math.trunc(
+          Number((data as Array<Record<string, unknown>> | null)?.[0]?.total_count ?? 0),
+        );
+        setRows(mapped);
+        setTotalCount(total);
+
+        // W4c Zaff Ads: admin-approved sponsored placements (always labelled).
+        try {
+          const { data: adRows } = await supabase.rpc('get_sponsored_search', {
+            p_query: q.trim(),
           });
+          if (stale()) return;
+          const adList = (adRows ?? []) as unknown as SponsoredRow[];
+          // Store-scoped search: only THIS run's effective store's sponsored
+          // cards, filtered BEFORE the impression loop (unshown ads must not
+          // be counted) — uses the run's effective scope, not a stale closure
+          const scopedAds = effectiveScope
+            ? adList.filter((ad) => ad.store_id === effectiveScope)
+            : adList;
+          setSponsored(Array.isArray(scopedAds) ? scopedAds : []);
+          for (const ad of scopedAds) {
+            void supabase.rpc('record_ad_event', {
+              p_campaign_id: ad.campaign_id,
+              p_event_type: 'impression',
+              p_viewer_key: viewerSalt,
+            });
+          }
+        } catch {
+          setSponsored([]);
         }
       } catch {
-        setSponsored([]);
+        if (stale()) return;
+        setErrorMsg('Something went wrong. Please try again.');
+        setRows([]);
+        setTotalCount(0);
+      } finally {
+        if (!stale()) setLoading(false);
       }
-    } catch {
-      if (stale()) return;
-      setErrorMsg('Something went wrong. Please try again.');
-      setRows([]);
-      setTotalCount(0);
-    } finally {
-      if (!stale()) setLoading(false);
-    }
-    /*
-     * `sortMode` is a dependency because the sort is the server's now (A2):
-     * changing the chip re-runs the query instead of re-ordering a page.
-     */
-  }, [storeScope, sortMode]);
+      // `sortMode` re-runs the query because the sort is the server's now (A2).
+    },
+    [storeScope, sortMode, viewerSalt],
+  );
 
-  runSearchRef.current = runSearch;
+  // Latest-ref synced in an effect: render-body ref writes break compiler memoisation.
+  useEffect(() => {
+    runSearchRef.current = runSearch;
+  }, [runSearch]);
 
   // W27 store-filter switch: scope -> refetch (empty query = whole store).
   // A pending debounced keystroke would fire runSearch with the OLD scope
@@ -352,7 +357,7 @@ export const UniversalSearchScreen: React.FC = () => {
     void supabase.rpc('record_ad_event', {
       p_campaign_id: ad.campaign_id,
       p_event_type: 'click',
-      p_viewer_key: viewerSaltRef.current,
+      p_viewer_key: viewerSalt,
     });
     rememberRecent(query);
     const payload: ProductDetailInput = {
@@ -371,8 +376,7 @@ export const UniversalSearchScreen: React.FC = () => {
     navigation.navigate('ProductDetail', { product: payload });
   };
 
-  const formatPrice = (paise: number) =>
-    formatPaise(paise);
+  const formatPrice = (paise: number) => formatPaise(paise);
 
   const quickAddRow = (row: SearchRow) => {
     if (row.available_to_sell <= 0) return;
@@ -484,11 +488,7 @@ export const UniversalSearchScreen: React.FC = () => {
             accessibilityLabel="Voice search"
             style={{ paddingHorizontal: 2 }}
           >
-            <Ionicons
-              name="mic-outline"
-              size={18}
-              color={BRAND_COLORS.goldenYellow}
-            />
+            <Ionicons name="mic-outline" size={18} color={BRAND_COLORS.goldenYellow} />
           </Pressable>
         </View>
       </View>
@@ -502,10 +502,7 @@ export const UniversalSearchScreen: React.FC = () => {
         />
       ) : null}
 
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         {loading ? (
           <LoadingSkeleton rows={5} mode="light" />
         ) : showIdleState ? (
@@ -535,7 +532,10 @@ export const UniversalSearchScreen: React.FC = () => {
                         setQuery(r);
                         runSearch(r);
                       }}
-                      style={[styles.chip, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+                      style={[
+                        styles.chip,
+                        { backgroundColor: surface.surface1, borderColor: surface.border },
+                      ]}
                     >
                       <Ionicons name="time-outline" size={14} color={surface.textSecondary} />
                       <Text style={[styles.chipText, { color: surface.textPrimary }]}>{r}</Text>
@@ -557,7 +557,10 @@ export const UniversalSearchScreen: React.FC = () => {
                       setQuery(p.query);
                       runSearch(p.query);
                     }}
-                    style={[styles.chip, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+                    style={[
+                      styles.chip,
+                      { backgroundColor: surface.surface1, borderColor: surface.border },
+                    ]}
                   >
                     <Text style={[styles.chipText, { color: surface.textPrimary }]}>{p.label}</Text>
                   </Pressable>
@@ -594,7 +597,12 @@ export const UniversalSearchScreen: React.FC = () => {
         ) : (
           <>
             {intentHint ? (
-              <View style={[styles.intentChip, { backgroundColor: 'rgba(255,199,3,0.12)', borderColor: 'rgba(255,199,3,0.35)' }]}>
+              <View
+                style={[
+                  styles.intentChip,
+                  { backgroundColor: 'rgba(255,199,3,0.12)', borderColor: 'rgba(255,199,3,0.35)' },
+                ]}
+              >
                 <Ionicons name="swap-horizontal" size={13} color={BRAND_COLORS.goldenYellow} />
                 <Text style={[styles.intentChipText, { color: surface.textPrimary }]}>
                   {intentHintLabel}
@@ -630,15 +638,35 @@ export const UniversalSearchScreen: React.FC = () => {
                         <Ionicons name="megaphone" size={18} color={BRAND_COLORS.charcoalBlack} />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text numberOfLines={1} style={{ fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: surface.textPrimary }}>
+                        <Text
+                          numberOfLines={1}
+                          style={{
+                            fontSize: TYPOGRAPHY.bodyMd.fontSize,
+                            fontWeight: '900',
+                            color: surface.textPrimary,
+                          }}
+                        >
                           {ad.headline}
                         </Text>
-                        <Text numberOfLines={1} style={{ fontSize: TYPOGRAPHY.bodySm.fontSize, color: surface.textMuted, marginTop: 1 }}>
+                        <Text
+                          numberOfLines={1}
+                          style={{
+                            fontSize: TYPOGRAPHY.bodySm.fontSize,
+                            color: surface.textMuted,
+                            marginTop: 1,
+                          }}
+                        >
                           {ad.product_name} · {ad.store_name}
                         </Text>
                       </View>
                       <View style={{ alignItems: 'flex-end' }}>
-                        <Text style={{ fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '900', color: surface.textPrimary }}>
+                        <Text
+                          style={{
+                            fontSize: TYPOGRAPHY.bodySm.fontSize,
+                            fontWeight: '900',
+                            color: surface.textPrimary,
+                          }}
+                        >
                           {formatPrice(ad.selling_price_paise)}
                         </Text>
                         <View
@@ -650,7 +678,13 @@ export const UniversalSearchScreen: React.FC = () => {
                             backgroundColor: BRAND_COLORS.goldenYellow,
                           }}
                         >
-                          <Text style={{ fontSize: 9, fontWeight: '900', color: BRAND_COLORS.charcoalBlack }}>
+                          <Text
+                            style={{
+                              fontSize: 9,
+                              fontWeight: '900',
+                              color: BRAND_COLORS.charcoalBlack,
+                            }}
+                          >
                             SPONSORED
                           </Text>
                         </View>
@@ -746,7 +780,10 @@ export const UniversalSearchScreen: React.FC = () => {
           onPress={() => setReplaceConfirm(null)}
         >
           <Pressable
-            style={[styles.modalCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+            style={[
+              styles.modalCard,
+              { backgroundColor: surface.surface1, borderColor: surface.border },
+            ]}
             onPress={() => undefined}
           >
             <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
@@ -785,5 +822,3 @@ export const UniversalSearchScreen: React.FC = () => {
     </SafeAreaView>
   );
 };
-
-

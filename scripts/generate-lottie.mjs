@@ -35,7 +35,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = join(HERE, '..', 'apps', 'mobile', 'src', 'assets', 'lottie');
 
-const GOLD = [1, 0.7804, 0.0118, 1];      // #FFC703
+const GOLD = [1, 0.7804, 0.0118, 1]; // #FFC703
 const GOLD_LIGHT = [1, 0.8275, 0.302, 1]; // #FFD34D
 const FR = 60;
 
@@ -224,7 +224,13 @@ const shimmerBar = () => ({
     {
       ty: 'gr',
       it: [
-        { ty: 'rc', p: { a: 0, k: [0, 0] }, s: { a: 0, k: [26, 240] }, r: { a: 0, k: 13 }, nm: 'bar' },
+        {
+          ty: 'rc',
+          p: { a: 0, k: [0, 0] },
+          s: { a: 0, k: [26, 240] },
+          r: { a: 0, k: 13 },
+          nm: 'bar',
+        },
         { ty: 'fl', c: { a: 0, k: [1, 1, 1, 1] }, o: { a: 0, k: 100 }, r: 1, nm: 'fill' },
         {
           ty: 'tr',
@@ -305,7 +311,13 @@ const sparkLayer = (index, total, { reach, size, delay }) => {
       {
         ty: 'gr',
         it: [
-          { ty: 'rc', p: { a: 0, k: [0, 0] }, s: { a: 0, k: [size, size * 2.6] }, r: { a: 0, k: size / 2 }, nm: 'spark' },
+          {
+            ty: 'rc',
+            p: { a: 0, k: [0, 0] },
+            s: { a: 0, k: [size, size * 2.6] },
+            r: { a: 0, k: size / 2 },
+            nm: 'spark',
+          },
           { ty: 'fl', c: { a: 0, k: GOLD }, o: { a: 0, k: 100 }, r: 1, nm: 'fill' },
           {
             ty: 'tr',

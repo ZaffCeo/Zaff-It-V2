@@ -43,7 +43,7 @@
  * matter how many updates React collapses into that render. The effect then only
  * commits the result to state, which is idempotent.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAppStore, type CartItem } from '@/store/useAppStore';
 import {
   resolveThumbnailTrack,
@@ -60,10 +60,7 @@ import {
  * element ends up at the front, and in a batched snapshot the basket's own order
  * is the order they were added.
  */
-function touchedSince(
-  before: readonly CartItem[],
-  after: readonly CartItem[],
-): string[] {
+function touchedSince(before: readonly CartItem[], after: readonly CartItem[]): string[] {
   const previousQty = new Map(before.map((item) => [item.productId, item.quantity]));
   const touched: string[] = [];
   for (const item of after) {
@@ -106,7 +103,21 @@ export function useCartThumbnails(): ThumbnailTrack {
    * render whose effect sees only the newest snapshot, and every product added in
    * between was never compared against anything.
    */
-  const diff = useRef<{ snapshot: readonly CartItem[]; ids: string[] }>({
+  /*
+   * The previous basket, held in state rather than a ref.
+   *
+   * The diff has to happen *during* render — an effect sees only the newest
+   * snapshot of a batched burst (see the note above), which is the bug this
+   * replaced. But a ref written during render is exactly what the React
+   * Compiler's `refs` rule forbids, and it is right to: the compiler memoises
+   * render bodies, and a ref mutation is invisible to that memoisation.
+   *
+   * State is the sanctioned way to carry a previous value across renders. It is
+   * written through React's own "adjust state while rendering" path — the same
+   * component, same render pass, no extra commit — so the render that detects
+   * the change still returns the ids it just calculated.
+   */
+  const [diff, setDiff] = useState<{ snapshot: readonly CartItem[]; ids: string[] }>({
     snapshot: cartItems,
     ids: [],
   });
@@ -114,15 +125,15 @@ export function useCartThumbnails(): ThumbnailTrack {
   /*
    * Products touched by the most recent committed render.
    *
-   * An empty array means "nothing changed this render" and costs no state update
-   * at all, which is the common case while scrolling.
+   * An empty array means "nothing changed this render" and costs no extra work,
+   * which is the common case while scrolling.
    */
-  const touched = useMemo(() => {
-    if (diff.current.snapshot === cartItems) return diff.current.ids;
-    const ids = cartItems.length === 0 ? [] : touchedSince(diff.current.snapshot, cartItems);
-    diff.current = { snapshot: cartItems, ids };
-    return ids;
-  }, [cartItems]);
+  let touched = diff.ids;
+  if (diff.snapshot !== cartItems) {
+    const ids = cartItems.length === 0 ? [] : touchedSince(diff.snapshot, cartItems);
+    touched = ids;
+    setDiff({ snapshot: cartItems, ids });
+  }
 
   /*
    * Fold the touched ids onto the track. Separate from the diff because it is

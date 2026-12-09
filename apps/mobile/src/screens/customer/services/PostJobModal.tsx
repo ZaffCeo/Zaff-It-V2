@@ -60,10 +60,19 @@ export const PostJobModal: React.FC<Props> = ({
 }) => (
   <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
     <View style={styles.modalBackdrop}>
-      <View style={[styles.modalCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+      <View
+        style={[
+          styles.modalCard,
+          { backgroundColor: surface.surface1, borderColor: surface.border },
+        ]}
+      >
         <View style={styles.modalHeader}>
           <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>Post a new job</Text>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close post job form">
+          <Pressable
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Close post job form"
+          >
             <Ionicons name="close" size={22} color={surface.textMuted} />
           </Pressable>
         </View>
@@ -80,17 +89,26 @@ export const PostJobModal: React.FC<Props> = ({
                 styles.catChip,
                 {
                   borderColor: category === c.key ? BRAND_COLORS.goldenYellow : surface.border,
-                  backgroundColor: category === c.key
-                    ? dark ? 'rgba(255,199,3,0.12)' : '#FFF9E3'
-                    : 'transparent',
+                  backgroundColor:
+                    category === c.key
+                      ? dark
+                        ? 'rgba(255,199,3,0.12)'
+                        : '#FFF9E3'
+                      : 'transparent',
                 },
               ]}
             >
-              <Ionicons name={c.icon} size={15} color={category === c.key ? BRAND_COLORS.goldPressedText : surface.textMuted} />
+              <Ionicons
+                name={c.icon}
+                size={15}
+                color={category === c.key ? BRAND_COLORS.goldPressedText : surface.textMuted}
+              />
               <Text
                 style={[
                   styles.catChipText,
-                  { color: category === c.key ? BRAND_COLORS.goldPressedText : surface.textPrimary },
+                  {
+                    color: category === c.key ? BRAND_COLORS.goldPressedText : surface.textPrimary,
+                  },
                 ]}
               >
                 {c.label}
@@ -114,9 +132,18 @@ export const PostJobModal: React.FC<Props> = ({
           placeholder="e.g. Godown, after 5 pm today"
           placeholderTextColor={surface.textMuted}
           multiline
-          style={[styles.input, styles.inputMulti, { color: surface.textPrimary, borderColor: surface.border }]}
+          style={[
+            styles.input,
+            styles.inputMulti,
+            { color: surface.textPrimary, borderColor: surface.border },
+          ]}
         />
-        <View style={[styles.zoneNote, { backgroundColor: dark ? 'rgba(255,255,255,0.04)' : '#F6F7F9' }]}>
+        <View
+          style={[
+            styles.zoneNote,
+            { backgroundColor: dark ? 'rgba(255,255,255,0.04)' : '#F6F7F9' },
+          ]}
+        >
           <Ionicons name="location-outline" size={13} color={surface.textMuted} />
           <Text style={[styles.zoneNoteText, { color: surface.textMuted }]}>
             Area: {areaLabel} (aapke zone se)

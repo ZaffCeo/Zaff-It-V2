@@ -65,10 +65,13 @@ if (html) {
   }
   // Every script/stylesheet the shell references must exist on disk, or the
   // page loads blank: the exact symptom this whole check exists to prevent.
-  const referenced = [...html.matchAll(/(?:src|href)="(\/_expo\/[^"]+)"/g)].map((m) => m[1].replace(/^\//, ''));
+  const referenced = [...html.matchAll(/(?:src|href)="(\/_expo\/[^"]+)"/g)].map((m) =>
+    m[1].replace(/^\//, ''),
+  );
   if (referenced.length === 0) problems.push('index.html references no /_expo/ assets.');
   for (const asset of referenced) {
-    if (mtime(join(DIST, asset)) === 0) problems.push(`index.html references ${asset}, which is not in dist/.`);
+    if (mtime(join(DIST, asset)) === 0)
+      problems.push(`index.html references ${asset}, which is not in dist/.`);
   }
   console.log(`export: index.html + ${referenced.length} referenced asset(s) present`);
 }
@@ -94,7 +97,9 @@ if (recorded) {
         `      Run \`npm run build\` and commit apps/mobile/dist.`,
     );
   } else {
-    console.log(`export: built from the current source (${fileCount} input files, ${fingerprint.slice(0, 12)}…)`);
+    console.log(
+      `export: built from the current source (${fileCount} input files, ${fingerprint.slice(0, 12)}…)`,
+    );
   }
 }
 
@@ -175,7 +180,9 @@ if (jsKb > WEIGHT_BUDGET.jsKb) {
       `Find the added dependency before raising this number.`,
   );
 }
-console.log(`export: weight ${jsKb} KB JS + ${fontKb} KB fonts (${BUNDLE.fonts.length} family/ies)`);
+console.log(
+  `export: weight ${jsKb} KB JS + ${fontKb} KB fonts (${BUNDLE.fonts.length} family/ies)`,
+);
 
 // ── Result ──────────────────────────────────────────────────────────────────
 if (problems.length > 0) {

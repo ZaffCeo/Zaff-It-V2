@@ -141,10 +141,7 @@ export function orderAisleItems<T extends AisleRow>(rows: readonly T[]): T[] {
  * and it means the first thing on the screen is never a band with one lonely
  * item in it. Ties break on name so the order is stable across loads.
  */
-export function buildAisles<T extends AisleRow>(
-  rows: readonly T[],
-  query: AisleQuery,
-): Aisle<T>[] {
+export function buildAisles<T extends AisleRow>(rows: readonly T[], query: AisleQuery): Aisle<T>[] {
   const visible = filterAisleRows(rows, query);
   const groups = new Map<string, T[]>();
 

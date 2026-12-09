@@ -1,11 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -35,8 +29,7 @@ interface ProStatus {
  * Seller/provider plans are shown honestly: purchase happens from their apps.
  */
 export const ProScreen: React.FC = () => {
-  const navigation =
-    useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+  const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const role = useAppStore((s) => s.role);
   const userId = useAppStore((s) => s.userId);
   const t = getTranslation(useAppStore((s) => s.language));
@@ -112,7 +105,9 @@ export const ProScreen: React.FC = () => {
   const handleBuyCustomerPro = useCallback(async () => {
     if (buying || !isSupabaseConfigured()) return;
     if (Platform.OS !== 'web') {
-      setNotice('In-app purchase is not available on this device yet. Please buy Zaff Pro on the website for now.');
+      setNotice(
+        'In-app purchase is not available on this device yet. Please buy Zaff Pro on the website for now.',
+      );
       return;
     }
     setBuying(true);
@@ -203,7 +198,11 @@ export const ProScreen: React.FC = () => {
                   ? '₹49 first month'
                   : '₹99 / month',
               sub: 'Then ₹99/month',
-              perks: ['FREE delivery on every order', 'Zero handling fee', 'Priority support queue'],
+              perks: [
+                'FREE delivery on every order',
+                'Zero handling fee',
+                'Priority support queue',
+              ],
               buyable: true,
             },
           ];
@@ -228,7 +227,11 @@ export const ProScreen: React.FC = () => {
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <LinearGradient
-          colors={[BRAND_COLORS.goldenYellowLight, BRAND_COLORS.goldenYellow, BRAND_COLORS.goldDeep]}
+          colors={[
+            BRAND_COLORS.goldenYellowLight,
+            BRAND_COLORS.goldenYellow,
+            BRAND_COLORS.goldDeep,
+          ]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.hero}
@@ -254,7 +257,12 @@ export const ProScreen: React.FC = () => {
         </LinearGradient>
 
         {errorMsg !== null ? (
-          <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: surface.surface1, borderColor: surface.border },
+            ]}
+          >
             <Text style={[styles.bodyText, { color: surface.textSecondary }]}>{errorMsg}</Text>
           </View>
         ) : null}
@@ -266,7 +274,9 @@ export const ProScreen: React.FC = () => {
               { backgroundColor: surface.surface1, borderColor: BRAND_COLORS.electricGreen },
             ]}
           >
-            <Text style={[styles.bodyText, { color: BRAND_COLORS.electricGreen, fontWeight: '700' }]}>
+            <Text
+              style={[styles.bodyText, { color: BRAND_COLORS.electricGreen, fontWeight: '700' }]}
+            >
               {notice}
             </Text>
           </View>
@@ -286,7 +296,9 @@ export const ProScreen: React.FC = () => {
               <Text style={[styles.moneyValue, { color: BRAND_COLORS.goldPressedText }]}>
                 {walletCoins === null ? '—' : formatPaise(walletCoins * 10)}
               </Text>
-              <Text style={[styles.moneyLabel, { color: BRAND_COLORS.goldPressedText }]}>Z-Coins balance</Text>
+              <Text style={[styles.moneyLabel, { color: BRAND_COLORS.goldPressedText }]}>
+                Z-Coins balance
+              </Text>
             </View>
             <View
               style={[
@@ -307,11 +319,15 @@ export const ProScreen: React.FC = () => {
             </View>
           </View>
           <View
-            style={[styles.rewardStrip, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+            style={[
+              styles.rewardStrip,
+              { backgroundColor: surface.surface1, borderColor: surface.border },
+            ]}
           >
             <Ionicons name="gift" size={15} color={BRAND_COLORS.goldenYellow} />
             <Text style={[styles.rewardText, { color: surface.textPrimary }]} numberOfLines={1}>
-              Referral code {refSummary?.code ? refSummary.code : '—'} · you and your friend both earn coins
+              Referral code {refSummary?.code ? refSummary.code : '—'} · you and your friend both
+              earn coins
             </Text>
             <Ionicons name="chevron-forward" size={14} color={surface.textMuted} />
           </View>
@@ -364,8 +380,7 @@ export const ProScreen: React.FC = () => {
                 style={[
                   styles.buyBtn,
                   {
-                    opacity:
-                      buying || loading || status?.customer_pro_active === true ? 0.55 : 1,
+                    opacity: buying || loading || status?.customer_pro_active === true ? 0.55 : 1,
                   },
                 ]}
                 accessibilityRole="button"
@@ -390,7 +405,8 @@ export const ProScreen: React.FC = () => {
         ))}
 
         <Text style={[styles.bodyText, { color: surface.textMuted, paddingHorizontal: 4 }]}>
-          Once Zaff Pro is active, free delivery and zero handling fees apply automatically at checkout.
+          Once Zaff Pro is active, free delivery and zero handling fees apply automatically at
+          checkout.
         </Text>
 
         {/*
@@ -414,14 +430,16 @@ export const ProScreen: React.FC = () => {
           accessibilityLabel={t.accOpenVip}
           style={({ pressed }) => [
             styles.vipLink,
-            { borderColor: surface.border, backgroundColor: surface.surface2, opacity: pressed ? 0.9 : 1 },
+            {
+              borderColor: surface.border,
+              backgroundColor: surface.surface2,
+              opacity: pressed ? 0.9 : 1,
+            },
           ]}
         >
           <Ionicons name="sparkles" size={18} color={BRAND_COLORS.goldenYellow} />
           <View style={{ flex: 1 }}>
-            <Text style={[styles.vipLinkTitle, { color: surface.textPrimary }]}>
-              {t.vipTitle}
-            </Text>
+            <Text style={[styles.vipLinkTitle, { color: surface.textPrimary }]}>{t.vipTitle}</Text>
             <Text style={[styles.bodyText, { color: surface.textMuted, marginTop: 0 }]}>
               {t.accVipSub}
             </Text>
@@ -496,7 +514,11 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND_COLORS.charcoalBlack,
     alignItems: 'center',
   },
-  buyBtnText: { color: BRAND_COLORS.pureWhite, fontWeight: '900', fontSize: TYPOGRAPHY.bodySm.fontSize },
+  buyBtnText: {
+    color: BRAND_COLORS.pureWhite,
+    fontWeight: '900',
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+  },
   moneyWrap: { marginTop: 4, gap: 10 },
   moneyTitle: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,

@@ -6,11 +6,7 @@
  */
 import { StyleSheet } from 'react-native';
 
-import {
-  BRAND_COLORS,
-  RADII,
-  SURFACE_CREAM
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII } from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   celeRoot: {
@@ -94,24 +90,6 @@ export const styles = StyleSheet.create({
   },
   headerChipText: { fontSize: 11, fontWeight: '700', color: BRAND_COLORS.charcoalBlack },
   scroll: { paddingBottom: 96 },
-  hero: {
-    marginHorizontal: 16,
-    marginTop: 10,
-    borderRadius: 24,
-    padding: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    shadowColor: BRAND_COLORS.goldenYellow,
-    shadowOpacity: 0.35,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 8,
-  },
-  coinFaceImage: {
-    width: 84,
-    height: 84,
-  },
   rewardCoinInner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -122,9 +100,6 @@ export const styles = StyleSheet.create({
     height: 14,
     marginRight: 4,
   },
-  heroLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.2, color: BRAND_COLORS.goldenYellow },
-  heroBalance: { fontSize: 44, fontWeight: '900', color: BRAND_COLORS.pureWhite, lineHeight: 52 },
-  heroSub: { fontSize: 12, color: SURFACE_CREAM.borderStrong, marginTop: 2 },
   card: {
     marginHorizontal: 16,
     marginTop: 14,
@@ -211,24 +186,20 @@ export const styles = StyleSheet.create({
   headerKicker: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   headerCoinIcon: { width: 15, height: 15 },
   // ---- Stitch wallet: gold hero ----
-  heroTopRow: { flexDirection: 'row', alignItems: 'center' },
-  heroBalanceUnit: { fontSize: 16, fontWeight: '800', color: BRAND_COLORS.goldInkDeep },
-  heroRateChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 5,
-    backgroundColor: 'rgba(255,255,255,0.65)',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    marginTop: 10,
-  },
-  heroRateText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.goldInkDeep },
+  /*
+   * The funded/expiry lines sit under the rate chip, not inside it: the chip is
+   * the programme's terms (unchanging), these are facts about *this* balance.
+   * Same row shape, quieter weight, so they read as footnotes to the chip.
+   */
   guestHero: { borderRadius: RADII.lg, overflow: 'hidden' },
   guestHeroGradient: { padding: 18, gap: 16 },
   guestHeroTop: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  guestHeroTitle: { fontSize: 17, fontWeight: '900', color: BRAND_COLORS.softWhite, marginBottom: 4 },
+  guestHeroTitle: {
+    fontSize: 17,
+    fontWeight: '900',
+    color: BRAND_COLORS.softWhite,
+    marginBottom: 4,
+  },
   guestHeroSub: { fontSize: 12, color: '#C9C5B8', lineHeight: 17 },
   guestHeroCta: {
     alignSelf: 'flex-start',
@@ -241,41 +212,6 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.full,
   },
   guestHeroCtaText: { fontSize: 13, fontWeight: '900', color: '#1C1B18' },
-  autoApplyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.55)',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    marginTop: 10,
-  },
-  autoApplyTextWrap: { flex: 1, paddingRight: 8 },
-  autoApplyTitle: { fontSize: 13, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
-  autoApplySub: { fontSize: 10.5, color: BRAND_COLORS.goldInkDeep, marginTop: 1 },
-  heroBtnRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  heroBtnDark: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: BRAND_COLORS.charcoalBlack,
-    borderRadius: 12,
-    paddingVertical: 11,
-  },
-  heroBtnDarkText: { fontSize: 13, fontWeight: '900', color: BRAND_COLORS.goldenYellow },
-  heroBtnLight: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.85)',
-    borderRadius: 12,
-    paddingVertical: 11,
-  },
-  heroBtnLightText: { fontSize: 13, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
   // ---- Streak ----
   streakHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   streakTitleWrap: { flexDirection: 'row', alignItems: 'center', gap: 7 },

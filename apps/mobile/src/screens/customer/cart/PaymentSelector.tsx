@@ -125,7 +125,10 @@ export const PaymentSelector: React.FC<PaymentSelectorProps> = ({
 
   return (
     <View
-      style={[styles.sectionCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+      style={[
+        styles.sectionCard,
+        { backgroundColor: surface.surface1, borderColor: surface.border },
+      ]}
     >
       <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
         {t.paymentMethodTitle}
@@ -184,11 +187,11 @@ export const PaymentSelector: React.FC<PaymentSelectorProps> = ({
       })}
 
       {/*
-        * The way out. A restriction with no visible appeal is a permanent ban in
-        * practice, which the brief forbids: every restriction must be reviewable
-        * and customer-contestable. The wording explains the consequence and the
-        * path, never the signals behind it.
-        */}
+       * The way out. A restriction with no visible appeal is a permanent ban in
+       * practice, which the brief forbids: every restriction must be reviewable
+       * and customer-contestable. The wording explains the consequence and the
+       * path, never the signals behind it.
+       */}
       {!codAvailable && onAppealCod ? (
         <Pressable
           onPress={onAppealCod}

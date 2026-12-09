@@ -8,7 +8,8 @@
  */
 
 /** GoTrue code / WebAuthn error that means passkeys are switched off server-side. */
-const DISABLED = /passkey_disabled|webauthn_disabled|passkeys?.*not.*enabled|webauthn.*not.*enabled/i;
+const DISABLED =
+  /passkey_disabled|webauthn_disabled|passkeys?.*not.*enabled|webauthn.*not.*enabled/i;
 
 /** This authenticator already holds a credential for the account. */
 const DUPLICATE = /previously_registered|already.*registered|duplicate|credential.*exists/i;

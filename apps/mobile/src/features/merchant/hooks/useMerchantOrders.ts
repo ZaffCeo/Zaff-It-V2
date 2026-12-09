@@ -48,13 +48,11 @@ type MerchantOrderRow = {
     city?: string | null;
     pincode?: string | null;
   } | null;
-  order_items:
-    | Array<{
-        product_name_snapshot: string | null;
-        unit_label_snapshot: string | null;
-        qty: number | null;
-      }>
-    | null;
+  order_items: Array<{
+    product_name_snapshot: string | null;
+    unit_label_snapshot: string | null;
+    qty: number | null;
+  }> | null;
 };
 
 /**
@@ -184,7 +182,11 @@ export function useMerchantOrders(): MerchantOrdersFeed {
    * write landing and the refetch returning.
    */
   const writeStatus = useCallback(
-    async (orderId: string, dbStatus: string, optimistic: MerchantOrderStatus): Promise<boolean> => {
+    async (
+      orderId: string,
+      dbStatus: string,
+      optimistic: MerchantOrderStatus,
+    ): Promise<boolean> => {
       let previous: MerchantOrderRecord | undefined;
       feed.setData((rows) => {
         previous = rows.find((r) => r.id === orderId);
@@ -192,11 +194,7 @@ export function useMerchantOrders(): MerchantOrdersFeed {
       });
 
       const result = await feed.run(async () => {
-        await supabase
-          .from('orders')
-          .update({ status: dbStatus })
-          .eq('id', orderId)
-          .throwOnError();
+        await supabase.from('orders').update({ status: dbStatus }).eq('id', orderId).throwOnError();
       });
 
       if (!result.ok) {
@@ -223,7 +221,9 @@ export function useMerchantOrders(): MerchantOrdersFeed {
       let previous: MerchantOrderRecord | undefined;
       feed.setData((rows) => {
         previous = rows.find((r) => r.id === orderId);
-        return rows.map((r) => (r.id === orderId ? { ...r, status: 'cancelled', rejectReason: reason } : r));
+        return rows.map((r) =>
+          r.id === orderId ? { ...r, status: 'cancelled', rejectReason: reason } : r,
+        );
       });
       const result = await feed.run(async () => {
         await supabase
@@ -268,6 +268,16 @@ export function useMerchantOrders(): MerchantOrdersFeed {
       reject,
       transition,
     }),
-    [feed.data, feed.loading, feed.error, feed.actionError, feed.actionBusy, feed.reload, accept, reject, transition],
+    [
+      feed.data,
+      feed.loading,
+      feed.error,
+      feed.actionError,
+      feed.actionBusy,
+      feed.reload,
+      accept,
+      reject,
+      transition,
+    ],
   );
 }

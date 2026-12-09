@@ -70,7 +70,11 @@ export function parseHex(hex: string): RGB {
   const m = HEX_RE.exec(hex.trim());
   if (!m) throw new Error(`[color] not a hex colour: ${hex}`);
   let h = m[1];
-  if (h.length === 3) h = h.split('').map((ch) => ch + ch).join('');
+  if (h.length === 3)
+    h = h
+      .split('')
+      .map((ch) => ch + ch)
+      .join('');
   const n = Number.parseInt(h, 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
@@ -81,7 +85,9 @@ export function isHex(value: string): boolean {
 
 export function toHex(rgb: RGB): string {
   const c = (v: number) =>
-    Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+    Math.max(0, Math.min(255, Math.round(v)))
+      .toString(16)
+      .padStart(2, '0');
   return `#${c(rgb[0])}${c(rgb[1])}${c(rgb[2])}`.toUpperCase();
 }
 
@@ -124,11 +130,11 @@ function oklabToLinear({ L, a, b }: { L: number; a: number; b: number }) {
 /** Any hex → perceptual coordinates. */
 export function hexToOklch(hex: string): OKLCH {
   const rgb = parseHex(hex);
-  const lin = [
-    srgbToLinear(rgb[0]),
-    srgbToLinear(rgb[1]),
-    srgbToLinear(rgb[2]),
-  ] as [number, number, number];
+  const lin = [srgbToLinear(rgb[0]), srgbToLinear(rgb[1]), srgbToLinear(rgb[2])] as [
+    number,
+    number,
+    number,
+  ];
 
   const { L, a, b } = linearToOklab(lin);
   const c = Math.sqrt(a * a + b * b);
@@ -138,8 +144,7 @@ export function hexToOklch(hex: string): OKLCH {
   return { l: L, c, h: c < 1e-6 ? 0 : h };
 }
 
-const inGamut = (rgb: [number, number, number]) =>
-  rgb.every((v) => v >= -1e-6 && v <= 1 + 1e-6);
+const inGamut = (rgb: [number, number, number]) => rgb.every((v) => v >= -1e-6 && v <= 1 + 1e-6);
 
 /**
  * OKLCH → hex, mapping out-of-gamut colours by reducing chroma (never hue).

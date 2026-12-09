@@ -168,9 +168,6 @@ export const WELCOME_TRANSITION_MS = 400;
  * the slider, the terms sheet and any future caller cannot disagree about what
  * "min. order" means.
  */
-export function meetsWelcomeThreshold(
-  offer: WelcomeOfferSlide,
-  subtotalPaise: number,
-): boolean {
+export function meetsWelcomeThreshold(offer: WelcomeOfferSlide, subtotalPaise: number): boolean {
   return subtotalPaise >= offer.minOrderPaise;
 }

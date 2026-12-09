@@ -7,9 +7,7 @@ const indianPhoneSchema = z
   .trim()
   .regex(/^(\+91)?[6-9][0-9]{9}$/, 'Invalid Indian mobile number');
 
-export const idempotencyKeySchema = z
-  .string()
-  .uuid('Idempotency-Key must be a valid UUID');
+export const idempotencyKeySchema = z.string().uuid('Idempotency-Key must be a valid UUID');
 
 export const cartLineItemSchema = z.object({
   product_id: uuidSchema,
@@ -41,7 +39,10 @@ export const addressSchema = z.object({
   landmark: z.string().trim().max(120).optional().nullable(),
   city: z.string().trim().min(2).max(80).default('Makrana'),
   state: z.string().trim().min(2).max(80).default('Rajasthan'),
-  pincode: z.string().trim().regex(/^[0-9]{6}$/, 'Pincode must be 6 digits'),
+  pincode: z
+    .string()
+    .trim()
+    .regex(/^[0-9]{6}$/, 'Pincode must be 6 digits'),
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
   is_default: z.boolean().optional().default(false),
@@ -54,7 +55,8 @@ export const merchantOrderActionSchema = z
     rejection_reason: z.string().trim().min(3).max(250).optional().nullable(),
   })
   .refine(
-    (data) => data.action !== 'reject' || (data.rejection_reason && data.rejection_reason.length >= 3),
+    (data) =>
+      data.action !== 'reject' || (data.rejection_reason && data.rejection_reason.length >= 3),
     {
       message: 'rejection_reason is required when rejecting an order',
       path: ['rejection_reason'],
@@ -64,14 +66,14 @@ export const merchantOrderActionSchema = z
 export const riderOtpSchema = z.object({
   delivery_id: uuidSchema,
   action: z.enum(['mark_picked_up', 'mark_delivered']),
-  otp: z.string().trim().regex(/^[0-9]{4,6}$/, 'OTP must be 4 to 6 digits'),
+  otp: z
+    .string()
+    .trim()
+    .regex(/^[0-9]{4,6}$/, 'OTP must be 4 to 6 digits'),
   cash_collected_paise: nonNegIntPaise.optional(),
 });
 
-const coordinatePairSchema = z.tuple([
-  z.number().min(-180).max(180),
-  z.number().min(-90).max(90),
-]);
+const coordinatePairSchema = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
 
 export const adminGeofenceSchema = z.object({
   code: z

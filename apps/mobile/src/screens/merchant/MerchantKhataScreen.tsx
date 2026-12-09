@@ -12,12 +12,7 @@
  * tracks (payment-mode split + settlement ledger states).
  */
 import React, { useCallback } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
@@ -50,7 +45,13 @@ type KhataDetail = {
   pending_paise: number;
   settled_paise: number;
   lifetime_orders: number;
-  days: Array<{ day: string; label: string; orders: number; cash_paise: number; online_paise: number }>;
+  days: Array<{
+    day: string;
+    label: string;
+    orders: number;
+    cash_paise: number;
+    online_paise: number;
+  }>;
   settlements: Array<{
     id: string;
     entry_type: string;
@@ -116,10 +117,7 @@ const SplitBars: React.FC<{
   days: KhataDetail['days'];
   surface: { textMuted: string };
 }> = ({ days, surface }) => {
-  const maxTotal = Math.max(
-    1,
-    ...days.map((d) => d.cash_paise + d.online_paise),
-  );
+  const maxTotal = Math.max(1, ...days.map((d) => d.cash_paise + d.online_paise));
   return (
     <View style={styles.chartWrap}>
       {days.map((d) => {
@@ -175,9 +173,7 @@ export const MerchantKhataScreen: React.FC = () => {
       }
       // throwOnError keeps the server's own line ("permission denied for
       // function merchant_khata_detail") instead of flattening it.
-      const { data } = await supabase
-        .rpc('merchant_khata_detail', { p_days: 7 })
-        .throwOnError();
+      const { data } = await supabase.rpc('merchant_khata_detail', { p_days: 7 }).throwOnError();
       return (data ?? null) as KhataDetail | null;
     }, []),
   });
@@ -210,10 +206,7 @@ export const MerchantKhataScreen: React.FC = () => {
         </Pressable>
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.body}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {loading && !detail ? (
           <LoadingSkeleton rows={5} mode={isDark ? 'dark' : 'light'} />
         ) : errorMsg && !detail ? (
@@ -224,13 +217,19 @@ export const MerchantKhataScreen: React.FC = () => {
             mode={isDark ? 'dark' : 'light'}
           />
         ) : !detail || !detail.bound ? (
-          <View style={[styles.emptyCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+          <View
+            style={[
+              styles.emptyCard,
+              { backgroundColor: surface.surface1, borderColor: surface.border },
+            ]}
+          >
             <Ionicons name="book-outline" size={28} color={surface.textMuted} />
             <Text style={[styles.emptyTitle, { color: surface.textPrimary }]}>
               {t.khLedgerNotLinked}
             </Text>
             <Text style={[styles.emptyBody, { color: surface.textSecondary }]}>
-              Your store is not linked to the ledger yet. The live ledger appears here after onboarding.
+              Your store is not linked to the ledger yet. The live ledger appears here after
+              onboarding.
             </Text>
           </View>
         ) : (
@@ -240,7 +239,12 @@ export const MerchantKhataScreen: React.FC = () => {
             <MerchantSettlementCard />
 
             {/* Cash vs Online — today's order-mode split */}
-            <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: surface.surface1, borderColor: surface.border },
+              ]}
+            >
               <View style={styles.cardHead}>
                 <Ionicons name="stats-chart" size={15} color={BRAND_COLORS.goldenYellow} />
                 <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>
@@ -290,16 +294,25 @@ export const MerchantKhataScreen: React.FC = () => {
 
             {/* 7-day mini chart */}
             {detail.days.length > 0 ? (
-              <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+              <View
+                style={[
+                  styles.card,
+                  { backgroundColor: surface.surface1, borderColor: surface.border },
+                ]}
+              >
                 <View style={styles.cardHead}>
                   <Ionicons name="bar-chart-outline" size={15} color={BRAND_COLORS.goldenYellow} />
                   <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>
                     {t.khLast7Days}
                   </Text>
                   <View style={styles.legendRow}>
-                    <View style={[styles.legendDot, { backgroundColor: BRAND_COLORS.goldenYellow }]} />
+                    <View
+                      style={[styles.legendDot, { backgroundColor: BRAND_COLORS.goldenYellow }]}
+                    />
                     <Text style={[styles.legendText, { color: surface.textMuted }]}>Cash</Text>
-                    <View style={[styles.legendDot, { backgroundColor: BRAND_COLORS.charcoalBlack }]} />
+                    <View
+                      style={[styles.legendDot, { backgroundColor: BRAND_COLORS.charcoalBlack }]}
+                    />
                     <Text style={[styles.legendText, { color: surface.textMuted }]}>Online</Text>
                   </View>
                 </View>
@@ -308,7 +321,12 @@ export const MerchantKhataScreen: React.FC = () => {
             ) : null}
 
             {/* Settlement ledger history */}
-            <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: surface.surface1, borderColor: surface.border },
+              ]}
+            >
               <View style={styles.cardHead}>
                 <Ionicons name="receipt-outline" size={15} color={BRAND_COLORS.goldenYellow} />
                 <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>
@@ -377,7 +395,10 @@ export const MerchantKhataScreen: React.FC = () => {
                           </Text>
                         ) : null}
                         {s.payout_reference ? (
-                          <Text style={[styles.ledgerUtr, { color: surface.textMuted }]} numberOfLines={1}>
+                          <Text
+                            style={[styles.ledgerUtr, { color: surface.textMuted }]}
+                            numberOfLines={1}
+                          >
                             UTR {s.payout_reference}
                           </Text>
                         ) : null}
@@ -389,7 +410,12 @@ export const MerchantKhataScreen: React.FC = () => {
             </View>
 
             {/* Recent orders (aggregate-safe) */}
-            <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: surface.surface1, borderColor: surface.border },
+              ]}
+            >
               <View style={styles.cardHead}>
                 <Ionicons name="list" size={15} color={BRAND_COLORS.goldenYellow} />
                 <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>
@@ -404,7 +430,10 @@ export const MerchantKhataScreen: React.FC = () => {
                 detail.recent_orders.map((o) => (
                   <View key={o.order_number} style={styles.orderRow}>
                     <View style={styles.ledgerLeft}>
-                      <Text style={[styles.orderNumber, { color: surface.textPrimary }]} numberOfLines={1}>
+                      <Text
+                        style={[styles.orderNumber, { color: surface.textPrimary }]}
+                        numberOfLines={1}
+                      >
                         #{o.order_number}
                       </Text>
                       <Text style={[styles.orderWhen, { color: surface.textMuted }]}>
@@ -416,7 +445,17 @@ export const MerchantKhataScreen: React.FC = () => {
                         {formatPaise(o.total_paise)}
                       </Text>
                       <View style={styles.orderTags}>
-                        <Text style={[styles.orderTag, { color: o.payment_method === 'cod' ? BRAND_COLORS.goldenYellow : surface.textSecondary }]}>
+                        <Text
+                          style={[
+                            styles.orderTag,
+                            {
+                              color:
+                                o.payment_method === 'cod'
+                                  ? BRAND_COLORS.goldenYellow
+                                  : surface.textSecondary,
+                            },
+                          ]}
+                        >
                           {o.payment_method === 'cod' ? 'CASH' : 'ONLINE'}
                         </Text>
                         <Text style={[styles.orderTag, { color: surface.textMuted }]}>

@@ -3,10 +3,8 @@ import * as SecureStore from 'expo-secure-store';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { createWebStore } from './webSessionStore';
 
-const SUPABASE_URL =
-  process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co';
-const SUPABASE_ANON_KEY_VALUE =
-  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder-anon-key';
+const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co';
+const SUPABASE_ANON_KEY_VALUE = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder-anon-key';
 
 /**
  * Expo SecureStore adapter for Supabase Auth session persistence.
@@ -61,18 +59,14 @@ const ExpoSecureStoreAdapter = {
   },
 };
 
-export const supabase: SupabaseClient = createClient(
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY_VALUE,
-  {
-    auth: {
-      storage: isWeb ? webStore : ExpoSecureStoreAdapter,
-      autoRefreshToken: true,
-      persistSession: true,
-      detectSessionInUrl: false,
-    },
+export const supabase: SupabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY_VALUE, {
+  auth: {
+    storage: isWeb ? webStore : ExpoSecureStoreAdapter,
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: false,
   },
-);
+});
 
 export const SUPABASE_ANON_KEY = SUPABASE_ANON_KEY_VALUE;
 
@@ -121,8 +115,7 @@ export async function ensureFreshSession(): Promise<FreshSession> {
     }
   }
   if (session?.access_token) {
-    const stillStale =
-      ((session.expires_at ?? 0) * 1000) - Date.now() < 60_000 && needsRefresh;
+    const stillStale = (session.expires_at ?? 0) * 1000 - Date.now() < 60_000 && needsRefresh;
     return { token: session.access_token, mode: 'user', needsReauth: stillStale };
   }
   // No session at all: genuine demo/anon mode (not a failed refresh of a user)

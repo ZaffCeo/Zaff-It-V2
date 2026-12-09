@@ -10,7 +10,8 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src App.tsx"
+    "lint": "eslint src App.tsx",
+    "test:component": "jest --config jest.config.cjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.17",

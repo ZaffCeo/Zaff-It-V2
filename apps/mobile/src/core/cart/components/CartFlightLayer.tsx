@@ -29,21 +29,27 @@
  * is no pool and no idle cost. A hard cap prevents a fast tapper from stacking
  * dozens of simultaneous animations.
  */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Animated,
+import React, { useCallback, useEffect, useState } from 'react';
+import { Image, StyleSheet, type ViewInstance, View } from 'react-native';
+import Animated, {
+  cancelAnimation,
   Easing,
-  Image,
-  Platform,
-  StyleSheet,
-  View,
-  type ViewInstance,
-} from 'react-native';
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { Text } from '@/components/LocalizedText';
 import { onCartFlight, type CartFlightEvent } from '../cartFlightBus';
-
-/** Token diameter. Small enough to feel like an item, large enough to see. */
-const TOKEN = 34;
+import {
+  ADD_DURATION,
+  FADE_PORTION,
+  REMOVE_DURATION,
+  TOKEN,
+  tokenOffset,
+  tokenOpacity,
+  tokenScale,
+} from '../cartFlightMath';
 
 /**
  * Cap on simultaneous tokens. Beyond this new flights are dropped rather than
@@ -51,11 +57,6 @@ const TOKEN = 34;
  * queueing them would make the last one land two seconds late.
  */
 const MAX_CONCURRENT = 4;
-
-/** Flight timings, in ms. Add is a little slower than it feels it should be —
- *  the extra ~80ms is what makes the arc legible. */
-const ADD_DURATION = 560;
-const REMOVE_DURATION = 420;
 
 export interface CartFlightLayerProps {
   /** Window rect of the cart pill's centre, or null when the pill is hidden. */
@@ -100,15 +101,15 @@ function TokenView({ event, target, reduceMotion, onDone }: TokenViewProps): Rea
    *   arc    → y, from the button's centre to the pill's centre, eased so it
    *            lags at the start (visually rising) and catches up at the end.
    */
-  const travel = useRef(new Animated.Value(0)).current;
-  const arc = useRef(new Animated.Value(0)).current;
+  const travel = useSharedValue(0);
+  const arc = useSharedValue(0);
   /*
    * Runs only over the last 26% of the flight: it starts partway through, so the
    * token is opaque for the bulk of the travel and dissolves as it enters the
    * pill. A separate value because `delay` on a shared value would delay the
    * movement too.
    */
-  const fade = useRef(new Animated.Value(0)).current;
+  const fade = useSharedValue(0);
 
   useEffect(() => {
     if (reduceMotion) {
@@ -119,102 +120,72 @@ function TokenView({ event, target, reduceMotion, onDone }: TokenViewProps): Rea
     const duration = event.kind === 'add' ? ADD_DURATION : REMOVE_DURATION;
 
     /*
-     * Horizontal: leaves quickly, settles in. Vertical uses a slower-starting
-     * ease, so for the first half of the flight the token is *above* the straight
-     * line between the two points — which is what reads as an arc.
+     * Reanimated, not RN Animated.
+     *
+     * The old version had to fall back to the JS driver on web
+     * (`useNativeDriver: Platform.OS !== 'web'`), so a checkout on a mid-range
+     * Android browser animated three properties per frame on the same thread
+     * that was running the cart store. Reanimated drives these from the UI
+     * thread on every platform this app ships — including web.
+     *
+     * The curves are the same `Easing.bezier` control points, the same durations
+     * and the same three-value decomposition, so the arc is unchanged by
+     * construction rather than by eye.
+     *
+     * Horizontal leaves quickly and settles; vertical starts slower, so for the
+     * first half of the flight the token is *above* the straight line between the
+     * two points — which is what reads as an arc rather than a slide.
      */
     const horizontalEase =
       event.kind === 'add' ? Easing.bezier(0.22, 0.9, 0.3, 1) : Easing.bezier(0.4, 1.15, 0.5, 1);
     const verticalEase =
       event.kind === 'add' ? Easing.bezier(0.5, 0, 0.25, 1) : Easing.out(Easing.quad);
 
-    const anims = [
-      Animated.timing(travel, {
-        toValue: 1,
-        duration,
-        easing: horizontalEase,
-        // Web's Animated cannot drive these transforms natively; JS driving is
-      // slower but correct, and correctness is what this animation is for.
-      useNativeDriver: Platform.OS !== 'web',
-      }),
-      Animated.timing(arc, {
-        toValue: 1,
-        duration,
-        easing: verticalEase,
-        // Web's Animated cannot drive these transforms natively; JS driving is
-      // slower but correct, and correctness is what this animation is for.
-      useNativeDriver: Platform.OS !== 'web',
-      }),
-      Animated.timing(fade, {
-        toValue: 1,
-        duration: Math.round(duration * 0.26),
-        delay: Math.round(duration * 0.74),
+    travel.value = withTiming(1, { duration, easing: horizontalEase });
+    arc.value = withTiming(1, { duration, easing: verticalEase });
+    // `onDone` fires from the fade's completion: it runs over the last 26% of the
+    // flight, starting at 74%, so it always finishes with (or after) the travel.
+    fade.value = withTiming(
+      1,
+      {
+        duration: Math.round(duration * FADE_PORTION),
         easing: Easing.in(Easing.cubic),
-        // Web's Animated cannot drive these transforms natively; JS driving is
-      // slower but correct, and correctness is what this animation is for.
-      useNativeDriver: Platform.OS !== 'web',
-      }),
-    ];
-
-    Animated.parallel(anims).start(({ finished }) => {
-      if (finished) onDone(event.id);
-    });
+      },
+      (finished) => {
+        'worklet';
+        if (finished) runOnJS(onDone)(event.id);
+      },
+    );
 
     return () => {
-      travel.stopAnimation();
-      arc.stopAnimation();
-      fade.stopAnimation();
+      cancelAnimation(travel);
+      cancelAnimation(arc);
+      cancelAnimation(fade);
     };
   }, [arc, event.id, event.kind, fade, onDone, reduceMotion, travel]);
 
   /*
    * `from` and `target` are CENTRE points; the token is placed by its top-left
    * corner, so TOKEN/2 is subtracted exactly once — here.
-   */
-  const translateX = travel.interpolate({
-    inputRange: [0, 1],
-    outputRange: [from.x - TOKEN / 2, target.x - TOKEN / 2],
-  });
-
-  const translateY = arc.interpolate({
-    inputRange: [0, 1],
-    outputRange: [from.y - TOKEN / 2, target.y - TOKEN / 2],
-  });
-
-  /*
-   * Scale shrinks the token into the pill (add) or grows it out of the pill
-   * (remove). Two points, same rule as the axes.
-   */
-  const scale = travel.interpolate({
-    inputRange: [0, 1],
-    outputRange: event.kind === 'add' ? [1, 0.45] : [0.5, 0.9],
-  });
-
-  /*
-   * Opacity is driven by the *fade* value rather than by `travel`/`arc`, so it
-   * can hold at 1 across the middle of the flight and only fall off at the ends.
    *
-   * It is still a two-point interpolation: the "hold then fade" shape is created
-   * by the easing (`Easing.in(Easing.cubic)` keeps the first part of the curve
-   * near zero), not by extra keyframes — three-plus keyframes are exactly what
-   * broke on web.
+   * One worklet for all four animated properties instead of four `interpolate`
+   * chains evaluated during render: the values never touch React, so the cart
+   * store can commit a second add mid-flight without restarting this token.
    */
-  const opacity = fade.interpolate({
-    inputRange: [0, 1],
-    outputRange: event.kind === 'add' ? [1, 0] : [1, 0],
+  const animatedStyle = useAnimatedStyle(() => {
+    const offset = tokenOffset(from, target, travel.value, arc.value);
+    return {
+      opacity: tokenOpacity(fade.value),
+      transform: [
+        { translateX: offset.x },
+        { translateY: offset.y },
+        { scale: tokenScale(event.kind, travel.value) },
+      ],
+    };
   });
 
   return (
-    <Animated.View
-      pointerEvents="none"
-      style={[
-        styles.token,
-        {
-          opacity,
-          transform: [{ translateX }, { translateY }, { scale }],
-        },
-      ]}
-    >
+    <Animated.View pointerEvents="none" style={[styles.token, animatedStyle]}>
       {event.imageUri ? (
         <Image source={{ uri: event.imageUri }} style={styles.tokenImage} resizeMode="cover" />
       ) : (
@@ -226,7 +197,10 @@ function TokenView({ event, target, reduceMotion, onDone }: TokenViewProps): Rea
   );
 }
 
-export function CartFlightLayer({ targetRef, reduceMotion = false }: CartFlightLayerProps): React.ReactElement | null {
+export function CartFlightLayer({
+  targetRef,
+  reduceMotion = false,
+}: CartFlightLayerProps): React.ReactElement | null {
   const [tokens, setTokens] = useState<Token[]>([]);
   const [target, setTarget] = useState<{ x: number; y: number } | null>(null);
 
@@ -266,7 +240,6 @@ export function CartFlightLayer({ targetRef, reduceMotion = false }: CartFlightL
     const unsubscribe = onCartFlight((event) => {
       if (cancelled) return;
       void measureTarget().then((measured) => {
-
         if (cancelled) return;
         if (!measured) return; // pill hidden: nothing to fly into
         setTarget(measured);

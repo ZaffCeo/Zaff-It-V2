@@ -63,11 +63,7 @@ export const ZaffIdEmblem: React.FC<ZaffIdEmblemProps> = ({
   recess,
   label,
 }) => (
-  <View
-    accessibilityRole="image"
-    accessibilityLabel={label}
-    style={{ width: size, height: size }}
-  >
+  <View accessibilityRole="image" accessibilityLabel={label} style={{ width: size, height: size }}>
     <Svg width={size} height={size} viewBox="0 0 200 200">
       <Defs>
         {/* The metal: light at upper-left, deep at lower-right, like brushed
@@ -96,11 +92,35 @@ export const ZaffIdEmblem: React.FC<ZaffIdEmblemProps> = ({
       {/* ── Outer ring ────────────────────────────────────────────────────── */}
       <Circle cx="100" cy="100" r="92" fill="url(#metal)" />
       <Circle cx="100" cy="100" r="92" fill="url(#metalCross)" opacity="0.35" />
-      <Circle cx="100" cy="100" r="92" fill="none" stroke={goldLight} strokeWidth="1.2" opacity="0.85" />
+      <Circle
+        cx="100"
+        cy="100"
+        r="92"
+        fill="none"
+        stroke={goldLight}
+        strokeWidth="1.2"
+        opacity="0.85"
+      />
       {/* Inner bevel — a dark hairline under the ring is what makes metal read
           as thick rather than flat. */}
-      <Circle cx="100" cy="100" r="85" fill="none" stroke={recess} strokeWidth="2.4" opacity="0.55" />
-      <Circle cx="100" cy="100" r="83" fill="none" stroke={goldDeep} strokeWidth="1" opacity="0.9" />
+      <Circle
+        cx="100"
+        cy="100"
+        r="85"
+        fill="none"
+        stroke={recess}
+        strokeWidth="2.4"
+        opacity="0.55"
+      />
+      <Circle
+        cx="100"
+        cy="100"
+        r="83"
+        fill="none"
+        stroke={goldDeep}
+        strokeWidth="1"
+        opacity="0.9"
+      />
 
       {/* ── Engraved tick band ────────────────────────────────────────────── */}
       {Array.from({ length: 72 }).map((_, i) => {
@@ -120,8 +140,24 @@ export const ZaffIdEmblem: React.FC<ZaffIdEmblemProps> = ({
           />
         );
       })}
-      <Circle cx="100" cy="100" r="73" fill="none" stroke={goldDeep} strokeWidth="1" opacity="0.8" />
-      <Circle cx="100" cy="100" r="70" fill="none" stroke={goldLight} strokeWidth="0.8" opacity="0.5" />
+      <Circle
+        cx="100"
+        cy="100"
+        r="73"
+        fill="none"
+        stroke={goldDeep}
+        strokeWidth="1"
+        opacity="0.8"
+      />
+      <Circle
+        cx="100"
+        cy="100"
+        r="70"
+        fill="none"
+        stroke={goldLight}
+        strokeWidth="0.8"
+        opacity="0.5"
+      />
 
       {/* Fine radial hairlines between the ticks and the gut — the "brushed"
           texture. At 148px they are a shimmer; at 300px they are visible
@@ -145,8 +181,24 @@ export const ZaffIdEmblem: React.FC<ZaffIdEmblemProps> = ({
 
       {/* ── Inner plate ───────────────────────────────────────────────────── */}
       <Circle cx="100" cy="100" r="68" fill="url(#recess)" />
-      <Circle cx="100" cy="100" r="68" fill="none" stroke={goldDeep} strokeWidth="1.4" opacity="0.9" />
-      <Circle cx="100" cy="100" r="63" fill="none" stroke={goldLight} strokeWidth="0.7" opacity="0.35" />
+      <Circle
+        cx="100"
+        cy="100"
+        r="68"
+        fill="none"
+        stroke={goldDeep}
+        strokeWidth="1.4"
+        opacity="0.9"
+      />
+      <Circle
+        cx="100"
+        cy="100"
+        r="63"
+        fill="none"
+        stroke={goldLight}
+        strokeWidth="0.7"
+        opacity="0.35"
+      />
 
       {/* ── The glyph: a Z over an infinity ───────────────────────────────
           Two loops meeting in the middle, and a Z struck across them. The loop

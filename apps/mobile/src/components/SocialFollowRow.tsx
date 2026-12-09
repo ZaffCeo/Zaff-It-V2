@@ -70,7 +70,12 @@ export const SocialFollowRow: React.FC<SocialFollowRowProps> = ({ variant, mode 
   if (variant === 'footer') {
     return (
       <View style={styles.footerWrap}>
-        <Text style={[styles.footerLabel, { color: dark ? BRAND_COLORS.slateMuted : BRAND_COLORS.goldInkDeep }]}>
+        <Text
+          style={[
+            styles.footerLabel,
+            { color: dark ? BRAND_COLORS.slateMuted : BRAND_COLORS.goldInkDeep },
+          ]}
+        >
           FOLLOW ZAFF-IT
         </Text>
         <View style={styles.footerIcons}>
@@ -123,12 +128,15 @@ export const SocialFollowRow: React.FC<SocialFollowRowProps> = ({ variant, mode 
             <Ionicons name={c.icon as never} size={17} color={BRAND_COLORS.charcoalBlack} />
           </View>
           <View style={styles.listTextCol}>
-            <Text style={[styles.listLabel, { color: dark ? BRAND_COLORS.pureWhite : BRAND_COLORS.charcoalBlack }]}>
+            <Text
+              style={[
+                styles.listLabel,
+                { color: dark ? BRAND_COLORS.pureWhite : BRAND_COLORS.charcoalBlack },
+              ]}
+            >
               {c.label}
             </Text>
-            {c.handle !== null ? (
-              <Text style={styles.listHandle}>{c.handle}</Text>
-            ) : null}
+            {c.handle !== null ? <Text style={styles.listHandle}>{c.handle}</Text> : null}
           </View>
           <Ionicons name="open-outline" size={15} color={BRAND_COLORS.slateMuted} />
         </Pressable>
@@ -154,7 +162,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   footerIconBtn: {
-    width: 44,          // audit finding #4: never below 44
+    width: 44, // audit finding #4: never below 44
     height: 44,
     borderRadius: RADII.full,
     borderWidth: 1,
@@ -170,7 +178,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    minHeight: 52,      // comfortable row height, matches LinkRow above it
+    minHeight: 52, // comfortable row height, matches LinkRow above it
     paddingVertical: 10,
   },
   listIconWrap: {

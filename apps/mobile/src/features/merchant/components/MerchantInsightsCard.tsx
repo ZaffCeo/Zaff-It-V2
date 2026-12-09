@@ -8,17 +8,10 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { getTranslation } from '@/i18n';
-import {
-  StyleSheet,
-  View,
-} from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import {
-  BRAND_COLORS,
-  SURFACE_DARK,
-  SURFACE_LIGHT,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SURFACE_DARK, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { PressableScale } from '@/shared/ui';
 import { useAppStore } from '@/store/useAppStore';
@@ -51,8 +44,7 @@ const DEMO_INSIGHTS: Insights = {
   live: false,
 };
 
-const inr = (paise: number): string =>
-  formatPaise(paise);
+const inr = (paise: number): string => formatPaise(paise);
 
 export const MerchantInsightsCard: React.FC = () => {
   const t = getTranslation(useAppStore((st) => st.language));
@@ -97,21 +89,10 @@ export const MerchantInsightsCard: React.FC = () => {
   }, [load]);
 
   return (
-    <View
-      style={[
-        styles.card,
-        { backgroundColor: surface.surface1, borderColor: surface.border },
-      ]}
-    >
+    <View style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
       <View style={styles.headerRow}>
-        <Ionicons
-          name="stats-chart"
-          size={16}
-          color={BRAND_COLORS.goldenYellowPressed}
-        />
-        <Text style={[styles.title, { color: surface.textPrimary }]}>
-          {t.mInTodayIntel}
-        </Text>
+        <Ionicons name="stats-chart" size={16} color={BRAND_COLORS.goldenYellowPressed} />
+        <Text style={[styles.title, { color: surface.textPrimary }]}>{t.mInTodayIntel}</Text>
         <View
           style={[
             styles.liveDot,
@@ -130,25 +111,19 @@ export const MerchantInsightsCard: React.FC = () => {
           <Text style={[styles.metricValue, { color: surface.textPrimary }]}>
             {insights.today_orders}
           </Text>
-          <Text style={[styles.metricLabel, { color: surface.textMuted }]}>
-            {t.mInTodayOrders}
-          </Text>
+          <Text style={[styles.metricLabel, { color: surface.textMuted }]}>{t.mInTodayOrders}</Text>
         </View>
         <View style={styles.metric}>
           <Text style={[styles.metricValue, { color: BRAND_COLORS.electricGreen }]}>
             {inr(insights.today_revenue_paise)}
           </Text>
-          <Text style={[styles.metricLabel, { color: surface.textMuted }]}>
-            {t.mInTodaySales}
-          </Text>
+          <Text style={[styles.metricLabel, { color: surface.textMuted }]}>{t.mInTodaySales}</Text>
         </View>
         <View style={styles.metric}>
           <Text style={[styles.metricValue, { color: surface.textPrimary }]}>
             {inr(insights.avg_order_paise)}
           </Text>
-          <Text style={[styles.metricLabel, { color: surface.textMuted }]}>
-            {t.mInAvgOrder}
-          </Text>
+          <Text style={[styles.metricLabel, { color: surface.textMuted }]}>{t.mInAvgOrder}</Text>
         </View>
       </View>
 

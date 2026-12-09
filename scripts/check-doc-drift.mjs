@@ -124,14 +124,22 @@ async function main(argv) {
           gap: classify(pinnedVersion, latestVersion),
         };
       } catch (error) {
-        return { name, range, installed: null, latest: null, gap: 'unreachable', error: String(error) };
+        return {
+          name,
+          range,
+          installed: null,
+          latest: null,
+          gap: 'unreachable',
+          error: String(error),
+        };
       }
     }),
   );
 
   const reachable = results.filter((r) => r.gap !== 'unreachable');
   if (reachable.length === 0) {
-    if (json) console.log(JSON.stringify({ ok: false, reason: 'registry unreachable', results }, null, 2));
+    if (json)
+      console.log(JSON.stringify({ ok: false, reason: 'registry unreachable', results }, null, 2));
     else console.error('npm registry unreachable — drift cannot be measured right now.');
     return 0; // never blocks; it is a lens, not a gate
   }
@@ -139,7 +147,9 @@ async function main(argv) {
   const majors = results.filter((r) => r.gap === 'major');
 
   if (json) {
-    console.log(JSON.stringify({ ok: majors.length === 0, majors: majors.length, results }, null, 2));
+    console.log(
+      JSON.stringify({ ok: majors.length === 0, majors: majors.length, results }, null, 2),
+    );
     return strict && majors.length > 0 ? 1 : 0;
   }
 

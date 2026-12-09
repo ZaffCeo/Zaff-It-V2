@@ -8,7 +8,17 @@
  * are the proof it did not change behaviour.
  */
 import { StyleSheet } from 'react-native';
-import { BRAND_COLORS, ELEVATION, GLOW, RADII, SPACING, STATUS_COLORS, SURFACE_DARK, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  BRAND_COLORS,
+  ELEVATION,
+  GLOW,
+  RADII,
+  SPACING,
+  STATUS_COLORS,
+  SURFACE_DARK,
+  TOUCH_TARGETS,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   safeArea: {

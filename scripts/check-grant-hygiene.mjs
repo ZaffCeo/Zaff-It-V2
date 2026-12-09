@@ -130,12 +130,17 @@ const revokesFromPublic = (stmt) => {
    * schema qualifier matched PUBLIC, so a revoke that never mentioned the role
    * looked like it did. Splitting the FROM list is what separates them.
    */
-  const from = stmt.split(/\bFROM\b/i).slice(1).join(' FROM ');
+  const from = stmt
+    .split(/\bFROM\b/i)
+    .slice(1)
+    .join(' FROM ');
   return /\bPUBLIC\b/i.test(from);
 };
 
 const fnName = (stmt) =>
-  ((stmt.match(/FUNCTION\s+(?:public\.)?("?[a-z0-9_]+"?)/i) ?? [])[1] ?? '').replace(/"/g, '').toLowerCase();
+  ((stmt.match(/FUNCTION\s+(?:public\.)?("?[a-z0-9_]+"?)/i) ?? [])[1] ?? '')
+    .replace(/"/g, '')
+    .toLowerCase();
 
 /**
  * Collect `.rpc('name')` call sites from shipped clients.
@@ -173,7 +178,9 @@ export function collectClientCalls(
 }
 
 export function checkGrants() {
-  const files = readdirSync(DIR).filter((f) => f.endsWith('.sql')).sort();
+  const files = readdirSync(DIR)
+    .filter((f) => f.endsWith('.sql'))
+    .sort();
   const problems = [];
   const clientCalls = collectClientCalls();
 
@@ -203,10 +210,14 @@ export function checkGrants() {
     // settle_delivered_order_inventory at line 25, re-created it at line 29, and
     // any signed-in user could call it live. Revoke AFTER the last replace.
     if (!grandfathered) {
-      const revokedAt = [...sql.matchAll(/REVOKE\s+(?:ALL|EXECUTE)[^;]*?ON\s+FUNCTION\s+(?:public\.)?([a-z0-9_]+)/gi)].map(
-        (m) => ({ name: m[1].toLowerCase(), index: m.index }),
-      );
-      for (const m of sql.matchAll(/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:public\.)?([a-z0-9_]+)/gi)) {
+      const revokedAt = [
+        ...sql.matchAll(
+          /REVOKE\s+(?:ALL|EXECUTE)[^;]*?ON\s+FUNCTION\s+(?:public\.)?([a-z0-9_]+)/gi,
+        ),
+      ].map((m) => ({ name: m[1].toLowerCase(), index: m.index }));
+      for (const m of sql.matchAll(
+        /CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:public\.)?([a-z0-9_]+)/gi,
+      )) {
         const name = m[1].toLowerCase();
         const before = revokedAt.filter((r) => r.name === name && r.index < m.index);
         if (before.length === 0) continue;
@@ -232,7 +243,10 @@ export function checkGrants() {
     // Supabase's DEFAULT PRIVILEGES hand anon ALL on every new public table.
     // `_security_audit_applied` exists in production with no migration at all —
     // that is the proof. A revoke only counts if it names a TABLE.
-    if (!grandfathered && /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?public\.[a-z0-9_]+/i.test(sql)) {
+    if (
+      !grandfathered &&
+      /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?public\.[a-z0-9_]+/i.test(sql)
+    ) {
       const revokesTables =
         /REVOKE\s+(?:ALL|INSERT|UPDATE|DELETE)[^;]*\sON\s+(?:ALL\s+TABLES\s+IN\s+SCHEMA\s+public|(?:TABLE\s+)?public\.[a-z0-9_]+)[^;]*FROM\s+[^;]*\b(?:PUBLIC|anon)\b/i.test(
           sql,
@@ -285,5 +299,7 @@ if (process.argv[1] && process.argv[1].endsWith('check-grant-hygiene.mjs')) {
     for (const p of problems) console.error(`  x ${p}`);
     process.exit(1);
   }
-  console.log(`grant hygiene OK — ${files} migrations, ${SERVICE_ROLE_ONLY.size} service-role-only exception(s)`);
+  console.log(
+    `grant hygiene OK — ${files} migrations, ${SERVICE_ROLE_ONLY.size} service-role-only exception(s)`,
+  );
 }

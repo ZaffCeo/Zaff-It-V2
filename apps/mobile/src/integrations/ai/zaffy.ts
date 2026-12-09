@@ -15,14 +15,7 @@ export type ZaffyLocale = 'en-IN' | 'hi' | 'hinglish';
  * be a type error here rather than a silent no-op at runtime.
  */
 export type ZaffyScreen =
-  | 'home'
-  | 'search'
-  | 'product'
-  | 'basket'
-  | 'orders'
-  | 'wallet'
-  | 'request_item'
-  | 'services';
+  'home' | 'search' | 'product' | 'basket' | 'orders' | 'wallet' | 'request_item' | 'services';
 
 export interface ZaffyProposal {
   id: string;
@@ -117,7 +110,10 @@ export class ZaffyApiError extends Error {
   }
 }
 
-async function call<T>(path: string, init: RequestInit & { auth?: 'user' | 'anon' } = {}): Promise<T> {
+async function call<T>(
+  path: string,
+  init: RequestInit & { auth?: 'user' | 'anon' } = {},
+): Promise<T> {
   const { auth = 'user', ...rest } = init;
   const session = await ensureFreshSession();
   if (auth === 'user' && session.mode !== 'user') {
@@ -185,7 +181,11 @@ async function call<T>(path: string, init: RequestInit & { auth?: 'user' | 'anon
    * network for what is actually a bad server response.
    */
   if (body === null || typeof body !== 'object') {
-    throw new ZaffyApiError(res.status, 'EMPTY_RESPONSE', 'Zaffy sent an empty reply. Please try again.');
+    throw new ZaffyApiError(
+      res.status,
+      'EMPTY_RESPONSE',
+      'Zaffy sent an empty reply. Please try again.',
+    );
   }
   return body as T;
 }
@@ -214,12 +214,16 @@ export const zaffyApi = {
   getConversation: (id: string) =>
     call<{ conversation: ZaffyConversation; messages: ZaffyMessage[] }>(`/conversations/${id}`),
 
-  deleteConversation: (id: string) => call<{ deleted: boolean }>(`/conversations/${id}`, { method: 'DELETE' }),
+  deleteConversation: (id: string) =>
+    call<{ deleted: boolean }>(`/conversations/${id}`, { method: 'DELETE' }),
 
   listMemories: () => call<{ memories: ZaffyMemory[] }>('/memory'),
 
   addMemory: (memory_type: string, memory_content: string) =>
-    call<{ memory: { id: string } }>('/memory', { method: 'POST', body: JSON.stringify({ memory_type, memory_content }) }),
+    call<{ memory: { id: string } }>('/memory', {
+      method: 'POST',
+      body: JSON.stringify({ memory_type, memory_content }),
+    }),
 
   patchMemory: (id: string, patch: { user_approved?: boolean; memory_content?: string }) =>
     call<{ updated: boolean }>(`/memory/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
@@ -239,11 +243,14 @@ export const zaffyApi = {
    * Returns the server's own `consent_at` / `next_invite_at`; the client must
    * never compute the cooldown itself.
    */
-  recordWaitlist: (status: 'joined' | 'declined' | 'withdrawn', channel: 'chat' | 'settings' | 'profile' | 'onboarding' = 'chat') =>
-    call<{ ok: boolean; waitlist: { status: string; consent_at: string | null; next_invite_at: string | null } }>(
-      '/waitlist',
-      { method: 'POST', body: JSON.stringify({ status, channel }) },
-    ),
+  recordWaitlist: (
+    status: 'joined' | 'declined' | 'withdrawn',
+    channel: 'chat' | 'settings' | 'profile' | 'onboarding' = 'chat',
+  ) =>
+    call<{
+      ok: boolean;
+      waitlist: { status: string; consent_at: string | null; next_invite_at: string | null };
+    }>('/waitlist', { method: 'POST', body: JSON.stringify({ status, channel }) }),
 
   sendFeedback: (rating: number, conversationId: string | null, comment?: string) =>
     call<{ received: boolean }>('/feedback', {

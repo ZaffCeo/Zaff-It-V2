@@ -9,13 +9,7 @@
  * DPDP note: payloads hold masked doc refs only (last-4, booleans, photo refs).
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -79,7 +73,10 @@ const RETURN_REASON_LABEL: Record<string, string> = {
   other: 'Other',
 };
 
-const KIND_META: Record<VKind, { label: string; icon: keyof typeof Ionicons.glyphMap; tint: string }> = {
+const KIND_META: Record<
+  VKind,
+  { label: string; icon: keyof typeof Ionicons.glyphMap; tint: string }
+> = {
   seller: { label: 'Seller / Shop', icon: 'storefront-outline', tint: BRAND_COLORS.goldInkDeep },
   rider: { label: 'Rider', icon: 'bicycle-outline', tint: '#0B6BA8' },
   service_provider: { label: 'Service Pro', icon: 'build-outline', tint: '#7A3E00' },
@@ -127,7 +124,11 @@ export const AdminApprovalsScreen: React.FC = () => {
 
   const [statusFilter, setStatusFilter] = useState<VStatus>('pending');
   const [items, setItems] = useState<VerificationRequest[]>([]);
-  const [counts, setCounts] = useState<Record<VStatus, number>>({ pending: 0, approved: 0, rejected: 0 });
+  const [counts, setCounts] = useState<Record<VStatus, number>>({
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -355,7 +356,9 @@ export const AdminApprovalsScreen: React.FC = () => {
 
   const grouped = useMemo(() => {
     const byKind: Record<VKind, VerificationRequest[]> = {
-      seller: [], rider: [], service_provider: [],
+      seller: [],
+      rider: [],
+      service_provider: [],
     };
     for (const r of items) if (byKind[r.kind]) byKind[r.kind].push(r);
     return byKind;
@@ -367,16 +370,18 @@ export const AdminApprovalsScreen: React.FC = () => {
       onPress={() => setStatusFilter(st)}
       accessibilityRole="button"
       accessibilityLabel={`Filter ${label}`}
-      style={[
-        styles.segBtn,
-        statusFilter === st && styles.segBtnActive,
-      ]}
+      style={[styles.segBtn, statusFilter === st && styles.segBtnActive]}
     >
-      <Text style={[styles.segText, statusFilter === st && styles.segTextActive]}>
-        {label}
-      </Text>
-      <View style={[styles.segCount, statusFilter === st && { backgroundColor: BRAND_COLORS.charcoalBlack }]}>
-        <Text style={[styles.segCountText, statusFilter === st && { color: BRAND_COLORS.goldenYellow }]}>
+      <Text style={[styles.segText, statusFilter === st && styles.segTextActive]}>{label}</Text>
+      <View
+        style={[
+          styles.segCount,
+          statusFilter === st && { backgroundColor: BRAND_COLORS.charcoalBlack },
+        ]}
+      >
+        <Text
+          style={[styles.segCountText, statusFilter === st && { color: BRAND_COLORS.goldenYellow }]}
+        >
           {counts[st]}
         </Text>
       </View>
@@ -415,7 +420,9 @@ export const AdminApprovalsScreen: React.FC = () => {
         {counts.pending > 0 && statusFilter !== 'pending' ? (
           <View style={styles.pendingNudge}>
             <Ionicons name="notifications" size={13} color={BRAND_COLORS.charcoalBlack} />
-            <Text style={styles.pendingNudgeText}>{counts.pending} pending approvals baaki hain</Text>
+            <Text style={styles.pendingNudgeText}>
+              {counts.pending} pending approvals baaki hain
+            </Text>
           </View>
         ) : null}
       </LinearGradient>
@@ -445,34 +452,63 @@ export const AdminApprovalsScreen: React.FC = () => {
       </View>
 
       {queueMode === 'verifications' ? (
-      <View style={{ flex: 1 }}>
-      {/* Segmented status filter */}
-      <View style={[styles.segRow, { backgroundColor: dark ? surface.surface2 : '#F1F3F5' }]}>
-        {segBtn('pending', 'Pending')}
-        {segBtn('approved', 'Approved')}
-        {segBtn('rejected', 'Rejected')}
-      </View>
-      </View>
+        <View style={{ flex: 1 }}>
+          {/* Segmented status filter */}
+          <View style={[styles.segRow, { backgroundColor: dark ? surface.surface2 : '#F1F3F5' }]}>
+            {segBtn('pending', 'Pending')}
+            {segBtn('approved', 'Approved')}
+            {segBtn('rejected', 'Rejected')}
+          </View>
+        </View>
       ) : null}
 
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: SPACING.screenPadding, paddingBottom: 48, gap: SPACING.md }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={BRAND_COLORS.goldenYellow} />}
+        contentContainerStyle={{
+          padding: SPACING.screenPadding,
+          paddingBottom: 48,
+          gap: SPACING.md,
+        }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={BRAND_COLORS.goldenYellow}
+          />
+        }
       >
         {queueMode === 'returns' ? (
           returnsLoading ? (
-            <View style={[styles.emptyCard, { borderColor: surface.border, backgroundColor: surface.surface1 }]}>
+            <View
+              style={[
+                styles.emptyCard,
+                { borderColor: surface.border, backgroundColor: surface.surface1 },
+              ]}
+            >
               <ActivityIndicator color={BRAND_COLORS.goldenYellow} />
             </View>
           ) : returnsErr ? (
-            <View style={[styles.emptyCard, { borderColor: surface.border, backgroundColor: surface.surface1 }]}>
+            <View
+              style={[
+                styles.emptyCard,
+                { borderColor: surface.border, backgroundColor: surface.surface1 },
+              ]}
+            >
               <Ionicons name="cloud-offline-outline" size={30} color={surface.textMuted} />
               <Text style={[styles.emptyTitle, { color: surface.textPrimary }]}>{returnsErr}</Text>
             </View>
           ) : returns.length === 0 ? (
-            <View style={[styles.emptyCard, { borderColor: surface.border, backgroundColor: surface.surface1 }]}>
-              <Ionicons name="checkmark-done-circle-outline" size={36} color={BRAND_COLORS.goldenYellow} />
+            <View
+              style={[
+                styles.emptyCard,
+                { borderColor: surface.border, backgroundColor: surface.surface1 },
+              ]}
+            >
+              <Ionicons
+                name="checkmark-done-circle-outline"
+                size={36}
+                color={BRAND_COLORS.goldenYellow}
+              />
               <Text style={[styles.emptyTitle, { color: surface.textPrimary }]}>
                 No open returns
               </Text>
@@ -484,15 +520,24 @@ export const AdminApprovalsScreen: React.FC = () => {
             returns.map((ret) => (
               <View
                 key={ret.id}
-                style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+                style={[
+                  styles.card,
+                  { backgroundColor: surface.surface1, borderColor: surface.border },
+                ]}
               >
                 <View style={styles.cardTop}>
-                  <View style={[styles.avatar, { backgroundColor: dark ? surface.surface2 : BRAND_COLORS.goldSoft }]}>
+                  <View
+                    style={[
+                      styles.avatar,
+                      { backgroundColor: dark ? surface.surface2 : BRAND_COLORS.goldSoft },
+                    ]}
+                  >
                     <Ionicons name="return-down-back" size={18} color={BRAND_COLORS.goldInkDeep} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.name, { color: surface.textPrimary }]} numberOfLines={1}>
-                      {ret.order_number} · {formatPaise(ret.refund_amount_paise ?? ret.order_total_paise)}
+                      {ret.order_number} ·{' '}
+                      {formatPaise(ret.refund_amount_paise ?? ret.order_total_paise)}
                     </Text>
                     <Text style={[styles.sub, { color: surface.textMuted }]}>
                       {ret.store_name ?? 'store'} · {ret.customer_name ?? 'customer'}
@@ -505,10 +550,16 @@ export const AdminApprovalsScreen: React.FC = () => {
                       {
                         backgroundColor:
                           ret.status === 'requested'
-                            ? dark ? surface.surface2 : '#F1F3F5'
+                            ? dark
+                              ? surface.surface2
+                              : '#F1F3F5'
                             : ret.status === 'approved'
-                              ? dark ? STATUS_COLORS.successBgDark : STATUS_COLORS.successBgLight
-                              : dark ? surface.surface2 : '#EAF2FF',
+                              ? dark
+                                ? STATUS_COLORS.successBgDark
+                                : STATUS_COLORS.successBgLight
+                              : dark
+                                ? surface.surface2
+                                : '#EAF2FF',
                       },
                     ]}
                   >
@@ -525,19 +576,27 @@ export const AdminApprovalsScreen: React.FC = () => {
                 </View>
 
                 <View style={styles.chipWrap}>
-                  <View style={[styles.chip, { backgroundColor: dark ? surface.surface2 : '#F6F7F9' }]}>
+                  <View
+                    style={[styles.chip, { backgroundColor: dark ? surface.surface2 : '#F6F7F9' }]}
+                  >
                     <Text style={[styles.chipText, { color: surface.textSecondary }]}>
                       {RETURN_REASON_LABEL[ret.reason] ?? ret.reason}
                     </Text>
                   </View>
-                  <View style={[styles.chip, { backgroundColor: dark ? surface.surface2 : '#F6F7F9' }]}>
+                  <View
+                    style={[styles.chip, { backgroundColor: dark ? surface.surface2 : '#F6F7F9' }]}
+                  >
                     <Text style={[styles.chipText, { color: surface.textSecondary }]}>
-                      {ret.payment_method === 'razorpay' ? 'Prepaid' : 'COD'} · mode: {ret.refund_mode ?? '—'}
+                      {ret.payment_method === 'razorpay' ? 'Prepaid' : 'COD'} · mode:{' '}
+                      {ret.refund_mode ?? '—'}
                     </Text>
                   </View>
                 </View>
                 {!!ret.description && (
-                  <Text style={[styles.applicantNote, { color: surface.textMuted }]} numberOfLines={3}>
+                  <Text
+                    style={[styles.applicantNote, { color: surface.textMuted }]}
+                    numberOfLines={3}
+                  >
                     "{ret.description}"
                   </Text>
                 )}
@@ -564,10 +623,15 @@ export const AdminApprovalsScreen: React.FC = () => {
                         disabled={returnBusyId !== null}
                         accessibilityRole="button"
                         accessibilityLabel={`Reject return for ${ret.order_number}`}
-                        style={[styles.rejectBtn, { borderColor: surface.borderStrong, opacity: returnBusyId ? 0.6 : 1 }]}
+                        style={[
+                          styles.rejectBtn,
+                          { borderColor: surface.borderStrong, opacity: returnBusyId ? 0.6 : 1 },
+                        ]}
                       >
                         <Ionicons name="close" size={15} color={STATUS_COLORS.errorBright} />
-                        <Text style={[styles.rejectText, { color: STATUS_COLORS.errorBright }]}>Reject</Text>
+                        <Text style={[styles.rejectText, { color: STATUS_COLORS.errorBright }]}>
+                          Reject
+                        </Text>
                       </Pressable>
                     </>
                   ) : ret.status === 'approved' && ret.refund_mode === 'manual' ? (
@@ -576,11 +640,15 @@ export const AdminApprovalsScreen: React.FC = () => {
                       disabled={returnBusyId !== null}
                       accessibilityRole="button"
                       accessibilityLabel={`Credit wallet refund for ${ret.order_number}`}
-                      style={[styles.approveBtn, { flex: 1, justifyContent: 'center', opacity: returnBusyId ? 0.6 : 1 }]}
+                      style={[
+                        styles.approveBtn,
+                        { flex: 1, justifyContent: 'center', opacity: returnBusyId ? 0.6 : 1 },
+                      ]}
                     >
                       <Ionicons name="wallet-outline" size={15} color="#0C831F" />
                       <Text style={[styles.approveText, { color: '#0C831F' }]}>
-                        Wallet credit ({formatPaise(ret.refund_amount_paise ?? ret.order_total_paise)})
+                        Wallet credit (
+                        {formatPaise(ret.refund_amount_paise ?? ret.order_total_paise)})
                       </Text>
                     </Pressable>
                   ) : ret.status === 'approved' && ret.refund_mode === 'razorpay_refund' ? (
@@ -589,15 +657,26 @@ export const AdminApprovalsScreen: React.FC = () => {
                       disabled={returnBusyId !== null}
                       accessibilityRole="button"
                       accessibilityLabel={`Execute Razorpay refund for ${ret.order_number}`}
-                      style={[styles.approveBtn, { flex: 1, justifyContent: 'center', opacity: returnBusyId ? 0.6 : 1 }]}
+                      style={[
+                        styles.approveBtn,
+                        { flex: 1, justifyContent: 'center', opacity: returnBusyId ? 0.6 : 1 },
+                      ]}
                     >
                       <Ionicons name="card-outline" size={15} color="#0C831F" />
                       <Text style={[styles.approveText, { color: '#0C831F' }]}>
-                        Razorpay refund ({formatPaise(ret.refund_amount_paise ?? ret.order_total_paise)})
+                        Razorpay refund (
+                        {formatPaise(ret.refund_amount_paise ?? ret.order_total_paise)})
                       </Text>
                     </Pressable>
                   ) : (
-                    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 6 }}>
+                    <View
+                      style={{
+                        flex: 1,
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        paddingVertical: 6,
+                      }}
+                    >
                       <Text style={{ color: surface.textMuted, fontSize: 11.5, fontWeight: '600' }}>
                         {ret.status === 'refund_initiated'
                           ? 'Refund in progress — it completes automatically once the payment provider confirms it'
@@ -612,28 +691,71 @@ export const AdminApprovalsScreen: React.FC = () => {
         ) : loading ? (
           <>
             {[1, 2, 3].map((i) => (
-              <View key={i} style={[styles.skeletonCard, { backgroundColor: dark ? surface.surface1 : '#FFFFFF' }]}>
+              <View
+                key={i}
+                style={[
+                  styles.skeletonCard,
+                  { backgroundColor: dark ? surface.surface1 : '#FFFFFF' },
+                ]}
+              >
                 <View style={styles.skeletonRow}>
-                  <View style={[styles.skelAvatar, { backgroundColor: dark ? surface.surface2 : '#F1F3F5' }]} />
+                  <View
+                    style={[
+                      styles.skelAvatar,
+                      { backgroundColor: dark ? surface.surface2 : '#F1F3F5' },
+                    ]}
+                  />
                   <View style={{ flex: 1, gap: 8 }}>
-                    <View style={[styles.skelLine, { backgroundColor: dark ? surface.surface2 : '#F1F3F5', width: '55%' }]} />
-                    <View style={[styles.skelLine, { backgroundColor: dark ? surface.surface2 : '#F1F3F5', width: '38%' }]} />
+                    <View
+                      style={[
+                        styles.skelLine,
+                        { backgroundColor: dark ? surface.surface2 : '#F1F3F5', width: '55%' },
+                      ]}
+                    />
+                    <View
+                      style={[
+                        styles.skelLine,
+                        { backgroundColor: dark ? surface.surface2 : '#F1F3F5', width: '38%' },
+                      ]}
+                    />
                   </View>
                 </View>
-                <View style={[styles.skelLine, { backgroundColor: dark ? surface.surface2 : '#F1F3F5', width: '92%' }]} />
-                <View style={[styles.skelLine, { backgroundColor: dark ? surface.surface2 : '#F1F3F5', width: '70%' }]} />
+                <View
+                  style={[
+                    styles.skelLine,
+                    { backgroundColor: dark ? surface.surface2 : '#F1F3F5', width: '92%' },
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.skelLine,
+                    { backgroundColor: dark ? surface.surface2 : '#F1F3F5', width: '70%' },
+                  ]}
+                />
               </View>
             ))}
           </>
         ) : err ? (
-          <View style={[styles.emptyCard, { borderColor: surface.border, backgroundColor: surface.surface1 }]}>
+          <View
+            style={[
+              styles.emptyCard,
+              { borderColor: surface.border, backgroundColor: surface.surface1 },
+            ]}
+          >
             <Ionicons name="cloud-offline-outline" size={30} color={surface.textMuted} />
             <Text style={[styles.emptyTitle, { color: surface.textPrimary }]}>{err}</Text>
           </View>
         ) : items.length === 0 ? (
-          <View style={[styles.emptyCard, { borderColor: surface.border, backgroundColor: surface.surface1 }]}>
+          <View
+            style={[
+              styles.emptyCard,
+              { borderColor: surface.border, backgroundColor: surface.surface1 },
+            ]}
+          >
             <Ionicons
-              name={statusFilter === 'pending' ? 'checkmark-done-circle-outline' : 'archive-outline'}
+              name={
+                statusFilter === 'pending' ? 'checkmark-done-circle-outline' : 'archive-outline'
+              }
               size={36}
               color={BRAND_COLORS.goldenYellow}
             />
@@ -656,8 +778,15 @@ export const AdminApprovalsScreen: React.FC = () => {
                 <View style={styles.kindHeader}>
                   <Ionicons name={meta.icon} size={14} color={meta.tint} />
                   <Text style={[styles.kindHeaderText, { color: meta.tint }]}>{meta.label}</Text>
-                  <View style={[styles.kindCount, { backgroundColor: dark ? surface.surface2 : '#F1F3F5' }]}>
-                    <Text style={[styles.kindCountText, { color: surface.textMuted }]}>{group.length}</Text>
+                  <View
+                    style={[
+                      styles.kindCount,
+                      { backgroundColor: dark ? surface.surface2 : '#F1F3F5' },
+                    ]}
+                  >
+                    <Text style={[styles.kindCountText, { color: surface.textMuted }]}>
+                      {group.length}
+                    </Text>
                   </View>
                 </View>
                 {group.map((r) => {
@@ -669,15 +798,27 @@ export const AdminApprovalsScreen: React.FC = () => {
                   return (
                     <View
                       key={r.id}
-                      style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]
-                      }
+                      style={[
+                        styles.card,
+                        { backgroundColor: surface.surface1, borderColor: surface.border },
+                      ]}
                     >
                       <View style={styles.cardTop}>
-                        <View style={[styles.avatar, { backgroundColor: dark ? surface.surface2 : BRAND_COLORS.goldSoft }]}>
-                          <Text style={[styles.avatarText, { color: BRAND_COLORS.goldInkDeep }]}>{initials || 'Z'}</Text>
+                        <View
+                          style={[
+                            styles.avatar,
+                            { backgroundColor: dark ? surface.surface2 : BRAND_COLORS.goldSoft },
+                          ]}
+                        >
+                          <Text style={[styles.avatarText, { color: BRAND_COLORS.goldInkDeep }]}>
+                            {initials || 'Z'}
+                          </Text>
                         </View>
                         <View style={{ flex: 1 }}>
-                          <Text style={[styles.name, { color: surface.textPrimary }]} numberOfLines={1}>
+                          <Text
+                            style={[styles.name, { color: surface.textPrimary }]}
+                            numberOfLines={1}
+                          >
                             {r.display_name}
                           </Text>
                           <Text style={[styles.sub, { color: surface.textMuted }]}>
@@ -691,23 +832,38 @@ export const AdminApprovalsScreen: React.FC = () => {
                               {
                                 backgroundColor:
                                   r.status === 'approved'
-                                    ? dark ? STATUS_COLORS.successBgDark : STATUS_COLORS.successBgLight
-                                    : dark ? STATUS_COLORS.errorBgDark : STATUS_COLORS.errorBgLight,
+                                    ? dark
+                                      ? STATUS_COLORS.successBgDark
+                                      : STATUS_COLORS.successBgLight
+                                    : dark
+                                      ? STATUS_COLORS.errorBgDark
+                                      : STATUS_COLORS.errorBgLight,
                               },
                             ]}
                           >
                             <Ionicons
                               name={r.status === 'approved' ? 'checkmark-circle' : 'close-circle'}
                               size={12}
-                              color={r.status === 'approved'
-                                ? dark ? STATUS_COLORS.successBright : STATUS_COLORS.successTextLight
-                                : dark ? STATUS_COLORS.errorBright : STATUS_COLORS.errorTextLight}
+                              color={
+                                r.status === 'approved'
+                                  ? dark
+                                    ? STATUS_COLORS.successBright
+                                    : STATUS_COLORS.successTextLight
+                                  : dark
+                                    ? STATUS_COLORS.errorBright
+                                    : STATUS_COLORS.errorTextLight
+                              }
                             />
                             <Text
                               style={{
-                                color: r.status === 'approved'
-                                  ? dark ? STATUS_COLORS.successBright : STATUS_COLORS.successTextLight
-                                  : dark ? STATUS_COLORS.errorBright : STATUS_COLORS.errorTextLight,
+                                color:
+                                  r.status === 'approved'
+                                    ? dark
+                                      ? STATUS_COLORS.successBright
+                                      : STATUS_COLORS.successTextLight
+                                    : dark
+                                      ? STATUS_COLORS.errorBright
+                                      : STATUS_COLORS.errorTextLight,
                                 fontSize: 10.5,
                                 fontWeight: '800',
                               }}
@@ -724,9 +880,15 @@ export const AdminApprovalsScreen: React.FC = () => {
                           {payloadChips(r.payload ?? {}).map((c) => (
                             <View
                               key={c.label}
-                              style={[styles.chip, { backgroundColor: dark ? surface.surface2 : '#F6F7F9' }]}
+                              style={[
+                                styles.chip,
+                                { backgroundColor: dark ? surface.surface2 : '#F6F7F9' },
+                              ]}
                             >
-                              <Text style={[styles.chipText, { color: surface.textSecondary }]} numberOfLines={1}>
+                              <Text
+                                style={[styles.chipText, { color: surface.textSecondary }]}
+                                numberOfLines={1}
+                              >
                                 {c.label}
                               </Text>
                             </View>
@@ -735,7 +897,10 @@ export const AdminApprovalsScreen: React.FC = () => {
                       )}
 
                       {!!r.note && (
-                        <Text style={[styles.applicantNote, { color: surface.textMuted }]} numberOfLines={3}>
+                        <Text
+                          style={[styles.applicantNote, { color: surface.textMuted }]}
+                          numberOfLines={3}
+                        >
                           “{r.note}”
                         </Text>
                       )}
@@ -753,7 +918,11 @@ export const AdminApprovalsScreen: React.FC = () => {
                               <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
                             ) : (
                               <>
-                                <Ionicons name="checkmark" size={16} color={BRAND_COLORS.charcoalBlack} />
+                                <Ionicons
+                                  name="checkmark"
+                                  size={16}
+                                  color={BRAND_COLORS.charcoalBlack}
+                                />
                                 <Text style={styles.approveText}>Approve</Text>
                               </>
                             )}
@@ -772,18 +941,41 @@ export const AdminApprovalsScreen: React.FC = () => {
                             <Ionicons
                               name="close"
                               size={16}
-                              color={dark ? STATUS_COLORS.errorBright : STATUS_COLORS.errorTextLight}
+                              color={
+                                dark ? STATUS_COLORS.errorBright : STATUS_COLORS.errorTextLight
+                              }
                             />
-                            <Text style={[styles.rejectText, { color: dark ? STATUS_COLORS.errorBright : STATUS_COLORS.errorTextLight }]}>
+                            <Text
+                              style={[
+                                styles.rejectText,
+                                {
+                                  color: dark
+                                    ? STATUS_COLORS.errorBright
+                                    : STATUS_COLORS.errorTextLight,
+                                },
+                              ]}
+                            >
                               Reject
                             </Text>
                           </Pressable>
                         </View>
                       ) : (
                         !!r.review_note && (
-                          <View style={[styles.reviewNoteBox, { backgroundColor: dark ? surface.surface2 : '#F6F7F9' }]}>
-                            <Ionicons name="chatbox-ellipses-outline" size={12} color={surface.textMuted} />
-                            <Text style={[styles.reviewNoteText, { color: surface.textMuted }]} numberOfLines={3}>
+                          <View
+                            style={[
+                              styles.reviewNoteBox,
+                              { backgroundColor: dark ? surface.surface2 : '#F6F7F9' },
+                            ]}
+                          >
+                            <Ionicons
+                              name="chatbox-ellipses-outline"
+                              size={12}
+                              color={surface.textMuted}
+                            />
+                            <Text
+                              style={[styles.reviewNoteText, { color: surface.textMuted }]}
+                              numberOfLines={3}
+                            >
                               {r.review_note}
                             </Text>
                           </View>
@@ -815,11 +1007,7 @@ export const AdminApprovalsScreen: React.FC = () => {
       <RejectReasonDialog
         visible={returnRejectFor !== null}
         onClose={() => setReturnRejectFor(null)}
-        subject={
-          returnRejectFor
-            ? `${returnRejectFor.order_number} return`
-            : ''
-        }
+        subject={returnRejectFor ? `${returnRejectFor.order_number} return` : ''}
         title={
           returnRejectFor
             ? `${returnRejectFor.order_number} return reject karna hai? Reason note me likho.`
@@ -848,4 +1036,3 @@ export const AdminApprovalsScreen: React.FC = () => {
     </SafeAreaView>
   );
 };
-

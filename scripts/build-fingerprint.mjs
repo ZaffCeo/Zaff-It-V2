@@ -108,7 +108,9 @@ if (process.argv[1] && process.argv[1].endsWith('build-fingerprint.mjs')) {
   if (process.argv.includes('--write')) {
     const dist = join(repoRoot(), 'apps/mobile/dist');
     writeFileSync(join(dist, '.build-fingerprint'), `${fingerprint}\n`);
-    console.log(`build-fingerprint: ${fingerprint.slice(0, 12)}… (${fileCount} input files) written to dist/.build-fingerprint`);
+    console.log(
+      `build-fingerprint: ${fingerprint.slice(0, 12)}… (${fileCount} input files) written to dist/.build-fingerprint`,
+    );
   } else {
     console.log(`${fingerprint}  (${fileCount} input files)`);
   }

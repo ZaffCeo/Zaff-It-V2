@@ -59,8 +59,7 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
   const [areaText, setAreaText] = useState(zone.city);
   const [state, setState] = useState<SubmitState>({ phase: 'idle' });
 
-  const canSubmit =
-    itemText.trim().length >= 10 && state.phase !== 'submitting';
+  const canSubmit = itemText.trim().length >= 10 && state.phase !== 'submitting';
 
   const submit = async () => {
     if (!canSubmit) return;
@@ -82,7 +81,10 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
     if (userId === null) {
       // A request with no owner is a ticket nobody will ever call back. Ask for
       // sign-in instead of showing a reference number that leads nowhere.
-      setState({ phase: 'error', message: 'Sign in to send us a request — we need your number to call you.' });
+      setState({
+        phase: 'error',
+        message: 'Sign in to send us a request — we need your number to call you.',
+      });
       return;
     }
 
@@ -122,7 +124,8 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
           </View>
           <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>Request received</Text>
           <Text style={[styles.doneSub, { color: surface.textMuted }]}>
-            Our team will source the item and send you a price quote. You will be notified when it is ready.
+            Our team will source the item and send you a price quote. You will be notified when it
+            is ready.
           </Text>
           <View style={[styles.refChip, { backgroundColor: surface.surface1 }]}>
             <Text style={[styles.refLabel, { color: surface.textMuted }]}>REFERENCE</Text>
@@ -131,10 +134,7 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
           <Pressable
             onPress={() => navigation.goBack()}
             accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.doneBtn,
-              { opacity: pressed ? 0.9 : 1 },
-            ]}
+            style={({ pressed }) => [styles.doneBtn, { opacity: pressed ? 0.9 : 1 }]}
           >
             <LinearGradient
               colors={[BRAND_COLORS.goldenYellowLight, BRAND_COLORS.goldenYellow]}
@@ -167,9 +167,7 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
           <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
         </Pressable>
         <View>
-          <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
-            Request-It
-          </Text>
+          <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>Request-It</Text>
           <Text style={[styles.headerSub, { color: surface.textMuted }]}>
             Custom order · bulk · marble tools · special kirana
           </Text>
@@ -193,7 +191,8 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
           >
             <Ionicons name="sparkles" size={20} color={BRAND_COLORS.goldenYellow} />
             <Text style={styles.heroText}>
-              Anything not in the catalogue can still be sourced — we bring it directly from the Makrana market.
+              Anything not in the catalogue can still be sourced — we bring it directly from the
+              Makrana market.
             </Text>
           </LinearGradient>
 
@@ -211,7 +210,11 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
             style={[
               styles.input,
               styles.itemInput,
-              { backgroundColor: surface.surface1, borderColor: surface.border, color: surface.textPrimary },
+              {
+                backgroundColor: surface.surface1,
+                borderColor: surface.border,
+                color: surface.textPrimary,
+              },
             ]}
           />
           {itemText.trim().length > 0 && itemText.trim().length < 10 ? (
@@ -232,14 +235,16 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
             placeholderTextColor={surface.textMuted}
             style={[
               styles.input,
-              { backgroundColor: surface.surface1, borderColor: surface.border, color: surface.textPrimary },
+              {
+                backgroundColor: surface.surface1,
+                borderColor: surface.border,
+                color: surface.textPrimary,
+              },
             ]}
           />
 
           {/* Area */}
-          <Text style={[styles.fieldLabel, { color: surface.textPrimary }]}>
-            Delivery area
-          </Text>
+          <Text style={[styles.fieldLabel, { color: surface.textPrimary }]}>Delivery area</Text>
           <TextInput
             value={areaText}
             onChangeText={setAreaText}
@@ -247,7 +252,11 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
             placeholderTextColor={surface.textMuted}
             style={[
               styles.input,
-              { backgroundColor: surface.surface1, borderColor: surface.border, color: surface.textPrimary },
+              {
+                backgroundColor: surface.surface1,
+                borderColor: surface.border,
+                color: surface.textPrimary,
+              },
             ]}
           />
 
@@ -288,7 +297,8 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
           </Pressable>
 
           <Text style={[styles.footNote, { color: surface.textMuted }]}>
-            Our team sends a quote within one working day. An order is created only if you accept it — no advance payment.
+            Our team sends a quote within one working day. An order is created only if you accept it
+            — no advance payment.
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>

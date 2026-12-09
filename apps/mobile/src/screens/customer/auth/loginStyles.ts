@@ -9,7 +9,18 @@ import { StyleSheet } from 'react-native';
 
 import { BRAND_COLORS, RADII, SURFACE_CREAM, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 
-import { CARD, CREAM, CREAM_SHEET, GOLD, GOLD_DEEP, GOLD_LINE, GREEN, INK, INK_SOFT, TRUST_BG } from './authPalette';
+import {
+  CARD,
+  CREAM,
+  CREAM_SHEET,
+  GOLD,
+  GOLD_DEEP,
+  GOLD_LINE,
+  GREEN,
+  INK,
+  INK_SOFT,
+  TRUST_BG,
+} from './authPalette';
 
 export const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: CREAM },
@@ -207,7 +218,12 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 5,
   },
-  orText: { fontSize: 11.5, fontWeight: '800', color: SURFACE_CREAM.textSecondary, letterSpacing: 0.6 },
+  orText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: SURFACE_CREAM.textSecondary,
+    letterSpacing: 0.6,
+  },
   passkeyNote: {
     fontSize: 12,
     color: BRAND_COLORS.goldInkDeep,
@@ -259,7 +275,6 @@ export const styles = StyleSheet.create({
   otpHeaderLabel: { flexShrink: 1, fontSize: 12 },
   textLinkBtn: { paddingVertical: 2 },
   textLinkLabel: { fontSize: 12, fontWeight: '800', color: GOLD_DEEP },
-
 
   otpRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 7 },
   // minWidth 0 + explicit width: RN-web gives <input> a default ~20ch min-width

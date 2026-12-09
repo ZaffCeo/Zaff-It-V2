@@ -31,7 +31,11 @@ import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n/types'; // labels for the picker
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
-import { describeEmailOtpError, EMAIL_OTP_LENGTH, SMS_OTP_LENGTH } from '@/core/auth/emailOtpErrors';
+import {
+  describeEmailOtpError,
+  EMAIL_OTP_LENGTH,
+  SMS_OTP_LENGTH,
+} from '@/core/auth/emailOtpErrors';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 import { GOLD, GOLD_DEEP, GREEN, INK, INK_SOFT } from './authPalette';
 import { LoginTrustFooter } from './LoginTrustFooter';
@@ -46,18 +50,18 @@ type IconProps = { size?: number; color?: string };
 
 const PhoneIcon = ({ size = 15, color = INK }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Path d="M7 2.5h10a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z" stroke={color} strokeWidth={1.7} />
+    <Path
+      d="M7 2.5h10a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z"
+      stroke={color}
+      strokeWidth={1.7}
+    />
     <Path d="M10.5 18h3" stroke={color} strokeWidth={1.7} strokeLinecap="round" />
   </Svg>
 );
 
 const MailIcon = ({ size = 15, color = INK }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Path
-      d="M3 6.5h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-11Z"
-      stroke={color}
-      strokeWidth={1.7}
-    />
+    <Path d="M3 6.5h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-11Z" stroke={color} strokeWidth={1.7} />
     <Path d="m3.5 7.5 8.5 6 8.5-6" stroke={color} strokeWidth={1.7} strokeLinejoin="round" />
   </Svg>
 );
@@ -65,62 +69,151 @@ const MailIcon = ({ size = 15, color = INK }: IconProps) => (
 const GlobeIcon = ({ size = 15, color = INK }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.7} fill="none" />
-    <Path d="M3 12h18M12 3c3 3.6 3 14.4 0 18M12 3c-3 3.6-3 14.4 0 18" stroke={color} strokeWidth={1.5} fill="none" />
+    <Path
+      d="M3 12h18M12 3c3 3.6 3 14.4 0 18M12 3c-3 3.6-3 14.4 0 18"
+      stroke={color}
+      strokeWidth={1.5}
+      fill="none"
+    />
   </Svg>
 );
 
 const ChevronDownIcon = ({ size = 13, color = INK }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path d="M5 9l7 7 7-7" stroke={color} strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    <Path
+      d="M5 9l7 7 7-7"
+      stroke={color}
+      strokeWidth={2.6}
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </Svg>
 );
 
 const ChevronRightIcon = ({ size = 20, color = INK }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path d="M9 5l7 7-7 7" stroke={color} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    <Path
+      d="M9 5l7 7-7 7"
+      stroke={color}
+      strokeWidth={2.4}
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </Svg>
 );
 
 const ChevronLeftIcon = ({ size = 16, color = INK }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path d="M15 5l-7 7 7 7" stroke={color} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    <Path
+      d="M15 5l-7 7 7 7"
+      stroke={color}
+      strokeWidth={2.4}
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </Svg>
 );
 
 const CheckIcon = ({ size = 15, color = INK }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path d="M5 13l4.5 4.5L19 7" stroke={color} strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    <Path
+      d="M5 13l4.5 4.5L19 7"
+      stroke={color}
+      strokeWidth={2.6}
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </Svg>
 );
 
 const ChatIcon = ({ size = 26, color = INK }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path d="M4 4.5h16v11H10l-6 4.2V4.5z" stroke={color} strokeWidth={1.9} fill="none" strokeLinejoin="round" />
+    <Path
+      d="M4 4.5h16v11H10l-6 4.2V4.5z"
+      stroke={color}
+      strokeWidth={1.9}
+      fill="none"
+      strokeLinejoin="round"
+    />
     <Path d="M8 8.6h8M8 12h5" stroke={color} strokeWidth={1.9} strokeLinecap="round" />
   </Svg>
 );
 
 const FingerprintIcon = ({ size = 28, color = INK }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path d="M12 20c-1.5 0-2.6-.7-3.6-1.7M12 3.2c4.8 0 8.6 3.4 8.6 8" stroke={color} strokeWidth={1.7} fill="none" strokeLinecap="round" />
-    <Path d="M3.4 11.2C3.4 6.7 7.2 3.2 12 3.2s8.6 3.5 8.6 8c0 3.2-.7 6.4-2.3 8.8" stroke={color} strokeWidth={1.7} fill="none" strokeLinecap="round" />
-    <Path d="M6.6 11.6c0-3 2.4-5.4 5.4-5.4s5.4 2.4 5.4 5.4c0 3-.7 5.9-1.9 7.9" stroke={color} strokeWidth={1.7} fill="none" strokeLinecap="round" />
-    <Path d="M9.4 11.8c0-1.5 1.2-2.7 2.6-2.7s2.6 1.2 2.6 2.7c0 2.7-.5 4.9-1.3 6.6" stroke={color} strokeWidth={1.7} fill="none" strokeLinecap="round" />
-    <Path d="M3.6 15.4c.6 2 1.8 3.6 3.4 4.6" stroke={color} strokeWidth={1.7} fill="none" strokeLinecap="round" />
+    <Path
+      d="M12 20c-1.5 0-2.6-.7-3.6-1.7M12 3.2c4.8 0 8.6 3.4 8.6 8"
+      stroke={color}
+      strokeWidth={1.7}
+      fill="none"
+      strokeLinecap="round"
+    />
+    <Path
+      d="M3.4 11.2C3.4 6.7 7.2 3.2 12 3.2s8.6 3.5 8.6 8c0 3.2-.7 6.4-2.3 8.8"
+      stroke={color}
+      strokeWidth={1.7}
+      fill="none"
+      strokeLinecap="round"
+    />
+    <Path
+      d="M6.6 11.6c0-3 2.4-5.4 5.4-5.4s5.4 2.4 5.4 5.4c0 3-.7 5.9-1.9 7.9"
+      stroke={color}
+      strokeWidth={1.7}
+      fill="none"
+      strokeLinecap="round"
+    />
+    <Path
+      d="M9.4 11.8c0-1.5 1.2-2.7 2.6-2.7s2.6 1.2 2.6 2.7c0 2.7-.5 4.9-1.3 6.6"
+      stroke={color}
+      strokeWidth={1.7}
+      fill="none"
+      strokeLinecap="round"
+    />
+    <Path
+      d="M3.6 15.4c.6 2 1.8 3.6 3.4 4.6"
+      stroke={color}
+      strokeWidth={1.7}
+      fill="none"
+      strokeLinecap="round"
+    />
   </Svg>
 );
 
 const RefreshIcon = ({ size = 15, color = GOLD_DEEP }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path d="M20 12a8 8 0 1 1-2.4-5.7" stroke={color} strokeWidth={2} fill="none" strokeLinecap="round" />
-    <Path d="M20 4.5V9h-4.6" stroke={color} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    <Path
+      d="M20 12a8 8 0 1 1-2.4-5.7"
+      stroke={color}
+      strokeWidth={2}
+      fill="none"
+      strokeLinecap="round"
+    />
+    <Path
+      d="M20 4.5V9h-4.6"
+      stroke={color}
+      strokeWidth={2}
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </Svg>
 );
 
 const CheckCircleIcon = ({ size = 20, color = GREEN }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Circle cx={12} cy={12} r={9.2} fill={color} />
-    <Path d="M7.8 12.3l2.9 2.9 5.5-6" stroke="#FFFFFF" strokeWidth={2.1} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    <Path
+      d="M7.8 12.3l2.9 2.9 5.5-6"
+      stroke="#FFFFFF"
+      strokeWidth={2.1}
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </Svg>
 );
 
@@ -572,440 +665,447 @@ export const LoginOtpScreen: React.FC = () => {
           showsVerticalScrollIndicator={false}
         >
           <View style={[styles.shell, isLandscape && styles.shellWide]}>
-          {/* ── Top bar: ZaffMIND lockup + language pill ─────────── */}
-          <View style={styles.topBar}>
-            <View style={styles.brandLockup}>
-              <View style={styles.brandBar} />
-              <View>
-                <Text style={styles.brandTitle}>ZaffMind Technology</Text>
-                <Text style={styles.brandSubtitle}>Innovate &amp; Dominate</Text>
+            {/* ── Top bar: ZaffMIND lockup + language pill ─────────── */}
+            <View style={styles.topBar}>
+              <View style={styles.brandLockup}>
+                <View style={styles.brandBar} />
+                <View>
+                  <Text style={styles.brandTitle}>ZaffmIND Technology</Text>
+                  <Text style={styles.brandSubtitle}>Innovate &amp; Dominate</Text>
+                </View>
               </View>
+
+              <Pressable
+                onPress={() => setLangOpen((v) => !v)}
+                accessibilityRole="button"
+                accessibilityLabel="Change language"
+                style={({ pressed }) => [styles.langPill, pressed && { opacity: 0.85 }]}
+                hitSlop={6}
+              >
+                <GlobeIcon />
+                <Text style={styles.langPillText}>{currentLangLabel}</Text>
+                <ChevronDownIcon />
+              </Pressable>
             </View>
 
-            <Pressable
-              onPress={() => setLangOpen((v) => !v)}
-              accessibilityRole="button"
-              accessibilityLabel="Change language"
-              style={({ pressed }) => [styles.langPill, pressed && { opacity: 0.85 }]}
-              hitSlop={6}
-            >
-              <GlobeIcon />
-              <Text style={styles.langPillText}>{currentLangLabel}</Text>
-              <ChevronDownIcon />
-            </Pressable>
-          </View>
-
-          {langOpen ? (
-            <View style={styles.langMenu}>
-              {LANGUAGE_ORDER.map((code: AppLanguage) => {
-                const active = code === language;
-                return (
-                  <Pressable
-                    key={code}
-                    onPress={() => {
-                      setLanguage(code);
-                      setLangOpen(false);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={LANGUAGE_LABELS[code].label}
-                    style={({ pressed }) => [
-                      styles.langOption,
-                      active && styles.langOptionActive,
-                      pressed && { opacity: 0.85 },
-                    ]}
-                  >
-                    <Text style={[styles.langOptionText, active && styles.langOptionTextActive]}>
-                      {LANGUAGE_LABELS[code].native}
-                    </Text>
-                    {active ? <CheckIcon /> : null}
-                  </Pressable>
-                );
-              })}
-            </View>
-          ) : null}
-
-          <View style={isLandscape ? styles.bodyRow : undefined}>
-          {/* ── Hero: palace, mascot, logo — own file, see LoginHero.tsx ── */}
-          <LoginHero
-            heroScale={heroScale}
-            mascotWidth={mascotWidth}
-            logoWidth={logoWidth}
-            heroRailWidth={heroRailWidth}
-            isLandscape={isLandscape}
-            isVeryShort={isVeryShort}
-            shellPad={shellPad}
-          />
-
-          {/* ── Sheet ────────────────────────────────────────────── */}
-          <View style={[styles.sheet, isLandscape && styles.sheetLandscape]}>
-            {/* "Welcome Back!" greets a first-time visitor like a returning one.
-                This screen is the only door, so most arrivals are new. */}
-            <Text style={styles.welcome}>Welcome to ZAFF-IT</Text>
-            <Text style={styles.welcomeSub}>
-              {step === 'options'
-                ? t.loginSignInMakrana
-                : step === 'otp'
-                  ? `${t.loginHeroOtpA} ${channel === 'email' ? email.trim() : `+91 ${phoneDigits}`}`
-                  : channel === 'email'
-                    ? t.loginEnterEmail
-                    : t.loginHeroSubPhone}
-            </Text>
-            <Svg width={92} height={9} style={styles.welcomeSwoosh}>
-              <Path
-                d="M2,7 C26,2 64,2 90,6"
-                stroke={GOLD_DEEP}
-                strokeWidth={3}
-                strokeLinecap="round"
-                fill="none"
-              />
-            </Svg>
-
-            {errorMsg !== null ? (
-              <View style={styles.errorWrap}>
-                <ErrorRetryBanner
-                  message={errorMsg}
-                  retryLabel={t.retryBtn}
-                  onRetry={step === 'otp' ? handleVerifyOtp : handleSendOtp}
-                  mode="light"
-                />
-              </View>
-            ) : null}
-
-            {/* ── Choice cards ──────────────────────────────────── */}
-            {step === 'options' ? (
-              <>
-                <View style={styles.choiceCard}>
-                  <Pressable
-                    onPress={() => {
-                      setPasskeyNote(false);
-                      setPasskeyError(null);
-                      setStep('phone');
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel="Continue with OTP"
-                    style={({ pressed }) => [styles.choiceRow, pressed && styles.choiceRowPressed]}
-                  >
-                    <View style={styles.choiceIcon}>
-                      <ChatIcon />
-                    </View>
-                    <View style={styles.choiceTextWrap}>
-                      <Text style={styles.choiceTitle}>Continue with OTP</Text>
-                      <Text style={styles.choiceSub}>Get a secure OTP on your mobile</Text>
-                    </View>
-                    <ChevronRightIcon />
-                    <View style={styles.recommended}>
-                      <Text style={styles.recommendedText}>Recommended</Text>
-                    </View>
-                  </Pressable>
-
-                  <View style={styles.orRow}>
-                    <View style={styles.orLine} />
-                    <View style={styles.orPill}>
-                      <Text style={styles.orText}>OR</Text>
-                    </View>
-                    <View style={styles.orLine} />
-                  </View>
-
-                  <Pressable
-                    onPress={() => {
-                      if (passkeyLoading) return;
-                      void handlePasskeySignIn();
-                    }}
-                    disabled={passkeyLoading}
-                    accessibilityRole="button"
-                    accessibilityLabel="Continue with Passkey"
-                    style={({ pressed }) => [
-                      styles.choiceRow,
-                      pressed && styles.choiceRowPressed,
-                      passkeyLoading && { opacity: 0.6 },
-                    ]}
-                  >
-                    <View style={styles.choiceIcon}>
-                      <FingerprintIcon />
-                    </View>
-                    <View style={styles.choiceTextWrap}>
-                      <Text style={styles.choiceTitle}>Continue with Passkey</Text>
-                      <Text style={styles.choiceSub}>
-                        {passkeyLoading ? 'Opening passkey prompt…' : 'Fingerprint, Face Unlock or PIN'}
+            {langOpen ? (
+              <View style={styles.langMenu}>
+                {LANGUAGE_ORDER.map((code: AppLanguage) => {
+                  const active = code === language;
+                  return (
+                    <Pressable
+                      key={code}
+                      onPress={() => {
+                        setLanguage(code);
+                        setLangOpen(false);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={LANGUAGE_LABELS[code].label}
+                      style={({ pressed }) => [
+                        styles.langOption,
+                        active && styles.langOptionActive,
+                        pressed && { opacity: 0.85 },
+                      ]}
+                    >
+                      <Text style={[styles.langOptionText, active && styles.langOptionTextActive]}>
+                        {LANGUAGE_LABELS[code].native}
                       </Text>
-                    </View>
-                    <ChevronRightIcon />
-                  </Pressable>
-                </View>
-
-                {passkeyNote || passkeyError ? (
-                  <Text style={styles.passkeyNote}>
-                    {passkeyError ??
-                      'Passkey sign-in is not available on this device yet. Use OTP to sign in.'}
-                  </Text>
-                ) : null}
-              </>
+                      {active ? <CheckIcon /> : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
             ) : null}
 
-            {/* ── Phone step ────────────────────────────────────── */}
-            {step === 'phone' ? (
-              <View style={styles.formCard}>
-                <Pressable
-                  onPress={goToOptions}
-                  accessibilityRole="button"
-                  accessibilityLabel="Back"
-                  style={styles.backLink}
-                  hitSlop={8}
-                >
-                  <ChevronLeftIcon color={INK_SOFT} />
-                  <Text style={styles.backLinkText}>Back</Text>
-                </Pressable>
+            <View style={isLandscape ? styles.bodyRow : undefined}>
+              {/* ── Hero: palace, mascot, logo — own file, see LoginHero.tsx ── */}
+              <LoginHero
+                heroScale={heroScale}
+                mascotWidth={mascotWidth}
+                logoWidth={logoWidth}
+                heroRailWidth={heroRailWidth}
+                isLandscape={isLandscape}
+                isVeryShort={isVeryShort}
+                shellPad={shellPad}
+              />
 
-                {/*
-                 * Channel switch, above everything it controls.
-                 *
-                 * Two real doors, both live: SMS through Supabase, email through
-                 * the same OTP boxes (Supabase's email template is 8 digits, so
-                 * the boxes are sized from the channel). It sits first because a
-                 * control that changes the form below it belongs above the form —
-                 * previously these were chips under the phone field, so an email
-                 * user saw a phone input they did not need and a disabled button.
-                 */}
-                <View style={styles.segment} accessibilityRole="tablist">
-                  {([
-                    { key: 'phone' as const, label: 'Mobile OTP', Icon: PhoneIcon },
-                    { key: 'email' as const, label: 'Email OTP', Icon: MailIcon },
-                  ]).map((opt) => {
-                    const active = channel === opt.key;
-                    return (
-                      <Pressable
-                        key={opt.key}
-                        onPress={() => {
-                          setChannel(opt.key);
-                          setErrorMsg(null);
-                        }}
-                        accessibilityRole="tab"
-                        accessibilityState={{ selected: active }}
-                        accessibilityLabel={`Sign in with ${opt.label}`}
-                        style={[styles.segmentItem, active && styles.segmentItemActive]}
-                      >
-                        <opt.Icon size={15} color={active ? INK : INK_SOFT} />
-                        <Text style={[styles.segmentLabel, active && styles.segmentLabelActive]}>
-                          {opt.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-
-                <Text style={styles.fieldLabel}>
-                  {channel === 'email' ? 'Your email address' : t.phoneLabel}
+              {/* ── Sheet ────────────────────────────────────────────── */}
+              <View style={[styles.sheet, isLandscape && styles.sheetLandscape]}>
+                {/* "Welcome Back!" greets a first-time visitor like a returning one.
+                This screen is the only door, so most arrivals are new. */}
+                <Text style={styles.welcome}>Welcome to ZAFF-IT</Text>
+                <Text style={styles.welcomeSub}>
+                  {step === 'options'
+                    ? t.loginSignInMakrana
+                    : step === 'otp'
+                      ? `${t.loginHeroOtpA} ${channel === 'email' ? email.trim() : `+91 ${phoneDigits}`}`
+                      : channel === 'email'
+                        ? t.loginEnterEmail
+                        : t.loginHeroSubPhone}
                 </Text>
-                {channel === 'email' ? (
-                  <View style={[styles.phoneRow, errorMsg !== null && styles.phoneRowError]}>
-                    <MailIcon size={18} color={INK_SOFT} />
-                    <View style={styles.countryDivider} />
-                    <TextInput
-                      value={email}
-                      onChangeText={setEmail}
-                      placeholder="you@example.com"
-                      placeholderTextColor={INK_SOFT}
-                      keyboardType="email-address"
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      returnKeyType="done"
-                      onSubmitEditing={handleSendOtp}
-                      style={styles.input}
-                      accessibilityLabel="Email address"
+                <Svg width={92} height={9} style={styles.welcomeSwoosh}>
+                  <Path
+                    d="M2,7 C26,2 64,2 90,6"
+                    stroke={GOLD_DEEP}
+                    strokeWidth={3}
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                </Svg>
+
+                {errorMsg !== null ? (
+                  <View style={styles.errorWrap}>
+                    <ErrorRetryBanner
+                      message={errorMsg}
+                      retryLabel={t.retryBtn}
+                      onRetry={step === 'otp' ? handleVerifyOtp : handleSendOtp}
+                      mode="light"
                     />
                   </View>
-                ) : (
-                <View
-                  style={[
-                    styles.phoneRow,
-                    phoneFocused && styles.phoneRowFocused,
-                    errorMsg !== null && styles.phoneRowError,
-                  ]}
-                >
-                  <Text style={styles.countryCode} numberOfLines={1}>
-                    +91
-                  </Text>
-                  <View style={styles.countryDivider} />
-                  <TextInput
-                    value={phoneDigits}
-                    onChangeText={(txt) => setPhoneDigits(txt.replace(/\D/g, '').slice(0, 10))}
-                    onFocus={() => setPhoneFocused(true)}
-                    onBlur={() => setPhoneFocused(false)}
-                    placeholder={t.phonePlaceholder}
-                    placeholderTextColor={INK_SOFT}
-                    keyboardType="phone-pad"
-                    maxLength={10}
-                    returnKeyType="done"
-                    onSubmitEditing={handleSendOtp}
-                    style={styles.input}
-                    accessibilityLabel={t.phoneLabel}
-                  />
-                  {phoneDigits.length === 10 ? (
-                    <CheckCircleIcon />
-                  ) : null}
-                </View>
-                )}
+                ) : null}
 
-                <PrimaryButton
-                  label={channel === 'email' ? 'Email me a code' : t.sendOtpBtn}
-                  onPress={handleSendOtp}
-                  loading={loading}
-                  // Was `!isPhoneValid`, which disabled the button on the email
-                  // path unless a phone number was also typed — the one field
-                  // that path does not use.
-                  disabled={channel === 'email' ? email.trim().length === 0 : !isPhoneValid}
-                  mode="light"
-                  icon="chatbubble-ellipses-outline"
-                />
-                <Text style={styles.hint}>
-                  {channel === 'email'
-                    ? 'The code arrives by email. Never share it.'
-                    : t.loginHintPrivacy}
-                </Text>
-              </View>
-            ) : null}
-
-            {/* ── OTP step ──────────────────────────────────────── */}
-            {step === 'otp' ? (
-              <View style={styles.formCard}>
-                <View style={styles.otpHeaderRow}>
-                  <Text style={[styles.fieldLabel, styles.otpHeaderLabel]} numberOfLines={1}>
-                    {t.otpLabel}
-                  </Text>
-                  <Pressable
-                    onPress={() => setStep('phone')}
-                    accessibilityRole="button"
-                    accessibilityLabel={channel === 'email' ? 'Change email address' : 'Change phone number'}
-                    style={styles.textLinkBtn}
-                    hitSlop={8}
-                  >
-                    <Text style={styles.textLinkLabel}>
-                      {channel === 'email' ? 'Change email' : t.changePhoneBtn}
-                    </Text>
-                  </Pressable>
-                </View>
-
-                <View style={styles.otpRow}>
-                  {Array.from({ length: 6 }).map((_, i) => {
-                    const digit = otpSlots[i];
-                    const isActive = otpBoxFocus === i;
-                    return (
-                      <TextInput
-                        key={i}
-                        ref={(r) => {
-                          otpRefs.current[i] = r;
+                {/* ── Choice cards ──────────────────────────────────── */}
+                {step === 'options' ? (
+                  <>
+                    <View style={styles.choiceCard}>
+                      <Pressable
+                        onPress={() => {
+                          setPasskeyNote(false);
+                          setPasskeyError(null);
+                          setStep('phone');
                         }}
-                        value={digit ?? ''}
-                        onChangeText={(txt) => handleBoxChange(i, txt)}
-                        onKeyPress={(e) => handleBoxKey(i, e.nativeEvent.key)}
-                        onFocus={() => setOtpBoxFocus(i)}
-                        onBlur={() => setOtpBoxFocus((cur) => (cur === i ? -1 : cur))}
-                        keyboardType="number-pad"
-                        // maxLength 6 on EVERY box so mid-code paste (23456
-                        // into box 2) reaches the distribute branch intact.
-                        maxLength={6}
-                        textContentType={i === 0 ? 'oneTimeCode' : 'none'}
-                        autoComplete={i === 0 ? 'sms-otp' : 'off'}
-                        style={[
-                          styles.otpBox,
-                          // height is derived in JS rather than by aspectRatio:
-                          // six boxes across a 320dp screen give ~48dp each, and
-                          // aspectRatio 0.82 would make them 58dp tall — fine —
-                          // but on a very short screen that is 20% of the
-                          // viewport. Clamp to a 46–62dp band.
-                          { height: otpBoxHeight, fontSize: Math.min(22, otpBoxHeight * 0.42) },
-                          isActive && styles.otpBoxActive,
-                          digit ? styles.otpBoxFilled : null,
+                        accessibilityRole="button"
+                        accessibilityLabel="Continue with OTP"
+                        style={({ pressed }) => [
+                          styles.choiceRow,
+                          pressed && styles.choiceRowPressed,
                         ]}
-                        accessibilityLabel={`${t.otpLabel} digit ${i + 1}`}
-                      />
-                    );
-                  })}
-                </View>
+                      >
+                        <View style={styles.choiceIcon}>
+                          <ChatIcon />
+                        </View>
+                        <View style={styles.choiceTextWrap}>
+                          <Text style={styles.choiceTitle}>Continue with OTP</Text>
+                          <Text style={styles.choiceSub}>Get a secure OTP on your mobile</Text>
+                        </View>
+                        <ChevronRightIcon />
+                        <View style={styles.recommended}>
+                          <Text style={styles.recommendedText}>Recommended</Text>
+                        </View>
+                      </Pressable>
 
-                {isOtpValid && loading ? (
-                  <Text style={styles.verifyingText}>Verifying…</Text>
-                ) : (
-                  <PrimaryButton
-                    label={t.verifyOtpBtn}
-                    onPress={handleVerifyOtp}
-                    loading={loading}
-                    disabled={!isOtpValid}
-                    variant="success"
-                    mode="light"
-                    icon="checkmark-circle-outline"
-                  />
-                )}
+                      <View style={styles.orRow}>
+                        <View style={styles.orLine} />
+                        <View style={styles.orPill}>
+                          <Text style={styles.orText}>OR</Text>
+                        </View>
+                        <View style={styles.orLine} />
+                      </View>
 
-                <View style={styles.resendRow}>
-                  <Pressable
-                    onPress={handleSendOtp}
-                    disabled={loading || resendIn > 0}
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      resendIn > 0
-                        ? `Resend OTP available in ${resendIn} seconds`
-                        : 'Resend OTP'
-                    }
-                    style={styles.resendBtn}
-                  >
-                    <RefreshIcon color={resendIn > 0 ? INK_SOFT : GOLD_DEEP} />
-                    <Text style={[styles.resendText, resendIn > 0 && { color: INK_SOFT }]}>
-                      {resendIn > 0 ? `${t.resendOtpBtn} · ${resendIn}s` : t.resendOtpBtn}
+                      <Pressable
+                        onPress={() => {
+                          if (passkeyLoading) return;
+                          void handlePasskeySignIn();
+                        }}
+                        disabled={passkeyLoading}
+                        accessibilityRole="button"
+                        accessibilityLabel="Continue with Passkey"
+                        style={({ pressed }) => [
+                          styles.choiceRow,
+                          pressed && styles.choiceRowPressed,
+                          passkeyLoading && { opacity: 0.6 },
+                        ]}
+                      >
+                        <View style={styles.choiceIcon}>
+                          <FingerprintIcon />
+                        </View>
+                        <View style={styles.choiceTextWrap}>
+                          <Text style={styles.choiceTitle}>Continue with Passkey</Text>
+                          <Text style={styles.choiceSub}>
+                            {passkeyLoading
+                              ? 'Opening passkey prompt…'
+                              : 'Fingerprint, Face Unlock or PIN'}
+                          </Text>
+                        </View>
+                        <ChevronRightIcon />
+                      </Pressable>
+                    </View>
+
+                    {passkeyNote || passkeyError ? (
+                      <Text style={styles.passkeyNote}>
+                        {passkeyError ??
+                          'Passkey sign-in is not available on this device yet. Use OTP to sign in.'}
+                      </Text>
+                    ) : null}
+                  </>
+                ) : null}
+
+                {/* ── Phone step ────────────────────────────────────── */}
+                {step === 'phone' ? (
+                  <View style={styles.formCard}>
+                    <Pressable
+                      onPress={goToOptions}
+                      accessibilityRole="button"
+                      accessibilityLabel="Back"
+                      style={styles.backLink}
+                      hitSlop={8}
+                    >
+                      <ChevronLeftIcon color={INK_SOFT} />
+                      <Text style={styles.backLinkText}>Back</Text>
+                    </Pressable>
+
+                    {/*
+                     * Channel switch, above everything it controls.
+                     *
+                     * Two real doors, both live: SMS through Supabase, email through
+                     * the same OTP boxes (Supabase's email template is 8 digits, so
+                     * the boxes are sized from the channel). It sits first because a
+                     * control that changes the form below it belongs above the form —
+                     * previously these were chips under the phone field, so an email
+                     * user saw a phone input they did not need and a disabled button.
+                     */}
+                    <View style={styles.segment} accessibilityRole="tablist">
+                      {[
+                        { key: 'phone' as const, label: 'Mobile OTP', Icon: PhoneIcon },
+                        { key: 'email' as const, label: 'Email OTP', Icon: MailIcon },
+                      ].map((opt) => {
+                        const active = channel === opt.key;
+                        return (
+                          <Pressable
+                            key={opt.key}
+                            onPress={() => {
+                              setChannel(opt.key);
+                              setErrorMsg(null);
+                            }}
+                            accessibilityRole="tab"
+                            accessibilityState={{ selected: active }}
+                            accessibilityLabel={`Sign in with ${opt.label}`}
+                            style={[styles.segmentItem, active && styles.segmentItemActive]}
+                          >
+                            <opt.Icon size={15} color={active ? INK : INK_SOFT} />
+                            <Text
+                              style={[styles.segmentLabel, active && styles.segmentLabelActive]}
+                            >
+                              {opt.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+
+                    <Text style={styles.fieldLabel}>
+                      {channel === 'email' ? 'Your email address' : t.phoneLabel}
                     </Text>
-                  </Pressable>
-                </View>
+                    {channel === 'email' ? (
+                      <View style={[styles.phoneRow, errorMsg !== null && styles.phoneRowError]}>
+                        <MailIcon size={18} color={INK_SOFT} />
+                        <View style={styles.countryDivider} />
+                        <TextInput
+                          value={email}
+                          onChangeText={setEmail}
+                          placeholder="you@example.com"
+                          placeholderTextColor={INK_SOFT}
+                          keyboardType="email-address"
+                          autoCapitalize="none"
+                          autoCorrect={false}
+                          returnKeyType="done"
+                          onSubmitEditing={handleSendOtp}
+                          style={styles.input}
+                          accessibilityLabel="Email address"
+                        />
+                      </View>
+                    ) : (
+                      <View
+                        style={[
+                          styles.phoneRow,
+                          phoneFocused && styles.phoneRowFocused,
+                          errorMsg !== null && styles.phoneRowError,
+                        ]}
+                      >
+                        <Text style={styles.countryCode} numberOfLines={1}>
+                          +91
+                        </Text>
+                        <View style={styles.countryDivider} />
+                        <TextInput
+                          value={phoneDigits}
+                          onChangeText={(txt) =>
+                            setPhoneDigits(txt.replace(/\D/g, '').slice(0, 10))
+                          }
+                          onFocus={() => setPhoneFocused(true)}
+                          onBlur={() => setPhoneFocused(false)}
+                          placeholder={t.phonePlaceholder}
+                          placeholderTextColor={INK_SOFT}
+                          keyboardType="phone-pad"
+                          maxLength={10}
+                          returnKeyType="done"
+                          onSubmitEditing={handleSendOtp}
+                          style={styles.input}
+                          accessibilityLabel={t.phoneLabel}
+                        />
+                        {phoneDigits.length === 10 ? <CheckCircleIcon /> : null}
+                      </View>
+                    )}
 
-                {/*
-                 * Honest fallback. Until an SMS provider is configured on the
-                 * project, signInWithOtp succeeds and no message ever arrives —
-                 * the screen would sit on an empty OTP box with a working
-                 * resend button and no explanation. Saying so, and naming the
-                 * one number that has a test code, costs nothing and stops a
-                 * new user from concluding the app is broken.
-                 */}
-                <View style={styles.noSmsCard}>
-                  <Text style={styles.noSmsTitle}>SMS not received?</Text>
-                  <Text style={styles.noSmsBody}>
-                    SMS delivery is being switched on for launch. Until then the
-                    founder number has a test code — support can sign you in
-                    manually.
-                  </Text>
-                </View>
+                    <PrimaryButton
+                      label={channel === 'email' ? 'Email me a code' : t.sendOtpBtn}
+                      onPress={handleSendOtp}
+                      loading={loading}
+                      // Was `!isPhoneValid`, which disabled the button on the email
+                      // path unless a phone number was also typed — the one field
+                      // that path does not use.
+                      disabled={channel === 'email' ? email.trim().length === 0 : !isPhoneValid}
+                      mode="light"
+                      icon="chatbubble-ellipses-outline"
+                    />
+                    <Text style={styles.hint}>
+                      {channel === 'email'
+                        ? 'The code arrives by email. Never share it.'
+                        : t.loginHintPrivacy}
+                    </Text>
+                  </View>
+                ) : null}
+
+                {/* ── OTP step ──────────────────────────────────────── */}
+                {step === 'otp' ? (
+                  <View style={styles.formCard}>
+                    <View style={styles.otpHeaderRow}>
+                      <Text style={[styles.fieldLabel, styles.otpHeaderLabel]} numberOfLines={1}>
+                        {t.otpLabel}
+                      </Text>
+                      <Pressable
+                        onPress={() => setStep('phone')}
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          channel === 'email' ? 'Change email address' : 'Change phone number'
+                        }
+                        style={styles.textLinkBtn}
+                        hitSlop={8}
+                      >
+                        <Text style={styles.textLinkLabel}>
+                          {channel === 'email' ? 'Change email' : t.changePhoneBtn}
+                        </Text>
+                      </Pressable>
+                    </View>
+
+                    <View style={styles.otpRow}>
+                      {Array.from({ length: 6 }).map((_, i) => {
+                        const digit = otpSlots[i];
+                        const isActive = otpBoxFocus === i;
+                        return (
+                          <TextInput
+                            key={i}
+                            ref={(r) => {
+                              otpRefs.current[i] = r;
+                            }}
+                            value={digit ?? ''}
+                            onChangeText={(txt) => handleBoxChange(i, txt)}
+                            onKeyPress={(e) => handleBoxKey(i, e.nativeEvent.key)}
+                            onFocus={() => setOtpBoxFocus(i)}
+                            onBlur={() => setOtpBoxFocus((cur) => (cur === i ? -1 : cur))}
+                            keyboardType="number-pad"
+                            // maxLength 6 on EVERY box so mid-code paste (23456
+                            // into box 2) reaches the distribute branch intact.
+                            maxLength={6}
+                            textContentType={i === 0 ? 'oneTimeCode' : 'none'}
+                            autoComplete={i === 0 ? 'sms-otp' : 'off'}
+                            style={[
+                              styles.otpBox,
+                              // height is derived in JS rather than by aspectRatio:
+                              // six boxes across a 320dp screen give ~48dp each, and
+                              // aspectRatio 0.82 would make them 58dp tall — fine —
+                              // but on a very short screen that is 20% of the
+                              // viewport. Clamp to a 46–62dp band.
+                              { height: otpBoxHeight, fontSize: Math.min(22, otpBoxHeight * 0.42) },
+                              isActive && styles.otpBoxActive,
+                              digit ? styles.otpBoxFilled : null,
+                            ]}
+                            accessibilityLabel={`${t.otpLabel} digit ${i + 1}`}
+                          />
+                        );
+                      })}
+                    </View>
+
+                    {isOtpValid && loading ? (
+                      <Text style={styles.verifyingText}>Verifying…</Text>
+                    ) : (
+                      <PrimaryButton
+                        label={t.verifyOtpBtn}
+                        onPress={handleVerifyOtp}
+                        loading={loading}
+                        disabled={!isOtpValid}
+                        variant="success"
+                        mode="light"
+                        icon="checkmark-circle-outline"
+                      />
+                    )}
+
+                    <View style={styles.resendRow}>
+                      <Pressable
+                        onPress={handleSendOtp}
+                        disabled={loading || resendIn > 0}
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          resendIn > 0
+                            ? `Resend OTP available in ${resendIn} seconds`
+                            : 'Resend OTP'
+                        }
+                        style={styles.resendBtn}
+                      >
+                        <RefreshIcon color={resendIn > 0 ? INK_SOFT : GOLD_DEEP} />
+                        <Text style={[styles.resendText, resendIn > 0 && { color: INK_SOFT }]}>
+                          {resendIn > 0 ? `${t.resendOtpBtn} · ${resendIn}s` : t.resendOtpBtn}
+                        </Text>
+                      </Pressable>
+                    </View>
+
+                    {/*
+                     * Honest fallback. Until an SMS provider is configured on the
+                     * project, signInWithOtp succeeds and no message ever arrives —
+                     * the screen would sit on an empty OTP box with a working
+                     * resend button and no explanation. Saying so, and naming the
+                     * one number that has a test code, costs nothing and stops a
+                     * new user from concluding the app is broken.
+                     */}
+                    <View style={styles.noSmsCard}>
+                      <Text style={styles.noSmsTitle}>SMS not received?</Text>
+                      <Text style={styles.noSmsBody}>
+                        SMS delivery is being switched on for launch. Until then the founder number
+                        has a test code — support can sign you in manually.
+                      </Text>
+                    </View>
+                  </View>
+                ) : null}
+
+                <LoginTrustFooter />
               </View>
-            ) : null}
 
-            <LoginTrustFooter />
-          </View>
+              {/* ── Bottom gold wave ───────────────────────────────── */}
+              <View style={styles.bottomWaveWrap} pointerEvents="none">
+                <LinearGradient
+                  colors={['rgba(255,199,3,0.10)', 'rgba(255,199,3,0.30)']}
+                  style={StyleSheet.absoluteFill}
+                />
+                <Svg width="100%" height={72} viewBox="0 0 375 72" preserveAspectRatio="none">
+                  <Path
+                    d="M0,30 C80,2 150,58 235,44 C300,33 340,10 375,22 L375,72 L0,72 Z"
+                    fill={GOLD}
+                  />
+                </Svg>
+              </View>
 
-          {/* ── Bottom gold wave ───────────────────────────────── */}
-          <View style={styles.bottomWaveWrap} pointerEvents="none">
-            <LinearGradient
-              colors={['rgba(255,199,3,0.10)', 'rgba(255,199,3,0.30)']}
-              style={StyleSheet.absoluteFill}
-            />
-            <Svg width="100%" height={72} viewBox="0 0 375 72" preserveAspectRatio="none">
-              <Path
-                d="M0,30 C80,2 150,58 235,44 C300,33 340,10 375,22 L375,72 L0,72 Z"
-                fill={GOLD}
-              />
-            </Svg>
-          </View>
-
-          <Pressable
-            onPress={handleBack}
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            style={styles.hiddenBack}
-            hitSlop={10}
-          >
-            <ChevronLeftIcon size={18} color={INK_SOFT} />
-          </Pressable>
-          </View>
+              <Pressable
+                onPress={handleBack}
+                accessibilityRole="button"
+                accessibilityLabel="Back"
+                style={styles.hiddenBack}
+                hitSlop={10}
+              >
+                <ChevronLeftIcon size={18} color={INK_SOFT} />
+              </Pressable>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
-

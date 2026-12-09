@@ -122,7 +122,10 @@ export const CartPreviewSheet: React.FC<Props> = ({
                 >
                   {item.name}
                 </Text>
-                <Text style={[styles.cartPreviewItemMeta, { color: surface.textMuted }]} numberOfLines={1}>
+                <Text
+                  style={[styles.cartPreviewItemMeta, { color: surface.textMuted }]}
+                  numberOfLines={1}
+                >
                   {item.unitLabel} · {formatPaise(item.unitPricePaise)}
                 </Text>
               </View>

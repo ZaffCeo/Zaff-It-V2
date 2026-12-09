@@ -33,7 +33,7 @@
  * the one screen that must not wait — the persona switcher, right after a
  * merchant registration completes.
  */
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/core/api/supabase';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 
@@ -71,7 +71,17 @@ export interface HeldRoles {
 export function useHeldRoles(): HeldRoles {
   const userId = useAppStore((s) => s.userId);
   const setRoles = useAppStore((s) => s.setRoles);
+  /*
+   * Two pieces of the same fact, on purpose.
+   *
+   * `loadingRef` is the re-entrancy guard and must be synchronous: two calls in
+   * the same tick both see the updated ref, whereas two `setLoading(true)` calls
+   * would not commit in time to stop the second request. `loading` is the state
+   * the caller renders, because reading a ref during render is exactly what the
+   * compiler's `refs` rule forbids — the render is memoised and the ref is not.
+   */
   const loadingRef = useRef(false);
+  const [loading, setLoading] = useState(false);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -90,6 +100,7 @@ export function useHeldRoles(): HeldRoles {
         return;
       }
       loadingRef.current = true;
+      setLoading(true);
       try {
         const { data, error } = await supabase.rpc('my_roles');
         if (!mountedRef.current) return;
@@ -111,6 +122,7 @@ export function useHeldRoles(): HeldRoles {
         }
       } finally {
         loadingRef.current = false;
+        if (mountedRef.current) setLoading(false);
       }
     },
     [setRoles],
@@ -121,7 +133,7 @@ export function useHeldRoles(): HeldRoles {
   }, [userId, fetchRoles]);
 
   return {
-    loading: loadingRef.current,
+    loading,
     refresh: useCallback(() => fetchRoles(useAppStore.getState().userId), [fetchRoles]),
   };
 }

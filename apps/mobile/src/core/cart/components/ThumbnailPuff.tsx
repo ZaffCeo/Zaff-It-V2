@@ -23,8 +23,8 @@
  * data* (image or glyph), not by animating the DOM node that used to be there.
  * That also means the effect cannot be broken by the list re-rendering mid-flight.
  */
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { Animated, Easing, StyleSheet, useAnimatedValue, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Text } from '@/components/LocalizedText';
 import { pickProductArt } from '@zaff-it/shared/tokens';
@@ -47,12 +47,16 @@ export interface ThumbnailPuffProps {
   reduceMotion?: boolean;
 }
 
-export function ThumbnailPuff({ entry, onDone, reduceMotion = false }: ThumbnailPuffProps): React.ReactElement {
+export function ThumbnailPuff({
+  entry,
+  onDone,
+  reduceMotion = false,
+}: ThumbnailPuffProps): React.ReactElement {
   /*
    * One value drives the disc (scale, opacity, lift) and a second drives the
    * particles, so particles can trail the disc rather than move with it.
    */
-  const life = useRef(new Animated.Value(0)).current;
+  const life = useAnimatedValue(0);
 
   useEffect(() => {
     if (reduceMotion) {
@@ -94,7 +98,12 @@ export function ThumbnailPuff({ entry, onDone, reduceMotion = false }: Thumbnail
         ]}
       >
         {entry.imageUrl ? (
-          <Image source={{ uri: entry.imageUrl }} style={styles.image} contentFit="cover" cachePolicy="memory-disk" />
+          <Image
+            source={{ uri: entry.imageUrl }}
+            style={styles.image}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+          />
         ) : (
           <Text style={styles.glyph} allowFontScaling={false}>
             {pickProductArt(entry.name)}

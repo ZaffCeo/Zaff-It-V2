@@ -122,7 +122,7 @@ function typeFiles(pkgDir) {
     for (const entry of readdirSync(real, { withFileTypes: true })) {
       const full = join(real, entry.name);
       if (entry.isDirectory()) {
-        if (STOP.has(entry.name) || entry.name === 'src' && out.length > 400) continue;
+        if (STOP.has(entry.name) || (entry.name === 'src' && out.length > 400)) continue;
         walk(full);
       } else if (/\.(d\.)?tsx?$/.test(entry.name) && !entry.name.endsWith('.test.ts')) {
         try {
@@ -360,7 +360,9 @@ function cmdPackage(pkgName, query) {
   }
   if (hits === 0) {
     console.error(`No declaration in ${pkgName} mentions "${query}".`);
-    console.error('If the package is right, the symbol may be in a subpath export — try a shorter term.');
+    console.error(
+      'If the package is right, the symbol may be in a subpath export — try a shorter term.',
+    );
     return 1;
   }
   return 0;
@@ -369,7 +371,11 @@ function cmdPackage(pkgName, query) {
 function main(argv) {
   const args = argv.slice(2);
   if (args.length === 0 || args[0] === '--help' || args[0] === '-h') {
-    console.log(readFileSync(import.meta.filename, 'utf8').split('*/')[0].replace(/^\/\*\*?/, ''));
+    console.log(
+      readFileSync(import.meta.filename, 'utf8')
+        .split('*/')[0]
+        .replace(/^\/\*\*?/, ''),
+    );
     return 0;
   }
   if (args[0] === '--packages') return cmdPackages();
@@ -380,9 +386,7 @@ function main(argv) {
     const verifyPath = verifyIndex >= 0 ? rest[verifyIndex + 1] : null;
     // `--verify TYPOGRAPHY.titleMd` carries its own group; the other two forms
     // name the group on its own.
-    const group = verifyPath
-      ? verifyPath.split('.')[0]
-      : rest.find((a) => !a.startsWith('--'));
+    const group = verifyPath ? verifyPath.split('.')[0] : rest.find((a) => !a.startsWith('--'));
     if (!group) {
       console.error('usage: api-lookup.mjs tokens <GROUP> [--keys] | tokens --verify GROUP.path');
       return 1;

@@ -45,7 +45,11 @@ const since = args.includes('--since') ? args[args.indexOf('--since') + 1] : DEF
 
 const run = (cmd) => {
   try {
-    return execSync(cmd, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return execSync(cmd, {
+      cwd: ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
   } catch {
     return '';
   }
@@ -63,7 +67,9 @@ const walk = (dir, out = [], filter = /\.(ts|tsx)$/) => {
 };
 
 // ── 1. Deleted files ───────────────────────────────────────────────────────
-const deletedFiles = run(`git log --diff-filter=D --name-only --pretty=format:"%h|%s" ${since}..HEAD`)
+const deletedFiles = run(
+  `git log --diff-filter=D --name-only --pretty=format:"%h|%s" ${since}..HEAD`,
+)
   .split('\n')
   .reduce((acc, line) => {
     if (line.includes('|') && !line.startsWith(' ') && line.split('|')[0].length <= 10) {
@@ -92,8 +98,8 @@ const sql = walk(SQL_DIR, [], /\.sql$/)
   .map((f) => readFileSync(f, 'utf8'))
   .join('\n');
 const sqlFunctions = new Set(
-  [...sql.matchAll(/create\s+or\s+replace\s+function\s+(?:public\.)?([a-z_][a-z0-9_]*)/gi)].map((m) =>
-    m[1].toLowerCase(),
+  [...sql.matchAll(/create\s+or\s+replace\s+function\s+(?:public\.)?([a-z_][a-z0-9_]*)/gi)].map(
+    (m) => m[1].toLowerCase(),
   ),
 );
 
@@ -121,16 +127,24 @@ const rpcMissing = [...rpcCalls].filter((r) => !sqlFunctions.has(r)).sort();
 
 // ── 4. Unused database surface ─────────────────────────────────────────────
 const defIndex = new Map();
-for (const m of sql.matchAll(/create\s+or\s+replace\s+function\s+(?:public\.)?([a-z_][a-z0-9_]*)/gi)) {
+for (const m of sql.matchAll(
+  /create\s+or\s+replace\s+function\s+(?:public\.)?([a-z_][a-z0-9_]*)/gi,
+)) {
   if (!defIndex.has(m[1].toLowerCase())) defIndex.set(m[1].toLowerCase(), m.index);
 }
 
 const dbUnused = [];
 for (const [fn, defAt] of defIndex) {
   if (appSources.includes(fn)) continue; // called from app / edge code
-  const isTrigger = new RegExp(`create\\s+trigger[^;]*execute\\s+function\\s+(?:public\\.)?${fn}\\b`, 'is').test(sql);
+  const isTrigger = new RegExp(
+    `create\\s+trigger[^;]*execute\\s+function\\s+(?:public\\.)?${fn}\\b`,
+    'is',
+  ).test(sql);
   const isPolicy = new RegExp(`policy[\\s\\S]{0,400}?\\b${fn}\\s*\\(`, 'i').test(sql);
-  const isCron = new RegExp(`(cron\\.schedule|cron\\.unschedule)[\\s\\S]{0,300}?${fn}\\b`, 'i').test(sql);
+  const isCron = new RegExp(
+    `(cron\\.schedule|cron\\.unschedule)[\\s\\S]{0,300}?${fn}\\b`,
+    'i',
+  ).test(sql);
   const calledInternally = [...sql.matchAll(new RegExp(`\\b${fn}\\s*\\(`, 'ig'))].some(
     (m) => m.index > defAt + 200,
   );
@@ -156,24 +170,34 @@ if (asJson) {
 
 console.log(`Feature & dead-code audit — since ${since}\n`);
 
-console.log(`1. DELETED FILES since ${since}: ${deletedFiles.reduce((n, c) => n + c.files.length, 0)}`);
+console.log(
+  `1. DELETED FILES since ${since}: ${deletedFiles.reduce((n, c) => n + c.files.length, 0)}`,
+);
 for (const c of deletedFiles) {
   console.log(`   ${c.commit}  ${c.subject}`);
   for (const f of c.files) if (/^(apps|packages)\//.test(f)) console.log(`      - ${f}`);
 }
 if (!deletedFiles.length) console.log('   (none)');
 
-console.log(`\n2. SCREENS: ${screens.length} total, ${unreachable.length} unreachable from any navigator`);
+console.log(
+  `\n2. SCREENS: ${screens.length} total, ${unreachable.length} unreachable from any navigator`,
+);
 for (const s of unreachable) console.log(`      ? ${s}`);
 if (!unreachable.length) console.log('   (all reachable)');
 
-console.log(`\n3. BROKEN REFERENCES: ${rpcMissing.length} RPC(s) called but not defined in SQL (${rpcCalls.size} calls checked)`);
+console.log(
+  `\n3. BROKEN REFERENCES: ${rpcMissing.length} RPC(s) called but not defined in SQL (${rpcCalls.size} calls checked)`,
+);
 for (const r of rpcMissing) console.log(`      ! ${r}`);
 if (!rpcMissing.length) console.log('   (none)');
 
-console.log(`\n4. DATABASE SURFACE: ${sqlFunctions.size} SQL functions, ${dbUnused.length} unreachable`);
+console.log(
+  `\n4. DATABASE SURFACE: ${sqlFunctions.size} SQL functions, ${dbUnused.length} unreachable`,
+);
 for (const f of dbUnused) console.log(`      ? ${f}`);
 if (!dbUnused.length)
-  console.log('   (none — every function is reached by the app, a trigger, a policy, a cron job or another function)');
+  console.log(
+    '   (none — every function is reached by the app, a trigger, a policy, a cron job or another function)',
+  );
 
 console.log('\nRead-only. Nothing here deletes anything.');

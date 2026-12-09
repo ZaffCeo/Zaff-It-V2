@@ -10,11 +10,7 @@ import {
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  BRAND_COLORS,
-  STATUS_COLORS,
-  SURFACE_DARK,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { registerPushToken } from '@/integrations/notifications/push';
 import { getTranslation } from '@/i18n';
@@ -68,9 +64,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
   // CR-W22 r3: stored duty state is the truth — start Offline when a real
   // session is possible (missing row = Offline, matching the allocator);
   // demo builds keep the initialOnline prop.
-  const [isOnline, setIsOnline] = useState(
-    isSupabaseConfigured() ? false : initialOnline,
-  );
+  const [isOnline, setIsOnline] = useState(isSupabaseConfigured() ? false : initialOnline);
   const [sosSending, setSosSending] = useState(false);
   // Wave 28: SOS confirm + result live in a real Modal (Alert.alert is a
   // no-op on react-native-web — an emergency flow must work everywhere)
@@ -122,7 +116,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
       setAssignment((prev) =>
         prev && prev.phase === 'offer'
           ? { ...prev, offerSecondsLeft: Math.max(0, prev.offerSecondsLeft - 1) }
-          : prev
+          : prev,
       );
     }, 1000);
     return () => clearInterval(timer);
@@ -170,7 +164,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
       })();
       dutyWriteChainRef.current = write.catch(() => undefined);
     },
-    [onToggleOnline]
+    [onToggleOnline],
   );
 
   const handleAccept = useCallback(() => {
@@ -230,7 +224,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
         const screenNote =
           assignment?.orderCode && note
             ? `${note} · Last assignment: ${assignment.orderCode}`
-            : note ?? (assignment?.orderCode ? `Last assignment: ${assignment.orderCode}` : null);
+            : (note ?? (assignment?.orderCode ? `Last assignment: ${assignment.orderCode}` : null));
         const { data, error } = await supabase.rpc('rider_trigger_sos', {
           p_online: isOnline,
           p_note: screenNote,
@@ -310,7 +304,11 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
           <Text style={styles.stateBody}>
             Could not reach dispatch server. Retry to receive Makrana delivery tasks.
           </Text>
-          <TouchableOpacity style={styles.ctaPrimary56} onPress={handleRefresh} accessibilityRole="button">
+          <TouchableOpacity
+            style={styles.ctaPrimary56}
+            onPress={handleRefresh}
+            accessibilityRole="button"
+          >
             <Text style={styles.ctaPrimary56Text}>{t.rtRetryDispatch}</Text>
           </TouchableOpacity>
         </View>
@@ -375,10 +373,12 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
         ) : loadState === 'empty' || !assignment ? (
           <View style={styles.emptyCard}>
             <Text style={styles.stateTitle}>{t.rtWaitingNextOrder}</Text>
-            <Text style={styles.stateBody}>
-              {t.rtWaitingBody}
-            </Text>
-            <TouchableOpacity style={styles.ctaSecondary56} onPress={handleRefresh} accessibilityRole="button">
+            <Text style={styles.stateBody}>{t.rtWaitingBody}</Text>
+            <TouchableOpacity
+              style={styles.ctaSecondary56}
+              onPress={handleRefresh}
+              accessibilityRole="button"
+            >
               <Text style={styles.ctaSecondary56Text}>{t.rtRefreshRadar}</Text>
             </TouchableOpacity>
           </View>
@@ -468,7 +468,8 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
                   accessibilityRole="button"
                 >
                   <Text style={styles.osmNavBtn56Text}>
-                    Navigate via OSM / OSRM ({assignment.phase === 'pickup_en_route' ? 'To Store' : 'To Customer'})
+                    Navigate via OSM / OSRM (
+                    {assignment.phase === 'pickup_en_route' ? 'To Store' : 'To Customer'})
                   </Text>
                 </TouchableOpacity>
 

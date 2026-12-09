@@ -91,9 +91,7 @@ function check(name, spec) {
   });
 
   const failed = rows.filter((r) => !r.pass);
-  const tightest = rows.reduce((a, b) =>
-    a.ratio - a.min < b.ratio - b.min ? a : b,
-  );
+  const tightest = rows.reduce((a, b) => (a.ratio - a.min < b.ratio - b.min ? a : b));
 
   console.log(`\n${BOLD}${name}${OFF} ${DIM}(brand ${spec.brand})${OFF}`);
 
@@ -207,9 +205,7 @@ function drift() {
   }
 
   if (hits.length === 0) {
-    console.log(
-      `\n${GREEN}No brand-coloured literals outside the palette.${OFF}\n`,
-    );
+    console.log(`\n${GREEN}No brand-coloured literals outside the palette.${OFF}\n`);
     return 0;
   }
 
@@ -227,16 +223,13 @@ function drift() {
       `    ${String(hit.line).padStart(4)}  ${hit.hex}  ${DIM}${hit.dh}° from brand${OFF}`,
     );
   }
-  console.log(
-    `\n${DIM}Use BRAND_COLORS / APP_THEME from @zaff-it/shared/tokens instead.${OFF}\n`,
-  );
+  console.log(`\n${DIM}Use BRAND_COLORS / APP_THEME from @zaff-it/shared/tokens instead.${OFF}\n`);
   return 1;
 }
 
 if (process.argv.includes('--drift')) {
   process.exit(drift());
 }
-
 
 const arg = (process.argv[2] ?? 'active').toLowerCase();
 
@@ -249,8 +242,7 @@ if (arg === 'all') {
   const found = Object.entries(PALETTE_PRESETS).find(([k]) => k.toLowerCase() === arg);
   if (!found) {
     console.error(
-      `${RED}Unknown palette "${arg}".${OFF} Available: ` +
-        Object.keys(PALETTE_PRESETS).join(', '),
+      `${RED}Unknown palette "${arg}".${OFF} Available: ` + Object.keys(PALETTE_PRESETS).join(', '),
     );
     process.exit(2);
   }
@@ -270,9 +262,7 @@ for (const [name, spec] of targets) {
     failures += failed.length;
     console.log(`\n  ${RED}${failed.length} contrast failure(s) in "${name}"${OFF}`);
     for (const f of failed) {
-      console.log(
-        `    ${f.label}: ${f.fg} on ${f.bg} = ${f.ratio.toFixed(2)}:1, needs ${f.min}`,
-      );
+      console.log(`    ${f.label}: ${f.fg} on ${f.bg} = ${f.ratio.toFixed(2)}:1, needs ${f.min}`);
     }
   }
   const collide = collisions(spec);

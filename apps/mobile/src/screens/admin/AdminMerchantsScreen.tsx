@@ -5,12 +5,7 @@ import { useNavigation } from '@react-navigation/native';
  * Read-only: mutations stay in admin SQL/RPC surfaces (audited).
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -75,17 +70,14 @@ export const AdminMerchantsScreen: React.FC = () => {
           )
           .order('created_at', { ascending: false })
           .limit(60),
-        supabase
-          .from('stores')
-          .select('id, merchant_id, name, is_active')
-          .limit(200),
+        supabase.from('stores').select('id, merchant_id, name, is_active').limit(200),
       ]);
       if (mErr !== null) {
         setLoad('error');
         return;
       }
-      setMerchants(((mRows ?? []) as unknown) as MerchantRow[]);
-      setStores(((sRows ?? []) as unknown) as StoreRow[]);
+      setMerchants((mRows ?? []) as unknown as MerchantRow[]);
+      setStores((sRows ?? []) as unknown as StoreRow[]);
       setLoad('idle');
     } catch {
       setLoad('error');
@@ -135,7 +127,10 @@ export const AdminMerchantsScreen: React.FC = () => {
             onPress={() => void loadData()}
             accessibilityRole="button"
             accessibilityLabel={t.a11yRetryMerchants}
-            style={[styles.retryBox, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+            style={[
+              styles.retryBox,
+              { backgroundColor: surface.surface1, borderColor: surface.border },
+            ]}
           >
             <Ionicons name="refresh" size={18} color={BRAND_COLORS.goldenYellow} />
             <Text style={[styles.retryText, { color: surface.textPrimary }]}>
@@ -169,7 +164,11 @@ export const AdminMerchantsScreen: React.FC = () => {
                 </View>
                 <View style={styles.mChips}>
                   {m.kyc_status !== null ? (
-                    <StatusChip mode={mode} label={`KYC ${m.kyc_status.toUpperCase()}`} tone={kycTone(m.kyc_status)} />
+                    <StatusChip
+                      mode={mode}
+                      label={`KYC ${m.kyc_status.toUpperCase()}`}
+                      tone={kycTone(m.kyc_status)}
+                    />
                   ) : null}
                   <StatusChip
                     mode={mode}
@@ -186,14 +185,22 @@ export const AdminMerchantsScreen: React.FC = () => {
                   {mStores.map((s) => (
                     <View
                       key={s.id}
-                      style={[styles.storeChip, { backgroundColor: surface.surface2, borderColor: surface.borderAlt }]}
+                      style={[
+                        styles.storeChip,
+                        { backgroundColor: surface.surface2, borderColor: surface.borderAlt },
+                      ]}
                     >
                       <Ionicons
                         name={s.is_active === false ? 'storefront-outline' : 'storefront'}
                         size={12}
-                        color={s.is_active === false ? surface.textMuted : BRAND_COLORS.electricGreen}
+                        color={
+                          s.is_active === false ? surface.textMuted : BRAND_COLORS.electricGreen
+                        }
                       />
-                      <Text style={[styles.storeChipText, { color: surface.textSecondary }]} numberOfLines={1}>
+                      <Text
+                        style={[styles.storeChipText, { color: surface.textSecondary }]}
+                        numberOfLines={1}
+                      >
                         {s.name ?? 'Store'}
                       </Text>
                     </View>

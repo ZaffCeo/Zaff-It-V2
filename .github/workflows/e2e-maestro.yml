@@ -1,0 +1,106 @@
+name: E2E (Maestro, Android)
+
+# The Maestro flow in apps/mobile/.maestro/ has existed since round 43 and nothing
+# has ever run it. A checkout flow that is only ever verified by hand is verified
+# the last time someone remembered to.
+#
+# Why this is not wired to every pull request:
+#
+#   1. It needs an APK. Building one needs EAS (`eas build --profile
+#      customer-preview --platform android --local`), which needs an Expo token
+#      and a working Android toolchain — several minutes per run, and an
+#      `EXPO_TOKEN` secret that this repository does not have yet.
+#   2. The flow drives a real Supabase project through OTP login. Pointing a
+#      seeded preview build at production would write test orders into the pilot's
+#      live data.
+#
+# So it runs on demand and after a merge, and it refuses to pretend: if the token
+# is missing it fails with the reason, rather than being skipped green. A skipped
+# E2E step is worse than no E2E step, because the tick says "checkout works".
+#
+# To enable: add `EXPO_TOKEN` as a repository secret (Expo → Account → Access
+# tokens), and decide which Supabase project the preview variant points at. The
+# build profile already sets EXPO_PUBLIC_ENV=preview and EXPO_PUBLIC_DEMO_OTP=true,
+# which is what the Maestro flow's OTP step expects.
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: 'EAS build profile (must produce an APK)'
+        required: true
+        default: 'customer-preview'
+        type: choice
+        options:
+          - customer-preview
+          - seller-preview
+          - rider-preview
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mobile/.maestro/**'
+      - '.github/workflows/e2e-maestro.yml'
+
+concurrency:
+  group: e2e-maestro-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  maestro:
+    name: Checkout flow on a real Android emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Is EAS configured?
+        id: preflight
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::EXPO_TOKEN is not set. This workflow builds a real APK and drives it on an emulator; it cannot be skipped without lying about the result. Add the secret (Expo → Account → Access tokens) or run the flow locally with 'maestro test apps/mobile/.maestro'."
+            exit 1
+          fi
+          echo "ok=1" >> "$GITHUB_OUTPUT"
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Install workspace deps
+        run: npm ci --legacy-peer-deps
+
+      # `--local` builds on this runner instead of uploading to EAS's build
+      # fleet: the artifact is needed for one hour on one machine, not in a
+      # dashboard. It requires the Android SDK, which ubuntu-latest ships.
+      - name: Build preview APK locally
+        run: npx eas build --platform android --profile "${{ inputs.profile || 'customer-preview' }}" --local --non-interactive --output ./zaffit-preview.apk
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+      # ReactiveCircus's emulator runner boots a real AVD (KVM-accelerated on
+      # GitHub's runners) and keeps it alive for the following steps.
+      - name: Start Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install -r ./zaffit-preview.apk
+            curl -Ls "https://get.maestro.mobile.dev" | bash
+            export PATH="$PATH:$HOME/.maestro/bin"
+            maestro test apps/mobile/.maestro/customer_checkout.yml
+
+      # A screenshot of a failed Maestro run is the only artifact that explains
+      # *where* the flow stopped, so it is kept regardless of outcome.
+      - name: Keep failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-failure
+          path: |
+            ~/.maestro/tests/**
+          retention-days: 7

@@ -48,7 +48,9 @@ const INTERNAL_ONLY = new Set([
   'wallet_first500_grants',
 ]);
 
-const files = readdirSync(DIR).filter((f) => f.endsWith('.sql')).sort();
+const files = readdirSync(DIR)
+  .filter((f) => f.endsWith('.sql'))
+  .sort();
 const tables = new Map();
 const problems = [];
 const notes = [];
@@ -98,7 +100,8 @@ for (const file of files) {
     if (!/security\s+definer/i.test(body)) continue;
     definerCount += 1;
     if (!/set\s+search_path/i.test(body)) {
-      const name = (body.match(/function\s+(?:[a-zA-Z0-9_]+\.)?"?([a-zA-Z0-9_]+)"?/i) ?? [])[1] ?? '<unnamed>';
+      const name =
+        (body.match(/function\s+(?:[a-zA-Z0-9_]+\.)?"?([a-zA-Z0-9_]+)"?/i) ?? [])[1] ?? '<unnamed>';
       problems.push(`${file}: SECURITY DEFINER function "${name}" does not pin search_path`);
     }
   }

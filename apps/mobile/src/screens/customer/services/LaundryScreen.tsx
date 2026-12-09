@@ -57,7 +57,9 @@ type LaundryOrder = {
   updated_at: string;
 };
 
-const slots = (t: ReturnType<typeof getTranslation>): Array<{ key: string; label: string; icon: keyof typeof Ionicons.glyphMap }> => [
+const slots = (
+  t: ReturnType<typeof getTranslation>,
+): Array<{ key: string; label: string; icon: keyof typeof Ionicons.glyphMap }> => [
   { key: 'today_evening', label: t.ldTodayEvening, icon: 'sunny-outline' },
   { key: 'tomorrow_morning', label: t.ldTomorrowMorning, icon: 'partly-sunny-outline' },
   { key: 'tomorrow_evening', label: t.ldTomorrowEvening, icon: 'moon-outline' },
@@ -65,13 +67,65 @@ const slots = (t: ReturnType<typeof getTranslation>): Array<{ key: string; label
 
 const statusMeta = (
   t: ReturnType<typeof getTranslation>,
-): Record<string, { label: string; icon: keyof typeof Ionicons.glyphMap; dark: string; light: string; chipDark: string; chipLight: string }> => ({
-  pending_pickup: { label: t.ldStatusPending, icon: 'time-outline', dark: STATUS_COLORS.warningBright, light: STATUS_COLORS.warningTextLight, chipDark: STATUS_COLORS.warningBgDark, chipLight: STATUS_COLORS.warningBgLight },
-  picked_up: { label: t.ldStatusPickedUp, icon: 'checkmark-circle-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
-  in_wash: { label: 'In wash', icon: 'water-outline', dark: STATUS_COLORS.warningBright, light: STATUS_COLORS.warningTextLight, chipDark: STATUS_COLORS.warningBgDark, chipLight: STATUS_COLORS.warningBgLight },
-  out_for_delivery: { label: t.ldStatusReturning, icon: 'bicycle-outline', dark: STATUS_COLORS.successBright, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
-  delivered: { label: t.ldStatusDelivered, icon: 'checkmark-done-outline', dark: STATUS_COLORS.success, light: STATUS_COLORS.successTextLight, chipDark: STATUS_COLORS.successBgDark, chipLight: STATUS_COLORS.successBgLight },
-  cancelled: { label: 'Cancelled', icon: 'close-circle-outline', dark: STATUS_COLORS.errorBright, light: STATUS_COLORS.errorTextLight, chipDark: STATUS_COLORS.errorBgDark, chipLight: STATUS_COLORS.errorBgLight },
+): Record<
+  string,
+  {
+    label: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    dark: string;
+    light: string;
+    chipDark: string;
+    chipLight: string;
+  }
+> => ({
+  pending_pickup: {
+    label: t.ldStatusPending,
+    icon: 'time-outline',
+    dark: STATUS_COLORS.warningBright,
+    light: STATUS_COLORS.warningTextLight,
+    chipDark: STATUS_COLORS.warningBgDark,
+    chipLight: STATUS_COLORS.warningBgLight,
+  },
+  picked_up: {
+    label: t.ldStatusPickedUp,
+    icon: 'checkmark-circle-outline',
+    dark: STATUS_COLORS.successBright,
+    light: STATUS_COLORS.successTextLight,
+    chipDark: STATUS_COLORS.successBgDark,
+    chipLight: STATUS_COLORS.successBgLight,
+  },
+  in_wash: {
+    label: 'In wash',
+    icon: 'water-outline',
+    dark: STATUS_COLORS.warningBright,
+    light: STATUS_COLORS.warningTextLight,
+    chipDark: STATUS_COLORS.warningBgDark,
+    chipLight: STATUS_COLORS.warningBgLight,
+  },
+  out_for_delivery: {
+    label: t.ldStatusReturning,
+    icon: 'bicycle-outline',
+    dark: STATUS_COLORS.successBright,
+    light: STATUS_COLORS.successTextLight,
+    chipDark: STATUS_COLORS.successBgDark,
+    chipLight: STATUS_COLORS.successBgLight,
+  },
+  delivered: {
+    label: t.ldStatusDelivered,
+    icon: 'checkmark-done-outline',
+    dark: STATUS_COLORS.success,
+    light: STATUS_COLORS.successTextLight,
+    chipDark: STATUS_COLORS.successBgDark,
+    chipLight: STATUS_COLORS.successBgLight,
+  },
+  cancelled: {
+    label: 'Cancelled',
+    icon: 'close-circle-outline',
+    dark: STATUS_COLORS.errorBright,
+    light: STATUS_COLORS.errorTextLight,
+    chipDark: STATUS_COLORS.errorBgDark,
+    chipLight: STATUS_COLORS.errorBgLight,
+  },
 });
 
 const CATEGORY_LABELS: Record<RateItem['category'], string> = {
@@ -204,15 +258,24 @@ export const LaundryScreen: React.FC = () => {
           <Text style={[styles.rateLabel, { color: surface.textPrimary }]}>{r.label}</Text>
           <Text style={[styles.rateSub, { color: surface.textMuted }]}>{r.label_hi}</Text>
         </View>
-        <Text style={[styles.ratePrice, { color: STATUS_COLORS.successBright }]}>{rupees(r.price_paise)}</Text>
+        <Text style={[styles.ratePrice, { color: STATUS_COLORS.successBright }]}>
+          {rupees(r.price_paise)}
+        </Text>
         <View style={styles.stepperRow}>
           <Pressable
             accessibilityLabel={`Decrease ${r.label}`}
             onPress={() => bump(r.item_key, -1)}
-            style={[styles.stepBtn, { backgroundColor: qty === 0 ? surface.surface2 : surface.surface3 }]}
+            style={[
+              styles.stepBtn,
+              { backgroundColor: qty === 0 ? surface.surface2 : surface.surface3 },
+            ]}
             hitSlop={8}
           >
-            <Ionicons name="remove" size={16} color={qty === 0 ? surface.textMuted : surface.textPrimary} />
+            <Ionicons
+              name="remove"
+              size={16}
+              color={qty === 0 ? surface.textMuted : surface.textPrimary}
+            />
           </Pressable>
           <Text style={[styles.qtyText, { color: surface.textPrimary }]}>{qty}</Text>
           <Pressable
@@ -268,9 +331,7 @@ export const LaundryScreen: React.FC = () => {
         {demo && (
           <View style={[styles.demoCard, { backgroundColor: surface.surface1 }]}>
             <Ionicons name="information-circle-outline" size={18} color={surface.textMuted} />
-            <Text style={[styles.demoText, { color: surface.textMuted }]}>
-              {t.ldSignInToBook}
-            </Text>
+            <Text style={[styles.demoText, { color: surface.textMuted }]}>{t.ldSignInToBook}</Text>
           </View>
         )}
 
@@ -297,7 +358,9 @@ export const LaundryScreen: React.FC = () => {
         )}
 
         {/* Pickup slots */}
-        <Text style={[styles.sectionLabel, { color: surface.textMuted }]}>{t.ldPreferredPickup}</Text>
+        <Text style={[styles.sectionLabel, { color: surface.textMuted }]}>
+          {t.ldPreferredPickup}
+        </Text>
         <View style={styles.slotRow}>
           {slots(t).map((s) => {
             const active = slot === s.key;
@@ -313,8 +376,17 @@ export const LaundryScreen: React.FC = () => {
                   },
                 ]}
               >
-                <Ionicons name={s.icon} size={14} color={active ? BRAND_COLORS.goldenYellow : surface.textMuted} />
-                <Text style={[styles.slotText, { color: active ? BRAND_COLORS.goldenYellow : surface.textPrimary }]}>
+                <Ionicons
+                  name={s.icon}
+                  size={14}
+                  color={active ? BRAND_COLORS.goldenYellow : surface.textMuted}
+                />
+                <Text
+                  style={[
+                    styles.slotText,
+                    { color: active ? BRAND_COLORS.goldenYellow : surface.textPrimary },
+                  ]}
+                >
                   {s.label}
                 </Text>
               </Pressable>
@@ -329,15 +401,29 @@ export const LaundryScreen: React.FC = () => {
           onChangeText={setNotes}
           placeholder="e.g. Include the geyser shirt, leave it at the gate…"
           placeholderTextColor={surface.textMuted}
-          style={[styles.notesInput, { backgroundColor: surface.surface1, color: surface.textPrimary, borderColor: surface.border }]}
+          style={[
+            styles.notesInput,
+            {
+              backgroundColor: surface.surface1,
+              color: surface.textPrimary,
+              borderColor: surface.border,
+            },
+          ]}
           multiline
         />
 
         {/* Total + CTA */}
-        <View style={[styles.ctaCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}>
+        <View
+          style={[
+            styles.ctaCard,
+            { backgroundColor: surface.surface1, borderColor: surface.border },
+          ]}
+        >
           <View>
             <Text style={[styles.totalLabel, { color: surface.textMuted }]}>Total (display)</Text>
-            <Text style={[styles.totalValue, { color: surface.textPrimary }]}>{rupees(displayTotal)}</Text>
+            <Text style={[styles.totalValue, { color: surface.textPrimary }]}>
+              {rupees(displayTotal)}
+            </Text>
             <Text style={[styles.totalNote, { color: surface.textMuted }]}>
               {t.ldFinalPriceNote}
             </Text>
@@ -362,7 +448,9 @@ export const LaundryScreen: React.FC = () => {
         <View style={styles.ordersHeader}>
           <Text style={[styles.ordersTitle, { color: surface.textPrimary }]}>{t.ldMyLaundry}</Text>
           {orders.length > 0 && (
-            <Text style={[styles.ordersCount, { color: surface.textMuted }]}>{orders.length} orders</Text>
+            <Text style={[styles.ordersCount, { color: surface.textMuted }]}>
+              {orders.length} orders
+            </Text>
           )}
         </View>
         {!demo && orders.length === 0 && !loading && (
@@ -382,7 +470,9 @@ export const LaundryScreen: React.FC = () => {
                   <Ionicons name={meta.icon} size={13} color={fgColor} />
                   <Text style={[styles.statusText, { color: fgColor }]}>{meta.label}</Text>
                 </View>
-                <Text style={[styles.orderPrice, { color: surface.textPrimary }]}>{rupees(o.price_paise)}</Text>
+                <Text style={[styles.orderPrice, { color: surface.textPrimary }]}>
+                  {rupees(o.price_paise)}
+                </Text>
               </View>
               <Text style={[styles.orderItems, { color: surface.textSecondary }]}>
                 {o.items_json.length > 0
@@ -431,7 +521,15 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
   },
   heroRow: { flexDirection: 'row', alignItems: 'center' },
-  heroBack: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginRight: 6, backgroundColor: 'rgba(18,20,22,0.10)' },
+  heroBack: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 6,
+    backgroundColor: 'rgba(18,20,22,0.10)',
+  },
   heroTitle: { ...TYPOGRAPHY.headlineMd, color: BRAND_COLORS.charcoalBlack },
   heroSub: { ...TYPOGRAPHY.bodySm, color: BRAND_COLORS.charcoalBlack, opacity: 0.75, marginTop: 2 },
   heroPillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs },

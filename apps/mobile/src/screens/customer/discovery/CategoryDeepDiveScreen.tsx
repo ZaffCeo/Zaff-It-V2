@@ -71,8 +71,7 @@ import { AisleBand } from '@/screens/customer/discovery/ExploreStreet';
 type DbCategory = { id: string; name: string };
 
 export const CategoryDeepDiveScreen: React.FC = () => {
-  const navigation =
-    useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+  const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const route = useRoute<{
     key: string;
     name: 'CategoryDeepDive';
@@ -282,7 +281,10 @@ export const CategoryDeepDiveScreen: React.FC = () => {
       {/* ── Search ──────────────────────────────────────────────────────── */}
       <View style={[styles.searchWrap, { borderBottomColor: surface.border }]}>
         <View
-          style={[styles.search, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+          style={[
+            styles.search,
+            { backgroundColor: surface.surface1, borderColor: surface.border },
+          ]}
         >
           <Ionicons name="search" size={16} color={surface.textSecondary} />
           <TextInput
@@ -346,9 +348,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
                   style={[
                     styles.indexCount,
                     {
-                      backgroundColor: active
-                        ? 'rgba(255,199,3,0.20)'
-                        : 'rgba(18,20,22,0.06)',
+                      backgroundColor: active ? 'rgba(255,199,3,0.20)' : 'rgba(18,20,22,0.06)',
                     },
                   ]}
                 >
@@ -399,9 +399,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
                   ? t.exploreNoResults.replace('{query}', localQuery.trim())
                   : t.exploreEmptyTitle
               }
-              subtitle={
-                localQuery.trim().length > 0 ? t.exploreNoResultsSub : t.exploreEmptySub
-              }
+              subtitle={localQuery.trim().length > 0 ? t.exploreNoResultsSub : t.exploreEmptySub}
               ctaLabel={t.exploreBrowseAll}
               onCtaPress={() => {
                 // Reset BOTH filters: a stale query would re-empty the restored
@@ -520,5 +518,9 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     backgroundColor: BRAND_COLORS.goldenYellow,
   },
-  streetEndText: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '600', textAlign: 'center' },
+  streetEndText: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
 });

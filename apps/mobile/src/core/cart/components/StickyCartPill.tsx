@@ -46,15 +46,16 @@
  */
 import React, { useEffect, useMemo, useRef } from 'react';
 import {
-  AccessibilityInfo,
   Animated,
+  AccessibilityInfo,
   Easing,
   Image,
   Platform,
   Pressable,
   StyleSheet,
-  View,
   type ViewInstance,
+  useAnimatedValue,
+  View,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/LocalizedText';
@@ -247,10 +248,7 @@ function ThumbnailStack({
       */}
       {overflow > 0 ? (
         <View
-          style={[
-            styles.overflowChip,
-            { marginLeft: thumbnails.length > 0 ? -THUMB_OVERLAP : 0 },
-          ]}
+          style={[styles.overflowChip, { marginLeft: thumbnails.length > 0 ? -THUMB_OVERLAP : 0 }]}
         >
           <Text style={styles.overflowText} allowFontScaling={false}>
             +{overflow > 99 ? '99' : overflow}
@@ -288,7 +286,7 @@ function Thumbnail({
   total: number;
   reduceMotion: boolean;
 }): React.ReactElement {
-  const appear = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const appear = useAnimatedValue(reduceMotion ? 1 : 0);
 
   useEffect(() => {
     if (reduceMotion) return;
@@ -343,8 +341,6 @@ function Thumbnail({
   );
 }
 
-
-
 export function StickyCartPill({
   itemCount,
   totalPaise,
@@ -384,7 +380,7 @@ export function StickyCartPill({
   }, [reduceMotionProp]);
   const reduceMotion = reduceMotionProp ?? systemReduced;
 
-  const pulse = useRef(new Animated.Value(1)).current;
+  const pulse = useAnimatedValue(1);
   const previousPulseKey = useRef(pulseKey);
 
   /*
@@ -473,7 +469,7 @@ export function StickyCartPill({
    * never looks like it flew in from off-screen.
    */
   const [presence, setPresence] = React.useState(itemCount > 0 ? 1 : 0);
-  const presenceAnim = useRef(new Animated.Value(itemCount > 0 ? 1 : 0)).current;
+  const presenceAnim = useAnimatedValue(itemCount > 0 ? 1 : 0);
 
   useEffect(() => {
     const target = itemCount > 0 ? 1 : 0;
@@ -555,16 +551,12 @@ export function StickyCartPill({
           accessibilityRole="button"
           accessibilityLabel={ctaLabel}
           hitSlop={8}
-          style={({ pressed }) => [
-            styles.cta,
-            pressed && styles.ctaPressed,
-          ]}
+          style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}
         >
           <Text style={styles.ctaText} numberOfLines={1} allowFontScaling={false}>
             {ctaLabel}
           </Text>
         </Pressable>
-
       </Animated.View>
     </>
   );
@@ -615,11 +607,7 @@ export function StickyCartPill({
           {content}
         </Pressable>
       ) : (
-        <View
-          style={styles.pill}
-        >
-          {content}
-        </View>
+        <View style={styles.pill}>{content}</View>
       )}
     </Animated.View>
   );
@@ -663,7 +651,6 @@ const styles = StyleSheet.create({
     // Clips the shell gradient to the pill's own rounded shape.
     // Without this the panel is a rectangle poking past the corners.
     overflow: 'hidden',
-
   },
   /**
    * Wide enough to cross the pill on a diagonal without its ends appearing, and

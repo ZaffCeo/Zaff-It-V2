@@ -20,10 +20,7 @@ export function usePrefersReducedMotion(): boolean {
         if (mounted) setReduced(!!v);
       })
       .catch(() => undefined);
-    const sub = AccessibilityInfo.addEventListener?.(
-      'reduceMotionChanged',
-      reduceMotionChanged,
-    );
+    const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', reduceMotionChanged);
     return () => {
       mounted = false;
       sub?.remove();

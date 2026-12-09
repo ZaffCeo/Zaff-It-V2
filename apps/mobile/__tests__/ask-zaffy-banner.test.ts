@@ -34,7 +34,16 @@ import type { CatalogueProduct } from '../../../packages/shared/src/types.ts';
 const ROOT = join(import.meta.dirname, '..', 'src');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 
-const BANNER = read('components/AskZaffyBanner.tsx');
+/*
+ * `components/AskZaffyBanner.tsx` was deleted on 2026-12-09.
+ *
+ * It was 606 lines with a full mascot animation and no importer — the live
+ * offer is `AskZaffyBreak` inside `features/home/components/FeedSlots.tsx`,
+ * placed by the feed planner. Every behavioural test in this file already
+ * tested the *planner*, not the component, and those still pass unchanged; only
+ * the three that read the dead file's source have been retargeted.
+ */
+const LIVE_BREAK = read('features/home/components/FeedSlots.tsx');
 const HOME = read('screens/customer/home/CustomerHomeScreen.tsx');
 
 /**
@@ -78,23 +87,51 @@ function code(src: string): string {
     .replace(/(^|[^:])\/\/[^\n]*/g, '$1');
 }
 
-test('banner copy is the founder\'s, word for word', () => {
-  const banner = code(BANNER);
-  assert.match(banner, /ASK_ZAFFY_HEADLINE = 'Dhoondhna chhodo\. Zaffy se poochho!'/);
-  assert.match(
-    banner,
-    /ASK_ZAFFY_DESCRIPTION =\s*\n?\s*'Jo chahiye, Jab chahiye — products, best prices aur nearby shops\. Sab ek hi jagah\.'/,
-  );
-  assert.match(banner, /ASK_ZAFFY_CTA = 'Ask Zaffy →'/);
+test('the live offer takes its copy from the dictionary, not from a literal', () => {
+  /*
+   * The deleted banner hard-coded three English/Hinglish strings. The live card
+   * reads them from the translation dictionary, which is what makes it render
+   * in Hindi, Hinglish and Marwari — so the assertion that matters now is that
+   * it has *not* gone back to a literal.
+   */
+  /*
+   * The copy reaches the card through `FeedSlotView`, which is the only place a
+   * slot becomes a visual — the card itself takes three strings as props. So the
+   * chain to pin is: dictionary → FeedSlotView → AskZaffyBreak.
+   */
+  const view = code(read('features/home/components/FeedSlotView.tsx'));
+  assert.match(view, /title=\{t\.askZaffyTitle\}/);
+  assert.match(view, /subtitle=\{t\.askZaffySubtitle\}/);
+  assert.match(view, /ctaLabel=\{t\.askZaffyCta\}/);
+
+  // The card must consume them as props, not hard-code its own.
+  const live = code(LIVE_BREAK);
+  assert.match(live, /title,\s*\n\s*subtitle,\s*\n\s*ctaLabel,/, 'the card no longer takes the three strings as props');
+
+  // And the strings still exist in all four dictionaries.
+  for (const lang of ['en', 'hi', 'hi-Latn', 'mwr']) {
+    const dict = read(`i18n/locales/${lang}.ts`);
+    for (const key of ['askZaffyTitle', 'askZaffySubtitle', 'askZaffyCta']) {
+      assert.ok(dict.includes(key), `${lang} is missing ${key}`);
+    }
+  }
 });
 
-test('all three founder assets are wired in', () => {
-  const banner = code(BANNER);
-  for (const asset of ['zaffy-listening.png', 'ask-zaffy-mark.png', 'ask-zaffy-button.png']) {
-    assert.ok(banner.includes(asset), `${asset} is not required by the banner`);
-  }
-  // The mascot is drawn through Animated.Image so it can be moved on the UI thread.
-  assert.match(banner, /<Animated\.Image[\s\S]{0,200}source=\{MASCOT\}/);
+test("Zaffy's face is what the live card shows, not a generic icon", () => {
+  /*
+   * The card used to render an Ionicons sparkle — the glyph every app uses for
+   * "AI". The founder's own mascot art was sitting in `assets/ask-zaffy/` behind
+   * the component that nothing rendered. The card now shows the face.
+   */
+  const live = code(LIVE_BREAK);
+  assert.ok(
+    live.includes('ask-zaffy-mark.png'),
+    'the live Ask Zaffy card no longer shows the mascot',
+  );
+  assert.match(live, /<Image[\s\S]{0,300}cachePolicy="memory-disk"/);
+  // The generic sparkle must not come back into this card.
+  const card = live.slice(live.indexOf('<AskZaffyBreak'), live.indexOf('</Pressable>'));
+  assert.equal(card.includes('name="sparkles"'), false, 'the generic sparkle is back in the card');
 });
 
 test('the grid keeps two columns and every row pairs products', () => {
@@ -178,34 +215,39 @@ test('category and search filtering is loose in both directions', () => {
   assert.equal(filterCatalogue(items, 'All', 'nothing-matches').length, 0);
 });
 
-test('motion stays on the native driver and animates only transform/opacity', () => {
-  const banner = code(BANNER);
-  // Every timing/spring call site in the file, split on the call keyword.
-  const calls = banner.split(/Animated\.(?:timing|spring)\(/).slice(1);
-  assert.ok(calls.length >= 8, `expected the banner's motion to stay put (found ${calls.length})`);
-  for (const call of calls) {
-    assert.match(call, /useNativeDriver: true/, `a motion left the native driver:\n${call.slice(0, 120)}`);
-  }
-  // Loops are what make it alive; a banner with no loop is a still image.
-  assert.ok((banner.match(/Animated\.loop\(/g) ?? []).length >= 3, 'expected the banner loops');
-  // Nothing that costs a layout pass may be interpolated.
-  const animatedStyleBlocks = banner.match(/(cardIn|orbA|orbB|sheenStyle|haloStyle|mascotStyle|waveStyle)\s*=\s*\{[\s\S]*?\n {2}\};/g) ?? [];
-  assert.ok(animatedStyleBlocks.length >= 6, 'animated style blocks moved — update this test');
-  for (const block of animatedStyleBlocks) {
-    assert.equal(/(height|width|marginTop|paddingTop|backgroundColor)\s*:/.test(block), false,
-      `a layout/colour property is being animated:\n${block.slice(0, 160)}`);
-  }
+test('the live card is static — it is inside a scrolling list, not a hero', () => {
+  /*
+   * The deleted banner ran five concurrent loops (two orbs, a sheen, a halo
+   * breath and a mascot lean). It never rendered. Had it been wired into the
+   * feed, those loops would have run inside a virtualised list on every scroll
+   * frame — the opposite of what the feed's frame budget wants.
+   *
+   * The live card is a Pressable with a pressed-opacity, nothing more. This test
+   * pins that so nobody "restores" the animation inside the list.
+   */
+  const live = code(LIVE_BREAK);
+  const start = live.indexOf('export const AskZaffyBreak');
+  assert.ok(start > 0, 'AskZaffyBreak is gone from FeedSlots');
+  // Up to the next top-level export after the card.
+  const rest = live.slice(start + 'export const AskZaffyBreak'.length);
+  const nextExport = rest.search(/\nexport (const|function|interface|type) /);
+  const body = nextExport === -1 ? rest : rest.slice(0, nextExport);
+
+  assert.equal(/(Animated\.loop|Animated\.timing|Animated\.spring)/.test(body), false,
+    'the in-feed Ask Zaffy card must not animate — it renders inside a scrolling list');
+  assert.match(body, /opacity: pressed \? 0\.8[0-9]? : 1/, 'expected the pressed-state opacity only');
 });
 
-test('reduce-motion renders a complete, static card', () => {
-  const banner = code(BANNER);
-  const reduceBlock = banner.slice(banner.indexOf('if (reduced) {'), banner.indexOf('if (reduced) {') + 700);
-  // Every animated value is parked at its resting frame…
-  for (const v of ['enter', 'drift', 'sheen', 'breath', 'lean']) {
-    assert.match(reduceBlock, new RegExp(`${v}\\.setValue\\(`), `${v} has no resting value`);
-  }
-  // …and no loop is started on that path.
-  assert.equal(/\.start\(\)/.test(reduceBlock.split('return undefined')[0]), false);
+test('there is no reduce-motion path to get wrong, because nothing animates', () => {
+  /*
+   * The deleted banner needed a reduce-motion branch that parked five animated
+   * values at rest. The live card has no animation, so the accessibility
+   * requirement ("a reduced-motion user still sees the complete offer") is met
+   * by construction rather than by a code path that can regress.
+   */
+  const live = code(LIVE_BREAK);
+  const card = live.slice(live.indexOf('export const AskZaffyBreak'));
+  assert.equal(/useReducedMotion|reduceMotion/.test(card.slice(0, card.indexOf('export const', 10))), false);
 });
 
 test('the mascot asset is a transparent cut-out, not a photo with a backdrop', () => {
@@ -237,7 +279,7 @@ test('the screen renders the plan rather than re-implementing it', () => {
   assert.match(home, /data=\{loading \? \[\] : feedPlan\}/);
   assert.match(home, /renderItem=\{renderFeedSlot\}/);
   assert.match(home, /<FeedSlotView/);
-  assert.equal(/ListFooterComponent[^\n]{0,200}AskZaffyBanner/.test(home), false,
+  assert.equal(/ListFooterComponent[^\n]{0,200}AskZaffy/.test(home), false,
     'the CTA must not become a footer — it has to be inside the feed');
 });
 

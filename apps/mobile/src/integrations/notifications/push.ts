@@ -102,9 +102,7 @@ export async function unregisterPushToken(): Promise<boolean> {
     const Notifications = getNotifications();
     if (!Notifications) return false;
 
-    const extra = Constants.expoConfig?.extra as
-      | { eas?: { projectId?: string } }
-      | undefined;
+    const extra = Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined;
     const projectId = extra?.eas?.projectId;
     if (!projectId || projectId === PLACEHOLDER_PROJECT_ID) return false;
 
@@ -115,7 +113,11 @@ export async function unregisterPushToken(): Promise<boolean> {
     if (activeReg) {
       const signingOutKey = await currentSessionKey();
       if (signingOutKey && activeReg.sessionKey === signingOutKey) {
-        await withTimeout(activeReg.promise.catch(() => null), 4000, null);
+        await withTimeout(
+          activeReg.promise.catch(() => null),
+          4000,
+          null,
+        );
       }
     }
 
@@ -155,9 +157,7 @@ async function doRegister(): Promise<PushRegistrationStatus> {
     const Notifications = getNotifications();
     if (!Notifications) return 'failed';
 
-    const extra = Constants.expoConfig?.extra as
-      | { eas?: { projectId?: string } }
-      | undefined;
+    const extra = Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined;
     const projectId = extra?.eas?.projectId;
     if (!projectId || projectId === PLACEHOLDER_PROJECT_ID) {
       // Founder must run `eas init` (EAS project ID deferred) — nothing to
@@ -169,9 +169,7 @@ async function doRegister(): Promise<PushRegistrationStatus> {
     await ensureAndroidChannel();
 
     const existing = await Notifications.getPermissionsAsync();
-    const granted =
-      existing.granted ||
-      (await Notifications.requestPermissionsAsync()).granted;
+    const granted = existing.granted || (await Notifications.requestPermissionsAsync()).granted;
     if (!granted) return 'permission_denied';
 
     const { data: sess } = await supabase.auth.getSession();
