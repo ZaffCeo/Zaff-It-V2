@@ -36,6 +36,7 @@ import {
 import { formatINR } from '@zaff-it/shared/money';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { recordCampaignFunding, type CoinCampaign } from '@/core/api/zaffcoin';
+import { CampaignComposer } from './AdminCampaignComposer';
 import { useAppStore } from '@/store/useAppStore';
 
 type CampaignRow = CoinCampaign & {
@@ -144,9 +145,16 @@ export const AdminCoinVaultScreen: React.FC = () => {
         Rewards are funded before they are issued. Nothing here creates coins.
       </Text>
 
+      <CampaignComposer surface={surface} onCreated={() => void loadData()} />
+
       {load === 'loading' ? <ActivityIndicator color={BRAND_COLORS.goldInkDeep} /> : null}
       {load === 'error' ? (
-        <Pressable onPress={() => void loadData()} style={styles.retry}>
+        <Pressable
+          onPress={() => void loadData()}
+          accessibilityRole="button"
+          accessibilityLabel="Reload campaigns"
+          style={styles.retry}
+        >
           <Text style={styles.retryText}>Could not load campaigns — tap to retry</Text>
         </Pressable>
       ) : null}
@@ -214,6 +222,7 @@ export const AdminCoinVaultScreen: React.FC = () => {
         onPress={() => void submit()}
         disabled={busy}
         accessibilityRole="button"
+        accessibilityLabel="Record funding"
         accessibilityState={{ disabled: busy }}
         style={[styles.submit, busy && styles.submitBusy]}
       >

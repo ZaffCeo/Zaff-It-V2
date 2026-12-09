@@ -167,3 +167,38 @@ test('the SQL enforces funding before issuance — read from the migration text'
     'a seller-funded campaign can exist without a store again',
   );
 });
+
+test('campaign creation refuses the economics that never close', () => {
+  /*
+   * `zaffcoin_create_campaign` is the only way to put money on the table, so its
+   * refusals are the ones that stop a campaign nobody can pay for. Same shape as
+   * the test above: read the migration, assert the guards are still text.
+   *
+   * Each regex names the condition, not the wording, so a reworded comment does
+   * not break the test but a deleted check does.
+   */
+  const sql = SQL;
+
+  assert.ok(
+    /v_affordable := floor\(p_budget_paise \/ \(p_coins_per_reward \* 10\)\)::INTEGER/.test(sql),
+    'the affordable-reward division is gone — a budget can now promise more than it buys',
+  );
+  assert.ok(
+    /IF v_affordable < 1 THEN[\s\S]{0,200}RAISE EXCEPTION/.test(sql),
+    'a budget too small for one reward can create a campaign again',
+  );
+  assert.ok(
+    /IF p_max_rewards IS NULL OR p_max_rewards > v_affordable THEN\s*p_max_rewards := v_affordable;/.test(
+      sql,
+    ),
+    'max_rewards can again exceed what the budget can pay for',
+  );
+  assert.ok(
+    /IF p_funder_kind = 'seller' AND p_store_id IS NULL THEN[\s\S]{0,120}RAISE EXCEPTION/.test(sql),
+    'a seller campaign can be created with no shop to promote',
+  );
+  assert.ok(
+    /IF NOT public\.is_admin\(\) THEN[\s\S]{0,120}RAISE EXCEPTION/.test(sql),
+    'campaign creation is no longer admin-gated inside the function',
+  );
+});
