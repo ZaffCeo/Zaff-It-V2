@@ -2,7 +2,7 @@
   "name": "zaff-it-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "ZAFF-IT — Hyperlocal Quick-Commerce Ecosystem (Makrana Merchant-First Pilot -> Dark Store at 500 orders/day)",
+  "description": "ZAFF-IT \u2014 Hyperlocal Quick-Commerce Ecosystem (Makrana Merchant-First Pilot -> Dark Store at 500 orders/day)",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -42,7 +42,9 @@
     "format:write": "prettier --write \"apps/mobile/src/**/*.{ts,tsx}\" \"packages/shared/src/**/*.ts\"",
     "smoke:web": "node scripts/smoke-web.mjs",
     "variant:isolation": "node scripts/check-variant-isolation.mjs",
-    "variant:isolation:fast": "node scripts/check-variant-isolation.mjs --skip-build"
+    "variant:isolation:fast": "node scripts/check-variant-isolation.mjs --skip-build",
+    "prepare": "husky",
+    "test:staged": "lint-staged"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -56,6 +58,8 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-native": "^4.1.0",
+    "husky": "9.1.7",
+    "lint-staged": "16.1.2",
     "prettier": "^3.10.2",
     "typescript-eslint": "^8.74.0",
     "wrangler": "^4.170.0"

@@ -154,6 +154,7 @@ module.exports = [
     files: [
       'eslint.config.js',
       '.dependency-cruiser.cjs',
+      '.lintstagedrc.cjs',
       'prettier.config.cjs',
       'apps/mobile/metro.config.js',
       'scripts/**/*.mjs',
