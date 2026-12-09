@@ -309,30 +309,6 @@ function HeaderBrand() {
       ) : null}
 
       {/*
-              Welcome offers — where the ZAFFFIRST hero banner used to sit.
-
-              That banner was a single 190dp gold block that carried one offer
-              (ZAFFFIRST) with its own Apply button. It did the same job as this
-              carousel, less well: one offer instead of three, and a nested button
-              competing with the card itself. The carousel covers the same slot with
-              three offers and a single selection model, so the hero banner is gone
-              rather than duplicated.
-
-              Placement is deliberate: first decision a new customer makes on this
-              screen is "what do I get", so it comes before Ask Zaffy and before the
-              promo carousel — not after them.
-            */}
-      {showWelcomeOffers ? (
-        <View style={styles.welcomeOffersWrap}>
-          <WelcomeOffersSlider
-            selectedCode={selectedWelcomeCode}
-            onSelect={(_id, code) => handleWelcomeSelect(code)}
-            subtotalPaise={totals.subtotalPaise}
-          />
-        </View>
-      ) : null}
-
-      {/*
         ── Morning Essentials (06:00–11:00 IST only) ──────────────────────
         
         Above Buy Again and above the banner, because it is time-boxed: if a
@@ -374,6 +350,30 @@ function HeaderBrand() {
         title={t.homeBuyAgainTitle}
         addLabel={t.homeAddLabel}
       />
+
+      {/*
+              Welcome offers — where the ZAFFFIRST hero banner used to sit.
+
+              That banner was a single 190dp gold block that carried one offer
+              (ZAFFFIRST) with its own Apply button. It did the same job as this
+              carousel, less well: one offer instead of three, and a nested button
+              competing with the card itself. The carousel covers the same slot with
+              three offers and a single selection model, so the hero banner is gone
+              rather than duplicated.
+
+              Placement is deliberate: first decision a new customer makes on this
+              screen is "what do I get", so it comes before Ask Zaffy and before the
+              promo carousel — not after them.
+            */}
+      {showWelcomeOffers ? (
+        <View style={styles.welcomeOffersWrap}>
+          <WelcomeOffersSlider
+            selectedCode={selectedWelcomeCode}
+            onSelect={(_id, code) => handleWelcomeSelect(code)}
+            subtotalPaise={totals.subtotalPaise}
+          />
+        </View>
+      ) : null}
 
       {/* Shop By Category — Stitch 2x3 grid */}
       <View style={styles.sectionHeaderRow}>

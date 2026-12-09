@@ -12,6 +12,16 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const ROOT = new URL('..', import.meta.url).pathname;
+const HEADER = join(ROOT, 'src', 'features', 'home', 'components', 'HomeHeader.tsx');
+/** Source with block comments stripped — a comment must not satisfy an assertion. */
+const code = (p: string) =>
+  readFileSync(p, 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/.*$/gm, '');
 
 const {
   isMorningWindow,
@@ -171,4 +181,39 @@ test('a customer with fewer purchases than the cap sees all of them', () => {
 
 test('a customer with no history gets an empty rail, not a fake one', () => {
   assert.deepEqual(nextBuyAgainIds([], 0), []);
+});
+
+/*
+ * ── Where the rails sit on the screen ────────────────────────────────────────
+ *
+ * A source-order assertion, which this repo normally avoids in favour of
+ * behaviour. The exception is the one thing behaviour tests genuinely cannot see:
+ * both rails render unconditionally, so mounting the header at 10 AM and at 10 PM
+ * produces the same tree with the *same* components — just in the wrong place. The
+ * brief was explicit about the order (morning, then buy-again, then the banner),
+ * and the first implementation of it put both rails *below* the hero because the
+ * banner's slot had been renamed and the comment above it no longer said "hero".
+ * That is exactly the kind of slip that survives review, so it gets a test.
+ */
+test('on Home the rails sit above the hero slot, morning first', () => {
+  const header = code(HEADER);
+  const morning = header.indexOf('<MorningEssentialsRail');
+  const buyAgain = header.indexOf('<BuyAgainRail');
+  const heroSlot = header.indexOf('<WelcomeOffersSlider');
+
+  assert.ok(morning > -1 && buyAgain > -1 && heroSlot > -1, 'all three must render');
+  assert.ok(morning < buyAgain, 'morning rail comes before buy-again');
+  assert.ok(
+    buyAgain < heroSlot,
+    'both rails must sit ABOVE the hero/welcome-offer slot — the brief put them at the top of the screen',
+  );
+});
+
+test('the dead 7 AM row cannot come back', () => {
+  const header = code(HEADER);
+  assert.equal(
+    /homeBefore7Badge|homeEssentialsTitle/.test(header),
+    false,
+    'the dairy row with a hard-coded "BEFORE 7 AM" badge was replaced by the IST-gated rail',
+  );
 });

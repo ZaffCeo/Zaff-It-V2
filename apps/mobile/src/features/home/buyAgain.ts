@@ -104,15 +104,3 @@ export function nextBuyAgainIds(
 ): string[] {
   return rotate(rankedIds, refreshKey, limit);
 }
-
-/**
- * The customer's past orders, newest first, as ids only.
- *
- * Kept as a pure shape so the query in the screen stays one short block: fetch,
- * hand to `rankBuyAgain`, resolve against the live catalogue. Nowhere does this
- * module know about Supabase, which is what lets the ranking rules be tested
- * without a database.
- */
-export function productIdsFromOrders(orders: readonly PastOrder[]): string[] {
-  return rankBuyAgain(orders);
-}
