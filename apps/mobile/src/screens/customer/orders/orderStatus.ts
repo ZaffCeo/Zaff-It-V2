@@ -57,3 +57,53 @@ export function getStatusPillStyle(status: OrderStatus): {
       };
   }
 }
+
+/*
+ * ── The order's shape ───────────────────────────────────────────────────────
+ *
+ * These two types lived in `OrdersAndSupportScreen.tsx` and `OrderCard.tsx`
+ * imported them from there — which is a cycle, and dependency-cruiser says so:
+ *
+ *   OrderCard → OrdersAndSupportScreen → OrderCard
+ *
+ * It was invisible in TypeScript because the import was `import type`, which is
+ * erased at build time. It is still a real coupling: the card could not be
+ * tested, read, or reused without pulling in the screen.
+ *
+ * This module is the neutral place both sides already import from. `OrderStatus`
+ * comes from `@zaff-it/shared/types`, so nothing here depends on the app.
+ */
+export interface OrderItemSummary {
+  id: string;
+  /** real catalogue product id — order again needs it (nullable for legacy rows) */
+  product_id?: string | null;
+  /** MRP snapshot at order time — keeps reorder pricing honest */
+  mrp_paise?: number | null;
+  product_name_snapshot: string;
+  unit_label_snapshot: string;
+  qty: number;
+  unit_price_paise: number;
+  line_total_paise: number;
+}
+
+export interface OrderRecord {
+  id: string;
+  order_number: string;
+  store_id?: string | null;
+  store_name: string;
+  /** single-line seller address for the invoice slip (null-safe optional) */
+  store_address?: string | null;
+  /** razorpay payment ref captured via webhook (prepaid only; null-safe) */
+  payment_id?: string | null;
+  status: OrderStatus;
+  payment_method: 'razorpay' | 'cod';
+  subtotal_paise: number;
+  delivery_fee_paise: number;
+  handling_fee_paise: number;
+  discount_paise: number;
+  tax_paise: number;
+  total_paise: number;
+  created_at: string;
+  delivered_at: string | null;
+  items: OrderItemSummary[];
+}

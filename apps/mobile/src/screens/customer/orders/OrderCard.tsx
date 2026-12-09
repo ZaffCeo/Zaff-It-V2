@@ -22,8 +22,7 @@ import { Text } from '@/components/LocalizedText';
 import { formatPaise } from '@/store/useAppStore';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { styles } from './styles';
-import { getStatusPillStyle, RETURN_WINDOW_MS } from './orderStatus';
-import type { OrderRecord } from './OrdersAndSupportScreen';
+import { getStatusPillStyle, RETURN_WINDOW_MS, type OrderRecord } from './orderStatus';
 
 const surface = SURFACE_CREAM;
 

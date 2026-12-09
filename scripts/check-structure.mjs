@@ -145,7 +145,7 @@ const SCREEN_LINE_BUDGET = {
   // inside the reclaimed room. round 61: 790 -> 824, Prettier re-wrap.
   'screens/customer/discovery/UniversalSearchScreen.tsx': 824,
   // extracted in pass 2: three modals moved out of this screen (1379 -> 829)
-  'screens/customer/orders/OrdersAndSupportScreen.tsx': 760, // paging extracted to useOrderPaging/PagingFooter; card to OrderCard
+  'screens/customer/orders/OrdersAndSupportScreen.tsx': 660, // paging to useOrderPaging/PagingFooter, card to OrderCard, order types to orderStatus
 };
 const OVER_BUDGET_SLACK = 0; // any growth fails
 for (const [relPath, budget] of Object.entries(SCREEN_LINE_BUDGET)) {
