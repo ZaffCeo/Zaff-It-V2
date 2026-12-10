@@ -91,7 +91,7 @@ jobs:
       # --remote and refuses to deploy at all in a non-interactive shell unless
       # --yes is passed ("Nothing was changed", exit 1). `latest` means the
       # deploy can break on a day nobody touched the repo.
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
           version: 3.5.0
 
