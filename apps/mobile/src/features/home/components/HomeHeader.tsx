@@ -388,7 +388,14 @@ function HeaderBrand() {
           title={railState.phase === 'morning' ? t.homeMorningTitle : t.homeBreakfastTitle}
           body={t.homeBreakfastEmptyBody}
           cta={t.homeBreakfastEmptyCta}
-          onPressCta={() => navigation.navigate('RequestIt')}
+          /* Prefill the shelf name: a request form that opens blank makes the
+           * customer retype the thing the app already knows. */
+          onPressCta={() =>
+            navigation.navigate('RequestIt', {
+              initialRequest:
+                railState.phase === 'morning' ? t.homeMorningTitle : t.homeBreakfastTitle,
+            })
+          }
         />
       )}
 
