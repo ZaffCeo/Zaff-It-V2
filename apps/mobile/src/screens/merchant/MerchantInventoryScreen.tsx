@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,7 +15,20 @@ import {
 import { getTranslation } from '@/i18n';
 import { ScreenBackChip } from '@/components/Chrome';
 import { useMerchantInventory } from '@/features/merchant/hooks/useMerchantInventory';
+
 import { useAppStore } from '@/store/useAppStore';
+
+/*
+ * The photo flow is the only part of this screen that needs the image encoder,
+ * the file-system bridge and a hashing implementation — roughly 50 KB that a
+ * customer's cold start must never parse. Splitting it here is the difference
+ * between "a merchant feature" and "everyone pays for a merchant feature":
+ * `verify:export` budgets the entry chunk for exactly this reason.
+ */
+const InventoryPhotoSlot = lazy(async () => {
+  const mod = await import('@/features/zise/InventoryPhotoSlot');
+  return { default: mod.InventoryPhotoSlot };
+});
 
 export type InventoryLoadState = 'ready' | 'loading' | 'empty' | 'error';
 // Shared with the data layer (features -> screens would be a cycle).
@@ -55,6 +68,19 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
   const [barcodeInput, setBarcodeInput] = useState('');
   const [barcodeLoading, setBarcodeLoading] = useState(false);
   const [barcodeStatus, setBarcodeStatus] = useState<string | null>(null);
+  /**
+   * Photos uploaded during this session, keyed by product.
+   *
+   * Deliberately session-local: until the catalogue API can attach an asset to a
+   * store product, remembering the URL here is honest — the picture really is in
+   * storage and really is the one the merchant just chose. Persisting it to
+   * `store_products` needs a column that does not exist yet, and inventing one
+   * from the client would be the kind of fake integration this repo does not do.
+   */
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string | null>>({});
+  const handlePhotoUploaded = useCallback((productId: string, url: string | null) => {
+    setPhotoUrls((prev) => ({ ...prev, [productId]: url }));
+  }, []);
 
   const handleBarcodeLookup = useCallback(async () => {
     const code = barcodeInput.trim();
@@ -281,6 +307,14 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
             return (
               <View style={styles.productCard}>
                 <View style={styles.productTopRow}>
+                  <Suspense fallback={<View style={styles.photoSlotFallback} />}>
+                    <InventoryPhotoSlot
+                      productId={item.id}
+                      productName={item.name}
+                      existingUrl={photoUrls[item.id] ?? null}
+                      onUploaded={handlePhotoUploaded}
+                    />
+                  </Suspense>
                   <View style={styles.productInfoCol}>
                     <Text style={styles.skuText}>{item.sku}</Text>
                     <Text style={styles.productName}>{item.name}</Text>
@@ -447,6 +481,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: SURFACE_DARK.border,
     gap: SPACING.md,
+  },
+  photoSlotFallback: {
+    width: 56,
+    height: 56,
+    borderRadius: 12,
+    backgroundColor: SURFACE_DARK.surface2,
   },
   productTopRow: {
     flexDirection: 'row',
