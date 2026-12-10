@@ -240,6 +240,8 @@ export const hi: TranslationDictionary = {
   homeBreakfastTitle: 'नाश्ता और डेयरी',
   homeRailClosed: 'अभी बंद है',
   homeRailClosedNote: 'सुबह 6 बजे से फिर खुलेगा',
+  homeBreakfastEmptyBody: 'इस शेल्फ पर अभी कुछ नहीं है। जो चाहिए लिख दीजिए — हम लाने की कोशिश करेंगे।',
+  homeBreakfastEmptyCta: 'माँगें',
   homeStealDealsTitle: 'सस्ते सौदे — ₹99 से कम',
   homeFastMovingBadge: 'तेज़ बिकने वाला',
   homeStoresNearYou: 'आपके पास की दुकानें',

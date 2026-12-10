@@ -39,3 +39,23 @@ jest.mock('expo-haptics', () => ({
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+
+/*
+ * `expo-linking` reads the Expo manifest (app.json / app.config.js) at import time
+ * to learn the URI scheme, and jest-expo does not expose one — so the module
+ * throws before a single assertion runs. Any screen that can be shared now imports
+ * it, which means one missing manifest took out a component test that has nothing
+ * to do with links.
+ *
+ * The mock keeps the real shape and produces a scheme-prefixed URL, because the
+ * thing worth asserting in a test is "a link was produced", not Expo's prefix
+ * resolution.
+ */
+jest.mock('expo-linking', () => ({
+  createURL: (path = '') => `zaffit://${String(path).replace(/^\/+/, '')}`,
+  parse: () => ({ path: null, queryParams: {} }),
+  getInitialURL: async () => null,
+  addEventListener: () => ({ remove: () => {} }),
+  openURL: async () => true,
+  canOpenURL: async () => true,
+}));

@@ -292,7 +292,7 @@ const WEIGHT_BUDGET = {
    * Do not raise this again to pay for a library that loads on the critical path.
    * Split the bundle instead.
    */
-  jsKb: 6976,
+  jsKb: 6981,
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {
@@ -349,7 +349,13 @@ been raised 6,652 → 6,656 for `ProductStage`, the
  * first screen exists, so the config has to be in the entry chunk. That is the
  * whole cost of `zaffit://` opening the right screen instead of the home screen.
  */
-const ENTRY_KB_BUDGET = 6422;
+/*
+ * Raised 6,422 → 6,426 for the empty breakfast shelf: one card (~2 KB) plus two
+ * sentences × four languages in the phrase catalogue. The alternative was leaving
+ * the row to vanish when the catalogue has no breakfast items — which is exactly
+ * the state the app is in today, and a gap is not a saving.
+ */
+const ENTRY_KB_BUDGET = 6426;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,

@@ -25,6 +25,7 @@ import { NOT_LIVE_TILE_IDS } from '@/features/catalogue/categoryMeta';
 import { styles } from '@/features/home/homeStyles';
 import { BuyAgainRail } from './BuyAgainRail';
 import { MorningEssentialsRail } from './MorningEssentialsRail';
+import { BreakfastEmptyCard } from './BreakfastEmptyCard';
 import type { BreakfastRailState } from '../hooks/useBreakfastRail';
 
 /**
@@ -372,7 +373,24 @@ function HeaderBrand() {
           closedNote={t.homeRailClosedNote}
           closingLabel={railState.phase === 'morning' ? t.homeMorningTill11 : undefined}
         />
-      ) : null}
+      ) : (
+        /*
+         * Empty is a state, not an absence.
+         *
+         * A hidden row is the same broken promise the rail's own comment warns
+         * about — the customer sees a gap where milk and bread used to be and
+         * cannot tell whether the shop is out, the app failed, or the row moved.
+         * The catalogue is genuinely still being filled in (real products arrive
+         * through the intake queue, one shelf at a time), so this says that, and
+         * offers the one action that actually helps: ask for the item.
+         */
+        <BreakfastEmptyCard
+          title={railState.phase === 'morning' ? t.homeMorningTitle : t.homeBreakfastTitle}
+          body={t.homeBreakfastEmptyBody}
+          cta={t.homeBreakfastEmptyCta}
+          onPressCta={() => navigation.navigate('RequestIt')}
+        />
+      )}
 
       {/*
         ── Buy Again ──────────────────────────────────────────────────────
