@@ -36,7 +36,20 @@ export interface MerchantOrderRecord {
 export type StockFilter = 'all' | 'low_stock' | 'out_of_stock';
 
 export interface StoreProductItem {
+  /** The `inventory` row id — what stock movements address. */
   id: string;
+  /**
+   * The `store_products` row id — what a photo attaches to.
+   *
+   * Two ids for one row is not redundancy: moving stock writes to `inventory`,
+   * attaching a picture writes to `store_products`, and using one for the other
+   * is a silent no-op under RLS.
+   */
+  storeProductId?: string | null;
+  /** Registered asset id of the product photo, when one is attached. */
+  imageAssetId?: string | null;
+  /** Public CDN URL for that asset, resolved from the view's object key. */
+  imageUrl?: string | null;
   sku: string;
   name: string;
   unitLabel: string;

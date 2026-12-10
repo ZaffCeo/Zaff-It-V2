@@ -34,6 +34,7 @@ import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { useScreenLoad } from '@/shared/hooks/useScreenLoad';
 import type { StoreProductItem } from '@/features/merchant/types';
 import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
+import { mediaPublicUrl } from '@/features/zise/photoUrls';
 
 type InventoryRow = {
   id: string;
@@ -43,6 +44,7 @@ type InventoryRow = {
   store_product_id: string;
   store_products: {
     id: string;
+    primary_image_asset_id?: string | null;
     mrp_paise: number | null;
     selling_price_paise: number | null;
     is_available: boolean | null;
@@ -62,6 +64,8 @@ function mapRow(row: InventoryRow): StoreProductItem | null {
     // inventory row, and mixing the two was how the first version of this hook
     // would have written to the wrong table.
     id: row.id,
+    storeProductId: sp.id,
+    imageAssetId: sp.primary_image_asset_id ?? null,
     sku: sp.products?.sku ?? '—',
     name: sp.products?.name ?? 'Unnamed product',
     unitLabel: sp.products?.unit_label ?? '',
@@ -79,6 +83,16 @@ export type InventoryFeed = {
   actionError: string | null;
   reload: () => Promise<void>;
   adjustStock: (inventoryId: string, nextOnHand: number) => Promise<boolean>;
+  /**
+   * Persist an uploaded photo against a store product.
+   *
+   * Returns false (and leaves `actionError` set) when the database refused it —
+   * the RPC's own error codes are precise on purpose: `ASSET_NOT_READY`,
+   * `ASSET_NOT_STORE_OWNERS`, `NOT_STORE_OWNER`. The screen shows that message
+   * rather than a generic failure, because "the photo saved but is not on the
+   * card" is a support call nobody can answer.
+   */
+  attachPhoto: (storeProductId: string, assetId: string) => Promise<boolean>;
 };
 
 export function useMerchantInventory(): InventoryFeed {
@@ -102,6 +116,7 @@ export function useMerchantInventory(): InventoryFeed {
           store_product_id,
           store_products (
             id,
+            primary_image_asset_id,
             mrp_paise,
             selling_price_paise,
             is_available,
@@ -113,11 +128,58 @@ export function useMerchantInventory(): InventoryFeed {
         .limit(200)
         .throwOnError();
 
-      return ((data ?? []) as unknown as InventoryRow[])
+      const rows = ((data ?? []) as unknown as InventoryRow[])
         .map(mapRow)
         .filter((p): p is StoreProductItem => p !== null);
+
+      /*
+       * Photo pointers come from the view, not from a URL column: the view filters
+       * on `status = 'ready'`, so a purged photo simply has no row here and the
+       * card falls back to bundled pack art. One extra query for at most 200 ids,
+       * and only the ids that actually have a photo are asked for.
+       */
+      const withPhoto = rows.filter((r) => r.imageAssetId !== null && r.imageAssetId !== undefined);
+      if (withPhoto.length > 0) {
+        const { data: photos } = await supabase
+          .from('store_product_photos')
+          .select('store_product_id, asset_id, object_key')
+          .in(
+            'store_product_id',
+            withPhoto.map((r) => r.storeProductId as string),
+          );
+
+        const byStoreProduct = new Map<string, { assetId: string; objectKey: string }>();
+        for (const p of (photos ?? []) as {
+          store_product_id: string;
+          asset_id: string;
+          object_key: string;
+        }[]) {
+          byStoreProduct.set(p.store_product_id, { assetId: p.asset_id, objectKey: p.object_key });
+        }
+        for (const row of rows) {
+          const photo = row.storeProductId ? byStoreProduct.get(row.storeProductId) : undefined;
+          if (photo) row.imageUrl = mediaPublicUrl(photo.objectKey);
+        }
+      }
+
+      return rows;
     }, []),
   });
+
+  const attachPhoto = useCallback(
+    async (storeProductId: string, assetId: string): Promise<boolean> => {
+      const result = await feed.run(async () => {
+        const { error } = await supabase.rpc('attach_store_product_photo', {
+          p_store_product_id: storeProductId,
+          p_asset_id: assetId,
+        });
+        if (error) throw new Error(error.message);
+      });
+      if (result.ok) await feed.reload();
+      return result.ok;
+    },
+    [feed],
+  );
 
   const adjustStock = useCallback(
     async (inventoryId: string, nextOnHand: number): Promise<boolean> => {
@@ -189,5 +251,6 @@ export function useMerchantInventory(): InventoryFeed {
     actionError: feed.actionError,
     reload: feed.reload,
     adjustStock,
+    attachPhoto,
   };
 }
