@@ -1,190 +1,218 @@
-# ZPIMA — data source policy
+# ZPIMA — Data Source & Rights Policy
 
-**Status:** policy, not code. Every adapter must be able to point at the clause it
-implements. If an adapter cannot, the adapter is wrong.
+**Status:** binding for every phase. A phase that violates this document is not
+"in progress", it is wrong.
+**Related:** `docs/CATALOGUE_DATA_SOURCES.md` (the MVP cost survey, Hinglish),
+`docs/zpima/SECURITY_AUDIT.md` (Z-02, Z-06), `source_licenses` table.
 
-This is written for an Indian grocery/quick-commerce catalogue, which decides most
-of the answers below: the useful free data is Open Food Facts, the useful
-authoritative data is the manufacturer's own packaging, and the useful _legal_
-position is narrower than "it is on the internet".
+This document exists because "it was publicly accessible" is not a licence. The
+rule is simple and applies to every source below:
 
----
-
-## 1. The four questions every candidate source must answer
-
-Before an adapter is written, these must be answerable in writing:
-
-1. **May we fetch it?** Is the page permitted to automated clients — robots, terms,
-   an API, a bulk dump? If the only answer is "it loads in a browser", that is a no.
-2. **May we store the facts?** Names, brands, ingredients and nutrition are
-   database rights in some jurisdictions and contract terms in others.
-3. **May we store and re-serve the image?** This is a _separate_ right from the
-   facts and is the one that gets missed. An image being publicly readable is not
-   a licence to redisplay it commercially.
-4. **Whose price is it?** A retailer's price tells us that retailer's price. It is
-   never a Zaff-It seller's price.
-
-A source that passes 1–3 becomes an **enabled** source (`sources.is_enabled`).
-A source that passes 1–2 but not 3 may still supply **facts**, with images
-`rights_pending` — never published.
+> **Publicly readable ≠ reusable. A source may give us facts; it does not
+> automatically give us the right to republish its photographs.**
 
 ---
 
-## 2. Source-by-source position
+## 1. Four source classes
 
-### 2.1 Open Food Facts — enabled, facts + images
+| Class                   | Meaning                                                                                 | May we publish?                                          |
+| ----------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| **A — Authorized**      | Written permission, contract, or an explicit open licence that permits commercial reuse | Yes, with attribution as required                        |
+| **B — Open data**       | Open licence permitting commercial reuse (ODbL, CC BY, CC BY-SA, CC0)                   | Yes, with the licence's conditions met _per item_        |
+| **C — Seller-supplied** | The merchant's own photo and own data                                                   | Yes — the merchant owns it                               |
+| **D — Prohibited**      | Rights not established, or the source forbids it                                        | **No.** Facts may be read for verification; images never |
 
-- Data: **ODbL 1.0**. Images: **CC BY-SA 4.0** (as declared by OFF; each product
-  page carries its own attribution string).
-- We may store and re-serve with attribution. We must keep the attribution with
-  the image, and a derivative (resize, WebP) must not strip it.
-- We must not present OFF data as our own, and a modified database we distribute
-  would inherit ODbL — we do not distribute our database.
-- `catalog-ingest` already carries `OFF_LICENSE` and `OFF_ATTRIBUTION` constants
-  and writes them to `product_images.license` / `.attribution`. That is the
-  correct pattern and it must be preserved when images move to `media_assets`.
-- **Already known defect in the data:** pack sizes disagree with our stores (Amul
-  taaza 1 L agrees; butter reports "250"; atta "5 kg"; Parle-G is internally
-  inconsistent at 75 g vs 50 g). Consequence in §4.
-
-### 2.2 Open Beauty Facts — not enabled yet
-
-Same licence family as OFF, but Indian coverage is thin. **Measure before
-building**: if fewer than a few hundred relevant Indian SKUs exist, the adapter is
-cost without benefit. No code until that number exists.
-
-### 2.3 Manufacturer websites — manual/authorised only
-
-Official pack shots are the best images we can get and the ones with the clearest
-right to use for the product they depict — but "official site" is not a licence.
-Position: fetch only where the site permits automated access, store the source URL
-and the date, and use the image **for that product only**. No cross-brand reuse, no
-scraping of marketing imagery as decoration.
-
-### 2.4 Authorised distributor / retailer feeds — by contract only
-
-A feed we are given is the only retailer data we may treat as authoritative for
-pack size and identity. Absent a contract, a retailer page is discovery only: it
-may tell us a product exists and what it is called; it may not give us the price
-we charge, and its image may not be reused.
-
-### 2.5 Seller uploads — the golden source
-
-A seller's own photograph of their own shelf is the highest-trust image we can
-have for a local listing. It outranks OFF, manufacturer and everything else for
-that seller's listing (`product_images.kind = 'seller'`). It does not outrank the
-manufacturer for _global product identity_ — a blurry seller photo does not change
-what the product is.
-
-### 2.6 GS1 / GTIN — no free bulk lookup
-
-There is no free, authorised way to resolve arbitrary barcodes. Barcode identity
-is therefore built from: our own `barcodes` table, the barcode printed on the pack
-(as read from the label or supplied by the seller), and OFF's barcode field. Any
-document that implies a GTIN registry lookup exists is wrong.
-
-### 2.7 Explicitly prohibited
-
-- **Google Images, Amazon, Flipkart, Blinkit, Zepto, BigBasket image scraping.**
-  Not because crawling is hard, but because re-serving those images has no rights
-  basis whatsoever. This is a hard no in code review, not a preference.
-- **Bypassing anti-bot protection, paywalls, logins or rate limits.**
-- **AI-generated branded packaging.** Already prohibited in `catalog-ingest`; it is
-  a fraud risk, not a style choice.
+Everything in Class D that we nonetheless read is read **for verification only**:
+to confirm a pack size a seller typed, never to copy from.
 
 ---
 
-## 3. Rights states, and what each one permits
+## 2. Per-source rules
 
-| State            | May display in app          | May publish product | Notes                                                |
-| ---------------- | --------------------------- | ------------------- | ---------------------------------------------------- |
-| `licensed`       | yes                         | yes                 | licence + attribution recorded, attribution rendered |
-| `seller_owned`   | yes                         | yes                 | the seller uploaded it for their own listing         |
-| `rights_pending` | **no** (admin preview only) | **no**              | we have an image we may not serve                    |
-| `rejected`       | no                          | no                  | investigated and refused                             |
+### 2.1 Open Food Facts / Open Beauty Facts / Open Products Facts — Class B
 
-Two rules that make the table real rather than decorative:
+| Field       | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Data        | ODbL. Commercial use permitted. **Share-alike applies to a derived database**, not to individual facts shown in a UI. Attribution to Open Food Facts contributors is required.                                                                                                                                                                                                                                                                                                                    |
+| Images      | **Per image**, not per database. Most are CC BY-SA 4.0; some are CC0; some are "uploaded by a contributor" with unclear rights. Read the per-image licence field; if absent, treat as rights-unresolved.                                                                                                                                                                                                                                                                                          |
+| Attribution | Must be **visible to the customer** wherever the image or derived data appears. Today it is stored in `product_provenance` and rendered nowhere — a live gap (SECURITY_AUDIT Z-06). Worse, `catalog-enrich` writes an OFF image URL straight into `products.image_url` with **no provenance row at all** (`catalog-enrich/index.ts:31-35,48-65`), so for those products the licence is not even recorded. A rights gate must treat _missing_ provenance as `rights_pending`, never as permission. |
+| Rate        | Community-run infrastructure. 1 request/second per IP, identified User-Agent with contact, stop on 503 rather than retrying hard. The existing `catalog-enrich` 1.2 s sleep is the right pace; it needs to live in the limiter, not in one function.                                                                                                                                                                                                                                              |
+| Trust       | **Pack size is unreliable** — measured twice on this repo's own catalogue (Parle-G listed as 75 g and 50 g; butter as "250" with no unit). Pack size must be verified against the seller's physical pack before it can be published.                                                                                                                                                                                                                                                              |
+| Never       | Never use OFF to set a seller's price or stock.                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
-- **Publishing is gated on rights, not on confidence.** A 99 % identity match with
-  `rights_pending` images publishes with no image — or does not publish. It never
-  publishes the image.
-- **`rights_pending` is a state an admin can clear with a recorded reason**
-  (`media_legal_holds`-style audit), not a silent boolean.
+### 2.2 Wikimedia Commons — Class B
+
+Per-file licences (CC0 / CC BY / CC BY-SA / public domain). Each file carries its
+own licence and author, and **attribution is mandatory for everything except
+CC0**. The existing `wikimedia_image` job already stores `license` and
+`attribution` per file; what is missing is enforcement (Z-06) and a UI surface.
+
+**Attribution vs "no personal data" (§6).** Compatible once the scope is stated: a
+credited author's name is _required_ by the licence (`fetchCommonsImage` copies
+the file's `Artist` field), so it is published as credit, not collected as
+personal data about a user. §6's prohibition is about people _in_ the data —
+customers, sellers, patients — not about crediting a photographer. The boundary:
+an attribution string may contain a name and a licence; it may never contain
+contact details, and it is never joined to an account or used for profiling.
+
+### 2.3 Manufacturer websites — Class A only with permission, else D
+
+Terms of service usually prohibit automated extraction and always reserve
+copyright in packaging photography. Reading a product's specification page for
+verification is acceptable where robots.txt and ToS permit it; **copying a hero
+pack shot is not**, no matter how easy it is.
+
+Rule: no manufacturer images until there is a written permission or a licensed
+feed. Record the permission as a row in `sources` with `license_slug` pointing at
+an entry in `source_licenses` that says `commercial_use = true`.
+
+### 2.4 Distributor / wholesaler catalogues — Class A
+
+Contract-governed. The distributor's terms decide: some grant image use to
+resellers, some do not, and most restrict it to their own brand's products. The
+contract facts go into `source_licenses`; the importer reads them, not the
+person who wrote the adapter.
+
+### 2.5 Retailer / marketplace feeds (Amazon, Flipkart, quick-commerce peers) — Class D for images
+
+Their images are licensed to them, not to us; their ToS forbids automated
+collection in most cases; their prices are _their_ prices. We may use them to
+understand that a product exists and how it is described. We may not copy the
+photograph, and we may never mirror their price or availability as ours.
+
+Explicitly forbidden: image scraping from Google Images, Amazon, Flipkart, or any
+marketplace thumbnail — including "just to fill a gap".
+
+### 2.6 Seller uploads — Class C
+
+The seller's own photograph, uploaded through ZISE with the seller as owner. The
+app must ask, once, for a statement that the photo is theirs to use; the answer
+is stored with the asset. This is the only source class that can be published
+without a rights audit, and it is therefore the one to grow first.
+
+### 2.7 GS1 / GTIN — Class A (paid) or local validation (free)
+
+- **Free and mandatory regardless:** check-digit validation for every GTIN form
+  the system accepts — GTIN-8, UPC-A (GTIN-12), GTIN-13, GTIN-14 — plus the
+  prefix-to-country lookup. This is arithmetic, needs no vendor, and should gate
+  every barcode write. All four widths, because the existing lookup accepts 8–14
+  digits (`productLookup.ts:127-131`) and ingestion writes the value unpadded
+  (`catalog-ingest/index.ts:372-374`): a 13/14-only gate would reject valid
+  GTIN-8 and UPC-A values that work today.
+- **Paid:** GS1 India "Verified by GS1" / DataKart access. Not to be activated
+  without approval — the existing cost survey puts the brand subscription at
+  ₹40k+/year and retail access as paid. Until then, barcodes are `verified =
+false` unless a human or a licensed feed says otherwise.
+
+### 2.8 AGMARKNET / data.gov.in — Class A (government open data)
+
+Already wired (`agmarknet_price` job, `DATA_GOV_IN_API_KEY`). It lands in
+**`mandi_prices`** (`catalog-ingest/index.ts:598-614`), upserted on
+commodity/variety/grade/mandi/arrival_date with prices per quintal — _not_ in
+`product_prices`, and `agmarknet` is not a permitted `product_prices.price_type`
+(`013_catalog_platform_p1.sql:86-88`). Query `mandi_prices`. It is market
+reference data and can never populate `store_products.selling_price_paise`. Attribution: "Source: AGMARKNET, Dept. of
+Agriculture & Farmers Welfare, Govt of India" (already seeded in `sources`).
+
+### 2.9 UPCitemdb — Class B, tiny quota
+
+Free trial is 100 requests/day per IP with no API key, and attribution is
+required. It is a fallback for barcodes missing from OFF, never a bulk source; at
+100/day it is a human-paced helper, not a crawler.
 
 ---
 
-## 4. Facts we refuse to take from a third party
+## 3. Rights state machine for an image
 
-| Fact                                | Why                                                                                   | Where it comes from instead                                        |
-| ----------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Pack size                           | OFF is self-inconsistent (Parle-G 75 g vs 50 g); a wrong pack size is a wrong product | the pack itself, seller confirmation, or an authorised feed        |
-| Price / MRP                         | retailer price ≠ our price; MRP is printed on the pack                                | the pack, or the seller's listing                                  |
-| Stock / availability                | impossible to know from outside                                                       | `store_products` only                                              |
-| Nutrition / ingredients             | must be the printed label                                                             | the pack (OCR), or OFF _with its licence shown_                    |
-| Category                            | our category tree is ours                                                             | mapping table + admin review                                       |
-| Medicine identity, dosage, schedule | regulated                                                                             | authorised manufacturer/distributor data + pharmacist verification |
-| Ratings / "quality assured" badges  | we have no basis                                                                      | nothing. Not invented, ever                                        |
+Every image asset carries exactly one state, and only `cleared` may be published:
 
-The rule in one line: **a number that a customer will rely on must be traceable to
-a pack, a seller, or an authority — never to a scraper's guess.**
+| State                 | Meaning                                                                            | Publishable |
+| --------------------- | ---------------------------------------------------------------------------------- | ----------- |
+| `cleared`             | Licence recorded, commercial use permitted, attribution string present if required | ✅          |
+| `attribution_pending` | Licence permits use but we cannot yet display the required credit                  | ❌          |
+| `rights_pending`      | No licence established; item kept for internal verification only                   | ❌          |
+| `blocked`             | Licence forbids reuse, or a takedown was received                                  | ❌          |
+| `seller_owned`        | Uploaded by the merchant with a stored ownership statement                         | ✅          |
 
----
-
-## 5. Crawl etiquette, encoded as defaults
-
-1. **One request at a time per domain**, with a delay a human would notice
-   (≥ 1 s), and an honest `User-Agent` with a contact address
-   (`ZAFF-IT-CatalogBot/1.0 (zaff.founder@gmail.com)` already used by
-   `catalog-ingest`).
-2. **robots.txt is fetched and obeyed**, including `Crawl-delay`. A disallowed path
-   is not retried with a different casing.
-3. **No crawling of pages behind a login**, ever.
-4. **Back off on 429/5xx with exponential delay and a cap**, and record the source
-   as degraded rather than hammering it.
-5. **Cache what we fetched** so a re-run costs the source nothing.
-6. **Bulk over scraped where an API or dump exists.** OFF has dumps; a crawler is
-   the fallback, not the first move.
-7. **Respect `noarchive`/`noindex`-style signals** as a reason to keep only facts,
-   not content.
+Today this is a text `license` field on `product_images` and nothing reads it.
+Phase 3 turns it into a state with a CHECK, and the promotion gate refuses
+anything that is not `cleared` or `seller_owned`.
 
 ---
 
-## 6. Medicine: a separate lane
+## 4. Enforcement points (where the policy becomes code, not prose)
 
-- Identity, composition and dosage come from authorised manufacturer/distributor
-  data or the pack itself, never from general retail scraping.
-- A pharmacist verifies before a listing is publishable; OCR is a helper that can
-  raise "needs review", never a decision.
-- Prescriptions and any personal medical document live only in private storage
-  (Supabase private bucket) via ZISE, with retention and legal holds. They are
-  never public, never CDN-cached, and never sent to a third-party AI service
-  without an explicit decision recorded in `SECURITY.md`.
-- No generative edits to medicine packaging, at all.
-
----
-
-## 7. Attribution we owe and where it renders
-
-| Source                  | Attribution text                                     | Where it must appear             |
-| ----------------------- | ---------------------------------------------------- | -------------------------------- |
-| Open Food Facts (data)  | "Data © Open Food Facts contributors, ODbL 1.0"      | product detail, data-source line |
-| Open Food Facts (image) | "Image © Open Food Facts contributors, CC BY-SA 4.0" | product detail under the image   |
-| Manufacturer            | "Image: <brand> official"                            | product detail                   |
-| Seller                  | "Photo: <store name>"                                | product detail                   |
-
-Attribution is stored per image (`product_images.attribution` today,
-`media_assets` metadata after Phase 4) and rendered by the surface that shows the
-image. An image whose attribution cannot be resolved is `rights_pending`.
+1. **`source_licenses` → promotion gate.** A product cannot be promoted if any of
+   its published images resolves to a source whose licence row has
+   `commercial_use = false`.
+2. **Attribution presence test.** `attribution_required = true` and an empty
+   attribution string is a promotion failure, not a warning.
+3. **Per-source limiter** keyed on `sources.id`, persisted `last_run_at`.
+4. **Robots + ToS check before a domain is added** — a new source enters
+   `sources` with `is_enabled = false` until that review is recorded.
+5. **No price/stock copying** — enforced structurally: `store_products` has no
+   `source_system` column (verified).
+6. **Takedown path** — a rights complaint sets the asset `blocked`, which
+   immediately removes it from serving without touching the product row.
 
 ---
 
-## 8. Review checklist for a new adapter PR
+## 5. Medicine — stricter than everything above
 
-- [ ] Names the licence and links it.
-- [ ] States robots/terms position and shows the header/UA used.
-- [ ] Encodes per-domain rate limit and backoff.
-- [ ] Records `sources.slug` on every row it writes, and provenance.
-- [ ] Writes `rights_pending` unless the licence is unambiguous.
-- [ ] Never writes price/stock into `store_products`.
-- [ ] Has a fixture-based test that parsing works without the network.
-- [ ] Has a "source gone bad" test: 404, 429, HTML instead of JSON, empty result.
+- Identity and clinical facts come from authorized manufacturer/distributor data
+  only. No general retail scraping for medicine.
+- A pharmacist verifies product details before publication; the flag
+  `is_verified_pharmacist` (not a fifth role) gates it. _(Prescription tables and
+  this flag land in a later PR — they are not in 095/096.)_
+- No AI inference of dosage, no generated or reconstructed packaging, no
+  enhancement beyond lossless resize/crop. Original bytes are preserved.
+- Prescriptions and personal medical documents are private through ZISE, always,
+  and never receive a public URL.
+- Retention and legal holds are enforced by `media_legal_holds` (095), which
+  blocks automatic purging while a hold is active.
+
+---
+
+## 6. Personal data (DPDP Act, 2023)
+
+- Sources are product databases; we collect **no personal data** from them. If a
+  page contains a person's name or photo, it is not copied.
+- Seller ownership statements and KYC are personal data and live in private
+  buckets with an erasure path (095's `owner_erased_at` / `purge_requested_at`).
+- Access logs: 095 creates `media_access_logs`, but **nothing writes to it yet** —
+  no application path records a private read. So "who looked at this
+  prescription" has no answer today, and the table must not be mistaken for
+  evidence that it does. Writing the log belongs to the private read path (ZISE
+  P5); until then, any claim of audited access is false.
+  "who looked at this prescription" is a question that must have an answer.
+- Erasure of an account **records** the request: the profile-delete trigger sets
+  `owner_erased_at` and `purge_requested_at`, making those assets due for purging
+  immediately (legal holds permitting). It does not delete a byte, and neither
+  does `media_mark_purged`, which only moves the registry row to `purged`.
+  Removing the stored object needs a purge worker that calls the storage adapter
+  — that worker does not exist yet, so an erasure today is a correct, auditable
+  _intent_, not a completed deletion. Say so to anyone asking.
+  holds permitting) and keeps the audit tombstone without the identity.
+
+---
+
+## 7. What we never do
+
+- Never fabricate a product photograph, label, certification mark or pack size.
+- Never publish an image whose rights are unresolved.
+- Never treat a retailer's price or stock as ours.
+- Never bypass a paywall, a login, an anti-bot measure, or `robots.txt`.
+- Never scrape a source whose terms forbid it, "because it is only facts".
+- Never infer `is_veg` from an ingredient string (see SECURITY_AUDIT Z-03).
+- Never assume "free tier" means unlimited.
+
+---
+
+## 8. Open questions that need a decision
+
+| #   | Question                                                                                                | My recommendation                                                                                               |
+| --- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| 1   | Do we display OFF attribution in the app now, or keep OFF images out of the customer path until we can? | Keep them out. The bundled art is already a good fallback, and a licence breach is not worth 16 product photos. |
+| 2   | Manufacturer images: pursue written permission for the 16 seeded products, or rely on seller uploads?   | Seller uploads first — it is the only class that scales without a lawyer per brand.                             |
+| 3   | Is ODbL share-alike acceptable for our derived catalogue?                                               | Yes for facts in a UI with attribution; revisit if we ever redistribute a bulk export.                          |
+| 4   | GS1 India access at ₹40k+/year                                                                          | Not now. Local check-digit validation gives 80% of the value for ₹0.                                            |
