@@ -60,6 +60,25 @@ const SOURCES: Record<string, FreshImageSource> = {
   freshPotato: require('../../../assets/fresh/aalu-potato.webp'),
   freshCauliflower: require('../../../assets/fresh/gobhi-cauliflower.webp'),
   freshWatermelon: require('../../../assets/fresh/watermelon-tarbooz.webp'),
+  /*
+   * 099's vegetable shelf. These ten are generated studio plates, not founder
+   * photographs — loose produce has no brand to get right, so a clean top-lit
+   * cutout is honest in a way a fake packaged box never is. The remaining 099
+   * lines (pumpkin, greens, aromatics, the arid-zone specialities, and five
+   * fruits) deliberately have **no** entry here yet: `freshArtFor` returns null
+   * for a vocabulary label with no source and the card keeps its emoji, which is
+   * a real fallback rather than a blank tile.
+   */
+  freshCabbage: require('../../../assets/fresh/pattagobhi-cabbage.webp'),
+  freshOkra: require('../../../assets/fresh/bhindi-okra.webp'),
+  freshBrinjal: require('../../../assets/fresh/baingan-brinjal.webp'),
+  freshBottleGourd: require('../../../assets/fresh/lauki-bottlegourd.webp'),
+  freshBitterGourd: require('../../../assets/fresh/karela-bittergourd.webp'),
+  freshGreenChilli: require('../../../assets/fresh/mirch-greenchilli.webp'),
+  freshCapsicum: require('../../../assets/fresh/shimla-mirch-capsicum.webp'),
+  freshCarrot: require('../../../assets/fresh/gajar-carrot.webp'),
+  freshRadish: require('../../../assets/fresh/mooli-radish.webp'),
+  freshCucumber: require('../../../assets/fresh/kheera-cucumber.webp'),
 };
 
 /** The item a name refers to, plus its photo — `null` when there is no honest one. */

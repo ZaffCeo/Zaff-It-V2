@@ -16,6 +16,7 @@
  * exactly the kind of quiet narrowing this file exists to catch.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import type { CatalogueProduct } from '../../packages/shared/src/types';
 
@@ -247,5 +248,82 @@ test('See all cannot contradict the rail that opened it', () => {
   const allIds = new Set(allProduce(products).map((p) => p.product_id));
   for (const id of railIds) {
     assert.equal(allIds.has(id), true, `rail item ${id} is missing from See-all`);
+  }
+});
+
+
+test('a two-word item beats the single word hiding inside it', () => {
+  /*
+   * 099 added items whose Hindi name is a phrase over a word that already had its
+   * own picture. "Patta Gobhi" (cabbage) contains "gobhi" (cauliflower), "Shimla
+   * Mirch" (capsicum) contains "mirch" (chilli), and "Sweet Potato" contains
+   * "potato". Without the phrase pass every one of these shelves the wrong
+   * vegetable: technically still a vegetable photograph, visibly the wrong one.
+   */
+  const phrases: [string, string][] = [
+    ['Zaff Fresh Cabbage (Patta Gobhi)', 'freshCabbage'],
+    ['Patta Gobhi', 'freshCabbage'],
+    ['पत्ता गोभी', 'freshCabbage'],
+    ['Zaff Fresh Capsicum (Shimla Mirch)', 'freshCapsicum'],
+    ['Shimla Mirch', 'freshCapsicum'],
+    ['Zaff Fresh Green Chilli (Hari Mirch)', 'freshGreenChilli'],
+    ['Hari Mirch', 'freshGreenChilli'],
+    ['Zaff Fresh Sweet Potato (Shakarkandi)', 'freshSweetPotato'],
+    ['Sweet Potato', 'freshSweetPotato'],
+    ['Zaff Fresh Sweet Lime (Mosambi)', 'freshSweetLime'],
+    ['Zaff Fresh Custard Apple (Sitaphal)', 'freshCustardApple'],
+    ['Zaff Fresh Guar Phali (Cluster Beans)', 'freshGuarPhali'],
+    ['Zaff Fresh Bottle Gourd (Lauki)', 'freshBottleGourd'],
+    ['Zaff Fresh Bitter Gourd (Karela)', 'freshBitterGourd'],
+    ['Zaff Fresh Green Peas (Matar)', 'freshGreenPeas'],
+  ];
+  for (const [name, expected] of phrases) {
+    const match = freshMatch(name);
+    assert.ok(match, `${name} matched nothing`);
+    assert.equal(match!.labelKey, expected, name);
+  }
+});
+
+test('the packaged twin of a produce item keeps its emoji', () => {
+  /*
+   * The exact failure mode this guards: the moment "coconut" and "ginger" joined
+   * the vocabulary, Coconut Oil and Ginger Garlic Paste started showing a fresh
+   * coconut and a knob of ginger. They are shelf goods in a bottle and a jar.
+   */
+  for (const name of [
+    'Coconut Oil 500ml',
+    'Nariyal Tel 1L',
+    'Ginger Garlic Paste 200g',
+    'Coconut Water 1L',
+    'Ginger Tea',
+  ]) {
+    assert.equal(freshMatch(name), null, name);
+  }
+});
+
+test('every produce line migration 099 seeds is reachable by its own name and its Hindi name', () => {
+  /*
+   * Parity between the database and this vocabulary, which is the bug class that
+   * actually ships: a row lands in `products`, the shelf renders it, and nobody
+   * notices that the new item has no picture and no search synonym because the
+   * word list was never told about it.
+   *
+   * The SQL is the source of truth here — it is what production runs — so the
+   * test reads it rather than a copy of the item list.
+   */
+  const sql = readFileSync(
+    new URL('../../../infrastructure/database/099_fruits_veg_expansion.sql', import.meta.url),
+    'utf8',
+  );
+  const rowPattern = /\(\s*\d+,\s*'ZAF-[^']+',\s*'[^']+',\s*'([^']+)',\s*'[^']+',\s*'([^']+)'\)/g;
+  const rows = [...sql.matchAll(rowPattern)].map((m) => ({ name: m[1], hiName: m[2] }));
+  assert.equal(rows.length, 33, 'the migration should seed 33 produce lines');
+
+  for (const row of rows) {
+    assert.ok(freshMatch(row.name), `${row.name} has no produce match — its card falls back to emoji`);
+    assert.ok(
+      freshMatch(row.hiName),
+      `${row.hiName} (${row.name}) has no produce match — Hindi search finds nothing`,
+    );
   }
 });

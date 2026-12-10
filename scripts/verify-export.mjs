@@ -292,7 +292,7 @@ const WEIGHT_BUDGET = {
    * Do not raise this again to pay for a library that loads on the critical path.
    * Split the bundle instead.
    */
-  jsKb: 6981,
+  jsKb: 6989,
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {
@@ -355,7 +355,15 @@ been raised 6,652 → 6,656 for `ProductStage`, the
  * the row to vanish when the catalogue has no breakfast items — which is exactly
  * the state the app is in today, and a gap is not a saving.
  */
-const ENTRY_KB_BUDGET = 6426;
+/*
+ * Raised 6,426 → 6,434 for the produce shelf (migration 099): 29 new vocabulary
+ * entries — Hindi and English synonyms each — plus ten `require()` entries for the
+ * new vegetable art. The word lists are the cheap half of the feature (the rail can
+ * dedupe and split fruit from vegetable with no network call) and they have to be
+ * synchronous, because a rail that renders its vegetables one round trip late is a
+ * rail that flickers. ~8 KB.
+ */
+const ENTRY_KB_BUDGET = 6434;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,
