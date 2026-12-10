@@ -330,6 +330,60 @@ test('the offset is passed through to the backend, not ignored', async () => {
   assert.equal(asked?.p_limit, 30);
 });
 
+test('an in-stock listing beats a cheaper out-of-stock one', async () => {
+  /*
+   * Two shops list the same product: ₹50 with stock, ₹40 with none. The card must
+   * show the buyable one — `buildFreshRail` drops zero-stock rows, so choosing the
+   * cheaper would make the product vanish from Home entirely while the shop that
+   * can deliver it sits right there in the page.
+   */
+  const a = { ...STORE, id: 'store-a', name: 'Shop A' };
+  const b = { ...STORE, id: 'store-b', name: 'Shop B' };
+  const inStock = { ...ROW, product_id: 'mango', selling_price_paise: 5000, available_to_sell: 5 };
+  const soldOut = { ...ROW, product_id: 'mango', selling_price_paise: 4000, available_to_sell: 0 };
+
+  const merged = {
+    from: () => ({
+      select: () => ({ eq: () => ({ limit: async () => ({ data: [a, b], error: null }) }) }),
+    }),
+    rpc: async (_fn: string, params: Record<string, unknown>) => ({
+      data: params.p_store_id === a.id ? [inStock] : [soldOut],
+      error: null,
+    }),
+  } satisfies CatalogueClient;
+
+  const result = await loadCatalogue(merged);
+  assert.equal(result.kind, 'ready');
+  if (result.kind !== 'ready') return;
+  assert.equal(result.products[0].selling_price_paise, 5000, 'the buyable listing wins');
+});
+
+test('a failed store does not skip its rows on the next page', async () => {
+  /*
+   * A's RPC works, B's fails at offset 0. If the cursor advanced to 30, B would
+   * resume at 30 when it recovers and its first window would never be shown — a
+   * silent, permanent loss for that shop. So the cursor must stay put.
+   */
+  const a = { ...STORE, id: 'store-a' };
+  const b = { ...STORE, id: 'store-b' };
+  const failing = {
+    from: () => ({
+      select: () => ({
+        eq: () => ({ limit: async () => ({ data: [a, b], error: null }) }),
+      }),
+    }),
+    rpc: async (_fn: string, params: Record<string, unknown>) =>
+      params.p_store_id === a.id
+        ? { data: [ROW], error: null }
+        : { data: null, error: { message: 'timeout' } },
+  } satisfies CatalogueClient;
+
+  const result = await loadCatalogue(failing, { offset: 0 });
+  assert.equal(result.kind, 'ready');
+  if (result.kind !== 'ready') return;
+  assert.equal(result.nextOffset, 0, 'the window repeats until every store answers');
+});
+
 /*
  * ── The category that was invented, and the rail it emptied ──────────────────
  *

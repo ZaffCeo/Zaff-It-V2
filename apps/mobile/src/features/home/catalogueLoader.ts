@@ -188,17 +188,31 @@ export async function loadCatalogue(
    * analytics. The `store_name` on the surviving card is the shop they would
    * actually order from.
    */
-  const cheapest = new Map<string, CatalogueProduct>();
+  const best = new Map<string, CatalogueProduct>();
   for (const page of pages) {
     for (const product of page.rows) {
-      const existing = cheapest.get(product.product_id);
-      if (!existing || product.selling_price_paise < existing.selling_price_paise) {
-        cheapest.set(product.product_id, product);
-      }
+      const existing = best.get(product.product_id);
+      if (!existing || beats(product, existing)) best.set(product.product_id, product);
     }
   }
 
-  const products = [...cheapest.values()].sort(freshFirst);
+  /*
+   * ── Known limitation: cross-page price comparison ─────────────────────────
+   *
+   * Each store pages independently, ordered by stock/category/name rather than
+   * price, so the same product can be ₹50 in A's first window and ₹40 in B's
+   * second. This function only sees one window per store per call, so the card
+   * can hold A's price on page 1 and switch to B's when page 2 arrives.
+   *
+   * Fixing it *here* would mean remembering listings across calls, which makes a
+   * pure loader stateful — and a stale module-level cache leaks between tests and
+   * between towns. The honest fix is server-side: a `get_home_catalogue` RPC that
+   * unions every active store and picks `DISTINCT ON (product_id) … ORDER BY
+   * in_stock DESC, selling_price_paise` before pagination. Until that exists this
+   * comment is the record; the alternative is a cache whose freshness nobody can
+   * reason about.
+   */
+  const products = [...best.values()].sort(freshFirst);
   if (products.length === 0 && offset === 0) return { kind: 'empty', reason: 'no-items' };
 
   /*
@@ -213,8 +227,36 @@ export async function loadCatalogue(
     storeName:
       activeStores.length === 1 ? activeStores[0].name : `${activeStores.length} stores in Makrana`,
     hasMore: anyFullPage,
-    nextOffset: offset + limit,
+    /*
+     * ── A failed store must not skip its rows (CodeRabbit) ────────────────────
+     *
+     * The old `offset + limit` advanced *every* store, including one whose RPC
+     * just failed. If B recovers on the next request it would resume at offset
+     * 30 and its first 30 rows would never be shown — silent, permanent data loss
+     * for that shop.
+     *
+     * The cursor therefore only advances when **every** store answered. When one
+     * did not, the next request repeats this window; the merge dedupes what is
+     * already on screen (`useCataloguePaging` filters by loaded ids), so a repeat
+     * costs a request, not a duplicate card.
+     */
+    nextOffset: failures === 0 ? offset + limit : offset,
   };
+}
+
+/**
+ * Which of two listings of the same product represents it on a card.
+ *
+ * In stock beats cheaper, always. A shop listing mangoes at ₹40 with zero stock
+ * is not a better offer than one at ₹50 that can deliver — it is an out-of-stock
+ * card in the first rail on Home, which `buildFreshRail` drops anyway, so the
+ * cheaper rule alone would hide the *buyable* mango behind a sold-out one.
+ */
+function beats(candidate: CatalogueProduct, incumbent: CatalogueProduct): boolean {
+  const candidateHas = candidate.available_to_sell > 0;
+  const incumbentHas = incumbent.available_to_sell > 0;
+  if (candidateHas !== incumbentHas) return candidateHas;
+  return candidate.selling_price_paise < incumbent.selling_price_paise;
 }
 
 /**
