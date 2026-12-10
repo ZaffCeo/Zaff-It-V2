@@ -10,8 +10,6 @@ import React from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-import { formatINR } from '@zaff-it/shared/money';
-
 import { EXPLORE_IS_SEED_DATA, zones, type ExploreCopy } from './exploreSeed.ts';
 import { openLabel } from './exploreLogic.ts';
 import type { ExploreZone } from './exploreTypes.ts';
@@ -157,24 +155,6 @@ export const BrandMark: React.FC<{ size?: number }> = ({ size = 28 }) => (
     style={{ width: size, height: size, resizeMode: 'contain' }}
     accessibilityIgnoresInvertColors
   />
-);
-
-/**
- * A price with the unit that makes it true.
- *
- * "₹99" alone on a karigar card is ambiguous — visit or repair? `prefix` carries the
- * word ("Visit"), so the number can never be read as a total.
- */
-export const PriceLine: React.FC<{ prefix?: string; amountInr: number; suffix?: string }> = ({
-  prefix,
-  amountInr,
-  suffix,
-}) => (
-  <Text style={styles.metaText}>
-    {prefix ? `${prefix} ` : ''}
-    <Text style={styles.price}>{formatINR(amountInr * 100, { trimZeros: true })}</Text>
-    {suffix ? ` ${suffix}` : ''}
-  </Text>
 );
 
 /** The header every sub-screen uses: gold bar, back button, title, zone pill. */
