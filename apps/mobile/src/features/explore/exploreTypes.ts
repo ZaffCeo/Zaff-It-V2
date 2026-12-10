@@ -72,6 +72,15 @@ export interface VehicleOption {
   subtitle: string;
   /** Displayed estimate in whole rupees, before the server re-quotes. */
   fromInr: number;
+  /**
+   * Kilometres already covered by `fromInr`.
+   *
+   * The v3 rate card is quoted as "₹25 (2 km)" — the base fare *includes* the first
+   * two kilometres, and only the distance beyond that is charged per km. Without this
+   * field a 2 km bike trip would bill the base and the distance, which is the same
+   * double-charge every fare dispute in a small town starts from.
+   */
+  baseKmIncluded: number;
   capacityLabel: string;
   etaLabel: string;
   /**

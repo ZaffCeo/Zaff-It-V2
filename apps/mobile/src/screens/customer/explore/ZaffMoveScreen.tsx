@@ -62,6 +62,7 @@ export const ZaffMoveScreen: React.FC = () => {
    * Distance is recomputed from the two zones rather than stored, so swapping
    * pickup and drop cannot leave a stale number in the header.
    */
+  const [swapNote, setSwapNote] = useState<string | null>(null);
   const distanceKm = useMemo(() => zoneDistanceKm(pickup, drop), [pickup, drop]);
   const options = useMemo(() => vehiclesForPickup(pickup, t), [pickup, t]);
   const quote = useMemo(
@@ -76,13 +77,29 @@ export const ZaffMoveScreen: React.FC = () => {
    * come — and the fallback is visible, because the selection moves.
    */
   const selectPickup = (zone: PlaceZone) => {
+    setSwapNote(null);
     setPickup(zone);
     if (!vehiclesForPickup(zone, t).some((v) => v.id === vehicle)) setVehicle('auto_sawari');
   };
 
+  /**
+   * Swapping endpoints is a pickup change too.
+   *
+   * Selecting Marble Mandi → hydra → swap used to leave the crane selected while
+   * pickup became a zone that has no crane, so the quote promised a vehicle the new
+   * pickup could not dispatch. The eligibility rule is the same one the picker uses;
+   * swap just has to apply it.
+   */
   const swap = () => {
-    setPickup(drop);
+    const nextPickup = drop;
+    setPickup(nextPickup);
     setDrop(pickup);
+    if (!vehiclesForPickup(nextPickup, t).some((v) => v.id === vehicle)) {
+      setVehicle('auto_sawari');
+      setSwapNote(t.explore2MoveSwapNote);
+    } else {
+      setSwapNote(null);
+    }
   };
 
   /*
@@ -193,7 +210,7 @@ export const ZaffMoveScreen: React.FC = () => {
             </View>
           </View>
 
-          <SampleDataNote what="Zaff Move ke fares aur vehicle listings" />
+          <SampleDataNote t={t} what={t.explore2SampleWhatMove} />
         </View>
 
         {/* ── Vehicles ─────────────────────────────────────────────────────── */}
@@ -209,7 +226,10 @@ export const ZaffMoveScreen: React.FC = () => {
               return (
                 <Pressable
                   key={v.id}
-                  onPress={() => setVehicle(v.id)}
+                  onPress={() => {
+                    setVehicle(v.id);
+                    setSwapNote(null);
+                  }}
                   accessibilityRole="button"
                   accessibilityState={{ selected: on }}
                   accessibilityLabel={`${v.title}, ${formatINR(v.fromInr * 100, { trimZeros: true })} ${t.explore2FromSuffix}`}
@@ -323,6 +343,16 @@ export const ZaffMoveScreen: React.FC = () => {
               </View>
             ) : null}
           </View>
+
+          {swapNote ? (
+            <Text
+              style={{ ...TYPOGRAPHY.bodySm, color: SURFACE_DARK.textSecondary }}
+
+              accessibilityRole="alert"
+            >
+              {swapNote}
+            </Text>
+          ) : null}
 
           <Pressable
             onPress={onConfirm}

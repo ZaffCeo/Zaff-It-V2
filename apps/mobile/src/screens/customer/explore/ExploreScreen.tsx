@@ -31,6 +31,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 
 import type { CustomerStackParamList } from '@/navigation/types';
 import { SectionReveal } from '@/shared/ui';
@@ -75,6 +76,7 @@ const ECOSYSTEM_GLYPH: Record<EcosystemCard['glyph'], keyof typeof Ionicons.glyp
 export const ExploreScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
   const t = getTranslation(useAppStore((s) => s.language));
+  const bottomBarHeight = useBottomBarHeight();
   const [zone, setZone] = useState<ExploreZone>('all');
   const [query, setQuery] = useState('');
 
@@ -122,8 +124,14 @@ export const ExploreScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
+      {/*
+        The floating dock overlaps whatever scrolls under it. The shared `scroll`
+        style stays dock-agnostic because pushed screens have no dock; this tab
+        root adds the measured height, so the last card can clear the bar instead
+        of ending underneath it.
+      */}
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, { paddingBottom: SPACING.xxxl + bottomBarHeight }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -131,7 +139,25 @@ export const ExploreScreen: React.FC = () => {
         <View style={[styles.goldHead, { paddingBottom: SPACING.xl, gap: SPACING.sm }]}>
           <View style={styles.headRow}>
             <View style={styles.headLeft}>
-              <BrandMark size={30} />
+              {/*
+                Explore is a tab root, so the stack usually has nothing to pop —
+                `canGoBack()` is false on a cold start. A back control that does
+                nothing is worse than none, so it falls back to Home, which is
+                where a customer would go to leave Explore anyway.
+              */}
+              <Pressable
+                onPress={() => {
+                  if (navigation.canGoBack()) navigation.goBack();
+                  else navigation.navigate('HomeTab' as never);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={t.a11yBack}
+                hitSlop={8}
+                style={styles.headIconBtn}
+              >
+                <Ionicons name="arrow-back" size={19} color={ON_GOLD} />
+              </Pressable>
+              <BrandMark size={26} />
               <View style={styles.zonePill}>
                 <Ionicons name="location" size={12} color={ON_GOLD} />
                 <Text style={styles.zonePillText} numberOfLines={1}>
@@ -141,10 +167,23 @@ export const ExploreScreen: React.FC = () => {
               </View>
             </View>
             <View style={{ flexDirection: 'row', gap: SPACING.sm }}>
-              <View style={styles.zonePill}>
-                <Ionicons name="wallet" size={12} color={ON_GOLD} />
-                <Text style={styles.zonePillText}>1,240</Text>
-              </View>
+              {/*
+                This used to read `1,240` for every customer, guests included —
+                a made-up wallet balance on the first screen they see. Explore
+                has no wallet state of its own, and a fake number here is worse
+                than no number: a customer could plan a purchase around it. The
+                pill is now a plain entry point; Wallet tells the true state
+                (guest = zero, signed-in = loading, never a guess).
+              */}
+              <Pressable
+                onPress={() => navigation.navigate('Wallet' as never)}
+                accessibilityRole="button"
+                accessibilityLabel={t.a11yOpenWalletChip}
+                style={styles.zonePill}
+              >
+                <Ionicons name="wallet-outline" size={13} color={ON_GOLD} />
+                <Text style={styles.zonePillText}>{t.explore2Wallet}</Text>
+              </Pressable>
               <Pressable
                 onPress={() => navigation.navigate('AccountTab' as never)}
                 accessibilityRole="button"
@@ -210,12 +249,14 @@ export const ExploreScreen: React.FC = () => {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
             >
               <Ionicons name="camera-outline" size={17} color={surface.textSecondary} />
-              <Text style={{ ...TYPOGRAPHY.labelMd, color: surface.textSecondary }}>Parchi</Text>
+              <Text style={{ ...TYPOGRAPHY.labelMd, color: surface.textSecondary }}>
+                {t.explore2ParchiScan}
+              </Text>
             </Pressable>
           </View>
         </View>
 
-        <SampleDataNote what={t.explore2SampleWhatExplore} />
+        <SampleDataNote t={t} what={t.explore2SampleWhatExplore} />
 
         {/* ── Ecosystem: three doors, all open ─────────────────────────────── */}
         <SectionReveal index={0} style={styles.section}>
@@ -416,7 +457,19 @@ export const ExploreScreen: React.FC = () => {
                 <Text style={styles.rowSub} numberOfLines={1}>
                   {p.licenseLabel} · {p.zoneLabel} · {p.deliveryEtaLabel}
                 </Text>
-                <TrustBadges verified={p.verified} insured={false} verifiedLabel="Licensed" />
+                {/*
+                  A shut shop on the hub has to say so. The old card showed the
+                  licence and the delivery window for a store whose door was closed —
+                  the customer found out only after tapping through. The reopening
+                  time is on the row, not buried in the sub-screen.
+                */}
+                <OpenStateLine openState={p.openState} />
+                <TrustBadges
+                  verified={p.verified}
+                  insured={false}
+                  verifiedLabel={t.explore2Licensed}
+                  t={t}
+                />
               </View>
               <Ionicons name="chevron-forward" size={17} color={surface.textMuted} />
             </Pressable>

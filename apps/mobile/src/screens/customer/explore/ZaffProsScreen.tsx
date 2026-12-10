@@ -95,7 +95,7 @@ export const ZaffProsScreen: React.FC = () => {
         keyboardShouldPersistTaps="handled"
       >
         <View style={{ paddingHorizontal: SPACING.screenPadding }}>
-          <View style={[styles.searchWrap, { backgroundColor: surface.surface1, minHeight: 44 }]}>
+          <View style={[styles.searchWrap, { backgroundColor: surface.surface1 }]}>
             <Ionicons name="search" size={16} color={surface.textMuted} />
             <TextInput
               value={query}
@@ -116,19 +116,25 @@ export const ZaffProsScreen: React.FC = () => {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ gap: SPACING.sm, paddingHorizontal: SPACING.screenPadding }}
         >
-          <TradeChip label={t.explore2ProsAll} on={kind === 'all'} onPress={() => setKind('all')} />
+          <TradeChip
+            label={t.explore2ProsAll}
+            on={kind === 'all'}
+            onPress={() => setKind('all')}
+            a11yLabel={t.explore2ProsTradeA11y.replace('{trade}', t.explore2ProsAll)}
+          />
           {trades.map((c) => (
             <TradeChip
               key={c.id}
               label={c.title}
               on={kind === c.id}
               onPress={() => setKind(c.id)}
+              a11yLabel={t.explore2ProsTradeA11y.replace('{trade}', c.title)}
             />
           ))}
         </ScrollView>
 
         <View style={{ paddingHorizontal: SPACING.screenPadding }}>
-          <SampleDataNote what={t.explore2SampleWhatKarigars} />
+          <SampleDataNote t={t} what={t.explore2SampleWhatKarigars} />
         </View>
 
         {/* ── The list ─────────────────────────────────────────────────────── */}
@@ -200,7 +206,7 @@ export const ZaffProsScreen: React.FC = () => {
                 </View>
 
                 <OpenStateLine openState={k.openState} />
-                <TrustBadges verified={k.verified} insured={k.insured} />
+                <TrustBadges verified={k.verified} insured={k.insured} t={t} />
 
                 <View
                   style={{
@@ -224,7 +230,7 @@ export const ZaffProsScreen: React.FC = () => {
                       )
                     }
                     accessibilityRole="button"
-                    accessibilityLabel={`Schedule ${k.name}`}
+                    accessibilityLabel={t.explore2ProsScheduleA11y.replace('{name}', k.name)}
                     style={({ pressed }) => [
                       styles.ctaDark,
                       { minHeight: 44, flex: 1, maxWidth: 180 },
@@ -248,16 +254,18 @@ export const ZaffProsScreen: React.FC = () => {
   );
 };
 
-const TradeChip: React.FC<{ label: string; on: boolean; onPress: () => void }> = ({
-  label,
-  on,
-  onPress,
-}) => (
+const TradeChip: React.FC<{
+  label: string;
+  on: boolean;
+  onPress: () => void;
+  /** Screen-reader label, translated by the caller that has the dictionary. */
+  a11yLabel: string;
+}> = ({ label, on, onPress, a11yLabel }) => (
   <Pressable
     onPress={onPress}
     accessibilityRole="button"
     accessibilityState={{ selected: on }}
-    accessibilityLabel={`${label} trade filter`}
+    accessibilityLabel={a11yLabel}
     style={[styles.chip, { minHeight: 36 }, on && styles.chipOn]}
   >
     <Text style={[styles.chipText, { fontSize: 13 }, on && styles.chipTextOn]} numberOfLines={1}>

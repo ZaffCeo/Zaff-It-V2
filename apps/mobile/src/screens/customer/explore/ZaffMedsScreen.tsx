@@ -32,7 +32,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as ImagePicker from 'expo-image-picker';
 
 import type { CustomerStackParamList } from '@/navigation/types';
-import { BRAND_COLORS, RADII, SPACING, SURFACE_DARK, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  BRAND_COLORS,
+  RADII,
+  SPACING,
+  STATUS_COLORS,
+  SURFACE_DARK,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 
 import {
   ExploreHeader,
@@ -57,6 +64,10 @@ export const ZaffMedsScreen: React.FC = () => {
   const [zone, setZone] = useState<ExploreZone>('all');
   const [rxUri, setRxUri] = useState<string | null>(null);
   const [rxName, setRxName] = useState<string | null>(null);
+  // The picked image itself, so the request carries the prescription and not just
+  // its filename. Cleared whenever the photo is replaced or removed.
+  const [rxBase64, setRxBase64] = useState<string | null>(null);
+  const [pickError, setPickError] = useState<string | null>(null);
 
   const stores = useMemo(
     () => sortByAvailability(seedPharmacies.filter((p) => inZone(p, zone))),
@@ -65,31 +76,54 @@ export const ZaffMedsScreen: React.FC = () => {
 
   const pick = async (from: 'camera' | 'library') => {
     /*
-     * Permission is requested by the picker itself; a denial comes back as
-     * `granted: false` rather than throwing, so the screen simply stays as it was.
-     * That is the honest outcome — no dialog saying "allow camera" when the customer
-     * may have decided against it.
+     * `launchCameraAsync` does NOT prompt on a fresh iOS install: expo-image-picker
+     * checks the existing grant and rejects. So the screen asks first, and treats a
+     * refusal as a state it can show rather than a crash it cannot.
      */
-    const result =
-      from === 'camera'
-        ? await ImagePicker.launchCameraAsync({ quality: 0.6 })
-        : await ImagePicker.launchImageLibraryAsync({ quality: 0.6, mediaTypes: ['images'] });
-    if (result.canceled) return;
-    const asset = result.assets[0];
-    if (!asset) return;
-    setRxUri(asset.uri);
-    setRxName(asset.fileName ?? 'parchi.jpg');
+    setPickError(null);
+    try {
+      if (from === 'camera') {
+        const perm = await ImagePicker.requestCameraPermissionsAsync();
+        if (!perm.granted) {
+          setPickError(t.explore2MedsCameraDenied);
+          return;
+        }
+      }
+      const result =
+        from === 'camera'
+          ? await ImagePicker.launchCameraAsync({ quality: 0.6, base64: true, exif: false })
+          : await ImagePicker.launchImageLibraryAsync({
+              quality: 0.6,
+              base64: true,
+              exif: false,
+              mediaTypes: ['images'],
+            });
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      if (!asset) return;
+      setRxUri(asset.uri);
+      /*
+       * The base64 is what makes the attachment real. `RequestIt` stores a ticket;
+       * a local `file://` URI means nothing to the operator on the other side, so the
+       * image travels with the request as text the queue can actually open.
+       */
+      setRxBase64(asset.base64 ?? null);
+      setRxName(asset.fileName ?? 'parchi.jpg');
+    } catch {
+      setPickError(t.explore2MedsCameraFailed);
+    }
   };
 
   const sendRx = () => {
     /*
      * While the pharmacy flow is seed data, the prescription goes to the real
-     * Request-It queue — a person sees it. The file name is included so the operator
-     * knows which upload to ask for; the image itself stays on the device and is
-     * shared by the customer in that thread.
+     * Request-It queue — a person sees it. The photo travels **with** the request:
+     * sending only a filename made the operator ask the customer to describe their
+     * own prescription, which is a support ticket pretending to be a service.
      */
     navigation.navigate('RequestIt', {
-      initialRequest: `Zaff Meds prescription${rxName ? ` (${rxName})` : ''} — pharmacist please check`,
+      initialRequest: t.explore2MedsRxRequest.replace('{file}', rxName ?? 'parchi.jpg'),
+      ...(rxBase64 ? { attachmentBase64: rxBase64, attachmentName: rxName ?? 'parchi.jpg' } : {}),
     });
   };
 
@@ -170,6 +204,7 @@ export const ZaffMedsScreen: React.FC = () => {
                   onPress={() => {
                     setRxUri(null);
                     setRxName(null);
+                    setRxBase64(null);
                   }}
                   accessibilityRole="button"
                   accessibilityLabel={t.a11yRemoveRxPhoto}
@@ -180,11 +215,20 @@ export const ZaffMedsScreen: React.FC = () => {
               </View>
             ) : null}
 
+            {pickError ? (
+              <Text
+                style={{ ...TYPOGRAPHY.bodySm, color: STATUS_COLORS.errorBright }}
+                accessibilityRole="alert"
+              >
+                {pickError}
+              </Text>
+            ) : null}
+
             <View style={{ flexDirection: 'row', gap: SPACING.sm }}>
               <Pressable
                 onPress={() => (rxUri ? sendRx() : pick('camera'))}
                 accessibilityRole="button"
-                accessibilityLabel={rxUri ? 'Send prescription' : 'Photograph the prescription'}
+                accessibilityLabel={rxUri ? t.explore2MedsSend : t.explore2MedsCamera}
                 style={({ pressed }) => [
                   styles.cta,
                   { flex: 1, minHeight: 48 },
@@ -193,7 +237,11 @@ export const ZaffMedsScreen: React.FC = () => {
               >
                 <Ionicons name="camera" size={17} color={ON_GOLD} />
                 <Text style={styles.ctaText}>
-                  {rxUri ? t.explore2MedsSend : t.explore2MedsCamera}
+                  {rxUri
+                    ? rxBase64
+                      ? t.explore2MedsSend
+                      : t.explore2MedsSending
+                    : t.explore2MedsCamera}
                 </Text>
               </Pressable>
               <Pressable
@@ -217,7 +265,7 @@ export const ZaffMedsScreen: React.FC = () => {
             </View>
           </View>
 
-          <SampleDataNote what={t.explore2SampleWhatPharmacies} />
+          <SampleDataNote t={t} what={t.explore2SampleWhatPharmacies} />
         </View>
 
         <ZoneStrip selected={zone} onSelect={setZone} t={t} />
@@ -247,6 +295,7 @@ export const ZaffMedsScreen: React.FC = () => {
                   <TrustBadges
                     verified={p.verified}
                     insured={false}
+                    t={t}
                     verifiedLabel={p.licenseLabel}
                   />
                   {p.supportsRxUpload ? (

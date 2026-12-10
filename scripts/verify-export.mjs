@@ -242,9 +242,19 @@ const WEIGHT_BUDGET = {
    *            basis line moved into the dictionary so its money goes through
    *            `formatINR`), and the quote now carries integer paise.
    *
+   *   - +2 KB  attachments that actually arrive: `RequestIt` gains a base64 → bytes
+   *            decoder and the presigned R2 PUT, and Zaff Meds asks the camera for
+   *            permission before launching it. No dependency; the upload reuses the
+   *            existing `r2-presign-upload` function with a new `customer_request_photo`
+   *            purpose. Growth is in the lazy `RequestIt` chunk, not the entry.
+   *
+   * The entry chunk — the number a cold start parses — is unchanged by that: the
+   * Explore subtrees stay behind `React.lazy`, and the 11 dictionary keys this pass
+   * stopped needing were deleted rather than left to pay rent.
+   *
    * Do not raise this again to pay for a library. Split the bundle instead.
    */
-  jsKb: 7189,
+  jsKb: 7191,
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {

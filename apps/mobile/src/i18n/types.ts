@@ -946,11 +946,21 @@ export interface TranslationDictionary {
   explore2MoveBasisFull: string;
   /** The crane's one-line refusal to price the job. */
   explore2MoveRfqBasis: string;
+  explore2MoveSwapNote: string;
+  a11yOpenWalletChip: string;
+  explore2Wallet: string;
+  explore2VerifiedPartner: string;
+  explore2Insured: string;
+  explore2Listings: string;
+  explore2ZoneA11y: string;
+  explore2ParchiScan: string;
   /** "se" / "से" — the word after a starting price. */
   explore2FromSuffix: string;
 
   // Zaff Pros
   explore2ProsTitle: string;
+  explore2ProsScheduleA11y: string;
+  explore2ProsTradeA11y: string;
   explore2ProsSub: string;
   explore2ProsInsured: string;
   explore2ProsSearch: string;
@@ -962,6 +972,10 @@ export interface TranslationDictionary {
   // Zaff Meds
   explore2MedsTitle: string;
   explore2MedsSub: string;
+  explore2MedsCameraDenied: string;
+  explore2MedsCameraFailed: string;
+  explore2MedsRxRequest: string;
+  explore2MedsSending: string;
   explore2MedsRxTitle: string;
   explore2MedsRxSub: string;
   explore2MedsStep1: string;
@@ -1021,6 +1035,8 @@ export interface TranslationDictionary {
   explore2KarCarpenterHandles: string;
   explore2EtaSameDay: string;
   explore2Eta20to30: string;
+  explore2Eta25to30: string;
+  explore2SampleWhatMove: string;
   explore2EtaToday: string;
   explore2EtaTomorrow: string;
   explore2OpenToday: string;

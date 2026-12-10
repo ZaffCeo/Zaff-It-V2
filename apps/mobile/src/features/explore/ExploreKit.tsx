@@ -27,20 +27,21 @@ export const TrustBadges: React.FC<{
   insured: boolean;
   verifiedLabel?: string;
   insuredLabel?: string;
-}> = ({ verified, insured, verifiedLabel = 'Verified partner', insuredLabel = '100% insured' }) => {
+  t: ExploreCopy;
+}> = ({ verified, insured, verifiedLabel, insuredLabel, t }) => {
   if (!verified && !insured) return null;
   return (
     <View style={styles.badgeRow}>
       {verified ? (
         <View style={styles.badge}>
           <Ionicons name="shield-checkmark" size={11} color={surface.greenChipText} />
-          <Text style={styles.badgeText}>{verifiedLabel}</Text>
+          <Text style={styles.badgeText}>{verifiedLabel ?? t.explore2VerifiedPartner}</Text>
         </View>
       ) : null}
       {insured ? (
         <View style={styles.badge}>
           <Ionicons name="umbrella" size={11} color={surface.greenChipText} />
-          <Text style={styles.badgeText}>{insuredLabel}</Text>
+          <Text style={styles.badgeText}>{insuredLabel ?? t.explore2Insured}</Text>
         </View>
       ) : null}
     </View>
@@ -105,7 +106,7 @@ export const ZoneStrip: React.FC<{
           onPress={() => onSelect(zone.id)}
           accessibilityRole="button"
           accessibilityState={{ selected: on }}
-          accessibilityLabel={`${zone.label} zone`}
+          accessibilityLabel={t.explore2ZoneA11y.replace('{zone}', zone.label)}
           style={[styles.chip, on && styles.chipOn]}
         >
           <Text style={[styles.chipText, on && styles.chipTextOn]} numberOfLines={1}>
@@ -124,12 +125,15 @@ export const ZoneStrip: React.FC<{
  * two things in one line: the listings are samples, and booking is not live — which
  * is the whole difference between a preview and a promise.
  */
-export const SampleDataNote: React.FC<{ what?: string }> = ({ what = 'ye listings' }) => {
+export const SampleDataNote: React.FC<{ t: ExploreCopy; what?: string }> = ({ t, what }) => {
   if (!EXPLORE_IS_SEED_DATA) return null;
+  // The sentence itself is dictionary copy (four locales); only the noun differs
+  // per screen, and each screen's noun is translated too.
+  const line = t.explore2SampleNote.replace('{what}', what ?? t.explore2Listings);
   return (
     <View style={styles.sampleNote} accessibilityRole="text">
       <Ionicons name="information-circle-outline" size={14} color={surface.textSecondary} />
-      <Text style={styles.sampleNoteText}>{what} sample data hain. Booking jald live hogi.</Text>
+      <Text style={styles.sampleNoteText}>{line}</Text>
     </View>
   );
 };

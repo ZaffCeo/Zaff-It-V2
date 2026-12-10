@@ -288,6 +288,13 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'explore2UtilPrint',
   'explore2UtilRequest',
   'explore2ColdChain',
+  // ── Explore: units and trust words Hinglish says in English ────────────────
+  'explore2Eta25to30', // "25–30 min" — units, same as capacityLabel
+  'explore2Delivery25to30', // same window, hub card
+  'explore2VerifiedPartner', // "Verified partner" is the badge's printed wording
+  'explore2Insured', // "100% insured" is a policy phrase, kept verbatim
+  'explore2UtilParcelSub', // "Parcel · ₹29 pickup" — noun + price
+  'explore2ZoneA11y', // "{zone} zone" — "zone" is the word Makrana uses
 ]);
 
 test('hi-Latn does not quietly fall back to English copy', async () => {

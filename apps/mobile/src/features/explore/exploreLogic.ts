@@ -163,8 +163,11 @@ export function moveQuote(input: MoveQuoteInput, t: ExploreCopy): MoveQuote {
    * Integer paise throughout, in this order:
    *
    *   basePaise  = the card's ₹ floor, ×100  (2500, 4000, ...)
-   *   perKmPaise = the rate, ×100            (600, 1100, 2400, 700)
-   *   distance   = km in *tenths* from the zone grid, so the product is integer
+   *   perKmPaise = the rate, ×100            (700, 1200, 2200, 800)
+   *   billableKm = km *beyond* the card's included distance ("₹25 (2 km)" means the
+   *                first 2 km are in the base — billing them twice is the oldest
+   *                fare complaint there is)
+   *   distance   = billable km in *tenths*, so the product stays integer
    *
    * `Math.round(perKmPaise * km)` alone would put a float back in the middle of a
    * money calculation and give 85.1 rupees a chance to land on 85.099999. The band
@@ -173,8 +176,8 @@ export function moveQuote(input: MoveQuoteInput, t: ExploreCopy): MoveQuote {
    */
   const basePaise = vehicle.fromInr * 100;
   const perKmPaise = perKmFor(vehicle.id) * 100;
-  const kmTenths = Math.round(km * 10);
-  const distancePaise = Math.round((perKmPaise * kmTenths) / 10);
+  const billableTenths = Math.max(0, Math.round((km - vehicle.baseKmIncluded) * 10));
+  const distancePaise = Math.round((perKmPaise * billableTenths) / 10);
   const raw = basePaise + distancePaise;
 
   const min = roundToPaise5(Math.floor((raw * 88) / 100));
@@ -197,25 +200,26 @@ export function moveQuote(input: MoveQuoteInput, t: ExploreCopy): MoveQuote {
      * the one string in the feature the money test cannot see.
      */
     basisLabel:
-      km === 0
+      km <= vehicle.baseKmIncluded
         ? t.explore2MoveBasisBase.replace('{base}', formatINR(basePaise, { trimZeros: true }))
         : t.explore2MoveBasisFull
             .replace('{base}', formatINR(basePaise, { trimZeros: true }))
             .replace('{perKm}', formatINR(perKmPaise, { trimZeros: true }))
-            .replace('{km}', String(km)),
+            // What the meter actually charges for, not the map distance.
+            .replace('{km}', String(Math.round((km - vehicle.baseKmIncluded) * 10) / 10)),
   };
 }
 
 function perKmFor(id: VehicleId): number {
   switch (id) {
     case 'city_bike':
-      return 6;
-    case 'auto_sawari':
-      return 11;
-    case 'chhota_hathi':
-      return 24;
-    case 'parcel':
       return 7;
+    case 'auto_sawari':
+      return 12;
+    case 'chhota_hathi':
+      return 22;
+    case 'parcel':
+      return 8;
     case 'hydra_crane':
       return 0; // never priced here; see moveQuote
     default: {

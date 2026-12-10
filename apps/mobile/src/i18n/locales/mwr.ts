@@ -906,6 +906,8 @@ export const mwr: TranslationDictionary = {
   explore2MoveSeedDistance: 'नमूनो अनुमान',
 
   explore2ProsTitle: 'ज़ैफ प्रोज़',
+  explore2ProsScheduleA11y: '{name} रो अपॉइंटमेंट',
+  explore2ProsTradeA11y: '{trade} काम रो फ़िल्टर',
   explore2ProsSub: 'सत्यापित कारीगर',
   explore2ProsInsured: '100% बीमित',
   explore2ProsSearch: 'AC, प्लंबर, गैस, कटर…',
@@ -916,6 +918,10 @@ export const mwr: TranslationDictionary = {
 
   explore2MedsTitle: 'ज़ैफ मेड्स',
   explore2MedsSub: 'लाइसेंसी दुकानां',
+  explore2MedsCameraDenied: 'ज़ैफ खातर कैमरो बंद है। सेटिंग में कैमरो चालू करो।',
+  explore2MedsCameraFailed: 'कैमरो नीं खुल्यो। गैलरी सूं चुणो।',
+  explore2MedsRxRequest: 'ज़ैफ मेड्स परची ({file}) — फार्मासिस्ट जाँच करो',
+  explore2MedsSending: 'परची भेजीजे रही है…',
   explore2MedsRxTitle: 'पर्ची अपलोड करो',
   explore2MedsRxSub: 'डॉक्टर री पर्ची री फ़ोटो — ऑर्डर जल्दी हुवै',
   explore2MedsStep1: 'पर्ची अपलोड',
@@ -980,6 +986,7 @@ export const mwr: TranslationDictionary = {
   explore2KarCarpenterHandles: 'अलमारी, बेड, दरवाज़ो रिपेयर अर पॉलिश',
   explore2EtaSameDay: 'आज ही',
   explore2Eta20to30: '20–30 मिनट',
+  explore2Eta25to30: '25–30 मिनट',
   explore2EtaToday: 'आज',
   explore2EtaTomorrow: 'काल सवेरै',
   explore2OpenToday: 'आज उपलब्ध',
@@ -1000,7 +1007,7 @@ export const mwr: TranslationDictionary = {
   explore2EcoMedsSub: 'पर्ची अर दुकानां',
   explore2EcoMedsState: '3 लाइसेंसी दुकानां',
   explore2UtilParcel: 'पार्सल भेजो',
-  explore2UtilParcelSub: '10 मिनट में पिकअप',
+  explore2UtilParcelSub: 'पार्सल · ₹29 पिकअप',
   explore2UtilPrint: 'प्रिंट अर ज़ेरॉक्स',
   explore2UtilPrintSub: 'दुकान सूं घर तांई',
   explore2UtilRequest: 'रिक्वेस्ट-इट (पर्ची)',
@@ -1020,6 +1027,7 @@ export const mwr: TranslationDictionary = {
 
   explore2SampleWhatKarigars: 'कारीगर लिस्टिंग',
   explore2SampleWhatPharmacies: 'दुकान लिस्टिंग',
+  explore2SampleWhatMove: 'ज़ैफ मूव रा भाड़ो अर गाड़ियां',
   explore2SampleWhatExplore: 'Explore री कारीगर अर दुकान लिस्टिंग',
 
   a11yOpenAccountChip: 'खातो खोलो',
@@ -1038,5 +1046,13 @@ export const mwr: TranslationDictionary = {
   explore2MoveBasisBase: 'बेस {base}',
   explore2MoveBasisFull: 'बेस {base} + {perKm}/km × {km} किमी',
   explore2MoveRfqBasis: 'टनभार अर साइट देख कन रेट बतावांगे',
+  explore2MoveSwapNote: 'क्रेन अर भारी गाड़ियां सिर्फ मार्बल मंडी सूं लोड होवे हैं — ऑटो चुण लियो।',
+  a11yOpenWalletChip: 'ज़ी-कॉइन वॉलेट खोलो',
+  explore2Wallet: 'ज़ी-कॉइन',
+  explore2VerifiedPartner: 'सत्यापित पार्टनर',
+  explore2Insured: '100% बीमो',
+  explore2Listings: 'ये लिस्टिंग',
+  explore2ZoneA11y: '{zone} इलाको',
+  explore2ParchiScan: 'परची स्कैन',
   ...LEGAL_COPY['mwr'],
 };

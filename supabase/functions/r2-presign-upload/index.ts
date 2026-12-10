@@ -10,7 +10,12 @@ const CORS_HEADERS = {
 const EXPIRES_IN_SECONDS = 120;
 
 const uploadRequestSchema = z.object({
-  purpose: z.enum(['rider_shift_selfie', 'merchant_kyc', 'product_image']),
+  purpose: z.enum([
+    'rider_shift_selfie',
+    'merchant_kyc',
+    'product_image',
+    'customer_request_photo',
+  ]),
   content_type: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
   file_ext: z.enum(['jpg', 'jpeg', 'png', 'webp', 'pdf']),
 });
@@ -19,13 +24,20 @@ const ALLOWED_ROLES_BY_PURPOSE: Record<z.infer<typeof uploadRequestSchema>['purp
   rider_shift_selfie: ['rider', 'admin'],
   merchant_kyc: ['merchant', 'admin'],
   product_image: ['merchant', 'admin'],
+  /*
+   * A customer attaching a photo to a support/Request-It ticket — a prescription for
+   * Zaff Meds, a broken part, a handwritten list. Customers are `customer` (or have
+   * no row yet in `user_roles` on day one), so both are allowed; the object still
+   * lands under the caller's own user id and is never public.
+   */
+  customer_request_photo: ['customer', 'user', 'admin'],
 };
 
 function jsonError(status: number, code: string, message: string, requestId: string): Response {
-  return new Response(
-    JSON.stringify({ error: { code, message, request_id: requestId } }),
-    { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } },
-  );
+  return new Response(JSON.stringify({ error: { code, message, request_id: requestId } }), {
+    status,
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+  });
 }
 
 function toHex(buf: ArrayBuffer): string {
@@ -38,7 +50,13 @@ async function hmacSha256(key: Uint8Array | string, data: string): Promise<Array
   // crypto.subtle's BufferSource overload accepts (a bare Uint8Array<ArrayBufferLike>
   // is rejected by deno check).
   const rawKey = typeof key === 'string' ? enc.encode(key) : Uint8Array.from(key);
-  const cryptoKey = await crypto.subtle.importKey('raw', rawKey, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const cryptoKey = await crypto.subtle.importKey(
+    'raw',
+    rawKey,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
   return crypto.subtle.sign('HMAC', cryptoKey, enc.encode(data));
 }
 
@@ -101,7 +119,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
 
   const requestId = `req_${crypto.randomUUID().slice(0, 12)}`;
-  if (req.method !== 'POST') return jsonError(405, 'VALIDATION_ERROR', 'Method not allowed', requestId);
+  if (req.method !== 'POST')
+    return jsonError(405, 'VALIDATION_ERROR', 'Method not allowed', requestId);
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
@@ -112,7 +131,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const r2Bucket = Deno.env.get('R2_BUCKET_NAME');
   const r2PublicBaseUrl = Deno.env.get('R2_PUBLIC_BASE_URL');
 
-  if (!supabaseUrl || !anonKey || !serviceKey || !r2AccountId || !r2AccessKeyId || !r2SecretAccessKey || !r2Bucket) {
+  if (
+    !supabaseUrl ||
+    !anonKey ||
+    !serviceKey ||
+    !r2AccountId ||
+    !r2AccessKeyId ||
+    !r2SecretAccessKey ||
+    !r2Bucket
+  ) {
     return jsonError(500, 'INTERNAL_ERROR', 'Server storage configuration missing', requestId);
   }
 
@@ -143,7 +170,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const { purpose, content_type, file_ext } = parsed.data;
   if (purpose !== 'merchant_kyc' && content_type === 'application/pdf') {
-    return jsonError(400, 'VALIDATION_ERROR', 'PDF uploads are only allowed for merchant_kyc', requestId);
+    return jsonError(
+      400,
+      'VALIDATION_ERROR',
+      'PDF uploads are only allowed for merchant_kyc',
+      requestId,
+    );
   }
 
   // Authorize caller role from user_roles
@@ -161,7 +193,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const dateFolder = new Date().toISOString().slice(0, 10);
-  const prefix = purpose === 'rider_shift_selfie' ? 'shifts' : purpose === 'merchant_kyc' ? 'kyc' : 'catalogue';
+  const prefix =
+    purpose === 'rider_shift_selfie'
+      ? 'shifts'
+      : purpose === 'merchant_kyc'
+        ? 'kyc'
+        : purpose === 'customer_request_photo'
+          ? 'requests'
+          : 'catalogue';
   const objectKey = `${prefix}/${authData.user.id}/${dateFolder}/${crypto.randomUUID()}.${file_ext}`;
 
   const uploadUrl = await presignR2PutUrl({
@@ -178,7 +217,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     JSON.stringify({
       upload_url: uploadUrl,
       object_key: objectKey,
-      public_url: purpose === 'product_image' && r2PublicBaseUrl ? `${r2PublicBaseUrl.replace(/\/$/, '')}/${objectKey}` : null,
+      public_url:
+        purpose === 'product_image' && r2PublicBaseUrl
+          ? `${r2PublicBaseUrl.replace(/\/$/, '')}/${objectKey}`
+          : null,
       expires_in_seconds: EXPIRES_IN_SECONDS,
     }),
     { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } },

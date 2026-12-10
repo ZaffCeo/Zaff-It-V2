@@ -935,6 +935,8 @@ export const hiLatn: TranslationDictionary = {
 
   // Zaff Pros
   explore2ProsTitle: 'Zaff Pros',
+  explore2ProsScheduleA11y: '{name} ka appointment',
+  explore2ProsTradeA11y: '{trade} kaam ka filter',
   explore2ProsSub: 'Verified karigar',
   explore2ProsInsured: '100% bima hai',
   explore2ProsSearch: 'AC, plumber, gas, cutter…',
@@ -946,6 +948,10 @@ export const hiLatn: TranslationDictionary = {
   // Zaff Meds
   explore2MedsTitle: 'Zaff Meds',
   explore2MedsSub: 'Licensed dukaan',
+  explore2MedsCameraDenied: 'Zaff ke liye camera band hai. Settings me camera chalu karo.',
+  explore2MedsCameraFailed: 'Camera nahi khula. Gallery se chuno.',
+  explore2MedsRxRequest: 'Zaff Meds parchi ({file}) — pharmacist check karo',
+  explore2MedsSending: 'Parchi bhej rahe hain…',
   explore2MedsRxTitle: 'Parchi upload karo',
   explore2MedsRxSub: 'Doctor ki parchi ki photo — order jaldi hota hai',
   explore2MedsStep1: 'Parchi upload',
@@ -1012,6 +1018,7 @@ export const hiLatn: TranslationDictionary = {
   explore2KarCarpenterHandles: 'Almari, bed, darwaza repair aur polish',
   explore2EtaSameDay: 'Aaj hi',
   explore2Eta20to30: '20–30 min',
+  explore2Eta25to30: '25–30 min',
   explore2EtaToday: 'Aaj',
   explore2EtaTomorrow: 'Kal subah',
   explore2OpenToday: 'Aaj available',
@@ -1032,7 +1039,7 @@ export const hiLatn: TranslationDictionary = {
   explore2EcoMedsSub: 'Parchi aur dukaan',
   explore2EcoMedsState: '3 licensed dukaan',
   explore2UtilParcel: 'Parcel bhejo',
-  explore2UtilParcelSub: '10 min me pickup',
+  explore2UtilParcelSub: 'Parcel · ₹29 pickup',
   explore2UtilPrint: 'Print aur Xerox',
   explore2UtilPrintSub: 'Dukaan se ghar tak',
   explore2UtilRequest: 'Request-It (Parchi)',
@@ -1052,6 +1059,7 @@ export const hiLatn: TranslationDictionary = {
 
   explore2SampleWhatKarigars: 'Karigar listings',
   explore2SampleWhatPharmacies: 'Pharmacy listings',
+  explore2SampleWhatMove: 'Zaff Move ke kiraye aur gaadiyan',
   explore2SampleWhatExplore: 'Explore ke karigar aur store listings',
 
   a11yOpenAccountChip: 'Account kholo',
@@ -1070,5 +1078,14 @@ export const hiLatn: TranslationDictionary = {
   explore2MoveBasisBase: 'Sirf {base}',
   explore2MoveBasisFull: '{base} base + {perKm}/km × {km} km',
   explore2MoveRfqBasis: 'Tonnage aur site dekh kar rate batate hain',
+  explore2MoveSwapNote:
+    'Crane aur bhaari gaadiyan sirf Marble Mandi se load hoti hain — Auto chun liya.',
+  a11yOpenWalletChip: 'Z-Coin wallet kholo',
+  explore2Wallet: 'Z-Coin',
+  explore2VerifiedPartner: 'Verified partner',
+  explore2Insured: '100% insured',
+  explore2Listings: 'Ye listings',
+  explore2ZoneA11y: '{zone} zone',
+  explore2ParchiScan: 'Parchi scan',
   ...LEGAL_COPY['hi-Latn'],
 };

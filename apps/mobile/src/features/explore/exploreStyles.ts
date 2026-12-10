@@ -84,17 +84,32 @@ export const styles = StyleSheet.create({
   zonePillText: { ...TYPOGRAPHY.labelMd, color: ON_GOLD },
 
   // ── search ─────────────────────────────────────────────────────────────────
+  /*
+   * The repo's search-bar standard: 56dp tall, hairline theme border and the gold
+   * glow — a floating bar on a photo needs an edge to separate it from the scene
+   * behind it, and a shadow alone disappears over the light parts of the artwork.
+   * `minHeight` (not `height`) so a 1.5x font scale grows the bar instead of
+   * clipping the placeholder.
+   */
   searchWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
-    minHeight: 48,
-    paddingHorizontal: SPACING.md,
-    borderRadius: RADII.md,
+    minHeight: 56,
+    paddingHorizontal: SPACING.lg,
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    borderColor: surface.border,
     backgroundColor: surface.surface1,
+    shadowColor: BRAND_COLORS.goldenYellow,
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
   },
   searchInput: {
     ...TYPOGRAPHY.bodyMd,
+    fontSize: 15,
     flex: 1,
     color: surface.textPrimary,
     paddingVertical: SPACING.sm,

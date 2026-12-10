@@ -909,6 +909,7 @@ export const en: TranslationDictionary = {
   explore2SampleNote: '{what} are sample data. Booking goes live shortly.',
   explore2SampleWhatKarigars: 'Karigar listings',
   explore2SampleWhatPharmacies: 'Pharmacy listings',
+  explore2SampleWhatMove: 'Zaff Move fares and vehicle listings',
   explore2SampleWhatExplore: 'Karigar and store listings in Explore',
   explore2OpenNow: 'available now',
   explore2Stores: '{n} stores',
@@ -954,6 +955,8 @@ export const en: TranslationDictionary = {
 
   // Zaff Pros
   explore2ProsTitle: 'Zaff Pros',
+  explore2ProsScheduleA11y: 'Schedule {name}',
+  explore2ProsTradeA11y: '{trade} trade filter',
   explore2ProsSub: 'Verified karigars',
   explore2ProsInsured: '100% insured',
   explore2ProsSearch: 'AC, plumber, gas, cutter',
@@ -999,6 +1002,7 @@ export const en: TranslationDictionary = {
   // Availability
   explore2EtaSameDay: 'Same day',
   explore2Eta20to30: '20–30 min',
+  explore2Eta25to30: '25–30 min',
   explore2EtaToday: 'Today',
   explore2EtaTomorrow: 'Tomorrow morning',
   explore2OpenToday: 'Available today',
@@ -1018,6 +1022,10 @@ export const en: TranslationDictionary = {
   // Zaff Meds
   explore2MedsTitle: 'Zaff Meds',
   explore2MedsSub: 'Licensed stores',
+  explore2MedsCameraDenied: 'Camera is off for Zaff. Allow Camera in Settings and tap again.',
+  explore2MedsCameraFailed: 'The camera did not open. Try the gallery instead.',
+  explore2MedsRxRequest: 'Zaff Meds prescription ({file}) — pharmacist please check',
+  explore2MedsSending: 'Uploading your prescription…',
   explore2MedsRxTitle: 'Upload a prescription',
   explore2MedsRxSub: 'A photo of the doctor slip makes the order faster',
   explore2MedsStep1: 'Upload slip',
@@ -1040,7 +1048,7 @@ export const en: TranslationDictionary = {
   explore2EcoMedsSub: 'Prescriptions and stores',
   explore2EcoMedsState: '3 licensed stores',
   explore2UtilParcel: 'Send a parcel',
-  explore2UtilParcelSub: 'Pickup in 10 min',
+  explore2UtilParcelSub: 'Parcel · ₹29 pickup',
   explore2UtilPrint: 'Print and xerox',
   explore2UtilPrintSub: 'Shop to doorstep',
   explore2UtilRequest: 'Request-It (parchi)',
@@ -1077,5 +1085,13 @@ export const en: TranslationDictionary = {
   explore2MoveBasisBase: 'Base {base}',
   explore2MoveBasisFull: 'Base {base} + {perKm}/km × {km} km',
   explore2MoveRfqBasis: 'Priced after we see the tonnage and the site',
+  explore2MoveSwapNote: 'Crane and heavy vehicles only load at Marble Mandi — switched to Auto.',
+  a11yOpenWalletChip: 'Open Z-Coins wallet',
+  explore2Wallet: 'Z-Coins',
+  explore2VerifiedPartner: 'Verified partner',
+  explore2Insured: '100% insured',
+  explore2Listings: 'These listings',
+  explore2ZoneA11y: '{zone} zone',
+  explore2ParchiScan: 'Scan Parchi',
   ...LEGAL_COPY['en'],
 };

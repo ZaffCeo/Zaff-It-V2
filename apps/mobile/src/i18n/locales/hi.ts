@@ -906,6 +906,8 @@ export const hi: TranslationDictionary = {
   explore2MoveSeedDistance: 'नमूना अनुमान',
 
   explore2ProsTitle: 'ज़ैफ प्रोज़',
+  explore2ProsScheduleA11y: '{name} का अपॉइंटमेंट',
+  explore2ProsTradeA11y: '{trade} काम का फ़िल्टर',
   explore2ProsSub: 'सत्यापित कारीगर',
   explore2ProsInsured: '100% बीमित',
   explore2ProsSearch: 'AC, प्लंबर, गैस, कटर…',
@@ -916,6 +918,10 @@ export const hi: TranslationDictionary = {
 
   explore2MedsTitle: 'ज़ैफ मेड्स',
   explore2MedsSub: 'लाइसेंसी दुकानें',
+  explore2MedsCameraDenied: 'ज़ैफ के लिए कैमरा बंद है। सेटिंग में कैमरा चालू करें।',
+  explore2MedsCameraFailed: 'कैमरा नहीं खुला। गैलरी से चुनें।',
+  explore2MedsRxRequest: 'ज़ैफ मेड्स पर्ची ({file}) — फार्मासिस्ट जाँच करें',
+  explore2MedsSending: 'पर्ची भेजी जा रही है…',
   explore2MedsRxTitle: 'पर्ची अपलोड करें',
   explore2MedsRxSub: 'डॉक्टर की पर्ची की फ़ोटो — ऑर्डर जल्दी होगा',
   explore2MedsStep1: 'पर्ची अपलोड',
@@ -980,6 +986,7 @@ export const hi: TranslationDictionary = {
   explore2KarCarpenterHandles: 'अलमारी, बेड, दरवाज़ा रिपेयर और पॉलिश',
   explore2EtaSameDay: 'आज ही',
   explore2Eta20to30: '20–30 मिनट',
+  explore2Eta25to30: '25–30 मिनट',
   explore2EtaToday: 'आज',
   explore2EtaTomorrow: 'कल सुबह',
   explore2OpenToday: 'आज उपलब्ध',
@@ -1000,7 +1007,7 @@ export const hi: TranslationDictionary = {
   explore2EcoMedsSub: 'पर्ची और दुकानें',
   explore2EcoMedsState: '3 लाइसेंसी दुकानें',
   explore2UtilParcel: 'पार्सल भेजें',
-  explore2UtilParcelSub: '10 मिनट में पिकअप',
+  explore2UtilParcelSub: 'पार्सल · ₹29 पिकअप',
   explore2UtilPrint: 'प्रिंट और ज़ेरॉक्स',
   explore2UtilPrintSub: 'दुकान से घर तक',
   explore2UtilRequest: 'रिक्वेस्ट-इट (पर्ची)',
@@ -1020,6 +1027,7 @@ export const hi: TranslationDictionary = {
 
   explore2SampleWhatKarigars: 'कारीगर लिस्टिंग',
   explore2SampleWhatPharmacies: 'दुकान लिस्टिंग',
+  explore2SampleWhatMove: 'ज़ैफ मूव के किराए और गाड़ियाँ',
   explore2SampleWhatExplore: 'Explore की कारीगर और दुकान लिस्टिंग',
 
   a11yOpenAccountChip: 'खाता खोलें',
@@ -1038,5 +1046,13 @@ export const hi: TranslationDictionary = {
   explore2MoveBasisBase: 'बेस {base}',
   explore2MoveBasisFull: 'बेस {base} + {perKm}/km × {km} किमी',
   explore2MoveRfqBasis: 'टनभार और साइट देखकर रेट बताएँगे',
+  explore2MoveSwapNote: 'क्रेन और भारी गाड़ियाँ सिर्फ़ मार्बल मंडी से लोड होती हैं — ऑटो चुन लिया।',
+  a11yOpenWalletChip: 'ज़ी-कॉइन वॉलेट खोलें',
+  explore2Wallet: 'ज़ी-कॉइन',
+  explore2VerifiedPartner: 'सत्यापित पार्टनर',
+  explore2Insured: '100% बीमित',
+  explore2Listings: 'ये लिस्टिंग',
+  explore2ZoneA11y: '{zone} क्षेत्र',
+  explore2ParchiScan: 'पर्ची स्कैन',
   ...LEGAL_COPY['hi'],
 };

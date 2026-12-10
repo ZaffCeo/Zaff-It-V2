@@ -198,7 +198,31 @@ test('the fare basis names inputs the customer can check', () => {
     T,
   );
   assert.match(quote.basisLabel, /₹40/);
-  assert.match(quote.basisLabel, /4\.2 km/);
+  /*
+   * The base fare buys the first 2 km ("Base ₹40 (2 km)"), so a 4.2 km auto trip is
+   * billed for 2.2 km — the basis names the distance the meter charges for, not the
+   * distance the map draws. The old assertion wanted 4.2 here, which is exactly the
+   * double-charge the v3 rate card removed.
+   */
+  assert.match(quote.basisLabel, /2\.2 km/);
+});
+
+test('the base fare covers its included kilometres', () => {
+  /*
+   * A 1.5 km auto trip is inside the base's 2 km. The quote must be the base and
+   * nothing else — no distance line, no phantom per-km charge, and an integer band.
+   */
+  const quote = moveQuote(
+    { vehicle: 'auto_sawari', pickupZone: 'station_rd', dropZone: 'gunawati', distanceKm: 1.5 },
+    T,
+  );
+  // The ±12% band still brackets the base; what must not appear is a distance
+  // charge, because the whole 1.5 km sits inside the base's 2 km.
+  assert.ok(quote.farePaise.min <= 4000, `min ${quote.farePaise.min}`);
+  assert.ok(quote.farePaise.max >= 4000, `max ${quote.farePaise.max}`);
+  assert.ok(quote.farePaise.max - quote.farePaise.min <= 1000);
+  assert.match(quote.basisLabel, /₹40/);
+  assert.doesNotMatch(quote.basisLabel, /\/km/);
 });
 
 test('a hydra crane is never given a confident price', () => {

@@ -100,6 +100,16 @@ export function zoneLabel(t: ExploreCopy, id: ZoneSpec['id']): string {
  * `moveQuote` is what the customer is actually shown. Quoting a single number for a
  * route that crosses the bypass would be a promise the meter cannot keep.
  *
+ * The numbers are the v3 rate card (ZAFF-IT Explore master spec §3.3): "Base ₹25
+ * (2 km), ₹7/km" means the first two kilometres are inside the base and only the
+ * distance beyond them is charged. `baseKmIncluded` carries that so `moveQuote`
+ * bills the same way the card reads.
+ *
+ * Pharmacy delivery is the one promise the repo states in absolute terms (25–30
+ * minutes, every locale). The seed rows come from the dictionary rather than each
+ * card inventing its own window — a listing that says 20 minutes makes the promise
+ * a lottery.
+ *
  * `capacityLabel` and `etaLabel` are units, not sentences — "750 kg" and "12–18 min"
  * read the same in every language on purpose.
  */
@@ -110,7 +120,8 @@ export function vehicles(t: ExploreCopy): VehicleOption[] {
       title: t.explore2MoveCityBike,
       subtitle: t.explore2MoveCityBikeSub,
       fromInr: 25,
-      capacityLabel: '1 rider',
+      baseKmIncluded: 2,
+      capacityLabel: '20 kg',
       etaLabel: '4–7 min',
       isHeavyLogistics: false,
       glyph: 'bike',
@@ -120,6 +131,7 @@ export function vehicles(t: ExploreCopy): VehicleOption[] {
       title: t.explore2MoveAuto,
       subtitle: t.explore2MoveAutoSub,
       fromInr: 40,
+      baseKmIncluded: 2,
       capacityLabel: '3 riders',
       etaLabel: '5–9 min',
       isHeavyLogistics: false,
@@ -130,7 +142,8 @@ export function vehicles(t: ExploreCopy): VehicleOption[] {
       title: t.explore2MoveChhotaHathi,
       subtitle: t.explore2MoveChhotaHathiSub,
       fromInr: 180,
-      capacityLabel: '750 kg',
+      baseKmIncluded: 3,
+      capacityLabel: '750–1,000 kg',
       etaLabel: '12–18 min',
       isHeavyLogistics: false,
       glyph: 'truck',
@@ -140,8 +153,9 @@ export function vehicles(t: ExploreCopy): VehicleOption[] {
       title: t.explore2MoveParcel,
       subtitle: t.explore2MoveParcelSub,
       fromInr: 29,
-      capacityLabel: '10 kg',
-      etaLabel: '6–10 min',
+      baseKmIncluded: 2,
+      capacityLabel: '15 kg',
+      etaLabel: '10–15 min',
       isHeavyLogistics: false,
       glyph: 'parcel',
     },
@@ -149,9 +163,10 @@ export function vehicles(t: ExploreCopy): VehicleOption[] {
       id: 'hydra_crane',
       title: t.explore2MoveCrane,
       subtitle: t.explore2MoveCraneSub,
-      fromInr: 950,
+      fromInr: 1200,
+      baseKmIncluded: 3,
       capacityLabel: '1–10 ton',
-      etaLabel: '25–40 min',
+      etaLabel: '30–45 min',
       isHeavyLogistics: true,
       glyph: 'crane',
     },
@@ -349,7 +364,7 @@ export function pharmacies(t: ExploreCopy): PharmacyProfile[] {
       insured: false,
       licenseLabel: t.explore2Licensed,
       supportsRxUpload: true,
-      deliveryEtaLabel: '20–30 min',
+      deliveryEtaLabel: t.explore2Eta25to30,
       keepsColdChain: true,
       openState: { kind: 'open', label: t.explore2OpenNowShort },
     },
@@ -363,7 +378,7 @@ export function pharmacies(t: ExploreCopy): PharmacyProfile[] {
       insured: false,
       licenseLabel: t.explore2Licensed,
       supportsRxUpload: true,
-      deliveryEtaLabel: '25–35 min',
+      deliveryEtaLabel: t.explore2Eta25to30,
       keepsColdChain: false,
       openState: { kind: 'open', label: t.explore2OpenNowShort },
     },
@@ -377,7 +392,7 @@ export function pharmacies(t: ExploreCopy): PharmacyProfile[] {
       insured: false,
       licenseLabel: t.explore2Licensed,
       supportsRxUpload: false,
-      deliveryEtaLabel: '30–40 min',
+      deliveryEtaLabel: t.explore2Eta25to30,
       keepsColdChain: false,
       openState: { kind: 'closed', label: t.explore2ClosedNow, reopens: t.explore2Reopens4 },
     },
