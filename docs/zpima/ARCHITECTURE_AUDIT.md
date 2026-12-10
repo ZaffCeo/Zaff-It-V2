@@ -1,236 +1,227 @@
-# ZPIMA — Repository Architecture Audit (Phase 0)
+# ZPIMA — Phase 0 architecture audit
 
-**Audit date:** 2026-11-26 · **Branch audited:** `arena/565f9ef2-zaff-it-v2` (after #227 merged, `b565b57`)
-**Scope:** the whole repository, with the question "what does ZPIMA have to build, and what already exists?"
+**Scope:** what the Zaff-It repository already has that ZPIMA needs, what it does
+not, and where the two meet. Written against commit `6462ae` + the ZISE work
+(PR #227, `b565b57`) on 2026-11-26.
 
-This is an audit, not a proposal. Every claim below was checked against the files
-named next to it, and the numbers come from a database built by replaying all 112
-migrations, not from reading them.
-
----
-
-## 1. What is actually in the repository
-
-| Area              | Where                                                                        | State                                                                                                           |
-| ----------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Mobile + web app  | `apps/mobile` (Expo RN, expo-router)                                         | Live, 287 source files                                                                                          |
-| Shared contracts  | `packages/shared`                                                            | `money`, `zise`, `validation`, `tokens`, `types`                                                                |
-| Database          | `infrastructure/database` (112 migrations)                                   | 123 tables, RLS on **all 123**, 201 policies                                                                    |
-| Edge functions    | `supabase/functions` (16 functions)                                          | Deno, deployed by `.github/workflows/deploy-functions.yml`                                                      |
-| Cloudflare Worker | `worker/index.ts`                                                            | **Static asset server + security headers only.** No image processing, no storage logic.                         |
-| Scheduled work    | `pg_cron` + `pg_net` → edge functions                                        | 4 schedules (see §4)                                                                                            |
-| Gates             | `scripts/*.mjs`, `.github/workflows/ci.yml`                                  | structure, boundaries, db-invariants, grant-hygiene, migration-drift, palette, export budget, SQL tamper suites |
-| Tests             | `apps/mobile/__tests__`, `packages/shared/__tests__`, `infrastructure/tests` | 805 node + 28 component + 1 SQL tamper suite                                                                    |
-
-Numbers worth keeping: **123 tables, 201 policies, 123/123 tables with RLS, 16
-seeded products, 6 categories, 0 `product_images` rows, 0 queued ingest jobs.**
-The catalogue machinery exists and has barely been switched on.
+**Rule followed while writing this:** every claim below was read out of the
+repository in this session. Where something is an inference rather than a
+reading, it says **assumption**. Nothing here proposes replacing a working
+system.
 
 ---
 
-## 2. The catalogue platform already exists — this is the headline
+## 1. What the stack actually is
 
-`infrastructure/database/012_catalog_platform.sql` and `013_catalog_platform_p1.sql`
-already implement most of what ZPIMA §13 lists as "suggested tables":
+| Layer            | Where                                            | Notes                                                                                                                               |
+| ---------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Mobile app       | `apps/mobile` (Expo / React Native, expo-router) | Web export in `apps/mobile/dist`, **tracked in Git** because the Worker serves it                                                   |
+| Shared contracts | `packages/shared/src`                            | `types.ts`, `tokens.ts`, `money/`, `validation.ts`, and now `zise.ts`                                                               |
+| Database         | `infrastructure/database/*.sql`                  | **112** numbered migrations, replayed in order; never edited after merge                                                            |
+| Auth / data API  | Supabase (Postgres + RLS + PostgREST + Storage)  | Service role used only inside Edge Functions                                                                                        |
+| Edge functions   | `supabase/functions/*`                           | Deno; 15 functions deployed per-directory (no monorepo imports — hence `_shared/`)                                                  |
+| Scheduler        | `pg_cron` + `pg_net`                             | Cron calls an Edge Function over HTTPS with a shared token                                                                          |
+| Public media     | Cloudflare R2 + public CDN base URL              | Presigned PUT, then a public URL                                                                                                    |
+| Private media    | Supabase Storage (private buckets)               | Signed URLs only                                                                                                                    |
+| Edge gateway     | `worker/index.ts` (Cloudflare Worker)            | Serves the exported web app and proxies API traffic                                                                                 |
+| Gates            | `.github/workflows/ci.yml`                       | TypeScript, structure, db-invariants, grant hygiene, SQL tamper suites, export freshness and weight, lint, Semgrep, Trivy, Gitleaks |
 
-| ZPIMA suggestion                       | Already in repo                                                                    | Notes                                                                                        |
-| -------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `product_sources`                      | `sources`                                                                          | slug, base_url, license_slug, attribution_template, is_enabled                               |
-| source licences                        | `source_licenses`                                                                  | `commercial_use`, `attribution_required`, `share_alike` — a real licence model, not a string |
-| `product_source_items`                 | `source_product_mappings`                                                          | product ↔ source_slug/source_id/url/fetched_at                                               |
-| provenance                             | `product_provenance`                                                               | per-row licence + attribution + raw snapshot                                                 |
-| `product_import_staging`               | **missing**                                                                        | scrapers write straight into `products` — see SECURITY_AUDIT Z-01                            |
-| `product_match_candidates`             | `catalog_merge_suggestions`                                                        | keep/duplicate pair, match_reason, confidence, decided_by                                    |
-| `product_validation_results`           | partial (`products.verification_status`, `product_attributes.verification_status`) | no per-field result rows                                                                     |
-| `product_identity_checks`              | `barcodes` (with `verified` flag)                                                  | no check _history_                                                                           |
-| `product_data_versions`                | `change_history`                                                                   | exists; coverage of catalogue writes unverified                                              |
-| `product_image_candidates`             | `product_images`                                                                   | url, kind(real/generated/seller), license, attribution, status                               |
-| image quality / enhancements / matches | **missing**                                                                        | no table, no code                                                                            |
-| image rights                           | partial                                                                            | `license` + `attribution` text on the row; no rights state machine                           |
-| job queue                              | `catalog_ingest_queue`                                                             | status/priority/attempts/last_error/result — a real queue, not a stub                        |
-| admin review                           | `approvals` + `approve_catalog_product()` RPC                                      | entity_type includes `product`                                                               |
-
-Two things this table makes obvious:
-
-1. **The build is not from zero.** Reusing `012`/`013` is both cheaper and safer
-   than the ZPIMA table list, which would duplicate `products`, `barcodes`,
-   `product_images` and `change_history` under new names.
-2. **The gap is not the schema, it is the trust boundary.** There is a queue, a
-   licence model and a provenance table — and a worker that ignores all three and
-   writes into `products` directly. Phase 3 is therefore not "add staging", it is
-   "move the existing writer behind staging".
-
-### Global master vs local listing — already correct
-
-ZPIMA §14's mandatory separation is in place and must not be "improved":
-
-- **Global master:** `products` (sku, barcode, name, brand, unit_label, category)
-  - `product_variants` (variant_name, unit_label, barcode, attributes)
-  - `barcodes` (per-variant, `verified` flag) + `product_attributes` (per-field
-    source + confidence) + `product_prices` (price_type, location, captured_at,
-    **verified_at**, source_system).
-- **Local listing:** `store_products` (mrp_paise, selling_price_paise, max_qty,
-  is_available) + `inventory` (on_hand, reserved, generated available_to_sell) +
-  `inventory_movements` (append-only ledger with `on_hand_after`).
-
-A scraped price lands in `product_prices` with `source_system` set and
-`verified_at` null; it cannot reach `store_products`, which has no
-`source_system` column at all. That is the isolation ZPIMA §14 demands, and it is
-structural rather than a convention somebody has to remember.
+The repo's own discipline is the most valuable asset here: `scripts/check-structure.mjs`,
+`check-db-invariants.mjs`, `check-grant-hygiene.mjs`, `verify-export.mjs` and the
+disposable PostgreSQL tamper suites. **ZPIMA must fit inside those gates, not
+around them.**
 
 ---
 
-## 3. Media: ZISE is now the registry, the old path still exists
+## 2. The catalogue pipeline that already exists
 
-- `095_zise_media_registry.sql` — `media_assets`, `media_variants`,
-  `media_legal_holds`, `media_access_logs`; derived retention, legal holds, a
-  single purging path, erasure support (`096` adds upload sessions + quota).
-- `packages/shared/src/zise.ts` — the vocabulary and rules, generated into
-  `supabase/functions/_shared/zise.ts` so the gateway cannot drift.
-- `supabase/functions/r2-presign-upload/index.ts` — the **legacy** uploader: it
-  signs a PUT, writes no registry row, and for `product_image` returns a public
-  URL **before the file exists**. Its only caller today is
-  `apps/mobile/src/screens/customer/orders/RequestItScreen.tsx`.
-- `products.image_url` (text) is still the catalogue's source of truth; the
-  seeded 16 products have it NULL and render bundled art.
+This is the finding that changes the plan: **most of Phase 2 already exists** and
+must be extended rather than rebuilt.
 
-Consequence: there are two media paths, and only one of them is governed. P2
-finishes the governed one; P4 migrates `products.image_url` onto it.
+### `supabase/functions/catalog-ingest/index.ts` (644 lines)
 
----
+A working ingest worker with the founder policy already encoded in it:
 
-## 4. Automation that exists
+- **Source**: Open Food Facts first; Wikimedia Commons for unbranded items;
+  seller uploads remain the golden source.
+- **AI is constrained**: Gemini → Groq → OpenRouter chain, and it may only
+  normalise _text_ (clean name, Hindi name, category pick from the real category
+  table, short description). It may never produce barcode, brand, MRP, weight or
+  nutrition.
+- **Images**: real source images preferred; branded packaging must keep the real
+  packaging image; AI-generated branded packaging is prohibited.
+- **Autonomy**: `verified + complete → products.verification_status =
+'auto_published'`; anything uncertain → `'needs_review'` with `is_active=false`.
+- **Duplicates** go to `catalog_merge_suggestions`, never auto-merged.
+- **Input**: `z.object({ limit: … }).strict()` — the caller can send a limit,
+  **nothing else**. No caller-supplied URL, therefore no SSRF surface from the
+  request body. Verified by reading the schema.
+- **Auth**: `verify_jwt=false` plus a shared `x-ingest-token` compared to
+  `CATALOG_INGEST_TOKEN`.
 
-| Schedule       | Target                                                   | Defined in                                    |
-| -------------- | -------------------------------------------------------- | --------------------------------------------- |
-| `*/30 * * * *` | `catalog-ingest` (limit 5)                               | `012_catalog_platform.sql:134`                |
-| `* * * * *`    | delivery escalation (`zaff-escalate-delivery-tasks`)     | `024_w5_service_hours_and_escalation.sql:216` |
-| `*/15 * * * *` | stale-payment order expiry (`zaff-expire-stale-orders`)  | `010_operations_integrity.sql:217`            |
-| `5 * * * *`    | flash-sale expiry (`zaff-expire-flash-sales`)            | `011_delivery_assign_and_engines.sql:320`     |
-| `0 2 * * *`    | settlement reconciliation (`zaff-reconcile-settlements`) | `011_delivery_assign_and_engines.sql:328`     |
-| `40 18 * * *`  | wallet credit expiry (`zaff-wallet-expiry`)              | `025_w6_wallet_rules.sql:269`                 |
+### Tables that already model the domain
 
-Plus `notify-sweep` driven by a trigger (`063b_notify_sweep_trigger.sql`) and a
-claim RPC (`063e_dispatch_claim_rpc.sql`).
+| Table                                                  | Migration | What it covers                                                                                                                                   |
+| ------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `products`                                             | `001`     | `barcode`, `brand`, `unit_label`, `image_url`, `is_active`, … plus `verification_status` added in `012`                                          |
+| `product_variants`                                     | `013`     | `variant_name`, own `barcode`, own `unit_label`, `attributes jsonb`, `is_default`                                                                |
+| `barcodes`                                             | `013`     | barcode → product/variant identity                                                                                                               |
+| `product_images`                                       | `012`     | `url`, `kind in (real, generated, seller)`, `license`, `attribution`, `ai_generated`, `prompt`, `status in (approved, pending_review, rejected)` |
+| `product_provenance`                                   | `012`     | where a product's facts came from                                                                                                                |
+| `sources`                                              | `013`     | `slug`, `base_url`, `license_slug`, `attribution_template`, `is_enabled` — a source registry already exists                                      |
+| `catalog_ingest_queue`                                 | `012`     | the work queue                                                                                                                                   |
+| `catalog_merge_suggestions`                            | `012`     | duplicate candidates for an admin                                                                                                                |
+| `product_attributes`, `product_prices`, `mandi_prices` | `013`     | structured attributes and prices                                                                                                                 |
+| `store_products`                                       | `001`     | **the local seller listing** — price, stock, availability, per store                                                                             |
 
-What does **not** exist: a general job runner with backoff, dead-letter state,
-per-source concurrency, quotas or health tracking. `catalog_ingest_queue` has
-`attempts` and `last_error` but nothing increments or inspects them on a
-schedule. ZPIMA §25's failure requirements are 20% built.
+Point 14 of the ZPIMA brief ("global product master vs local seller listing") is
+therefore **already the schema's shape**: `products` is global identity,
+`store_products` is the local listing. Scraped retailer prices land in
+`product_prices`/`product_provenance`, never in `store_products`. That must be
+preserved, and the audit treats any proposal that writes scraped prices into
+`store_products` as a defect.
 
----
+### Admin surface that already exists
 
-## 5. Image and AI capability: none installed
-
-This is the largest real gap, and it is a _runtime_ gap, not a code gap:
-
-| Needed                                                     | Present?                                                                                                                                                              |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sharp / libvips / OpenCV / Tesseract / rembg / Real-ESRGAN | **No.** Not in any `package.json`, not in the Deno functions.                                                                                                         |
-| Perceptual hashing (pHash)                                 | **No.**                                                                                                                                                               |
-| Any image inference at the edge                            | **No** — and per the standing constraint, Sharp/libvips must not go into the standard Worker runtime.                                                                 |
-| AI text models                                             | **Yes** — `zaffy-ai-assistant` with provider routing (`_shared/modelRouting.ts`): Gemini, Groq, OpenRouter, Cloudflare Workers AI, model tiers cheap/default/quality. |
-| OCR                                                        | Partial — `parchi-ocr` (150 lines) exists for prescriptions; no product-label OCR.                                                                                    |
-
-So Phase 5 (quality, OCR, enhancement) cannot be "wired up" to anything that
-exists. It needs a worker host with native libraries, and that is a **cost
-decision** (see §8), not an implementation detail.
+`apps/mobile/src/screens/admin/CatalogReviewScreen.tsx` — a review queue UI.
+`AdminApprovalsScreen`, `AdminMerchantsScreen`, `AdminOpsBoardScreen` show the
+house pattern (tokens, `SURFACE_CREAM`, reuse of the UI kit).
 
 ---
 
-## 6. Reusable, and must not be rebuilt
+## 3. The media system that already exists
 
-1. `packages/shared/src/zise.ts` — the media vocabulary.
-2. The gate suite. `check-structure`, `check-boundaries`, `check-db-invariants`,
-   `check-grant-hygiene`, `check-migration-drift`, `verify-export` and the SQL
-   tamper + prove-suite pattern (`infrastructure/tests/disposable/`) are the
-   project's definition of "done", and every ZPIMA phase ships through them.
-3. `catalog-ingest`'s source adapters (OFF barcode/search, Wikimedia image) —
-   the _fetching_ logic is worth keeping; its _writing_ logic is the problem.
-4. `_shared/rateLimit.ts`, `_shared/freeTier.ts`, `_shared/identity.ts`,
-   `_shared/permissions.ts` — rate limiting and role checks already exist.
-5. `approvals` + `approve_catalog_product()` — the admin decision path.
-6. `source_licenses` — a licence model with `commercial_use` / `share_alike`,
-   which most "product data" projects never build.
+Built in PR #227 and merged as `b565b57`:
 
----
-
-## 7. Missing functionality, ranked by what blocks the next phase
-
-| #   | Missing                                                                | Blocks              |
-| --- | ---------------------------------------------------------------------- | ------------------- |
-| 1   | Staging table + transactional promotion with gates                     | Every phase after 3 |
-| 2   | Image quality/rights state machine on `product_images`                 | Phase 5, 6          |
-| 3   | A worker host that can run native image/OCR libraries                  | Phase 5             |
-| 4   | Per-source rate limiting, robots policy, health tracking               | Phase 2             |
-| 5   | Per-field validation results (`product_validation_results` equivalent) | Phase 6             |
-| 6   | Job backoff/dead-letter/quota enforcement                              | Phase 8             |
-| 7   | Admin surfaces (sources, review queue, usage)                          | Phase 7             |
+- `095_zise_media_registry.sql` — `media_assets` (purpose/namespace/visibility/
+  provider/status, derived `expires_at`, `sha256_hash`, byte size),
+  `media_variants`, `media_legal_holds`, `media_access_logs`; the
+  `media_assets_private_never_public` constraint; `media_mark_purged` as the only
+  delete path; `media_is_servable`; account-erasure via `on delete set null` plus
+  a `profiles` trigger.
+- `096_zise_upload_sessions.sql` — idempotent upload reservations and
+  `media_owner_usage(uuid)` as the single quota source.
+- `packages/shared/src/zise.ts` — the vocabulary, generated into
+  `supabase/functions/_shared/zise.ts` and held in sync by a test.
+- `supabase/functions/r2-presign-upload/index.ts` — **legacy**: presigns a PUT,
+  records nothing, and exposes a public URL for `product_image` immediately,
+  before any verification. ZPIMA must not add a second presigner; it must replace
+  this one with the registry-backed gateway.
 
 ---
 
-## 8. Infrastructure limits and cost reality
+## 4. What is missing for each ZPIMA module
 
-- **Cloudflare Worker:** static assets only; the standard runtime cannot run
-  Sharp/libvips. Any image work at the edge means CPU-time limits or a separate
-  container — a paid decision.
-- **Supabase Edge Functions:** Deno, no native libs, wall-clock limits. Fine for
-  orchestration, not for image processing.
-- **GitHub Actions:** the only place in this repo that can plausibly run
-  Crawlee/Playwright/Sharp/Tesseract for free — bounded minutes, no GPU, job
-  timeout. Viable for nightly batches, not for interactive work.
-- **Cloudflare Workers AI:** already available via `CLOUDFLARE_AI_TOKEN`; free
-  allowance is finite and must be counted, not assumed.
-- **Storage:** R2 free tier (10 GB) + Supabase private buckets. Product photos
-  are public-derivative-legible; prescriptions and KYC are not.
+### A. ZPIE — Product Intelligence
 
-**No paid service is proposed in this plan.** Where a phase cannot be done on
-free infrastructure, the plan says so and stops (see IMPLEMENTATION_PLAN §5).
+| Needed                               | State                                                                                                                                                             |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source adapter interface             | **Missing.** `catalog-ingest` hard-codes OFF + Wikimedia in one file.                                                                                             |
+| Crawlee/Playwright/Scrapy            | **Absent** from the repo (no dependency, no worker runtime). Adding a Node crawler service is new infrastructure and needs a decision.                            |
+| Robots/policy checks                 | **Missing.**                                                                                                                                                      |
+| Rate limits per domain               | Partly: request volume is bounded by `limit ≤ 20` per invocation; no per-domain pacing.                                                                           |
+| Incremental crawl + change detection | **Missing.**                                                                                                                                                      |
+| Source health                        | **Missing.** `sources.is_enabled` exists; no health, no last-run, no error rate.                                                                                  |
+| Pack-size separation                 | **Schema exists** (`product_variants.unit_label`); **no enforced rule** that 100 g / 500 g / 1 kg are separate rows. This is a real gap and a real risk (see §6). |
+| Confidence scores                    | Partial: `verification_status` is a two-value outcome; no numeric identity/data/image/rights scores.                                                              |
 
----
+### B. AI Quality Engine
 
-## 9. Breaking-change risks to respect
+Nothing exists. No quality metrics, no perceptual hash, no OCR of packaging, no
+enhancement pipeline, no model versioning. This is genuinely new work — and it is
+the part that must not run inside the standard Cloudflare Worker runtime.
 
-1. `products.image_url` → `media_assets`: 16 seeded rows, app reads it in
-   `ProductCard`/detail. Must be additive (bundle art stays fallback), never a
-   column drop.
-2. `catalog_ingest_queue.job_type` CHECK was already widened once (013:239).
-   Removing `image_generation` (SECURITY_AUDIT Z-02) is DDL on a live CHECK and
-   needs a row-count check first.
-3. Any new NOT NULL column on `products` breaks the 16 seeded rows and the
-   seller upload path.
-4. `catalog-ingest` and `catalog-enrich` are invoked by cron with a static token;
-   changing their contract without updating the cron body silently stops ingestion.
-5. The SQL tamper suite asserts 095/096 behaviour. New migrations must add their
-   own assertions rather than editing existing ones.
+### C. Approval Engine
 
----
+Mostly present: `verification_status`, `product_images.status`,
+`catalog_merge_suggestions`, `CatalogReviewScreen`. Missing: version history
+(`product_data_versions` does not exist), per-field verification state, and a
+rights gate that can block publishing independently of confidence.
 
-## 10. Environment surface (names only, no values)
+### D. Automation Controller
 
-49 distinct variables are read by edge functions. Grouped:
+Present but thin: `pg_cron` schedules call Edge Functions directly. Missing:
+job rows with attempts, backoff, dead-letter, idempotency, cancellation, and a
+health view. A failed cron invocation today leaves no row that says so.
 
-- **Supabase:** `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
-- **R2:** `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
-  `R2_BUCKET_NAME`, `R2_PUBLIC_BASE_URL`
-- **Ops tokens:** `CATALOG_INGEST_TOKEN`, `ENRICH_TOKEN`, `NOTIFY_SWEEP_SECRET`,
-  `SEND_SMS_HOOK_SECRET`, `DIAG_TOKEN`, `SEND_TEST_TOKEN`
-- **AI:** `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`,
-  `CLOUDFLARE_AI_TOKEN`, `AI_*`, `*_MODEL*`
-- **Payments/SMS:** `RAZORPAY_*`, `FAST2SMS_*`
-- **Data:** `DATA_GOV_IN_API_KEY`
+### E. Image rights at asset level
 
-Two of these are secrets-in-a-table rather than secrets-in-a-vault; see
-SECURITY_AUDIT Z-03.
+`product_images.license` / `attribution` exist as free text on a URL. There is no
+`rights_pending` state, no publish-time enforcement of unresolved rights, and no
+link from a published image to the registry row that proves where it came from.
 
 ---
 
-## 11. Verdict
+## 5. Infrastructure limits that shape the design
 
-The repository is **ahead of the ZPIMA plan on schema and behind it on trust**.
-The tables, the licence model, the provenance trail, the queue and the admin RPC
-already exist; what is missing is the boundary that stops a scraper writing into
-the master table, and the runtime that can look at a photograph.
+1. **Edge functions cannot import the monorepo.** Deploy is per-directory plus
+   `_shared/`. This is why `zise.ts` is generated rather than imported.
+2. **No GPU, no native image libraries in the standard Worker runtime.** Sharp /
+   libvips / Real-ESRGAN / rembg cannot run there. Image work needs either
+   (a) CPU-only, dependency-light transforms in the app or a function, or
+   (b) a separate worker with a real runtime — a decision, not an assumption.
+3. **`pg_cron` is the only scheduler**, and it works by HTTP. Every scheduled job
+   is therefore an authenticated HTTP call; retries must be modelled in a table
+   because the cron syntax has no retry.
+4. **Postgres is version-controlled by replay**, so every ZPIMA table must be a
+   new numbered migration that applies cleanly on all 112 predecessors, and must
+   pass grant hygiene and db-invariant checks on the first try.
+5. **`apps/mobile/dist` is committed**, so any change that grows the entry chunk
+   is measured by `verify-export.mjs` before it can merge.
 
-Recommended order, argued in `IMPLEMENTATION_PLAN.md`: **stage before crawl,
-rights before images, quality before enhancement, and no new vendor at all.**
+---
+
+## 6. Breaking-change and data-integrity risks (ranked)
+
+1. **Writing scraped prices into `store_products`.** Would silently change what a
+   seller charges. The schema makes the correct path obvious
+   (`product_prices` + provenance); the risk is a future shortcut, so the plan
+   puts a constant/trigger-level barrier at this boundary rather than a comment.
+2. **Merging products by name similarity.** `products.slug` and `sku` are unique;
+   a bad merge is unrecoverable without version history, which does not exist
+   yet. Merges must stay suggestions until `product_data_versions` exists.
+3. **Pack-size collapse.** `products.barcode` is a single text column with no
+   uniqueness constraint, and `product_variants.barcode` is nullable. Two pack
+   sizes can quietly share one row today.
+4. **Images published before rights are resolved.** `product_images.url` is a
+   public URL with a free-text licence. Nothing stops a `pending_review` row
+   being served if a query forgets the status filter. Phase 4 moves images behind
+   `media_assets`, where `media_is_servable` is the single gate.
+5. **Replacing `r2-presign-upload` in one step.** `RequestItScreen` calls it
+   today. The gateway must exist and be exercised for that surface before the old
+   function is removed.
+6. **Migration replay failure.** A ZPIMA migration that fails to apply breaks
+   every SQL suite in CI, not just its own. This is why the tamper-suite habit
+   from PR #227 carries over: a new table with no test is an unverified table.
+
+---
+
+## 7. Reuse decisions (what ZPIMA will _not_ rebuild)
+
+- Keep `catalog-ingest`'s policy constraints verbatim: AI never writes identity
+  or numbers, branded packaging is never generated, uncertainty routes to review.
+- Keep `sources` as the source registry — extend it (health, licence state, rate
+  limit) rather than inventing `product_sources`.
+- Keep `store_products` as the only place a local price lives.
+- Keep `product_images` for provenance/attribution, and add the asset link rather
+  than replacing the table.
+- Keep `catalog_merge_suggestions` as the only path to a merge.
+- Keep `pg_cron` as the scheduler, and add job rows it can claim — not a new
+  queue service.
+- Use `media_assets` for every image; do not create a parallel image table.
+
+## 8. Open questions that need a human decision before code
+
+1. **Crawler runtime.** Crawlee/Playwright need a Node process somewhere. Options:
+   a GitHub Actions scheduled job (free, slow, no infra), a small Fly/Render
+   worker (new paid-ish infra), or staying with HTTP-only fetchers inside Edge
+   Functions (no JS-rendered sites). _Recommendation: HTTP-only adapters now;
+   decide the crawler runtime only when a permitted source actually requires JS._
+2. **Image enhancement compute.** Real-ESRGAN-class upscaling needs GPU. _Recommendation:
+   ship quality checks + conservative CPU corrections first, and leave generative
+   enhancement out of the first release entirely._
+3. **OBF (Open Beauty Facts) coverage in India** is thin; worth measuring before
+   building an adapter for it.
+4. **GS1/GTIN**: there is no free, authorised bulk lookup. Barcode identity will
+   therefore be "our own catalogue + OFF's barcode field + the printed label",
+   and the docs must say that rather than implying a registry lookup exists.

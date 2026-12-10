@@ -1,260 +1,195 @@
-# ZPIMA — Implementation Plan
+# ZPIMA — implementation plan
 
-**Written:** 2026-11-26 · **Baseline:** `main` @ `b565b57` (ZISE P1 merged)
-**Rule for every phase:** it ships green or it does not ship. Green means
-`npm test`, `typecheck`, `structure`, `db-invariants`, `grant-hygiene`,
-`migration-drift`, `verify-export` and the SQL tamper suites all pass — the same
-gate the ZISE registry went through.
+Derived from `ARCHITECTURE_AUDIT.md`: this is the plan for **this** repository, not
+a greenfield one. The governing constraint from the ZISE work still applies —
+**app speed first, storage cost second, no new infrastructure that has to be paid
+for** — and every phase must end green on the existing gates.
 
-Next free migration number: **097**.
-
----
-
-## 0. The three decisions that shape everything else
-
-1. **Reuse `012`/`013`, do not re-create them.** The catalogue platform already
-   has sources, licences, provenance, a queue, merge suggestions, variants,
-   barcodes and per-field attributes. ZPIMA's own table list would duplicate four
-   of those under new names. New tables are added only where the audit found a
-   real absence (staging, image quality, rights state, job attempts).
-2. **Staging before crawling.** Adding a second crawler before the first one is
-   fenced off would double the problem, not the coverage. Phase 3 comes before
-   any new source adapter, even though it is the less exciting phase.
-3. **No new vendor, no paid service, no GPU.** Where a phase cannot be done on
-   existing free infrastructure, the plan says so and stops for approval.
+A phase is done when: its tests exist and pass, `npm test`, `check-structure`,
+`check-db-invariants`, `check-grant-hygiene`, `verify-export` and the SQL tamper
+suites are green, and the change is one reviewable PR.
 
 ---
 
-## Phase 0 — Audit (this deliverable)
+## Phase legend
 
-**Status: complete.**
-
-| Document                 | Contents                                                                            |
-| ------------------------ | ----------------------------------------------------------------------------------- |
-| `ARCHITECTURE_AUDIT.md`  | what exists, what is reusable, what is missing, infra limits, breaking-change risks |
-| `SECURITY_AUDIT.md`      | 10 findings with evidence and fix, 4 needing your decision                          |
-| `DATA_SOURCE_POLICY.md`  | source classes, per-source rights, attribution, medicine, DPDP                      |
-| `IMPLEMENTATION_PLAN.md` | this file                                                                           |
-
-No code changed. Nothing was deleted. No service was added.
+| Status           | Meaning                                |
+| ---------------- | -------------------------------------- |
+| ✅ done          | merged with tests                      |
+| 🔨 in progress   | code exists on a branch                |
+| ⬜ not started   | —                                      |
+| ⚠ needs decision | blocked on a human choice (cost/legal) |
 
 ---
 
-## Phase 1 — Foundation (next, small)
+## Phase 1 — Foundation ✅ (mostly shipped as ZISE)
 
-**Goal:** the pieces every later phase needs, and nothing speculative.
+| Deliverable                                                      | State                                     |
+| ---------------------------------------------------------------- | ----------------------------------------- |
+| Media registry (`095`) with RLS, retention, legal holds, erasure | ✅ merged `b565b57`                       |
+| Upload sessions + quota function (`096`)                         | ✅ merged                                 |
+| One vocabulary in SQL + TS, Deno copy generated                  | ✅ merged (`packages/shared/src/zise.ts`) |
+| Tamper suite + mutation proof (8 mutations)                      | ✅ merged                                 |
+| Staged product imagery in the app (`ProductStage`)               | ✅ merged                                 |
 
-| Item                                                                      | File                                                | Why now                                                          |
-| ------------------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------- |
-| Source adapter interface (`fetch`, `parse`, `rateKey`, `declaredLicence`) | `supabase/functions/_shared/zpima/sourceAdapter.ts` | Phase 2 must not invent one per source                           |
-| Job envelope: `{job_id, attempt, stage, deadline}` + backoff policy       | `_shared/zpima/jobs.ts`                             | Phase 8 is too late to retrofit retry semantics                  |
-| Page + size limits, timeouts, User-Agent with contact                     | `_shared/zpima/http.ts`                             | SSRF/rate-limit rules belong in one module (SECURITY_AUDIT Z-08) |
-| Service-role caller helper + constant-time token compare                  | `_shared/zpima/auth.ts`                             | Z-05 hardening, one place                                        |
-| ZISE P2 finish: `zise-media-gateway` (`init`/`confirm`/`read`)            | `supabase/functions/zise-media-gateway/index.ts`    | The registry exists; the governed writer does not yet            |
+**Remaining foundation work for ZPIMA specifically:**
 
-**Tests:** adapter contract tests (fixture-driven, no network), job backoff table,
-token compare, and the gateway's pure decisions via `packages/shared/src/zise.ts`.
-**Migration:** none (or `097` only if the gateway needs one column — it does not:
-096 already carries sessions and idempotency).
-**Cost:** ₹0. **Risk:** low, all additive.
-
----
-
-## Phase 2 — Discovery (authorized sources only)
-
-**Goal:** fetch, never write.
-
-| Item               | Detail                                                                                                         |
-| ------------------ | -------------------------------------------------------------------------------------------------------------- |
-| OFF / OBF adapters | `barcode` and `search` endpoints, 1 req/s, identified UA, stop on 503                                          |
-| AGMARKNET adapter  | already wired; move its pacing into the limiter                                                                |
-| Source health      | write `sources.last_run_at`, consecutive failures, last error                                                  |
-| Raw snapshot       | store the source response in the staging row, not in `products`                                                |
-| Crawlee/Playwright | **not yet.** Both need a runner that is not a Worker or an edge function. Deferred to the approval gate in §5. |
-
-**Tests:** fixture replay per adapter, robots-disallow fixture, 503-then-recover,
-rate limiter honours per-source concurrency, URL canonicalisation.
-**Cost:** ₹0 (OFF/OBF are free; AGMARKNET uses the existing key).
+- ⬜ `zpima_jobs` / `zpima_job_attempts` / `zpima_job_events` — the job spine. A
+  cron call today leaves no row when it fails; this is the smallest table set that
+  fixes that (attempt count, last error, next attempt at, dead-letter flag).
+- ⬜ `zpima_audit_logs` — append-only admin action log.
+- ⬜ A `config` surface for thresholds (confidence bands, quotas, source pacing)
+  readable by both SQL and TypeScript, so no threshold is duplicated.
 
 ---
 
-## Phase 3 — Staging, matching, promotion (the trust boundary)
+## Phase 2 — Gateway (in progress, 🔨)
 
-**This is the phase that fixes SECURITY_AUDIT Z-01 and Z-03, and it is the one
-that matters most.**
+`r2-presign-upload` is the known hole (see `SECURITY_AUDIT.md` S1–S3). The
+replacement is a registry-backed function, not a second presigner.
 
-**Migration `097_zpima_staging.sql`:**
+| Step                                                                                       | State                              |
+| ------------------------------------------------------------------------------------------ | ---------------------------------- |
+| Contract: purposes, namespaces, providers, limits, quotas, state machine                   | ✅ `packages/shared/src/zise.ts`   |
+| `media_upload_sessions` + `media_owner_usage`                                              | ✅ `096`                           |
+| Storage adapter (`r2` public / `supabase_private`) — presign PUT, HEAD, signed GET, delete | ⬜ next                            |
+| `zise-media-gateway` with `init` / `confirm` / `read` / `abort`                            | ⬜ next                            |
+| Server-side confirm: HEAD object, compare bytes + content-type + checksum, then `ready`    | ⬜                                 |
+| Switch `RequestItScreen` to the gateway; delete the legacy function                        | ⬜ after the new path is exercised |
 
-- `product_import_staging` — `idempotency_key` (unique per source), `source_slug`,
-  `raw_snapshot jsonb`, `normalized jsonb`, `state`
-  (`received/validated/needs_review/approved/rejected/promoted`), `promoted_product_id`,
-  `created_at`, `decided_by`, `decided_at`.
-- `product_import_fields` — per-field `field`, `value`, `source_slug`,
-  `confidence`, `verification` (`unverified/verified/conflict`). This is the row
-  shape that makes "which source said the pack size" answerable, which is the
-  whole point given OFF's track record.
-- `product_image_rights` — `rights_state` (`cleared/attribution_pending/rights_pending/blocked/seller_owned`),
-  `licence_slug`, `attribution`, `commercial_use`, `reviewed_by`.
-- CHECK on `products.verification_status` (it has none today).
-- `product_images.status` default → `pending_review`; generated rows can never be
-  `approved` without `reviewed_by`.
-- `promote_import(p_staging uuid)` — the **only** function that may insert or
-  update a product from an import, `security definer`, `service_role` only,
-  transactional, idempotent, and refusing promotion when: identity unconfirmed,
-  rights not `cleared`/`seller_owned`, required fields missing, `unit_label`
-  fabricated, duplicate unresolved, or `is_veg` inferred.
-- The importer stops writing `products`; `is_active` stays false unless the
-  promotion sets it.
-
-**Tests (must include the ZPIMA §22 list):** same product different pack size →
-two variants, not one merge; different product with similar name → no merge;
-wrong image with correct name → rejected; missing barcode → `needs_review`;
-invalid licence → promotion refused; duplicate source records → idempotent;
-`'1 pack'` fabrication → refused; regex `is_veg` → refused. Plus a tamper/prove
-pair: remove the rights gate and watch a suite go red.
-
-**Approval needed:** the four decisions in `SECURITY_AUDIT.md` §"Findings that
-need your decision". All four change visible behaviour; none risks data loss.
+**Acceptance:** an upload can be initiated, verified, and read back; a quarantined
+asset has no public URL; a replayed `init` returns the same asset; a lying
+`content_type` is rejected at confirm.
 
 ---
 
-## Phase 4 — ZISE integration for catalogue images
+## Phase 3 — ZPIE adapters (⬜)
 
-- `products.image_url` → `media_assets` (P4 of the ZISE plan): additive first,
-  bundled art remains the fallback, no column drop.
-- Merchant product-photo upload goes through `zise-media-gateway`
-  (`product_image` purpose, `catalog` namespace, quarantine → confirm → ready).
-- Variants generated only for sizes the app actually renders (160/320 cards, 640
-  detail, 1080 on demand), never a fixed ladder.
+Extend, do not replace, `catalog-ingest`:
 
-**Tests:** quarantined asset has no public URL; confirm rejects a size mismatch;
-private asset never gets a CDN URL; variant generation is idempotent.
-**Cost:** storage only, inside R2's free tier for a long time at 16–200 products.
+1. Extract the OFF fetch + parse into `_shared/sources/openfoodfacts.ts` with the
+   licence constants it already carries.
+2. Add the `sources` row usage: every ingest writes `sources.slug` and provenance.
+3. Add a second adapter (manufacturer harvest by hand-curated URL list, or seller
+   barcode scan) to prove the interface is real.
+4. Per-domain pacing + backoff in the adapter, not in the caller.
+5. Fixture tests: a recorded OFF response parses; a 429/HTML/empty response is
+   handled without writing a product.
 
----
-
-## Phase 5 — Image quality, OCR, safe enhancement
-
-**This phase has an infrastructure blocker and it must be named, not worked
-around:** no Sharp, libvips, OpenCV, Tesseract or rembg exists anywhere in this
-repo, and none of them can run in the Cloudflare Worker runtime or a Deno edge
-function. Options, all requiring a decision:
-
-| Option                                                          | Cost                                  | Verdict                                                                                                  |
-| --------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| GitHub Actions nightly batch (Sharp + Tesseract in a container) | Free minutes, no GPU, ~6 h/job limit  | **Recommended first step.** Batch quality scoring and OCR; not latency-sensitive.                        |
-| A container host (Fly/Render/Cloud Run)                         | Paid, or a card on file               | Needs approval.                                                                                          |
-| Workers AI vision models                                        | Existing token, finite free allowance | Good for classification, not for pixel-level quality metrics, and it must never touch packaging content. |
-| GPU upscaling (Real-ESRGAN)                                     | Paid GPU                              | Deferred; enhancement is optional, quality _scoring_ is not.                                             |
-
-**Build first:** measurable quality signals only — resolution, blur (variance of
-Laplacian), exposure histogram, aspect ratio, duplicate pHash, watermark/overlay
-detection. No generative step.
-**Never:** generative edits on packaging or medicine; replacing an original;
-enhancing without comparing identity before/after.
-
-**Tests:** corrupt image, low-quality image, duplicate via pHash, enhancement
-rejected when OCR text changes by more than a threshold, original bytes intact.
+**Not in this phase:** Crawlee, Playwright, Scrapy, Firecrawl, Apify. They need a
+runtime that does not exist here (see `ARCHITECTURE_AUDIT.md` §8.1) and no current
+source requires JS rendering.
 
 ---
 
-## Phase 6 — Approval and publishing gates
+## Phase 4 — Staging, identity and matching (⬜)
 
-- Confidence scores kept **separate** (identity, barcode, data, image identity,
-  image quality, rights, source reliability) — never collapsed into one number.
-- Thresholds start at 95 / 80 / below-80-hold, configurable, and **rights and
-  safety gates are absolute**: a 99% record with an unresolved licence does not
-  publish.
-- Reuse `approvals` + `approve_catalog_product()`, **but it must gain the same
-  rights gate as `promote_import`**: today it sets `is_active` with no image
-  rights check (`013_catalog_platform_p1.sql:263-267`), so an admin approving an
-  existing imported product can activate it while its licence is unresolved.
-  Reusing it unchanged would leave the gate bypassable by the button meant to be
-  the safe path. Test that case explicitly.
-- Version history through the existing `change_history`.
-- Admin can approve, reject, correct, merge (via `catalog_merge_suggestions`),
-  replace an image, re-categorise and restore a previous version.
+Highest data-integrity risk in the whole programme, so it is deliberately narrow:
 
-**Tests:** every gate refuses independently; promotion is transactional (a
-failure mid-way leaves nothing half-published); RLS: a merchant cannot read an
-import row.
+1. `product_import_staging` — every scrape lands here first, never in `products`.
+2. Barcode-first matching: exact `barcodes` hit → same product. Nothing else may
+   auto-link.
+3. **Pack-size rule as code:** two different `unit_label` quantities are two
+   variants. A test asserts 100 g / 500 g / 1 kg never collapse into one row.
+4. Name-similarity matching produces `catalog_merge_suggestions` only.
+5. Per-field provenance: `product_import_fields` records source + verification for
+   each imported field, so "where did this MRP come from" is answerable.
+6. `product_data_versions` before any merge is allowed to run — a merge without
+   version history is unrecoverable.
+
+**Acceptance tests:** same product different pack size → two variants; different
+products with similar names → no merge; missing barcode → review; duplicate source
+records → one staging row per source, one suggestion.
 
 ---
 
-## Phase 7 — Admin surfaces
+## Phase 5 — Image quality (⬜, ⚠ compute decision)
 
-Sources (health, last crawl, licence state), review queue (original vs enhanced,
-extracted fields with per-field source, confidence shown as _components_), usage
-(storage, jobs, failures) and alerts at **70/85/95%** of _our_ thresholds — never
-labelled as a provider's limit.
+1. **Cheap first, no AI:** resolution, blur (variance of Laplacian), exposure,
+   aspect ratio, and a perceptual hash (pHash) for duplicates. All are
+   deterministic and need no model.
+2. `product_image_quality` stores metrics + a score + the algorithm version.
+3. OCR of the pack for identity checks (Tesseract-class) runs **outside** the
+   standard Worker runtime; where it runs is the compute decision.
+4. Enhancement is **conservative and reversible only** at first: crop, white
+   balance, contrast, resize, WebP. No generative upscaling, no background
+   synthesis, no label reconstruction.
+5. Identity guard: enhanced output must keep OCR text and perceptual hash close
+   enough to the original, or the original is kept and a review task is created.
 
-`product_provenance` needs an `is_admin()` read policy for this to be possible
-(SECURITY_AUDIT Z-09).
-
-**Rule:** no fake metrics. If a number is not measured, the field is absent.
-
----
-
-## Phase 8 — Automation
-
-Bounded concurrency, per-source limits, idempotent jobs, backoff with a maximum,
-dead-letter state, manual retry/cancel, timeouts, and a cost guard: an expensive
-stage cannot run continuously. Scheduled via `pg_cron` where the work is SQL, via
-a runner where it is not.
-
-**Tests:** duplicate schedule does not double-run; retry respects backoff; a
-poison job lands in dead-letter and stops consuming quota; a failed image job
-never loses the extracted product data (the two are independently recoverable).
+**Decision needed:** where the heavy processing runs (CPU-only in a scheduled job
+vs. a GPU worker). Recommendation: ship steps 1–2 and 4 with CPU-only transforms,
+and treat upscaling as a later, optional phase — the brief's own rule is "never
+enhance every image".
 
 ---
 
-## Phase 9 — Hardening
+## Phase 6 — Approval and publishing (⬜)
 
-Security re-audit against this plan's own promises, performance on a mid-range
-Android over throttled 3G (image work never in the request path), restore of a
-provider copy, rollback rehearsal for each migration, and update
-`docs/zpima/OPERATIONS.md` + `COST_MODEL.md`.
+1. Publish gate as a single SQL function so there is one definition:
+   identity verified + provenance present + rights resolved + required fields valid
+   - no open duplicate + no unresolved conflict.
+2. Confidence bands 95/80 from the brief, but **rights and safety gates are
+   absolute** — confidence cannot override them.
+3. Admin actions (approve, reject, correct, merge, replace image, change category)
+   each write `zpima_audit_logs`.
+4. `product_data_versions` powers "restore previous version".
 
----
-
-## 5. Decisions that need explicit approval (stopping points)
-
-1. **A runner for native image work.** GitHub Actions is free and recommended; a
-   container host costs money and needs a card. Nothing in Phase 5 proceeds
-   without this choice.
-2. **Turning off importer auto-publish.** Products that appear today stop
-   appearing until promotion approves them.
-3. **DDL on `product_images` / queue job types.** Changes behaviour for any
-   existing consumer; the cron body must be updated in the same change.
-4. **Displaying OFF attribution vs withholding OFF images** until attribution is
-   rendered. I recommend withholding.
-5. **Any paid data source** (GS1 India, distributor feeds with fees, Apify,
-   Firecrawl). None is proposed.
+**Acceptance:** the gate is proven able to fail — a mutation test that removes the
+rights check must turn the suite red (the pattern already used in PR #227).
 
 ---
 
-## 6. Acceptance criteria — current honest status
+## Phase 7 — Admin surface (⬜)
 
-| ZPIMA §27 criterion                      | Status today                                                                                                                                                                                                           |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Authorized source discovery works        | Partial — OFF food and AGMARKNET are wired (`catalog-enrich`, `catalog-ingest`); **Open Beauty Facts is not** (the OBF adapter is Phase 2 work). No rights gate on any of it.                                          |
-| Product information extracted correctly  | Partial — extraction exists, invents `unit_label` and `is_veg` (Z-03)                                                                                                                                                  |
-| Product identity matching works          | **No** — `catalog-ingest` matches an existing product by barcode only (`:406-410`). There is no name matching, no variant matching, no image matching.                                                                 |
-| Duplicate records detected               | **No** — the table `catalog_merge_suggestions` exists and a comment promises "duplicates → merge suggestions only", but **no code inserts into it**. Nothing detects duplicates today.                                 |
-| Images undergo quality checks            | **No**                                                                                                                                                                                                                 |
-| Safe enhancement works                   | **No** (and blocked on infrastructure)                                                                                                                                                                                 |
-| Original images preserved                | Not yet — no original/derivative split until ZISE P4                                                                                                                                                                   |
-| Image rights validated                   | **No** — stored, never enforced (Z-06)                                                                                                                                                                                 |
-| Staging and review workflows work        | **No** (Z-01)                                                                                                                                                                                                          |
-| Approved products publish correctly      | **No** — publishing is automatic today                                                                                                                                                                                 |
-| Seller price/inventory isolated          | **Yes**, structurally                                                                                                                                                                                                  |
-| Background jobs survive failures         | **No** — `catalog_ingest_queue` has `attempts` and `last_error` columns, but nothing increments `attempts`; a failing job is marked `failed` and stays there. The columns are a place to put the truth, not the truth. |
-| Admin can inspect and control processing | Partial — approvals RPC only                                                                                                                                                                                           |
-| Security and RLS tests pass              | **Yes** — 123/123 tables RLS, tamper suite green                                                                                                                                                                       |
-| Existing functionality intact            | **Yes** — all gates green at `b565b57`                                                                                                                                                                                 |
-| Performance and cost monitoring          | **No**                                                                                                                                                                                                                 |
-| Documentation updated                    | **Yes** — this document set                                                                                                                                                                                            |
+Extend `CatalogReviewScreen` rather than adding a parallel screen. Needed views:
+source health, image review (original vs enhanced, scores, rights), job board
+(retry/cancel), usage (storage, quota bands 70/85/95). **No fabricated metrics** —
+every number comes from a query with a `null` state when unknown.
 
-Read that column honestly: the system is **safe but not autonomous**. Phases 3,
-4 and 6 are what turn it from "a scraper that publishes" into "an importer that
-proposes". Nothing else in the list matters as much.
+---
+
+## Phase 8 — Automation (⬜)
+
+`pg_cron` stays the scheduler. Jobs claim rows from `zpima_jobs` with
+`for update skip locked`, record attempts, back off exponentially, and dead-letter
+after N. Duplicate-execution protection is the row claim itself, not the cron
+schedule.
+
+Suggested schedule (all configurable): daily discovery, incremental refresh, image
+quality sweep, broken-image sweep, stale review, orphan asset sweep, usage sample.
+
+---
+
+## Phase 9 — Hardening (⬜)
+
+Security checklist from `SECURITY_AUDIT.md` §5, performance budget checks
+(entry-chunk budget already enforced), rollback documentation for every migration,
+and an honest `TEST_REPORT.md`.
+
+---
+
+## Cost model (current, no new services)
+
+| Item            | Today                          | ZPIMA effect                                                    |
+| --------------- | ------------------------------ | --------------------------------------------------------------- |
+| Supabase        | existing plan                  | DB rows + private storage growth; quota bands alert at 70/85/95 |
+| Cloudflare R2   | existing free tier (10 GB)     | public catalogue images                                         |
+| Edge Functions  | included invocations           | crawler/report calls; bounded by `limit ≤ 20`                   |
+| LLM providers   | free-tier chains already wired | text normalisation only                                         |
+| Image compute   | none                           | **the only real new cost** — deferred by design (Phase 5)       |
+| Crawler runtime | none                           | **not added**; HTTP-only adapters                               |
+
+No paid service is introduced by this plan. Two phases carry a decision point
+(Phase 3 crawler runtime if needed, Phase 5 image compute); both are marked ⚠ and
+neither is required for phases 1–4 to deliver value.
+
+---
+
+## What "done" looks like for the first release
+
+A merchant or an operator can add a product from an authorised source; it lands in
+staging with provenance; identity is checked by barcode; pack sizes are separate
+variants; images pass a deterministic quality check and carry a rights state; the
+product publishes only if the gate says so; and every one of those steps leaves a
+row that a human can inspect and reverse.
