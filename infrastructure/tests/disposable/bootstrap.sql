@@ -44,6 +44,16 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
   GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 
+-- `auth.uid()` / `auth.role()` / `auth.jwt()` are called from inside RLS
+-- predicates, which run as the *caller* (anon/authenticated) because the helpers
+-- in 002 are SECURITY DEFINER but the policies that call `auth.uid()` are not.
+-- Without USAGE on `auth`, a signed-in read fails with "permission denied for
+-- schema auth" — and the failure mode is nasty: the query errors, the test's
+-- exception handler swallows it, and an RLS bypass looks like a pass. Supabase
+-- grants this on every project; the shim must too.
+GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA auth TO anon, authenticated, service_role;
+
 CREATE TABLE auth.users (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   email text,

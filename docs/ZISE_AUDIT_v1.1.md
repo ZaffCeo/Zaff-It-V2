@@ -150,3 +150,79 @@ These are genuinely blocking — I can guess, but guessing on a medical-adjacent
 ---
 
 _Audit performed by reading all 9 files in the archive against `main` @ `5256a79`. Every claim above is checkable: column list from the migration's own `CREATE TABLE`, gateway keys from `index.ts:385`, namespaces from `index.ts:15-16`._
+
+---
+
+## 8. What was actually built (Phase 1, shipped)
+
+The three decisions in §7 were taken as follows, and the reasoning is in the
+migration header rather than only here:
+
+| Decision       | Choice                                                                   | Why                                                                                                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public storage | **R2 now**, Tigris as an adapter later                                   | R2's free tier (10 GB) is double Tigris's, the presigner already works in production, and 16 products do not need a second vendor. Adding a provider is a one-line `CHECK` change — deliberately cheap. |
+| Prescriptions  | **Registry first**, prescriptions in their own file with their own suite | Shipping medical tables with no tamper suite is the one thing the audit refused.                                                                                                                        |
+| Pharmacist     | **Deferred** to the prescription phase                                   | `has_role('pharmacist')` against a role that does not exist is dead code; role and policies must land together.                                                                                         |
+
+### `095_zise_media_registry.sql`
+
+Three tables instead of the archive's ten: `media_assets`, `media_variants`,
+`media_legal_holds`, plus `media_access_logs`. Every column the archive's
+gateway got wrong is named once, correctly, and the decisions that matter are
+constraints rather than conventions:
+
+- `media_assets_private_never_public` — a `user`/`order` namespace cannot be
+  marked public no matter what `visibility` says. This is the constraint that
+  keeps a prescription out of a CDN even if someone edits the wrong field.
+- `media_assets_provider_matches_visibility` — a public asset must be in R2.
+- `media_assets_entity_complete` — `entity_id` without a type is unqueryable.
+- `media_retention_expiry()` + a `BEFORE` trigger — `expires_at` is derived from
+  purpose, so a client cannot make a delivery proof immortal.
+- `media_mark_purged()` — the only delete path, refuses under an active hold,
+  `service_role` only, and marks rather than deletes so the audit trail survives.
+- `media_due_for_purge()` — the sweeper's predicate as a function, so the cron
+  and the admin screen cannot disagree.
+- `media_is_servable()` — lets a read path degrade to bundled art instead of a
+  broken image, which is the fallback chain `ProductCard` already has.
+
+### `infrastructure/tests/media_registry_rls.sql`
+
+23 assertions across privacy, write authority, retention and servability. Run
+against a real PostgreSQL 16 built from all 111 migrations.
+
+### `infrastructure/tests/disposable/prove-suite.sh`
+
+A tamper suite that cannot fail is decoration. This script breaks the schema on
+purpose — five mutations — and asserts the suite goes red, with an un-mutated
+baseline that must stay green.
+
+**It found two false passes in the suite itself**, both of which had reported
+success against a correct schema:
+
+1. Re-issuing `SET LOCAL ROLE authenticated` silently drops the LOCAL
+   `request.jwt.claims` from the enclosing scope, so `auth.uid()` still pointed
+   at the _previous_ identity and P5 "passed" without testing anything.
+2. `exception when sqlstate 'P0001' then null` catches `RAISE EXCEPTION` — which
+   is how the test reports its own failure. R1 reported a pass while catching
+   its own assertion.
+
+Plus four bugs it found on the way:
+
+3. `set_config('role', …)` is not a role switch. It sets a GUC named `role` and
+   changes nothing; P10 was running as `service_role`, which bypasses RLS, so
+   "an unrelated customer cannot read this" returned 1.
+4. `bootstrap.sql` never granted `USAGE ON SCHEMA auth`, so `auth.uid()` failed
+   with `permission denied` inside RLS policies — and that error is easy to
+   mistake for a policy denial.
+5. `grant-hygiene.test.ts` (existing) caught a missing `REVOKE`: Supabase default
+   privileges give `anon` ALL on every new table.
+6. The architecture boundary check (existing) caught `grant … to anon` without
+   `revoke … from public` — Postgres grants `EXECUTE` to `PUBLIC` by default, so
+   the anon grant was decorative.
+
+### What is next
+
+`096` uploads the bundled catalogue art to R2 and registers it, then migrates
+`products.image_url` to `media_assets` with a dual-read window. Prescriptions get
+`097` and their own suite. The gateway rewrite is `098`. Each is a separate PR,
+each independently green — which is the standard the archive did not meet.
