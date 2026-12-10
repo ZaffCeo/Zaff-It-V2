@@ -137,12 +137,18 @@ export function buildFreshRail(products: readonly CatalogueProduct[], limit = 10
   }
 
   /*
-   * A product counts as a vegetable when its photo says so; everything else is a
-   * fruit. That default is intentional — "फल और सब्ज़ी" is one category in this
-   * catalogue, so the split has to come from the item, not from the row it was
-   * filed under. A produce item with no photo at all (a new listing, a name the
-   * art table has never seen) is grouped as a fruit because the founder's own
-   * rail is fruits-first; it still appears, just not in the alternating half.
+   * A product counts as a vegetable when the *vocabulary* says so; everything else
+   * is a fruit. That default is intentional — "फल और सब्ज़ी" is one category in
+   * this catalogue, so the split has to come from the item, not from the row it was
+   * filed under. A produce item with no match at all (a new listing, a name no word
+   * list has seen) is grouped as a fruit because the founder's own rail is
+   * fruits-first; it still appears, just not in the alternating half.
+   *
+   * This reads `kind` from the vocabulary and **not** from the presence of a
+   * photograph. It used to be the same thing, back when every vocabulary entry had
+   * a bundled file; migration 099 seeded 33 lines of which only ten have art so
+   * far, and keying the split off the art would have filed every art-less bhindi
+   * and lauki under "fruit" — the half of the rail the customer is not looking at.
    */
   const fruits: CatalogueProduct[] = [];
   const vegetables: CatalogueProduct[] = [];
