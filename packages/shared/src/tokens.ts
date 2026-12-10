@@ -426,8 +426,72 @@ export const PRODUCT_ART: Record<string, string> = {
   home_care: '🧴',
 } as const;
 
+/**
+ * Produce glyphs, checked before the generic table above.
+ *
+ * Why this exists: `PRODUCT_ART` was written for a packaged kirana — tomato,
+ * onion, potato, rice, milk. Migration 099 stocked the godown with 33 produce
+ * lines (bhindi, lauki, karela, palak, methi, chikoo, nariyal …) and not one of
+ * them is a key in that table, so every card whose photograph has not landed yet
+ * rendered the shopping-cart glyph. A cart is not a vegetable.
+ *
+ * Ordered: the first needle that appears in the name wins, so put the specific
+ * item before the family word it contains.
+ */
+const PRODUCE_ART: readonly [readonly string[], string][] = [
+  [['bhindi', 'okra'], '🥒'],
+  [['baingan', 'brinjal', 'eggplant'], '🍆'],
+  [['karela', 'bitter gourd'], '🥒'],
+  [['lauki', 'bottle gourd', 'tinda', 'cucumber', 'kheera'], '🥒'],
+  [['kaddu', 'pumpkin'], '🎃'],
+  [['gajar', 'carrot'], '🥕'],
+  [['chukandar', 'beetroot'], '🍠'],
+  [['shakarkandi', 'sweet potato', 'arbi', 'taro'], '🍠'],
+  [['mooli', 'radish', 'cabbage', 'patta gobhi', 'gobhi', 'cauliflower'], '🥬'],
+  [['palak', 'spinach', 'methi', 'fenugreek', 'dhaniya', 'coriander', 'sangri'], '🌿'],
+  [['matar', 'peas', 'guar', 'kachri'], '🫛'],
+  [['capsicum', 'shimla mirch'], '🫑'],
+  [['mirch', 'chilli', 'chili'], '🌶️'],
+  [['adrak', 'ginger', 'lehsun', 'garlic'], '🧄'],
+  [['nariyal', 'coconut'], '🥥'],
+  [['chikoo', 'sitaphal', 'custard apple', 'sharifa'], '🍈'],
+  [['nashpati', 'pear'], '🍐'],
+  [['amla', 'gooseberry'], '🍏'],
+  [['mosambi', 'sweet lime', 'santra', 'orange'], '🍋'],
+];
+
+/**
+ * Words that mean "this is a shelf good, not a whole produce item". Checked
+ * before the produce table for the same reason `NOT_WHOLE_PRODUCE` exists in
+ * `freshArtIndex`: coconut oil must keep the oil drum, and ginger tea must not
+ * become a knob of ginger.
+ */
+const NOT_WHOLE_PRODUCE_ART = [
+  'oil',
+  'tel',
+  'powder',
+  'paste',
+  'water',
+  'juice',
+  'tea',
+  'chai',
+  'chips',
+  'pickle',
+  'achar',
+  'masala',
+  'sauce',
+  'candy',
+  'namkeen',
+  'seed',
+];
+
 export function pickProductArt(name: string): string {
   const lower = name.toLowerCase();
+  if (!NOT_WHOLE_PRODUCE_ART.some((word) => lower.includes(word))) {
+    for (const [needles, glyph] of PRODUCE_ART) {
+      if (needles.some((needle) => lower.includes(needle))) return glyph;
+    }
+  }
   for (const key of Object.keys(PRODUCT_ART)) {
     if (lower.includes(key)) return PRODUCT_ART[key];
   }
