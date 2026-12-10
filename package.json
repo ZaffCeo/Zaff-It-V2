@@ -21,6 +21,7 @@
     "api:drift": "node scripts/check-doc-drift.mjs",
     "test": "node --test apps/mobile/__tests__/*.test.ts packages/shared/__tests__/*.test.ts && npm run test:component -w @zaff-it/mobile",
     "check:db": "node scripts/check-db-invariants.mjs",
+    "check:zise": "node scripts/gen-zise-deno.mjs --check",
     "db:push": "npx supabase db push",
     "db:reset": "npx supabase db reset",
     "functions:serve": "npx supabase functions serve",

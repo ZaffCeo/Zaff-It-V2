@@ -1,15 +1,12 @@
 /**
- * The Deno copy of the ZISE contract must be byte-identical to its source.
+ * The Deno copy of the ZISE contract must be byte-identical to the source.
  *
- * Supabase deploys a function directory plus `_shared/`, so an edge function
- * cannot import from the monorepo — the copy has to exist. What must not exist
- * is the *drift*: the v1.1 archive shipped a gateway whose column names had
- * silently diverged from its own migration, and nothing caught it because no
- * test compared the two.
- *
- * This regenerates the file in memory and compares it to the checked-in copy. A
- * hand-edit to `supabase/functions/_shared/zise.ts` fails here, by name, with the
- * one command that fixes it.
+ * `supabase/functions/_shared/zise.ts` is generated (`scripts/gen-zise-deno.mjs`)
+ * because a deployed edge function cannot import from the monorepo. This test is
+ * what makes "generated" mean something: edit the generated file by hand, or
+ * change the source without regenerating, and the build fails here instead of a
+ * merchant's upload failing in production because the gateway believes a MIME
+ * type the database rejects.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,14 +14,13 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// @ts-expect-error — plain .mjs generator, no type declarations
-import { renderDenoZise } from '../../../scripts/gen-zise-deno.mjs';
-
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 
-test('supabase/functions/_shared/zise.ts is the generated copy, unedited', () => {
-  const actual = readFileSync(join(ROOT, 'supabase/functions/_shared/zise.ts'), 'utf8');
+test('the generated Deno contract matches its source', async () => {
+  const { renderDenoZise } = await import('../../../scripts/gen-zise-deno.mjs');
   const expected = renderDenoZise();
+  const actual = readFileSync(join(ROOT, 'supabase/functions/_shared/zise.ts'), 'utf8');
+
   assert.equal(
     actual,
     expected,
@@ -32,16 +28,9 @@ test('supabase/functions/_shared/zise.ts is the generated copy, unedited', () =>
   );
 });
 
-test('the generated copy carries the do-not-edit banner', () => {
-  const actual = readFileSync(join(ROOT, 'supabase/functions/_shared/zise.ts'), 'utf8');
-  assert.match(actual.slice(0, 200), /GENERATED FILE — DO NOT EDIT/);
-});
-
-test('the shared contract stays runtime-agnostic', () => {
-  // If this ever imports `node:` or touches `Deno.`, the generated copy would
-  // deploy to a runtime that cannot execute it — and the symptom would be a
-  // merchant's upload failing with no obvious cause.
+test('the shared contract stays runtime-agnostic so it can be generated for Deno', () => {
   const source = readFileSync(join(ROOT, 'packages/shared/src/zise.ts'), 'utf8');
-  assert.doesNotMatch(source, /\bDeno\./);
-  assert.doesNotMatch(source, /\bfrom ['"]node:/);
+  assert.ok(!/\bDeno\./.test(source), 'zise.ts must not use Deno.* APIs');
+  assert.ok(!/from ['"]node:/.test(source), 'zise.ts must not import node: builtins');
+  assert.ok(!/^import /m.test(source), 'zise.ts must stay dependency-free');
 });
