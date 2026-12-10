@@ -29,18 +29,25 @@ export function filterCatalogue(
   const query = searchQuery.trim().toLowerCase();
 
   return products.filter((item) => {
-    const itemCategory = item.category_name.toLowerCase();
+    const itemCategory = item.category_name.trim().toLowerCase();
+    /*
+     * `category.includes('')` is always true, so a product with no category used to
+     * match *every* filter — "Dairy" would show a banana along with the milk. That
+     * was invisible while the loader defaulted missing categories to 'Groceries',
+     * and it became reachable the moment that default was made honest. An empty
+     * category can only be matched by an empty filter.
+     */
     const matchesCategory =
       category.length === 0 ||
       category === 'all' ||
-      itemCategory.includes(category) ||
-      category.includes(itemCategory);
+      (itemCategory.length > 0 &&
+        (itemCategory.includes(category) || category.includes(itemCategory)));
 
     const matchesSearch =
       query.length === 0 ||
       item.name.toLowerCase().includes(query) ||
       item.store_name.toLowerCase().includes(query) ||
-      itemCategory.includes(query);
+      (itemCategory.length > 0 && itemCategory.includes(query));
 
     return matchesCategory && matchesSearch;
   });

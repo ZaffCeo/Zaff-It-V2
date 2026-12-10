@@ -295,3 +295,32 @@ test('the offset is passed through to the backend, not ignored', async () => {
   assert.equal(asked?.p_offset, 60);
   assert.equal(asked?.p_limit, 30);
 });
+
+/*
+ * ── The category that was invented, and the rail it emptied ──────────────────
+ *
+ * `mapCatalogueRows` used to default a missing category to the string
+ * 'Groceries'. That looked harmless and cost the founder the Zaff Fresh rail:
+ * a real banana listed without a category became "Groceries", which is not
+ * produce, so the rail filtered it out and thirteen bundled photographs never
+ * rendered. The default also made "no category" indistinguishable from "actually
+ * groceries", which the category filter then relied on being distinguishable.
+ */
+test('a missing category stays missing — it is not relabelled Groceries', () => {
+  const [missing] = mapCatalogueRows(
+    [{ ...ROW, category_name: null }],
+    { id: 's', name: 'S' },
+  );
+  assert.equal(missing.category_name, '', 'unknown must be empty, not a guess');
+
+  const [blank] = mapCatalogueRows([{ ...ROW, category_name: '   ' }], { id: 's', name: 'S' });
+  assert.notEqual(blank.category_name, 'Groceries');
+});
+
+test('a real category is passed through untouched', () => {
+  const [row] = mapCatalogueRows([{ ...ROW, category_name: 'Fruits & Veggies' }], {
+    id: 's',
+    name: 'S',
+  });
+  assert.equal(row.category_name, 'Fruits & Veggies');
+});

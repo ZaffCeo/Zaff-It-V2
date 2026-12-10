@@ -213,6 +213,20 @@ test('category and search filtering is loose in both directions', () => {
   assert.equal(filterCatalogue(items, 'All', 'makrana super').length, 3, 'store name is searchable');
   assert.equal(filterCatalogue(items, 'All', 'snacks').length, 1, 'category name is searchable');
   assert.equal(filterCatalogue(items, 'All', 'nothing-matches').length, 0);
+
+  /*
+   * A product with no category must not match every filter.
+   *
+   * `'fruits'.includes('')` is true, so before this was guarded a categoryless row
+   * appeared under "Dairy" and under "Snacks" at the same time. It was unreachable
+   * while the loader defaulted missing categories to 'Groceries' — making that
+   * default honest is what exposed it.
+   */
+  const uncategorised = [{ ...catalogue(1)[0], product_id: 'nc', category_name: '' }];
+  assert.equal(filterCatalogue(uncategorised, 'Dairy', '').length, 0, 'no category, no match');
+  assert.equal(filterCatalogue(uncategorised, 'All', '').length, 1, 'All still shows it');
+  assert.equal(filterCatalogue(uncategorised, '', '').length, 1, 'no filter still shows it');
+  assert.equal(filterCatalogue(uncategorised, 'All', 'dairy').length, 0, 'and is not searchable by category it lacks');
 });
 
 test('the live card is static — it is inside a scrolling list, not a hero', () => {
