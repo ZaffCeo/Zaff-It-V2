@@ -1066,5 +1066,9 @@ export const hiLatn: TranslationDictionary = {
   a11yClearFilters: 'Filter hatao',
 
   explore2FromSuffix: 'se',
+  /* Fare basis: the two inputs the customer can check, both pre-formatted. */
+  explore2MoveBasisBase: 'Sirf {base}',
+  explore2MoveBasisFull: '{base} base + {perKm}/km × {km} km',
+  explore2MoveRfqBasis: 'Tonnage aur site dekh kar rate batate hain',
   ...LEGAL_COPY['hi-Latn'],
 };

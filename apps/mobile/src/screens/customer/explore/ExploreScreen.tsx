@@ -156,8 +156,20 @@ export const ExploreScreen: React.FC = () => {
             </View>
           </View>
 
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: SPACING.sm }}>
-            <View style={{ flex: 1, gap: SPACING.xs }}>
+          {/*
+            The mascot is **absolutely** placed in the hero's bottom-right corner, not
+            laid out beside the copy.
+            
+            As a flex sibling it took `size × 2.4` = 269dp of a 360dp phone, leaving the
+            heading about 51dp — "Explore Your City." broke mid-word and the subtitle
+            stacked one word per line. Absolute placement gives the copy the full column
+            (it keeps a `paddingRight` worth the mascot's visual mass) and the mascot
+            simply overlaps from the corner, which is what the founder's design does.
+            It is also `pointerEvents="none"`: decoration must never eat a tap on the
+            search field underneath.
+          */}
+          <View style={{ position: 'relative', minHeight: 132 }}>
+            <View style={{ gap: SPACING.xs, paddingRight: 128 }}>
               <Text
                 style={{
                   ...TYPOGRAPHY.displayLg,
@@ -166,18 +178,18 @@ export const ExploreScreen: React.FC = () => {
                   color: ON_GOLD,
                 }}
               >
-                Explore{'\n'}Your City.
+                {t.explore2Title}
               </Text>
               <Text style={{ ...TYPOGRAPHY.bodyMd, color: ON_GOLD, opacity: 0.8 }}>
-                Rides, verified karigars, dawa aur parcel — sab paas me.
+                {t.explore2Sub}
               </Text>
             </View>
-            {/*
-              The mascot overlaps the hero's bottom-right the way the founder's design
-              does. `contain` in a fixed box keeps a wide source image from changing
-              the header height between devices.
-            */}
-            <MascotScene size={112} />
+            <View
+              style={{ position: 'absolute', right: -SPACING.screenPadding, bottom: -6 }}
+              pointerEvents="none"
+            >
+              <MascotScene size={116} />
+            </View>
           </View>
 
           {/* Search is a real control: it filters the directory below. */}

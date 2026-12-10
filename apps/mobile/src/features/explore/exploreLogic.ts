@@ -19,6 +19,8 @@ import type {
   VehicleId,
   VehicleOption,
 } from './exploreTypes.ts';
+import { formatINR } from '@zaff-it/shared/money';
+
 import { vehicles, type ExploreCopy } from './exploreSeed.ts';
 
 /**
@@ -147,23 +149,40 @@ export function moveQuote(input: MoveQuoteInput, t: ExploreCopy): MoveQuote {
   const km = Math.max(0, input.distanceKm);
 
   if (vehicle.isHeavyLogistics) {
+    const fromPaise = vehicle.fromInr * 100;
     return {
       vehicle: vehicle.id,
-      fareInr: { min: vehicle.fromInr, max: vehicle.fromInr },
+      farePaise: { min: fromPaise, max: fromPaise },
       etaLabel: vehicle.etaLabel,
       requiresRfq: true,
-      basisLabel: 'Tonnage aur site dekh kar quote hota hai',
+      basisLabel: t.explore2MoveRfqBasis,
     };
   }
 
-  const perKm = perKmFor(vehicle.id);
-  const raw = vehicle.fromInr + perKm * km;
-  const min = roundTo5(raw * 0.88);
-  const max = roundTo5(raw * 1.12);
+  /*
+   * Integer paise throughout, in this order:
+   *
+   *   basePaise  = the card's ₹ floor, ×100  (2500, 4000, ...)
+   *   perKmPaise = the rate, ×100            (600, 1100, 2400, 700)
+   *   distance   = km in *tenths* from the zone grid, so the product is integer
+   *
+   * `Math.round(perKmPaise * km)` alone would put a float back in the middle of a
+   * money calculation and give 85.1 rupees a chance to land on 85.099999. The band
+   * is ±12% done in integers (×88/100, ×112/100) and rounded to ₹5 steps at the
+   * end, which is the only place a rounding decision is visible to the customer.
+   */
+  const basePaise = vehicle.fromInr * 100;
+  const perKmPaise = perKmFor(vehicle.id) * 100;
+  const kmTenths = Math.round(km * 10);
+  const distancePaise = Math.round((perKmPaise * kmTenths) / 10);
+  const raw = basePaise + distancePaise;
+
+  const min = roundToPaise5(Math.floor((raw * 88) / 100));
+  const max = roundToPaise5(Math.ceil((raw * 112) / 100));
 
   return {
     vehicle: vehicle.id,
-    fareInr: { min, max },
+    farePaise: { min, max },
     etaLabel: vehicle.etaLabel,
     requiresRfq: false,
     /*
@@ -172,8 +191,18 @@ export function moveQuote(input: MoveQuoteInput, t: ExploreCopy): MoveQuote {
      * "convenience") is a number they cannot argue with, which is how fare apps
      * lose a small town.
      */
+    /*
+     * The basis line is built from the dictionary's template and the same two
+     * numbers, formatted through `formatINR`. A hand-built rupee string here would be
+     * the one string in the feature the money test cannot see.
+     */
     basisLabel:
-      km === 0 ? `Base ₹${vehicle.fromInr}` : `Base ₹${vehicle.fromInr} + ₹${perKm}/km × ${km} km`,
+      km === 0
+        ? t.explore2MoveBasisBase.replace('{base}', formatINR(basePaise, { trimZeros: true }))
+        : t.explore2MoveBasisFull
+            .replace('{base}', formatINR(basePaise, { trimZeros: true }))
+            .replace('{perKm}', formatINR(perKmPaise, { trimZeros: true }))
+            .replace('{km}', String(km)),
   };
 }
 
@@ -196,7 +225,18 @@ function perKmFor(id: VehicleId): number {
   }
 }
 
-/** Round to the nearest ₹5, never below zero. */
+/**
+ * Round a paise amount to the nearest ₹5, never below zero.
+ *
+ * The unit matters: this is the last step of the calculation, and it exists so the
+ * band lands on numbers a rate card would print (₹85, not ₹84.37).
+ */
+export function roundToPaise5(paise: number): number {
+  if (!Number.isFinite(paise)) return 0;
+  return Math.max(0, Math.round(paise / 500) * 500);
+}
+
+/** Kept for the rupee-shaped callers and tests; prefer `roundToPaise5`. */
 export function roundTo5(inr: number): number {
   if (!Number.isFinite(inr)) return 0;
   return Math.max(0, Math.round(inr / 5) * 5);

@@ -238,9 +238,13 @@ const WEIGHT_BUDGET = {
    *            No dependency was added: icons are Ionicons, images are webp in
    *            `assets/`, and `expo-image-picker` was already in the tree.
    *
+   *   - +1 KB  review fixes on the above: three fare-basis keys × 4 locales (the
+   *            basis line moved into the dictionary so its money goes through
+   *            `formatINR`), and the quote now carries integer paise.
+   *
    * Do not raise this again to pay for a library. Split the bundle instead.
    */
-  jsKb: 7188,
+  jsKb: 7189,
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {

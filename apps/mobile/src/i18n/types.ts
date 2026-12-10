@@ -942,6 +942,10 @@ export interface TranslationDictionary {
   explore2MoveFeeNote: string;
   explore2MoveSameZone: string;
   explore2MoveSeedDistance: string;
+  explore2MoveBasisBase: string;
+  explore2MoveBasisFull: string;
+  /** The crane's one-line refusal to price the job. */
+  explore2MoveRfqBasis: string;
   /** "se" / "से" — the word after a starting price. */
   explore2FromSuffix: string;
 

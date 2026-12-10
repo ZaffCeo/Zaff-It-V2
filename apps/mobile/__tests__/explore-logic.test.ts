@@ -129,6 +129,26 @@ test('distance between zones is symmetric and zero within a zone', () => {
   assert.ok(zoneDistanceKm('station_rd', 'borawar') > 3, 'Borawar is not next door');
 });
 
+test('every fare is an integer number of paise — no float ever reaches money', () => {
+  /*
+   * The repo's money rule is integer paise, never floats. A band of 85.1 rupees used
+   * to come out of a float multiply; these assertions are what stop that coming back.
+   */
+  for (const v of VEHICLES.filter((x) => !x.isHeavyLogistics)) {
+    for (const km of [0, 0.1, 1, 2.8, 4.1, 7.9]) {
+      const q = moveQuote(
+        { vehicle: v.id, pickupZone: 'station_rd', dropZone: 'borawar', distanceKm: km },
+        T,
+      );
+      assert.equal(Number.isInteger(q.farePaise.min), true, `${v.id} @ ${km}km min`);
+      assert.equal(Number.isInteger(q.farePaise.max), true, `${v.id} @ ${km}km max`);
+      assert.equal(q.farePaise.min % 500, 0, `${v.id} @ ${km}km min is a ₹5 step`);
+      assert.equal(q.farePaise.max % 500, 0, `${v.id} @ ${km}km max is a ₹5 step`);
+      assert.ok(q.farePaise.min <= q.farePaise.max, `${v.id} band is ordered`);
+    }
+  }
+});
+
 test('a fare estimate is a band, and it rises with distance', () => {
   const near = moveQuote(
     {
@@ -148,8 +168,8 @@ test('a fare estimate is a band, and it rises with distance', () => {
     },
     T,
   );
-  assert.ok(near.fareInr.min < near.fareInr.max, 'a meter cannot know traffic — it is a band');
-  assert.ok(far.fareInr.min > near.fareInr.min, 'further must not be cheaper');
+  assert.ok(near.farePaise.min < near.farePaise.max, 'a meter cannot know traffic — it is a band');
+  assert.ok(far.farePaise.min > near.farePaise.min, 'further must not be cheaper');
   assert.equal(near.requiresRfq, false);
 });
 
@@ -163,7 +183,7 @@ test('a zero-km trip is not free — it is the base fare', () => {
     },
     T,
   );
-  assert.ok(quote.fareInr.min >= 20, 'the bike still costs its base');
+  assert.ok(quote.farePaise.min >= 20, 'the bike still costs its base');
   assert.match(quote.basisLabel, /Base ₹25/);
 });
 
@@ -196,8 +216,8 @@ test('a hydra crane is never given a confident price', () => {
     T,
   );
   assert.equal(quote.requiresRfq, true);
-  assert.equal(quote.fareInr.min, quote.fareInr.max, 'no band for a job that needs a quote');
-  assert.match(quote.basisLabel, /quote/i);
+  assert.equal(quote.farePaise.min, quote.farePaise.max, 'no band for a job that needs a quote');
+  assert.match(quote.basisLabel, /tonnage|site|टनभार/i);
 });
 
 test('a hydra crane is only offered from the Mandi side', () => {
@@ -219,8 +239,11 @@ test('every non-heavy vehicle has a real per-km price — none falls through to 
       { vehicle: v.id, pickupZone: 'station_rd', dropZone: 'borawar', distanceKm: 2 },
       T,
     );
-    assert.ok(oneKm.fareInr.min > 0, `${v.id} must cost something`);
-    assert.ok(twoKm.fareInr.min >= oneKm.fareInr.min, `${v.id} must not get cheaper with distance`);
+    assert.ok(oneKm.farePaise.min > 0, `${v.id} must cost something`);
+    assert.ok(
+      twoKm.farePaise.min >= oneKm.farePaise.min,
+      `${v.id} must not get cheaper with distance`,
+    );
   }
 });
 

@@ -97,13 +97,21 @@ export interface MoveQuoteInput {
 /**
  * What the estimate card is allowed to say.
  *
- * `fareInr` is a *range* because a meter cannot know traffic on the Marble Mandi
+ * The band is a *range* because a meter cannot know traffic on the Marble Mandi
  * bypass. `requiresRfq` is true for the hydra crane: that job is quoted by a human
  * and a customer must not be shown a confident number for it.
  */
 export interface MoveQuote {
   vehicle: VehicleId;
-  fareInr: { min: number; max: number };
+  /**
+   * The band, **in paise**.
+   *
+   * The repo's money rule is integer paise, never floats, and every other amount in
+   * the app is a `Paise` — a quote that spoke rupees would be the one number a
+   * future sum could silently mix units on. `formatINR` takes paise, so the screen
+   * passes these through untouched.
+   */
+  farePaise: { min: number; max: number };
   etaLabel: string;
   requiresRfq: boolean;
   /** Why the number is what it is — one line, shown under the range. */

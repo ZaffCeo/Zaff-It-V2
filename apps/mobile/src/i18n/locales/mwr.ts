@@ -1034,5 +1034,9 @@ export const mwr: TranslationDictionary = {
   a11yClearFilters: 'फ़िल्टर हटावो',
 
   explore2FromSuffix: 'सूं',
+  /* Fare basis: the two inputs the customer can check, both pre-formatted. */
+  explore2MoveBasisBase: 'बेस {base}',
+  explore2MoveBasisFull: 'बेस {base} + {perKm}/km × {km} किमी',
+  explore2MoveRfqBasis: 'टनभार अर साइट देख कन रेट बतावांगे',
   ...LEGAL_COPY['mwr'],
 };

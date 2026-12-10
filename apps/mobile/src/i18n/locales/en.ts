@@ -1073,5 +1073,9 @@ export const en: TranslationDictionary = {
   a11yChooseRxGallery: 'Choose a prescription from the gallery',
   a11ySwapTrip: 'Swap pickup and drop',
   a11yClearFilters: 'Clear the filters',
+  /* Fare basis: the two inputs the customer can check, both pre-formatted. */
+  explore2MoveBasisBase: 'Base {base}',
+  explore2MoveBasisFull: 'Base {base} + {perKm}/km × {km} km',
+  explore2MoveRfqBasis: 'Priced after we see the tonnage and the site',
   ...LEGAL_COPY['en'],
 };

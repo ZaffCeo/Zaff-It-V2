@@ -1034,5 +1034,9 @@ export const hi: TranslationDictionary = {
   a11yClearFilters: 'फ़िल्टर हटाएँ',
 
   explore2FromSuffix: 'से',
+  /* Fare basis: the two inputs the customer can check, both pre-formatted. */
+  explore2MoveBasisBase: 'बेस {base}',
+  explore2MoveBasisFull: 'बेस {base} + {perKm}/km × {km} किमी',
+  explore2MoveRfqBasis: 'टनभार और साइट देखकर रेट बताएँगे',
   ...LEGAL_COPY['hi'],
 };

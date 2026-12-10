@@ -91,8 +91,13 @@ export const ZaffMoveScreen: React.FC = () => {
    * ₹105,000) and is the one function the money test allows. The dictionary holds
    * the sentence with a `{fare}` slot.
    */
-  const fareLabel = `${formatINR(quote.fareInr.min * 100, { trimZeros: true })}–${formatINR(
-    quote.fareInr.max * 100,
+  /*
+   * `quote.farePaise` is already integer paise, so it goes straight into
+   * `formatINR` — there is no ×100 anywhere in a screen any more, which is what
+   * removed the last chance of a float sneaking into a money path.
+   */
+  const fareLabel = `${formatINR(quote.farePaise.min, { trimZeros: true })}–${formatINR(
+    quote.farePaise.max,
     { trimZeros: true },
   )}`;
   const confirmLabel = quote.requiresRfq
@@ -293,7 +298,7 @@ export const ZaffMoveScreen: React.FC = () => {
               }}
             >
               {quote.requiresRfq
-                ? `${formatINR(quote.fareInr.min * 100, { trimZeros: true })} ${t.explore2FromSuffix}`
+                ? `${formatINR(quote.farePaise.min, { trimZeros: true })} ${t.explore2FromSuffix}`
                 : fareLabel}
             </Text>
             <Text style={{ ...TYPOGRAPHY.bodySm, color: SURFACE_DARK.textSecondary }}>
