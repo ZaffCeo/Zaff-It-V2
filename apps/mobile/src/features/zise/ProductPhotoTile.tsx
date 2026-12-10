@@ -14,7 +14,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Camera, Pencil, RotateCcw } from 'lucide-react-native';
 
-import { ProductStage } from '@/shared/ui/ProductStage';
+import { ProductStage } from '@/shared/ui';
 import { BRAND_COLORS, RADII, SPACING, STATUS_COLORS, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
 
 import type { PhotoPhase } from './useProductPhoto';
@@ -83,7 +83,7 @@ export function ProductPhotoTile({
           <View style={styles.placeholder}>
             <Camera
               size={Math.round(size * 0.34)}
-              color={isError ? STATUS_COLORS.warning : '#6B7280'}
+              color={isError ? STATUS_COLORS.warning : SURFACE_LIGHT.textMuted}
             />
             {size >= 56 && (
               <Text style={[styles.emptyLabel, isError && styles.errorLabel]}>
@@ -95,7 +95,7 @@ export function ProductPhotoTile({
 
         {hasPhoto && (
           <View style={styles.badge}>
-            <Pencil size={10} color="#111827" strokeWidth={2.6} />
+            <Pencil size={10} color={BRAND_COLORS.charcoalBlack} strokeWidth={2.6} />
           </View>
         )}
 
@@ -115,7 +115,7 @@ export function ProductPhotoTile({
 
         {isError && !busy && (
           <View style={styles.retryBadge}>
-            <RotateCcw size={10} color="#FFFFFF" strokeWidth={2.8} />
+            <RotateCcw size={10} color={BRAND_COLORS.pureWhite} strokeWidth={2.8} />
           </View>
         )}
       </Pressable>
@@ -141,8 +141,8 @@ const styles = StyleSheet.create({
   tileEmpty: {
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: 'rgba(17,24,39,0.18)',
-    backgroundColor: 'rgba(17,24,39,0.03)',
+    borderColor: SURFACE_LIGHT.borderStrong,
+    backgroundColor: SURFACE_LIGHT.surface2,
   },
   tileError: {
     borderStyle: 'solid',
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    borderColor: '#FFFFFF',
+    borderColor: BRAND_COLORS.pureWhite,
   },
   retryBadge: {
     position: 'absolute',
@@ -187,12 +187,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.82)',
+    backgroundColor: SURFACE_LIGHT.frostedGlass,
   },
   progressTrack: {
     height: 3,
     borderRadius: 2,
-    backgroundColor: 'rgba(17,24,39,0.10)',
+    backgroundColor: SURFACE_LIGHT.border,
     overflow: 'hidden',
   },
   progressFill: { height: 3, borderRadius: 2, backgroundColor: ACCENT },

@@ -64,6 +64,20 @@ export interface PlanRejected {
   message: string;
 }
 
+/**
+ * The English source text for each refusal.
+ *
+ * Kept as a keyed table rather than inline strings because these are exactly the
+ * sentences that must exist in the i18n catalogue: `<Text>` looks its children up
+ * by English source, so a refusal rendered in Hindi works only if the string here
+ * is byte-identical to the catalogue row. One table makes that checkable.
+ */
+const MESSAGES = {
+  UNREADABLE: 'Could not read that photo. Try a different one.',
+  TOO_SMALL: 'That photo is too small. Take another one closer to the product.',
+  TOO_LARGE: 'That file is too large to process. Take a new photo with the camera.',
+} as const;
+
 export type PlanResult = { ok: true; plan: UploadPlan } | PlanRejected;
 
 /** Aspect-correct resize target that never enlarges. */
@@ -75,16 +89,12 @@ export function targetWidthFor(width: number, height: number): number {
 
 export function planPhoto(asset: PickedAsset, purpose: PhotoPurpose = 'product_image'): PlanResult {
   if (!Number.isFinite(asset.width) || !Number.isFinite(asset.height) || asset.width <= 0) {
-    return { ok: false, code: 'UNREADABLE', message: 'Could not read the photo dimensions.' };
+    return { ok: false, code: 'UNREADABLE', message: MESSAGES.UNREADABLE };
   }
 
   const longEdge = Math.max(asset.width, asset.height);
   if (longEdge < MIN_LONG_EDGE) {
-    return {
-      ok: false,
-      code: 'TOO_SMALL',
-      message: `That photo is ${longEdge}px on its long edge. Take another at ${MIN_LONG_EDGE}px or more.`,
-    };
+    return { ok: false, code: 'TOO_SMALL', message: MESSAGES.TOO_SMALL };
   }
 
   if (
@@ -92,11 +102,7 @@ export function planPhoto(asset: PickedAsset, purpose: PhotoPurpose = 'product_i
     asset.byteSize !== undefined &&
     asset.byteSize > MAX_SOURCE_BYTES
   ) {
-    return {
-      ok: false,
-      code: 'TOO_LARGE',
-      message: 'That file is too large to process. Take a new photo with the camera.',
-    };
+    return { ok: false, code: 'TOO_LARGE', message: MESSAGES.TOO_LARGE };
   }
 
   const targetWidth = targetWidthFor(asset.width, asset.height);

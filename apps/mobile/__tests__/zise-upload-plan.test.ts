@@ -56,7 +56,10 @@ test('planPhoto refuses a photo too small to look right on a card', () => {
   assert.equal(result.ok, false);
   if (result.ok) return;
   assert.equal(result.code, 'TOO_SMALL');
-  assert.match(result.message, new RegExp(String(MIN_LONG_EDGE)));
+  // The sentence is a catalogue key, so it must read the same for every merchant
+  // and carry no interpolated number that the translation could not place.
+  assert.match(result.message, /too small/i);
+  assert.ok(MIN_LONG_EDGE > 0);
 });
 
 test('planPhoto refuses an unreadable dimension instead of guessing', () => {

@@ -600,6 +600,75 @@ const rows: Row[] = [
     'Thoda detail (optional)',
     'थोड़ो विवरण (मर्जी हो तो)',
   ],
+  // ── Merchant: product photos (the ZISE media gateway) ───────────────────
+  ['Add', 'जोड़ें', 'Add', 'जोड़ो'],
+  ['Retry', 'फिर कोशिश करें', 'Retry', 'फेर कोशिश करो'],
+  [
+    'Could not read that photo. Try a different one.',
+    'यह फ़ोटो पढ़ी नहीं जा सकी। कोई दूसरी आज़माएँ।',
+    'Yeh photo padhi nahi ja saki. Koi doosri try karein.',
+    'ई फोटो पढ़ी कोनी जा सकी। कोई दूजी देखो।',
+  ],
+  [
+    'That photo is too small. Take another one closer to the product.',
+    'यह फ़ोटो बहुत छोटी है। प्रोडक्ट के और पास से दूसरी फ़ोटो लें।',
+    'Yeh photo bahut chhoti hai. Product ke aur paas se doosri photo lein.',
+    'ई फोटो घणी छोटी है। सामान रै और कोल्है सूं दूजी फोटो लेवो।',
+  ],
+  [
+    'That file is too large to process. Take a new photo with the camera.',
+    'यह फ़ाइल बहुत बड़ी है। कैमरे से नई फ़ोटो लें।',
+    'Yeh file bahut badi hai. Camera se nayi photo lein.',
+    'ई फाइल घणी बड़ी है। कैमरा सूं नई फोटो लेवो।',
+  ],
+  [
+    'That photo is too big. Try again — we resize it on the phone before uploading.',
+    'यह फ़ोटो बहुत बड़ी है। फिर कोशिश करें — अपलोड से पहले हम इसे फ़ोन पर छोटा कर देते हैं।',
+    'Yeh photo bahut badi hai. Phir koshish karein — upload se pehle hum ise phone par chhota kar dete hain.',
+    'ई फोटो घणी बड़ी है। फेर कोशिश करो — अपलोड सूं पहले हम इसे फोन पर छोटो कर देसां।',
+  ],
+  [
+    'That file type is not supported. Use a normal camera photo.',
+    'यह फ़ाइल टाइप सपोर्ट नहीं है। कैमरे से सामान्य फ़ोटो लें।',
+    'Yeh file type support nahi hai. Camera se normal photo lein.',
+    'ई फाइल टाइप चालै कोनी। कैमरा सूं साधारण फोटो लेवो।',
+  ],
+  [
+    'Your storage is full. Remove a few old photos and try again.',
+    'आपकी स्टोरेज भर गई है। कुछ पुरानी फ़ोटो हटाकर फिर कोशिश करें।',
+    'Aapki storage bhar gayi hai. Kuch purani photos hata kar phir koshish karein.',
+    'थारी स्टोरेज भर गई है। किणी पुराणी फोटो हटा कै फेर कोशिश करो।',
+  ],
+  [
+    'Your account is not allowed to upload this kind of image.',
+    'आपके अकाउंट से इस तरह की इमेज अपलोड नहीं हो सकती।',
+    'Aapke account se is tarah ki image upload nahi ho sakti.',
+    'थारै अकाउंट सूं ई तरह री इमेज अपलोड कोनी हो सकै।',
+  ],
+  [
+    'The upload did not arrive complete. Please try once more.',
+    'अपलोड पूरा नहीं पहुँचा। कृपया एक बार फिर कोशिश करें।',
+    'Upload poora nahi pahuncha. Please ek baar phir koshish karein.',
+    'अपलोड पूरो कोनी पुग्यो। किरपा करी एक बार फेर कोशिश करो।',
+  ],
+  [
+    'The upload took too long and expired. Try again.',
+    'अपलोड में बहुत समय लगा और वह समाप्त हो गया। फिर कोशिश करें।',
+    'Upload mein bahut time laga aur woh expire ho gaya. Phir koshish karein.',
+    'अपलोड में घणो टैम लाग्यो अर काल निकल गयो। फेर कोशिश करो।',
+  ],
+  [
+    'We need access to your photos to add one. You can allow it in Settings.',
+    'फ़ोटो जोड़ने के लिए हमें आपकी फ़ोटो तक पहुँच चाहिए। सेटिंग्स में अनुमति दे सकते हैं।',
+    'Photo jodne ke liye humein aapki photos tak access chahiye. Settings mein allow kar sakte hain.',
+    'फोटो जोड़ण वास्ते अमें थारी फोटो तांई पहुंच चाहीजै। सेटिंग्स में मंजूरी दे सको।',
+  ],
+  [
+    'The upload did not finish.',
+    'अपलोड पूरा नहीं हुआ।',
+    'Upload poora nahi hua.',
+    'अपलोड पूरो कोनी हुयो।',
+  ],
 ];
 
 export const UI_TEXT_OPS: Record<string, UiTranslation> = Object.fromEntries(
