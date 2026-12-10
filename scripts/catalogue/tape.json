@@ -1,0 +1,162 @@
+{
+  "ZAF-FRUIT-001": {
+    "read_on": "2026-12-10",
+    "from": "Published pack copy / manufacturer listing",
+    "facts": {
+      "origin": "Maharashtra / Gujarat mandi",
+      "grade": "Grade A",
+      "storage": "Room temperature; refrigerate only once fully ripe"
+    },
+    "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+  },
+  "ZAF-FRUIT-002": {
+    "read_on": "2026-12-10",
+    "from": "Published pack copy / manufacturer listing",
+    "facts": {
+      "origin": "Shimla, Himachal Pradesh",
+      "grade": "Medium grade",
+      "storage": "Refrigerate; stays crisp for about a week"
+    },
+    "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+  },
+  "ZAF-FRUIT-003": {
+    "read_on": "2026-12-10",
+    "from": "Published pack copy / manufacturer listing",
+    "facts": {
+      "origin": "Solapur, Maharashtra",
+      "grade": "Medium to large",
+      "storage": "Cool dry place; refrigerate for a longer shelf life"
+    },
+    "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+  },
+  "ZAF-FRUIT-004": {
+    "read_on": "2026-12-10",
+    "from": "Published pack copy / manufacturer listing",
+    "facts": {
+      "origin": "Local Makrana mandi",
+      "grade": "Ripe",
+      "storage": "Room temperature to ripen, then refrigerate"
+    },
+    "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+  },
+  "ZAF-FRUIT-005": {
+    "read_on": "2026-12-10",
+    "from": "Published pack copy / manufacturer listing",
+    "facts": {
+      "origin": "Nashik, Maharashtra",
+      "grade": "Seedless",
+      "storage": "Refrigerate; wash before eating"
+    },
+    "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+  },
+  "ZAF-FRUIT-006": {
+    "read_on": "2026-12-10",
+    "from": "Published pack copy / manufacturer listing",
+    "facts": {
+      "origin": "Nagpur, Maharashtra",
+      "grade": "Medium",
+      "storage": "Cool dry place, about 4–5 days"
+    },
+    "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+  },
+  "ZAF-FRUIT-007": {
+    "read_on": "2026-12-10",
+    "from": "Published pack copy / manufacturer listing",
+    "facts": {
+      "origin": "Rajasthan belt",
+      "grade": "Medium",
+      "storage": "Room temperature; refrigerate once ripe"
+    },
+    "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+  },
+  "ZAF-FRUIT-008": {
+    "read_on": "2026-12-10",
+    "from": "Published pack copy / manufacturer listing",
+    "facts": {
+      "origin": "Rajasthan / Gujarat",
+      "grade": "Whole",
+      "storage": "Whole in a cool spot; cut fruit refrigerated and eaten within two days"
+    },
+    "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+  },
+  "ZAF-DAIRY-001": {
+    "read_on": "2026-12-10",
+    "from": "Published pack copy / manufacturer listing",
+    "facts": {
+      "allergens": "Milk",
+      "storage": "Cool dry place; refrigerate after opening",
+      "type": "Toned milk, UHT"
+    },
+    "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+  },
+  "ZAF-DAIRY-002": {
+    "read_on": "2026-12-10",
+    "from": "Published pack copy / manufacturer listing",
+    "facts": {
+      "allergens": "Milk",
+      "storage": "Refrigerate after opening",
+      "type": "Pasteurised salted butter"
+    },
+    "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+  },
+  "ZAF-STAPLE-001": {
+    "read_on": "2026-12-10",
+    "from": "Published pack copy / manufacturer listing",
+    "facts": {
+      "allergens": "Gluten (wheat)",
+      "storage": "Airtight container, dry place",
+      "type": "Whole wheat flour"
+    },
+    "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+  },
+  "ZAF-STAPLE-002": {
+    "read_on": "2026-12-10",
+    "from": "Published pack copy / manufacturer listing",
+    "facts": {
+      "allergens": "None declared",
+      "storage": "Airtight jar, away from moisture",
+      "type": "Aged basmati rice"
+    },
+    "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+  },
+  "ZAF-OIL-001": {
+    "read_on": "2026-12-10",
+    "from": "Published pack copy / manufacturer listing",
+    "facts": {
+      "allergens": "None declared",
+      "storage": "Cool dark place; keep the pouch sealed",
+      "type": "Refined sunflower oil"
+    },
+    "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+  },
+  "ZAF-SALT-001": {
+    "read_on": "2026-12-10",
+    "from": "Published pack copy / manufacturer listing",
+    "facts": {
+      "allergens": "None declared",
+      "storage": "Airtight container, dry spoon",
+      "type": "Iodised table salt"
+    },
+    "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+  },
+  "ZAF-SNACK-001": {
+    "read_on": "2026-12-10",
+    "from": "Published pack copy / manufacturer listing",
+    "facts": {
+      "allergens": "Gluten (wheat), milk",
+      "storage": "Cool dry place; reseal after opening",
+      "type": "Glucose biscuits"
+    },
+    "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+  },
+  "ZAF-HOME-001": {
+    "read_on": "2026-12-10",
+    "from": "Published pack copy / manufacturer listing",
+    "facts": {
+      "allergens": "Not a food product",
+      "storage": "Keep dry; keep the scoop out of the powder",
+      "type": "Detergent powder"
+    },
+    "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+  }
+}

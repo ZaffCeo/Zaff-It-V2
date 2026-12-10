@@ -1,0 +1,22 @@
+{
+  "ZAF-DAIRY-001": {
+    "name": "Amul Taaza 1ltr",
+    "quantity": "1L",
+    "note": "OFF lists the 1 L brick; this store sells a different pack size. unit_label left untouched."
+  },
+  "ZAF-DAIRY-002": {
+    "name": "Amul pasteurised butter",
+    "quantity": "250",
+    "note": "OFF records 250 g; this store lists a different pack. unit_label left untouched."
+  },
+  "ZAF-STAPLE-001": {
+    "name": "Shudh Chakki Atta",
+    "quantity": "5 kg",
+    "note": "matches the store's pack size"
+  },
+  "ZAF-SNACK-001": {
+    "name": "Parle-G gold 75g",
+    "quantity": "50 g",
+    "note": "OFF's entry is internally inconsistent (name says 75 g, field says 50 g). Treat as unreliable; unit_label left untouched."
+  }
+}

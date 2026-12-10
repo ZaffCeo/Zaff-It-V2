@@ -33,7 +33,7 @@
  * ## Image source authority
  *
  * Same three-step order as `CompactProductCard`: the seller's own upload, then the
- * founder's catalogue photograph through `freshImageFor`, then emoji art. Reusing
+ * founder's catalogue photograph through `catalogueArtFor`, then emoji art. Reusing
  * it means one product can never look like two different things on one screen.
  */
 import React from 'react';
@@ -52,7 +52,7 @@ import {
   pickProductArt,
 } from '@zaff-it/shared/tokens';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
-import { freshImageFor } from '@/features/fresh/freshArt';
+import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
 
 const surface = SURFACE_CREAM;
 
@@ -119,7 +119,7 @@ const BuyAgainPill: React.FC<{
 }> = ({ item, quantity, onAdd, onChangeQuantity, onOpenDetail, addLabel }) => {
   const upload =
     typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
-  const catalogueArt = upload ? null : freshImageFor(item.name);
+  const catalogueArt = upload ? null : catalogueArtFor(item.name);
   const soldOut = item.available_to_sell <= 0;
 
   return (

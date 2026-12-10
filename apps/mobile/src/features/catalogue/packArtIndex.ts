@@ -1,0 +1,66 @@
+/**
+ * Which branded SKUs have a bundled pack photograph — the pure half.
+ *
+ * This file holds only the word table and the matcher: no `require`, no React
+ * Native import, nothing that needs a Metro transform. That is deliberate and it
+ * mirrors `freshArtIndex.ts`, because the `node:test` suite imports this file
+ * directly to pin the matching rules. The `require` table lives next door in
+ * `packArt.ts`, which only the app imports.
+ *
+ * ## Why a bundled table at all
+ *
+ * `image_url` is the honest source and it stays first in the fallback chain —
+ * but in this catalogue it is null on most rows (11 of 16 when this was added),
+ * and a card with no picture shows an emoji. For a kirana SKU the pack *is* the
+ * product: the customer recognises the Tata Salt bag before they read the words,
+ * and a 🧂 glyph is not that.
+ *
+ * ## Scope, stated plainly
+ *
+ * This is a hand-checked table for a 16-row pilot. Each picture was opened and
+ * confirmed against the SKU, and the files are bundled — never hot-linked, since
+ * a retailer CDN URL rots within months and would blink on every row recycle.
+ * It does not scale past a few dozen brands and is not meant to: once
+ * `image_url` is populated for the long tail, entries can be deleted one at a
+ * time and `ProductCard.tsx`'s chain keeps working untouched.
+ */
+
+export interface PackMatch {
+  /** Identity of the pack, used to look up the bundled file. */
+  labelKey: string;
+}
+
+interface PackEntry extends PackMatch {
+  /** Phrases that identify the brand/product line. Any one hit is a match. */
+  words: readonly string[];
+}
+
+const PACKS: readonly PackEntry[] = [
+  { labelKey: 'packTataSalt', words: ['tata salt', 'tata namak'] },
+  { labelKey: 'packIndiaGateRozana', words: ['india gate', 'basmati rozana'] },
+  {
+    labelKey: 'packFortuneSunlite',
+    words: ['fortune sunlite', 'sunlite sunflower', 'fortune sunflower'],
+  },
+  { labelKey: 'packSurfExcel', words: ['surf excel'] },
+];
+
+/**
+ * The pack a product name refers to, or `null`.
+ *
+ * Matched on the *phrase* rather than on tokens: `tata` and `salt` separately
+ * appear in half the catalogue ("Tata Tea", "Generic Salt"), while `tata salt`
+ * is unambiguous. Case and extra whitespace are collapsed first, because sellers
+ * type both.
+ */
+export function packMatch(name: string): PackMatch | null {
+  const normalised = name.toLowerCase().replace(/\s+/g, ' ').trim();
+  if (normalised.length === 0) return null;
+
+  for (const entry of PACKS) {
+    if (entry.words.some((word) => normalised.includes(word))) {
+      return { labelKey: entry.labelKey };
+    }
+  }
+  return null;
+}
