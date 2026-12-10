@@ -9,28 +9,46 @@ const reactHooks = require('eslint-plugin-react-hooks');
 module.exports = [
   {
     ignores: [
-      'node_modules/**', '**/node_modules/**',
-      'dist/**', 'build/**', '**/dist/**', '**/build/**',
+      'node_modules/**',
+      '**/node_modules/**',
+      'dist/**',
+      'build/**',
+      '**/dist/**',
+      '**/build/**',
       // `dist-mock` is a second static export used for the live demo build.
       // It is the same 6.6 MB minified bundle as `dist`, and because the name
       // is not `dist` the pattern above missed it: `npm run lint` parsed the
       // whole bundle and died with a Node heap OOM instead of reporting lint.
       '**/dist-mock/**',
-      '.expo/**', '**/.expo/**', 'web-build/**', '**/web-build/**',
+      '.expo/**',
+      '**/.expo/**',
+      'web-build/**',
+      '**/web-build/**',
       'apps/mobile/tests/typing-harness/bundles/**',
       'apps/mobile/tests/typing-harness/bundle.js',
       'apps/mobile/tests/typing-harness/.gen/**',
       '.wrangler/**',
       'google_drive/**',
+      // The ZISE v1.1 archive is verbatim third-party source kept as audit
+      // evidence, not code we maintain. Linting it would report style in files
+      // whose only job is to remain exactly what was received.
+      'docs/zise-audit/**',
       'supabase/functions/**', // Deno runtime — separate toolchain, tsc-checked via deno.json
       'worker/**',
-      '**/*.png', '**/*.zip', '**/*.docx',
+      '**/*.png',
+      '**/*.zip',
+      '**/*.docx',
     ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['apps/mobile/src/**/*.{ts,tsx}', 'apps/mobile/App.tsx', 'apps/mobile/tests/**/*.{ts,tsx}', 'packages/shared/src/**/*.ts'],
+    files: [
+      'apps/mobile/src/**/*.{ts,tsx}',
+      'apps/mobile/App.tsx',
+      'apps/mobile/tests/**/*.{ts,tsx}',
+      'packages/shared/src/**/*.ts',
+    ],
     plugins: {
       react,
       'react-hooks': reactHooks,
@@ -117,7 +135,10 @@ module.exports = [
       'react/react-in-jsx-scope': 'off',
       'react/prop-types': 'off',
       'react/display-name': 'off',
-      '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'warn',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
       // Metro asset requires (require('...png')) are idiomatic React Native.
       '@typescript-eslint/no-require-imports': 'off',
       // React Native JSX is not HTML — plain quotes in copy are fine.
@@ -184,7 +205,26 @@ module.exports = [
       'apps/mobile/tests/typing-harness/**/*.mjs',
       'apps/mobile/tests/typing-harness/stubs/**/*.js',
     ],
-    languageOptions: { globals: { console: 'readonly', process: 'readonly', require: 'readonly', module: 'writable', __dirname: 'readonly', fetch: 'readonly', setTimeout: 'readonly', URL: 'readonly', jest: 'readonly', describe: 'readonly', it: 'readonly', expect: 'readonly', beforeEach: 'readonly', afterEach: 'readonly', beforeAll: 'readonly', afterAll: 'readonly' } },
+    languageOptions: {
+      globals: {
+        console: 'readonly',
+        process: 'readonly',
+        require: 'readonly',
+        module: 'writable',
+        __dirname: 'readonly',
+        fetch: 'readonly',
+        setTimeout: 'readonly',
+        URL: 'readonly',
+        jest: 'readonly',
+        describe: 'readonly',
+        it: 'readonly',
+        expect: 'readonly',
+        beforeEach: 'readonly',
+        afterEach: 'readonly',
+        beforeAll: 'readonly',
+        afterAll: 'readonly',
+      },
+    },
     rules: {
       '@typescript-eslint/no-unused-vars': 'off',
       'no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],

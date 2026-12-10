@@ -14,10 +14,18 @@ The zip contains three layers that were each written to a different contract:
 | Layer                         | Thinks the registry looks like                                                          | Verdict                                  |
 | ----------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------- |
 | `005_zise_media_engine.sql`   | `owner_user_id`, `purpose`, `storage_provider`, `bucket_name`, `byte_size`              | self-consistent, correct, RLS is good    |
-| `zise-media-gateway/index.ts` | `owner_id`, `provider`, `bucket`, `declared_size_bytes` (no `purpose`, no `visibility`) | **cannot insert a single row**           |
+| `zise-media-gateway/index.ts` | `owner_id`, `provider`, `bucket`, `declared_size_bytes` (no `purpose`, no `visibility`) | **cannot insert a single row** (see B1)  |
 | `packages/shared/src/zise.ts` | `purpose`, `storage_provider`, `bucket_name` — matches the SQL                          | correct contract, ignored by the gateway |
 
 The shared TypeScript contract agrees with the migration. The SQL is internally consistent. **The edge function is the odd one out, and it is the layer that talks to both.**
+
+The archived mobile client is a second, independent mismatch: `ziseClient.ts:332-357`
+sends `content_type` _inside_ `variants` and omits top-level `mime_type`,
+`file_ext` and `size_bytes`. The gateway validates those fields before it ever
+reaches the insert (`index.ts:50-59,282-285`), so the archived app's requests are
+rejected with **400**, not 500. Two different failures with two different causes —
+the 500s only apply to requests that get past validation to the incompatible
+insert. Both must be fixed before any of this client code is adopted.
 
 ---
 
@@ -25,22 +33,26 @@ The shared TypeScript contract agrees with the migration. The SQL is internally 
 
 The spec's first instruction is "audit what is already there, do not replace what works." Its own audit contains claims about this repo. Checked each:
 
-| Zip's claim                                                          | Reality                                                                                                                     | Verdict      |
-| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| `expo-image` is missing from `apps/mobile/package.json`              | Present since before this task: `"expo-image": "~58.0.19"`, already used by `ProductCard`, `CompactProductCard`, both rails | ❌ **wrong** |
-| `expo-image-manipulator` is missing                                  | Correct — not in `package.json`                                                                                             | ✅ right     |
-| `user_roles.role` lacks `'pharmacist'`                               | Correct — `001:42` constrains to `customer, merchant, rider, admin`                                                         | ✅ right     |
-| `r2-presign-upload` has no `idempotency_key`                         | Correct — no idempotency in the function                                                                                    | ✅ right     |
-| `r2-presign-upload` has no `media_assets` registry                   | Correct                                                                                                                     | ✅ right     |
-| No `parchi_scan` / `prescription_upload` namespaces                  | Partly wrong — `customer_request_photo` purpose already exists for prescriptions (added in the Request-It work)             | ⚠️ stale     |
-| `profiles.avatar_url`, `products.image_url` are unverified free-text | Correct, and this is exactly what PR #226 worked around with bundled art                                                    | ✅ right     |
+| Zip's claim                                                          | Reality                                                                                                                                                                                                                                                                                             | Verdict        |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `expo-image` is missing from `apps/mobile/package.json`              | Present since before this task: `"expo-image": "~58.0.19"`, already used by `ProductCard`, `CompactProductCard`, both rails                                                                                                                                                                         | ❌ **wrong**   |
+| `expo-image-manipulator` is missing                                  | Correct — not in `package.json`                                                                                                                                                                                                                                                                     | ✅ right       |
+| `user_roles.role` lacks `'pharmacist'`                               | Correct — `001:42` constrains to `customer, merchant, rider, admin`                                                                                                                                                                                                                                 | ✅ right       |
+| archived `005` replaces the `user_roles` role CHECK wholesale        | **Wrong** — `033_w7_verticals.sql:37-40` added `service_provider` and `044_wave_a_integrity.sql:666-671` grants it during approval; the archive's replacement (`005:15-18`) omits it, so applying it on a live database either rejects existing `service_provider` rows or blocks the next approval | ❌ **blocker** |
+| `r2-presign-upload` has no `idempotency_key`                         | Correct — no idempotency in the function                                                                                                                                                                                                                                                            | ✅ right       |
+| `r2-presign-upload` has no `media_assets` registry                   | Correct                                                                                                                                                                                                                                                                                             | ✅ right       |
+| No `parchi_scan` / `prescription_upload` namespaces                  | Partly wrong — `customer_request_photo` purpose already exists for prescriptions (added in the Request-It work)                                                                                                                                                                                     | ⚠️ stale       |
+| `profiles.avatar_url`, `products.image_url` are unverified free-text | Correct, and this is exactly what PR #226 worked around with bundled art                                                                                                                                                                                                                            | ✅ right       |
 
 **Net:** the audit is ~75% accurate. The `expo-image` error matters because it would have driven an unnecessary dependency install; the rest is sound and the direction is right.
 
 ### What the repo already has that ZISE must not duplicate
 
 - `scripts/check-structure.mjs`, `check-db-invariants.mjs`, `check-grant-hygiene.mjs` — ZISE tables will be caught by these automatically if written to repo convention.
-- SQL tamper suites in CI (`disposable PostgreSQL 16`) — the migration will actually be executed against a real Postgres before merge. This would have caught §2 bugs 1–3 below instantly.
+- SQL tamper suites in CI (`disposable PostgreSQL 16`) — the migration will actually be executed against a real Postgres before merge.
+
+**What this gate does not do**, stated so nobody leans on it wrongly: it replays SQL files and runs SQL suites. It never executes gateway or OCR TypeScript, so it cannot catch the gateway↔schema contract mismatch (B1–B3) on its own. `run.sh` also _counts_ migration failures and continues (`infrastructure/tests/disposable/run.sh:104-118`), and CI asserts the suite count, not that all 111 migrations applied (`ci.yml:184-194`). Catching B1–B3 needs a targeted check that applies the new migration and then exercises the gateway against the resulting schema — that is P2 work, not something the existing gate already gives us.
+
 - `verify-export.mjs` entry budget (currently 6652/6652 KB, zero headroom).
 - A working R2 presign function with SigV4, used by Request-It photo upload today.
 
@@ -89,7 +101,15 @@ The architecture doc's own namespace matrix (§2) lists `media-quarantine` and *
 
 This is not a throwaway. These parts are better than what is in the repo today and should survive the rewrite:
 
-1. **`005`'s RLS is correct and tight.** 13/13 tables have RLS, 25 policies. The public-read policy is genuinely safe: `visibility = 'public' AND namespace IN (catalog/shop/service) AND status IN ('approved','ready')`. A prescription cannot leak through it even if `visibility` were mis-set, because the namespace predicate is ANDed. Private read is owner ∨ admin ∨ (medical ∧ pharmacist) ∨ (order ∧ customer/merchant/rider-of-that-order). This is the right shape.
+1. **`005`'s read-side RLS is correct and tight; its write side is not.**
+   13/13 tables have RLS, 25 policies, and the read predicates are the right shape
+   (see below). One write path is genuinely wrong: `prescriptions_insert_own`
+   checks only `customer_id = auth.uid()` while the `status` CHECK accepts
+   `verified`, so a customer can insert their own prescription already marked
+   `verified`, with no pharmacist decision recorded. The dosage guard is attached
+   to `prescription_ocr_fields`, so it does not cover this path. The fix is one
+   predicate — `AND status = 'uploaded'` — and it is a **precondition of
+   adopting 005 at all** for P5. The public-read policy is genuinely safe: `visibility = 'public' AND namespace IN (catalog/shop/service) AND status IN ('approved','ready')`. A prescription cannot leak through that read policy even if `visibility` were mis-set, because the namespace predicate is ANDed. Private read is owner ∨ admin ∨ (medical ∧ pharmacist) ∨ (order ∧ customer/merchant/rider-of-that-order). This is the right shape.
 
 2. **All helper functions it depends on already exist** with matching signatures — `has_role(text)`, `is_admin()`, `is_merchant_owner_of_store(uuid)`, `is_rider_for_order(uuid)`. No new security-definer surface needed.
 
@@ -109,7 +129,7 @@ This is not a throwaway. These parts are better than what is in the repo today a
 - **No `media_storage_locations` / `media_provider_health`** tables that §9 of the spec lists. Not fatal (the provider can be a column on `media_assets`, which it already is), but the spec and the code disagree about their own design.
 - **No migration number discipline.** It is called `005_` — the repo is at `094_`. If merged as-is it sorts into the middle of history and any future replay applies it in the wrong order, after tables it re-creates with `IF NOT EXISTS` and constraints it may conflict with.
 - **No adapter layer.** §12 demands "centralised adapter for provider switching"; the gateway hard-codes three providers in an `if/else` at line 347. That is the opposite of an adapter.
-- **`parchi_scan` TTL rules claim 7 days** in the doc, but nothing in the SQL sets a 7-day `expires_at` for it — the retention-rules seed has no such row.
+- **`parchi_scan`'s 7-day TTL is unwired, not unseeded.** The retention-rules seed is not where the gap is; the gap is that no code path derives a 7-day `expires_at` for that purpose. A 095-style trigger (derive `expires_at` from the purpose's rule at insert time) is what closes it — seeding a row alone would not.
 
 ---
 
@@ -121,21 +141,48 @@ The repo's rule, learned the hard way in #225 and #226, is that a green gate is 
 
 **Recommendation: do not merge the zip. Build ZISE phase by phase from it, starting with the layer that is actually correct.**
 
+The archive under `docs/zise-audit/v1.1/` is verbatim third-party source kept as
+evidence, not as code we maintain. It should be excluded from ESLint/Prettier so
+its style never costs us a lint cycle or tempts anyone to "fix" a file whose only
+job is to be what it was.
+
 ---
 
 ## 6. Proposed phasing (what I would actually ship)
 
 Ordered so that each step is independently green and each step unblocks the next. Nothing here is a rewrite of the app.
 
-| Phase  | Deliverable                                                                                                                                                                                        | Why first                                                                             | Risk            |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------- |
-| **P0** | Fix the three-way contract on paper: one namespace enum, one column list, one purpose enum — in `packages/shared/src/zise.ts` **and** the migration, generated from each other if possible         | Everything else is blocked on it                                                      | none            |
-| **P1** | `095_zise_media_registry.sql` — registry + retention + legal holds **only** (no prescriptions yet), with RLS from `005` corrected to repo conventions, plus SQL tamper tests                       | This is the part of the zip that is right. It is also the part everything else needs. | low, reversible |
-| **P2** | Gateway rewrite against the P1 schema: `upload-init` / `upload-confirm` / `signed-read`, with idempotency + length bounds, **no** Tigris yet (R2 + Supabase private only, both already configured) | Proves the registry works end to end without a new vendor                             | medium          |
-| **P3** | Add `expo-image-manipulator` + on-device variants; wire one real surface (product_image upload from merchant) behind the gateway                                                                   | First user-visible win, small blast radius                                            | low             |
-| **P4** | Migrate `products.image_url` to `media_assets`; bundled pack art in the app becomes the fallback it was always meant to be                                                                         | Closes the loop with #226                                                             | low             |
-| **P5** | Prescriptions: tables + dosage trigger + OCR function, **tested against tamper suite before any UI**                                                                                               | Medical. Last. With tests.                                                            | high if rushed  |
-| **P6** | Tigris as an _adapter_, only when R2 limits are actually hit                                                                                                                                       | §12 says do not make R2 compulsory; equally, do not make Tigris compulsory            | low             |
+| Phase  | Deliverable                                                                                                                                                                                | Why first                                                                             | Risk            |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- | --------------- |
+| **P0** | Fix the three-way contract on paper: one namespace enum, one column list, one purpose enum — in `packages/shared/src/zise.ts` **and** the migration, generated from each other if possible | Everything else is blocked on it                                                      | none            |
+| **P1** | `095_zise_media_registry.sql` — registry + retention + legal holds **only** (no prescriptions yet), with RLS from `005` corrected to repo conventions, plus SQL tamper tests               | This is the part of the zip that is right. It is also the part everything else needs. | low, reversible |
+
+P1's tests must also cover **account deletion** (`profile` delete → what happens to
+that user's `media_assets` and private objects) and the **mobile read endpoints**
+(`signed-read` for cards/detail/prescription preview) as part of the gateway
+contract — neither is a registry-only concern, but both were missing from the
+first test pass and belong to the phase that defines the contract.
+| **P2** | Gateway rewrite against the P1 schema: `upload-init` / `upload-confirm` / `signed-read`, with idempotency + length bounds, **no** Tigris yet (R2 + Supabase private only, both already configured) | Proves the registry works end to end without a new vendor | medium |
+| **P3** | Add `expo-image-manipulator` + on-device variants; wire one real surface (product_image upload from merchant) behind the gateway | First user-visible win, small blast radius | low |
+| **P4** | Migrate `products.image_url` to `media_assets`; bundled pack art in the app becomes the fallback it was always meant to be | Closes the loop with #226 | low |
+| **P5** | Prescriptions: tables + dosage trigger + OCR function, **tested against tamper suite before any UI** | Medical. Last. With tests. | high if rushed |
+
+**P5 is not just "port the archived OCR function".** Three things in the archive are
+wrong independently of its column mismatches, and fixing the columns would leave
+all three intact:
+
+1. **Caller relationship is unchecked before the private download.** The archived
+   `zise-prescription-ocr/index.ts:193-233` accepts any active `merchant` for a
+   medical asset the caller does not own, without requiring an order or store
+   relationship. SQL read policy does not govern that service-client download, so
+   the policy cannot save it. P5 must assert the caller's relationship to the
+   specific prescription before downloading or OCR-ing it.
+2. **OCR persistence does not match the live schema** — a separate blocker from
+   the download path; it must be reconciled against `005`'s actual columns, not
+   ported as-is.
+3. **Customer insert can self-verify** (see §3.1) — the `status = 'uploaded'`
+   predicate is a precondition.
+   | **P6** | Tigris as an _adapter_, only when R2 limits are actually hit | §12 says do not make R2 compulsory; equally, do not make Tigris compulsory | low |
 
 ---
 
