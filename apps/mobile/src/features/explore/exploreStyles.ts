@@ -1,0 +1,226 @@
+/**
+ * Explore's shared surface — the chrome all four screens paint with.
+ *
+ * Every colour here comes from `@zaff-it/shared/tokens`, with exactly two named
+ * exceptions at the bottom (`SAMPLE_INK`): the ink on the gold header and the white
+ * that survives a photograph. Those two are declared once, so a theme change has one
+ * place to look rather than six screens to sweep.
+ *
+ * Why one file: the hub, Move, Pros and Meds are one feature and must *look* like
+ * one feature. When each screen carries its own copy of "section title 20/700", they
+ * drift, and the drift is what makes an app feel assembled rather than designed.
+ */
+
+import { StyleSheet } from 'react-native';
+import {
+  BRAND_COLORS,
+  FONT_FAMILIES,
+  RADII,
+  SPACING,
+  SURFACE_CREAM,
+  SURFACE_DARK,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
+
+export const surface = SURFACE_CREAM;
+
+/**
+ * Ink on the gold header.
+ *
+ * The header is `BRAND_COLORS.goldenYellow`; a deep gold-black reads on it at every
+ * weight and keeps the header from looking like a warning banner. `goldInkDeep` is
+ * already the token the rest of the app uses for exactly this job.
+ */
+export const ON_GOLD = BRAND_COLORS.goldInkDeep;
+
+/** Ink that sits *on* a photograph — the one colour a token cannot choose. */
+export const ON_PHOTO = BRAND_COLORS.pureWhite;
+
+/** The translucent chip that sits on the gold header. */
+export const ON_GOLD_CHIP = 'rgba(255, 255, 255, 0.55)';
+
+export const styles = StyleSheet.create({
+  // ── page ───────────────────────────────────────────────────────────────────
+  screen: { flex: 1, backgroundColor: surface.background },
+  scroll: {
+    paddingBottom: SPACING.xxxl,
+    gap: SPACING.sectionGap,
+  },
+
+  // ── gold header ────────────────────────────────────────────────────────────
+  goldHead: {
+    backgroundColor: BRAND_COLORS.goldenYellow,
+    paddingHorizontal: SPACING.screenPadding,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.lg,
+    gap: SPACING.md,
+  },
+  headRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
+  },
+  headLeft: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, flexShrink: 1 },
+  headTitle: { ...TYPOGRAPHY.headlineMd, color: ON_GOLD },
+  headSub: { ...TYPOGRAPHY.bodySm, color: ON_GOLD, opacity: 0.75 },
+  headIconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: ON_GOLD_CHIP,
+  },
+  zonePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+    paddingHorizontal: SPACING.md,
+    minHeight: 32,
+    borderRadius: RADII.full,
+    backgroundColor: ON_GOLD_CHIP,
+  },
+  zonePillText: { ...TYPOGRAPHY.labelMd, color: ON_GOLD },
+
+  // ── search ─────────────────────────────────────────────────────────────────
+  searchWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    minHeight: 48,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.md,
+    backgroundColor: surface.surface1,
+  },
+  searchInput: {
+    ...TYPOGRAPHY.bodyMd,
+    flex: 1,
+    color: surface.textPrimary,
+    paddingVertical: SPACING.sm,
+  },
+
+  // ── sections ───────────────────────────────────────────────────────────────
+  section: { paddingHorizontal: SPACING.screenPadding, gap: SPACING.md },
+  sectionHead: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+  },
+  sectionTitle: { ...TYPOGRAPHY.headlineMd, color: surface.textPrimary },
+  sectionLink: { ...TYPOGRAPHY.labelMd, color: BRAND_COLORS.goldDeep },
+  sectionSub: { ...TYPOGRAPHY.bodySm, color: surface.textMuted, marginTop: -SPACING.xs },
+
+  // ── cards ──────────────────────────────────────────────────────────────────
+  card: {
+    backgroundColor: surface.surface1,
+    borderRadius: RADII.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: surface.border,
+    padding: SPACING.cardPadding,
+    gap: SPACING.sm,
+  },
+  cardRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+    backgroundColor: surface.surface1,
+    borderRadius: RADII.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: surface.border,
+    padding: SPACING.cardPadding,
+    minHeight: 56,
+  },
+  rowBody: { flex: 1, gap: 2 },
+  rowTitle: { ...TYPOGRAPHY.titleMd, fontSize: 15, color: surface.textPrimary },
+  rowSub: { ...TYPOGRAPHY.bodySm, color: surface.textMuted },
+
+  // ── chips ──────────────────────────────────────────────────────────────────
+  chip: {
+    minHeight: 40,
+    paddingHorizontal: SPACING.lg,
+    justifyContent: 'center',
+    borderRadius: RADII.full,
+    borderWidth: 1,
+    borderColor: surface.borderStrong,
+    backgroundColor: surface.surface1,
+  },
+  chipOn: {
+    backgroundColor: surface.textPrimary,
+    borderColor: surface.textPrimary,
+  },
+  chipText: { ...TYPOGRAPHY.labelMd, color: surface.textSecondary },
+  chipTextOn: { color: surface.surface1 },
+
+  // ── buttons ────────────────────────────────────────────────────────────────
+  cta: {
+    minHeight: 52,
+    borderRadius: RADII.md,
+    backgroundColor: BRAND_COLORS.goldenYellow,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: SPACING.sm,
+    paddingHorizontal: SPACING.lg,
+  },
+  ctaText: { ...TYPOGRAPHY.titleMd, color: ON_GOLD },
+  ctaDark: {
+    minHeight: 48,
+    borderRadius: RADII.md,
+    backgroundColor: SURFACE_DARK.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: SPACING.xs,
+    paddingHorizontal: SPACING.lg,
+  },
+  ctaDarkText: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.textPrimary },
+  btnPressed: { opacity: 0.82 },
+
+  /**
+   * Badges — verification signals, not scores.
+   *
+   * Emerald means "we checked this" everywhere in the app, so it is the only colour
+   * they use. A rating star would need a colour scale, and there is no rating.
+   */
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 3,
+    borderRadius: RADII.xs,
+    backgroundColor: surface.greenChipBg,
+  },
+  badgeText: { ...TYPOGRAPHY.labelMd, fontSize: 11, color: surface.greenChipText },
+
+  // ── header META line (distance / eta / hours) ───────────────────────────────
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs, flexWrap: 'wrap' },
+  metaText: { ...TYPOGRAPHY.bodySm, color: surface.textMuted },
+  metaDot: { color: surface.faint },
+
+  /** Every price in this feature is a number to read, not to add. */
+  price: { ...TYPOGRAPHY.titleMd, color: surface.textPrimary, fontVariant: ['tabular-nums'] },
+
+  empty: { ...TYPOGRAPHY.bodyMd, color: surface.textMuted, paddingVertical: SPACING.xl },
+
+  /** The seal every seed-data surface carries. */
+  sampleNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+    marginHorizontal: SPACING.screenPadding,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    borderRadius: RADII.sm,
+    backgroundColor: surface.creamDeep,
+  },
+  sampleNoteText: {
+    ...TYPOGRAPHY.bodySm,
+    flex: 1,
+    fontSize: 12,
+    fontFamily: FONT_FAMILIES.body,
+    color: surface.textSecondary,
+  },
+});

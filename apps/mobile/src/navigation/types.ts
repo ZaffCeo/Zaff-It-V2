@@ -59,6 +59,14 @@ export type CustomerStackParamList = {
   Medicine: undefined;
   Services: undefined;
   ServiceJobs: undefined;
+  /**
+   * The three Explore verticals. Each is a full screen of its own because Move
+   * quotes a trip, Pros lists people and Meds uploads a prescription — cramming
+   * them into one scroll is what made the old hub a menu instead of a product.
+   */
+  ZaffMove: { pickup?: string; drop?: string } | undefined;
+  ZaffPros: { kind?: string } | undefined;
+  ZaffMeds: undefined;
   MerchantRegister: undefined;
 };
 

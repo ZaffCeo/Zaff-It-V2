@@ -1,0 +1,495 @@
+/**
+ * Explore — the town's services hub.
+ *
+ * The founder's design (2026-12-10) and the spec that came with it define this
+ * screen as *the* place for everything that is not groceries: rides and cargo,
+ * verified karigars, pharmacies, quick errands and the local directory. Home keeps
+ * selling; this screen answers "what else can Zaff do in Makrana".
+ *
+ * ## What is real on this screen today
+ *
+ * Two things, and the screen is built around saying which is which:
+ *
+ *   - **Request-It** and **Print & Xerox** open real, working flows (`RequestIt`
+ *     takes a list or a photo and reaches a human).
+ *   - **Move, Pros and Meds** open real screens that quote, filter and explain —
+ *     backed by seed data, with a visible seal saying booking is not live yet.
+ *
+ * The alternative was four "coming soon" tiles, which is what the old hub had. A
+ * customer cannot tell you what is wrong with a product they cannot see.
+ *
+ * ## Scrolling
+ *
+ * A `ScrollView`, not a FlashList: this is a fixed set of sections, ~12 cards, and
+ * virtualisation would cost more than it saves. The long lists (karigars, pharmacy
+ * stock) live inside the sub-screens, where a list is honestly long.
+ */
+
+import React, { useMemo, useState } from 'react';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+
+import type { CustomerStackParamList } from '@/navigation/types';
+import { SectionReveal } from '@/shared/ui';
+import { BRAND_COLORS, RADII, SPACING, SURFACE_DARK, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { formatINR } from '@zaff-it/shared/money';
+
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
+import {
+  BrandMark,
+  MascotScene,
+  OpenStateLine,
+  SampleDataNote,
+  TrustBadges,
+  ZoneStrip,
+} from '@/features/explore/ExploreKit';
+import {
+  availableNowCount,
+  sortByAvailability,
+  visibleBusinesses,
+} from '@/features/explore/exploreLogic';
+import {
+  ecosystem,
+  karigars as karigarRows,
+  localBusinesses as businessRows,
+  pharmacies as pharmacyRows,
+  quickUtilities,
+  zoneLabel,
+} from '@/features/explore/exploreSeed';
+import type { ExploreZone, EcosystemCard } from '@/features/explore/exploreTypes';
+import { ON_GOLD, ON_PHOTO, styles, surface } from '@/features/explore/exploreStyles';
+
+type Nav = NativeStackNavigationProp<CustomerStackParamList>;
+
+/** Glyph per ecosystem card — the data layer stays icon-library-free. */
+const ECOSYSTEM_GLYPH: Record<EcosystemCard['glyph'], keyof typeof Ionicons.glyphMap> = {
+  auto: 'car-sport',
+  tools: 'construct',
+  meds: 'medkit',
+};
+
+export const ExploreScreen: React.FC = () => {
+  const navigation = useNavigation<Nav>();
+  const t = getTranslation(useAppStore((s) => s.language));
+  const [zone, setZone] = useState<ExploreZone>('all');
+  const [query, setQuery] = useState('');
+
+  /*
+   * The seed lists are built from the dictionary, not imported as constants, so a
+   * language switch re-renders them. `useMemo` on `t` because a picker change is the
+   * only thing that can invalidate them, and the arrays are re-created otherwise on
+   * every keystroke in the search box.
+   */
+  const seed = useMemo(
+    () => ({
+      ecosystem: ecosystem(t),
+      karigars: karigarRows(t),
+      pharmacies: pharmacyRows(t),
+      quickUtilities: quickUtilities(t),
+      businesses: businessRows(t),
+    }),
+    [t],
+  );
+
+  /*
+   * The hub's zones filter the hub's own sections, not the sub-screens: Move, Pros
+   * and Meds each carry the strip themselves so a customer who deep-links into
+   * Meds is not stuck with whatever the hub had selected.
+   */
+  const karigars = useMemo(
+    () =>
+      sortByAvailability(seed.karigars.filter((k) => zone === 'all' || k.zone === zone)).slice(
+        0,
+        2,
+      ),
+    [zone, seed],
+  );
+  const pharmacies = useMemo(
+    () => seed.pharmacies.filter((p) => zone === 'all' || p.zone === zone).slice(0, 1),
+    [zone, seed],
+  );
+  const businesses = useMemo(
+    () => visibleBusinesses(seed.businesses, zone, query),
+    [seed, zone, query],
+  );
+  const openKarigars = useMemo(() => availableNowCount(seed.karigars), [seed]);
+
+  const go = (route: EcosystemCard['route']) => navigation.navigate(route);
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* ── Hero: gold, the mascot, and what the town can do ─────────────── */}
+        <View style={[styles.goldHead, { paddingBottom: SPACING.xl, gap: SPACING.sm }]}>
+          <View style={styles.headRow}>
+            <View style={styles.headLeft}>
+              <BrandMark size={30} />
+              <View style={styles.zonePill}>
+                <Ionicons name="location" size={12} color={ON_GOLD} />
+                <Text style={styles.zonePillText} numberOfLines={1}>
+                  Makrana · Borawar
+                </Text>
+                <Ionicons name="chevron-down" size={12} color={ON_GOLD} />
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', gap: SPACING.sm }}>
+              <View style={styles.zonePill}>
+                <Ionicons name="wallet" size={12} color={ON_GOLD} />
+                <Text style={styles.zonePillText}>1,240</Text>
+              </View>
+              <Pressable
+                onPress={() => navigation.navigate('AccountTab' as never)}
+                accessibilityRole="button"
+                accessibilityLabel={t.a11yOpenAccountChip}
+                style={styles.headIconBtn}
+              >
+                <Ionicons name="person-circle-outline" size={21} color={ON_GOLD} />
+              </Pressable>
+            </View>
+          </View>
+
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: SPACING.sm }}>
+            <View style={{ flex: 1, gap: SPACING.xs }}>
+              <Text
+                style={{
+                  ...TYPOGRAPHY.displayLg,
+                  fontSize: 30,
+                  lineHeight: 34,
+                  color: ON_GOLD,
+                }}
+              >
+                Explore{'\n'}Your City.
+              </Text>
+              <Text style={{ ...TYPOGRAPHY.bodyMd, color: ON_GOLD, opacity: 0.8 }}>
+                Rides, verified karigars, dawa aur parcel — sab paas me.
+              </Text>
+            </View>
+            {/*
+              The mascot overlaps the hero's bottom-right the way the founder's design
+              does. `contain` in a fixed box keeps a wide source image from changing
+              the header height between devices.
+            */}
+            <MascotScene size={112} />
+          </View>
+
+          {/* Search is a real control: it filters the directory below. */}
+          <View style={styles.searchWrap}>
+            <Ionicons name="search" size={17} color={surface.textMuted} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t.explore2SearchHint}
+              placeholderTextColor={surface.textMuted}
+              style={styles.searchInput}
+              returnKeyType="search"
+            />
+            <Pressable
+              onPress={() => navigation.navigate('RequestIt', {})}
+              accessibilityRole="button"
+              accessibilityLabel={t.a11yScanParchi}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
+            >
+              <Ionicons name="camera-outline" size={17} color={surface.textSecondary} />
+              <Text style={{ ...TYPOGRAPHY.labelMd, color: surface.textSecondary }}>Parchi</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <SampleDataNote what={t.explore2SampleWhatExplore} />
+
+        {/* ── Ecosystem: three doors, all open ─────────────────────────────── */}
+        <SectionReveal index={0} style={styles.section}>
+          <View style={styles.sectionHead}>
+            <Text style={styles.sectionTitle}>{t.explore2Ecosystem}</Text>
+          </View>
+          <View style={{ flexDirection: 'row', gap: SPACING.sm }}>
+            {seed.ecosystem.map((card) => (
+              <Pressable
+                key={card.id}
+                onPress={() => go(card.route)}
+                accessibilityRole="button"
+                accessibilityLabel={`${card.title}, ${card.subtitle}`}
+                style={({ pressed }) => [
+                  styles.card,
+                  { flex: 1, alignItems: 'center', gap: SPACING.xs, paddingVertical: SPACING.lg },
+                  pressed && styles.btnPressed,
+                ]}
+              >
+                <View
+                  style={{
+                    width: 46,
+                    height: 46,
+                    borderRadius: RADII.md,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: surface.creamDeep,
+                  }}
+                >
+                  <Ionicons
+                    name={ECOSYSTEM_GLYPH[card.glyph]}
+                    size={23}
+                    color={BRAND_COLORS.inkDeep}
+                  />
+                </View>
+                <Text style={[styles.rowTitle, { textAlign: 'center' }]} numberOfLines={1}>
+                  {card.title}
+                </Text>
+                <Text style={[styles.rowSub, { textAlign: 'center' }]} numberOfLines={1}>
+                  {card.subtitle}
+                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                  <Ionicons name="checkmark-circle" size={11} color={surface.greenChipText} />
+                  <Text
+                    style={{ ...TYPOGRAPHY.labelMd, fontSize: 10, color: surface.greenChipText }}
+                  >
+                    {card.stateLabel}
+                  </Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        </SectionReveal>
+
+        {/* ── Quick utilities: the errands that are actually live ──────────── */}
+        <SectionReveal index={1} style={styles.section}>
+          <Text style={styles.sectionTitle}>{t.explore2Utilities}</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: SPACING.sm }}
+          >
+            {seed.quickUtilities.map((u) => (
+              <Pressable
+                key={u.id}
+                onPress={() => navigation.navigate(u.route, {} as never)}
+                accessibilityRole="button"
+                accessibilityLabel={`${u.title}. ${u.subtitle}`}
+                style={({ pressed }) => [
+                  styles.chip,
+                  { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
+                  pressed && styles.btnPressed,
+                ]}
+              >
+                <View
+                  style={{
+                    width: 7,
+                    height: 7,
+                    borderRadius: 4,
+                    backgroundColor: BRAND_COLORS.goldenYellow,
+                  }}
+                />
+                <Text style={styles.chipText} numberOfLines={1}>
+                  {u.title}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </SectionReveal>
+
+        {/* ── Zone filter — one control, shared by every section below ─────── */}
+        <SectionReveal index={2} style={{ gap: SPACING.sm }}>
+          <Text style={[styles.sectionTitle, { paddingHorizontal: SPACING.screenPadding }]}>
+            {t.explore2Services}
+          </Text>
+          <ZoneStrip selected={zone} onSelect={setZone} t={t} />
+          <Text style={[styles.sectionSub, { paddingHorizontal: SPACING.screenPadding }]}>
+            {zone === 'all'
+              ? `Makrana + Borawar · ${openKarigars} karigar abhi available`
+              : `${zoneLabel(t, zone)} · ${openKarigars > 0 ? t.explore2EcoProsSub : t.explore2NoKarigar}`}
+          </Text>
+        </SectionReveal>
+
+        {/* ── Available near you: real people, real state ──────────────────── */}
+        <SectionReveal index={3} style={styles.section}>
+          <View style={styles.sectionHead}>
+            <Text style={styles.sectionTitle}>{t.explore2NearYou}</Text>
+            <Pressable
+              onPress={() => navigation.navigate('ZaffPros', {})}
+              accessibilityRole="button"
+              accessibilityLabel={t.explore2A11ySeeAllKarigars}
+              hitSlop={8}
+            >
+              <Text style={styles.sectionLink}>{t.explore2SeeAll}</Text>
+            </Pressable>
+          </View>
+          {karigars.length === 0 ? (
+            <Text style={styles.empty}>{t.explore2NoKarigar}</Text>
+          ) : (
+            karigars.map((k) => (
+              <Pressable
+                key={k.id}
+                onPress={() => navigation.navigate('ZaffPros', { kind: k.kind })}
+                accessibilityRole="button"
+                accessibilityLabel={`${k.name}, ${k.roleLabel}`}
+                style={({ pressed }) => [styles.cardRow, pressed && styles.btnPressed]}
+              >
+                <View
+                  style={{
+                    width: 42,
+                    height: 42,
+                    borderRadius: RADII.full,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: surface.creamDeep,
+                  }}
+                >
+                  <Ionicons name="construct" size={19} color={BRAND_COLORS.inkDeep} />
+                </View>
+                <View style={styles.rowBody}>
+                  <Text style={styles.rowTitle} numberOfLines={1}>
+                    {k.name}
+                  </Text>
+                  <Text style={styles.rowSub} numberOfLines={1}>
+                    {k.roleLabel} · {k.zoneLabel}
+                    {k.distanceKm ? ` · ${k.distanceKm} km` : ''}
+                  </Text>
+                  <OpenStateLine openState={k.openState} />
+                </View>
+                <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                  <Text style={styles.metaText}>Visit</Text>
+                  <Text style={styles.price}>
+                    {formatINR(k.visitFeeInr * 100, { trimZeros: true })}
+                  </Text>
+                </View>
+              </Pressable>
+            ))
+          )}
+        </SectionReveal>
+
+        {/* ── Meds: one store, honest licence line ─────────────────────────── */}
+        <SectionReveal index={4} style={styles.section}>
+          <View style={styles.sectionHead}>
+            <Text style={styles.sectionTitle}>{t.explore2Meds}</Text>
+            <Pressable
+              onPress={() => navigation.navigate('ZaffMeds')}
+              accessibilityRole="button"
+              accessibilityLabel={t.explore2A11yOpenMeds}
+              hitSlop={8}
+            >
+              <Text style={styles.sectionLink}>{t.explore2RxUpload}</Text>
+            </Pressable>
+          </View>
+          {pharmacies.map((p) => (
+            <Pressable
+              key={p.id}
+              onPress={() => navigation.navigate('ZaffMeds')}
+              accessibilityRole="button"
+              accessibilityLabel={`${p.name}, ${p.zoneLabel}`}
+              style={({ pressed }) => [styles.cardRow, pressed && styles.btnPressed]}
+            >
+              <View
+                style={{
+                  width: 42,
+                  height: 42,
+                  borderRadius: RADII.full,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: surface.creamDeep,
+                }}
+              >
+                <Ionicons name="medkit" size={19} color={BRAND_COLORS.inkDeep} />
+              </View>
+              <View style={styles.rowBody}>
+                <Text style={styles.rowTitle} numberOfLines={1}>
+                  {p.name}
+                </Text>
+                <Text style={styles.rowSub} numberOfLines={1}>
+                  {p.licenseLabel} · {p.zoneLabel} · {p.deliveryEtaLabel}
+                </Text>
+                <TrustBadges verified={p.verified} insured={false} verifiedLabel="Licensed" />
+              </View>
+              <Ionicons name="chevron-forward" size={17} color={surface.textMuted} />
+            </Pressable>
+          ))}
+        </SectionReveal>
+
+        {/* ── Local directory: shops, not SKUs ─────────────────────────────── */}
+        <SectionReveal index={5} style={styles.section}>
+          <Text style={styles.sectionTitle}>{t.explore2Businesses}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm }}>
+            {businesses.map((b) => (
+              <Pressable
+                key={b.id}
+                onPress={() => navigation.navigate('RequestIt', { initialRequest: b.shopName })}
+                accessibilityRole="button"
+                accessibilityLabel={`${b.shopName}, ${b.categoryLabel}`}
+                style={({ pressed }) => [
+                  styles.card,
+                  { width: '48%', flexGrow: 1, gap: 4, minHeight: 96 },
+                  pressed && styles.btnPressed,
+                ]}
+              >
+                <Text style={styles.rowTitle} numberOfLines={1}>
+                  {b.shopName}
+                </Text>
+                <Text style={styles.rowSub} numberOfLines={1}>
+                  {b.categoryLabel}
+                </Text>
+                <Text style={styles.metaText}>
+                  {b.zoneLabel} · {b.outletCount} listings
+                </Text>
+                <OpenStateLine openState={b.openState} />
+              </Pressable>
+            ))}
+          </View>
+          {businesses.length === 0 ? (
+            <Text style={styles.empty}>{t.explore2NoBusiness}</Text>
+          ) : null}
+        </SectionReveal>
+
+        {/* ── Can't find it: the honest escape hatch ──────────────────────── */}
+        <SectionReveal index={6} style={styles.section}>
+          <Pressable
+            onPress={() => navigation.navigate('RequestIt', {})}
+            accessibilityRole="button"
+            accessibilityLabel={t.explore2A11yRequestService}
+            style={({ pressed }) => [
+              {
+                backgroundColor: SURFACE_DARK.background,
+                borderRadius: RADII.lg,
+                padding: SPACING.lg,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: SPACING.md,
+              },
+              pressed && styles.btnPressed,
+            ]}
+          >
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ ...TYPOGRAPHY.titleMd, color: ON_PHOTO }}>
+                {t.explore2RequestTitle}
+              </Text>
+              <Text style={{ ...TYPOGRAPHY.bodySm, color: SURFACE_DARK.textSecondary }}>
+                {t.explore2RequestBody}
+              </Text>
+            </View>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                backgroundColor: BRAND_COLORS.goldenYellow,
+                borderRadius: RADII.full,
+                paddingHorizontal: SPACING.md,
+                minHeight: 36,
+              }}
+            >
+              <Text style={{ ...TYPOGRAPHY.labelMd, color: ON_GOLD }}>
+                {t.explore2RequestService}
+              </Text>
+              <Ionicons name="arrow-forward" size={13} color={ON_GOLD} />
+            </View>
+          </Pressable>
+        </SectionReveal>
+      </ScrollView>
+    </SafeAreaView>
+  );
+};

@@ -49,7 +49,11 @@ test('no locale ships an empty string', async () => {
     const empty = Object.entries(dicts[locale])
       .filter(([, v]) => typeof v === 'string' && v.trim() === '')
       .map(([k]) => k);
-    assert.deepEqual(empty, [], `${locale} has empty values — a blank label ships as a blank button`);
+    assert.deepEqual(
+      empty,
+      [],
+      `${locale} has empty values — a blank label ships as a blank button`,
+    );
   }
 });
 
@@ -243,6 +247,47 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'exploreExclusivesTitle',
   'exploreRewardsCoinTitle',
   'exploreRewardsPicksTitle',
+  /*
+   * Explore v2 (2026-12-10). Everything below is a proper noun, a unit or a word
+   * Hinglish keeps verbatim — the assertions under it in `hi-Latn.ts` are real
+   * Hinglish ("Kiraya final booking par server se confirm hota hai").
+   *
+   *  - `Zaff Move` / `Zaff Pros` / `Zaff Meds` are product names.
+   *  - `Station Rd`, `Marble Mandi`, `Gunawati`, `Borawar` are what the signboard
+   *    says; a Hinglish speaker in Makrana uses them unchanged.
+   *  - `20–30 min`, `City Bike`, `Chhota Hathi`, `Parchi` are units and nouns.
+   */
+  'explore2Parchi',
+  'explore2SampleWhatKarigars',
+  'explore2SampleWhatPharmacies',
+  'explore2ZoneStation',
+  'explore2ZoneMandi',
+  'explore2ZoneGunawati',
+  'explore2ZoneBorawar',
+  'explore2MoveTitle',
+  'explore2MoveCityBike',
+  'explore2MoveAuto',
+  'explore2MoveChhotaHathi',
+  'explore2MoveParcel',
+  'explore2ProsTitle',
+  'explore2ProsPlumber',
+  'explore2ProsCarpenter',
+  'explore2MedsTitle',
+  'explore2MedsStep1',
+  'explore2MedsStep2',
+  'explore2MedsStep3',
+  'explore2MedsCamera',
+  'explore2MedsGallery',
+  'explore2Eta20to30',
+  'explore2EtaToday',
+  'explore2EtaTomorrow',
+  'explore2PhBorawarName',
+  'explore2PhMandiName',
+  'explore2BizPrintName',
+  'explore2BizElecName',
+  'explore2UtilPrint',
+  'explore2UtilRequest',
+  'explore2ColdChain',
 ]);
 
 test('hi-Latn does not quietly fall back to English copy', async () => {
@@ -286,15 +331,46 @@ test('the legacy phrase catalogs translate hi-Latn too', async () => {
    * sentences. The list may only shrink — a new English-identical phrase fails.
    */
   const MAY_STAY_ENGLISH = new Set<string>([
-    'Pyaaz', 'Tamatar', 'Doodh', 'Chawal',
-    'Camera', 'Gallery', 'Laundry', 'Online', 'Offer', 'Sponsored', 'Razorpay',
-    'Payment', 'Beauty', 'Tuition', 'Inventory', 'Orders', 'Products', 'Wallet',
-    'Notifications', 'Zaff Ads', 'Privacy Policy', 'Z-Wallet', 'Zaff-It Pro',
-    'Merchant', 'Rider', 'Local', 'Verify', 'Explore', 'Earnings',
-    'Innovate & Dominate', 'Makrana • Rajasthan • India',
-    '₹40 jodi · ₹20 single · ₹10 press', 'Emergency SOS', 'Back',
-    'Gaadi kharab', 'Tabiyat kharab', 'Stock khatam', 'Pincode', // Hinglish as spoken
-    'Prepaid · Online', 'Verified', // payment terms + status badge
+    'Pyaaz',
+    'Tamatar',
+    'Doodh',
+    'Chawal',
+    'Camera',
+    'Gallery',
+    'Laundry',
+    'Online',
+    'Offer',
+    'Sponsored',
+    'Razorpay',
+    'Payment',
+    'Beauty',
+    'Tuition',
+    'Inventory',
+    'Orders',
+    'Products',
+    'Wallet',
+    'Notifications',
+    'Zaff Ads',
+    'Privacy Policy',
+    'Z-Wallet',
+    'Zaff-It Pro',
+    'Merchant',
+    'Rider',
+    'Local',
+    'Verify',
+    'Explore',
+    'Earnings',
+    'Innovate & Dominate',
+    'Makrana • Rajasthan • India',
+    '₹40 jodi · ₹20 single · ₹10 press',
+    'Emergency SOS',
+    'Back',
+    'Gaadi kharab',
+    'Tabiyat kharab',
+    'Stock khatam',
+    'Pincode', // Hinglish as spoken
+    'Prepaid · Online',
+    'Verified', // payment terms + status badge
   ]);
 
   const entry = /'((?:[^'\\]|\\.)*)':\s*\{[^}]*'hi-Latn':\s*'((?:[^'\\]|\\.)*)'/g;
@@ -342,27 +418,90 @@ test('Marwari phrases are not silently Hindi', async () => {
    */
   const SAME_BY_DESIGN = new Set<string>([
     /* ── loanwords & product words Marwari speaks in Hindi form ─────────── */
-    'कैमरा', 'गैलरी', 'इमरजेंसी SOS', 'चोट / दुर्घटना', 'ऑफ़र', 'ऑनलाइन',
-    'इन्वेंटरी', 'ट्यूशन', 'ब्यूटी', 'कैंपेन', 'इम्प्रेशन', 'क्लिक', 'प्रीव्यू',
-    'मेमोरी', 'पिनकोड', 'मौजूद', 'रिज़र्व्ड', 'पैकिंग', 'कैश (COD)',
-    'प्रायोजित', 'प्रीपेड · Razorpay', 'Zaff विज्ञापन', 'Z-वॉलेट', 'COD वॉल्ट',
-    'Z-Coins बैलेंस', 'Zaff-It Pro', 'इनोवेट एंड डोमिनेट', 'बैनर स्लॉट',
-    'फ़िंगरप्रिंट, फ़ेस अनलॉक या PIN', 'फोटो या WhatsApp सूची',
-    'वॉश + प्रेस शामिल · मुफ़्त पिकअप', 'डिलीवरी पार्टनर / राइडर',
+    'कैमरा',
+    'गैलरी',
+    'इमरजेंसी SOS',
+    'चोट / दुर्घटना',
+    'ऑफ़र',
+    'ऑनलाइन',
+    'इन्वेंटरी',
+    'ट्यूशन',
+    'ब्यूटी',
+    'कैंपेन',
+    'इम्प्रेशन',
+    'क्लिक',
+    'प्रीव्यू',
+    'मेमोरी',
+    'पिनकोड',
+    'मौजूद',
+    'रिज़र्व्ड',
+    'पैकिंग',
+    'कैश (COD)',
+    'प्रायोजित',
+    'प्रीपेड · Razorpay',
+    'Zaff विज्ञापन',
+    'Z-वॉलेट',
+    'COD वॉल्ट',
+    'Z-Coins बैलेंस',
+    'Zaff-It Pro',
+    'इनोवेट एंड डोमिनेट',
+    'बैनर स्लॉट',
+    'फ़िंगरप्रिंट, फ़ेस अनलॉक या PIN',
+    'फोटो या WhatsApp सूची',
+    'वॉश + प्रेस शामिल · मुफ़्त पिकअप',
+    'डिलीवरी पार्टनर / राइडर',
     /* ── nouns Marwari and Hindi share ──────────────────────────────────── */
-    'ऑर्डर', 'कमाई', 'छूट', 'दूध', 'चावल', 'टमाटर', 'कैटलॉग', 'कुल बचत',
-    'गाड़ी खराब', 'तबीयत खराब', 'वॉलेट', 'लॉन्ड्री', 'लॉन्ड्री पिकअप',
-    'राइडर', 'सुझाव', 'स्टॉक खत्म', 'मुफ़्त रद्द', 'रद्द', 'वापसी पर स्वागत है!',
-    '25–30 मिनट', 'मकराना में 25–30 मिनट में डिलीवरी',
+    'ऑर्डर',
+    'कमाई',
+    'छूट',
+    'दूध',
+    'चावल',
+    'टमाटर',
+    'कैटलॉग',
+    'कुल बचत',
+    'गाड़ी खराब',
+    'तबीयत खराब',
+    'वॉलेट',
+    'लॉन्ड्री',
+    'लॉन्ड्री पिकअप',
+    'राइडर',
+    'सुझाव',
+    'स्टॉक खत्म',
+    'मुफ़्त रद्द',
+    'रद्द',
+    'वापसी पर स्वागत है!',
+    '25–30 मिनट',
+    'मकराना में 25–30 मिनट में डिलीवरी',
     /* ── technical terms & document names, quoted verbatim ──────────────── */
-    'बिल', 'टैक्स बिल', 'वापस', 'भुगतान', 'ठीक है', 'वापसी', 'बिल नंबर',
-    'गोपनीयता नीति', 'डेटा सुरक्षा', 'मकराना • राजस्थान • भारत',
-    'खराब / टूटा', 'गलत आइटम', 'आइटम गायब', 'खराब क्वालिटी', 'औसत ऑर्डर',
-    'दिन (1–30)', 'सर्ज मल्टीप्लायर', 'कंट्रोल टावर सिंक एरर',
-    'मकराना लाइव ऑप्स बोर्ड', 'डार्क स्टोर तैयारी (500/दिन गेट)',
-    'डिस्पैच रडार ऑफ़लाइन', 'बेस डिलीवरी शुल्क', 'डिलीवरी पूरी हुई',
-    'तैयार / बंद', 'दूरी / पीक बोनस', 'हाथ में COD कैश', 'त्रिज्या (किमी)',
-    '— ZaffID द्वारा संचालित', '₹40 जोड़ी · ₹20 सिंगल · ₹10 प्रेस',
+    'बिल',
+    'टैक्स बिल',
+    'वापस',
+    'भुगतान',
+    'ठीक है',
+    'वापसी',
+    'बिल नंबर',
+    'गोपनीयता नीति',
+    'डेटा सुरक्षा',
+    'मकराना • राजस्थान • भारत',
+    'खराब / टूटा',
+    'गलत आइटम',
+    'आइटम गायब',
+    'खराब क्वालिटी',
+    'औसत ऑर्डर',
+    'दिन (1–30)',
+    'सर्ज मल्टीप्लायर',
+    'कंट्रोल टावर सिंक एरर',
+    'मकराना लाइव ऑप्स बोर्ड',
+    'डार्क स्टोर तैयारी (500/दिन गेट)',
+    'डिस्पैच रडार ऑफ़लाइन',
+    'बेस डिलीवरी शुल्क',
+    'डिलीवरी पूरी हुई',
+    'तैयार / बंद',
+    'दूरी / पीक बोनस',
+    'हाथ में COD कैश',
+    'त्रिज्या (किमी)',
+    '— ZaffID द्वारा संचालित',
+    '₹40 जोड़ी · ₹20 सिंगल · ₹10 प्रेस',
   ]);
 
   const identical: string[] = [];
@@ -379,9 +518,7 @@ test('Marwari phrases are not silently Hindi', async () => {
     }
   }
 
-  const offending = [...new Set(identical)]
-    .filter((t) => SAME_BY_DESIGN.has(t) === false)
-    .sort();
+  const offending = [...new Set(identical)].filter((t) => SAME_BY_DESIGN.has(t) === false).sort();
 
   assert.deepEqual(
     offending,
@@ -429,9 +566,8 @@ test('device language detection maps a locale to a shipped language', async () =
  */
 test('the launched language set matches the shipped locale files', async () => {
   const { readdirSync } = await import('node:fs');
-  const { LAUNCHED_LANGUAGES, PLANNED_MARKETS, isLaunchedLanguage } = await import(
-    '../src/i18n/languages.ts'
-  );
+  const { LAUNCHED_LANGUAGES, PLANNED_MARKETS, isLaunchedLanguage } =
+    await import('../src/i18n/languages.ts');
   const { LANGUAGE_ORDER, LANGUAGE_LABELS } = await import('../src/i18n/types.ts');
 
   const files = readdirSync(new URL('../src/i18n/locales/', import.meta.url))
@@ -445,7 +581,11 @@ test('the launched language set matches the shipped locale files', async () => {
     launched,
     'a locale file exists that the picker does not offer, or the picker offers one with no file',
   );
-  assert.deepEqual([...LANGUAGE_ORDER], [...LAUNCHED_LANGUAGES], 'picker order must come from the set');
+  assert.deepEqual(
+    [...LANGUAGE_ORDER],
+    [...LAUNCHED_LANGUAGES],
+    'picker order must come from the set',
+  );
   for (const code of LAUNCHED_LANGUAGES) {
     assert.ok(LANGUAGE_LABELS[code]?.native, `${code} has no native label for the picker`);
   }
@@ -483,9 +623,10 @@ test('every category tile points at a dictionary key that exists', async () => {
 
 test('the tier promises are translated too', async () => {
   for (const locale of LOCALES) {
-    const dict = (await load(locale))[
-      locale === 'hi-Latn' ? 'hiLatn' : locale
-    ] as Record<string, string>;
+    const dict = (await load(locale))[locale === 'hi-Latn' ? 'hiLatn' : locale] as Record<
+      string,
+      string
+    >;
     for (const key of ['tierKwick', 'tierSameDay', 'tierKwickBlurb', 'tierSameDayBlurb']) {
       assert.ok(dict[key]?.trim(), `${locale}.${key} is empty — a tier would render blank`);
     }

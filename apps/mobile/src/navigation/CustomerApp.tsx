@@ -16,7 +16,7 @@
 import React, { lazy } from 'react';
 import { View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { withRouteFallback } from './lazyScreens';
+import { withRouteFallback, withTabFallback } from './lazyScreens';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useNavigationState } from '@react-navigation/native';
 
@@ -43,7 +43,16 @@ import { CustomerHomeScreen } from '@/screens/customer/home/CustomerHomeScreen';
 import { OrdersAndSupportScreen } from '@/screens/customer/orders/OrdersAndSupportScreen';
 import { CartCheckoutScreen } from '@/screens/customer/cart/CartCheckoutScreen';
 import { AccountComplianceScreen } from '@/screens/customer/account/AccountComplianceScreen';
-import { ExploreHubScreen } from '@/screens/customer/explore/ExploreHubScreen';
+/*
+ * The founder's Explore (2026-12-10) replaces the old menu-style hub. The old file
+ * stays on disk until the last deep link that target it is repointed — deleting a
+ * screen and a route in different commits is how a tab crashes on open.
+ */
+const ExploreScreen = lazy(() =>
+  import('@/screens/customer/explore/ExploreScreen').then((m) => ({
+    default: m.ExploreScreen,
+  })),
+);
 
 import type { CustomerStackParamList, CustomerTabParamList } from './types';
 
@@ -140,6 +149,27 @@ const ServiceJobsScreen = lazy(() =>
     default: m.ServiceJobsScreen,
   })),
 );
+/*
+ * The three Explore verticals. Lazy for the same reason every other explicit-intent
+ * screen is: they are reached by a tap, and a customer who taps "Zaff Move" has
+ * already decided to wait a moment for the sheet. The Explore hub itself stays
+ * eager — it is a tab root and a spinner on first tap reads as broken.
+ */
+const ZaffMoveScreen = lazy(() =>
+  import('@/screens/customer/explore/ZaffMoveScreen').then((m) => ({
+    default: m.ZaffMoveScreen,
+  })),
+);
+const ZaffProsScreen = lazy(() =>
+  import('@/screens/customer/explore/ZaffProsScreen').then((m) => ({
+    default: m.ZaffProsScreen,
+  })),
+);
+const ZaffMedsScreen = lazy(() =>
+  import('@/screens/customer/explore/ZaffMedsScreen').then((m) => ({
+    default: m.ZaffMedsScreen,
+  })),
+);
 const MerchantRegistrationScreen = lazy(() =>
   import('@/screens/customer/merchant/MerchantRegistrationScreen').then((m) => ({
     default: m.MerchantRegistrationScreen,
@@ -188,6 +218,10 @@ const LazyLaundryScreen = withRouteFallback(LaundryScreen, 'LaundryScreen');
 const LazyMedicineScreen = withRouteFallback(MedicineScreen, 'MedicineScreen');
 const LazyServicesScreen = withRouteFallback(ServicesScreen, 'ServicesScreen');
 const LazyServiceJobsScreen = withRouteFallback(ServiceJobsScreen, 'ServiceJobsScreen');
+const LazyExploreTab = withTabFallback(ExploreScreen, 'ExploreScreen');
+const LazyZaffMoveScreen = withRouteFallback(ZaffMoveScreen, 'ZaffMoveScreen');
+const LazyZaffProsScreen = withRouteFallback(ZaffProsScreen, 'ZaffProsScreen');
+const LazyZaffMedsScreen = withRouteFallback(ZaffMedsScreen, 'ZaffMedsScreen');
 const LazyMerchantRegistrationScreen = withRouteFallback(
   MerchantRegistrationScreen,
   'MerchantRegistrationScreen',
@@ -361,11 +395,11 @@ export const CustomerTabs: React.FC = () => {
         products, categories and offers all live on Home, so a tab that listed
         them again was a second Home. `CategoryDeepDiveScreen` still exists and
         is still where a category tile lands — it just is not a destination of
-        its own any more. See `ExploreHubScreen`'s header for the reasoning.
+        its own any more. See `ExploreScreen`'s header for the reasoning.
       */}
       <CustomerTab.Screen
         name="ExploreTab"
-        component={ExploreHubScreen}
+        component={LazyExploreTab}
         options={{
           title: 'Explore',
         }}
@@ -465,6 +499,9 @@ export const CustomerStack: React.FC = () => (
     <CustomerStackNav.Screen name="Medicine" component={LazyMedicineScreen} />
     <CustomerStackNav.Screen name="Services" component={LazyServicesScreen} />
     <CustomerStackNav.Screen name="ServiceJobs" component={LazyServiceJobsScreen} />
+    <CustomerStackNav.Screen name="ZaffMove" component={LazyZaffMoveScreen} />
+    <CustomerStackNav.Screen name="ZaffPros" component={LazyZaffProsScreen} />
+    <CustomerStackNav.Screen name="ZaffMeds" component={LazyZaffMedsScreen} />
     <CustomerStackNav.Screen name="MerchantRegister" component={LazyMerchantRegistrationScreen} />
   </CustomerStackNav.Navigator>
 );
