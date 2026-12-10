@@ -382,6 +382,9 @@ test('a failed store does not skip its rows on the next page', async () => {
   assert.equal(result.kind, 'ready');
   if (result.kind !== 'ready') return;
   assert.equal(result.nextOffset, 0, 'the window repeats until every store answers');
+  // And the screen must be allowed to ask again — `hasMore: false` would strand
+  // the retained cursor and the failed shop would never be retried.
+  assert.equal(result.hasMore, true, 'a failed window stays retryable');
 });
 
 /*

@@ -219,7 +219,14 @@ export async function loadCatalogue(
    * `hasMore` is true when *any* store filled its page. A short page from one
    * shop says nothing about the others.
    */
-  const anyFullPage = pages.some((page) => page.rows.length >= limit);
+  /*
+   * `hasMore` must agree with the cursor. If a store failed, this window is being
+   * repeated (see `nextOffset` below) — and a repeat is only worth asking for if
+   * the feed is allowed to ask. Returning `false` here while retaining offset 0
+   * meant the failed shop could never be retried: the screen stops paging, so the
+   * retained cursor is dead state.
+   */
+  const anyFullPage = failures > 0 || pages.some((page) => page.rows.length >= limit);
 
   return {
     kind: 'ready',
