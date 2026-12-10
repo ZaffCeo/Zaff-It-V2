@@ -101,13 +101,14 @@ finishes the governed one; P4 migrates `products.image_url` onto it.
 
 ## 4. Automation that exists
 
-| Schedule       | Target                                                  | Defined in                                    |
-| -------------- | ------------------------------------------------------- | --------------------------------------------- |
-| `*/30 * * * *` | `catalog-ingest` (limit 5)                              | `012_catalog_platform.sql:134`                |
-| `* * * * *`    | delivery escalation (`zaff-escalate-delivery-tasks`)    | `024_w5_service_hours_and_escalation.sql:216` |
-| `*/15 * * * *` | stale-payment order expiry (`zaff-expire-stale-orders`) | `010_operations_integrity.sql:217`            |
-| `40 2 * * *`   | seller settlement batch                                 | `011_delivery_assign_and_engines.sql:321`     |
-| `40 18 * * *`  | wallet expiry                                           | `011_delivery_assign_and_engines.sql:330`     |
+| Schedule       | Target                                                   | Defined in                                    |
+| -------------- | -------------------------------------------------------- | --------------------------------------------- |
+| `*/30 * * * *` | `catalog-ingest` (limit 5)                               | `012_catalog_platform.sql:134`                |
+| `* * * * *`    | delivery escalation (`zaff-escalate-delivery-tasks`)     | `024_w5_service_hours_and_escalation.sql:216` |
+| `*/15 * * * *` | stale-payment order expiry (`zaff-expire-stale-orders`)  | `010_operations_integrity.sql:217`            |
+| `5 * * * *`    | flash-sale expiry (`zaff-expire-flash-sales`)            | `011_delivery_assign_and_engines.sql:320`     |
+| `0 2 * * *`    | settlement reconciliation (`zaff-reconcile-settlements`) | `011_delivery_assign_and_engines.sql:328`     |
+| `40 18 * * *`  | wallet credit expiry (`zaff-wallet-expiry`)              | `025_w6_wallet_rules.sql:269`                 |
 
 Plus `notify-sweep` driven by a trigger (`063b_notify_sweep_trigger.sql`) and a
 claim RPC (`063e_dispatch_claim_rpc.sql`).
