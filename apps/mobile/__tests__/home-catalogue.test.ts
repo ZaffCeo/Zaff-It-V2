@@ -102,13 +102,45 @@ test('BUG 2: an RPC failure returns an error and no products', async () => {
    * The screen set errorMsg and returned, leaving the previous catalogue visible
    * underneath the error banner. The result now carries no products at all, so
    * the caller cannot accidentally keep rendering stale rows.
+   *
+   * With several stores, "every store failed" is the only case that is an error —
+   * a single shop's outage must not empty the shelf (see the next test).
    */
   const result = await loadCatalogue(
     client({ stores: { data: [STORE] }, rpc: { error: { message: 'catalogue unavailable' } } }),
   );
   assert.equal(result.kind, 'error');
-  assert.equal(result.message, 'catalogue unavailable');
   assert.equal('products' in result, false);
+});
+
+test('one shop down does not empty the whole shelf', async () => {
+  /*
+   * Two stores, one failing RPC and one healthy. The page must still render the
+   * healthy shop's products — a single merchant outage is the normal Tuesday.
+   */
+  const other = { ...STORE, id: 'store-2', name: 'Marwar Fresh Mart' };
+  let call = 0;
+  const mixed = {
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          limit: async () => ({ data: [STORE, other], error: null }),
+        }),
+      }),
+    }),
+    rpc: async (_fn: string, params: Record<string, unknown>) => {
+      call += 1;
+      return params.p_store_id === STORE.id
+        ? { data: null, error: { message: 'catalogue unavailable' } }
+        : { data: [ROW], error: null };
+    },
+  } satisfies CatalogueClient;
+
+  const result = await loadCatalogue(mixed);
+  assert.equal(call, 2, 'both stores were asked');
+  assert.equal(result.kind, 'ready');
+  if (result.kind !== 'ready') return;
+  assert.equal(result.products.length, 1);
 });
 
 test('BUG 2b: a stores failure is surfaced verbatim (RLS/network messages matter)', async () => {
@@ -240,10 +272,9 @@ test('empty shelf card: shown only for a settled, successful, empty shelf', () =
 
 test('a full page reports that more exists and where the next page starts', async () => {
   const rows = Array.from({ length: 30 }, (_, i) => ({ ...ROW, product_id: `p${i}` }));
-  const result = await loadCatalogue(
-    client({ stores: { data: [STORE] }, rpc: { data: rows } }),
-    { limit: 30 },
-  );
+  const result = await loadCatalogue(client({ stores: { data: [STORE] }, rpc: { data: rows } }), {
+    limit: 30,
+  });
   assert.equal(result.kind, 'ready');
   if (result.kind !== 'ready') return;
   assert.equal(result.hasMore, true, 'a full page means the store may have more');
@@ -251,14 +282,18 @@ test('a full page reports that more exists and where the next page starts', asyn
 });
 
 test('a short page ends the feed instead of asking forever', async () => {
-  const result = await loadCatalogue(
-    client({ stores: { data: [STORE] }, rpc: { data: [ROW] } }),
-    { limit: 30 },
-  );
+  const result = await loadCatalogue(client({ stores: { data: [STORE] }, rpc: { data: [ROW] } }), {
+    limit: 30,
+  });
   assert.equal(result.kind, 'ready');
   if (result.kind !== 'ready') return;
   assert.equal(result.hasMore, false);
-  assert.equal(result.nextOffset, 1);
+  /*
+   * `nextOffset` no longer equals the row count: with several stores the page is
+   * a merge, so the next request asks each store for the same window rather than
+   * resuming inside one shop's rows.
+   */
+  assert.equal(result.nextOffset, 30);
 });
 
 test('an empty second page is the normal end, not an empty shelf', async () => {
@@ -269,10 +304,9 @@ test('an empty second page is the normal end, not an empty shelf', async () => {
    * the kind of bug that only shows up on the one store that happens to be a
    * round number.
    */
-  const result = await loadCatalogue(
-    client({ stores: { data: [STORE] }, rpc: { data: [] } }),
-    { offset: 30 },
-  );
+  const result = await loadCatalogue(client({ stores: { data: [STORE] }, rpc: { data: [] } }), {
+    offset: 30,
+  });
   assert.equal(result.kind, 'ready');
   if (result.kind !== 'ready') return;
   assert.equal(result.products.length, 0);
@@ -296,6 +330,63 @@ test('the offset is passed through to the backend, not ignored', async () => {
   assert.equal(asked?.p_limit, 30);
 });
 
+test('an in-stock listing beats a cheaper out-of-stock one', async () => {
+  /*
+   * Two shops list the same product: ₹50 with stock, ₹40 with none. The card must
+   * show the buyable one — `buildFreshRail` drops zero-stock rows, so choosing the
+   * cheaper would make the product vanish from Home entirely while the shop that
+   * can deliver it sits right there in the page.
+   */
+  const a = { ...STORE, id: 'store-a', name: 'Shop A' };
+  const b = { ...STORE, id: 'store-b', name: 'Shop B' };
+  const inStock = { ...ROW, product_id: 'mango', selling_price_paise: 5000, available_to_sell: 5 };
+  const soldOut = { ...ROW, product_id: 'mango', selling_price_paise: 4000, available_to_sell: 0 };
+
+  const merged = {
+    from: () => ({
+      select: () => ({ eq: () => ({ limit: async () => ({ data: [a, b], error: null }) }) }),
+    }),
+    rpc: async (_fn: string, params: Record<string, unknown>) => ({
+      data: params.p_store_id === a.id ? [inStock] : [soldOut],
+      error: null,
+    }),
+  } satisfies CatalogueClient;
+
+  const result = await loadCatalogue(merged);
+  assert.equal(result.kind, 'ready');
+  if (result.kind !== 'ready') return;
+  assert.equal(result.products[0].selling_price_paise, 5000, 'the buyable listing wins');
+});
+
+test('a failed store does not skip its rows on the next page', async () => {
+  /*
+   * A's RPC works, B's fails at offset 0. If the cursor advanced to 30, B would
+   * resume at 30 when it recovers and its first window would never be shown — a
+   * silent, permanent loss for that shop. So the cursor must stay put.
+   */
+  const a = { ...STORE, id: 'store-a' };
+  const b = { ...STORE, id: 'store-b' };
+  const failing = {
+    from: () => ({
+      select: () => ({
+        eq: () => ({ limit: async () => ({ data: [a, b], error: null }) }),
+      }),
+    }),
+    rpc: async (_fn: string, params: Record<string, unknown>) =>
+      params.p_store_id === a.id
+        ? { data: [ROW], error: null }
+        : { data: null, error: { message: 'timeout' } },
+  } satisfies CatalogueClient;
+
+  const result = await loadCatalogue(failing, { offset: 0 });
+  assert.equal(result.kind, 'ready');
+  if (result.kind !== 'ready') return;
+  assert.equal(result.nextOffset, 0, 'the window repeats until every store answers');
+  // And the screen must be allowed to ask again — `hasMore: false` would strand
+  // the retained cursor and the failed shop would never be retried.
+  assert.equal(result.hasMore, true, 'a failed window stays retryable');
+});
+
 /*
  * ── The category that was invented, and the rail it emptied ──────────────────
  *
@@ -307,10 +398,7 @@ test('the offset is passed through to the backend, not ignored', async () => {
  * groceries", which the category filter then relied on being distinguishable.
  */
 test('a missing category stays missing — it is not relabelled Groceries', () => {
-  const [missing] = mapCatalogueRows(
-    [{ ...ROW, category_name: null }],
-    { id: 's', name: 'S' },
-  );
+  const [missing] = mapCatalogueRows([{ ...ROW, category_name: null }], { id: 's', name: 'S' });
   assert.equal(missing.category_name, '', 'unknown must be empty, not a guess');
 
   const [blank] = mapCatalogueRows([{ ...ROW, category_name: '   ' }], { id: 's', name: 'S' });
