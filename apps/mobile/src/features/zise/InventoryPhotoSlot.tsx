@@ -10,10 +10,18 @@ import { useCallback } from 'react';
 import { useProductPhoto } from './useProductPhoto';
 import { ProductPhotoTile } from './ProductPhotoTile';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export interface InventoryPhotoSlotProps {
+  /** The `inventory` row id — the key the screen uses for session state. */
   productId: string;
+  /**
+   * The `store_products` row id, when the row is a real catalogue product.
+   *
+   * Not used by the upload itself — the attachment is made by the screen after a
+   * successful confirm, because that is where the row is known. It is accepted
+   * here so the caller does not have to branch, and documented so nobody "fixes"
+   * the missing use into sending it as `entity_id` (see below).
+   */
+  storeProductId?: string | null;
   productName: string;
   size?: number;
   /** Last uploaded URL for this product, from the screen's map. */
@@ -23,6 +31,8 @@ export interface InventoryPhotoSlotProps {
 
 export function InventoryPhotoSlot({
   productId,
+  // Intentionally unused: see the prop's comment.
+  storeProductId: _storeProductId,
   productName,
   size = 56,
   existingUrl,
@@ -39,10 +49,16 @@ export function InventoryPhotoSlot({
     const uploaded = await pickAndUpload({
       purpose: 'product_image',
       entityType: 'product',
-      // A scanned-but-unsaved product has a synthetic id. The gateway stores the
-      // entity as text and never joins on it, but sending an obviously fake key
-      // would still be a lie in the audit trail — so only real ids are recorded.
-      entityId: UUID.test(productId) ? productId : undefined,
+      /*
+       * Deliberately no `entity_id`. The registry's `entity_id` names the
+       * *catalogue* product (`products.id`), and the guard in 097 compares it
+       * against that — while this row knows only the store product and the
+       * inventory id. Sending the store-product id here would either be rejected
+       * as a mismatch or, worse, silently accepted if the guard were ever
+       * loosened, attributing a photo to the wrong product. The attachment is
+       * recorded by the RPC instead, which is the link that actually renders.
+       */
+      entityId: undefined,
     });
     if (uploaded) onUploaded?.(productId, uploaded.url, uploaded.assetId);
   }, [onUploaded, phase, pickAndUpload, productId, retry]);

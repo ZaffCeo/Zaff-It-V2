@@ -669,6 +669,12 @@ const rows: Row[] = [
     'Upload poora nahi hua.',
     'अपलोड पूरो कोनी हुयो।',
   ],
+  [
+    'Photo uploaded but not saved to the product. Pull to refresh and try again.',
+    'फ़ोटो अपलोड हुई पर प्रोडक्ट में सेव नहीं हुई। नीचे खींचकर रीफ़्रेश करें और फिर कोशिश करें।',
+    'Photo upload hui par product mein save nahi hui. Pull to refresh karein aur phir try karein.',
+    'फोटो अपलोड हुयी पण सामान में सेव कोनी हुयी। खींच कै रीफ्रेश करो अर फेर कोशिश करो।',
+  ],
 ];
 
 export const UI_TEXT_OPS: Record<string, UiTranslation> = Object.fromEntries(
