@@ -24,6 +24,7 @@ import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { NoResultsState } from '@/components/EdgeStates';
 import type { CustomerStackParamList } from '@/navigation/types';
+import { resolveInitialQuery } from '@/core/navigation/deepLinkPaths';
 import type { ProductDetailInput } from '@/screens/customer/discovery/ProductDetailScreen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { styles } from './searchStyles';
@@ -64,7 +65,7 @@ export const UniversalSearchScreen: React.FC = () => {
       .filter((i) => i.productId === productId && i.storeId === storeId)
       .reduce((sum, i) => sum + i.quantity, 0);
 
-  const [query, setQuery] = useState(route.params?.initialQuery ?? '');
+  const [query, setQuery] = useState(resolveInitialQuery(route.params as Record<string, unknown>));
   // Shop suggestion deep-link: scope results to that store's products (the
   // search_products WHERE clause never matches store NAMES, only p_store_id).
   // W27: also settable in-screen via the store filter chips.
@@ -113,9 +114,8 @@ export const UniversalSearchScreen: React.FC = () => {
     // results must show immediately, not an idle screen.
     // Store-scoped deep-link (shop suggestion) may arrive with NO query —
     // an empty p_query matches every row of the scoped store.
-    const initial = route.params?.initialQuery?.trim();
-    if (initial || route.params?.initialStoreId) {
-      void runSearchRef.current?.(initial ?? '');
+    if (query.trim() || route.params?.initialStoreId) {
+      void runSearchRef.current?.(query.trim());
     }
     return () => {
       clearTimeout(focusTimer);

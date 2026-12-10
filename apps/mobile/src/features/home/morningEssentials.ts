@@ -51,15 +51,23 @@ export const MORNING_WINDOW = { startHour: 6, endHour: 11 } as const;
  * from the database and is a free-text field — so the match is substring-based and
  * tolerant, and the list is naming what this town buys in the morning rather than
  * trying to mirror the whole catalogue taxonomy.
+ *
+ * ── BREAKFAST ONLY (revised) ───────────────────────────────────────────────
+ * `fruits` and `veggies` used to be here, and they made the row something it said
+ * it was not: a "Morning Essentials / Breakfast" rail whose first cards were
+ * bananas and tomatoes. Two problems, and neither is taste:
+ *
+ *   1. The row has a *name*. A breakfast row that opens with vegetables is the
+ *      same small lie as calling an evening rail "Morning" — it trains customers
+ *      to read every label on this screen as decoration.
+ *   2. Fruit and vegetables already have the first tile in the category grid
+ *      ("Fruits & Veggies"), one tap away and stocked by every store. Putting them
+ *      in the breakfast row did not add reach; it took the breakfast items off the
+ *      first screenful.
+ *
+ * So the row is breakfast: dairy, bakery, eggs, and the breakfast shelf itself.
  */
-export const MORNING_CATEGORY_MATCHES = [
-  'dairy',
-  'breakfast',
-  'bakery',
-  'eggs',
-  'fruits',
-  'veggies',
-] as const;
+export const MORNING_CATEGORY_MATCHES = ['dairy', 'breakfast', 'bakery', 'eggs'] as const;
 
 /**
  * Words that appear in the *product* name and make it a morning item even when its
@@ -81,8 +89,62 @@ export const MORNING_NAME_MATCHES = [
   'corn flakes',
   'chai',
   'coffee',
-  'banana',
   'paneer',
+  /* ── added with the breakfast-only rule ──────────────────────────────── */
+  // The Indian breakfast shelf that a Makrana shop actually stocks. These were
+  // missing, which is why the rail used to fill its last cards with fruit: it had
+  // run out of breakfast items to show and took whatever matched.
+  'idli',
+  'dosa',
+  'uttapap',
+  'uttapam',
+  'upma',
+  'suji',
+  'sooji',
+  'rava',
+  'besan',
+  'paratha',
+  'vermicelli',
+  'sevai',
+  'muesli',
+  'granola',
+  'jam',
+  'honey',
+  'cheese',
+  'lassi',
+  'buttermilk',
+  'chach',
+] as const;
+
+/**
+ * Fruit, named explicitly so it can never come back by accident.
+ *
+ * The category list above already excludes `Fruits & Veggies`, but a banana is
+ * often filed under `Groceries` or `Dairy & Breakfast` by whoever typed the
+ * product, and that is exactly how it reappeared the first time the rail was
+ * "fixed". One exclusion list beats three matchers that each need remembering.
+ */
+export const NOT_BREAKFAST_MATCHES = [
+  'banana',
+  'apple',
+  'orange',
+  'mango',
+  'grapes',
+  'papaya',
+  'watermelon',
+  'pomegranate',
+  'guava',
+  'tomato',
+  'potato',
+  'onion',
+  'cucumber',
+  'carrot',
+  'spinach',
+  'coriander',
+  'chilli',
+  'ginger',
+  'garlic',
+  'lemon',
 ] as const;
 
 /**
@@ -128,6 +190,14 @@ export function railPhase(now: Date = new Date()): RailPhase {
 export function isMorningProduct(product: { name: string; category_name: string }): boolean {
   const category = product.category_name.toLowerCase();
   const name = product.name.toLowerCase();
+
+  /*
+   * The exclusion runs first and wins. A "Banana Milk" shake is a fruit product
+   * filed under Dairy; without this order it would pass the category check and
+   * land in a breakfast row — which is precisely the complaint that started this.
+   */
+  if (NOT_BREAKFAST_MATCHES.some((m) => name.includes(m))) return false;
+
   return (
     MORNING_CATEGORY_MATCHES.some((m) => category.includes(m)) ||
     MORNING_NAME_MATCHES.some((m) => name.includes(m))

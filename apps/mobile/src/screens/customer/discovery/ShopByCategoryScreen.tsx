@@ -32,7 +32,7 @@
  * nearby store) but carries a clock badge and the screen says how many are not
  * live instead of pretending the grid is populated.
  */
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -43,7 +43,7 @@ import {
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BRAND_COLORS, SEMANTIC_RAMPS, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
@@ -163,6 +163,7 @@ const TierSection: React.FC<{
 
 export const ShopByCategoryScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
+  const route = useRoute<RouteProp<CustomerStackParamList, 'ShopByCategory'>>();
   const surface = SURFACE_CREAM;
   /* The active language, read once per render — the whole screen follows it. */
   const t = getTranslation(useAppStore((s) => s.language));
@@ -172,7 +173,19 @@ export const ShopByCategoryScreen: React.FC = () => {
   const scrollRef = useRef<ScrollViewInstance>(null);
   /** Y offset of each tier, measured on layout — no magic numbers. */
   const tierOffsets = useRef<Record<string, number>>({});
-  const [activeTier, setActiveTier] = useState<string>('kwick');
+  /*
+   * Deep-link landing.
+   *
+   * The home tier pills pass `tier`, and so does an external link
+   * (`zaffit://shop?tier=same-day`). Without this the screen always opened on
+   * Kwick and scrolled nowhere — the customer tapped "Same Day", arrived, and
+   * was shown the other promise with no evidence their choice registered.
+   *
+   * The scroll happens once, after the tier offsets are measured, because
+   * `scrollTo` before first layout is a no-op that looks like a broken link.
+   */
+  const requestedTier = route.params?.tier === 'same-day' ? 'same-day' : 'kwick';
+  const [activeTier, setActiveTier] = useState<string>(requestedTier);
 
   const jumpToTier = useCallback((id: string) => {
     const y = tierOffsets.current[id];
@@ -199,6 +212,21 @@ export const ShopByCategoryScreen: React.FC = () => {
     },
     [navigation],
   );
+
+  /*
+   * Jump to the requested tier once the sections have measured themselves.
+   * `tierOffsets` is a ref written on layout; this effect re-checks after each
+   * render until the offset exists, then stops (the guard is the offset itself).
+   */
+  const landed = useRef(false);
+  useEffect(() => {
+    if (landed.current) return;
+    const y = tierOffsets.current[requestedTier];
+    if (y === undefined) return;
+    landed.current = true;
+    if (requestedTier === 'kwick') return; // already at the top
+    scrollRef.current?.scrollTo({ y: Math.max(y - 8, 0), animated: false });
+  });
 
   const notLiveCount = NOT_LIVE_TILE_IDS.size;
 

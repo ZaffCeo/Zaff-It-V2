@@ -291,6 +291,9 @@ export interface TranslationDictionary {
   homeRailClosed: string;
   /** Under the header when closed — when it comes back. */
   homeRailClosedNote: string;
+  /** Empty breakfast shelf: what it means, and the door to asking for the item. */
+  homeBreakfastEmptyBody: string;
+  homeBreakfastEmptyCta: string;
   homeStealDealsTitle: string;
   homeFastMovingBadge: string;
   homeStoresNearYou: string;

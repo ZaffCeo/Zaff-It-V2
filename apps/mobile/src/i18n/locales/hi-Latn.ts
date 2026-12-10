@@ -247,6 +247,9 @@ export const hiLatn: TranslationDictionary = {
   homeBreakfastTitle: 'Nashta aur dairy',
   homeRailClosed: 'Abhi band hai',
   homeRailClosedNote: 'Subah 6 baje se phir khulega',
+  homeBreakfastEmptyBody:
+    'Is shelf par abhi kuch nahi hai. Jo chahiye likh dijiye — hum laane ki koshish karenge.',
+  homeBreakfastEmptyCta: 'Request karein',
   homeStealDealsTitle: 'Steal deals — ₹99 se kam',
   homeFastMovingBadge: 'TEZ BIKTA',
   homeStoresNearYou: 'Aapke paas ki dukaanein',

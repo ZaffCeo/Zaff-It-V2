@@ -27,6 +27,7 @@ import {
   TrustStrip,
 } from '@/shared/ui';
 import type { ProductDetailInput } from '@zaff-it/shared/types';
+import { buildDeepLink } from '@/core/navigation/deepLinks';
 import { styles } from './productDetailStyles';
 
 /* Canonical in @zaff-it/shared/types — re-exported so existing imports keep
@@ -302,10 +303,22 @@ export const ProductDetailScreen: React.FC = () => {
   };
 
   const handleShare = async () => {
+    /*
+     * A share without a link is a screenshot in a group chat: the friend reads the
+     * price, cannot tap it, and has to search the shop by name. `buildDeepLink`
+     * emits the same URL the linker parses, so the message opens this product in
+     * the app — or in the web export, which serves the same four routes.
+     */
+    let link = '';
     try {
-      await Share.share({
-        message: `${product.name} — ${formatPaise(product.selling_price_paise)} on ZAFF-IT`,
-      });
+      link = buildDeepLink({ screen: 'ProductDetail', productId: product.product_id });
+    } catch {
+      // No linking runtime (an embed, a test): still share the name and price.
+    }
+
+    const line = `${product.name} — ${formatPaise(product.selling_price_paise)} on ZAFF-IT`;
+    try {
+      await Share.share({ message: link ? `${line}\n${link}` : line });
     } catch {
       // share unsupported — silent
     }

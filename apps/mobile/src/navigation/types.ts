@@ -31,7 +31,15 @@ export type CustomerStackParamList = {
   OrderTracking: { orderId?: string } | undefined;
   UniversalSearch: { initialQuery?: string; initialStoreId?: string } | undefined;
   CategoryDeepDive: { category?: string } | undefined;
-  ShopByCategory: undefined;
+  /**
+   * The Shop-by-Category screen opens on the tier it was asked for.
+   *
+   * Two callers pass it today: the home tier pills ("Explore all" keeps the
+   * customer's choice) and deep links — `zaffit://shop?tier=same-day` — which is
+   * how a WhatsApp share of "Same Day" lands somewhere sensible instead of on a
+   * screen that ignores the word.
+   */
+  ShopByCategory: { tier?: 'kwick' | 'same-day' } | undefined;
   StoreDetail: { storeId: string; storeName?: string } | undefined;
   NotificationCenter: undefined;
   RequestIt: { initialRequest?: string } | undefined;

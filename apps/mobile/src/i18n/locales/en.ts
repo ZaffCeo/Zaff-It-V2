@@ -246,6 +246,10 @@ export const en: TranslationDictionary = {
   homeBreakfastTitle: 'Breakfast & Dairy',
   homeRailClosed: 'Closed now',
   homeRailClosedNote: 'Opens again at 6 AM',
+  /** Empty breakfast shelf: what it means, and the door to asking for the item. */
+  homeBreakfastEmptyBody:
+    'Nothing on this shelf yet. Ask for what you need and we will try to get it.',
+  homeBreakfastEmptyCta: 'Request it',
   homeStealDealsTitle: 'Steal Deals — Under ₹99 Store',
   homeFastMovingBadge: 'FAST MOVING',
   homeStoresNearYou: 'Stores near you',

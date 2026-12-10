@@ -1,0 +1,133 @@
+/**
+ * What the breakfast rail shows when it has nothing to show.
+ *
+ * ── THE BUG THIS FIXES ─────────────────────────────────────────────────────
+ * The rail rendered as `{breakfastProducts.length > 0 ? <Rail/> : null}` — so on
+ * an empty catalogue the row **vanished**, which is precisely the mistake the
+ * comment above that line claims not to make ("the row never disappears").
+ *
+ * A missing row is not a neutral absence. The customer sees a gap where milk and
+ * bread were, cannot tell whether the shop is out, the app is broken, or the row
+ * moved, and the honest answer — "we do not stock this yet" — is the one thing the
+ * screen refuses to say. And it hides the useful fact: the *fastest* way to get
+ * the item on the shelf is for the customer to ask for it.
+ *
+ * So the row keeps its place, keeps its name, and carries one card: what we do not
+ * have yet, and the door to asking for it.
+ *
+ * ── WHY THE CARD LOOKS LIKE A CARD AND NOT AN ERROR ────────────────────────
+ * Empty is a normal state for a catalogue that is still being filled in (see
+ * migration 098 — real products arrive through the intake queue, one shelf at a
+ * time). It is not a failure, so it is not styled as one: cream surface, the same
+ * radius and shadow step as a product tile, and the gold accent that means "this
+ * is a thing you can do".
+ */
+import React from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+
+import { Text } from '@/components/LocalizedText';
+import {
+  BRAND_COLORS,
+  RADII,
+  SPACING,
+  SURFACE_CREAM,
+  TOUCH_TARGETS,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
+
+export interface BreakfastEmptyCardProps {
+  title: string;
+  /** One line: why the shelf is empty, in the customer's language. */
+  body: string;
+  /** The button that opens Request-It. */
+  cta: string;
+  onPressCta: () => void;
+}
+
+export const BreakfastEmptyCard: React.FC<BreakfastEmptyCardProps> = ({
+  title,
+  body,
+  cta,
+  onPressCta,
+}) => (
+  <View style={styles.wrap}>
+    <View style={styles.headerRow}>
+      <Text style={styles.title} numberOfLines={1}>
+        {title}
+      </Text>
+    </View>
+
+    <View style={styles.card}>
+      <View style={styles.iconDisc}>
+        <Ionicons name="sunny-outline" size={18} color={BRAND_COLORS.goldInkDeep} />
+      </View>
+
+      <View style={styles.copyCol}>
+        <Text style={styles.body}>{body}</Text>
+      </View>
+
+      <Pressable
+        onPress={onPressCta}
+        accessibilityRole="button"
+        accessibilityLabel={cta}
+        style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}
+      >
+        <Text style={styles.ctaText}>{cta}</Text>
+        <Ionicons name="arrow-forward" size={13} color={BRAND_COLORS.charcoalBlack} />
+      </Pressable>
+    </View>
+  </View>
+);
+
+const styles = StyleSheet.create({
+  wrap: { paddingTop: SPACING.sm },
+  headerRow: {
+    paddingHorizontal: SPACING.screenPadding,
+    paddingBottom: SPACING.xs,
+  },
+  title: {
+    ...TYPOGRAPHY.titleMd,
+    color: SURFACE_CREAM.textPrimary,
+  },
+  card: {
+    marginHorizontal: SPACING.screenPadding,
+    padding: SPACING.md,
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    borderColor: SURFACE_CREAM.border,
+    backgroundColor: SURFACE_CREAM.surface1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    minHeight: TOUCH_TARGETS.chipMinHeight,
+  },
+  iconDisc: {
+    width: 36,
+    height: 36,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: BRAND_COLORS.goldenYellowGlow,
+  },
+  copyCol: { flex: 1 },
+  body: {
+    ...TYPOGRAPHY.bodySm,
+    color: SURFACE_CREAM.textSecondary,
+  },
+  cta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
+    borderRadius: RADII.full,
+    backgroundColor: BRAND_COLORS.goldenYellow,
+    minHeight: TOUCH_TARGETS.chipMinHeight,
+  },
+  ctaPressed: { opacity: 0.8 },
+  ctaText: {
+    ...TYPOGRAPHY.labelMd,
+    color: BRAND_COLORS.charcoalBlack,
+  },
+});
