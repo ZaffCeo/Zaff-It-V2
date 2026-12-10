@@ -47,6 +47,12 @@ jobs:
       - name: Grant hygiene (no anon/authenticated EXECUTE on money RPCs)
         run: node scripts/check-grant-hygiene.mjs
 
+      # The Deno copy of the ZISE contract is generated from packages/shared.
+      # This fails the build the moment the copy is edited by hand or left stale,
+      # which is the only thing keeping SQL, app and gateway on one vocabulary.
+      - name: ZISE contract is in sync
+        run: node scripts/gen-zise-deno.mjs --check
+
       # Regressions of verified audit findings: demo-auth gating, tokens in
       # AsyncStorage, REVOKE-from-anon-without-PUBLIC, unguarded webhooks.
       - name: Security regression gate

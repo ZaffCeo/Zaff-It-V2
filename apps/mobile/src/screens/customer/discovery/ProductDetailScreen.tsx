@@ -20,6 +20,7 @@ import {
   OffBadge,
   PressableScale,
   ProductImage,
+  ProductStage,
   QuantityStepper,
   ShopRow,
   StatusChip,
@@ -376,8 +377,25 @@ export const ProductDetailScreen: React.FC = () => {
               </View>
             </View>
 
-            {/* product image */}
-            <ProductImage uri={product.image_url} size={264} />
+            {/*
+             * The hero used to be a 264px square of the raw photograph on the
+             * cream gradient, which left a visible rectangle — the picture had
+             * its own background (a studio sweep, a shop counter) and the hero
+             * had another. Staging it means the photograph's own colours glow
+             * behind the product and dissolve into the hero at the bottom, so
+             * the product sits in light rather than in a box.
+             */}
+            <ProductStage
+              source={product.image_url ? { uri: product.image_url } : null}
+              surfaceColor={D.heroBottom}
+              fallbackColor={D.heroTop}
+              blurRadius={40}
+              inset={0}
+              style={styles.heroStage}
+              accessibilityLabel={product.name}
+            >
+              <Ionicons name="cube-outline" size={96} color={BRAND_COLORS.charcoalBlack} />
+            </ProductStage>
 
             {/* floating info chips — HONEST: category (real) + OFF (real math) */}
             {categoryName ? (

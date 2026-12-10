@@ -153,6 +153,47 @@ if [ "$SUITE" = "media_registry_rls" ]; then
     "drop trigger profiles_media_erasure on public.profiles;" \
     "fail"
 
+  # ── P17/P18, quota usage ────────────────────────────────────────────────────
+  # Both are bug-for-bug reversions of what CodeRabbit found in the first draft:
+  # a `security definer` function with no authorization of its own, and namespace
+  # sums that counted purge tombstones as storage.
+  check "owner-usage guard removed (any signed-in user reads anyone's quota)" \
+    "create or replace function public.media_owner_usage(p_owner uuid)
+     returns table (live_bytes bigint, live_assets integer, in_flight_bytes bigint,
+                    public_bytes bigint, private_bytes bigint)
+     language sql stable security definer set search_path = public as \$\$
+       select
+         coalesce(sum(a.byte_size) filter (where a.status in ('quarantined','ready','archived')), 0)::bigint,
+         (count(*) filter (where a.status in ('quarantined','ready','archived')))::integer,
+         coalesce(sum(a.byte_size) filter (where a.status = 'quarantined'), 0)::bigint,
+         coalesce(sum(a.byte_size) filter (where a.visibility = 'public'
+           and a.status in ('quarantined','ready','archived')), 0)::bigint,
+         coalesce(sum(a.byte_size) filter (where a.visibility = 'private'
+           and a.status in ('quarantined','ready','archived')), 0)::bigint
+       from public.media_assets a where a.owner_user_id = p_owner
+     \$\$;" \
+    "fail"
+
+  check "usage sums count purge tombstones as live storage" \
+    "create or replace function public.media_owner_usage(p_owner uuid)
+     returns table (live_bytes bigint, live_assets integer, in_flight_bytes bigint,
+                    public_bytes bigint, private_bytes bigint)
+     language plpgsql stable security definer set search_path = public as \$\$
+     begin
+       if not (coalesce(auth.uid() = p_owner, false) or public.is_admin()
+               or coalesce((current_setting('request.jwt.claims', true)::jsonb ->> 'role'), '') = 'service_role') then
+         raise exception 'not permitted' using errcode = '42501';
+       end if;
+       return query select
+         coalesce(sum(a.byte_size) filter (where a.status in ('quarantined','ready','archived')), 0)::bigint,
+         (count(*) filter (where a.status in ('quarantined','ready','archived')))::integer,
+         coalesce(sum(a.byte_size) filter (where a.status = 'quarantined'), 0)::bigint,
+         coalesce(sum(a.byte_size) filter (where a.visibility = 'public'), 0)::bigint,
+         coalesce(sum(a.byte_size) filter (where a.visibility = 'private'), 0)::bigint
+       from public.media_assets a where a.owner_user_id = p_owner;
+     end \$\$;" \
+    "fail"
+
   check "public read policy widened to private namespaces" \
     "drop policy media_assets_public_read on public.media_assets;
      create policy media_assets_public_read on public.media_assets

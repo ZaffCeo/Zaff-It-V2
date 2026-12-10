@@ -7,7 +7,8 @@
     "./types": "./src/types.ts",
     "./validation": "./src/validation.ts",
     "./tokens": "./src/tokens.ts",
-    "./money": "./src/money/index.ts"
+    "./money": "./src/money/index.ts",
+    "./zise": "./src/zise.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

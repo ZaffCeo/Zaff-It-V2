@@ -21,10 +21,11 @@
     "api:drift": "node scripts/check-doc-drift.mjs",
     "test": "node --test apps/mobile/__tests__/*.test.ts packages/shared/__tests__/*.test.ts && npm run test:component -w @zaff-it/mobile",
     "check:db": "node scripts/check-db-invariants.mjs",
+    "check:zise": "node scripts/gen-zise-deno.mjs --check",
     "db:push": "npx supabase db push",
     "db:reset": "npx supabase db reset",
     "functions:serve": "npx supabase functions serve",
-    "functions:deploy": "npx supabase functions deploy checkout-create-order --yes && npx supabase functions deploy checkout-create-pro-order --yes && npx supabase functions deploy checkout-create-ad-order --yes && npx supabase functions deploy cart-preview --yes && npx supabase functions deploy razorpay-create-refund --yes && npx supabase functions deploy razorpay-webhook --yes --no-verify-jwt && npx supabase functions deploy order-lifecycle --yes --no-verify-jwt && npx supabase functions deploy auth-delete-account --yes && npx supabase functions deploy r2-presign-upload --yes && npx supabase functions deploy catalog-enrich --yes --no-verify-jwt && npx supabase functions deploy catalog-ingest --yes --no-verify-jwt && npx supabase functions deploy zaffy-ai-assistant --yes && npx supabase functions deploy parchi-ocr --yes --no-verify-jwt && npx supabase functions deploy geocode-makrana --yes --no-verify-jwt && npx supabase functions deploy notify-sweep --yes --no-verify-jwt && npx supabase functions deploy send-sms-hook --yes --no-verify-jwt",
+    "functions:deploy": "npx supabase functions deploy checkout-create-order --yes && npx supabase functions deploy checkout-create-pro-order --yes && npx supabase functions deploy checkout-create-ad-order --yes && npx supabase functions deploy cart-preview --yes && npx supabase functions deploy razorpay-create-refund --yes && npx supabase functions deploy razorpay-webhook --yes --no-verify-jwt && npx supabase functions deploy order-lifecycle --yes --no-verify-jwt && npx supabase functions deploy auth-delete-account --yes && npx supabase functions deploy r2-presign-upload --yes && npx supabase functions deploy zise-media-gateway --yes && npx supabase functions deploy catalog-enrich --yes --no-verify-jwt && npx supabase functions deploy catalog-ingest --yes --no-verify-jwt && npx supabase functions deploy zaffy-ai-assistant --yes && npx supabase functions deploy parchi-ocr --yes --no-verify-jwt && npx supabase functions deploy geocode-makrana --yes --no-verify-jwt && npx supabase functions deploy notify-sweep --yes --no-verify-jwt && npx supabase functions deploy send-sms-hook --yes --no-verify-jwt",
     "eas:build:android:preview": "eas build --platform android --profile preview",
     "eas:build:android:prod": "eas build --platform android --profile production",
     "palette:check": "node scripts/check-palette.mjs",
@@ -67,6 +68,6 @@
     "lint-staged": "16.1.2",
     "prettier": "^3.10.2",
     "typescript-eslint": "^8.74.0",
-    "wrangler": "^4.170.0"
+    "wrangler": "^4.171.1"
   }
 }
