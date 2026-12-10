@@ -372,7 +372,7 @@ export function GradientBanner({
           <Text style={bannerStyles.headline} numberOfLines={2}>
             {slide.headline}
           </Text>
-          <Text style={bannerStyles.sub} numberOfLines={1}>
+          <Text style={bannerStyles.sub} numberOfLines={2}>
             {slide.sub}
           </Text>
           <PressableScale
@@ -446,7 +446,7 @@ const bannerStyles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
-  left: { flex: 1, maxWidth: '62%', gap: 4 },
+  left: { flex: 1, maxWidth: '66%', gap: 4, minWidth: 0 },
   sponsoredPill: {
     alignSelf: 'flex-start',
     backgroundColor: 'rgba(255,255,255,0.08)',
@@ -466,7 +466,7 @@ const bannerStyles = StyleSheet.create({
   },
   headline: {
     color: BRAND_COLORS.pureWhite,
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '900',
     letterSpacing: 0.1,
   },

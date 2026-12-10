@@ -241,8 +241,8 @@ export const PROMO_SLIDES: PromoSlide[] = [
     openZaffy: true,
   },
   {
-    headline: 'Superfast Delivery at Your Doorstep!',
-    sub: 'Groceries and essentials at your door in 25–30 minutes',
+    headline: 'Groceries at your door',
+    sub: 'Sabzi, dairy aur daily essentials — 25–30 min',
     cta: 'Order Now',
     image: require('../../../assets/banner-art-kwick.jpg'),
     category: 'All',

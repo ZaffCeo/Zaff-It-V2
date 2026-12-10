@@ -899,7 +899,7 @@ export const en: TranslationDictionary = {
    */
   explore2Title: 'Explore your city.',
   explore2Sub: 'Rides, verified karigars, medicines and parcels, all nearby.',
-  explore2SearchHint: 'Search rides, karigars, medicines, parcels',
+  explore2SearchHint: 'Search rides, karigars, meds',
   explore2Parchi: 'Parchi',
   explore2Ecosystem: 'Explore the Zaff ecosystem',
   explore2Utilities: 'Quick Makrana utilities',
@@ -1049,7 +1049,7 @@ export const en: TranslationDictionary = {
   explore2EcoMoveState: 'Bike to crane',
   explore2EcoProsSub: 'Verified karigars',
   explore2EcoProsState: '7 services',
-  explore2EcoMedsSub: 'Prescriptions and stores',
+  explore2EcoMedsSub: 'Rx upload',
   explore2EcoMedsState: '3 licensed stores',
   explore2UtilParcel: 'Send a parcel',
   explore2UtilParcelSub: 'Parcel · ₹29 pickup',

@@ -68,7 +68,7 @@ type Props = {
 };
 
 const PLACEHOLDERS = [
-  'Search fruits, vegetables...',
+  'Search milk, atta...',
   'Find nearby shops...',
   'Search grocery & essentials...',
   'Find services near you...',

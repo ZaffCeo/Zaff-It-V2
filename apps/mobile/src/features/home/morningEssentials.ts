@@ -187,6 +187,24 @@ export function railPhase(now: Date = new Date()): RailPhase {
   return isMorningWindow(now) ? 'morning' : 'day';
 }
 
+/**
+ * Does `text` contain `needle` as a whole word (or a whole phrase)?
+ *
+ * The rail matched substrings, and "Lay’s **Classic** Salted Chips" contains
+ * "**lassi**" — so a packet of chips sat in the breakfast row, under a heading
+ * that promised milk and bread. It was not a data problem: the fallback catalogue
+ * files chips under `Snacks & Munchies` and the exclusion list never saw them
+ * because nothing excluded them by name. One `lassi` in `Classic` did it.
+ *
+ * Boundaries are `[^\p{L}\p{N}]` (or the ends of the string), so Hindi names work
+ * too and `egg` no longer matches `eggless` or `eggplant`, `lemon` no longer
+ * matches `lemonade`, and `lassi` only matches lassi.
+ */
+function hasWholeWordOrPhrase(text: string, needle: string): boolean {
+  if (needle.includes(' ')) return text.includes(needle);
+  return new RegExp(`(^|[^\\p{L}\\p{N}])${needle}($|[^\\p{L}\\p{N}])`, 'u').test(text);
+}
+
 export function isMorningProduct(product: { name: string; category_name: string }): boolean {
   const category = product.category_name.toLowerCase();
   const name = product.name.toLowerCase();
@@ -196,11 +214,11 @@ export function isMorningProduct(product: { name: string; category_name: string 
    * filed under Dairy; without this order it would pass the category check and
    * land in a breakfast row — which is precisely the complaint that started this.
    */
-  if (NOT_BREAKFAST_MATCHES.some((m) => name.includes(m))) return false;
+  if (NOT_BREAKFAST_MATCHES.some((m) => hasWholeWordOrPhrase(name, m))) return false;
 
   return (
     MORNING_CATEGORY_MATCHES.some((m) => category.includes(m)) ||
-    MORNING_NAME_MATCHES.some((m) => name.includes(m))
+    MORNING_NAME_MATCHES.some((m) => hasWholeWordOrPhrase(name, m))
   );
 }
 

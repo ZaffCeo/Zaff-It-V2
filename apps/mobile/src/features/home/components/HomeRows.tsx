@@ -131,7 +131,18 @@ export const ThemedRow: React.FC<ThemedRowProps> = ({
     <View style={styles.sectionHeaderRow}>
       <View style={styles.rowTitleWrap}>
         <Ionicons name={icon} size={16} color={BRAND_COLORS.goldenYellowPressed} />
-        <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>{title}</Text>
+        {/*
+          `flexShrink: 1` + one line. "Steal Deals — Under ₹99 Store" is long
+          enough to sit on the badge's pixels: the title had no shrink limit, so
+          the badge (which cannot shrink) was pushed past the right edge and the
+          customer saw half a badge with no way to read it.
+        */}
+        <Text
+          style={[styles.sectionTitle, { color: surface.textPrimary, flexShrink: 1 }]}
+          numberOfLines={1}
+        >
+          {title}
+        </Text>
       </View>
       {/*
         Badge and See-all share the right-hand slot. When both exist the button

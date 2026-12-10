@@ -133,7 +133,12 @@ const SCREEN_LINE_BUDGET = {
   'screens/customer/cart/CartCheckoutScreen.tsx': 1051,
   // pass 6: ParchiSheet modal out (1181 -> 918)
   // pass 14: CartPreviewSheet + ReplaceBasketModal out (918 -> 790)
-  'screens/customer/home/CustomerHomeScreen.tsx': 791,
+  // round 62: 791 -> 803. The catalogue read gained a load watchdog (a request
+  // that never settles on 3G used to leave the "Trending now" skeleton shimmering
+  // forever) and the skeleton is now suppressed once the shelf has rows. Twelve
+  // lines of behaviour, no formatting churn — the next growth still has to
+  // extract, which is what keeps this number meaningful.
+  'screens/customer/home/CustomerHomeScreen.tsx': 803,
   // pass 5: StreakTracker out, hardcoded hex -> semantic ramps (1105 -> 1050)
   // pass 16: four booster-mission cards -> BoosterMissions.tsx (1050 -> 1011 cap)
   // round 61: 1011 -> 1051, Prettier re-wrap (same tokens; see the note above).
