@@ -298,7 +298,16 @@ const WEIGHT_BUDGET = {
    * full-width rows with an extra text node each, and the empty directory state
    * pulls in the mascot scene. No new dependency.
    */
-  jsKb: 6997,
+  /*
+   * 6,997 → 7,006 for the loose catalogue (migration 100): 37 `require()` entries
+   * in `looseArt.ts`, so 37 asset records — path, content hash, dimensions, scale —
+   * land in the bundle. The 588 KB of photographs are separate hashed files and
+   * cost the JS nothing; this is the registry, ~250 B per SKU. A lazy import is not
+   * an option here: `catalogueArtFor` runs during render, so a deferred table shows
+   * the emoji on the first frame and swaps to the photo after, which is worse than
+   * either state. No new dependency.
+   */
+  jsKb: 7006,
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {
@@ -369,7 +378,14 @@ been raised 6,652 → 6,656 for `ProductStage`, the
  * synchronous, because a rail that renders its vegetables one round trip late is a
  * rail that flickers. ~8 KB.
  */
-const ENTRY_KB_BUDGET = 6434;
+/*
+ * Raised 6,434 → 6,450 for the same 37 loose SKU photographs. The entry chunk is
+ * what a cold start parses, so the honest question is whether the registry belongs
+ * there — and it does: the home and Explore rails render loose rows on the very
+ * first screen, so the table cannot be behind a route split. 16 KB for 37 real
+ * photographs where the alternative is 37 emoji tiles.
+ */
+const ENTRY_KB_BUDGET = 6450;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,
