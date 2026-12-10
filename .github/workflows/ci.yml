@@ -177,18 +177,6 @@ jobs:
         run: |
           set -o pipefail
           bash infrastructure/tests/disposable/run.sh all 2>&1 | tee /tmp/sql-tamper.log
-          echo "----- last 40 lines -----"
-          tail -40 /tmp/sql-tamper.log
-          # Also surface it as an annotation AND in the step summary: the log
-          # artifact is unreachable from the environment this was debugged in,
-          # and a red run that cannot say why is the thing being fixed here.
-          echo "### SQL tamper — log tail" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          tail -40 /tmp/sql-tamper.log >> "$GITHUB_STEP_SUMMARY" || true
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          tail -12 /tmp/sql-tamper.log | while IFS= read -r line; do
-            echo "::error title=sql-tamper::$line"
-          done || true
 
       # run.sh already exits non-zero on a failed suite. This second gate catches
       # the other failure mode: the harness stops finding suites (a rename, a glob

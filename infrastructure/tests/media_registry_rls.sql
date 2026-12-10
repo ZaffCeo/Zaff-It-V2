@@ -502,6 +502,14 @@ end $$;
  * gate — correctly, because "the rollback will fix it" stops being true the
  * moment someone adds a COMMIT. The other three suites already do this.
  */
+/*
+ * The ENABLE must run as the table owner. The DO block above ends impersonating
+ * whatever role its last assertion used, and `ALTER TABLE … ENABLE TRIGGER` as
+ * `authenticated` fails with "must be owner of table orders" — which is how this
+ * first shipped, and why CI was red while every assertion inside the block had
+ * passed. Reset the role before touching DDL.
+ */
+reset role;
 alter table public.orders enable trigger trg_orders_service_hours;
 
 rollback;
