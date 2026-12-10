@@ -193,6 +193,29 @@ jobs:
             exit 1
           fi
 
+      # A suite that cannot fail is decoration. This breaks the schema on
+      # purpose, one mutation at a time, and asserts the suite goes red — then
+      # rebuilds and asserts it goes green again. Two of the media suite's first
+      # passes were false (a role-switch that dropped the JWT claims, and an
+      # expected-error branch that caught the test's own failure), and only this
+      # found them.
+      - name: Prove the media suite can fail
+        run: |
+          set -o pipefail
+          bash infrastructure/tests/disposable/prove-suite.sh media_registry_rls 2>&1 | tee /tmp/prove-suite.log
+
+      # Same anti-vacuity gate as above: if the mutations stop being applied, the
+      # baseline keeps passing and every mutation "passes" for the wrong reason.
+      - name: The mutation run actually mutated something
+        run: |
+          set -o pipefail
+          caught=$(grep -c '^  ✓ ' /tmp/prove-suite.log || true)
+          echo "mutations caught: $caught"
+          if [ "$caught" -lt 6 ]; then
+            echo "::error::expected 6 checks (baseline + 5 mutations), saw $caught"
+            exit 1
+          fi
+
       - name: Upload the run and migration logs
         if: failure()
         uses: actions/upload-artifact@v4
