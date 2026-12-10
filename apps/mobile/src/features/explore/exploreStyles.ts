@@ -146,9 +146,43 @@ export const styles = StyleSheet.create({
     padding: SPACING.cardPadding,
     minHeight: 56,
   },
-  rowBody: { flex: 1, gap: 2 },
+  rowBody: { flex: 1, gap: 2, minWidth: 0 },
+
+  /**
+   * The three ecosystem "doors" — full-width rows, not three cramped columns.
+   *
+   * Three tiles across a 390dp phone left 108dp each, which truncated every
+   * subtitle to "Rides and c…" and wrapped the state line mid-phrase. A row gives
+   * the title its own line and the subtitle 200dp, and still shows all three
+   * without scrolling.
+   */
+  door: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+    minHeight: 62,
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: surface.border,
+    backgroundColor: surface.surface1,
+  },
+  doorIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: RADII.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: surface.creamDeep,
+  },
+  doorTitle: { ...TYPOGRAPHY.titleMd, fontSize: 15, color: surface.textPrimary },
+  doorMeta: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, minWidth: 0 },
+  doorState: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
+  stateDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: surface.greenChipText },
+  doorStateText: { ...TYPOGRAPHY.labelMd, fontSize: 10.5, color: surface.greenChipText },
   rowTitle: { ...TYPOGRAPHY.titleMd, fontSize: 15, color: surface.textPrimary },
-  rowSub: { ...TYPOGRAPHY.bodySm, color: surface.textMuted },
+  rowSub: { ...TYPOGRAPHY.bodySm, color: surface.textMuted, flexShrink: 1, minWidth: 0 },
 
   // ── chips ──────────────────────────────────────────────────────────────────
   chip: {
@@ -219,6 +253,15 @@ export const styles = StyleSheet.create({
   price: { ...TYPOGRAPHY.titleMd, color: surface.textPrimary, fontVariant: ['tabular-nums'] },
 
   empty: { ...TYPOGRAPHY.bodyMd, color: surface.textMuted, paddingVertical: SPACING.xl },
+  emptyState: {
+    alignItems: 'center',
+    gap: SPACING.sm,
+    paddingVertical: SPACING.lg,
+    borderRadius: RADII.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: surface.border,
+    backgroundColor: surface.surface1,
+  },
 
   /** The seal every seed-data surface carries. */
   sampleNote: {

@@ -82,7 +82,7 @@ export const UI_TEXT_EXTRA: Record<string, UiTranslation> = {
 
   // ── Search ───────────────────────────────────────────────────────────────
   'Popular searches': { hi: 'लोकप्रिय खोजें', 'hi-Latn': 'Log kya dhoondte hain', mwr: 'लोकप्रिय खोज' },
-  'Search fruits, vegetables...': {
+  'Search milk, atta...': {
     hi: 'फल, सब्ज़ियाँ खोजें…',
     'hi-Latn': 'Fruits, vegetables search karein…',
     mwr: 'फल, सब्ज़ी खोजो…',

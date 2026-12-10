@@ -26,7 +26,7 @@
  */
 
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
@@ -40,8 +40,8 @@ import { formatINR } from '@zaff-it/shared/money';
 
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
+import { ExploreHero } from '@/features/explore/ExploreHero';
 import {
-  BrandMark,
   MascotScene,
   OpenStateLine,
   SampleDataNote,
@@ -68,13 +68,18 @@ type Nav = NativeStackNavigationProp<CustomerStackParamList>;
 
 /** Glyph per ecosystem card — the data layer stays icon-library-free. */
 /**
- * Hero mascot width budget, in dp.
+ * The header's location pill cycles the three zones.
  *
- * The source art is 2.71:1; `MascotScene` draws it at `size × 2.71`. On a 360dp
- * phone anything above ~140dp starves the headline, so the box is capped here and
- * the copy reserves this much — see the hero for the arithmetic.
+ * It has no picker sheet yet, and a control that opens nothing is worse than one
+ * that does a small true thing: the same zones the strip below filters by, in the
+ * same order, so tapping the pill is a shortcut for the strip rather than a
+ * decoration. Replace this with the sheet when the sheet exists.
  */
-const MASCOT_W = 132;
+const ZONE_ORDER: ExploreZone[] = ['all', 'station_rd', 'marble_mandi', 'borawar'];
+function nextZone(current: ExploreZone): ExploreZone {
+  const at = ZONE_ORDER.indexOf(current);
+  return ZONE_ORDER[(at + 1) % ZONE_ORDER.length];
+}
 
 const ECOSYSTEM_GLYPH: Record<EcosystemCard['glyph'], keyof typeof Ionicons.glyphMap> = {
   auto: 'car-sport',
@@ -144,209 +149,67 @@ export const ExploreScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* ── Hero: gold, the mascot, and what the town can do ─────────────── */}
-        <View style={[styles.goldHead, { paddingBottom: SPACING.xl, gap: SPACING.sm }]}>
-          <View style={styles.headRow}>
-            <View style={styles.headLeft}>
-              {/*
-                Explore is a tab root, so the stack usually has nothing to pop —
-                `canGoBack()` is false on a cold start. A back control that does
-                nothing is worse than none, so it falls back to Home, which is
-                where a customer would go to leave Explore anyway.
-              */}
-              <Pressable
-                onPress={() => {
-                  if (navigation.canGoBack()) navigation.goBack();
-                  else navigation.navigate('HomeTab' as never);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={t.a11yBack}
-                hitSlop={8}
-                style={styles.headIconBtn}
-              >
-                <Ionicons name="arrow-back" size={19} color={ON_GOLD} />
-              </Pressable>
-              <BrandMark size={26} />
-              <View style={styles.zonePill}>
-                <Ionicons name="location" size={12} color={ON_GOLD} />
-                <Text style={styles.zonePillText} numberOfLines={1}>
-                  Makrana · Borawar
-                </Text>
-                <Ionicons name="chevron-down" size={12} color={ON_GOLD} />
-              </View>
-            </View>
-            <View style={{ flexDirection: 'row', gap: SPACING.sm }}>
-              {/*
-                This used to read `1,240` for every customer, guests included —
-                a made-up wallet balance on the first screen they see. Explore
-                has no wallet state of its own, and a fake number here is worse
-                than no number: a customer could plan a purchase around it. The
-                pill is now a plain entry point; Wallet tells the true state
-                (guest = zero, signed-in = loading, never a guess).
-              */}
-              <Pressable
-                onPress={() => navigation.navigate('Wallet' as never)}
-                accessibilityRole="button"
-                accessibilityLabel={t.a11yOpenWalletChip}
-                style={styles.zonePill}
-              >
-                <Ionicons name="wallet-outline" size={13} color={ON_GOLD} />
-                <Text style={styles.zonePillText}>{t.explore2Wallet}</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => navigation.navigate('AccountTab' as never)}
-                accessibilityRole="button"
-                accessibilityLabel={t.a11yOpenAccountChip}
-                style={styles.headIconBtn}
-              >
-                <Ionicons name="person-circle-outline" size={21} color={ON_GOLD} />
-              </Pressable>
-            </View>
-          </View>
-
-          {/*
-            The mascot is **absolutely** placed in the hero's bottom-right corner, not
-            laid out beside the copy.
-            
-            As a flex sibling it took `size × 2.4` = 269dp of a 360dp phone, leaving the
-            heading about 51dp — "Explore Your City." broke mid-word and the subtitle
-            stacked one word per line. Absolute placement gives the copy the full column
-            (it keeps a `paddingRight` worth the mascot's visual mass) and the mascot
-            simply overlaps from the corner, which is what the founder's design does.
-            It is also `pointerEvents="none"`: decoration must never eat a tap on the
-            search field underneath.
-          */}
-          {/*
-            ── The overlap fix ────────────────────────────────────────────────
-            `MascotScene size={116}` was 116 × 2.4 = **278dp wide** (the source art
-            is 640×236, a 2.71:1 scene). The copy column only reserved
-            `paddingRight: 128`, so the mascot reached 150dp into the headline and
-            the subtitle — that is the "content overlap" on the hero.
-
-            Three rules now, and the numbers are the point:
-
-              * the mascot never takes more than `MASCOT_W` = 132dp;
-              * the copy reserves exactly that plus a gap, so the two can never
-                share a pixel;
-              * the heading **wraps** instead of shrinking to a sliver — at 360dp
-                the column is 360 − 32 (padding) − 132 − 12 = 184dp, which fits
-                "Explore" / "Your City." on two lines at 30px.
-
-            `minHeight` rather than a fixed height because at 1.5× font scale the
-            heading is three lines and the block must grow, not clip.
-          */}
-          <View style={{ position: 'relative', minHeight: 128 }}>
-            <View style={{ gap: SPACING.xs, paddingRight: MASCOT_W + SPACING.md }}>
-              <Text
-                style={{
-                  ...TYPOGRAPHY.displayLg,
-                  fontSize: 30,
-                  lineHeight: 34,
-                  color: ON_GOLD,
-                }}
-                numberOfLines={3}
-              >
-                {t.explore2Title}
-              </Text>
-              <Text
-                style={{ ...TYPOGRAPHY.bodyMd, color: ON_GOLD, opacity: 0.8 }}
-                numberOfLines={3}
-              >
-                {t.explore2Sub}
-              </Text>
-            </View>
-            <View
-              style={{
-                position: 'absolute',
-                right: -SPACING.screenPadding,
-                bottom: 0,
-                // The mascot is a scene, not a square: let it crop inside a
-                // bounded box instead of dictating width from its aspect ratio.
-                width: MASCOT_W,
-                height: 104,
-                overflow: 'hidden',
-              }}
-              pointerEvents="none"
-            >
-              <MascotScene size={104} />
-            </View>
-          </View>
-
-          {/* Search is a real control: it filters the directory below. */}
-          <View style={styles.searchWrap}>
-            <Ionicons name="search" size={17} color={surface.textMuted} />
-            <TextInput
-              value={query}
-              onChangeText={setQuery}
-              placeholder={t.explore2SearchHint}
-              placeholderTextColor={surface.textMuted}
-              style={styles.searchInput}
-              returnKeyType="search"
-            />
-            <Pressable
-              onPress={() => navigation.navigate('RequestIt', {})}
-              accessibilityRole="button"
-              accessibilityLabel={t.a11yScanParchi}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
-            >
-              <Ionicons name="camera-outline" size={17} color={surface.textSecondary} />
-              <Text style={{ ...TYPOGRAPHY.labelMd, color: surface.textSecondary }}>
-                {t.explore2ParchiScan}
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-
-        <SampleDataNote t={t} what={t.explore2SampleWhatExplore} />
-
+        {/* ── Hero: where you are, what this is, how to search it ──────────── */}
+        <ExploreHero
+          title={t.explore2Title}
+          subtitle={t.explore2Sub}
+          searchHint={t.explore2SearchHint}
+          scanLabel={t.a11yScanParchi}
+          clearLabel={t.exploreClearSearch}
+          walletLabel={t.a11yOpenWalletChip}
+          accountLabel={t.a11yOpenAccountChip}
+          query={query}
+          onChangeQuery={setQuery}
+          onOpenWallet={() => navigation.navigate('Wallet' as never)}
+          onOpenAccount={() => navigation.navigate('AccountTab' as never)}
+          onScan={() => navigation.navigate('RequestIt', {})}
+          onOpenZone={() => setZone(nextZone(zone))}
+        />
         {/* ── Ecosystem: three doors, all open ─────────────────────────────── */}
         <SectionReveal index={0} style={styles.section}>
           <View style={styles.sectionHead}>
             <Text style={styles.sectionTitle}>{t.explore2Ecosystem}</Text>
           </View>
-          <View style={{ flexDirection: 'row', gap: SPACING.sm }}>
+          <View style={{ gap: SPACING.sm }}>
             {seed.ecosystem.map((card) => (
               <Pressable
                 key={card.id}
                 onPress={() => go(card.route)}
                 accessibilityRole="button"
-                accessibilityLabel={`${card.title}, ${card.subtitle}`}
-                style={({ pressed }) => [
-                  styles.card,
-                  { flex: 1, alignItems: 'center', gap: SPACING.xs, paddingVertical: SPACING.lg },
-                  pressed && styles.btnPressed,
-                ]}
+                accessibilityLabel={`${card.title}. ${card.subtitle}. ${card.stateLabel}`}
+                style={({ pressed }) => [styles.door, pressed && styles.btnPressed]}
               >
-                <View
-                  style={{
-                    width: 46,
-                    height: 46,
-                    borderRadius: RADII.md,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: surface.creamDeep,
-                  }}
-                >
+                <View style={styles.doorIcon}>
                   <Ionicons
                     name={ECOSYSTEM_GLYPH[card.glyph]}
-                    size={23}
+                    size={21}
                     color={BRAND_COLORS.inkDeep}
                   />
                 </View>
-                <Text style={[styles.rowTitle, { textAlign: 'center' }]} numberOfLines={1}>
-                  {card.title}
-                </Text>
-                <Text style={[styles.rowSub, { textAlign: 'center' }]} numberOfLines={1}>
-                  {card.subtitle}
-                </Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                  <Ionicons name="checkmark-circle" size={11} color={surface.greenChipText} />
-                  <Text
-                    style={{ ...TYPOGRAPHY.labelMd, fontSize: 10, color: surface.greenChipText }}
-                  >
-                    {card.stateLabel}
+                <View style={styles.rowBody}>
+                  <Text style={styles.doorTitle} numberOfLines={1}>
+                    {card.title}
                   </Text>
+                  {/*
+                    Subtitle and state share one line, subtitle first and allowed to
+                    shrink. As a separate right-hand column the state line squeezed
+                    the subtitle to "Prescriptions and sto…" and then truncated
+                    itself to "3 licensed …" — two clips for one row. Inline, the
+                    subtitle keeps its width and the state degrades last.
+                  */}
+                  <View style={styles.doorMeta}>
+                    <Text style={styles.rowSub} numberOfLines={1}>
+                      {card.subtitle}
+                    </Text>
+                    <View style={styles.doorState}>
+                      <View style={styles.stateDot} />
+                      <Text style={styles.doorStateText} numberOfLines={1}>
+                        {card.stateLabel}
+                      </Text>
+                    </View>
+                  </View>
                 </View>
+                <Ionicons name="chevron-forward" size={16} color={surface.textMuted} />
               </Pressable>
             ))}
           </View>
@@ -441,7 +304,7 @@ export const ExploreScreen: React.FC = () => {
                   <Text style={styles.rowTitle} numberOfLines={1}>
                     {k.name}
                   </Text>
-                  <Text style={styles.rowSub} numberOfLines={1}>
+                  <Text style={styles.rowSub} numberOfLines={2}>
                     {k.roleLabel} · {k.zoneLabel}
                     {k.distanceKm ? ` · ${k.distanceKm} km` : ''}
                   </Text>
@@ -492,7 +355,7 @@ export const ExploreScreen: React.FC = () => {
                 <Ionicons name="medkit" size={19} color={BRAND_COLORS.inkDeep} />
               </View>
               <View style={styles.rowBody}>
-                <Text style={styles.rowTitle} numberOfLines={1}>
+                <Text style={styles.rowTitle} numberOfLines={2}>
                   {p.name}
                 </Text>
                 <Text style={styles.rowSub} numberOfLines={1}>
@@ -533,10 +396,10 @@ export const ExploreScreen: React.FC = () => {
                   pressed && styles.btnPressed,
                 ]}
               >
-                <Text style={styles.rowTitle} numberOfLines={1}>
+                <Text style={styles.rowTitle} numberOfLines={2}>
                   {b.shopName}
                 </Text>
-                <Text style={styles.rowSub} numberOfLines={1}>
+                <Text style={styles.rowSub} numberOfLines={2}>
                   {b.categoryLabel}
                 </Text>
                 <Text style={styles.metaText}>
@@ -546,10 +409,37 @@ export const ExploreScreen: React.FC = () => {
               </Pressable>
             ))}
           </View>
+          {/*
+            Empty is a state, not a gap. The house rule puts the full mascot in
+            empty states and the small mark in chrome, so a search that finds
+            nothing in the directory gets the mascot plus the one action that
+            helps — ask for the shop — instead of a grey line of text.
+          */}
           {businesses.length === 0 ? (
-            <Text style={styles.empty}>{t.explore2NoBusiness}</Text>
+            <View style={styles.emptyState}>
+              <MascotScene size={72} />
+              <Text style={styles.empty}>{t.explore2NoBusiness}</Text>
+              <Pressable
+                onPress={() => navigation.navigate('RequestIt', { initialRequest: query.trim() })}
+                accessibilityRole="button"
+                accessibilityLabel={t.explore2RequestService}
+                style={({ pressed }) => [styles.cta, pressed && styles.btnPressed]}
+              >
+                <Text style={styles.ctaText}>{t.explore2RequestService}</Text>
+                <Ionicons name="arrow-forward" size={14} color={ON_GOLD} />
+              </Pressable>
+            </View>
           ) : null}
         </SectionReveal>
+
+        {/*
+          The honesty seal sits at the bottom of the page now, not under the hero.
+          It is not less true for being last: a customer who scrolls past every
+          live row and reaches "is anything real here?" is exactly the moment the
+          sentence is worth reading, and the first thing a returning customer sees
+          should be the town's services, not a disclaimer about them.
+        */}
+        <SampleDataNote t={t} what={t.explore2SampleWhatExplore} />
 
         {/* ── Can't find it: the honest escape hatch ──────────────────────── */}
         <SectionReveal index={6} style={styles.section}>

@@ -298,6 +298,17 @@ export const CustomerHomeScreen: React.FC = () => {
     setLoading(true);
     setErrorMsg(null);
 
+    /*
+     * `finally` is the normal exit, but on a 3G connection the request can never
+     * settle at all: the socket stays open, `await` never returns, and the
+     * skeleton outlives the screen. Twelve seconds is generous for a five-store
+     * read; firing early only means the shelf keeps the rows it already has, and
+     * it never claims an error, because nothing is known yet.
+     */
+    const watchdog = setTimeout(() => {
+      if (!isCancelled()) setLoading(false);
+    }, 12_000);
+
     try {
       const result = await loadCatalogueFromClient(supabase, { isCancelled });
       if (wasAborted(result)) return;
@@ -329,6 +340,7 @@ export const CustomerHomeScreen: React.FC = () => {
       setProducts([]);
       setErrorMsg(t.errorGeneric);
     } finally {
+      clearTimeout(watchdog);
       if (!isCancelled()) setLoading(false);
     }
   }, [t.errorGeneric, stopPaging, resetPaging]);
@@ -647,7 +659,8 @@ export const CustomerHomeScreen: React.FC = () => {
       renderThemedRow={renderThemedRow}
       totals={totals}
       showWelcomeOffers={showWelcomeOffers}
-      loading={loading}
+      /* A skeleton is for an empty screen, not for a shelf that already has cards. */
+      loading={loading && products.length === 0}
       errorMsg={errorMsg}
       loadCatalogue={loadCatalogue}
       selectedCategory={selectedCategory}

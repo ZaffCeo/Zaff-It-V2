@@ -292,7 +292,13 @@ const WEIGHT_BUDGET = {
    * Do not raise this again to pay for a library that loads on the critical path.
    * Split the bundle instead.
    */
-  jsKb: 6989,
+  /*
+   * 6,989 → 6,997 for the Explore rebuild: the header is its own component now
+   * (source-over duplicate modules cost a little), the three ecosystem cards are
+   * full-width rows with an extra text node each, and the empty directory state
+   * pulls in the mascot scene. No new dependency.
+   */
+  jsKb: 6997,
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {

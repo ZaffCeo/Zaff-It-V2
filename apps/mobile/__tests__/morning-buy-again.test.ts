@@ -302,3 +302,46 @@ test('there are only two phases — "closed" is not a time of day', () => {
     'no hard-coded closing hour: delivery closure comes from stores.is_open',
   );
 });
+
+test('a word inside another word does not put a snack on the breakfast rail', () => {
+  /*
+   * The bug this pins, seen on a real screen: "Lay’s **Classic** Salted Chips" sat
+   * in the "Breakfast & Dairy" row because `lassi` is a substring of `Classic`.
+   * Substring matching had the same failure mode waiting for `egg`/`eggplant`,
+   * `lemon`/`lemonade` and `tea`/`steam`. Matching is whole-word (or whole-phrase)
+   * now, and these are the cases that prove it.
+   */
+  assert.equal(
+    isMorningProduct({ name: 'Lay’s Classic Salted Chips', category_name: 'Snacks & Munchies' }),
+    false,
+    'Classic contains lassi — chips must still stay out of the breakfast row',
+  );
+  assert.equal(
+    isMorningProduct({ name: 'Eggless Whole Wheat Bread', category_name: 'Bakery' }),
+    true,
+    'a bakery item is breakfast on its category, whatever its name says',
+  );
+  assert.equal(
+    isMorningProduct({ name: 'Brinjal (Eggplant) 500g', category_name: 'Groceries' }),
+    false,
+    'eggplant is not an egg',
+  );
+  assert.equal(
+    isMorningProduct({ name: 'Lemonade 1L', category_name: 'Drinks & Chai' }),
+    false,
+    'lemonade is not a lemon',
+  );
+
+  /* The true positives still work: a real lassi and a real milk. */
+  assert.equal(isMorningProduct({ name: 'Amul Masti Lassi', category_name: 'Dairy' }), true);
+  assert.equal(
+    isMorningProduct({ name: 'Amul Taaza Toned Milk', category_name: 'Dairy & Breakfast' }),
+    true,
+  );
+  /* And the exclusion still wins over the category. */
+  assert.equal(
+    isMorningProduct({ name: 'Banana Milk Shake', category_name: 'Dairy & Breakfast' }),
+    false,
+    'a banana drink is still a banana for this row',
+  );
+});
