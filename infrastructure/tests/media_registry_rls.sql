@@ -86,6 +86,10 @@ declare
 
   v_owner      uuid;
   v_nv         bigint;
+  v_session_assets uuid[];
+  v_session public.media_upload_sessions%rowtype;
+  v_usage record;
+  c_retry_key constant text := 'session-retry-01';
   v_due_before integer;
   v_due_after  integer;
   declare_purged boolean;
@@ -670,6 +674,93 @@ begin
   if v_nv <> 0 then
     raise exception 'P18c FAILED: a purged tombstone still reports % live bytes', v_nv;
   end if;
+
+  -- P19: retries are scoped to an owner; null keys are independent uploads.
+  with fixtures as (
+    insert into public.media_assets (
+      owner_user_id, purpose, namespace, visibility, storage_provider,
+      bucket_name, object_key, sha256_hash, mime_type, byte_size, status)
+    select owner_id, 'delivery_proof', 'order', 'private', 'supabase_private',
+      'ztest', 'ztest/p19/' || n, c_hash, 'image/jpeg', bytes, status
+    from (values
+      (1, v_cust_b, 110, 'quarantined'),
+      (2, v_merch, 500, 'quarantined'),
+      (3, v_cust_b, 230, 'archived'),
+      (4, v_cust_b, 370, 'rejected'),
+      (5, v_cust_b, 970, 'quarantined')
+    ) as assets(n, owner_id, bytes, status)
+    returning id, object_key
+  )
+  select array_agg(id order by object_key) into v_session_assets from fixtures;
+
+  insert into public.media_upload_sessions (asset_id, owner_user_id, idempotency_key)
+  values
+    (v_session_assets[1], v_cust_b, c_retry_key),
+    (v_session_assets[2], v_merch, c_retry_key),
+    (v_session_assets[3], v_cust_b, null),
+    (v_session_assets[4], v_cust_b, null);
+
+  begin
+    insert into public.media_upload_sessions (asset_id, owner_user_id, idempotency_key)
+    values (v_session_assets[5], v_cust_b, c_retry_key);
+    raise exception 'P19 FAILED: a repeat token reserved a second asset for the same owner';
+  exception when unique_violation then
+    null; -- asset 5 has no session, so only the retry key can collide
+  end;
+
+  select * into strict v_session from public.media_upload_sessions
+  where asset_id = v_session_assets[1];
+  if v_session.status <> 'issued'
+     or v_session.expires_at is distinct from v_session.created_at + interval '30 minutes' then
+    raise exception 'P19 FAILED: an issued session did not get its 30-minute window';
+  end if;
+
+  begin
+    update public.media_upload_sessions set status = 'confirmed' where id = v_session.id;
+    raise exception 'P19 FAILED: a confirmed session did not require confirmed_at';
+  exception when check_violation then
+    null;
+  end;
+
+  begin
+    update public.media_upload_sessions set status = 'expired' where id = v_session.id;
+    raise exception 'P19 FAILED: an expired session did not require expired_at';
+  exception when check_violation then
+    null;
+  end;
+
+  update public.media_upload_sessions set status = 'confirmed', confirmed_at = now()
+  where id = v_session.id;
+
+  -- P20: quarantined bytes are a subset of live bytes; archived bytes still
+  -- occupy storage; rejected and purged assets do not. Merchant bytes are separate.
+  select * into strict v_usage from public.media_owner_usage(v_cust_b);
+  if v_usage.live_bytes is distinct from 1310
+     or v_usage.live_assets is distinct from 3
+     or v_usage.in_flight_bytes is distinct from 1080
+     or v_usage.public_bytes is distinct from 0
+     or v_usage.private_bytes is distinct from 1310 then
+    raise exception 'P20 FAILED: unexpected usage totals (%)', v_usage;
+  end if;
+
+  -- P21: the owner can read their sessions; another owner's session stays hidden.
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_cust_b, 'role', 'authenticated')::text, true);
+  select count(*) into v_n from public.media_upload_sessions where idempotency_key = c_retry_key;
+  if v_n <> 1 or not exists (
+    select 1 from public.media_upload_sessions where id = v_session.id and status = 'confirmed'
+  ) then
+    raise exception 'P21 FAILED: the owner did not see exactly their own matching session';
+  end if;
+
+  begin
+    update public.media_upload_sessions set status = 'aborted', confirmed_at = null
+    where id = v_session.id;
+    raise exception 'P21 FAILED: authenticated users have UPDATE on upload sessions';
+  exception when insufficient_privilege then
+    null;
+  end;
 
   /*
    * The end marker must be one `run.sh` recognises ("ALL CHECKS PASSED" |
