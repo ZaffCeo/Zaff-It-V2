@@ -177,6 +177,8 @@ jobs:
         run: |
           set -o pipefail
           bash infrastructure/tests/disposable/run.sh all 2>&1 | tee /tmp/sql-tamper.log
+          echo "----- last 40 lines -----"
+          tail -40 /tmp/sql-tamper.log
 
       # run.sh already exits non-zero on a failed suite. This second gate catches
       # the other failure mode: the harness stops finding suites (a rename, a glob
