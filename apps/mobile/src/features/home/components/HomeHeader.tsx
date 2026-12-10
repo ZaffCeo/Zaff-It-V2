@@ -16,18 +16,36 @@ import AnimatedWordmark from '@/components/AnimatedWordmark';
 import type { CatalogueProduct, StoreInfo } from '@/features/home/homeData';
 import { PROMO_SLIDES } from '@/features/home/homeData';
 import { CategoryGrid } from '@/features/catalogue/components/CategoryGrid';
-import { KWICK_CATEGORIES, type CategoryTile } from '@/features/catalogue/categoryTiles';
+import {
+  KWICK_CATEGORIES,
+  SAME_DAY_CATEGORIES,
+  type CategoryTile,
+} from '@/features/catalogue/categoryTiles';
+import { NOT_LIVE_TILE_IDS } from '@/features/catalogue/categoryMeta';
 import { styles } from '@/features/home/homeStyles';
 import { BuyAgainRail } from './BuyAgainRail';
 import { MorningEssentialsRail } from './MorningEssentialsRail';
 import type { BreakfastRailState } from '../hooks/useBreakfastRail';
 
 /**
- * Home shows the eight quick-commerce tiles — the ones that answer "I need it
- * now", which is what a home screen is for. The full sixteen (including Same Day)
- * live behind "Explore all", on the screen built to explain the two tiers.
+ * Home shows one tier at a time, and says which one.
+ *
+ * ── WHAT WAS WRONG ─────────────────────────────────────────────────────────
+ * This grid was `KWICK_CATEGORIES` with no label, and the Same Day half of the
+ * catalogue was reachable only through "Explore all". A customer standing on the
+ * home screen could not tell there was a second delivery promise at all — the
+ * eight tiles looked like the whole shop. The two tiers are the product's core
+ * fork (25–30 min vs max 2 hr), so hiding one of them behind a link is not
+ * simplification, it is a missing feature.
+ *
+ * Now the header carries a two-pill switch, the grid follows it, and the choice
+ * travels into "Explore all" so the screen opens on the tier the customer just
+ * picked.
  */
-const HOME_TILES: CategoryTile[] = KWICK_CATEGORIES;
+const TILES_BY_TIER: Record<'kwick' | 'same-day', CategoryTile[]> = {
+  kwick: KWICK_CATEGORIES,
+  'same-day': SAME_DAY_CATEGORIES,
+};
 import type { TranslationDictionary } from '@/i18n';
 import type { CustomerStackParamList, CustomerTabParamList } from '@/navigation/types';
 import { AssuranceStrip, GradientBanner } from '@/shared/ui';
@@ -176,6 +194,14 @@ function HeaderBrand() {
   setParchiOpen,
   loadCatalogue,
 }: Props) {
+  /*
+   * Which delivery promise the category grid is showing. Local to the header on
+   * purpose: it is a browsing choice, not app state — a reload should land on
+   * Kwick, which is the promise the app is built around.
+   */
+  const [homeTier, setHomeTier] = React.useState<'kwick' | 'same-day'>('kwick');
+  const tierTiles = TILES_BY_TIER[homeTier];
+
   return (
     <View style={styles.headerSections}>
       {/* Top Header: Infinity-Z Logo + ZAFF-IT + Notification Bell + Golden Profile Avatar */}
@@ -391,13 +417,64 @@ function HeaderBrand() {
         </View>
       ) : null}
 
+      {/*
+       * The tier switch. Two pills, not a dropdown: the fork is the product's
+       * central promise, and a customer should be able to see both halves of it
+       * without opening anything.
+       */}
+      <View style={styles.tierPillRow}>
+        {(['kwick', 'same-day'] as const).map((tierId) => {
+          const active = homeTier === tierId;
+          const label = t[tierId === 'kwick' ? 'tierKwick' : 'tierSameDay'];
+          const badge = t[tierId === 'kwick' ? 'tierKwickBadge' : 'tierSameDayBadge'];
+          return (
+            <Pressable
+              key={tierId}
+              onPress={() => setHomeTier(tierId)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={`${label}, ${badge}`}
+              style={[
+                styles.tierPill,
+                {
+                  backgroundColor: active ? BRAND_COLORS.goldenYellow : surface.surface1,
+                  borderColor: active ? BRAND_COLORS.goldenYellow : surface.border,
+                },
+              ]}
+            >
+              <Ionicons
+                name={tierId === 'kwick' ? 'flash' : 'calendar'}
+                size={12}
+                color={active ? BRAND_COLORS.charcoalBlack : surface.textSecondary}
+              />
+              <Text
+                style={[
+                  styles.tierPillText,
+                  { color: active ? BRAND_COLORS.charcoalBlack : surface.textSecondary },
+                ]}
+              >
+                {label}
+              </Text>
+              <Text
+                style={[
+                  styles.tierPillBadge,
+                  { color: active ? BRAND_COLORS.charcoalBlack : surface.textMuted },
+                ]}
+              >
+                {badge}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
       {/* Shop By Category — Stitch 2x3 grid */}
       <View style={styles.sectionHeaderRow}>
         <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
           {t.homeShopByCategory}
         </Text>
         <Pressable
-          onPress={() => navigation.navigate('ShopByCategory')}
+          onPress={() => navigation.navigate('ShopByCategory', { tier: homeTier })}
           accessibilityRole="button"
           style={styles.seeAllBtn}
         >
@@ -416,7 +493,7 @@ function HeaderBrand() {
        * what the old tiles did — the redesign must not cost a behaviour.
        */}
       <CategoryGrid
-        tiles={HOME_TILES}
+        tiles={tierTiles}
         density="compact"
         t={t}
         /*
@@ -427,6 +504,26 @@ function HeaderBrand() {
          * door.
          */
         onSelectTile={(tile) => {
+          /*
+           * ── A tile with no catalogue behind it is not a dead tile ──────────
+           *
+           * Ten of the sixteen tiles (pharmacy, beauty, tech, toys …) have no
+           * catalogue categories yet, and the old handler did this:
+           *
+           *   setSelectedCategory(undefined && … ? … : 'All')
+           *
+           * which silently reset the feed to everything. Tapping "ZAFF Pharmacy"
+           * therefore did something visible but unrelated — the worst kind of
+           * broken: it looks like the app ignored the tap, and the customer
+           * cannot tell whether the shop has medicines or not.
+           *
+           * They still route: search answers "do we have it" honestly, and when
+           * that shelf goes live the tile starts filtering here instead.
+           */
+          if (NOT_LIVE_TILE_IDS.has(tile.id)) {
+            navigation.navigate('UniversalSearch', { initialQuery: tile.title.replace('\n', ' ') });
+            return;
+          }
           setSearchQuery('');
           const catId = tile.catalogueCategories[0];
           setSelectedCategory(catId && selectedCategory !== catId ? catId : 'All');

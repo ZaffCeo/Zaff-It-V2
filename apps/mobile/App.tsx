@@ -29,6 +29,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { APP_VARIANT, VARIANT_LABEL } from '@/core/config/variant';
 import AppRoot from 'variant-root';
+import { CUSTOMER_LINKING } from '@/core/navigation/deepLinks';
 import { supabase } from '@/core/api/supabase';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { useIndicFonts } from '@/i18n/fonts';
@@ -110,12 +111,20 @@ export default function App(): React.JSX.Element {
     };
   }, [setSession]);
 
+  /*
+   * Only the customer app takes links. The seller/rider/admin builds have their
+   * own screen names, and handing them a customer linking config would mean a
+   * `zaffit://` link resolving to a screen that does not exist in that binary —
+   * the app would open on its first screen and look like it half-worked.
+   */
+  const linking = APP_VARIANT === 'customer' ? CUSTOMER_LINKING : undefined;
+
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
         <ErrorBoundary>
-          <NavigationContainer>
+          <NavigationContainer linking={linking}>
             {/*
              * Exactly one root is in this build. `variant-root` is resolved by
              * Metro to `src/variants/<APP_VARIANT>/index.ts`, so a customer APK

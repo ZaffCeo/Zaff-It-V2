@@ -30,13 +30,25 @@ test('the boundary wraps the navigator, inside the providers', () => {
    * outside NavigationContainer so a throw in a screen cannot unmount the tree. */
   const safeAreaAt = app.indexOf('<SafeAreaProvider>');
   const boundaryAt = app.indexOf('<ErrorBoundary>');
-  const navAt = app.indexOf('<NavigationContainer>');
+  /*
+   * `<NavigationContainer` and not `<NavigationContainer>`: the navigator now
+   * takes a `linking` prop, and the contract this test exists for is "the boundary
+   * wraps the navigator", not "the navigator has no props". Matching the exact
+   * empty tag made a legitimate prop look like a removed boundary.
+   */
+  const navAt = app.indexOf('<NavigationContainer');
   const navCloseAt = app.indexOf('</NavigationContainer>');
   const boundaryCloseAt = app.indexOf('</ErrorBoundary>');
   assert.ok(safeAreaAt > 0 && boundaryAt > 0 && navAt > 0, 'all three must be present');
   assert.ok(safeAreaAt < boundaryAt, 'boundary must sit inside SafeAreaProvider');
   assert.ok(boundaryAt < navAt, 'boundary must wrap NavigationContainer');
   assert.ok(navCloseAt < boundaryCloseAt, 'boundary must close after the navigator');
+});
+
+test('deep links are wired for the customer build only', () => {
+  /* One linking config, and only where the screen names in it exist. */
+  assert.match(app, /linking=\{linking\}/);
+  assert.match(app, /const linking = APP_VARIANT === 'customer' \? CUSTOMER_LINKING : undefined;/);
 });
 
 test('the global hooks are installed and torn down with the app', () => {

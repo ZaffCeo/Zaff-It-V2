@@ -25,7 +25,8 @@ import { z } from 'npm:zod@^4.6.7';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-ingest-token',
+  'Access-Control-Allow-Headers':
+    'authorization, x-client-info, apikey, content-type, x-ingest-token',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
@@ -36,7 +37,10 @@ const USER_AGENT = 'ZAFF-IT-CatalogBot/1.0 (zaff.founder@gmail.com)';
 
 const GEMINI_FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'];
 const GROQ_DEFAULT_MODEL = 'llama-3.3-70b-versatile';
-const OPENROUTER_FALLBACK_MODELS = ['google/gemma-4-31b-it:free', 'nvidia/nemotron-3.5-lightning:free'];
+const OPENROUTER_FALLBACK_MODELS = [
+  'google/gemma-4-31b-it:free',
+  'nvidia/nemotron-3.5-lightning:free',
+];
 
 // All outbound fetches are time-bounded: a hung upstream (OFF API, LLM, R2)
 // must never wedge a claimed queue job.
@@ -55,7 +59,13 @@ const bodySchema = z.object({ limit: z.number().int().min(1).max(20).default(5) 
 // (custom domain through Cloudflare CDN when configured).
 // When unconfigured, workers keep the licensed remote source URL — no failure.
 // ---------------------------------------------------------------------------
-type R2Config = { accountId: string; accessKeyId: string; secretAccessKey: string; bucket: string; publicBase: string };
+type R2Config = {
+  accountId: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  bucket: string;
+  publicBase: string;
+};
 
 function r2Config(): R2Config | null {
   const accountId = Deno.env.get('R2_ACCOUNT_ID');
@@ -64,15 +74,28 @@ function r2Config(): R2Config | null {
   const bucket = Deno.env.get('R2_BUCKET_NAME');
   const publicBase = Deno.env.get('R2_PUBLIC_BASE_URL');
   if (!accountId || !accessKeyId || !secretAccessKey || !bucket || !publicBase) return null;
-  return { accountId, accessKeyId, secretAccessKey, bucket, publicBase: publicBase.replace(/\/+$/, '') };
+  return {
+    accountId,
+    accessKeyId,
+    secretAccessKey,
+    bucket,
+    publicBase: publicBase.replace(/\/+$/, ''),
+  };
 }
 
 // Mirror a licensed source image into R2 and return the public CDN URL.
 // Non-blocking by design: any failure returns null and the caller keeps the
 // remote source URL (provenance + license travel with the record either way).
-async function mirrorToR2(cfg: R2Config, productId: string, sourceUrl: string): Promise<string | null> {
+async function mirrorToR2(
+  cfg: R2Config,
+  productId: string,
+  sourceUrl: string,
+): Promise<string | null> {
   try {
-    const r = await fetch(sourceUrl, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    const r = await fetch(sourceUrl, {
+      headers: { 'User-Agent': USER_AGENT },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
     if (!r.ok) return null;
     const bytes = new Uint8Array(await r.arrayBuffer());
     if (bytes.byteLength < 1024 || bytes.byteLength > 15 * 1024 * 1024) return null;
@@ -81,7 +104,8 @@ async function mirrorToR2(cfg: R2Config, productId: string, sourceUrl: string): 
     const ext = contentType.includes('png') ? 'png' : contentType.includes('webp') ? 'webp' : 'jpg';
     const digest = await crypto.subtle.digest('SHA-256', bytes);
     const hash = Array.from(new Uint8Array(digest).slice(0, 4))
-      .map((b) => b.toString(16).padStart(2, '0')).join('');
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
     const key = `products/${productId}/${hash}.${ext}`;
     const client = new AwsClient({
       accessKeyId: cfg.accessKeyId,
@@ -91,7 +115,12 @@ async function mirrorToR2(cfg: R2Config, productId: string, sourceUrl: string): 
     });
     const put = await client.fetch(
       `https://${cfg.accountId}.r2.cloudflarestorage.com/${cfg.bucket}/${key}`,
-      { method: 'PUT', body: bytes, headers: { 'Content-Type': contentType }, signal: AbortSignal.timeout(PUT_TIMEOUT_MS) },
+      {
+        method: 'PUT',
+        body: bytes,
+        headers: { 'Content-Type': contentType },
+        signal: AbortSignal.timeout(PUT_TIMEOUT_MS),
+      },
     );
     if (!put.ok) return null;
     return `${cfg.publicBase}/${key}`;
@@ -118,7 +147,11 @@ function jsonError(status: number, code: string, message: string) {
 }
 
 function slugify(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
 }
 
 type LlmResult = { reply: string; provider: string; model: string };
@@ -132,7 +165,11 @@ async function callGemini(key: string, model: string, sys: string, user: string)
       body: JSON.stringify({
         system_instruction: { parts: [{ text: sys }] },
         contents: [{ role: 'user', parts: [{ text: user }] }],
-        generationConfig: { temperature: 0.1, maxOutputTokens: 400, responseMimeType: 'application/json' },
+        generationConfig: {
+          temperature: 0.1,
+          maxOutputTokens: 400,
+          responseMimeType: 'application/json',
+        },
       }),
       signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
     },
@@ -167,7 +204,12 @@ async function callGroq(key: string, model: string, sys: string, user: string): 
   return String(text);
 }
 
-async function callOpenRouter(key: string, model: string, sys: string, user: string): Promise<string> {
+async function callOpenRouter(
+  key: string,
+  model: string,
+  sys: string,
+  user: string,
+): Promise<string> {
   const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -220,7 +262,9 @@ async function enrichWithLLM(
     allowed_category_slugs: categories.slice(0, 40).map((c) => c.slug),
   });
 
-  const attempt = async (fn: () => Promise<string>): Promise<z.infer<typeof enrichmentSchema> | null> => {
+  const attempt = async (
+    fn: () => Promise<string>,
+  ): Promise<z.infer<typeof enrichmentSchema> | null> => {
     try {
       const parsed = enrichmentSchema.safeParse(JSON.parse(await fn()));
       return parsed.success ? parsed.data : null;
@@ -236,7 +280,10 @@ async function enrichWithLLM(
     const primary = Deno.env.get('GEMINI_MODEL') ?? GEMINI_FALLBACK_MODELS[0];
     for (const model of [primary, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== primary)]) {
       out = await attempt(() => callGemini(gemini, model, sys, user));
-      if (out) { provider = `gemini:${model}`; break; }
+      if (out) {
+        provider = `gemini:${model}`;
+        break;
+      }
     }
   }
   if (!out && groq) {
@@ -248,7 +295,10 @@ async function enrichWithLLM(
     const primary = Deno.env.get('OPENROUTER_MODEL') ?? OPENROUTER_FALLBACK_MODELS[0];
     for (const model of [primary, ...OPENROUTER_FALLBACK_MODELS.filter((m) => m !== primary)]) {
       out = await attempt(() => callOpenRouter(openrouter, model, sys, user));
-      if (out) { provider = `openrouter:${model}`; break; }
+      if (out) {
+        provider = `openrouter:${model}`;
+        break;
+      }
     }
   }
   return out ? { out, provider } : null;
@@ -269,19 +319,74 @@ type OffProduct = {
 
 async function fetchOffByBarcode(barcode: string): Promise<OffProduct | null> {
   const url = `${OFF_BASE}/api/v2/product/${encodeURIComponent(barcode)}.json?fields=code,product_name,generic_name,brands,quantity,image_front_url,image_url,categories,ingredients_text,categories_tags`;
-  const r = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  const r = await fetch(url, {
+    headers: { 'User-Agent': USER_AGENT },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
   if (!r.ok) return null;
   const j = await r.json();
   if (j?.status !== 1 || !j?.product) return null;
   return j.product as OffProduct;
 }
 
-async function fetchCommonsImage(query: string): Promise<{ url: string; attribution: string; license: string } | null> {
+/**
+ * Search Open Food Facts by term.
+ *
+ * ── THE HOLE THIS FILLS ────────────────────────────────────────────────────
+ * `off_search` has been a legal `job_type` since migration 012 — the claim query
+ * selects it, the CHECK constraint allows it — and it fell straight through to
+ * `unsupported_job_type`. So the queue could accept "find me poha" and the worker
+ * would answer "unsupported" and mark the job failed. That is why the catalogue
+ * has categories with no products in them: the only way in was a barcode somebody
+ * already knew.
+ *
+ * Search does NOT create products by itself. It finds real OFF records with real
+ * barcodes and enqueues the *existing*, fully-guarded `off_barcode` job for each
+ * one — the path that already writes provenance, respects ODbL, keeps uncertain
+ * rows at `needs_review`, and never lets the model invent a barcode, a weight or
+ * an MRP. One ingestion path, one set of rules.
+ */
+async function searchOffByTerm(
+  term: string,
+  limit = 20,
+): Promise<{ barcode: string; name: string }[]> {
+  const url =
+    `${OFF_BASE}/cgi/search.pl?search_terms=${encodeURIComponent(term)}` +
+    '&search_simple=1&action=process&json=1&page_size=' +
+    String(Math.min(Math.max(limit, 1), 50)) +
+    '&fields=code,product_name,generic_name,quantity';
+  const r = await fetch(url, {
+    headers: { 'User-Agent': USER_AGENT },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+  if (!r.ok) throw new Error(`off_search_http_${r.status}`);
+  const j = await r.json();
+  const rows = Array.isArray(j?.products) ? (j.products as Record<string, unknown>[]) : [];
+
+  const out: { barcode: string; name: string }[] = [];
+  for (const row of rows) {
+    const barcode = String(row.code ?? '').replace(/\D/g, '');
+    // An 8–14 digit code is a real GTIN. Anything else is an OFF data-entry
+    // artefact and must not become a product row.
+    if (barcode.length < 8 || barcode.length > 14) continue;
+    const name = String(row.product_name ?? row.generic_name ?? '').trim();
+    if (!name) continue;
+    out.push({ barcode, name });
+  }
+  return out;
+}
+
+async function fetchCommonsImage(
+  query: string,
+): Promise<{ url: string; attribution: string; license: string } | null> {
   try {
     const api =
       'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search' +
       `&gsrnamespace=6&gsrlimit=5&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=600&gsrsearch=${encodeURIComponent(query)}`;
-    const r = await fetch(api, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    const r = await fetch(api, {
+      headers: { 'User-Agent': USER_AGENT },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
     if (!r.ok) return null;
     const j = await r.json();
     const pages = j?.query?.pages ? Object.values(j.query.pages) : [];
@@ -296,7 +401,9 @@ async function fetchCommonsImage(query: string): Promise<{ url: string; attribut
         return {
           url,
           license: `${license} (Wikimedia Commons)`,
-          attribution: meta.Artist?.value?.replace(/<[^>]+>/g, '').slice(0, 120) ?? 'Wikimedia Commons contributors',
+          attribution:
+            meta.Artist?.value?.replace(/<[^>]+>/g, '').slice(0, 120) ??
+            'Wikimedia Commons contributors',
         };
       }
     }
@@ -365,7 +472,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
   for (const job of jobs as {
     id: string;
     job_type: string;
-    payload: { barcode?: string; query?: string; product_id?: string; image_query?: string; commodity?: string };
+    payload: {
+      barcode?: string;
+      query?: string;
+      product_id?: string;
+      image_query?: string;
+      commodity?: string;
+    };
   }[]) {
     try {
       // ---------------- off_barcode ----------------
@@ -373,9 +486,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
         const barcode = job.payload.barcode.replace(/\D/g, '');
         const off = await fetchOffByBarcode(barcode);
         if (!off) {
-          await db.from('catalog_ingest_queue').update({
-            status: 'failed', last_error: 'not_found_on_off', updated_at: new Date().toISOString(),
-          }).eq('id', job.id);
+          await db
+            .from('catalog_ingest_queue')
+            .update({
+              status: 'failed',
+              last_error: 'not_found_on_off',
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', job.id);
           results.push({ job: job.id, status: 'failed', reason: 'not_found_on_off' });
           continue;
         }
@@ -394,9 +512,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
         };
 
         const ai = await enrichWithLLM(verified, categories);
-        const categorySlug = ai?.out.category_slug && categories.some((c) => c.slug === ai.out.category_slug)
-          ? ai.out.category_slug
-          : null;
+        const categorySlug =
+          ai?.out.category_slug && categories.some((c) => c.slug === ai.out.category_slug)
+            ? ai.out.category_slug
+            : null;
         const { data: catRow } = categorySlug
           ? await db.from('categories').select('id').eq('slug', categorySlug).maybeSingle()
           : { data: null };
@@ -404,7 +523,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
         // Non-destructive dedupe: existing product -> fill gaps only.
         const { data: existing } = await db
           .from('products')
-          .select('id, name, hi_name, description, image_url, category_id, unit_label, verification_status, source_system')
+          .select(
+            'id, name, hi_name, description, image_url, category_id, unit_label, verification_status, source_system',
+          )
           .eq('barcode', barcode)
           .maybeSingle();
 
@@ -458,7 +579,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
           license: OFF_LICENSE,
           attribution: OFF_ATTRIBUTION,
           raw_snapshot: {
-            name, brand, quantity: off.quantity ?? null,
+            name,
+            brand,
+            quantity: off.quantity ?? null,
             categories: off.categories ?? null,
             ingredients_excerpt: (off.ingredients_text ?? '').slice(0, 300) || null,
             image_url: imageUrl || null,
@@ -480,7 +603,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
             ai_generated: false,
             status: 'approved',
           });
-          if (hostedUrl) await db.from('products').update({ image_url: hostedUrl }).eq('id', productId);
+          if (hostedUrl)
+            await db.from('products').update({ image_url: hostedUrl }).eq('id', productId);
           r2Mirrored = Boolean(hostedUrl);
         } else if (!brand) {
           // Generic unbranded product without image -> Commons fallback job.
@@ -491,27 +615,39 @@ Deno.serve(async (req: Request): Promise<Response> => {
           });
         } else {
           // Branded without image: AI generation PROHIBITED -> review.
-          await db.from('catalog_ingest_queue').update({
-            status: 'needs_review',
-            last_error: 'branded_no_image_manual_photo_required',
-            updated_at: new Date().toISOString(),
-          }).eq('id', job.id);
+          await db
+            .from('catalog_ingest_queue')
+            .update({
+              status: 'needs_review',
+              last_error: 'branded_no_image_manual_photo_required',
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', job.id);
           results.push({ job: job.id, status: 'needs_review', reason: 'branded_no_image' });
           continue;
         }
 
-        await db.from('catalog_ingest_queue').update({
-          status: 'done',
-          result: {
-            product_id: productId,
-            enriched_by: ai ? ai.provider : 'source_only',
-            verification_status: needsReview ? 'needs_review' : 'auto_published',
-            review_reason: needsReview ? (!categorySlug ? 'unmapped_category' : (!name ? 'missing_name' : 'branded_no_image')) : null,
-            deduped: Boolean(existing),
-            r2_mirrored: r2Mirrored,
-          },
-          updated_at: new Date().toISOString(),
-        }).eq('id', job.id);
+        await db
+          .from('catalog_ingest_queue')
+          .update({
+            status: 'done',
+            result: {
+              product_id: productId,
+              enriched_by: ai ? ai.provider : 'source_only',
+              verification_status: needsReview ? 'needs_review' : 'auto_published',
+              review_reason: needsReview
+                ? !categorySlug
+                  ? 'unmapped_category'
+                  : !name
+                    ? 'missing_name'
+                    : 'branded_no_image'
+                : null,
+              deduped: Boolean(existing),
+              r2_mirrored: r2Mirrored,
+            },
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', job.id);
         results.push({ job: job.id, status: 'done', product_id: productId });
         continue;
       }
@@ -543,16 +679,24 @@ Deno.serve(async (req: Request): Promise<Response> => {
             attribution: img.attribution,
             raw_snapshot: { query, r2_mirrored: Boolean(hostedUrl) },
           });
-          await db.from('catalog_ingest_queue').update({
-            status: 'done', result: { image_url: finalUrl, r2_mirrored: Boolean(hostedUrl) }, updated_at: new Date().toISOString(),
-          }).eq('id', job.id);
+          await db
+            .from('catalog_ingest_queue')
+            .update({
+              status: 'done',
+              result: { image_url: finalUrl, r2_mirrored: Boolean(hostedUrl) },
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', job.id);
           results.push({ job: job.id, status: 'done', source: 'commons' });
         } else {
-          await db.from('catalog_ingest_queue').update({
-            status: 'needs_review',
-            last_error: 'no_licensed_commons_image',
-            updated_at: new Date().toISOString(),
-          }).eq('id', job.id);
+          await db
+            .from('catalog_ingest_queue')
+            .update({
+              status: 'needs_review',
+              last_error: 'no_licensed_commons_image',
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', job.id);
           results.push({ job: job.id, status: 'needs_review', reason: 'commons_empty' });
         }
         continue;
@@ -566,11 +710,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (job.job_type === 'agmarknet_price') {
         const apiKey = Deno.env.get('DATA_GOV_IN_API_KEY');
         if (!apiKey) {
-          await db.from('catalog_ingest_queue').update({
-            status: 'needs_review',
-            last_error: 'missing_data_gov_in_api_key (register free at data.gov.in)',
-            updated_at: new Date().toISOString(),
-          }).eq('id', job.id);
+          await db
+            .from('catalog_ingest_queue')
+            .update({
+              status: 'needs_review',
+              last_error: 'missing_data_gov_in_api_key (register free at data.gov.in)',
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', job.id);
           results.push({ job: job.id, status: 'needs_review', reason: 'missing_api_key' });
           continue;
         }
@@ -590,9 +737,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
         const records = Array.isArray(ag?.records) ? ag.records : [];
         let upserted = 0;
         for (const rec of records as {
-          commodity?: string; variety?: string; grade?: string; market?: string;
-          district?: string; state?: string; min_price?: string; modal_price?: string;
-          max_price?: string; arrival_date?: string;
+          commodity?: string;
+          variety?: string;
+          grade?: string;
+          market?: string;
+          district?: string;
+          state?: string;
+          min_price?: string;
+          modal_price?: string;
+          max_price?: string;
+          arrival_date?: string;
         }[]) {
           const num = (v?: string) => (v && !isNaN(parseFloat(v)) ? parseFloat(v) : null);
           const row = {
@@ -606,8 +760,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
             modal_price: num(rec.modal_price),
             max_price: num(rec.max_price),
             price_unit: 'quintal',
-            arrival_date: (rec.arrival_date ?? '').split('T')[0] || null as string | null,
-            source_record: `agmarknet:${(rec.commodity ?? '')}:${(rec.market ?? '')}:${(rec.arrival_date ?? '')}`,
+            arrival_date: (rec.arrival_date ?? '').split('T')[0] || (null as string | null),
+            source_record: `agmarknet:${rec.commodity ?? ''}:${rec.market ?? ''}:${rec.arrival_date ?? ''}`,
           };
           if (!row.commodity || !row.mandi || !row.arrival_date) continue;
           const { error: upErr } = await db.from('mandi_prices').upsert(row, {
@@ -615,25 +769,136 @@ Deno.serve(async (req: Request): Promise<Response> => {
           });
           if (!upErr) upserted += 1;
         }
-        await db.from('catalog_ingest_queue').update({
-          status: 'done',
-          result: { records_seen: records.length, mandi_rows_upserted: upserted, license: 'GODL-India' },
-          updated_at: new Date().toISOString(),
-        }).eq('id', job.id);
+        await db
+          .from('catalog_ingest_queue')
+          .update({
+            status: 'done',
+            result: {
+              records_seen: records.length,
+              mandi_rows_upserted: upserted,
+              license: 'GODL-India',
+            },
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', job.id);
         results.push({ job: job.id, status: 'done', upserted });
         continue;
       }
 
-      await db.from('catalog_ingest_queue').update({
-        status: 'failed', last_error: 'unsupported_job_type', updated_at: new Date().toISOString(),
-      }).eq('id', job.id);
+      // ---------------- off_search ----------------
+      /*
+       * "Find products for this shelf" — see searchOffByTerm above for why this
+       * enqueues barcodes instead of writing rows here.
+       */
+      if (job.job_type === 'off_search') {
+        const term = (job.payload.query ?? '').trim();
+        if (term.length < 3) {
+          await db
+            .from('catalog_ingest_queue')
+            .update({
+              status: 'failed',
+              last_error: 'missing_query',
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', job.id);
+          results.push({ job: job.id, status: 'failed', reason: 'missing_query' });
+          continue;
+        }
+
+        const found = await searchOffByTerm(term, 20);
+
+        if (found.length === 0) {
+          /*
+           * Not a failure. "No product in the free dataset matches 'X'" is a true
+           * answer, and marking it failed would make the queue retry a term that
+           * will never match — the same mistake as re-scraping a 404 forever.
+           */
+          await db
+            .from('catalog_ingest_queue')
+            .update({
+              status: 'done',
+              result: { query: term, found: 0, enqueued: 0, note: 'no_off_match' },
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', job.id);
+          results.push({ job: job.id, status: 'done', enqueued: 0 });
+          continue;
+        }
+
+        const barcodes = found.map((f) => f.barcode);
+
+        // Already in the catalogue?
+        const { data: existing } = await db
+          .from('products')
+          .select('barcode')
+          .in('barcode', barcodes);
+        const known = new Set((existing ?? []).map((p: { barcode: string | null }) => p.barcode));
+
+        // Already queued or in flight? Without this, running the same shelf twice
+        // doubles the queue and re-downloads every product.
+        const { data: pending } = await db
+          .from('catalog_ingest_queue')
+          .select('payload, status')
+          .eq('job_type', 'off_barcode')
+          .in('status', ['pending', 'processing']);
+        const inFlight = new Set(
+          (pending ?? [])
+            .map((p: { payload?: { barcode?: string } }) => p.payload?.barcode)
+            .filter((b: string | undefined): b is string => typeof b === 'string'),
+        );
+
+        const fresh = found.filter((f) => !known.has(f.barcode) && !inFlight.has(f.barcode));
+
+        if (fresh.length > 0) {
+          const { error: insErr } = await db.from('catalog_ingest_queue').insert(
+            fresh.map((f) => ({
+              job_type: 'off_barcode',
+              // Priority one step lower than the search job: a human asked for
+              // this shelf, so its products should be fetched next.
+              payload: { barcode: f.barcode, via_query: term, discovered_name: f.name },
+              priority: 50,
+            })),
+          );
+          if (insErr) throw new Error(`enqueue_failed: ${insErr.message}`);
+        }
+
+        await db
+          .from('catalog_ingest_queue')
+          .update({
+            status: 'done',
+            result: {
+              query: term,
+              found: found.length,
+              already_known: known.size,
+              already_queued: found.length - fresh.length - known.size,
+              enqueued: fresh.length,
+              license: 'ODbL-1.0',
+            },
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', job.id);
+        results.push({ job: job.id, status: 'done', enqueued: fresh.length });
+        continue;
+      }
+
+      await db
+        .from('catalog_ingest_queue')
+        .update({
+          status: 'failed',
+          last_error: 'unsupported_job_type',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', job.id);
       results.push({ job: job.id, status: 'failed' });
     } catch (e) {
-      await db.from('catalog_ingest_queue').update({
-        status: 'failed',
-        last_error: e instanceof Error ? e.message.slice(0, 200) : 'unknown',
-        updated_at: new Date().toISOString(),
-      }).eq('id', job.id);
+      await db
+        .from('catalog_ingest_queue')
+        .update({
+          status: 'failed',
+          last_error: e instanceof Error ? e.message.slice(0, 200) : 'unknown',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', job.id);
       results.push({ job: job.id, status: 'failed' });
     }
   }

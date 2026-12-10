@@ -34,15 +34,13 @@ const {
   MORNING_RAIL_LIMIT,
 } = await import('../src/features/home/morningEssentials.ts');
 
-const { rankBuyAgain, nextBuyAgainIds, BUY_AGAIN_LIMIT } = await import(
-  '../src/features/home/buyAgain.ts'
-);
+const { rankBuyAgain, nextBuyAgainIds, BUY_AGAIN_LIMIT } =
+  await import('../src/features/home/buyAgain.ts');
 
 /* ── the window ─────────────────────────────────────────────────────────────── */
 
 /** An instant at a given IST hour, expressed in UTC (IST = UTC+5:30). */
-const atIst = (hour: number, minute = 0) =>
-  new Date(Date.UTC(2026, 10, 27, hour - 5, minute - 30));
+const atIst = (hour: number, minute = 0) => new Date(Date.UTC(2026, 10, 27, hour - 5, minute - 30));
 
 test('IST hour is read from the clock, not the device zone', () => {
   // 06:00 IST is 00:30 UTC. A phone in any zone must still say 6.
@@ -70,24 +68,70 @@ test('midnight is 0, not 24', () => {
   assert.equal(isMorningWindow(atIst(0)), false);
 });
 
-
 /* ── which items ────────────────────────────────────────────────────────────── */
 
 test('a morning item is matched by category OR by name', () => {
   assert.equal(isMorningProduct({ name: 'Amul Taaza', category_name: 'Dairy & Breakfast' }), true);
   // Poha sits under plain Groceries — name-only match is what saves it.
   assert.equal(isMorningProduct({ name: 'Poha 500g', category_name: 'Groceries' }), true);
-  assert.equal(isMorningProduct({ name: 'Marie Biscuits', category_name: 'Snacks & Munchies' }), false);
+  assert.equal(
+    isMorningProduct({ name: 'Marie Biscuits', category_name: 'Snacks & Munchies' }),
+    false,
+  );
   assert.equal(isMorningProduct({ name: 'Floor Cleaner', category_name: 'Home Care' }), false);
+});
+
+test('the breakfast rail refuses fruit and vegetables, whatever they are filed under', () => {
+  /*
+   * The row is called "Morning Essentials" / "Breakfast & Dairy". A banana in it
+   * is the same small lie as an evening rail named "Morning" — and it was really
+   * happening, because a banana can be filed under Groceries, Dairy or a fruit
+   * category by whoever typed the product.
+   */
+  assert.equal(isMorningProduct({ name: 'Banana', category_name: 'Fruits & Veggies' }), false);
+  assert.equal(isMorningProduct({ name: 'Robusta Banana 1kg', category_name: 'Groceries' }), false);
+  assert.equal(
+    isMorningProduct({ name: 'Banana Milkshake', category_name: 'Dairy & Breakfast' }),
+    false,
+  );
+  assert.equal(
+    isMorningProduct({ name: 'Tomato Local', category_name: 'Dairy & Breakfast' }),
+    false,
+  );
+
+  // …while the breakfast shelf itself is included.
+  assert.equal(isMorningProduct({ name: 'Idli Batter 500g', category_name: 'Groceries' }), true);
+  assert.equal(isMorningProduct({ name: 'Masala Oats', category_name: 'Groceries' }), true);
+  assert.equal(isMorningProduct({ name: 'Brown Bread', category_name: 'Bakery' }), true);
 });
 
 test('the rail drops out-of-stock items and duplicate listings', () => {
   const products = [
-    { name: 'Full Cream Milk', category_name: 'Dairy & Breakfast', available_to_sell: 5, selling_price_paise: 3300 },
+    {
+      name: 'Full Cream Milk',
+      category_name: 'Dairy & Breakfast',
+      available_to_sell: 5,
+      selling_price_paise: 3300,
+    },
     // Same milk, second store, cheaper — the cheaper one wins the card.
-    { name: 'full cream milk', category_name: 'Dairy & Breakfast', available_to_sell: 9, selling_price_paise: 3200 },
-    { name: 'Brown Bread', category_name: 'Dairy & Breakfast', available_to_sell: 0, selling_price_paise: 4500 },
-    { name: 'Marie Biscuits', category_name: 'Snacks & Munchies', available_to_sell: 9, selling_price_paise: 3000 },
+    {
+      name: 'full cream milk',
+      category_name: 'Dairy & Breakfast',
+      available_to_sell: 9,
+      selling_price_paise: 3200,
+    },
+    {
+      name: 'Brown Bread',
+      category_name: 'Dairy & Breakfast',
+      available_to_sell: 0,
+      selling_price_paise: 4500,
+    },
+    {
+      name: 'Marie Biscuits',
+      category_name: 'Snacks & Munchies',
+      available_to_sell: 9,
+      selling_price_paise: 3000,
+    },
   ];
   const rail = buildMorningRail(products, 0);
   assert.equal(rail.length, 1, 'one card per product name, in stock only');
@@ -153,7 +197,13 @@ test('a product bought again takes its MOST RECENT position', () => {
 
 test('no id appears twice and malformed rows are ignored', () => {
   const orders = [
-    { created_at: '2026-11-27', order_items: [{ product_id: 'a', qty: 1 }, { product_id: 'a', qty: 2 }] },
+    {
+      created_at: '2026-11-27',
+      order_items: [
+        { product_id: 'a', qty: 1 },
+        { product_id: 'a', qty: 2 },
+      ],
+    },
     { created_at: '2026-11-26', order_items: null },
     { created_at: '2026-11-25', order_items: [{ product_id: 'b', qty: 1 }] },
   ];
@@ -245,9 +295,7 @@ test('there are only two phases — "closed" is not a time of day', () => {
   for (let hour = 0; hour < 24; hour += 1) phases.add(railPhase(atIst(hour)));
   assert.deepEqual([...phases].sort(), ['day', 'morning']);
 
-  const source = code(
-    join(ROOT, 'src', 'features', 'home', 'morningEssentials.ts'),
-  );
+  const source = code(join(ROOT, 'src', 'features', 'home', 'morningEssentials.ts'));
   assert.equal(
     /21|0[12]:00|closedAfter|CLOSING_HOUR/.test(source),
     false,
