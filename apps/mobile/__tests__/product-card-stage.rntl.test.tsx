@@ -1,0 +1,125 @@
+import { useRoute } from '@react-navigation/native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { fireEvent, render } from '@testing-library/react-native';
+
+import { CompactProductCard } from '@/features/home/components/CompactProductCard';
+import { ProductCard } from '@/features/home/components/ProductCard';
+import { getTranslation } from '@/i18n';
+import { ProductDetailScreen } from '@/screens/customer/discovery/ProductDetailScreen';
+import type { CatalogueProduct } from '@zaff-it/shared/types';
+
+// Keep the real stage while stubbing the animated button used elsewhere on the
+// detail screen; Reanimated's native runtime cannot load in this Jest preset.
+jest.mock('@/shared/ui/PremiumKit', () => ({
+  PressableScale: jest.requireActual('react-native').Pressable,
+}));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+jest.mock('@react-navigation/native', () => ({
+  useNavigation: () => ({}),
+  useRoute: jest.fn(),
+}));
+jest.mock('@/core/api/supabase', () => ({
+  ...jest.requireActual('@/core/api/supabase'),
+  isSupabaseConfigured: () => false,
+}));
+
+const product: CatalogueProduct = {
+  product_id: 'product-1',
+  store_id: 'store-1',
+  store_name: 'Corner Shop',
+  name: 'Tata Salt',
+  category_name: 'Pantry',
+  image_url: 'https://cdn.example/catalogue/salt.webp',
+  mrp_paise: 2500,
+  selling_price_paise: 2000,
+  available_to_sell: 10,
+  unit_label: '1 kg',
+  eta_min_minutes: 10,
+  eta_max_minutes: 20,
+};
+
+const cardProps = {
+  inCart: undefined,
+  onAdd: jest.fn(),
+  onChangeQuantity: jest.fn(),
+};
+
+const allLayers = { includeHiddenElements: true };
+
+test('grid stages both copies of the seller photo and keeps the wishlist overlay usable', async () => {
+  const onToggleWishlist = jest.fn();
+  const t = getTranslation('en');
+  const view = await render(
+    <ProductCard
+      {...cardProps}
+      item={product}
+      isWishlisted={false}
+      onToggleWishlist={onToggleWishlist}
+      t={t}
+      cartFlight={{ refFor: () => () => {}, launch: jest.fn() }}
+    />,
+  );
+
+  const backdrop = view.getByTestId('product-stage-backdrop', allLayers);
+  const foreground = view.getByLabelText(product.name);
+  expect(backdrop.props.source).toEqual([expect.objectContaining({ uri: product.image_url })]);
+  expect(foreground.props.source).toEqual(backdrop.props.source);
+  expect(backdrop.props.contentFit).toBe('cover');
+  expect(foreground.props.contentFit).toBe('contain');
+  expect(view.getByTestId('product-stage-shadow', allLayers)).toBeOnTheScreen();
+  expect(view.getByText('20% OFF')).toBeOnTheScreen();
+  expect(view.getByText(`10-20 ${t.etaUnit}`)).toBeOnTheScreen();
+
+  await fireEvent.press(view.getByRole('button', { name: `Wishlist ${product.name}` }));
+  expect(onToggleWishlist).toHaveBeenCalledTimes(1);
+  expect(onToggleWishlist).toHaveBeenCalledWith(product.product_id);
+});
+
+test('a rail card uses bundled art for an empty URL and drops both image layers when recycled without art', async () => {
+  const onOpenDetail = jest.fn();
+  const withArt = { ...product, image_url: '' };
+  const withoutArt = { ...withArt, name: 'House Blend Coffee', selling_price_paise: 2500 };
+  const view = await render(
+    <CompactProductCard {...cardProps} item={withArt} onOpenDetail={onOpenDetail} />,
+  );
+
+  expect(view.getByTestId('product-stage-backdrop', allLayers)).toBeOnTheScreen();
+  expect(view.queryByTestId('product-stage-shadow', allLayers)).toBeNull();
+  expect(view.getByText('20% OFF')).toBeOnTheScreen();
+
+  await view.rerender(
+    <CompactProductCard {...cardProps} item={withoutArt} onOpenDetail={onOpenDetail} />,
+  );
+
+  expect(view.queryByTestId('product-stage-backdrop', allLayers)).toBeNull();
+  expect(view.getByText('🛒')).toBeOnTheScreen();
+  expect(view.queryByText(/% OFF/)).toBeNull();
+});
+
+test.each([product.image_url, null])('detail hero handles image source %s', async (imageUrl) => {
+  jest.mocked(useRoute).mockReturnValue({
+    key: 'product-detail',
+    name: 'ProductDetail',
+    params: { product: { ...product, image_url: imageUrl } },
+  });
+  const view = await render(
+    <SafeAreaProvider>
+      <ProductDetailScreen />
+    </SafeAreaProvider>,
+  );
+
+  expect(view.getByText(product.name)).toBeOnTheScreen();
+  if (imageUrl) {
+    expect(view.getByLabelText(product.name).props.source).toEqual([
+      expect.objectContaining({ uri: imageUrl }),
+    ]);
+    expect(view.getByTestId('product-stage-backdrop', allLayers).props.blurRadius).toBe(40);
+  } else {
+    expect(view.queryByLabelText(product.name)).toBeNull();
+    expect(view.queryByTestId('product-stage-backdrop', allLayers)).toBeNull();
+    expect(view.queryByTestId('product-stage-shadow', allLayers)).toBeNull();
+  }
+});

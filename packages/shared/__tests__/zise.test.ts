@@ -208,6 +208,22 @@ test('idempotency key is optional, but not any string when given', () => {
   }
 });
 
+test('a maximum-length retry key survives normalization unchanged', () => {
+  const idempotencyKey = 'Ab0_-'.padEnd(128, 'z');
+  const result = validateUploadInit({ ...validInit, idempotencyKey });
+  assert.ok(result.ok);
+  assert.equal(result.idempotencyKey, idempotencyKey);
+});
+
+test('an oversized upload reports the size limit before a bad checksum', () => {
+  const result = validateUploadInit({
+    ...validInit,
+    byteSize: PURPOSE_RULES.product_image.maxBytes + 1,
+    sha256: '',
+  });
+  assert.equal(!result.ok && result.code, 'TOO_LARGE');
+});
+
 test('entityType and entityId must be given together', () => {
   const onlyType = validateUploadInit({ ...validInit, entityType: 'product' });
   assert.equal(!onlyType.ok && onlyType.code, 'VALIDATION_ERROR');
@@ -434,6 +450,15 @@ test('a quarantined asset cannot be purged directly — it was never approved', 
   // nobody confirmed is expired by the sweeper and rejected, so the audit trail
   // says "never accepted" rather than "accepted then deleted".
   assert.equal(nextStatus('quarantined', 'purge'), null);
+});
+
+test('ready assets can be rejected after review, but archived assets can only be purged', () => {
+  assert.equal(nextStatus('ready', 'reject'), 'rejected');
+  assert.equal(nextStatus('ready', 'confirm'), null);
+  assert.equal(nextStatus('ready', 'purge'), null);
+  for (const action of ['confirm', 'reject', 'archive'] as const) {
+    assert.equal(nextStatus('archived', action), null, `archived could ${action}`);
+  }
 });
 
 test('a purged asset is final', () => {
