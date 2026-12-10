@@ -41,9 +41,10 @@ export interface FreshMatch {
  * and "Coconut Oil" is not a coconut — both are stopped by NOT_WHOLE_PRODUCE,
  * which is why its word list grows every time the produce vocabulary does.
  */
-const VOCABULARY: readonly (
-  FreshMatch & { words: readonly string[]; phrases?: readonly string[] }
-)[] = [
+const VOCABULARY: readonly (FreshMatch & {
+  words: readonly string[];
+  phrases?: readonly string[];
+})[] = [
   { labelKey: 'freshMango', kind: 'fruit', words: ['mango', 'mangoes', 'mangos', 'aam', 'आम'] },
   { labelKey: 'freshBanana', kind: 'fruit', words: ['banana', 'bananas', 'kela', 'केला'] },
   { labelKey: 'freshApple', kind: 'fruit', words: ['apple', 'apples', 'seb', 'सेब'] },
