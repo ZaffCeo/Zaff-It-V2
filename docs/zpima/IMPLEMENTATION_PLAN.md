@@ -165,8 +165,13 @@ rejected when OCR text changes by more than a threshold, original bytes intact.
 - Thresholds start at 95 / 80 / below-80-hold, configurable, and **rights and
   safety gates are absolute**: a 99% record with an unresolved licence does not
   publish.
-- Reuse `approvals` + `approve_catalog_product()`; add version history through
-  the existing `change_history`.
+- Reuse `approvals` + `approve_catalog_product()`, **but it must gain the same
+  rights gate as `promote_import`**: today it sets `is_active` with no image
+  rights check (`013_catalog_platform_p1.sql:263-267`), so an admin approving an
+  existing imported product can activate it while its licence is unresolved.
+  Reusing it unchanged would leave the gate bypassable by the button meant to be
+  the safe path. Test that case explicitly.
+- Version history through the existing `change_history`.
 - Admin can approve, reject, correct, merge (via `catalog_merge_suggestions`),
   replace an image, re-categorise and restore a previous version.
 
@@ -230,25 +235,25 @@ provider copy, rollback rehearsal for each migration, and update
 
 ## 6. Acceptance criteria — current honest status
 
-| ZPIMA §27 criterion                      | Status today                                                          |
-| ---------------------------------------- | --------------------------------------------------------------------- |
-| Authorized source discovery works        | Partial — OFF/OBF/AGMARKNET wired, no rights gate                     |
-| Product information extracted correctly  | Partial — extraction exists, invents `unit_label` and `is_veg` (Z-03) |
-| Product identity matching works          | Partial — barcode + merge suggestions, no image matching              |
-| Duplicate records detected               | Partial — `catalog_merge_suggestions` exists, name-only signals       |
-| Images undergo quality checks            | **No**                                                                |
-| Safe enhancement works                   | **No** (and blocked on infrastructure)                                |
-| Original images preserved                | Not yet — no original/derivative split until ZISE P4                  |
-| Image rights validated                   | **No** — stored, never enforced (Z-06)                                |
-| Staging and review workflows work        | **No** (Z-01)                                                         |
-| Approved products publish correctly      | **No** — publishing is automatic today                                |
-| Seller price/inventory isolated          | **Yes**, structurally                                                 |
-| Background jobs survive failures         | Partial — attempts recorded, no backoff/DLQ                           |
-| Admin can inspect and control processing | Partial — approvals RPC only                                          |
-| Security and RLS tests pass              | **Yes** — 123/123 tables RLS, tamper suite green                      |
-| Existing functionality intact            | **Yes** — all gates green at `b565b57`                                |
-| Performance and cost monitoring          | **No**                                                                |
-| Documentation updated                    | **Yes** — this document set                                           |
+| ZPIMA §27 criterion                      | Status today                                                                                                                                                                  |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authorized source discovery works        | Partial — OFF food and AGMARKNET are wired (`catalog-enrich`, `catalog-ingest`); **Open Beauty Facts is not** (the OBF adapter is Phase 2 work). No rights gate on any of it. |
+| Product information extracted correctly  | Partial — extraction exists, invents `unit_label` and `is_veg` (Z-03)                                                                                                         |
+| Product identity matching works          | Partial — barcode + merge suggestions, no image matching                                                                                                                      |
+| Duplicate records detected               | Partial — `catalog_merge_suggestions` exists, name-only signals                                                                                                               |
+| Images undergo quality checks            | **No**                                                                                                                                                                        |
+| Safe enhancement works                   | **No** (and blocked on infrastructure)                                                                                                                                        |
+| Original images preserved                | Not yet — no original/derivative split until ZISE P4                                                                                                                          |
+| Image rights validated                   | **No** — stored, never enforced (Z-06)                                                                                                                                        |
+| Staging and review workflows work        | **No** (Z-01)                                                                                                                                                                 |
+| Approved products publish correctly      | **No** — publishing is automatic today                                                                                                                                        |
+| Seller price/inventory isolated          | **Yes**, structurally                                                                                                                                                         |
+| Background jobs survive failures         | Partial — attempts recorded, no backoff/DLQ                                                                                                                                   |
+| Admin can inspect and control processing | Partial — approvals RPC only                                                                                                                                                  |
+| Security and RLS tests pass              | **Yes** — 123/123 tables RLS, tamper suite green                                                                                                                              |
+| Existing functionality intact            | **Yes** — all gates green at `b565b57`                                                                                                                                        |
+| Performance and cost monitoring          | **No**                                                                                                                                                                        |
+| Documentation updated                    | **Yes** — this document set                                                                                                                                                   |
 
 Read that column honestly: the system is **safe but not autonomous**. Phases 3,
 4 and 6 are what turn it from "a scraper that publishes" into "an importer that

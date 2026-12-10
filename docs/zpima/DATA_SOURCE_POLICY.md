@@ -31,14 +31,14 @@ to confirm a pack size a seller typed, never to copy from.
 
 ### 2.1 Open Food Facts / Open Beauty Facts / Open Products Facts — Class B
 
-| Field       | Rule                                                                                                                                                                                                                                                 |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Data        | ODbL. Commercial use permitted. **Share-alike applies to a derived database**, not to individual facts shown in a UI. Attribution to Open Food Facts contributors is required.                                                                       |
-| Images      | **Per image**, not per database. Most are CC BY-SA 4.0; some are CC0; some are "uploaded by a contributor" with unclear rights. Read the per-image licence field; if absent, treat as rights-unresolved.                                             |
-| Attribution | Must be **visible to the customer** wherever the image or derived data appears. Today it is stored in `product_provenance` and rendered nowhere — a live gap (SECURITY_AUDIT Z-06).                                                                  |
-| Rate        | Community-run infrastructure. 1 request/second per IP, identified User-Agent with contact, stop on 503 rather than retrying hard. The existing `catalog-enrich` 1.2 s sleep is the right pace; it needs to live in the limiter, not in one function. |
-| Trust       | **Pack size is unreliable** — measured twice on this repo's own catalogue (Parle-G listed as 75 g and 50 g; butter as "250" with no unit). Pack size must be verified against the seller's physical pack before it can be published.                 |
-| Never       | Never use OFF to set a seller's price or stock.                                                                                                                                                                                                      |
+| Field       | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Data        | ODbL. Commercial use permitted. **Share-alike applies to a derived database**, not to individual facts shown in a UI. Attribution to Open Food Facts contributors is required.                                                                                                                                                                                                                                                                                                                    |
+| Images      | **Per image**, not per database. Most are CC BY-SA 4.0; some are CC0; some are "uploaded by a contributor" with unclear rights. Read the per-image licence field; if absent, treat as rights-unresolved.                                                                                                                                                                                                                                                                                          |
+| Attribution | Must be **visible to the customer** wherever the image or derived data appears. Today it is stored in `product_provenance` and rendered nowhere — a live gap (SECURITY_AUDIT Z-06). Worse, `catalog-enrich` writes an OFF image URL straight into `products.image_url` with **no provenance row at all** (`catalog-enrich/index.ts:31-35,48-65`), so for those products the licence is not even recorded. A rights gate must treat _missing_ provenance as `rights_pending`, never as permission. |
+| Rate        | Community-run infrastructure. 1 request/second per IP, identified User-Agent with contact, stop on 503 rather than retrying hard. The existing `catalog-enrich` 1.2 s sleep is the right pace; it needs to live in the limiter, not in one function.                                                                                                                                                                                                                                              |
+| Trust       | **Pack size is unreliable** — measured twice on this repo's own catalogue (Parle-G listed as 75 g and 50 g; butter as "250" with no unit). Pack size must be verified against the seller's physical pack before it can be published.                                                                                                                                                                                                                                                              |
+| Never       | Never use OFF to set a seller's price or stock.                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ### 2.2 Wikimedia Commons — Class B
 
@@ -46,6 +46,14 @@ Per-file licences (CC0 / CC BY / CC BY-SA / public domain). Each file carries it
 own licence and author, and **attribution is mandatory for everything except
 CC0**. The existing `wikimedia_image` job already stores `license` and
 `attribution` per file; what is missing is enforcement (Z-06) and a UI surface.
+
+**Attribution vs "no personal data" (§6).** Compatible once the scope is stated: a
+credited author's name is _required_ by the licence (`fetchCommonsImage` copies
+the file's `Artist` field), so it is published as credit, not collected as
+personal data about a user. §6's prohibition is about people _in_ the data —
+customers, sellers, patients — not about crediting a photographer. The boundary:
+an attribution string may contain a name and a licence; it may never contain
+contact details, and it is never joined to an account or used for profiling.
 
 ### 2.3 Manufacturer websites — Class A only with permission, else D
 
@@ -84,9 +92,13 @@ without a rights audit, and it is therefore the one to grow first.
 
 ### 2.7 GS1 / GTIN — Class A (paid) or local validation (free)
 
-- **Free and mandatory regardless:** GTIN check-digit validation, GTIN-13/14
-  format, and the prefix-to-country lookup. This is arithmetic, needs no vendor,
-  and should gate every barcode write.
+- **Free and mandatory regardless:** check-digit validation for every GTIN form
+  the system accepts — GTIN-8, UPC-A (GTIN-12), GTIN-13, GTIN-14 — plus the
+  prefix-to-country lookup. This is arithmetic, needs no vendor, and should gate
+  every barcode write. All four widths, because the existing lookup accepts 8–14
+  digits (`productLookup.ts:127-131`) and ingestion writes the value unpadded
+  (`catalog-ingest/index.ts:372-374`): a 13/14-only gate would reject valid
+  GTIN-8 and UPC-A values that work today.
 - **Paid:** GS1 India "Verified by GS1" / DataKart access. Not to be activated
   without approval — the existing cost survey puts the brand subscription at
   ₹40k+/year and retail access as paid. Until then, barcodes are `verified =
@@ -94,10 +106,12 @@ false` unless a human or a licensed feed says otherwise.
 
 ### 2.8 AGMARKNET / data.gov.in — Class A (government open data)
 
-Already wired (`agmarknet_price` job, `DATA_GOV_IN_API_KEY`). This is **market
-reference price**, i.e. a different table (`product_prices` with
-`price_type`/`source_system = 'agmarknet'`), and it can never populate
-`store_products.selling_price_paise`. Attribution: "Source: AGMARKNET, Dept. of
+Already wired (`agmarknet_price` job, `DATA_GOV_IN_API_KEY`). It lands in
+**`mandi_prices`** (`catalog-ingest/index.ts:598-614`), upserted on
+commodity/variety/grade/mandi/arrival_date with prices per quintal — _not_ in
+`product_prices`, and `agmarknet` is not a permitted `product_prices.price_type`
+(`013_catalog_platform_p1.sql:86-88`). Query `mandi_prices`. It is market
+reference data and can never populate `store_products.selling_price_paise`. Attribution: "Source: AGMARKNET, Dept. of
 Agriculture & Farmers Welfare, Govt of India" (already seeded in `sources`).
 
 ### 2.9 UPCitemdb — Class B, tiny quota
@@ -165,9 +179,19 @@ anything that is not `cleared` or `seller_owned`.
   page contains a person's name or photo, it is not copied.
 - Seller ownership statements and KYC are personal data and live in private
   buckets with an erasure path (095's `owner_erased_at` / `purge_requested_at`).
-- Access logs (`media_access_logs`) record who read a private asset, because
+- Access logs: 095 creates `media_access_logs`, but **nothing writes to it yet** —
+  no application path records a private read. So "who looked at this
+  prescription" has no answer today, and the table must not be mistaken for
+  evidence that it does. Writing the log belongs to the private read path (ZISE
+  P5); until then, any claim of audited access is false.
   "who looked at this prescription" is a question that must have an answer.
-- Erasure of an account removes their private media (immediately due, legal
+- Erasure of an account **records** the request: the profile-delete trigger sets
+  `owner_erased_at` and `purge_requested_at`, making those assets due for purging
+  immediately (legal holds permitting). It does not delete a byte, and neither
+  does `media_mark_purged`, which only moves the registry row to `purged`.
+  Removing the stored object needs a purge worker that calls the storage adapter
+  — that worker does not exist yet, so an erasure today is a correct, auditable
+  _intent_, not a completed deletion. Say so to anyone asking.
   holds permitting) and keeps the audit tombstone without the identity.
 
 ---

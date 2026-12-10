@@ -270,14 +270,22 @@ export interface UploadInitNormalized {
 const SHA256_HEX = /^[a-f0-9]{64}$/;
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{8,128}$/;
 
-/** Entity types an asset may be attached to. A type without an id is a claim. */
+/**
+ * Entity types an asset may be attached to. A type without an id is a claim.
+ *
+ * Must match 095's `entity_type` CHECK exactly — it is `product, store, profile,
+ * order, ticket, request`. The first draft of this list had `prescription` and
+ * no `ticket`, which would have passed validation here and then failed at the
+ * INSERT: a parchi attached to a `prescription` entity could never be stored.
+ * `zise.test.ts` now extracts this list from the migration and compares.
+ */
 export const ZISE_ENTITY_TYPES = [
   'product',
   'store',
   'profile',
   'order',
+  'ticket',
   'request',
-  'prescription',
 ] as const;
 export type ZiseEntityType = (typeof ZISE_ENTITY_TYPES)[number];
 
@@ -286,7 +294,15 @@ export function isZisePurpose(value: unknown): value is ZisePurpose {
 }
 
 export function mimeFromExtension(ext: string): ZiseMimeType | null {
-  return MIME_BY_EXT[ext.toLowerCase()] ?? null;
+  const key = ext.toLowerCase();
+  /*
+   * `Object.hasOwn` is not pedantry: `MIME_BY_EXT['constructor']` returns the
+   * Object constructor and `['__proto__']` returns Object.prototype, both of
+   * which violate this function's return type and would flow into an object key
+   * as `[object Object]`. A caller-supplied extension is untrusted input, so the
+   * lookup must not consult the prototype chain at all.
+   */
+  return Object.hasOwn(MIME_BY_EXT, key) ? MIME_BY_EXT[key] : null;
 }
 
 /**
@@ -457,14 +473,26 @@ export function quotaBand(usedBytes: number, limitBytes: number): QuotaBand {
   return 'ok';
 }
 
-/** Refuse a new upload rather than exceed the limit. In-flight bytes count. */
-export function wouldExceedQuota(
-  usedBytes: number,
-  inFlightBytes: number,
-  incomingBytes: number,
-  limitBytes: number,
-): boolean {
-  return usedBytes + inFlightBytes + incomingBytes > limitBytes;
+/**
+ * Refuse a new upload rather than exceed the limit.
+ *
+ * `liveBytes` is `media_owner_usage().live_bytes`, which **already includes**
+ * quarantined (in-flight) uploads — a file that exists in the bucket occupies
+ * it whether or not anybody confirmed it. `in_flight_bytes` is reported by the
+ * same function as a subset, for a UI that wants to say "3 uploads in progress",
+ * and must NOT be added to `liveBytes`: that double-counts every unconfirmed
+ * upload and refuses requests that would fit.
+ *
+ * The first version of this helper took three byte counts and added them, which
+ * is exactly that bug. The signature now makes the mistake unrepresentable —
+ * there is no second byte count to add by accident.
+ */
+export function wouldExceedQuota(params: {
+  liveBytes: number;
+  incomingBytes: number;
+  limitBytes: number;
+}): boolean {
+  return params.liveBytes + params.incomingBytes > params.limitBytes;
 }
 
 /* ══════════════════════════════════════════════════════════════════════════

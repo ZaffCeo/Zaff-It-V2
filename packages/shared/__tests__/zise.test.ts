@@ -233,9 +233,21 @@ test('entityType and entityId must be given together', () => {
   assert.equal(!unknown.ok && unknown.code, 'VALIDATION_ERROR');
 });
 
+test('entity types match the registry CHECK constraint exactly', () => {
+  // The first version of the enum had 'prescription' and no 'ticket' — a parchi
+  // attached to a prescription entity passed validation here and could never be
+  // inserted. Parity with the migration is the only thing that closes that.
+  const sql = read('infrastructure/database/095_zise_media_registry.sql');
+  const block = /entity_type in \(([^)]*)\)/.exec(sql);
+  assert.ok(block, 'could not find the entity_type CHECK in 095');
+  const inSql = [...block[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort();
+  assert.deepEqual(inSql, [...ZISE_ENTITY_TYPES].sort());
+});
+
 test('entity types are a closed set', () => {
-  assert.ok(ZISE_ENTITY_TYPES.includes('prescription'));
+  assert.ok(ZISE_ENTITY_TYPES.includes('ticket'));
   assert.ok(!(ZISE_ENTITY_TYPES as readonly string[]).includes('parchi'));
+  assert.ok(!(ZISE_ENTITY_TYPES as readonly string[]).includes('prescription'));
 });
 
 test('isZisePurpose and mimeFromExtension agree with the tables', () => {
@@ -244,6 +256,15 @@ test('isZisePurpose and mimeFromExtension agree with the tables', () => {
   assert.equal(mimeFromExtension('JPG'), 'image/jpeg');
   assert.equal(mimeFromExtension('jpeg'), 'image/jpeg');
   assert.equal(mimeFromExtension('svg'), null);
+});
+
+test('mimeFromExtension never answers with something off the prototype chain', () => {
+  // `MIME_BY_EXT['constructor']` is the Object constructor and `['__proto__']`
+  // is Object.prototype; both type-check as "not undefined" and would flow into
+  // an object key as "[object Object]". The extension comes from a client.
+  for (const hostile of ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf']) {
+    assert.equal(mimeFromExtension(hostile), null, `${hostile} leaked a prototype value`);
+  }
 });
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -386,11 +407,15 @@ test('a zero or negative limit is critical, not a division by zero', () => {
   assert.equal(quotaBand(0, 1), 'ok');
 });
 
-test('in-flight bytes count against the quota', () => {
-  assert.equal(wouldExceedQuota(100, 0, 50, 200), false);
-  assert.equal(wouldExceedQuota(100, 45, 50, 200), false);
-  // 100 live + 45 in flight + 60 incoming = 205 > 200
-  assert.equal(wouldExceedQuota(100, 45, 60, 200), true);
+test('live bytes already include in-flight, and are counted once', () => {
+  // media_owner_usage().live_bytes includes quarantined uploads; in_flight_bytes
+  // is a subset of it, not an addition. The first version of this helper took
+  // three numbers and added them, so 100 ready + 45 quarantined + 50 incoming
+  // was refused against a 200-byte limit although the real occupancy was 195.
+  assert.equal(wouldExceedQuota({ liveBytes: 145, incomingBytes: 50, limitBytes: 200 }), false);
+  assert.equal(wouldExceedQuota({ liveBytes: 145, incomingBytes: 60, limitBytes: 200 }), true);
+  assert.equal(wouldExceedQuota({ liveBytes: 0, incomingBytes: 1, limitBytes: 1 }), false);
+  assert.equal(wouldExceedQuota({ liveBytes: 0, incomingBytes: 2, limitBytes: 1 }), true);
 });
 
 /* ══════════════════════════════════════════════════════════════════════════

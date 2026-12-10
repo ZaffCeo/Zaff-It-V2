@@ -42,10 +42,21 @@ the promotion RPC actually uses.
 
 ### Z-01b · Credit where it is due
 
-The update path is not destructive: every assignment is guarded by
+The **field** update path is not destructive: every text assignment is guarded by
 `if (!existing.x)`, so a verified name or description is never overwritten by a
-worse one. This is better than most scrapers, and the replacement must keep the
-property rather than "improve" it into an upsert.
+worse one. That is better than most scrapers and the replacement must keep it.
+
+Two paths are not guarded, and the distinction matters for anyone replacing this
+code:
+
+- `:471-483` — a successful mirror to R2 overwrites `image_url` unconditionally
+  with the hosted copy.
+- `:520-537` — the Commons job writes `image_url` unconditionally, replacing
+  whatever was there.
+
+So "non-destructive" is true of text fields and false of the image field, which
+is the field a rights gate cares about. The staging work must carry the guard
+onto `image_url` too.
 
 ---
 

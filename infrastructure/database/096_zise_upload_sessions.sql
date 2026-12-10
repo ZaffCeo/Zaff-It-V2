@@ -151,19 +151,62 @@ returns table (
   public_bytes bigint,
   private_bytes bigint
 )
-language sql
+language plpgsql
 stable
 security definer
 set search_path = public
 as $$
+declare
+  v_caller uuid := auth.uid();
+begin
+  /*
+   * Authorization, not just RLS. This function is `security definer`, so it sees
+   * every row regardless of the caller's policies — which means the *function*
+   * has to decide who may ask. Without this a signed-in user could pass any
+   * owner's uuid and read their storage totals, a small but real leak (how many
+   * prescriptions somebody has, and how large). The owner read policy on
+   * media_assets already restricts this; the function must not be a hole around
+   * it.
+   *
+   * service_role is allowed because the gateway and the sweeper call it with no
+   * end-user identity.
+   */
+  if not (
+    coalesce(v_caller = p_owner, false)
+    or public.is_admin()
+    or coalesce((current_setting('request.jwt.claims', true)::jsonb ->> 'role'), '') = 'service_role'
+  ) then
+    raise exception 'media_owner_usage: not permitted for this owner'
+      using errcode = '42501';
+  end if;
+
+  return query
   select
+    /*
+     * `live` is what occupies storage: quarantined bytes are already in the
+     * bucket, so they count. `rejected` never became a file we kept, `purged` is
+     * a tombstone that keeps its byte_size for the audit trail — counting either
+     * would report storage that no longer exists, which is worst at exactly the
+     * moment somebody is checking whether a purge worked.
+     */
     coalesce(sum(a.byte_size) filter (where a.status in ('quarantined', 'ready', 'archived')), 0)::bigint,
-    count(*) filter (where a.status in ('quarantined', 'ready', 'archived'))::integer,
+    (count(*) filter (where a.status in ('quarantined', 'ready', 'archived')))::integer,
     coalesce(sum(a.byte_size) filter (where a.status = 'quarantined'), 0)::bigint,
-    coalesce(sum(a.byte_size) filter (where a.visibility = 'public'), 0)::bigint,
-    coalesce(sum(a.byte_size) filter (where a.visibility = 'private'), 0)::bigint
+    /*
+     * The namespace split uses the same live predicate. It is what the public
+     * and private providers are actually charged for, so a purged row must not
+     * appear here either — the first version summed every row and reported
+     * public_bytes for a tombstone forever.
+     */
+    coalesce(sum(a.byte_size) filter (
+      where a.visibility = 'public' and a.status in ('quarantined', 'ready', 'archived')
+    ), 0)::bigint,
+    coalesce(sum(a.byte_size) filter (
+      where a.visibility = 'private' and a.status in ('quarantined', 'ready', 'archived')
+    ), 0)::bigint
   from public.media_assets a
   where a.owner_user_id = p_owner;
+end;
 $$;
 
 revoke all on function public.media_owner_usage(uuid) from public, anon;

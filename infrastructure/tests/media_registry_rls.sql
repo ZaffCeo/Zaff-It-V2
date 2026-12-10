@@ -85,6 +85,7 @@ declare
   v_ts           timestamptz;
 
   v_owner      uuid;
+  v_nv         bigint;
   v_due_before integer;
   v_due_after  integer;
   declare_purged boolean;
@@ -593,6 +594,82 @@ begin
   exception when check_violation then
     null; -- expected
   end;
+
+  /*
+   * ── P17: quota usage is not a public read ──────────────────────────────────
+   *
+   * `media_owner_usage` is `security definer`, so RLS does not protect it — the
+   * function has to authorize for itself. Without the guard, any signed-in user
+   * could pass another owner's uuid and read how much private storage they hold
+   * and how many files they have, which is a small but real disclosure.
+   */
+  insert into public.media_assets (
+    owner_user_id, purpose, namespace, visibility, storage_provider,
+    bucket_name, object_key, sha256_hash, mime_type, byte_size, status)
+  values (v_cust_a, 'delivery_proof', 'order', 'private', 'supabase_private',
+    'ztest', 'ztest/p17/a', c_hash2, 'image/jpeg', 500, 'ready');
+
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_cust_b, 'role', 'authenticated')::text, true);
+
+  begin
+    perform * from public.media_owner_usage(v_cust_a);
+    raise exception 'P17 FAILED: another user read customer A''s storage usage';
+  exception when insufficient_privilege then
+    null; -- expected
+  end;
+
+  -- The owner still reads their own, and gets a number rather than nothing.
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_cust_a, 'role', 'authenticated')::text, true);
+  select live_bytes into v_nv from public.media_owner_usage(v_cust_a);
+  if v_nv is null or v_nv <= 0 then
+    raise exception 'P17b FAILED: the owner could not read their own usage (%)', v_nv;
+  end if;
+
+  -- An admin may read anyone's.
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+  select live_bytes into v_nv from public.media_owner_usage(v_cust_a);
+  if v_nv is null then
+    raise exception 'P17c FAILED: an admin could not read usage';
+  end if;
+
+  /*
+   * ── P18: a tombstone is not storage ────────────────────────────────────────
+   *
+   * `media_mark_purged` keeps the row and its byte_size for the audit trail. If
+   * the usage function summed every row, it would report bytes forever for a
+   * file that no longer exists — and it would do so precisely when somebody is
+   * checking whether the purge worked.
+   */
+  execute 'set local role service_role';
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+
+  insert into public.media_assets (
+    owner_user_id, purpose, namespace, visibility, storage_provider,
+    bucket_name, object_key, sha256_hash, mime_type, byte_size, status)
+  values (v_cust_b, 'product_image', 'catalog', 'public', 'r2',
+    'ztest', 'ztest/p18/pub', c_hash3, 'image/webp', 700, 'ready')
+  returning id into v_asset_public;
+
+  select public_bytes into v_nv from public.media_owner_usage(v_cust_b);
+  if v_nv <> 700 then
+    raise exception 'P18a FAILED: public_bytes was % before the purge (wanted 700)', v_nv;
+  end if;
+
+  perform public.media_mark_purged(v_asset_public, 'retention test');
+
+  select public_bytes into v_nv from public.media_owner_usage(v_cust_b);
+  if v_nv <> 0 then
+    raise exception 'P18b FAILED: a purged tombstone still reports % public bytes', v_nv;
+  end if;
+
+  select live_bytes into v_nv from public.media_owner_usage(v_cust_b);
+  if v_nv <> 0 then
+    raise exception 'P18c FAILED: a purged tombstone still reports % live bytes', v_nv;
+  end if;
 
   /*
    * The end marker must be one `run.sh` recognises ("ALL CHECKS PASSED" |
