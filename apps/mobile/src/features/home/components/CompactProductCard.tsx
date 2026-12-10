@@ -21,7 +21,6 @@
  */
 import React from 'react';
 import { Pressable, View } from 'react-native';
-import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { BRAND_COLORS, SURFACE_CREAM, TOUCH_TARGETS, pickProductArt } from '@zaff-it/shared/tokens';
@@ -30,6 +29,7 @@ import type { CatalogueProduct } from '@zaff-it/shared/types';
 import type { ProductCardCartLine } from '@/features/home/components/ProductCard';
 import { styles } from '@/features/home/homeStyles';
 import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
+import { ProductStage } from '@/shared/ui';
 
 export interface CompactProductCardProps {
   item: CatalogueProduct;
@@ -71,36 +71,26 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
       accessibilityLabel={item.name}
       style={[styles.rowCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}
     >
-      <View style={[styles.rowCardVisual, { backgroundColor: surface.surface2 }]}>
-        {imageUrl ? (
-          <Image
-            source={{ uri: imageUrl }}
-            style={styles.rowCardImage}
-            contentFit="contain"
-            cachePolicy="memory-disk"
-            transition={120}
-            accessibilityLabel={item.name}
-          />
-        ) : freshImage ? (
-          <Image
-            source={freshImage}
-            style={styles.rowCardImage}
-            contentFit="contain"
-            cachePolicy="memory-disk"
-            transition={120}
-            accessibilityLabel={item.name}
-          />
-        ) : (
-          <Text style={styles.rowCardArt} accessibilityLabel={item.name}>
-            {pickProductArt(item.name)}
-          </Text>
-        )}
-        {discountPct > 0 ? (
-          <View style={styles.rowCardBadge}>
-            <Text style={styles.rowCardBadgeText}>{discountPct}% OFF</Text>
-          </View>
-        ) : null}
-      </View>
+      <ProductStage
+        source={imageUrl ? { uri: imageUrl } : (freshImage ?? null)}
+        surfaceColor={surface.surface1}
+        fallbackColor={surface.surface2}
+        blurRadius={22}
+        inset={6}
+        style={styles.rowCardVisual}
+        accessibilityLabel={item.name}
+        overlay={
+          discountPct > 0 ? (
+            <View style={styles.rowCardBadge}>
+              <Text style={styles.rowCardBadgeText}>{discountPct}% OFF</Text>
+            </View>
+          ) : null
+        }
+      >
+        <Text style={styles.rowCardArt} accessibilityLabel={item.name}>
+          {pickProductArt(item.name)}
+        </Text>
+      </ProductStage>
       <Text style={[styles.rowCardName, { color: surface.textPrimary }]} numberOfLines={2}>
         {item.name}
       </Text>

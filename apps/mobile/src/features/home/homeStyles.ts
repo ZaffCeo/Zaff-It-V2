@@ -191,10 +191,6 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 2,
   },
-  productImage: {
-    width: '100%',
-    height: '100%',
-  },
   productArtText: {
     fontSize: 44,
   },
@@ -474,7 +470,6 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 6,
   },
-  rowCardImage: { width: 66, height: 66 },
   rowCardArt: { fontSize: 34 },
   rowCardBadge: {
     position: 'absolute',

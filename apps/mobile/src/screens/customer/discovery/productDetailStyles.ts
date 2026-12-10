@@ -26,6 +26,17 @@ export const styles = StyleSheet.create({
     borderBottomLeftRadius: RADII.xl,
     borderBottomRightRadius: RADII.xl,
   },
+  /*
+   * Full-bleed so the ambient blur reaches the hero's rounded edges; the height
+   * is the old 264px product square plus breathing room, and `inset={0}` on the
+   * stage means the product uses that width rather than sitting in a fixed box.
+   */
+  heroStage: {
+    alignSelf: 'stretch',
+    height: 288,
+    borderRadius: RADII.lg,
+    marginTop: -SPACING.sm,
+  },
   heroActions: {
     flexDirection: 'row',
     alignItems: 'center',

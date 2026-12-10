@@ -13,7 +13,6 @@
  */
 import React from 'react';
 import { Pressable, View } from 'react-native';
-import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import {
@@ -27,7 +26,7 @@ import { formatPaise } from '@/store/useAppStore';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import type { CartFlight } from '@/core/cart/useCartFlight';
 import type { TranslationDictionary } from '@/i18n';
-import { PopInView, BouncePress } from '@/shared/ui';
+import { PopInView, BouncePress, ProductStage } from '@/shared/ui';
 import { styles } from '@/features/home/homeStyles';
 import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
 
@@ -94,66 +93,63 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         },
       ]}
     >
-      {/* Visual: DB photography → bundled pack/produce art → emoji */}
-      <View style={[styles.productVisualBox, { backgroundColor: surface.surface2 }]}>
-        {imageUrl ? (
-          <Image
-            source={{ uri: imageUrl }}
-            style={styles.productImage}
-            contentFit="contain"
-            /*
-             * `memory-disk` is the reason this moved off RN's Image at all:
-             * a product card is re-rendered every time the feed recycles a row,
-             * and without a disk cache each recycle is a fresh network request
-             * on the 4G connection this app targets.
-             */
-            cachePolicy="memory-disk"
-            transition={120}
-            accessibilityLabel={item.name}
-          />
-        ) : localArt ? (
-          <Image
-            source={localArt}
-            style={styles.productImage}
-            contentFit="contain"
-            transition={120}
-            accessibilityLabel={item.name}
-          />
-        ) : (
-          <Text style={styles.productArtText} accessibilityLabel={item.name}>
-            {pickProductArt(item.name)}
-          </Text>
-        )}
+      {/*
+       * Visual: DB photography → bundled pack/produce art → emoji.
+       *
+       * All three paths go through `ProductStage`, which lays a blurred copy of
+       * the same image behind the sharp one. The tile stops reading as a photo
+       * pasted onto a card: the product's own colours glow out of the card
+       * surface, and the bottom of the stage fades into it with no hard line.
+       * Same single network request — expo-image serves the second layer from
+       * the memory cache.
+       */}
+      <ProductStage
+        source={imageUrl ? { uri: imageUrl } : (localArt ?? null)}
+        surfaceColor={surface.surface1}
+        fallbackColor={surface.surface2}
+        blurRadius={26}
+        inset={10}
+        style={styles.productVisualBox}
+        accessibilityLabel={item.name}
+        overlay={
+          <>
+            {/* Blinkit-style discount badge */}
+            <View style={[styles.discountBadge, discountPct > 0 ? null : styles.freshBadge]}>
+              <Text
+                style={[styles.discountBadgeText, discountPct > 0 ? null : styles.freshBadgeText]}
+              >
+                {discountPct > 0 ? `${discountPct}% OFF` : 'FRESH'}
+              </Text>
+            </View>
 
-        {/* Blinkit-style discount badge */}
-        <View style={[styles.discountBadge, discountPct > 0 ? null : styles.freshBadge]}>
-          <Text style={[styles.discountBadgeText, discountPct > 0 ? null : styles.freshBadgeText]}>
-            {discountPct > 0 ? `${discountPct}% OFF` : 'FRESH'}
-          </Text>
-        </View>
+            <Pressable
+              onPress={() => onToggleWishlist(item.product_id)}
+              accessibilityRole="button"
+              accessibilityLabel={`Wishlist ${item.name}`}
+              style={styles.heartBtn}
+              hitSlop={TOUCH_TARGETS.hitSlopDefault}
+            >
+              <Ionicons
+                name={isWishlisted ? 'heart' : 'heart-outline'}
+                size={17}
+                color={isWishlisted ? STATUS_COLORS.error : surface.textMuted}
+              />
+            </Pressable>
 
-        <Pressable
-          onPress={() => onToggleWishlist(item.product_id)}
-          accessibilityRole="button"
-          accessibilityLabel={`Wishlist ${item.name}`}
-          style={styles.heartBtn}
-          hitSlop={TOUCH_TARGETS.hitSlopDefault}
-        >
-          <Ionicons
-            name={isWishlisted ? 'heart' : 'heart-outline'}
-            size={17}
-            color={isWishlisted ? STATUS_COLORS.error : surface.textMuted}
-          />
-        </Pressable>
-
-        {/* ETA promise chip overlay (glass) */}
-        <View style={styles.etaChip}>
-          <Ionicons name="flash" size={10} color={BRAND_COLORS.electricGreen} />
-          <Text style={[styles.etaText, { color: BRAND_COLORS.electricGreen }]}>
-            {item.eta_min_minutes}-{item.eta_max_minutes} {t.etaUnit}
-          </Text>
-        </View>
-      </View>
+            {/* ETA promise chip overlay (glass) */}
+            <View style={styles.etaChip}>
+              <Ionicons name="flash" size={10} color={BRAND_COLORS.electricGreen} />
+              <Text style={[styles.etaText, { color: BRAND_COLORS.electricGreen }]}>
+                {item.eta_min_minutes}-{item.eta_max_minutes} {t.etaUnit}
+              </Text>
+            </View>
+          </>
+        }
+      >
+        <Text style={styles.productArtText} accessibilityLabel={item.name}>
+          {pickProductArt(item.name)}
+        </Text>
+      </ProductStage>
 
       <Text style={[styles.productName, { color: surface.textPrimary }]} numberOfLines={2}>
         {item.name}

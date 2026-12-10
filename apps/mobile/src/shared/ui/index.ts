@@ -48,6 +48,13 @@ export {
   ProductImage,
 } from './CoreKit';
 
+// ── Product imagery ─────────────────────────────────────────────────────────
+// The staged treatment: a blurred copy of the product photo behind the sharp
+// one, fading into the card. `ProductImage` above is the plain version for
+// small chrome (order lines, cart rows) where the glow would be noise.
+export { ProductStage } from './ProductStage';
+export type { ProductStageProps } from './ProductStage';
+
 // ── Motion primitives ───────────────────────────────────────────────────────
 // Entrance / press animations that are not tied to a visual style. Kept in their
 // own file because screens use them without wanting the kit's look and feel.
