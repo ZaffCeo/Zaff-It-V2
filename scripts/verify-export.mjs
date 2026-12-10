@@ -129,7 +129,7 @@ const WEIGHT_BUDGET = {
    *
    * History: 7,087 KB before the icon-font fix, 6,672 KB after it, 6,788 KB
    * with the ZaffID work, 6,926 KB with the React Compiler on, 7,197 KB with the
-   * staged product imagery.
+   * staged product imagery, 6,901 KB after the December dependency refresh.
    *
    * The compiler costs **+138 KB raw (+2.0%)** and is the only raise here that
    * was bought rather than absorbed. It is deliberate: the app carried 250
@@ -283,7 +283,7 @@ const WEIGHT_BUDGET = {
    *
    * Do not raise this again to pay for a library. Split the bundle instead.
    */
-  jsKb: 7199,
+  jsKb: 6905,
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {
@@ -314,14 +314,16 @@ const jsKb = Math.round(
  * fails here rather than hiding inside the total's slack.
  */
 /*
- * Raised 6,652 → 6,656 (and the total 7,195 → 7,199) for `ProductStage`, the
+ * Lowered 6,656 → 6,402 (total 7,199 → 6,905) after the dependency refresh: the
+expo and dotlottie bumps removed ~297 KB, and the ratchet only goes down. It had
+been raised 6,652 → 6,656 for `ProductStage`, the
  * blurred-backdrop product treatment that renders on every tile of the home
  * grid. That is +2 KB of our own code, not a dependency — the import it did pull
  * in (`expo-linear-gradient`, for the bottom fade) was removed and replaced with
  * four static slices precisely to keep this number small. The budget may only go
  * down from here; the next eager growth fails again.
  */
-const ENTRY_KB_BUDGET = 6656;
+const ENTRY_KB_BUDGET = 6402;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,
