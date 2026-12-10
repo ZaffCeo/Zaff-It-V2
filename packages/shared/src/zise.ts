@@ -236,7 +236,15 @@ export type ZiseErrorCode =
   | 'UPLOAD_MISSING'
   | 'UPLOAD_MISMATCH'
   | 'ALREADY_CONFIRMED'
-  | 'EXPIRED';
+  | 'EXPIRED'
+  /*
+   * Transport-level codes, and they belong here for the same reason the rest do:
+   * a client decides what to show from this union. `INTERNAL_ERROR` means retry
+   * later; `UNAUTHORIZED` means sign in again — a screen that guesses which of
+   * those happened will guess wrong half the time.
+   */
+  | 'UNAUTHORIZED'
+  | 'INTERNAL_ERROR';
 
 export interface ZiseFailure {
   readonly ok: false;
