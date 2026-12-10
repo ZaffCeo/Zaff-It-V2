@@ -485,7 +485,23 @@ begin
     raise exception 'R5b FAILED: a purged asset was reported servable';
   end if;
 
-  raise notice 'media_registry_rls: all assertions passed';
+  /*
+   * The end marker must be one `run.sh` recognises ("ALL CHECKS PASSED" |
+   * ": completed" | ": all checks completed"). A suite that ends with its own
+   * private wording is reported FAIL no matter how green its assertions were —
+   * which is exactly what happened in CI while this was written, with every
+   * assertion passing and the harness reporting failure.
+   */
+  raise notice 'media_registry_rls: ALL CHECKS PASSED';
 end $$;
+
+/*
+ * Re-enable the trigger we disabled at the top. The ROLLBACK would restore it
+ * anyway, but `check-db-invariants.mjs` reads the FILE and cannot see a
+ * transaction, so a suite that leaves a trigger disabled in its text trips the
+ * gate — correctly, because "the rollback will fix it" stops being true the
+ * moment someone adds a COMMIT. The other three suites already do this.
+ */
+alter table public.orders enable trigger trg_orders_service_hours;
 
 rollback;
