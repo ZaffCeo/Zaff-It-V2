@@ -217,9 +217,14 @@ const WEIGHT_BUDGET = {
    * `OSM_TILE_URL`. It is a hosted tile service, not a library, so it costs
    * nothing in this bundle; swapping it before volume grows changes one constant.
    *
+   *   - +1 KB  the honest category (Zaff Fresh rail fix). `isProduceProduct` adds
+   *            name matching, the loader stops inventing 'Groceries', and
+   *            `filterCatalogue` guards `''.includes('')`. Same three files, no
+   *            dependency — the comment is what grew.
+   *
    * Do not raise this again to pay for a library. Split the bundle instead.
    */
-  jsKb: 7088,
+  jsKb: 7089,
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {

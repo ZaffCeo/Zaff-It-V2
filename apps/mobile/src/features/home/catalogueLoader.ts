@@ -183,7 +183,20 @@ export function mapCatalogueRows(
     store_id: primaryStore.id,
     store_name: primaryStore.name,
     name: String(row.name),
-    category_name: String(row.category_name ?? 'Groceries'),
+    /*
+     * Empty when the RPC could not resolve a category, NOT `'Groceries'`.
+     *
+     * The old default was a quiet lie with a visible consequence: a product whose
+     * `categories` row is missing was labelled `Groceries`, which is not produce,
+     * not dairy, not breakfast — so `buildFreshRail` skipped it and every
+     * category rail on Home silently lost rows. The founder saw an empty Zaff
+     * Fresh rail with thirteen photographs sitting unused in the bundle.
+     *
+     * The contract is now honest: `''` means "the catalogue does not say", and the
+     * rails fall back to the product *name* (which is what `isMorningProduct` and
+     * `freshMatch` already do) instead of trusting a category we invented.
+     */
+    category_name: typeof row.category_name === 'string' ? row.category_name : '',
     mrp_paise: toPaise(row.mrp_paise),
     selling_price_paise: toPaise(row.selling_price_paise),
     available_to_sell: toCount(row.available_to_sell),

@@ -99,10 +99,31 @@ export interface FreshRail {
  * `limit` is the number of cards, not the number of items: the rail is horizontal
  * and the See-all page is where the full counter lives, so Home shows a taste.
  */
+/**
+ * Is this row produce — by its category, **or** by its name?
+ *
+ * The category alone was not enough, and this is the bug the founder reported as
+ * "the rail is not showing": the catalogue's `categories` rows are optional, and a
+ * product listed without one arrived with an empty `category_name`. Filtering on
+ * the category alone dropped every such row, so a godown full of mangoes produced
+ * an empty rail and thirteen bundled photographs that never rendered.
+ *
+ * The name is the better signal anyway, and the file already trusted it for the
+ * *identity* of an item (`freshKey`) and for the fruit/vegetable split. A row
+ * called "Kela Banana" is a banana whether or not its seller ticked a category.
+ *
+ * Category matching is kept as the second half because it catches items the art
+ * table has never seen — a new vegetable with a generic name still belongs in the
+ * rail if its category says produce.
+ */
+export function isProduceProduct(
+  product: Pick<CatalogueProduct, 'name' | 'category_name'>,
+): boolean {
+  return freshMatch(product.name) !== null || isProduceCategory(product.category_name);
+}
+
 export function buildFreshRail(products: readonly CatalogueProduct[], limit = 10): FreshRail {
-  const inStock = products.filter(
-    (p) => isProduceCategory(p.category_name) && p.available_to_sell > 0,
-  );
+  const inStock = products.filter((p) => isProduceProduct(p) && p.available_to_sell > 0);
 
   // One listing per item: sort by price first, so the survivor of each key is
   // the cheapest listing rather than whatever order the query happened to return.
@@ -147,10 +168,17 @@ export function buildFreshRail(products: readonly CatalogueProduct[], limit = 10
  * though the rail above it is one counter.
  */
 export function allProduce(products: readonly CatalogueProduct[]): CatalogueProduct[] {
-  return products
-    .filter((p) => isProduceCategory(p.category_name))
-    .sort((a, b) => {
-      const byCategory = a.category_name.localeCompare(b.category_name);
-      return byCategory !== 0 ? byCategory : a.name.localeCompare(b.name);
-    });
+  return (
+    products
+      /*
+       * The same predicate as the rail. If See-all used only the category, a
+       * customer would tap "See all" from a rail of mangoes and land on a page that
+       * does not contain them — the listing would contradict the row that opened it.
+       */
+      .filter((p) => isProduceProduct(p))
+      .sort((a, b) => {
+        const byCategory = a.category_name.localeCompare(b.category_name);
+        return byCategory !== 0 ? byCategory : a.name.localeCompare(b.name);
+      })
+  );
 }

@@ -19,7 +19,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { CatalogueProduct } from '../../packages/shared/src/types';
 
-const { buildFreshRail, allProduce, isProduceCategory } = await import(
+const { buildFreshRail, allProduce, isProduceCategory, isProduceProduct } = await import(
   '../src/features/fresh/freshRail.ts'
 );
 const { freshMatch } = await import('../src/features/fresh/freshArtIndex.ts');
@@ -198,5 +198,54 @@ test('the founder-folder photographs are matched by the names sellers actually t
 test('a name with no produce word gets no picture at all', () => {
   for (const name of ['Amul Taaza Toned Milk', "Lay's Classic Salted Chips", 'Moong Dal 1kg']) {
     assert.equal(freshMatch(name), null, name);
+  }
+});
+
+/*
+ * ── The bug the founder reported: "rail nahi dikh rahi, images nahi dikh rahi" ──
+ *
+ * The catalogue's `categories` rows are optional, so a product can arrive with an
+ * empty `category_name`. The rail filtered on the category alone, dropped every
+ * such row, and rendered nothing — while thirteen photographs sat unused in the
+ * bundle. These tests pin the rule that fixes it.
+ */
+test('a produce item with no category still reaches the rail', () => {
+  /*
+   * This is the exact shape the live catalogue produced: a real banana, a real
+   * price, a real image, and `category_name: ''` because the seller never filed it
+   * under a category. Before the fix this row was invisible.
+   */
+  const rail = buildFreshRail([
+    product({ product_id: 'p-kela', name: 'Kela Banana', category_name: '', available_to_sell: 20 }),
+  ]);
+  assert.equal(rail.items.length, 1, 'the banana must appear');
+  assert.equal(rail.items[0].name, 'Kela Banana');
+});
+
+test('the name is the primary signal, not a fallback bolted on', () => {
+  // A row whose category is wrong but whose name is right is still produce.
+  assert.equal(isProduceProduct({ name: 'Tamatar', category_name: 'Groceries' }), true);
+  assert.equal(isProduceProduct({ name: 'Aam (Mango)', category_name: '' }), true);
+  // …and a row with no produce word and no produce category is not.
+  assert.equal(isProduceProduct({ name: 'Moong Dal 1kg', category_name: 'Groceries' }), false);
+  // The category still catches an item the art table has never seen.
+  assert.equal(isProduceProduct({ name: 'Some New Item', category_name: 'Fruits & Veggies' }), true);
+});
+
+test('See all cannot contradict the rail that opened it', () => {
+  /*
+   * The rail is built from a strict subset of what See-all lists. If the two used
+   * different predicates, tapping "See all" from a rail of mangoes could land on a
+   * listing that does not contain a single mango.
+   */
+  const products = [
+    product({ product_id: 'a', name: 'Kela Banana', category_name: '' }),
+    product({ product_id: 'b', name: 'Seb Apple', category_name: 'Groceries' }),
+    product({ product_id: 'c', name: 'Moong Dal', category_name: 'Groceries' }),
+  ];
+  const railIds = new Set(buildFreshRail(products).items.map((p) => p.product_id));
+  const allIds = new Set(allProduce(products).map((p) => p.product_id));
+  for (const id of railIds) {
+    assert.equal(allIds.has(id), true, `rail item ${id} is missing from See-all`);
   }
 });
