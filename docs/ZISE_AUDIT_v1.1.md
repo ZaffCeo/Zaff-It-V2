@@ -205,11 +205,12 @@ _Audit performed by reading all 9 files in the archive against `main` @ `5256a79
 The three decisions in §7 were taken as follows, and the reasoning is in the
 migration header rather than only here:
 
-| Decision       | Choice                                                                   | Why                                                                                                                                                                                                     |
-| -------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public storage | **R2 now**, Tigris as an adapter later                                   | R2's free tier (10 GB) is double Tigris's, the presigner already works in production, and 16 products do not need a second vendor. Adding a provider is a one-line `CHECK` change — deliberately cheap. |
-| Prescriptions  | **Registry first**, prescriptions in their own file with their own suite | Shipping medical tables with no tamper suite is the one thing the audit refused.                                                                                                                        |
-| Pharmacist     | **Deferred** to the prescription phase                                   | `has_role('pharmacist')` against a role that does not exist is dead code; role and policies must land together.                                                                                         |
+| Decision        | Choice                                                                   | Why                                                                                                                                                                                                          |
+| --------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Public storage  | **R2 now**, Tigris as an adapter later                                   | R2's free tier (10 GB) is double Tigris's, the presigner already works in production, and 16 products do not need a second vendor. Adding a provider is a one-line `CHECK` change — deliberately cheap.      |
+| Prescriptions   | **Registry first**, prescriptions in their own file with their own suite | Shipping medical tables with no tamper suite is the one thing the audit refused.                                                                                                                             |
+| Pharmacist      | **Deferred** to the prescription phase                                   | `has_role('pharmacist')` against a role that does not exist is dead code; role and policies must land together.                                                                                              |
+| Account erasure | **`on delete set null` + a recorded reason**, not `restrict`             | The first draft used `on delete restrict` next to tombstone rows, which made any profile that had ever uploaded anything permanently undeletable — a bug only the first erasure request would have surfaced. |
 
 ### `095_zise_media_registry.sql`
 
@@ -232,16 +233,37 @@ constraints rather than conventions:
 - `media_is_servable()` — lets a read path degrade to bundled art instead of a
   broken image, which is the fallback chain `ProductCard` already has.
 
+**Account erasure is a schema property, not an app afterthought.** The owner link
+is `on delete set null`, `owner_erased_at` records that the null was deliberate,
+and `media_assets_owner_known_or_erased` refuses to store an ownerless asset with
+no erasure record — so "nobody owns this" can only ever mean "we erased them". A
+`BEFORE DELETE` trigger on `profiles` stamps `owner_erased_at` and
+`purge_requested_at` on that person's assets, which makes their bytes due
+immediately instead of at the end of a TTL they never agreed to outlive their
+account.
+
+`purge_requested_at` is a separate column because it has to be: the stamp trigger
+derives `expires_at` from purpose on every write, so a shortened TTL would be
+overwritten on the next touch, and an immortal asset's expiry must stay derived.
+A deletion request is not a shorter TTL anyway — it is due _now_. Legal holds
+still win, because `media_mark_purged` checks holds, not this column: "delete my
+data" and "preserve this in a dispute" can both be true, and the hold is the
+specific, audited, time-bounded one.
+
 ### `infrastructure/tests/media_registry_rls.sql`
 
-23 assertions across privacy, write authority, retention and servability. Run
-against a real PostgreSQL 16 built from all 111 migrations.
+24 assertion groups across privacy, write authority, retention, servability and
+account erasure (P16). Run against a real PostgreSQL 16 built from all 111
+migrations.
 
 ### `infrastructure/tests/disposable/prove-suite.sh`
 
 A tamper suite that cannot fail is decoration. This script breaks the schema on
-purpose — five mutations — and asserts the suite goes red, with an un-mutated
-baseline that must stay green.
+purpose — seven mutations — and asserts the suite goes red, with an un-mutated
+baseline that must stay green. Two of the seven are reverse-mutations of the
+erasure design: restoring the `restrict` FK, and dropping the erasure trigger.
+Both make P16 fail, which is what proves P16 is testing the schema rather than
+the seed.
 
 **It found two false passes in the suite itself**, both of which had reported
 success against a correct schema:

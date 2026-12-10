@@ -68,6 +68,9 @@ declare
   v_cust_b  constant uuid := 'f1000000-0000-4000-8000-0000000001b2';
   v_merch   constant uuid := 'f1000000-0000-4000-8000-0000000001c3';
   v_admin   constant uuid := 'f1000000-0000-4000-8000-0000000001d4';
+  -- Deleted at the end of P16. Kept separate from the identities above so the
+  -- erasure test cannot change the outcome of any assertion that ran before it.
+  v_leaver  constant uuid := 'f1000000-0000-4000-8000-0000000001e5';
 
   v_asset_public uuid;
   v_asset_kyc    uuid;
@@ -81,6 +84,7 @@ declare
   v_txt          text;
   v_ts           timestamptz;
 
+  v_owner      uuid;
   v_due_before integer;
   v_due_after  integer;
   declare_purged boolean;
@@ -484,6 +488,111 @@ begin
   if public.media_is_servable(v_asset_proof) is not false then
     raise exception 'R5b FAILED: a purged asset was reported servable';
   end if;
+
+  /*
+   * ── P16: deleting an account ------------------------------------------------
+   *
+   * This is the assertion that would have caught the original design. The first
+   * schema had `owner_user_id … on delete restrict`, and because a purge leaves
+   * a tombstone row that still points at its owner, *any* profile that had ever
+   * uploaded anything could never be deleted. Nobody would find that until the
+   * first erasure request, and then it would look like a runtime bug rather than
+   * a schema decision.
+   *
+   * Four things must be true after a profile delete: the delete succeeds, the
+   * asset survives as a tombstone, it records why it has no owner, and it is due
+   * for purge immediately rather than at the end of whatever TTL it had.
+   */
+  /*
+   * The seed runs as the block owner: `auth.users` is not granted to the app
+   * roles, and P16 is testing schema behaviour (FK + trigger), not who may read
+   * an auth row. The role is restored to `service_role` below for the two calls
+   * that are service-role-only by grant.
+   */
+  reset role;
+  perform set_config('request.jwt.claims', '{"role":"postgres"}', true);
+
+  insert into auth.users (id, email, phone, created_at, updated_at)
+  values (v_leaver, 'ztest-media-leaver@invalid.test', '9100000005', now(), now())
+  on conflict (id) do nothing;
+
+  insert into public.media_assets (
+    owner_user_id, purpose, namespace, visibility, storage_provider,
+    bucket_name, object_key, sha256_hash, mime_type, byte_size, status)
+  -- `customer_request_photo`, not KYC: KYC deliberately has no TTL (it is
+  -- retained), and this test needs an asset that was *not* already due.
+  values (v_leaver, 'customer_request_photo', 'user', 'private', 'supabase_private',
+    'ztest', 'ztest/p16/req', c_hash3, 'image/jpeg', 4096, 'ready')
+  returning id into v_asset_public;
+
+  /* A 45-day-ish TTL, so "due now" cannot be confused with "was already due". */
+  update public.media_assets
+     set created_at = now()
+   where id = v_asset_public;
+
+  select expires_at into v_ts from public.media_assets where id = v_asset_public;
+  if v_ts is null or v_ts <= now() then
+    raise exception 'P16a FAILED: the seeded asset was already due (expires_at %)', v_ts;
+  end if;
+
+  delete from public.profiles where id = v_leaver;
+
+  select owner_user_id into v_owner
+  from public.media_assets where id = v_asset_public;
+
+  if v_owner is not null then
+    raise exception 'P16b FAILED: the erased asset still names an owner';
+  end if;
+
+  if not exists (
+    select 1 from public.media_assets
+     where id = v_asset_public
+       and owner_erased_at is not null
+       and purge_requested_at is not null
+  ) then
+    raise exception 'P16c FAILED: erasure was not recorded (owner_erased_at / purge_requested_at)';
+  end if;
+
+  /* Still a tombstone, still due — and the TTL was not rewritten to fake it. */
+  select expires_at into v_ts from public.media_assets where id = v_asset_public;
+  if v_ts is null or v_ts <= now() then
+    raise exception 'P16d FAILED: erasure shortened expires_at instead of using purge_requested_at';
+  end if;
+
+  execute 'set local role service_role';
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+
+  if not exists (
+    select 1 from public.media_due_for_purge(1000) d where d.asset_id = v_asset_public
+  ) then
+    raise exception 'P16e FAILED: an erased asset was not due for purge';
+  end if;
+
+  /* An erasure is not a licence to skip a legal hold. */
+  insert into public.media_legal_holds (asset_id, reason, held_by_user_id)
+  values (v_asset_public, 'police request', v_admin);
+
+  begin
+    perform public.media_mark_purged(v_asset_public, 'erasure');
+    raise exception 'P16f FAILED: an erased asset was purged under an active legal hold';
+  exception when sqlstate 'P0001' then
+    if sqlerrm like 'P16f FAILED%' then raise; end if;
+  end;
+
+  /*
+   * And the orphan guard: a null owner with no erasure record is not storable,
+   * so "ownerless" can only ever mean "we erased them on purpose".
+   */
+  begin
+    insert into public.media_assets (
+      owner_user_id, purpose, namespace, visibility, storage_provider,
+      bucket_name, object_key, sha256_hash, mime_type, byte_size)
+    values (null, 'customer_request_photo', 'user', 'private', 'supabase_private',
+      'ztest', 'ztest/p16/orphan', c_hash3, 'image/jpeg', 4096);
+    raise exception 'P16g FAILED: an ownerless asset with no erasure record was stored';
+  exception when check_violation then
+    null; -- expected
+  end;
 
   /*
    * The end marker must be one `run.sh` recognises ("ALL CHECKS PASSED" |

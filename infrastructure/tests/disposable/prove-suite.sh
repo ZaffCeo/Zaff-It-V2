@@ -135,6 +135,24 @@ if [ "$SUITE" = "media_registry_rls" ]; then
      \$\$;" \
     "fail"
 
+  # ── P16, account erasure ────────────────────────────────────────────────────
+  # Both of these are reverse-mutations of things that were genuinely wrong in
+  # the first draft of 095: the FK was `on delete restrict`, so a profile with
+  # any media could never be deleted, and no trigger recorded why an owner had
+  # gone. A tombstone that outlives its owner by blocking deletion is a bug that
+  # only the first erasure request would have found.
+  check "owner FK back to on delete restrict (account could never be deleted)" \
+    "alter table public.media_assets
+       drop constraint media_assets_owner_user_id_fkey;
+     alter table public.media_assets
+       add constraint media_assets_owner_user_id_fkey
+       foreign key (owner_user_id) references public.profiles (id) on delete restrict;" \
+    "fail"
+
+  check "erasure trigger removed (owner link nulled with no record of why)" \
+    "drop trigger profiles_media_erasure on public.profiles;" \
+    "fail"
+
   check "public read policy widened to private namespaces" \
     "drop policy media_assets_public_read on public.media_assets;
      create policy media_assets_public_read on public.media_assets

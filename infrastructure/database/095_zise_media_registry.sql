@@ -90,13 +90,22 @@ create table if not exists public.media_assets (
   id uuid primary key default gen_random_uuid(),
 
   /*
-   * Who the file belongs to. NOT NULL because an ownerless object is one that
-   * nobody can be asked to delete: a GDPR-style erasure request has to find it,
-   * and a quota check has to bill it. RESTRICT rather than CASCADE — a profile
-   * delete must not silently take someone's KYC with it; the erasure flow
-   * deletes assets explicitly, in order, and records it.
+   * Who the file belongs to.
+   *
+   * This started as `not null … on delete restrict`, and that was wrong in a way
+   * only an erasure request would find: `media_mark_purged` keeps a tombstone row
+   * for the audit trail, so a purged asset still points at its owner, so a
+   * profile with any media ever could never be deleted at all. Delete would fail
+   * on the foreign key forever. The DPDP-style erasure path would have had to
+   * hard-delete audit rows to work — which is the opposite of what the tombstones
+   * are for.
+   *
+   * So the link is `on delete set null`, and `owner_erased_at` records *why* it
+   * is null: null + a timestamp is an erasure we performed deliberately; null
+   * with no timestamp is a bug, and the CHECK below refuses to store it.
    */
-  owner_user_id uuid not null references public.profiles (id) on delete restrict,
+  owner_user_id uuid references public.profiles (id) on delete set null,
+  owner_erased_at timestamptz,
 
   /*
    * What the file is *for*, as a closed set. This is the column the v1.1
@@ -138,6 +147,16 @@ create table if not exists public.media_assets (
    * keeping it a column.
    */
   storage_provider text not null check (storage_provider in ('r2', 'supabase_private')),
+
+  /*
+   * Set when the owner asked for erasure. `expires_at` cannot express this: the
+   * stamp trigger derives it from the purpose on every write, so a shorter TTL
+   * would be overwritten on the next touch, and an "immortal" asset's expiry must
+   * stay derived. A deletion request is not a shorter TTL anyway — it is due now,
+   * regardless of what the retention rule says. Legal holds still win, because
+   * `media_mark_purged` checks them, not this column.
+   */
+  purge_requested_at timestamptz,
   bucket_name text not null,
   object_key text not null,
 
@@ -216,6 +235,15 @@ create table if not exists public.media_assets (
     or (visibility = 'private')
   ),
 
+  /*
+   * A null owner is only ever the result of an erasure we recorded. Null with no
+   * timestamp would be an orphan: bytes nobody can be asked about, invisible to
+   * the quota that should bill them. Refuse to store that state.
+   */
+  constraint media_assets_owner_known_or_erased check (
+    owner_user_id is not null or owner_erased_at is not null
+  ),
+
   constraint media_assets_object_key_not_empty check (length(object_key) > 3),
   constraint media_assets_mime_not_empty check (length(mime_type) > 3)
 );
@@ -244,6 +272,10 @@ create index if not exists media_assets_expiry_idx
   where expires_at is not null and status in ('quarantined', 'ready');
 
 /* The owner's index: quota, "my uploads", and erasure. */
+create index if not exists media_assets_purge_requested_idx
+  on public.media_assets (purge_requested_at)
+  where purge_requested_at is not null;
+
 create index if not exists media_assets_owner_idx
   on public.media_assets (owner_user_id, created_at desc);
 
@@ -480,15 +512,62 @@ as $$
   select a.id, a.purpose, a.expires_at
   from public.media_assets a
   where a.status in ('quarantined', 'ready')
-    and a.expires_at is not null
-    and a.expires_at < now()
+    /*
+     * Two independent reasons to be due. A retention rule expiring is the
+     * normal one; an erasure request is due immediately and does not wait for
+     * the TTL, which is why it is its own column rather than a shortened
+     * `expires_at` — the stamp trigger would overwrite that on the next touch.
+     */
+    and (
+      (a.expires_at is not null and a.expires_at < now())
+      or a.purge_requested_at is not null
+    )
     and not exists (
       select 1 from public.media_legal_holds h
       where h.asset_id = a.id and h.released_at is null
     )
-  order by a.expires_at asc
+  order by coalesce(a.purge_requested_at, a.expires_at) asc
   limit greatest(1, least(p_limit, 1000));
 $$;
+
+/*
+ * Erasure. Deleting a profile must not be blocked by that person's files, and it
+ * must not silently orphan them either. Two effects, both recorded:
+ *
+ *   owner_erased_at  — the link is about to be nulled by the FK; this says why.
+ *   purge_requested_at — their bytes are due now, not at the end of a TTL they
+ *                        never agreed to outlive their account.
+ *
+ * A legal hold still blocks the actual purge in `media_mark_purged`. That is
+ * deliberate: "delete my data" and "preserve this in a dispute" can both be true,
+ * and the hold is the specific, audited, time-bounded one.
+ *
+ * The UPDATE touches neither `purpose` nor `status`, so `media_assets_stamp`
+ * does not fire and the original `expires_at` survives for the audit trail.
+ */
+create or replace function public.media_request_owner_erasure()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.media_assets
+     set owner_erased_at = coalesce(owner_erased_at, now()),
+         purge_requested_at = coalesce(purge_requested_at, now())
+   where owner_user_id = old.id;
+
+  return old;
+end;
+$$;
+
+drop trigger if exists profiles_media_erasure on public.profiles;
+create trigger profiles_media_erasure
+  before delete on public.profiles
+  for each row execute function public.media_request_owner_erasure();
+
+/* Trigger functions are not client API. Nobody may call this directly. */
+revoke all on function public.media_request_owner_erasure() from public, anon, authenticated;
 
 revoke all on function public.media_due_for_purge(integer) from public, anon, authenticated;
 grant execute on function public.media_due_for_purge(integer) to service_role;
