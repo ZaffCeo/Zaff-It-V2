@@ -67,6 +67,15 @@ import { ON_GOLD, ON_PHOTO, styles, surface } from '@/features/explore/exploreSt
 type Nav = NativeStackNavigationProp<CustomerStackParamList>;
 
 /** Glyph per ecosystem card — the data layer stays icon-library-free. */
+/**
+ * Hero mascot width budget, in dp.
+ *
+ * The source art is 2.71:1; `MascotScene` draws it at `size × 2.71`. On a 360dp
+ * phone anything above ~140dp starves the headline, so the box is capped here and
+ * the copy reserves this much — see the hero for the arithmetic.
+ */
+const MASCOT_W = 132;
+
 const ECOSYSTEM_GLYPH: Record<EcosystemCard['glyph'], keyof typeof Ionicons.glyphMap> = {
   auto: 'car-sport',
   tools: 'construct',
@@ -207,8 +216,27 @@ export const ExploreScreen: React.FC = () => {
             It is also `pointerEvents="none"`: decoration must never eat a tap on the
             search field underneath.
           */}
-          <View style={{ position: 'relative', minHeight: 132 }}>
-            <View style={{ gap: SPACING.xs, paddingRight: 128 }}>
+          {/*
+            ── The overlap fix ────────────────────────────────────────────────
+            `MascotScene size={116}` was 116 × 2.4 = **278dp wide** (the source art
+            is 640×236, a 2.71:1 scene). The copy column only reserved
+            `paddingRight: 128`, so the mascot reached 150dp into the headline and
+            the subtitle — that is the "content overlap" on the hero.
+
+            Three rules now, and the numbers are the point:
+
+              * the mascot never takes more than `MASCOT_W` = 132dp;
+              * the copy reserves exactly that plus a gap, so the two can never
+                share a pixel;
+              * the heading **wraps** instead of shrinking to a sliver — at 360dp
+                the column is 360 − 32 (padding) − 132 − 12 = 184dp, which fits
+                "Explore" / "Your City." on two lines at 30px.
+
+            `minHeight` rather than a fixed height because at 1.5× font scale the
+            heading is three lines and the block must grow, not clip.
+          */}
+          <View style={{ position: 'relative', minHeight: 128 }}>
+            <View style={{ gap: SPACING.xs, paddingRight: MASCOT_W + SPACING.md }}>
               <Text
                 style={{
                   ...TYPOGRAPHY.displayLg,
@@ -216,18 +244,31 @@ export const ExploreScreen: React.FC = () => {
                   lineHeight: 34,
                   color: ON_GOLD,
                 }}
+                numberOfLines={3}
               >
                 {t.explore2Title}
               </Text>
-              <Text style={{ ...TYPOGRAPHY.bodyMd, color: ON_GOLD, opacity: 0.8 }}>
+              <Text
+                style={{ ...TYPOGRAPHY.bodyMd, color: ON_GOLD, opacity: 0.8 }}
+                numberOfLines={3}
+              >
                 {t.explore2Sub}
               </Text>
             </View>
             <View
-              style={{ position: 'absolute', right: -SPACING.screenPadding, bottom: -6 }}
+              style={{
+                position: 'absolute',
+                right: -SPACING.screenPadding,
+                bottom: 0,
+                // The mascot is a scene, not a square: let it crop inside a
+                // bounded box instead of dictating width from its aspect ratio.
+                width: MASCOT_W,
+                height: 104,
+                overflow: 'hidden',
+              }}
               pointerEvents="none"
             >
-              <MascotScene size={116} />
+              <MascotScene size={104} />
             </View>
           </View>
 

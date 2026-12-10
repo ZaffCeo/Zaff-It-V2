@@ -147,7 +147,9 @@ export const SampleDataNote: React.FC<{ t: ExploreCopy; what?: string }> = ({ t,
 export const MascotScene: React.FC<{ size?: number }> = ({ size = 96 }) => (
   <Image
     source={require('../../../assets/explore/v2/mascot-explorer.webp')}
-    style={{ width: size * 2.4, height: size, resizeMode: 'contain' }}
+    // 640 × 236 = 2.71:1. The old 2.4 was a guess that made the art 13% wider
+    // than its box, which is how it ended up on top of the headline.
+    style={{ width: size * 2.71, height: size, resizeMode: 'contain' }}
     accessibilityIgnoresInvertColors
   />
 );

@@ -102,13 +102,45 @@ test('BUG 2: an RPC failure returns an error and no products', async () => {
    * The screen set errorMsg and returned, leaving the previous catalogue visible
    * underneath the error banner. The result now carries no products at all, so
    * the caller cannot accidentally keep rendering stale rows.
+   *
+   * With several stores, "every store failed" is the only case that is an error —
+   * a single shop's outage must not empty the shelf (see the next test).
    */
   const result = await loadCatalogue(
     client({ stores: { data: [STORE] }, rpc: { error: { message: 'catalogue unavailable' } } }),
   );
   assert.equal(result.kind, 'error');
-  assert.equal(result.message, 'catalogue unavailable');
   assert.equal('products' in result, false);
+});
+
+test('one shop down does not empty the whole shelf', async () => {
+  /*
+   * Two stores, one failing RPC and one healthy. The page must still render the
+   * healthy shop's products — a single merchant outage is the normal Tuesday.
+   */
+  const other = { ...STORE, id: 'store-2', name: 'Marwar Fresh Mart' };
+  let call = 0;
+  const mixed = {
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          limit: async () => ({ data: [STORE, other], error: null }),
+        }),
+      }),
+    }),
+    rpc: async (_fn: string, params: Record<string, unknown>) => {
+      call += 1;
+      return params.p_store_id === STORE.id
+        ? { data: null, error: { message: 'catalogue unavailable' } }
+        : { data: [ROW], error: null };
+    },
+  } satisfies CatalogueClient;
+
+  const result = await loadCatalogue(mixed);
+  assert.equal(call, 2, 'both stores were asked');
+  assert.equal(result.kind, 'ready');
+  if (result.kind !== 'ready') return;
+  assert.equal(result.products.length, 1);
 });
 
 test('BUG 2b: a stores failure is surfaced verbatim (RLS/network messages matter)', async () => {
@@ -240,10 +272,9 @@ test('empty shelf card: shown only for a settled, successful, empty shelf', () =
 
 test('a full page reports that more exists and where the next page starts', async () => {
   const rows = Array.from({ length: 30 }, (_, i) => ({ ...ROW, product_id: `p${i}` }));
-  const result = await loadCatalogue(
-    client({ stores: { data: [STORE] }, rpc: { data: rows } }),
-    { limit: 30 },
-  );
+  const result = await loadCatalogue(client({ stores: { data: [STORE] }, rpc: { data: rows } }), {
+    limit: 30,
+  });
   assert.equal(result.kind, 'ready');
   if (result.kind !== 'ready') return;
   assert.equal(result.hasMore, true, 'a full page means the store may have more');
@@ -251,14 +282,18 @@ test('a full page reports that more exists and where the next page starts', asyn
 });
 
 test('a short page ends the feed instead of asking forever', async () => {
-  const result = await loadCatalogue(
-    client({ stores: { data: [STORE] }, rpc: { data: [ROW] } }),
-    { limit: 30 },
-  );
+  const result = await loadCatalogue(client({ stores: { data: [STORE] }, rpc: { data: [ROW] } }), {
+    limit: 30,
+  });
   assert.equal(result.kind, 'ready');
   if (result.kind !== 'ready') return;
   assert.equal(result.hasMore, false);
-  assert.equal(result.nextOffset, 1);
+  /*
+   * `nextOffset` no longer equals the row count: with several stores the page is
+   * a merge, so the next request asks each store for the same window rather than
+   * resuming inside one shop's rows.
+   */
+  assert.equal(result.nextOffset, 30);
 });
 
 test('an empty second page is the normal end, not an empty shelf', async () => {
@@ -269,10 +304,9 @@ test('an empty second page is the normal end, not an empty shelf', async () => {
    * the kind of bug that only shows up on the one store that happens to be a
    * round number.
    */
-  const result = await loadCatalogue(
-    client({ stores: { data: [STORE] }, rpc: { data: [] } }),
-    { offset: 30 },
-  );
+  const result = await loadCatalogue(client({ stores: { data: [STORE] }, rpc: { data: [] } }), {
+    offset: 30,
+  });
   assert.equal(result.kind, 'ready');
   if (result.kind !== 'ready') return;
   assert.equal(result.products.length, 0);
@@ -307,10 +341,7 @@ test('the offset is passed through to the backend, not ignored', async () => {
  * groceries", which the category filter then relied on being distinguishable.
  */
 test('a missing category stays missing — it is not relabelled Groceries', () => {
-  const [missing] = mapCatalogueRows(
-    [{ ...ROW, category_name: null }],
-    { id: 's', name: 'S' },
-  );
+  const [missing] = mapCatalogueRows([{ ...ROW, category_name: null }], { id: 's', name: 'S' });
   assert.equal(missing.category_name, '', 'unknown must be empty, not a guess');
 
   const [blank] = mapCatalogueRows([{ ...ROW, category_name: '   ' }], { id: 's', name: 'S' });

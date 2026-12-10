@@ -97,11 +97,34 @@ export interface LoadOptions {
 }
 
 /**
- * Fetch the catalogue for the first active store.
+ * Fetch the catalogue the Home feed renders.
  *
- * Cancellation: pass `isCancelled`. The loader checks it after every `await`,
- * so a superseded request cannot write anything — not products, not an error.
- * That is what closes the race described in the header.
+ * ## Why this reads every active store, not `[0]`
+ *
+ * The previous version fetched five active stores and then used `activeStores[0]`.
+ * That made the marketplace single-tenant by accident, and the founder saw the
+ * consequence: **the Zaff Fresh rail never appeared.** In production the first
+ * store by creation order is "Makrana Super Kirana - Station Road" — six items,
+ * zero produce — while the godown with eight fruits in stock was *third*. The
+ * rail's own logic was correct and its data was unreachable.
+ *
+ * So the page is now the merge of every active store's catalogue:
+ *
+ *   1. ask `get_store_catalogue` once per store (same offset/limit, so paging
+ *      stays one page per store per request rather than a growing window);
+ *   2. keep the **cheapest** listing of each product — a customer choosing
+ *      between two kirana shops should see the better price on the card, and the
+ *      shop name on it says who is selling;
+ *   3. sort so produce leads. Fruits and vegetables are the top of the founder's
+ *      brief and the first rail on the screen; leaving them 300 rows down a feed
+ *      is the same as not having them.
+ *
+ * A store whose RPC fails is skipped rather than failing the page: one broken
+ * shop must not empty the town's shelf. If *every* store fails the call returns
+ * `error`, because then there is nothing to show and the banner is honest.
+ *
+ * Cancellation is unchanged: `isCancelled` is checked after every `await`, and a
+ * superseded request writes nothing.
  */
 export async function loadCatalogue(
   client: CatalogueClient,
@@ -121,30 +144,91 @@ export async function loadCatalogue(
   const activeStores = (storesData ?? []) as StoreRow[];
   if (activeStores.length === 0) return { kind: 'empty', reason: 'no-store' };
 
-  const primaryStore = activeStores[0];
-  const { data: rpcData, error: rpcError } = await client.rpc('get_store_catalogue', {
-    p_store_id: primaryStore.id,
-    p_category_id: null,
-    p_search: null,
-    p_limit: limit,
-    p_offset: offset,
-  });
+  /*
+   * One RPC per store. Sequential, not `Promise.all`: five parallel catalogue
+   * calls on a 3G connection in Makrana finish slower than five ordered ones,
+   * and the ordered version lets `isCancelled` stop the work that is no longer
+   * wanted instead of paying for all of it.
+   */
+  const pages: Array<{ store: StoreRow; rows: CatalogueProduct[] }> = [];
+  let failures = 0;
+  let lastErrorMessage: string | null = null;
 
-  if (isCancelled()) return ABORTED;
-  if (rpcError) return { kind: 'error', message: rpcError.message };
+  for (const store of activeStores) {
+    const { data: rpcData, error: rpcError } = await client.rpc('get_store_catalogue', {
+      p_store_id: store.id,
+      p_category_id: null,
+      p_search: null,
+      p_limit: limit,
+      p_offset: offset,
+    });
+    if (isCancelled()) return ABORTED;
+    if (rpcError) {
+      failures += 1;
+      lastErrorMessage = rpcError.message;
+      continue;
+    }
+    const rows = mapCatalogueRows(rpcData, store);
+    if (rows.length > 0) pages.push({ store, rows });
+  }
 
-  const products = mapCatalogueRows(rpcData, primaryStore);
-  // An empty page *after* the first is the normal end of a store's catalogue,
-  // not an empty shelf — the caller distinguishes them by the offset it asked for.
+  if (failures === activeStores.length) {
+    /*
+     * Every store failed. The message is a *code*, not a sentence: this module is
+     * pure (no dictionary, no hooks), so the screen decides how to say it in the
+     * customer's language. The first backend message is kept because it is the
+     * most specific thing anyone knows at this point (RLS, timeout, network).
+     */
+    return { kind: 'error', message: lastErrorMessage ?? 'all-stores-failed' };
+  }
+
+  /*
+   * Cheapest listing of each product wins. Same product id, two shops, one card:
+   * showing both would look like a bug to the customer and a tie to the
+   * analytics. The `store_name` on the surviving card is the shop they would
+   * actually order from.
+   */
+  const cheapest = new Map<string, CatalogueProduct>();
+  for (const page of pages) {
+    for (const product of page.rows) {
+      const existing = cheapest.get(product.product_id);
+      if (!existing || product.selling_price_paise < existing.selling_price_paise) {
+        cheapest.set(product.product_id, product);
+      }
+    }
+  }
+
+  const products = [...cheapest.values()].sort(freshFirst);
   if (products.length === 0 && offset === 0) return { kind: 'empty', reason: 'no-items' };
+
+  /*
+   * `hasMore` is true when *any* store filled its page. A short page from one
+   * shop says nothing about the others.
+   */
+  const anyFullPage = pages.some((page) => page.rows.length >= limit);
 
   return {
     kind: 'ready',
     products,
-    storeName: primaryStore.name,
-    hasMore: products.length === limit,
-    nextOffset: offset + products.length,
+    storeName:
+      activeStores.length === 1 ? activeStores[0].name : `${activeStores.length} stores in Makrana`,
+    hasMore: anyFullPage,
+    nextOffset: offset + limit,
   };
+}
+
+/**
+ * Produce first, then the rest in the order they arrived.
+ *
+ * The Home screen's first rail is Fruits & Vegetables; a feed that buries the
+ * eight items it exists to sell under thirty rows of detergent makes the rail's
+ * own filter work look broken. This is a *page* ordering, not a re-rank of the
+ * catalogue — nothing here changes which products exist.
+ */
+function freshFirst(a: CatalogueProduct, b: CatalogueProduct): number {
+  const fresh = (p: CatalogueProduct) =>
+    /fruit|veg|sabzi|sabji|फल|सब्ज़ी|सब्जी/i.test(p.category_name) ? 0 : 1;
+  return fresh(a) - fresh(b);
 }
 
 /**

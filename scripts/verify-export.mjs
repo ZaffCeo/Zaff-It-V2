@@ -252,9 +252,17 @@ const WEIGHT_BUDGET = {
    * Explore subtrees stay behind `React.lazy`, and the 11 dictionary keys this pass
    * stopped needing were deleted rather than left to pay rent.
    *
+   *   - +1 KB  Home reads every active store, not `activeStores[0]`. The page is a
+   *            merge (cheapest listing per product, produce first) with a second
+   *            RPC loop. This is the fix for **the Zaff Fresh rail never
+   *            appearing**: the first store by creation order carried zero
+   *            produce, and the godown that had eight fruits was third.
+   *            No dependency; growth is in the eager Home chunk because that is
+   *            the screen a cold start opens on.
+   *
    * Do not raise this again to pay for a library. Split the bundle instead.
    */
-  jsKb: 7191,
+  jsKb: 7192,
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {
