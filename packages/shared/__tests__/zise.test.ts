@@ -233,6 +233,31 @@ test('entityType and entityId must be given together', () => {
   assert.equal(!unknown.ok && unknown.code, 'VALIDATION_ERROR');
 });
 
+test('normalization preserves a retry key at the maximum length and its entity linkage', () => {
+  const idempotencyKey = 'AZaz09_-'.repeat(16);
+  const entityId = '0f00b1a0-0000-4000-8000-00000000a1b2';
+  const out = validateUploadInit({ ...validInit, idempotencyKey, entityType: 'product', entityId });
+  assert.ok(out.ok);
+  assert.equal(out.idempotencyKey, idempotencyKey);
+  assert.equal(out.entityType, 'product');
+  assert.equal(out.entityId, entityId);
+  assert.equal(out.sha256, validInit.sha256);
+  assert.equal(out.byteSize, validInit.byteSize);
+});
+
+test('upload policy errors are reported before a malformed checksum', () => {
+  const cases = [
+    { overrides: { byteSize: Number.NaN }, code: 'VALIDATION_ERROR' },
+    { overrides: { mimeType: 'application/pdf' }, code: 'MIME_NOT_ALLOWED' },
+    { overrides: { byteSize: PURPOSE_RULES.product_image.maxBytes + 1 }, code: 'TOO_LARGE' },
+  ];
+  for (const { overrides, code } of cases) {
+    const out = validateUploadInit({ ...validInit, sha256: 'bad', ...overrides });
+    assert.ok(!out.ok);
+    assert.equal(out.code, code);
+  }
+});
+
 test('entity types match the registry CHECK constraint exactly', () => {
   // The first version of the enum had 'prescription' and no 'ticket' — a parchi
   // attached to a prescription entity passed validation here and could never be
@@ -447,6 +472,15 @@ test('archive then purge, and nothing from rejected', () => {
   assert.equal(nextStatus('archived', 'purge'), 'purged');
   for (const action of ['confirm', 'reject', 'archive', 'purge'] as const) {
     assert.equal(nextStatus('rejected', action), null);
+  }
+});
+
+test('a ready asset can be rejected, but it cannot be confirmed again or purged directly', () => {
+  assert.equal(nextStatus('ready', 'reject'), 'rejected');
+  assert.equal(nextStatus('ready', 'confirm'), null);
+  assert.equal(nextStatus('ready', 'purge'), null);
+  for (const action of ['confirm', 'reject', 'archive'] as const) {
+    assert.equal(nextStatus('archived', action), null, `archived accepted ${action}`);
   }
 });
 

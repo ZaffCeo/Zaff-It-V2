@@ -86,6 +86,10 @@ declare
 
   v_owner      uuid;
   v_nv         bigint;
+  v_usage      record;
+  v_session    public.media_upload_sessions%rowtype;
+  v_assets     uuid[] := array[gen_random_uuid(), gen_random_uuid(), gen_random_uuid(),
+                               gen_random_uuid(), gen_random_uuid()];
   v_due_before integer;
   v_due_after  integer;
   declare_purged boolean;
@@ -669,6 +673,88 @@ begin
   select live_bytes into v_nv from public.media_owner_usage(v_cust_b);
   if v_nv <> 0 then
     raise exception 'P18c FAILED: a purged tombstone still reports % live bytes', v_nv;
+  end if;
+
+  -- P19: total, in-flight subset and provider split for a mixed set of assets.
+  insert into public.media_assets (
+    id, owner_user_id, purpose, namespace, visibility, storage_provider,
+    bucket_name, object_key, sha256_hash, mime_type, byte_size, status)
+  select v_assets[n], owners, 'delivery_proof', 'order', 'private', 'supabase_private',
+    'ztest', 'ztest/p19/' || n, c_hash2, 'image/jpeg', bytes, state
+  from (values (1, v_cust_b, 100, 'quarantined'), (2, v_cust_b, 200, 'archived'),
+               (3, v_cust_b, 400, 'rejected'), (4, v_cust_b, 800, 'ready'),
+               (5, v_cust_a, 1600, 'ready')) as fixtures(n, owners, bytes, state);
+  select * into strict v_usage from public.media_owner_usage(v_cust_b);
+  if row(v_usage.live_bytes, v_usage.live_assets, v_usage.in_flight_bytes,
+         v_usage.public_bytes, v_usage.private_bytes)
+     is distinct from row(1100::bigint, 3, 100::bigint, 0::bigint, 1100::bigint) then
+    raise exception 'P19 FAILED: unexpected mixed asset usage: %', v_usage;
+  end if;
+
+  -- P20: a retry key is unique within an owner, and null keys are independent.
+  insert into public.media_upload_sessions (asset_id, owner_user_id, idempotency_key)
+  values (v_assets[1], v_cust_b, 'retry-123')
+  returning * into v_session;
+  if v_session.status <> 'issued'
+     or v_session.expires_at - v_session.created_at <> interval '30 minutes' then
+    raise exception 'P20 FAILED: a new session must be issued with a 30-minute window';
+  end if;
+
+  begin
+    insert into public.media_upload_sessions (asset_id, owner_user_id, idempotency_key)
+    values (v_assets[2], v_cust_b, 'retry-123');
+    raise exception 'P20 FAILED: a duplicate retry key was accepted for the same owner';
+  exception when unique_violation then
+    null;
+  end;
+
+  insert into public.media_upload_sessions (asset_id, owner_user_id, idempotency_key)
+  values (v_assets[5], v_cust_a, 'retry-123'),
+         (v_assets[2], v_cust_b, null),
+         (v_assets[4], v_cust_b, null);
+
+  begin
+    insert into public.media_upload_sessions (asset_id, owner_user_id)
+    values (v_assets[1], v_cust_b);
+    raise exception 'P20 FAILED: a second session was accepted for the same asset';
+  exception when unique_violation then
+    null;
+  end;
+
+  -- P21: terminal timestamps must accompany their matching session status.
+  begin
+    update public.media_upload_sessions set status = 'confirmed' where id = v_session.id;
+    raise exception 'P21 FAILED: a session was confirmed without confirmed_at';
+  exception when check_violation then
+    null;
+  end;
+
+  begin
+    update public.media_upload_sessions set expired_at = now() where id = v_session.id;
+    raise exception 'P21 FAILED: an issued session accepted expired_at';
+  exception when check_violation then
+    null;
+  end;
+
+  update public.media_upload_sessions set status = 'confirmed', confirmed_at = now()
+  where id = v_session.id;
+  if not found then
+    raise exception 'P21 FAILED: the gateway could not confirm the session';
+  end if;
+
+  -- P22: authenticated users can read their own sessions; writes stay with the gateway.
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_cust_b, 'role', 'authenticated')::text, true);
+  select count(*) into v_n from public.media_upload_sessions where asset_id = any(v_assets);
+  if v_n <> 3 then
+    raise exception 'P22 FAILED: customer B sees % fixture sessions instead of 3', v_n;
+  end if;
+  if exists (select 1 from public.media_upload_sessions where asset_id = v_assets[5])
+     or has_table_privilege('public.media_upload_sessions', 'INSERT')
+     or has_table_privilege('public.media_upload_sessions', 'UPDATE')
+     or has_table_privilege('public.media_upload_sessions', 'DELETE') then
+    raise exception 'P22 FAILED: client session access exceeds owner-only reads';
   end if;
 
   /*

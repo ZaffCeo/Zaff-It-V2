@@ -14,8 +14,8 @@
  *
  * Run with: npm run test:component
  */
-import { Text } from 'react-native';
-import { render } from '@testing-library/react-native';
+import { Pressable, Text } from 'react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 
 import { ProductStage } from '@/shared/ui/ProductStage';
 
@@ -54,7 +54,7 @@ test('with no photograph, the fallback renders and no blurred layer is mounted',
   );
 
   expect(screen.getByText('🥭')).toBeTruthy();
-  expect(screen.queryByTestId('product-stage-backdrop')).toBeNull();
+  expect(screen.queryByTestId('product-stage-backdrop', { includeHiddenElements: true })).toBeNull();
 });
 
 test('the contact shadow is drawn by default and can be turned off', async () => {
@@ -94,4 +94,36 @@ test('badges passed as overlay sit above both layers', async () => {
   );
 
   expect(screen.getByText('22% OFF')).toBeTruthy();
+});
+
+test('a reused stage drops its old photograph and shadow but keeps its overlay usable', async () => {
+  const onWishlist = jest.fn();
+  const overlay = (
+    <Pressable accessibilityRole="button" accessibilityLabel="Wishlist" onPress={onWishlist}>
+      <Text>Save</Text>
+    </Pressable>
+  );
+  const stage = (source: { uri: string } | null) => (
+    <ProductStage
+      source={source}
+      surfaceColor={surface}
+      fallbackColor="#F5F1E6"
+      accessibilityLabel="Mango photograph"
+      overlay={overlay}
+    >
+      <Text>Mango fallback</Text>
+    </ProductStage>
+  );
+  const view = await render(stage({ uri: 'https://cdn.example/catalogue/mango.webp' }));
+  expect(view.getByLabelText('Mango photograph')).toBeOnTheScreen();
+  expect(view.queryByText('Mango fallback')).toBeNull();
+  await fireEvent.press(view.getByRole('button', { name: 'Wishlist' }));
+
+  await view.rerender(stage(null));
+  expect(view.getByText('Mango fallback')).toBeOnTheScreen();
+  expect(view.queryByLabelText('Mango photograph')).toBeNull();
+  expect(view.queryByTestId('product-stage-backdrop', { includeHiddenElements: true })).toBeNull();
+  expect(view.queryByTestId('product-stage-shadow', { includeHiddenElements: true })).toBeNull();
+  await fireEvent.press(view.getByRole('button', { name: 'Wishlist' }));
+  expect(onWishlist).toHaveBeenCalledTimes(2);
 });
