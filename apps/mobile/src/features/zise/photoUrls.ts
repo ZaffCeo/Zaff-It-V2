@@ -21,8 +21,3 @@ export function mediaPublicUrl(objectKey: string | null | undefined): string | n
   if (!base) return null;
   return `${base}/${objectKey.replace(/^\/+/, '')}`;
 }
-
-/** For tests and for a settings screen that wants to say whether photos are on. */
-export function isMediaCdnConfigured(): boolean {
-  return RAW_BASE.trim().length > 0;
-}
