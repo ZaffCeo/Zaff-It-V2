@@ -59,6 +59,7 @@ const SOURCES: Record<string, FreshImageSource> = {
   freshOnion: require('../../../assets/fresh/pyaz-onion.webp'),
   freshPotato: require('../../../assets/fresh/aalu-potato.webp'),
   freshCauliflower: require('../../../assets/fresh/gobhi-cauliflower.webp'),
+  freshWatermelon: require('../../../assets/fresh/watermelon-tarbooz.webp'),
 };
 
 /** The item a name refers to, plus its photo — `null` when there is no honest one. */

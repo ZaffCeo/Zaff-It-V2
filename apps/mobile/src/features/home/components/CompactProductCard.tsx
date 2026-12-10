@@ -26,10 +26,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { BRAND_COLORS, SURFACE_CREAM, TOUCH_TARGETS, pickProductArt } from '@zaff-it/shared/tokens';
 import { formatPaise } from '@/store/useAppStore';
-import { freshImageFor } from '@/features/fresh/freshArt';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import type { ProductCardCartLine } from '@/features/home/components/ProductCard';
 import { styles } from '@/features/home/homeStyles';
+import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
 
 export interface CompactProductCardProps {
   item: CatalogueProduct;
@@ -59,7 +59,7 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
    * their own mango always wins — see `freshArt.ts` for why the local table is
    * narrow enough to trust.
    */
-  const freshImage = imageUrl ? null : freshImageFor(item.name);
+  const freshImage = imageUrl ? null : catalogueArtFor(item.name);
   const discountPct =
     item.mrp_paise > item.selling_price_paise
       ? Math.round(((item.mrp_paise - item.selling_price_paise) / item.mrp_paise) * 100)

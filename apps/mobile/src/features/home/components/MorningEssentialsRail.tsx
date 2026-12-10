@@ -62,7 +62,7 @@ import {
 } from '@zaff-it/shared/tokens';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import { formatPaise } from '@zaff-it/shared/money';
-import { freshImageFor } from '@/features/fresh/freshArt';
+import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
 
 const surface = SURFACE_CREAM;
 
@@ -204,7 +204,7 @@ const MorningCard: React.FC<{
 }> = ({ item, quantity, onAdd, onChangeQuantity, onOpenDetail, addLabel, deliveryClosed }) => {
   const upload =
     typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
-  const catalogueArt = upload ? null : freshImageFor(item.name);
+  const catalogueArt = upload ? null : catalogueArtFor(item.name);
   const soldOut = item.available_to_sell <= 0;
 
   return (

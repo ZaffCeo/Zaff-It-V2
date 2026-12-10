@@ -29,6 +29,7 @@ import type { CartFlight } from '@/core/cart/useCartFlight';
 import type { TranslationDictionary } from '@/i18n';
 import { PopInView, BouncePress } from '@/shared/ui';
 import { styles } from '@/features/home/homeStyles';
+import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
 
 /** The cart line for this product, or `undefined` when it is not in the cart. */
 export interface ProductCardCartLine {
@@ -69,6 +70,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       : 0;
   const imageUrl =
     typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
+  /*
+   * The fallback chain, in order of how much it tells the customer:
+   *
+   *   1. `image_url`      — the catalogue's own photograph, best and freshest.
+   *   2. packed pack art  — for a branded SKU the pack *is* the product; the
+   *                         customer spots the Tata Salt bag before the words.
+   *   3. produce art      — for `Zaff Fresh` fruit and veg, the bundled photo.
+   *   4. emoji            — always renders, never wrong, never blank.
+   *
+   * Steps 2 and 3 are local `require`s: no network, no spinner, no layout shift
+   * when the feed recycles a row on a 4G connection.
+   */
+  const localArt = imageUrl ? null : catalogueArtFor(item.name);
 
   return (
     <View
@@ -80,7 +94,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         },
       ]}
     >
-      {/* Visual: real photography (DB image_url) with emoji fallback */}
+      {/* Visual: DB photography → bundled pack/produce art → emoji */}
       <View style={[styles.productVisualBox, { backgroundColor: surface.surface2 }]}>
         {imageUrl ? (
           <Image
@@ -94,6 +108,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
              * on the 4G connection this app targets.
              */
             cachePolicy="memory-disk"
+            transition={120}
+            accessibilityLabel={item.name}
+          />
+        ) : localArt ? (
+          <Image
+            source={localArt}
+            style={styles.productImage}
+            contentFit="contain"
             transition={120}
             accessibilityLabel={item.name}
           />

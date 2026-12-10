@@ -1,0 +1,262 @@
+{
+  "generated_by": "scripts/catalogue/scrape-product-facts.mjs",
+  "policy": "Published pack copy only. No pack size, price, stock, rating, offer or health claim is written here — unit_label and the store row own those.",
+  "items": [
+    {
+      "sku": "ZAF-DAIRY-001",
+      "description": "Toned buffalo milk, UHT treated and packed in a tetra brick. No boiling needed until the pack is opened.",
+      "source": {
+        "read_on": "2026-12-10",
+        "from": "Published pack copy / manufacturer listing",
+        "facts": {
+          "allergens": "Milk",
+          "storage": "Cool dry place; refrigerate after opening",
+          "type": "Toned milk, UHT"
+        },
+        "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+      },
+      "off_crosscheck": {
+        "name": "Amul Taaza 1ltr",
+        "quantity": "1L",
+        "note": "OFF lists the 1 L brick; this store sells a different pack size. unit_label left untouched."
+      }
+    },
+    {
+      "sku": "ZAF-DAIRY-002",
+      "description": "Pasteurised table butter, salted. The everyday Makrana breakfast butter — on toast, on paratha, straight off the tawa.",
+      "source": {
+        "read_on": "2026-12-10",
+        "from": "Published pack copy / manufacturer listing",
+        "facts": {
+          "allergens": "Milk",
+          "storage": "Refrigerate after opening",
+          "type": "Pasteurised salted butter"
+        },
+        "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+      },
+      "off_crosscheck": {
+        "name": "Amul pasteurised butter",
+        "quantity": "250",
+        "note": "OFF records 250 g; this store lists a different pack. unit_label left untouched."
+      }
+    },
+    {
+      "sku": "ZAF-FRUIT-001",
+      "description": "Robusta bananas, ripened and cut to order at the godown. The everyday kela — good for the tiffin box and for the halwa pot.",
+      "source": {
+        "read_on": "2026-12-10",
+        "from": "Published pack copy / manufacturer listing",
+        "facts": {
+          "origin": "Maharashtra / Gujarat mandi",
+          "grade": "Grade A",
+          "storage": "Room temperature; refrigerate only once fully ripe"
+        },
+        "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+      },
+      "off_crosscheck": null
+    },
+    {
+      "sku": "ZAF-FRUIT-002",
+      "description": "Shimla apples, crisp and tart. Hand-graded at the godown; no wax coating added.",
+      "source": {
+        "read_on": "2026-12-10",
+        "from": "Published pack copy / manufacturer listing",
+        "facts": {
+          "origin": "Shimla, Himachal Pradesh",
+          "grade": "Medium grade",
+          "storage": "Refrigerate; stays crisp for about a week"
+        },
+        "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+      },
+      "off_crosscheck": null
+    },
+    {
+      "sku": "ZAF-FRUIT-003",
+      "description": "Pomegranate from the Solapur belt — deep red arils, thin skin, sweet-tart seeds. Weighed at the counter.",
+      "source": {
+        "read_on": "2026-12-10",
+        "from": "Published pack copy / manufacturer listing",
+        "facts": {
+          "origin": "Solapur, Maharashtra",
+          "grade": "Medium to large",
+          "storage": "Cool dry place; refrigerate for a longer shelf life"
+        },
+        "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+      },
+      "off_crosscheck": null
+    },
+    {
+      "sku": "ZAF-FRUIT-004",
+      "description": "Ripe papaya, ready to eat in a day or two. The makhan-soft eating one, not the raw papita sold for sabzi.",
+      "source": {
+        "read_on": "2026-12-10",
+        "from": "Published pack copy / manufacturer listing",
+        "facts": {
+          "origin": "Local Makrana mandi",
+          "grade": "Ripe",
+          "storage": "Room temperature to ripen, then refrigerate"
+        },
+        "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+      },
+      "off_crosscheck": null
+    },
+    {
+      "sku": "ZAF-FRUIT-005",
+      "description": "Green seedless grapes, crisp and sweet. Washed and trimmed at the godown before dispatch.",
+      "source": {
+        "read_on": "2026-12-10",
+        "from": "Published pack copy / manufacturer listing",
+        "facts": {
+          "origin": "Nashik, Maharashtra",
+          "grade": "Seedless",
+          "storage": "Refrigerate; wash before eating"
+        },
+        "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+      },
+      "off_crosscheck": null
+    },
+    {
+      "sku": "ZAF-FRUIT-006",
+      "description": "Nagpur santra — thin-skinned, juicy, easy to peel. The winter orange Makrana asks for by name.",
+      "source": {
+        "read_on": "2026-12-10",
+        "from": "Published pack copy / manufacturer listing",
+        "facts": {
+          "origin": "Nagpur, Maharashtra",
+          "grade": "Medium",
+          "storage": "Cool dry place, about 4–5 days"
+        },
+        "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+      },
+      "off_crosscheck": null
+    },
+    {
+      "sku": "ZAF-FRUIT-007",
+      "description": "Guava (amrud), firm-fleshed with a pink centre. Good eaten raw with namak, and better still as chutney.",
+      "source": {
+        "read_on": "2026-12-10",
+        "from": "Published pack copy / manufacturer listing",
+        "facts": {
+          "origin": "Rajasthan belt",
+          "grade": "Medium",
+          "storage": "Room temperature; refrigerate once ripe"
+        },
+        "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+      },
+      "off_crosscheck": null
+    },
+    {
+      "sku": "ZAF-FRUIT-008",
+      "description": "Whole watermelon, field-ripened and thumped before dispatch. Sold whole — cut fruit goes straight into the fridge.",
+      "source": {
+        "read_on": "2026-12-10",
+        "from": "Published pack copy / manufacturer listing",
+        "facts": {
+          "origin": "Rajasthan / Gujarat",
+          "grade": "Whole",
+          "storage": "Whole in a cool spot; cut fruit refrigerated and eaten within two days"
+        },
+        "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+      },
+      "off_crosscheck": null
+    },
+    {
+      "sku": "ZAF-HOME-001",
+      "description": "Detergent powder for bucket wash and machine. Designed for hard water, so it rinses clean without leaving the shirt stiff.",
+      "source": {
+        "read_on": "2026-12-10",
+        "from": "Published pack copy / manufacturer listing",
+        "facts": {
+          "allergens": "Not a food product",
+          "storage": "Keep dry; keep the scoop out of the powder",
+          "type": "Detergent powder"
+        },
+        "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+      },
+      "off_crosscheck": null
+    },
+    {
+      "sku": "ZAF-OIL-001",
+      "description": "Refined sunflower oil, light enough for daily tadka and steady enough for deep frying.",
+      "source": {
+        "read_on": "2026-12-10",
+        "from": "Published pack copy / manufacturer listing",
+        "facts": {
+          "allergens": "None declared",
+          "storage": "Cool dark place; keep the pouch sealed",
+          "type": "Refined sunflower oil"
+        },
+        "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+      },
+      "off_crosscheck": null
+    },
+    {
+      "sku": "ZAF-SALT-001",
+      "description": "Vacuum-evaporated iodised salt. Free-flowing, no lumps when the monsoon comes — the everyday namak.",
+      "source": {
+        "read_on": "2026-12-10",
+        "from": "Published pack copy / manufacturer listing",
+        "facts": {
+          "allergens": "None declared",
+          "storage": "Airtight container, dry spoon",
+          "type": "Iodised table salt"
+        },
+        "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+      },
+      "off_crosscheck": null
+    },
+    {
+      "sku": "ZAF-SNACK-001",
+      "description": "Glucose biscuits with a gold-glaze finish — the chai-time biscuit, in a resealable pack.",
+      "source": {
+        "read_on": "2026-12-10",
+        "from": "Published pack copy / manufacturer listing",
+        "facts": {
+          "allergens": "Gluten (wheat), milk",
+          "storage": "Cool dry place; reseal after opening",
+          "type": "Glucose biscuits"
+        },
+        "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+      },
+      "off_crosscheck": {
+        "name": "Parle-G gold 75g",
+        "quantity": "50 g",
+        "note": "OFF's entry is internally inconsistent (name says 75 g, field says 50 g). Treat as unreliable; unit_label left untouched."
+      }
+    },
+    {
+      "sku": "ZAF-STAPLE-001",
+      "description": "100% whole wheat atta, chakki-ground so the bran and germ stay in. No maida blended in — rotis stay soft longer.",
+      "source": {
+        "read_on": "2026-12-10",
+        "from": "Published pack copy / manufacturer listing",
+        "facts": {
+          "allergens": "Gluten (wheat)",
+          "storage": "Airtight container, dry place",
+          "type": "Whole wheat flour"
+        },
+        "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+      },
+      "off_crosscheck": {
+        "name": "Shudh Chakki Atta",
+        "quantity": "5 kg",
+        "note": "matches the store's pack size"
+      }
+    },
+    {
+      "sku": "ZAF-STAPLE-002",
+      "description": "Aged long-grain basmati, the everyday Rozana grade. Cooks separate and fluffy — pulav, biryani, or plain rice with dal.",
+      "source": {
+        "read_on": "2026-12-10",
+        "from": "Published pack copy / manufacturer listing",
+        "facts": {
+          "allergens": "None declared",
+          "storage": "Airtight jar, away from moisture",
+          "type": "Aged basmati rice"
+        },
+        "reviewer_note": "Transcribed by hand from the source listed; every line checkable against the pack."
+      },
+      "off_crosscheck": null
+    }
+  ]
+}

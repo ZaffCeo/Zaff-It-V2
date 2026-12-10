@@ -58,6 +58,15 @@ jobs:
       - name: Structure guard
         run: node scripts/check-structure.mjs
 
+      # The catalogue copy has its sources in `scripts/catalogue/facts/`, and
+      # `enrichment.json` is generated from them. A hand-edited JSON drifts away
+      # from the facts it claims to be derived from — and a description is the
+      # one thing a customer reads and has no way to check. This fails if the
+      # two disagree, or if a description gains a superlative, a health claim, a
+      # pack size, or loses its provenance entry.
+      - name: Catalogue copy is generated, not hand-edited
+        run: node scripts/catalogue/scrape-product-facts.mjs --check
+
       # Feature & dead-code audit (docs/FEATURE_INVENTORY.md). Read-only: it
       # reports deleted files, unreachable screens, RPCs that no migration
       # defines, and database functions nothing reaches. Blocking because a broken
@@ -70,7 +79,6 @@ jobs:
       # Warnings are the known screen<->screen imports (stage 6 fixes them).
       - name: Architecture guard (dependency-cruiser)
         run: npm run arch:check
-
 
       # The gate must be the same lint the developers run, resolved from the
       # lockfile. CI once failed here while `npm run lint` was green locally;

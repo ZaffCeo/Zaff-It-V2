@@ -260,9 +260,29 @@ const WEIGHT_BUDGET = {
    *            No dependency; growth is in the eager Home chunk because that is
    *            the screen a cold start opens on.
    *
+   *   - +3 KB  the catalogue gets its pictures. Eleven of sixteen live products
+   *            had `image_url = null`, so their card was an emoji: a 🧂 where the
+   *            Tata Salt bag belongs. Five photographs are now bundled — one
+   *            produce shot (watermelon, which had no vocabulary entry at all) and
+   *            four pack shots for the branded SKUs — and all of them ride the
+   *            eager Home chunk, because Home is what a cold start opens on and an
+   *            image source cannot be lazy-loaded (it would flash the emoji first).
+   *
+   *            The cost is module registration, a few hundred bytes an asset, not
+   *            the image bytes themselves — those ship as separate files. Zero
+   *            dependencies added. This is why `packArtIndex.ts` keeps its word
+   *            table apart from the `require`s: the matcher is imported by the
+   *            test suite, so it must stay free of Metro transforms.
+   *
+   *            A deliberate exception to "split the bundle instead": an image
+   *            source is synchronous by contract. When these move to
+   *            `media.zaff-it.in` (see infrastructure/database/notes/
+   *            094-product-images.md) the `require`s go and this line comes back
+   *            down with them.
+   *
    * Do not raise this again to pay for a library. Split the bundle instead.
    */
-  jsKb: 7192,
+  jsKb: 7195,
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {
@@ -292,7 +312,7 @@ const jsKb = Math.round(
  * ceiling sits just above today's number so a regression in an *eager* import
  * fails here rather than hiding inside the total's slack.
  */
-const ENTRY_KB_BUDGET = 6650;
+const ENTRY_KB_BUDGET = 6652;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,

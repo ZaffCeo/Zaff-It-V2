@@ -68,6 +68,16 @@ const VOCABULARY: readonly (FreshMatch & { words: readonly string[] })[] = [
     kind: 'vegetable',
     words: ['cauliflower', 'gobhi', 'gobi', 'फूलगोभी', 'गोभी'],
   },
+  /*
+   * Watermelon was in the catalogue and missing from this table — the founder's
+   * own godown lists `Tarbooz`, and without an entry it fell through to the emoji
+   * fallback while every other fruit had a photograph.
+   */
+  {
+    labelKey: 'freshWatermelon',
+    kind: 'fruit',
+    words: ['watermelon', 'tarbooz', 'tarbuj', 'तरबूज़', 'तरबूज'],
+  },
 ];
 
 /**
@@ -92,6 +102,16 @@ const NOT_WHOLE_PRODUCE = new Set([
   'ketchup',
   'candy',
   'namkeen',
+  /*
+   * Seeds are the case that actually bit: "Watermelon Seeds" is magaz, a dry
+   * grocery item sold by weight, and it was inheriting the watermelon fruit
+   * photograph the moment Tarbooz gained a vocabulary entry. Same rule as
+   * `juice` and `candy` above — naming a fruit does not make it produce.
+   */
+  'seed',
+  'seeds',
+  'beej',
+  'बीज',
   'अचार',
   'चिप्स',
   'जूस',

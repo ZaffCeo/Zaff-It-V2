@@ -68,3 +68,8 @@ docs/brand-references/
 # with no consumer in the build. Untracked in the structure pass, files kept on
 # disk (git rm --cached) so the local workflow is unchanged.
 qa-screenshots/
+
+# Raw image-search downloads. The chosen shots are committed where they ship
+# (apps/mobile/assets/fresh/*.webp, resized to 512×512); these are the untouched
+# originals plus the ones that lost the visual check, ~1.3MB of JPEG for nobody.
+image-search/
