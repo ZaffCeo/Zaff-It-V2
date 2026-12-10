@@ -16,14 +16,14 @@
  * exactly the kind of quiet narrowing this file exists to catch.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import type { CatalogueProduct } from '../../packages/shared/src/types';
 
 const { buildFreshRail, allProduce, isProduceCategory, isProduceProduct } = await import(
   '../src/features/fresh/freshRail.ts'
 );
-const { freshMatch } = await import('../src/features/fresh/freshArtIndex.ts');
+const { freshMatch, FRESH_VOCABULARY } = await import('../src/features/fresh/freshArtIndex.ts');
 
 /** A minimal live-catalogue row. Every price here is "what the seller says". */
 function product(overrides: Partial<CatalogueProduct> & { name: string }): CatalogueProduct {
@@ -325,5 +325,33 @@ test('every produce line migration 099 seeds is reachable by its own name and it
       freshMatch(row.hiName),
       `${row.hiName} (${row.name}) has no produce match — Hindi search finds nothing`,
     );
+  }
+});
+
+
+test('every bundled produce plate is a file on disk and a word in the vocabulary', () => {
+  /*
+   * `freshArt.ts` cannot be imported here — it is a table of `require()` calls and
+   * only Metro can resolve a `.webp`. It is still worth checking, because both of
+   * its failure modes are silent:
+   *
+   *   * a `require` of a file that is not there is a build error caught by nobody
+   *     until someone runs a native bundle, and
+   *   * a plate whose `labelKey` no vocabulary entry ever returns is dead weight in
+   *     the bundle: the photo ships and no card can reach it.
+   *
+   * So the file is read as text and both halves are asserted against the source of
+   * truth — the assets directory and `FRESH_VOCABULARY`.
+   */
+  const here = new URL('../src/features/fresh/', import.meta.url);
+  const source = readFileSync(new URL('freshArt.ts', here), 'utf8');
+  const table = source.slice(source.indexOf('const SOURCES'), source.indexOf('/** The item a name refers to'));
+  const entries = [...table.matchAll(/(\w+):\s*require\('\.\.\/\.\.\/\.\.\/assets\/fresh\/([^']+)'\)/g)];
+  assert.ok(entries.length >= 34, `expected at least 34 plates, found ${entries.length}`);
+
+  const labels = new Set(FRESH_VOCABULARY.map((entry) => entry.labelKey));
+  for (const [, labelKey, file] of entries) {
+    assert.ok(labels.has(labelKey), `${file} is bundled but no vocabulary entry returns ${labelKey}`);
+    assert.ok(existsSync(new URL(`../../../assets/fresh/${file}`, here)), `${file} is required but missing`);
   }
 });

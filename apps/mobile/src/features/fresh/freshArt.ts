@@ -61,13 +61,16 @@ const SOURCES: Record<string, FreshImageSource> = {
   freshCauliflower: require('../../../assets/fresh/gobhi-cauliflower.webp'),
   freshWatermelon: require('../../../assets/fresh/watermelon-tarbooz.webp'),
   /*
-   * 099's vegetable shelf. These ten are generated studio plates, not founder
+   * 099's vegetable shelf. These twenty are generated studio plates, not founder
    * photographs — loose produce has no brand to get right, so a clean top-lit
-   * cutout is honest in a way a fake packaged box never is. The remaining 099
-   * lines (pumpkin, greens, aromatics, the arid-zone specialities, and five
-   * fruits) deliberately have **no** entry here yet: `freshArtFor` returns null
-   * for a vocabulary label with no source and the card keeps its emoji, which is
-   * a real fallback rather than a blank tile.
+   * cutout is honest in a way a fake packaged box never is.
+   *
+   * The last nine 099 lines (sangri, kachri, guar phali, chikoo, sitaphal,
+   * nashpati, amla, nariyal, mosambi) still have **no** entry here: `freshArtFor`
+   * returns null for a vocabulary label with no source and the card keeps its
+   * produce emoji, which is a real fallback rather than a blank tile. They are
+   * listed in the vocabulary already, so the day their plates land nothing else
+   * has to change.
    */
   freshCabbage: require('../../../assets/fresh/pattagobhi-cabbage.webp'),
   freshOkra: require('../../../assets/fresh/bhindi-okra.webp'),
@@ -79,6 +82,16 @@ const SOURCES: Record<string, FreshImageSource> = {
   freshCarrot: require('../../../assets/fresh/gajar-carrot.webp'),
   freshRadish: require('../../../assets/fresh/mooli-radish.webp'),
   freshCucumber: require('../../../assets/fresh/kheera-cucumber.webp'),
+  freshPumpkin: require('../../../assets/fresh/kaddu-pumpkin.webp'),
+  freshGreenPeas: require('../../../assets/fresh/matar-greenpeas.webp'),
+  freshTaro: require('../../../assets/fresh/arbi-taro.webp'),
+  freshBeetroot: require('../../../assets/fresh/chukandar-beetroot.webp'),
+  freshSweetPotato: require('../../../assets/fresh/shakarkandi-sweetpotato.webp'),
+  freshSpinach: require('../../../assets/fresh/palak-spinach.webp'),
+  freshCoriander: require('../../../assets/fresh/dhaniya-coriander.webp'),
+  freshFenugreek: require('../../../assets/fresh/methi-fenugreek.webp'),
+  freshGinger: require('../../../assets/fresh/adrak-ginger.webp'),
+  freshGarlic: require('../../../assets/fresh/lehsun-garlic.webp'),
 };
 
 /** The item a name refers to, plus its photo — `null` when there is no honest one. */
