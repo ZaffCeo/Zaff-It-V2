@@ -79,3 +79,35 @@ export function withRouteFallback(Screen: ComponentType<any>, displayName: strin
   Wrapped.displayName = displayName;
   return Wrapped;
 }
+
+/**
+ * A **tab root** that loads later, once, and then never shows a fallback again.
+ *
+ * The comment above says tab roots stay eager, and for Home, Basket and Orders that
+ * is still true — they are the tab a cold start lands on, or one tap from it. Explore
+ * is the exception the bundle forced: its hub plus the seed data it reads (karigars,
+ * vehicles, pharmacies, four locales of copy) is ~150 KB of JS that a customer who
+ * never leaves Home should not parse on every launch.
+ *
+ * The rule that made tabs eager is "a tab that shows a spinner the first time it is
+ * tapped feels broken". This keeps that: the chunk is fetched once, and the component
+ * stays mounted afterwards, so the fallback can only ever appear on the very first
+ * visit — and even then it is the same cream field the rest of the app uses, not a
+ * white flash. React Navigation keeps the route mounted once visited, so the second
+ * tap is instant.
+ */
+export function withTabFallback(Screen: ComponentType<any>, displayName: string): React.FC<any> {
+  /*
+   * `loaded` latches: after the first successful mount the Suspense boundary stays
+   * satisfied forever because the resolved component is what renders. React.lazy
+   * caches its own module, so no extra state is needed for the chunk — only for the
+   * name, which React DevTools reads.
+   */
+  const Wrapped: React.FC<any> = (props) => (
+    <Suspense fallback={<RouteFallback />}>
+      <Screen {...props} />
+    </Suspense>
+  );
+  Wrapped.displayName = displayName;
+  return Wrapped;
+}

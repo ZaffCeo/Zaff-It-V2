@@ -10,7 +10,7 @@
  * believed an item had been requested that nobody would ever source. A failed
  * submit now says so, and a signed-out submit asks for sign-in.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -37,9 +37,48 @@ import type { CustomerStackParamList } from '@/navigation/types';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
+/**
+ * Base64 → bytes for the presigned PUT.
+ *
+ * `fetch` needs a body, and React Native has no `atob`/`Buffer` guaranteed in the JS
+ * runtime. The decode is a plain loop over `Uint8Array`: small (one photo), obvious,
+ * and free of a new dependency on the upload path.
+ */
+function decodeBase64(b64: string): Uint8Array {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const clean = b64.replace(/=+$/, '');
+  const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
+  let buffer = 0;
+  let bits = 0;
+  let index = 0;
+  for (let i = 0; i < clean.length; i += 1) {
+    const value = chars.indexOf(clean[i]);
+    if (value < 0) continue;
+    buffer = (buffer << 6) | value;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      out[index] = (buffer >> bits) & 0xff;
+      index += 1;
+    }
+  }
+  return out.subarray(0, index);
+}
+
 interface RequestItScreenProps {
   navigation: NativeStackNavigationProp<CustomerStackParamList, 'RequestIt'>;
-  route?: { params?: { initialRequest?: string } };
+  route?: {
+    params?: {
+      initialRequest?: string;
+      /**
+       * A photo that belongs to the request — a prescription, a broken part, a
+       * handwritten list. Base64, because the ticket queue reads text; a local
+       * `file://` URI means nothing on the operator's side.
+       */
+      attachmentBase64?: string;
+      attachmentName?: string;
+    };
+  };
 }
 
 type SubmitState =
@@ -58,6 +97,55 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
   const [budgetText, setBudgetText] = useState('');
   const [areaText, setAreaText] = useState(zone.city);
   const [state, setState] = useState<SubmitState>({ phase: 'idle' });
+  /**
+   * An attachment is a reference into uploads the operator can open, not the image
+   * bytes: support tickets are text rows, and a 400 KB base64 blob in `description`
+   * would be unreadable in the queue and unbounded in the database. The photo is
+   * uploaded with the same R2 presigner the rest of the app uses and the ticket
+   * carries the resulting object key.
+   */
+  const attachment = route?.params?.attachmentBase64;
+  const attachmentName = route?.params?.attachmentName ?? 'attachment.jpg';
+  const [attachmentKey, setAttachmentKey] = useState<string | null>(null);
+  const [attachmentBusy, setAttachmentBusy] = useState(false);
+
+  /**
+   * Uploads the attached photo once, on mount, and keeps the object key.
+   *
+   * Failure is not fatal: the ticket still goes through without the photo, and the
+   * customer is told so in the description rather than being left to assume it
+   * arrived. Silent loss is the one outcome that is not allowed.
+   */
+  useEffect(() => {
+    if (!attachment) return;
+    let cancelled = false;
+    setAttachmentBusy(true);
+    void (async () => {
+      try {
+        const ext = attachmentName.toLowerCase().endsWith('.png') ? 'png' : 'jpg';
+        const { data, error } = await supabase.functions.invoke('r2-presign-upload', {
+          body: { purpose: 'customer_request_photo', content_type: `image/${ext}`, file_ext: ext },
+        });
+        const presign = data as { upload_url?: string; object_key?: string } | null;
+        if (error || !presign?.upload_url || !presign.object_key)
+          throw error ?? new Error('no url');
+        const put = await fetch(presign.upload_url, {
+          method: 'PUT',
+          headers: { 'Content-Type': `image/${ext}` },
+          body: decodeBase64(attachment),
+        });
+        if (!put.ok) throw new Error(`upload ${put.status}`);
+        if (!cancelled) setAttachmentKey(presign.object_key);
+      } catch {
+        if (!cancelled) setAttachmentKey(null);
+      } finally {
+        if (!cancelled) setAttachmentBusy(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [attachment, attachmentName]);
 
   const canSubmit = itemText.trim().length >= 10 && state.phase !== 'submitting';
 
@@ -70,6 +158,14 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
       `Item: ${itemText.trim()}`,
       budgetText.trim() ? `Budget: ${budgetText.trim()}` : '',
       `Area: ${areaText.trim() || zone.city}`,
+      // The operator needs a reference they can open. If the upload failed, say so
+      // here — a ticket that quietly lost its photo reads as a customer who never
+      // sent one.
+      attachment
+        ? attachmentKey
+          ? `Photo: r2://${attachmentKey}`
+          : 'Photo: the customer tried to attach one but the upload failed — ask for it in the thread'
+        : '',
     ]
       .filter(Boolean)
       .join('\n');
@@ -195,6 +291,50 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
               Makrana market.
             </Text>
           </LinearGradient>
+
+          {/*
+            The photo that came with this request. Shown because the operator will
+            see it too — and because "upload failed" has to be visible here, not
+            discovered later by the person on the other end.
+          */}
+          {attachment ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                padding: 10,
+                borderRadius: 12,
+                backgroundColor: attachmentKey ? surface.greenChipBg : STATUS_COLORS.errorBgLight,
+              }}
+            >
+              <Ionicons
+                name={
+                  attachmentBusy
+                    ? 'cloud-upload-outline'
+                    : attachmentKey
+                      ? 'checkmark-circle'
+                      : 'alert-circle'
+                }
+                size={16}
+                color={attachmentKey ? surface.greenChipText : surface.dangerText}
+              />
+              <Text
+                style={{
+                  flex: 1,
+                  fontSize: 12,
+                  color: attachmentKey ? surface.greenChipText : surface.dangerText,
+                }}
+                numberOfLines={1}
+              >
+                {attachmentBusy
+                  ? `Uploading ${attachmentName}…`
+                  : attachmentKey
+                    ? `Photo attached · ${attachmentName}`
+                    : `Photo could not be attached — send it in the thread`}
+              </Text>
+            </View>
+          ) : null}
 
           {/* Item */}
           <Text style={[styles.fieldLabel, { color: surface.textPrimary }]}>

@@ -222,9 +222,39 @@ const WEIGHT_BUDGET = {
    *            `filterCatalogue` guards `''.includes('')`. Same three files, no
    *            dependency — the comment is what grew.
    *
+   *   - +99 KB the founder's Explore (2026-12-10): a hub plus three verticals
+   *            (Move, Pros, Meds), their seed data, and copy in four locales.
+   *            Itemised, because "the bundle grew" is not an argument:
+   *              · 54 KB — the four screens, emitted as their own chunks
+   *                (`ExploreScreen` 18, `ZaffMoveScreen` 14, `ZaffMedsScreen` 12,
+   *                `ZaffProsScreen` 10). All four are `React.lazy`, the hub
+   *                included — see `withTabFallback`.
+   *              · ~27 KB — `exploreSeed`/`exploreLogic`, pulled by the hub
+   *                chunk, not the entry (it used to be in the entry; that was the
+   *                6680 KB failure and why the hub went lazy).
+   *              · ~18 KB — ~150 new dictionary keys × 4 locales (en, hi, mwr,
+   *                hi-Latn), which is the cost of the screens being translatable
+   *                at all rather than hardcoded English.
+   *            No dependency was added: icons are Ionicons, images are webp in
+   *            `assets/`, and `expo-image-picker` was already in the tree.
+   *
+   *   - +1 KB  review fixes on the above: three fare-basis keys × 4 locales (the
+   *            basis line moved into the dictionary so its money goes through
+   *            `formatINR`), and the quote now carries integer paise.
+   *
+   *   - +2 KB  attachments that actually arrive: `RequestIt` gains a base64 → bytes
+   *            decoder and the presigned R2 PUT, and Zaff Meds asks the camera for
+   *            permission before launching it. No dependency; the upload reuses the
+   *            existing `r2-presign-upload` function with a new `customer_request_photo`
+   *            purpose. Growth is in the lazy `RequestIt` chunk, not the entry.
+   *
+   * The entry chunk — the number a cold start parses — is unchanged by that: the
+   * Explore subtrees stay behind `React.lazy`, and the 11 dictionary keys this pass
+   * stopped needing were deleted rather than left to pay rent.
+   *
    * Do not raise this again to pay for a library. Split the bundle instead.
    */
-  jsKb: 7089,
+  jsKb: 7191,
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {
