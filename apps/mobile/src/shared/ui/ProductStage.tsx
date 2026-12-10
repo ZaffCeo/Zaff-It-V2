@@ -51,6 +51,8 @@ export interface ProductStageProps {
   /** Padding around the foreground image, so the product is not edge-to-edge. */
   inset?: number;
   style?: StyleProp<ViewStyle>;
+  /** The soft ellipse under the product. Off for very small thumbnails. */
+  hasShadow?: boolean;
   /** Rendered instead of the image when `source` is null (emoji, icon). */
   children?: React.ReactNode;
   accessibilityLabel?: string;
@@ -103,6 +105,7 @@ export const ProductStage: React.FC<ProductStageProps> = ({
   fallbackColor,
   blurRadius = 26,
   inset = 10,
+  hasShadow = true,
   style,
   children,
   accessibilityLabel,
@@ -149,6 +152,20 @@ export const ProductStage: React.FC<ProductStageProps> = ({
             ))}
           </View>
 
+          {/*
+           * Contact shadow. A product photo with no shadow floats; the same photo
+           * with a soft ellipse under it sits on something. This is the whole
+           * difference between "image pasted in a card" and "product on a
+           * pedestal", and it costs one View per tile.
+           *
+           * Deliberately not `shadowColor`/`elevation`: those are platform
+           * shadows of the *box*, which is the rectangle we are trying to hide.
+           * This is a drawn ellipse under the product instead.
+           */}
+          {hasShadow ? (
+            <View style={styles.contactShadow} pointerEvents="none" testID="product-stage-shadow" />
+          ) : null}
+
           <View style={[styles.foreground, { padding: inset }]}>
             <Image
               source={source}
@@ -183,6 +200,21 @@ const styles = StyleSheet.create({
    * parent collapses to its content width — which made the foreground image
    * zero-sized in the card the first time this was wired up.
    */
+  /*
+   * Sits under the product, above the fade. Width is a percentage of the stage so
+   * it scales with the tile; the opacity is low because it is read as light, not
+   * as a line.
+   */
+  contactShadow: {
+    position: 'absolute',
+    left: '28%',
+    right: '28%',
+    bottom: '17%',
+    height: 10,
+    borderRadius: 999,
+    backgroundColor: 'rgba(45, 36, 22, 0.10)',
+    transform: [{ scaleY: 0.55 }],
+  },
   /* The fade occupies the bottom slice of the stage, not all of it. */
   fade: {
     top: `${(1 - FADE_SPAN) * 100}%`,

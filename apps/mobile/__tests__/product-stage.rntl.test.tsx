@@ -39,7 +39,9 @@ test('with a photograph, both layers mount and the sharp one is labelled', async
   // `includeHiddenElements` is required and is itself the assertion: RNTL hides
   // accessibility-hidden nodes from queries by default, so a plain lookup
   // failing here is the proof that the decorative layer is not announced.
-  expect(screen.getByTestId('product-stage-backdrop', { includeHiddenElements: true })).toBeTruthy();
+  expect(
+    screen.getByTestId('product-stage-backdrop', { includeHiddenElements: true }),
+  ).toBeTruthy();
   expect(screen.queryByTestId('product-stage-backdrop')).toBeNull();
   expect(screen.getByLabelText('Zaff Fresh Guava')).toBeTruthy();
 });
@@ -53,6 +55,32 @@ test('with no photograph, the fallback renders and no blurred layer is mounted',
 
   expect(screen.getByText('🥭')).toBeTruthy();
   expect(screen.queryByTestId('product-stage-backdrop')).toBeNull();
+});
+
+test('the contact shadow is drawn by default and can be turned off', async () => {
+  const withShadow = await render(
+    <ProductStage
+      source={{ uri: 'https://cdn.example/catalogue/mango.webp' }}
+      surfaceColor={surface}
+      fallbackColor="#F5F1E6"
+      accessibilityLabel="Guava"
+    />,
+  );
+  expect(
+    withShadow.getByTestId('product-stage-shadow', { includeHiddenElements: true }),
+  ).toBeTruthy();
+
+  // An 84px rail thumbnail: the ellipse reads as a smudge at that size.
+  const withoutShadow = await render(
+    <ProductStage
+      source={{ uri: 'https://cdn.example/catalogue/mango.webp' }}
+      surfaceColor={surface}
+      fallbackColor="#F5F1E6"
+      hasShadow={false}
+      accessibilityLabel="Guava"
+    />,
+  );
+  expect(withoutShadow.queryByTestId('product-stage-shadow')).toBeNull();
 });
 
 test('badges passed as overlay sit above both layers', async () => {

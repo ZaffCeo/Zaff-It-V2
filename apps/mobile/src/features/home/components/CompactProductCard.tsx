@@ -77,6 +77,8 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
         fallbackColor={surface.surface2}
         blurRadius={22}
         inset={6}
+        /* 84px tall: an ellipse here reads as a smudge, not as light. */
+        hasShadow={false}
         style={styles.rowCardVisual}
         accessibilityLabel={item.name}
         overlay={
