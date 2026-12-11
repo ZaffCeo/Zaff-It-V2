@@ -86,6 +86,8 @@ export const hi: TranslationDictionary = {
   headerCoinsA11y: 'Z-कॉइन वॉलेट, {n} कॉइन',
   headerAddressA11y: 'डिलीवरी का पता: {a}',
   headerEtaUnit: 'मिनट',
+  headerPromiseA11y: 'डिलीवरी स्पीड, {tier}, {window}',
+  headerDeliverySpeed: 'डिलीवरी स्पीड',
   headerWalletA11y: 'Z-कॉइन वॉलेट',
   headerProfileA11y: 'आपकी प्रोफ़ाइल',
   headerBrandA11y: 'Zaff-It',

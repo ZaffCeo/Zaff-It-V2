@@ -49,6 +49,8 @@ import type { EtaBearingProduct } from './eta';
 import { deriveDeliveryEta, formatEtaLabel } from './eta';
 import { AddressBar } from './AddressBar';
 import { AddressMenu } from './AddressMenu';
+import { DeliveryPromiseMenu, type HomeTier } from './DeliveryPromiseMenu';
+import { MenuReveal } from './MenuReveal';
 import { ZaffCoinPill } from './ZaffCoinPill';
 import { HEADER_DARK, HEADER_LIGHT, HEADER_METRICS, type HeaderPalette } from './headerTheme';
 
@@ -76,6 +78,15 @@ export interface HomeHeaderTopProps {
   surface: { background: string };
   /** Toast surface, already owned by the home screen. */
   onNotice: (message: string) => void;
+  /**
+   * The delivery speed the customer chose.
+   *
+   * Owned by the screen, not the header: it filters the feed (Same Day shows what can
+   * travel slowly) and the screen already had this state. The header only *states* it,
+   * in the promise chip, and opens the menu that changes it.
+   */
+  tier: HomeTier;
+  onSelectTier: (tier: HomeTier) => void;
 }
 
 export function HomeHeaderTop({
@@ -86,11 +97,23 @@ export function HomeHeaderTop({
   products,
   surface,
   onNotice,
+  tier,
+  onSelectTier,
 }: HomeHeaderTopProps): React.ReactElement {
   const dark = surface.background === SURFACE_DARK.background;
   const palette: HeaderPalette = dark ? HEADER_DARK : HEADER_LIGHT;
 
-  const [menuOpen, setMenuOpen] = useState(false);
+  /**
+   * One menu at a time.
+   *
+   * Both cards drop out of the same bar and are anchored to the same edge, so two of
+   * them open would stack. A single union (`null | 'address' | 'promise'`) makes the
+   * mutual exclusion structural instead of two booleans that have to remember to
+   * clear each other.
+   */
+  const [openMenu, setOpenMenu] = useState<'address' | 'promise' | null>(null);
+  const menuOpen = openMenu === 'address';
+  const promiseOpen = openMenu === 'promise';
   const { width } = useWindowDimensions();
   const { balance } = useCoinBalance();
   const selectedAddressId = useAppStore((state) => state.selectedAddressId);
@@ -135,13 +158,28 @@ export function HomeHeaderTop({
       })
     : null;
 
+  /*
+   * The promise the chip makes.
+   *
+   * Kwick prints the catalogue's own estimate (`deriveDeliveryEta`) and falls back to
+   * the tier's nominal window only when there is no estimate to print; Same Day prints
+   * its published window, because a same-day order has no minute-level estimate to
+   * derive. Never a number we cannot keep — that was the rule the badge already
+   * followed, and merging the two controls must not be the moment it loosens.
+   */
+  const promiseLabel = tier === 'kwick' ? (etaLabel ?? t.tierKwickBadge) : t.tierSameDayBadge;
+  const promiseA11y =
+    tier === 'kwick'
+      ? t.headerPromiseA11y.replace('{tier}', t.tierKwick).replace('{window}', promiseLabel)
+      : t.headerPromiseA11y.replace('{tier}', t.tierSameDay).replace('{window}', promiseLabel);
+
   const pick = (address: SavedAddressSummary) => {
     addresses.select(address);
-    setMenuOpen(false);
+    setOpenMenu(null);
   };
 
   const goToAddressBook = () => {
-    setMenuOpen(false);
+    setOpenMenu(null);
     navigation.navigate('AddressBook');
   };
 
@@ -179,6 +217,8 @@ export function HomeHeaderTop({
             onPress={() => navigation.navigate('AccountTab')}
             accessibilityRole="button"
             accessibilityLabel={t.headerProfileA11y}
+            /* 40dp disc → 44dp target, without changing the disc. */
+            hitSlop={2}
             style={({ pressed }) => [
               styles.avatar,
               {
@@ -201,14 +241,20 @@ export function HomeHeaderTop({
           serviceable={zone.serviceable}
           // An unserviceable address and an ETA contradict each other; the bar
           // says the warning instead of printing a promise it cannot keep.
-          etaLabel={zone.serviceable ? etaLabel : null}
+          promiseLabel={zone.serviceable ? promiseLabel : null}
+          promiseIcon={tier === 'kwick' ? 'flash' : 'calendar'}
+          onPromisePress={
+            zone.serviceable ? () => setOpenMenu(promiseOpen ? null : 'promise') : null
+          }
+          promiseA11y={promiseA11y}
+          promiseOpen={promiseOpen}
           open={menuOpen}
           compact={width < 360}
-          onPress={() => setMenuOpen((open) => !open)}
+          onPress={() => setOpenMenu(menuOpen ? null : 'address')}
           a11yLabel={t.headerAddressA11y.replace('{a}', resolvedAddress ?? t.headerSelectAddress)}
         />
 
-        {menuOpen ? (
+        {openMenu ? (
           <>
             {/* Tap anywhere on the header to dismiss. It sits under the menu and
                 over the bar so the bar itself still toggles. */}
@@ -218,30 +264,50 @@ export function HomeHeaderTop({
                 element rather than an anonymous one. */}
             <Pressable
               style={styles.backdrop}
-              onPress={() => setMenuOpen(false)}
+              onPress={() => setOpenMenu(null)}
               accessible={false}
               accessibilityLabel={t.headerDismissMenu}
             />
             <View style={styles.menuAnchor}>
-              <AddressMenu
-                palette={palette}
-                addresses={addresses.addresses}
-                selectedId={selectedAddressId}
-                labels={{
-                  section: t.headerYourAddresses,
-                  gps: t.headerUseGps,
-                  add: t.headerAddAddress,
-                  empty: t.headerNoAddresses,
-                }}
-                loading={addresses.loading}
-                usingGps={addresses.usingGps}
-                onSelect={pick}
-                onUseGps={() => {
-                  setMenuOpen(false);
-                  void addresses.useGps();
-                }}
-                onAddNew={goToAddressBook}
-              />
+              {menuOpen ? (
+                <MenuReveal>
+                  <AddressMenu
+                    palette={palette}
+                    addresses={addresses.addresses}
+                    selectedId={selectedAddressId}
+                    labels={{
+                      section: t.headerYourAddresses,
+                      gps: t.headerUseGps,
+                      add: t.headerAddAddress,
+                      empty: t.headerNoAddresses,
+                    }}
+                    loading={addresses.loading}
+                    usingGps={addresses.usingGps}
+                    onSelect={pick}
+                    onUseGps={() => {
+                      setOpenMenu(null);
+                      void addresses.useGps();
+                    }}
+                    onAddNew={goToAddressBook}
+                  />
+                </MenuReveal>
+              ) : (
+                <MenuReveal>
+                  <DeliveryPromiseMenu
+                    palette={palette}
+                    section={t.headerDeliverySpeed}
+                    options={[
+                      { id: 'kwick', label: t.tierKwick, window: etaLabel ?? t.tierKwickBadge },
+                      { id: 'same-day', label: t.tierSameDay, window: t.tierSameDayBadge },
+                    ]}
+                    selected={tier}
+                    onSelect={(next) => {
+                      onSelectTier(next);
+                      setOpenMenu(null);
+                    }}
+                  />
+                </MenuReveal>
+              )}
             </View>
           </>
         ) : null}

@@ -172,6 +172,10 @@ export interface TranslationDictionary {
   /** Contains `{a}`. */
   headerAddressA11y: string;
   headerEtaUnit: string;
+  /** "Delivery speed, Kwick, 25-30 Min" — the promise chip's accessible name. */
+  headerPromiseA11y: string;
+  /** Section label above the two speed rows. */
+  headerDeliverySpeed: string;
   headerWalletA11y: string;
   headerProfileA11y: string;
   headerBrandA11y: string;

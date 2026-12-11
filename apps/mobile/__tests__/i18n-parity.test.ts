@@ -100,6 +100,8 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'zaffidStatusActive', // "ACTIVE" on a status pill — Hinglish keeps the English badge
   'headerBrandA11y', // "Zaff-It" is the brand, spelled the same in every script
   'headerEtaUnit', // "MIN" is the unit printed on the speed badge; Hinglish says MIN
+  'headerDeliverySpeed', // Hinglish says "delivery speed" — there is no shorter way it says it
+  'headerPromiseA11y', // screen-reader sentence around two tier names; "delivery speed" is the Hinglish
 
   'orderNumberLabel', // "Order #1234" is how Hinglish says it
   'guestModeLabel', // "Guest mode" is standard

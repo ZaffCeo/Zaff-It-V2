@@ -89,6 +89,8 @@ export const hiLatn: TranslationDictionary = {
   headerCoinsA11y: 'Z-Coin wallet, {n} coin',
   headerAddressA11y: 'Delivery ka pata: {a}',
   headerEtaUnit: 'MIN',
+  headerPromiseA11y: 'Delivery speed, {tier}, {window}',
+  headerDeliverySpeed: 'Delivery speed',
   headerWalletA11y: 'Z-Coin wallet',
   headerProfileA11y: 'Aapki profile',
   headerBrandA11y: 'Zaff-It',

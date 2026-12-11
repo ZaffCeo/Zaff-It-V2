@@ -88,6 +88,8 @@ export const en: TranslationDictionary = {
   headerCoinsA11y: 'Z-Coins wallet, {n} coins',
   headerAddressA11y: 'Delivery location: {a}',
   headerEtaUnit: 'MIN',
+  headerPromiseA11y: 'Delivery speed, {tier}, {window}',
+  headerDeliverySpeed: 'Delivery speed',
   headerWalletA11y: 'Z-Coins wallet',
   headerProfileA11y: 'Your profile',
   headerBrandA11y: 'Zaff-It',

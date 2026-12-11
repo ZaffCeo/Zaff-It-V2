@@ -23,17 +23,16 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ShoppingBag, Store, Wrench } from 'lucide-react-native';
 import { ZaffyMark } from './ZaffyMark';
 import {
-  ACTIVE_DOT,
   ACTIVE_FROM,
   ACTIVE_GLOW,
   ACTIVE_TO,
-  BADGE_FILL,
   BADGE_INK,
   INK,
   INK_MUTED,
   PILL_EDGE,
   PILL_FILL,
   PILL_HEIGHT,
+  PILL_PAD_X,
   PILL_RADIUS,
   SEARCH_TYPE,
 } from '../searchTheme';
@@ -64,9 +63,9 @@ export function FilterPill({
       <FilterPillGlyph icon={icon} active={active} />
       <Text style={[styles.label, active ? styles.labelActive : styles.labelIdle]}>{label}</Text>
       {countLabel ? (
-        <View style={[styles.badge, active && styles.badgeActive]}>
-          <Text style={[styles.badgeText, active && styles.badgeTextActive]}>{countLabel}</Text>
-        </View>
+        <Text style={[styles.count, active ? styles.countActive : styles.countIdle]}>
+          {countLabel}
+        </Text>
       ) : null}
     </View>
   );
@@ -77,6 +76,9 @@ export function FilterPill({
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       accessibilityLabel={a11yLabel}
+      /* The pill is 38dp tall by design (the reference's height); 3dp of slop above and
+         below makes the tap target 44 without moving a single pixel of the row. */
+      hitSlop={{ top: 3, bottom: 3 }}
       style={({ pressed }) => [styles.base, active && styles.baseActive, pressed && styles.pressed]}
     >
       {active ? (
@@ -87,9 +89,6 @@ export function FilterPill({
           style={styles.fill}
         >
           {content}
-          {/* The indicator dot: "this filter is live", per the brief. Sits on the
-              cap so it does not eat label width. */}
-          <View style={styles.dot} />
         </LinearGradient>
       ) : (
         <View style={styles.fill}>{content}</View>
@@ -137,7 +136,7 @@ const styles = StyleSheet.create({
   fill: {
     flex: 1,
     justifyContent: 'center',
-    paddingHorizontal: 13,
+    paddingHorizontal: PILL_PAD_X,
   },
   row: {
     flexDirection: 'row',
@@ -153,38 +152,16 @@ const styles = StyleSheet.create({
   labelIdle: {
     color: INK,
   },
-  badge: {
-    minWidth: 18,
-    paddingHorizontal: 5,
-    paddingVertical: 2,
-    borderRadius: 8,
-    backgroundColor: BADGE_FILL,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  /* On the filled pill the badge becomes translucent white rather than a dark
-     well — a dark chip on a dark gradient reads as a hole. */
-  badgeActive: {
-    backgroundColor: 'rgba(255,255,255,0.18)',
-  },
-  badgeText: {
+  count: {
     ...SEARCH_TYPE.count,
-    color: BADGE_INK,
     fontVariant: ['tabular-nums'],
   },
-  badgeTextActive: {
-    color: '#FFFFFF',
+  countIdle: {
+    color: BADGE_INK,
+    opacity: 0.75,
   },
-  /* Inside the pill's own edge, not hanging off its corner: at 5/6 it read as a
-     notification badge glued to the outside of a capsule. */
-  dot: {
-    position: 'absolute',
-    top: 7,
-    right: 9,
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    backgroundColor: ACTIVE_DOT,
+  countActive: {
+    color: 'rgba(255,255,255,0.82)',
   },
   pressed: {
     transform: [{ scale: 0.96 }],
