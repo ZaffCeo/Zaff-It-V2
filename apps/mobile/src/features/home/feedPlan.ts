@@ -304,7 +304,17 @@ export function buildFeedPlan(
    * customer has genuinely seen half the shelf — the only moment an offer of help
    * makes sense.
    */
-  const askAfterProducts = inv.includeAskZaffy ? Math.max(1, Math.floor(totalProducts / 2)) : -1;
+  /*
+   * Half the shelf, or `Infinity` when the feed has opted out.
+   *
+   * It used to be `-1` for the opt-out case, and the in-loop test was
+   * `consumed >= askAfterProducts` — which is true for every `consumed`, so
+   * `includeAskZaffy: false` still placed the card. A sentinel has to be *outside* the
+   * range the comparison accepts, not below it.
+   */
+  const askAfterProducts = inv.includeAskZaffy
+    ? Math.max(1, Math.floor(totalProducts / 2))
+    : Number.POSITIVE_INFINITY;
 
   let section = 0;
   let consumed = 0;
@@ -383,6 +393,27 @@ export function buildFeedPlan(
    * the last slot stays a product section and the list renders its loading
    * footer — an end card above more products is a lie the user sees immediately.
    */
+  /*
+   * ── The offer of help is guaranteed, not opportunistic ──────────────────────
+   *
+   * The in-loop check runs *after* the break check and only on iterations that did not
+   * `continue`, so a feed where a paid break wins the slot at every opportunity can
+   * reach the end of the catalogue without ever placing the card. That is not
+   * hypothetical: with the demo inventory (three banners, two sponsored, one editorial)
+   * `askPlaced` stayed false and the assistant's card never rendered — measured by
+   * scrolling the exported build to the end of the feed and finding no `Ask Zaffy`.
+   *
+   * So the card gets one last chance before the end card. It is the same slot, in the
+   * same position a customer reaches after the shelf runs out, and it is better than a
+   * feed that never offers help at all. `includeAskZaffy` still owns the decision —
+   * this only makes a yes mean yes.
+   */
+  if (!askPlaced && inv.includeAskZaffy) {
+    slots.push({ kind: 'askZaffy', key: 'ask-zaffy' });
+    /* `askPlaced` is deliberately not set here: nothing below reads it, and a flag that
+       is written but never read is the kind of line that later looks load-bearing. */
+  }
+
   if (!inv.hasMore) {
     slots.push({ kind: 'end', key: 'end', totalProducts });
   }

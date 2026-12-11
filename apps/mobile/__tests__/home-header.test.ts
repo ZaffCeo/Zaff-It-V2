@@ -70,6 +70,36 @@ test('an address with no pincode still reads as one line', () => {
   );
 });
 
+test('an empty part never leaves a dangling separator', () => {
+  /*
+   * The regression this file exists for, in its smallest form. The label used to be
+   * built by interpolation — `` `${label} • ${line1}` `` — so a row with no street line
+   * printed "Home •, Makrana": a bullet with nothing after it, then a comma hanging off
+   * the bullet. The address form allows that row (a label and a city are enough) and the
+   * GPS path writes one (`GPS • 27.0378, 74.7250` with an empty `city` field), and the
+   * string is shown in the header bar *and* at the top of the address menu.
+   */
+  assert.equal(formatAddressLabel({ label: 'Home', line1: '', city: 'Makrana' }), 'Home, Makrana');
+  assert.equal(
+    formatAddressLabel({ label: 'Home', line1: '   ', city: 'Makrana' }),
+    'Home, Makrana',
+  );
+  // No label: the street line is the address, so it must not be prefixed by a bullet.
+  assert.equal(
+    formatAddressLabel({ label: '', line1: 'Station Road', city: 'Makrana' }),
+    'Station Road, Makrana',
+  );
+  // Pincode with no city must not produce ", 341505" or "Makrana ".
+  assert.equal(
+    formatAddressLabel({ label: 'Work', line1: 'MI Road', city: '', pincode: '302001' }),
+    'Work • MI Road, 302001',
+  );
+  // Nothing at all is the empty string, not " • , " — callers treat '' as "no address".
+  assert.equal(formatAddressLabel({ label: '', line1: '', city: '' }), '');
+  // And the bar's version of an empty address is empty too, so the fallback label wins.
+  assert.equal(shortAddressLabel({ label: '', line1: '', city: '' }), '');
+});
+
 test('the icon follows the label, and an unknown label gets a pin', () => {
   assert.equal(addressIcon('Home'), 'home');
   assert.equal(addressIcon('home 2'), 'home');

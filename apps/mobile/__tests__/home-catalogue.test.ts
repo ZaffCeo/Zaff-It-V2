@@ -143,12 +143,20 @@ test('one shop down does not empty the whole shelf', async () => {
   assert.equal(result.products.length, 1);
 });
 
-test('BUG 2b: a stores failure is surfaced verbatim (RLS/network messages matter)', async () => {
+test('BUG 2b: a stores failure keeps the backend text out of the UI but not out of reach', async () => {
+  /*
+   * This test used to assert `result.message === 'permission denied'`, on the reasoning
+   * that RLS and network messages matter. They do — to us. The screen printed that
+   * string under "Nothing on this shelf yet", which is how the exported build came to
+   * say "TypeError: Failed to fetch" to a customer. The text now travels in `detail`
+   * (logged), and `reason` is the only part the UI reads.
+   */
   const result = await loadCatalogue(
     client({ stores: { error: { message: 'permission denied' } } }),
   );
   assert.equal(result.kind, 'error');
-  assert.equal(result.message, 'permission denied');
+  assert.equal(result.kind === 'error' && result.detail, 'permission denied');
+  assert.equal(result.kind === 'error' && result.reason, 'server');
 });
 
 test('BUG 3: a superseded load writes nothing, even when it resolves later', async () => {
@@ -411,4 +419,27 @@ test('a real category is passed through untouched', () => {
     name: 'S',
   });
   assert.equal(row.category_name, 'Fruits & Veggies');
+});
+
+test('a fetch-level failure is classified as offline, not as our fault', () => {
+  /*
+   * The exact string the browser throws, and the exact string the shelf printed. A
+   * customer can act on "check your connection"; nobody can act on a TypeError.
+   */
+  return (async () => {
+    const result = await loadCatalogue(
+      client({ stores: { error: { message: 'TypeError: Failed to fetch' } } }),
+    );
+    assert.equal(result.kind, 'error');
+    assert.equal(result.kind === 'error' && result.reason, 'offline');
+    assert.equal(result.kind === 'error' && result.detail, 'TypeError: Failed to fetch');
+  })();
+});
+
+test('every store failing on the RPC is classified too', async () => {
+  const result = await loadCatalogue(
+    client({ stores: { data: [STORE] }, rpc: { error: { message: 'Network request failed' } } }),
+  );
+  assert.equal(result.kind, 'error');
+  assert.equal(result.kind === 'error' && result.reason, 'offline');
 });

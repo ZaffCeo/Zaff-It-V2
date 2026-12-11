@@ -49,16 +49,37 @@ export function useCoinBalance(): CoinBalance {
     }
 
     setLoading(true);
-    supabase.rpc('get_z_coin_summary').then(({ data, error }) => {
-      if (!alive) return;
-      if (error) {
+    /*
+     * A rejection handler is not decoration. Supabase resolves with `{ error }` for a
+     * PostgREST failure, but it *rejects* when the request never got that far — offline,
+     * a DNS failure, a thrown fetch. Without one the rejection skipped
+     * `setLoading(false)` and the coin pill showed its loading state for the rest of the
+     * session: no balance, no end to the spinner, no retry path. A request either
+     * finishes or reports.
+     */
+    supabase.rpc('get_z_coin_summary').then(
+      ({ data, error }) => {
+        if (!alive) return;
+        if (error) {
+          setBalance(null);
+        } else {
+          const value = Number((data as { balance?: number } | null)?.balance ?? 0);
+          setBalance(Number.isFinite(value) ? value : null);
+        }
+        setLoading(false);
+      },
+      () => {
+        /*
+         * The rejection handler is the second argument of `then`, not a `.catch`: a
+         * Supabase query builder is a `PromiseLike`, so it has `then` and nothing else.
+         *
+         * Same end state as an API error: no number, and no spinner left running.
+         */
+        if (!alive) return;
         setBalance(null);
-      } else {
-        const value = Number((data as { balance?: number } | null)?.balance ?? 0);
-        setBalance(Number.isFinite(value) ? value : null);
-      }
-      setLoading(false);
-    });
+        setLoading(false);
+      },
+    );
 
     return () => {
       alive = false;

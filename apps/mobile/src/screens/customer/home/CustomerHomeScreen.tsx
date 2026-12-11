@@ -328,7 +328,10 @@ export const CustomerHomeScreen: React.FC = () => {
           // No stale rows under an error banner — the grid must not look fine.
           setProducts([]);
           stopPaging();
-          setErrorMsg(result.message);
+          /* A sentence for the customer, the backend's text for the console: the shelf
+             used to print "TypeError: Failed to fetch" under "Nothing on this shelf yet". */
+          setErrorMsg(result.reason === 'offline' ? t.exploreOffline : t.errorGeneric);
+          console.warn('[home] catalogue load failed:', result.detail);
           break;
         case 'unconfigured':
           setProducts(FALLBACK_PRODUCTS);
@@ -343,7 +346,7 @@ export const CustomerHomeScreen: React.FC = () => {
       clearTimeout(watchdog);
       if (!isCancelled()) setLoading(false);
     }
-  }, [t.errorGeneric, stopPaging, resetPaging]);
+  }, [t.errorGeneric, t.exploreOffline, stopPaging, resetPaging]);
 
   // W24: header bell retired — unread count no longer fetched here.
   // W26 #10: push token registration — post-login surface, fire-and-forget

@@ -23,11 +23,24 @@ export interface AddressLabelParts {
   pincode?: string | null;
 }
 
-/** "Home • Station Road, Makrana 341505" — the full, untruncated line. */
+/**
+ * "Home • Station Road, Makrana 341505" — the full, untruncated line.
+ *
+ * ## Every part is optional, including the middle one
+ *
+ * This used to build the head by interpolation — `` `${label} • ${line1}` `` — and trim
+ * the ends. That is fine until `line1` is empty, which is a real row: the address form
+ * accepts a label and a city, and the GPS path writes a label with coordinates in it.
+ * The output was **"Home •, Makrana"** — a bullet with nothing after it and a comma
+ * hanging off the bullet — printed in the header bar *and* at the top of the address
+ * menu. Filtering the parts and joining the survivors means one rule for all of them:
+ * a separator only exists when there is something on both sides of it.
+ */
 export function formatAddressLabel(addr: AddressLabelParts): string {
-  const tail = [addr.city, addr.pincode ?? ''].filter(Boolean).join(' ');
-  const head = `${addr.label} • ${addr.line1}`.trim();
-  return (tail ? `${head}, ${tail}` : head).trim();
+  const parts = (value: string | null | undefined) => (value ?? '').trim();
+  const head = [parts(addr.label), parts(addr.line1)].filter(Boolean).join(' • ');
+  const tail = [parts(addr.city), parts(addr.pincode ?? '')].filter(Boolean).join(' ');
+  return [head, tail].filter(Boolean).join(', ');
 }
 
 /**
