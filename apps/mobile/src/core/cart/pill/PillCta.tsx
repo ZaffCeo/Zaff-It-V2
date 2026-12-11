@@ -17,7 +17,8 @@
  * with a case around the edge of the screen.
  */
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/LocalizedText';
+import { Pressable, StyleSheet, View } from 'react-native';
 import {
   PILL_ACCENT,
   PILL_ACCENT_INK,

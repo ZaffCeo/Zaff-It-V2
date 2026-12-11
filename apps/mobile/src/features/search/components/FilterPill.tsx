@@ -18,7 +18,8 @@
  * lying after every future one.
  */
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/LocalizedText';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ShoppingBag, Store, Wrench } from 'lucide-react-native';
 import { ZaffyMark } from './ZaffyMark';

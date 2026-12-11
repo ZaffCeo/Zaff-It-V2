@@ -30,7 +30,8 @@
  * and says so.
  */
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/LocalizedText';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { HEADER_METRICS, HEADER_TYPE, type HeaderPalette } from './headerTheme';
 

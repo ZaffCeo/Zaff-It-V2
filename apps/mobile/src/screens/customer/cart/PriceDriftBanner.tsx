@@ -22,7 +22,8 @@
  * the customer to ignore the colour.
  */
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/LocalizedText';
+import { StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { STATUS_COLORS } from '@zaff-it/shared/tokens';
 import { SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';

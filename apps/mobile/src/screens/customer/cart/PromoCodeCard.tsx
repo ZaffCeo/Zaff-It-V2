@@ -17,7 +17,8 @@
  * summary card above.
  */
 import React from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Text, TextInput } from '@/components/LocalizedText';
+import { Pressable, View } from 'react-native';
 import { BRAND_COLORS, STATUS_COLORS } from '@zaff-it/shared/tokens';
 import { styles } from './styles';
 

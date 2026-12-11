@@ -14,7 +14,8 @@
  * those two ever drift, this is the file to compare against.
  */
 import React from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Text } from '@/components/LocalizedText';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';

@@ -6,6 +6,7 @@ import { Text } from '@/components/LocalizedText';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   BRAND_COLORS,
@@ -153,7 +154,8 @@ export const NoInternetState: React.FC<
   BaseProps & { onRetry?: () => void; title?: string; subtitle?: string; compact?: boolean }
 > = ({ mode = 'light', style, onRetry, title, subtitle, compact = false }) => {
   const surface = useSurface(mode);
-  const t = getTranslation(useAppStore((st) => st.language));
+  const language = useAppStore((st) => st.language);
+  const t = getTranslation(language);
   return (
     <View
       style={[
@@ -268,12 +270,13 @@ export const NoResultsState: React.FC<
     onExplore?: () => void;
   }
 > = ({ mode = 'light', style, query, prompts, onPrompt, onExplore }) => {
+  const language = useAppStore((st) => st.language);
   const surface = useSurface(mode);
   return (
     <View style={[styles.wrap, style]}>
       <MascotHalo size={116} />
       <Text style={[styles.title, { color: surface.textPrimary }]}>
-        "{query}" returned no results
+        {translateTemplate('"{q}" returned no results', language, { q: query })}
       </Text>
       <Text style={[styles.subtitle, { color: surface.textSecondary }]}>
         Check the spelling, or try one of these popular items — Zaffy also understands close

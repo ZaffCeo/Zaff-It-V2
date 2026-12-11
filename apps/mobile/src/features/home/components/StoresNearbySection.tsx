@@ -27,7 +27,9 @@ import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
+import { useAppStore } from '@/store/useAppStore';
 import type { TranslationDictionary } from '@/i18n';
+import { translateTemplate } from '@/i18n/phrases';
 import { BRAND_COLORS, STATUS_COLORS } from '@zaff-it/shared/tokens';
 import type { StoreInfo } from '@/features/home/homeData';
 import { styles } from '@/features/home/homeStyles';
@@ -67,6 +69,7 @@ export function StoresNearbySection({
   onShowCatalogue,
   formatPaise,
 }: StoresNearbySectionProps): React.ReactElement {
+  const language = useAppStore((s) => s.language);
   const countLine = (stores.length === 1 ? t.homeVerifiedPartnersOne : t.homeVerifiedPartnersMany)
     .replace('{count}', String(stores.length))
     .replace('{city}', city);
@@ -140,7 +143,10 @@ export function StoresNearbySection({
             <View style={styles.storeMetaRow}>
               <Ionicons name="time-outline" size={12} color={surface.textMuted} />
               <Text numberOfLines={1} style={[styles.storeMetaText, { color: surface.textMuted }]}>
-                {store.prep_time_minutes} min prep · min {formatPaise(store.min_order_paise)}
+                {translateTemplate('{prep} min prep · min {min}', language, {
+                  prep: store.prep_time_minutes,
+                  min: formatPaise(store.min_order_paise),
+                })}
               </Text>
             </View>
             <View style={styles.storeCta}>

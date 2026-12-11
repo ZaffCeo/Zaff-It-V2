@@ -64,6 +64,14 @@ jobs:
       - name: Structure guard
         run: node scripts/check-structure.mjs
 
+      # The app renders English and LocalizedText swaps it for the chosen
+      # language. A string with no catalog entry stays English and nothing in the
+      # build complains — which is how "poora UI translate nahi hua" ships. This
+      # fails on any new untranslated string, and on a translated one whose
+      # baseline entry was left behind, so the number can only go down.
+      - name: Language coverage (no new English-only copy)
+        run: node scripts/check-i18n.mjs
+
       # The catalogue copy has its sources in `scripts/catalogue/facts/`, and
       # `enrichment.json` is generated from them. A hand-edited JSON drifts away
       # from the facts it claims to be derived from — and a description is the

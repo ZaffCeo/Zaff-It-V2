@@ -11,7 +11,8 @@
  * place that declares which services a provider can offer.
  */
 import React from 'react';
-import { ActivityIndicator, Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { Text, TextInput } from '@/components/LocalizedText';
+import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 import { styles } from './servicesStyles';

@@ -7,6 +7,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Text } from '@/components/LocalizedText';
 import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import type { CustomerStackParamList } from '@/navigation/types';
 
@@ -34,6 +35,7 @@ interface ReorderSuggestion {
  */
 export default function ReorderRail() {
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+  const language = useAppStore((s) => s.language);
   const cartStoreId = useAppStore((s) => s.cartStoreId);
   const addToCart = useAppStore((s) => s.addToCart);
   const isGuest = useAppStore((s) => s.userId === null);
@@ -125,7 +127,9 @@ export default function ReorderRail() {
               )}
             </View>
             <Text style={styles.due} numberOfLines={1}>
-              {Math.max(1, Math.round(item.days_since))}d since last
+              {translateTemplate('{days} d since last', language, {
+                days: Math.max(1, Math.round(item.days_since)),
+              })}
             </Text>
             <Text style={styles.name} numberOfLines={2}>
               {item.name}

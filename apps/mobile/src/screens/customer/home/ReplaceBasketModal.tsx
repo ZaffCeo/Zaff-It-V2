@@ -9,7 +9,8 @@
  * cannot get the rule wrong even if it wanted to.
  */
 import React from 'react';
-import { Modal, Text, View } from 'react-native';
+import { Text } from '@/components/LocalizedText';
+import { Modal, View } from 'react-native';
 import { PrimaryButton } from '@/components/StateViews';
 import { styles } from '@/features/home/homeStyles';
 import { useOverlayPresence } from '@/core/overlays/overlayPresence';

@@ -11,7 +11,8 @@
  *            small pencil badge
  *   error    amber outline and a retry glyph; the message is shown once below
  */
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/LocalizedText';
 import { Camera, Pencil, RotateCcw } from 'lucide-react-native';
 
 import { ProductStage } from '@/shared/ui';

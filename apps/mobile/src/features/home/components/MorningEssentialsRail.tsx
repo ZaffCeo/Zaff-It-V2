@@ -46,6 +46,8 @@
  * pressure tactic.
  */
 import React, { useMemo } from 'react';
+import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -117,6 +119,7 @@ export const MorningEssentialsRail: React.FC<MorningEssentialsRailProps> = ({
   closingLabel,
   closedNote,
 }) => {
+  const language = useAppStore((s) => s.language);
   /*
    * No ETA while nothing can be delivered. `railEtaMinutes` answers "how long once
    * someone is riding", which is a promise this screen cannot keep at 11 PM — and a
@@ -160,12 +163,19 @@ export const MorningEssentialsRail: React.FC<MorningEssentialsRailProps> = ({
           <View style={styles.closingChip}>
             {/* ETA first, then the window: both facts, one chip, no truncation. */}
             <Text style={styles.closingText}>
-              {eta !== null ? `${eta} Min · ${closingLabel}` : closingLabel}
+              {eta !== null
+                ? translateTemplate('{eta} Min · {closing}', language, {
+                    eta,
+                    closing: closingLabel,
+                  })
+                : closingLabel}
             </Text>
           </View>
         ) : eta !== null ? (
           <View style={styles.closingChip}>
-            <Text style={styles.closingText}>{`${eta} Min`}</Text>
+            <Text style={styles.closingText}>
+              {translateTemplate('{eta} Min', language, { eta })}
+            </Text>
           </View>
         ) : null}
       </View>

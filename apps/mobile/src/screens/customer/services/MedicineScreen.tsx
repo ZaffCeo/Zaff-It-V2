@@ -47,6 +47,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
+import { translateTemplate } from '@/i18n/phrases';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { styles } from './medicineStyles';
@@ -183,6 +184,7 @@ const emptyLine = (): MedicineLine => ({
 });
 
 export const MedicineScreen: React.FC = () => {
+  const language = useAppStore((s) => s.language);
   const navigation = useNavigation<any>();
   const t = getTranslation(useAppStore((s) => s.language));
   const userId = useAppStore((s) => s.userId);
@@ -347,8 +349,10 @@ export const MedicineScreen: React.FC = () => {
           </View>
           <Text style={styles.heroTitle}>{t.medTitle}</Text>
           <Text style={styles.heroSub}>
-            {rupees(deliveryPaise)} delivery · {night ? '10 PM – 6 AM' : '6 AM – 10 PM'} · rider
-            brings it home
+            {translateTemplate('{amount} delivery · {window} · rider brings it home', language, {
+              amount: rupees(deliveryPaise),
+              window: night ? '10 PM – 6 AM' : '6 AM – 10 PM',
+            })}
           </Text>
           <View style={styles.heroPills}>
             <View style={styles.heroPill}>

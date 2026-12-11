@@ -442,6 +442,12 @@ test('Marwari phrases are not silently Hindi', async () => {
    */
   const SAME_BY_DESIGN = new Set<string>([
     /* ── loanwords & product words Marwari speaks in Hindi form ─────────── */
+    /*
+     * "minute" is the same word in Marwari and Hindi; only the words around it
+     * change, which is exactly what these two templates carry.
+     */
+    '{eta} मिनट',
+    '{eta} मिनट · {closing}',
     'कैमरा',
     'गैलरी',
     'इमरजेंसी SOS',

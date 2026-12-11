@@ -32,7 +32,8 @@
  * the address list would make the list's length lie about how many addresses exist.
  */
 import React from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/LocalizedText';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { isActiveAddress, type SavedAddressSummary } from '@/features/address/useSavedAddresses';
 import { addressIcon } from '@/features/address/addressLabel';
