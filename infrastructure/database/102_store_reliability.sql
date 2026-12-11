@@ -72,6 +72,7 @@ with ended_orders as (
         o.id,
         o.store_id,
         o.status,
+        o.customer_id,
         o.cancelled_by,
         m.owner_user_id as store_owner_user_id
       from public.orders o
@@ -92,15 +93,26 @@ order_stats as (
               and eo.cancelled_by is not null
               and eo.cancelled_by = eo.store_owner_user_id
         )                                                               as seller_cancelled_orders,
+        -- The customer owns the order, so this needs no join and no merchant
+        -- record: it works for every store, including the ones whose
+        -- `merchants.owner_user_id` was never filled in.
         count(*) filter (
             where eo.status = 'cancelled'
               and eo.cancelled_by is not null
-              and eo.store_owner_user_id is not null
-              and eo.cancelled_by <> eo.store_owner_user_id
+              and eo.cancelled_by = eo.customer_id
         )                                                               as customer_cancelled_orders,
+        -- Everything else: no actor recorded (QA-era rows), or an actor who is
+        -- neither the customer nor a known store owner — an admin, a rider, a
+        -- cleanup job, or the owner of a store whose merchant row has no owner.
         count(*) filter (
             where eo.status = 'cancelled'
-              and (eo.cancelled_by is null or eo.store_owner_user_id is null)
+              and (
+                  eo.cancelled_by is null
+                  or (
+                      eo.cancelled_by <> eo.customer_id
+                      and (eo.store_owner_user_id is null or eo.cancelled_by <> eo.store_owner_user_id)
+                  )
+              )
         )                                                               as unattributed_cancellations
       from ended_orders eo
      group by eo.store_id
@@ -185,7 +197,9 @@ select
     -- Five ended orders is an arbitrary line, but it is *one* line, stated here
     -- and not re-invented per caller. Below it, a caller that needs a defensible
     -- ranking should treat the shop as unmeasured rather than as good or bad.
-    orders_considered >= 5                       as has_enough_history,
+    -- History means evidence *about the shop*: a customer who cancelled four
+    -- times has told us nothing about whether this shop delivers.
+    delivered_orders + seller_cancelled_orders >= 5 as has_enough_history,
     now()                                        as computed_at
   from measured;
 

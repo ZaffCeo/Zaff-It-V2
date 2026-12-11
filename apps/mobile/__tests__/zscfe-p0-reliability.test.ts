@@ -54,6 +54,11 @@ test('a customer cancellation is not evidence about the shop', () => {
   );
   assert.match(
     sql,
+    /and eo\.cancelled_by = eo\.customer_id\s*\)\s*as customer_cancelled_orders/i,
+    'a customer cancellation must be recognised from the order itself, not from a merchant join that can be null',
+  );
+  assert.match(
+    sql,
     /as unattributed_cancellations/i,
     'cancellations we cannot attribute must be named, not silently dropped',
   );
@@ -82,8 +87,8 @@ test('an unmeasured shop gets null, never a number', () => {
   assert.match(sql, /when fulfilment_rate is null then null/i);
   assert.match(
     sql,
-    /orders_considered >= 5\s+as has_enough_history/i,
-    'a thin sample must be marked as thin instead of shipping as a confident score',
+    /delivered_orders \+ seller_cancelled_orders >= 5\s+as has_enough_history/i,
+    'history must mean evidence about the shop — a customer who cancelled is not evidence',
   );
   assert.match(sql, /null\s+as fulfilment_rate|end\s+as fulfilment_rate/i);
 });
