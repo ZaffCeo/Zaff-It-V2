@@ -127,7 +127,7 @@ export function ShopByCategorySection({
 
   const onTile = (tile: CategoryTile) => {
     if (NOT_LIVE_TILE_IDS.has(tile.id)) {
-      onSearchFor(tile.title.replace('\n', ' '));
+      onSearchFor(tile.title.replace(/\n/g, ' '));
       return;
     }
     const categoryId = tile.catalogueCategories[0];
