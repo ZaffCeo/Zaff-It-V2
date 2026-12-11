@@ -182,7 +182,11 @@ test('the wallet cannot mount a signed-in customer on invented money', () => {
     /useState\(\s*isGuest\s*\?\s*0\s*:\s*425\s*\)/,
     'the wallet must not seed a fabricated balance',
   );
-  assert.match(wallet, /initialWalletState\(/, 'the balance must come from the tested initial state');
+  assert.match(
+    wallet,
+    /initialWalletState\(/,
+    'the balance must come from the tested initial state',
+  );
 });
 
 test('the tier bar can actually read 0%', () => {
@@ -265,8 +269,16 @@ test('the replace-basket modal uses its own button labels', () => {
   const screen = read('screens/customer/home/CustomerHomeScreen.tsx');
   const modal = read('screens/customer/home/ReplaceBasketModal.tsx');
 
-  assert.match(screen, /cancel: t\.homeReplaceBasketCancel/, 'the screen must pass the specific cancel key');
-  assert.match(screen, /confirm: t\.homeReplaceBasketConfirm/, 'the screen must pass the specific confirm key');
+  assert.match(
+    screen,
+    /cancel: t\.homeReplaceBasketCancel/,
+    'the screen must pass the specific cancel key',
+  );
+  assert.match(
+    screen,
+    /confirm: t\.homeReplaceBasketConfirm/,
+    'the screen must pass the specific confirm key',
+  );
   assert.match(modal, /label=\{labels\.cancel\}/, 'the modal must render the label it was given');
   assert.match(modal, /label=\{labels\.confirm\}/);
 });

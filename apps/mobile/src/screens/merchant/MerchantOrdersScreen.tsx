@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { translateTemplate } from '@/i18n/phrases';
 import { FlatList, Modal, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -79,6 +80,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
   onRefresh,
   feed,
 }) => {
+  const language = useAppStore((s) => s.language);
   const [loadState, setLoadState] = useState<OrdersLoadState>(initialState);
   const [orders, setOrders] = useState<MerchantOrderRecord[]>(initialOrders);
   const [activeTab, setActiveTab] = useState<'active' | 'ready'>('active');
@@ -346,7 +348,9 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
                     style={[styles.reasonBtn, selected && styles.reasonBtnActive]}
                     onPress={() => setSelectedReason(reason)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Rejection reason: ${reason}`}
+                    accessibilityLabel={translateTemplate('Rejection reason: {x0}', language, {
+                      x0: reason,
+                    })}
                     accessibilityState={{ selected }}
                   >
                     <Text style={[styles.reasonText, selected && styles.reasonTextActive]}>

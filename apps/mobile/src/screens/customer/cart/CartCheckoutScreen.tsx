@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import { translateTemplate } from '@/i18n/phrases';
 import { Image, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -772,7 +773,9 @@ export const CartCheckoutScreen: React.FC = () => {
                         <Pressable
                           onPress={() => updateItemQuantity(item.productId, -1)}
                           accessibilityRole="button"
-                          accessibilityLabel={`Decrease ${item.name}`}
+                          accessibilityLabel={translateTemplate('Decrease {x0}', language, {
+                            x0: item.name,
+                          })}
                           style={styles.stepperBtn}
                         >
                           <Ionicons name="remove" size={16} color={BRAND_COLORS.pureWhite} />
@@ -781,7 +784,9 @@ export const CartCheckoutScreen: React.FC = () => {
                         <Pressable
                           onPress={() => updateItemQuantity(item.productId, 1)}
                           accessibilityRole="button"
-                          accessibilityLabel={`Increase ${item.name}`}
+                          accessibilityLabel={translateTemplate('Increase {x0}', language, {
+                            x0: item.name,
+                          })}
                           style={styles.stepperBtn}
                         >
                           <Ionicons name="add" size={16} color={BRAND_COLORS.pureWhite} />

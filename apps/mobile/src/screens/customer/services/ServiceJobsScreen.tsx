@@ -210,7 +210,7 @@ export const ServiceJobsScreen: React.FC = () => {
                   setQErr(null);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={`Quote on ${j.title}`}
+                accessibilityLabel={translateTemplate('Quote on {x0}', language, { x0: j.title })}
                 style={styles.quoteBtn}
               >
                 <Ionicons name="send-outline" size={14} color="#121416" />

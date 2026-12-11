@@ -50,7 +50,7 @@ test('cancel is a real server action and lands on a terminal status', () => {
   assert.equal(LIFECYCLE_TARGET_STATUS.cancel, 'cancelled');
 });
 
-test('the stored reason fits the function\'s reason column', () => {
+test("the stored reason fits the function's reason column", () => {
   // The function trims and length-checks nothing on cancel's reason, but the
   // column is text with a human reading it; keep it a real sentence.
   for (const action of LIFECYCLE_ACTIONS) {
@@ -71,5 +71,8 @@ test('KNOWN GAP: request_refund still has no server action', () => {
       'test and LIFECYCLE_SERVER_ACTIONS, and make the parity check below an ' +
       'unconditional equality',
   );
-  assert.deepEqual([...accepted].filter((a) => LIFECYCLE_ACTIONS.includes(a as never)), LIFECYCLE_SERVER_ACTIONS);
+  assert.deepEqual(
+    [...accepted].filter((a) => LIFECYCLE_ACTIONS.includes(a as never)),
+    LIFECYCLE_SERVER_ACTIONS,
+  );
 });

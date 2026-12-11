@@ -118,6 +118,24 @@ function catalogKeys() {
   return keys;
 }
 
+/** Template keys from `phrases/index.ts` (`TEMPLATES`), for `translateTemplate`. */
+function templateKeys() {
+  const path = join(CATALOG_DIR, 'index.ts');
+  const sf = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true);
+  const found = new Set();
+  const visit = (node) => {
+    if (ts.isVariableDeclaration(node) && node.name.getText() === 'TEMPLATES' && node.initializer) {
+      for (const prop of node.initializer.properties ?? []) {
+        if (ts.isPropertyAssignment(prop) && ts.isStringLiteral(prop.name))
+          found.add(normalise(prop.name.text));
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return found;
+}
+
 /** Templates live in `phrases/index.ts` as sentences with `{named}` slots. */
 function templateCount() {
   const src = readFileSync(join(CATALOG_DIR, 'index.ts'), 'utf8');
@@ -138,6 +156,7 @@ function looksLikeCopy(value) {
 }
 
 const keys = catalogKeys();
+const templates = templateKeys();
 const missing = new Map();
 
 for (const file of walk(ROOT)) {
@@ -150,15 +169,93 @@ for (const file of walk(ROOT)) {
     if (!missing.has(value)) missing.set(value, []);
     missing.get(value).push(`${relative(ROOT, file)}:${line + 1}`);
   };
+  /**
+   * A template literal's fixed words, with each hole named:
+   * `Add ${item.name} to cart` → "Add {x0} to cart".
+   *
+   * The named form is also the catalog key, so `translateTemplate` can answer it
+   * without guessing where a value starts and stops.
+   */
+  const templateWords = (node) => {
+    if (!ts.isTemplateExpression(node)) return null;
+    const parts = [node.head.text, ...node.templateSpans.map((span) => span.literal.text)];
+    const joined = parts
+      .map((part, i) => (i === 0 ? part : `{x${i - 1}}${part}`))
+      .join('')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!/\s/.test(joined)) return null; // ids, transforms, style keys
+    return /[A-Za-z]{3,}/.test(joined) ? joined : null;
+  };
+
   const visit = (node) => {
     if (ts.isJsxAttribute(node) && node.initializer) {
       const name = node.name.getText();
       if (PROPS.has(name) && ts.isStringLiteral(node.initializer))
         record(node.initializer.text, node);
+      /*
+       * Screen-reader labels are copy too: `Add ${item.name} to cart` was announced
+       * in English on a Hindi screen, because a template attribute never reaches the
+       * catalog. The fixed words are checked; the interpolated value is not.
+       */
+      if (PROPS.has(name) && ts.isJsxExpression(node.initializer) && node.initializer.expression) {
+        const words = templateWords(node.initializer.expression);
+        if (words) record(words, node);
+      }
     }
     if (ts.isJsxText(node)) {
       const value = node.text.replace(/\s+/g, ' ').trim();
       if (value && /[A-Za-z]{2}/.test(value)) record(value, node);
+    }
+    // `{"...text {x0}..."}` rendered as a child (not an attribute, not an id)
+    if (
+      ts.isJsxExpression(node) &&
+      node.expression &&
+      node.parent &&
+      (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent))
+    ) {
+      const words = templateWords(node.expression);
+      if (words) record(words, node);
+    }
+    /*
+     * Native dialogs and share sheets never pass through LocalizedText, so their
+     * strings stayed English through every earlier pass — and they are the copy a
+     * customer is forced to read.
+     */
+    /*
+     * A `translateTemplate` call already routes through the catalog, so its first
+     * argument is checked against the template table instead of being skipped — an
+     * entry that was never written would silently fall back to English.
+     */
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+      const callee = node.expression.text;
+      if ((callee === 'translateTemplate' || callee === 'translateText') && node.arguments[0]) {
+        const arg = node.arguments[0];
+        if (ts.isStringLiteral(arg)) {
+          const value = normalise(arg.text);
+          const known = callee === 'translateText' ? keys.has(value) : templates.has(value);
+          if (!known && value.length > 2 && /[A-Za-z]{3,}/.test(value.replace(/\{\w+\}/g, ' '))) {
+            const { line } = sf.getLineAndCharacterOfPosition(node.getStart());
+            if (!missing.has(value)) missing.set(value, []);
+            missing.get(value).push(`${relative(ROOT, file)}:${line + 1}`);
+          }
+        }
+      }
+    }
+    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+      const callee = `${node.expression.expression.getText()}.${node.expression.name.getText()}`;
+      if (callee === 'Alert.alert' || callee === 'Share.share') {
+        for (const arg of node.arguments) {
+          if (ts.isStringLiteral(arg) && arg.text.length > 2) record(arg.text, arg);
+          if (ts.isObjectLiteralExpression(arg)) {
+            for (const prop of arg.properties) {
+              if (ts.isPropertyAssignment(prop) && ts.isStringLiteral(prop.initializer)) {
+                if (prop.initializer.text.length > 2) record(prop.initializer.text, prop);
+              }
+            }
+          }
+        }
+      }
     }
     ts.forEachChild(node, visit);
   };

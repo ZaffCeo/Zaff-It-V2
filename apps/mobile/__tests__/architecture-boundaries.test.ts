@@ -244,8 +244,9 @@ test('BND-11 fires on a view created without revoking PUBLIC', () => {
    */
   const res = probe({
     file: 'infrastructure/database/091_probe.sql',
-    content: `create view public.probe_view as select 1 as a;\n` +
-             `grant select on public.probe_view to authenticated;`,
+    content:
+      `create view public.probe_view as select 1 as a;\n` +
+      `grant select on public.probe_view to authenticated;`,
   });
   assert.notEqual(res.status, 0);
   assert.ok(res.rules.has('BND-11'), `expected BND-11, got ${[...res.rules]}`);
@@ -254,10 +255,11 @@ test('BND-11 fires on a view created without revoking PUBLIC', () => {
 test('BND-11 accepts a view whose revoke spans multiple lines', () => {
   const res = probe({
     file: 'infrastructure/database/091_probe.sql',
-    content: `create view public.probe_view as select 1 as a;\n` +
-             `revoke all on public.probe_view\n` +
-             `  from public, anon, authenticated;\n` +
-             `grant select on public.probe_view to authenticated;`,
+    content:
+      `create view public.probe_view as select 1 as a;\n` +
+      `revoke all on public.probe_view\n` +
+      `  from public, anon, authenticated;\n` +
+      `grant select on public.probe_view to authenticated;`,
   });
   assert.equal(res.status, 0, `multi-line revoke should pass:\n${res.out}`);
 });

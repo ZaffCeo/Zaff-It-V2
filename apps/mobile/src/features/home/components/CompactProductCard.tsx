@@ -20,6 +20,8 @@
  *  `updateItemQuantity(..., +1)` here would silently skip both.
  */
 import React from 'react';
+import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
@@ -49,6 +51,7 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
   onOpenDetail,
   surface = SURFACE_CREAM,
 }) => {
+  const language = useAppStore((s) => s.language);
   const outOfStock = item.available_to_sell <= 0;
   const imageUrl =
     typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
@@ -117,7 +120,7 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
             <Pressable
               onPress={() => onChangeQuantity(item.product_id, -1)}
               accessibilityRole="button"
-              accessibilityLabel={`Reduce ${item.name}`}
+              accessibilityLabel={translateTemplate('Reduce {x0}', language, { x0: item.name })}
               style={styles.rowCardStepBtn}
               hitSlop={TOUCH_TARGETS.hitSlopDefault}
             >
@@ -127,7 +130,7 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
             <Pressable
               onPress={() => onAdd(item)}
               accessibilityRole="button"
-              accessibilityLabel={`Add ${item.name}`}
+              accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
               style={styles.rowCardStepBtn}
               hitSlop={TOUCH_TARGETS.hitSlopDefault}
             >
@@ -138,7 +141,7 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
           <Pressable
             onPress={() => onAdd(item)}
             accessibilityRole="button"
-            accessibilityLabel={`Add ${item.name}`}
+            accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
             style={[styles.rowCardAdd, { backgroundColor: BRAND_COLORS.goldenYellow }]}
             hitSlop={TOUCH_TARGETS.hitSlopDefault}
           >

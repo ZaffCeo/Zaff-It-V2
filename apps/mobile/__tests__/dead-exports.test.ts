@@ -40,12 +40,14 @@ const listFiles = (): string[] => {
   })
     .split('\n')
     .filter(Boolean);
-  return tracked
-    .filter((f) => f.endsWith('.ts') || f.endsWith('.tsx'))
-    // This file names every "unused" symbol in KNOWN_UNUSED, so scanning it
-    // would make each entry look used. Exclude it by its own path.
-    .filter((f) => !f.endsWith('__tests__/dead-exports.test.ts'))
-    .map((f) => join(repoRoot, f));
+  return (
+    tracked
+      .filter((f) => f.endsWith('.ts') || f.endsWith('.tsx'))
+      // This file names every "unused" symbol in KNOWN_UNUSED, so scanning it
+      // would make each entry look used. Exclude it by its own path.
+      .filter((f) => !f.endsWith('__tests__/dead-exports.test.ts'))
+      .map((f) => join(repoRoot, f))
+  );
 };
 
 /** Exported values (not types) that appear exactly once in their own file. */
@@ -56,9 +58,7 @@ function deadExports(files: string[], extraSources: string[]): string[] {
 
   const dead: string[] = [];
   for (const [file, text] of sources) {
-    const decls = [
-      ...text.matchAll(/^export (?:const|function) (\w+)([^=;\n]*)/gm),
-    ];
+    const decls = [...text.matchAll(/^export (?:const|function) (\w+)([^=;\n]*)/gm)];
     for (const m of decls) {
       const name = m[1];
       if (name.endsWith('Props')) continue;
@@ -70,8 +70,9 @@ function deadExports(files: string[], extraSources: string[]): string[] {
       if (ownHits > 1) continue; // live inside its own module
 
       const usedElsewhere =
-        [...sources.entries()].some(([other, otherText]) => other !== file && word.test(otherText)) ||
-        outside.some(([, otherText]) => word.test(otherText));
+        [...sources.entries()].some(
+          ([other, otherText]) => other !== file && word.test(otherText),
+        ) || outside.some(([, otherText]) => word.test(otherText));
       if (!usedElsewhere) dead.push(`${relative(repoRoot, file)} :: ${name}`);
     }
   }

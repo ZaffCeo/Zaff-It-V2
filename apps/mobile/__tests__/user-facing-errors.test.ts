@@ -65,11 +65,17 @@ test('a genuine, specific sentence from the server survives', () => {
 test('the fallback argument wins when there is nothing to show', () => {
   assert.equal(humanizeError(null, 'Could not place your order'), 'Could not place your order');
   assert.equal(humanizeError('', 'Could not place your order'), 'Could not place your order');
-  assert.equal(humanizeError(undefined, 'Could not place your order'), 'Could not place your order');
+  assert.equal(
+    humanizeError(undefined, 'Could not place your order'),
+    'Could not place your order',
+  );
 });
 
 test('a thrown Error is read through .message, not stringified', () => {
-  assert.equal(humanizeError(new Error('This store is closed right now.')), 'This store is closed right now.');
+  assert.equal(
+    humanizeError(new Error('This store is closed right now.')),
+    'This store is closed right now.',
+  );
   // An Error whose message is technical still gets replaced.
   assert.equal(humanizeError(new Error('Failed to fetch')), OFFLINE_MESSAGE);
 });

@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { translateTemplate } from '@/i18n/phrases';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -26,6 +27,7 @@ function formatAddressLabel(
 }
 
 export const AddressBookScreen: React.FC = () => {
+  const language = useAppStore((s) => s.language);
   const navigation = useNavigation();
   const userId = useAppStore((s) => s.userId);
   const phone = useAppStore((s) => s.phone);
@@ -423,7 +425,9 @@ export const AddressBookScreen: React.FC = () => {
                 <Pressable
                   onPress={() => handleSelectAddress(addr)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Select ${addr.label} address`}
+                  accessibilityLabel={translateTemplate('Select {x0} address', language, {
+                    x0: addr.label,
+                  })}
                   style={({ pressed }) => [
                     styles.selectBtn,
                     {

@@ -37,6 +37,8 @@
  * it means one product can never look like two different things on one screen.
  */
 import React from 'react';
+import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -117,6 +119,7 @@ const BuyAgainPill: React.FC<{
   onOpenDetail: (item: CatalogueProduct) => void;
   addLabel: string;
 }> = ({ item, quantity, onAdd, onChangeQuantity, onOpenDetail, addLabel }) => {
+  const language = useAppStore((s) => s.language);
   const upload =
     typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
   const catalogueArt = upload ? null : catalogueArtFor(item.name);
@@ -166,7 +169,7 @@ const BuyAgainPill: React.FC<{
           <Pressable
             onPress={() => onChangeQuantity(item.product_id, -1)}
             accessibilityRole="button"
-            accessibilityLabel={`Reduce ${item.name}`}
+            accessibilityLabel={translateTemplate('Reduce {x0}', language, { x0: item.name })}
             style={styles.stepBtn}
             hitSlop={TOUCH_TARGETS.hitSlopDefault}
           >
@@ -176,7 +179,7 @@ const BuyAgainPill: React.FC<{
           <Pressable
             onPress={() => onAdd(item)}
             accessibilityRole="button"
-            accessibilityLabel={`Add one more ${item.name}`}
+            accessibilityLabel={translateTemplate('Add one more {x0}', language, { x0: item.name })}
             style={styles.stepBtn}
             hitSlop={TOUCH_TARGETS.hitSlopDefault}
           >
@@ -187,7 +190,10 @@ const BuyAgainPill: React.FC<{
         <Pressable
           onPress={() => onAdd(item)}
           accessibilityRole="button"
-          accessibilityLabel={`${addLabel} ${item.name}`}
+          accessibilityLabel={translateTemplate('{x0} {x1}', language, {
+            x0: addLabel,
+            x1: item.name,
+          })}
           hitSlop={6}
           style={({ pressed }) => [styles.addBtn, pressed && styles.addPressed]}
         >

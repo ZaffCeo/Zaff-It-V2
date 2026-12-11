@@ -107,10 +107,7 @@ test('an open dispute counts against the shop until it is resolved', () => {
 });
 
 test('grants are authenticated-only', () => {
-  assert.match(
-    sql,
-    /revoke all on public\.store_reliability from public, anon, authenticated/i,
-  );
+  assert.match(sql, /revoke all on public\.store_reliability from public, anon, authenticated/i);
   assert.match(sql, /grant select on public\.store_reliability to authenticated/i);
   assert.equal(
     /grant select on public\.store_reliability to[^;]*\banon\b/i.test(sql),

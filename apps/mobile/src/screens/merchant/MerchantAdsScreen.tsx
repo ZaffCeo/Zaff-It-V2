@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { translateTemplate } from '@/i18n/phrases';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -95,6 +96,7 @@ const formatsFor = (t: ReturnType<typeof getTranslation>): AdFormat[] => [
  * Spend stays Rs0 until founder sets CPC/CPM; budget = prepaid amount by construction.
  */
 export const MerchantAdsScreen: React.FC = () => {
+  const language = useAppStore((s) => s.language);
   const colorScheme = useAppStore((s) => s.colorScheme);
   const t = getTranslation(useAppStore((s) => s.language));
   const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
@@ -499,7 +501,9 @@ export const MerchantAdsScreen: React.FC = () => {
                       },
                     ]}
                     accessibilityRole="button"
-                    accessibilityLabel={`Pay for campaign ${c.headline}`}
+                    accessibilityLabel={translateTemplate('Pay for campaign {x0}', language, {
+                      x0: c.headline,
+                    })}
                   >
                     <Text style={[styles.actionBtnText, { color: BRAND_COLORS.charcoalBlack }]}>
                       {payingId === c.id
@@ -599,7 +603,9 @@ export const MerchantAdsScreen: React.FC = () => {
                       },
                     ]}
                     accessibilityRole="button"
-                    accessibilityLabel={`Select ${f.label} format`}
+                    accessibilityLabel={translateTemplate('Select {x0} format', language, {
+                      x0: f.label,
+                    })}
                   >
                     <Ionicons
                       name={f.icon}
@@ -667,7 +673,9 @@ export const MerchantAdsScreen: React.FC = () => {
                           },
                         ]}
                         accessibilityRole="button"
-                        accessibilityLabel={`Banner slot ${s}`}
+                        accessibilityLabel={translateTemplate('Banner slot {x0}', language, {
+                          x0: s,
+                        })}
                       >
                         <Text
                           style={[

@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import {
   Pressable,
   Alert,
@@ -53,6 +55,7 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 export const CatalogReviewScreen: React.FC = () => {
+  const language = useAppStore((s) => s.language);
   const navigation = useNavigation<any>();
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const [state, setState] = useState<LoadState>('loading');
@@ -164,7 +167,7 @@ export const CatalogReviewScreen: React.FC = () => {
             disabled={busy}
             onPress={() => decide(row, 'approve')}
             accessibilityRole="button"
-            accessibilityLabel={`Approve ${row.name}`}
+            accessibilityLabel={translateTemplate('Approve {x0}', language, { x0: row.name })}
           >
             <Ionicons name="checkmark-circle" size={18} color={BRAND_COLORS.charcoalBlack} />
             <Text style={styles.btnApproveText}>Approve</Text>
@@ -175,7 +178,7 @@ export const CatalogReviewScreen: React.FC = () => {
             disabled={busy}
             onPress={() => decide(row, 'reject')}
             accessibilityRole="button"
-            accessibilityLabel={`Reject ${row.name}`}
+            accessibilityLabel={translateTemplate('Reject {x0}', language, { x0: row.name })}
           >
             <Ionicons name="close-circle" size={18} color="#FCA5A5" />
             <Text style={styles.btnRejectText}>Reject</Text>

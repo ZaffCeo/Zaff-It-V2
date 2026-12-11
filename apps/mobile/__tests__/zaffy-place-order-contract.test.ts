@@ -88,9 +88,13 @@ test('B — the proposal freezes items and a total at creation time', () => {
    * shape readable by the two consumers below (executor, card).
    */
   const insertLoop = fn.slice(fn.indexOf("if (type === 'place_order')"));
-  const region = insertLoop.slice(0, insertLoop.indexOf("try {"));
+  const region = insertLoop.slice(0, insertLoop.indexOf('try {'));
   assert.match(region, /payload\.items\s*=/, 'the frozen items must be written into the payload');
-  assert.match(region, /payload\.store_id\s*=/, 'the frozen store must be written into the payload');
+  assert.match(
+    region,
+    /payload\.store_id\s*=/,
+    'the frozen store must be written into the payload',
+  );
   assert.match(
     region,
     /payload\.expected_total_paise\s*=/,
@@ -114,7 +118,11 @@ test('B2 — an empty basket produces a reply, not an unconfirmable card', () =>
     fn.indexOf("if (type === 'place_order')"),
     fn.indexOf("if (type === 'place_order')") + 2200,
   );
-  assert.match(region, /if \(!cart\)\s*\{[\s\S]{0,400}break;/, 'empty cart must break out with a reply');
+  assert.match(
+    region,
+    /if \(!cart\)\s*\{[\s\S]{0,400}break;/,
+    'empty cart must break out with a reply',
+  );
   assert.match(region, /frozen\.length === 0/, 'a cart with no usable lines is empty too');
 });
 
@@ -176,7 +184,11 @@ test('E — the confirmation card shows the frozen basket before Confirm', () =>
   assert.match(region, /action_payload/, 'the summary must read the frozen payload');
   assert.match(region, /payload\.items/, 'and specifically its items');
   assert.match(chat, /proposalBasketLines\(p\)/, 'and it must actually be rendered');
-  assert.match(chat, /styles\.proposalBasket/, 'the basket line must have its own style, not reuse the expiry meta');
+  assert.match(
+    chat,
+    /styles\.proposalBasket/,
+    'the basket line must have its own style, not reuse the expiry meta',
+  );
 });
 
 test('the card never invents a basket the payload does not contain', () => {

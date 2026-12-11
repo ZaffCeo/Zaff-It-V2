@@ -16,6 +16,8 @@
  * different address into.
  */
 import React from 'react';
+import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -60,6 +62,7 @@ export const PostJobModal: React.FC<Props> = ({
   surface,
   dark,
 }) => {
+  const language = useAppStore((s) => s.language);
   useOverlayPresence(visible);
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
@@ -88,7 +91,7 @@ export const PostJobModal: React.FC<Props> = ({
                 key={c.key}
                 onPress={() => onCategory(c.key)}
                 accessibilityRole="button"
-                accessibilityLabel={`Category ${c.label}`}
+                accessibilityLabel={translateTemplate('Category {x0}', language, { x0: c.label })}
                 style={[
                   styles.catChip,
                   {

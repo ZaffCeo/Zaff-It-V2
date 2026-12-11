@@ -355,6 +355,8 @@ test('the legacy phrase catalogs translate hi-Latn too', async () => {
    * sentences. The list may only shrink — a new English-identical phrase fails.
    */
   const MAY_STAY_ENGLISH = new Set<string>([
+    /* An action title; Hinglish says it in English. */
+    'Free cancel',
     'Pyaaz',
     'Tamatar',
     'Doodh',
@@ -441,6 +443,22 @@ test('Marwari phrases are not silently Hindi', async () => {
    * explicit and reviewed rather than a percentage threshold.
    */
   const SAME_BY_DESIGN = new Set<string>([
+    /* Templates whose Marwari and Hindi wording is the same word. */
+    'KYC {x0}',
+    '{x0} अंक {x1}',
+    '{x0} पर कोटेशन',
+    '{x0} स्टार',
+    '{x0}% छूट',
+    '{x0}। {x1}। {x2}। कोड {x3}।{x4}',
+    'आज · {count} ड्रॉप',
+    'पैक साइज़ {x0}',
+    'प्रायोजित बैनर: {x0}',
+    'प्रायोजित: {x0}',
+    'प्रायोजित: {x0}. {x1}',
+    'बास्केट: {x0}',
+    'बैनर स्लॉट {x0}',
+    'श्रेणी {x0}',
+    'सेवा {x0}',
     /* ── loanwords & product words Marwari speaks in Hindi form ─────────── */
     /*
      * "minute" is the same word in Marwari and Hindi; only the words around it

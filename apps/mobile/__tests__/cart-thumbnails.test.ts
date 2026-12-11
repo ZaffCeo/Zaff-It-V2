@@ -76,7 +76,10 @@ test('fewer products means fewer thumbnails', () => {
 test('resolved entries carry the data the pill renders', () => {
   const entries = resolveThumbnails(
     ['milk', 'banana'],
-    [item('banana', { name: 'Robusta Banana', quantity: 3 }), item('milk', { imageUrl: 'https://x/milk.png' })],
+    [
+      item('banana', { name: 'Robusta Banana', quantity: 3 }),
+      item('milk', { imageUrl: 'https://x/milk.png' }),
+    ],
   );
   assert.deepEqual(entries, [
     { productId: 'milk', name: 'milk', imageUrl: 'https://x/milk.png', quantity: 1 },
@@ -98,7 +101,10 @@ test('a removed line never leaves a stale thumbnail behind', () => {
   let track = touchProduct(touchProduct([], 'milk'), 'tomato'); // ['tomato','milk']
   const cartAfterRemoval = [item('tomato', { quantity: 1 })];
   const entries = resolveThumbnails(track, cartAfterRemoval);
-  assert.deepEqual(entries.map((e) => e.productId), ['tomato']);
+  assert.deepEqual(
+    entries.map((e) => e.productId),
+    ['tomato'],
+  );
 
   // And touching again after the removal keeps the track consistent.
   track = touchProduct(pruneToCart(track, cartAfterRemoval), 'tomato');
@@ -132,13 +138,7 @@ test('overflow is zero when the basket fits in the discs', () => {
 
 test('overflow counts products, not quantity', () => {
   // Five products, one of them a quantity of 4: discs 2, overflow 3 — not 4.
-  const cart = [
-    item('a', { quantity: 4 }),
-    item('b'),
-    item('c'),
-    item('d'),
-    item('e'),
-  ];
+  const cart = [item('a', { quantity: 4 }), item('b'), item('c'), item('d'), item('e')];
   const track = touchProduct(touchProduct([], 'a'), 'b');
   const resolved = resolveThumbnailTrack(resolveThumbnails(track, cart), cart);
   assert.equal(resolved.visible.length, 2);

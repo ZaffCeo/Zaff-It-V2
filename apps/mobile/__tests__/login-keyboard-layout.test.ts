@@ -112,8 +112,16 @@ test('the landscape rail stretches to its parent instead of a computed height', 
 });
 
 test('the hero never swallows touches meant for the form', () => {
-  assert.match(heroCode, /pointerEvents="none"[\s\S]*style=/, 'pointerEvents is a prop, not a style');
-  assert.doesNotMatch(heroCode, /pointerEvents:\s*'none'/, 'in a style object it is silently ignored');
+  assert.match(
+    heroCode,
+    /pointerEvents="none"[\s\S]*style=/,
+    'pointerEvents is a prop, not a style',
+  );
+  assert.doesNotMatch(
+    heroCode,
+    /pointerEvents:\s*'none'/,
+    'in a style object it is silently ignored',
+  );
 });
 
 test('the keyboard hook listens to both platforms and cleans up', () => {

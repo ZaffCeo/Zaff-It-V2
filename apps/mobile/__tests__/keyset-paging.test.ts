@@ -15,16 +15,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-const { nextPageRequest, readPage, keysetFilter } = await import(
-  '../src/shared/data/keysetPaging.ts'
-);
+const { nextPageRequest, readPage, keysetFilter } =
+  await import('../src/shared/data/keysetPaging.ts');
 
 const row = (id: string, createdAt: string) => ({ id, createdAt, created_at: createdAt });
 const PAGE = 3;
 
 test('the first page asks for one extra row and no cursor', () => {
   const req = nextPageRequest(0, null, PAGE, false);
-  assert.equal(req.fetchLimit, PAGE + 1, 'ask for one more so "is there more" costs a row, not a count');
+  assert.equal(
+    req.fetchLimit,
+    PAGE + 1,
+    'ask for one more so "is there more" costs a row, not a count',
+  );
   assert.equal(req.cursor, null);
   assert.equal(req.hasMore, true);
 });

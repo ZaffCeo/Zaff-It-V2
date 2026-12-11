@@ -29,6 +29,8 @@
  * space in this app is filler.
  */
 import React from 'react';
+import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -71,6 +73,7 @@ export const CategoryBreak: React.FC<CategoryBreakProps> = ({
   onOpen,
   onSeeAll,
 }) => {
+  const language = useAppStore((s) => s.language);
   if (categories.length === 0) return null;
 
   return (
@@ -85,7 +88,7 @@ export const CategoryBreak: React.FC<CategoryBreakProps> = ({
         <Pressable
           onPress={onSeeAll}
           accessibilityRole="button"
-          accessibilityLabel={`See all ${title}`}
+          accessibilityLabel={translateTemplate('See all {x0}', language, { x0: title })}
           hitSlop={10}
           style={styles.seeAll}
         >
@@ -104,7 +107,7 @@ export const CategoryBreak: React.FC<CategoryBreakProps> = ({
             key={c.id}
             onPress={() => onOpen(c.id)}
             accessibilityRole="button"
-            accessibilityLabel={`Open ${c.label}`}
+            accessibilityLabel={translateTemplate('Open {x0}', language, { x0: c.label })}
             style={({ pressed }) => [
               styles.catChip,
               {
@@ -160,11 +163,12 @@ export const AdBannerBreak: React.FC<AdBannerBreakProps> = ({
   slot,
   onPress,
 }) => {
+  const language = useAppStore((s) => s.language);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Sponsored banner: ${headline}`}
+      accessibilityLabel={translateTemplate('Sponsored banner: {x0}', language, { x0: headline })}
       style={({ pressed }) => [
         styles.adBanner,
         {
@@ -220,11 +224,15 @@ export interface SponsoredBreakProps {
  *    that happens to be paid. The merchant writes the line; we do not invent it.
  */
 export const SponsoredBreak: React.FC<SponsoredBreakProps> = ({ storeName, pitch, onPress }) => {
+  const language = useAppStore((s) => s.language);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Sponsored: ${storeName}. ${pitch}`}
+      accessibilityLabel={translateTemplate('Sponsored: {x0}. {x1}', language, {
+        x0: storeName,
+        x1: pitch,
+      })}
       style={({ pressed }) => [
         styles.sponsored,
         {

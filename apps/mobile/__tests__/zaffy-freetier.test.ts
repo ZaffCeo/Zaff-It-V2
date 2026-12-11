@@ -42,7 +42,10 @@ test('every provider in the chain has a review, and vice versa', async () => {
   }
   for (const review of PROVIDER_REVIEWS) {
     if (!review.wired) continue;
-    assert.ok(chained.has(review.name), `${review.name} is reviewed as wired but absent from the chain`);
+    assert.ok(
+      chained.has(review.name),
+      `${review.name} is reviewed as wired but absent from the chain`,
+    );
   }
 });
 
@@ -52,7 +55,11 @@ test('a provider marked evaluation-only is never wired', async () => {
   for (const review of PROVIDER_REVIEWS) {
     if (review.productionAllowed) continue;
     assert.equal(review.wired, false, `${review.name}: terms forbid production but it is wired`);
-    assert.equal(chained.has(review.name), false, `${review.name}: evaluation-only provider in the chain`);
+    assert.equal(
+      chained.has(review.name),
+      false,
+      `${review.name}: evaluation-only provider in the chain`,
+    );
   }
 });
 

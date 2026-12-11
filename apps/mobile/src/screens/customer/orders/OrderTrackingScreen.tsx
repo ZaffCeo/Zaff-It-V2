@@ -1,3 +1,4 @@
+import { translateTemplate } from '@/i18n/phrases';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
@@ -255,8 +256,12 @@ export const OrderTrackingScreen: React.FC = () => {
   const handleEscalationFreeCancel = useCallback(() => {
     if (activeOrderId === null || order === null || escalationBusy) return;
     Alert.alert(
-      'Free cancel',
-      'No rider was assigned. The order will be cancelled and the full amount refunded to your wallet.',
+      translateTemplate('Free cancel', language, {}),
+      translateTemplate(
+        'No rider was assigned. The order will be cancelled and the full amount refunded to your wallet.',
+        language,
+        {},
+      ),
       [
         { text: 'Nahi', style: 'cancel' },
         {
@@ -296,7 +301,7 @@ export const OrderTrackingScreen: React.FC = () => {
         },
       ],
     );
-  }, [activeOrderId, order, escalationBusy, fetchOrder, t.errorGeneric]);
+  }, [activeOrderId, order, escalationBusy, fetchOrder, t.errorGeneric, language]);
 
   // Live Supabase Realtime subscription for order status state machine
   useEffect(() => {

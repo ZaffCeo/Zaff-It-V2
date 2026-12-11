@@ -83,7 +83,9 @@ test('no money is divided by 100 to be displayed', () => {
   for (const rel of sourceFiles()) {
     const src = readFileSync(join(root, rel), 'utf8');
     const short = rel.replace('apps/mobile/src/', '');
-    for (const m of src.matchAll(/\b(?:paise|Paise|_paise)\s*\/\s*100\b[^\n]{0,40}\.to(?:Fixed|LocaleString)/g)) {
+    for (const m of src.matchAll(
+      /\b(?:paise|Paise|_paise)\s*\/\s*100\b[^\n]{0,40}\.to(?:Fixed|LocaleString)/g,
+    )) {
       offenders.push(`${short}: ${m[0].trim()}`);
     }
     /* toFixed/toLocaleString on a /100 result anywhere near ₹ already caught
@@ -111,7 +113,11 @@ test('the shared module is the only definition', () => {
   const definitions: string[] = [];
   for (const rel of sourceFiles()) {
     const src = readFileSync(join(root, rel), 'utf8');
-    if (/export (?:function|const) (formatINR|formatPaise|formatRupees)\b(?!\s*=\s*formatPaise\b)/.test(src)) {
+    if (
+      /export (?:function|const) (formatINR|formatPaise|formatRupees)\b(?!\s*=\s*formatPaise\b)/.test(
+        src,
+      )
+    ) {
       definitions.push(rel.replace('apps/mobile/src/', ''));
     }
   }
@@ -137,10 +143,15 @@ test('no Intl.NumberFormat currency formatting survives in the app', () => {
   for (const rel of sourceFiles()) {
     const src = readFileSync(join(root, rel), 'utf8');
     if (!/Intl\.NumberFormat/.test(src)) continue;
-    if (/^\s*\*|^\s*\/\//.test(src.split('\n').find((l) => l.includes('Intl.NumberFormat')) ?? '')) continue;
+    if (/^\s*\*|^\s*\/\//.test(src.split('\n').find((l) => l.includes('Intl.NumberFormat')) ?? ''))
+      continue;
     offenders.push(rel.replace('apps/mobile/src/', ''));
   }
-  assert.deepEqual(offenders, [], `Intl.NumberFormat currency formatting:\n  ${offenders.join('\n  ')}`);
+  assert.deepEqual(
+    offenders,
+    [],
+    `Intl.NumberFormat currency formatting:\n  ${offenders.join('\n  ')}`,
+  );
 });
 
 test('the call sites that were wrong now call the shared helper', () => {
@@ -148,7 +159,10 @@ test('the call sites that were wrong now call the shared helper', () => {
   for (const [rel, needle] of [
     ['apps/mobile/src/components/WelcomeOffersSlider.tsx', 'formatPaise(paise)'],
     ['apps/mobile/src/screens/customer/orders/RatingTipScreen.tsx', 'formatPaise(done.tipPaise)'],
-    ['apps/mobile/src/screens/customer/orders/invoiceBill.ts', 'formatPaise(paise, { fixed: true })'],
+    [
+      'apps/mobile/src/screens/customer/orders/invoiceBill.ts',
+      'formatPaise(paise, { fixed: true })',
+    ],
     ['apps/mobile/src/screens/customer/account/ProScreen.tsx', 'formatPaise(walletCoins * 10)'],
     ['apps/mobile/src/screens/merchant/MerchantStoreScreen.tsx', 'paiseToRupeeInput('],
     ['apps/mobile/src/screens/admin/AdminVaultScreen.tsx', 'formatINR('],
@@ -163,7 +177,10 @@ test('the edge functions use their shared formatter, not inline arithmetic', () 
   /* Deno cannot import the npm workspace, so `supabase/functions/_shared/money.ts`
    * is the one sanctioned copy — see the parity test that keeps it honest. */
   const functionsRoot = join(root, 'supabase/functions');
-  const files = execFileSync('git', ['ls-files', 'supabase/functions'], { cwd: root, encoding: 'utf8' })
+  const files = execFileSync('git', ['ls-files', 'supabase/functions'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
     .trim()
     .split('\n')
     .filter((f) => /index\.ts$/.test(f));
@@ -171,7 +188,8 @@ test('the edge functions use their shared formatter, not inline arithmetic', () 
   const offenders: string[] = [];
   for (const rel of files) {
     const src = readFileSync(join(root, rel), 'utf8');
-    for (const m of src.matchAll(/₹\$\{[^}]{0,60}/g)) offenders.push(`${rel}: ${m[0].slice(0, 60)}`);
+    for (const m of src.matchAll(/₹\$\{[^}]{0,60}/g))
+      offenders.push(`${rel}: ${m[0].slice(0, 60)}`);
     for (const m of src.matchAll(/₹\$\{\(?\w+\s*\/\s*100\)?\.toFixed/g)) {
       offenders.push(`${rel}: ${m[0]}`);
     }

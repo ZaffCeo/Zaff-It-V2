@@ -121,7 +121,11 @@ test('metro maps variant-root to a path per variant and rejects unknowns', () =>
    * published under the seller's package name is a duplicate identity that Play
    * rejects after the build cost ten minutes.
    */
-  assert.match(metro, /throw new Error\([\s\S]*?Unknown APP_VARIANT/, 'metro must throw on an unknown variant');
+  assert.match(
+    metro,
+    /throw new Error\([\s\S]*?Unknown APP_VARIANT/,
+    'metro must throw on an unknown variant',
+  );
 });
 
 test('each APK variant root re-exports only its own navigator', () => {
@@ -169,7 +173,11 @@ test('admin screens are reachable only from the web variant', () => {
   }
 
   const web = read(join('src', 'variants', 'web', 'index.tsx'));
-  assert.match(web, /from '@\/screens\/admin\//, 'the web variant is where admin screens are mounted');
+  assert.match(
+    web,
+    /from '@\/screens\/admin\//,
+    'the web variant is where admin screens are mounted',
+  );
 });
 
 test('the variant constant refuses an unknown APP_VARIANT', () => {

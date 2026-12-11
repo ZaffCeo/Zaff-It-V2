@@ -23,6 +23,7 @@
  */
 
 import React, { useMemo, useState } from 'react';
+import { translateTemplate } from '@/i18n/phrases';
 import { Text } from '@/components/LocalizedText';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -53,6 +54,7 @@ const GLYPH: Record<VehicleGlyph, keyof typeof Ionicons.glyphMap> = {
 };
 
 export const ZaffMoveScreen: React.FC = () => {
+  const language = useAppStore((s) => s.language);
   const navigation = useNavigation<Nav>();
   const t = getTranslation(useAppStore((s) => s.language));
   const [pickup, setPickup] = useState<PlaceZone>('station_rd');
@@ -233,7 +235,11 @@ export const ZaffMoveScreen: React.FC = () => {
                   }}
                   accessibilityRole="button"
                   accessibilityState={{ selected: on }}
-                  accessibilityLabel={`${v.title}, ${formatINR(v.fromInr * 100, { trimZeros: true })} ${t.explore2FromSuffix}`}
+                  accessibilityLabel={translateTemplate('{x0}, {x1} {x2}', language, {
+                    x0: v.title,
+                    x1: formatINR(v.fromInr * 100, { trimZeros: true }),
+                    x2: t.explore2FromSuffix,
+                  })}
                   style={({ pressed }) => [
                     {
                       width: 128,
@@ -382,7 +388,11 @@ const ZoneRow: React.FC<{
   <Pressable
     onPress={onPress}
     accessibilityRole="button"
-    accessibilityLabel={`${leg}: ${value}. Tap to change.`}
+    accessibilityLabel={translateTemplate(
+      '{x0}: {x1}. Tap to change.',
+      useAppStore.getState().language,
+      { x0: leg, x1: value },
+    )}
     style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md, minHeight: 52 }}
   >
     <View

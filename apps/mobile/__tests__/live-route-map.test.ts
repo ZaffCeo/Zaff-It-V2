@@ -20,9 +20,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-const { buildMapHtml, hasUsableCoordinates, OSM_TILE_URL } = await import(
-  '../src/features/rider/mapHtml.ts'
-);
+const { buildMapHtml, hasUsableCoordinates, OSM_TILE_URL } =
+  await import('../src/features/rider/mapHtml.ts');
 const { BRAND_COLORS, SURFACE_DARK } = await import('../../../packages/shared/src/tokens.ts');
 
 const makrana = { lat: 27.0244, lng: 74.7195 };

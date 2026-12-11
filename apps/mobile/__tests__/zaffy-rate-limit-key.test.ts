@@ -25,7 +25,10 @@ import { dirname, join } from 'node:path';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..');
 const fnSource = readFileSync(join(root, 'supabase/functions/zaffy-ai-assistant/index.ts'), 'utf8');
-const migration = readFileSync(join(root, 'infrastructure/database/078_rate_limit_key_charset.sql'), 'utf8');
+const migration = readFileSync(
+  join(root, 'infrastructure/database/078_rate_limit_key_charset.sql'),
+  'utf8',
+);
 
 /** The sanitiser the function applies to the key, copied from index.ts. */
 const sanitise = (key) => key.replace(/[^a-zA-Z0-9:_.@-]/g, '_').slice(0, 120);
@@ -42,10 +45,10 @@ test('the key built for anonymous traffic used to be rejected by the RPC', () =>
 
 test('every real caller shape survives the sanitiser', () => {
   const keys = [
-    `zaffy:anon:anon:203.0.113.7`,                        // IPv4
-    `zaffy:anon:anon:2405:201:8009:3a1b::42`,             // IPv6
-    `zaffy:user:9f1c0a52-6a4e-4b0e-9c1a-2f8a1d3e5b70`,    // uuid user id
-    `zaffy:anon:anon:3f9a1b2c`,                          // random fallback
+    `zaffy:anon:anon:203.0.113.7`, // IPv4
+    `zaffy:anon:anon:2405:201:8009:3a1b::42`, // IPv6
+    `zaffy:user:9f1c0a52-6a4e-4b0e-9c1a-2f8a1d3e5b70`, // uuid user id
+    `zaffy:anon:anon:3f9a1b2c`, // random fallback
   ];
   for (const key of keys) {
     const out = sanitise(key);
@@ -71,7 +74,10 @@ test('an RPC error is not treated as a rate-limit refusal', () => {
   /* The 429 branch must be guarded by the absence of an error, not just by
    * `dbAllowed === false`: an RPC that fails returns data=null, and a stricter
    * `!== true` check would have turned every transient DB blip into a 429. */
-  const branch = fnSource.slice(fnSource.indexOf('const dbRateKey'), fnSource.indexOf('const ctx: ToolCtx'));
+  const branch = fnSource.slice(
+    fnSource.indexOf('const dbRateKey'),
+    fnSource.indexOf('const ctx: ToolCtx'),
+  );
   assert.match(branch, /if \(!rlError && dbAllowed === false\)/);
   assert.doesNotMatch(branch, /if \(dbAllowed !== true\)/);
 });

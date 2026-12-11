@@ -48,6 +48,8 @@
  * optimistic lie.
  */
 import React from 'react';
+import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
@@ -108,6 +110,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   t,
   surface = SURFACE_CREAM,
 }) => {
+  const language = useAppStore((s) => s.language);
   const outOfStock = item.available_to_sell <= 0;
   const discountPct =
     item.mrp_paise > item.selling_price_paise
@@ -129,7 +132,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     <Pressable
       onPress={() => onOpenDetail(item)}
       accessibilityRole="button"
-      accessibilityLabel={`${item.name}, ${formatPaise(item.selling_price_paise)}`}
+      accessibilityLabel={translateTemplate('{x0}, {x1}', language, {
+        x0: item.name,
+        x1: formatPaise(item.selling_price_paise),
+      })}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
       {/*
@@ -164,7 +170,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               <Pressable
                 onPress={() => onToggleWishlist(item.product_id)}
                 accessibilityRole="button"
-                accessibilityLabel={`Wishlist ${item.name}`}
+                accessibilityLabel={translateTemplate('Wishlist {x0}', language, { x0: item.name })}
                 style={styles.heart}
                 hitSlop={TOUCH_TARGETS.hitSlopDefault}
               >
@@ -216,7 +222,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     onChangeQuantity(item.product_id, -1);
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel={`Decrease ${item.name}`}
+                  accessibilityLabel={translateTemplate('Decrease {x0}', language, {
+                    x0: item.name,
+                  })}
                   style={styles.stepperBtn}
                   hitSlop={TOUCH_TARGETS.hitSlopDefault}
                 >
@@ -228,7 +236,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 <Pressable
                   onPress={() => onChangeQuantity(item.product_id, 1)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Increase ${item.name}`}
+                  accessibilityLabel={translateTemplate('Increase {x0}', language, {
+                    x0: item.name,
+                  })}
                   style={styles.stepperBtn}
                   hitSlop={TOUCH_TARGETS.hitSlopDefault}
                 >
@@ -242,7 +252,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 ref={cartFlight.refFor(item.product_id)}
                 onPress={() => onAdd(item)}
                 accessibilityRole="button"
-                accessibilityLabel={`${t.addBtn} ${item.name}`}
+                accessibilityLabel={translateTemplate('{x0} {x1}', language, {
+                  x0: t.addBtn,
+                  x1: item.name,
+                })}
                 style={styles.add}
               >
                 <Ionicons name="add" size={19} color={ADD_INK} />

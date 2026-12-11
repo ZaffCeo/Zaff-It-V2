@@ -39,9 +39,8 @@ test('every way a device can say "Marwari" resolves to the mwr key', async () =>
 });
 
 test('the cache treats mr and mwr as the same question', async () => {
-  const { cacheHash, normaliseLanguageTag } = await import(
-    '../../../supabase/functions/_shared/answerCache.ts'
-  );
+  const { cacheHash, normaliseLanguageTag } =
+    await import('../../../supabase/functions/_shared/answerCache.ts');
 
   assert.equal(normaliseLanguageTag('mr'), 'mwr');
   assert.equal(normaliseLanguageTag('mr-IN'), 'mwr');

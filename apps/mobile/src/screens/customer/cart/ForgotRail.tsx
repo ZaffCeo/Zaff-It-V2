@@ -15,6 +15,8 @@
  * deliberately — do not let it rot into dead code that still runs.
  */
 import React from 'react';
+import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -37,6 +39,7 @@ export interface ForgotRailProps {
 }
 
 export const ForgotRail: React.FC<ForgotRailProps> = ({ items, onAdd }) => {
+  const language = useAppStore((s) => s.language);
   const surface = SURFACE_CREAM;
   /* A rail with nothing in it is worse than no rail — the caller need not guard. */
   if (items.length === 0) return null;
@@ -86,7 +89,7 @@ export const ForgotRail: React.FC<ForgotRailProps> = ({ items, onAdd }) => {
               <Pressable
                 onPress={() => onAdd(item)}
                 accessibilityRole="button"
-                accessibilityLabel={`Add ${item.name}`}
+                accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
                 style={styles.forgotAddBtn}
                 hitSlop={TOUCH_TARGETS.hitSlopDefault}
               >

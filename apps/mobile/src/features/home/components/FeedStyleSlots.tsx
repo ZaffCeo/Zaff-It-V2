@@ -29,6 +29,8 @@
  * honestly say, it does not render.
  */
 import React from 'react';
+import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
@@ -132,6 +134,7 @@ const PriceAndAdd: React.FC<{
   surface: typeof SURFACE_CREAM;
   compact?: boolean;
 }> = ({ item, quantity, onAdd, onChangeQuantity, surface, compact = false }) => {
+  const language = useAppStore((s) => s.language);
   const outOfStock = item.available_to_sell <= 0;
   return (
     <View style={compact ? styles.priceRowCompact : styles.priceRow}>
@@ -169,7 +172,7 @@ const PriceAndAdd: React.FC<{
           <Pressable
             onPress={() => onChangeQuantity(item.product_id, -1)}
             accessibilityRole="button"
-            accessibilityLabel={`Reduce ${item.name}`}
+            accessibilityLabel={translateTemplate('Reduce {x0}', language, { x0: item.name })}
             style={styles.stepBtn}
             hitSlop={TOUCH_TARGETS.hitSlopDefault}
           >
@@ -179,7 +182,7 @@ const PriceAndAdd: React.FC<{
           <Pressable
             onPress={() => onAdd(item)}
             accessibilityRole="button"
-            accessibilityLabel={`Add ${item.name}`}
+            accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
             style={styles.stepBtn}
             hitSlop={TOUCH_TARGETS.hitSlopDefault}
           >
@@ -190,7 +193,7 @@ const PriceAndAdd: React.FC<{
         <Pressable
           onPress={() => onAdd(item)}
           accessibilityRole="button"
-          accessibilityLabel={`Add ${item.name}`}
+          accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
           style={styles.addBtn}
           hitSlop={TOUCH_TARGETS.hitSlopDefault}
         >

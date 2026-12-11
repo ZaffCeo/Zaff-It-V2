@@ -100,7 +100,9 @@ export const OrderCard: React.FC<OrderCardProps> = ({
         <Pressable
           onPress={onReorder}
           accessibilityRole="button"
-          accessibilityLabel={`Order again from ${order.order_number}`}
+          accessibilityLabel={translateTemplate('Order again from {x0}', language, {
+            x0: order.order_number,
+          })}
           style={[
             styles.secondaryBtn,
             {
@@ -118,7 +120,9 @@ export const OrderCard: React.FC<OrderCardProps> = ({
         <Pressable
           onPress={onInvoice}
           accessibilityRole="button"
-          accessibilityLabel={`View invoice for ${order.order_number}`}
+          accessibilityLabel={translateTemplate('View invoice for {x0}', language, {
+            x0: order.order_number,
+          })}
           style={[
             styles.secondaryBtn,
             {
@@ -134,7 +138,9 @@ export const OrderCard: React.FC<OrderCardProps> = ({
         <Pressable
           onPress={onSupport}
           accessibilityRole="button"
-          accessibilityLabel={`Get help for ${order.order_number}`}
+          accessibilityLabel={translateTemplate('Get help for {x0}', language, {
+            x0: order.order_number,
+          })}
           style={[
             styles.secondaryBtn,
             {
@@ -172,7 +178,10 @@ export const OrderCard: React.FC<OrderCardProps> = ({
                 borderColor: BRAND_COLORS.goldenYellow,
               },
             ]}
-            accessibilityLabel={`Return ${openReturn.status} for ${order.order_number}`}
+            accessibilityLabel={translateTemplate('Return {x0} for {x1}', language, {
+              x0: openReturn.status,
+              x1: order.order_number,
+            })}
           >
             <Ionicons name="return-down-back" size={16} color={BRAND_COLORS.goldInkDeep} />
             <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.goldPressedText }]}>
@@ -185,7 +194,9 @@ export const OrderCard: React.FC<OrderCardProps> = ({
           <Pressable
             onPress={onReturn}
             accessibilityRole="button"
-            accessibilityLabel={`Request return for ${order.order_number}`}
+            accessibilityLabel={translateTemplate('Request return for {x0}', language, {
+              x0: order.order_number,
+            })}
             style={[
               styles.secondaryBtn,
               {

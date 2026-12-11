@@ -20,6 +20,8 @@
  * which is why quantity lives on the match rows rather than on the input.
  */
 import React from 'react';
+import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -81,6 +83,7 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
   startVoice,
   t,
 }) => {
+  const language = useAppStore((s) => s.language);
   useOverlayPresence(open);
   const surface = SURFACE_CREAM;
 
@@ -327,7 +330,9 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
                       <Pressable
                         onPress={() => bumpQty(idx, -1)}
                         accessibilityRole="button"
-                        accessibilityLabel={`Reduce ${m.query}`}
+                        accessibilityLabel={translateTemplate('Reduce {x0}', language, {
+                          x0: m.query,
+                        })}
                         style={styles.rowCardStepBtn}
                       >
                         <Ionicons name="remove" size={13} color={BRAND_COLORS.charcoalBlack} />
@@ -336,7 +341,9 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
                       <Pressable
                         onPress={() => bumpQty(idx, 1)}
                         accessibilityRole="button"
-                        accessibilityLabel={`Add ${m.query}`}
+                        accessibilityLabel={translateTemplate('Add {x0}', language, {
+                          x0: m.query,
+                        })}
                         style={styles.rowCardStepBtn}
                       >
                         <Ionicons name="add" size={13} color={BRAND_COLORS.charcoalBlack} />

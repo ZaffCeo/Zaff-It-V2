@@ -9,6 +9,7 @@
  * display-only and never trusted by the backend.
  */
 import React, { useCallback, useEffect, useState } from 'react';
+import { translateTemplate } from '@/i18n/phrases';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -124,6 +125,7 @@ const rupees = (paise: number) => formatPaise(paise);
 const QUOTE_WINDOW_MIN = 30; // doc §15: providers get 30 minutes to quote
 
 export const ServicesScreen: React.FC = () => {
+  const language = useAppStore((s) => s.language);
   const navigation = useNavigation<any>();
   const userId = useAppStore((s) => s.userId);
   const zone = useAppStore((s) => s.zone);
@@ -641,7 +643,9 @@ export const ServicesScreen: React.FC = () => {
                             onPress={() => acceptQuote(r.id, q.id)}
                             disabled={busyQuoteId !== null}
                             accessibilityRole="button"
-                            accessibilityLabel={`Accept quote ${rupees(q.price_paise)}`}
+                            accessibilityLabel={translateTemplate('Accept quote {x0}', language, {
+                              x0: rupees(q.price_paise),
+                            })}
                             style={[styles.acceptBtn, busyQuoteId === q.id && { opacity: 0.6 }]}
                           >
                             {busyQuoteId === q.id ? (

@@ -14,7 +14,9 @@ const { computePriceDrift, driftNote } = await import('../src/screens/customer/c
 
 const rupees = (paise: number) => `₹${(paise / 100).toFixed(2)}`;
 
-function snap(over: Partial<{ productId: string; name: string; quantity: number; unitPricePaise: number }> = {}) {
+function snap(
+  over: Partial<{ productId: string; name: string; quantity: number; unitPricePaise: number }> = {},
+) {
   return {
     productId: 'p1',
     name: 'Tomato 500g',

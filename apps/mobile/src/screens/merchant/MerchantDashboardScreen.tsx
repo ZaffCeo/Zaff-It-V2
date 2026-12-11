@@ -12,6 +12,7 @@ import {
 import { Text } from '@/components/LocalizedText';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { styles } from './merchantDashboardStyles';
@@ -80,6 +81,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
   onOpenInventory,
   onRefresh,
 }) => {
+  const language = useAppStore((s) => s.language);
   const [loadState, setLoadState] = useState<ScreenLoadState>(initialState);
   const [metrics, setMetrics] = useState<MerchantDashboardMetrics>(initialMetrics);
   const [refreshing, setRefreshing] = useState(false);
@@ -423,9 +425,11 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t.mdCloseStoreTitle}</Text>
             <Text style={styles.modalBody}>
-              Customers in Makrana will not be able to place new orders while your store is closed.
-              You must still fulfill {metrics.pendingOrdersCount + metrics.packingOrdersCount}{' '}
-              active orders.
+              {translateTemplate(
+                'Customers in Makrana will not be able to place new orders while your store is closed. You must still fulfill {count} active orders.',
+                language,
+                { count: metrics.pendingOrdersCount + metrics.packingOrdersCount },
+              )}
             </Text>
             <View style={styles.modalActions}>
               <TouchableOpacity
@@ -451,7 +455,8 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
 };
 
 export const MerchantDashboardScreen: React.FC = () => {
-  const t = getTranslation(useAppStore((st) => st.language));
+  const language = useAppStore((st) => st.language);
+  const t = getTranslation(language);
   const feed = useMerchantDashboard();
 
   return (

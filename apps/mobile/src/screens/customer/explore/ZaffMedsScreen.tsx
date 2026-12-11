@@ -24,6 +24,7 @@
  */
 
 import React, { useMemo, useState } from 'react';
+import { translateTemplate } from '@/i18n/phrases';
 import { Text } from '@/components/LocalizedText';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -59,6 +60,7 @@ import { ON_GOLD, styles, surface } from '@/features/explore/exploreStyles';
 type Nav = NativeStackNavigationProp<CustomerStackParamList>;
 
 export const ZaffMedsScreen: React.FC = () => {
+  const language = useAppStore((s) => s.language);
   const navigation = useNavigation<Nav>();
   const t = getTranslation(useAppStore((s) => s.language));
   const seedPharmacies = useMemo(() => pharmacyRows(t), [t]);
@@ -322,7 +324,7 @@ export const ZaffMedsScreen: React.FC = () => {
                     })
                   }
                   accessibilityRole="button"
-                  accessibilityLabel={`Select ${p.name}`}
+                  accessibilityLabel={translateTemplate('Select {x0}', language, { x0: p.name })}
                   style={({ pressed }) => [
                     styles.ctaDark,
                     { minHeight: 44 },

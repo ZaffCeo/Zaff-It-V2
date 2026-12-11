@@ -70,6 +70,7 @@
  *     for the word "Coming Soon". `zaffidPill` / `zaffidPillLive` exist for it.
  */
 import React, { useCallback, useState } from 'react';
+import { translateTemplate } from '@/i18n/phrases';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -230,7 +231,10 @@ export const ZaffIdScreen: React.FC = () => {
                 <Text
                   style={styles.pidText}
                   selectable
-                  accessibilityLabel={`${t.zaffidIssuedTitle}: ${identity.public_id}`}
+                  accessibilityLabel={translateTemplate('{x0}: {x1}', language, {
+                    x0: t.zaffidIssuedTitle,
+                    x1: identity.public_id,
+                  })}
                 >
                   {identity.public_id}
                 </Text>

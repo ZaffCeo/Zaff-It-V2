@@ -37,7 +37,10 @@ test('an empty basket never gets a discount', () => {
 });
 
 test('ZAFFFIRST takes ₹50 off an order at the minimum', () => {
-  const out = applyLocalPromoTotals(totals(PROMO_MIN_SUBTOTAL_PAISE), 'zaf ffirst'.replace(' ', ''));
+  const out = applyLocalPromoTotals(
+    totals(PROMO_MIN_SUBTOTAL_PAISE),
+    'zaf ffirst'.replace(' ', ''),
+  );
   assert.equal(out.discountPaise, PROMO_FLAT_PAISE.ZAFFFIRST);
   assert.equal(out.grandTotalPaise, 19_900 + 2_900 + 900 - 5_000);
 });
@@ -71,7 +74,13 @@ test('an unknown code is ignored', () => {
 test('the grand total can never go negative', () => {
   // A tiny basket that somehow still qualified: discount larger than the bill.
   const out = applyLocalPromoTotals(
-    { subtotalPaise: 19_900, deliveryFeePaise: 0, handlingFeePaise: 0, discountPaise: 0, grandTotalPaise: 19_900 },
+    {
+      subtotalPaise: 19_900,
+      deliveryFeePaise: 0,
+      handlingFeePaise: 0,
+      discountPaise: 0,
+      grandTotalPaise: 19_900,
+    },
     'ZAFFFIRST',
   );
   assert.equal(out.grandTotalPaise, 14_900);

@@ -11,6 +11,7 @@
  *  - 'supabase'= Supabase native SMS (EXPO_PUBLIC_DEMO_OTP=false + gateway)
  */
 import React, { useEffect, useRef, useState } from 'react';
+import { translateTemplate } from '@/i18n/phrases';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -879,7 +880,9 @@ export const LoginOtpScreen: React.FC = () => {
                             }}
                             accessibilityRole="tab"
                             accessibilityState={{ selected: active }}
-                            accessibilityLabel={`Sign in with ${opt.label}`}
+                            accessibilityLabel={translateTemplate('Sign in with {x0}', language, {
+                              x0: opt.label,
+                            })}
                             style={[styles.segmentItem, active && styles.segmentItemActive]}
                           >
                             <opt.Icon size={15} color={active ? INK : INK_SOFT} />
@@ -1019,7 +1022,10 @@ export const LoginOtpScreen: React.FC = () => {
                               isActive && styles.otpBoxActive,
                               digit ? styles.otpBoxFilled : null,
                             ]}
-                            accessibilityLabel={`${t.otpLabel} digit ${i + 1}`}
+                            accessibilityLabel={translateTemplate('{x0} digit {x1}', language, {
+                              x0: t.otpLabel,
+                              x1: i + 1,
+                            })}
                           />
                         );
                       })}

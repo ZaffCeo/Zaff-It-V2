@@ -65,11 +65,21 @@ test('Ionicons is imported the deep way, as a default export', () => {
   const iconUsers = sourceFiles().filter((rel) =>
     /from\s+['"]@expo\/vector-icons\/Ionicons['"]/.test(readFileSync(join(root, rel), 'utf8')),
   );
-  assert.ok(iconUsers.length >= 60, `expected the Ionicons import in >=60 files, found ${iconUsers.length}`);
+  assert.ok(
+    iconUsers.length >= 60,
+    `expected the Ionicons import in >=60 files, found ${iconUsers.length}`,
+  );
   for (const rel of iconUsers) {
     const src = readFileSync(join(root, rel), 'utf8');
-    const deepImports = [...src.matchAll(/import\s+(type\s+)?(\{[^}]*\}|\w+)\s+from\s+['"]@expo\/vector-icons\/Ionicons['"]/g)];
-    assert.ok(deepImports.length > 0, `${rel} matches the deep path but not the expected import form`);
+    const deepImports = [
+      ...src.matchAll(
+        /import\s+(type\s+)?(\{[^}]*\}|\w+)\s+from\s+['"]@expo\/vector-icons\/Ionicons['"]/g,
+      ),
+    ];
+    assert.ok(
+      deepImports.length > 0,
+      `${rel} matches the deep path but not the expected import form`,
+    );
     for (const m of deepImports) {
       /* The deep module has a default export; a named import would be undefined
        * at runtime and render nothing — a silent blank icon, not an error. */

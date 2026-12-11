@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { translateTemplate } from '@/i18n/phrases';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -28,6 +29,7 @@ type ProStatus = {
  * surface yet render as Coming Soon — no fabricated tickets/countdowns.
  */
 export const VipConciergeScreen: React.FC = () => {
+  const language = useAppStore((s) => s.language);
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const t = getTranslation(useAppStore((s) => s.language));
   const userId = useAppStore((s) => s.userId);
@@ -318,7 +320,7 @@ export const VipConciergeScreen: React.FC = () => {
               key={q.title}
               onPress={() => dispatchRun(q.preset)}
               accessibilityRole="button"
-              accessibilityLabel={`Quick run: ${q.title}`}
+              accessibilityLabel={translateTemplate('Quick run: {x0}', language, { x0: q.title })}
               style={[
                 styles.runCard,
                 { backgroundColor: surface.surface1, borderColor: surface.border },

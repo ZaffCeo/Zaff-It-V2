@@ -141,9 +141,12 @@ test('an action rejection a customer CAN act on still reaches them', async () =>
 test('busy is true only while the action is in flight', async () => {
   const screen = makeScreen();
   let release: (v: string) => void = () => {};
-  const pending = screen.run(() => new Promise<string>((resolve) => {
-    release = resolve;
-  }));
+  const pending = screen.run(
+    () =>
+      new Promise<string>((resolve) => {
+        release = resolve;
+      }),
+  );
 
   assert.equal(screen.state.actionBusy, true);
   release('done');

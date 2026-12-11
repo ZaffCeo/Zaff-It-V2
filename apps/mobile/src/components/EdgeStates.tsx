@@ -288,7 +288,7 @@ export const NoResultsState: React.FC<
             key={p.id}
             onPress={() => onPrompt(p.query)}
             accessibilityRole="button"
-            accessibilityLabel={`Search ${p.label}`}
+            accessibilityLabel={translateTemplate('Search {x0}', language, { x0: p.label })}
             style={[
               styles.promptChip,
               { backgroundColor: surface.surface1, borderColor: surface.border },

@@ -20,9 +20,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import type { CatalogueProduct } from '../../packages/shared/src/types';
 
-const { buildFreshRail, allProduce, isProduceCategory, isProduceProduct } = await import(
-  '../src/features/fresh/freshRail.ts'
-);
+const { buildFreshRail, allProduce, isProduceCategory, isProduceProduct } =
+  await import('../src/features/fresh/freshRail.ts');
 const { freshMatch, FRESH_VOCABULARY } = await import('../src/features/fresh/freshArtIndex.ts');
 
 /** A minimal live-catalogue row. Every price here is "what the seller says". */
@@ -217,7 +216,12 @@ test('a produce item with no category still reaches the rail', () => {
    * under a category. Before the fix this row was invisible.
    */
   const rail = buildFreshRail([
-    product({ product_id: 'p-kela', name: 'Kela Banana', category_name: '', available_to_sell: 20 }),
+    product({
+      product_id: 'p-kela',
+      name: 'Kela Banana',
+      category_name: '',
+      available_to_sell: 20,
+    }),
   ]);
   assert.equal(rail.items.length, 1, 'the banana must appear');
   assert.equal(rail.items[0].name, 'Kela Banana');
@@ -230,7 +234,10 @@ test('the name is the primary signal, not a fallback bolted on', () => {
   // …and a row with no produce word and no produce category is not.
   assert.equal(isProduceProduct({ name: 'Moong Dal 1kg', category_name: 'Groceries' }), false);
   // The category still catches an item the art table has never seen.
-  assert.equal(isProduceProduct({ name: 'Some New Item', category_name: 'Fruits & Veggies' }), true);
+  assert.equal(
+    isProduceProduct({ name: 'Some New Item', category_name: 'Fruits & Veggies' }),
+    true,
+  );
 });
 
 test('See all cannot contradict the rail that opened it', () => {
@@ -250,7 +257,6 @@ test('See all cannot contradict the rail that opened it', () => {
     assert.equal(allIds.has(id), true, `rail item ${id} is missing from See-all`);
   }
 });
-
 
 test('a two-word item beats the single word hiding inside it', () => {
   /*
@@ -320,14 +326,16 @@ test('every produce line migration 099 seeds is reachable by its own name and it
   assert.equal(rows.length, 33, 'the migration should seed 33 produce lines');
 
   for (const row of rows) {
-    assert.ok(freshMatch(row.name), `${row.name} has no produce match — its card falls back to emoji`);
+    assert.ok(
+      freshMatch(row.name),
+      `${row.name} has no produce match — its card falls back to emoji`,
+    );
     assert.ok(
       freshMatch(row.hiName),
       `${row.hiName} (${row.name}) has no produce match — Hindi search finds nothing`,
     );
   }
 });
-
 
 test('every bundled produce plate is a file on disk and a word in the vocabulary', () => {
   /*
@@ -345,13 +353,24 @@ test('every bundled produce plate is a file on disk and a word in the vocabulary
    */
   const here = new URL('../src/features/fresh/', import.meta.url);
   const source = readFileSync(new URL('freshArt.ts', here), 'utf8');
-  const table = source.slice(source.indexOf('const SOURCES'), source.indexOf('/** The item a name refers to'));
-  const entries = [...table.matchAll(/(\w+):\s*require\('\.\.\/\.\.\/\.\.\/assets\/fresh\/([^']+)'\)/g)];
+  const table = source.slice(
+    source.indexOf('const SOURCES'),
+    source.indexOf('/** The item a name refers to'),
+  );
+  const entries = [
+    ...table.matchAll(/(\w+):\s*require\('\.\.\/\.\.\/\.\.\/assets\/fresh\/([^']+)'\)/g),
+  ];
   assert.ok(entries.length >= 34, `expected at least 34 plates, found ${entries.length}`);
 
   const labels = new Set(FRESH_VOCABULARY.map((entry) => entry.labelKey));
   for (const [, labelKey, file] of entries) {
-    assert.ok(labels.has(labelKey), `${file} is bundled but no vocabulary entry returns ${labelKey}`);
-    assert.ok(existsSync(new URL(`../../../assets/fresh/${file}`, here)), `${file} is required but missing`);
+    assert.ok(
+      labels.has(labelKey),
+      `${file} is bundled but no vocabulary entry returns ${labelKey}`,
+    );
+    assert.ok(
+      existsSync(new URL(`../../../assets/fresh/${file}`, here)),
+      `${file} is required but missing`,
+    );
   }
 });

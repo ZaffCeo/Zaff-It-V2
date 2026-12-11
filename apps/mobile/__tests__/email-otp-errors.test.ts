@@ -32,7 +32,11 @@ test('the failure real customers hit says "not available", not "not authorized"'
     assert.match(copy.message, /not available right now/i);
     assert.doesNotMatch(copy.message, /not authorized/i, 'never imply the customer is not allowed');
     assert.match(copy.message, /phone/i, 'must offer the path that works');
-    assert.equal(copy.retryable, false, 'retrying the same address cannot succeed — do not block on a cooldown');
+    assert.equal(
+      copy.retryable,
+      false,
+      'retrying the same address cannot succeed — do not block on a cooldown',
+    );
   }
 });
 
@@ -57,12 +61,18 @@ test('a broken mailer is not blamed on the customer', async () => {
   assert.match(copy.message, /could not send/i);
   /* "use your phone number" is a helpful offer, not blame — what must not
    * appear is an accusation about the address itself. */
-  assert.doesNotMatch(copy.message, /address does not look right/i, 'a mailer outage is not a typo');
+  assert.doesNotMatch(
+    copy.message,
+    /address does not look right/i,
+    'a mailer outage is not a typo',
+  );
 });
 
 test('a typo in the address is the one case we can point at the customer', async () => {
   const { describeEmailOtpError } = await load();
-  const copy = describeEmailOtpError({ message: 'Unable to validate email address: invalid format' });
+  const copy = describeEmailOtpError({
+    message: 'Unable to validate email address: invalid format',
+  });
   assert.match(copy.message, /does not look right/i);
   assert.match(copy.message, /check it/i);
 });
