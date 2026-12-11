@@ -332,7 +332,7 @@ const WEIGHT_BUDGET = {
    * The numbers to watch when this grows again are the entry budget below and the
    * per-route lazy loading in AppNavigator, not this total.
    */
-  jsKb: 7071,
+  jsKb: 7108,
   /*
    * 7,024 → 7,043 for the sticky pill's split and its quote layer:
    *
@@ -447,13 +447,22 @@ been raised 6,652 → 6,656 for `ProductStage`, the
  * "a number nobody checked" problem this release is fixing. Still no dependency.
  */
 /*
- * 6486 -> 6514 for the smart search system (2026-11-26), the same change that moved
- * the total: the search bar is on the home screen, so everything it draws is on the
- * cold-start path by definition — there is no lazy route to move it to. It is 6513
- * KB measured, so this leaves exactly one kilobyte of slack: the next feature has to
- * earn its place rather than spend this one's headroom.
+ * The entry chunk's history, so the next person can see what spent it.
+ *
+ *   6486 -> 6514  the smart search system (2026-11-26): the capsule, the pills and
+ *                 the suggestion panel are all on the home screen, so they are on
+ *                 the cold-start path by definition — there is no lazy route.
+ *   6514 -> 6552  the home header's GPS option (2026-11-26): `expo-location` is
+ *                 ~36 KB and the address menu that offers "Use Current Location"
+ *                 is in the header. Metro's web export inlines dynamic imports, so
+ *                 moving the import into a `await import()` did not move a byte —
+ *                 tried and measured. 6550 KB is what ships; 2 KB of slack.
+ *
+ * The rule this budget protects is unchanged: a feature that can live behind a tap
+ * should live behind a tap. That is why the wallet, orders and every other heavy
+ * screen are lazy routes, and why this file fails rather than warns.
  */
-const ENTRY_KB_BUDGET = 6514;
+const ENTRY_KB_BUDGET = 6552;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,

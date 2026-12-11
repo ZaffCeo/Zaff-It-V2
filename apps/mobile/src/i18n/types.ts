@@ -149,6 +149,29 @@ export interface TranslationDictionary {
   askZaffyV2Hint: string;
   askZaffyV2ScanChip: string;
   askZaffyV2CompareChip: string;
+
+  /*
+   * ── Home header: the address selector and the coin pill ─────────────────────
+   * Row 1 and row 2 of the header print these. `{n}` and `{a}` are interpolated
+   * by the container, not by the dictionary — a translation must keep the token.
+   */
+  headerYourAddresses: string;
+  headerUseGps: string;
+  headerAddAddress: string;
+  headerNoAddresses: string;
+  headerLocationDenied: string;
+  headerLocationOutside: string;
+  headerLocationFailed: string;
+  /** Contains `{n}`. */
+  headerCoinsA11y: string;
+  /** Contains `{a}`. */
+  headerAddressA11y: string;
+  headerEtaUnit: string;
+  headerWalletA11y: string;
+  headerProfileA11y: string;
+  headerBrandA11y: string;
+  headerDismissMenu: string;
+  headerSelectAddress: string;
   deliveringTo: string;
   makranaServiceable: string;
   outsideServiceArea: string;

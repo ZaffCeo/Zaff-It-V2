@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -12,7 +12,6 @@ import SearchBar from '@/components/SearchBar';
 import type { SearchItem } from '@/components/SearchBar';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { WelcomeOffersSlider } from '@/components/WelcomeOffersSlider';
-import AnimatedWordmark from '@/components/AnimatedWordmark';
 import type { CatalogueProduct, StoreInfo } from '@/features/home/homeData';
 import { PROMO_SLIDES } from '@/features/home/homeData';
 import { CategoryGrid } from '@/features/catalogue/components/CategoryGrid';
@@ -23,6 +22,7 @@ import {
 } from '@/features/catalogue/categoryTiles';
 import { NOT_LIVE_TILE_IDS } from '@/features/catalogue/categoryMeta';
 import { styles } from '@/features/home/homeStyles';
+import { HomeHeaderTop } from './header/HomeHeaderTop';
 import { BuyAgainRail } from './BuyAgainRail';
 import { MorningEssentialsRail } from './MorningEssentialsRail';
 import { BreakfastEmptyCard } from './BreakfastEmptyCard';
@@ -124,33 +124,6 @@ type Props = {
 };
 
 /**
- * Header brand — the infinity-Z mark, then the founder's wordmark.
- *
- * The wordmark is the artwork from the brand sheet, not type: heavy condensed
- * letterforms with a gold dash for the hyphen. It arrives as five transparent
- * slices that assemble on mount (`AnimatedWordmark`), which is the only reason
- * the letters are sliced at all.
- *
- * The mark stays first and the wordmark reads after it, left to right, the way
- * the logo is drawn on every other surface. The old static `Text` "Zaff-It"
- * is gone — a system-font string next to a bespoke mark was the one part of
- * this header that looked like a placeholder.
- */
-function HeaderBrand() {
-  return (
-    <View style={styles.brandGroup}>
-      <Image
-        source={require('../../../../assets/zaff-logo-mark.webp')}
-        style={styles.brandLogo}
-        resizeMode="contain"
-        accessibilityLabel="Zaff-It logo"
-      />
-      <AnimatedWordmark height={21} />
-    </View>
-  );
-}
-
-/**
  * Everything above the product feed: brand row, address pill, search, the
  * category grid, Zaff Fresh / mandi / store rails, the promo carousel, the
  * coming-soon strip and the trending header.
@@ -205,68 +178,26 @@ function HeaderBrand() {
 
   return (
     <View style={styles.headerSections}>
-      {/* Top Header: Infinity-Z Logo + ZAFF-IT + Notification Bell + Golden Profile Avatar */}
-      <View style={styles.topHeader}>
-        <HeaderBrand />
+      {/*
+        ── Rows 1 and 2: brand, coin, profile, delivery bar ─────────────────
+        One component, in its own folder, because the header now has state
+        (an open address menu), two data sources (coin summary, addresses) and
+        two palettes. The search capsule below is a separate system and is not
+        imported by anything in `header/`.
 
-        <View style={styles.headerActions}>
-          {/* W29 founder: header coin = naya premium Zaff Coin mark, profile
-                    avatar ke barabar 44dp, quantity nahi. Tap -> Wallet. */}
-          <Pressable
-            onPress={() => navigation.navigate('Wallet')}
-            accessibilityRole="button"
-            accessibilityLabel="Z-Coins Wallet"
-            style={styles.coinChip}
-          >
-            <Image
-              source={require('../../../../assets/zaffcoin-v2.png')}
-              style={styles.coinMark}
-              resizeMode="contain"
-              accessibilityLabel="Zaff Coin"
-            />
-          </Pressable>
-          <Pressable
-            onPress={() => navigation.navigate('AccountTab')}
-            accessibilityRole="button"
-            accessibilityLabel="Account Profile"
-            style={styles.avatarBtn}
-          >
-            <Ionicons name="person" size={20} color={BRAND_COLORS.charcoalBlack} />
-          </Pressable>
-        </View>
-      </View>
-
-      {/* Location Pill — real selected address, tap → Address Book */}
-      <Pressable
-        onPress={() => navigation.navigate('AddressBook')}
-        accessibilityRole="button"
-        accessibilityLabel="Delivery location — change address"
-        style={[
-          styles.locationPill,
-          {
-            backgroundColor: zone.serviceable ? surface.surface2 : STATUS_COLORS.warningBgLight,
-          },
-        ]}
-      >
-        <Ionicons
-          name={zone.serviceable ? 'location' : 'warning-outline'}
-          size={18}
-          color={BRAND_COLORS.goldenYellowPressed}
-        />
-        <View style={styles.locationTextWrap}>
-          <Text style={[styles.locationSub, { color: surface.textMuted }]}>
-            {zone.serviceable ? t.deliveringTo : t.outsideServiceArea}
-          </Text>
-          <Text style={[styles.locationMain, { color: surface.textPrimary }]} numberOfLines={1}>
-            {selectedAddressLabel || `Home • ${zone.city}`}
-          </Text>
-        </View>
-        <View style={[styles.etaPill, { backgroundColor: BRAND_COLORS.goldSoft }]}>
-          <Ionicons name="flash" size={13} color={BRAND_COLORS.goldInkDeep} />
-          <Text style={styles.etaPillText}>25-30 MIN</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={surface.textSecondary} />
-      </Pressable>
+        What replaced: an inline brand row whose coin was a bare button, and a
+        single-line address pill with a `chevron-forward` that navigated to the
+        address book. Now the coin carries the real balance and the pill is a
+        selector that opens underneath itself.
+      */}
+      <HomeHeaderTop
+        navigation={navigation}
+        t={t}
+        zone={zone}
+        selectedAddressLabel={selectedAddressLabel}
+        products={products}
+        onNotice={setHomeToast}
+      />
 
       {/* ✦ Founder search design (Wave 16) — suggestions synon-p aware, Parchi
                 scan button live: photo-OCR modal. Parchi strip retired. */}

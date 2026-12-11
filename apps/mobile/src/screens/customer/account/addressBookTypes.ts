@@ -8,23 +8,12 @@
  * exists to prevent.
  */
 
-/** A delivery address as stored in the `addresses` table. */
-export interface SavedAddress {
-  id: string;
-  label: 'Home' | 'Work' | 'Other';
-  recipient_name: string;
-  phone: string;
-  line1: string;
-  line2: string | null;
-  landmark: string | null;
-  city: string;
-  state: string;
-  pincode: string;
-  lat: number;
-  lng: number;
-  is_default: boolean;
-  delivery_instructions?: string | null;
-}
+/*
+ * `SavedAddress` now lives in `features/address/addressTypes.ts`: the home header
+ * reads the same table, and a feature may not import from a screen. Re-exported so
+ * every existing import of this file keeps working.
+ */
+export type { SavedAddress } from '@/features/address/addressTypes';
 
 /**
  * One result from the `geocode-makrana` edge function.

@@ -316,6 +316,14 @@ const HEX_BUDGET = {
   'features/home/components/ask-zaffy/askZaffyTheme.ts': 9,
   'features/search/components/ZaffyMark.tsx': 2,
   'features/search/components/FilterPill.tsx': 4,
+  /*
+   * The home header's two palettes. Nine literals, and every one of them is a
+   * *wash* — the champagne ambient ramp, the warm glow, the frost, the hairline,
+   * the two speed-badge inks and the two dropdown surfaces. A gradient stop is a
+   * position on a ramp, not a brand token: the champagne only works because it
+   * cools toward the page. Same reasoning as the aurora above.
+   */
+  'features/home/components/header/headerTheme.ts': 9,
   'core/navigation/components/TabBarItem.tsx': 0, // round 64: ditto
   'core/navigation/components/ZaffDisc.tsx': 0, // round 64: ditto
   /*
@@ -459,7 +467,7 @@ const I18N_BUDGET = {
   'components/StateViews.tsx': 1,
   'features/admin/components/RejectReasonDialog.tsx': 4,
   'features/catalogue/components/CategoryGrid.tsx': 1,
-  'features/home/components/HomeHeader.tsx': 7, // hero copy and fresh subtitle now come from the dictionary
+  'features/home/components/HomeHeader.tsx': 2, // brand row + address bar moved to header/ with their copy
   'screens/admin/AdminApprovalsScreen.tsx': 11,
   'screens/admin/AdminMerchantsScreen.tsx': 2,
   'screens/admin/AdminOpsBoardScreen.tsx': 20,
