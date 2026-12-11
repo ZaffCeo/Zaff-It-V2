@@ -6,6 +6,9 @@
  *  Shop By Category                              Explore All →
  *
  *  ⚡ ZAFF KWICK                                  25–30 MIN
+ *  ┌────────┐ ┌────────┐ ┌────────┐ ┌────────┐
+ *  │ Fruits │ │ Dairy  │ │Grocery │ │Snacks  │
+ *  └────────┘ └────────┘ └────────┘ └────────┘
  *  Products
  *  ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐
  *  │ Milk │ │ Atta │ │ Eggs │ │ Dal  │   →
@@ -28,9 +31,10 @@
  * So the order is fixed and literal:
  *
  *   1. **Zaff Kwick** — the tier's name and its promise (25–30 min),
- *   2. **Products** — the shelf you can actually order right now,
- *   3. **Zaff Same Day** — the second promise, named, with its own window,
- *   4. **the Same Day categories** — the shelves that are planned, not rushed.
+ *   2. **its categories** — the eight shelves that are in a 25-minute radius,
+ *   3. **Products** — the shelf you can actually order right now,
+ *   4. **Zaff Same Day** — the second promise, named, with its own window,
+ *   5. **the Same Day categories** — the shelves that are planned, not rushed.
  *
  * The header chip still says which promise the basket will get at checkout; it no
  * longer decides which half of this section exists.
@@ -51,7 +55,11 @@ import type { TranslationDictionary } from '@/i18n';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import { RADII, SPACING, TYPOGRAPHY, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import { CategoryGrid, TIER_ACCENTS } from '@/features/catalogue/components/CategoryGrid';
-import { SAME_DAY_CATEGORIES, type CategoryTile } from '@/features/catalogue/categoryTiles';
+import {
+  KWICK_CATEGORIES,
+  SAME_DAY_CATEGORIES,
+  type CategoryTile,
+} from '@/features/catalogue/categoryTiles';
 import { NOT_LIVE_TILE_IDS } from '@/features/catalogue/categoryMeta';
 import { CompactProductCard } from '@/features/home/components/CompactProductCard';
 import type { ProductCardCartLine } from '@/features/home/components/ProductCard';
@@ -163,6 +171,19 @@ export function ShopByCategorySection({
         icon="flash"
         accent={TIER_ACCENTS.kwick}
         a11y={`${t.homeTierKwickTitle}, ${t.tierKwickBadge}`}
+      />
+
+      {/*
+       * The Kwick shelves, where they have always been: directly under the tier's
+       * name. The tile grid is the section's own furniture — a "Shop By Category"
+       * block with no categories under the first tier is a heading over nothing.
+       */}
+      <CategoryGrid
+        tiles={KWICK_CATEGORIES}
+        density="compact"
+        t={t}
+        accent={TIER_ACCENTS.kwick}
+        onSelectTile={onTile}
       />
 
       {/* ── 2. Products: what is deliverable right now ──────────────────── */}
