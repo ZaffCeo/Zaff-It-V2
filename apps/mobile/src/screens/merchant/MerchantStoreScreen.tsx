@@ -4,6 +4,7 @@
  * timings, prep time, min order, zone, address.
  */
 import { useNavigation } from '@react-navigation/native';
+import { translateTemplate } from '@/i18n/phrases';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, Switch, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
@@ -43,6 +44,7 @@ type StoreRow = {
 type ZoneRow = { id: string; code: string; name: string | null };
 
 export const MerchantStoreScreen: React.FC = () => {
+  const language = useAppStore((s) => s.language);
   const t = getTranslation(useAppStore((st) => st.language));
 
   const navigation = useNavigation<any>();
@@ -364,7 +366,9 @@ export const MerchantStoreScreen: React.FC = () => {
                   <Pressable
                     onPress={() => openEdit(s)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Edit settings for ${s.name ?? 'store'}`}
+                    accessibilityLabel={translateTemplate('Edit settings for {x0}', language, {
+                      x0: s.name ?? 'store',
+                    })}
                     style={[
                       styles.editBtn,
                       { backgroundColor: surface.surface2, borderColor: surface.border },

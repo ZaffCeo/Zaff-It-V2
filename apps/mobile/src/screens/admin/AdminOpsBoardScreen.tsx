@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import { ScreenBackChip } from '@/components/Chrome';
 import { useOpsBoard } from '@/features/admin/hooks/useOpsBoard';
 
@@ -91,6 +92,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
   onToggleFeatureFlag,
   onRefresh,
 }) => {
+  const language = useAppStore((s) => s.language);
   const setRole = useAppStore((s) => s.setRole);
   const [loadState, setLoadState] = useState<AdminLoadState>(initialState);
   const [exceptions, setExceptions] = useState<OrderExceptionItem[]>(initialExceptions);
@@ -529,8 +531,11 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>Below 500 Orders/Day Threshold</Text>
             <Text style={styles.modalBody}>
-              Makrana is currently at {readiness.currentDailyOrders} orders/day (target: 500/day).
-              Are you sure you want to force-enable Dark Store mode early?
+              {translateTemplate(
+                'Makrana is currently at {count} orders/day (target: 500/day). Are you sure you want to force-enable Dark Store mode early?',
+                language,
+                { count: readiness.currentDailyOrders },
+              )}
             </Text>
             <View style={styles.excActionRow}>
               <TouchableOpacity

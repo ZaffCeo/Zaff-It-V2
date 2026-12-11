@@ -224,6 +224,7 @@ const MorningCard: React.FC<{
   addLabel: string;
   deliveryClosed: boolean;
 }> = ({ item, quantity, onAdd, onChangeQuantity, onOpenDetail, addLabel, deliveryClosed }) => {
+  const language = useAppStore((s) => s.language);
   const upload =
     typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
   const catalogueArt = upload ? null : catalogueArtFor(item.name);
@@ -233,7 +234,10 @@ const MorningCard: React.FC<{
     <Pressable
       onPress={() => onOpenDetail(item)}
       accessibilityRole="button"
-      accessibilityLabel={`${item.name}, ${formatPaise(item.selling_price_paise)}`}
+      accessibilityLabel={translateTemplate('{x0}, {x1}', language, {
+        x0: item.name,
+        x1: formatPaise(item.selling_price_paise),
+      })}
       style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
     >
       <View style={[styles.cardArt, { backgroundColor: surface.surface2 }]}>
@@ -289,7 +293,7 @@ const MorningCard: React.FC<{
             <Pressable
               onPress={() => onChangeQuantity(item.product_id, -1)}
               accessibilityRole="button"
-              accessibilityLabel={`Reduce ${item.name}`}
+              accessibilityLabel={translateTemplate('Reduce {x0}', language, { x0: item.name })}
               style={styles.stepBtn}
               hitSlop={TOUCH_TARGETS.hitSlopDefault}
             >
@@ -299,7 +303,9 @@ const MorningCard: React.FC<{
             <Pressable
               onPress={() => onAdd(item)}
               accessibilityRole="button"
-              accessibilityLabel={`Add one more ${item.name}`}
+              accessibilityLabel={translateTemplate('Add one more {x0}', language, {
+                x0: item.name,
+              })}
               style={styles.stepBtn}
               hitSlop={TOUCH_TARGETS.hitSlopDefault}
             >
@@ -310,7 +316,10 @@ const MorningCard: React.FC<{
           <Pressable
             onPress={() => onAdd(item)}
             accessibilityRole="button"
-            accessibilityLabel={`${addLabel} ${item.name}`}
+            accessibilityLabel={translateTemplate('{x0} {x1}', language, {
+              x0: addLabel,
+              x1: item.name,
+            })}
             hitSlop={6}
             style={({ pressed }) => [styles.addBtn, pressed && styles.addPressed]}
           >

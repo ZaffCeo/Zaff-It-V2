@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useCallback, useMemo, useState } from 'react';
+import { translateTemplate } from '@/i18n/phrases';
 import { FlatList, RefreshControl, TouchableOpacity, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -53,6 +54,7 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
   onAdjustStock,
   onRefresh,
 }) => {
+  const language = useAppStore((s) => s.language);
   const [loadState, setLoadState] = useState<InventoryLoadState>(initialState);
   const [products, setProducts] = useState<StoreProductItem[]>(initialProducts);
   const [searchQuery, setSearchQuery] = useState('');
@@ -378,7 +380,9 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
                       disabled={!canDecrement}
                       hitSlop={TOUCH_TARGETS.hitSlopDefault}
                       accessibilityRole="button"
-                      accessibilityLabel={`Decrease stock for ${item.name}`}
+                      accessibilityLabel={translateTemplate('Decrease stock for {x0}', language, {
+                        x0: item.name,
+                      })}
                     >
                       <Text style={styles.stepperBtnText}>−</Text>
                     </TouchableOpacity>
@@ -387,7 +391,9 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
                       onPress={() => handleStepStock(item.id, 1)}
                       hitSlop={TOUCH_TARGETS.hitSlopDefault}
                       accessibilityRole="button"
-                      accessibilityLabel={`Increase stock for ${item.name}`}
+                      accessibilityLabel={translateTemplate('Increase stock for {x0}', language, {
+                        x0: item.name,
+                      })}
                     >
                       <Text style={[styles.stepperBtnText, styles.stepperBtnPlusText]}>+</Text>
                     </TouchableOpacity>

@@ -46,7 +46,13 @@ const FORBIDDEN = [
 
 test('a plain "who are you" reaches the who_are_you entry', async () => {
   const { matchIdentity } = await load();
-  for (const q of ['tum kaun ho', 'who are you', 'aap kaun hain', 'तुम कौन हो', 'तुम्हारा नाम क्या है']) {
+  for (const q of [
+    'tum kaun ho',
+    'who are you',
+    'aap kaun hain',
+    'तुम कौन हो',
+    'तुम्हारा नाम क्या है',
+  ]) {
     const hit = matchIdentity(q, 'en');
     assert.ok(hit, `no match for "${q}"`);
     assert.equal(hit.entry.topic, 'who_are_you', `"${q}" matched ${hit.entry.topic}`);
@@ -75,7 +81,11 @@ test('two questions in one sentence: the narrower one wins', async () => {
   const { matchIdentity } = await load();
   const hit = matchIdentity('tum kaun ho aur kaunsa model ho', 'hi');
   assert.ok(hit);
-  assert.equal(hit.entry.topic, 'which_model', 'a model question must beat the generic introduction');
+  assert.equal(
+    hit.entry.topic,
+    'which_model',
+    'a model question must beat the generic introduction',
+  );
 
   const made = matchIdentity('tum kaun ho aur kisne banaya', 'hi');
   assert.ok(made);
@@ -127,10 +137,7 @@ test('no identity answer names a provider, in any language', async () => {
       assert.ok(answer && answer.length > 0, `${entry.topic}.${lang} is empty`);
       const lower = answer.toLowerCase();
       for (const word of FORBIDDEN) {
-        assert.ok(
-          !lower.includes(word),
-          `${entry.topic}.${lang} contains "${word}": ${answer}`,
-        );
+        assert.ok(!lower.includes(word), `${entry.topic}.${lang} contains "${word}": ${answer}`);
       }
     }
   }
@@ -141,14 +148,21 @@ test('every entry is complete in all four shipped languages', async () => {
   for (const entry of IDENTITY_ENTRIES) {
     for (const lang of LANGS) {
       const answer = entry.answers[lang];
-      assert.ok(answer && answer.trim().length >= 10, `${entry.topic}.${lang} is missing or too short`);
+      assert.ok(
+        answer && answer.trim().length >= 10,
+        `${entry.topic}.${lang} is missing or too short`,
+      );
     }
   }
   /* Marwari must be Marwari, not a copy of Hindi with a different key. A silent
    * copy is how a "translated" locale turns out to be one language everywhere. */
   for (const entry of IDENTITY_ENTRIES) {
     assert.notEqual(entry.answers.mwr, entry.answers.hi, `${entry.topic}: mwr is a copy of hi`);
-    assert.notEqual(entry.answers['hi-Latn'], entry.answers.hi, `${entry.topic}: hi-Latn is a copy of hi`);
+    assert.notEqual(
+      entry.answers['hi-Latn'],
+      entry.answers.hi,
+      `${entry.topic}: hi-Latn is a copy of hi`,
+    );
   }
 });
 
@@ -156,7 +170,10 @@ test('the system-prompt block carries the confirmed company name', async () => {
   const { identityPrompt, IDENTITY } = await load();
   const prompt = identityPrompt();
   assert.match(prompt, /Zaffy/);
-  assert.ok(prompt.includes(IDENTITY.company), 'the prompt must name the company the founder confirmed');
+  assert.ok(
+    prompt.includes(IDENTITY.company),
+    'the prompt must name the company the founder confirmed',
+  );
   assert.ok(prompt.includes(IDENTITY.app));
   /* The prompt is the answer for anything the matcher misses, so it must carry
    * the same prohibition the answers do. */
@@ -168,7 +185,11 @@ test('word boundaries: a short pattern does not match inside a longer word', asy
   /* The first matcher used `includes`, so `gpt` matched inside any token
    * containing it. A capability question must never be read as a model question
    * just because a substring looks like a model name. */
-  assert.equal(matchIdentity('main script likhta hoon', 'en'), null, '"script" must not match "gpt"');
+  assert.equal(
+    matchIdentity('main script likhta hoon', 'en'),
+    null,
+    '"script" must not match "gpt"',
+  );
 });
 
 test('an unknown language falls back to English, not Hindi', async () => {
@@ -199,9 +220,9 @@ test('the seeded cache rows hash to the same keys the code computes', async () =
     new URL('../../../infrastructure/database/076_identity_answers_seed.sql', import.meta.url),
     'utf8',
   );
-  const rows = [...sql.matchAll(/^\s*\('([0-9a-f]{16})',\s*'([^']+)',\s*'customer',\s*'([^']*)'/gm)].map(
-    (m) => ({ hash: m[1], language: m[2], question: m[3] }),
-  );
+  const rows = [
+    ...sql.matchAll(/^\s*\('([0-9a-f]{16})',\s*'([^']+)',\s*'customer',\s*'([^']*)'/gm),
+  ].map((m) => ({ hash: m[1], language: m[2], question: m[3] }));
   /* Every topic in every language — derived, because a hard-coded 20 silently
    * stopped covering the file the moment a sixth topic was added. */
   assert.equal(
@@ -227,7 +248,6 @@ test('the seeded cache rows hash to the same keys the code computes', async () =
   }
 });
 
-
 test('the generated seed and template doc match the identity source', async () => {
   /*
    * Both artifacts are generated, and both have drifted before: the seed carried
@@ -237,9 +257,13 @@ test('the generated seed and template doc match the identity source', async () =
    * identity.ts without regenerating fails HERE instead of shipping stale copy.
    */
   const { execFileSync } = await import('node:child_process');
-  const out = execFileSync(process.execPath, [join(ROOT, 'scripts/gen-identity-seed.mjs'), '--check'], {
-    encoding: 'utf8',
-  });
+  const out = execFileSync(
+    process.execPath,
+    [join(ROOT, 'scripts/gen-identity-seed.mjs'), '--check'],
+    {
+      encoding: 'utf8',
+    },
+  );
   assert.match(out, /up to date/);
 });
 

@@ -53,7 +53,10 @@ test('different questions do not collide in a realistic batch', async () => {
   ];
   const keys = questions.map((q) => cacheHash(q, 'hi-Latn', 'customer'));
   assert.equal(new Set(keys).size, questions.length, 'two different questions shared a key');
-  assert.ok(keys.every((k) => k.length === 16), 'key should be a stable 16-char hex');
+  assert.ok(
+    keys.every((k) => k.length === 16),
+    'key should be a stable 16-char hex',
+  );
 });
 
 test('only customer answers are shareable', async () => {
@@ -66,7 +69,13 @@ test('only customer answers are shareable', async () => {
 
 test('a tool-grounded reply is never cached', async () => {
   const { isCacheableReply } = await load();
-  const base = { answer: 'Delivery ₹20 hai.', question: 'delivery charge?', toolTraceLength: 0, proposalCount: 0, providerUsed: 'groq' };
+  const base = {
+    answer: 'Delivery ₹20 hai.',
+    question: 'delivery charge?',
+    toolTraceLength: 0,
+    proposalCount: 0,
+    providerUsed: 'groq',
+  };
   assert.equal(isCacheableReply(base), true, 'a plain factual answer may be cached');
 
   /* The one that matters: this reply contains the caller's own order data. */
@@ -76,9 +85,22 @@ test('a tool-grounded reply is never cached', async () => {
 
 test('an outage message is not an answer', async () => {
   const { isCacheableReply } = await load();
-  const base = { answer: 'Zaffy AI is temporarily unavailable.', question: 'hi', toolTraceLength: 0, proposalCount: 0, providerUsed: 'none' };
-  assert.equal(isCacheableReply(base), false, 'caching a degraded reply pins the outage for the whole TTL');
+  const base = {
+    answer: 'Zaffy AI is temporarily unavailable.',
+    question: 'hi',
+    toolTraceLength: 0,
+    proposalCount: 0,
+    providerUsed: 'none',
+  };
+  assert.equal(
+    isCacheableReply(base),
+    false,
+    'caching a degraded reply pins the outage for the whole TTL',
+  );
 
   assert.equal(isCacheableReply({ ...base, providerUsed: 'gemini', answer: '   ' }), false);
-  assert.equal(isCacheableReply({ ...base, providerUsed: 'gemini', answer: 'x'.repeat(2001) }), false);
+  assert.equal(
+    isCacheableReply({ ...base, providerUsed: 'gemini', answer: 'x'.repeat(2001) }),
+    false,
+  );
 });

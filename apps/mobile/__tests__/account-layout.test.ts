@@ -70,14 +70,26 @@ test('1 — a guest sees ONE sign-in, and it is the hero', () => {
 
 test('2 — the hero renders the guest pitch and the identity, never both', () => {
   /* Both trees exist in the file; the branch is what makes that safe. */
-  assert.match(hero, /if \(isGuest\) \{[\s\S]{0,900}t\.guestSignInTitle/, 'guest branch must lead with the pitch');
-  assert.match(hero, /if \(isGuest\) \{[\s\S]*?return \([\s\S]*?\);\s*\}[\s\S]{0,120}const masked = maskPhone/, 'the signed-in branch must come after an early return, not as a sibling');
+  assert.match(
+    hero,
+    /if \(isGuest\) \{[\s\S]{0,900}t\.guestSignInTitle/,
+    'guest branch must lead with the pitch',
+  );
+  assert.match(
+    hero,
+    /if \(isGuest\) \{[\s\S]*?return \([\s\S]*?\);\s*\}[\s\S]{0,120}const masked = maskPhone/,
+    'the signed-in branch must come after an early return, not as a sibling',
+  );
 });
 
 test('3 — the phone number is masked, and shown once', () => {
   const mask = hero.slice(at(hero, 'export const maskPhone', 'maskPhone'));
   assert.match(mask.slice(0, 600), /'•'\.repeat/, 'maskPhone must actually mask the middle digits');
-  assert.match(mask.slice(0, 900), /slice\(-4\)/, 'the last four digits stay visible — they are how you recognise your own number');
+  assert.match(
+    mask.slice(0, 900),
+    /slice\(-4\)/,
+    'the last four digits stay visible — they are how you recognise your own number',
+  );
 
   /* The header used to print the raw number under the title, so the profile
    * showed it twice and one of those times unmasked. */
@@ -137,7 +149,11 @@ test('7 — VIP Concierge is inside Pro, so Pro must link to it', () => {
 });
 
 test('8 — one role gets the pitch, several get the switch, never both', () => {
-  assert.match(partner, /if \(!multiRole\) \{[\s\S]{0,700}return \(/, 'single-role must return the pitch early');
+  assert.match(
+    partner,
+    /if \(!multiRole\) \{[\s\S]{0,700}return \(/,
+    'single-role must return the pitch early',
+  );
   const singleRole = partner.slice(0, partner.indexOf('if (!multiRole)'));
   assert.equal(
     singleRole.includes('accSwitchWorkspace'),
@@ -188,11 +204,7 @@ test('10 — the legal row is named in English when the app is in English', () =
   const enBlock = legal.slice(0, legal.indexOf("'hi'"));
   const m = enBlock.match(/legalDataSafetyTitle:\s*'([^']*)'/);
   assert.ok(m, 'the English legal title is missing');
-  assert.doesNotMatch(
-    m![1],
-    /\baur\b/i,
-    `the English dictionary still holds Hinglish: "${m![1]}"`,
-  );
+  assert.doesNotMatch(m![1], /\baur\b/i, `the English dictionary still holds Hinglish: "${m![1]}"`);
 });
 
 test('11 — a guest tile shows an action, never a dash', () => {

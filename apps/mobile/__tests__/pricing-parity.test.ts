@@ -40,7 +40,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..');
 
 const cartPreview = readFileSync(join(root, 'supabase/functions/cart-preview/index.ts'), 'utf8');
-const checkoutRpc = readFileSync(join(root, 'infrastructure/database/045_wave_a_followup.sql'), 'utf8');
+const checkoutRpc = readFileSync(
+  join(root, 'infrastructure/database/045_wave_a_followup.sql'),
+  'utf8',
+);
 
 /** The shared rules, in one place, so a change has to touch this test. */
 const RULES = {
@@ -92,7 +95,11 @@ test('the outer delivery bound differs and the difference is deliberate', () => 
    * typing an address, and the RPC rejects the order. This asymmetry is safe — the
    * preview can only ever show MORE than the RPC charges, never less — but it is a
    * real difference and is asserted rather than glossed. */
-  assert.match(checkoutRpc, /v_distance_m > 10000[\s\S]{0,80}RAISE EXCEPTION/, 'RPC no longer rejects >10 km');
+  assert.match(
+    checkoutRpc,
+    /v_distance_m > 10000[\s\S]{0,80}RAISE EXCEPTION/,
+    'RPC no longer rejects >10 km',
+  );
   assert.ok(cartPreview.includes('5000'), 'cart-preview no longer clamps to the outer fee');
 });
 
@@ -108,8 +115,9 @@ test('free delivery is measured on the SAME basis in both implementations', () =
     /v_payable_products\s*>=\s*v_zone\.free_delivery_threshold_paise/,
     'RPC free-delivery basis changed',
   );
-  const tsUsesPayable =
-    /payableProducts\w*\s*>=\s*zone\.free_delivery_threshold_paise/.test(cartPreview);
+  const tsUsesPayable = /payableProducts\w*\s*>=\s*zone\.free_delivery_threshold_paise/.test(
+    cartPreview,
+  );
   assert.ok(
     tsUsesPayable,
     [
@@ -124,18 +132,32 @@ test('free delivery is measured on the SAME basis in both implementations', () =
 
 test('both implementations exempt Pro members from delivery and handling', () => {
   assert.match(checkoutRpc, /WHEN v_is_pro THEN 0/, 'RPC no longer waives handling for Pro');
-  assert.match(checkoutRpc, /v_is_pro OR v_zone\.launch_free_delivery/, 'RPC no longer waives delivery for Pro');
+  assert.match(
+    checkoutRpc,
+    /v_is_pro OR v_zone\.launch_free_delivery/,
+    'RPC no longer waives delivery for Pro',
+  );
   /* cart-preview mirrors launch_free_delivery but not Pro — recorded as a known gap,
    * not silently asserted away. */
-  assert.match(cartPreview, /zone\.launch_free_delivery/, 'cart-preview lost the launch-free-delivery branch');
+  assert.match(
+    cartPreview,
+    /zone\.launch_free_delivery/,
+    'cart-preview lost the launch-free-delivery branch',
+  );
 });
 
 test('tax is computed the same way in both: GST extracted from an inclusive price', () => {
   /* Inclusive pricing: tax = round(line * bps / (10000 + bps)). Both sides must use
    * the same denominator — dividing by bps instead of 10000+bps inflates tax by the
    * GST rate. */
-  assert.match(cartPreview, /lineTotalPaise\s*\*\s*sp\.products\.gst_bps\)\s*\/\s*\(10000\s*\+\s*sp\.products\.gst_bps\)/);
-  assert.match(checkoutRpc, /v_line_total::NUMERIC\s*\*\s*v_item\.gst_bps\)\s*\/\s*\(10000\s*\+\s*v_item\.gst_bps\)/);
+  assert.match(
+    cartPreview,
+    /lineTotalPaise\s*\*\s*sp\.products\.gst_bps\)\s*\/\s*\(10000\s*\+\s*sp\.products\.gst_bps\)/,
+  );
+  assert.match(
+    checkoutRpc,
+    /v_line_total::NUMERIC\s*\*\s*v_item\.gst_bps\)\s*\/\s*\(10000\s*\+\s*v_item\.gst_bps\)/,
+  );
 });
 
 test('discount is a percentage of subtotal, floored and capped in the RPC', () => {
@@ -144,7 +166,11 @@ test('discount is a percentage of subtotal, floored and capped in the RPC', () =
     /v_discount_paise := \(\(v_subtotal_paise::BIGINT \* v_promo\.discount_value\) \/ 10000\)::INTEGER/,
     'discount formula changed',
   );
-  assert.match(checkoutRpc, /v_discount_paise := LEAST\(v_discount_paise, v_subtotal_paise\)/, 'discount cap removed');
+  assert.match(
+    checkoutRpc,
+    /v_discount_paise := LEAST\(v_discount_paise, v_subtotal_paise\)/,
+    'discount cap removed',
+  );
 });
 
 test('final payable can never go negative', () => {
@@ -158,6 +184,9 @@ test('cart-preview never trusts a client-supplied price', () => {
    * becomes a manipulation surface. It must read `selling_price_paise` from the
    * `store_products` join.
    */
-  assert.doesNotMatch(cartPreview, /payload\.(unit_price|price|unit_price_paise|total|total_paise)/);
+  assert.doesNotMatch(
+    cartPreview,
+    /payload\.(unit_price|price|unit_price_paise|total|total_paise)/,
+  );
   assert.match(cartPreview, /selling_price_paise/, 'cart-preview must price from the DB row');
 });

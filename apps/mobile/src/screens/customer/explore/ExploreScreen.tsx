@@ -26,6 +26,7 @@
  */
 
 import React, { useMemo, useState } from 'react';
+import { translateTemplate } from '@/i18n/phrases';
 import { Text } from '@/components/LocalizedText';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -89,6 +90,7 @@ const ECOSYSTEM_GLYPH: Record<EcosystemCard['glyph'], keyof typeof Ionicons.glyp
 };
 
 export const ExploreScreen: React.FC = () => {
+  const language = useAppStore((s) => s.language);
   const navigation = useNavigation<Nav>();
   const t = getTranslation(useAppStore((s) => s.language));
   const bottomBarHeight = useBottomBarHeight();
@@ -177,7 +179,11 @@ export const ExploreScreen: React.FC = () => {
                 key={card.id}
                 onPress={() => go(card.route)}
                 accessibilityRole="button"
-                accessibilityLabel={`${card.title}. ${card.subtitle}. ${card.stateLabel}`}
+                accessibilityLabel={translateTemplate('{x0}. {x1}. {x2}', language, {
+                  x0: card.title,
+                  x1: card.subtitle,
+                  x2: card.stateLabel,
+                })}
                 style={({ pressed }) => [styles.door, pressed && styles.btnPressed]}
               >
                 <View style={styles.doorIcon}>
@@ -229,7 +235,10 @@ export const ExploreScreen: React.FC = () => {
                 key={u.id}
                 onPress={() => navigation.navigate(u.route, {} as never)}
                 accessibilityRole="button"
-                accessibilityLabel={`${u.title}. ${u.subtitle}`}
+                accessibilityLabel={translateTemplate('{x0}. {x1}', language, {
+                  x0: u.title,
+                  x1: u.subtitle,
+                })}
                 style={({ pressed }) => [
                   styles.chip,
                   { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -286,7 +295,10 @@ export const ExploreScreen: React.FC = () => {
                 key={k.id}
                 onPress={() => navigation.navigate('ZaffPros', { kind: k.kind })}
                 accessibilityRole="button"
-                accessibilityLabel={`${k.name}, ${k.roleLabel}`}
+                accessibilityLabel={translateTemplate('{x0}, {x1}', language, {
+                  x0: k.name,
+                  x1: k.roleLabel,
+                })}
                 style={({ pressed }) => [styles.cardRow, pressed && styles.btnPressed]}
               >
                 <View
@@ -340,7 +352,10 @@ export const ExploreScreen: React.FC = () => {
               key={p.id}
               onPress={() => navigation.navigate('ZaffMeds')}
               accessibilityRole="button"
-              accessibilityLabel={`${p.name}, ${p.zoneLabel}`}
+              accessibilityLabel={translateTemplate('{x0}, {x1}', language, {
+                x0: p.name,
+                x1: p.zoneLabel,
+              })}
               style={({ pressed }) => [styles.cardRow, pressed && styles.btnPressed]}
             >
               <View
@@ -390,7 +405,10 @@ export const ExploreScreen: React.FC = () => {
                 key={b.id}
                 onPress={() => navigation.navigate('RequestIt', { initialRequest: b.shopName })}
                 accessibilityRole="button"
-                accessibilityLabel={`${b.shopName}, ${b.categoryLabel}`}
+                accessibilityLabel={translateTemplate('{x0}, {x1}', language, {
+                  x0: b.shopName,
+                  x1: b.categoryLabel,
+                })}
                 style={({ pressed }) => [
                   styles.card,
                   { width: '48%', flexGrow: 1, gap: 4, minHeight: 96 },

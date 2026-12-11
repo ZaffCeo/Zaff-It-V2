@@ -96,9 +96,11 @@ export function StoresNearbySection({
             accessibilityRole="button"
             /* The row's own name alone was not enough: the chip and the CTA say what
                this does, and a screen reader only heard the shop. */
-            accessibilityLabel={`${store.name}. ${
-              store.is_open ? t.homeStoreOpenNow : t.homeStoreClosedNow
-            }. ${t.homeStoreViewCatalogue}`}
+            accessibilityLabel={translateTemplate('{x0}. {x1}. {x2}', language, {
+              x0: store.name,
+              x1: store.is_open ? t.homeStoreOpenNow : t.homeStoreClosedNow,
+              x2: t.homeStoreViewCatalogue,
+            })}
             style={[
               styles.storeCard,
               { backgroundColor: surface.surface1, borderColor: surface.border },

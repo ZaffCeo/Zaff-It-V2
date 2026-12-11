@@ -76,10 +76,7 @@ test('the grid renders the translated name, never the fallback directly', () => 
     grid.includes('[item.titleKey]'),
     'the grid no longer reads item.titleKey — the translated label is gone',
   );
-  assert.ok(
-    grid.includes('?? item.title'),
-    'the English fallback chain was removed from the grid',
-  );
+  assert.ok(grid.includes('?? item.title'), 'the English fallback chain was removed from the grid');
 });
 
 test('the audit skips a title that has a sibling titleKey', () => {

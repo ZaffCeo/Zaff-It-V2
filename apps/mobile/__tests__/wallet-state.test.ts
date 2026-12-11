@@ -23,9 +23,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-const { initialWalletState, displayCoins, visibleLedger, shouldOfferRetry } = await import(
-  '../src/screens/customer/account/walletState.ts'
-);
+const { initialWalletState, displayCoins, visibleLedger, shouldOfferRetry } =
+  await import('../src/screens/customer/account/walletState.ts');
 
 test('a signed-in wallet starts at unknown, not at a number', () => {
   const state = initialWalletState(false);

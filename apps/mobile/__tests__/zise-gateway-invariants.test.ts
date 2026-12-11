@@ -39,14 +39,10 @@ test('the gateway takes its vocabulary from the generated contract', () => {
 });
 
 test('every error code the gateway returns exists in the contract', () => {
-  const declared = new Set(
-    [...CONTRACT.matchAll(/\|\s*'([A-Z_]{4,})'/g)].map((m) => m[1]),
-  );
+  const declared = new Set([...CONTRACT.matchAll(/\|\s*'([A-Z_]{4,})'/g)].map((m) => m[1]));
   assert.ok(declared.has('QUOTA_EXCEEDED'), 'contract parse broke: no QUOTA_EXCEEDED found');
 
-  const used = new Set(
-    [...GATEWAY.matchAll(/\bfail\(\s*\d{3},\s*'([A-Z_]+)'/g)].map((m) => m[1]),
-  );
+  const used = new Set([...GATEWAY.matchAll(/\bfail\(\s*\d{3},\s*'([A-Z_]+)'/g)].map((m) => m[1]));
   assert.ok(used.size > 0, 'no error codes found in the gateway — did the helper get renamed?');
 
   for (const code of used) {

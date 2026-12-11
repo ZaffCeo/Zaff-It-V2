@@ -45,10 +45,7 @@ test('a Supabase-shaped rejection is read, then humanized', () => {
    * A message that a person *can* act on still survives — that is the second
    * assertion, and it is the one that stops this from being a blanket hide.
    */
-  assert.equal(
-    errorMessage({ message: 'jwt expired', code: 'PGRST301', hint: null }),
-    GENERIC,
-  );
+  assert.equal(errorMessage({ message: 'jwt expired', code: 'PGRST301', hint: null }), GENERIC);
   assert.equal(
     errorMessage({ message: 'This store is closed right now.', code: 'STORE_CLOSED' }),
     'This store is closed right now.',

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { translateTemplate } from '@/i18n/phrases';
 import { ActivityIndicator, Image, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -46,6 +47,7 @@ import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 const RECENTS_KEY = 'zaff_search_recents_v1';
 
 export const UniversalSearchScreen: React.FC = () => {
+  const language = useAppStore((s) => s.language);
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const route = useRoute<{
     key: string;
@@ -631,7 +633,9 @@ export const UniversalSearchScreen: React.FC = () => {
                       },
                     ]}
                     accessibilityRole="button"
-                    accessibilityLabel={`Sponsored: ${ad.headline}`}
+                    accessibilityLabel={translateTemplate('Sponsored: {x0}', language, {
+                      x0: ad.headline,
+                    })}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                       <View
@@ -749,7 +753,11 @@ export const UniversalSearchScreen: React.FC = () => {
                 onPress={() => void loadMore()}
                 disabled={loadingMore}
                 accessibilityRole="button"
-                accessibilityLabel={`Load more results, ${totalCount - rows.length} remaining`}
+                accessibilityLabel={translateTemplate(
+                  'Load more results, {x0} remaining',
+                  language,
+                  { x0: totalCount - rows.length },
+                )}
                 style={({ pressed }) => [
                   styles.loadMore,
                   {

@@ -55,7 +55,10 @@ test('the global hooks are installed and torn down with the app', () => {
   assert.match(app, /useEffect\(\(\) => installGlobalErrorHooks\(\), \[\]\)/);
   /* The returned disposer must be the effect's return value — a bare call would
    * leak listeners across fast-refresh cycles and double-report every error. */
-  assert.match(boundary, /return \(\) => \{\s*\n\s*globalThis\.removeEventListener\('unhandledrejection'/);
+  assert.match(
+    boundary,
+    /return \(\) => \{\s*\n\s*globalThis\.removeEventListener\('unhandledrejection'/,
+  );
 });
 
 test('all three error routes reach the same reporter', () => {
@@ -81,10 +84,20 @@ test('dev rethrows so the stack stays loud; production renders the card', () => 
 test('the crash screen is translated, not English-only', () => {
   /* The moment something breaks is the worst time to hand a Marwari-speaking
    * shopkeeper English. Copy comes from the dictionary keys. */
-  const copyBlock = boundary.slice(boundary.indexOf('const COPY'), boundary.indexOf('const MAX_REPORTS'));
+  const copyBlock = boundary.slice(
+    boundary.indexOf('const COPY'),
+    boundary.indexOf('const MAX_REPORTS'),
+  );
   for (const key of ['crashTitle', 'crashBody', 'crashRetry']) {
-    assert.match(copyBlock, new RegExp(`${key.slice(5).toLowerCase()}: '${key}'`), `COPY must map to ${key}`);
-    assert.ok(read('apps/mobile/src/i18n/types.ts').includes(`${key}: string`), `${key} missing from the dictionary type`);
+    assert.match(
+      copyBlock,
+      new RegExp(`${key.slice(5).toLowerCase()}: '${key}'`),
+      `COPY must map to ${key}`,
+    );
+    assert.ok(
+      read('apps/mobile/src/i18n/types.ts').includes(`${key}: string`),
+      `${key} missing from the dictionary type`,
+    );
   }
   for (const locale of ['en', 'hi', 'mwr', 'hi-Latn']) {
     assert.ok(

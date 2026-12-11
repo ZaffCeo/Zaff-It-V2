@@ -27,7 +27,10 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const source = readFileSync(join(here, '..', 'src', 'core', 'api', 'supabase.ts'), 'utf8');
-const storeSource = readFileSync(join(here, '..', 'src', 'core', 'api', 'webSessionStore.ts'), 'utf8');
+const storeSource = readFileSync(
+  join(here, '..', 'src', 'core', 'api', 'webSessionStore.ts'),
+  'utf8',
+);
 
 /**
  * A stand-in for `localStorage`.
@@ -107,7 +110,11 @@ test('a sign-out in another tab cannot come back from the mirror', () => {
 });
 
 test('native still keeps tokens in the platform keystore', () => {
-  assert.match(source, /expo-secure-store/, 'native must keep using SecureStore — encrypted at rest');
+  assert.match(
+    source,
+    /expo-secure-store/,
+    'native must keep using SecureStore — encrypted at rest',
+  );
   assert.match(
     source,
     /SecureStore\.(getItemAsync|setItemAsync|deleteItemAsync)/,
@@ -156,7 +163,7 @@ test('a refused write still reads back in the same tab', async () => {
   assert.equal(store.isStorageBlocked(), true);
 });
 
-test('a sign-out in another tab cannot be undone by this tab\'s mirror', async () => {
+test("a sign-out in another tab cannot be undone by this tab's mirror", async () => {
   const { createWebStore } = await import('../src/core/api/webSessionStore.ts');
   const shared = fakeStorage();
 

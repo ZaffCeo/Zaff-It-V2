@@ -96,7 +96,7 @@ export default function ReorderRail() {
           <Pressable
             key={item.product_id}
             accessibilityRole="button"
-            accessibilityLabel={`Reorder ${item.name}`}
+            accessibilityLabel={translateTemplate('Reorder {x0}', language, { x0: item.name })}
             onPress={() =>
               navigation.navigate('ProductDetail', {
                 product: {
@@ -139,7 +139,9 @@ export default function ReorderRail() {
               <Text style={styles.price}>{formatPaise(item.price_paise)}</Text>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Add ${item.name} to cart`}
+                accessibilityLabel={translateTemplate('Add {x0} to cart', language, {
+                  x0: item.name,
+                })}
                 onPress={() => handleAdd(item)}
                 hitSlop={8}
                 style={styles.addBtn}

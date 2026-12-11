@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { translateTemplate } from '@/i18n/phrases';
 import {
   ActivityIndicator,
   FlatList,
@@ -123,6 +124,7 @@ function proposalBasketLines(p: ZaffyProposal): string[] {
 }
 
 export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
+  const language = useAppStore((s) => s.language);
   const initialQuery = route.params?.initialQuery?.trim() ?? '';
   const [bubbles, setBubbles] = useState<ChatBubble[]>([]);
   const [input, setInput] = useState(initialQuery);
@@ -521,7 +523,11 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
               <Text style={styles.proposalTitle}>{proposalTitle(p)}</Text>
             </View>
             {proposalBasketLines(p).map((line) => (
-              <Text key={line} style={styles.proposalBasket} accessibilityLabel={`Basket: ${line}`}>
+              <Text
+                key={line}
+                style={styles.proposalBasket}
+                accessibilityLabel={translateTemplate('Basket: {x0}', language, { x0: line })}
+              >
                 {line}
               </Text>
             ))}

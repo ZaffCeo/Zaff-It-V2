@@ -11,6 +11,8 @@
  * place that declares which services a provider can offer.
  */
 import React from 'react';
+import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -52,6 +54,7 @@ export const ProviderApplyModal: React.FC<Props> = ({
   surface,
   dark,
 }) => {
+  const language = useAppStore((s) => s.language);
   useOverlayPresence(visible);
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
@@ -95,7 +98,7 @@ export const ProviderApplyModal: React.FC<Props> = ({
                   key={sv.key}
                   onPress={() => onToggleService(sv.key)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Service ${sv.label}`}
+                  accessibilityLabel={translateTemplate('Service {x0}', language, { x0: sv.label })}
                   style={[
                     styles.catChip,
                     {

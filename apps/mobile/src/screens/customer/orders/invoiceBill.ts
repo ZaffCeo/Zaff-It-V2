@@ -15,6 +15,7 @@
 // does not know the bundler's path alias, and a type-only import would not help
 // because escHtml is called at runtime.
 import { escHtml } from '../../../shared/utils/escapeHtml.ts';
+const identity = (text: string) => text;
 import { BRAND_COLORS } from '../../../../../../packages/shared/src/tokens.ts';
 import { formatPaise } from '@zaff-it/shared/money';
 
@@ -56,7 +57,18 @@ export interface BillCustomer {
   phone: string | null;
 }
 
-export const buildInvoiceHtml = (o: InvoiceOrder, customer: BillCustomer) => {
+export const buildInvoiceHtml = (
+  o: InvoiceOrder,
+  customer: BillCustomer,
+  translate: (text: string) => string = identity,
+) => {
+  /*
+   * The bill leaves the app — it is shared as a PDF and copied to the clipboard —
+   * so its labels follow the customer's language. The translator is injected
+   * rather than imported so this module stays pure and its unit test can run it
+   * without the app's path aliases; `InvoiceModal` passes the real one.
+   */
+  const tr = translate;
   const rs = (paise: number) => formatPaise(paise, { fixed: true });
   const itemRows = o.items
     .map(
@@ -102,8 +114,8 @@ td.c { text-align: right; white-space: nowrap; }
   <div><b>Invoice No</b>${escHtml(o.order_number)}</div>
   <div><b>Order Date</b>${fmtBillDate(o.created_at)}</div>
   <div><b>Delivered</b>${o.delivered_at ? fmtBillDate(o.delivered_at) : '—'}</div>
-  <div><b>Payment</b>${o.payment_method === 'cod' ? 'Cash on Delivery' : 'Prepaid · Online'}${o.payment_id ? ` · ${escHtml(o.payment_id)}` : ''}</div>
-  <div><b>Billed To</b>${escHtml(customer.name ?? 'Customer')}${customer.phone ? ` · ${escHtml(customer.phone)}` : ''}</div>
+  <div><b>${tr('Payment')}</b>${o.payment_method === 'cod' ? tr('Cash on Delivery') : tr('Prepaid · Online')}${o.payment_id ? ` · ${escHtml(o.payment_id)}` : ''}</div>
+  <div><b>${tr('Billed To')}</b>${escHtml(customer.name ?? tr('Customer'))}${customer.phone ? ` · ${escHtml(customer.phone)}` : ''}</div>
 </div>
 <table>
   <tr><th>ITEM</th><th style="text-align:right">QTY</th><th style="text-align:right">RATE</th><th style="text-align:right">AMOUNT</th></tr>
@@ -111,7 +123,7 @@ td.c { text-align: right; white-space: nowrap; }
 </table>
 <table class="totals">
   <tr><td>Subtotal</td><td class="c">${rs(o.subtotal_paise)}</td></tr>
-  <tr><td>Delivery Fee</td><td class="c">${o.delivery_fee_paise === 0 ? 'FREE' : rs(o.delivery_fee_paise)}</td></tr>
+  <tr><td>${tr('Delivery Fee')}</td><td class="c">${o.delivery_fee_paise === 0 ? tr('FREE') : rs(o.delivery_fee_paise)}</td></tr>
   ${o.handling_fee_paise > 0 ? `<tr><td>Handling Fee</td><td class="c">${rs(o.handling_fee_paise)}</td></tr>` : ''}
   ${o.discount_paise > 0 ? `<tr><td>Promo Discount</td><td class="c">-${rs(o.discount_paise)}</td></tr>` : ''}
   ${taxNote}
@@ -126,18 +138,23 @@ td.c { text-align: right; white-space: nowrap; }
 };
 
 // Plain-text bill (share/clipboard fallback)
-export const buildInvoiceText = (o: InvoiceOrder, customer: BillCustomer) => {
+export const buildInvoiceText = (
+  o: InvoiceOrder,
+  customer: BillCustomer,
+  translate: (text: string) => string = identity,
+) => {
+  const tr = translate;
   const rs = (paise: number) => formatPaise(paise, { fixed: true });
   const lines: string[] = [
-    'ZAFF-IT — TAX INVOICE (Digital Bill)',
-    `Invoice No: ${o.order_number}`,
-    `Seller: ${o.store_name}${o.store_address ? `, ${o.store_address}` : ''}`,
-    `Billed To: ${customer.name ?? 'Customer'}${customer.phone ? ` (${customer.phone})` : ''}`,
-    `Order Date: ${fmtBillDate(o.created_at)}`,
-    o.delivered_at ? `Delivered: ${fmtBillDate(o.delivered_at)}` : 'Delivered: —',
-    `Payment: ${o.payment_method === 'cod' ? 'Cash on Delivery' : 'Prepaid (online)'}${o.payment_id ? ` [${o.payment_id}]` : ''}`,
+    tr('ZAFF-IT — TAX INVOICE (Digital Bill)'),
+    `${tr('Invoice No')}: ${o.order_number}`,
+    `${tr('Seller')}: ${o.store_name}${o.store_address ? `, ${o.store_address}` : ''}`,
+    `${tr('Billed To')}: ${customer.name ?? tr('Customer')}${customer.phone ? ` (${customer.phone})` : ''}`,
+    `${tr('Order Date')}: ${fmtBillDate(o.created_at)}`,
+    o.delivered_at ? `${tr('Delivered')}: ${fmtBillDate(o.delivered_at)}` : `${tr('Delivered')}: —`,
+    `${tr('Payment')}: ${o.payment_method === 'cod' ? tr('Cash on Delivery') : tr('Prepaid (online)')}${o.payment_id ? ` [${o.payment_id}]` : ''}`,
     '',
-    '— Items —',
+    tr('— Items —'),
   ];
   for (const it of o.items) {
     lines.push(
@@ -145,14 +162,17 @@ export const buildInvoiceText = (o: InvoiceOrder, customer: BillCustomer) => {
     );
   }
   lines.push('');
-  lines.push(`Subtotal: ${rs(o.subtotal_paise)}`);
-  lines.push(`Delivery: ${o.delivery_fee_paise === 0 ? 'FREE' : rs(o.delivery_fee_paise)}`);
-  if (o.handling_fee_paise > 0) lines.push(`Handling: ${rs(o.handling_fee_paise)}`);
-  if (o.discount_paise > 0) lines.push(`Discount: -${rs(o.discount_paise)}`);
-  if (o.tax_paise > 0) lines.push(`Tax (GST): ${rs(o.tax_paise)}`);
-  else lines.push('Note: a line-wise GST breakup arrives in Phase 2 — GST is included in prices.');
-  lines.push(`GRAND TOTAL: ${rs(o.total_paise)}`);
+  lines.push(`${tr('Subtotal')}: ${rs(o.subtotal_paise)}`);
+  lines.push(
+    `${tr('Delivery')}: ${o.delivery_fee_paise === 0 ? tr('FREE') : rs(o.delivery_fee_paise)}`,
+  );
+  if (o.handling_fee_paise > 0) lines.push(`${tr('Handling')}: ${rs(o.handling_fee_paise)}`);
+  if (o.discount_paise > 0) lines.push(`${tr('Discount')}: -${rs(o.discount_paise)}`);
+  if (o.tax_paise > 0) lines.push(`${tr('Tax (GST)')}: ${rs(o.tax_paise)}`);
+  else
+    lines.push(tr('Note: a line-wise GST breakup arrives in Phase 2 — GST is included in prices.'));
+  lines.push(`${tr('GRAND TOTAL')}: ${rs(o.total_paise)}`);
   lines.push('');
-  lines.push('Computer-generated invoice — signature not required. Zaff-It app.');
+  lines.push(tr('Computer-generated invoice — signature not required. Zaff-It app.'));
   return lines.join('\n');
 };

@@ -35,7 +35,10 @@ const healthy = {
 };
 
 test('a healthy probe with an accepted last attempt is reported as clean', () => {
-  assert.match(verdictFor({ ...healthy, recentAttempts: [{ outcome: 'sent' }] }), /accepted by Fast2SMS/);
+  assert.match(
+    verdictFor({ ...healthy, recentAttempts: [{ outcome: 'sent' }] }),
+    /accepted by Fast2SMS/,
+  );
 });
 
 test('a probe that never reached Fast2SMS is inconclusive, not clean', () => {
@@ -59,7 +62,12 @@ test('a probe that never reached Fast2SMS is inconclusive, not clean', () => {
 });
 
 test('a missing key beats every other signal', () => {
-  const verdict = verdictFor({ ...healthy, keyPresent: false, walletStatus: undefined, funded: undefined });
+  const verdict = verdictFor({
+    ...healthy,
+    keyPresent: false,
+    walletStatus: undefined,
+    funded: undefined,
+  });
   assert.match(verdict, /FAST2SMS_API_KEY is missing/);
 });
 
@@ -71,7 +79,12 @@ test('dry-run is named, because it silently discards every OTP', () => {
 test('a broken hook secret shape is reported before the wallet', () => {
   const verdict = verdictFor({
     ...healthy,
-    hookSecretShape: { ok: false, hasWhsecPrefix: false, decodedBytes: -1, hint: 'raw 64-char hex' },
+    hookSecretShape: {
+      ok: false,
+      hasWhsecPrefix: false,
+      decodedBytes: -1,
+      hint: 'raw 64-char hex',
+    },
   });
   assert.match(verdict, /SEND_SMS_HOOK_SECRET shape is wrong/);
   assert.match(verdict, /raw 64-char hex/);
@@ -113,11 +126,20 @@ test('an empty ledger is reported as no record, not as proof', () => {
    */
   assert.match(verdict, /no attempt has been RECORDED/);
   assert.match(verdict, /not proof/i);
-  assert.doesNotMatch(verdict, /never reached the function/, 'that is a claim from missing evidence');
+  assert.doesNotMatch(
+    verdict,
+    /never reached the function/,
+    'that is a claim from missing evidence',
+  );
 });
 
 test('an unreadable ledger is inconclusive, never "nothing arrived"', () => {
-  const verdict = verdictFor({ ...healthy, recentAttempts: [], ledgerAvailable: false, ledgerUnavailableReason: 'ledger read failed (HTTP 503)' });
+  const verdict = verdictFor({
+    ...healthy,
+    recentAttempts: [],
+    ledgerAvailable: false,
+    ledgerUnavailableReason: 'ledger read failed (HTTP 503)',
+  });
   assert.match(verdict, /could not be read/);
   assert.match(verdict, /unavailable, not empty/);
   assert.doesNotMatch(verdict, /no attempt has been RECORDED/, 'a failed read is not a finding');
@@ -175,7 +197,11 @@ test('the live dry-run setting is named before any history is consulted', () => 
 });
 
 test('a historical dry-run row does not send you to unset an already-unset setting', () => {
-  const verdict = verdictFor({ ...healthy, dryRun: false, recentAttempts: [{ outcome: 'dry_run' }] });
+  const verdict = verdictFor({
+    ...healthy,
+    dryRun: false,
+    recentAttempts: [{ outcome: 'dry_run' }],
+  });
   assert.match(verdict, /predates/);
   assert.doesNotMatch(verdict, /unset it/, 'nothing is left to unset');
   assert.match(verdict, /fresh OTP/, 'the remedy is a new attempt, not a config change');

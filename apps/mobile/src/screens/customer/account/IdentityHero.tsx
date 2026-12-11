@@ -1,4 +1,6 @@
 import React from 'react';
+import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import { Image, Pressable, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -69,6 +71,7 @@ export const IdentityHero: React.FC<IdentityHeroProps> = ({
   onSignIn,
   onEditName,
 }) => {
+  const language = useAppStore((s) => s.language);
   const surface = SURFACE_CREAM;
 
   if (isGuest) {
@@ -76,7 +79,10 @@ export const IdentityHero: React.FC<IdentityHeroProps> = ({
       <Pressable
         onPress={onSignIn}
         accessibilityRole="button"
-        accessibilityLabel={`${t.guestSignInTitle}. ${t.guestSignInSubtitle}`}
+        accessibilityLabel={translateTemplate('{x0}. {x1}', language, {
+          x0: t.guestSignInTitle,
+          x1: t.guestSignInSubtitle,
+        })}
         style={({ pressed }) => [
           styles.identityHero,
           styles.guestHero,

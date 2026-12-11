@@ -25,6 +25,7 @@ import { getTranslation } from '@/i18n';
 import { ScreenBackChip } from '@/components/Chrome';
 import { useRiderKyc } from '@/features/rider/hooks/useRiderKyc';
 import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import { styles } from './RiderShiftKycScreenStyles';
 
 // Shared with the data layer (features -> screens would be a cycle).
@@ -71,6 +72,7 @@ const rupees = (paise: number | null): string =>
   paise === null ? '—' : formatPaise(paise, { fixed: true });
 
 const RiderEarningsCard: React.FC = () => {
+  const language = useAppStore((s) => s.language);
   const [state, setState] = useState<EarningsState>({
     todayPaise: null,
     weekPaise: null,
@@ -126,11 +128,17 @@ const RiderEarningsCard: React.FC = () => {
           <View style={earningsStyles.statRow}>
             <View style={earningsStyles.stat}>
               <Text style={earningsStyles.statValue}>{rupees(state.todayPaise)}</Text>
-              <Text style={earningsStyles.statLabel}>aaj · {state.todayTasks ?? 0} drops</Text>
+              <Text style={earningsStyles.statLabel}>
+                {translateTemplate('aaj · {count} drops', language, {
+                  count: state.todayTasks ?? 0,
+                })}
+              </Text>
             </View>
             <View style={earningsStyles.stat}>
               <Text style={earningsStyles.statValue}>{rupees(state.weekPaise)}</Text>
-              <Text style={earningsStyles.statLabel}>is week</Text>
+              <Text style={earningsStyles.statLabel}>
+                {translateTemplate('this week', language, {})}
+              </Text>
             </View>
             <View style={earningsStyles.stat}>
               <Text style={earningsStyles.statValue}>{rupees(state.totalPaise)}</Text>

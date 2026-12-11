@@ -22,6 +22,7 @@
  * and an admin screen is not a reason to add a second one.
  */
 import React, { useCallback, useEffect, useState } from 'react';
+import { translateTemplate } from '@/i18n/phrases';
 import {
   ActivityIndicator,
   Pressable,
@@ -55,6 +56,7 @@ type CampaignRow = CoinCampaign & {
 };
 
 export const AdminCoinVaultScreen: React.FC = () => {
+  const language = useAppStore((s) => s.language);
   const colorScheme = useAppStore((s) => s.colorScheme);
   const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
 
@@ -177,7 +179,11 @@ export const AdminCoinVaultScreen: React.FC = () => {
             onPress={() => setSelected(c.id)}
             accessibilityRole="radio"
             accessibilityState={{ selected: isSelected }}
-            accessibilityLabel={`${c.name}, ${c.status}, ${exhausted ? 'budget exhausted' : `${formatINR(c.remaining_paise)} remaining`}`}
+            accessibilityLabel={translateTemplate('{x0}, {x1}, {x2}', language, {
+              x0: c.name,
+              x1: c.status,
+              x2: exhausted ? 'budget exhausted' : `${formatINR(c.remaining_paise)} remaining`,
+            })}
             style={[
               styles.card,
               {

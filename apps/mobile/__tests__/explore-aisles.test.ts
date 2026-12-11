@@ -43,7 +43,10 @@ test('one aisle per category, and every row lands somewhere', () => {
   ];
   const aisles = buildAisles(rows, noQuery);
   assert.equal(aisles.length, 2);
-  assert.equal(aisles.reduce((n, a) => n + a.items.length, 0), rows.length);
+  assert.equal(
+    aisles.reduce((n, a) => n + a.items.length, 0),
+    rows.length,
+  );
 });
 
 test('a row with no category is still reachable, never dropped', () => {
@@ -159,7 +162,9 @@ test('the same input always produces the same street', () => {
       available_to_sell: i % 4,
     }),
   );
-  const first = buildAisles(rows, noQuery).map((a) => `${a.id}:${a.items.map((r) => r.product_id).join(',')}`);
+  const first = buildAisles(rows, noQuery).map(
+    (a) => `${a.id}:${a.items.map((r) => r.product_id).join(',')}`,
+  );
   const second = buildAisles([...rows].reverse(), noQuery).map(
     (a) => `${a.id}:${a.items.map((r) => r.product_id).join(',')}`,
   );

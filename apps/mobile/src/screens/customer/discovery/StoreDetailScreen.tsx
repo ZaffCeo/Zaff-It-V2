@@ -12,6 +12,7 @@
  * web-safe confirm Modal (Alert.alert no-op on react-native-web).
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { translateTemplate } from '@/i18n/phrases';
 import { FlatList, Platform, Pressable, ScrollView, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Text, TextInput } from '@/components/LocalizedText';
@@ -68,6 +69,7 @@ type SortMode = 'suggested' | 'price_up' | 'price_down';
 const formatPrice = (paise: number) => formatPaise(paise);
 
 export const StoreDetailScreen: React.FC = () => {
+  const language = useAppStore((s) => s.language);
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const route = useRoute<{
     key: string;
@@ -336,9 +338,11 @@ export const StoreDetailScreen: React.FC = () => {
           accessibilityRole="button"
           /* Name, price and stock in one name: the body is the row a sighted customer
              reads before tapping, so it is what a screen reader should hear. */
-          accessibilityLabel={`${row.name}, ${formatPrice(row.selling_price_paise)}${
-            row.available_to_sell <= 0 ? ', out of stock' : ''
-          }`}
+          accessibilityLabel={translateTemplate('{x0}, {x1}{x2}', language, {
+            x0: row.name,
+            x1: formatPrice(row.selling_price_paise),
+            x2: row.available_to_sell <= 0 ? ', out of stock' : '',
+          })}
         >
           <Text numberOfLines={2} style={[styles.cardName, { color: D.textPrimary }]}>
             {row.name}
@@ -499,7 +503,7 @@ export const StoreDetailScreen: React.FC = () => {
                 key={chip.id}
                 onPress={() => setSortMode(chip.id)}
                 accessibilityRole="button"
-                accessibilityLabel={`Sort ${chip.label}`}
+                accessibilityLabel={translateTemplate('Sort {x0}', language, { x0: chip.label })}
                 style={[
                   styles.sortChip,
                   {

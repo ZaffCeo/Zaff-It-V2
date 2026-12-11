@@ -229,4 +229,103 @@ export const UI_TEXT_APP_OPS: Record<string, UiTranslation> = {
     'hi-Latn': '2. Live shift selfie gate',
     mwr: '2. लाइव शिफ्ट सेल्फ़ी गेट',
   },
+
+  // ── Label fragments the consoles glue to a number ──────────────────────────
+  /*
+   * These are rendered as their own text node next to a value ("Base Fee (paise ·"
+   * then the number), so a catalog entry is the whole fix — the number never enters
+   * the lookup.
+   */
+  'Base Fee (paise ·': { hi: 'बेस फीस (पैसे ·', 'hi-Latn': 'Base fee (paise ·', mwr: 'बेस फीस (पैसा ·' },
+  'Free Above (paise ·': {
+    hi: 'फ्री इससे ऊपर (पैसे ·',
+    'hi-Latn': 'Free above (paise ·',
+    mwr: 'फ्री इणसूं ऊपर (पैसा ·',
+  },
+  'Live Order Exceptions (': {
+    hi: 'लाइव ऑर्डर अपवाद (',
+    'hi-Latn': 'Live order exceptions (',
+    mwr: 'लाइव ऑर्डर अपवाद (',
+  },
+  'Razorpay refund (': {
+    hi: 'Razorpay रिफंड (',
+    'hi-Latn': 'Razorpay refund (',
+    mwr: 'Razorpay रिफंड (',
+  },
+  'Wallet credit (': { hi: 'वॉलेट क्रेडिट (', 'hi-Latn': 'Wallet credit (', mwr: 'वॉलेट क्रेडिट (' },
+  'Manage Live Orders (': {
+    hi: 'लाइव ऑर्डर संभालें (',
+    'hi-Latn': 'Live orders manage karein (',
+    mwr: 'लाइव ऑर्डर सांभाळो (',
+  },
+  'Navigate via OSM / OSRM (': {
+    hi: 'OSM / OSRM से रास्ता (',
+    'hi-Latn': 'OSM / OSRM se route (',
+    mwr: 'OSM / OSRM सूं रस्तो (',
+  },
+  'Pending)': { hi: 'बाकी)', 'hi-Latn': 'Pending)', mwr: 'बाकी)' },
+  '· Lifetime orders:': { hi: '· कुल ऑर्डर:', 'hi-Latn': '· lifetime orders:', mwr: '· कुल ऑर्डर:' },
+  '· commission': { hi: '· कमीशन', 'hi-Latn': '· commission', mwr: '· कमीशन' },
+  '· mode:': { hi: '· मोड:', 'hi-Latn': '· mode:', mwr: '· मोड:' },
+  '· Makrana': { hi: '· मकराना', 'hi-Latn': '· Makrana', mwr: '· मकराना' },
+  '— only': { hi: '— सिर्फ़', 'hi-Latn': '— sirf', mwr: '— सिर्फ़' },
+  '— settings edit': {
+    hi: '— सेटिंग्स से बदलें',
+    'hi-Latn': '— settings se badlein',
+    mwr: '— सेटिंग सूं बदलो',
+  },
+  '— wajah applicant ko dikhegi': {
+    hi: '— यह कारण आवेदक को दिखेगा',
+    'hi-Latn': '— ye wajah applicant ko dikhegi',
+    mwr: '— यो कारण अर्जीदार नै दिकसी',
+  },
+  'pcs ·': { hi: 'पीस ·', 'hi-Latn': 'pcs ·', mwr: 'पीस ·' },
+  'active orders.': { hi: 'सक्रिय ऑर्डर।', 'hi-Latn': 'active orders.', mwr: 'चालू ऑर्डर।' },
+  'm left': { hi: 'मी बाकी', 'hi-Latn': 'm baaki', mwr: 'मी बाकी' },
+  'min prep · Customer ETA': {
+    hi: 'मिनट तैयारी · ग्राहक ETA',
+    'hi-Latn': 'min prep · customer ETA',
+    mwr: 'मिनट तैयारी · ग्राहक ETA',
+  },
+  'hours IST': { hi: 'घंटे IST', 'hi-Latn': 'ghante IST', mwr: 'घंटा IST' },
+  'base fee': { hi: 'बेस फीस', 'hi-Latn': 'base fee', mwr: 'बेस फीस' },
+  'free above': { hi: 'फ्री इससे ऊपर', 'hi-Latn': 'free above', mwr: 'फ्री इणसूं ऊपर' },
+  'orders today': { hi: 'आज के ऑर्डर', 'hi-Latn': 'aaj ke orders', mwr: 'आज रा ऑर्डर' },
+  'orders/day': { hi: 'ऑर्डर/दिन', 'hi-Latn': 'orders/day', mwr: 'ऑर्डर/दिन' },
+  'payout pending': { hi: 'भुगतान बाकी', 'hi-Latn': 'payout baaki', mwr: 'भुगतान बाकी' },
+  'pending COD': { hi: 'COD बाकी', 'hi-Latn': 'COD baaki', mwr: 'COD बाकी' },
+  'pending deposit': { hi: 'जमा बाकी', 'hi-Latn': 'deposit baaki', mwr: 'जमा बाकी' },
+  'fee/order': { hi: 'फीस/ऑर्डर', 'hi-Latn': 'fee/order', mwr: 'फीस/ऑर्डर' },
+  'earnings today': { hi: 'आज की कमाई', 'hi-Latn': 'Aaj ki earning', mwr: 'आज री कमाई' },
+  'coins/reward · budget': {
+    hi: 'कॉइन/रिवॉर्ड · बजट',
+    'hi-Latn': 'coins/reward · budget',
+    mwr: 'कॉइन/रिवॉर्ड · बजट',
+  },
+  'verified total': { hi: 'सत्यापित कुल', 'hi-Latn': 'verified total', mwr: 'जाँच्योड़ो कुल' },
+  'Rejected:': { hi: 'अस्वीकृत:', 'hi-Latn': 'Rejected:', mwr: 'नामंजूर:' },
+  'Settled:': { hi: 'सेटल:', 'hi-Latn': 'Settled:', mwr: 'सेटल:' },
+  '✓ Satisfy': { hi: '✓ Satisfy', 'hi-Latn': '✓ Satisfy', mwr: '✓ Satisfy' },
+  '🏆 Best sellers (aaj)': {
+    hi: '🏆 बेस्ट सेलर (आज)',
+    'hi-Latn': '🏆 Best sellers (aaj)',
+    mwr: '🏆 बेस्ट सेलर (आज)',
+  },
+  'Below 500 Orders/Day Threshold': {
+    hi: '500 ऑर्डर/दिन से नीचे',
+    'hi-Latn': '500 orders/day se neeche',
+    mwr: '500 ऑर्डर/दिन सूं नीचै',
+  },
+  'pending approvals baaki hain': {
+    hi: 'स्वीकृतियाँ बाकी हैं',
+    'hi-Latn': 'pending approvals baaki hain',
+    mwr: 'मंजूरी बाकी है',
+  },
+  'report hoga · active order backup pool me release hoga · SOS ticket control room me record hoga':
+    {
+      hi: 'रिपोर्ट होगा · सक्रिय ऑर्डर बैकअप पूल में रिलीज़ होंगे · SOS टिकट कंट्रोल रूम में दर्ज होगा',
+      'hi-Latn':
+        'report hoga · active order backup pool me release honge · SOS ticket control room me record hoga',
+      mwr: 'रिपोर्ट होसी · चालू ऑर्डर बैकअप पूल में छूट जासी · SOS टिकट कंट्रोल रूम में दर्ज होसी',
+    },
 };

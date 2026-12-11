@@ -33,6 +33,7 @@
  * live instead of pretending the grid is populated.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { translateTemplate } from '@/i18n/phrases';
 import {
   Pressable,
   ScrollView,
@@ -162,6 +163,7 @@ const TierSection: React.FC<{
 };
 
 export const ShopByCategoryScreen: React.FC = () => {
+  const language = useAppStore((s) => s.language);
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteProp<CustomerStackParamList, 'ShopByCategory'>>();
   const surface = SURFACE_CREAM;
@@ -290,7 +292,11 @@ export const ShopByCategoryScreen: React.FC = () => {
                 onPress={() => jumpToTier(tier.id)}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
-                accessibilityLabel={`${t.shopTierJumpA11y}${t[tier.id === 'kwick' ? 'tierKwick' : 'tierSameDay']}, ${t[tier.id === 'kwick' ? 'tierKwickBadge' : 'tierSameDayBadge']}`}
+                accessibilityLabel={translateTemplate('{x0}{x1}, {x2}', language, {
+                  x0: t.shopTierJumpA11y,
+                  x1: t[tier.id === 'kwick' ? 'tierKwick' : 'tierSameDay'],
+                  x2: t[tier.id === 'kwick' ? 'tierKwickBadge' : 'tierSameDayBadge'],
+                })}
                 style={[
                   styles.tierTab,
                   {

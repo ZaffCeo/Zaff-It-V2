@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { translateTemplate } from '@/i18n/phrases';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -57,6 +58,7 @@ interface RatingInfo {
 }
 
 export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
+  const language = useAppStore((s) => s.language);
   const orderId = route.params?.orderId ?? '';
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
   const t = getTranslation(useAppStore((s) => s.language));
@@ -341,7 +343,11 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
             <Text style={[styles.stepTitle, { color: surface.textPrimary }]}>{t.rtRateHero}</Text>
             <View style={styles.starsRow}>
               {[1, 2, 3, 4, 5].map((n) => (
-                <Pressable key={n} onPress={() => setStars(n)} accessibilityLabel={`${n} star`}>
+                <Pressable
+                  key={n}
+                  onPress={() => setStars(n)}
+                  accessibilityLabel={translateTemplate('{x0} star', language, { x0: n })}
+                >
                   <Ionicons
                     name={n <= stars ? 'star' : 'star-outline'}
                     size={36}

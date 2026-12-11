@@ -20,7 +20,11 @@ const src = readFileSync(new URL('../../../scripts/audit-features.mjs', import.m
 
 test('the audit finds deleted files from git, not from a maintained list', () => {
   assert.match(src, /--diff-filter=D/, 'deleted files are no longer read from git history');
-  assert.match(src, /git log/, 'the git history call is gone — deleted files would always report none');
+  assert.match(
+    src,
+    /git log/,
+    'the git history call is gone — deleted files would always report none',
+  );
 });
 
 test('database functions are classified by trigger, policy, cron and internal call', () => {
@@ -51,7 +55,11 @@ test('the audit scans edge functions, not just the app', () => {
 
 test('every RPC the app calls is checked against the migrations', () => {
   assert.match(src, /rpcMissing/, 'the missing-RPC check is gone');
-  assert.match(src, /create\\s\+or\\s\+replace\\s\+function/, 'function definitions are no longer collected');
+  assert.match(
+    src,
+    /create\\s\+or\\s\+replace\\s\+function/,
+    'function definitions are no longer collected',
+  );
 });
 
 test('the audit is read-only', () => {

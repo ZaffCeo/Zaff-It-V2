@@ -21,7 +21,12 @@ import {
 
 test('the zone list matches the live service_zones rows', () => {
   assert.deepEqual(
-    MAKRANA_ZONES.map((z) => [z.code, z.radiusKm, z.baseDeliveryFeePaise, z.freeDeliveryThresholdPaise]),
+    MAKRANA_ZONES.map((z) => [
+      z.code,
+      z.radiusKm,
+      z.baseDeliveryFeePaise,
+      z.freeDeliveryThresholdPaise,
+    ]),
     [
       ['MKN-CENTRAL', 5, 2000, 19900],
       ['MKN-BORAWAR-IND', 6, 2500, 24900],
@@ -30,10 +35,7 @@ test('the zone list matches the live service_zones rows', () => {
 });
 
 test('the Makrana pincode alone is serviceable when there are no coordinates', () => {
-  assert.equal(
-    isMakranaServiceable({ city: 'anywhere', pincode: ` ${MAKRANA_PINCODE} ` }),
-    true,
-  );
+  assert.equal(isMakranaServiceable({ city: 'anywhere', pincode: ` ${MAKRANA_PINCODE} ` }), true);
 });
 
 test('coordinates win over the pincode: a far address is not serviceable', () => {
@@ -52,7 +54,10 @@ test('coordinates win over the pincode: a far address is not serviceable', () =>
 
 test('both zone centres are serviceable', () => {
   for (const zone of MAKRANA_ZONES) {
-    assert.equal(isMakranaServiceable({ city: '', pincode: '000000', lat: zone.lat, lng: zone.lng }), true);
+    assert.equal(
+      isMakranaServiceable({ city: '', pincode: '000000', lat: zone.lat, lng: zone.lng }),
+      true,
+    );
     assert.equal(zoneForPoint(zone.lat, zone.lng)?.code, zone.code);
   }
 });
@@ -72,10 +77,7 @@ test('a point just outside a zone radius is not serviceable', () => {
 });
 
 test('a (0, 0) coordinate pair is treated as unknown, not as a location', () => {
-  assert.equal(
-    isMakranaServiceable({ city: 'Jaipur', pincode: '302001', lat: 0, lng: 0 }),
-    false,
-  );
+  assert.equal(isMakranaServiceable({ city: 'Jaipur', pincode: '302001', lat: 0, lng: 0 }), false);
   // …and with a Makrana city name it still resolves through the city match.
   assert.equal(isMakranaServiceable({ city: 'Makrana', pincode: '', lat: 0, lng: 0 }), true);
 });

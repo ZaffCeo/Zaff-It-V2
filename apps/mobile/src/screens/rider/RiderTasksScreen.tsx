@@ -1,3 +1,4 @@
+import { translateTemplate } from '@/i18n/phrases';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Linking,
@@ -171,8 +172,12 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
         const { error } = await supabase.rpc('rider_set_duty', { p_on_duty: nextVal });
         if (error) {
           Alert.alert(
-            'Could not save duty status',
-            'You may appear offline to backup dispatch. Restart the app and try again.',
+            translateTemplate('Could not save duty status', useAppStore.getState().language, {}),
+            translateTemplate(
+              'You may appear offline to backup dispatch. Restart the app and try again.',
+              useAppStore.getState().language,
+              {},
+            ),
           );
         }
       })();

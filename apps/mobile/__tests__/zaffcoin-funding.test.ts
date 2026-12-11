@@ -119,7 +119,14 @@ test('the summary parses the funded/issued split without inventing values', () =
     next_expiry_at: '2027-01-01T00:00:00Z',
     expiring_coins: 120,
     active_campaigns: [
-      { id: 'c1', name: 'Weekend Kirana', funder_kind: 'seller', coins_per_reward: 50, ends_at: null, store_id: 's1' },
+      {
+        id: 'c1',
+        name: 'Weekend Kirana',
+        funder_kind: 'seller',
+        coins_per_reward: 50,
+        ends_at: null,
+        store_id: 's1',
+      },
     ],
   });
   assert.equal(s.balance_coins, 1000);

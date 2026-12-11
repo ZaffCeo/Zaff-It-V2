@@ -21,7 +21,9 @@ const probe = async (sql) => {
   try {
     cpSync(join(ROOT, 'scripts'), join(dir, 'scripts'), { recursive: true });
     cpSync(join(ROOT, 'infrastructure'), join(dir, 'infrastructure'), { recursive: true });
-    cpSync(join(ROOT, 'apps', 'mobile', 'src'), join(dir, 'apps', 'mobile', 'src'), { recursive: true });
+    cpSync(join(ROOT, 'apps', 'mobile', 'src'), join(dir, 'apps', 'mobile', 'src'), {
+      recursive: true,
+    });
     writeFileSync(join(dir, 'infrastructure', 'database', '999_probe.sql'), sql);
     const { checkGrants } = await import(join(dir, 'scripts', 'check-grant-hygiene.mjs'));
     return checkGrants();
@@ -41,7 +43,9 @@ test('the real migrations pass', () => {
 test('REVOKE ALL … FROM anon without PUBLIC is rejected — the 070 bug', async () => {
   // 070 revoked the cache RPCs from anon/authenticated but never PUBLIC, so the
   // SECURITY DEFINER writer stayed callable by any unauthenticated client.
-  const { problems } = await probe('revoke all on function public.probe_fn(text) from anon, authenticated;\n');
+  const { problems } = await probe(
+    'revoke all on function public.probe_fn(text) from anon, authenticated;\n',
+  );
   assert.ok(
     problems.some((p) => /targets a role without PUBLIC/.test(p)),
     problems.join('\n'),
@@ -55,7 +59,10 @@ test('CREATE OR REPLACE after a REVOKE is rejected — the 021 bug', async () =>
     'revoke execute on function public.probe_fn() from public, anon;\n' +
       'create or replace function public.probe_fn() returns void language sql as $$ select 1 $$;\n',
   );
-  assert.ok(problems.some((p) => /runs AFTER its REVOKE/.test(p)), problems.join('\n'));
+  assert.ok(
+    problems.some((p) => /runs AFTER its REVOKE/.test(p)),
+    problems.join('\n'),
+  );
 });
 
 test('a revoke that comes AFTER the replace is accepted', async () => {
@@ -73,7 +80,10 @@ test('a new table without its own revoke is rejected — the DEFAULT PRIVILEGES 
   // _security_audit_applied exists in production with no migration and anon
   // holding ALL on it. Supabase's default privileges do that to every new table.
   const { problems } = await probe('create table public.probe_table (id uuid primary key);\n');
-  assert.ok(problems.some((p) => /never revokes anon\/PUBLIC write grants/.test(p)), problems.join('\n'));
+  assert.ok(
+    problems.some((p) => /never revokes anon\/PUBLIC write grants/.test(p)),
+    problems.join('\n'),
+  );
 });
 
 test('a table that DOES revoke passes — the rule is not "no new tables"', async () => {
@@ -91,12 +101,18 @@ test('a function revoke does NOT satisfy the table rule — the false negative',
     'create table public.probe_table (id uuid primary key);\n' +
       'revoke all on function public.some_fn(text) from public, anon;\n',
   );
-  assert.ok(problems.some((p) => /never revokes anon\/PUBLIC write grants/.test(p)), problems.join('\n'));
+  assert.ok(
+    problems.some((p) => /never revokes anon\/PUBLIC write grants/.test(p)),
+    problems.join('\n'),
+  );
 });
 
 test('granting TRUNCATE to anon is rejected — RLS does not filter TRUNCATE', async () => {
   const { problems } = await probe('grant truncate on public.orders to anon;\n');
-  assert.ok(problems.some((p) => /RLS does not apply to TRUNCATE/.test(p)), problems.join('\n'));
+  assert.ok(
+    problems.some((p) => /RLS does not apply to TRUNCATE/.test(p)),
+    problems.join('\n'),
+  );
 });
 
 test('revoking a function the app calls without re-granting is rejected — the 075 bug', async () => {
@@ -105,7 +121,10 @@ test('revoking a function the app calls without re-granting is rejected — the 
   const { problems } = await probe(
     'revoke execute on function public.get_ad_pricing() from public, anon, authenticated;\n',
   );
-  assert.ok(problems.some((p) => /never re-grants it/.test(p)), problems.join('\n'));
+  assert.ok(
+    problems.some((p) => /never re-grants it/.test(p)),
+    problems.join('\n'),
+  );
 });
 
 test('a service-role-only function is exempt by name, with its reason recorded', async () => {
@@ -133,7 +152,11 @@ test('the baseline is a cutoff number, not a list of files', () => {
   // grandfathered without renaming it — which review sees.
   const src = readFileSync(join(ROOT, 'scripts', 'check-grant-hygiene.mjs'), 'utf8');
   assert.match(src, /const RULES_START_AT = \d+;/);
-  assert.doesNotMatch(src, /PRE_RULE_BASELINE = new Set/, 'the file list was replaced by a cutoff on purpose');
+  assert.doesNotMatch(
+    src,
+    /PRE_RULE_BASELINE = new Set/,
+    'the file list was replaced by a cutoff on purpose',
+  );
 });
 
 test('migrationNumber reads the number a reviewer reads', () => {

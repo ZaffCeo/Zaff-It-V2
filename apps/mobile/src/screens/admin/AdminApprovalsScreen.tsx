@@ -9,6 +9,7 @@
  * DPDP note: payloads hold masked doc refs only (last-4, booleans, photo refs).
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { translateTemplate } from '@/i18n/phrases';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -118,6 +119,7 @@ const payloadChips = (payload: Record<string, unknown>) =>
     }));
 
 export const AdminApprovalsScreen: React.FC = () => {
+  const language = useAppStore((s) => s.language);
   const colorScheme = useAppStore((s) => s.colorScheme);
   const dark = colorScheme === 'dark';
   const surface = dark ? SURFACE_DARK : SURFACE_LIGHT;
@@ -369,7 +371,9 @@ export const AdminApprovalsScreen: React.FC = () => {
       key={st}
       onPress={() => setStatusFilter(st)}
       accessibilityRole="button"
-      accessibilityLabel={`Filter ${label}`}
+      accessibilityLabel={translateTemplate('Filter {x0}', useAppStore.getState().language, {
+        x0: label,
+      })}
       style={[styles.segBtn, statusFilter === st && styles.segBtnActive]}
     >
       <Text style={[styles.segText, statusFilter === st && styles.segTextActive]}>{label}</Text>
@@ -608,7 +612,11 @@ export const AdminApprovalsScreen: React.FC = () => {
                         onPress={() => void decideReturn(ret, 'approve')}
                         disabled={returnBusyId !== null}
                         accessibilityRole="button"
-                        accessibilityLabel={`Approve return for ${ret.order_number}`}
+                        accessibilityLabel={translateTemplate(
+                          'Approve return for {x0}',
+                          useAppStore.getState().language,
+                          { x0: ret.order_number },
+                        )}
                         style={[styles.approveBtn, { opacity: returnBusyId ? 0.6 : 1 }]}
                       >
                         <Ionicons name="checkmark" size={15} color="#0C831F" />
@@ -622,7 +630,11 @@ export const AdminApprovalsScreen: React.FC = () => {
                         }}
                         disabled={returnBusyId !== null}
                         accessibilityRole="button"
-                        accessibilityLabel={`Reject return for ${ret.order_number}`}
+                        accessibilityLabel={translateTemplate(
+                          'Reject return for {x0}',
+                          useAppStore.getState().language,
+                          { x0: ret.order_number },
+                        )}
                         style={[
                           styles.rejectBtn,
                           { borderColor: surface.borderStrong, opacity: returnBusyId ? 0.6 : 1 },
@@ -639,7 +651,11 @@ export const AdminApprovalsScreen: React.FC = () => {
                       onPress={() => void creditWallet(ret)}
                       disabled={returnBusyId !== null}
                       accessibilityRole="button"
-                      accessibilityLabel={`Credit wallet refund for ${ret.order_number}`}
+                      accessibilityLabel={translateTemplate(
+                        'Credit wallet refund for {x0}',
+                        useAppStore.getState().language,
+                        { x0: ret.order_number },
+                      )}
                       style={[
                         styles.approveBtn,
                         { flex: 1, justifyContent: 'center', opacity: returnBusyId ? 0.6 : 1 },
@@ -656,7 +672,11 @@ export const AdminApprovalsScreen: React.FC = () => {
                       onPress={() => void rzpRefund(ret)}
                       disabled={returnBusyId !== null}
                       accessibilityRole="button"
-                      accessibilityLabel={`Execute Razorpay refund for ${ret.order_number}`}
+                      accessibilityLabel={translateTemplate(
+                        'Execute Razorpay refund for {x0}',
+                        useAppStore.getState().language,
+                        { x0: ret.order_number },
+                      )}
                       style={[
                         styles.approveBtn,
                         { flex: 1, justifyContent: 'center', opacity: returnBusyId ? 0.6 : 1 },
@@ -911,7 +931,9 @@ export const AdminApprovalsScreen: React.FC = () => {
                             onPress={() => void decide(r, 'approved')}
                             disabled={busyId !== null}
                             accessibilityRole="button"
-                            accessibilityLabel={`Approve ${r.display_name}`}
+                            accessibilityLabel={translateTemplate('Approve {x0}', language, {
+                              x0: r.display_name,
+                            })}
                             style={[styles.approveBtn, busyId === r.id && { opacity: 0.6 }]}
                           >
                             {busyId === r.id ? (
@@ -935,7 +957,9 @@ export const AdminApprovalsScreen: React.FC = () => {
                             }}
                             disabled={busyId !== null}
                             accessibilityRole="button"
-                            accessibilityLabel={`Reject ${r.display_name}`}
+                            accessibilityLabel={translateTemplate('Reject {x0}', language, {
+                              x0: r.display_name,
+                            })}
                             style={[styles.rejectBtn, { borderColor: surface.borderStrong }]}
                           >
                             <Ionicons

@@ -157,7 +157,11 @@ test('every column written exists in the live schema', () => {
   }
   /* Since 093 the completion columns are written by complete_refund. */
   for (const col of ['razorpay_refund_id', 'status', 'processed_at']) {
-    assert.match(migration093, new RegExp(`\\b${col} =`), `refunds.${col} is written by complete_refund`);
+    assert.match(
+      migration093,
+      new RegExp(`\\b${col} =`),
+      `refunds.${col} is written by complete_refund`,
+    );
   }
   assert.match(fn, /'X-Razorpay-Idempotency-Key'/);
 });

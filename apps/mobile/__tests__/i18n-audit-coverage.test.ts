@@ -44,7 +44,16 @@ test('the audit sees copy declared as an object field', () => {
   assert.ok(rule, 'COPY_KEYS rule is missing — object-field copy is invisible again');
 
   const fields = rule![1].replace(/^\?:/, '').split('|');
-  for (const field of ['title', 'description', 'label', 'subtitle', 'body', 'note', 'hint', 'switchLabel']) {
+  for (const field of [
+    'title',
+    'description',
+    'label',
+    'subtitle',
+    'body',
+    'note',
+    'hint',
+    'switchLabel',
+  ]) {
     assert.ok(
       fields.includes(field),
       `COPY_KEYS no longer covers "${field}" — that string would silently stop counting`,
@@ -59,7 +68,11 @@ test('object-field matching stays narrow enough to be trustworthy', () => {
    * honest are: the value must start with a capital letter, and it must be long
    * enough to be a sentence rather than an identifier.
    */
-  assert.match(auditSrc, /COPY_KEYS[\s\S]{0,120}'\(\[A-Z\]/, 'value no longer has to start with a capital');
+  assert.match(
+    auditSrc,
+    /COPY_KEYS[\s\S]{0,120}'\(\[A-Z\]/,
+    'value no longer has to start with a capital',
+  );
   const minLen = auditSrc.match(/\[A-Z\]\[\^'\]\{(\d+),(\d+)\}/);
   assert.ok(minLen, 'the minimum-length guard on COPY_KEYS was removed');
   assert.ok(
@@ -88,7 +101,10 @@ test('the workspace switch and partner pitch read the dictionary, not literals',
     new URL('../src/screens/customer/account/PartnerSection.tsx', import.meta.url),
     'utf8',
   );
-  const budgetSrc = readFileSync(new URL('../../../scripts/check-structure.mjs', import.meta.url), 'utf8');
+  const budgetSrc = readFileSync(
+    new URL('../../../scripts/check-structure.mjs', import.meta.url),
+    'utf8',
+  );
 
   assert.match(
     partner,
@@ -101,7 +117,11 @@ test('the workspace switch and partner pitch read the dictionary, not literals',
   // …and it stays measured at zero.
   const budget = budgetSrc.match(/'screens\/customer\/account\/PartnerSection\.tsx':\s*(\d+)/);
   assert.ok(budget, 'PartnerSection has no i18n budget entry (it must be measured at 0)');
-  assert.equal(Number(budget![1]), 0, 'PartnerSection has English copy — the budget should not have moved');
+  assert.equal(
+    Number(budget![1]),
+    0,
+    'PartnerSection has English copy — the budget should not have moved',
+  );
 });
 
 test('the merchant khata screen reads the language, so a Marwari shopkeeper sees his own khata', () => {
@@ -109,7 +129,10 @@ test('the merchant khata screen reads the language, so a Marwari shopkeeper sees
     new URL('../src/screens/merchant/MerchantKhataScreen.tsx', import.meta.url),
     'utf8',
   );
-  const budgetSrc = readFileSync(new URL('../../../scripts/check-structure.mjs', import.meta.url), 'utf8');
+  const budgetSrc = readFileSync(
+    new URL('../../../scripts/check-structure.mjs', import.meta.url),
+    'utf8',
+  );
 
   // First merchant screen besides Ads to read the dictionary: the shopkeeper's own money.
   assert.ok(
@@ -136,13 +159,28 @@ test('the merchant orders queue is localised through a prop, not a store read in
     new URL('../src/screens/merchant/MerchantOrdersScreen.tsx', import.meta.url),
     'utf8',
   );
-  const budgetSrc = readFileSync(new URL('../../../scripts/check-structure.mjs', import.meta.url), 'utf8');
+  const budgetSrc = readFileSync(
+    new URL('../../../scripts/check-structure.mjs', import.meta.url),
+    'utf8',
+  );
 
   // The presentational view stays store-free (testable without a provider),
   // so the dictionary arrives as a prop — same shape as PersonaWorkspace.
-  assert.match(orders, /t: ReturnType<typeof getTranslation>;/, 'MerchantOrdersView lost its t prop');
-  assert.match(orders, /t\.moFeedDisconnectedBody/, 'the orders feed copy is no longer dictionary-backed');
-  assert.match(orders, /<MerchantOrdersView\s+t=\{t\}/, 'the screen stopped passing the language to the view');
+  assert.match(
+    orders,
+    /t: ReturnType<typeof getTranslation>;/,
+    'MerchantOrdersView lost its t prop',
+  );
+  assert.match(
+    orders,
+    /t\.moFeedDisconnectedBody/,
+    'the orders feed copy is no longer dictionary-backed',
+  );
+  assert.match(
+    orders,
+    /<MerchantOrdersView\s+t=\{t\}/,
+    'the screen stopped passing the language to the view',
+  );
 
   const i18nSrc = budgetSrc.slice(
     budgetSrc.indexOf('const I18N_BUDGET'),
@@ -186,7 +224,10 @@ test('the audit says which surface the debt lives on, and the parts add up to th
 });
 
 test('the rider surface has no English left, and the handover message is not thrown away', () => {
-  const budgetSrc = readFileSync(new URL('../../../scripts/check-structure.mjs', import.meta.url), 'utf8');
+  const budgetSrc = readFileSync(
+    new URL('../../../scripts/check-structure.mjs', import.meta.url),
+    'utf8',
+  );
   const i18nSrc = budgetSrc.slice(
     budgetSrc.indexOf('const I18N_BUDGET'),
     budgetSrc.indexOf('const STYLE_KEYS_DYNAMIC'),
@@ -202,7 +243,10 @@ test('the rider surface has no English left, and the handover message is not thr
     'features/rider/hooks/useRiderHandover.ts',
   ];
   for (const f of RIDER_FILES) {
-    assert.ok(!i18nSrc.includes(`'${f}'`), `${f} got an i18n budget back — the rider surface was finished`);
+    assert.ok(
+      !i18nSrc.includes(`'${f}'`),
+      `${f} got an i18n budget back — the rider surface was finished`,
+    );
   }
   assert.ok(files.includes('3.23'), 'the rider-surface pass was not documented');
 
@@ -219,7 +263,7 @@ test('the rider surface has no English left, and the handover message is not thr
     'the handover screen is discarding the backend message again',
   );
   assert.ok(
-    otp.includes("result ? result : t.rdOtpInvalid"),
+    otp.includes('result ? result : t.rdOtpInvalid'),
     'the screen replaced the backend message with the generic OTP line',
   );
 });
@@ -264,7 +308,10 @@ test('every gate is runnable from one command and judged by exit code', () => {
 });
 
 test('the merchant surface has no English left, and every merchant screen reads the language', () => {
-  const budgetSrc = readFileSync(new URL('../../../scripts/check-structure.mjs', import.meta.url), 'utf8');
+  const budgetSrc = readFileSync(
+    new URL('../../../scripts/check-structure.mjs', import.meta.url),
+    'utf8',
+  );
   const i18nSrc = budgetSrc.slice(
     budgetSrc.indexOf('const I18N_BUDGET'),
     budgetSrc.indexOf('const STYLE_KEYS_DYNAMIC'),
@@ -284,7 +331,10 @@ test('the merchant surface has no English left, and every merchant screen reads 
     'features/merchant/components/MerchantSettlementCard.tsx',
   ];
   for (const f of MERCHANT_FILES) {
-    assert.ok(!i18nSrc.includes(`'${f}'`), `${f} got an i18n budget back — the merchant surface was finished`);
+    assert.ok(
+      !i18nSrc.includes(`'${f}'`),
+      `${f} got an i18n budget back — the merchant surface was finished`,
+    );
   }
 
   // The dashboard's three cards used to be pure English at module scope. Two read
@@ -299,7 +349,9 @@ test('the merchant surface has no English left, and every merchant screen reads 
   }
 
   assert.ok(
-    readFileSync(new URL('../../../docs/CODE_STRUCTURE.md', import.meta.url), 'utf8').includes('3.26'),
+    readFileSync(new URL('../../../docs/CODE_STRUCTURE.md', import.meta.url), 'utf8').includes(
+      '3.26',
+    ),
     'the merchant-surface pass was not documented',
   );
 });

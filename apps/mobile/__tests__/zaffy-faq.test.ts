@@ -41,14 +41,23 @@ test('the delivery fee and free threshold in the answers match the seeded zone',
   const idx = numbers.indexOf(radius!);
   const feePaise = numbers[idx + 1];
   const freePaise = numbers[idx + 2];
-  assert.ok(Number.isFinite(feePaise) && Number.isFinite(freePaise), `could not read zone fees (got ${feePaise}/${freePaise})`);
+  assert.ok(
+    Number.isFinite(feePaise) && Number.isFinite(freePaise),
+    `could not read zone fees (got ${feePaise}/${freePaise})`,
+  );
 
   const fee = FAQ_ENTRIES.find((e) => e.id === 'delivery_fee')!;
   const free = FAQ_ENTRIES.find((e) => e.id === 'free_delivery')!;
 
   for (const lang of ['en', 'hi', 'mwr', 'hi-Latn'] as const) {
-    assert.ok(fee.answers[lang].includes(rupees(feePaise)), `${lang} delivery_fee must say ${rupees(feePaise)}`);
-    assert.ok(free.answers[lang].includes(rupees(freePaise)), `${lang} free_delivery must say ${rupees(freePaise)}`);
+    assert.ok(
+      fee.answers[lang].includes(rupees(feePaise)),
+      `${lang} delivery_fee must say ${rupees(feePaise)}`,
+    );
+    assert.ok(
+      free.answers[lang].includes(rupees(freePaise)),
+      `${lang} free_delivery must say ${rupees(freePaise)}`,
+    );
   }
 });
 
@@ -57,13 +66,24 @@ test('the medicine day/night prices in the answers match the migration', async (
   const sql = read('069_medicine_delivery.sql');
 
   const day = Number(/day_delivery_paise\s+integer\s+not null\s+default\s+(\d+)/.exec(sql)?.[1]);
-  const night = Number(/night_delivery_paise\s+integer\s+not null\s+default\s+(\d+)/.exec(sql)?.[1]);
-  assert.ok(Number.isFinite(day) && Number.isFinite(night), 'could not read medicine prices from 069');
+  const night = Number(
+    /night_delivery_paise\s+integer\s+not null\s+default\s+(\d+)/.exec(sql)?.[1],
+  );
+  assert.ok(
+    Number.isFinite(day) && Number.isFinite(night),
+    'could not read medicine prices from 069',
+  );
 
   const med = FAQ_ENTRIES.find((e) => e.id === 'medicine')!;
   for (const lang of ['en', 'hi', 'mwr', 'hi-Latn'] as const) {
-    assert.ok(med.answers[lang].includes(rupees(day)), `${lang} medicine must say ${rupees(day)} by day`);
-    assert.ok(med.answers[lang].includes(rupees(night)), `${lang} medicine must say ${rupees(night)} at night`);
+    assert.ok(
+      med.answers[lang].includes(rupees(day)),
+      `${lang} medicine must say ${rupees(day)} by day`,
+    );
+    assert.ok(
+      med.answers[lang].includes(rupees(night)),
+      `${lang} medicine must say ${rupees(night)} at night`,
+    );
   }
 });
 
@@ -74,7 +94,10 @@ test('every FAQ entry is complete in all four shipped languages', async () => {
   for (const entry of FAQ_ENTRIES) {
     assert.ok(entry.id.length > 0);
     assert.ok(entry.patterns.length > 0, `${entry.id} must be reachable`);
-    assert.ok(entry.patterns.every((p) => p === p.toLowerCase()), `${entry.id}: patterns are matched lowercased`);
+    assert.ok(
+      entry.patterns.every((p) => p === p.toLowerCase()),
+      `${entry.id}: patterns are matched lowercased`,
+    );
     for (const lang of langs) {
       const text = entry.answers[lang];
       assert.ok(typeof text === 'string' && text.trim().length > 0, `${entry.id} missing ${lang}`);
@@ -118,7 +141,12 @@ test('free delivery beats the generic delivery-fee answer', async () => {
 
 test('personal questions are recognised and never answered from the cache', async () => {
   const { matchFaq, needsLiveData } = await load();
-  for (const q of ['mera order kahan hai', 'order status batao', 'मेरा ऑर्डर कहाँ है', 'cancel karna hai']) {
+  for (const q of [
+    'mera order kahan hai',
+    'order status batao',
+    'मेरा ऑर्डर कहाँ है',
+    'cancel karna hai',
+  ]) {
     assert.equal(needsLiveData(q), true, `"${q}" needs real data`);
   }
   /* And a needs_data entry must never serve a canned line as if it were the

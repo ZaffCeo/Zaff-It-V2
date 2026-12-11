@@ -8,6 +8,7 @@
  * total is display-only and never trusted by the backend.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { translateTemplate } from '@/i18n/phrases';
 import {
   ActivityIndicator,
   Pressable,
@@ -137,6 +138,7 @@ const CATEGORY_LABELS: Record<RateItem['category'], string> = {
 const rupees = (paise: number) => formatPaise(paise);
 
 export const LaundryScreen: React.FC = () => {
+  const language = useAppStore((s) => s.language);
   const navigation = useNavigation<any>();
   const t = getTranslation(useAppStore((s) => s.language));
   const userId = useAppStore((s) => s.userId);
@@ -263,7 +265,7 @@ export const LaundryScreen: React.FC = () => {
         </Text>
         <View style={styles.stepperRow}>
           <Pressable
-            accessibilityLabel={`Decrease ${r.label}`}
+            accessibilityLabel={translateTemplate('Decrease {x0}', language, { x0: r.label })}
             onPress={() => bump(r.item_key, -1)}
             style={[
               styles.stepBtn,
@@ -279,7 +281,7 @@ export const LaundryScreen: React.FC = () => {
           </Pressable>
           <Text style={[styles.qtyText, { color: surface.textPrimary }]}>{qty}</Text>
           <Pressable
-            accessibilityLabel={`Increase ${r.label}`}
+            accessibilityLabel={translateTemplate('Increase {x0}', language, { x0: r.label })}
             onPress={() => bump(r.item_key, 1)}
             style={[styles.stepBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}
             hitSlop={8}

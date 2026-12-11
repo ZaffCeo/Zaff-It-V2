@@ -429,7 +429,9 @@ export const MedicineScreen: React.FC = () => {
                   <Pressable
                     onPress={() => removeLine(i)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Remove ${line.name || 'medicine'}`}
+                    accessibilityLabel={translateTemplate('Remove {x0}', language, {
+                      x0: line.name || 'medicine',
+                    })}
                     hitSlop={8}
                     style={styles.removeBtn}
                   >

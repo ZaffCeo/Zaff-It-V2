@@ -30,10 +30,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..', 'src');
-const BAR = readFileSync(
-  join(ROOT, 'core', 'navigation', 'docks', 'CustomerDock.tsx'),
-  'utf8',
-);
+const BAR = readFileSync(join(ROOT, 'core', 'navigation', 'docks', 'CustomerDock.tsx'), 'utf8');
 
 test('the dock keeps box-none on every layer that wraps the tab slots', () => {
   /*

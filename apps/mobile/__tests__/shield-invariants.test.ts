@@ -80,7 +80,9 @@ test('"customer unreachable" never counts against the customer', () => {
   const sql = stripComments(readMigration('082_'));
   assert.match(sql, /when\s+'customer_unreachable'\s+then\s+'unverified'/i);
 
-  const counts = sql.match(/shield_rto_counts_against_customer[\s\S]{0,400}?select\s+p_reason\s+in\s*\(([^)]*)\)/i);
+  const counts = sql.match(
+    /shield_rto_counts_against_customer[\s\S]{0,400}?select\s+p_reason\s+in\s*\(([^)]*)\)/i,
+  );
   assert.ok(counts, 'shield_rto_counts_against_customer not found');
   assert.ok(!/unreachable/.test(counts![1]), 'unreachable must not appear in the penalty list');
   assert.match(counts![1], /customer_refused/);
@@ -94,19 +96,27 @@ test('a reschedule neither ends the order nor consumes an attempt', () => {
    * recording "customer asked to reschedule" twice.
    */
   const sql = stripComments(readMigration('082_'));
-  assert.match(sql, /if\s+v_reason\s*=\s*'customer_requested_reschedule'\s*then\s*v_is_final\s*:=\s*false/i,
-    'reschedule must be explicitly excluded from finality');
-  assert.match(sql, /reason\s*<>\s*'customer_requested_reschedule'/i,
-    'reschedule must be excluded from the attempt count');
+  assert.match(
+    sql,
+    /if\s+v_reason\s*=\s*'customer_requested_reschedule'\s*then\s*v_is_final\s*:=\s*false/i,
+    'reschedule must be explicitly excluded from finality',
+  );
+  assert.match(
+    sql,
+    /reason\s*<>\s*'customer_requested_reschedule'/i,
+    'reschedule must be excluded from the attempt count',
+  );
 });
 
 test('a customer-caused RTO requires verification, not mere recording', () => {
   /* Only `customer_refused` and `wrong_address` are verified by observation. A
    * merchant stock-out must never reach the customer's score. */
   const sql = stripComments(readMigration('084_'));
-  assert.match(sql, /'unverified_unreachable',\s*0,/,
-    'the unreachable signal must carry weight 0');
-  assert.match(sql, /elsif\s+new\.responsible_party\s*=\s*'unverified'\s+then\s+v_signal\s*:=\s*'unverified_unreachable'/i);
+  assert.match(sql, /'unverified_unreachable',\s*0,/, 'the unreachable signal must carry weight 0');
+  assert.match(
+    sql,
+    /elsif\s+new\.responsible_party\s*=\s*'unverified'\s+then\s+v_signal\s*:=\s*'unverified_unreachable'/i,
+  );
   /*
    * The rule is enforced by an `else return new` that fires for every party which
    * is not the customer. Asserting the trailing comment was wrong — stripComments()
@@ -114,8 +124,11 @@ test('a customer-caused RTO requires verification, not mere recording', () => {
    * The structural claim that *is* checkable statically: only two signals may be
    * written, and neither is reachable for merchant/rider/operational parties.
    */
-  assert.match(sql, /if new\.counts_against_customer then\s+v_signal := 'customer_caused_rto';\s*elsif new\.responsible_party = 'unverified' then\s+v_signal := 'unverified_unreachable';\s*else\s+return new;/i,
-    'merchant/rider/operational failures must fall through without a customer signal');
+  assert.match(
+    sql,
+    /if new\.counts_against_customer then\s+v_signal := 'customer_caused_rto';\s*elsif new\.responsible_party = 'unverified' then\s+v_signal := 'unverified_unreachable';\s*else\s+return new;/i,
+    'merchant/rider/operational failures must fall through without a customer signal',
+  );
 });
 
 test('no single signal can dominate the score', () => {
@@ -123,7 +136,10 @@ test('no single signal can dominate the score', () => {
    * one repeatable event. Without the cap, 5 unreachable attempts at +15 would
    * exceed the whole scale. */
   const sql = stripComments(readMigration('084_'));
-  assert.match(sql, /max_count\s+integer\s+not null\s+default\s+\d+\s+check\s*\(\s*max_count\s+between\s+1\s+and\s+50\s*\)/i);
+  assert.match(
+    sql,
+    /max_count\s+integer\s+not null\s+default\s+\d+\s+check\s*\(\s*max_count\s+between\s+1\s+and\s+50\s*\)/i,
+  );
   assert.match(sql, /v_count := least\(v_count, v_w\.max_count\)/i);
   assert.match(sql, /v_score := greatest\(0, least\(100, v_score\)\)/i);
 });
@@ -131,8 +147,13 @@ test('no single signal can dominate the score', () => {
 test('the COD cash ledger is append-only for app roles and admin-gated for writes', () => {
   const sql = stripComments(readMigration('083_'));
   /* Exactly one policy on the collections table, and it is SELECT. */
-  const policies = sql.match(/create policy \w+ on public\.shield_cod_collections[\s\S]*?;/gi) ?? [];
-  assert.equal(policies.length, 1, `expected 1 policy on shield_cod_collections, got ${policies.length}`);
+  const policies =
+    sql.match(/create policy \w+ on public\.shield_cod_collections[\s\S]*?;/gi) ?? [];
+  assert.equal(
+    policies.length,
+    1,
+    `expected 1 policy on shield_cod_collections, got ${policies.length}`,
+  );
   assert.match(policies[0], /for select/i);
   assert.match(sql, /revoke all on public\.shield_cod_collections from anon, authenticated/i);
 });
@@ -143,15 +164,21 @@ test('the expected COD amount is read from the order, never from the caller', ()
    * a rider can report "expected 100" and make a shortfall disappear.
    */
   const sql = stripComments(readMigration('083_'));
-  assert.match(sql, /v_expected := v_order\.total_paise/i,
-    'expected amount must be copied from the order');
+  assert.match(
+    sql,
+    /v_expected := v_order\.total_paise/i,
+    'expected amount must be copied from the order',
+  );
   assert.doesNotMatch(sql, /p_expected/i, 'there must be no caller-supplied expected amount');
 });
 
 test('a recorded COD collection cannot be silently raised on retry', () => {
   const sql = stripComments(readMigration('083_'));
-  assert.match(sql, /if v_row\.collected_paise <> p_collected_paise then\s+raise exception/i,
-    'a retry with a different amount must be refused, not merged');
+  assert.match(
+    sql,
+    /if v_row\.collected_paise <> p_collected_paise then\s+raise exception/i,
+    'a retry with a different amount must be refused, not merged',
+  );
 });
 
 test('COD exposure limits are enforced independently of the risk score', () => {
@@ -161,8 +188,14 @@ test('COD exposure limits are enforced independently of the risk score', () => {
    * inside the band case, that separation is lost.
    */
   const sql = stripComments(readMigration('084_'));
-  assert.match(sql, /if c\.cod_enforcement and v_active_cod >= c\.cod_max_active_orders then\s+v_decision := 'restrict_cod'/i);
-  assert.match(sql, /if c\.cod_enforcement and v_recent_cod >= c\.cod_velocity_max \* 2 then\s+v_decision := 'restrict_cod'/i);
+  assert.match(
+    sql,
+    /if c\.cod_enforcement and v_active_cod >= c\.cod_max_active_orders then\s+v_decision := 'restrict_cod'/i,
+  );
+  assert.match(
+    sql,
+    /if c\.cod_enforcement and v_recent_cod >= c\.cod_velocity_max \* 2 then\s+v_decision := 'restrict_cod'/i,
+  );
 });
 
 test('every business threshold lives in shield_config, not in code', () => {
@@ -183,10 +216,17 @@ test('every business threshold lives in shield_config, not in code', () => {
 test('the OTP verification path compares hashes, never plaintext', () => {
   const sql = stripComments(readMigration('085_'));
   assert.match(sql, /v_supplied := public\.shield_otp_hash/i, 'supplied OTP must be hashed');
-  assert.match(sql, /v_stored := coalesce\(v_vault\.delivery_otp_hash/i, 'stored hash must be preferred');
+  assert.match(
+    sql,
+    /v_stored := coalesce\(v_vault\.delivery_otp_hash/i,
+    'stored hash must be preferred',
+  );
   /* Direct string comparison against the plaintext column is the bug. */
-  assert.doesNotMatch(sql, /p_otp\s*=\s*v_vault\.delivery_otp\b/i,
-    'must never compare the caller OTP to the plaintext column');
+  assert.doesNotMatch(
+    sql,
+    /p_otp\s*=\s*v_vault\.delivery_otp\b/i,
+    'must never compare the caller OTP to the plaintext column',
+  );
 });
 
 test('a verified OTP is consumed so it cannot be replayed', () => {
@@ -200,17 +240,26 @@ test('a verified OTP is consumed so it cannot be replayed', () => {
   const sql = stripComments(readMigration('085_'));
   const fn = sql.match(/create or replace function public\.verify_delivery_otp[\s\S]*?\$\$;/i);
   assert.ok(fn, 'verify_delivery_otp not found');
-  assert.match(fn![0], /if v_vault\.consumed_at is not null then\s*return jsonb_build_object\('ok',\s*false,\s*'code',\s*'OTP_CONSUMED'/i,
-    'the verification function must refuse a consumed OTP and say why');
-  assert.match(fn![0], /set consumed_at = now\(\)/i,
-    'successful verification must consume the OTP');
+  assert.match(
+    fn![0],
+    /if v_vault\.consumed_at is not null then\s*return jsonb_build_object\('ok',\s*false,\s*'code',\s*'OTP_CONSUMED'/i,
+    'the verification function must refuse a consumed OTP and say why',
+  );
+  assert.match(
+    fn![0],
+    /set consumed_at = now\(\)/i,
+    'successful verification must consume the OTP',
+  );
 });
 
 test('OTP expiry and attempt limits are enforced server-side', () => {
   /* The Edge Function used to count attempts by hand; a stale client build could
    * otherwise keep guessing past the limit. */
   const sql = stripComments(readMigration('085_'));
-  assert.match(sql, /generated_at < now\(\) - make_interval\(mins => coalesce\(c\.otp_ttl_minutes, ?45\)\)/i);
+  assert.match(
+    sql,
+    /generated_at < now\(\) - make_interval\(mins => coalesce\(c\.otp_ttl_minutes, ?45\)\)/i,
+  );
   assert.match(sql, /v_locked := v_next >= coalesce\(c\.otp_max_attempts, ?5\)/i);
 });
 
@@ -232,7 +281,9 @@ test('admin-only functions check is_admin() before doing anything', () => {
     'resolve_cod_shortfall',
     'resolve_review',
   ]) {
-    const body = sql.match(new RegExp(`create or replace function public\\.${fn}\\([\\s\\S]*?\\$\\$;`, 'i'));
+    const body = sql.match(
+      new RegExp(`create or replace function public\\.${fn}\\([\\s\\S]*?\\$\\$;`, 'i'),
+    );
     assert.ok(body, `${fn} not found`);
     assert.match(body![0], /if not public\.is_admin\(\) then/i, `${fn} is missing its admin gate`);
   }
@@ -244,15 +295,24 @@ test('a customer cannot resolve their own appeal', () => {
   const sql = stripComments(readMigration('086_'));
   const body = sql.match(/create or replace function public\.resolve_review[\s\S]*?\$\$;/i);
   assert.ok(body);
-  assert.match(body![0], /if not public\.is_admin\(\) then\s+raise exception 'Admin access required'/i);
+  assert.match(
+    body![0],
+    /if not public\.is_admin\(\) then\s+raise exception 'Admin access required'/i,
+  );
 });
 
 test('restrictions are time-bound and expire without a cron job', () => {
   const sql = stripComments(readMigration('084_'));
-  assert.match(sql, /cod_restricted_until > now\(\)/i,
-    'restriction expiry must be evaluated at read time');
-  assert.match(sql, /set_cod_restriction[\s\S]{0,3000}?make_interval\(days => v_days\)/i,
-    'restrictions must be created with an explicit end date');
+  assert.match(
+    sql,
+    /cod_restricted_until > now\(\)/i,
+    'restriction expiry must be evaluated at read time',
+  );
+  assert.match(
+    sql,
+    /set_cod_restriction[\s\S]{0,3000}?make_interval\(days => v_days\)/i,
+    'restrictions must be created with an explicit end date',
+  );
 });
 
 test('the customer-facing COD explanation does not leak the score', () => {

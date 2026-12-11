@@ -18,6 +18,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { PrimaryButton } from '@/components/StateViews';
+import { useAppStore } from '@/store/useAppStore';
+import { translateText } from '@/i18n/phrases';
 import { formatPaise } from '@/store/useAppStore';
 import { BRAND_COLORS, RADII, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { styles } from './styles';
@@ -51,6 +53,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
   onClose,
   footer,
 }) => {
+  const language = useAppStore((s) => s.language);
   const surface = SURFACE_CREAM;
   const [billErr, setBillErr] = useState<string | null>(null);
 
@@ -66,14 +69,18 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
       if (Platform.OS === 'web') {
         const w = window.open('', '_blank');
         if (!w) throw new Error('Popup blocked');
-        w.document.write(buildInvoiceHtml(order, billCustomer));
+        w.document.write(
+          buildInvoiceHtml(order, billCustomer, (text: string) => translateText(text, language)),
+        );
         w.document.close();
         w.focus();
         w.print();
         return;
       }
       const { uri } = await Print.printToFileAsync({
-        html: buildInvoiceHtml(order, billCustomer),
+        html: buildInvoiceHtml(order, billCustomer, (text: string) =>
+          translateText(text, language),
+        ),
       });
       if (!(await Sharing.isAvailableAsync())) {
         throw new Error('Sharing is not available on this device');
@@ -85,7 +92,9 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
       });
     } catch (e) {
       // honest fallback: plain-text bill share (native) / clipboard (web)
-      const text = buildInvoiceText(order, billCustomer);
+      const text = buildInvoiceText(order, billCustomer, (text: string) =>
+        translateText(text, language),
+      );
       try {
         if (Platform.OS === 'web') {
           await navigator.clipboard.writeText(text);
@@ -101,7 +110,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
         );
       }
     }
-  }, [order, billCustomer]);
+  }, [order, billCustomer, language]);
 
   if (!order) return null;
 

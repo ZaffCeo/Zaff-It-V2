@@ -37,7 +37,10 @@ test('every joke exists in all four languages and is translated, not copied', ()
     for (const lang of LANGS) {
       const text = joke[lang];
       assert.ok(typeof text === 'string' && text.trim().length > 10, `${joke.id}/${lang} missing`);
-      assert.ok(text.length <= 140, `${joke.id}/${lang} too long for a chat bubble (${text.length})`);
+      assert.ok(
+        text.length <= 140,
+        `${joke.id}/${lang} too long for a chat bubble (${text.length})`,
+      );
     }
     /* Marwari must not be a copy of Hindi — that is the standing rule for every
      * localized string in this repo, and a joke is the easiest place to fake it. */
@@ -67,10 +70,38 @@ test('no joke targets a protected trait, a body, a religion or a caste', () => {
         [
           /* NOT the bare "jaati": it is also the ordinary Hindi verb ("add ho
            * jaati hain"). The caste sense needs its own phrase. */
-          'caste','jati vad','jaati vad','chhota jaati','dharm','religion','hindu','muslim','sikh','isai',
-          'dalit','obc','widow','vidhwa','divorcee','mota','motu','kaala','kaali',
-          'ugly','badsoorat','handicap','disabled','andha','behra','langda','pagal',
-          'retard','gay','lesbian','hijra','transgender',
+          'caste',
+          'jati vad',
+          'jaati vad',
+          'chhota jaati',
+          'dharm',
+          'religion',
+          'hindu',
+          'muslim',
+          'sikh',
+          'isai',
+          'dalit',
+          'obc',
+          'widow',
+          'vidhwa',
+          'divorcee',
+          'mota',
+          'motu',
+          'kaala',
+          'kaali',
+          'ugly',
+          'badsoorat',
+          'handicap',
+          'disabled',
+          'andha',
+          'behra',
+          'langda',
+          'pagal',
+          'retard',
+          'gay',
+          'lesbian',
+          'hijra',
+          'transgender',
         ].join('|') +
         ')(?![\\p{L}])',
       '|जाति|धर्म|मुस्लिम|हिंदू|विधवा|मोटा|काला|बदसूरत|विकलांग|अंधा|लंगड़ा|पागल',
@@ -100,7 +131,8 @@ test('no joke is about someone being poor or in debt', () => {
 });
 
 test('no joke names a real competitor, model or person', () => {
-  const names = /\b(blinkit|zepto|swiggy|instamart|bigbasket|jiomart|amazon|flipkart|gpt|gemini|claude|openai)\b/i;
+  const names =
+    /\b(blinkit|zepto|swiggy|instamart|bigbasket|jiomart|amazon|flipkart|gpt|gemini|claude|openai)\b/i;
   for (const joke of JOKES) {
     for (const lang of LANGS) {
       assert.doesNotMatch(joke[lang], names, `${joke.id}/${lang} names a third party`);

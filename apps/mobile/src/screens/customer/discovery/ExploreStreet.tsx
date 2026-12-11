@@ -21,6 +21,8 @@
  * hole. The full catalogue for any band is one tap away (its "see all").
  */
 import React from 'react';
+import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image as ExpoImage } from 'expo-image';
@@ -81,7 +83,10 @@ export const AisleBoard: React.FC<AisleBoardProps> = ({
   <Pressable
     onPress={onPress}
     accessibilityRole="button"
-    accessibilityLabel={`${title}, ${seeAllLabel}`}
+    accessibilityLabel={translateTemplate('{x0}, {x1}', useAppStore.getState().language, {
+      x0: title,
+      x1: seeAllLabel,
+    })}
     style={({ pressed }) => [styles.board, { opacity: pressed ? 0.75 : 1 }]}
   >
     <View style={styles.boardRule} />
@@ -132,6 +137,7 @@ export interface StreetCardProps {
  * in the card that touches the cart.
  */
 export const StreetCard: React.FC<StreetCardProps> = ({ row, added, onOpen, onAdd, addRef }) => {
+  const language = useAppStore((s) => s.language);
   const out = row.available_to_sell <= 0;
   const off =
     row.mrp_paise > row.selling_price_paise
@@ -203,7 +209,7 @@ export const StreetCard: React.FC<StreetCardProps> = ({ row, added, onOpen, onAd
           onPress={onAdd}
           disabled={out}
           accessibilityRole="button"
-          accessibilityLabel={`Add ${row.name} to basket`}
+          accessibilityLabel={translateTemplate('Add {x0} to basket', language, { x0: row.name })}
           style={[
             styles.addBtn,
             {

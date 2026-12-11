@@ -37,7 +37,8 @@ const migrations = (): string[] =>
     .filter((f) => f.endsWith('.sql'))
     .map((f) => `infrastructure/database/${f}`);
 
-const readMigration = (name: string): string => readFileSync(join(root, 'infrastructure/database', name), 'utf8');
+const readMigration = (name: string): string =>
+  readFileSync(join(root, 'infrastructure/database', name), 'utf8');
 
 test('the pricing-security migrations exist', () => {
   for (const f of [
@@ -92,9 +93,7 @@ test('no guard trigger is SECURITY DEFINER', () => {
        * source flagged the documentation of the fix as the bug itself. A checker
        * has to read the code, not the prose about the code.
        */
-      const code = match[0]
-        .replace(/\/\*[\s\S]*?\*\//g, ' ')
-        .replace(/--[^\n]*/g, ' ');
+      const code = match[0].replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ');
       if (/security\s+definer/i.test(code)) {
         offenders.push(`${m}: ${name} is SECURITY DEFINER (the role check becomes a no-op)`);
       }
@@ -110,11 +109,21 @@ test('every guard pins search_path', () => {
    * change. A SECURITY DEFINER function without a pinned search_path is a
    * privilege-escalation vector; a trigger function without one can resolve
    * `public.is_admin()` to an attacker-created schema. */
-  const src = readMigration('081_order_item_immutability.sql') + readMigration('080_price_band_guard.sql') + readMigration('079_price_audit_trail.sql');
+  const src =
+    readMigration('081_order_item_immutability.sql') +
+    readMigration('080_price_band_guard.sql') +
+    readMigration('079_price_audit_trail.sql');
   const definitions = src.match(/create or replace function public\.\w+\(\)[\s\S]*?\$\$/gi) ?? [];
-  assert.ok(definitions.length >= 4, `expected at least 4 trigger functions, found ${definitions.length}`);
+  assert.ok(
+    definitions.length >= 4,
+    `expected at least 4 trigger functions, found ${definitions.length}`,
+  );
   for (const d of definitions) {
-    assert.match(d, /set search_path to 'public', 'auth'/i, `missing search_path in:\n${d.slice(0, 160)}`);
+    assert.match(
+      d,
+      /set search_path to 'public', 'auth'/i,
+      `missing search_path in:\n${d.slice(0, 160)}`,
+    );
   }
 });
 
@@ -134,7 +143,11 @@ test('order amount immutability watches every money column', () => {
     'wallet_discount_paise',
     'total_paise',
   ]) {
-    assert.match(src, new RegExp(`new\\.${col} is distinct from old\\.${col}`), `guard does not watch ${col}`);
+    assert.match(
+      src,
+      new RegExp(`new\\.${col} is distinct from old\\.${col}`),
+      `guard does not watch ${col}`,
+    );
   }
 });
 
@@ -144,9 +157,16 @@ test('the price-history table is append-only', () => {
    * UPDATE would let an attacker rewrite the trail — which is the whole point of
    * the trail. */
   const policies = src.match(/create policy \w+ on public\.price_history[\s\S]*?;/gi) ?? [];
-  assert.equal(policies.length, 1, `expected exactly one policy on price_history, found ${policies.length}`);
+  assert.equal(
+    policies.length,
+    1,
+    `expected exactly one policy on price_history, found ${policies.length}`,
+  );
   assert.match(policies[0], /for select/i);
-  assert.match(src, /revoke insert, update, delete, truncate on public\.price_history from public, anon, authenticated/i);
+  assert.match(
+    src,
+    /revoke insert, update, delete, truncate on public\.price_history from public, anon, authenticated/i,
+  );
 });
 
 test('price history records both prices, the actor, the role and a version', () => {
@@ -182,7 +202,10 @@ test('no client-writable policy exists on an append-only pricing table', () => {
   const guardFiles = ['079_price_audit_trail.sql'];
   for (const f of guardFiles) {
     const src = readMigration(f);
-    assert.doesNotMatch(src, /create policy[^;]*?\bfor (insert|update|delete|all)\b[^;]*?on public\.price_history/i);
+    assert.doesNotMatch(
+      src,
+      /create policy[^;]*?\bfor (insert|update|delete|all)\b[^;]*?on public\.price_history/i,
+    );
   }
 });
 
@@ -218,7 +241,10 @@ test('the tamper suite builds its own fixture instead of assuming catalogue rows
    * draft of the fixture also failed on NOT NULL category_id/sku/slug, which is
    * why this asserts the full insert. */
   const src = readFileSync(join(root, 'infrastructure/tests/pricing_tamper.sql'), 'utf8');
-  assert.match(src, /insert into public\.products \(category_id, sku, name, slug, unit_label, gst_bps, is_active\)/i);
+  assert.match(
+    src,
+    /insert into public\.products \(category_id, sku, name, slug, unit_label, gst_bps, is_active\)/i,
+  );
   assert.match(src, /insert into public\.store_products/i);
   assert.match(src, /insert into public\.inventory/i);
 });

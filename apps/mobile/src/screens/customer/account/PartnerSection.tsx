@@ -1,4 +1,6 @@
 import React from 'react';
+import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -52,6 +54,7 @@ export const PartnerSection: React.FC<PartnerSectionProps> = ({
   onRegister,
   merchantName,
 }) => {
+  const language = useAppStore((s) => s.language);
   const surface = SURFACE_CREAM;
   const isMerchant = heldRoles.includes('merchant');
   const isRider = heldRoles.includes('rider');
@@ -110,7 +113,7 @@ export const PartnerSection: React.FC<PartnerSectionProps> = ({
               onPress={() => onSwitch(opt.role)}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
-              accessibilityLabel={`Switch to ${opt.label}`}
+              accessibilityLabel={translateTemplate('Switch to {x0}', language, { x0: opt.label })}
               style={[
                 styles.partnerSwitchOption,
                 {

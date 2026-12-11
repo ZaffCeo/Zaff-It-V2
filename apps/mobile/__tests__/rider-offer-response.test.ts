@@ -83,9 +83,21 @@ test('B — the RPC is definer, pinned, role-checked, and owned by the intent', 
     'signature changed — the client call and this test must move together',
   );
   assert.match(migration, /SECURITY DEFINER/);
-  assert.match(migration, /SET search_path = 'public', 'auth'/, 'definer without a pinned search_path is a hijack surface');
-  assert.match(migration, /IF NOT public\.has_role\('rider'\)/, 'role check must be in the function, not the caller');
-  assert.match(migration, /IF v_intent NOT IN \('accept', 'decline'\)/, 'unknown intents must raise, not default');
+  assert.match(
+    migration,
+    /SET search_path = 'public', 'auth'/,
+    'definer without a pinned search_path is a hijack surface',
+  );
+  assert.match(
+    migration,
+    /IF NOT public\.has_role\('rider'\)/,
+    'role check must be in the function, not the caller',
+  );
+  assert.match(
+    migration,
+    /IF v_intent NOT IN \('accept', 'decline'\)/,
+    'unknown intents must raise, not default',
+  );
   assert.match(migration, /FOR UPDATE/, 'two taps must not race');
 });
 
@@ -94,8 +106,16 @@ test('B2 — accept moves assigned to accepted and is idempotent', () => {
   const declineAt = migration.indexOf("IF v_intent <> 'decline'");
   assert.ok(acceptAt > 0 && declineAt > acceptAt, 'both intent branches must exist, accept first');
   const region = migration.slice(acceptAt, declineAt);
-  assert.match(region, /IF v_task[.]status = 'accepted' THEN[\s\S]{0,200}idempotent/, 're-accept must not error');
-  assert.match(region, /IF v_task[.]status <> 'assigned' THEN/, 'only an assigned offer is acceptable');
+  assert.match(
+    region,
+    /IF v_task[.]status = 'accepted' THEN[\s\S]{0,200}idempotent/,
+    're-accept must not error',
+  );
+  assert.match(
+    region,
+    /IF v_task[.]status <> 'assigned' THEN/,
+    'only an assigned offer is acceptable',
+  );
   assert.match(region, /SET status = 'accepted'/, 'the write must be the accepted status');
 });
 
@@ -104,7 +124,11 @@ test('B3 — decline returns the task to the pool WITHOUT touching the order', (
   const endAt = migration.indexOf('END;', declineAt);
   assert.ok(declineAt > 0 && endAt > declineAt, 'the decline branch must exist');
   const body = migration.slice(declineAt, endAt);
-  assert.match(body, /SET status = 'unassigned',\s*rider_id = NULL,\s*assigned_at = NULL/, 'the offer must go back to the pool');
+  assert.match(
+    body,
+    /SET status = 'unassigned',\s*rider_id = NULL,\s*assigned_at = NULL/,
+    'the offer must go back to the pool',
+  );
   assert.match(
     body,
     /IF v_task[.]status NOT IN [(]'assigned', 'accepted'[)] THEN/,
@@ -128,14 +152,29 @@ test('C — the allocator skips a rider who declined that task', () => {
     /CREATE TABLE IF NOT EXISTS public\.delivery_offer_declines/,
     'the refusal ledger must exist',
   );
-  const assign = migration.slice(migration.indexOf('CREATE OR REPLACE FUNCTION public.auto_assign_delivery_task'));
-  const excludes = [...assign.matchAll(/NOT EXISTS \(\s*SELECT 1 FROM public\.delivery_offer_declines/g)];
-  assert.equal(excludes.length, 2, 'both candidate queries (primary + fallback) must exclude the decliner');
-  assert.match(migration, /PRIMARY KEY \(task_id, rider_id\)/, 'one refusal per rider per task, not a global ban');
+  const assign = migration.slice(
+    migration.indexOf('CREATE OR REPLACE FUNCTION public.auto_assign_delivery_task'),
+  );
+  const excludes = [
+    ...assign.matchAll(/NOT EXISTS \(\s*SELECT 1 FROM public\.delivery_offer_declines/g),
+  ];
+  assert.equal(
+    excludes.length,
+    2,
+    'both candidate queries (primary + fallback) must exclude the decliner',
+  );
+  assert.match(
+    migration,
+    /PRIMARY KEY \(task_id, rider_id\)/,
+    'one refusal per rider per task, not a global ban',
+  );
 });
 
 test('D — the hook calls the RPC and never writes the table', () => {
-  assert.match(hook, /\.rpc\('respond_to_delivery_offer',\s*\{\s*p_task_id: taskId,\s*p_intent: intent\s*\}\)/);
+  assert.match(
+    hook,
+    /\.rpc\('respond_to_delivery_offer',\s*\{\s*p_task_id: taskId,\s*p_intent: intent\s*\}\)/,
+  );
   /*
    * The only direct write left must be `picked_up` (confirmPickup, test F).
    * Any other status written straight to the table is the silent no-op again.

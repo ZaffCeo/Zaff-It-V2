@@ -514,7 +514,9 @@ export const ProductDetailScreen: React.FC = () => {
             <PressableScale
               accessibilityRole="radio"
               accessibilityState={{ checked: true }}
-              accessibilityLabel={`Pack size ${product.unit_label}`}
+              accessibilityLabel={translateTemplate('Pack size {x0}', language, {
+                x0: product.unit_label,
+              })}
               style={styles.packCardWrap}
             >
               <View
@@ -676,7 +678,9 @@ export const ProductDetailScreen: React.FC = () => {
             onPress={handleAddToBasket}
             disabled={outOfStock}
             accessibilityRole="button"
-            accessibilityLabel={`Add to Basket ${product.name}`}
+            accessibilityLabel={translateTemplate('Add to Basket {x0}', language, {
+              x0: product.name,
+            })}
             style={styles.ctaWrap}
           >
             <View

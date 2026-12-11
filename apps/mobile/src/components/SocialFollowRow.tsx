@@ -30,6 +30,8 @@
  * "Follow Zaff-It on Instagram".
  */
 import React, { useCallback } from 'react';
+import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import { Pressable, StyleSheet, View, Linking } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -44,6 +46,7 @@ export type SocialFollowRowProps = {
 };
 
 export const SocialFollowRow: React.FC<SocialFollowRowProps> = ({ variant, mode }) => {
+  const language = useAppStore((s) => s.language);
   const channels = liveSocialChannels();
 
   const open = useCallback(async (channel: SocialChannel) => {
@@ -84,7 +87,9 @@ export const SocialFollowRow: React.FC<SocialFollowRowProps> = ({ variant, mode 
               key={c.key}
               onPress={() => void open(c)}
               accessibilityRole="link"
-              accessibilityLabel={`Follow Zaff-It on ${c.label}`}
+              accessibilityLabel={translateTemplate('Follow Zaff-It on {x0}', language, {
+                x0: c.label,
+              })}
               style={({ pressed }) => [
                 styles.footerIconBtn,
                 {
@@ -114,7 +119,9 @@ export const SocialFollowRow: React.FC<SocialFollowRowProps> = ({ variant, mode 
           key={c.key}
           onPress={() => void open(c)}
           accessibilityRole="link"
-          accessibilityLabel={`Follow Zaff-It on ${c.label}`}
+          accessibilityLabel={translateTemplate('Follow Zaff-It on {x0}', language, {
+            x0: c.label,
+          })}
           style={({ pressed }) => [
             styles.listRow,
             {

@@ -149,12 +149,16 @@ const SCREEN_LINE_BUDGET = {
   'screens/customer/account/WalletScreen.tsx': 1046,
   // pass 5: LoginTrustFooter + its 2 icons out (1094 -> 1051)
   // round 61: 1051 -> 1111, Prettier re-wrap (same tokens; see the note above).
-  'screens/customer/auth/LoginOtpScreen.tsx': 1111,
+  // 1111 -> 1117: the OTP boxes' screen-reader labels now go through
+  // `translateTemplate`, which costs one import and one hook in a file that has
+  // none to spare. Extraction is still the rule; this records the 6 lines.
+  'screens/customer/auth/LoginOtpScreen.tsx': 1117,
   // A2: 859 -> 790; card + filter strip extracted to real files, paging added
   // inside the reclaimed room. round 61: 790 -> 824, Prettier re-wrap.
   // 824 → 812: the replace-basket modal moved to BasketReplaceDialog (same markup was
   // written twice); the a11y labels it needed are dictionary keys, not literals.
-  'screens/customer/discovery/UniversalSearchScreen.tsx': 812,
+  // 812 -> 817: same batch (result counts and the search a11y labels).
+  'screens/customer/discovery/UniversalSearchScreen.tsx': 817,
   // extracted in pass 2: three modals moved out of this screen (1379 -> 829)
   'screens/customer/orders/OrdersAndSupportScreen.tsx': 660, // paging to useOrderPaging/PagingFooter, card to OrderCard, order types to orderStatus
 };
@@ -527,7 +531,7 @@ const I18N_BUDGET = {
   'screens/customer/orders/RequestItScreen.tsx': 6, // R60: the backend-named offline string became OFFLINE_MESSAGE, which is translated once for the whole app
   'screens/customer/orders/ReturnRequestModal.tsx': 4,
   'screens/customer/orders/SupportTicketModal.tsx': 9,
-  'screens/customer/orders/invoiceBill.ts': 7,
+  'screens/customer/orders/invoiceBill.ts': 5,
   'screens/customer/services/LaundryScreen.tsx': 0, // pass 22: 12 -> 0
   'screens/customer/services/MedicineScreen.tsx': 0, // pass 19: 21 strings -> medicine* keys
   'screens/customer/services/ServiceJobsScreen.tsx': 5,
