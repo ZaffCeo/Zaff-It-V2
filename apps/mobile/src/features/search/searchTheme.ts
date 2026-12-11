@@ -147,6 +147,18 @@ export const PILL_RADIUS = PILL_HEIGHT / 2;
 export const PILL_GAP = 6;
 /** Side padding inside a pill: 13 → 10, for the same measurement. */
 export const PILL_PAD_X = 10;
+/**
+ * 8dp on a 320dp phone, where the row has 256dp to hold three labels.
+ *
+ * Measured at 320: All 48–97, Products 103–231, Shops 237–337 — the third pill ran
+ * 17dp past the padded edge, so "Shops 3" was cut mid-badge and its tap target was
+ * half off-screen. Dropping 2dp a side buys 6dp of the 17; the rest comes from the
+ * count badge (see `SmartFilterPills`), which is the only part of a pill that is
+ * decoration rather than the control's name.
+ */
+export const PILL_PAD_X_COMPACT = 8;
+/** Below this width the pill row switches to the compact density. */
+export const PILL_COMPACT_BELOW = 360;
 /** Space between the capsule and the pill row — the brief's 8–12dp. */
 export const FIELD_TO_PILLS = 12;
 

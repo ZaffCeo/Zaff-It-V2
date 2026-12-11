@@ -33,6 +33,7 @@ import {
   PILL_FILL,
   PILL_HEIGHT,
   PILL_PAD_X,
+  PILL_PAD_X_COMPACT,
   PILL_RADIUS,
   SEARCH_TYPE,
 } from '../searchTheme';
@@ -48,6 +49,8 @@ export interface FilterPillProps {
   onPress: () => void;
   /** Full sentence for a screen reader, e.g. "Products filter, 2.4k results". */
   a11yLabel: string;
+  /** Narrow phone: 8dp side padding instead of 10. */
+  compact?: boolean;
 }
 
 export function FilterPill({
@@ -57,6 +60,7 @@ export function FilterPill({
   active,
   onPress,
   a11yLabel,
+  compact = false,
 }: FilterPillProps): React.ReactElement {
   const content = (
     <View style={styles.row}>
@@ -86,12 +90,12 @@ export function FilterPill({
           colors={[ACTIVE_FROM, ACTIVE_TO]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={styles.fill}
+          style={[styles.fill, compact ? styles.fillCompact : null]}
         >
           {content}
         </LinearGradient>
       ) : (
-        <View style={styles.fill}>{content}</View>
+        <View style={[styles.fill, compact ? styles.fillCompact : null]}>{content}</View>
       )}
     </Pressable>
   );
@@ -138,6 +142,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: PILL_PAD_X,
   },
+  fillCompact: { paddingHorizontal: PILL_PAD_X_COMPACT },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

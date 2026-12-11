@@ -176,6 +176,23 @@ export function formatCountLabel(count: number): string {
 }
 
 /**
+ * The count badge a pill shows, given the row's density.
+ *
+ * Below 360dp the row is compact: the inactive pills drop their badge so that All +
+ * Products + Shops all fit inside the padded edge (see `SmartFilterPills`). The
+ * *active* pill keeps its number — that is the one the customer just filtered to,
+ * and hiding it would take away the answer they asked for.
+ *
+ * A badge is the only part of a pill that is decoration; the label is the control's
+ * name, so a compact row never loses a name.
+ */
+export function pillBadgeLabel(count: number, active: boolean, compact: boolean): string {
+  if (!Number.isFinite(count) || count <= 0) return '';
+  if (compact && !active) return '';
+  return formatCountLabel(count);
+}
+
+/**
  * Ranks the catalogue against a query for one filter.
  *
  * Two rules, both learnt from the old bar's behaviour:
