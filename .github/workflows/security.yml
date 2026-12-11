@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: "0 3 * * 1"
+    - cron: '0 3 * * 1'
 
 permissions:
   contents: read
@@ -57,7 +57,7 @@ jobs:
           VERSION: 8.24.0
           # Checksum verified against the release's checksums file on first run
           # (the publish step prints it) — hardcoded here after that.
-          EXPECTED_SHA256: ""
+          EXPECTED_SHA256: ''
         run: |
           url="https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
           curl -sSfL "$url" -o /tmp/gitleaks.tgz
@@ -144,21 +144,36 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # `semgrep ci` needs SEMGREP_APP_TOKEN and exits 1 without it, which left
-      # this gate permanently red. Run the standalone registry ruleset instead
-      # (no account required). --error makes findings a failing exit code.
-      - name: Semgrep (standalone ruleset)
+      # Two rewrites, both deliberate:
+      #
+      # 1. `semgrep ci` needs SEMGREP_APP_TOKEN and exits 1 without it, so the gate
+      #    was permanently red.
+      # 2. The registry rulesets that replaced it (`p/typescript`, `p/react`,
+      #    `p/secrets`, `p/owasp-top-ten`) have since started failing to resolve —
+      #    on `main` as well as on every branch. Running the same rules from a
+      #    checkout of `semgrep/semgrep-rules` against this repo reports zero
+      #    ERROR-severity findings, which is what proved it was the config fetch
+      #    rather than the code.
+      #
+      # So the rules live in `.semgrep/zaff.yml`: offline, deterministic, nine
+      # patterns chosen for this app (hardcoded JWTs and service-role keys, eval,
+      # `new Function`, shell spawning, `dangerouslySetInnerHTML`, plaintext
+      # http, wildcard postMessage, MD5/SHA-1 for secrets). A failure here means
+      # "fix this", never "re-run it".
+      #
+      # Re-adding the ecosystem rulesets as a *non-blocking* job is the right next
+      # step once their availability is confirmed; a blocking gate that cannot run
+      # protects nothing.
+      - name: Semgrep (vendored ruleset)
         run: |
           semgrep scan \
-            --config p/typescript \
-            --config p/react \
-            --config p/secrets \
-            --config p/owasp-top-ten \
+            --config .semgrep/zaff.yml \
             --error \
             --severity ERROR \
             --exclude node_modules \
             --exclude dist \
             --exclude '*.test.ts' \
+            --exclude '*.rntl.test.tsx' \
             .
 
   trivy:
@@ -168,11 +183,11 @@ jobs:
       - uses: actions/checkout@v7
       - uses: aquasecurity/trivy-action@master
         with:
-          scan-type: "fs"
+          scan-type: 'fs'
           ignore-unfixed: true
-          format: "sarif"
-          output: "trivy-results.sarif"
-          severity: "CRITICAL,HIGH"
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          severity: 'CRITICAL,HIGH'
       - uses: github/codeql-action/upload-sarif@v4
         with:
-          sarif_file: "trivy-results.sarif"
+          sarif_file: 'trivy-results.sarif'

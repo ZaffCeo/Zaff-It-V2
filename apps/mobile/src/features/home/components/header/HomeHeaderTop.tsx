@@ -40,6 +40,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { TranslationDictionary } from '@/i18n';
 import type { CustomerStackParamList, CustomerTabParamList } from '@/navigation/types';
+import { SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { formatAddressLabel, shortAddressLabel } from '@/features/address/addressLabel';
 import { useSavedAddresses, type SavedAddressSummary } from '@/features/address/useSavedAddresses';
@@ -63,6 +64,16 @@ export interface HomeHeaderTopProps {
   selectedAddressLabel: string | null;
   /** The catalogue, for the delivery estimate. */
   products: readonly EtaBearingProduct[];
+  /**
+   * The surface family the header is drawn on.
+   *
+   * The palette follows the *page*, not a global theme flag: the customer home is
+   * cream today, and a header that switched to obsidian on its own would put a
+   * black band above a white feed. When the customer app gains a dark theme it
+   * will pass `SURFACE_DARK` and the dark palette is already written and tested —
+   * but the flip has to be the screen's decision, made once, not the header's.
+   */
+  surface: { background: string };
   /** Toast surface, already owned by the home screen. */
   onNotice: (message: string) => void;
 }
@@ -73,10 +84,11 @@ export function HomeHeaderTop({
   zone,
   selectedAddressLabel,
   products,
+  surface,
   onNotice,
 }: HomeHeaderTopProps): React.ReactElement {
-  const scheme = useAppStore((state) => state.colorScheme);
-  const palette: HeaderPalette = scheme === 'dark' ? HEADER_DARK : HEADER_LIGHT;
+  const dark = surface.background === SURFACE_DARK.background;
+  const palette: HeaderPalette = dark ? HEADER_DARK : HEADER_LIGHT;
 
   const [menuOpen, setMenuOpen] = useState(false);
   const { width } = useWindowDimensions();

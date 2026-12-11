@@ -317,13 +317,15 @@ const HEX_BUDGET = {
   'features/search/components/ZaffyMark.tsx': 2,
   'features/search/components/FilterPill.tsx': 4,
   /*
-   * The home header's two palettes. Nine literals, and every one of them is a
-   * *wash* — the champagne ambient ramp, the warm glow, the frost, the hairline,
-   * the two speed-badge inks and the two dropdown surfaces. A gradient stop is a
-   * position on a ramp, not a brand token: the champagne only works because it
-   * cools toward the page. Same reasoning as the aurora above.
+   * The home header's two palettes. Eleven literals per scheme, and every one is
+   * either a *wash* or a surface the app has no token for yet: the champagne
+   * ambient ramp, the warm glow, the frost, the hairline, the two speed-badge inks,
+   * the amber warning ink and the two dropdown cards (`#FFFFFF` / `#1E1A14` — solid,
+   * because there is no blur engine to frost them with). A gradient stop is a
+   * position on a ramp, not a brand token: the champagne only works because it cools
+   * toward the page. Same reasoning as the aurora above.
    */
-  'features/home/components/header/headerTheme.ts': 9,
+  'features/home/components/header/headerTheme.ts': 11,
   'core/navigation/components/TabBarItem.tsx': 0, // round 64: ditto
   'core/navigation/components/ZaffDisc.tsx': 0, // round 64: ditto
   /*

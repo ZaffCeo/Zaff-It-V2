@@ -196,6 +196,7 @@ type Props = {
         zone={zone}
         selectedAddressLabel={selectedAddressLabel}
         products={products}
+        surface={surface}
         onNotice={setHomeToast}
       />
 

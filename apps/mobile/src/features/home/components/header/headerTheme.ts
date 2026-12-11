@@ -36,7 +36,15 @@ export interface HeaderPalette {
   glass: string;
   /** The hairline that keeps a frosted pill from melting into the wash. */
   hairline: string;
-  /** Card background for the dropdown, which must be readable over the feed. */
+  /**
+   * Card background for the dropdown.
+   *
+   * Solid, not frosted. There is no backdrop-blur engine in this app (the dock's
+   * `BlurView` was removed on purpose), so a translucent menu does not sample the
+   * page behind it — it *shows* it: the search capsule's rim and the pill row read
+   * through the card as ghost text, which looks like a paint bug rather than glass.
+   * Measured on a 390dp screenshot before changing it.
+   */
   menu: string;
   /** Border of the dropdown. */
   menuEdge: string;
@@ -70,7 +78,7 @@ export const HEADER_LIGHT: HeaderPalette = {
   glow: 'rgba(255,222,150,0.42)',
   glass: 'rgba(255,255,255,0.72)',
   hairline: 'rgba(120,92,32,0.10)',
-  menu: 'rgba(255,255,255,0.985)',
+  menu: '#FFFFFF',
   menuEdge: 'rgba(120,92,32,0.12)',
   menuShadow: 'rgba(74,53,12,0.20)',
   ink: BRAND_COLORS.charcoalBlack,
@@ -91,7 +99,7 @@ export const HEADER_DARK: HeaderPalette = {
   glow: 'rgba(255,205,120,0.16)',
   glass: 'rgba(255,255,255,0.07)',
   hairline: 'rgba(255,214,140,0.14)',
-  menu: 'rgba(30,26,20,0.985)',
+  menu: '#1E1A14',
   menuEdge: 'rgba(255,214,140,0.18)',
   menuShadow: 'rgba(0,0,0,0.55)',
   ink: '#F7F2E6',
