@@ -256,11 +256,21 @@ test('a paid placement outranks our own editorial slot for the same break', () =
 
 test('a feed too short for a second break stops rather than stuffing one in', () => {
   /*
-   * Three product rows hold one break. Anything beyond that is dropped, not
-   * squeezed in — the density cap outranks the merchant's remaining inventory.
-   * A checkout that cannot be reached without passing three adverts is the
-   * Blinkit failure mode this whole feature exists to avoid.
+   * Three product *rows* hold one break, and a row is now three products (the
+   * three-up grid). Anything beyond that is dropped, not squeezed in — the
+   * density cap outranks the merchant's remaining inventory. A checkout that
+   * cannot be reached without passing three adverts is the Blinkit failure mode
+   * this whole feature exists to avoid.
    */
-  const plan = buildFeedPlan(products(6), inventory({ banners: 1, sponsored: 1, editorial: 0 }));
-  assert.equal(commercialSlotCount(plan), 1, plan.map((s) => s.kind).join(','));
+  const nine = buildFeedPlan(products(9), inventory({ banners: 1, sponsored: 1, editorial: 0 }));
+  assert.equal(commercialSlotCount(nine), 1, nine.map((s) => s.kind).join(','));
+
+  /*
+   * And the consequence, asserted rather than left implicit: at three per row, a
+   * six-product feed is only two rows deep, which is below the first break's
+   * depth. The customer sees products and no advert — which is the correct
+   * outcome for a feed that has nothing to advertise *between*.
+   */
+  const six = buildFeedPlan(products(6), inventory({ banners: 1, sponsored: 1, editorial: 0 }));
+  assert.equal(commercialSlotCount(six), 0, six.map((s) => s.kind).join(','));
 });

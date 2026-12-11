@@ -132,10 +132,10 @@ test("Zaffy's face is what the live card shows, not a generic icon", () => {
   assert.equal(card.includes('name="sparkles"'), false, 'the generic sparkle is back in the card');
 });
 
-test('the grid keeps two columns and every row pairs products', () => {
-  // numColumns={2} would squeeze a full-width row into half a column, which is
-  // why the chunking is done in the planner and a lone last card gets a spacer.
-  assert.equal(GRID_COLUMNS, 2);
+test('the grid keeps three columns and every row holds at most three products', () => {
+  // `numColumns` would squeeze a full-width row into one column, which is why the
+  // chunking is done in the planner and a short last row gets spacers.
+  assert.equal(GRID_COLUMNS, 3);
   for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 30]) {
     const rows = productRows(
       buildFeedPlan(catalogue(n), {
@@ -146,15 +146,16 @@ test('the grid keeps two columns and every row pairs products', () => {
       }),
     );
     /*
-     * Two columns is a rule about the *grid* shape. The feed also carries an
-     * offer block (2×2), a restock list (one per line) and a featured pick (one)
-     * — those have their own sizes and their own tests in `feed-shapes.test.ts`.
-     * What must stay true here is that no grid row is ever odd.
+     * Three columns is a rule about the *grid* shape. The feed also carries an
+     * offer block (one row of three), a restock list (one per line) and a
+     * featured pick (one) — those have their own sizes and their own tests in
+     * `feed-shapes.test.ts`. What must stay true here is that no grid row ever
+     * exceeds one screen-row of cards.
      */
     for (const row of rows) {
       if (row.style !== 'grid') continue;
       assert.ok(
-        row.items.length >= 1 && row.items.length <= 2,
+        row.items.length >= 1 && row.items.length <= 3,
         `row of ${row.items.length} at n=${n}`,
       );
     }

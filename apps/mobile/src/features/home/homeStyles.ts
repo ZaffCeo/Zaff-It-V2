@@ -177,165 +177,23 @@ export const styles = StyleSheet.create({
    * it (the dead-style check rejects exactly that).
    */
   /**
-   * One row of the two-column product grid.
+   * One row of the three-column product grid.
    *
-   * The list is chunked into rows (see `homeRows`) so a full-width banner can
-   * sit between them. `alignItems: stretch` keeps both cards the same height
-   * when one name wraps to two lines, exactly as `numColumns={2}` did.
+   * The list is chunked into rows (see `feedPlan`) so a banner or a rail can sit
+   * between them. `alignItems: stretch` keeps the three cards the same height
+   * when one name wraps to two lines, exactly as `numColumns` did.
    */
   gridRow: {
     flexDirection: 'row',
     alignItems: 'stretch',
   },
-  /** Holds the empty half of an odd last row so the lone card keeps half width. */
+  /**
+   * A blank column. It holds a short last row at its true width so the remaining
+   * cards never stretch — one card in a three-up row must stay one column wide.
+   */
   gridSpacer: {
     flex: 1,
     margin: 4,
-  },
-  productCard: {
-    flex: 1,
-    margin: 4,
-    padding: SPACING.sm,
-    borderRadius: RADII.lg,
-    borderWidth: 1,
-    gap: SPACING.xs,
-    overflow: 'hidden',
-  },
-  productVisualBox: {
-    height: 96,
-    borderRadius: RADII.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 2,
-  },
-  productArtText: {
-    fontSize: 44,
-  },
-  discountBadge: {
-    position: 'absolute',
-    top: 6,
-    left: 6,
-    backgroundColor: BRAND_COLORS.electricGreen,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  discountBadgeText: {
-    color: BRAND_COLORS.pureWhite,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.2,
-  },
-  freshBadge: {
-    backgroundColor: BRAND_COLORS.goldenYellow,
-  },
-  freshBadgeText: {
-    color: BRAND_COLORS.charcoalBlack,
-  },
-  heartBtn: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  etaChip: {
-    position: 'absolute',
-    bottom: 6,
-    left: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: 'rgba(255,255,255,0.94)',
-    borderRadius: RADII.full,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-  },
-  etaText: {
-    fontSize: 10,
-    fontWeight: '800',
-  },
-  productName: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '700',
-    minHeight: 36,
-  },
-  unitLabel: {
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-  },
-  savingsText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: BRAND_COLORS.electricGreen,
-    marginTop: -2,
-  },
-  productBottomRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 2,
-    gap: 4,
-  },
-  priceStack: {
-    flexShrink: 1,
-  },
-  sellingPrice: {
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  mrpPrice: {
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-    textDecorationLine: 'line-through',
-  },
-  addButton: {
-    minWidth: 68,
-    minHeight: 42,
-    borderRadius: RADII.sm,
-    backgroundColor: BRAND_COLORS.electricGreen,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: SPACING.sm,
-    gap: 2,
-  },
-  addButtonText: {
-    color: BRAND_COLORS.pureWhite,
-    fontSize: TYPOGRAPHY.labelMd.fontSize,
-    fontWeight: '800',
-  },
-  stepperBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: BRAND_COLORS.electricGreen,
-    borderRadius: RADII.sm,
-    minHeight: 42,
-  },
-  stepperBtn: {
-    minWidth: 34,
-    minHeight: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepperQty: {
-    color: BRAND_COLORS.pureWhite,
-    fontSize: TYPOGRAPHY.labelMd.fontSize,
-    fontWeight: '800',
-    minWidth: 16,
-    textAlign: 'center',
-  },
-  oosBadge: {
-    minHeight: 42,
-    paddingHorizontal: SPACING.sm,
-    borderRadius: RADII.sm,
-    borderWidth: 1,
-    justifyContent: 'center',
-  },
-  oosText: {
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-    fontWeight: '600',
   },
   /** Cart preview sheet. */
   cartPreviewHeader: {

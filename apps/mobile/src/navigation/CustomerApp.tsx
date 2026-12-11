@@ -360,8 +360,15 @@ export const CustomerTabs: React.FC = () => {
                     ...cartSummary,
                     formatPaise,
                     itemsLabel: cartSummary.itemCount === 1 ? 'Item' : 'Items',
-                    deliveryHint: `Add ${formatPaise(cartSummary.remainingForFreePaise)} for Free Delivery`,
-                    deliveryUnlockedLabel: 'Free delivery unlocked',
+                    /*
+                     * Compact copy, because the pill is 48dp tall and there is a
+                     * 34dp gold CTA beside this line. The long sentence ("Add
+                     * ₹22.00 for Free Delivery") is 150dp wide — it squeezed the
+                     * item count out of its own pill. The number is what the
+                     * customer acts on; the words around it were furniture.
+                     */
+                    deliveryHint: `${formatPaise(cartSummary.remainingForFreePaise)} away`,
+                    deliveryUnlockedLabel: 'Free',
                     ctaLabel: 'Basket →',
                     onPressCta: () => navigationForCart.current?.navigate('CartTab'),
                     onPress: () => navigationForCart.current?.navigate('CartTab'),

@@ -44,32 +44,36 @@ import { Text } from '@/components/LocalizedText';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { MOTION, RADII } from '@zaff-it/shared/tokens';
+import {
+  BADGE_RED,
+  ESPRESSO,
+  INK_MUTED,
+  INK_ON_DARK,
+  PEARL_RING,
+  TAB_DOT,
+} from '@/core/navigation/docks/dockTheme';
 
 /**
- * Active icon ink. Near-black, as the reference's house glyph is.
+ * Active tab colours, per the approved dock spec.
  *
- * The icon and its label are deliberate different inks: the icon sits on the
- * peach capsule and reads as a solid pictogram, while the label sits on the glass
- * bar and takes the brand's warm brown so the pair reads as "selected" without
- * shouting. That split is in the reference and is reproduced here.
+ * The selected tab is a **deep espresso pillow** carrying a white filled icon.
+ * That inversion is the whole point: on a pearlescent cream dock, a cream
+ * capsule behind a dark glyph is a whisper, while a near-black pill with a white
+ * glyph is the one high-contrast object on the bar — and the bar already has a
+ * gold disc competing for attention, so the selected tab must win by *value*
+ * rather than by colour.
  */
-const INK_ACTIVE = '#121416';
-/** Active *label* ink: warm brown sampled from the reference (#6D4E20). */
-const INK_ACTIVE_LABEL = '#6D4E20';
-/** Inactive label + icon ink. Slate, per spec. */
-const INK_INACTIVE = '#7A7E85';
+const PILL_ACTIVE = ESPRESSO;
+/** The glyph inside the espresso pill. Pure white, not cream: it must not read gold-tinted. */
+const INK_ON_PILL = INK_ON_DARK;
+/** The active *label* sits on the pearl dock, under the pill. */
+const INK_ACTIVE_LABEL = ESPRESSO;
+/** Inactive label + icon ink: warm grey, per spec. */
+const INK_INACTIVE = INK_MUTED;
 /** The small selection dot under the active label. */
-const DOT = '#E89B2D';
-/**
- * The active capsule's fill, sampled from the reference: `rgb(247, 221, 186)`.
- *
- * Opaque, not translucent. The capsule has to read as a solid peach lozenge
- * sitting *on* the frosted bar; a translucent tint over an already-near-white
- * glass disappears into it and the active state stops registering.
- */
-const CAPSULE_BG = '#F7DDBA';
+const DOT = TAB_DOT;
 /** Badge shell. Red is the shopping convention; the spec allows red/dark. */
-const BADGE_BG = '#E5484D';
+const BADGE_BG = BADGE_RED;
 
 export interface TabVisual {
   icon: keyof typeof Ionicons.glyphMap;
@@ -118,42 +122,13 @@ export function TabBarItem({
   const badgePop = useAnimatedValue(1);
   const previousBadge = useRef(badgeCount);
 
-  /* Active-state transition: opaque glow + slight lift. */
   /*
-   * Breathing loop for the selected capsule.
+   * Active-state transition: the pill's opacity and the icon's lift.
    *
-   * Only runs while focused, and only when the OS has not asked for reduced
-   * motion. `Animated.loop` with `resetBeforeIteration: false` lets the value walk
-   * 1 → 1.04 → 1 instead of snapping back, which is the difference between a
-   * breath and a blink.
+   * The selected tab used to breathe (a 2.4% scale loop). On a solid espresso
+   * pill that reads as an alert asking to be tapped rather than as a resting
+   * state, so the loop is gone: the pill simply cross-fades in over 200ms.
    */
-  const breath = useAnimatedValue(1);
-  useEffect(() => {
-    if (!focused || reduceMotion) {
-      breath.setValue(1);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(breath, {
-          toValue: 1.04,
-          duration: 2400,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(breath, {
-          toValue: 1,
-          duration: 2400,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-      ]),
-      { iterations: -1, resetBeforeIteration: false },
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [breath, focused, reduceMotion]);
-
   useEffect(() => {
     if (reduceMotion) {
       active.setValue(focused ? 1 : 0);
@@ -185,7 +160,7 @@ export function TabBarItem({
   const handlePressIn = () => {
     if (reduceMotion) return;
     Animated.timing(press, {
-      toValue: 0.92,
+      toValue: 0.96,
       duration: MOTION.fast,
       easing: Easing.out(Easing.quad),
       useNativeDriver: true,
@@ -209,31 +184,25 @@ export function TabBarItem({
   };
 
   const glowOpacity = active.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
-  const glowScale = active.interpolate({ inputRange: [0, 1], outputRange: [0.82, 1] });
+  const glowScale = active.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] });
 
   /*
-   * The selected icon rises 2dp, and the capsule behind it breathes.
+   * The selected icon rises 1dp inside its pill.
    *
-   * The rise is what makes the tab read as *selected* rather than merely tinted —
-   * a colour change alone is easy to miss at a glance on a warm cream bar, and the
-   * reference does the same lift. The two `useNativeDriver: true` values below add
-   * no JS work per frame.
-   *
-   * The breath is deliberately slow (2.4s each way) and shallow (4% scale). A
-   * faster pulse reads as an alert asking to be tapped; this is meant to be a
-   * quiet sign of life that a focused customer never notices and a glancing one
-   * does. It stops the moment the tab is not focused — see `breath` below.
+   * A lift alone would be invisible on a dark pill — the pill itself is the
+   * state. It is kept because it gives the swap a sense of the glyph rising into
+   * place, and 1dp is small enough that the label row never shifts.
    */
   const lift = active.interpolate({ inputRange: [0, 1], outputRange: [0, -2] });
 
-  const iconSize = compact ? 19 : 21;
-  const labelSize = compact ? 9 : 10;
+  const iconSize = compact ? 19 : 20;
+  const labelSize = compact ? 10 : 11;
 
   /* The visible label follows the customer's language; English is the fallback. */
   const language = useAppStore((st) => st.language);
   const dict = getTranslation(language) as Partial<Record<TabLabelKey, string>>;
   const label = (visual.labelKey && dict[visual.labelKey]) || visual.label;
-  const color = focused ? INK_ACTIVE : INK_INACTIVE;
+  const color = focused ? INK_ON_PILL : INK_INACTIVE;
 
   /*
    * String badges ("9+") are kept as text; large counts cap at 99+ so the badge
@@ -275,7 +244,7 @@ export function TabBarItem({
               styles.capsule,
               {
                 opacity: glowOpacity,
-                transform: [{ scale: Animated.multiply(glowScale, breath) }],
+                transform: [{ scale: glowScale }],
               },
             ]}
           />
@@ -334,7 +303,7 @@ export function TabBarItem({
 const styles = StyleSheet.create({
   slot: {
     flex: 1,
-    // 44dp minimum target; the bar's 72dp height gives it comfortably.
+    // 44dp minimum target; the bar's 68dp height gives it comfortably.
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
@@ -344,17 +313,27 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   /**
-   * The capsule is 52x34, i.e. larger than the 40x26 icon box it sits behind so
-   * there is visible peach around the pictogram on all four sides. It does not
-   * inherit the icon's box because then the capsule would hug the glyph too
-   * tightly to read as a lozenge.
+   * The espresso pillow: 6dp of vertical and 18dp of horizontal padding around
+   * the glyph, per the spec (`padding: 6px 18px`, `border-radius: 999px`).
+   *
+   * It is drawn as an absolutely-positioned shape rather than as real padding
+   * because it must sit *behind* the icon and the badge without moving either —
+   * and because its width has to stay put when the icon swaps outline → filled
+   * (the two glyphs are not the same width).
    */
   capsule: {
     position: 'absolute',
-    width: 52,
-    height: 34,
+    width: 56,
+    height: 32,
     borderRadius: RADII.full,
-    backgroundColor: CAPSULE_BG,
+    backgroundColor: PILL_ACTIVE,
+    // The pill is the selected state; it needs to sit *on* the dock, so it casts
+    // a tight neutral shadow rather than a coloured one (gold belongs to the disc).
+    shadowColor: ESPRESSO,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.18,
+    shadowRadius: 10,
+    elevation: 3,
   },
   iconStack: {
     width: 40,
@@ -370,9 +349,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
+    width: 4,
+    height: 4,
+    borderRadius: 2,
     backgroundColor: DOT,
   },
   label: {
@@ -396,11 +375,15 @@ const styles = StyleSheet.create({
     // A white ring separates the badge from the icon it overlaps; without it a
     // red dot on a dark icon reads as part of the icon.
     borderWidth: 1.5,
-    borderColor: '#FFFFFF',
+    borderColor: PEARL_RING,
   },
   badgeText: {
-    color: '#FFFFFF',
-    fontSize: 9.5,
+    color: INK_ON_DARK,
+    // 10px bold with tabular figures, per spec: the count changes width by a
+    // digit's worth as the basket grows, and a proportional font makes the badge
+    // (and the icon under it) visibly jitter on every add.
+    fontSize: 10,
+    fontVariant: ['tabular-nums'],
     // `lineHeight` must be >= the font size or the descender box clips; 12 gives
     // the glyph room inside a 17dp pill with 1.5dp of ring on each side.
     lineHeight: 12,

@@ -280,9 +280,21 @@ const HEX_BUDGET = {
   'components/SearchBar.tsx': 13,
   'components/WelcomeOffersSlider.tsx': 2,
   'core/cart/components/CartFlightLayer.tsx': 2,
-  'core/cart/components/StickyCartPill.tsx': 12,
-  'core/navigation/components/TabBarItem.tsx': 8,
-  'core/navigation/components/ZaffDisc.tsx': 5,
+  'core/cart/components/StickyCartPill.tsx': 0, // round 64: the approved palette moved to dockTheme.ts
+  'core/navigation/components/TabBarItem.tsx': 0, // round 64: ditto
+  'core/navigation/components/ZaffDisc.tsx': 0, // round 64: ditto
+  /*
+   * 19 literals, all in `dockTheme.ts` — the approved dock/pill palette as a
+   * single set (three gold rim stops, three 3D gold stops, the pearl trio, the
+   * espresso trio, the inks, the badge red and the free-delivery green).
+   *
+   * These are *specification* values, not theme values: they were approved as a
+   * set and their job is to look identical on cream, on the dark hero and in the
+   * pill between them. The budget exists so that one set of them is all the app
+   * is allowed — before this the same three golds were typed into four files and
+   * drifting by one hex was undetectable.
+   */
+  'core/navigation/docks/dockTheme.ts': 19,
   'core/navigation/docks/StaffDock.tsx': 2,
   'features/catalogue/categoryTiles.ts': 3,
   'features/home/components/HomeHeader.tsx': 1, // Zaff Fresh + Makrana cards moved out; see docs

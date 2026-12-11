@@ -1,48 +1,41 @@
 /**
- * The sticky cart pill that floats above the navigation bar.
+ * The sticky basket pill — a crescent-saddle capsule docked over the ZAFF button.
  *
- * ```
- *   ┌────────────────────────────────────────────────┐
- *   │ 2 Items • ₹240      ⬤⬤⬤  +4  ┌───────────────┐│
- *   │ Add ₹59 for Free Delivery    │  Basket →     ││
- *   │                              └───────────────┘│
- *   └────────────────────────────────────────────────┘
+ * ```text
+ *        ╭──────────────────────────────────────────╮   espresso + gold rim
+ *        │ ⬤⬤⬤  3 Items        ₹324         ▐Basket→▌│
+ *        ╰────────────╮                  ╭──────────╯
+ *                     ╰────╭──────────╮──╯              ← the saddle
+ *                          │ ∞  ZAFF  │                  (see saddleGeometry)
+ *   ───────────────────────┴──────────┴───────────────  ← the dock
  * ```
  *
  * ## What this is, and what it deliberately is not
  *
- * It is a **solid navy capsule** carrying the basket summary, the last few
- * thumbnails, and the Basket CTA. That is the whole of it.
+ * It is a **48dp espresso capsule** carrying three things and nothing else:
+ * evidence of what is in the basket (up to three 26dp thumbnails and a count), the
+ * money (total, plus the free-delivery state), and the one Gold CTA that opens
+ * the basket. Every earlier decoration — a progress panel that turned the pill
+ * green at the free-delivery threshold, a travelling sheen, a shimmer — is gone.
+ * None of them is in the approved spec, and the green fill in particular made the
+ * pill merge with the green promo card above it.
  *
- * An earlier revision treated the pill as a progress bar: a panel slid in from
- * the left as the basket neared the free-delivery threshold, moving through
- * emerald → amber → gold and carrying a shimmer, a travelling sheen and a
- * progress head. Every one of those is gone. None of them is in the reference,
- * and the fill in particular was actively harmful: at full progress the pill's
- * whole body turned green, and because the home screen's promo card above it is
- * also green the two merged into one slab that read as *two stacked pills*. The
- * free-delivery state is now carried by the subline's tick and wording alone,
- * which is what the reference does.
+ * ## Why the surface is an SVG path and not a styled View
  *
- * The thresholds still exist — `unlocked` is computed from `remainingForFreePaise`
- * and swaps the subline copy. Only the painting is gone.
+ * The bottom edge is notched, and React Native has no way to express that on a
+ * View: `borderRadius` rounds corners, `clipPath` does not exist, and a punched
+ * hole would leave a seam under the rim. So the shell is one `Path` — fill and
+ * rim stroke from the same `d` — which means the 1.5dp gold line runs unbroken
+ * around the saddle and the capsule ends, exactly like the dock's own rim.
  *
- * ## Why the row is `flex-start` and the text column is `flexBasis: 'auto'`
- *
- * Two layout bugs, both fixed here and both worth remembering:
- *   - `space-between` distributes *leftover* space into the gaps between
- *     children, so the summary was given 112dp while 108dp sat empty beside it.
- *   - React Native's `flex: 1` is `flex-basis: 0%`, which sizes a column from its
- *     available space rather than from its content, so it truncated instead of
- *     asking for the width it needed. `flexBasis: 'auto'` + `minWidth: 0` sizes
- *     it from the content and lets it shrink only when the row truly runs out.
+ * The disc paints *over* this pill (it is rendered later in the tree), so the
+ * saddle only has to be geometrically right; it does not have to hide anything.
  *
  * ## Propagation of presses
  *
- * The pill sits in a transparent container that spans the full width. That
- * container must not swallow taps meant for the bar underneath, so it is
- * `pointerEvents="box-none"` and only the pill itself accepts touches. Without
- * that, the 10dp gap above the bar becomes a dead strip.
+ * The pill sits in a transparent layer that spans the full width. That layer must
+ * not swallow taps meant for the bar underneath, so it is `pointerEvents="box-none"`
+ * and only the pill's own box accepts touches.
  */
 import React, { useEffect, useMemo, useRef } from 'react';
 import {
@@ -50,14 +43,35 @@ import {
   AccessibilityInfo,
   Easing,
   Image,
-  Platform,
   Pressable,
   StyleSheet,
   type ViewInstance,
   View,
 } from 'react-native';
 import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
-import { LinearGradient } from 'expo-linear-gradient';
+import { useWindowDimensions } from 'react-native';
+import Svg, { LinearGradient as SvgLinearGradient, Path, Stop as SvgStop } from 'react-native-svg';
+import { notchGeometry } from '@/core/navigation/notchGeometry';
+import {
+  FREE_GREEN,
+  GOLD_RIM_LOCATIONS,
+  GOLD_RIM_STOPS,
+  GOLD_SHADOW,
+  GOLD_SOLID,
+  ESPRESSO,
+  ESPRESSO_RAISED,
+  ESPRESSO_TOP,
+  INK_ON_DARK,
+  INK_ON_GOLD,
+  PEARL_RING,
+} from '@/core/navigation/docks/dockTheme';
+import {
+  SADDLE_GAP,
+  SADDLE_HEIGHT,
+  SADDLE_MARGIN,
+  buildSaddlePath,
+  saddleGeometry,
+} from '@/core/navigation/docks/saddleGeometry';
 import { Text } from '@/components/LocalizedText';
 import { MOTION, RADII, pickProductArt } from '@zaff-it/shared/tokens';
 import { THUMBNAIL_LIMIT, type ThumbnailEntry } from '../cartThumbnails';
@@ -66,34 +80,24 @@ import { ThumbnailPuff } from './ThumbnailPuff';
 /* ─────────────────────────────── palette ─────────────────────────────── */
 
 /**
- * Pill shell, sampled from the reference: `rgb(38, 40, 52)`.
+ * The pill's shell: deep warm espresso, per the approved spec.
  *
- * A deep blue-shifted navy rather than pure black. Pure black on a cream app
- * reads as a hole. The reference's navy also picks up the bar's frosted cool
- * tint, which is what makes the two chrome elements look like one family.
+ * `#1C1917`, not a navy and not pure black. It has to sit between the pearl dock
+ * above it and the gold disc through it without either reading as dirty, and a
+ * warm near-black is the only value that does both.
  */
-const SHELL = '#262834';
-/** The capsule's top edge — a hair lifted, as the reference's fall is. */
-const SHELL_TOP = '#2F3140';
-/** The foot of the capsule, deeper than the body. */
-const SHELL_BOTTOM = '#1F2129';
+const SHELL = ESPRESSO;
+/** The very slightly lifted top edge, so the capsule reads as a solid object. */
+const SHELL_TOP = ESPRESSO_TOP;
 
-/**
- * Vertical gap between the pill's bottom edge and the bar's top edge.
- *
- * The reference separates the two capsules by a visible band of page; at 10dp
- * they visually merged. See the `layer` style for the measurement.
- */
-const PILL_GAP = 26;
+/** The CTA's warm gold, matched to the disc so the two read as one material. */
+const ACCENT = GOLD_SOLID;
+/** Ink on the accent. The same espresso as the shell, not black. */
+const ACCENT_INK = INK_ON_GOLD;
 
-/** The CTA. Brand gold — the only saturated element in the bar's neighbourhood. */
-const ACCENT = '#FFC703';
-/** Ink on the accent. Warm near-black, never pure black on gold. */
-const ACCENT_INK = '#1A1200';
-
-const TEXT_PRIMARY = '#FFFFFF';
-const TEXT_MUTED = 'rgba(255,255,255,0.60)';
-
+const TEXT_PRIMARY = INK_ON_DARK;
+const TEXT_MUTED = 'rgba(255,255,255,0.62)';
+/** The free-delivery tick and its line. Emerald, the app's success colour. */
 /* ─────────────────────────────── props ─────────────────────────────── */
 
 export interface StickyCartPillProps {
@@ -181,7 +185,7 @@ export interface StickyCartPillProps {
  * inside the pill's 56dp min-height with the ring, and it is the size at which a
  * product photo is recognisable rather than a coloured dot.
  */
-const THUMB = 36;
+const THUMB = 26;
 
 /**
  * Overlap between stacked thumbnails.
@@ -192,7 +196,7 @@ const THUMB = 36;
  * to stop truncating — and they still read as a tucked-in stack rather than as a
  * pile, because 21dp of each 34dp disc stays visible.
  */
-const THUMB_OVERLAP = 12;
+const THUMB_OVERLAP = 8;
 
 /**
  * The newest thumbnail rides the rightmost slot and the stack grows leftwards.
@@ -364,6 +368,49 @@ export function StickyCartPill({
 }: StickyCartPillProps): React.ReactElement | null {
   const unlocked = remainingForFreePaise <= 0;
 
+  /*
+   * The pill's width is the window minus the dock's own gutters, so the two
+   * pieces of chrome share an edge. `useWindowDimensions` rather than `onLayout`
+   * because the SVG path is derived from the width: measuring would paint the
+   * pill one frame late at the wrong shape, which is visible as a flash on mount
+   * and on rotation.
+   */
+  const { width: windowWidth } = useWindowDimensions();
+  const pillWidth = Math.max(0, windowWidth - SADDLE_MARGIN * 2);
+  /*
+   * Narrow phones get two discs instead of three.
+   *
+   * Measured, not guessed: at 320dp the pill is 296dp wide, and three 26dp discs
+   * plus the count, the total and a 34dp-tall CTA need 274dp of the 272dp inside
+   * the side padding — so the count was the thing that got clipped ("3 It…") and
+   * the money ran under the ZAFF disc. Dropping the third disc buys back 18dp,
+   * and the hidden item is folded into the "+N" chip so the pill still accounts
+   * for every product in the basket.
+   */
+  const compact = pillWidth < 340;
+  const maxDiscs = compact ? 2 : 3;
+  const visibleThumbnails = thumbnails.slice(0, maxDiscs);
+  const hiddenThumbnails = thumbnails.length - visibleThumbnails.length;
+  /* How far the disc rises above the dock's top edge — the saddle is cut for it. */
+  const discRise = useMemo(() => notchGeometry(1, 0).discRise, []);
+
+  /*
+   * The shell.
+   *
+   * One path: espresso fill plus the 1.5dp metallic rim, both from the same `d`,
+   * so the gold line follows the saddle and the capsule ends without a seam. The
+   * path is rebuilt only when the pill's width changes — it is a pure function of
+   * three numbers.
+   *
+   * Declared here, above the early return below, because hooks may not run
+   * conditionally: the empty-basket return would otherwise skip a `useMemo` on
+   * some renders and change the hook order.
+   */
+  const shellPath = useMemo(
+    () => buildSaddlePath(saddleGeometry(pillWidth, SADDLE_HEIGHT, discRise)),
+    [pillWidth, discRise],
+  );
+
   /* Honour the OS preference unless the caller has already resolved it. */
   const [systemReduced, setSystemReduced] = React.useState(false);
   useEffect(() => {
@@ -412,45 +459,6 @@ export function StickyCartPill({
       useNativeDriver: true,
     }).start();
   }, [pulse, pulseKey, reduceMotion]);
-
-  /*
-   * The sheen.
-   *
-   * A single light band that crosses the capsule once, from left to right, at the
-   * moment a token lands. It is the pill acknowledging the hit — the squash says
-   * "I felt that", the sheen says "and it went in". Without it the compression is
-   * the only feedback on a 30dp target and reads as a rendering stutter.
-   *
-   * Runs on the UI thread as a `translateX` on a fixed-width band, so it costs one
-   * transform and no layout. It is *not* a repeating animation: a shine that loops
-   * is an advertisement, and this pill lives above every product feed in the app.
-   *
-   * `pulseKey` drives it for the same reason it drives the squash — so the sweep
-   * and the landing are one event, not two queued behind each other.
-   */
-  const sheen = useAnimatedValue(0);
-  const previousSheenKey = useRef(pulseKey);
-  useEffect(() => {
-    if (previousSheenKey.current === pulseKey) return;
-    previousSheenKey.current = pulseKey;
-    if (reduceMotion) return;
-    sheen.setValue(0);
-    const anim = Animated.timing(sheen, {
-      toValue: 1,
-      duration: 620,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    });
-    anim.start();
-    /*
-     * Reset to 0 rather than leaving it at 1: the value is reused for the next
-     * token, and a sheen parked at the right edge is a permanent highlight on the
-     * CTA — which is where it ends up if the animation is interrupted.
-     */
-    return () => {
-      anim.stop();
-    };
-  }, [pulseKey, reduceMotion, sheen]);
 
   const summary = useMemo(
     () => `${itemCount} ${itemsLabel} • ${formatPaise(totalPaise)}`,
@@ -531,102 +539,128 @@ export function StickyCartPill({
 
   const content = (
     <>
-      {/*
-        The shell's own shading: a subtle top-to-bottom fall from a lifted navy to
-        a deeper one, plus a very soft dark at the foot so the capsule reads as a
-        solid object rather than a flat rectangle. This is the only decoration on
-        the pill and it is *shading*, not an animation — the reference's capsule
-        has exactly this kind of vertical fall and nothing else moving on it.
-      */}
-      <LinearGradient
+      <Svg
+        width={pillWidth}
+        height={SADDLE_HEIGHT}
+        style={StyleSheet.absoluteFill}
         pointerEvents="none"
-        colors={[SHELL_TOP, SHELL, SHELL_BOTTOM]}
-        locations={[0, 0.55, 1]}
-        style={[StyleSheet.absoluteFill, { borderRadius: 24 }]}
-      />
+      >
+        {/* A very shallow vertical fall: enough to read as a solid object, not
+            enough to be a gradient. */}
+        <SvgLinearGradient id="pillShell" x1="0" y1="0" x2="0" y2="1">
+          <SvgStop offset="0" stopColor={SHELL_TOP} stopOpacity={1} />
+          <SvgStop offset="0.55" stopColor={SHELL} stopOpacity={1} />
+          <SvgStop offset="1" stopColor={SHELL} stopOpacity={1} />
+        </SvgLinearGradient>
+        {/* The metallic rim, left → right, exactly as the dock's own trim. */}
+        <SvgLinearGradient id="pillRim" x1="0" y1="0" x2="1" y2="0">
+          {GOLD_RIM_STOPS.map((color, index) => (
+            <SvgStop
+              key={color}
+              offset={GOLD_RIM_LOCATIONS[index]}
+              stopColor={color}
+              stopOpacity={1}
+            />
+          ))}
+        </SvgLinearGradient>
+        <Path d={shellPath} fill="url(#pillShell)" />
+        <Path
+          d={shellPath}
+          fill="none"
+          stroke="url(#pillRim)"
+          strokeWidth={1.5}
+          strokeLinejoin="round"
+        />
+      </Svg>
 
-      {/*
-        The sheen band. Above the shell gradient and below the content, so the text
-        and CTA stay legible while the light passes under them.
-
-        `pointerEvents="none"` is not optional: the band spans the capsule and would
-        otherwise swallow the CTA tap for the 620ms it is on screen — a bug that
-        only reproduces when someone taps fast, which is exactly how people add to
-        a basket.
+      {/* ── the content ─────────────────────────────────────────────────────
+          Two wings with the saddle between them. Nothing is drawn in the middle:
+          the ZAFF disc lives there, and any glyph placed under its arc would be
+          covered by the button the pill is cradling.
       */}
-      {!reduceMotion ? (
-        <View pointerEvents="none" style={styles.sheenClip}>
-          <Animated.View
-            style={[
-              styles.sheenBand,
-              {
-                opacity: sheen.interpolate({
-                  inputRange: [0, 0.15, 0.85, 1],
-                  outputRange: [0, 0.55, 0.55, 0],
-                }),
-                transform: [
-                  {
-                    translateX: sheen.interpolate({ inputRange: [0, 1], outputRange: [-140, 420] }),
-                  },
-                  { rotate: '18deg' },
-                ],
-              },
-            ]}
-          />
-        </View>
-      ) : null}
-
-      {/* ── the content ─────────────────────────────────────────────────── */}
       <Animated.View style={[styles.row, { transform: [{ scale: pulse }] }]}>
-        <View style={styles.textCol}>
-          <Text style={styles.summary} numberOfLines={1} allowFontScaling={false}>
-            {summary}
-          </Text>
+        <View style={styles.wingLeft}>
+          <ThumbnailStack
+            thumbnails={visibleThumbnails}
+            overflow={overflowCount + hiddenThumbnails}
+            reduceMotion={reduceMotion}
+            puffs={puffs}
+            onPuffDone={clearPuff}
+          />
           {/*
-            The unlocked state carries a check, matching the reference. It is a
-            glyph rather than an icon component so it inherits the subline's own
-            font metrics and baseline — an 11.5px Ionicons would sit visibly high
-            next to this text.
+            Two short lines rather than one long summary.
+
+            The pill is 48dp tall and the ZAFF disc eats the middle ~66dp of it,
+            so a single "3 Items • ₹324 • Add ₹22 for free delivery" line cannot
+            fit beside the CTA — that is what pushed the count out of the pill in
+            the first build. Height is the one dimension this pill has spare: the
+            count reads at 13dp, the free-delivery state at 10dp underneath it,
+            and the money keeps its own column on the right.
           */}
+          <View style={styles.summaryCol}>
+            <Text
+              style={[styles.count, compact && styles.countCompact]}
+              numberOfLines={1}
+              allowFontScaling={false}
+            >
+              {itemCount} {itemsLabel}
+            </Text>
+            {/*
+              On a 320dp phone the pill has no room for a *hint* as well as the
+              money: the line is 62dp wide and the thing beside it is a 34dp gold
+              button. So the compact pill drops the "still to go" line and keeps
+              only the reward — "✓ Free" is 30dp and is the state a customer is
+              waiting to see. The remaining amount is still shown, once, in the
+              basket sheet and at checkout.
+            */}
+            {!compact || unlocked ? (
+              <Text
+                style={[
+                  styles.freeLine,
+                  compact && styles.freeLineCompact,
+                  unlocked && styles.freeLineUnlocked,
+                ]}
+                numberOfLines={1}
+                allowFontScaling={false}
+              >
+                {unlocked ? `✓ ${deliveryUnlockedLabel}` : deliveryHint}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+
+        <View style={styles.wingRight}>
           <Text
-            style={[styles.subline, unlocked && styles.sublineUnlocked]}
+            style={[styles.price, compact && styles.priceCompact]}
             numberOfLines={1}
             allowFontScaling={false}
           >
-            {unlocked ? <Text style={styles.check}>✓ </Text> : null}
-            {unlocked ? deliveryUnlockedLabel : deliveryHint}
+            {formatPaise(totalPaise)}
           </Text>
-        </View>
 
-        {/*
-          Thumbnails sit to the RIGHT of the text and immediately before the CTA.
-          Two reasons for that position and not the left edge:
-            - the summary ("3 Items • ₹269") is the pill's primary read and must
-              not move; the text column keeps the same start edge it always had.
-            - the stack is a receipt of what is being added, so it belongs next to
-              the button that does the adding — the same side the flying token
-              arrives from.
-          The row is `space-between`, so the stack simply takes its 3×21dp out of
-          the middle; the text column shrinks instead of the stack overflowing.
-        */}
-        <ThumbnailStack
-          thumbnails={thumbnails}
-          overflow={overflowCount}
-          reduceMotion={reduceMotion}
-          puffs={puffs}
-          onPuffDone={clearPuff}
-        />
-        <Pressable
-          onPress={onPressCta}
-          accessibilityRole="button"
-          accessibilityLabel={ctaLabel}
-          hitSlop={8}
-          style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}
-        >
-          <Text style={styles.ctaText} numberOfLines={1} allowFontScaling={false}>
-            {ctaLabel}
-          </Text>
-        </Pressable>
+          <Pressable
+            onPress={onPressCta}
+            accessibilityRole="button"
+            accessibilityLabel={ctaLabel}
+            /*
+             * 34dp of visible gold, 6dp of slop above and below: a 46dp touch
+             * target on a 48dp pill. The spec asks for 44dp minimum and the pill
+             * is deliberately too slim to give it in layout space, so it is given
+             * in hit space instead — the tap never misses, and the pill never
+             * grows.
+             */
+            hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
+            style={({ pressed }) => [
+              styles.cta,
+              compact && styles.ctaCompact,
+              pressed && styles.ctaPressed,
+            ]}
+          >
+            <Text style={styles.ctaText} numberOfLines={1} allowFontScaling={false}>
+              {ctaLabel}
+            </Text>
+          </Pressable>
+        </View>
       </Animated.View>
     </>
   );
@@ -638,16 +672,11 @@ export function StickyCartPill({
         styles.layer,
         {
           /*
-           * 26, not 10.
-           *
-           * The reference leaves a clear band of page between the pill's bottom
-           * edge and the bar's top edge — measured at 153px of a 1618px tall frame,
-           * i.e. ~9.5% of the screen, which is ~29dp on a 385x850 phone. At 10dp
-           * the two capsules touched, and since both are pale-on-cream rounded
-           * forms the gap read as a seam *inside one doubled object* rather than as
-           * space between two. That is what made the dock look duplicated.
+           * The pill floats `SADDLE_GAP` above the dock's top edge, not a clear
+           * band above it: the saddle is what separates the two objects now, and
+           * the ZAFF disc is what bridges them. See `saddleGeometry`.
            */
-          bottom: barHeight + PILL_GAP + bottomOffset,
+          bottom: barHeight + SADDLE_GAP + bottomOffset,
           /*
            * Two transforms, composed: `presence`'s entrance slide (owned here,
            * because only the pill knows whether it just appeared) and the bar's
@@ -686,57 +715,139 @@ export function StickyCartPill({
 const styles = StyleSheet.create({
   layer: {
     position: 'absolute',
-    /*
-     * 12dp gutters, not 16.
-     *
-     * The pill now carries three 34dp discs plus a "+N" chip beside a 95dp CTA,
-     * and at a 385dp screen the 16dp gutters left the summary only 112dp — two
-     * glyphs short of "7 Items • ₹221". Eight dp of width comes straight back to
-     * the text by trimming 4dp off each side, and at this size the pill still
-     * reads as inset from the bar's own 16dp edge rather than as full-bleed.
-     */
-    left: 10,
-    right: 10,
+    /* Shared with the dock: the pill and the bar line up edge to edge. */
+    left: SADDLE_MARGIN,
+    right: SADDLE_MARGIN,
     // Below the disc in stacking order: the disc must overlap the pill, never
     // the other way round.
     zIndex: 5,
   },
+  /**
+   * The pressable box. It carries no fill of its own — the SVG path behind it
+   * *is* the surface — but it does carry the height, so the whole 48dp capsule
+   * (including the ends the saddle does not reach) opens the basket.
+   */
   pill: {
-    backgroundColor: SHELL,
-    /*
-     * 24, not 20: the reference's pill is a soft capsule rather than a rounded
-     * rectangle, and at its 56dp min-height a 24dp radius is what makes the ends
-     * read as semicircles. Below ~22 the corners flatten into a card shape and the
-     * pill stops looking like a floating object.
-     */
-    borderRadius: 24,
-    paddingVertical: 10,
-    // Trimmed from 16/10 to make room for the 34dp discs: the pill's width is the
-    // screen minus the section gutter, and it is not a number this file can grow.
-    // Every dp taken here is a dp the summary keeps.
-    paddingLeft: 12,
-    paddingRight: 8,
-    minHeight: 72,
+    height: SADDLE_HEIGHT,
     justifyContent: 'center',
-    // Clips the shell gradient to the pill's own rounded shape.
-    // Without this the panel is a rectangle poking past the corners.
-    overflow: 'hidden',
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    height: '100%',
+    /*
+     * The content sits in the pill's TOP band, not its middle.
+     *
+     * The ZAFF disc is cradled into the bottom ~13dp of the pill at its centre,
+     * so the middle of the pill is the one place a 34dp CTA and a price cannot
+     * both live without a piece of them landing on the button. Pushing the row up
+     * by 7dp puts every glyph above the disc's arc — which is why, at 320dp, the
+     * free-delivery line used to be sliced in half by the gold circle.
+     */
+    paddingTop: 2,
+    paddingBottom: 12,
+    /*
+     * 12dp of side padding. The capsule's ends are semicircular, so anything
+     * inside the first/last 12dp sits on a curve; this keeps the first thumbnail
+     * and the CTA on the flat part of the shell.
+     */
+    paddingHorizontal: 12,
+  },
+  /** Left wing: the evidence (thumbnails) then the count. */
+  wingLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  countCompact: { fontSize: 11 },
+  freeLineCompact: { fontSize: 9.5 },
+  priceCompact: { fontSize: 12 },
+  ctaCompact: { paddingHorizontal: 10 },
+  /** The count and the free-delivery state, stacked. */
+  summaryCol: {
+    marginLeft: 8,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  count: {
+    color: TEXT_PRIMARY,
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: 0.1,
+    // Digits change width as the basket grows; tabular figures stop the count
+    // (and the thumbnails beside it) from jittering on every add.
+    fontVariant: ['tabular-nums'],
+  },
+  /** Right wing: the money, then the one action. */
+  wingRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 0,
+    gap: 8,
+    /*
+     * A hard gap between the wings.
+     *
+     * `space-between` only separates them by whatever is left over, and on a
+     * 320dp phone that is nearly nothing — the count and the total ended up
+     * touching, which reads as one number: "3 Items₹202.00".
+     */
+    marginLeft: 10,
+  },
+  /** The total alone: the free-delivery state lives under the item count. */
+  price: {
+    color: TEXT_PRIMARY,
+    fontSize: 14,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  freeLine: {
+    color: TEXT_MUTED,
+    fontSize: 10,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+    marginTop: 1,
+  },
+  freeLineUnlocked: {
+    color: FREE_GREEN,
   },
   /**
-   * Wide enough to cross the pill on a diagonal without its ends appearing, and
-   * taller than the pill so the tilt does not cut a corner off it.
+   * The Gold CTA: 34dp tall, capsule ends, warm gold gradient baked into the
+   * fill colour (a gradient this small bands visibly on Android, so it is a flat
+   * `#FFC700` with a lit top edge instead).
    */
-  /*
-   * The stack. Fixed height, no flex: three 34dp discs must not stretch the pill
-   * past its 56dp min-height, and the row is centre-aligned so they sit on the
-   * same optical line as the summary text.
-   */
+  cta: {
+    height: 34,
+    paddingHorizontal: 12,
+    borderRadius: RADII.full,
+    backgroundColor: ACCENT,
+    flexShrink: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.7)',
+    shadowColor: GOLD_SHADOW,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  ctaPressed: {
+    opacity: 0.94,
+    transform: [{ scale: 0.96 }],
+  },
+  ctaText: {
+    color: ACCENT_INK,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.1,
+  },
+  /* ── thumbnails ──────────────────────────────────────────────────────── */
   thumbRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    // 8dp is enough separation from the CTA without costing the summary a glyph.
-    marginRight: 8,
-    // Fixed width: the discs never take space from the summary.
+    // The discs never take space from the count.
     flexShrink: 0,
   },
   thumb: {
@@ -747,20 +858,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
     /*
-     * A bright white ring, not a tint of the shell.
-     *
-     * The shell colour works while the pill is charcoal, but the pill's fill is
-     * not always charcoal — it becomes emerald when free delivery unlocks. A ring
-     * in the shell colour then draws a hard dark outline around every disc on a
-     * green pill, which is what the first attempt did.
-     *
-     * Solid white is the reference's treatment and it is also the more robust
-     * one: the pill's own fill is always dark enough (charcoal, or the darkened
-     * progress bands) that a white ring reads as an edge on every background the
-     * pill can take, and it makes the discs pop the way evidence should.
+     * A pearl ring, 1.5dp per spec. It is the pill's own shell colour's exact
+     * opposite (warm white), which is what makes three 26dp photographs read as
+     * separate discs on a near-black capsule instead of as one blurry strip.
      */
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: PEARL_RING,
     backgroundColor: 'rgba(255,255,255,0.12)',
   },
   thumbImage: {
@@ -768,14 +871,13 @@ const styles = StyleSheet.create({
     height: THUMB,
   },
   thumbGlyph: {
-    // Big enough to read at 34dp; the emoji carries no padding of its own.
-    fontSize: 18,
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 18,
   },
   /**
-   * "+4". Shell-coloured rather than white: it is a *count*, not a product, and
-   * making it look like another disc would invite a tap that does nothing. The
-   * white ring it inherits from `thumb` keeps it inside the stack's language.
+   * "+4". A lifted espresso disc rather than a white one: it is a *count*, not a
+   * product, and making it look like another photograph would invite a tap that
+   * does nothing.
    */
   overflowChip: {
     width: THUMB,
@@ -783,21 +885,19 @@ const styles = StyleSheet.create({
     borderRadius: THUMB / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#2A2F38',
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
+    backgroundColor: ESPRESSO_RAISED,
+    borderWidth: 1.5,
+    borderColor: PEARL_RING,
   },
   overflowText: {
-    color: '#FFFFFF',
-    fontSize: 11,
+    color: INK_ON_DARK,
+    fontSize: 10,
     fontWeight: '800',
     letterSpacing: -0.2,
   },
   /*
-   * Zero-width slot for a puff ghost. It occupies no layout at all — the row is
-   * already re-laid out without the removed product — but gives the absolutely
-   * positioned ghost an origin at the stack's end, which is where the removed
-   * item always was (removals can only come from the visible stack).
+   * Zero-width slot for a puff ghost: it occupies no layout, but gives the
+   * absolutely positioned ghost an origin at the stack's end.
    */
   puffSlot: {
     position: 'absolute',
@@ -807,141 +907,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: THUMBNAIL_LIMIT + 2,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    /**
-     * No `justifyContent` and no gaps: the three children are laid out in order
-     * and the text column is the only flexible one, so it absorbs everything the
-     * fixed-width children leave.
-     *
-     * The earlier `space-between` was the bug. It divided the row's *leftover*
-     * space into the gaps between children — so the summary was sized from its
-     * own basis and 108dp of empty gap sat beside it, which is why "7 Items •
-     * ₹221" clipped to "7 Items • ₹2…" with room to spare on the same line.
-     */
-    justifyContent: 'flex-start',
-  },
-
-  textCol: {
-    /**
-     * The summary is the primary read: it takes the row's leftover width and
-     * nothing else does. The disc stack beside it is a fixed size, so the two can
-     * never compete for the same pixels.
-     */
-    /**
-     * `flexBasis: 'auto'` is the load-bearing part.
-     *
-     * RN's `flex: 1` expands to `flex-basis: 0%`, which sizes the child from zero
-     * and then distributes leftover space — so the column was allocated a share of
-     * the row, not of the text. With `auto` it claims its content width first and
-     * `flexGrow` tops it up, which is what lets it use the whole run up to the
-     * discs.
-     */
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 'auto',
-    // Must be 0 or flexbox refuses to shrink the column below its content width.
-    minWidth: 0,
-    paddingRight: 10,
-  },
-  summary: {
-    color: TEXT_PRIMARY,
-    // 13.5 rather than 14: the line is "N Items • ₹X" and it has to fit beside
-    // three 34dp discs and a 150dp CTA at 385dp of width. At 14 the total clipped
-    // on the reference's own figures ("7 Items • ₹530"); 13.5 fits it whole,
-    // which is the only thing that matters for a number the user is reading.
-    fontSize: 15,
-    fontWeight: '700',
-    letterSpacing: 0.05,
-    fontVariant: ['tabular-nums'],
-  },
-  subline: {
-    color: TEXT_MUTED,
-    /*
-     * 11, sized from the hard measurement rather than by eye.
-     *
-     * On a 385dp screen the pill is 365dp wide; the disc takes 84dp of the row
-     * and the CTA 90dp, which leaves the text column 163dp. "✓ Free delivery
-     * unlocked" at the previous 12px needs 167.8dp — an 14.8dp deficit that
-     * truncated the line to "Free delivery unloc…". At 11px the same string needs
-     * ~154dp and fits with room to spare.
-     *
-     * Shrinking the type is the honest fix here: the alternatives were dropping
-     * the ✓ (loses the state cue), shortening the copy (the founder's copy is
-     * fixed), or clipping a thumbnail (loses an item from the receipt).
-     */
-    fontSize: 11,
-    fontWeight: '500',
-    marginTop: 2,
-    letterSpacing: 0,
-    fontVariant: ['tabular-nums'],
-  },
-  sublineUnlocked: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  /** The tick on the unlocked line. Bright emerald — the app's success colour. */
-  check: {
-    color: '#3DDC84',
-    fontWeight: '900',
-  },
-  cta: {
-    backgroundColor: ACCENT,
-    borderRadius: RADII.full,
-    /**
-     * 11dp, down from 18 in the original design.
-     *
-     * The CTA's box is the last place in this row that is pure padding rather than
-     * information. On a 385dp screen every dp spent here is a dp the delivery
-     * subline loses, and the subline is the line that tells the customer how much
-     * more to add. The label keeps its own 44dp touch height, so nothing about
-     * targetability changes.
-     */
-    paddingHorizontal: 10,
-    height: 50,
-    // Fixed: the CTA's width must not be negotiated with the text beside it.
-    flexShrink: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    /*
-     * The gold bloom. The reference's CTA does not sit flat on the pill — it
-     * throws its own colour, which is what makes it read as the one lit control
-     * on an otherwise matte surface. Same-hue shadow, not black: a dark shadow
-     * would drop it into the pill, a gold one lifts it off.
-     */
-
-    ...Platform.select({
-      web: { transitionDuration: `${MOTION.fast}ms` } as object,
-      default: {},
-    }),
-  },
-  ctaPressed: {
-    opacity: 0.82,
-    transform: [{ scale: 0.97 }],
-  },
-  ctaText: {
-    color: ACCENT_INK,
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 0.1,
-  },
-  /*
-   * Sheen. The clip is the capsule's own rounded box, so the band may travel
-   * further than the pill and still never paint outside it.
-   */
-  sheenClip: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: 24,
-    overflow: 'hidden',
-  },
-  sheenBand: {
-    position: 'absolute',
-    top: -24,
-    bottom: -24,
-    width: 64,
-    backgroundColor: 'rgba(255,255,255,0.16)',
   },
 });
 

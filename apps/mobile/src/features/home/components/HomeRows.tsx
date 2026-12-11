@@ -1,5 +1,5 @@
 /**
- * The row shapes the home list renders: a two-up grid row, a horizontal themed
+ * The row shapes the home list renders: a three-up grid row, a horizontal themed
  * row, and the Ask Zaffy banner row.
  *
  * These were three inline closures at the bottom of a 2,300-line screen. The
@@ -17,6 +17,7 @@ import type { CartFlight } from '@/core/cart/useCartFlight';
 import type { TranslationDictionary } from '@/i18n';
 import { CompactProductCard } from '@/features/home/components/CompactProductCard';
 import { ProductCard, type ProductCardCartLine } from '@/features/home/components/ProductCard';
+import { GRID_COLUMNS } from '@/features/home/feedPlan';
 import { styles } from '@/features/home/homeStyles';
 
 /** Resolves the cart line for a product — passed in, so rows have no cart shape. */
@@ -24,6 +25,8 @@ export type CartLineLookup = (productId: string) => ProductCardCartLine | undefi
 
 export interface GridRowProps {
   items: CatalogueProduct[];
+  /** Tapping a tile opens the product sheet. */
+  onOpenDetail: (item: CatalogueProduct) => void;
   cartLine: CartLineLookup;
   wishlistIds: Record<string, boolean>;
   onToggleWishlist: (productId: string) => void;
@@ -35,15 +38,16 @@ export interface GridRowProps {
 }
 
 /**
- * One grid row: two cards with `flex: 1`.
+ * One grid row: up to three cards with `flex: 1`.
  *
- * An odd catalogue leaves one card on the last row. Without the spacer it
- * stretches to whatever flex leaves it, so the grid rhythm breaks on the final
- * row only — the sort of thing `numColumns={2}` would have handled, and the
- * reason the list is chunked into rows instead.
+ * A short last row leaves cards that would otherwise stretch to fill it. The
+ * spacers keep every tile exactly one column wide — the sort of thing
+ * `numColumns` would have handled, and the reason the list is chunked into rows
+ * instead.
  */
 export const GridRow: React.FC<GridRowProps> = ({
   items,
+  onOpenDetail,
   cartLine,
   wishlistIds,
   onToggleWishlist,
@@ -63,12 +67,20 @@ export const GridRow: React.FC<GridRowProps> = ({
         onToggleWishlist={onToggleWishlist}
         onAdd={onAdd}
         onChangeQuantity={onChangeQuantity}
+        onOpenDetail={onOpenDetail}
         cartFlight={cartFlight}
         t={t}
         surface={surface}
       />
     ))}
-    {items.length === 1 ? <View style={styles.gridSpacer} /> : null}
+    {/*
+      Pad the last row so a short slot keeps its cards at their real width. Without
+      this the remaining cards stretch to fill the row (one card becomes a
+      full-width banner of a product), which is the one thing a grid must never do.
+    */}
+    {Array.from({ length: Math.max(0, GRID_COLUMNS - items.length) }).map((_, index) => (
+      <View key={`spacer-${index}`} style={styles.gridSpacer} />
+    ))}
   </View>
 );
 

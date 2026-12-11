@@ -316,8 +316,14 @@ const WEIGHT_BUDGET = {
    *
    * 7,021 for the store-card truncation fix (a `numberOfLines` + two style
    * properties); measured, not estimated, and the entry chunk is unchanged.
+   *
+   * 7,024 for the approved chrome: the espresso dock palette and the sticky
+   * pill's crescent saddle (a pure geometry module, an SVG path and the shared
+   * `dockTheme`), plus the three-column card. No dependency was added —
+   * `react-native-svg` was already in the entry chunk via the dock — so this is a
+   * few KB of our own code for the components on screen on every route.
    */
-  jsKb: 7021,
+  jsKb: 7024,
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {
@@ -400,8 +406,15 @@ been raised 6,652 → 6,656 for `ProductStage`, the
  * home route itself, so there is no lazy boundary to move them behind — a
  * `React.lazy` here would show a blank gap in the middle of the feed on every
  * cold start, which is worse than the 14 KB.
+ *
+ * 6,464 → 6,467 for the dock/pill redesign. The same argument applies with less
+ * room to argue: the dock is rendered by the tab navigator on *every* route and
+ * the pill is drawn above the feed on Home, so there is no lazy boundary at all —
+ * the choice is 3 KB or a chrome-less first frame. It is code (a path builder, a
+ * palette and the saddle), not a dependency; `npm ls` is unchanged by this
+ * commit.
  */
-const ENTRY_KB_BUDGET = 6464;
+const ENTRY_KB_BUDGET = 6467;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,

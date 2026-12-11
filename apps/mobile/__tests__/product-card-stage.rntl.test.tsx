@@ -71,7 +71,13 @@ test('grid stages both copies of the seller photo and keeps the wishlist overlay
   expect(foreground.props.contentFit).toBe('contain');
   expect(view.getByTestId('product-stage-shadow', allLayers)).toBeOnTheScreen();
   expect(view.getByText('20% OFF')).toBeOnTheScreen();
-  expect(view.getByText(`10-20 ${t.etaUnit}`)).toBeOnTheScreen();
+  /*
+   * The ETA chip is gone from the grid card by design (round 64): at three
+   * columns the promise is made once in the header instead of on every tile, so
+   * this asserts its absence rather than its text — a re-added chip would make
+   * the tile taller than its neighbours in a three-up row.
+   */
+  expect(view.queryByText(`10-20 ${t.etaUnit}`)).toBeNull();
 
   await fireEvent.press(view.getByRole('button', { name: `Wishlist ${product.name}` }));
   expect(onToggleWishlist).toHaveBeenCalledTimes(1);

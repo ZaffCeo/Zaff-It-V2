@@ -123,6 +123,7 @@ export const FeedSlotView: React.FC<FeedSlotViewProps> = ({
           return (
             <GridRow
               items={slot.items}
+              onOpenDetail={onOpenDetail}
               cartLine={cartLine}
               wishlistIds={wishlistIds}
               onToggleWishlist={onToggleWishlist}

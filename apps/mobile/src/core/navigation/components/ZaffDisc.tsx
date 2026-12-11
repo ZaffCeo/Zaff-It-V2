@@ -4,16 +4,16 @@
  * ## Layers, bottom to top
  *
  *   1. Ambient gold shadow, painted by the disc's own `shadow*` props.
- *   2. A 66dp circle filled with the brand gradient (`#FFD600 → #FFC703`).
- *   3. A 3dp white rim, drawn as an *inset* border so the disc's outer diameter
- *      stays exactly 66dp — which is what the cradle geometry is cut for.
+ *   2. A 62dp circle filled with the sculpted 3D gold gradient (`GOLD_3D`).
+ *   3. A 2dp pearl rim, drawn as an *inset* border so the disc's outer diameter
+ *      stays exactly 62dp — which is what the cradle geometry is cut for.
  *   4. The infinity mark, then the "ZAFF" wordmark.
  *
  * ## Two things that are easy to get wrong
  *
  * **The rim is inset.** React Native's `borderWidth` grows inward. Drawing the
  * rim as an absolutely-positioned overlay circle of `DISC_SIZE + 6` would make
- * the disc 72dp in the layout while the notch was cut for 66 — and the disc
+ * the disc 68dp in the layout while the notch was cut for 62 — and the disc
  * would overlap the bar's edge. One number (`DISC_SIZE`) governs both here.
  *
  * **`overflow: 'hidden'` is required for the rim to be round on Android.** A
@@ -36,21 +36,25 @@ import { Text } from '@/components/LocalizedText';
 import { MOTION } from '@zaff-it/shared/tokens';
 import { ZaffDiscMark } from './ZaffDiscMark';
 import { DISC_RIM, DISC_SIZE } from '../notchGeometry';
+import { GOLD_3D, GOLD_SHADOW, INK_ON_GOLD, PEARL_RING } from '../docks/dockTheme';
 
 /**
- * Gradient stops, exactly as specified. These are the two brand yellows; they
- * are written as literals rather than tokens because the disc is the one place
- * in the app where the *falloff* is part of the identity (a single flat brand
- * fill reads as plastic, two stops read as metal).
+ * The disc's sculpted warm-gold gradient, exactly as approved.
+ *
+ * Three stops, not two. The third is what makes the button read as a *moulded*
+ * object: `#FFE047` catches the light at the top-left, `#FFC700` is the body,
+ * and `#F59E0B` turns the lower-right away. A two-stop ramp is a lit circle; a
+ * three-stop one is a gold disc with a bevel. Literals rather than tokens
+ * because this falloff *is* the identity here.
  */
-const GRADIENT_FROM = '#FFD600';
-const GRADIENT_TO = '#FFC703';
+const DISC_GRADIENT = GOLD_3D;
+const DISC_GRADIENT_STOPS = [0, 0.52, 1] as const;
 
 /**
  * Ink for the mark and wordmark. Near-black with a warm bias, so it reads as
  * engraved into the gold rather than printed on top of it.
  */
-const DISC_INK = '#2A1F00';
+const DISC_INK = INK_ON_GOLD;
 
 export interface ZaffDiscProps {
   /** Whether the route this disc opens is currently focused. */
@@ -98,7 +102,7 @@ export function ZaffDisc({
   const handlePressIn = useCallback(() => {
     if (reduceMotion) return;
     Animated.timing(press, {
-      toValue: 0.94,
+      toValue: 0.95,
       duration: MOTION.fast,
       easing: Easing.out(Easing.quad),
       useNativeDriver: true,
@@ -139,26 +143,31 @@ export function ZaffDisc({
         style={styles.disc}
       >
         <LinearGradient
-          colors={[GRADIENT_FROM, GRADIENT_TO]}
+          colors={[...DISC_GRADIENT]}
+          locations={[...DISC_GRADIENT_STOPS]}
           start={{ x: 0.15, y: 0 }}
-          end={{ x: 0.85, y: 1 }}
+          end={{ x: 0.9, y: 1 }}
           style={StyleSheet.absoluteFill}
         />
 
         {/*
-          A single soft specular sweep across the upper-left. Two stops only —
-          more banding at this size than a highlight is worth.
+          The specular highlight.
+
+          A crisp band across the top third rather than a soft sweep: on a 62dp
+          disc a 0.78-alpha white that fades out by 45% reads as a glass dome
+          catching light, which is what "3D sculpted" means here. The old sweep
+          covered half the face at 0.42 and made the gold look foggy.
         */}
         <LinearGradient
-          colors={['rgba(255,255,255,0.42)', 'rgba(255,255,255,0)']}
-          start={{ x: 0.1, y: 0 }}
-          end={{ x: 0.55, y: 0.6 }}
+          colors={['rgba(255,255,255,0.6)', 'rgba(255,255,255,0)']}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 0.45 }}
           style={StyleSheet.absoluteFill}
           pointerEvents="none"
         />
 
         <View style={styles.content} pointerEvents="none">
-          <ZaffDiscMark size={26} color={DISC_INK} />
+          <ZaffDiscMark size={24} color={DISC_INK} />
           <Text style={styles.wordmark} allowFontScaling={false}>
             ZAFF
           </Text>
@@ -177,40 +186,41 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     // White rim. Inset, so the outer diameter stays DISC_SIZE.
     borderWidth: DISC_RIM,
-    borderColor: '#FFFFFF',
+    borderColor: PEARL_RING,
     // Required for a round border on Android (see the file header).
     overflow: 'hidden',
     /*
-     * The ambient golden bloom.
+     * Directional drop shadow, not a halo.
      *
-     * 24 / 0.55, up from 10 / 0.42. The reference's disc does not sit on the bar
-     * with a small lift underneath it — it throws a wide, warm haze that reaches
-     * roughly half the bar's height and visibly tints the glass around the cradle.
-     * That haze is most of why the disc reads as a light source rather than as a
-     * sticker, so it is worth the wider radius.
-     *
-     * The earlier, tighter value existed because a strong shadow on the *old*
-     * opaque plate pooled against the notch wall and read as a seam. The plate is
-     * gone and the ground is now glass, which diffuses the shadow instead of
-     * trapping it.
+     * The disc used to carry a 24dp gold bloom at 0.55 — a haze that tinted the
+     * whole cradle and read as a glow rather than as elevation. The approved
+     * spec is a *clean, directional* shadow: a warm amber one straight down, plus
+     * a tight neutral one to seat it. React Native supports a single `shadow*`
+     * set per view, so the amber carries the colour and `elevation` adds the
+     * second, tighter layer on Android — which is where the halo was worst.
      */
-    shadowColor: '#FFB020',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.55,
-    shadowRadius: 24,
-    elevation: 14,
+    shadowColor: GOLD_SHADOW,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.32,
+    shadowRadius: 20,
+    elevation: 10,
   },
   content: {
     alignItems: 'center',
     justifyContent: 'center',
   },
   wordmark: {
-    // 9.5dp at 900 weight is the smallest size at which "ZAFF" stays four
-    // separate letters on a 66dp disc. Below this it reads as a bar.
-    fontSize: 9.5,
-    lineHeight: 11,
-    fontWeight: '900',
-    letterSpacing: 0.5,
+    /*
+     * The approved wordmark: 10dp, 800, 0.06em tracking (= 0.6dp at this size).
+     *
+     * Below 10dp "ZAFF" starts to fuse into a bar on a 62dp disc; the tracking is
+     * what keeps four separate letters legible at that size, which is why it is
+     * part of the spec rather than a taste call.
+     */
+    fontSize: 10,
+    lineHeight: 12,
+    fontWeight: '800',
+    letterSpacing: 0.6,
     color: DISC_INK,
     marginTop: 1,
   },

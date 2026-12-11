@@ -45,11 +45,26 @@ export const COMMERCIAL_EVERY = 3;
 /** Depth of the first break. Product-first, but not too deep to feel present. */
 export const FIRST_BREAK_AFTER_ROWS = 2;
 
-/** Products per grid row. The list is chunked here, not with `numColumns`. */
-export const GRID_COLUMNS = 2;
+/**
+ * Products per grid row. The list is chunked here, not with `numColumns`.
+ *
+ * Three, per the approved card design: an ultra-compact, image-first tile. Two
+ * columns make each tile ~170dp wide, which is a *catalogue* card; three makes
+ * it ~106dp, which is a shopping grid — two more products visible per screen,
+ * which is the whole point of a browse feed. Four is explicitly not the default:
+ * at that size the name drops to one line and the pack shot stops being
+ * recognisable on a 360dp phone.
+ */
+export const GRID_COLUMNS = 3;
 
-/** Offer tiles per deals block — two rows of two, the shape customers know. */
-export const DEALS_SIZE = 4;
+/**
+ * Offer tiles per deals block — one full row of the three-column grid.
+ *
+ * It was four (two rows of two) when the grid was two-up. On a three-up grid a
+ * four-tile block leaves a stranded tile on its own row, which reads as an
+ * incomplete section rather than as a deals block.
+ */
+export const DEALS_SIZE = 3;
 
 /** How many upcoming products the deals block may look through for real cuts. */
 export const DEALS_SCAN = 8;

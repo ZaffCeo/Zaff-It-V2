@@ -19,10 +19,20 @@ import { notchGeometry } from './notchGeometry';
  * Exported because `notchGeometry` needs the same number to compute the notch,
  * and two constants that must match are one constant.
  */
-export const DOCK_BAR_HEIGHT = 88;
+export const DOCK_BAR_HEIGHT = 68;
+
+/*
+ * The dock's bottom gutter.
+ *
+ * `max(12, safe area)`, not `max(8, …)`: the bar floats 12dp clear of the screen
+ * edge per the approved spec, and only a device with a taller gesture bar asks
+ * for more. Anything smaller makes the dock look glued to the edge, which costs
+ * it the "floating" read the whole design rests on.
+ */
+export const DOCK_BOTTOM_GUTTER = 12;
 
 export function useBottomBarHeight(): number {
   const insets = useSafeAreaInsets();
   const geo = useMemo(() => notchGeometry(1, DOCK_BAR_HEIGHT), []);
-  return geo.discRise + DOCK_BAR_HEIGHT + Math.max(insets.bottom, 8) + 16;
+  return geo.discRise + DOCK_BAR_HEIGHT + Math.max(insets.bottom, DOCK_BOTTOM_GUTTER) + 16;
 }

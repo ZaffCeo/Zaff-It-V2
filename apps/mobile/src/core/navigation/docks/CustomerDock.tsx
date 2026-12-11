@@ -5,7 +5,7 @@
  * named for its audience. `StaffDock` is the merchant/rider bar.)
  *
  * ```
- *            ╭──────╮              ← 66dp gold disc, 30% proud of the bar
+ *            ╭──────╮              ← 62dp gold disc, 30% proud of the bar
  *   ┌────────┴──────┴────────┐     ← concave cradle, tangent fillets, no corners
  *   │ Home  Explore   Basket  │  Orders
  *   └─────────────────────────┘
@@ -63,38 +63,36 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { LinearGradient as SvgLinearGradient, Path, Stop as SvgStop } from 'react-native-svg';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import * as Haptics from 'expo-haptics';
-import { SURFACE_CREAM, SURFACE_DARK, Z_INDEX } from '@zaff-it/shared/tokens';
+import { SURFACE_DARK, Z_INDEX } from '@zaff-it/shared/tokens';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { TabBarItem, type TabVisual } from '../components/TabBarItem';
 import { ZaffDisc } from '../components/ZaffDisc';
 import { DISC_SIZE, buildBarPath, notchGeometry } from '../notchGeometry';
 import { StickyCartPill, type StickyCartPillProps } from '@/core/cart/components/StickyCartPill';
+import { SADDLE_GAP } from './saddleGeometry';
+import { GOLD_RIM_LOCATIONS, GOLD_RIM_STOPS, PEARL_BOTTOM, PEARL_TOP } from './dockTheme';
 import { CartFlightLayer } from '@/core/cart/components/CartFlightLayer';
 import { resetScrollSignal, useScrollHiddenBar } from '../useScrollVisibility';
 import { isCartVisibleOn } from '@/core/cart/cartVisibility';
-import { DOCK_BAR_HEIGHT as BAR_HEIGHT } from '../useDockHeight';
+import { DOCK_BAR_HEIGHT as BAR_HEIGHT, DOCK_BOTTOM_GUTTER } from '../useDockHeight';
 
 /* ─────────────────────────────── geometry ─────────────────────────────── */
 
 /**
- * Height of the bar *below* its notched top edge.
+ * Height of the bar *below* its notched top edge — 68dp, the approved spec.
  *
- * 88dp is taller than a plain tab bar on purpose. The cradle's lowest point sits
- * 54.2dp below the top edge, so a 72dp bar would leave only 17.8dp of wall under
- * the notch — the tab labels would sit *in* the cradle's shadow and the bar
- * would look pinched. 88dp leaves 33.8dp, which is a label row plus breathing
- * room. Shorter bars are supported (the geometry scales its dip rather than
- * cutting through), but this is the height the proportions were drawn for.
+ * The cradle's lowest point sits ~51.4dp below the top edge, which leaves ~17dp
+ * of wall under the notch. That is tight on purpose: the dock is a *slim* pill,
+ * and the notch is in the centre where no tab sits, so the wall only has to carry
+ * the shape — the label row reads in the full height at the ends.
+ *
+ * The dock is also inset now (12dp gutters) and floats clear of the screen edge,
+ * which is what lets a 68dp object carry the cradle that used to need 88dp: with
+ * the disc cradled *into* the top edge rather than sitting on it, most of the old
+ * bar's height was empty space under a notch that never reached it.
  */
 
-/**
- * How far the bar sits from the screen's left and right edges.
- *
- * The dock is inset — it does not span the full width — so its rounded corners
- * are visible on both sides. The cart pill uses the same 16dp gutter, which is
- * what makes the two read as one column of floating chrome.
- */
-const BAR_GUTTER = 16;
+const BAR_GUTTER = 12;
 
 /* ─────────────────────────────── visuals ─────────────────────────────── */
 
@@ -244,7 +242,7 @@ export function CustomerDock({
    * avoids the bar floating above the home indicator on iOS while also not
    * double-padding when both report the same value.
    */
-  const bottomInset = Math.max(insets?.bottom ?? 0, safeInsets.bottom, 8);
+  const bottomInset = Math.max(insets?.bottom ?? 0, safeInsets.bottom, DOCK_BOTTOM_GUTTER);
 
   /*
    * The bar spans the window minus its gutters. `useWindowDimensions` rather than
@@ -338,7 +336,7 @@ export function CustomerDock({
    * The difference is `BAR_HEIGHT + 4` regardless of inset, which is why the
    * pill lands in exactly the dock's footprint on every device.
    */
-  const pillRestBottom = BAR_HEIGHT + 10 + bottomInset;
+  const pillRestBottom = BAR_HEIGHT + SADDLE_GAP + bottomInset;
   const pillDockedBottom = bottomInset + 6;
   const pillTravel = Math.max(0, pillRestBottom - pillDockedBottom);
 
@@ -422,7 +420,8 @@ export function CustomerDock({
     <>
       {/*
         Cart pill. Rendered before the bar so it stacks beneath the disc, and
-        positioned from the bar's own top edge (85 = 72 bar + 10 gap + 3).
+        positioned from the bar's own top edge by `saddleGeometry` (the pill sits
+        `SADDLE_GAP` above the dock and lets the disc straddle the gap).
       */}
       {/*
         The pill's own visibility, independent of the dock's (see the brief's
@@ -505,6 +504,23 @@ export function CustomerDock({
             <BarSurfaceDefs tone={tone} />
             <Path d={barPath} fill="url(#barSurface)" />
             {/*
+              The signature metallic rim.
+
+              1.5dp of gold traced along the same path the fill uses, so it
+              follows the cradle, the fillets and the corners in one continuous
+              line instead of being a rounded rectangle drawn around them. It is
+              the only edge the bar has — there is no white hairline — which is
+              what makes the dock read as a trimmed object rather than as a
+              cream shape with an outline.
+            */}
+            <Path
+              d={barPath}
+              fill="none"
+              stroke="url(#barRim)"
+              strokeWidth={1.5}
+              strokeLinejoin="round"
+            />
+            {/*
               The rim. A one-pixel stroke of light along the same path the glass
               is clipped to — this is the cue that actually reads as glass, more
               than the blur does. A frosted sheet has a lit edge where it turns
@@ -564,67 +580,50 @@ export function CustomerDock({
 }
 
 /**
- * The bar's surface gradient.
+ * The bar's surface, and its rim.
  *
- * Declared in SVG space so it fills the *path*, not the path's bounding box —
- * which is what keeps the notch and the rounded corners shaded correctly. Flat
- * page cream, full strength at the bottom, transparent through the cradle rise:
- * the dock is part of the page, not a layer over it. See the file header.
+ * The approved spec is a **pearlescent warm-white dock**: a vertical fall from
+ * `#FFFDF8` to `#FAF3E6`, trimmed with a horizontal metallic gold gradient.
+ * Both are declared in SVG space so they fill the *path* rather than the path's
+ * bounding box — which is what keeps the notch and the corners shaded correctly.
+ *
+ * The dock was a flat, page-coloured sheet before this; it is now a floating
+ * object with 12dp gutters, so it has to hold its own surface. `tone` still
+ * exists for the dark home hero: a pearl dock over a near-black page would glow
+ * like a lamp, so that tone keeps the page's own dark ground and the rim alone
+ * carries the edge.
  */
 function BarSurfaceDefs({ tone }: { tone: 'cream' | 'dark' }): React.ReactElement {
-  /*
-   * The ground is the *page's own* colour, never a tint on top of it. Cream
-   * screens get cream; the dark home hero gets its near-black. A single fixed
-   * cream would be invisible on a cream page and a white slab on a dark one,
-   * which is exactly the plate this change removes.
-   *
-   * ## The fade is now 12% of the bar, not 35%
-   *
-   * The dissolve band used to reach full body at 35% of the bar's height. That
-   * was a third of the dock being partly transparent, which read as *the bar
-   * being see-through* rather than as a soft edge — the top of the dock is where
-   * the disc lives, so a third of the chrome looked washed out even though the
-   * label row underneath was fully opaque.
-   *
-   * It is now 12%. The same ramp shape, compressed into an eighth of the height,
-   * so the soft edge survives (content still dissolves instead of being sliced)
-   * but the bar reads as a solid sheet with a feathered top rather than as a
-   * gradient. Anything above 12% is the reading surface and stays solid.
-   *
-   * Nothing sits behind the band: no blur layer, no tint. The fade alone is the
-   * edge treatment — it stops the top of the bar being a hard horizontal line
-   * where it meets the feed.
-   */
-  /*
-   * Warm cream, NOT white.
-   *
-   * `canvasLowest` is pure white, and on a cream page a white ground reads as a
-   * white slab pasted over the content — the exact thing the founder rejected. The
-   * reference's bar surface is `rgb(255, 252, 247)`, i.e. white with a warm cast,
-   * which is what `SURFACE_CREAM.cream` already is. Using it here means the dock
-   * sits on the page's family of creams instead of punching a hole in it.
-   */
-  const ground = tone === 'dark' ? SURFACE_DARK.background : SURFACE_CREAM.cream;
+  const pearlTop = PEARL_TOP;
+  const pearlBottom = PEARL_BOTTOM;
   return (
     <>
+      {tone === 'dark' ? (
+        <SvgLinearGradient id="barSurface" x1="0" y1="0" x2="0" y2="1">
+          <SvgStop offset="0" stopColor={SURFACE_DARK.background} stopOpacity={1} />
+          <SvgStop offset="1" stopColor={SURFACE_DARK.background} stopOpacity={1} />
+        </SvgLinearGradient>
+      ) : (
+        <SvgLinearGradient id="barSurface" x1="0" y1="0" x2="0" y2="1">
+          <SvgStop offset="0" stopColor={pearlTop} stopOpacity={1} />
+          <SvgStop offset="1" stopColor={pearlBottom} stopOpacity={1} />
+        </SvgLinearGradient>
+      )}
       {/*
-        Flat, fully opaque. No fade.
-
-        The dock is a solid sheet of the page's cream, all the way to its top edge
-        — that is what the reference shows. The previous version ramped 0.30 →
-        0.74 → 1.0 across the top 14% of the bar, which meant product cards
-        underneath showed through the whole upper band: measured, a card's cream
-        arrived at `rgb(205,193,153)` through the bar's top. That is the ghosting
-        the founder kept flagging.
-
-        The glass reading does not come from this layer being see-through. It
-        comes from the backdrop blur underneath it and the white rim on top, both
-        of which stay. A hole in the chrome is not what makes glass look like
-        glass; a soft highlight is.
+        The rim's own gradient runs left → right, so the gold reads as metal
+        catching light: duller at the ends, brightest just past centre, warm
+        again at the right. A single flat gold stroke looks like a painted
+        outline at this weight.
       */}
-      <SvgLinearGradient id="barSurface" x1="0" y1="0" x2="0" y2="1">
-        <SvgStop offset="0" stopColor={ground} stopOpacity={1} />
-        <SvgStop offset="1" stopColor={ground} stopOpacity={1} />
+      <SvgLinearGradient id="barRim" x1="0" y1="0" x2="1" y2="0">
+        {GOLD_RIM_STOPS.map((color, index) => (
+          <SvgStop
+            key={color}
+            offset={GOLD_RIM_LOCATIONS[index]}
+            stopColor={color}
+            stopOpacity={1}
+          />
+        ))}
       </SvgLinearGradient>
     </>
   );
