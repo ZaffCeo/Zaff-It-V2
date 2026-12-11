@@ -199,6 +199,23 @@ jobs:
             exit 1
           fi
 
+      # build_db() reports a migration that fails and then carries on, on purpose:
+      # one broken file should not hide the five suites. The cost is that this job
+      # went green over a schema the repo does not actually have. Since 101 adds
+      # tables the app will soon read, that has to be fatal. `migrations:` already
+      # prints the count; this turns the count into an exit code and names the file.
+      - name: Every migration in infrastructure/database applied
+        run: |
+          set -o pipefail
+          failed=$(grep -c '^MIGRATION FAILED ' /tmp/sql-tamper.log || true)
+          total=$(ls infrastructure/database/*.sql | wc -l)
+          echo "migrations: $total files, $failed did not apply"
+          grep '^MIGRATION FAILED ' /tmp/sql-tamper.log || true
+          if [ "$failed" -ne 0 ]; then
+            echo "::error::$failed of $total migration(s) did not apply — the suites ran against a different schema than the repo"
+            exit 1
+          fi
+
       # A suite that cannot fail is decoration. This breaks the schema on
       # purpose, one mutation at a time, and asserts the suite goes red — then
       # rebuilds and asserts it goes green again. Two of the media suite's first
