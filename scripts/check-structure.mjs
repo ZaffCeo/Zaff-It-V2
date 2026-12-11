@@ -138,7 +138,11 @@ const SCREEN_LINE_BUDGET = {
   // forever) and the skeleton is now suppressed once the shelf has rows. Twelve
   // lines of behaviour, no formatting churn — the next growth still has to
   // extract, which is what keeps this number meaningful.
-  'screens/customer/home/CustomerHomeScreen.tsx': 803,
+  // round 63: 803 -> 804. One prop: `onOpenDetail`, which the feed's deal,
+  // restock, collection and featured shapes need to open a product. The blocks
+  // themselves live in `features/home/components/FeedStyleSlots.tsx`; this is the
+  // single line that hands them the screen's navigate call.
+  'screens/customer/home/CustomerHomeScreen.tsx': 804,
   // pass 5: StreakTracker out, hardcoded hex -> semantic ramps (1105 -> 1050)
   // pass 16: four booster-mission cards -> BoosterMissions.tsx (1050 -> 1011 cap)
   // round 61: 1011 -> 1051, Prettier re-wrap (same tokens; see the note above).

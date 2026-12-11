@@ -598,6 +598,7 @@ export const CustomerHomeScreen: React.FC = () => {
       onToggleWishlist={toggleWishlist}
       onAdd={handleAddItem}
       onChangeQuantity={updateItemQuantity}
+      onOpenDetail={openProductDetail}
       cartFlight={cartFlight}
       adBanners={adBanners}
       sponsoredStores={sponsoredStores}

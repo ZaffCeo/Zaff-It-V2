@@ -21,6 +21,12 @@ import type { FeedSlot } from '@/features/home/feedPlan';
 import type { CartFlight } from '@/core/cart/useCartFlight';
 import { GridRow, type CartLineLookup } from '@/features/home/components/HomeRows';
 import {
+  CollectionBlock,
+  CompactBlock,
+  DealsBlock,
+  FeaturedBlock,
+} from '@/features/home/components/FeedStyleSlots';
+import {
   AdBannerBreak,
   AskZaffyBreak,
   CategoryBreak,
@@ -40,6 +46,8 @@ export interface FeedSlotViewProps {
   onToggleWishlist: (productId: string) => void;
   onAdd: (product: CatalogueProduct) => void;
   onChangeQuantity: (productId: string, delta: number) => void;
+  /** Opens product detail — used by the deal, compact, collection and featured shapes. */
+  onOpenDetail: (product: CatalogueProduct) => void;
   cartFlight: CartFlight;
   /** Ad inventory. The plan carries indexes; these are the things behind them. */
   adBanners: readonly AdBanner[];
@@ -72,6 +80,7 @@ export const FeedSlotView: React.FC<FeedSlotViewProps> = ({
   onToggleWishlist,
   onAdd,
   onChangeQuantity,
+  onOpenDetail,
   cartFlight,
   adBanners,
   sponsoredStores,
@@ -84,20 +93,48 @@ export const FeedSlotView: React.FC<FeedSlotViewProps> = ({
   showEndCard,
 }) => {
   switch (slot.kind) {
-    case 'products':
-      return (
-        <GridRow
-          items={slot.items}
-          cartLine={cartLine}
-          wishlistIds={wishlistIds}
-          onToggleWishlist={onToggleWishlist}
-          onAdd={onAdd}
-          onChangeQuantity={onChangeQuantity}
-          cartFlight={cartFlight}
-          t={t}
-          surface={surface}
-        />
-      );
+    case 'products': {
+      /*
+       * One product slot, five shapes. The plan decided *which* — this decides
+       * only how it looks, so a redesign of the deals block never touches the
+       * schedule and never risks a duplicate product appearing in two shapes.
+       */
+      const styleProps = {
+        items: slot.items,
+        cartLine,
+        onAdd,
+        onChangeQuantity,
+        onOpenDetail,
+        t,
+        surface,
+        sharedCategory: slot.sharedCategory,
+      };
+      switch (slot.style) {
+        case 'deals':
+          return <DealsBlock {...styleProps} />;
+        case 'compact':
+          return <CompactBlock {...styleProps} />;
+        case 'collection':
+          return <CollectionBlock {...styleProps} />;
+        case 'featured':
+          return <FeaturedBlock {...styleProps} />;
+        case 'grid':
+        default:
+          return (
+            <GridRow
+              items={slot.items}
+              cartLine={cartLine}
+              wishlistIds={wishlistIds}
+              onToggleWishlist={onToggleWishlist}
+              onAdd={onAdd}
+              onChangeQuantity={onChangeQuantity}
+              cartFlight={cartFlight}
+              t={t}
+              surface={surface}
+            />
+          );
+      }
+    }
 
     case 'banner': {
       const banner = adBanners[slot.index];

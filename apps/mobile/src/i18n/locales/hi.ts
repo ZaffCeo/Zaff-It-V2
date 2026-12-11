@@ -243,7 +243,6 @@ export const hi: TranslationDictionary = {
   homeBreakfastEmptyBody: 'इस शेल्फ पर अभी कुछ नहीं है। जो चाहिए लिख दीजिए — हम लाने की कोशिश करेंगे।',
   homeBreakfastEmptyCta: 'माँगें',
   homeStealDealsTitle: 'सस्ते सौदे — ₹99 से कम',
-  homeFastMovingBadge: 'तेज़ बिकने वाला',
   homeStoresNearYou: 'आपके पास की दुकानें',
   homeMoreServices: 'और सेवाएँ',
   homeTrendingNow: 'अभी ट्रेंडिंग',

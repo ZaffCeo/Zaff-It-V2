@@ -307,7 +307,17 @@ const WEIGHT_BUDGET = {
    * the emoji on the first frame and swaps to the photo after, which is worse than
    * either state. No new dependency.
    */
-  jsKb: 7006,
+  /*
+   * 7,006 → 7,020 for the mixed feed shapes (`FeedStyleSlots.tsx`): the deals
+   * 2×2, the one-line restock list, the collection card and the featured pick,
+   * plus their seven phrase-catalogue entries in three languages. No dependency
+   * was added — this is ~14 KB of our own components, and the alternative is a
+   * four-hundred-row catalogue that renders as one identical card.
+   *
+   * 7,021 for the store-card truncation fix (a `numberOfLines` + two style
+   * properties); measured, not estimated, and the entry chunk is unchanged.
+   */
+  jsKb: 7021,
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {
@@ -385,7 +395,13 @@ been raised 6,652 → 6,656 for `ProductStage`, the
  * first screen, so the table cannot be behind a route split. 16 KB for 37 real
  * photographs where the alternative is 37 emoji tiles.
  */
-const ENTRY_KB_BUDGET = 6450;
+/*
+ * Raised 6,450 → 6,464 for the same feed shapes. The four blocks render on the
+ * home route itself, so there is no lazy boundary to move them behind — a
+ * `React.lazy` here would show a blank gap in the middle of the feed on every
+ * cold start, which is worse than the 14 KB.
+ */
+const ENTRY_KB_BUDGET = 6464;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,

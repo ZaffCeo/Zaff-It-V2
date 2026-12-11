@@ -24,11 +24,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { filterCatalogue } from '../src/features/home/homeRows.ts';
-import {
-  buildFeedPlan,
-  GRID_COLUMNS,
-  type FeedSlot,
-} from '../src/features/home/feedPlan.ts';
+import { buildFeedPlan, GRID_COLUMNS, type FeedSlot } from '../src/features/home/feedPlan.ts';
 import type { CatalogueProduct } from '../../../packages/shared/src/types.ts';
 
 const ROOT = join(import.meta.dirname, '..', 'src');
@@ -82,9 +78,7 @@ function productsAboveAsk(slots: FeedSlot[]): number {
 
 /** Strips comments so documentation about a rule cannot satisfy it. */
 function code(src: string): string {
-  return src
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+  return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
 }
 
 test('the live offer takes its copy from the dictionary, not from a literal', () => {
@@ -106,7 +100,11 @@ test('the live offer takes its copy from the dictionary, not from a literal', ()
 
   // The card must consume them as props, not hard-code its own.
   const live = code(LIVE_BREAK);
-  assert.match(live, /title,\s*\n\s*subtitle,\s*\n\s*ctaLabel,/, 'the card no longer takes the three strings as props');
+  assert.match(
+    live,
+    /title,\s*\n\s*subtitle,\s*\n\s*ctaLabel,/,
+    'the card no longer takes the three strings as props',
+  );
 
   // And the strings still exist in all four dictionaries.
   for (const lang of ['en', 'hi', 'hi-Latn', 'mwr']) {
@@ -139,11 +137,26 @@ test('the grid keeps two columns and every row pairs products', () => {
   // why the chunking is done in the planner and a lone last card gets a spacer.
   assert.equal(GRID_COLUMNS, 2);
   for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 30]) {
-    const rows = productRows(buildFeedPlan(catalogue(n), {
-      banners: 0, sponsored: 0, editorial: 0, includeAskZaffy: false,
-    }));
+    const rows = productRows(
+      buildFeedPlan(catalogue(n), {
+        banners: 0,
+        sponsored: 0,
+        editorial: 0,
+        includeAskZaffy: false,
+      }),
+    );
+    /*
+     * Two columns is a rule about the *grid* shape. The feed also carries an
+     * offer block (2×2), a restock list (one per line) and a featured pick (one)
+     * — those have their own sizes and their own tests in `feed-shapes.test.ts`.
+     * What must stay true here is that no grid row is ever odd.
+     */
     for (const row of rows) {
-      assert.ok(row.items.length >= 1 && row.items.length <= 2, `row of ${row.items.length} at n=${n}`);
+      if (row.style !== 'grid') continue;
+      assert.ok(
+        row.items.length >= 1 && row.items.length <= 2,
+        `row of ${row.items.length} at n=${n}`,
+      );
     }
     assert.equal(rows.flatMap((r) => r.items).length, n, `products lost at n=${n}`);
   }
@@ -152,7 +165,10 @@ test('the grid keeps two columns and every row pairs products', () => {
 test('the offer arrives after the products, exactly once, at the designed depth', () => {
   for (const n of [1, 2, 5, 6, 7, 8, 9, 12, 30]) {
     const slots = buildFeedPlan(catalogue(n), {
-      banners: 0, sponsored: 0, editorial: 0, includeAskZaffy: true,
+      banners: 0,
+      sponsored: 0,
+      editorial: 0,
+      includeAskZaffy: true,
     });
     assert.equal(askRows(slots).length, 1, `expected exactly one ask row at n=${n}`);
 
@@ -175,15 +191,26 @@ test('a short catalogue still gets the offer (the production regression)', () =>
    * items still get five products above it.
    */
   const six = buildFeedPlan(catalogue(6), {
-    banners: 0, sponsored: 0, editorial: 0, includeAskZaffy: true,
+    banners: 0,
+    sponsored: 0,
+    editorial: 0,
+    includeAskZaffy: true,
   });
   assert.equal(askRows(six).length, 1, 'a six-item catalogue lost the offer again');
   assert.ok(productsAboveAsk(six) >= 1, 'the offer must follow products');
   assert.equal(six[six.length - 1].kind, 'end', 'the feed closes with the end card');
 
   // An empty catalogue is the only case that skips it — nothing to have missed.
-  const empty = buildFeedPlan([], { banners: 0, sponsored: 0, editorial: 0, includeAskZaffy: true });
-  assert.deepEqual(empty.map((s) => s.kind), ['end']);
+  const empty = buildFeedPlan([], {
+    banners: 0,
+    sponsored: 0,
+    editorial: 0,
+    includeAskZaffy: true,
+  });
+  assert.deepEqual(
+    empty.map((s) => s.kind),
+    ['end'],
+  );
 });
 
 test('category and search filtering is loose in both directions', () => {
@@ -205,12 +232,22 @@ test('category and search filtering is loose in both directions', () => {
    * directions so the shorter string wins either way round. Tightening this to
    * equality silently empties category browsing.
    */
-  const broad = [...catalogue(1), { ...catalogue(1)[0], product_id: 'x', category_name: 'Zaff Mart & Kirana' }];
-  assert.equal(filterCatalogue(broad, 'zaff mart', '').length, 2,
-    'a parent category chip must still match a longer row label');
+  const broad = [
+    ...catalogue(1),
+    { ...catalogue(1)[0], product_id: 'x', category_name: 'Zaff Mart & Kirana' },
+  ];
+  assert.equal(
+    filterCatalogue(broad, 'zaff mart', '').length,
+    2,
+    'a parent category chip must still match a longer row label',
+  );
 
   assert.equal(filterCatalogue(items, 'All', 'product 2').length, 1);
-  assert.equal(filterCatalogue(items, 'All', 'makrana super').length, 3, 'store name is searchable');
+  assert.equal(
+    filterCatalogue(items, 'All', 'makrana super').length,
+    3,
+    'store name is searchable',
+  );
   assert.equal(filterCatalogue(items, 'All', 'snacks').length, 1, 'category name is searchable');
   assert.equal(filterCatalogue(items, 'All', 'nothing-matches').length, 0);
 
@@ -226,7 +263,11 @@ test('category and search filtering is loose in both directions', () => {
   assert.equal(filterCatalogue(uncategorised, 'Dairy', '').length, 0, 'no category, no match');
   assert.equal(filterCatalogue(uncategorised, 'All', '').length, 1, 'All still shows it');
   assert.equal(filterCatalogue(uncategorised, '', '').length, 1, 'no filter still shows it');
-  assert.equal(filterCatalogue(uncategorised, 'All', 'dairy').length, 0, 'and is not searchable by category it lacks');
+  assert.equal(
+    filterCatalogue(uncategorised, 'All', 'dairy').length,
+    0,
+    'and is not searchable by category it lacks',
+  );
 });
 
 test('the live card is static — it is inside a scrolling list, not a hero', () => {
@@ -247,9 +288,16 @@ test('the live card is static — it is inside a scrolling list, not a hero', ()
   const nextExport = rest.search(/\nexport (const|function|interface|type) /);
   const body = nextExport === -1 ? rest : rest.slice(0, nextExport);
 
-  assert.equal(/(Animated\.loop|Animated\.timing|Animated\.spring)/.test(body), false,
-    'the in-feed Ask Zaffy card must not animate — it renders inside a scrolling list');
-  assert.match(body, /opacity: pressed \? 0\.8[0-9]? : 1/, 'expected the pressed-state opacity only');
+  assert.equal(
+    /(Animated\.loop|Animated\.timing|Animated\.spring)/.test(body),
+    false,
+    'the in-feed Ask Zaffy card must not animate — it renders inside a scrolling list',
+  );
+  assert.match(
+    body,
+    /opacity: pressed \? 0\.8[0-9]? : 1/,
+    'expected the pressed-state opacity only',
+  );
 });
 
 test('there is no reduce-motion path to get wrong, because nothing animates', () => {
@@ -261,7 +309,10 @@ test('there is no reduce-motion path to get wrong, because nothing animates', ()
    */
   const live = code(LIVE_BREAK);
   const card = live.slice(live.indexOf('export const AskZaffyBreak'));
-  assert.equal(/useReducedMotion|reduceMotion/.test(card.slice(0, card.indexOf('export const', 10))), false);
+  assert.equal(
+    /useReducedMotion|reduceMotion/.test(card.slice(0, card.indexOf('export const', 10))),
+    false,
+  );
 });
 
 test('the mascot asset is a transparent cut-out, not a photo with a backdrop', () => {
@@ -272,11 +323,16 @@ test('the mascot asset is a transparent cut-out, not a photo with a backdrop', (
   // Colour type 6 / 4 (RGBA / grey+alpha) or a palette with tRNS: all carry alpha.
   const ihdr = asset.slice(8, 33);
   const colourType = ihdr[9 + 8];
-  assert.ok([0, 4, 6].includes(colourType) || colourType === 3,
-    `unexpected PNG colour type ${colourType}`);
+  assert.ok(
+    [0, 4, 6].includes(colourType) || colourType === 3,
+    `unexpected PNG colour type ${colourType}`,
+  );
   // Type 3 (palette) carries alpha only via a tRNS chunk — require it.
   if (colourType === 3) {
-    assert.ok(asset.includes(Buffer.from('tRNS', 'ascii')), 'palette PNG has no transparency chunk');
+    assert.ok(
+      asset.includes(Buffer.from('tRNS', 'ascii')),
+      'palette PNG has no transparency chunk',
+    );
   }
   assert.notEqual(colourType, 2, 'truecolour without alpha means the backdrop was baked in');
 });
@@ -299,8 +355,11 @@ test('the screen renders the plan rather than re-implementing it', () => {
   assert.match(home, /data(: |=\{)loading \? \[\] : feedPlan/);
   assert.match(home, /renderItem(: |=\{)renderFeedSlot/);
   assert.match(home, /<FeedSlotView/);
-  assert.equal(/ListFooterComponent[^\n]{0,200}AskZaffy/.test(home), false,
-    'the CTA must not become a footer — it has to be inside the feed');
+  assert.equal(
+    /ListFooterComponent[^\n]{0,200}AskZaffy/.test(home),
+    false,
+    'the CTA must not become a footer — it has to be inside the feed',
+  );
 });
 
 test('every break in the feed is a slot the planner knows about', () => {

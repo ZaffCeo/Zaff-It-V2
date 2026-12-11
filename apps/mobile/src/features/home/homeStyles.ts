@@ -449,7 +449,13 @@ export const styles = StyleSheet.create({
   // ---- Shop By Category grid ----
   // ---- Themed horizontal rows ----
   rowSection: { marginTop: SPACING.lg },
-  rowTitleWrap: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  /*
+   * `flex: 1` + `minWidth: 0`. Without the zero minimum a long row title keeps
+   * its intrinsic width on web and the badge is drawn *over* it — "Steal Deals —
+   * Under ₹99 Store" ran into "FAST MOVING" and both were unreadable. The title
+   * now takes what is left and ellipsises inside it.
+   */
+  rowTitleWrap: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 },
   /*
    * The promise line under a row title ("Fresh From Mandi, daily Delivery.").
    * Two lines maximum so a long translation cannot push the cards below the fold.
@@ -461,6 +467,7 @@ export const styles = StyleSheet.create({
     marginBottom: 2,
   },
   rowBadge: {
+    flexShrink: 0,
     backgroundColor: 'rgba(255,199,3,0.2)',
     borderRadius: 5,
     paddingHorizontal: 6,
@@ -537,7 +544,9 @@ export const styles = StyleSheet.create({
     color: BRAND_COLORS.charcoalBlack,
   },
   // ---- Nearby stores ----
-  storesCount: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '600' },
+  /* A breath under the heading: they were touching, which read as one wrapped
+     sentence rather than a title and its count. */
+  storesCount: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '600', marginTop: 2 },
   storeCard: {
     width: 224,
     borderRadius: RADII.md,
@@ -567,9 +576,15 @@ export const styles = StyleSheet.create({
     fontWeight: '800',
     marginTop: 6,
   },
-  storeAddr: { fontSize: 10, marginTop: 2 },
-  storeMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 5 },
-  storeMetaText: { fontSize: 10, fontWeight: '600' },
+  /*
+   * `flexShrink` on every text child of a fixed-width card. The card is 224 wide
+   * and the row inside it is untouched by that: "15 min prep · min ₹49.00" ran
+   * straight out of the card and was clipped mid-number ("min ₹"), which reads
+   * as a price the shop refuses to finish telling you.
+   */
+  storeAddr: { fontSize: 10, marginTop: 2, flexShrink: 1 },
+  storeMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 5, minWidth: 0 },
+  storeMetaText: { fontSize: 10, fontWeight: '600', flexShrink: 1 },
   storeCta: {
     flexDirection: 'row',
     alignItems: 'center',

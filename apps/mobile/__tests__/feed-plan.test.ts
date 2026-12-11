@@ -28,8 +28,7 @@ import {
   COMMERCIAL_EVERY,
 } from '../src/features/home/feedPlan.ts';
 
-const products = (n: number) =>
-  Array.from({ length: n }, (_, i) => ({ id: `p${i}` }) as never);
+const products = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}` }) as never);
 
 const inventory = (over: Partial<Parameters<typeof buildFeedPlan>[1]> = {}) => ({
   banners: 3,
@@ -91,13 +90,15 @@ test('commercial density stays under the cap', () => {
    */
   const n = 200;
   const plan = buildFeedPlan(products(n), inventory({ banners: 6, sponsored: 5, editorial: 5 }));
-  const productRows = plan.filter((s) => s.kind === 'products').length;
+  const sections = plan.filter((s) => s.kind === 'products').length;
   const commercial = commercialSlotCount(plan);
 
-  assert.equal(productRows, Math.ceil(n / GRID_COLUMNS));
+  /* Every product still has to appear, however many shapes the sections take. */
+  const shown = plan.flatMap((s) => (s.kind === 'products' ? s.items : [])).length;
+  assert.equal(shown, n, `the feed showed ${shown} of ${n} products`);
   assert.ok(
-    commercial / productRows <= 1 / COMMERCIAL_EVERY + 0.01,
-    `${commercial} commercial slots across ${productRows} product rows exceeds 1 per ${COMMERCIAL_EVERY}`,
+    commercial / sections <= 1 / COMMERCIAL_EVERY + 0.01,
+    `${commercial} commercial slots across ${sections} product sections exceeds 1 per ${COMMERCIAL_EVERY}`,
   );
 });
 
@@ -172,15 +173,26 @@ test('surplus inventory is dropped rather than dumped at the end', () => {
   assert.equal(plan[plan.length - 1].kind, 'end');
 });
 
-test('every product appears exactly once, in order', () => {
-  const n = 37; // odd on purpose — the last row has a single card
-  const plan = buildFeedPlan(products(n), inventory());
-  const seen = plan.flatMap((s) => (s.kind === 'products' ? s.items : [])).map((p) => p.id as string);
-  assert.deepEqual(
-    seen,
-    Array.from({ length: n }, (_, i) => `p${i}`),
-    'products were dropped, duplicated or reordered by the plan',
-  );
+test('every product appears exactly once', () => {
+  /*
+   * The single cursor is the guarantee: grid rows, deal tiles, restock rows, the
+   * collection card and the featured pick all splice from the same queue, so a
+   * tile cannot repeat a card the grid already showed. On a merchandised feed
+   * that duplicate is the fastest way to look broken — the customer sees the same
+   * banana at two prices and stops trusting both.
+   *
+   * Order is *near*-preserved on purpose: a deals block may pull a discounted
+   * item from a few rows ahead, which is how a real shop merchandises. What must
+   * never happen is a product appearing twice or vanishing.
+   */
+  for (const n of [1, 2, 3, 7, 20, 37, 120]) {
+    const plan = buildFeedPlan(products(n), inventory());
+    const seen = plan
+      .flatMap((s) => (s.kind === 'products' ? s.items : []))
+      .map((p) => p.id as string);
+    assert.equal(seen.length, n, `n=${n}: ${seen.length} products shown`);
+    assert.equal(new Set(seen).size, n, `n=${n}: a product appeared twice`);
+  }
 });
 
 test('an unfinished feed does not claim to have ended', () => {
@@ -191,13 +203,24 @@ test('an unfinished feed does not claim to have ended', () => {
    * the screen shows its progress footer instead.
    */
   const more = buildFeedPlan(products(12), {
-    banners: 1, sponsored: 0, editorial: 0, includeAskZaffy: true, hasMore: true,
+    banners: 1,
+    sponsored: 0,
+    editorial: 0,
+    includeAskZaffy: true,
+    hasMore: true,
   });
   assert.equal(more.at(-1)?.kind, 'products', 'an endless feed must not end');
-  assert.equal(more.some((s) => s.kind === 'end'), false);
+  assert.equal(
+    more.some((s) => s.kind === 'end'),
+    false,
+  );
 
   const last = buildFeedPlan(products(12), {
-    banners: 1, sponsored: 0, editorial: 0, includeAskZaffy: true, hasMore: false,
+    banners: 1,
+    sponsored: 0,
+    editorial: 0,
+    includeAskZaffy: true,
+    hasMore: false,
   });
   assert.equal(last.at(-1)?.kind, 'end', 'the final page closes the feed');
 });

@@ -666,7 +666,10 @@ function HeaderBrand() {
               </Text>
               <View style={styles.storeMetaRow}>
                 <Ionicons name="time-outline" size={12} color={surface.textMuted} />
-                <Text style={[styles.storeMetaText, { color: surface.textMuted }]}>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.storeMetaText, { color: surface.textMuted }]}
+                >
                   {st.prep_time_minutes} min prep · min {formatPaise(st.min_order_paise)}
                 </Text>
               </View>
@@ -688,14 +691,22 @@ function HeaderBrand() {
         the dictionary.
       */}
 
-      {/* Steal Deals Under ₹99 */}
+      {/*
+        Steal Deals Under ₹99 — title only, no badge.
+
+        "FAST MOVING" used to sit opposite a 32-character title. The badge could
+        not shrink, the title would not ellipsise, and the two were drawn on top
+        of each other on a 390dp phone. Worse, the badge was decorative urgency
+        ("hurry, it is moving") on a row the customer can already see the prices
+        on — the same pressure tactic this screen refuses elsewhere. The price cap
+        is in the title where it belongs; the urgency is not ours to invent.
+      */}
       {renderThemedRow(
         t.homeStealDealsTitle,
         'pricetag-outline',
         products
           .filter((pr) => pr.selling_price_paise <= 9900 && pr.available_to_sell > 0)
           .slice(0, 8),
-        t.homeFastMovingBadge,
       )}
 
       {/* Golden Promo Carousel — offers stack (Stitch-faithful placement) */}
@@ -780,20 +791,29 @@ function HeaderBrand() {
         />
       </ScrollView>
 
-      {/* Trending Right Now Section Header */}
-      <View style={styles.sectionHeaderRow}>
-        <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-          {t.homeTrendingNow}
-        </Text>
-        <Pressable
-          onPress={() => navigation.navigate('CategoryDeepDive', { category: undefined })}
-          accessibilityRole="button"
-          style={styles.seeAllBtn}
-        >
-          <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>{t.homeSeeAll}</Text>
-          <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
-        </Pressable>
-      </View>
+      {/*
+        "Trending now" is the heading of the feed itself — the interleaved plan
+        starts immediately below it. It used to render unconditionally, so a
+        store with no catalogue showed the heading with nothing underneath and
+        then the error banner, which reads as "trending items exist, we just will
+        not show them". No products, no heading.
+      */}
+      {products.length > 0 ? (
+        <View style={styles.sectionHeaderRow}>
+          <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
+            {t.homeTrendingNow}
+          </Text>
+          <Pressable
+            onPress={() => navigation.navigate('CategoryDeepDive', { category: undefined })}
+            accessibilityRole="button"
+            accessibilityLabel={t.homeSeeAll}
+            style={styles.seeAllBtn}
+          >
+            <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>{t.homeSeeAll}</Text>
+            <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
+          </Pressable>
+        </View>
+      ) : null}
 
       {errorMsg !== null ? (
         <ErrorRetryBanner

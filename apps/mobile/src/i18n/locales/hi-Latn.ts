@@ -251,7 +251,6 @@ export const hiLatn: TranslationDictionary = {
     'Is shelf par abhi kuch nahi hai. Jo chahiye likh dijiye — hum laane ki koshish karenge.',
   homeBreakfastEmptyCta: 'Request karein',
   homeStealDealsTitle: 'Steal deals — ₹99 se kam',
-  homeFastMovingBadge: 'TEZ BIKTA',
   homeStoresNearYou: 'Aapke paas ki dukaanein',
   homeMoreServices: 'Aur services',
   homeTrendingNow: 'Abhi trending',

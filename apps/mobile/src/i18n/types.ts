@@ -295,7 +295,6 @@ export interface TranslationDictionary {
   homeBreakfastEmptyBody: string;
   homeBreakfastEmptyCta: string;
   homeStealDealsTitle: string;
-  homeFastMovingBadge: string;
   homeStoresNearYou: string;
   homeMoreServices: string;
   homeTrendingNow: string;

@@ -251,7 +251,6 @@ export const en: TranslationDictionary = {
     'Nothing on this shelf yet. Ask for what you need and we will try to get it.',
   homeBreakfastEmptyCta: 'Request it',
   homeStealDealsTitle: 'Steal Deals — Under ₹99 Store',
-  homeFastMovingBadge: 'FAST MOVING',
   homeStoresNearYou: 'Stores near you',
   homeMoreServices: 'More services',
   homeTrendingNow: 'Trending now',

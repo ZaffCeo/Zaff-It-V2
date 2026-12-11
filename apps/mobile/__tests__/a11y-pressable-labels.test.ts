@@ -32,39 +32,41 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..');
 
 const UNLABELLED_DEBT: Record<string, number> = {
-  "screens/admin/AdminOpsBoardScreen.tsx": 8,
-  "screens/customer/support/ZaffyChatScreen.tsx": 8,
-  "screens/customer/services/MedicineScreen.tsx": 7,
-  "screens/rider/RiderTasksScreen.tsx": 7,
-  "components/SearchBar.tsx": 6,
-  "screens/customer/discovery/UniversalSearchScreen.tsx": 5, // A2: the card and filter strip moved out, each with its own labels
-  "screens/customer/orders/RatingTipScreen.tsx": 5,
-  "screens/customer/account/WalletScreen.tsx": 4,
-  "screens/customer/discovery/StoreDetailScreen.tsx": 4,
-  "screens/merchant/MerchantInventoryScreen.tsx": 4,
-  "screens/rider/RiderDeliveryOtpScreen.tsx": 2,
-  "components/Chrome.tsx": 3,
-  "screens/customer/discovery/CategoryDeepDiveScreen.tsx": 0,
-  "screens/customer/home/ParchiSheet.tsx": 3,
-  "screens/customer/services/LaundryScreen.tsx": 3,
-  "screens/merchant/MerchantStoreScreen.tsx": 3,
-  "screens/rider/RiderShiftKycScreen.tsx": 3,
-  "shared/ui/PremiumKit.tsx": 3,
-  "features/admin/components/RejectReasonDialog.tsx": 2,
-  "features/home/components/HomeHeader.tsx": 2,
-  "screens/customer/account/AddAddressModal.tsx": 2,
-  "screens/customer/discovery/ProductDetailScreen.tsx": 2,
-  "screens/merchant/MerchantAdsScreen.tsx": 2,
-  "screens/merchant/MerchantDashboardScreen.tsx": 2,
-  "components/WelcomeOffersSlider.tsx": 1,
-  "screens/customer/account/AccountComplianceScreen.tsx": 1,
-  "screens/customer/account/NotificationCenterScreen.tsx": 1,
-  "screens/customer/auth/SplashAndOnboardingScreen.tsx": 1,
-  "screens/customer/home/CartPreviewSheet.tsx": 1,
-  "screens/customer/orders/RequestItScreen.tsx": 1,
-  "screens/customer/orders/ReturnRequestModal.tsx": 1,
-  "screens/customer/orders/SupportTicketModal.tsx": 1,
-  "screens/customer/services/ServicesScreen.tsx": 1,
+  'screens/admin/AdminOpsBoardScreen.tsx': 8,
+  'screens/customer/support/ZaffyChatScreen.tsx': 8,
+  'screens/customer/services/MedicineScreen.tsx': 7,
+  'screens/rider/RiderTasksScreen.tsx': 7,
+  'components/SearchBar.tsx': 6,
+  'screens/customer/discovery/UniversalSearchScreen.tsx': 5, // A2: the card and filter strip moved out, each with its own labels
+  'screens/customer/orders/RatingTipScreen.tsx': 5,
+  'screens/customer/account/WalletScreen.tsx': 4,
+  'screens/customer/discovery/StoreDetailScreen.tsx': 4,
+  'screens/merchant/MerchantInventoryScreen.tsx': 4,
+  'screens/rider/RiderDeliveryOtpScreen.tsx': 2,
+  'components/Chrome.tsx': 3,
+  'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 0,
+  'screens/customer/home/ParchiSheet.tsx': 3,
+  'screens/customer/services/LaundryScreen.tsx': 3,
+  'screens/merchant/MerchantStoreScreen.tsx': 3,
+  'screens/rider/RiderShiftKycScreen.tsx': 3,
+  'shared/ui/PremiumKit.tsx': 3,
+  'features/admin/components/RejectReasonDialog.tsx': 2,
+  // 2 → 1: the empty "Trending now" See-all got a label while its section
+  // was made conditional.
+  'features/home/components/HomeHeader.tsx': 1,
+  'screens/customer/account/AddAddressModal.tsx': 2,
+  'screens/customer/discovery/ProductDetailScreen.tsx': 2,
+  'screens/merchant/MerchantAdsScreen.tsx': 2,
+  'screens/merchant/MerchantDashboardScreen.tsx': 2,
+  'components/WelcomeOffersSlider.tsx': 1,
+  'screens/customer/account/AccountComplianceScreen.tsx': 1,
+  'screens/customer/account/NotificationCenterScreen.tsx': 1,
+  'screens/customer/auth/SplashAndOnboardingScreen.tsx': 1,
+  'screens/customer/home/CartPreviewSheet.tsx': 1,
+  'screens/customer/orders/RequestItScreen.tsx': 1,
+  'screens/customer/orders/ReturnRequestModal.tsx': 1,
+  'screens/customer/orders/SupportTicketModal.tsx': 1,
+  'screens/customer/services/ServicesScreen.tsx': 1,
 };
 
 const TOTAL_CEILING = 99; // A2: 100 -> 99; the extracted search card is fully labelled
@@ -142,7 +144,10 @@ test('the total never rises', () => {
     total += tags.length;
     unlabelled += tags.filter((t) => !isLabelled(t.tag)).length;
   }
-  assert.ok(unlabelled <= TOTAL_CEILING, `${unlabelled} unlabelled pressables of ${total}; ceiling ${TOTAL_CEILING}`);
+  assert.ok(
+    unlabelled <= TOTAL_CEILING,
+    `${unlabelled} unlabelled pressables of ${total}; ceiling ${TOTAL_CEILING}`,
+  );
   assert.equal(
     Object.values(UNLABELLED_DEBT).reduce((n, v) => n + v, 0),
     unlabelled,
@@ -165,7 +170,11 @@ test('the files that were fixed stay fixed', () => {
   ]) {
     const tags = openingTags(readFileSync(join(root, 'apps/mobile/src', rel), 'utf8'));
     const bare = tags.filter((t) => !isLabelled(t.tag)).map((t) => t.line);
-    assert.deepEqual(bare, [], `${rel} regressed: unlabelled pressables at line(s) ${bare.join(', ')}`);
+    assert.deepEqual(
+      bare,
+      [],
+      `${rel} regressed: unlabelled pressables at line(s) ${bare.join(', ')}`,
+    );
   }
 });
 
@@ -211,7 +220,10 @@ test('destructive controls state their effect, not just "button"', () => {
 test('list rows name the item they act on', () => {
   /* "Accept" spoken ten times down a list is useless. MerchantOrders taught this
    * rule: its labels now carry the order code. */
-  const src = readFileSync(join(root, 'apps/mobile/src/screens/merchant/MerchantOrdersScreen.tsx'), 'utf8');
+  const src = readFileSync(
+    join(root, 'apps/mobile/src/screens/merchant/MerchantOrdersScreen.tsx'),
+    'utf8',
+  );
   const labels = [...src.matchAll(/accessibilityLabel=\{`([^`]+)`/g)].map((m) => m[1]);
   assert.ok(labels.length >= 4, 'merchant order actions must be labelled');
   for (const l of labels) {

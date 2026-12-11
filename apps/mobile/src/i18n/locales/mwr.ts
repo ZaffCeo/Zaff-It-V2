@@ -243,7 +243,6 @@ export const mwr: TranslationDictionary = {
   homeBreakfastEmptyBody: 'ई शेल्फ पर अजे कुछ कोनी। जे चाहीजै लिख देवो — हम ल्यावण री कोशिश करसां।',
   homeBreakfastEmptyCta: 'मांगो',
   homeStealDealsTitle: 'सस्ता सौदो — ₹99 सूं कम',
-  homeFastMovingBadge: 'तेज़ बिकण वालो',
   homeStoresNearYou: 'थारै कने की दुकानां',
   homeMoreServices: 'अधिक सेवा',
   homeTrendingNow: 'अबै ट्रेंडिंग',
