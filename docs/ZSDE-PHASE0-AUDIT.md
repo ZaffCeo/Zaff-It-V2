@@ -165,26 +165,37 @@ parent payment disagree with its parts.
 
 Each step ships as its own PR with its own tests. No step is called done without evidence.
 
+### P0 progress
+
+| part | file                                 | what it adds                                                                                                                                                                                                                                                                    | state                                                                  |
+| ---- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| a    | `101_zscfe_packages_allocations.sql` | the 8 tables: `cancellation_reasons` (seeded), `fulfillment_packages`, `fulfillment_items`, `delivery_batches`, `delivery_batch_stops`, `payment_allocations`, `dispatch_plans`, `dispatch_decisions`; `delivery_tasks.package_id`; RLS + policies + grants; invariant triggers | **landed**, guarded by `apps/mobile/__tests__/zscfe-p0-schema.test.ts` |
+| b    | `102_…` (next)                       | derived seller-reliability view, `get_home_catalogue` RPC                                                                                                                                                                                                                       | not written                                                            |
+
+Nothing in P0 changes a customer screen. The tables are additive and unread: no
+function, edge function or app screen queries them yet, which is why the app's
+behaviour is byte-identical after the migration.
+
 ---
 
 ## 7. Definition of Done — current status (honest)
 
-| criterion                                   | status        | why                                                                                                        |
-| ------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------- |
-| one cart, multiple sellers                  | ✗             | blocked by `carts.store_id` (P1)                                                                           |
-| one checkout → parent + children            | ✗             | children model exists, creation does not (P2)                                                              |
-| independent seller fulfilment               | ✗             | needs P2/P3                                                                                                |
-| accurate payment allocations                | ✗             | no `payment_allocations`                                                                                   |
-| partial refunds                             | ✗             | depends on allocations                                                                                     |
-| dispatch evaluates plans                    | ✗             | no engine (P4)                                                                                             |
-| one vs multiple riders chosen automatically | ✗             | P4                                                                                                         |
-| Kwick / Same-Day constraints at cart level  | ✗             | tier is a header control today; product-level validation missing                                           |
-| COD cannot be duplicated                    | ✓ **partial** | `shield_cod_collections` is keyed by order and stores a discrepancy; the _designated collector_ rule is P5 |
-| package-wise tracking                       | ✗             | no package table                                                                                           |
-| admin override with audited reason          | ✗             | screens exist; reason + audit trail is P6                                                                  |
-| no fake operational data                    | ✓             | the demo-only fallback is gated to the unconfigured build                                                  |
-| no secrets in frontend                      | ✓             | service-role and Razorpay secrets live only in edge functions                                              |
-| existing app intact                         | ✓             | 932 node + 77 component tests, typecheck, lint, structure, export all green at `10b99f9`                   |
+| criterion                                   | status            | why                                                                                                        |
+| ------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------- |
+| one cart, multiple sellers                  | ✗                 | blocked by `carts.store_id` (P1)                                                                           |
+| one checkout → parent + children            | ✗                 | children model exists, creation does not (P2)                                                              |
+| independent seller fulfilment               | ✗                 | needs P2/P3                                                                                                |
+| accurate payment allocations                | ✗                 | no `payment_allocations`                                                                                   |
+| partial refunds                             | ✗                 | depends on allocations                                                                                     |
+| dispatch evaluates plans                    | ✗                 | no engine (P4)                                                                                             |
+| one vs multiple riders chosen automatically | ✗                 | P4                                                                                                         |
+| Kwick / Same-Day constraints at cart level  | ✗                 | tier is a header control today; product-level validation missing                                           |
+| COD cannot be duplicated                    | ✓ **partial**     | `shield_cod_collections` is keyed by order and stores a discrepancy; the _designated collector_ rule is P5 |
+| package-wise tracking                       | ✗ **schema only** | `fulfillment_packages` + items exist (101); the tracking UI is P3                                          |
+| admin override with audited reason          | ✗                 | screens exist; reason + audit trail is P6                                                                  |
+| no fake operational data                    | ✓                 | the demo-only fallback is gated to the unconfigured build                                                  |
+| no secrets in frontend                      | ✓                 | service-role and Razorpay secrets live only in edge functions                                              |
+| existing app intact                         | ✓                 | 941 node + 77 component tests, typecheck, lint, structure all green with 101 applied                       |
 
 ---
 
