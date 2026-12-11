@@ -142,6 +142,9 @@ export function AddressBar({
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={a11yLabel}
+        /* The address region is 28dp of text inside a 46dp capsule. 9dp above and below
+           makes the whole half of the bar tappable, which is what it looks like. */
+        hitSlop={{ top: 9, bottom: 9 }}
         style={({ pressed }) => [styles.addressZone, pressed && styles.zonePressed]}
       >
         {pill}
@@ -153,7 +156,8 @@ export function AddressBar({
           accessibilityRole="button"
           accessibilityState={{ expanded: promiseOpen }}
           accessibilityLabel={promiseA11y}
-          hitSlop={4}
+          /* 23dp of chip inside a 46dp bar: 11dp of slop makes it the bar's full height. */
+          hitSlop={{ top: 11, bottom: 11, left: 4, right: 4 }}
           style={({ pressed }) => [
             styles.eta,
             compact && styles.etaCompact,

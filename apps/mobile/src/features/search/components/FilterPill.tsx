@@ -76,6 +76,9 @@ export function FilterPill({
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       accessibilityLabel={a11yLabel}
+      /* The pill is 38dp tall by design (the reference's height); 3dp of slop above and
+         below makes the tap target 44 without moving a single pixel of the row. */
+      hitSlop={{ top: 3, bottom: 3 }}
       style={({ pressed }) => [styles.base, active && styles.baseActive, pressed && styles.pressed]}
     >
       {active ? (

@@ -217,6 +217,8 @@ export function HomeHeaderTop({
             onPress={() => navigation.navigate('AccountTab')}
             accessibilityRole="button"
             accessibilityLabel={t.headerProfileA11y}
+            /* 40dp disc → 44dp target, without changing the disc. */
+            hitSlop={2}
             style={({ pressed }) => [
               styles.avatar,
               {

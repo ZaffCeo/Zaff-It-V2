@@ -43,6 +43,8 @@ export function ZaffCoinPill({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={a11yLabel}
+      /* 34dp tall by design → 44dp target: 5dp of slop on every side. */
+      hitSlop={5}
       style={({ pressed }) => [
         styles.pill,
         {

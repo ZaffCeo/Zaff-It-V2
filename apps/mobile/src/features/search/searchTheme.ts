@@ -114,7 +114,13 @@ export const ROW_GAP = 6;
  * 44dp touch target once `ACTION_HIT_SLOP` is added — and it buys four of the
  * pixels the placeholder needed. */
 export const ACTION_SIZE = 30;
-export const ACTION_HIT_SLOP = 8;
+/**
+ * 9dp, not 8: 30 + 8 + 8 was 46dp of tap area on the mic and the scanner, but the
+ * mascot's well is 26dp, so 26 + 16 = 42 — two points under the 44dp minimum on the
+ * one control that opens a conversation. One constant for all four wells has to clear
+ * the smallest of them.
+ */
+export const ACTION_HIT_SLOP = 9;
 
 /**
  * The assistant's mark at the end of the capsule.
