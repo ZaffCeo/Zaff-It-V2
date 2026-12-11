@@ -115,7 +115,7 @@ export const en: TranslationDictionary = {
   searchLoading: 'Searching…',
   searchResultsCount: '{n} results',
   askZaffyV2Greeting: 'AI Assistant',
-  askZaffyV2Hint: 'Can\'t find what you need? Ask AI to compare, build lists & find deals.',
+  askZaffyV2Hint: "Can't find what you need? Ask AI to compare, build lists & find deals.",
   askZaffyV2BudgetChip: 'Best under ₹500',
   askZaffyV2CompareChip: 'Compare deals',
   deliveringTo: 'Deliver to',

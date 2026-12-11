@@ -186,11 +186,7 @@ export const FeedSlotView: React.FC<FeedSlotViewProps> = ({
     // must never disagree about what the assistant is for.
     case 'askZaffy':
       return (
-        <AskZaffyBreak
-          {...buildAskZaffyCopy(t)}
-          onAskPrompt={onAskPrompt}
-          onPress={onAskZaffy}
-        />
+        <AskZaffyBreak {...buildAskZaffyCopy(t)} onAskPrompt={onAskPrompt} onPress={onAskZaffy} />
       );
 
     case 'end':

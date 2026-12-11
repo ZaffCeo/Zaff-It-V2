@@ -155,7 +155,7 @@ test("Zaffy's face is what the live card shows, not a generic icon", () => {
   const mascot = code(MASCOT);
   assert.ok(
     mascot.includes('zaffy/zaffy-mascot.png'),
-    'the live Ask Zaffy card no longer shows the founder\'s standing mascot',
+    "the live Ask Zaffy card no longer shows the founder's standing mascot",
   );
   assert.match(mascot, /<Image[\s\S]{0,300}cachePolicy="memory-disk"/);
   // The generic sparkle must not come back into this card.

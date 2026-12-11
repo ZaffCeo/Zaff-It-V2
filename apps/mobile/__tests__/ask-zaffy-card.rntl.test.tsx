@@ -136,7 +136,12 @@ describe('AskZaffyBreak, v2', () => {
 
   it('drops the chips whose handler is missing instead of showing a dead button', async () => {
     const view = await render(
-      <AskZaffyBreak {...v2} budgetLabel="Best under ₹500" compareLabel="Compare deals" onPress={() => {}} />,
+      <AskZaffyBreak
+        {...v2}
+        budgetLabel="Best under ₹500"
+        compareLabel="Compare deals"
+        onPress={() => {}}
+      />,
     );
 
     // No prompt handler, no chips — the card stays pressable.
