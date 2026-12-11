@@ -349,6 +349,9 @@ export const en: TranslationDictionary = {
   rtCustomAmount: 'Custom amount (₹10–₹2000)',
 
   homeShopByCategory: 'Shop By Category',
+  homeTierKwickTitle: 'Zaff Kwick',
+  homeTierSameDayTitle: 'Zaff Same Day',
+  homeProductsTitle: 'Products',
   homeExploreAll: 'Explore All',
 
   /*

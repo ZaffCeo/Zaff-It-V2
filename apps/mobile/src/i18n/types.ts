@@ -760,6 +760,9 @@ export interface TranslationDictionary {
   rtCustomAmount: string;
 
   homeShopByCategory: string;
+  homeTierKwickTitle: string;
+  homeTierSameDayTitle: string;
+  homeProductsTitle: string;
   homeExploreAll: string;
   homeSeeAll: string;
   homePhotoOrList: string;

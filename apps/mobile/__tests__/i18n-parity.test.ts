@@ -107,6 +107,14 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'guestModeLabel', // "Guest mode" is standard
   'zaffyScreenRequestIt', // "Request-It" is the product feature name, said as-is in Hinglish
   'tierKwick', // brand name of the tier
+  /*
+   * The tier headings on the home stack name a product in the founder's words —
+   * "Zaff Kwick" and "Zaff Same Day" are what the brand is *called*, in every
+   * script. Hinglish does not say "ज़ैफ क्विक" out loud; it says the two English
+   * words, exactly like the header chip above it.
+   */
+  'homeTierKwickTitle',
+  'homeTierSameDayTitle',
   'tierSameDay', // brand name of the tier
   /*
    * Zaff Move and its vehicle types.

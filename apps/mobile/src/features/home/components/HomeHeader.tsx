@@ -364,14 +364,14 @@ type Props = {
        */}
 
       {/*
-       * Shop By Category. The grid follows the tier, tiles without a live shelf route
-       * to search, and everything else filters this feed in place — see
-       * `ShopByCategorySection` for why each of those is a rule and not a detail.
+       * Shop By Category — two tiers stacked: Zaff Kwick with its products, then
+       * Zaff Same Day with its categories. Dead tiles route to search, live ones
+       * filter this feed in place; the section's own docblock records why the tiers
+       * are stacked rather than switched.
        */}
       <ShopByCategorySection
         t={t}
         surface={surface}
-        tier={homeTier}
         selectedCategoryId={selectedCategory}
         onExploreAll={() => navigation.navigate('ShopByCategory', { tier: homeTier })}
         onSelectCategory={(categoryId) => {
@@ -379,6 +379,14 @@ type Props = {
           setSelectedCategory(categoryId);
         }}
         onSearchFor={(query) => navigation.navigate('UniversalSearch', { initialQuery: query })}
+        /* The Kwick rail is the feed's own first page — the same cards, the same
+           cart lines, the same handlers. It is not a second source of truth: if the
+           catalogue changes, the rail and the grid below change together. */
+        products={products}
+        cartLine={cartLine}
+        onAdd={onAddToBasket}
+        onChangeQuantity={onChangeQuantity}
+        onOpenProduct={onOpenProduct}
       />
 
       {/* W33 Phase 1: Your Usuals — repeat purchase rail (Blinkit "Your

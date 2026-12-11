@@ -342,6 +342,9 @@ export const hi: TranslationDictionary = {
   rtCustomAmount: 'अपनी रकम (₹10–₹2000)',
 
   homeShopByCategory: 'श्रेणी से ख़रीदें',
+  homeTierKwickTitle: 'ज़ैफ क्विक',
+  homeTierSameDayTitle: 'ज़ैफ सेम डे',
+  homeProductsTitle: 'प्रोडक्ट',
   homeExploreAll: 'सब देखें',
 
   /*
