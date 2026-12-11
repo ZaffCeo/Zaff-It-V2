@@ -347,7 +347,7 @@ const HEX_BUDGET = {
   'core/navigation/docks/dockTheme.ts': 16,
   'core/navigation/docks/StaffDock.tsx': 2,
   'features/catalogue/categoryTiles.ts': 3,
-  'features/home/components/HomeHeader.tsx': 1, // Zaff Fresh + Makrana cards moved out; see docs
+  'features/home/components/HomeHeader.tsx': 0, // the store card's status colours moved to STATUS_COLORS // Zaff Fresh + Makrana cards moved out; see docs
   /*
    * 1 literal: `HERO_INK.base` — white type on a photograph. This is the one
    * colour in the app that cannot be a token, because the background is an image

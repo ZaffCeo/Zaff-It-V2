@@ -332,7 +332,11 @@ const WEIGHT_BUDGET = {
    * The numbers to watch when this grows again are the entry budget below and the
    * per-route lazy loading in AppNavigator, not this total.
    */
-  jsKb: 7112,
+  /* 7,112 -> 7,114: the two home sections extracted out of `HomeHeader`
+   * (`ShopByCategorySection`, `StoresNearbySection`) and the four localised store
+   * strings. Three modules cost a little more than one; the file they left went from
+   * 725 to 581 lines, which is the trade. */
+  jsKb: 7114,
   /*
    * 7,024 → 7,043 for the sticky pill's split and its quote layer:
    *
@@ -452,6 +456,10 @@ been raised 6,652 → 6,656 for `ProductStage`, the
  *   6486 -> 6514  the smart search system (2026-11-26): the capsule, the pills and
  *                 the suggestion panel are all on the home screen, so they are on
  *                 the cold-start path by definition — there is no lazy route.
+ *   6557 -> 6558  the home sections extracted from `HomeHeader` (2026-11-26):
+ *                 `ShopByCategorySection` and `StoresNearbySection` are on the
+ *                 cold-start path (they are the first screen), so splitting the file
+ *                 costs one module wrapper rather than buying anything back.
  *   6552 -> 6557  the delivery-speed menu (2026-11-26): the Kwick / Same Day switch
  *                 moved out of the feed and into the address bar's promise chip, so
  *                 the menu that changes it is on the cold-start path. Net +5 KB for
@@ -468,7 +476,7 @@ been raised 6,652 → 6,656 for `ProductStage`, the
  * should live behind a tap. That is why the wallet, orders and every other heavy
  * screen are lazy routes, and why this file fails rather than warns.
  */
-const ENTRY_KB_BUDGET = 6557;
+const ENTRY_KB_BUDGET = 6558;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,

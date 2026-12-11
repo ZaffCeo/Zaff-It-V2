@@ -64,7 +64,12 @@ export const BreakfastEmptyCard: React.FC<BreakfastEmptyCardProps> = ({
       </View>
 
       <View style={styles.copyCol}>
-        <Text style={styles.body}>{body}</Text>
+        {/* Two lines, and the copy is written to fit two lines at 390dp. It used to wrap
+            to four beside the CTA, which made the *empty* state the tallest object on
+            the first screen — the row should say "not yet", not take the fold. */}
+        <Text style={styles.body} numberOfLines={2}>
+          {body}
+        </Text>
       </View>
 
       <Pressable
@@ -92,7 +97,7 @@ const styles = StyleSheet.create({
   },
   card: {
     marginHorizontal: SPACING.screenPadding,
-    padding: SPACING.md,
+    padding: SPACING.sm,
     borderRadius: RADII.lg,
     borderWidth: 1,
     borderColor: SURFACE_CREAM.border,
@@ -103,8 +108,8 @@ const styles = StyleSheet.create({
     minHeight: TOUCH_TARGETS.chipMinHeight,
   },
   iconDisc: {
-    width: 36,
-    height: 36,
+    width: 32,
+    height: 32,
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',

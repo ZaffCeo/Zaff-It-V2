@@ -52,7 +52,7 @@ const UNLABELLED_DEBT: Record<string, number> = {
   'features/admin/components/RejectReasonDialog.tsx': 2,
   // 2 → 1: the empty "Trending now" See-all got a label while its section
   // was made conditional.
-  'features/home/components/HomeHeader.tsx': 1,
+  'features/home/components/HomeHeader.tsx': 0,
   'screens/customer/account/AddAddressModal.tsx': 2,
   'screens/customer/discovery/ProductDetailScreen.tsx': 2,
   'screens/merchant/MerchantAdsScreen.tsx': 2,
@@ -74,7 +74,7 @@ const UNLABELLED_DEBT: Record<string, number> = {
  * the suggestion panel) labels every one of them — including each result row with
  * the row's identity. The ceiling comes down with the debt, never ahead of it.
  */
-const TOTAL_CEILING = 92;
+const TOTAL_CEILING = 91;
 
 const sourceFiles = (): string[] =>
   execFileSync('git', ['ls-files', 'apps/mobile/src'], { cwd: root, encoding: 'utf8' })
