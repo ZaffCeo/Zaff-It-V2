@@ -1,72 +1,47 @@
 /**
- * The mascot, lit.
+ * The mascot, standing.
  *
- * Two layers: a gold/amber aura behind him (two soft discs, not a shadow) and the
- * founder's own art (`ask-zaffy-mark.png` — the shaded, three-quarter character).
+ * The founder's own art — the winking cheetah in headphones, arms crossed — cut
+ * out of its studio backdrop and placed on the card. He used to be a 3/4 head shot
+ * floating in a gold aura; the reference has him standing full height on the pale
+ * card, feet on the card's baseline, and that is what sells "this is a character",
+ * not a logo.
  *
- * ## Why this uses the PNG and the search capsule uses the vector mark
+ * ## Why this is a still, when the founder sent a GIF
  *
- * Different jobs. The capsule needs a 22dp logo that sits level with a 1.6dp
- * outline icon; the art's shading collapses at that size. Here the mascot is 84dp
- * and is half the reason to look at the card — the shading, the highlight and the
- * rim are the character, and redrawing them as flat paths would throw away the
- * thing that makes him ours.
+ * The art is 30 frames at 640×360. The card renders inside a virtualised feed, and
+ * `__tests__/ask-zaffy-banner.test.ts` pins that nothing on this card animates —
+ * a looping 30-frame image here spends the scroll frame budget on decoration
+ * halfway down the list, which is the budget the add-to-cart springs need. The
+ * frame chosen for the still is the wink, because it is the one where he is
+ * looking at the customer.
  *
- * ## Why he does not move
- *
- * He used to, in the component this replaced — and that component never rendered.
- * This one sits inside a virtualised feed: a looping transform here would run on
- * every scroll frame of the home list, which is the budget the feed's static
- * breaks exist to protect (`__tests__/ask-zaffy-banner.test.ts` pins it). The
- * aura and the aurora rim are what make the card feel alive instead, and they cost
- * one paint each.
+ * The cut-out is a real alpha PNG (`assets/zaffy/zaffy-mascot.png`), not a photo
+ * with a backdrop: the card is pale, so a baked-in studio grey would show as a
+ * box.
  */
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { ZAFFY_AMBER, ZAFFY_GOLD, ZAFFY_MASCOT_SIZE } from './askZaffyTheme';
+import { ZAFFY_MASCOT_WIDTH } from './askZaffyTheme';
 
 export interface AskZaffyMascotProps {
-  size?: number;
+  /** Column width in dp. Height follows the art's own 280×463 aspect. */
+  width?: number;
 }
 
-const MASCOT = require('../../../../../assets/ask-zaffy/ask-zaffy-mark.png');
+const MASCOT = require('../../../../../assets/zaffy/zaffy-mascot.png');
+/** The cut-out's own aspect ratio, measured from the file (280×463). */
+const ASPECT = 280 / 463;
 
 export function AskZaffyMascot({
-  size = ZAFFY_MASCOT_SIZE,
+  width = ZAFFY_MASCOT_WIDTH,
 }: AskZaffyMascotProps): React.ReactElement {
   return (
-    <View style={[styles.stage, { width: size, height: size }]}>
-      {/* The gold pool: light behind him, not a drop shadow. */}
-      <View
-        style={[
-          styles.aura,
-          {
-            width: size * 0.94,
-            height: size * 0.94,
-            borderRadius: size * 0.47,
-            backgroundColor: ZAFFY_GOLD,
-            opacity: 0.6,
-          },
-        ]}
-      />
-      {/* A tighter amber pool offset to one side, so the light has a direction. */}
-      <View
-        style={[
-          styles.aura,
-          {
-            width: size * 0.52,
-            height: size * 0.52,
-            borderRadius: size * 0.26,
-            backgroundColor: ZAFFY_AMBER,
-            opacity: 0.42,
-            transform: [{ translateX: size * 0.24 }, { translateY: size * 0.2 }],
-          },
-        ]}
-      />
+    <View style={[styles.stage, { width, height: width / ASPECT }]} accessible={false}>
       <Image
         source={MASCOT}
-        style={{ width: size, height: size }}
+        style={StyleSheet.absoluteFill}
         contentFit="contain"
         cachePolicy="memory-disk"
         accessibilityIgnoresInvertColors
@@ -78,10 +53,7 @@ export function AskZaffyMascot({
 const styles = StyleSheet.create({
   stage: {
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  aura: {
-    position: 'absolute',
+    justifyContent: 'flex-end',
   },
 });
 

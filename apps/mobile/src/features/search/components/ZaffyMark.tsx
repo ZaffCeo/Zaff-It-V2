@@ -1,41 +1,43 @@
 /**
- * The Zaffy mark: a cat-helmet silhouette — pointed ears, a broad visor, a
- * shield-curved jaw — drawn as two paths so it stays crisp at 18dp and at 200dp.
+ * The Zaffy mark — the founder's own glyph: a shield-shaped helmet with two ear
+ * points and one broad visor across it.
  *
- * ## Why a path and not the PNG
+ * ## Why this is the founder's artwork and not a drawn path
  *
- * The assistant's face already exists as `ask-zaffy-mark.png` (256×281, 3D-shaded,
- * with a highlight and a soft rim). That art is right on the banner, where it is
- * 96dp tall and reads as a character. It is wrong at 22dp inside a search capsule:
- * the shading collapses into mush, and the mark has to sit *level* with a 1.6dp
- * outline magnifier beside it. The reference puts a flat, geometric mark there —
- * the logo, not the mascot — so this is the logo: one stroke, one fill, no
- * gradients, which is also what makes it scale to a 44dp button without a second
- * asset.
+ * The previous version was a hand-drawn approximation (two SVG paths, `M 24 9 L 13
+ * 44 …`) written from a screenshot. The founder's verdict was that it is not the
+ * mark, and they were right: the approximation had straight ear lines where the art
+ * has a faceted crown, and a rounded-rectangle visor floating inside the outline
+ * instead of the art's visor, which is cut into the silhouette and reaches the
+ * sides. A logo is not something to approximate from a thumbnail.
  *
- * ## How it is drawn
+ * So the mark is the founder's PNG (`assets/zaffy/zaffy-mark.png`), cut out of its
+ * white background to a real alpha channel so it can be tinted for any surface
+ * without a second asset. It is a flat single-colour silhouette, which is exactly
+ * what `tintColor` needs — the same trick the header's wordmark image uses.
  *
- * The outline is a single closed path stroked at 9% of the size, so the ear points
- * stay sharp at the miter while the jaw stays round. The visor is a filled rounded
- * rectangle that spans the head's inner width, exactly as the reference does it —
- * two shapes, no booleans, no clipping.
+ * ## Why not the SVG path any more
+ *
+ * Two reasons, both practical: a path traced by eye is wrong at 44dp (it was), and
+ * the founder now owns one canonical file. If the mark changes, one PNG changes
+ * and every placement follows — the search capsule, the banner's eyebrow, the
+ * assistant screen.
  */
 import React from 'react';
-import Svg, { Path, Rect } from 'react-native-svg';
+import { Image } from 'expo-image';
 
 export interface ZaffyMarkProps {
   /** Square edge in dp. */
   size?: number;
-  /** Ink for the outline and the visor. */
+  /** Ink for the mark. The art carries alpha, so any colour tints cleanly. */
   color?: string;
-  /** Rendered on a dark surface: the visor knocks out to the surface instead. */
+  /** Rendered on a dark surface, where the mark must take the surface's ink. */
   inverted?: boolean;
-  /** Rear surface colour, used to knock the visor out when `inverted`. */
+  /** Rear surface colour, used when `inverted` (kept for the existing API). */
   surface?: string;
 }
 
-/** The outline, in a 0–100 box. */
-const OUTLINE = 'M 24 9 L 13 44 C 13 69 29 91 50 91 C 71 91 87 69 87 44 L 76 9 L 50 30 Z';
+const MARK = require('../../../../assets/zaffy/zaffy-mark.png');
 
 export function ZaffyMark({
   size = 22,
@@ -44,22 +46,14 @@ export function ZaffyMark({
   surface = '#121416',
 }: ZaffyMarkProps): React.ReactElement {
   return (
-    <Svg width={size} height={size} viewBox="0 0 100 100">
-      <Path
-        d={OUTLINE}
-        fill="none"
-        stroke={color}
-        strokeWidth={9}
-        strokeLinejoin="miter"
-        strokeLinecap="round"
-      />
-      {/*
-        The visor. On a light surface it is ink (the mark's own face); on a dark one
-        it is the surface colour, so the visor reads as a window cut into the
-        outline rather than a second dark shape on a dark button.
-      */}
-      <Rect x={26} y={40} width={48} height={26} rx={13} fill={inverted ? surface : color} />
-    </Svg>
+    <Image
+      source={MARK}
+      style={{ width: size, height: size }}
+      contentFit="contain"
+      tintColor={inverted ? surface : color}
+      cachePolicy="memory-disk"
+      accessibilityIgnoresInvertColors
+    />
   );
 }
 

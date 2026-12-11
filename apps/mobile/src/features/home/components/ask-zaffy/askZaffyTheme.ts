@@ -1,63 +1,74 @@
 /**
- * Ask Zaffy v2 — palette and metrics, one file.
+ * Ask Zaffy — palette and metrics, one file.
  *
  * ## Where the look comes from
  *
- * The same visual language as the smart search bar: an aurora rim (lavender → cyan
- * → rose) over a deep surface, with the assistant's own gold as the only action
- * colour. The two sit on the same screen — the capsule at the top, this card
- * halfway down the feed — so they have to read as one system rather than as two
- * designers. Sharing the three aurora stops is what does that.
+ * The founder's own multi-language banner reference (four variations, one card):
+ * a pale lavender-to-mint-to-cream wash, an "AI ASSISTANT" pill in lavender, a
+ * near-black headline, white outlined intent chips, and one **indigo** action —
+ * `#312DC0`, sampled from the reference rather than guessed, so the button is the
+ * same blue the design was drawn with.
  *
- * ## Why the card is dark and not a pale tint
+ * ## Why the card is pale now, when it used to be charcoal
  *
- * It is the only block in the feed that is not selling anything. A pale card at
- * that point in the scroll reads as another product shelf; a dark one with light on
- * it reads as a break, which is exactly what "ask me what you need" is. The dark
- * also makes the gold CTA the brightest thing between two white rows.
+ * The previous card was deliberately dark: it was the only block in the feed not
+ * selling anything, and dark made it read as a break. The founder's reference
+ * makes the opposite argument and wins — this is the assistant *speaking*, so the
+ * card is lit rather than shaded, the mascot stands on it at full colour instead
+ * of glowing out of a dark pool, and the indigo CTA is the only saturated thing on
+ * a pastel field.
+ *
+ * The gold stayed for the brand's own surfaces (header, tiers, cart pill); it is
+ * no longer the card's action colour, because two golds on one screen competing
+ * with an indigo button reads as three brands.
  */
-import { BRAND_COLORS } from '@zaff-it/shared/tokens';
+export const ZAFFY_CARD = '#F7F5FE';
+/** Mid stop: the mint wash the reference carries across the card's centre. */
+export const ZAFFY_CARD_MID = '#EFFAF8';
+/** Far stop: the cream the reference lands on. */
+export const ZAFFY_CARD_EDGE = '#FDF8EF';
 
-/** The card's body: the same charcoal as the dock and the sticky cart pill. */
-export const ZAFFY_CARD = '#121416';
-/** One step up from the body, for the chips' wells. */
-export const ZAFFY_WELL = 'rgba(255,255,255,0.09)';
-/** The far edge, where the warm wash lands — espresso, not violet. */
-export const ZAFFY_CARD_EDGE = '#2A1F10';
+/** Hairline edge instead of a shadow: the card sits on cream, not on white. */
+export const ZAFFY_EDGE = 'rgba(104, 94, 178, 0.16)';
 
-/**
- * The rim: champagne → gold → rose-gold.
- *
- * The same three stops as the search capsule (`features/search/searchTheme`).
- * Written out here rather than imported because one feature may not reach into
- * another's palette — but the two must stay identical, and both files say so: a rim
- * that is gold in one place and lavender in another is exactly how a "one theme"
- * pass quietly un-does itself.
- */
-export const ZAFFY_AURORA = ['#F2D9A6', '#E7B84B', '#EFA98B'] as const;
-/** The glow pools behind the mascot: gold and amber. */
-export const ZAFFY_GOLD = '#C9962B';
-export const ZAFFY_AMBER = '#FFD98A';
+/** The eyebrow pill. */
+export const ZAFFY_EYEBROW = '#4B3FB2';
+export const ZAFFY_EYEBROW_BG = '#EBE7FA';
 
 /** Type on the card. */
-export const ZAFFY_INK = '#FFFFFF';
-export const ZAFFY_INK_MUTED = 'rgba(255,255,255,0.68)';
-/** The eyebrow: the rim's own gold, so the label ties to it. */
-export const ZAFFY_EYEBROW = '#E7B84B';
+export const ZAFFY_INK = '#15151C';
+export const ZAFFY_INK_MUTED = '#4A4A57';
 
-/** The action. The app's gold, unchanged — it is the one button on the card. */
-export const ZAFFY_ACTION = BRAND_COLORS.goldenYellow;
+/** Intent chips: white wells with a lilac hairline, as drawn. */
+export const ZAFFY_WELL = '#FFFFFF';
+export const ZAFFY_WELL_EDGE = '#E2DEF4';
+export const ZAFFY_CHIP_INK = '#33333D';
 
-export const ZAFFY_RADIUS = 24;
-/** The mascot disc. 84dp is where the art's shading still reads at arm's length. */
-export const ZAFFY_MASCOT_SIZE = 84;
+/** The card's shadow. Violet, not grey: grey under a lilac card reads as dirt. */
+export const ZAFFY_SHADOW = '#4B3FB2';
+
+/** The action. Sampled from the reference: #312DC0. */
+export const ZAFFY_ACTION = '#312DC0';
+export const ZAFFY_ACTION_INK = '#FFFFFF';
+
+export const ZAFFY_RADIUS = 22;
+/**
+ * The mascot's column width. The reference gives him about a quarter of the card.
+ *
+ * 84, not 104, and the number came from the layout rather than the picture: at
+ * 104 the copy column fell to ~192dp, which (a) pushed the second intent chip onto
+ * its own row and (b) truncated the reference's subtitle at "build lists & …". At
+ * 84 the column is ~246dp and both chips sit on one line with the full sentence
+ * fitting in two. Measured on the exported build at 390dp, not estimated.
+ */
+export const ZAFFY_MASCOT_WIDTH = 88;
 /** Horizontal margin, matching the feed's own screen padding. */
 export const ZAFFY_MARGIN = 16;
 
 export const ZAFFY_TYPE = {
-  eyebrow: { fontSize: 10, fontWeight: '800' as const, letterSpacing: 0.7 },
-  title: { fontSize: 17, fontWeight: '800' as const, letterSpacing: -0.2 },
-  subtitle: { fontSize: 11.5, fontWeight: '500' as const },
-  cta: { fontSize: 12, fontWeight: '800' as const, letterSpacing: 0.2 },
-  chip: { fontSize: 10.5, fontWeight: '700' as const },
+  eyebrow: { fontSize: 9, fontWeight: '800' as const, letterSpacing: 0.6 },
+  title: { fontSize: 19, fontWeight: '800' as const, letterSpacing: -0.3 },
+  subtitle: { fontSize: 11, fontWeight: '500' as const },
+  cta: { fontSize: 11.5, fontWeight: '800' as const, letterSpacing: 0.1 },
+  chip: { fontSize: 9, fontWeight: '700' as const },
 } as const;

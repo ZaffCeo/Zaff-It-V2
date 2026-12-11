@@ -114,6 +114,11 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
    * words, exactly like the header chip above it.
    */
   'homeTierKwickTitle',
+  /*
+   * The Ask Zaffy card's eyebrow. "AI Assistant" is what Hinglish says — it does
+   * not say "AI सहायक" out loud, exactly like the tier names above.
+   */
+  'askZaffyV2Greeting',
   'homeTierSameDayTitle',
   'tierSameDay', // brand name of the tier
   /*

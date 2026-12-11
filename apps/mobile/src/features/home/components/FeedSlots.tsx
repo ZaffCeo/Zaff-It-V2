@@ -269,15 +269,22 @@ export interface AskZaffyBreakProps {
   title: string;
   subtitle: string;
   ctaLabel: string;
-  /** "Hi, I am Zaffy" — the v2 greeting. Optional: older callers omit it and the
-   *  eyebrow row disappears rather than printing English. */
+  /** "AI Assistant" — the eyebrow. Optional: older callers omit it and the pill
+   *  disappears rather than printing English. */
   greeting?: string;
-  /** Localised chip labels. A chip only appears when its handler is supplied, so
-   *  a screen without a scanner shows one chip, not a dead one. */
-  scanLabel?: string;
+  /**
+   * The reference's two intents, already localised. A chip only appears when its
+   * label *and* the prompt handler are supplied, so a screen without the assistant
+   * shows no chip rather than a dead one.
+   */
+  budgetLabel?: string;
   compareLabel?: string;
-  onScan?: () => void;
-  onCompare?: () => void;
+  /**
+   * Sends a chip's own label to the assistant as the question. One handler for
+   * both chips: the label is the prompt, so a translated chip asks its question in
+   * the customer's language without a second English string per intent.
+   */
+  onAskPrompt?: (prompt: string) => void;
   onPress: () => void;
 }
 
@@ -295,16 +302,17 @@ export const AskZaffyBreak: React.FC<AskZaffyBreakProps> = ({
   subtitle,
   ctaLabel,
   greeting,
-  scanLabel,
+  budgetLabel,
   compareLabel,
-  onScan,
-  onCompare,
+  onAskPrompt,
   onPress,
 }) => {
   const chips: AskZaffyChip[] = [];
-  if (onScan && scanLabel) chips.push({ key: 'scan', label: scanLabel, onPress: onScan });
-  if (onCompare && compareLabel) {
-    chips.push({ key: 'compare', label: compareLabel, onPress: onCompare });
+  if (onAskPrompt && budgetLabel) {
+    chips.push({ key: 'budget', label: budgetLabel, onPress: () => onAskPrompt(budgetLabel) });
+  }
+  if (onAskPrompt && compareLabel) {
+    chips.push({ key: 'compare', label: compareLabel, onPress: () => onAskPrompt(compareLabel) });
   }
 
   return (

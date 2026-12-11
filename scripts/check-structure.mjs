@@ -318,7 +318,15 @@ const HEX_BUDGET = {
   // remains is one shadow tint, the ink trio, two pill stops, their glow, and the
   // badge ink.
   'features/search/searchTheme.ts': 8,
-  'features/home/components/ask-zaffy/askZaffyTheme.ts': 9,
+  /*
+   * 9 → 13 (2026-11-26): the founder's multi-language banner reference replaced the
+   * charcoal card, and its palette is three gradient stops (lavender → mint → cream)
+   * plus the indigo action sampled from the reference (`#312DC0`) and the violet it
+   * casts. Same rule as the search palette: a wash and a sampled action are not
+   * brand tokens, and splitting a three-stop gradient across three token names
+   * would put a mint in the brand palette it does not belong to.
+   */
+  'features/home/components/ask-zaffy/askZaffyTheme.ts': 13,
   'features/search/components/ZaffyMark.tsx': 2,
   'features/search/components/FilterPill.tsx': 3,
   /*
