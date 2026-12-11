@@ -341,7 +341,11 @@ const WEIGHT_BUDGET = {
    * strings live in all four dictionaries. Everything else this turn *shrank*: the
    * replace-basket modal that was written twice is one shared dialog, which is why
    * the total only moves 5 KB. */
-  jsKb: 7119,
+  /* 7,119 → 7,122: the home tier stack. `SAME_DAY_CATEGORIES` and its art map used
+   * to be reachable only through the lazy ShopByCategory route; the section that
+   * renders above the fold now needs them, plus three tier labels in four
+   * dictionaries. Measured +4 KB total. */
+  jsKb: 7122,
   /*
    * 7,024 → 7,043 for the sticky pill's split and its quote layer:
    *
@@ -486,7 +490,12 @@ been raised 6,652 → 6,656 for `ProductStage`, the
  * and the four a11y keys in four dictionaries are on the cold-start path — the Home
  * feed cannot rank offers it has not loaded. Measured 6560, 2 KB of slack.
  */
-const ENTRY_KB_BUDGET = 6562;
+/*
+ * 6562 -> 6566 for the two-tier "Shop By Category" stack (2026-12-09): it is the
+ * third block on the first screen, so it cannot be a lazy route, and it pulls the
+ * Same Day tile metadata into the entry chunk. Measured 6565, 1 KB of slack.
+ */
+const ENTRY_KB_BUDGET = 6566;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,

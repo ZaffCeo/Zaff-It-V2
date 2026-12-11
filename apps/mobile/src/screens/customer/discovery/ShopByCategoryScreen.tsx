@@ -208,7 +208,7 @@ export const ShopByCategoryScreen: React.FC = () => {
         navigation.navigate('CategoryDeepDive', { category: primary });
         return;
       }
-      navigation.navigate('UniversalSearch', { initialQuery: item.title.replace('\n', ' ') });
+      navigation.navigate('UniversalSearch', { initialQuery: item.title.replace(/\n/g, ' ') });
     },
     [navigation],
   );

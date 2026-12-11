@@ -48,7 +48,7 @@ export function buildSearchSuggestions(
   }
 
   for (const c of ALL_CATEGORY_META) {
-    const label = c.title.replace('\n', ' ');
+    const label = c.title.replace(/\n/g, ' ');
     const catalogue = c.catalogueCategories[0];
     items.push({
       id: c.id,

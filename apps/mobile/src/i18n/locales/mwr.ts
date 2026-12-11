@@ -342,6 +342,9 @@ export const mwr: TranslationDictionary = {
   rtCustomAmount: 'अपणी रकम (₹10–₹2000)',
 
   homeShopByCategory: 'श्रेणी सूं ख़रीदो',
+  homeTierKwickTitle: 'ज़ैफ क्विक',
+  homeTierSameDayTitle: 'ज़ैफ सेम डे',
+  homeProductsTitle: 'सामान',
   homeExploreAll: 'सगळो देखो',
 
   /*

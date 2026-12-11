@@ -71,7 +71,7 @@ export function useHomeFeedPlan({
       KWICK_CATEGORIES.slice(0, 8).map((tile) => ({
         id: tile.id,
         label:
-          (t as unknown as Record<string, string>)[tile.titleKey] ?? tile.title.replace('\n', ' '),
+          (t as unknown as Record<string, string>)[tile.titleKey] ?? tile.title.replace(/\n/g, ' '),
         icon: tile.icon,
       })),
     [t],
