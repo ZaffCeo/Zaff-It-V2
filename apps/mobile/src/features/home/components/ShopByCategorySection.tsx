@@ -9,10 +9,6 @@
  *  ┌────────┐ ┌────────┐ ┌────────┐ ┌────────┐
  *  │ Fruits │ │ Dairy  │ │Grocery │ │Snacks  │
  *  └────────┘ └────────┘ └────────┘ └────────┘
- *  Products
- *  ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐
- *  │ Milk │ │ Atta │ │ Eggs │ │ Dal  │   →
- *  └──────┘ └──────┘ └──────┘ └──────┘
  *
  *  📅 ZAFF SAME DAY                                  MAX 2 HR
  *  ┌────────┐ ┌────────┐ ┌────────┐ ┌────────┐
@@ -32,9 +28,14 @@
  *
  *   1. **Zaff Kwick** — the tier's name and its promise (25–30 min),
  *   2. **its categories** — the eight shelves that are in a 25-minute radius,
- *   3. **Products** — the shelf you can actually order right now,
- *   4. **Zaff Same Day** — the second promise, named, with its own window,
- *   5. **the Same Day categories** — the shelves that are planned, not rushed.
+ *   3. **Zaff Same Day** — the second promise, named, with its own window,
+ *   4. **the Same Day categories** — the shelves that are planned, not rushed.
+ *
+ * There is no product rail between the two tiers. There was one for a day: a
+ * horizontal strip of cards under "Products", between the Kwick grid and the
+ * Same Day heading. It duplicated the feed directly below it, and it split the two
+ * promises apart with a third thing that belonged to neither. The rows here are
+ * category doors, and the products are where they have always been.
  *
  * The header chip still says which promise the basket will get at checkout; it no
  * longer decides which half of this section exists.
@@ -48,11 +49,10 @@
  * the screen in a way unrelated to the tap is the worst kind of broken.
  */
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import type { TranslationDictionary } from '@/i18n';
-import type { CatalogueProduct } from '@zaff-it/shared/types';
 import { RADII, SPACING, TYPOGRAPHY, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import { CategoryGrid, TIER_ACCENTS } from '@/features/catalogue/components/CategoryGrid';
 import {
@@ -61,8 +61,6 @@ import {
   type CategoryTile,
 } from '@/features/catalogue/categoryTiles';
 import { NOT_LIVE_TILE_IDS } from '@/features/catalogue/categoryMeta';
-import { CompactProductCard } from '@/features/home/components/CompactProductCard';
-import type { ProductCardCartLine } from '@/features/home/components/ProductCard';
 import { styles as homeStyles } from '@/features/home/homeStyles';
 
 export interface ShopByCategorySectionProps {
@@ -83,12 +81,6 @@ export interface ShopByCategorySectionProps {
   onExploreAll: () => void;
   /** Search, for tiles whose shelf is not live yet. */
   onSearchFor: (query: string) => void;
-  /** The Kwick rail: what can be delivered now. */
-  products: CatalogueProduct[];
-  cartLine: (productId: string) => ProductCardCartLine | undefined;
-  onAdd: (item: CatalogueProduct) => void;
-  onChangeQuantity: (productId: string, delta: number) => void;
-  onOpenProduct: (item: CatalogueProduct) => void;
 }
 
 /**
@@ -125,14 +117,7 @@ export function ShopByCategorySection({
   onSelectCategory,
   onExploreAll,
   onSearchFor,
-  products,
-  cartLine,
-  onAdd,
-  onChangeQuantity,
-  onOpenProduct,
 }: ShopByCategorySectionProps): React.ReactElement {
-  const railItems = products.slice(0, 10);
-
   const onTile = (tile: CategoryTile) => {
     if (NOT_LIVE_TILE_IDS.has(tile.id)) {
       onSearchFor(tile.title.replace(/\n/g, ' '));
@@ -186,33 +171,7 @@ export function ShopByCategorySection({
         onSelectTile={onTile}
       />
 
-      {/* ── 2. Products: what is deliverable right now ──────────────────── */}
-      <Text style={[local.subLabel, { color: surface.textMuted }]}>{t.homeProductsTitle}</Text>
-      {railItems.length > 0 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={homeStyles.rowScroll}
-        >
-          {railItems.map((item) => (
-            <View key={item.product_id} style={homeStyles.rowCardWrap}>
-              <CompactProductCard
-                item={item}
-                inCart={cartLine(item.product_id)}
-                onAdd={onAdd}
-                onChangeQuantity={onChangeQuantity}
-                onOpenDetail={onOpenProduct}
-              />
-            </View>
-          ))}
-        </ScrollView>
-      ) : (
-        /* Empty is a state, not a gap: the rail keeps its label so the customer can
-           tell the shelf is empty rather than the section being about to load. */
-        <Text style={[local.emptyRail, { color: surface.textMuted }]}>{t.homeEmptySection}</Text>
-      )}
-
-      {/* ── 3. Zaff Same Day ────────────────────────────────────────────── */}
+      {/* ── 2. Zaff Same Day ────────────────────────────────────────────── */}
       <TierHeading
         title={t.homeTierSameDayTitle}
         badge={t.tierSameDayBadge}
@@ -221,7 +180,7 @@ export function ShopByCategorySection({
         a11y={`${t.homeTierSameDayTitle}, ${t.tierSameDayBadge}`}
       />
 
-      {/* ── 4. What Same Day is for: the shelves you plan around ─────────── */}
+      {/* ── 3. What Same Day is for: the shelves you plan around ─────────── */}
       <CategoryGrid
         tiles={SAME_DAY_CATEGORIES}
         density="compact"
@@ -269,17 +228,6 @@ const local = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.4,
     color: 'rgba(23,20,14,0.62)',
-  },
-  subLabel: {
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    marginBottom: SPACING.xxs,
-  },
-  emptyRail: {
-    fontSize: TYPOGRAPHY.bodySm.fontSize,
-    paddingVertical: SPACING.sm,
   },
 });
 

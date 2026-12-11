@@ -379,14 +379,6 @@ type Props = {
           setSelectedCategory(categoryId);
         }}
         onSearchFor={(query) => navigation.navigate('UniversalSearch', { initialQuery: query })}
-        /* The Kwick rail is the feed's own first page — the same cards, the same
-           cart lines, the same handlers. It is not a second source of truth: if the
-           catalogue changes, the rail and the grid below change together. */
-        products={products}
-        cartLine={cartLine}
-        onAdd={onAddToBasket}
-        onChangeQuantity={onChangeQuantity}
-        onOpenProduct={onOpenProduct}
       />
 
       {/* W33 Phase 1: Your Usuals — repeat purchase rail (Blinkit "Your
