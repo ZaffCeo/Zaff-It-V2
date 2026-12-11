@@ -136,13 +136,24 @@ const PriceAndAdd: React.FC<{
   return (
     <View style={compact ? styles.priceRowCompact : styles.priceRow}>
       <View style={styles.priceText}>
+        {/*
+          `numberOfLines={1}` on both: a price that wraps mid-number ("₹265." /
+          "00") is worse than a shortened name, and the deals tile is a third of
+          the row — narrow enough that the wrap was reachable at 360dp.
+        */}
         <Text
+          numberOfLines={1}
+          allowFontScaling={false}
           style={[compact ? styles.priceCompact : styles.price, { color: surface.textPrimary }]}
         >
           {formatPaise(item.selling_price_paise)}
         </Text>
         {item.mrp_paise > item.selling_price_paise ? (
-          <Text style={[styles.mrp, { color: surface.textMuted }]}>
+          <Text
+            numberOfLines={1}
+            allowFontScaling={false}
+            style={[styles.mrp, { color: surface.textMuted }]}
+          >
             {formatPaise(item.mrp_paise)}
           </Text>
         ) : null}
@@ -510,9 +521,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
   },
+  /**
+   * One deals tile — a third of the row, matching the grid's columns.
+   *
+   * It was 50% when the feed was two-up. At three columns a 50% tile leaves the
+   * third offer stranded on a second row with an empty half beside it, which
+   * reads as a section that failed to load rather than as a deals block.
+   */
   dealTile: {
-    width: '50%',
-    padding: SPACING.sm,
+    width: '33.333%',
+    padding: SPACING.xs,
   },
   dealTileTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   dealBadge: {
@@ -599,11 +617,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: SPACING.xs,
-    gap: SPACING.sm,
+    gap: 2,
+    // The button is fixed at 34dp; the price gets everything else and is never
+    // allowed to wrap, so the row cannot grow a second line inside a deals tile.
+    flexWrap: 'nowrap',
   },
-  priceText: { flex: 1 },
+  priceText: { flexShrink: 1, minWidth: 0 },
   price: { fontSize: 17, fontWeight: '800' },
-  priceCompact: { fontSize: 13.5, fontWeight: '800' },
+  // 12.5, not 13.5: a deals tile is a third of the row and "₹265.00" plus a
+  // 34dp button is 100dp of its ~108dp of content width. At 13.5 the longest
+  // price in the real catalogue ellipsised its last digit.
+  priceCompact: { fontSize: 12.5, fontWeight: '800' },
   mrp: { fontSize: 10.5, textDecorationLine: 'line-through' },
   addBtn: {
     width: 34,

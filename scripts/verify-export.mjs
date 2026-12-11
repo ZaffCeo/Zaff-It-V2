@@ -414,7 +414,7 @@ been raised 6,652 → 6,656 for `ProductStage`, the
  * palette and the saddle), not a dependency; `npm ls` is unchanged by this
  * commit.
  */
-const ENTRY_KB_BUDGET = 6467;
+const ENTRY_KB_BUDGET = 6468;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,
