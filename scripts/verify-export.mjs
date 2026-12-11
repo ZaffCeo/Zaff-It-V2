@@ -323,7 +323,16 @@ const WEIGHT_BUDGET = {
    * `react-native-svg` was already in the entry chunk via the dock — so this is a
    * few KB of our own code for the components on screen on every route.
    */
-  jsKb: 7043,
+  /*
+   * 7043 -> 7071 for the smart search system (2026-11-26). The bar was one file
+   * that opened with the placeholder and closed with a chip row; it is now a glass
+   * capsule with an aurora rim, four pills with real counts, a suggestion panel and
+   * a reworked Ask Zaffy card, plus 19 new strings in each of four dictionaries.
+   * +28 KB is the copy and the three components; nothing here is a dependency.
+   * The numbers to watch when this grows again are the entry budget below and the
+   * per-route lazy loading in AppNavigator, not this total.
+   */
+  jsKb: 7071,
   /*
    * 7,024 → 7,043 for the sticky pill's split and its quote layer:
    *
@@ -437,7 +446,14 @@ been raised 6,652 → 6,656 for `ProductStage`, the
  * a local estimate for the first seconds of every cold start, which is exactly the
  * "a number nobody checked" problem this release is fixing. Still no dependency.
  */
-const ENTRY_KB_BUDGET = 6486;
+/*
+ * 6486 -> 6514 for the smart search system (2026-11-26), the same change that moved
+ * the total: the search bar is on the home screen, so everything it draws is on the
+ * cold-start path by definition — there is no lazy route to move it to. It is 6513
+ * KB measured, so this leaves exactly one kilobyte of slack: the next feature has to
+ * earn its place rather than spend this one's headroom.
+ */
+const ENTRY_KB_BUDGET = 6514;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,

@@ -36,7 +36,6 @@ const UNLABELLED_DEBT: Record<string, number> = {
   'screens/customer/support/ZaffyChatScreen.tsx': 8,
   'screens/customer/services/MedicineScreen.tsx': 7,
   'screens/rider/RiderTasksScreen.tsx': 7,
-  'components/SearchBar.tsx': 6,
   'screens/customer/discovery/UniversalSearchScreen.tsx': 5, // A2: the card and filter strip moved out, each with its own labels
   'screens/customer/orders/RatingTipScreen.tsx': 5,
   'screens/customer/account/WalletScreen.tsx': 4,
@@ -69,7 +68,13 @@ const UNLABELLED_DEBT: Record<string, number> = {
   'screens/customer/services/ServicesScreen.tsx': 1,
 };
 
-const TOTAL_CEILING = 99; // A2: 100 -> 99; the extracted search card is fully labelled
+/*
+ * 99 -> 92 when the smart search bar was decomposed: the old 659-line file had six
+ * unlabelled pressables of its own, and its replacement (the capsule, the pill row,
+ * the suggestion panel) labels every one of them — including each result row with
+ * the row's identity. The ceiling comes down with the debt, never ahead of it.
+ */
+const TOTAL_CEILING = 92;
 
 const sourceFiles = (): string[] =>
   execFileSync('git', ['ls-files', 'apps/mobile/src'], { cwd: root, encoding: 'utf8' })

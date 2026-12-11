@@ -32,8 +32,11 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import {
+  AskZaffyBanner,
+  type AskZaffyChip,
+} from '@/features/home/components/ask-zaffy/AskZaffyBanner';
 
 /* ────────────────────────────────────────────────────────────────────────────
    Editorial: category strip
@@ -266,57 +269,55 @@ export interface AskZaffyBreakProps {
   title: string;
   subtitle: string;
   ctaLabel: string;
+  /** "Hi, I am Zaffy" — the v2 greeting. Optional: older callers omit it and the
+   *  eyebrow row disappears rather than printing English. */
+  greeting?: string;
+  /** Localised chip labels. A chip only appears when its handler is supplied, so
+   *  a screen without a scanner shows one chip, not a dead one. */
+  scanLabel?: string;
+  compareLabel?: string;
+  onScan?: () => void;
+  onCompare?: () => void;
   onPress: () => void;
 }
 
 /**
- * "Can't find it? Ask Zaffy."
+ * "Can't find it? Ask Zaffy." — the feed's slot, delegating to the v2 card.
  *
- * Deliberately the loudest thing in the feed, because it is the only break that
- * is not trying to sell something. It appears exactly once (the plan guarantees
- * it) and it is styled as an offer of help rather than a card: near-black
- * surface, gold icon, one action.
+ * The visual now lives in `features/home/components/ask-zaffy/` (mascot, aurora
+ * rim, copy builder, motion) because it had outgrown a single style block shared
+ * with the sponsor cards and the end-of-feed card. This component exists only so
+ * the feed plan's `askZaffy` slot keeps one entry point, and so the chips can be
+ * declared as "present or not" instead of the card guessing from a missing label.
  */
 export const AskZaffyBreak: React.FC<AskZaffyBreakProps> = ({
   title,
   subtitle,
   ctaLabel,
+  greeting,
+  scanLabel,
+  compareLabel,
+  onScan,
+  onCompare,
   onPress,
-}) => (
-  <Pressable
-    onPress={onPress}
-    accessibilityRole="button"
-    accessibilityLabel={`${title}. ${subtitle}`}
-    style={({ pressed }) => [styles.askCard, { opacity: pressed ? 0.85 : 1 }]}
-  >
-    <View style={styles.askGlow} />
-    {/*
-      Zaffy's own face, not a generic sparkle.
+}) => {
+  const chips: AskZaffyChip[] = [];
+  if (onScan && scanLabel) chips.push({ key: 'scan', label: scanLabel, onPress: onScan });
+  if (onCompare && compareLabel) {
+    chips.push({ key: 'compare', label: compareLabel, onPress: onCompare });
+  }
 
-      A sparkles glyph is what every app uses to mean "AI"; the mascot is what
-      makes this *our* assistant. The art is the founder's (ask-zaffy assets) and
-      was already sitting in the repo behind a component that nothing rendered —
-      see the note in `components/AskZaffyBanner.tsx`'s removal in this commit.
-      `expo-image` rather than RN `Image` for the same reason the product cards
-      use it: it caches to disk and does not flash on a list scroll.
-    */}
-    <Image
-      source={require('../../../../assets/ask-zaffy/ask-zaffy-mark.png')}
-      style={styles.askMascot}
-      contentFit="contain"
-      cachePolicy="memory-disk"
-      accessibilityIgnoresInvertColors
+  return (
+    <AskZaffyBanner
+      greeting={greeting}
+      title={title}
+      subtitle={subtitle}
+      ctaLabel={ctaLabel}
+      chips={chips}
+      onPress={onPress}
     />
-    <View style={styles.askBody}>
-      <Text style={styles.askTitle}>{title}</Text>
-      <Text style={styles.askSubtitle}>{subtitle}</Text>
-    </View>
-    <View style={styles.askCta}>
-      <Text style={styles.askCtaText}>{ctaLabel}</Text>
-      <Ionicons name="arrow-forward" size={13} color={BRAND_COLORS.charcoalBlack} />
-    </View>
-  </Pressable>
-);
+  );
+};
 
 /* ────────────────────────────────────────────────────────────────────────────
    Loading the next page
@@ -502,22 +503,6 @@ const styles = StyleSheet.create({
    * the card's rhythm and the 68dp height are unchanged. `contain` because the
    * art is a face with transparent margins — `cover` would crop the ears.
    */
-  askMascot: {
-    width: 40,
-    height: 40,
-  },
-  askCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginHorizontal: SPACING.screenPadding,
-    marginTop: SPACING.lg,
-    marginBottom: SPACING.sm,
-    padding: 14,
-    borderRadius: RADII.lg,
-    backgroundColor: BRAND_COLORS.charcoalBlack,
-    overflow: 'hidden',
-  },
   /*
    * A soft pool of light in one corner, not a second panel.
    *
@@ -526,37 +511,6 @@ const styles = StyleSheet.create({
    * whole height of a 68dp card. Smaller, and pushed further out, it reads as
    * light falling on charcoal, which is what the card wants.
    */
-  askGlow: {
-    position: 'absolute',
-    right: -40,
-    top: -46,
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: BRAND_COLORS.goldSoft,
-    opacity: 0.5,
-  },
-  askIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: RADII.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: BRAND_COLORS.goldenYellow,
-  },
-  askBody: { flex: 1, gap: 2 },
-  askTitle: { fontSize: 14, fontWeight: '800', color: BRAND_COLORS.pureWhite },
-  askSubtitle: { fontSize: 11.5, lineHeight: 16, color: BRAND_COLORS.slateMuted },
-  askCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: RADII.full,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-  },
-  askCtaText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
 
   /* end */
   endWrap: {

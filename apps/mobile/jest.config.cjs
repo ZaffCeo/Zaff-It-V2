@@ -29,6 +29,24 @@ module.exports = {
    */
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
+    /*
+     * `jest-expo` maps `react-native-svg` to `<rootDir>/node_modules/…`, which is
+     * where it would live if npm installed it for the app. In this workspace it is
+     * hoisted to the repo root (the app's own `node_modules` only holds React, so
+     * Metro resolves the same copy). Without this line any component that draws an
+     * SVG — the aurora rim on the search capsule, the Ask Zaffy card — fails to
+     * resolve the module, which reads like a broken test rather than a broken path.
+     */
+    '^react-native-svg$': '<rootDir>/../../node_modules/react-native-svg',
+    /*
+     * `lucide-react-native` publishes an ESM build under its `react-native` export
+     * condition and a CommonJS build under `require`. Jest's resolver takes the
+     * `react-native` condition, then refuses to parse `.mjs` as CommonJS. Pointing
+     * at the CJS build directly is the boring fix: no ESM transform, no
+     * `--experimental-vm-modules`, and the icons render as the same components.
+     */
+    '^lucide-react-native$':
+      '<rootDir>/../../node_modules/lucide-react-native/dist/cjs/lucide-react-native.js',
   },
   /*
    * This is a monorepo, and npm hoists most packages to the repo root — but
@@ -41,7 +59,9 @@ module.exports = {
   moduleDirectories: ['<rootDir>/node_modules', 'node_modules'],
   transformIgnorePatterns: [
     // Everything in React Native's ecosystem ships untranspiled ESM.
-    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|react-native-reanimated|react-native-worklets))',
+    // `lucide-react-native` ships `.mjs` only, so a component that uses its
+    // outline icons (the search pills, the Ask Zaffy chips) needs it transformed.
+    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|react-native-reanimated|react-native-worklets|lucide-react-native|expo-linear-gradient))',
   ],
   collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/**/*.d.ts'],
   clearMocks: true,

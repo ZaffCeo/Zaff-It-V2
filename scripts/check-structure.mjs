@@ -272,12 +272,10 @@ for (const distFile of distFiles) {
 //     brand") is documentation, not a colour, and failing on it would teach people
 //     to stop documenting.
 const HEX_BUDGET = {
-  'components/AskZaffyBanner.tsx': 3,
   'components/Celebration.tsx': 2,
   'components/Chrome.tsx': 8,
   'components/ReorderRail.tsx': 1,
   'components/RiderSosModal.tsx': 1,
-  'components/SearchBar.tsx': 13,
   'components/WelcomeOffersSlider.tsx': 2,
   'core/cart/components/CartFlightLayer.tsx': 2,
   'core/cart/components/StickyCartPill.tsx': 0, // round 64: the approved palette moved to dockTheme.ts
@@ -296,6 +294,28 @@ const HEX_BUDGET = {
    * for rather than typed.
    */
   'core/cart/pill/pillTheme.ts': 3,
+  /*
+   * The smart search system's palette, in one file per surface.
+   *
+   * These are the only four files in the app allowed to name a colour outside
+   * `@zaff-it/shared/tokens`, and they do it for one reason: the aurora is a
+   * *gradient*, and a gradient stop is not a token — it is a position on a ramp
+   * (`#C4B5FD` → `#7DD3FC` → `#FDA4AF`) that only means anything next to its
+   * neighbours. Splitting those three into tokens would put a lavender and a rose
+   * in a brand palette they are not part of.
+   *
+   *   features/search/searchTheme.ts     the capsule, the pills, the panel
+   *   features/home/…/askZaffyTheme.ts   the same aurora, one card
+   *   features/search/components/ZaffyMark.tsx  the mark's two fills
+   *   features/search/components/FilterPill.tsx the pill's two white overlays
+   *
+   * Every component file that draws them is at zero: the palettes live in these
+   * four and nowhere else, which is why `components/SearchBar.tsx` went 13 → gone.
+   */
+  'features/search/searchTheme.ts': 11,
+  'features/home/components/ask-zaffy/askZaffyTheme.ts': 9,
+  'features/search/components/ZaffyMark.tsx': 2,
+  'features/search/components/FilterPill.tsx': 4,
   'core/navigation/components/TabBarItem.tsx': 0, // round 64: ditto
   'core/navigation/components/ZaffDisc.tsx': 0, // round 64: ditto
   /*
@@ -432,12 +452,10 @@ const I18N_BUDGET = {
    * the strings are real UI text (status labels, category hints, SOS options).
    * The total went 396 -> 510 for the same reason. From here the ratchet means
    * what it always meant. */
-  'components/AskZaffyBanner.tsx': 1,
   'components/Celebration.tsx': 1,
   'components/EdgeStates.tsx': 4,
   'components/ReorderRail.tsx': 2,
   'components/RiderSosModal.tsx': 13,
-  'components/SearchBar.tsx': 9,
   'components/StateViews.tsx': 1,
   'features/admin/components/RejectReasonDialog.tsx': 4,
   'features/catalogue/components/CategoryGrid.tsx': 1,

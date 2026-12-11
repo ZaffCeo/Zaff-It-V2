@@ -26,6 +26,7 @@ import {
   DealsBlock,
   FeaturedBlock,
 } from '@/features/home/components/FeedStyleSlots';
+import { buildAskZaffyCopy } from '@/features/home/components/ask-zaffy/askZaffyCopy';
 import {
   AdBannerBreak,
   AskZaffyBreak,
@@ -59,6 +60,13 @@ export interface FeedSlotViewProps {
   onOpenAd: (banner: AdBanner) => void;
   onOpenSponsored: (ad: SponsoredStoreAd) => void;
   onAskZaffy: () => void;
+  /**
+   * The two things the assistant can start from the feed: the Parchi scanner and
+   * a price comparison. Optional, because a screen may not have them wired; the
+   * banner drops the chip rather than showing one that does nothing.
+   */
+  onScanList?: () => void;
+  onAskCompare?: () => void;
   /** False on an empty catalogue: there is no feed to have reached the end of. */
   showEndCard: boolean;
 }
@@ -90,6 +98,8 @@ export const FeedSlotView: React.FC<FeedSlotViewProps> = ({
   onOpenAd,
   onOpenSponsored,
   onAskZaffy,
+  onScanList,
+  onAskCompare,
   showEndCard,
 }) => {
   switch (slot.kind) {
@@ -178,9 +188,9 @@ export const FeedSlotView: React.FC<FeedSlotViewProps> = ({
     case 'askZaffy':
       return (
         <AskZaffyBreak
-          title={t.askZaffyTitle}
-          subtitle={t.askZaffySubtitle}
-          ctaLabel={t.askZaffyCta}
+          {...buildAskZaffyCopy(t)}
+          onScan={onScanList}
+          onCompare={onAskCompare}
           onPress={onAskZaffy}
         />
       );

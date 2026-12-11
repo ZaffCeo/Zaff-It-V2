@@ -40,6 +40,17 @@ const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
  * the three that read the dead file's source have been retargeted.
  */
 const LIVE_BREAK = read('features/home/components/FeedSlots.tsx');
+/*
+ * On 2026-11-26 the card itself moved out of `FeedSlots.tsx` into its own system —
+ * `features/home/components/ask-zaffy/` — because it had outgrown a style block
+ * shared with the sponsor cards and the end-of-feed card, and because its copy now
+ * needs a builder that proves all four languages are wired the same way. `AskZaffyBreak`
+ * survives as the feed plan's one entry point and delegates; these assertions follow
+ * the visual to where it now lives rather than pinning a file path.
+ */
+const CARD = read('features/home/components/ask-zaffy/AskZaffyBanner.tsx');
+const MASCOT = read('features/home/components/ask-zaffy/AskZaffyMascot.tsx');
+const COPY = read('features/home/components/ask-zaffy/askZaffyCopy.ts');
 const HOME = read('screens/customer/home/CustomerHomeScreen.tsx');
 
 /**
@@ -94,17 +105,37 @@ test('the live offer takes its copy from the dictionary, not from a literal', ()
    * chain to pin is: dictionary → FeedSlotView → AskZaffyBreak.
    */
   const view = code(read('features/home/components/FeedSlotView.tsx'));
-  assert.match(view, /title=\{t\.askZaffyTitle\}/);
-  assert.match(view, /subtitle=\{t\.askZaffySubtitle\}/);
-  assert.match(view, /ctaLabel=\{t\.askZaffyCta\}/);
+  assert.match(
+    view,
+    /\{\.\.\.buildAskZaffyCopy\(t\)\}/,
+    'the slot must take the card copy from the one builder, not from loose keys',
+  );
+
+  // The builder is the only place a dictionary key maps to a card slot.
+  const copy = code(COPY);
+  for (const [key, slot] of [
+    ['askZaffyV2Greeting', 'greeting'],
+    ['askZaffyTitle', 'title'],
+    ['askZaffyV2Hint', 'subtitle'],
+    ['askZaffyCta', 'ctaLabel'],
+    ['askZaffyV2ScanChip', 'scanLabel'],
+    ['askZaffyV2CompareChip', 'compareLabel'],
+  ] as const) {
+    assert.match(
+      copy,
+      new RegExp(`${slot}: source\\.${key}`),
+      `${slot} no longer comes from ${key}`,
+    );
+  }
 
   // The card must consume them as props, not hard-code its own.
   const live = code(LIVE_BREAK);
   assert.match(
     live,
-    /title,\s*\n\s*subtitle,\s*\n\s*ctaLabel,/,
-    'the card no longer takes the three strings as props',
+    /<AskZaffyBanner[\s\S]{0,200}title=\{title\}/,
+    'the break no longer passes the dictionary strings to the card',
   );
+  assert.match(CARD, /export interface AskZaffyBannerProps \{[\s\S]*?title: string;/);
 
   // And the strings still exist in all four dictionaries.
   for (const lang of ['en', 'hi', 'hi-Latn', 'mwr']) {
@@ -121,15 +152,18 @@ test("Zaffy's face is what the live card shows, not a generic icon", () => {
    * "AI". The founder's own mascot art was sitting in `assets/ask-zaffy/` behind
    * the component that nothing rendered. The card now shows the face.
    */
-  const live = code(LIVE_BREAK);
+  const mascot = code(MASCOT);
   assert.ok(
-    live.includes('ask-zaffy-mark.png'),
+    mascot.includes('ask-zaffy-mark.png'),
     'the live Ask Zaffy card no longer shows the mascot',
   );
-  assert.match(live, /<Image[\s\S]{0,300}cachePolicy="memory-disk"/);
+  assert.match(mascot, /<Image[\s\S]{0,300}cachePolicy="memory-disk"/);
   // The generic sparkle must not come back into this card.
-  const card = live.slice(live.indexOf('<AskZaffyBreak'), live.indexOf('</Pressable>'));
-  assert.equal(card.includes('name="sparkles"'), false, 'the generic sparkle is back in the card');
+  assert.equal(
+    /name="sparkles"|<Sparkles/.test(code(CARD)),
+    false,
+    'the generic sparkle is back in the card',
+  );
 });
 
 test('the grid keeps three columns and every row holds at most three products', () => {
@@ -281,24 +315,20 @@ test('the live card is static — it is inside a scrolling list, not a hero', ()
    * The live card is a Pressable with a pressed-opacity, nothing more. This test
    * pins that so nobody "restores" the animation inside the list.
    */
-  const live = code(LIVE_BREAK);
-  const start = live.indexOf('export const AskZaffyBreak');
-  assert.ok(start > 0, 'AskZaffyBreak is gone from FeedSlots');
-  // Up to the next top-level export after the card.
-  const rest = live.slice(start + 'export const AskZaffyBreak'.length);
-  const nextExport = rest.search(/\nexport (const|function|interface|type) /);
-  const body = nextExport === -1 ? rest : rest.slice(0, nextExport);
-
-  assert.equal(
-    /(Animated\.loop|Animated\.timing|Animated\.spring)/.test(body),
-    false,
-    'the in-feed Ask Zaffy card must not animate — it renders inside a scrolling list',
-  );
-  assert.match(
-    body,
-    /opacity: pressed \? 0\.8[0-9]? : 1/,
-    'expected the pressed-state opacity only',
-  );
+  for (const [name, source] of [
+    ['AskZaffyBanner', code(CARD)],
+    ['AskZaffyMascot', code(MASCOT)],
+    ['AskZaffyBreak', code(LIVE_BREAK)],
+  ] as const) {
+    assert.equal(
+      /(Animated\.loop|Animated\.timing|Animated\.spring|useAnimatedValue)/.test(source),
+      false,
+      `${name} must not animate — it renders inside a scrolling list`,
+    );
+  }
+  /* The only reaction to a press is a fractional scale and a slight fade, both of
+     which are single-paint property changes rather than a running animation. */
+  assert.match(code(CARD), /pressed: \{[\s\S]{0,120}opacity: 0\.9\d/);
 });
 
 test('there is no reduce-motion path to get wrong, because nothing animates', () => {
@@ -308,10 +338,8 @@ test('there is no reduce-motion path to get wrong, because nothing animates', ()
    * requirement ("a reduced-motion user still sees the complete offer") is met
    * by construction rather than by a code path that can regress.
    */
-  const live = code(LIVE_BREAK);
-  const card = live.slice(live.indexOf('export const AskZaffyBreak'));
   assert.equal(
-    /useReducedMotion|reduceMotion/.test(card.slice(0, card.indexOf('export const', 10))),
+    /useReducedMotion|reduceMotion/.test(code(CARD) + code(MASCOT) + code(LIVE_BREAK)),
     false,
   );
 });

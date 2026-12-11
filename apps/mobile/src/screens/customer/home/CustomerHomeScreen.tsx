@@ -516,14 +516,6 @@ export const CustomerHomeScreen: React.FC = () => {
     [setPromoCode, setHomeToast],
   );
 
-  /**
-   * One row of the home list.
-   *
-   * A `pair` is a normal grid row: two cards with `flex: 1`, so the row fills
-   * the content width and a lone last card keeps its half. A `banner` row is
-   * the full-width Ask Zaffy CTA — it is the reason the grid is chunked into
-   * rows instead of using `numColumns`.
-   */
   /*
    * One row of the home feed.
    *
@@ -611,6 +603,10 @@ export const CustomerHomeScreen: React.FC = () => {
       onOpenAd={openPlacement}
       onOpenSponsored={openPlacement}
       onAskZaffy={() => openZaffyWithPrompt(t.askZaffyPrompt)}
+      /* The two chips on the v2 banner start real flows: the scanner sheet the
+         header's parchi button opens, and a comparison the assistant can run. */
+      onScanList={() => setParchiOpen(true)}
+      onAskCompare={() => openZaffyWithPrompt(t.askZaffyV2CompareChip)}
       showEndCard={filteredProducts.length > 0}
     />
   );

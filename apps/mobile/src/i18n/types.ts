@@ -121,6 +121,34 @@ export interface TranslationDictionary {
   filterProducts: string;
   filterShops: string;
   filterServices: string;
+  /*
+   * ── Smart search bar & Ask Zaffy v2 ─────────────────────────────────────────
+   * The search system is now four languages deep: every string the capsule, the
+   * pill row and the suggestion panel can print is a key, so the bar cannot ship
+   * English inside a Hindi screen. The Ask Zaffy banner's greeting and hints live
+   * here for the same reason — its copy is the point of the card.
+   */
+  searchPlaceholderAnywhere: string;
+  searchA11yField: string;
+  searchA11yClear: string;
+  searchA11yVoice: string;
+  searchA11yScan: string;
+  searchA11yZaffy: string;
+  searchSectionSuggestions: string;
+  searchSectionRecent: string;
+  searchSectionPopular: string;
+  searchClearHistory: string;
+  searchNoMatches: string;
+  /** Contains `{q}`. */
+  searchSeeAll: string;
+  searchUnavailable: string;
+  searchLoading: string;
+  /** Contains `{n}`. */
+  searchResultsCount: string;
+  askZaffyV2Greeting: string;
+  askZaffyV2Hint: string;
+  askZaffyV2ScanChip: string;
+  askZaffyV2CompareChip: string;
   deliveringTo: string;
   makranaServiceable: string;
   outsideServiceArea: string;
