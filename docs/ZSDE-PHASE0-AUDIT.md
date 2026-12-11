@@ -167,14 +167,22 @@ Each step ships as its own PR with its own tests. No step is called done without
 
 ### P0 progress
 
-| part | file                                 | what it adds                                                                                                                                                                                                                                                                    | state                                                                  |
-| ---- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| a    | `101_zscfe_packages_allocations.sql` | the 8 tables: `cancellation_reasons` (seeded), `fulfillment_packages`, `fulfillment_items`, `delivery_batches`, `delivery_batch_stops`, `payment_allocations`, `dispatch_plans`, `dispatch_decisions`; `delivery_tasks.package_id`; RLS + policies + grants; invariant triggers | **landed**, guarded by `apps/mobile/__tests__/zscfe-p0-schema.test.ts` |
-| b    | `102_…` (next)                       | derived seller-reliability view, `get_home_catalogue` RPC                                                                                                                                                                                                                       | not written                                                            |
+| part | file                                 | what it adds                                                                                                                                                                                                                                                                    | state                                                                       |
+| ---- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| a    | `101_zscfe_packages_allocations.sql` | the 8 tables: `cancellation_reasons` (seeded), `fulfillment_packages`, `fulfillment_items`, `delivery_batches`, `delivery_batch_stops`, `payment_allocations`, `dispatch_plans`, `dispatch_decisions`; `delivery_tasks.package_id`; RLS + policies + grants; invariant triggers | **landed**, guarded by `apps/mobile/__tests__/zscfe-p0-schema.test.ts`      |
+| b    | `102_store_reliability.sql`          | `store_reliability`: a derived per-shop score from ended orders, with seller-vs-customer cancellation attribution, ratings and open disputes                                                                                                                                    | **landed**, guarded by `apps/mobile/__tests__/zscfe-p0-reliability.test.ts` |
 
 Nothing in P0 changes a customer screen. The tables are additive and unread: no
 function, edge function or app screen queries them yet, which is why the app's
 behaviour is byte-identical after the migration.
+
+**`get_home_catalogue` is deliberately not in P0.** It cannot be written honestly
+yet: picking a product's offer across shops _is_ the offer score, and the score
+needs a per-offer ETA, which needs the routing adapter (blocker 4) and the
+multi-seller cart that gives an offer its zone-and-tier eligibility (P1). A
+catalogue RPC written today would either order by price — the one thing the brief
+forbids — or invent ETAs from `prep_time_minutes`. It moves to P1, where the
+offers it ranks exist.
 
 ---
 
