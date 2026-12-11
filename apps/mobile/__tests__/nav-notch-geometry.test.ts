@@ -25,14 +25,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const SRC = join(
-  import.meta.dirname,
-  '..',
-  'src',
-  'core',
-  'navigation',
-  'notchGeometry.ts',
-);
+const SRC = join(import.meta.dirname, '..', 'src', 'core', 'navigation', 'notchGeometry.ts');
 
 /**
  * The module is TypeScript with no runtime dependencies, so it is bundled to a
@@ -53,24 +46,32 @@ const geo = await import(outfile);
 
 const WIDTHS = [320, 360, 390, 430];
 
+/**
+ * The shipped bar height.
+ *
+ * It is a duplicate of `DOCK_BAR_HEIGHT` (`useDockHeight.ts`) rather than an
+ * import, because that module pulls in React hooks and this test bundles only
+ * the pure geometry. The dock's own file carries the comment that keeps the two
+ * in step, and a wrong number here fails loudly: every assertion below is about
+ * the wall left under the notch, which is a function of this height.
+ */
+const BAR_HEIGHT = 68;
+
 test('the cradle stays concentric with the disc at every width', () => {
   for (const width of WIDTHS) {
-    const g = geo.notchGeometry(width, 88);
+    const g = geo.notchGeometry(width, BAR_HEIGHT);
     // The disc is centred by the layout; the cradle must be too. A drift of even
     // 2dp shows as an uneven moat.
     assert.equal(g.cx, width / 2, `centre must be the bar's middle at width ${width}`);
     // Floating point: `mouthRight` is derived as `width - filletX`, so an
     // exact equality is a test of IEEE 754, not of the bar.
-    assert.ok(
-      Math.abs(g.mouthLeft - (width - g.mouthRight)) < 1e-9,
-      'notch must be symmetric',
-    );
+    assert.ok(Math.abs(g.mouthLeft - (width - g.mouthRight)) < 1e-9, 'notch must be symmetric');
   }
 });
 
 test('the cradle clears the disc evenly — no collision, no oversized hole', () => {
   for (const width of WIDTHS) {
-    const g = geo.notchGeometry(width, 88);
+    const g = geo.notchGeometry(width, BAR_HEIGHT);
     // Disc outer radius is DISC_SIZE / 2: the 3dp rim is a borderWidth, so it is
     // INSIDE that diameter and must not be added again.
     const gap = g.cradleRadius - geo.DISC_SIZE / 2;
@@ -83,7 +84,7 @@ test('the cradle clears the disc evenly — no collision, no oversized hole', ()
 
 test('the disc protrudes by the specified fraction', () => {
   for (const width of WIDTHS) {
-    const g = geo.notchGeometry(width, 88);
+    const g = geo.notchGeometry(width, BAR_HEIGHT);
     assert.ok(
       Math.abs(g.discRise - geo.DISC_SIZE * geo.DISC_PROTRUSION_RATIO) < 1e-9,
       'protrusion must be exactly the configured ratio of the disc',
@@ -99,14 +100,14 @@ test('the cradle stays above the label row', () => {
    * wall is the floor: a 26dp icon stack plus a 10dp label.
    */
   for (const width of WIDTHS) {
-    const g = geo.notchGeometry(width, 88);
+    const g = geo.notchGeometry(width, BAR_HEIGHT);
     assert.ok(g.dip < 88 - 30, `dip ${g.dip} leaves too little wall on an 88dp bar`);
   }
 });
 
 test('the shoulder fillets are tangent to both the edge and the cradle', () => {
   for (const width of WIDTHS) {
-    const g = geo.notchGeometry(width, 88);
+    const g = geo.notchGeometry(width, BAR_HEIGHT);
     const f = g.filletRadius;
     const fx = g.mouthLeft;
     // Tangent to the flat top edge: the fillet centre sits exactly f below it.
@@ -120,12 +121,14 @@ test('the shoulder fillets are tangent to both the edge and the cradle', () => {
     const centres = Math.hypot(fx - g.cx, f - g.cy);
     assert.ok(Math.abs(centres - (f + g.cradleRadius)) < 1e-9);
     // The tangency point must actually lie on the cradle circle.
-    assert.ok(Math.abs(Math.hypot(g.tangentLeft.x - g.cx, g.tangentLeft.y - g.cy) - g.cradleRadius) < 1e-9);
+    assert.ok(
+      Math.abs(Math.hypot(g.tangentLeft.x - g.cx, g.tangentLeft.y - g.cy) - g.cradleRadius) < 1e-9,
+    );
   }
 });
 
 test('the path is well-formed and uses the short arc', () => {
-  const g = geo.notchGeometry(390, 88);
+  const g = geo.notchGeometry(390, BAR_HEIGHT);
   const path = geo.buildBarPath(g);
   assert.ok(path.startsWith('M '), 'path must start with a moveto');
   assert.ok(path.endsWith('Z'), 'path must be closed');
@@ -143,13 +146,13 @@ test('the path is well-formed and uses the short arc', () => {
 
 test('narrow and degenerate widths never produce NaN', () => {
   for (const width of [0, -5, Number.NaN, 40, 120, 200]) {
-    const g = geo.notchGeometry(width, 88);
+    const g = geo.notchGeometry(width, BAR_HEIGHT);
     const path = geo.buildBarPath(g);
     assert.doesNotMatch(path, /NaN|Infinity/, `width ${width} produced a broken path`);
   }
   // Zero width is the first layout pass on some platforms: an empty path is the
   // correct answer, not a throw.
-  assert.equal(geo.buildBarPath(geo.notchGeometry(0, 88)), '');
+  assert.equal(geo.buildBarPath(geo.notchGeometry(0, BAR_HEIGHT)), '');
 });
 
 test('a short bar does not let the dip cut through its own labels', () => {

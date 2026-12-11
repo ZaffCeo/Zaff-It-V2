@@ -16,7 +16,10 @@
 import { fireEvent, render } from '@testing-library/react-native';
 
 import { BuyAgainRail } from '@/features/home/components/BuyAgainRail';
-import { MorningEssentialsRail, railEtaMinutes } from '@/features/home/components/MorningEssentialsRail';
+import {
+  MorningEssentialsRail,
+  railEtaMinutes,
+} from '@/features/home/components/MorningEssentialsRail';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 
 const product = (over: Partial<CatalogueProduct> & { product_id: string }): CatalogueProduct => ({
@@ -58,8 +61,15 @@ describe('MorningEssentialsRail', () => {
       product({ product_id: 'b', eta_max_minutes: 30 }),
       product({ product_id: 'c', eta_max_minutes: 45 }),
     ];
-    const view = await render(<MorningEssentialsRail {...baseProps} items={items} title="Morning Essentials" />);
-    expect(view.getByText(/· 30 Min/)).toBeOnTheScreen();
+    const view = await render(
+      <MorningEssentialsRail {...baseProps} items={items} title="Morning Essentials" />,
+    );
+    /*
+     * The ETA used to be glued to the title ("Morning Essentials · 30 Min"),
+     * which on a 390dp phone ellipsised the number away. It now rides in the
+     * trailing chip, so the assertion is the number itself, not its position.
+     */
+    expect(view.getByText(/30 Min/)).toBeOnTheScreen();
   });
 
   it('renders nothing when the catalogue genuinely has no breakfast items', async () => {
@@ -128,7 +138,8 @@ describe('MorningEssentialsRail', () => {
         closingLabel="till 11 am"
       />,
     );
-    expect(view.getByText('till 11 am')).toBeOnTheScreen();
+    /* The chip now carries both facts: "25 Min · till 11 am". */
+    expect(view.getByText(/till 11 am/)).toBeOnTheScreen();
   });
 
   it('offers no Add button on a sold-out item', async () => {

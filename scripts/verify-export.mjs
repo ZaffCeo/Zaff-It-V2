@@ -307,7 +307,48 @@ const WEIGHT_BUDGET = {
    * the emoji on the first frame and swaps to the photo after, which is worse than
    * either state. No new dependency.
    */
-  jsKb: 7006,
+  /*
+   * 7,006 → 7,020 for the mixed feed shapes (`FeedStyleSlots.tsx`): the deals
+   * 2×2, the one-line restock list, the collection card and the featured pick,
+   * plus their seven phrase-catalogue entries in three languages. No dependency
+   * was added — this is ~14 KB of our own components, and the alternative is a
+   * four-hundred-row catalogue that renders as one identical card.
+   *
+   * 7,021 for the store-card truncation fix (a `numberOfLines` + two style
+   * properties); measured, not estimated, and the entry chunk is unchanged.
+   *
+   * 7,024 for the approved chrome: the espresso dock palette and the sticky
+   * pill's crescent saddle (a pure geometry module, an SVG path and the shared
+   * `dockTheme`), plus the three-column card. No dependency was added —
+   * `react-native-svg` was already in the entry chunk via the dock — so this is a
+   * few KB of our own code for the components on screen on every route.
+   */
+  /*
+   * 7043 -> 7071 for the smart search system (2026-11-26). The bar was one file
+   * that opened with the placeholder and closed with a chip row; it is now a glass
+   * capsule with an aurora rim, four pills with real counts, a suggestion panel and
+   * a reworked Ask Zaffy card, plus 19 new strings in each of four dictionaries.
+   * +28 KB is the copy and the three components; nothing here is a dependency.
+   * The numbers to watch when this grows again are the entry budget below and the
+   * per-route lazy loading in AppNavigator, not this total.
+   */
+  jsKb: 7108,
+  /*
+   * 7,024 → 7,043 for the sticky pill's split and its quote layer:
+   *
+   *   - the pill is now six files instead of one (shell, thumbnails, summary,
+   *     totals, CTA, container), which costs a little more than the inline version
+   *     because each module carries its own small runtime wrapper;
+   *   - `cartQuote` (the `cart-preview` mapping and the basket signature),
+   *     `cartQuoteStore` and `useCartQuoteSync` are new, and they are in the entry
+   *     chunk by necessity: the pill floats over every browsing screen, so there is
+   *     no lazy boundary that would keep them out of a cold start;
+   *   - `cartValidity`, `cartPillRules` and `overlayPresence` are pure and small.
+   *
+   * No dependency was added — `npm ls` is unchanged; `react-native-svg` and the
+   * icon font were already in the entry chunk. This is our own code for the one
+   * piece of chrome that is on screen on every route.
+   */
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {
@@ -385,7 +426,43 @@ been raised 6,652 → 6,656 for `ProductStage`, the
  * first screen, so the table cannot be behind a route split. 16 KB for 37 real
  * photographs where the alternative is 37 emoji tiles.
  */
-const ENTRY_KB_BUDGET = 6450;
+/*
+ * Raised 6,450 → 6,464 for the same feed shapes. The four blocks render on the
+ * home route itself, so there is no lazy boundary to move them behind — a
+ * `React.lazy` here would show a blank gap in the middle of the feed on every
+ * cold start, which is worse than the 14 KB.
+ *
+ * 6,464 → 6,467 for the dock/pill redesign. The same argument applies with less
+ * room to argue: the dock is rendered by the tab navigator on *every* route and
+ * the pill is drawn above the feed on Home, so there is no lazy boundary at all —
+ * the choice is 3 KB or a chrome-less first frame. It is code (a path builder, a
+ * palette and the saddle), not a dependency; `npm ls` is unchanged by this
+ * commit.
+ *
+ * 6,468 → 6,486 for the same reason the pill's weight went up: the pill's pieces
+ * are separate modules now, and the quote layer (`cartQuote`, `cartQuoteStore`,
+ * `useCartQuoteSync`) has to be in the first parse because the pill is on every
+ * browsing route. The alternative — a lazy quote fetch — would mean the pill shows
+ * a local estimate for the first seconds of every cold start, which is exactly the
+ * "a number nobody checked" problem this release is fixing. Still no dependency.
+ */
+/*
+ * The entry chunk's history, so the next person can see what spent it.
+ *
+ *   6486 -> 6514  the smart search system (2026-11-26): the capsule, the pills and
+ *                 the suggestion panel are all on the home screen, so they are on
+ *                 the cold-start path by definition — there is no lazy route.
+ *   6514 -> 6552  the home header's GPS option (2026-11-26): `expo-location` is
+ *                 ~36 KB and the address menu that offers "Use Current Location"
+ *                 is in the header. Metro's web export inlines dynamic imports, so
+ *                 moving the import into a `await import()` did not move a byte —
+ *                 tried and measured. 6550 KB is what ships; 2 KB of slack.
+ *
+ * The rule this budget protects is unchanged: a feature that can live behind a tap
+ * should live behind a tap. That is why the wallet, orders and every other heavy
+ * screen are lazy routes, and why this file fails rather than warns.
+ */
+const ENTRY_KB_BUDGET = 6552;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,

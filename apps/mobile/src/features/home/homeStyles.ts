@@ -29,78 +29,6 @@ export const styles = StyleSheet.create({
     paddingTop: SPACING.xs,
     paddingBottom: SPACING.md,
   },
-  topHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  brandGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-  },
-  coinChip: {
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-  },
-  coinMark: {
-    width: 44,
-    height: 44,
-  },
-  brandLogo: {
-    width: 55,
-    height: 26,
-  },
-  etaPill: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    gap: 3,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
-  etaPillText: {
-    fontSize: 10,
-    fontWeight: '800' as const,
-    color: BRAND_COLORS.goldPressedText,
-    letterSpacing: 0.3,
-  },
-  avatarBtn: {
-    width: TOUCH_TARGETS.minSize,
-    height: TOUCH_TARGETS.minSize,
-    borderRadius: RADII.full,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  locationPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: TOUCH_TARGETS.minSize,
-    borderRadius: RADII.lg,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs,
-    gap: SPACING.sm,
-  },
-  locationTextWrap: {
-    flex: 1,
-  },
-  locationSub: {
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-    fontWeight: '500',
-  },
-  locationMain: {
-    fontSize: TYPOGRAPHY.labelLg.fontSize,
-    fontWeight: '700',
-  },
   activeFilterRow: { marginTop: SPACING.xs },
   activeFilterChip: {
     alignSelf: 'flex-start',
@@ -177,165 +105,23 @@ export const styles = StyleSheet.create({
    * it (the dead-style check rejects exactly that).
    */
   /**
-   * One row of the two-column product grid.
+   * One row of the three-column product grid.
    *
-   * The list is chunked into rows (see `homeRows`) so a full-width banner can
-   * sit between them. `alignItems: stretch` keeps both cards the same height
-   * when one name wraps to two lines, exactly as `numColumns={2}` did.
+   * The list is chunked into rows (see `feedPlan`) so a banner or a rail can sit
+   * between them. `alignItems: stretch` keeps the three cards the same height
+   * when one name wraps to two lines, exactly as `numColumns` did.
    */
   gridRow: {
     flexDirection: 'row',
     alignItems: 'stretch',
   },
-  /** Holds the empty half of an odd last row so the lone card keeps half width. */
+  /**
+   * A blank column. It holds a short last row at its true width so the remaining
+   * cards never stretch — one card in a three-up row must stay one column wide.
+   */
   gridSpacer: {
     flex: 1,
     margin: 4,
-  },
-  productCard: {
-    flex: 1,
-    margin: 4,
-    padding: SPACING.sm,
-    borderRadius: RADII.lg,
-    borderWidth: 1,
-    gap: SPACING.xs,
-    overflow: 'hidden',
-  },
-  productVisualBox: {
-    height: 96,
-    borderRadius: RADII.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 2,
-  },
-  productArtText: {
-    fontSize: 44,
-  },
-  discountBadge: {
-    position: 'absolute',
-    top: 6,
-    left: 6,
-    backgroundColor: BRAND_COLORS.electricGreen,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  discountBadgeText: {
-    color: BRAND_COLORS.pureWhite,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.2,
-  },
-  freshBadge: {
-    backgroundColor: BRAND_COLORS.goldenYellow,
-  },
-  freshBadgeText: {
-    color: BRAND_COLORS.charcoalBlack,
-  },
-  heartBtn: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  etaChip: {
-    position: 'absolute',
-    bottom: 6,
-    left: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: 'rgba(255,255,255,0.94)',
-    borderRadius: RADII.full,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-  },
-  etaText: {
-    fontSize: 10,
-    fontWeight: '800',
-  },
-  productName: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '700',
-    minHeight: 36,
-  },
-  unitLabel: {
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-  },
-  savingsText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: BRAND_COLORS.electricGreen,
-    marginTop: -2,
-  },
-  productBottomRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 2,
-    gap: 4,
-  },
-  priceStack: {
-    flexShrink: 1,
-  },
-  sellingPrice: {
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  mrpPrice: {
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-    textDecorationLine: 'line-through',
-  },
-  addButton: {
-    minWidth: 68,
-    minHeight: 42,
-    borderRadius: RADII.sm,
-    backgroundColor: BRAND_COLORS.electricGreen,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: SPACING.sm,
-    gap: 2,
-  },
-  addButtonText: {
-    color: BRAND_COLORS.pureWhite,
-    fontSize: TYPOGRAPHY.labelMd.fontSize,
-    fontWeight: '800',
-  },
-  stepperBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: BRAND_COLORS.electricGreen,
-    borderRadius: RADII.sm,
-    minHeight: 42,
-  },
-  stepperBtn: {
-    minWidth: 34,
-    minHeight: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepperQty: {
-    color: BRAND_COLORS.pureWhite,
-    fontSize: TYPOGRAPHY.labelMd.fontSize,
-    fontWeight: '800',
-    minWidth: 16,
-    textAlign: 'center',
-  },
-  oosBadge: {
-    minHeight: 42,
-    paddingHorizontal: SPACING.sm,
-    borderRadius: RADII.sm,
-    borderWidth: 1,
-    justifyContent: 'center',
-  },
-  oosText: {
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-    fontWeight: '600',
   },
   /** Cart preview sheet. */
   cartPreviewHeader: {
@@ -449,7 +235,13 @@ export const styles = StyleSheet.create({
   // ---- Shop By Category grid ----
   // ---- Themed horizontal rows ----
   rowSection: { marginTop: SPACING.lg },
-  rowTitleWrap: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  /*
+   * `flex: 1` + `minWidth: 0`. Without the zero minimum a long row title keeps
+   * its intrinsic width on web and the badge is drawn *over* it — "Steal Deals —
+   * Under ₹99 Store" ran into "FAST MOVING" and both were unreadable. The title
+   * now takes what is left and ellipsises inside it.
+   */
+  rowTitleWrap: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 },
   /*
    * The promise line under a row title ("Fresh From Mandi, daily Delivery.").
    * Two lines maximum so a long translation cannot push the cards below the fold.
@@ -461,6 +253,7 @@ export const styles = StyleSheet.create({
     marginBottom: 2,
   },
   rowBadge: {
+    flexShrink: 0,
     backgroundColor: 'rgba(255,199,3,0.2)',
     borderRadius: 5,
     paddingHorizontal: 6,
@@ -537,7 +330,9 @@ export const styles = StyleSheet.create({
     color: BRAND_COLORS.charcoalBlack,
   },
   // ---- Nearby stores ----
-  storesCount: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '600' },
+  /* A breath under the heading: they were touching, which read as one wrapped
+     sentence rather than a title and its count. */
+  storesCount: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '600', marginTop: 2 },
   storeCard: {
     width: 224,
     borderRadius: RADII.md,
@@ -567,9 +362,15 @@ export const styles = StyleSheet.create({
     fontWeight: '800',
     marginTop: 6,
   },
-  storeAddr: { fontSize: 10, marginTop: 2 },
-  storeMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 5 },
-  storeMetaText: { fontSize: 10, fontWeight: '600' },
+  /*
+   * `flexShrink` on every text child of a fixed-width card. The card is 224 wide
+   * and the row inside it is untouched by that: "15 min prep · min ₹49.00" ran
+   * straight out of the card and was clipped mid-number ("min ₹"), which reads
+   * as a price the shop refuses to finish telling you.
+   */
+  storeAddr: { fontSize: 10, marginTop: 2, flexShrink: 1 },
+  storeMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 5, minWidth: 0 },
+  storeMetaText: { fontSize: 10, fontWeight: '600', flexShrink: 1 },
   storeCta: {
     flexDirection: 'row',
     alignItems: 'center',

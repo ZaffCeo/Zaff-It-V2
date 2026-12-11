@@ -138,7 +138,11 @@ const SCREEN_LINE_BUDGET = {
   // forever) and the skeleton is now suppressed once the shelf has rows. Twelve
   // lines of behaviour, no formatting churn — the next growth still has to
   // extract, which is what keeps this number meaningful.
-  'screens/customer/home/CustomerHomeScreen.tsx': 803,
+  // round 63: 803 -> 804. One prop: `onOpenDetail`, which the feed's deal,
+  // restock, collection and featured shapes need to open a product. The blocks
+  // themselves live in `features/home/components/FeedStyleSlots.tsx`; this is the
+  // single line that hands them the screen's navigate call.
+  'screens/customer/home/CustomerHomeScreen.tsx': 804,
   // pass 5: StreakTracker out, hardcoded hex -> semantic ramps (1105 -> 1050)
   // pass 16: four booster-mission cards -> BoosterMissions.tsx (1050 -> 1011 cap)
   // round 61: 1011 -> 1051, Prettier re-wrap (same tokens; see the note above).
@@ -268,17 +272,79 @@ for (const distFile of distFiles) {
 //     brand") is documentation, not a colour, and failing on it would teach people
 //     to stop documenting.
 const HEX_BUDGET = {
-  'components/AskZaffyBanner.tsx': 3,
   'components/Celebration.tsx': 2,
   'components/Chrome.tsx': 8,
   'components/ReorderRail.tsx': 1,
   'components/RiderSosModal.tsx': 1,
-  'components/SearchBar.tsx': 13,
   'components/WelcomeOffersSlider.tsx': 2,
   'core/cart/components/CartFlightLayer.tsx': 2,
-  'core/cart/components/StickyCartPill.tsx': 12,
-  'core/navigation/components/TabBarItem.tsx': 8,
-  'core/navigation/components/ZaffDisc.tsx': 5,
+  'core/cart/components/StickyCartPill.tsx': 0, // round 64: the approved palette moved to dockTheme.ts
+  /*
+   * The sticky pill's palette: three literals, all from the approved brief and all
+   * in the one file that also declares the metrics they were approved with.
+   *
+   *   #121416  the capsule (near-black, cooler than the dock's espresso)
+   *   #191D21  the capsule's top edge — four points of fall, so it reads as an
+   *            object rather than a hole cut in the screen
+   *   #FFC703  the CTA gold, per the brief
+   *
+   * Everything else in the pill — the rim metal, the pearl thumbnail ring, the
+   * verified green, the blocked red, white ink — comes from `dockTheme` or is an
+   * `rgba()` of the shell's own ink. Budget 3 so a fourth colour has to be argued
+   * for rather than typed.
+   */
+  'core/cart/pill/pillTheme.ts': 3,
+  /*
+   * The smart search system's palette, in one file per surface.
+   *
+   * These are the only four files in the app allowed to name a colour outside
+   * `@zaff-it/shared/tokens`, and they do it for one reason: the aurora is a
+   * *gradient*, and a gradient stop is not a token — it is a position on a ramp
+   * (`#C4B5FD` → `#7DD3FC` → `#FDA4AF`) that only means anything next to its
+   * neighbours. Splitting those three into tokens would put a lavender and a rose
+   * in a brand palette they are not part of.
+   *
+   *   features/search/searchTheme.ts     the capsule, the pills, the panel
+   *   features/home/…/askZaffyTheme.ts   the same aurora, one card
+   *   features/search/components/ZaffyMark.tsx  the mark's two fills
+   *   features/search/components/FilterPill.tsx the pill's two white overlays
+   *
+   * Every component file that draws them is at zero: the palettes live in these
+   * four and nowhere else, which is why `components/SearchBar.tsx` went 13 → gone.
+   */
+  'features/search/searchTheme.ts': 12, // the warm pass: gold rim, charcoal pill, gold tick
+  'features/home/components/ask-zaffy/askZaffyTheme.ts': 9,
+  'features/search/components/ZaffyMark.tsx': 2,
+  'features/search/components/FilterPill.tsx': 4,
+  /*
+   * The home header's two palettes. Eleven literals per scheme, and every one is
+   * either a *wash* or a surface the app has no token for yet: the champagne
+   * ambient ramp, the warm glow, the frost, the hairline, the two speed-badge inks,
+   * the amber warning ink and the two dropdown cards (`#FFFFFF` / `#1E1A14` — solid,
+   * because there is no blur engine to frost them with). A gradient stop is a
+   * position on a ramp, not a brand token: the champagne only works because it cools
+   * toward the page. Same reasoning as the aurora above.
+   */
+  'features/home/components/header/headerTheme.ts': 11,
+  'core/navigation/components/TabBarItem.tsx': 0, // round 64: ditto
+  'core/navigation/components/ZaffDisc.tsx': 0, // round 64: ditto
+  /*
+   * 16 literals, all in `dockTheme.ts` — the approved dock/pill palette as a
+   * single set (three gold rim stops, three 3D gold stops, the pearl trio, the
+   * espresso trio, the inks, the badge red and the free-delivery green).
+   *
+   * These are *specification* values, not theme values: they were approved as a
+   * set and their job is to look identical on cream, on the dark hero and in the
+   * pill between them. The budget exists so that one set of them is all the app
+   * is allowed — before this the same three golds were typed into four files and
+   * drifting by one hex was undetectable.
+   *
+   * 19 → 16: the sticky pill was the last user of `GOLD_SOLID`, `ESPRESSO_TOP`
+   * and `ESPRESSO_RAISED`. The pill now carries the brief's own near-black and
+   * gold in `core/cart/pill/pillTheme.ts`, so those three espresso/cold-gold
+   * shades were deleted rather than left as a second palette to choose from.
+   */
+  'core/navigation/docks/dockTheme.ts': 16,
   'core/navigation/docks/StaffDock.tsx': 2,
   'features/catalogue/categoryTiles.ts': 3,
   'features/home/components/HomeHeader.tsx': 1, // Zaff Fresh + Makrana cards moved out; see docs
@@ -396,16 +462,14 @@ const I18N_BUDGET = {
    * the strings are real UI text (status labels, category hints, SOS options).
    * The total went 396 -> 510 for the same reason. From here the ratchet means
    * what it always meant. */
-  'components/AskZaffyBanner.tsx': 1,
   'components/Celebration.tsx': 1,
   'components/EdgeStates.tsx': 4,
   'components/ReorderRail.tsx': 2,
   'components/RiderSosModal.tsx': 13,
-  'components/SearchBar.tsx': 9,
   'components/StateViews.tsx': 1,
   'features/admin/components/RejectReasonDialog.tsx': 4,
   'features/catalogue/components/CategoryGrid.tsx': 1,
-  'features/home/components/HomeHeader.tsx': 7, // hero copy and fresh subtitle now come from the dictionary
+  'features/home/components/HomeHeader.tsx': 2, // brand row + address bar moved to header/ with their copy
   'screens/admin/AdminApprovalsScreen.tsx': 11,
   'screens/admin/AdminMerchantsScreen.tsx': 2,
   'screens/admin/AdminOpsBoardScreen.tsx': 20,

@@ -134,11 +134,16 @@ export const MorningEssentialsRail: React.FC<MorningEssentialsRailProps> = ({
       <View style={styles.headerRow}>
         <View style={styles.titleWrap}>
           <Ionicons name="sunny" size={17} color={BRAND_COLORS.goldenYellowPressed} />
+          {/*
+            Title only. The ETA used to be glued onto the end of this line
+            ("Morning Essentials · 25 Min"), which with the "till 11 am" chip on
+            the right left roughly 150dp for a 26-character heading — on a 390dp
+            phone the rail read "Morning Essentials · 3…" and the customer never
+            learned the number. The ETA now rides in the chip, where it has its
+            own width and cannot fight the title.
+          */}
           <Text style={[styles.title, { color: surface.textPrimary }]} numberOfLines={1}>
             {title}
-            {eta !== null ? (
-              <Text style={[styles.eta, { color: surface.textSecondary }]}> · {eta} Min</Text>
-            ) : null}
           </Text>
         </View>
         {/*
@@ -153,7 +158,14 @@ export const MorningEssentialsRail: React.FC<MorningEssentialsRailProps> = ({
           </View>
         ) : closingLabel ? (
           <View style={styles.closingChip}>
-            <Text style={styles.closingText}>{closingLabel}</Text>
+            {/* ETA first, then the window: both facts, one chip, no truncation. */}
+            <Text style={styles.closingText}>
+              {eta !== null ? `${eta} Min · ${closingLabel}` : closingLabel}
+            </Text>
+          </View>
+        ) : eta !== null ? (
+          <View style={styles.closingChip}>
+            <Text style={styles.closingText}>{`${eta} Min`}</Text>
           </View>
         ) : null}
       </View>
@@ -302,15 +314,31 @@ const MorningCard: React.FC<{
 
 const styles = StyleSheet.create({
   section: { marginTop: SPACING.lg },
+  /*
+   * Wrap, don't squeeze.
+   *
+   * The title and the chip shared one line, and on a 390dp phone the title lost
+   * the fight every time — "Morning Essentials · 30 Min" became "Morning
+   * Essenti…" the moment the chip got its ETA back. Neither element can honestly
+   * shorten (one is the section's name, the other is when the offer ends), so the
+   * row wraps instead: the chip drops to its own line when there is no room, in
+   * whichever language needs it.
+   */
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
     paddingHorizontal: SPACING.screenPadding,
     marginBottom: SPACING.sm,
     gap: SPACING.sm,
   },
-  titleWrap: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
+  titleWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 0,
+    maxWidth: '100%',
+  },
   title: {
     ...TYPOGRAPHY.titleMd,
     fontFamily: FONT_FAMILIES.body,
@@ -326,6 +354,7 @@ const styles = StyleSheet.create({
    */
   closedChip: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   closingChip: {
+    flexShrink: 0,
     borderRadius: RADII.full,
     backgroundColor: `${BRAND_COLORS.goldenYellow}26`,
     paddingHorizontal: SPACING.sm,

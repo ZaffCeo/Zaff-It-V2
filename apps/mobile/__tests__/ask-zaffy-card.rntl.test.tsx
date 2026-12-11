@@ -92,3 +92,56 @@ describe('AskZaffyBreak', () => {
     expect(view.getAllByText(props.title)).toHaveLength(1);
   });
 });
+
+describe('AskZaffyBreak, v2', () => {
+  /*
+   * The card gained an eyebrow, two intent chips and a gold arrow. None of that is
+   * visible in a source test, and all of it can break in ways that still compile:
+   * a chip whose handler never fires is a dead button, and an eyebrow that renders
+   * empty makes the card look half-loaded.
+   */
+  const v2 = {
+    greeting: 'Namaste, main Zaffy hoon',
+    title: 'Zaffy se poochhein',
+    subtitle: 'Jo chahiye likho ya bolo — saman, rate ya paas ki dukaan.',
+    ctaLabel: 'Poochho',
+  };
+
+  it('prints the greeting eyebrow and both intent chips when handlers exist', async () => {
+    const onScan = jest.fn();
+    const onCompare = jest.fn();
+    const view = await render(
+      <AskZaffyBreak
+        {...v2}
+        scanLabel="List scan karein"
+        compareLabel="Rate compare karein"
+        onScan={onScan}
+        onCompare={onCompare}
+        onPress={() => {}}
+      />,
+    );
+
+    expect(view.getByText(v2.greeting)).toBeOnTheScreen();
+    expect(view.getByText('List scan karein')).toBeOnTheScreen();
+
+    const user = userEvent.setup();
+    await user.press(view.getByLabelText('Rate compare karein'));
+    expect(onCompare).toHaveBeenCalledTimes(1);
+    expect(onScan).not.toHaveBeenCalled();
+  });
+
+  it('drops a chip whose handler is missing instead of showing a dead button', async () => {
+    const view = await render(
+      <AskZaffyBreak {...v2} scanLabel="List scan karein" onPress={() => {}} />,
+    );
+
+    // No handler, no chip — the row collapses and the card stays pressable.
+    expect(view.queryByText('List scan karein')).toBeNull();
+    expect(view.getByRole('button')).toBeOnTheScreen();
+  });
+
+  it('renders without an eyebrow when no greeting is supplied', async () => {
+    const view = await render(<AskZaffyBreak {...props} />);
+    expect(view.getByText(props.title)).toBeOnTheScreen();
+  });
+});

@@ -36,19 +36,25 @@
  * the disc rise clear of the bar while its lower arc is still cradled.
  */
 
-/** Diameter of the raised ZAFF button. */
-export const DISC_SIZE = 66;
+/**
+ * Diameter of the raised ZAFF button.
+ *
+ * 62, the approved spec's size. It is the one number the cradle, the rim and the
+ * sticky pill's saddle are all derived from, so resizing the disc resizes the
+ * shape that holds it instead of leaving it floating in a stale hole.
+ */
+export const DISC_SIZE = 62;
 
 /**
  * Thickness of the disc's white rim.
  *
  * The rim is drawn as `borderWidth` on the disc's own View, and React Native
- * borders are *inset* — a 66dp View with a 3dp border has a 66dp outer edge. So
+ * borders are *inset* — a 62dp View with a 2dp border has a 62dp outer edge. So
  * the disc's outer radius is `DISC_SIZE / 2` and the rim does not add to it.
  * Counting the rim again when sizing the cradle is what leaves the disc
  * floating inside an oversized hole with a 5dp moat instead of a 2dp hairline.
  */
-export const DISC_RIM = 3;
+export const DISC_RIM = 2;
 
 /**
  * How much of the disc protrudes above the bar's top edge, as a fraction of the
@@ -90,7 +96,7 @@ export const CRADLE_RADIUS = DISC_SIZE / 2 + CRADLE_CLEARANCE;
  * mechanical one. 12dp matches the corner language of the rest of the bar
  * without eating so much of the flat run that the tabs lose their footing.
  */
-export const CRADLE_FILLET = 16;
+export const CRADLE_FILLET = 18;
 
 export interface NotchGeometry {
   width: number;
@@ -148,7 +154,7 @@ export function notchGeometry(
    * change the clearance between the cradle and the disc — the one relationship
    * the whole component exists to get right — so a bar too short to hold the
    * notch is a caller error, clamped to the bar height rather than silently
-   * re-proportioned. `CustomerDock` uses 88dp; the clamp exists so a mistake does
+   * re-proportioned. `CustomerDock` uses 68dp; the clamp exists so a mistake does
    * not produce a self-intersecting path.
    */
   /*

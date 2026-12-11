@@ -1,0 +1,349 @@
+/**
+ * The top of the home screen — brand row and delivery bar, in one system.
+ *
+ * ```text
+ *  ╭ champagne ambient wash ──────────────────────────────────────╮
+ *  │  ∞ Zaff-It                        (coin) 240      (avatar)   │  row 1
+ *  │  ┌──────────────────────────────────────────────────────┐    │
+ *  │  │ 📍 Deliver to            ⚡ 25-30 MIN                │    │  row 2
+ *  │  │    Home • Station Road, N… ▾                         │    │
+ *  │  └──────────────────────────────────────────────────────┘    │
+ *  │        ┌ saved addresses / GPS / add new ──────────────┐      │  on tap
+ *  ╰───────┴───────────────────────────────────────────────┴──────╯
+ *     ↓ the search capsule and its pills start here, untouched
+ * ```
+ *
+ * ## Scope, stated in the code
+ *
+ * This component replaces exactly two things that used to be inline in
+ * `HomeHeader`: the `topHeader` view and the `locationPill` pressable. The search
+ * bar that follows them is not imported here and cannot be affected by anything in
+ * this folder — it is a separate system (`features/search`) rendered by the parent.
+ *
+ * ## One owner for each fact
+ *
+ *   coin balance      `useCoinBalance`   → `get_z_coin_summary()`
+ *   addresses         `useSavedAddresses`→ `addresses` table, uuid-guarded
+ *   selected address  the store          → `select()` writes it, this only reads
+ *   ETA               `deriveDeliveryEta`→ the catalogue's own minutes
+ *   colours           `headerTheme`      → light and dark palettes
+ *
+ * Nothing on this screen invents a number. The remembered 240 belongs to the
+ * reference's account; a guest here sees the token alone.
+ */
+import React, { useCallback, useMemo, useState } from 'react';
+import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import AnimatedWordmark from '@/components/AnimatedWordmark';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import type { TranslationDictionary } from '@/i18n';
+import type { CustomerStackParamList, CustomerTabParamList } from '@/navigation/types';
+import { SURFACE_DARK } from '@zaff-it/shared/tokens';
+import { useAppStore } from '@/store/useAppStore';
+import { formatAddressLabel, shortAddressLabel } from '@/features/address/addressLabel';
+import { useSavedAddresses, type SavedAddressSummary } from '@/features/address/useSavedAddresses';
+import { useCoinBalance } from '@/features/wallet/useCoinBalance';
+import type { EtaBearingProduct } from './eta';
+import { deriveDeliveryEta, formatEtaLabel } from './eta';
+import { AddressBar } from './AddressBar';
+import { AddressMenu } from './AddressMenu';
+import { ZaffCoinPill } from './ZaffCoinPill';
+import { HEADER_DARK, HEADER_LIGHT, HEADER_METRICS, type HeaderPalette } from './headerTheme';
+
+type Nav = NativeStackNavigationProp<CustomerStackParamList> &
+  BottomTabNavigationProp<CustomerTabParamList>;
+
+export interface HomeHeaderTopProps {
+  navigation: Nav;
+  t: TranslationDictionary;
+  /** The store's zone — its `serviceable` flag drives the amber state. */
+  zone: { city: string; serviceable: boolean };
+  /** The store's selected address label, or null when none is chosen. */
+  selectedAddressLabel: string | null;
+  /** The catalogue, for the delivery estimate. */
+  products: readonly EtaBearingProduct[];
+  /**
+   * The surface family the header is drawn on.
+   *
+   * The palette follows the *page*, not a global theme flag: the customer home is
+   * cream today, and a header that switched to obsidian on its own would put a
+   * black band above a white feed. When the customer app gains a dark theme it
+   * will pass `SURFACE_DARK` and the dark palette is already written and tested —
+   * but the flip has to be the screen's decision, made once, not the header's.
+   */
+  surface: { background: string };
+  /** Toast surface, already owned by the home screen. */
+  onNotice: (message: string) => void;
+}
+
+export function HomeHeaderTop({
+  navigation,
+  t,
+  zone,
+  selectedAddressLabel,
+  products,
+  surface,
+  onNotice,
+}: HomeHeaderTopProps): React.ReactElement {
+  const dark = surface.background === SURFACE_DARK.background;
+  const palette: HeaderPalette = dark ? HEADER_DARK : HEADER_LIGHT;
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { width } = useWindowDimensions();
+  const { balance } = useCoinBalance();
+  const selectedAddressId = useAppStore((state) => state.selectedAddressId);
+
+  const notice = useCallback(
+    (code: string) => {
+      if (code === 'LOCATION_DENIED') onNotice(t.headerLocationDenied);
+      else if (code === 'LOCATION_OUTSIDE') onNotice(t.headerLocationOutside);
+      else if (code === 'LOCATION_FAILED') onNotice(t.headerLocationFailed);
+      else onNotice(code);
+    },
+    [onNotice, t],
+  );
+
+  const addresses = useSavedAddresses(notice);
+
+  const etaLabel = useMemo(
+    () => formatEtaLabel(deriveDeliveryEta(products), t.headerEtaUnit),
+    [products, t.headerEtaUnit],
+  );
+
+  /*
+   * What the bar prints, in order of what we actually know:
+   *
+   *   1. the address the customer chose (the store's label),
+   *   2. the default saved address, when they have never chosen one — the default
+   *      *is* where the order goes, so printing it is not a guess,
+   *   3. a prompt. Never a made-up "Home • Makrana": that reads as a saved address
+   *      and sends a first-time customer to checkout with an address that does not
+   *      exist.
+   */
+  const defaultAddress = addresses.addresses.find((address) => address.isDefault);
+  const resolvedAddress =
+    selectedAddressLabel ?? (defaultAddress ? formatAddressLabel(defaultAddress) : null);
+  /* Only a real address is truncated — the prompt is already written to fit, and
+     running `shortAddressLabel` over it produced "Select delivery a…". */
+  const barAddress = resolvedAddress
+    ? shortAddressLabel({
+        label: resolvedAddress.split(' • ')[0] ?? t.headerSelectAddress,
+        line1: resolvedAddress.split(' • ').slice(1).join(' • ') || resolvedAddress,
+        city: zone.city,
+      })
+    : null;
+
+  const pick = (address: SavedAddressSummary) => {
+    addresses.select(address);
+    setMenuOpen(false);
+  };
+
+  const goToAddressBook = () => {
+    setMenuOpen(false);
+    navigation.navigate('AddressBook');
+  };
+
+  return (
+    <View style={styles.wrap}>
+      {/* Ambient wash. Not a background colour on the page: it has to *fade out*
+          before the search capsule, which is why it is a gradient inside a fixed
+          height rather than the screen's own background. */}
+      <LinearGradient
+        colors={[...palette.ambient]}
+        locations={[0, 0.55, 1]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={styles.ambient}
+        pointerEvents="none"
+      />
+      {/* A warm pool behind the brand row's right side, where the coin sits. */}
+      <View style={[styles.glow, { backgroundColor: palette.glow }]} pointerEvents="none" />
+
+      <View style={styles.row}>
+        <BrandMark t={t} />
+
+        <View style={styles.actions}>
+          <ZaffCoinPill
+            palette={palette}
+            balance={balance}
+            onPress={() => navigation.navigate('Wallet')}
+            a11yLabel={
+              balance === null
+                ? t.headerWalletA11y
+                : t.headerCoinsA11y.replace('{n}', String(Number(balance).toLocaleString('en-IN')))
+            }
+          />
+          <Pressable
+            onPress={() => navigation.navigate('AccountTab')}
+            accessibilityRole="button"
+            accessibilityLabel={t.headerProfileA11y}
+            style={({ pressed }) => [
+              styles.avatar,
+              {
+                backgroundColor: pressed ? palette.pressed : palette.glass,
+                borderColor: palette.hairline,
+              },
+            ]}
+          >
+            <Ionicons name="person" size={19} color={palette.ink} />
+          </Pressable>
+        </View>
+      </View>
+
+      <View style={styles.barWrap}>
+        <AddressBar
+          palette={palette}
+          label={t.deliveringTo}
+          address={barAddress}
+          fallbackLabel={zone.serviceable ? t.headerSelectAddress : t.outsideServiceArea}
+          serviceable={zone.serviceable}
+          // An unserviceable address and an ETA contradict each other; the bar
+          // says the warning instead of printing a promise it cannot keep.
+          etaLabel={zone.serviceable ? etaLabel : null}
+          open={menuOpen}
+          compact={width < 360}
+          onPress={() => setMenuOpen((open) => !open)}
+          a11yLabel={t.headerAddressA11y.replace('{a}', resolvedAddress ?? t.headerSelectAddress)}
+        />
+
+        {menuOpen ? (
+          <>
+            {/* Tap anywhere on the header to dismiss. It sits under the menu and
+                over the bar so the bar itself still toggles. */}
+            {/* A scrim, not a control: `accessible={false}` keeps it out of the
+                screen reader's order (the menu's own rows are the navigation), and
+                the label is there so an automated a11y audit sees an explained
+                element rather than an anonymous one. */}
+            <Pressable
+              style={styles.backdrop}
+              onPress={() => setMenuOpen(false)}
+              accessible={false}
+              accessibilityLabel={t.headerDismissMenu}
+            />
+            <View style={styles.menuAnchor}>
+              <AddressMenu
+                palette={palette}
+                addresses={addresses.addresses}
+                selectedId={selectedAddressId}
+                labels={{
+                  section: t.headerYourAddresses,
+                  gps: t.headerUseGps,
+                  add: t.headerAddAddress,
+                  empty: t.headerNoAddresses,
+                }}
+                loading={addresses.loading}
+                usingGps={addresses.usingGps}
+                onSelect={pick}
+                onUseGps={() => {
+                  setMenuOpen(false);
+                  void addresses.useGps();
+                }}
+                onAddNew={goToAddressBook}
+              />
+            </View>
+          </>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * The brand: the infinity-Z mark and the founder's sliced wordmark.
+ *
+ * Both are artwork, not type — the wordmark is five transparent slices that
+ * assemble on mount (`AnimatedWordmark`), and its gold hyphen is part of the
+ * lettering. Sizing lives here so the pair keeps its optical ratio.
+ */
+function BrandMark({ t }: { t: TranslationDictionary }): React.ReactElement {
+  return (
+    <View style={styles.brand} accessibilityRole="header" accessibilityLabel={t.headerBrandA11y}>
+      <Image
+        source={require('../../../../../assets/zaff-logo-mark.webp')}
+        style={styles.logo}
+        resizeMode="contain"
+        accessibilityIgnoresInvertColors
+      />
+      <AnimatedWordmark height={21} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: {
+    paddingTop: HEADER_METRICS.topPad,
+    paddingHorizontal: HEADER_METRICS.inset,
+    /* `zIndex` so the menu floats above the rails that follow the header. */
+    zIndex: 20,
+  },
+  ambient: {
+    position: 'absolute',
+    left: -HEADER_METRICS.inset,
+    right: -HEADER_METRICS.inset,
+    top: 0,
+    height: HEADER_METRICS.ambientHeight,
+  },
+  /* A pool, not a disc: 280dp and pushed mostly off-canvas so the only thing on
+     screen is its glow. At 200dp/0.5 it read as a cropped circle (measured). */
+  glow: {
+    position: 'absolute',
+    right: -90,
+    top: -120,
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    opacity: 0.26,
+  },
+  row: {
+    height: HEADER_METRICS.brandRowHeight,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  logo: {
+    width: 38,
+    height: 38,
+  },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: HEADER_METRICS.itemGap,
+  },
+  avatar: {
+    width: HEADER_METRICS.avatar,
+    height: HEADER_METRICS.avatar,
+    borderRadius: HEADER_METRICS.avatar / 2,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  barWrap: {
+    marginTop: HEADER_METRICS.rowGap,
+    /* Relative so the menu can anchor to the bar's bottom edge. */
+    position: 'relative',
+    zIndex: 30,
+  },
+  backdrop: {
+    position: 'absolute',
+    left: -HEADER_METRICS.inset,
+    right: -HEADER_METRICS.inset,
+    top: HEADER_METRICS.barHeight + 6,
+    height: 480,
+  },
+  menuAnchor: {
+    position: 'absolute',
+    top: HEADER_METRICS.barHeight + 6,
+    left: 0,
+    right: 0,
+    zIndex: 40,
+  },
+});
+
+export default HomeHeaderTop;

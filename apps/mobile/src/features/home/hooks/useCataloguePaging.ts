@@ -96,7 +96,15 @@ export function useCataloguePaging({
       // has been shown.
       const fresh = result.products.filter((item) => !loadedIds.has(item.product_id));
       if (fresh.length > 0) onPage(fresh);
-      setHasMore(result.hasMore);
+      /*
+       * A full page that is entirely duplicates means the cursor is pointing at
+       * rows we already have — the catalogue shifted between requests, or the
+       * offset was repeated after a failed store. Asking again lands on the same
+       * rows, so the feed would spin its loading footer forever while the backend
+       * honestly answered "a full page". Stop: the quiet end is the honest one,
+       * and a pull-to-refresh resets the cursor from the top.
+       */
+      setHasMore(result.hasMore && fresh.length > 0);
       nextOffsetRef.current = result.nextOffset;
     } catch {
       // Keep what is on screen; stop asking. A quiet end beats a loud failure.

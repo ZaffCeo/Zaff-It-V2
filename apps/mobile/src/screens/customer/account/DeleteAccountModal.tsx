@@ -15,6 +15,7 @@ import { Modal, Pressable, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { styles } from './styles';
+import { useOverlayPresence } from '@/core/overlays/overlayPresence';
 
 export interface DeleteAccountLabels {
   deleteAccountTitle: string;
@@ -40,6 +41,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
   onConfirm,
   labels,
 }) => {
+  useOverlayPresence(visible);
   const surface = SURFACE_CREAM;
 
   return (

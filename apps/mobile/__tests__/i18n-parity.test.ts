@@ -98,6 +98,8 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'privacyPolicyTitle', // legal document title, quoted verbatim
   'liveStatusBadge', // "LIVE" read as a badge, not a sentence
   'zaffidStatusActive', // "ACTIVE" on a status pill — Hinglish keeps the English badge
+  'headerBrandA11y', // "Zaff-It" is the brand, spelled the same in every script
+  'headerEtaUnit', // "MIN" is the unit printed on the speed badge; Hinglish says MIN
 
   'orderNumberLabel', // "Order #1234" is how Hinglish says it
   'guestModeLabel', // "Guest mode" is standard

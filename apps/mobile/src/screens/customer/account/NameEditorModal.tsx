@@ -14,6 +14,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import type { ProfileNameState } from '@/features/customer/hooks/useProfileName';
 import { styles } from './styles';
+import { useOverlayPresence } from '@/core/overlays/overlayPresence';
 
 export interface NameEditorModalProps {
   state: ProfileNameState;
@@ -43,6 +44,7 @@ function limitCopy(state: ProfileNameState): string {
 }
 
 export const NameEditorModal: React.FC<NameEditorModalProps> = ({ state, labels }) => {
+  useOverlayPresence(state.modalOpen);
   const surface = SURFACE_CREAM;
   const tooShort = state.draft.trim().length < 2;
   const disabled = state.saving || tooShort;

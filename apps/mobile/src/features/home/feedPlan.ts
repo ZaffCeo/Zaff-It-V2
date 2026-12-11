@@ -1,71 +1,127 @@
 /**
  * The home feed, as a plan.
  *
- * ## What this replaces
+ * ## What this module decides
  *
- * The home screen used to be a header followed by a flat product grid. Every
- * commercial surface — banners, sponsored stores, category tiles, ads — lived
- * *inside the header*, which meant they all fired before the first product and
- * then nothing happened again for as long as the customer scrolled. On a shop
- * with 200 items the last two-thirds of the feed was a wall of identical cards
- * with no break, no context and no reason to keep going.
+ * Two things, and they are the two things that make a shop feel alive or cheap:
  *
- * This module produces the opposite: an **interleaved plan** where commercial
- * and editorial surfaces are distributed through the product rows at fixed
- * intervals, the way a well-set magazine alternates body copy with pull quotes
- * instead of stacking all the adverts at the front.
+ *   1. **The schedule** — where a banner, a paid placement, the category strip
+ *      and the one "Ask Zaffy" card go between product sections.
+ *   2. **The shapes** — a product section is not always the same 2-up grid. A
+ *      feed that repeats one card style for forty rows reads as a spreadsheet;
+ *      the same feed with a deals block, a one-line restock list, a collection
+ *      card and a single featured pick reads as a shop being merchandised.
  *
- * ## Why a plan and not "render sections in order"
+ * Both live here, as one pure function, because both are sequences — and
+ * sequences are the one thing you cannot see in JSX. A screenshot cannot tell
+ * you that the eleventh scroll is an advert or that the fourth style repeats the
+ * third; a test can.
  *
- * Two reasons, both practical:
+ * ## The rules (all pinned by `__tests__/feed-plan.test.ts`)
  *
- * 1. **Testability.** This is a pure function with no React. The whole schedule
- *    can be asserted in `__tests__/feed-plan.test.ts` — including the rules that
- *    are easy to get wrong in JSX (never two ads adjacent, never a break before
- *    the first product, evenly spread rather than all at the top).
- * 2. **Density control.** The interval is expressed in *rows*, not pixels, so it
- *    survives a card-height change. When the design tightens the card, the
- *    rhythm stays the same instead of drifting.
- *
- * ## The slot vocabulary
- *
- * A feed is made of slots. Each slot knows how to render itself; this module
- * only decides **order and frequency**:
- *
- *   products   — a grid row of 1–2 products (always the majority)
- *   banner     — full-width promo carousel / seasonal banner
- *   sponsored  — a paid store placement, visually marked as sponsored
- *   editorial  — "Shop by category", brand story, Zaff Fresh
- *   askZaffy   — the one CTA that breaks the fourth wall and offers help
- *
- * ## The rules (all pinned by tests)
- *
- * - The feed **never opens with an ad**. Product first: a customer who opens the
- *   app wants to see goods, not a billboard.
- * - **No two identical slot types adjacent.** Two sponsored cards back to back
- *   read as a wall of ads even when they are only 2 of 12 items.
- * - **Even distribution.** Slots are spread by index, not front-loaded. A
- *   sponsored slot that only ever appears at position 3 is wasted on the ninth
- *   screenful, and one that appears at 3, 4 and 5 is the reason people stop
- *   scrolling.
- * - **Commercial density is capped.** At most one commercial slot (banner /
- *   sponsored) per `COMMERCIAL_EVERY` product rows. This is the anti-Blinkit
- *   rule: Blinkit's feed is dense because every tile is a paid placement; ours
- *   is a catalogue with adverts in it, not an advert with a catalogue in it.
- * - **The plan is finite and honest.** It does not invent products to keep
- *   scrolling. When the product rows run out, the feed ends with a real
- *   end-of-feed card that offers a next step.
+ * - The feed **opens with products**. A customer who opens the app wants goods,
+ *   not a billboard.
+ * - **No two non-product slots adjacent.** Two breaks back to back read as "this
+ *   shop has nothing to sell me".
+ * - **Commercial density is capped** at one banner/sponsored per
+ *   `COMMERCIAL_EVERY` product sections. This is the anti-Blinkit rule: ours is a
+ *   catalogue with adverts in it, not an advert with a catalogue in it.
+ * - **Every product appears exactly once.** Styles consume from one cursor, so a
+ *   deal tile can never repeat a card the grid already showed — which is the
+ *   fastest way to make a merchandised feed look broken.
+ * - **Deals are real.** The deals block only exists when there are at least
+ *   `DEALS_MIN_DISCOUNTED` products whose MRP is genuinely above their selling
+ *   price. No "SPECIAL PRICE" heading over full-price stock.
+ * - **The plan is deterministic.** Same catalogue in, same plan out, so nothing
+ *   reshuffles under the customer's thumb on a re-render.
+ * - **It ends honestly.** The end card appears only when the backend has no
+ *   further page.
  */
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 
-/** How many product rows before a non-product slot gets a chance. */
+/** How many product sections before a non-product slot gets a chance. */
 export const COMMERCIAL_EVERY = 3;
 
 /** Depth of the first break. Product-first, but not too deep to feel present. */
 export const FIRST_BREAK_AFTER_ROWS = 2;
 
-/** Products per grid row. The list is chunked here, not with `numColumns`. */
-export const GRID_COLUMNS = 2;
+/**
+ * Products per grid row. The list is chunked here, not with `numColumns`.
+ *
+ * Three, per the approved card design: an ultra-compact, image-first tile. Two
+ * columns make each tile ~170dp wide, which is a *catalogue* card; three makes
+ * it ~106dp, which is a shopping grid — two more products visible per screen,
+ * which is the whole point of a browse feed. Four is explicitly not the default:
+ * at that size the name drops to one line and the pack shot stops being
+ * recognisable on a 360dp phone.
+ */
+export const GRID_COLUMNS = 3;
+
+/**
+ * Offer tiles per deals block — one full row of the three-column grid.
+ *
+ * It was four (two rows of two) when the grid was two-up. On a three-up grid a
+ * four-tile block leaves a stranded tile on its own row, which reads as an
+ * incomplete section rather than as a deals block.
+ */
+export const DEALS_SIZE = 3;
+
+/** How many upcoming products the deals block may look through for real cuts. */
+export const DEALS_SCAN = 8;
+
+/** Below this many genuinely discounted items, the deals block is not shown. */
+export const DEALS_MIN_DISCOUNTED = 2;
+
+/** One-line rows in the quick-restock list. */
+export const COMPACT_SIZE = 3;
+
+/** Mini tiles in a collection card. */
+export const COLLECTION_SIZE = 4;
+
+/**
+ * The product shapes a feed section can take.
+ *
+ * Named after what they are, not how they look, so a redesign does not have to
+ * rename the plan: `deals` is "stock with a real cut", which stays true whether
+ * it renders as tiles, a rail or a list.
+ */
+export type ProductStyle = 'grid' | 'deals' | 'compact' | 'collection' | 'featured';
+
+/** How many products each style consumes. */
+const STYLE_COST: Record<ProductStyle, number> = {
+  grid: GRID_COLUMNS,
+  deals: DEALS_SIZE,
+  compact: COMPACT_SIZE,
+  collection: COLLECTION_SIZE,
+  featured: 1,
+};
+
+/**
+ * The rhythm of shapes down the feed.
+ *
+ * Read it as a merchandising calendar: two plain grid rows (the customer came to
+ * browse), then the offers, then a grid row, then the one-line restock list
+ * (the customer who is reordering what they already know), then a collection
+ * card (a shopping mission), then a single featured pick (a breath before the
+ * rhythm starts again).
+ *
+ * It is a fixed list rather than a random or weighted choice on purpose: a feed
+ * whose shapes are unpredictable is a feed you cannot learn to scan, and it makes
+ * "where did the deals go" unanswerable. The rhythm repeats, so the fourth block
+ * of the feed looks like the first — which is the point of a rhythm.
+ */
+export const STYLE_RHYTHM: readonly ProductStyle[] = [
+  'grid',
+  'grid',
+  'deals',
+  'grid',
+  'compact',
+  'grid',
+  'collection',
+  'grid',
+  'featured',
+  'grid',
+];
 
 /**
  * One slot in the feed.
@@ -75,8 +131,20 @@ export const GRID_COLUMNS = 2;
  * whole row when the plan is rebuilt.
  */
 export type FeedSlot =
-  /** A grid row of 1–2 products. */
-  | { kind: 'products'; key: string; items: CatalogueProduct[] }
+  /** A product section. `style` says which shape the section takes. */
+  | {
+      kind: 'products';
+      key: string;
+      style: ProductStyle;
+      items: CatalogueProduct[];
+      /**
+       * Set on a `collection` block when every item shares one category — the
+       * card then titles itself "Dairy & Breakfast" instead of a generic label,
+       * because the products already agree and a made-up heading would be worse
+       * than the one they imply.
+       */
+      sharedCategory?: string;
+    }
   /** Full-width promo banners from the ad server / welcome offers. */
   | { kind: 'banner'; key: string; index: number }
   /** A paid store placement. Always rendered with a visible "Sponsored" mark. */
@@ -95,8 +163,6 @@ export type FeedSlot =
  * keeps this module free of ad-server shapes and therefore testable.
  */
 export interface FeedInventory {
-  /** Number of product rows that will exist (ceil(products / GRID_COLUMNS)). */
-  productRows: number;
   /** Banner slots available (0 = none). */
   banners: number;
   /** Sponsored store slots available. */
@@ -110,10 +176,50 @@ export interface FeedInventory {
    *
    * When true the plan does **not** close with the end card: the feed is still
    * endless, and claiming it has ended while more stock exists is the one lie a
-   * scroll feed cannot afford. The list asks for the next page instead, then
-   * rebuilds; on the last page this flips to false and the card appears.
+   * scroll feed cannot afford.
    */
   hasMore?: boolean;
+}
+
+/** Is this product genuinely on offer — a real MRP above the selling price? */
+function isDiscounted(product: CatalogueProduct): boolean {
+  return Number(product.mrp_paise) > Number(product.selling_price_paise);
+}
+
+/**
+ * Take the next offer tiles, if there are enough genuine ones nearby.
+ *
+ * The scan window is what keeps the deals block honest *and* local: it looks at
+ * the next `DEALS_SCAN` products, keeps the ones with a real cut, and leaves the
+ * rest in the queue in their original order. A deals block that reaches 200 rows
+ * down the catalogue to find a discount would be showing a deal the customer's
+ * next scroll would contradict.
+ *
+ * Returns `null` when the block would be mostly full-price stock, and the caller
+ * falls back to a grid row.
+ */
+function takeDeals(queue: CatalogueProduct[]): CatalogueProduct[] | null {
+  const chosen: CatalogueProduct[] = [];
+  for (const product of queue.slice(0, DEALS_SCAN)) {
+    if (chosen.length >= DEALS_SIZE) break;
+    if (isDiscounted(product)) chosen.push(product);
+  }
+  if (chosen.length < DEALS_MIN_DISCOUNTED) return null;
+
+  const chosenIds = new Set(chosen.map((p) => p.product_id));
+  /* Mutate the shared queue in place: the caller owns the array, this is a
+     splice with extra steps, and it keeps the remaining products in order. */
+  for (let i = queue.length - 1; i >= 0; i -= 1) {
+    if (chosenIds.has(queue[i].product_id)) queue.splice(i, 1);
+  }
+  return chosen;
+}
+
+/** The category every item shares, or `undefined` when they disagree. */
+function sharedCategoryOf(items: readonly CatalogueProduct[]): string | undefined {
+  const first = items[0]?.category_name?.trim();
+  if (!first) return undefined;
+  return items.every((item) => item.category_name?.trim() === first) ? first : undefined;
 }
 
 /**
@@ -121,13 +227,7 @@ export interface FeedInventory {
  *
  * A closure rather than a class on purpose: this module is imported by a
  * `node --test` file, and Node's strip-only TypeScript loader rejects parameter
- * properties (`constructor(private readonly inv: …)`). A factory has no syntax
- * the test runner cannot read, which keeps the schedule testable without a
- * build step — the reason this module exists as a pure function at all.
- *
- * The rules are about *sequence* (never two adjacent, never first), and
- * sequence rules are easier to read — and far easier to test — as constraints
- * than as modular arithmetic.
+ * properties. A factory has no syntax the test runner cannot read.
  */
 function makePlanner(inv: FeedInventory) {
   const used = { banner: 0, sponsored: 0, editorial: 0 };
@@ -149,39 +249,19 @@ function makePlanner(inv: FeedInventory) {
      * This ordering was the other way round in the first cut — editorial ahead of
      * sponsored, on the reasoning that a customer would rather see categories
      * than an advert. Correct as taste, wrong as scheduling: on a real store's
-     * catalogue (about six rows of products) only two breaks fit, so editorial
-     * took the second slot and **the paid placement never ran at all**. A
-     * merchant who bought a sponsored slot saw nothing, and the feed lost the
-     * one surface the whole feature exists for.
-     *
-     * The rule now follows who owns the slot. Banner and sponsored are money
-     * already taken; editorial is ours, so it is the one that yields when there
-     * is not room for everything.
+     * catalogue only two breaks fit, so editorial took the second slot and **the
+     * paid placement never ran at all**. The rule now follows who owns the slot:
+     * banner and sponsored are money already taken; editorial is ours, so
+     * editorial is the one that yields.
      */
-    next(rowsSinceLastBreak: number, isFirstBreak: boolean): FeedSlot | null {
-      if (rowsSinceLastBreak < (isFirstBreak ? FIRST_BREAK_AFTER_ROWS : COMMERCIAL_EVERY)) {
+    next(sectionsSinceLastBreak: number, isFirstBreak: boolean): FeedSlot | null {
+      if (sectionsSinceLastBreak < (isFirstBreak ? FIRST_BREAK_AFTER_ROWS : COMMERCIAL_EVERY)) {
         return null;
       }
 
-      const candidates: Array<'banner' | 'sponsored' | 'editorial'> = [
-        'banner',
-        'sponsored',
-        'editorial',
-      ];
-
-      for (const kind of candidates) {
+      for (const kind of ['banner', 'sponsored', 'editorial'] as const) {
         if (remaining(kind) <= 0) continue;
-        /*
-         * Never the same kind twice in a row.
-         *
-         * There used to be a second rule here — "a sponsored slot may not follow
-         * a banner" — meant to stop two paid blocks stacking. It was dead code
-         * pretending to be a guard: a break is always followed by product rows,
-         * so two breaks are never literally adjacent, and the only thing the
-         * rule achieved was blocking every sponsored slot that came after the
-         * first banner. Removed rather than kept, because a rule that cannot
-         * fire the way it reads is worse than no rule.
-         */
+        /* Never the same kind twice in a row, so two banners are never adjacent. */
         if (lastKind === kind) continue;
 
         used[kind] += 1;
@@ -192,85 +272,119 @@ function makePlanner(inv: FeedInventory) {
       }
       return null;
     },
-
-    /** Called after a product row so the "since last break" clock advances. */
-    productRowsPlaced(): void {
-      /* The clock is kept by the caller (`rowsSinceBreak`); nothing to age here. */
-    },
   };
 }
 
 /**
  * Build the full feed plan.
  *
- * Deterministic: the same inputs always produce the same plan, so the feed does
- * not reshuffle under the customer's thumb on a re-render. That was the single
- * most visible bug class in ad-interleaved feeds — a sponsored slot that appears,
- * disappears and reappears while you scroll reads as a glitch, and users stop
- * trusting the list.
+ * Deterministic: the same inputs always produce the same plan.
  */
 export function buildFeedPlan(
   products: readonly CatalogueProduct[],
-  inv: Omit<FeedInventory, 'productRows'>,
+  inv: FeedInventory,
 ): FeedSlot[] {
   const slots: FeedSlot[] = [];
-  const planner = makePlanner({ ...inv, productRows: Math.ceil(products.length / GRID_COLUMNS) });
 
   if (products.length === 0) {
     return [{ kind: 'end', key: 'end', totalProducts: 0 }];
   }
 
-  const totalRows = Math.ceil(products.length / GRID_COLUMNS);
-  let rowsSinceBreak = 0;
+  const planner = makePlanner(inv);
+  /** The single cursor every style consumes from — this is what guarantees uniqueness. */
+  const queue = [...products];
+
+  const totalProducts = products.length;
+  /**
+   * The midpoint, in products rather than sections.
+   *
+   * Sections consume different amounts (a featured pick is one product, a deals
+   * block is four), so "halfway down the rows" is no longer "halfway through the
+   * catalogue". Counting products keeps the Ask Zaffy card at the point where the
+   * customer has genuinely seen half the shelf — the only moment an offer of help
+   * makes sense.
+   */
+  const askAfterProducts = inv.includeAskZaffy ? Math.max(1, Math.floor(totalProducts / 2)) : -1;
+
+  let section = 0;
+  let consumed = 0;
+  let sectionsSinceBreak = 0;
   let breakCount = 0;
   let askPlaced = false;
 
-  /**
-   * The Ask Zaffy break goes at the halfway point of the *product* rows, not at
-   * a fixed depth: on a 6-item feed that is row 2, on a 60-item feed row 15.
-   * Both are "the moment you have scrolled a while and found nothing", which is
-   * the only moment the offer makes sense. The old fixed depth of 4 rows put it
-   * after the entire catalogue on most stores.
-   */
-  const askAtRow = inv.includeAskZaffy ? Math.max(1, Math.floor(totalRows / 2)) : -1;
+  while (queue.length > 0) {
+    const wanted = STYLE_RHYTHM[section % STYLE_RHYTHM.length];
+    /* A style is used only if the shelf still has enough stock for it. */
+    let style: ProductStyle = queue.length >= STYLE_COST[wanted] ? wanted : 'grid';
+    let items: CatalogueProduct[];
 
-  for (let row = 0; row < totalRows; row++) {
-    // Products first — the feed never opens with an advert.
-    const start = row * GRID_COLUMNS;
-    slots.push({
-      kind: 'products',
-      key: `row-${row}`,
-      items: products.slice(start, start + GRID_COLUMNS) as CatalogueProduct[],
-    });
-    planner.productRowsPlaced();
-    rowsSinceBreak += 1;
-
-    if (!askPlaced && row + 1 === askAtRow) {
-      slots.push({ kind: 'askZaffy', key: 'ask-zaffy' });
-      askPlaced = true;
-      rowsSinceBreak = 0;
-      continue;
+    if (style === 'deals') {
+      const deals = takeDeals(queue);
+      if (deals === null) {
+        /* Not enough genuine cuts nearby: fall back to a plain grid row rather
+           than putting a "SPECIAL PRICE" heading over full-price stock. */
+        style = 'grid';
+        items = queue.splice(0, STYLE_COST.grid);
+      } else {
+        items = deals;
+      }
+    } else {
+      items = queue.splice(0, STYLE_COST[style]);
     }
 
-    const next = planner.next(rowsSinceBreak, breakCount === 0);
+    if (items.length === 0) break;
+
+    const slot: FeedSlot = {
+      kind: 'products',
+      key: `section-${section}`,
+      style,
+      items,
+    };
+    if (style === 'collection') {
+      const sharedCategory = sharedCategoryOf(items);
+      if (sharedCategory) slot.sharedCategory = sharedCategory;
+    }
+    slots.push(slot);
+
+    section += 1;
+    consumed += items.length;
+    sectionsSinceBreak += 1;
+
+    /*
+     * The paid/editorial break gets first refusal. The Ask Zaffy card used to be
+     * checked first, and on a six-product feed it swallowed the only break the
+     * feed had — a merchant's sponsored slot silently never ran because the
+     * assistant's card got there a section earlier. Money first, then the offer
+     * of help, because the offer of help is ours and can wait one section.
+     */
+    const next = planner.next(sectionsSinceBreak, breakCount === 0);
     if (next !== null) {
       slots.push(next);
       breakCount += 1;
-      rowsSinceBreak = 0;
+      sectionsSinceBreak = 0;
+      continue;
+    }
+
+    if (!askPlaced && consumed >= askAfterProducts) {
+      slots.push({ kind: 'askZaffy', key: 'ask-zaffy' });
+      askPlaced = true;
+      sectionsSinceBreak = 0;
     }
   }
 
-  // Anything that never found a home (a small catalogue, or more inventory than
-  // the feed can absorb at this density) is *not* force-fitted: dumping the
-  // leftovers at the end is exactly the front-loading problem in reverse, and it
-  // would put the last banner below the end card. Dropping them is the honest
-  // outcome — the ad server asked for 8 placements and the feed earned 2.
-
-  // Only close the feed when it has actually closed. While a next page exists,
-  // the last slot stays a product row and the list renders its loading footer —
-  // an end card above more products would be a lie the user sees immediately.
+  /*
+   * Inventory that never found a home (a small catalogue, or more breaks than the
+   * feed can absorb at this density) is *not* force-fitted: dumping the leftovers
+   * at the end is the front-loading problem in reverse, and it would put the last
+   * banner below the end card. Dropping them is the honest outcome — the ad
+   * server asked for 8 placements and the feed earned 2.
+   *
+   * Only close the feed when it has actually closed. While a next page exists,
+   * the last slot stays a product section and the list renders its loading
+   * footer — an end card above more products is a lie the user sees immediately.
+   */
   if (!inv.hasMore) {
-    slots.push({ kind: 'end', key: 'end', totalProducts: products.length });
+    slots.push({ kind: 'end', key: 'end', totalProducts });
   }
   return slots;
 }

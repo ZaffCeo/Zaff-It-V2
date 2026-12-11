@@ -121,6 +121,62 @@ export interface TranslationDictionary {
   filterProducts: string;
   filterShops: string;
   filterServices: string;
+  /*
+   * ── Smart search bar & Ask Zaffy v2 ─────────────────────────────────────────
+   * The search system is now four languages deep: every string the capsule, the
+   * pill row and the suggestion panel can print is a key, so the bar cannot ship
+   * English inside a Hindi screen. The Ask Zaffy banner's greeting and hints live
+   * here for the same reason — its copy is the point of the card.
+   */
+  /*
+   * No trailing ellipsis on purpose: at 390dp the dots were the two characters
+   * that fell off the end of the capsule, and a clipped "…" reads as a layout
+   * fault while a complete sentence reads as a prompt.
+   */
+  searchPlaceholderAnywhere: string;
+  searchA11yField: string;
+  searchA11yClear: string;
+  searchA11yVoice: string;
+  searchA11yScan: string;
+  searchA11yZaffy: string;
+  searchSectionSuggestions: string;
+  searchSectionRecent: string;
+  searchSectionPopular: string;
+  searchClearHistory: string;
+  searchNoMatches: string;
+  /** Contains `{q}`. */
+  searchSeeAll: string;
+  searchUnavailable: string;
+  searchLoading: string;
+  /** Contains `{n}`. */
+  searchResultsCount: string;
+  askZaffyV2Greeting: string;
+  askZaffyV2Hint: string;
+  askZaffyV2ScanChip: string;
+  askZaffyV2CompareChip: string;
+
+  /*
+   * ── Home header: the address selector and the coin pill ─────────────────────
+   * Row 1 and row 2 of the header print these. `{n}` and `{a}` are interpolated
+   * by the container, not by the dictionary — a translation must keep the token.
+   */
+  headerYourAddresses: string;
+  headerUseGps: string;
+  headerAddAddress: string;
+  headerNoAddresses: string;
+  headerLocationDenied: string;
+  headerLocationOutside: string;
+  headerLocationFailed: string;
+  /** Contains `{n}`. */
+  headerCoinsA11y: string;
+  /** Contains `{a}`. */
+  headerAddressA11y: string;
+  headerEtaUnit: string;
+  headerWalletA11y: string;
+  headerProfileA11y: string;
+  headerBrandA11y: string;
+  headerDismissMenu: string;
+  headerSelectAddress: string;
   deliveringTo: string;
   makranaServiceable: string;
   outsideServiceArea: string;
@@ -145,6 +201,22 @@ export interface TranslationDictionary {
   itemsInCart: string;
   /** Singular form, used by the cart pill when exactly one item is in the basket. */
   itemsInCartOne: string;
+  /**
+   * Sticky basket pill: the server has priced this exact basket.
+   *
+   * The pill's second line is a trust statement, not decoration — see
+   * `core/cart/pill/pillCopy.ts`. Four states, four strings, so the pill can never
+   * imply a confirmed price it does not have.
+   */
+  cartPillVerified: string;
+  /** Sticky basket pill: the basket changed and a quote is in flight. */
+  cartPillSyncing: string;
+  /** Sticky basket pill: no connection; the total is the last saved one. */
+  cartPillOffline: string;
+  /** Sticky basket pill: `{n}` lines cannot be bought as they stand. */
+  cartPillUnavailable: string;
+  /** Accessibility name for the pill's CTA (the visible label is one word). */
+  a11yOpenBasket: string;
   etaUnit: string;
 
   // Cart & Checkout
@@ -295,7 +367,6 @@ export interface TranslationDictionary {
   homeBreakfastEmptyBody: string;
   homeBreakfastEmptyCta: string;
   homeStealDealsTitle: string;
-  homeFastMovingBadge: string;
   homeStoresNearYou: string;
   homeMoreServices: string;
   homeTrendingNow: string;

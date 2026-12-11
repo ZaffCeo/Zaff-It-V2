@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -12,7 +12,6 @@ import SearchBar from '@/components/SearchBar';
 import type { SearchItem } from '@/components/SearchBar';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { WelcomeOffersSlider } from '@/components/WelcomeOffersSlider';
-import AnimatedWordmark from '@/components/AnimatedWordmark';
 import type { CatalogueProduct, StoreInfo } from '@/features/home/homeData';
 import { PROMO_SLIDES } from '@/features/home/homeData';
 import { CategoryGrid } from '@/features/catalogue/components/CategoryGrid';
@@ -23,6 +22,7 @@ import {
 } from '@/features/catalogue/categoryTiles';
 import { NOT_LIVE_TILE_IDS } from '@/features/catalogue/categoryMeta';
 import { styles } from '@/features/home/homeStyles';
+import { HomeHeaderTop } from './header/HomeHeaderTop';
 import { BuyAgainRail } from './BuyAgainRail';
 import { MorningEssentialsRail } from './MorningEssentialsRail';
 import { BreakfastEmptyCard } from './BreakfastEmptyCard';
@@ -124,33 +124,6 @@ type Props = {
 };
 
 /**
- * Header brand — the infinity-Z mark, then the founder's wordmark.
- *
- * The wordmark is the artwork from the brand sheet, not type: heavy condensed
- * letterforms with a gold dash for the hyphen. It arrives as five transparent
- * slices that assemble on mount (`AnimatedWordmark`), which is the only reason
- * the letters are sliced at all.
- *
- * The mark stays first and the wordmark reads after it, left to right, the way
- * the logo is drawn on every other surface. The old static `Text` "Zaff-It"
- * is gone — a system-font string next to a bespoke mark was the one part of
- * this header that looked like a placeholder.
- */
-function HeaderBrand() {
-  return (
-    <View style={styles.brandGroup}>
-      <Image
-        source={require('../../../../assets/zaff-logo-mark.webp')}
-        style={styles.brandLogo}
-        resizeMode="contain"
-        accessibilityLabel="Zaff-It logo"
-      />
-      <AnimatedWordmark height={21} />
-    </View>
-  );
-}
-
-/**
  * Everything above the product feed: brand row, address pill, search, the
  * category grid, Zaff Fresh / mandi / store rails, the promo carousel, the
  * coming-soon strip and the trending header.
@@ -205,68 +178,27 @@ function HeaderBrand() {
 
   return (
     <View style={styles.headerSections}>
-      {/* Top Header: Infinity-Z Logo + ZAFF-IT + Notification Bell + Golden Profile Avatar */}
-      <View style={styles.topHeader}>
-        <HeaderBrand />
+      {/*
+        ── Rows 1 and 2: brand, coin, profile, delivery bar ─────────────────
+        One component, in its own folder, because the header now has state
+        (an open address menu), two data sources (coin summary, addresses) and
+        two palettes. The search capsule below is a separate system and is not
+        imported by anything in `header/`.
 
-        <View style={styles.headerActions}>
-          {/* W29 founder: header coin = naya premium Zaff Coin mark, profile
-                    avatar ke barabar 44dp, quantity nahi. Tap -> Wallet. */}
-          <Pressable
-            onPress={() => navigation.navigate('Wallet')}
-            accessibilityRole="button"
-            accessibilityLabel="Z-Coins Wallet"
-            style={styles.coinChip}
-          >
-            <Image
-              source={require('../../../../assets/zaffcoin-v2.png')}
-              style={styles.coinMark}
-              resizeMode="contain"
-              accessibilityLabel="Zaff Coin"
-            />
-          </Pressable>
-          <Pressable
-            onPress={() => navigation.navigate('AccountTab')}
-            accessibilityRole="button"
-            accessibilityLabel="Account Profile"
-            style={styles.avatarBtn}
-          >
-            <Ionicons name="person" size={20} color={BRAND_COLORS.charcoalBlack} />
-          </Pressable>
-        </View>
-      </View>
-
-      {/* Location Pill — real selected address, tap → Address Book */}
-      <Pressable
-        onPress={() => navigation.navigate('AddressBook')}
-        accessibilityRole="button"
-        accessibilityLabel="Delivery location — change address"
-        style={[
-          styles.locationPill,
-          {
-            backgroundColor: zone.serviceable ? surface.surface2 : STATUS_COLORS.warningBgLight,
-          },
-        ]}
-      >
-        <Ionicons
-          name={zone.serviceable ? 'location' : 'warning-outline'}
-          size={18}
-          color={BRAND_COLORS.goldenYellowPressed}
-        />
-        <View style={styles.locationTextWrap}>
-          <Text style={[styles.locationSub, { color: surface.textMuted }]}>
-            {zone.serviceable ? t.deliveringTo : t.outsideServiceArea}
-          </Text>
-          <Text style={[styles.locationMain, { color: surface.textPrimary }]} numberOfLines={1}>
-            {selectedAddressLabel || `Home • ${zone.city}`}
-          </Text>
-        </View>
-        <View style={[styles.etaPill, { backgroundColor: BRAND_COLORS.goldSoft }]}>
-          <Ionicons name="flash" size={13} color={BRAND_COLORS.goldInkDeep} />
-          <Text style={styles.etaPillText}>25-30 MIN</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={surface.textSecondary} />
-      </Pressable>
+        What replaced: an inline brand row whose coin was a bare button, and a
+        single-line address pill with a `chevron-forward` that navigated to the
+        address book. Now the coin carries the real balance and the pill is a
+        selector that opens underneath itself.
+      */}
+      <HomeHeaderTop
+        navigation={navigation}
+        t={t}
+        zone={zone}
+        selectedAddressLabel={selectedAddressLabel}
+        products={products}
+        surface={surface}
+        onNotice={setHomeToast}
+      />
 
       {/* ✦ Founder search design (Wave 16) — suggestions synon-p aware, Parchi
                 scan button live: photo-OCR modal. Parchi strip retired. */}
@@ -666,7 +598,10 @@ function HeaderBrand() {
               </Text>
               <View style={styles.storeMetaRow}>
                 <Ionicons name="time-outline" size={12} color={surface.textMuted} />
-                <Text style={[styles.storeMetaText, { color: surface.textMuted }]}>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.storeMetaText, { color: surface.textMuted }]}
+                >
                   {st.prep_time_minutes} min prep · min {formatPaise(st.min_order_paise)}
                 </Text>
               </View>
@@ -688,14 +623,22 @@ function HeaderBrand() {
         the dictionary.
       */}
 
-      {/* Steal Deals Under ₹99 */}
+      {/*
+        Steal Deals Under ₹99 — title only, no badge.
+
+        "FAST MOVING" used to sit opposite a 32-character title. The badge could
+        not shrink, the title would not ellipsise, and the two were drawn on top
+        of each other on a 390dp phone. Worse, the badge was decorative urgency
+        ("hurry, it is moving") on a row the customer can already see the prices
+        on — the same pressure tactic this screen refuses elsewhere. The price cap
+        is in the title where it belongs; the urgency is not ours to invent.
+      */}
       {renderThemedRow(
         t.homeStealDealsTitle,
         'pricetag-outline',
         products
           .filter((pr) => pr.selling_price_paise <= 9900 && pr.available_to_sell > 0)
           .slice(0, 8),
-        t.homeFastMovingBadge,
       )}
 
       {/* Golden Promo Carousel — offers stack (Stitch-faithful placement) */}
@@ -780,20 +723,29 @@ function HeaderBrand() {
         />
       </ScrollView>
 
-      {/* Trending Right Now Section Header */}
-      <View style={styles.sectionHeaderRow}>
-        <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-          {t.homeTrendingNow}
-        </Text>
-        <Pressable
-          onPress={() => navigation.navigate('CategoryDeepDive', { category: undefined })}
-          accessibilityRole="button"
-          style={styles.seeAllBtn}
-        >
-          <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>{t.homeSeeAll}</Text>
-          <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
-        </Pressable>
-      </View>
+      {/*
+        "Trending now" is the heading of the feed itself — the interleaved plan
+        starts immediately below it. It used to render unconditionally, so a
+        store with no catalogue showed the heading with nothing underneath and
+        then the error banner, which reads as "trending items exist, we just will
+        not show them". No products, no heading.
+      */}
+      {products.length > 0 ? (
+        <View style={styles.sectionHeaderRow}>
+          <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
+            {t.homeTrendingNow}
+          </Text>
+          <Pressable
+            onPress={() => navigation.navigate('CategoryDeepDive', { category: undefined })}
+            accessibilityRole="button"
+            accessibilityLabel={t.homeSeeAll}
+            style={styles.seeAllBtn}
+          >
+            <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>{t.homeSeeAll}</Text>
+            <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
+          </Pressable>
+        </View>
+      ) : null}
 
       {errorMsg !== null ? (
         <ErrorRetryBanner

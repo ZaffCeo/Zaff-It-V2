@@ -710,6 +710,30 @@ const rows: Row[] = [
     'Zaffy sirf wahi preferences yaad rakhta hai jo aap approve karte hain, aur aap unhe kabhi bhi delete kar sakte hain.',
     'Zaffy सिर्फ़ वही पसंद याद रखता है जिन्हें थां मंज़ूर करते है, अर थां उन्हें कभी भी हटा सरों है।',
   ],
+
+  // ── Home feed shapes (feedPlan styles) ──────────────────────────────────
+  ["Today's deals", 'आज की डील', 'Aaj ki deals', 'आज री डील'],
+  [
+    "Special prices on today's stock",
+    'आज के स्टॉक पर खास दाम',
+    'Aaj ke stock par khaas daam',
+    'आज रा स्टॉक पर खास दाम',
+  ],
+  ['Quick restock', 'फटाफट रीस्टॉक', 'Fatafat restock', 'झटपट रीस्टॉक'],
+  [
+    'Everyday items, one tap each',
+    'रोज़ की चीज़ें, एक टैप में',
+    'Roz ki cheezein, ek tap me',
+    'रोज़ री चीजां, एक टैप में',
+  ],
+  ['Handpicked for you', 'आपके लिए चुना हुआ', 'Aapke liye chuna hua', 'थारे खातर चुण्यो'],
+  [
+    'Four picks from this shelf',
+    'इसी शेल्फ से चार पसंद',
+    'Isi shelf se chaar pasand',
+    'इसी शेल्फ सूं चार पसंद',
+  ],
+  ["Today's pick", 'आज की पसंद', 'Aaj ki pasand', 'आज री पसंद'],
 ];
 
 export const UI_TEXT_CUSTOMER: Record<string, UiTranslation> = Object.fromEntries(
