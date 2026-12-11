@@ -45,6 +45,17 @@ export interface StoreRow {
   prep_time_minutes?: number | null;
   eta_min_minutes?: number;
   eta_max_minutes?: number;
+  /**
+   * 0…1, higher is better: delivered-on-time share, net of cancellations and
+   * open complaints.
+   *
+   * NOT in the schema yet (`stores` has no reliability columns — see
+   * docs/ZSCFE-MAPPING.md). It is optional and *neutral when absent*: the
+   * ranking must not punish every shop equally-wrongly for a metric we have
+   * never measured. When the cron that derives it lands, the loader starts
+   * using it without a rewrite.
+   */
+  reliability_score?: number | null;
 }
 
 /**
@@ -142,9 +153,9 @@ export interface LoadOptions {
  *
  *   1. ask `get_store_catalogue` once per store (same offset/limit, so paging
  *      stays one page per store per request rather than a growing window);
- *   2. keep the **cheapest** listing of each product — a customer choosing
- *      between two kirana shops should see the better price on the card, and the
- *      shop name on it says who is selling;
+ *   2. keep the **best offer** of each product — price, promise and (when we
+ *      have it) reliability, scored in `beats` below; cheapest alone let a shop
+ *      ₹2 cheaper and twenty minutes slower win;
  *   3. sort so produce leads. Fruits and vegetables are the top of the founder's
  *      brief and the first rail on the screen; leaving them 300 rows down a feed
  *      is the same as not having them.
@@ -212,16 +223,21 @@ export async function loadCatalogue(
   }
 
   /*
-   * Cheapest listing of each product wins. Same product id, two shops, one card:
-   * showing both would look like a bug to the customer and a tie to the
-   * analytics. The `store_name` on the surviving card is the shop they would
-   * actually order from.
+   * Best *offer* of each product wins, not the lowest number in the price
+   * column — see `beats`. Same product id, two shops, one card: showing both
+   * would look like a bug to the customer and a tie to the analytics. The
+   * `store_name` on the surviving card is the shop they would actually order
+   * from, and the only one this card should be added to the basket from.
    */
+  const reliabilityOf = (storeId: string) =>
+    pages.find((page) => page.store.id === storeId)?.store.reliability_score;
   const best = new Map<string, CatalogueProduct>();
   for (const page of pages) {
     for (const product of page.rows) {
       const existing = best.get(product.product_id);
-      if (!existing || beats(product, existing)) best.set(product.product_id, product);
+      if (!existing || beats(product, existing, reliabilityOf)) {
+        best.set(product.product_id, product);
+      }
     }
   }
 
@@ -281,18 +297,126 @@ export async function loadCatalogue(
 }
 
 /**
+ * ── Choosing which shop sells the card ──────────────────────────────────────
+ *
+ * The card is one product sold by several shops. The question is not "who is
+ * cheapest" — it is "which of these offers would a reasonable customer accept",
+ * and price answers only part of it.
+ *
+ * The founder's rule (2026-12-09): *a shop ₹2 cheaper that arrives twenty
+ * minutes later must not win.* Four rupees of saving is not worth a promise the
+ * customer has to re-plan their evening around, and a shop that cancels one
+ * order in five is not a better offer at any price.
+ *
+ * So the comparison is a score in paise, not a sort on price:
+ *
+ *   score = final price
+ *         + minutes of promise × PAISE_PER_MINUTE
+ *         + (1 − reliability) × LOW_TRUST_PENALTY_PAISE
+ *
+ * `PAISE_PER_MINUTE` is ₹1.50 — a *stated* exchange rate between a rupee and a
+ * minute, not a discovered constant. It makes the ₹2-for-20-minutes trade a
+ * loss by ₹28, and the ₹30-for-10-minutes trade a win by ₹15, which is the
+ * behaviour the rule describes. Reliability is neutral (penalty 0) until a shop
+ * reports a score, so today's ranking is price+time only.
+ *
+ * Stock is still absolute and checked *before* any of this: a sold-out listing
+ * cannot deliver the promise the score is measuring, so it never represents the
+ * product. That ordering is what keeps a ₹40 sold-out mango from hiding a ₹50
+ * buyable one.
+ */
+export const PAISE_PER_MINUTE = 150;
+
+/** A shop at reliability 0 pays this much "extra"; at 1 it pays nothing. */
+export const LOW_TRUST_PENALTY_PAISE = 6000;
+
+/** Delivery leg added to a shop's prep time when it publishes no ETA window. */
+const DELIVERY_LEG_MINUTES = 15;
+
+/**
+ * A shop's promise, from prep time, when the store row has no ETA columns.
+ *
+ * Live `stores` has `prep_time_minutes` and no ETA (AUDIT H17), so without this
+ * every shop in town scored 25–30 and the speed term was decorative. A shop
+ * that takes 40 minutes to pack is not a 25–30 minute shop, and the ranking has
+ * to see that.
+ */
+function prepEta(store: Pick<StoreRow, 'prep_time_minutes'>): { min: number; max: number } {
+  const prep = Number(store.prep_time_minutes);
+  if (!Number.isFinite(prep) || prep < 0) return { min: 25, max: 30 };
+  return {
+    min: Math.round(prep) + DELIVERY_LEG_MINUTES,
+    max: Math.round(prep) + DELIVERY_LEG_MINUTES + 5,
+  };
+}
+
+function clamp(n: number, lo: number, hi: number): number {
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo;
+}
+
+/**
+ * The paise cost of one offer, lower is better. Exported so the rule can be
+ * tested and printed rather than inferred from a sort.
+ *
+ * ETA is clamped to 5…240 minutes: a corrupt `eta_max_minutes` of 100000 would
+ * otherwise make every other shop look infinitely fast, and a negative one
+ * would make a slow shop look free.
+ */
+export function offerScore(offer: {
+  selling_price_paise: number;
+  eta_max_minutes: number;
+  reliability_score?: number | null;
+}): number {
+  const minutes = clamp(Number(offer.eta_max_minutes), 5, 240);
+  const reliability =
+    offer.reliability_score === null || offer.reliability_score === undefined
+      ? 1
+      : clamp(Number(offer.reliability_score), 0, 1);
+  return (
+    Math.max(0, Number(offer.selling_price_paise) || 0) +
+    minutes * PAISE_PER_MINUTE +
+    (1 - reliability) * LOW_TRUST_PENALTY_PAISE
+  );
+}
+
+/**
  * Which of two listings of the same product represents it on a card.
  *
- * In stock beats cheaper, always. A shop listing mangoes at ₹40 with zero stock
- * is not a better offer than one at ₹50 that can deliver — it is an out-of-stock
- * card in the first rail on Home, which `buildFreshRail` drops anyway, so the
- * cheaper rule alone would hide the *buyable* mango behind a sold-out one.
+ * Exported for `home-catalogue.test.ts`; the loader is the only caller.
  */
-function beats(candidate: CatalogueProduct, incumbent: CatalogueProduct): boolean {
+export function beats(
+  candidate: CatalogueProduct,
+  incumbent: CatalogueProduct,
+  reliabilityOf?: (storeId: string) => number | null | undefined,
+): boolean {
   const candidateHas = candidate.available_to_sell > 0;
   const incumbentHas = incumbent.available_to_sell > 0;
   if (candidateHas !== incumbentHas) return candidateHas;
-  return candidate.selling_price_paise < incumbent.selling_price_paise;
+
+  const scoreOf = (p: CatalogueProduct) =>
+    offerScore({
+      selling_price_paise: p.selling_price_paise,
+      eta_max_minutes: p.eta_max_minutes,
+      reliability_score: reliabilityOf?.(p.store_id),
+    });
+
+  const candidateScore = scoreOf(candidate);
+  const incumbentScore = scoreOf(incumbent);
+  if (candidateScore !== incumbentScore) return candidateScore < incumbentScore;
+
+  /*
+   * A tie means the trade-off was exactly even. Then the plain facts break it, in
+   * the order a customer would read them: cheaper first, then faster, then a
+   * stable id — without the last one the survivor would depend on Map iteration
+   * order and the same catalogue could render a different shop on each load.
+   */
+  if (candidate.selling_price_paise !== incumbent.selling_price_paise) {
+    return candidate.selling_price_paise < incumbent.selling_price_paise;
+  }
+  if (candidate.eta_max_minutes !== incumbent.eta_max_minutes) {
+    return candidate.eta_max_minutes < incumbent.eta_max_minutes;
+  }
+  return candidate.store_id < incumbent.store_id;
 }
 
 /**
@@ -336,7 +460,10 @@ function toCount(value: unknown): number {
  */
 export function mapCatalogueRows(
   rpcData: unknown,
-  primaryStore: Pick<StoreRow, 'id' | 'name' | 'eta_min_minutes' | 'eta_max_minutes'>,
+  primaryStore: Pick<
+    StoreRow,
+    'id' | 'name' | 'eta_min_minutes' | 'eta_max_minutes' | 'prep_time_minutes'
+  >,
 ): CatalogueProduct[] {
   const rows = Array.isArray(rpcData) ? (rpcData as Array<Record<string, unknown>>) : [];
 
@@ -365,8 +492,8 @@ export function mapCatalogueRows(
     unit_label: String(row.unit_label ?? '1 unit'),
     // Zaff Kwick promise (founder rule) — live stores carry prep time, not ETA
     // columns; render the 25-30 window when the store has none.
-    eta_min_minutes: primaryStore.eta_min_minutes ?? 25,
-    eta_max_minutes: primaryStore.eta_max_minutes ?? 30,
+    eta_min_minutes: primaryStore.eta_min_minutes ?? prepEta(primaryStore).min,
+    eta_max_minutes: primaryStore.eta_max_minutes ?? prepEta(primaryStore).max,
     image_url: typeof row.image_url === 'string' && row.image_url.length > 0 ? row.image_url : null,
   }));
 }

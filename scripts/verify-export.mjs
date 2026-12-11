@@ -336,7 +336,12 @@ const WEIGHT_BUDGET = {
    * (`ShopByCategorySection`, `StoresNearbySection`) and the four localised store
    * strings. Three modules cost a little more than one; the file they left went from
    * 725 to 581 lines, which is the trade. */
-  jsKb: 7114,
+  /* 7,114 → 7,119: offer selection. `beats` is no longer "cheaper wins" — it scores
+   * price, promise and trust (see `docs/ZSCFE-MAPPING.md`), and the four new a11y
+   * strings live in all four dictionaries. Everything else this turn *shrank*: the
+   * replace-basket modal that was written twice is one shared dialog, which is why
+   * the total only moves 5 KB. */
+  jsKb: 7119,
   /*
    * 7,024 → 7,043 for the sticky pill's split and its quote layer:
    *
@@ -476,7 +481,12 @@ been raised 6,652 → 6,656 for `ProductStage`, the
  * should live behind a tap. That is why the wallet, orders and every other heavy
  * screen are lazy routes, and why this file fails rather than warns.
  */
-const ENTRY_KB_BUDGET = 6558;
+/*
+ * 6558 -> 6562 for the offer-selection score (2026-12-09): `offerScore`, `prepEta`
+ * and the four a11y keys in four dictionaries are on the cold-start path — the Home
+ * feed cannot rank offers it has not loaded. Measured 6560, 2 KB of slack.
+ */
+const ENTRY_KB_BUDGET = 6562;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,

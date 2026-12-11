@@ -104,7 +104,6 @@ export const styles = StyleSheet.create({
     marginTop: SPACING.sm,
     flexWrap: 'wrap',
   },
-  soldByText: { flex: 1, fontSize: TYPOGRAPHY.captionMin.fontSize, textAlign: 'right' },
   socialProofRow: {
     flexDirection: 'row',
     alignItems: 'center',

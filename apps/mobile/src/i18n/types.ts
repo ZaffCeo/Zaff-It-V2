@@ -68,6 +68,10 @@ export interface TranslationDictionary {
   a11ySubmitRegistration: string;
   a11yExpandInsights: string;
   a11yCollapseInsights: string;
+  a11yClearRecents: string;
+  a11ySearchAgain: string;
+  a11yDismissBasketDialog: string;
+  a11yBasketDialog: string;
   /*
    * The crash screen (components/ErrorBoundary.tsx). Its own keys rather than
    * reusing errorGeneric: a render failure means the app is in an unknown state,

@@ -36,10 +36,12 @@ const UNLABELLED_DEBT: Record<string, number> = {
   'screens/customer/support/ZaffyChatScreen.tsx': 8,
   'screens/customer/services/MedicineScreen.tsx': 7,
   'screens/rider/RiderTasksScreen.tsx': 7,
-  'screens/customer/discovery/UniversalSearchScreen.tsx': 5, // A2: the card and filter strip moved out, each with its own labels
+  // 5 → 0: recents, prompts and both modal layers named (2026-12-09).
+  'screens/customer/discovery/UniversalSearchScreen.tsx': 0,
   'screens/customer/orders/RatingTipScreen.tsx': 5,
   'screens/customer/account/WalletScreen.tsx': 4,
-  'screens/customer/discovery/StoreDetailScreen.tsx': 4,
+  // 4 → 0: product row carries name+price+stock; scrim and card explained not annouced.
+  'screens/customer/discovery/StoreDetailScreen.tsx': 0,
   'screens/merchant/MerchantInventoryScreen.tsx': 4,
   'screens/rider/RiderDeliveryOtpScreen.tsx': 2,
   'components/Chrome.tsx': 3,

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -9,6 +9,7 @@ import { BRAND_COLORS, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens'
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import type { CartItem } from '@/store/useAppStore';
+import { BasketReplaceDialog } from '@/features/cart/components/BasketReplaceDialog';
 
 type SpeechRecognitionLike = {
   lang: string;
@@ -518,6 +519,10 @@ export const UniversalSearchScreen: React.FC = () => {
                       setRecents([]);
                       AsyncStorage.removeItem(RECENTS_KEY).catch(() => undefined);
                     }}
+                    accessibilityRole="button"
+                    /* "Clear" alone is ambiguous out of context: the query, the results, or
+                       the history? */
+                    accessibilityLabel={t.a11yClearRecents}
                   >
                     <Text style={[styles.clearText, { color: BRAND_COLORS.goldenYellow }]}>
                       Clear
@@ -532,6 +537,8 @@ export const UniversalSearchScreen: React.FC = () => {
                         setQuery(r);
                         runSearch(r);
                       }}
+                      accessibilityRole="button"
+                      accessibilityLabel={t.a11ySearchAgain.replace('{q}', r)}
                       style={[
                         styles.chip,
                         { backgroundColor: surface.surface1, borderColor: surface.border },
@@ -557,6 +564,8 @@ export const UniversalSearchScreen: React.FC = () => {
                       setQuery(p.query);
                       runSearch(p.query);
                     }}
+                    accessibilityRole="button"
+                    accessibilityLabel={p.query}
                     style={[
                       styles.chip,
                       { backgroundColor: surface.surface1, borderColor: surface.border },
@@ -769,56 +778,32 @@ export const UniversalSearchScreen: React.FC = () => {
 
       {/* Cross-platform replace-cart confirm (CR r1): Alert.alert is a
           no-op on react-native-web — this Modal completes the flow everywhere */}
-      <Modal
+      <BasketReplaceDialog
         visible={replaceConfirm !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setReplaceConfirm(null)}
-      >
-        <Pressable
-          style={[styles.modalScrim, { backgroundColor: surface.overlayScrim }]}
-          onPress={() => setReplaceConfirm(null)}
-        >
-          <Pressable
-            style={[
-              styles.modalCard,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
-            onPress={() => undefined}
-          >
-            <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
-              Items from another store
-            </Text>
-            <Text style={[styles.modalBody, { color: surface.textSecondary }]}>
-              {`Your cart has items from ${cartStoreName ?? 'another store'}. Replace them with items from this store (${replaceConfirm?.storeName ?? ''})?`}
-            </Text>
-            <View style={styles.modalActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Cancel replace"
-                onPress={() => setReplaceConfirm(null)}
-                style={[styles.modalCancel, { borderColor: surface.border }]}
-              >
-                <Text style={{ color: surface.textPrimary, fontWeight: '700' }}>Cancel</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Replace cart with this store's items"
-                onPress={() => {
-                  const confirmed = replaceConfirm;
-                  setReplaceConfirm(null);
-                  if (confirmed) replaceCartWithItem(confirmed.payload);
-                }}
-                style={styles.modalReplace}
-              >
-                <Text style={{ color: BRAND_COLORS.charcoalBlack, fontWeight: '800' }}>
-                  Replace
-                </Text>
-              </Pressable>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+        title="Items from another store"
+        body={`Your cart has items from ${cartStoreName ?? 'another store'}. Replace them with items from this store (${replaceConfirm?.storeName ?? ''})?`}
+        cancelLabel="Cancel"
+        confirmLabel="Replace"
+        cancelA11y="Cancel replace"
+        confirmA11y="Replace cart with this store's items"
+        a11yDismiss={t.a11yDismissBasketDialog}
+        a11yDialog={t.a11yBasketDialog}
+        colors={{
+          scrim: surface.overlayScrim,
+          card: surface.surface1,
+          border: surface.border,
+          title: surface.textPrimary,
+          body: surface.textSecondary,
+          cancelText: surface.textPrimary,
+          confirmText: BRAND_COLORS.charcoalBlack,
+        }}
+        onCancel={() => setReplaceConfirm(null)}
+        onConfirm={() => {
+          const confirmed = replaceConfirm;
+          setReplaceConfirm(null);
+          if (confirmed) replaceCartWithItem(confirmed.payload);
+        }}
+      />
     </SafeAreaView>
   );
 };
