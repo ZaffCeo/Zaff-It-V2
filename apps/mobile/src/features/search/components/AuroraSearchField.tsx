@@ -2,22 +2,33 @@
  * The warm-glass search capsule.
  *
  * ```text
- *  ╭──────────────────────────────────────────────────────────╮   ← 1.6dp gold rim
- *  │ ⌕  Search anything, anywhere…      ⌾  ⧉   ( zaffy )      │      lavender→cyan→rose
- *  ╰──────────────────────────────────────────────────────────╯   ← glass fill + soft glow
+ *  ╭──────────────────────────────────────────────────────────╮
+ *  │ ⌕  Search anything, anywhere…      ⌾  ⧉   ( zaffy )      │
+ *  ╰──────────────────────────────────────────────────────────╯
  * ```
  *
- * ## The three layers, and why each exists
+ * ## The two layers, and why each exists
  *
  * 1. **Glass** — a 78% white fill with a 1dp top highlight. On the cream home
  *    surface this is what a `backdrop-filter: blur(24px)` looks like; the page's
  *    own tint does the sampling. There is no blur engine in this app (see
  *    `searchTheme`), and a fake grey sheet would be worse than glass.
- * 2. **Rim** — one SVG `Rect` with a three-stop gold stroke. A stroke is the only
- *    way to get a shifting edge that follows a capsule's curve without a bitmap,
- *    and it is 1.6dp because at 1dp it disappears on a 3x screen.
- * 3. **Shadow** — gold, not grey. A neutral shadow under a warm rim reads as dirt;
- *    a shadow tinted like the rim reads as light.
+ * 2. **Shadow** — one soft, warm-tinted drop shadow to lift the capsule off the
+ *    champagne header. Nothing else.
+ *
+ * ## The ring that used to be here
+ *
+ * A three-stop gold stroke was drawn around the capsule (`RIM_STOPS`, 1.6dp), on
+ * the theory that a shifting edge is what makes the field feel like a piece of
+ * glass. On a phone it read as a **second border around a bordered pill** — the
+ * founder's words: a ring. Two outlines for one object makes the object look
+ * wrong, not expensive, and the gold edge competed with the 25–30 Min badge in
+ * the address bar one line above it.
+ *
+ * It is gone. The capsule keeps its 1dp glass highlight and its shadow, so it
+ * still sits *on* the cream rather than being painted into it — that is what the
+ * depth was for. The SVG was the only thing this file used the drawing library
+ * for, so `react-native-svg` left with it.
  *
  * ## What is *not* here
  *
@@ -36,7 +47,6 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Defs, LinearGradient as SvgLinearGradient, Rect, Stop } from 'react-native-svg';
 import { ActivityIndicator } from 'react-native';
 import { Search, Mic, ScanText, X } from 'lucide-react-native';
 import { TextInput } from '@/components/LocalizedText';
@@ -44,8 +54,7 @@ import { ZaffyMark } from './ZaffyMark';
 import {
   ACTION_HIT_SLOP,
   ACTION_SIZE,
-  RIM_GLOW,
-  RIM_STOPS,
+  FIELD_SHADOW_TINT,
   FIELD_HEIGHT,
   FIELD_PAD_X,
   FIELD_RADIUS,
@@ -115,35 +124,6 @@ export function AuroraSearchField({
           style={styles.wash}
           pointerEvents="none"
         />
-
-        {/* The rim. Drawn over the fill, inset by half its width so the
-            stroke sits *inside* the capsule's radius instead of half-clipped. */}
-        <Svg
-          width="100%"
-          height="100%"
-          viewBox={`0 0 100 ${FIELD_HEIGHT}`}
-          preserveAspectRatio="none"
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-        >
-          <Defs>
-            <SvgLinearGradient id="warmRim" x1="0" y1="0" x2="1" y2="0">
-              {RIM_STOPS.map((color, index) => (
-                <Stop key={color} offset={index / (RIM_STOPS.length - 1)} stopColor={color} />
-              ))}
-            </SvgLinearGradient>
-          </Defs>
-          <Rect
-            x={0.8}
-            y={0.8}
-            width={98.4}
-            height={FIELD_HEIGHT - 1.6}
-            rx={FIELD_RADIUS - 0.8}
-            fill="none"
-            stroke="url(#warmRim)"
-            strokeWidth={1.6}
-          />
-        </Svg>
 
         <View style={styles.row}>
           <Search size={19} color={INK_MUTED} strokeWidth={2.2} />
@@ -240,11 +220,14 @@ const styles = StyleSheet.create({
   wrap: {
     width: '100%',
     borderRadius: FIELD_RADIUS,
-    shadowColor: RIM_GLOW,
-    shadowOpacity: 0.22,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 6,
+    shadowColor: FIELD_SHADOW_TINT,
+    /* 0.22/18 read as a halo *around* the old gold ring; without the ring the
+       shadow is the only edge, so it is quieter and tighter: enough to lift the
+       capsule off the champagne, not enough to draw a second outline. */
+    shadowOpacity: 0.14,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
   },
   capsule: {
     height: FIELD_HEIGHT,
