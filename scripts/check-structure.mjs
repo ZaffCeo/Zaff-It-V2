@@ -312,7 +312,7 @@ const HEX_BUDGET = {
    * Every component file that draws them is at zero: the palettes live in these
    * four and nowhere else, which is why `components/SearchBar.tsx` went 13 → gone.
    */
-  'features/search/searchTheme.ts': 11,
+  'features/search/searchTheme.ts': 12, // the warm pass: gold rim, charcoal pill, gold tick
   'features/home/components/ask-zaffy/askZaffyTheme.ts': 9,
   'features/search/components/ZaffyMark.tsx': 2,
   'features/search/components/FilterPill.tsx': 4,

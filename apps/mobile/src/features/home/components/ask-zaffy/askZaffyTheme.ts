@@ -18,24 +18,32 @@
  */
 import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 
-/** The card's body: cooler and deeper than the pill, so the two are distinct objects. */
+/** The card's body: the same charcoal as the dock and the sticky cart pill. */
 export const ZAFFY_CARD = '#121416';
 /** One step up from the body, for the chips' wells. */
 export const ZAFFY_WELL = 'rgba(255,255,255,0.09)';
-/** The far edge, where the violet wash lands. */
-export const ZAFFY_CARD_EDGE = '#1B1533';
+/** The far edge, where the warm wash lands — espresso, not violet. */
+export const ZAFFY_CARD_EDGE = '#2A1F10';
 
-/** The aurora, shared with `features/search/searchTheme`. */
-export const ZAFFY_AURORA = ['#C4B5FD', '#7DD3FC', '#FDA4AF'] as const;
-/** The glow pools. */
-export const ZAFFY_VIOLET = '#7C3AED';
-export const ZAFFY_CYAN = '#22D3EE';
+/**
+ * The rim: champagne → gold → rose-gold.
+ *
+ * The same three stops as the search capsule (`features/search/searchTheme`).
+ * Written out here rather than imported because one feature may not reach into
+ * another's palette — but the two must stay identical, and both files say so: a rim
+ * that is gold in one place and lavender in another is exactly how a "one theme"
+ * pass quietly un-does itself.
+ */
+export const ZAFFY_AURORA = ['#F2D9A6', '#E7B84B', '#EFA98B'] as const;
+/** The glow pools behind the mascot: gold and amber. */
+export const ZAFFY_GOLD = '#C9962B';
+export const ZAFFY_AMBER = '#FFD98A';
 
 /** Type on the card. */
 export const ZAFFY_INK = '#FFFFFF';
 export const ZAFFY_INK_MUTED = 'rgba(255,255,255,0.68)';
-/** The eyebrow: the aurora's own lavender, so the label ties to the rim. */
-export const ZAFFY_EYEBROW = '#C4B5FD';
+/** The eyebrow: the rim's own gold, so the label ties to it. */
+export const ZAFFY_EYEBROW = '#E7B84B';
 
 /** The action. The app's gold, unchanged — it is the one button on the card. */
 export const ZAFFY_ACTION = BRAND_COLORS.goldenYellow;

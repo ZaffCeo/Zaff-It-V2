@@ -91,7 +91,7 @@ describe('SearchBar', () => {
     const { view } = mount();
     const rendered = await view;
 
-    expect(rendered.getByPlaceholderText('Search anything, anywhere…')).toBeOnTheScreen();
+    expect(rendered.getByPlaceholderText('Search anything, anywhere')).toBeOnTheScreen();
     // All is the default and the only fill in the row, so it is the selected one.
     expect(rendered.getByLabelText(/All, \d+ results/)).toBeOnTheScreen();
   });
@@ -113,7 +113,7 @@ describe('SearchBar', () => {
     const rendered = await view;
     const user = userEvent.setup();
 
-    await user.type(rendered.getByPlaceholderText('Search anything, anywhere…'), 'आलू');
+    await user.type(rendered.getByPlaceholderText('Search anything, anywhere'), 'आलू');
 
     expect(rendered.getByText('Aloo 1kg')).toBeOnTheScreen();
     expect(rendered.queryByText('Pyaaz 500g')).toBeNull();
@@ -124,7 +124,7 @@ describe('SearchBar', () => {
     const rendered = await view;
     const user = userEvent.setup();
 
-    await user.type(rendered.getByPlaceholderText('Search anything, anywhere…'), 'makrana');
+    await user.type(rendered.getByPlaceholderText('Search anything, anywhere'), 'makrana');
     expect(rendered.getByText('Makrana Super Kirana')).toBeOnTheScreen();
 
     await user.press(rendered.getByLabelText('Products, 2 results'));
@@ -139,7 +139,7 @@ describe('SearchBar', () => {
     const rendered = await view;
     const user = userEvent.setup();
 
-    await user.type(rendered.getByPlaceholderText('Search anything, anywhere…'), 'pyaaz');
+    await user.type(rendered.getByPlaceholderText('Search anything, anywhere'), 'pyaaz');
     await user.press(rendered.getByText('Pyaaz 500g'));
 
     expect(onSelectItem).toHaveBeenCalledTimes(1);
@@ -155,7 +155,7 @@ describe('SearchBar', () => {
     const user = userEvent.setup();
 
     await user.press(rendered.getByLabelText('Shops, 1 results'));
-    await user.type(rendered.getByPlaceholderText('Search anything, anywhere…'), 'kirana');
+    await user.type(rendered.getByPlaceholderText('Search anything, anywhere'), 'kirana');
     await user.press(rendered.getByLabelText(/See all results for .?kirana/));
 
     expect(onSearch).toHaveBeenCalledWith('kirana', 'shop');

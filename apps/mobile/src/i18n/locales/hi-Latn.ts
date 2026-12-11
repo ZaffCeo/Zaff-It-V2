@@ -94,7 +94,7 @@ export const hiLatn: TranslationDictionary = {
   headerBrandA11y: 'Zaff-It',
   headerDismissMenu: 'Pata menu band karein',
   headerSelectAddress: 'Pata chunein',
-  searchPlaceholderAnywhere: 'Kuch bhi, kahin bhi dhoondein…',
+  searchPlaceholderAnywhere: 'Kuch bhi, kahin bhi dhoondein',
   searchA11yField: 'Zaff-It dhoondein',
   searchA11yClear: 'Search saaf karein',
   searchA11yVoice: 'Bolke dhoondein',

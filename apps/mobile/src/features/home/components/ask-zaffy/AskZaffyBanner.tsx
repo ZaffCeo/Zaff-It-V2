@@ -51,7 +51,7 @@ import {
   ZAFFY_MARGIN,
   ZAFFY_RADIUS,
   ZAFFY_TYPE,
-  ZAFFY_VIOLET,
+  ZAFFY_GOLD,
   ZAFFY_WELL,
 } from './askZaffyTheme';
 
@@ -194,8 +194,8 @@ const styles = StyleSheet.create({
     borderRadius: ZAFFY_RADIUS,
     backgroundColor: ZAFFY_CARD,
     overflow: 'hidden',
-    /* Violet, not grey: a neutral shadow under an aurora rim reads as dirt. */
-    shadowColor: ZAFFY_VIOLET,
+    /* Gold, not grey: a neutral shadow under a warm rim reads as dirt. */
+    shadowColor: ZAFFY_GOLD,
     shadowOpacity: 0.28,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 10 },

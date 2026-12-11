@@ -91,7 +91,7 @@ export const hi: TranslationDictionary = {
   headerBrandA11y: 'Zaff-It',
   headerDismissMenu: 'पता मेन्यू बंद करें',
   headerSelectAddress: 'पता चुनें',
-  searchPlaceholderAnywhere: 'कहीं भी, कुछ भी खोजें…',
+  searchPlaceholderAnywhere: 'कहीं भी, कुछ भी खोजें',
   searchA11yField: 'Zaff-It खोजें',
   searchA11yClear: 'खोज मिटाएँ',
   searchA11yVoice: 'बोलकर खोजें',

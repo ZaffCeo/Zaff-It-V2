@@ -128,6 +128,11 @@ export interface TranslationDictionary {
    * English inside a Hindi screen. The Ask Zaffy banner's greeting and hints live
    * here for the same reason — its copy is the point of the card.
    */
+  /*
+   * No trailing ellipsis on purpose: at 390dp the dots were the two characters
+   * that fell off the end of the capsule, and a clipped "…" reads as a layout
+   * fault while a complete sentence reads as a prompt.
+   */
   searchPlaceholderAnywhere: string;
   searchA11yField: string;
   searchA11yClear: string;

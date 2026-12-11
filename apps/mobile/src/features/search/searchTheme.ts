@@ -1,29 +1,34 @@
 /**
  * The smart search system's palette, metrics and type — one file.
  *
- * ## What "aurora glass" means without a blur engine
+ * ## Warm gold, not lavender
  *
- * The brief's reference is a frosted capsule with a pastel rim that shifts from
- * lavender to cyan to rose, and the pill row beneath it in frosted glass with one
- * filled indigo pill. Two of those three things are achievable in React Native
- * without a new dependency: a translucent fill with a hairline highlight reads as
- * glass on cream, and an SVG stroke with a three-stop gradient *is* a shifting
- * iridescent rim. The third — a real `backdrop-filter: blur(24px)` — is not
- * available in this app's stack (`expo-blur` is not installed, and the dock's
- * BlurView was deliberately removed because it greyed the page behind it).
+ * The first version of this bar followed the reference literally: a lavender →
+ * cyan → rose rim and a deep indigo "All" pill. Sitting under the champagne-gold
+ * header it read as a second product's identity — the top of the screen was warm
+ * brass and the search under it was cool violet. The founder's instruction was to
+ * put the whole UI on the app's theme, so the *structure* of the reference is kept
+ * exactly (glass capsule, three-stop rim, one filled pill, counts in badges) and
+ * every hue is now drawn from the brand: champagne → gold → rose-gold for the rim,
+ * charcoal → espresso for the filled pill, gold for the tick, the glow and the
+ * mascot.
  *
- * So the glass is built from what it *looks like* rather than what it samples:
- * a warm-white fill at 78% over the page, a 1dp white top edge, a lavender
- * shadow, and the aurora rim. On the cream home screen that is indistinguishable
- * from the reference; on a photograph it would not be, which is why this bar is
- * only mounted on surfaces it knows.
+ * ## What "glass" means without a blur engine
+ *
+ * A translucent fill with a hairline highlight reads as glass on cream, and an SVG
+ * stroke with a three-stop gradient *is* a shifting rim. A real
+ * `backdrop-filter: blur(24px)` is not available in this app's stack (`expo-blur`
+ * is not installed, and the dock's BlurView was deliberately removed because it
+ * greyed the page behind it). So the glass is built from what it *looks like*
+ * rather than what it samples: warm-white at 78% over the page, a 1dp white top
+ * edge, a gold-tinted shadow, and the rim.
  *
  * ## Budget
  *
- * Eleven colour literals, all in this file: the three aurora stops, their glow,
- * the ink/muted/faint trio, the two stops of the active gradient, its glow, and
- * one badge ink. Everything else is an `rgba()` of those. The structure guard
- * counts them per file, so the visual language cannot quietly fork.
+ * Eleven colour literals, all in this file: the three rim stops, their glow, the
+ * ink/muted/faint trio, the two stops of the active gradient, its glow, and one
+ * badge ink. Everything else is an `rgba()` of those. The structure guard counts
+ * them per file, so the visual language cannot quietly fork.
  */
 
 /** The capsule's fill: warm white, translucent, so the page tints it. */
@@ -34,31 +39,44 @@ export const GLASS_EDGE = 'rgba(255,255,255,0.92)';
 export const GLASS_WASH_FROM = 'rgba(255,255,255,0.55)';
 export const GLASS_WASH_TO = 'rgba(255,255,255,0.06)';
 
-/** The iridescent rim, left → right. Lavender, cyan, rose: the brief's three. */
-export const AURORA_STOPS = ['#C4B5FD', '#7DD3FC', '#FDA4AF'] as const;
-/** The glow the rim throws onto the page. */
-export const AURORA_GLOW = '#A78BFA';
+/**
+ * The rim, left → right: champagne, gold, rose-gold.
+ *
+ * These three are the whole "hybrid" idea in one line — the same family as the
+ * header's ambient wash (`#FDF8EB`), the brand gold, and the warmer end of the
+ * cream ramp. A gradient stop is a position on a ramp, which is why they live here
+ * rather than in the token file.
+ */
+export const RIM_STOPS = ['#F2D9A6', '#E7B84B', '#EFA98B'] as const;
+/** The glow the rim throws onto the page — gold, not violet. */
+export const RIM_GLOW = '#C9962B';
 
 /** Primary ink: the magnifier, the typed query, the pill labels. */
-export const INK = '#0F172A';
-/** Placeholder and secondary text: the brief's slate. */
-export const INK_MUTED = '#64748B';
+export const INK = '#17140E';
+/** Placeholder and secondary text: warm grey, not blue-grey. */
+export const INK_MUTED = '#6B6357';
 /** Icon buttons at rest (mic, scan) — a step quieter than the magnifier. */
-export const INK_FAINT = '#94A3B8';
+export const INK_FAINT = '#9A9184';
 
-/** The active pill's gradient: deep indigo → violet, per the brief. */
-export const ACTIVE_FROM = '#1E1B4B';
-export const ACTIVE_TO = '#3B0764';
-/** The active pill's ambient glow and its little indicator dot. */
-export const ACTIVE_GLOW = '#7C3AED';
-export const ACTIVE_DOT = AURORA_STOPS[0];
+/**
+ * The active pill: charcoal → espresso.
+ *
+ * The same material as the sticky cart pill and the dock (`#121416`), warmed a
+ * little on the right so it does not read as a hole in a champagne page. The gold
+ * dot says "this filter is live" without competing with the badge.
+ */
+export const ACTIVE_FROM = '#121416';
+export const ACTIVE_TO = '#3A2A12';
+/** The active pill's ambient glow and its indicator dot. */
+export const ACTIVE_GLOW = '#C9962B';
+export const ACTIVE_DOT = '#FFD36A';
 
-/** An inactive pill: frosted glass, one hairpin border. */
+/** An inactive pill: frosted glass, one hairpin border in the header's own tint. */
 export const PILL_FILL = 'rgba(255,255,255,0.66)';
-export const PILL_EDGE = 'rgba(148,163,184,0.42)';
+export const PILL_EDGE = 'rgba(150,132,96,0.34)';
 /** Its count badge: a quiet well, not a second bordered chip. */
-export const BADGE_FILL = 'rgba(15,23,42,0.06)';
-export const BADGE_INK = '#475569';
+export const BADGE_FILL = 'rgba(23,20,14,0.06)';
+export const BADGE_INK = '#5A5245';
 
 /* ─────────────────────────────── metrics ─────────────────────────────── */
 
@@ -85,9 +103,16 @@ export const ROW_GAP = 6;
 export const ACTION_SIZE = 30;
 export const ACTION_HIT_SLOP = 8;
 
-/** The mascot button is the biggest thing on the right, per the reference. */
-/** 36dp: big enough to read as the assistant's disc, small enough to not crowd. */
-export const ZAFFY_SIZE = 36;
+/**
+ * The assistant's mark at the end of the capsule.
+ *
+ * There used to be a 36dp white disc behind it. The circle made the mascot read as
+ * a *button inside a button* — every other control in the capsule is a bare glyph,
+ * so the one with a filled background looked like it belonged to another design.
+ * It is now a 26dp glyph on the glass, the same weight as the mic and the scanner,
+ * and its hit area is still 44dp through `ACTION_HIT_SLOP`.
+ */
+export const ZAFFY_SIZE = 26;
 
 /** The pill row. */
 export const PILL_HEIGHT = 38;
@@ -98,7 +123,7 @@ export const FIELD_TO_PILLS = 12;
 
 export const SEARCH_TYPE = {
   /** The query itself. */
-  input: { fontSize: 14, fontWeight: '500' as const, letterSpacing: 0 },
+  input: { fontSize: 13.5, fontWeight: '500' as const, letterSpacing: 0 },
   /** A pill's label. */
   pill: { fontSize: 12.5, fontWeight: '700' as const, letterSpacing: 0.1 },
   /** A pill's count. */

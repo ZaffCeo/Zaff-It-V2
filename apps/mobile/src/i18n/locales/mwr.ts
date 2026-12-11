@@ -92,7 +92,7 @@ export const mwr: TranslationDictionary = {
   headerBrandA11y: 'Zaff-It',
   headerDismissMenu: 'पतो मेन्यू बंद करो',
   headerSelectAddress: 'पतो चुणो',
-  searchPlaceholderAnywhere: 'कठैई भी, कुछ भी खोजो…',
+  searchPlaceholderAnywhere: 'कठैई भी, कुछ भी खोजो',
   searchA11yField: 'Zaff-It खोजो',
   searchA11yClear: 'खोज मिटावो',
   searchA11yVoice: 'बोल कै खोजो',

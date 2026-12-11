@@ -175,13 +175,15 @@ const styles = StyleSheet.create({
   badgeTextActive: {
     color: '#FFFFFF',
   },
+  /* Inside the pill's own edge, not hanging off its corner: at 5/6 it read as a
+     notification badge glued to the outside of a capsule. */
   dot: {
     position: 'absolute',
-    top: 5,
-    right: 6,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    top: 7,
+    right: 9,
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
     backgroundColor: ACTIVE_DOT,
   },
   pressed: {

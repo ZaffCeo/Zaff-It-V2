@@ -1,7 +1,7 @@
 /**
  * The mascot, lit.
  *
- * Two layers: a violet/cyan aura behind him (two soft discs, not a shadow) and the
+ * Two layers: a gold/amber aura behind him (two soft discs, not a shadow) and the
  * founder's own art (`ask-zaffy-mark.png` — the shaded, three-quarter character).
  *
  * ## Why this uses the PNG and the search capsule uses the vector mark
@@ -24,7 +24,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { ZAFFY_CYAN, ZAFFY_MASCOT_SIZE, ZAFFY_VIOLET } from './askZaffyTheme';
+import { ZAFFY_AMBER, ZAFFY_GOLD, ZAFFY_MASCOT_SIZE } from './askZaffyTheme';
 
 export interface AskZaffyMascotProps {
   size?: number;
@@ -37,7 +37,7 @@ export function AskZaffyMascot({
 }: AskZaffyMascotProps): React.ReactElement {
   return (
     <View style={[styles.stage, { width: size, height: size }]}>
-      {/* The violet pool: light behind him, not a drop shadow. */}
+      {/* The gold pool: light behind him, not a drop shadow. */}
       <View
         style={[
           styles.aura,
@@ -45,12 +45,12 @@ export function AskZaffyMascot({
             width: size * 0.94,
             height: size * 0.94,
             borderRadius: size * 0.47,
-            backgroundColor: ZAFFY_VIOLET,
+            backgroundColor: ZAFFY_GOLD,
             opacity: 0.6,
           },
         ]}
       />
-      {/* A tighter cyan pool offset to one side, so the light has a direction. */}
+      {/* A tighter amber pool offset to one side, so the light has a direction. */}
       <View
         style={[
           styles.aura,
@@ -58,7 +58,7 @@ export function AskZaffyMascot({
             width: size * 0.52,
             height: size * 0.52,
             borderRadius: size * 0.26,
-            backgroundColor: ZAFFY_CYAN,
+            backgroundColor: ZAFFY_AMBER,
             opacity: 0.42,
             transform: [{ translateX: size * 0.24 }, { translateY: size * 0.2 }],
           },

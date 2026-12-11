@@ -93,7 +93,7 @@ export const en: TranslationDictionary = {
   headerBrandA11y: 'Zaff-It',
   headerDismissMenu: 'Close address menu',
   headerSelectAddress: 'Select address',
-  searchPlaceholderAnywhere: 'Search anything, anywhere…',
+  searchPlaceholderAnywhere: 'Search anything, anywhere',
   searchA11yField: 'Search Zaff-It',
   searchA11yClear: 'Clear search',
   searchA11yVoice: 'Voice search',

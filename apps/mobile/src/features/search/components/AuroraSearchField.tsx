@@ -1,8 +1,8 @@
 /**
- * The aurora glass search capsule.
+ * The warm-glass search capsule.
  *
  * ```text
- *  ╭──────────────────────────────────────────────────────────╮   ← 1.6dp aurora rim
+ *  ╭──────────────────────────────────────────────────────────╮   ← 1.6dp gold rim
  *  │ ⌕  Search anything, anywhere…      ⌾  ⧉   ( zaffy )      │      lavender→cyan→rose
  *  ╰──────────────────────────────────────────────────────────╯   ← glass fill + soft glow
  * ```
@@ -13,11 +13,11 @@
  *    surface this is what a `backdrop-filter: blur(24px)` looks like; the page's
  *    own tint does the sampling. There is no blur engine in this app (see
  *    `searchTheme`), and a fake grey sheet would be worse than glass.
- * 2. **Aurora rim** — one SVG `Rect` with a three-stop stroke. A stroke is the
- *    only way to get an iridescent edge that follows a capsule's curve without a
- *    bitmap, and it is 1.6dp because at 1dp it disappears on a 3x screen.
- * 3. **Shadow** — lavender, not grey. A neutral shadow under a pastel rim reads as
- *    dirt; a shadow tinted like the rim reads as light.
+ * 2. **Rim** — one SVG `Rect` with a three-stop gold stroke. A stroke is the only
+ *    way to get a shifting edge that follows a capsule's curve without a bitmap,
+ *    and it is 1.6dp because at 1dp it disappears on a 3x screen.
+ * 3. **Shadow** — gold, not grey. A neutral shadow under a warm rim reads as dirt;
+ *    a shadow tinted like the rim reads as light.
  *
  * ## What is *not* here
  *
@@ -44,8 +44,8 @@ import { ZaffyMark } from './ZaffyMark';
 import {
   ACTION_HIT_SLOP,
   ACTION_SIZE,
-  AURORA_GLOW,
-  AURORA_STOPS,
+  RIM_GLOW,
+  RIM_STOPS,
   FIELD_HEIGHT,
   FIELD_PAD_X,
   FIELD_RADIUS,
@@ -116,7 +116,7 @@ export function AuroraSearchField({
           pointerEvents="none"
         />
 
-        {/* The aurora rim. Drawn over the fill, inset by half its width so the
+        {/* The rim. Drawn over the fill, inset by half its width so the
             stroke sits *inside* the capsule's radius instead of half-clipped. */}
         <Svg
           width="100%"
@@ -127,9 +127,9 @@ export function AuroraSearchField({
           pointerEvents="none"
         >
           <Defs>
-            <SvgLinearGradient id="auroraRim" x1="0" y1="0" x2="1" y2="0">
-              {AURORA_STOPS.map((color, index) => (
-                <Stop key={color} offset={index / (AURORA_STOPS.length - 1)} stopColor={color} />
+            <SvgLinearGradient id="warmRim" x1="0" y1="0" x2="1" y2="0">
+              {RIM_STOPS.map((color, index) => (
+                <Stop key={color} offset={index / (RIM_STOPS.length - 1)} stopColor={color} />
               ))}
             </SvgLinearGradient>
           </Defs>
@@ -140,7 +140,7 @@ export function AuroraSearchField({
             height={FIELD_HEIGHT - 1.6}
             rx={FIELD_RADIUS - 0.8}
             fill="none"
-            stroke="url(#auroraRim)"
+            stroke="url(#warmRim)"
             strokeWidth={1.6}
           />
         </Svg>
@@ -209,7 +209,9 @@ export function AuroraSearchField({
               accessibilityLabel={labels.zaffy}
               style={({ pressed }) => [styles.zaffy, pressed && styles.pressed]}
             >
-              <ZaffyMark size={22} color={INK} />
+              {/* No `backgroundColor` here on purpose: a filled disc in a row of
+                  bare glyphs was the "circle" that made this the odd one out. */}
+              <ZaffyMark size={ZAFFY_SIZE} color={INK} />
             </Pressable>
           ) : null}
         </View>
@@ -238,7 +240,7 @@ const styles = StyleSheet.create({
   wrap: {
     width: '100%',
     borderRadius: FIELD_RADIUS,
-    shadowColor: AURORA_GLOW,
+    shadowColor: RIM_GLOW,
     shadowOpacity: 0.22,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
@@ -280,9 +282,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   /**
-   * The mascot button. A white disc rather than a bare glyph: it is the only
-   * control on the right that opens a *conversation* instead of a search, and on a
-   * translucent surface a bare mark floats ambiguously. The disc is the affordance.
+   * The assistant's mark.
+   *
+   * A bare glyph, sized to sit on the same optical line as the mic and the
+   * scanner. It used to be a shaded white disc, which made the bar look like it had
+   * a button inside a button — and on a champagne header the disc read as a stray
+   * white circle. The press state is the whole affordance now, and the hit area is
+   * still 44dp via the `hitSlop` on the Pressable.
    */
   zaffy: {
     width: ZAFFY_SIZE,
@@ -290,16 +296,9 @@ const styles = StyleSheet.create({
     borderRadius: ZAFFY_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.96)',
-    borderWidth: 1,
-    borderColor: GLASS_EDGE,
     marginLeft: 2,
-    shadowColor: INK,
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
   },
+
   pressed: {
     transform: [{ scale: 0.94 }],
     opacity: 0.9,
