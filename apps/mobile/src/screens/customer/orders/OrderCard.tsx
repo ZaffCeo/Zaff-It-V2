@@ -19,7 +19,8 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
-import { formatPaise } from '@/store/useAppStore';
+import { formatPaise, useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { styles } from './styles';
 import { getStatusPillStyle, RETURN_WINDOW_MS, type OrderRecord } from './orderStatus';
@@ -50,6 +51,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
   onSupport,
   onReturn,
 }) => {
+  const language = useAppStore((s) => s.language);
   const pill = getStatusPillStyle(order.status);
   return (
     <View
@@ -68,10 +70,17 @@ export const OrderCard: React.FC<OrderCardProps> = ({
         </View>
       </View>
 
+      {/*
+       * One sentence through a template, not three text nodes: Hindi puts the
+       * number and the payment mode in a different order, and gluing English
+       * fragments around a number produced "3 item(s) • कैश ऑन डिलीवरी".
+       */}
       <Text style={[styles.orderMeta, { color: surface.textSecondary }]}>
-        {order.items.length} item(s) •{' '}
-        {order.payment_method === 'cod' ? 'Cash on Delivery' : 'Paid online'} •{' '}
-        {formatPaise(order.total_paise)}
+        {translateTemplate('{count} item(s) • {pay} • {total}', language, {
+          count: order.items.length,
+          pay: order.payment_method === 'cod' ? 'Cash on Delivery' : 'Paid online',
+          total: formatPaise(order.total_paise),
+        })}
       </Text>
 
       {reorderNotice !== null && reorderNotice.orderId === order.id ? (

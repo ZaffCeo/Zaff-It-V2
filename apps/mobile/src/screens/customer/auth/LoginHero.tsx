@@ -18,7 +18,8 @@
  * here because it is a property of the artwork, not of the form.
  */
 import React from 'react';
-import { Image, Text, View } from 'react-native';
+import { Text } from '@/components/LocalizedText';
+import { Image, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { CREAM_SHEET, GOLD_DEEP } from './authPalette';
 import { styles } from './loginStyles';

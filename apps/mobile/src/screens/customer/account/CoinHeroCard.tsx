@@ -18,7 +18,8 @@
  * coins. Saying so on the wallet card is cheaper than explaining it at checkout.
  */
 import React from 'react';
-import { Image, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Text } from '@/components/LocalizedText';
+import { Image, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, RADII, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';

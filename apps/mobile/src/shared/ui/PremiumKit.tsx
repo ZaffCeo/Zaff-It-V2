@@ -38,6 +38,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { BRAND_COLORS, GLOW, RADII, SPACING } from '@zaff-it/shared/tokens';
 import { formatINR, formatPaise } from '@zaff-it/shared/money';
+import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 
 /* ------------------------------------------------------------------ */
 /* PressableScale — functional micro-interaction (spring press + haptic) */
@@ -666,11 +668,16 @@ const freeDelStyles = StyleSheet.create({
 /* ------------------------------------------------------------------ */
 
 export function SavingsChip({ savedPaise }: { savedPaise: number }) {
+  const language = useAppStore((s) => s.language);
   if (savedPaise <= 0) return null;
   return (
     <View style={saveStyles.chip}>
       <Ionicons name="pricetag" color={BRAND_COLORS.electricGreen} size={14} />
-      <Text style={saveStyles.text}>You saved {formatPaise(savedPaise)} on this order</Text>
+      <Text style={saveStyles.text}>
+        {translateTemplate('You saved {amount} on this order', language, {
+          amount: formatPaise(savedPaise),
+        })}
+      </Text>
     </View>
   );
 }

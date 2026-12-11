@@ -27,6 +27,8 @@ import {
 } from '@zaff-it/shared/tokens';
 import { useNavigation } from '@react-navigation/native';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { useAppStore } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
 
 type OpenRequest = {
   id: string;
@@ -38,6 +40,7 @@ type OpenRequest = {
 };
 
 export const ServiceJobsScreen: React.FC = () => {
+  const language = useAppStore((s) => s.language);
   const navigation = useNavigation<any>();
   const surface = SURFACE_CREAM;
 
@@ -195,7 +198,10 @@ export const ServiceJobsScreen: React.FC = () => {
               <View style={styles.jobMeta}>
                 <Ionicons name="pricetag-outline" size={12} color={surface.textMuted} />
                 <Text style={[styles.jobMetaText, { color: surface.textMuted }]}>
-                  {j.category} · {j.quote_count} quote already
+                  {translateTemplate('{category} · {count} quote already', language, {
+                    category: j.category,
+                    count: j.quote_count,
+                  })}
                 </Text>
               </View>
               <Pressable

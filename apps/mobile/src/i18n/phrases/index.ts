@@ -2,6 +2,10 @@ import type { AppLanguage, UiTranslation } from '../types';
 import { UI_TEXT_EXTRA } from './extra';
 import { UI_TEXT_CUSTOMER } from './customer';
 import { UI_TEXT_OPS } from './ops';
+import { UI_TEXT_APP_CUSTOMER } from './app-customer';
+import { UI_TEXT_APP_FLOWS } from './app-flows';
+import { UI_TEXT_APP_OPS } from './app-ops';
+import { UI_TEXT_APP_HERO } from './app-home-hero';
 
 /**
  * Source-text catalog.
@@ -205,9 +209,92 @@ const CATALOG: Record<string, UiTranslation> = {
   ...UI_TEXT_EXTRA,
   ...UI_TEXT_CUSTOMER,
   ...UI_TEXT_OPS,
+  ...UI_TEXT_APP_CUSTOMER,
+  ...UI_TEXT_APP_FLOWS,
+  ...UI_TEXT_APP_OPS,
+  ...UI_TEXT_APP_HERO,
 };
 
 const normalise = (value: string): string => value.replace(/\s+/g, ' ').trim();
+
+/**
+ * Sentence templates.
+ *
+ * A screen that glues a number to words ("42 min prep · min ₹49", "3 item(s) • …")
+ * never matches the catalog, because the rendered string is different every time.
+ * These are the same sentences with the changing parts named, so the words around
+ * the number are still translated and the number stays the number.
+ */
+const TEMPLATES: Record<string, UiTranslation> = {
+  '{prep} min prep · min {min}': {
+    hi: '{prep} मिनट में तैयार · न्यूनतम {min}',
+    'hi-Latn': '{prep} min me ready · min {min}',
+    mwr: '{prep} मिनट में तैयार · घट सूं घट {min}',
+  },
+  '{count} item(s) • {pay} • {total}': {
+    hi: '{count} सामान • {pay} • {total}',
+    'hi-Latn': '{count} item • {pay} • {total}',
+    mwr: '{count} चीजां • {pay} • {total}',
+  },
+  'You saved {amount} on this order': {
+    hi: 'इस ऑर्डर पर आपने {amount} बचाए',
+    'hi-Latn': 'Is order par aapne {amount} bachaye',
+    mwr: 'इण ऑर्डर पर थे {amount} बचाया',
+  },
+  '{count} neighbours bought this in the last 24h': {
+    hi: '24 घंटे में {count} पड़ोसियों ने यह खरीदा',
+    'hi-Latn': '24 ghante me {count} padosiyon ne ye kharida',
+    mwr: '24 घंटा में {count} पड़ोसी नै यो खरीदियो',
+  },
+  '{amount} delivery · {window} · rider brings it home': {
+    hi: '{amount} डिलीवरी · {window} · राइडर घर पहुँचाता है',
+    'hi-Latn': '{amount} delivery · {window} · rider ghar pahunchata hai',
+    mwr: '{amount} डिलीवरी · {window} · राइडर घर पहुंचावै',
+  },
+  '{eta} Min': { hi: '{eta} मिनट', 'hi-Latn': '{eta} min', mwr: '{eta} मिनट' },
+  '{eta} Min · {closing}': {
+    hi: '{eta} मिनट · {closing}',
+    'hi-Latn': '{eta} min · {closing}',
+    mwr: '{eta} मिनट · {closing}',
+  },
+  '{days} d since last': {
+    hi: 'पिछली बार से {days} दिन',
+    'hi-Latn': 'Pichhli baar se {days} din',
+    mwr: 'पाछली बार सूं {days} दिन',
+  },
+  '"{q}" returned no results': {
+    hi: '"{q}" का कोई नतीजा नहीं',
+    'hi-Latn': '"{q}" ke koi result nahi',
+    mwr: '"{q}" रो कोई नतीजो कोनी',
+  },
+  '{category} · {count} quote already': {
+    hi: '{category} · {count} कोटेशन मिले',
+    'hi-Latn': '{category} · {count} quote mile',
+    mwr: '{category} · {count} कोटेशन मिल्या',
+  },
+};
+
+/** Fill a translated template; unknown templates fall back to the English words. */
+export function translateTemplate(
+  source: string,
+  language: AppLanguage,
+  vars: Record<string, string | number>,
+): string {
+  const fill = (value: string) =>
+    value.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+  // English is the source language: fill the template and stop. Falling through
+  // to the Hinglish column rendered "30 min" on an English screen.
+  if (language === 'en') return fill(source);
+  const entry = TEMPLATES[normalise(source)];
+  const value = !entry
+    ? null
+    : language === 'hi'
+      ? entry.hi
+      : language === 'mwr'
+        ? (entry.mwr ?? entry.hi)
+        : entry['hi-Latn'];
+  return fill(value ?? source);
+}
 
 /** Translate a UI source string; unknown strings stay in English. */
 export function translateText(text: string, language: AppLanguage): string {

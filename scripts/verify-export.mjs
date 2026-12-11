@@ -345,7 +345,15 @@ const WEIGHT_BUDGET = {
    * to be reachable only through the lazy ShopByCategory route; the section that
    * renders above the fold now needs them, plus three tier labels in four
    * dictionaries. Measured +4 KB total. */
-  jsKb: 7122,
+  /* 7,122 → 7,221: whole-UI language coverage (2026-11-26). Roughly 250 source
+   * strings that had no entry in the phrase catalog — wallet, orders, invoices,
+   * services, auth, the home hero carousel — now carry Hindi, Hinglish and Marwari
+   * alongside the English key. Devanagari is three bytes per character in UTF-8, so
+   * a long sentence costs ~300 bytes per language before it is minified: this is
+   * *content*, not a dependency, and it is what "poora UI translate" actually
+   * weighs. Measured 7,221, no slack. If it grows again the fix is to split the
+   * catalogs per language behind a lazy import, not to raise this number twice. */
+  jsKb: 7221,
   /*
    * 7,024 → 7,043 for the sticky pill's split and its quote layer:
    *
@@ -495,7 +503,10 @@ been raised 6,652 → 6,656 for `ProductStage`, the
  * third block on the first screen, so it cannot be a lazy route, and it pulls the
  * Same Day tile metadata into the entry chunk. Measured 6565, 1 KB of slack.
  */
-const ENTRY_KB_BUDGET = 6566;
+/* 6,566 → 6,664 (2026-11-26): the same coverage batch lands in the entry chunk
+ * because `LocalizedText` is entry code, so the catalog it reads is too. Measured
+ * 6,664. The split described above is the way back down. */
+const ENTRY_KB_BUDGET = 6664;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,

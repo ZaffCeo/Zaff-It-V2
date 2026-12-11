@@ -13,7 +13,8 @@
  * is invisible in a screenshot unless the type changes too.
  */
 import React from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from '@/components/LocalizedText';
+import { StyleSheet } from 'react-native';
 import { PILL_TEXT, PILL_TEXT_DISABLED, PILL_TYPE } from './pillTheme';
 
 export interface PillTotalsProps {

@@ -12,6 +12,7 @@ import { BRAND_COLORS, SURFACE_CREAM as D, TYPOGRAPHY } from '@zaff-it/shared/to
 
 import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
+import { translateTemplate } from '@/i18n/phrases';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { LoadingSkeleton } from '@/components/StateViews';
@@ -65,6 +66,7 @@ type ShopOffer = {
 };
 
 export const ProductDetailScreen: React.FC = () => {
+  const language = useAppStore((s) => s.language);
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const route = useRoute();
   const params = (route.params ?? {}) as {
@@ -485,7 +487,9 @@ export const ProductDetailScreen: React.FC = () => {
             <View style={styles.socialProofRow}>
               <Ionicons name="people-outline" size={14} color={D.textMuted} />
               <Text style={[styles.socialProofText, { color: D.textMuted }]}>
-                {socialProof.buyers_24h} neighbours bought this in the last 24h
+                {translateTemplate('{count} neighbours bought this in the last 24h', language, {
+                  count: socialProof.buyers_24h,
+                })}
               </Text>
             </View>
           ) : null}

@@ -15,7 +15,8 @@
  * zero to half the people who see it, so the pill simply narrows.
  */
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text } from 'react-native';
+import { Text } from '@/components/LocalizedText';
+import { Image, Pressable, StyleSheet } from 'react-native';
 import { formatCoinBalance } from '@/features/wallet/useCoinBalance';
 import { HEADER_METRICS, HEADER_TYPE, type HeaderPalette } from './headerTheme';
 

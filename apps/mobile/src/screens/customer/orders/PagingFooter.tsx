@@ -25,7 +25,8 @@
  * the animation, decides what this renders.
  */
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/LocalizedText';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { BRAND_COLORS, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 export interface PagingFooterProps {
