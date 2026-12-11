@@ -93,6 +93,30 @@ export const StoreDetailScreen: React.FC = () => {
   const [localQuery, setLocalQuery] = useState('');
   const [sortMode, setSortMode] = useState<SortMode>('suggested');
   const [addedId, setAddedId] = useState<string | null>(null);
+  /**
+   * The "Added ✓" flash timer, held so it can be cleared.
+   *
+   * Both call sites scheduled `setTimeout(() => setAddedId(null), 900)` and never kept
+   * the handle: leave the store within that 900ms and the callback runs against an
+   * unmounted tree. React 18 no longer warns about it, which is worse — the timer keeps
+   * the screen's closure alive for a second after the customer has moved on, and on a
+   * slow phone that is a dropped frame on the *next* screen.
+   */
+  const addedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flashAdded = useCallback((productId: string) => {
+    setAddedId(productId);
+    if (addedTimerRef.current !== null) clearTimeout(addedTimerRef.current);
+    addedTimerRef.current = setTimeout(() => {
+      addedTimerRef.current = null;
+      setAddedId(null);
+    }, 900);
+  }, []);
+  useEffect(
+    () => () => {
+      if (addedTimerRef.current !== null) clearTimeout(addedTimerRef.current);
+    },
+    [],
+  );
   // cross-store add confirm (web-safe Modal)
   const [replaceConfirm, setReplaceConfirm] = useState<{
     payload: Omit<CartItem, 'quantity'>;
@@ -239,8 +263,7 @@ export const StoreDetailScreen: React.FC = () => {
       setReplaceConfirm({ payload });
       return;
     }
-    setAddedId(row.product_id);
-    setTimeout(() => setAddedId(null), 900);
+    flashAdded(row.product_id);
   };
 
   const openProduct = (row: CatalogueRow) => {
@@ -625,8 +648,7 @@ export const StoreDetailScreen: React.FC = () => {
                   setReplaceConfirm(null);
                   if (confirmed) {
                     replaceCartWithItem(confirmed.payload);
-                    setAddedId(confirmed.payload.productId);
-                    setTimeout(() => setAddedId(null), 900);
+                    flashAdded(confirmed.payload.productId);
                   }
                 }}
                 style={styles.modalReplace}

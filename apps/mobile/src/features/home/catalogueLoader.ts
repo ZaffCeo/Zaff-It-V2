@@ -72,7 +72,20 @@ export type CatalogueResult =
       nextOffset: number;
     }
   | { kind: 'empty'; reason: 'no-store' | 'no-items' }
-  | { kind: 'error'; message: string }
+  /*
+   * `reason` is for the customer, `detail` is for us.
+   *
+   * This result used to carry `message`, and the screen printed it. That is how a
+   * shelf ends up saying **"TypeError: Failed to fetch"** under the heading "Nothing
+   * on this shelf yet" — measured on the exported build, not imagined. The contract
+   * this file's own comment described ("the message is a *code*, not a sentence") was
+   * never true: `rpcError.message` is a PostgREST sentence at best and a JavaScript
+   * `TypeError` at worst.
+   *
+   * So the split is explicit: `reason` is one of two things a customer can act on,
+   * and `detail` is the verbatim backend text, logged and never rendered.
+   */
+  | { kind: 'error'; reason: 'offline' | 'server'; detail: string }
   | { kind: 'unconfigured' };
 
 /**
@@ -80,6 +93,23 @@ export type CatalogueResult =
  * Returning a value (rather than throwing) keeps the control flow readable.
  */
 const ABORTED = Symbol('aborted');
+
+/**
+ * Turn a backend message into the one thing the customer can act on.
+ *
+ * "Failed to fetch", "Network request failed", "The operation timed out" and a bare
+ * `TypeError` are all the same fact to a customer — the request never reached us — and
+ * they are the only failures where "check your connection" is true advice. Everything
+ * else (a 500, an RLS denial, a missing RPC) is ours to fix and must not be described
+ * as the customer's problem.
+ */
+function describeFailure(message: string): { reason: 'offline' | 'server'; detail: string } {
+  const offline =
+    /failed to fetch|network request failed|network error|timed? ?out|offline|ENOTFOUND|ECONNREFUSED/i.test(
+      message,
+    );
+  return { reason: offline ? 'offline' : 'server', detail: message };
+}
 
 export interface LoadOptions {
   /** Set by the caller when this load has been superseded. */
@@ -139,7 +169,7 @@ export async function loadCatalogue(
     .limit(storeLimit);
 
   if (isCancelled()) return ABORTED;
-  if (storesError) return { kind: 'error', message: storesError.message };
+  if (storesError) return { kind: 'error', ...describeFailure(storesError.message) };
 
   const activeStores = (storesData ?? []) as StoreRow[];
   if (activeStores.length === 0) return { kind: 'empty', reason: 'no-store' };
@@ -174,12 +204,11 @@ export async function loadCatalogue(
 
   if (failures === activeStores.length) {
     /*
-     * Every store failed. The message is a *code*, not a sentence: this module is
-     * pure (no dictionary, no hooks), so the screen decides how to say it in the
-     * customer's language. The first backend message is kept because it is the
-     * most specific thing anyone knows at this point (RLS, timeout, network).
+     * Every store failed. The reason is a *code*, not a sentence: this module is pure
+     * (no dictionary, no hooks), so the screen decides how to say it in the customer's
+     * language. The verbatim text rides along in `detail` for the log.
      */
-    return { kind: 'error', message: lastErrorMessage ?? 'all-stores-failed' };
+    return { kind: 'error', ...describeFailure(lastErrorMessage ?? 'all-stores-failed') };
   }
 
   /*

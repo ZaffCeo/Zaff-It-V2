@@ -274,3 +274,51 @@ test('a feed too short for a second break stops rather than stuffing one in', ()
   const six = buildFeedPlan(products(6), inventory({ banners: 1, sponsored: 1, editorial: 0 }));
   assert.equal(commercialSlotCount(six), 0, six.map((s) => s.kind).join(','));
 });
+
+test('the offer of help survives an inventory that wins every break', () => {
+  /*
+   * The regression: the in-loop Ask Zaffy check ran after the break check and only on
+   * iterations that did not `continue`, so a feed where a paid slot won every
+   * opportunity could end with `askPlaced === false` — no card at all, on the one
+   * screen the card exists for. Found by scrolling the exported build to the end of a
+   * 19-product feed and not finding it; the demo inventory is exactly this shape.
+   *
+   * `includeAskZaffy: true` has to mean the card is in the plan, whatever the ads do.
+   */
+  for (const n of [1, 2, 6, 19, 40]) {
+    for (const inv of [
+      inventory({ banners: 9, sponsored: 9, editorial: 9 }),
+      inventory({ banners: 3, sponsored: 2, editorial: 1 }),
+      inventory({ banners: 0, sponsored: 0, editorial: 0 }),
+    ]) {
+      const plan = buildFeedPlan(products(n), inv);
+      const asks = plan.filter((s) => s.kind === 'askZaffy');
+      assert.equal(
+        asks.length,
+        1,
+        `n=${n} banners=${inv.banners} sponsored=${inv.sponsored}: expected one Ask Zaffy slot, found ${asks.length}`,
+      );
+    }
+  }
+});
+
+test('the offer of help is never placed when the inventory says no', () => {
+  // The guarantee above must not resurrect the card for a feed that opted out.
+  const plan = buildFeedPlan(
+    products(20),
+    inventory({ includeAskZaffy: false, banners: 0, sponsored: 0, editorial: 0 }),
+  );
+  assert.equal(plan.filter((s) => s.kind === 'askZaffy').length, 0);
+});
+
+test('the Ask Zaffy slot is never the last slot', () => {
+  /*
+   * A card that asks "was this helpful?" after the end card would be read after the
+   * feed has already said it is over. The catch-up placement goes *before* the end.
+   */
+  const plan = buildFeedPlan(products(19), inventory({ includeAskZaffy: true }));
+  const askIndex = plan.findIndex((s) => s.kind === 'askZaffy');
+  const endIndex = plan.findIndex((s) => s.kind === 'end');
+  assert.ok(askIndex >= 0, 'no Ask Zaffy slot');
+  assert.ok(endIndex === -1 || askIndex < endIndex, `ask at ${askIndex}, end at ${endIndex}`);
+});

@@ -132,11 +132,27 @@ export function useSavedAddresses(notice: (message: string) => void): UseSavedAd
       .eq('user_id', userId)
       .order('is_default', { ascending: false })
       .order('created_at', { ascending: false })
-      .then(({ data, error }) => {
-        if (!alive) return;
-        setRows(error ? [] : ((data ?? []) as SavedAddress[]).map(toSummary));
-        setLoading(false);
-      });
+      .then(
+        ({ data, error }) => {
+          if (!alive) return;
+          setRows(error ? [] : ((data ?? []) as SavedAddress[]).map(toSummary));
+          setLoading(false);
+        },
+        () => {
+          /*
+           * The rejection handler, as `then`'s second argument: a Supabase query builder is
+           * a `PromiseLike`, so it has `then` and no `catch`.
+           *
+           * A rejected read used to leave `loading` true, which put the address menu's
+           * spinner in place of the rows and kept it there — the menu looked like it was
+           * fetching forever. Error or rejection, the honest end state is the same: no
+           * rows, not loading, and "Add New Address" still reachable.
+           */
+          if (!alive) return;
+          setRows([]);
+          setLoading(false);
+        },
+      );
 
     return () => {
       alive = false;
