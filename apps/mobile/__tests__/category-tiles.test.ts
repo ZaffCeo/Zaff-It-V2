@@ -112,3 +112,36 @@ test('the two tiers are visibly distinct, not just labelled', async () => {
     'the two tiers promise the same delivery window',
   );
 });
+
+test('a tile with no stock yet is marked with a word, not dimmed to invisibility', async () => {
+  /*
+   * Ten of the sixteen tiles have no catalogue behind them — Zaff Pharmacy,
+   * Beauty & Care, and the whole Same Day tier. The treatment used to be 50%
+   * artwork opacity plus a 15pt grey disc holding an 8pt clock, which at 390dp
+   * measured as a smudge: the founder read the tier as *hidden*, and a customer
+   * reads a half-drawn card as a broken app rather than an upcoming shelf.
+   *
+   * The state is now a gold pill with a word in it (`shopSoonChip`), and the
+   * artwork keeps full colour. This pins the parts a restyle could quietly undo —
+   * there is no renderer in this test, so it checks the source it would undo.
+   */
+  const grid = (await import('node:fs')).readFileSync(
+    join(ROOT, 'src/features/catalogue/components/CategoryGrid.tsx'),
+    'utf8',
+  );
+  const styles = (await import('node:fs')).readFileSync(
+    join(ROOT, 'src/features/catalogue/components/categoryGridStyles.ts'),
+    'utf8',
+  );
+
+  assert.equal(
+    /!live && \{ opacity/.test(grid),
+    false,
+    'a not-live tile must not be dimmed — that is what made the tier read as hidden',
+  );
+  assert.match(grid, /styles\.soonBadgeText/, 'the pill needs a word, not just a glyph');
+  assert.match(grid, /soonLabel/, 'the word must come in as a prop so it can be translated');
+  // 16pt tall / 8pt text: 14pt clipped the Devanagari halant in जल्द and जल्दी.
+  assert.match(styles, /height:\s*16/, 'the pill must stay tall enough for Devanagari');
+  assert.match(styles, /fontSize:\s*8,/, 'the pill text must stay legible at four-across');
+});

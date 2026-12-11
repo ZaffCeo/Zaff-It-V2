@@ -419,6 +419,7 @@ export const en: TranslationDictionary = {
   shopBrowseAllA11y: 'Browse every product',
   shopComingSoonNote:
     'categories are coming to Makrana soon. Tap one and Zaffy will search nearby stores for you.',
+  shopSoonChip: 'Soon',
   shopNotLiveBadge: ', not available yet',
   shopTierJumpA11y: 'Jump to ',
   homePhotoOrList: 'Photo or WhatsApp list',

@@ -168,6 +168,7 @@ export function ShopByCategorySection({
         density="compact"
         t={t}
         accent={TIER_ACCENTS.kwick}
+        soonLabel={t.shopSoonChip}
         onSelectTile={onTile}
       />
 
@@ -186,8 +187,24 @@ export function ShopByCategorySection({
         density="compact"
         t={t}
         accent={TIER_ACCENTS['same-day']}
+        soonLabel={t.shopSoonChip}
         onSelectTile={onTile}
       />
+
+      {/*
+       * One line, once, under the last grid: what the gold pill means and what a
+       * tap does. The tiles used to be dimmed instead, which communicated
+       * "unfinished app" rather than "these shelves are coming" and made the whole
+       * Same Day tier — the founder read it as pharmacy, beauty and Same Day being
+       * hidden — look broken. Reuses `shopComingSoonNote`, already written and
+       * translated for the ShopByCategory screen, so the two placements cannot
+       * drift apart in wording.
+       */}
+      {NOT_LIVE_TILE_IDS.size > 0 ? (
+        <Text style={[local.soonNote, { color: surface.textMuted }]}>
+          {NOT_LIVE_TILE_IDS.size} {t.shopComingSoonNote}
+        </Text>
+      ) : null}
     </>
   );
 }
@@ -228,6 +245,12 @@ const local = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.4,
     color: 'rgba(23,20,14,0.62)',
+  },
+  soonNote: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    lineHeight: TYPOGRAPHY.captionMin.fontSize + 5,
+    marginTop: SPACING.xs,
+    marginBottom: SPACING.xxs,
   },
 });
 

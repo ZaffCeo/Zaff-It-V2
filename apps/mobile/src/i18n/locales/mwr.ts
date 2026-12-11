@@ -406,6 +406,7 @@ export const mwr: TranslationDictionary = {
   shopBrowseAll: 'सगळो सामान देखो',
   shopBrowseAllA11y: 'हर सामान देखो',
   shopComingSoonNote: 'श्रेणियां जल्दी मकराना में आ रहियां हैं। किणी पर टैप करो अर Zaffy ढूंढ देलो पास रा स्टोर।',
+  shopSoonChip: 'जल्दी',
   shopNotLiveBadge: ', अजे कोनी मिलै',
   shopTierJumpA11y: 'पर जावो: ',
   homePhotoOrList: 'फ़ोटो या WhatsApp सूची',

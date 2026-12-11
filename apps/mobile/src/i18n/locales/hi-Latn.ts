@@ -417,6 +417,7 @@ export const hiLatn: TranslationDictionary = {
   shopBrowseAllA11y: 'Har saaman dekho',
   shopComingSoonNote:
     'categories jald Makrana me aa rahi hain. Kisi par tap karo, Zaffy paas ke store dhoond dega.',
+  shopSoonChip: 'Jald',
   shopNotLiveBadge: ', abhi available nahi',
   shopTierJumpA11y: 'par jao: ',
   homePhotoOrList: 'Photo ya WhatsApp list',
