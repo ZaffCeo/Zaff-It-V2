@@ -315,7 +315,15 @@ export const styles = StyleSheet.create({
   // ---- Nearby stores ----
   /* A breath under the heading: they were touching, which read as one wrapped
      sentence rather than a title and its count. */
-  storesCount: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '600', marginTop: 2 },
+  /*
+   * The count line under "Stores near you".
+   *
+   * 600 at a 2dp gap made it read as a second heading — measured on the build, where
+   * "3 verified partners in Makrana" sat as heavy as the section title with its
+   * descenders touching. A subtitle is 500 and needs a 4dp gap to stop looking like a
+   * wrap of the line above it.
+   */
+  storesCount: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '500', marginTop: 4 },
   storeCard: {
     width: 224,
     borderRadius: RADII.md,

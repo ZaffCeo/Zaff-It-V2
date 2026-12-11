@@ -372,6 +372,13 @@ export interface TranslationDictionary {
   homeBreakfastEmptyCta: string;
   homeStealDealsTitle: string;
   homeStoresNearYou: string;
+  /** The open/closed chip on a store card — a label, not a sentence. */
+  homeStoreOpenNow: string;
+  homeStoreClosedNow: string;
+  /** The card's call to action. */
+  homeStoreViewCatalogue: string;
+  /** Toast after tapping a store: "{store} catalogue is shown below". */
+  homeStoreCatalogueShown: string;
   homeMoreServices: string;
   homeTrendingNow: string;
   homeGodownCatalogueToast: string;

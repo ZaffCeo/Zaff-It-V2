@@ -288,11 +288,14 @@ export const en: TranslationDictionary = {
   homeRailClosed: 'Closed now',
   homeRailClosedNote: 'Opens again at 6 AM',
   /** Empty breakfast shelf: what it means, and the door to asking for the item. */
-  homeBreakfastEmptyBody:
-    'Nothing on this shelf yet. Ask for what you need and we will try to get it.',
+  homeBreakfastEmptyBody: 'Ask for it and we will try to stock it.',
   homeBreakfastEmptyCta: 'Request it',
   homeStealDealsTitle: 'Steal Deals — Under ₹99 Store',
   homeStoresNearYou: 'Stores near you',
+  homeStoreOpenNow: 'OPEN NOW',
+  homeStoreClosedNow: 'CLOSED',
+  homeStoreViewCatalogue: 'View catalogue',
+  homeStoreCatalogueShown: '{store} catalogue is shown below',
   homeMoreServices: 'More services',
   homeTrendingNow: 'Trending now',
   homeGodownCatalogueToast: 'The full Zaff Fresh godown catalogue is below',

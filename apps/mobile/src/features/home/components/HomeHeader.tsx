@@ -4,7 +4,7 @@ import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { BRAND_COLORS, SPACING, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
 import { ComingSoonCard } from '@/components/Chrome';
 import ReorderRail from '@/components/ReorderRail';
@@ -14,39 +14,15 @@ import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { WelcomeOffersSlider } from '@/components/WelcomeOffersSlider';
 import type { CatalogueProduct, StoreInfo } from '@/features/home/homeData';
 import { PROMO_SLIDES } from '@/features/home/homeData';
-import { CategoryGrid } from '@/features/catalogue/components/CategoryGrid';
-import {
-  KWICK_CATEGORIES,
-  SAME_DAY_CATEGORIES,
-  type CategoryTile,
-} from '@/features/catalogue/categoryTiles';
-import { NOT_LIVE_TILE_IDS } from '@/features/catalogue/categoryMeta';
 import { styles } from '@/features/home/homeStyles';
 import { HomeHeaderTop } from './header/HomeHeaderTop';
 import { BuyAgainRail } from './BuyAgainRail';
+import { ShopByCategorySection } from './ShopByCategorySection';
+import { StoresNearbySection } from './StoresNearbySection';
 import { MorningEssentialsRail } from './MorningEssentialsRail';
 import { BreakfastEmptyCard } from './BreakfastEmptyCard';
 import type { BreakfastRailState } from '../hooks/useBreakfastRail';
 
-/**
- * Home shows one tier at a time, and says which one.
- *
- * ── WHAT WAS WRONG ─────────────────────────────────────────────────────────
- * This grid was `KWICK_CATEGORIES` with no label, and the Same Day half of the
- * catalogue was reachable only through "Explore all". A customer standing on the
- * home screen could not tell there was a second delivery promise at all — the
- * eight tiles looked like the whole shop. The two tiers are the product's core
- * fork (25–30 min vs max 2 hr), so hiding one of them behind a link is not
- * simplification, it is a missing feature.
- *
- * Now the header carries a two-pill switch, the grid follows it, and the choice
- * travels into "Explore all" so the screen opens on the tier the customer just
- * picked.
- */
-const TILES_BY_TIER: Record<'kwick' | 'same-day', CategoryTile[]> = {
-  kwick: KWICK_CATEGORIES,
-  'same-day': SAME_DAY_CATEGORIES,
-};
 import type { TranslationDictionary } from '@/i18n';
 import type { CustomerStackParamList, CustomerTabParamList } from '@/navigation/types';
 import { AssuranceStrip, GradientBanner } from '@/shared/ui';
@@ -174,7 +150,6 @@ type Props = {
    * Kwick, which is the promise the app is built around.
    */
   const [homeTier, setHomeTier] = React.useState<'kwick' | 'same-day'>('kwick');
-  const tierTiles = TILES_BY_TIER[homeTier];
 
   return (
     <View style={styles.headerSections}>
@@ -388,66 +363,22 @@ type Props = {
        * and `setHomeTier` are unchanged — only the control moved.
        */}
 
-      {/* Shop By Category — Stitch 2x3 grid */}
-      <View style={styles.sectionHeaderRow}>
-        <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-          {t.homeShopByCategory}
-        </Text>
-        <Pressable
-          onPress={() => navigation.navigate('ShopByCategory', { tier: homeTier })}
-          accessibilityRole="button"
-          style={styles.seeAllBtn}
-        >
-          <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>
-            {t.homeExploreAll}
-          </Text>
-          <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
-        </Pressable>
-      </View>
-
       {/*
-       * One grid, shared with the ShopByCategory screen (see
-       * features/catalogue/components/CategoryGrid). Compact density:
-       * artwork + one line, because Home already has a heading and an
-       * "Explore all". Tapping still filters this feed in place, which is
-       * what the old tiles did — the redesign must not cost a behaviour.
+       * Shop By Category. The grid follows the tier, tiles without a live shelf route
+       * to search, and everything else filters this feed in place — see
+       * `ShopByCategorySection` for why each of those is a rule and not a detail.
        */}
-      <CategoryGrid
-        tiles={tierTiles}
-        density="compact"
+      <ShopByCategorySection
         t={t}
-        /*
-         * No Request-It card here. Home already has a dedicated Request-It
-         * door further down (the concierge card), and the tile would make
-         * the grid nine cards — two clean rows become two rows and a
-         * straggler. The screen keeps its tile because there it *is* the only
-         * door.
-         */
-        onSelectTile={(tile) => {
-          /*
-           * ── A tile with no catalogue behind it is not a dead tile ──────────
-           *
-           * Ten of the sixteen tiles (pharmacy, beauty, tech, toys …) have no
-           * catalogue categories yet, and the old handler did this:
-           *
-           *   setSelectedCategory(undefined && … ? … : 'All')
-           *
-           * which silently reset the feed to everything. Tapping "ZAFF Pharmacy"
-           * therefore did something visible but unrelated — the worst kind of
-           * broken: it looks like the app ignored the tap, and the customer
-           * cannot tell whether the shop has medicines or not.
-           *
-           * They still route: search answers "do we have it" honestly, and when
-           * that shelf goes live the tile starts filtering here instead.
-           */
-          if (NOT_LIVE_TILE_IDS.has(tile.id)) {
-            navigation.navigate('UniversalSearch', { initialQuery: tile.title.replace('\n', ' ') });
-            return;
-          }
+        surface={surface}
+        tier={homeTier}
+        selectedCategoryId={selectedCategory}
+        onExploreAll={() => navigation.navigate('ShopByCategory', { tier: homeTier })}
+        onSelectCategory={(categoryId) => {
           setSearchQuery('');
-          const catId = tile.catalogueCategories[0];
-          setSelectedCategory(catId && selectedCategory !== catId ? catId : 'All');
+          setSelectedCategory(categoryId);
         }}
+        onSearchFor={(query) => navigation.navigate('UniversalSearch', { initialQuery: query })}
       />
 
       {/* W33 Phase 1: Your Usuals — repeat purchase rail (Blinkit "Your
@@ -487,95 +418,20 @@ type Props = {
           })
         : null}
 
-      {/* Stores near you — real stores */}
-      <View style={styles.rowSection}>
-        {/* A plain block, not `sectionHeaderRow`: that row is `space-between`
-                  and existed only to hold the count on the opposite side. With the
-                  count moved below, a single-child row pushes the count away. */}
-        <View style={styles.rowTitleWrap}>
-          <Ionicons name="storefront-outline" size={16} color={BRAND_COLORS.goldenYellowPressed} />
-          <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-            {t.homeStoresNearYou}
-          </Text>
-        </View>
-        {/*
-                Moved out of the title row: in Hindi the section title is far longer
-                than in English, and sharing a row with this line wrapped both of them
-                into each other. The count belongs under the heading it describes.
-              */}
-        <Text style={[styles.storesCount, { color: surface.textMuted }]}>
-          {(nearbyStores.length === 1 ? t.homeVerifiedPartnersOne : t.homeVerifiedPartnersMany)
-            .replace('{count}', String(nearbyStores.length))
-            .replace('{city}', zone.city)}
-        </Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.rowScroll}
-        >
-          {nearbyStores.map((st) => (
-            <Pressable
-              key={st.id}
-              onPress={() => {
-                // Filter the product grid to this store's catalogue (real filter).
-                setSelectedCategory('All');
-                setSearchQuery(st.name);
-                setHomeToast(`${st.name} catalogue is shown below`);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={st.name}
-              style={[
-                styles.storeCard,
-                { backgroundColor: surface.surface1, borderColor: surface.border },
-              ]}
-            >
-              <View style={styles.storeCardTop}>
-                <View
-                  style={[styles.storeAvatar, { backgroundColor: BRAND_COLORS.goldenYellowGlow }]}
-                >
-                  <Ionicons name="storefront" size={18} color={BRAND_COLORS.goldenYellowPressed} />
-                </View>
-                <View
-                  style={[
-                    styles.storeOpenChip,
-                    {
-                      backgroundColor: st.is_open ? 'rgba(22,163,74,0.14)' : 'rgba(220,38,38,0.14)',
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.storeOpenText,
-                      { color: st.is_open ? '#16A34A' : STATUS_COLORS.error },
-                    ]}
-                  >
-                    {st.is_open ? 'OPEN NOW' : 'CLOSED'}
-                  </Text>
-                </View>
-              </View>
-              <Text style={[styles.storeName, { color: surface.textPrimary }]} numberOfLines={2}>
-                {st.name}
-              </Text>
-              <Text style={[styles.storeAddr, { color: surface.textMuted }]} numberOfLines={1}>
-                {st.address_line1}
-              </Text>
-              <View style={styles.storeMetaRow}>
-                <Ionicons name="time-outline" size={12} color={surface.textMuted} />
-                <Text
-                  numberOfLines={1}
-                  style={[styles.storeMetaText, { color: surface.textMuted }]}
-                >
-                  {st.prep_time_minutes} min prep · min {formatPaise(st.min_order_paise)}
-                </Text>
-              </View>
-              <View style={styles.storeCta}>
-                <Text style={styles.storeCtaText}>View catalogue</Text>
-                <Ionicons name="arrow-forward" size={12} color={BRAND_COLORS.charcoalBlack} />
-              </View>
-            </Pressable>
-          ))}
-        </ScrollView>
-      </View>
+      {/* Stores near you — real stores, localised. */}
+      <StoresNearbySection
+        t={t}
+        surface={surface}
+        stores={nearbyStores}
+        city={zone.city}
+        formatPaise={formatPaise}
+        onShowCatalogue={(store) => {
+          // Filter the product grid to this store's catalogue (real filter).
+          setSelectedCategory('All');
+          setSearchQuery(store.name);
+          setHomeToast(t.homeStoreCatalogueShown.replace('{store}', store.name));
+        }}
+      />
 
       {/*
         NOTE: the old "Daily Morning Essentials" row lived here — a dairy filter
