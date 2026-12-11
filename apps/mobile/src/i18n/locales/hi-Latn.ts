@@ -96,6 +96,11 @@ export const hiLatn: TranslationDictionary = {
   viewCartBtn: 'Cart dekhein',
   itemsInCart: 'Cheezein',
   itemsInCartOne: 'Cheez',
+  cartPillVerified: 'Keemat checked',
+  cartPillSyncing: 'Check ho raha…',
+  cartPillOffline: 'Saved · net band',
+  cartPillUnavailable: '{n} available nahi',
+  a11yOpenBasket: 'Basket kholo',
   etaUnit: 'min',
 
   cartTitle: 'Cart aur checkout',

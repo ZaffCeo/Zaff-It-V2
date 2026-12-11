@@ -51,8 +51,21 @@ export const SADDLE_CLEARANCE = 8;
  */
 export const SADDLE_GAP = 6;
 
-/** The pill's height. Compact by design: it must never cover a product card. */
-export const SADDLE_HEIGHT = 48;
+/**
+ * The pill's height.
+ *
+ * 60dp, inside the approved brief's 58–64 band. It replaces the earlier 48dp
+ * capsule for one reason: the pill now carries a second text line (how far the
+ * total can be trusted) and, at 48dp, that line and the saddle's own apex were
+ * competing for the same nine points. Six extra points of band give the line its
+ * own room without moving the pill's *bottom* edge — and the bottom edge is the
+ * only edge that has to agree with the dock.
+ *
+ * Taller is not free: every point is a point of product card covered. 64 was the
+ * measured ceiling on a 390dp phone (it starts clipping a card's price row); 58
+ * puts the status line against the gold rim. 60 is the only value between them.
+ */
+export const SADDLE_HEIGHT = 60;
 
 /** End-cap radius. Half the height, i.e. a true capsule end. */
 export const SADDLE_CAP_RADIUS = SADDLE_HEIGHT / 2;

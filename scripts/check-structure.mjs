@@ -281,10 +281,25 @@ const HEX_BUDGET = {
   'components/WelcomeOffersSlider.tsx': 2,
   'core/cart/components/CartFlightLayer.tsx': 2,
   'core/cart/components/StickyCartPill.tsx': 0, // round 64: the approved palette moved to dockTheme.ts
+  /*
+   * The sticky pill's palette: three literals, all from the approved brief and all
+   * in the one file that also declares the metrics they were approved with.
+   *
+   *   #121416  the capsule (near-black, cooler than the dock's espresso)
+   *   #191D21  the capsule's top edge — four points of fall, so it reads as an
+   *            object rather than a hole cut in the screen
+   *   #FFC703  the CTA gold, per the brief
+   *
+   * Everything else in the pill — the rim metal, the pearl thumbnail ring, the
+   * verified green, the blocked red, white ink — comes from `dockTheme` or is an
+   * `rgba()` of the shell's own ink. Budget 3 so a fourth colour has to be argued
+   * for rather than typed.
+   */
+  'core/cart/pill/pillTheme.ts': 3,
   'core/navigation/components/TabBarItem.tsx': 0, // round 64: ditto
   'core/navigation/components/ZaffDisc.tsx': 0, // round 64: ditto
   /*
-   * 19 literals, all in `dockTheme.ts` — the approved dock/pill palette as a
+   * 16 literals, all in `dockTheme.ts` — the approved dock/pill palette as a
    * single set (three gold rim stops, three 3D gold stops, the pearl trio, the
    * espresso trio, the inks, the badge red and the free-delivery green).
    *
@@ -293,8 +308,13 @@ const HEX_BUDGET = {
    * pill between them. The budget exists so that one set of them is all the app
    * is allowed — before this the same three golds were typed into four files and
    * drifting by one hex was undetectable.
+   *
+   * 19 → 16: the sticky pill was the last user of `GOLD_SOLID`, `ESPRESSO_TOP`
+   * and `ESPRESSO_RAISED`. The pill now carries the brief's own near-black and
+   * gold in `core/cart/pill/pillTheme.ts`, so those three espresso/cold-gold
+   * shades were deleted rather than left as a second palette to choose from.
    */
-  'core/navigation/docks/dockTheme.ts': 19,
+  'core/navigation/docks/dockTheme.ts': 16,
   'core/navigation/docks/StaffDock.tsx': 2,
   'features/catalogue/categoryTiles.ts': 3,
   'features/home/components/HomeHeader.tsx': 1, // Zaff Fresh + Makrana cards moved out; see docs

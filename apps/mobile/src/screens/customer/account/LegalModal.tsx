@@ -50,6 +50,7 @@ import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { legalStyles } from './legalStyles';
 import { LEGAL_DOCS, LEGAL_KEYS, type LegalDocId, type LegalSection } from './legalDocs';
 import type { TranslationDictionary } from '@/i18n';
+import { useOverlayPresence } from '@/core/overlays/overlayPresence';
 
 export type LegalDoc = LegalDocId;
 
@@ -80,6 +81,7 @@ const useSections = (doc: LegalDocId | null, t: TranslationDictionary): LegalSec
   }, [doc, t]);
 
 export const LegalModal: React.FC<LegalModalProps> = ({ doc, onClose, t, labels }) => {
+  useOverlayPresence(doc !== null);
   const surface = SURFACE_CREAM;
   const meta = doc !== null ? LEGAL_DOCS[doc] : null;
   const sections = useSections(doc, t);

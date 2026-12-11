@@ -21,6 +21,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 import { styles } from './servicesStyles';
 import type { ServiceCategory, SurfaceTokens } from './serviceTypes';
+import { useOverlayPresence } from '@/core/overlays/overlayPresence';
 
 interface Props {
   visible: boolean;
@@ -57,118 +58,122 @@ export const PostJobModal: React.FC<Props> = ({
   onSubmit,
   surface,
   dark,
-}) => (
-  <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-    <View style={styles.modalBackdrop}>
-      <View
-        style={[
-          styles.modalCard,
-          { backgroundColor: surface.surface1, borderColor: surface.border },
-        ]}
-      >
-        <View style={styles.modalHeader}>
-          <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>Post a new job</Text>
-          <Pressable
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel="Close post job form"
-          >
-            <Ionicons name="close" size={22} color={surface.textMuted} />
-          </Pressable>
-        </View>
-
-        <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Category</Text>
-        <View style={styles.catGrid}>
-          {categories.map((c) => (
+}) => {
+  useOverlayPresence(visible);
+  return (
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      <View style={styles.modalBackdrop}>
+        <View
+          style={[
+            styles.modalCard,
+            { backgroundColor: surface.surface1, borderColor: surface.border },
+          ]}
+        >
+          <View style={styles.modalHeader}>
+            <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>Post a new job</Text>
             <Pressable
-              key={c.key}
-              onPress={() => onCategory(c.key)}
+              onPress={onClose}
               accessibilityRole="button"
-              accessibilityLabel={`Category ${c.label}`}
-              style={[
-                styles.catChip,
-                {
-                  borderColor: category === c.key ? BRAND_COLORS.goldenYellow : surface.border,
-                  backgroundColor:
-                    category === c.key
-                      ? dark
-                        ? 'rgba(255,199,3,0.12)'
-                        : '#FFF9E3'
-                      : 'transparent',
-                },
-              ]}
+              accessibilityLabel="Close post job form"
             >
-              <Ionicons
-                name={c.icon}
-                size={15}
-                color={category === c.key ? BRAND_COLORS.goldPressedText : surface.textMuted}
-              />
-              <Text
+              <Ionicons name="close" size={22} color={surface.textMuted} />
+            </Pressable>
+          </View>
+
+          <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Category</Text>
+          <View style={styles.catGrid}>
+            {categories.map((c) => (
+              <Pressable
+                key={c.key}
+                onPress={() => onCategory(c.key)}
+                accessibilityRole="button"
+                accessibilityLabel={`Category ${c.label}`}
                 style={[
-                  styles.catChipText,
+                  styles.catChip,
                   {
-                    color: category === c.key ? BRAND_COLORS.goldPressedText : surface.textPrimary,
+                    borderColor: category === c.key ? BRAND_COLORS.goldenYellow : surface.border,
+                    backgroundColor:
+                      category === c.key
+                        ? dark
+                          ? 'rgba(255,199,3,0.12)'
+                          : '#FFF9E3'
+                        : 'transparent',
                   },
                 ]}
               >
-                {c.label}
-              </Text>
-            </Pressable>
-          ))}
+                <Ionicons
+                  name={c.icon}
+                  size={15}
+                  color={category === c.key ? BRAND_COLORS.goldPressedText : surface.textMuted}
+                />
+                <Text
+                  style={[
+                    styles.catChipText,
+                    {
+                      color:
+                        category === c.key ? BRAND_COLORS.goldPressedText : surface.textPrimary,
+                    },
+                  ]}
+                >
+                  {c.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+
+          <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>What is the job?</Text>
+          <TextInput
+            value={title}
+            onChangeText={onTitle}
+            placeholder="e.g. Ceiling fan not working — capacitor replacement"
+            placeholderTextColor={surface.textMuted}
+            style={[styles.input, { color: surface.textPrimary, borderColor: surface.border }]}
+          />
+          <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Detail (optional)</Text>
+          <TextInput
+            value={desc}
+            onChangeText={onDesc}
+            placeholder="e.g. Godown, after 5 pm today"
+            placeholderTextColor={surface.textMuted}
+            multiline
+            style={[
+              styles.input,
+              styles.inputMulti,
+              { color: surface.textPrimary, borderColor: surface.border },
+            ]}
+          />
+          <View
+            style={[
+              styles.zoneNote,
+              { backgroundColor: dark ? 'rgba(255,255,255,0.04)' : '#F6F7F9' },
+            ]}
+          >
+            <Ionicons name="location-outline" size={13} color={surface.textMuted} />
+            <Text style={[styles.zoneNoteText, { color: surface.textMuted }]}>
+              Area: {areaLabel} (aapke zone se)
+            </Text>
+          </View>
+
+          {!!error && <Text style={styles.postErr}>{error}</Text>}
+
+          <Pressable
+            onPress={onSubmit}
+            disabled={submitting}
+            accessibilityRole="button"
+            accessibilityLabel="Submit service job"
+            style={[styles.submitBtn, submitting && { opacity: 0.6 }]}
+          >
+            {submitting ? (
+              <ActivityIndicator size="small" color="#121416" />
+            ) : (
+              <>
+                <Ionicons name="send" size={16} color="#121416" />
+                <Text style={styles.submitBtnText}>Post a job, get quotes</Text>
+              </>
+            )}
+          </Pressable>
         </View>
-
-        <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>What is the job?</Text>
-        <TextInput
-          value={title}
-          onChangeText={onTitle}
-          placeholder="e.g. Ceiling fan not working — capacitor replacement"
-          placeholderTextColor={surface.textMuted}
-          style={[styles.input, { color: surface.textPrimary, borderColor: surface.border }]}
-        />
-        <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Detail (optional)</Text>
-        <TextInput
-          value={desc}
-          onChangeText={onDesc}
-          placeholder="e.g. Godown, after 5 pm today"
-          placeholderTextColor={surface.textMuted}
-          multiline
-          style={[
-            styles.input,
-            styles.inputMulti,
-            { color: surface.textPrimary, borderColor: surface.border },
-          ]}
-        />
-        <View
-          style={[
-            styles.zoneNote,
-            { backgroundColor: dark ? 'rgba(255,255,255,0.04)' : '#F6F7F9' },
-          ]}
-        >
-          <Ionicons name="location-outline" size={13} color={surface.textMuted} />
-          <Text style={[styles.zoneNoteText, { color: surface.textMuted }]}>
-            Area: {areaLabel} (aapke zone se)
-          </Text>
-        </View>
-
-        {!!error && <Text style={styles.postErr}>{error}</Text>}
-
-        <Pressable
-          onPress={onSubmit}
-          disabled={submitting}
-          accessibilityRole="button"
-          accessibilityLabel="Submit service job"
-          style={[styles.submitBtn, submitting && { opacity: 0.6 }]}
-        >
-          {submitting ? (
-            <ActivityIndicator size="small" color="#121416" />
-          ) : (
-            <>
-              <Ionicons name="send" size={16} color="#121416" />
-              <Text style={styles.submitBtnText}>Post a job, get quotes</Text>
-            </>
-          )}
-        </Pressable>
       </View>
-    </View>
-  </Modal>
-);
+    </Modal>
+  );
+};

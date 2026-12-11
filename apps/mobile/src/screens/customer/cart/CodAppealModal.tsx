@@ -16,6 +16,7 @@ import { SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import type { getTranslation } from '@/i18n';
 
 import { styles } from './styles';
+import { useOverlayPresence } from '@/core/overlays/overlayPresence';
 
 export interface CodAppealModalProps {
   visible: boolean;
@@ -38,6 +39,7 @@ export const CodAppealModal: React.FC<CodAppealModalProps> = ({
   onSubmit,
   onClose,
 }) => {
+  useOverlayPresence(visible);
   const surface = SURFACE_CREAM;
 
   return (

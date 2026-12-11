@@ -73,7 +73,7 @@ import { SADDLE_GAP } from './saddleGeometry';
 import { GOLD_RIM_LOCATIONS, GOLD_RIM_STOPS, PEARL_BOTTOM, PEARL_TOP } from './dockTheme';
 import { CartFlightLayer } from '@/core/cart/components/CartFlightLayer';
 import { resetScrollSignal, useScrollHiddenBar } from '../useScrollVisibility';
-import { isCartVisibleOn } from '@/core/cart/cartVisibility';
+import { resolveCartPillDensity } from '@/core/cart/visibility/cartPillRules';
 import { DOCK_BAR_HEIGHT as BAR_HEIGHT, DOCK_BOTTOM_GUTTER } from '../useDockHeight';
 
 /* ─────────────────────────────── geometry ─────────────────────────────── */
@@ -196,16 +196,6 @@ export interface CustomerDockProps extends BottomTabBarProps {
    */
   cart?: Omit<StickyCartPillProps, 'bottomOffset'> | null;
   /**
-   * Name of the deepest focused route in the *stack* above the tabs.
-   *
-   * The bar only knows which tab is selected; it cannot see that a full-screen
-   * route (login, payment, Zaffy chat) was pushed over it. The caller reads that
-   * from the navigation state and passes it here so the pill can decide whether a
-   * cart belongs on this screen. `undefined` means "nothing pushed": the current
-   * tab owns the screen.
-   */
-  focusedRouteName?: string;
-  /**
    * The page tone the dock is floating over.
    *
    * The dock has no plate of its own any more — its ground has to *be* the page
@@ -224,7 +214,6 @@ export function CustomerDock({
   cart,
   cartPulseKey,
   tone = 'cream',
-  focusedRouteName,
 }: CustomerDockProps): React.ReactElement {
   const reduced = usePrefersReducedMotion();
   /*
@@ -424,18 +413,27 @@ export function CustomerDock({
         `SADDLE_GAP` above the dock and lets the disc straddle the gap).
       */}
       {/*
-        The pill's own visibility, independent of the dock's (see the brief's
-        rule that the two have separate controllers). Two inputs, in order:
-        the *basket* (empty ⇒ nothing to show, which the pill itself enforces via
-        `itemCount`) and the *route* (a login, payment or Zaffy screen must never
-        show it). The dock hiding on scroll does not hide the pill — that is
-        handled by `pillTranslateY`, which parks it lower instead.
+        Whether a basket belongs on this screen is **not decided here** any more.
+
+        The dock receives `cart` only when the pill's own visibility selector
+        (`core/cart/visibility/useCartPillVisibility.ts`) says so — route, keyboard,
+        full-screen dialog, and whether anything in the basket is actually buyable.
+        Keeping the route rule in two places is how a login screen ended up with a
+        checkout shortcut: the dock knew about routes, the pill knew about the
+        basket, and nothing owned the combination. One selector, one answer.
       */}
-      {cart && isCartVisibleOn(focusedRouteName) ? (
+      {cart ? (
         <StickyCartPill
           {...cart}
           bottomOffset={bottomInset}
           barHeight={BAR_HEIGHT}
+          /*
+           * The pill shrinks with the dock instead of being the one thing that
+           * does not: scrolling forward turns it into count + total + CTA, and
+           * scrolling back restores the discs and the status line. It never
+           * disappears — the basket is the customer's own progress, not chrome.
+           */
+          density={resolveCartPillDensity({ barHidden: scrollHidden, itemCount: cart.itemCount })}
           reduceMotion={reduced}
           pulseKey={cartPulseKey}
           containerRef={pillRef}
@@ -448,9 +446,7 @@ export function CustomerDock({
         pill so a token lands *over* the pill it is entering, and clipped by
         nothing — the layer is a full-screen absolute view.
       */}
-      {cart && isCartVisibleOn(focusedRouteName) ? (
-        <CartFlightLayer targetRef={pillRef} reduceMotion={reduced} />
-      ) : null}
+      {cart ? <CartFlightLayer targetRef={pillRef} reduceMotion={reduced} /> : null}
 
       <Animated.View
         style={[

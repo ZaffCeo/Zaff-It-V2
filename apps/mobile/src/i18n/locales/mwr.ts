@@ -94,6 +94,11 @@ export const mwr: TranslationDictionary = {
   viewCartBtn: 'कार्ट देखो',
   itemsInCart: 'आइटम',
   itemsInCartOne: 'आइटम',
+  cartPillVerified: 'कीमत जाँची',
+  cartPillSyncing: 'जाँच जारी…',
+  cartPillOffline: 'सहेज्यो · ऑफ़लाइन',
+  cartPillUnavailable: '{n} कोनी',
+  a11yOpenBasket: 'बास्केट खोलो',
   etaUnit: 'मिनट',
 
   cartTitle: 'कार्ट अर चेकआउट',

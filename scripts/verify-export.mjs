@@ -323,7 +323,23 @@ const WEIGHT_BUDGET = {
    * `react-native-svg` was already in the entry chunk via the dock — so this is a
    * few KB of our own code for the components on screen on every route.
    */
-  jsKb: 7024,
+  jsKb: 7043,
+  /*
+   * 7,024 → 7,043 for the sticky pill's split and its quote layer:
+   *
+   *   - the pill is now six files instead of one (shell, thumbnails, summary,
+   *     totals, CTA, container), which costs a little more than the inline version
+   *     because each module carries its own small runtime wrapper;
+   *   - `cartQuote` (the `cart-preview` mapping and the basket signature),
+   *     `cartQuoteStore` and `useCartQuoteSync` are new, and they are in the entry
+   *     chunk by necessity: the pill floats over every browsing screen, so there is
+   *     no lazy boundary that would keep them out of a cold start;
+   *   - `cartValidity`, `cartPillRules` and `overlayPresence` are pure and small.
+   *
+   * No dependency was added — `npm ls` is unchanged; `react-native-svg` and the
+   * icon font were already in the entry chunk. This is our own code for the one
+   * piece of chrome that is on screen on every route.
+   */
 };
 const BUNDLE = { fonts: [] };
 const walkDir = (dir, out = []) => {
@@ -413,8 +429,15 @@ been raised 6,652 → 6,656 for `ProductStage`, the
  * the choice is 3 KB or a chrome-less first frame. It is code (a path builder, a
  * palette and the saddle), not a dependency; `npm ls` is unchanged by this
  * commit.
+ *
+ * 6,468 → 6,486 for the same reason the pill's weight went up: the pill's pieces
+ * are separate modules now, and the quote layer (`cartQuote`, `cartQuoteStore`,
+ * `useCartQuoteSync`) has to be in the first parse because the pill is on every
+ * browsing route. The alternative — a lazy quote fetch — would mean the pill shows
+ * a local estimate for the first seconds of every cold start, which is exactly the
+ * "a number nobody checked" problem this release is fixing. Still no dependency.
  */
-const ENTRY_KB_BUDGET = 6468;
+const ENTRY_KB_BUDGET = 6486;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,

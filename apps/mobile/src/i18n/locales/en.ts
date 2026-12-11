@@ -95,6 +95,11 @@ export const en: TranslationDictionary = {
   viewCartBtn: 'View Cart',
   itemsInCart: 'Items',
   itemsInCartOne: 'Item',
+  cartPillVerified: 'Prices checked',
+  cartPillSyncing: 'Checking…',
+  cartPillOffline: 'Saved offline',
+  cartPillUnavailable: '{n} unavailable',
+  a11yOpenBasket: 'Open basket',
   etaUnit: 'min',
 
   cartTitle: 'Cart and checkout',

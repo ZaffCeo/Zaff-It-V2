@@ -12,6 +12,7 @@ import React from 'react';
 import { Modal, Text, View } from 'react-native';
 import { PrimaryButton } from '@/components/StateViews';
 import { styles } from '@/features/home/homeStyles';
+import { useOverlayPresence } from '@/core/overlays/overlayPresence';
 
 interface Props {
   visible: boolean;
@@ -38,30 +39,33 @@ export const ReplaceBasketModal: React.FC<Props> = ({
   incomingStoreName,
   labels,
   surface,
-}) => (
-  <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-    <View style={styles.modalBackdrop}>
-      <View
-        style={[
-          styles.modalCard,
-          { backgroundColor: surface.surface1, borderColor: surface.border },
-        ]}
-      >
-        <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>{labels.title}</Text>
-        <Text style={[styles.modalBody, { color: surface.textMuted }]}>
-          {labels.note}
-          {labels.body.replace('{store}', incomingStoreName ?? labels.thisStore)}
-        </Text>
-        <View style={styles.modalActions}>
-          <PrimaryButton
-            label={labels.cancel}
-            variant="outline"
-            onPress={onCancel}
-            style={styles.modalBtn}
-          />
-          <PrimaryButton label={labels.confirm} onPress={onConfirm} style={styles.modalBtn} />
+}) => {
+  useOverlayPresence(visible);
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+      <View style={styles.modalBackdrop}>
+        <View
+          style={[
+            styles.modalCard,
+            { backgroundColor: surface.surface1, borderColor: surface.border },
+          ]}
+        >
+          <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>{labels.title}</Text>
+          <Text style={[styles.modalBody, { color: surface.textMuted }]}>
+            {labels.note}
+            {labels.body.replace('{store}', incomingStoreName ?? labels.thisStore)}
+          </Text>
+          <View style={styles.modalActions}>
+            <PrimaryButton
+              label={labels.cancel}
+              variant="outline"
+              onPress={onCancel}
+              style={styles.modalBtn}
+            />
+            <PrimaryButton label={labels.confirm} onPress={onConfirm} style={styles.modalBtn} />
+          </View>
         </View>
       </View>
-    </View>
-  </Modal>
-);
+    </Modal>
+  );
+};

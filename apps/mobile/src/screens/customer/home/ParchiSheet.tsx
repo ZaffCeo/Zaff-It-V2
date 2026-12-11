@@ -28,6 +28,7 @@ import { formatPaise } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { styles } from '@/features/home/homeStyles';
 import type { ParchiMatch } from '@/features/home/hooks/useParchi';
+import { useOverlayPresence } from '@/core/overlays/overlayPresence';
 
 type ProcT = ReturnType<typeof getTranslation>;
 
@@ -80,6 +81,7 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
   startVoice,
   t,
 }) => {
+  useOverlayPresence(open);
   const surface = SURFACE_CREAM;
 
   return (

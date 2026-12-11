@@ -21,6 +21,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { BRAND_COLORS, BRAND_GRADIENTS } from '@zaff-it/shared/tokens';
 import { formatPaise, type CartItem } from '@/store/useAppStore';
 import { styles } from '@/features/home/homeStyles';
+import { useOverlayPresence } from '@/core/overlays/overlayPresence';
 
 /**
  * The row shape this sheet renders, which is exactly the store's `CartItem`.
@@ -66,96 +67,99 @@ export const CartPreviewSheet: React.FC<Props> = ({
   remainingForFreePaise,
   labels,
   surface,
-}) => (
-  <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-    <Pressable
-      style={styles.modalOverlay}
-      onPress={onClose}
-      accessibilityRole="button"
-      accessibilityLabel="Close cart preview"
-    >
+}) => {
+  useOverlayPresence(visible);
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable
-        style={[styles.modalSheet, { backgroundColor: surface.canvasLowest }]}
-        onPress={(e) => e.stopPropagation()}
+        style={styles.modalOverlay}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel="Close cart preview"
       >
-        <View style={styles.modalGrabber} />
+        <Pressable
+          style={[styles.modalSheet, { backgroundColor: surface.canvasLowest }]}
+          onPress={(e) => e.stopPropagation()}
+        >
+          <View style={styles.modalGrabber} />
 
-        <View style={styles.cartPreviewHeader}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.cartPreviewTitle, { color: surface.textPrimary }]}>
-              {totalCount} {labels.itemsInCart}
-            </Text>
-            <Text style={[styles.cartPreviewSubtitle, { color: surface.textMuted }]}>
-              {remainingForFreePaise > 0
-                ? `${formatPaise(remainingForFreePaise)} more for FREE delivery`
-                : 'FREE delivery unlocked'}
-            </Text>
-          </View>
-          <Text style={[styles.cartPreviewTotal, { color: surface.textPrimary }]}>
-            {formatPaise(grandTotalPaise)}
-          </Text>
-        </View>
-
-        <ScrollView style={styles.cartPreviewList} showsVerticalScrollIndicator={false}>
-          {items.map((item) => (
-            <View
-              key={item.productId}
-              style={[styles.cartPreviewRow, { borderBottomColor: surface.border }]}
-            >
-              <View style={[styles.cartPreviewThumb, { backgroundColor: surface.surface2 }]}>
-                {item.imageUrl ? (
-                  <Image
-                    source={{ uri: item.imageUrl }}
-                    style={styles.cartPreviewThumbImg}
-                    contentFit="cover"
-                    cachePolicy="memory-disk"
-                    transition={100}
-                  />
-                ) : (
-                  <Ionicons name="cube-outline" size={22} color={surface.textMuted} />
-                )}
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text
-                  style={[styles.cartPreviewItemName, { color: surface.textPrimary }]}
-                  numberOfLines={2}
-                >
-                  {item.name}
-                </Text>
-                <Text
-                  style={[styles.cartPreviewItemMeta, { color: surface.textMuted }]}
-                  numberOfLines={1}
-                >
-                  {item.unitLabel} · {formatPaise(item.unitPricePaise)}
-                </Text>
-              </View>
-              <Text style={[styles.cartPreviewQty, { color: surface.textPrimary }]}>
-                ×{item.quantity}
+          <View style={styles.cartPreviewHeader}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.cartPreviewTitle, { color: surface.textPrimary }]}>
+                {totalCount} {labels.itemsInCart}
               </Text>
-              <Text style={[styles.cartPreviewLineTotal, { color: surface.textPrimary }]}>
-                {formatPaise(item.unitPricePaise * item.quantity)}
+              <Text style={[styles.cartPreviewSubtitle, { color: surface.textMuted }]}>
+                {remainingForFreePaise > 0
+                  ? `${formatPaise(remainingForFreePaise)} more for FREE delivery`
+                  : 'FREE delivery unlocked'}
               </Text>
             </View>
-          ))}
-        </ScrollView>
+            <Text style={[styles.cartPreviewTotal, { color: surface.textPrimary }]}>
+              {formatPaise(grandTotalPaise)}
+            </Text>
+          </View>
 
-        <Pressable
-          onPress={onViewCart}
-          accessibilityRole="button"
-          accessibilityLabel={labels.viewCartBtn}
-          style={({ pressed }) => [styles.cartPreviewCta, { opacity: pressed ? 0.92 : 1 }]}
-        >
-          <LinearGradient
-            colors={BRAND_GRADIENTS.gold}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.cartPreviewCtaGradient}
+          <ScrollView style={styles.cartPreviewList} showsVerticalScrollIndicator={false}>
+            {items.map((item) => (
+              <View
+                key={item.productId}
+                style={[styles.cartPreviewRow, { borderBottomColor: surface.border }]}
+              >
+                <View style={[styles.cartPreviewThumb, { backgroundColor: surface.surface2 }]}>
+                  {item.imageUrl ? (
+                    <Image
+                      source={{ uri: item.imageUrl }}
+                      style={styles.cartPreviewThumbImg}
+                      contentFit="cover"
+                      cachePolicy="memory-disk"
+                      transition={100}
+                    />
+                  ) : (
+                    <Ionicons name="cube-outline" size={22} color={surface.textMuted} />
+                  )}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={[styles.cartPreviewItemName, { color: surface.textPrimary }]}
+                    numberOfLines={2}
+                  >
+                    {item.name}
+                  </Text>
+                  <Text
+                    style={[styles.cartPreviewItemMeta, { color: surface.textMuted }]}
+                    numberOfLines={1}
+                  >
+                    {item.unitLabel} · {formatPaise(item.unitPricePaise)}
+                  </Text>
+                </View>
+                <Text style={[styles.cartPreviewQty, { color: surface.textPrimary }]}>
+                  ×{item.quantity}
+                </Text>
+                <Text style={[styles.cartPreviewLineTotal, { color: surface.textPrimary }]}>
+                  {formatPaise(item.unitPricePaise * item.quantity)}
+                </Text>
+              </View>
+            ))}
+          </ScrollView>
+
+          <Pressable
+            onPress={onViewCart}
+            accessibilityRole="button"
+            accessibilityLabel={labels.viewCartBtn}
+            style={({ pressed }) => [styles.cartPreviewCta, { opacity: pressed ? 0.92 : 1 }]}
           >
-            <Text style={styles.cartPreviewCtaText}>{labels.viewCartBtn}</Text>
-            <Ionicons name="arrow-forward" size={18} color={BRAND_COLORS.charcoalBlack} />
-          </LinearGradient>
+            <LinearGradient
+              colors={BRAND_GRADIENTS.gold}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.cartPreviewCtaGradient}
+            >
+              <Text style={styles.cartPreviewCtaText}>{labels.viewCartBtn}</Text>
+              <Ionicons name="arrow-forward" size={18} color={BRAND_COLORS.charcoalBlack} />
+            </LinearGradient>
+          </Pressable>
         </Pressable>
       </Pressable>
-    </Pressable>
-  </Modal>
-);
+    </Modal>
+  );
+};

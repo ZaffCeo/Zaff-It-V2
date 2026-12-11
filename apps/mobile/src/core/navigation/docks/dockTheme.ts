@@ -44,9 +44,6 @@ export const GOLD_RIM_LOCATIONS = [0, 0.52, 1] as const;
  */
 export const GOLD_3D = ['#FFE047', '#FFC700', '#F59E0B'] as const;
 
-/** The body gold, for surfaces too small for a visible gradient. */
-export const GOLD_SOLID = '#FFC700';
-
 /** The amber the gold surfaces cast their shadow in — a same-hue shadow, never black. */
 export const GOLD_SHADOW = '#F59E0B';
 
@@ -66,12 +63,6 @@ export const PEARL_RING = '#FFFDF8';
 
 /** Deep warm espresso: the pill's shell and every dark surface in the chrome. */
 export const ESPRESSO = '#1C1917';
-
-/** The shell's lifted top edge — one step off the espresso, so it reads as solid. */
-export const ESPRESSO_TOP = '#241F1B';
-
-/** A count disc on the espresso shell (the "+4" thumbnail overflow). */
-export const ESPRESSO_RAISED = '#3A342E';
 
 /* ── the inks ───────────────────────────────────────────────────────────── */
 

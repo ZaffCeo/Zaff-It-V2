@@ -145,6 +145,22 @@ export interface TranslationDictionary {
   itemsInCart: string;
   /** Singular form, used by the cart pill when exactly one item is in the basket. */
   itemsInCartOne: string;
+  /**
+   * Sticky basket pill: the server has priced this exact basket.
+   *
+   * The pill's second line is a trust statement, not decoration — see
+   * `core/cart/pill/pillCopy.ts`. Four states, four strings, so the pill can never
+   * imply a confirmed price it does not have.
+   */
+  cartPillVerified: string;
+  /** Sticky basket pill: the basket changed and a quote is in flight. */
+  cartPillSyncing: string;
+  /** Sticky basket pill: no connection; the total is the last saved one. */
+  cartPillOffline: string;
+  /** Sticky basket pill: `{n}` lines cannot be bought as they stand. */
+  cartPillUnavailable: string;
+  /** Accessibility name for the pill's CTA (the visible label is one word). */
+  a11yOpenBasket: string;
   etaUnit: string;
 
   // Cart & Checkout

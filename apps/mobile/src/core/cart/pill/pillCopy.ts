@@ -1,0 +1,123 @@
+/**
+ * Every string the pill says, derived in one place.
+ *
+ * ## Why not inline the copy in the components
+ *
+ * Three of the pill's four strings are *decided*, not written: the count needs
+ * singular/plural, the status line depends on whether the total is confirmed, being
+ * re-checked, cached offline, or blocked by an unavailable item, and the
+ * accessibility label is a sentence assembled out of all of them. Spread across
+ * five components that logic becomes five chances to ignore the offline state —
+ * which is precisely the bug the brief calls out ("do not claim checkout is ready
+ * while offline"). Here it is a pure function with a test per status.
+ *
+ * ## Why the dictionary is passed in, not imported
+ *
+ * The caller already holds a `t` from `getTranslation(language)`. Taking the six
+ * keys it needs as an argument keeps this module free of the i18n barrel — so a
+ * node test can feed it English, Hinglish or a fixture with a `{n}` placeholder and
+ * assert the sentence, without pulling React or the locale files into the test.
+ */
+
+/** How much the pill can vouch for its own total. */
+export type PillStatus =
+  /** The server has priced this exact basket. */
+  | 'verified'
+  /** A quote is in flight, or the basket changed since the last one. */
+  | 'syncing'
+  /** No connection: the total is the last cached quote. */
+  | 'offline'
+  /** Nothing is in flight, but the basket cannot be checked out as it stands. */
+  | 'blocked';
+
+/** The six dictionary keys the pill reads. */
+export interface PillCopyDictionary {
+  itemsInCart: string;
+  itemsInCartOne: string;
+  navBasket: string;
+  cartPillVerified: string;
+  cartPillSyncing: string;
+  cartPillOffline: string;
+  /** Contains `{n}`. */
+  cartPillUnavailable: string;
+  /** Accessibility label for the CTA. */
+  a11yOpenBasket: string;
+}
+
+export interface PillLabels {
+  /** "3 Items" / "1 Item". */
+  countLabel: string;
+  /** "Prices checked" · "Checking prices…" · "Saved basket · offline" · "2 unavailable". */
+  statusLabel: string;
+  /** Which ink the status line paints itself in. */
+  status: PillStatus;
+  /** "Basket". */
+  ctaLabel: string;
+  /** "Open basket". */
+  ctaA11yLabel: string;
+  /** The whole pill, read out as one sentence. */
+  a11yLabel: string;
+}
+
+/**
+ * Builds the pill's copy.
+ *
+ * `unavailableCount` wins over the connectivity status: an item that cannot be
+ * bought is a *fact about the basket*, and it stays true whatever the network is
+ * doing. Saying "offline" while two lines are sold out would hide the thing the
+ * customer has to fix.
+ */
+export function buildPillLabels(input: {
+  copy: PillCopyDictionary;
+  itemCount: number;
+  /** Already formatted by the caller, e.g. "₹324". */
+  totalLabel: string;
+  status: PillStatus;
+  /** Lines the server reported as unavailable. */
+  unavailableCount?: number;
+}): PillLabels {
+  const { copy, itemCount, totalLabel } = input;
+  const unavailable = Math.max(0, Math.trunc(input.unavailableCount ?? 0));
+  const count = Math.max(0, Math.trunc(itemCount));
+
+  const countLabel = `${count} ${count === 1 ? copy.itemsInCartOne : copy.itemsInCart}`;
+
+  let status: PillStatus = input.status;
+  let statusLabel: string;
+  if (unavailable > 0) {
+    status = 'blocked';
+    statusLabel = copy.cartPillUnavailable.replace('{n}', String(unavailable));
+  } else {
+    switch (input.status) {
+      case 'verified':
+        statusLabel = copy.cartPillVerified;
+        break;
+      case 'offline':
+        statusLabel = copy.cartPillOffline;
+        break;
+      case 'blocked':
+        /* Nothing is wrong with the network and nothing is unavailable — the
+           basket is short of the shop's minimum, or a line is invalid. */
+        statusLabel = copy.cartPillSyncing;
+        break;
+      case 'syncing':
+      default:
+        statusLabel = copy.cartPillSyncing;
+        break;
+    }
+  }
+
+  return {
+    countLabel,
+    statusLabel,
+    status,
+    ctaLabel: copy.navBasket,
+    ctaA11yLabel: copy.a11yOpenBasket,
+    /*
+     * One sentence, read by a screen reader in place of four separate nodes.
+     * The money goes last because it is the part a listener can drop if they are
+     * in a hurry, and the basket size is the part they cannot.
+     */
+    a11yLabel: `${countLabel}, ${totalLabel}. ${statusLabel}`,
+  };
+}

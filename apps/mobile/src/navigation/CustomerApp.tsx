@@ -20,9 +20,10 @@ import { withRouteFallback, withTabFallback } from './lazyScreens';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useNavigationState } from '@react-navigation/native';
 
-import { useAppStore, computeLocalCartTotalsPaise, formatPaise } from '@/store/useAppStore';
+import { useAppStore } from '@/store/useAppStore';
 import { CustomerDock } from '@/core/navigation/docks/CustomerDock';
-import { useCartThumbnails } from '@/core/cart/useCartThumbnails';
+import { useCartPillModel } from '@/core/cart/pill/useCartPillModel';
+import { useCartQuoteSync } from '@/core/cart/quote/useCartQuoteSync';
 import { usePendingOrderCount } from '@/features/merchant/usePendingOrderCount';
 import { OfflineBanner } from '@/components/OfflineBanner';
 
@@ -283,44 +284,23 @@ export const CustomerTabs: React.FC = () => {
   const pendingMerchantOrders = usePendingOrderCount(holdsMerchantRole);
 
   const cartItems = useAppStore((s) => s.cartItems);
-  const zone = useAppStore((s) => s.zone);
   const cartCount = useAppStore((s) => s.cartItems.reduce((sum, item) => sum + item.quantity, 0));
 
   /*
-   * The floating cart pill needs three numbers: how many items, what they cost,
-   * and how far the basket is from free delivery. All three are derived from the
-   * same local estimate the cart screen uses (`computeLocalCartTotalsPaise`), so
-   * the pill and the cart can never disagree by a rupee. Server pricing from
-   * `cart-preview` remains authoritative at checkout.
+   * The basket's price, asked for once per basket change.
+   *
+   * Mounted here — the one component the whole customer tree is inside — rather
+   * than in the pill: the pill is hidden on half the routes, and a quote that only
+   * refreshed while the pill was on screen would be an hour old by the time the
+   * customer reached the basket. See `useCartQuoteSync`.
    */
-  const cartSummary = React.useMemo(() => {
-    if (cartCount <= 0) return null;
-    const totals = computeLocalCartTotalsPaise(cartItems, zone);
-    const remainingForFreePaise = Math.max(
-      0,
-      Math.trunc(zone.freeDeliveryThresholdPaise) - totals.subtotalPaise,
-    );
-    return {
-      itemCount: cartCount,
-      totalPaise: totals.grandTotalPaise,
-      remainingForFreePaise,
-      subtotalPaise: totals.subtotalPaise,
-      freeDeliveryThresholdPaise: Math.trunc(zone.freeDeliveryThresholdPaise),
-    };
-  }, [cartCount, cartItems, zone]);
+  useCartQuoteSync();
 
   /*
-   * Bumped on every basket mutation. The pill pops on it and the flight layer
+   * Bumped on every basket mutation. The pill squashes on it and the flight layer
    * uses the same signal, so the token landing and the count changing are one
    * perceived event rather than two.
    */
-  /*
-   * The pill's thumbnail track. Lives here rather than in the pill because it is
-   * derived from the basket, and the basket is already read at this level for the
-   * summary — one subscription instead of two, and the pill stays a pure view.
-   */
-  const cartThumbnails = useCartThumbnails();
-
   const [cartPulseKey, setCartPulseKey] = React.useState(0);
   const lastCartSignature = React.useRef<string>('');
 
@@ -335,6 +315,28 @@ export const CustomerTabs: React.FC = () => {
     navigate: (name: 'CartTab') => void;
   } | null>(null);
 
+  const openBasket = React.useCallback(() => {
+    navigationForCart.current?.navigate('CartTab');
+  }, []);
+
+  /*
+   * Everything the pill draws, and whether it may exist at all.
+   *
+   * One hook, one decision: route (via the parent stack's focused name, because a
+   * tab navigator cannot see `LoginOtp` or `RazorpayCheckout` pushed over it),
+   * keyboard, full-screen dialogs, and whether anything in the basket can actually
+   * be bought. The pill itself has no visibility logic — see
+   * `core/cart/visibility/useCartPillVisibility.ts`.
+   *
+   * `CustomerTabs` is the only route that means "the tabs are showing"; anything
+   * else is a screen pushed over them and gets to decide whether a basket belongs
+   * there.
+   */
+  const cartPill = useCartPillModel({
+    routeName: focusedRouteName === 'CustomerTabs' ? undefined : focusedRouteName,
+    onOpenBasket: openBasket,
+  });
+
   return (
     <CustomerTab.Navigator
       tabBar={(props) => {
@@ -345,38 +347,10 @@ export const CustomerTabs: React.FC = () => {
           <CustomerDock
             {...props}
             cartPulseKey={cartPulseKey}
-            /*
-             * `CustomerTabs` is the only route that means "the tabs are showing";
-             * anything else is a screen pushed over them and gets to decide
-             * whether a cart belongs there (see `cartVisibility.ts`).
-             */
-            focusedRouteName={focusedRouteName === 'CustomerTabs' ? undefined : focusedRouteName}
             tone={
               DARK_TABS.has(props.state.routes[props.state.index]?.name ?? '') ? 'dark' : 'cream'
             }
-            cart={
-              cartSummary
-                ? {
-                    ...cartSummary,
-                    formatPaise,
-                    itemsLabel: cartSummary.itemCount === 1 ? 'Item' : 'Items',
-                    /*
-                     * Compact copy, because the pill is 48dp tall and there is a
-                     * 34dp gold CTA beside this line. The long sentence ("Add
-                     * ₹22.00 for Free Delivery") is 150dp wide — it squeezed the
-                     * item count out of its own pill. The number is what the
-                     * customer acts on; the words around it were furniture.
-                     */
-                    deliveryHint: `${formatPaise(cartSummary.remainingForFreePaise)} away`,
-                    deliveryUnlockedLabel: 'Free',
-                    ctaLabel: 'Basket →',
-                    onPressCta: () => navigationForCart.current?.navigate('CartTab'),
-                    onPress: () => navigationForCart.current?.navigate('CartTab'),
-                    thumbnails: cartThumbnails.visible,
-                    overflowCount: cartThumbnails.overflow,
-                  }
-                : null
-            }
+            cart={cartPill.props}
           />
         );
       }}

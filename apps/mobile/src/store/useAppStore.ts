@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { ColorSchemeMode } from '@zaff-it/shared/tokens';
 import type { AppLanguage } from '@/i18n';
 import { detectDeviceLanguage } from '@/i18n/detect';
+import { resetCartQuote } from '@/core/cart/quote/cartQuoteStore';
 
 export type UserRole = 'customer' | 'merchant' | 'rider' | 'admin';
 
@@ -386,14 +387,25 @@ export const useAppStore = create<AppState>()(
         });
       },
 
-      clearCart: () =>
+      /*
+       * Emptying the basket also drops its price.
+       *
+       * The quote is a module store outside Redux (see `cartQuoteStore`), so it
+       * does not rehydrate, reset or get wiped by anything the persist middleware
+       * does. If it survived an empty basket, the next basket's pill could be
+       * handed the previous basket's confirmed total — the exact "a number nobody
+       * checked" failure the pill's `≈` mark exists to prevent.
+       */
+      clearCart: () => {
+        resetCartQuote();
         set({
           cartItems: [],
           cartStoreId: null,
           cartStoreName: null,
           couponCode: null,
           promoCode: null,
-        }),
+        });
+      },
 
       signOutReset: () =>
         set({

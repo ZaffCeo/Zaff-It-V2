@@ -16,6 +16,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 import { styles } from './servicesStyles';
 import type { ServiceOption, SurfaceTokens } from './serviceTypes';
+import { useOverlayPresence } from '@/core/overlays/overlayPresence';
 
 interface Props {
   visible: boolean;
@@ -49,104 +50,109 @@ export const ProviderApplyModal: React.FC<Props> = ({
   onSubmit,
   surface,
   dark,
-}) => (
-  <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-    <View style={styles.modalBackdrop}>
-      <View
-        style={[
-          styles.modalCard,
-          { backgroundColor: surface.surface1, borderColor: surface.border },
-        ]}
-      >
-        <View style={styles.modalHeader}>
-          <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
-            Service Provider — apply
+}) => {
+  useOverlayPresence(visible);
+  return (
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      <View style={styles.modalBackdrop}>
+        <View
+          style={[
+            styles.modalCard,
+            { backgroundColor: surface.surface1, borderColor: surface.border },
+          ]}
+        >
+          <View style={styles.modalHeader}>
+            <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
+              Service Provider — apply
+            </Text>
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel="Close apply form"
+            >
+              <Ionicons name="close" size={22} color={surface.textMuted} />
+            </Pressable>
+          </View>
+          <Text style={[styles.applyIntro, { color: surface.textMuted }]}>
+            ₹199 per month. Jobs unlock after document and identity verification. Payment is
+            captured when the job is marked complete; a no-show earns ₹50 compensation.
           </Text>
-          <Pressable
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel="Close apply form"
-          >
-            <Ionicons name="close" size={22} color={surface.textMuted} />
-          </Pressable>
-        </View>
-        <Text style={[styles.applyIntro, { color: surface.textMuted }]}>
-          ₹199 per month. Jobs unlock after document and identity verification. Payment is captured
-          when the job is marked complete; a no-show earns ₹50 compensation.
-        </Text>
-        <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Your name</Text>
-        <TextInput
-          value={name}
-          onChangeText={onName}
-          placeholder="e.g. Ramesh Kumar"
-          placeholderTextColor={surface.textMuted}
-          style={[styles.input, { color: surface.textPrimary, borderColor: surface.border }]}
-        />
-        <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Your services</Text>
-        <View style={styles.catGrid}>
-          {services.map((sv) => {
-            const on = selected.includes(sv.key);
-            return (
-              <Pressable
-                key={sv.key}
-                onPress={() => onToggleService(sv.key)}
-                accessibilityRole="button"
-                accessibilityLabel={`Service ${sv.label}`}
-                style={[
-                  styles.catChip,
-                  {
-                    borderColor: on ? BRAND_COLORS.goldenYellow : surface.border,
-                    backgroundColor: on
-                      ? dark
-                        ? 'rgba(255,199,3,0.12)'
-                        : '#FFF9E3'
-                      : 'transparent',
-                  },
-                ]}
-              >
-                <Text
+          <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Your name</Text>
+          <TextInput
+            value={name}
+            onChangeText={onName}
+            placeholder="e.g. Ramesh Kumar"
+            placeholderTextColor={surface.textMuted}
+            style={[styles.input, { color: surface.textPrimary, borderColor: surface.border }]}
+          />
+          <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Your services</Text>
+          <View style={styles.catGrid}>
+            {services.map((sv) => {
+              const on = selected.includes(sv.key);
+              return (
+                <Pressable
+                  key={sv.key}
+                  onPress={() => onToggleService(sv.key)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Service ${sv.label}`}
                   style={[
-                    styles.catChipText,
-                    { color: on ? BRAND_COLORS.goldPressedText : surface.textPrimary },
+                    styles.catChip,
+                    {
+                      borderColor: on ? BRAND_COLORS.goldenYellow : surface.border,
+                      backgroundColor: on
+                        ? dark
+                          ? 'rgba(255,199,3,0.12)'
+                          : '#FFF9E3'
+                        : 'transparent',
+                    },
                   ]}
                 >
-                  {sv.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+                  <Text
+                    style={[
+                      styles.catChipText,
+                      { color: on ? BRAND_COLORS.goldPressedText : surface.textPrimary },
+                    ]}
+                  >
+                    {sv.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>
+            Experience (optional)
+          </Text>
+          <TextInput
+            value={experience}
+            onChangeText={onExperience}
+            placeholder="e.g. 5 years of electrical work, in Makrana"
+            placeholderTextColor={surface.textMuted}
+            multiline
+            style={[
+              styles.input,
+              styles.inputMulti,
+              { color: surface.textPrimary, borderColor: surface.border },
+            ]}
+          />
+          {!!error && <Text style={styles.postErr}>{error}</Text>}
+          <Pressable
+            onPress={onSubmit}
+            disabled={submitting}
+            accessibilityRole="button"
+            accessibilityLabel="Submit provider application"
+            style={[styles.submitBtn, submitting && { opacity: 0.6 }]}
+          >
+            {submitting ? (
+              <ActivityIndicator size="small" color="#121416" />
+            ) : (
+              <>
+                <Ionicons name="shield-checkmark" size={16} color="#121416" />
+                <Text style={styles.submitBtnText}>Apply</Text>
+              </>
+            )}
+          </Pressable>
         </View>
-        <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Experience (optional)</Text>
-        <TextInput
-          value={experience}
-          onChangeText={onExperience}
-          placeholder="e.g. 5 years of electrical work, in Makrana"
-          placeholderTextColor={surface.textMuted}
-          multiline
-          style={[
-            styles.input,
-            styles.inputMulti,
-            { color: surface.textPrimary, borderColor: surface.border },
-          ]}
-        />
-        {!!error && <Text style={styles.postErr}>{error}</Text>}
-        <Pressable
-          onPress={onSubmit}
-          disabled={submitting}
-          accessibilityRole="button"
-          accessibilityLabel="Submit provider application"
-          style={[styles.submitBtn, submitting && { opacity: 0.6 }]}
-        >
-          {submitting ? (
-            <ActivityIndicator size="small" color="#121416" />
-          ) : (
-            <>
-              <Ionicons name="shield-checkmark" size={16} color="#121416" />
-              <Text style={styles.submitBtnText}>Apply</Text>
-            </>
-          )}
-        </Pressable>
       </View>
-    </View>
-  </Modal>
-);
+    </Modal>
+  );
+};
