@@ -38,6 +38,7 @@ import {
   expandQuery,
   formatCountLabel,
   normalizeQuery,
+  pillBadgeLabel,
   searchItems,
   type SearchItem,
 } from '../src/features/search/searchBarLogic.ts';
@@ -122,7 +123,8 @@ test('counts are abbreviated by flooring, so a badge never overstates', () => {
   assert.equal(formatCountLabel(7), '7');
   assert.equal(formatCountLabel(999), '999');
   assert.equal(formatCountLabel(1000), '1k');
-  /* The brief's own number: 2,499 must not round up to 2.5k. Flooring is the only
+  /*
+   * The brief's own number: 2,499 must not round up to 2.5k. Flooring is the only
      honest direction for a count that is being used as a promise. */
   assert.equal(formatCountLabel(2499), '2.4k');
   assert.equal(formatCountLabel(2400), '2.4k');
@@ -130,6 +132,19 @@ test('counts are abbreviated by flooring, so a badge never overstates', () => {
   assert.equal(formatCountLabel(12345), '12.3k');
   assert.equal(formatCountLabel(-4), '0', 'a negative count is a bug, not a badge');
   assert.equal(formatCountLabel(Number.NaN), '0');
+});
+
+test('the compact pill row keeps every name and drops only decoration', () => {
+  /*
+   * Measured at 320dp: All 48–97, Products 103–231, Shops 237–337 — 17dp past the
+   * padded edge, so "Shops" was cut mid-badge with half its tap target off-screen.
+   * Dropping the badge on the *inactive* pills buys the row back; the active pill
+   * keeps its number because that is the answer the customer just filtered to.
+   */
+  assert.equal(pillBadgeLabel(19, true, true), '19', 'active pill keeps its count at 320dp');
+  assert.equal(pillBadgeLabel(19, false, true), '', 'inactive pills drop the badge at 320dp');
+  assert.equal(pillBadgeLabel(19, false, false), '19', 'at 390dp every pill keeps its count');
+  assert.equal(pillBadgeLabel(0, true, false), '', 'zero is never a badge');
 });
 
 test('a query matches across scripts, punctuation and case', () => {

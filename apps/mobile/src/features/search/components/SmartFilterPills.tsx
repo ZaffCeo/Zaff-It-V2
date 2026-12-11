@@ -4,7 +4,7 @@
  * ## Why a horizontal scroller and not a grid
  *
  * On a 320dp phone the four pills together are wider than the screen — "Products
- * 2.4k" alone is ~110dp — so the row scrolls rather than wrapping. Wrapping would
+ * 2.4k" alone is ~128dp — so the row scrolls rather than wrapping. Wrapping would
  * push the feed down by a second line for the sake of a filter that a 320dp
  * customer rarely needs, and the whole point of the pill row is that it costs one
  * line of height.
@@ -13,10 +13,10 @@
  * pill sit flush with the screen edge while the first aligns with the capsule.
  */
 import React from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { FilterPill } from './FilterPill';
-import { formatCountLabel, type SearchFilterDef, type SearchFilterId } from '../searchBarLogic';
-import { FIELD_TO_PILLS, PILL_GAP } from '../searchTheme';
+import { pillBadgeLabel, type SearchFilterDef, type SearchFilterId } from '../searchBarLogic';
+import { FIELD_TO_PILLS, PILL_COMPACT_BELOW, PILL_GAP } from '../searchTheme';
 
 export interface SmartFilterPillsProps {
   filters: readonly SearchFilterDef[];
@@ -38,6 +38,22 @@ export function SmartFilterPills({
   resultsFor,
   onSelect,
 }: SmartFilterPillsProps): React.ReactElement {
+  /*
+   * ── The 320dp row ─────────────────────────────────────────────────────────
+   *
+   * Measured at 320dp: All 48–97, Products 103–231, Shops 237–337. The row has 256dp
+   * of content box, so the third pill was cut 17dp past the padded edge — "Shops"
+   * ended mid-badge with half its tap target off-screen. That is worse than a
+   * missing fourth pill: it is a control that looks broken.
+   *
+   * So below 360dp the row goes compact: 8dp pill padding and no count badge on
+   * the *inactive* pills. The badge is the only part of a pill that is decoration —
+   * the label is the control's name — and after the change All + Products + Shops
+   * end at ~295dp, inside the 304dp edge. The active pill keeps its count, because
+   * that is the number the customer just filtered to.
+   */
+  const { width } = useWindowDimensions();
+  const compact = width < PILL_COMPACT_BELOW;
   return (
     <View style={styles.wrap}>
       <ScrollView
@@ -56,8 +72,9 @@ export function SmartFilterPills({
               key={filter.id}
               label={label}
               icon={filter.icon}
-              countLabel={count > 0 ? formatCountLabel(count) : ''}
+              countLabel={pillBadgeLabel(count, filter.id === activeId, compact)}
               active={filter.id === activeId}
+              compact={compact}
               onPress={() => onSelect(filter.id)}
               a11yLabel={`${label}, ${resultsFor(count)}`}
             />

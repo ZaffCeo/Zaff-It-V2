@@ -591,9 +591,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    /* 8dp above, 4dp below: the dots belong to the banner, and the section heading
+       that follows already carries its own top margin. 24 → 28dp so the row has the
+       height to centre both children on the same optical line. */
     paddingTop: SPACING.sm,
+    paddingBottom: SPACING.xs,
     paddingHorizontal: SPACING.screenPadding,
-    minHeight: 24,
+    minHeight: 28,
   },
   dots: {
     flexDirection: 'row',
@@ -609,7 +613,19 @@ const styles = StyleSheet.create({
   termsLink: {
     position: 'absolute',
     right: SPACING.screenPadding,
-    paddingVertical: 2,
+    /*
+     * Stretched to the row and centred inside it, rather than nudged down by 2dp.
+     *
+     * The link is absolute so the dots stay optically centred on the screen; the
+     * side effect was that its baseline was the *row's top* plus 2dp of padding while
+     * the dots were centred on a 24dp box, so "Rules" sat ~2dp low and 4dp short of a
+     * 44dp target. Stretching it makes the alignment a property of the layout instead
+     * of an offset someone has to remember.
+     */
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    paddingHorizontal: 2,
   },
   termsLinkText: {
     fontSize: TYPOGRAPHY.captionMin.fontSize,
