@@ -406,6 +406,7 @@ export const hi: TranslationDictionary = {
   shopBrowseAll: 'सारा सामान देखें',
   shopBrowseAllA11y: 'हर सामान देखें',
   shopComingSoonNote: 'श्रेणियाँ जल्द मकराना में आ रही हैं। किसी पर टैप करें और Zaffy पास के स्टोर खोज देगा।',
+  shopSoonChip: 'जल्द',
   shopNotLiveBadge: ', अभी उपलब्ध नहीं',
   shopTierJumpA11y: 'पर जाएँ: ',
   homePhotoOrList: 'फ़ोटो या WhatsApp सूची',

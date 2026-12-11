@@ -26,7 +26,7 @@
  * would be a regression dressed as a redesign.
  */
 import React, { useCallback, useState } from 'react';
-import { Image, Pressable, View, type LayoutChangeEvent } from 'react-native';
+import { Image, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
@@ -88,6 +88,13 @@ export interface CategoryGridProps {
    * width — pixel widths broke on the web export.
    */
   cardWidth?: number;
+  /**
+   * The word on the "not in the catalogue yet" pill. Passed in rather than
+   * hardcoded so it is translated with everything else; defaults to the English
+   * word so a caller that is not localised yet still renders the *state* rather
+   * than an empty gold chip.
+   */
+  soonLabel?: string;
 }
 
 /**
@@ -113,8 +120,10 @@ const CategoryCard: React.FC<{
    * and because a test can then render it with a literal.
    */
   label: string;
+  /** Localised "not available yet" word for the pill; see `CategoryGridProps`. */
+  soonLabel: string;
   onPress: (item: CategoryTile) => void;
-}> = ({ item, density, width, accent, label, onPress }) => {
+}> = ({ item, density, width, accent, label, soonLabel, onPress }) => {
   const surface = SURFACE_CREAM;
   const live = !NOT_LIVE_TILE_IDS.has(item.id);
   const compact = density === 'compact';
@@ -147,15 +156,36 @@ const CategoryCard: React.FC<{
             { backgroundColor: PASTEL[item.backdrop], width: '74%', aspectRatio: 1 },
           ]}
         />
+        {/*
+         * Full colour even when the shelf is not stocked yet. Half-opacity art was
+         * the old treatment and it made ten of the sixteen tiles — Zaff Pharmacy,
+         * Beauty & Care, and the whole Same Day tier — look broken instead of
+         * upcoming. The state is carried by the pill, which is a word and cannot
+         * be misread as a rendering fault.
+         */}
         <Image
           source={item.image}
-          style={[styles.cardImage, !live && { opacity: 0.5 }]}
+          style={styles.cardImage}
           resizeMode="contain"
           accessibilityIgnoresInvertColors
         />
         {!live ? (
-          <View style={[styles.soonBadge, { backgroundColor: surface.surface2 }]}>
-            <Ionicons name="time-outline" size={compact ? 8 : 9} color={surface.textMuted} />
+          <View
+            style={[
+              styles.soonBadge,
+              {
+                backgroundColor: BRAND_COLORS.goldenYellowLight,
+                borderColor: BRAND_COLORS.goldenYellow,
+                borderWidth: StyleSheet.hairlineWidth,
+              },
+            ]}
+          >
+            <Text
+              style={[styles.soonBadgeText, { color: BRAND_COLORS.charcoalBlack }]}
+              numberOfLines={1}
+            >
+              {soonLabel}
+            </Text>
           </View>
         ) : null}
 
@@ -170,14 +200,10 @@ const CategoryCard: React.FC<{
           style={[
             styles.cardDiscOnArt,
             size === 'md' && styles.cardDiscOnArtMd,
-            { backgroundColor: live ? accent.disc : surface.surface3 },
+            { backgroundColor: accent.disc },
           ]}
         >
-          <Ionicons
-            name={item.icon}
-            size={compact ? 10 : 12}
-            color={live ? accent.ink : surface.textMuted}
-          />
+          <Ionicons name={item.icon} size={compact ? 10 : 12} color={accent.ink} />
         </View>
       </View>
 
@@ -187,7 +213,7 @@ const CategoryCard: React.FC<{
           style={[
             styles.cardTitle,
             size === 'sm' && styles.cardTitleSm,
-            { color: live ? surface.textPrimary : surface.textSecondary },
+            { color: surface.textPrimary },
           ]}
           numberOfLines={2}
         >
@@ -254,6 +280,7 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({
   accent = TIER_ACCENTS.kwick,
   t,
   cardWidth,
+  soonLabel = 'Soon',
 }) => {
   /*
    * The row measures itself. A percentage cannot work alongside `gap` (the gaps
@@ -278,6 +305,7 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({
           width={width}
           accent={accent}
           label={t?.[item.titleKey] ?? item.title}
+          soonLabel={soonLabel}
           onPress={onSelectTile}
         />
       ))}

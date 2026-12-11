@@ -851,6 +851,8 @@ export interface TranslationDictionary {
   shopBrowseAll: string;
   shopBrowseAllA11y: string;
   shopComingSoonNote: string;
+  /** The word on the gold pill that marks a category tile with no stock yet. */
+  shopSoonChip: string;
   shopNotLiveBadge: string;
   shopTierJumpA11y: string;
 

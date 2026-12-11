@@ -75,16 +75,33 @@ export const styles = StyleSheet.create({
    * "Not in the catalogue yet". On the artwork, not in the label row: at
    * four-across the label has five characters of slack and cannot take a third
    * glyph (that is what clipped "Kitchen & Cookware" in review).
+   *
+   * It was a 15pt grey disc with an 8pt clock in it, which at 390dp measured as a
+   * smudge — the ten tiles it marks (pharmacy, beauty, all of Same Day) read as
+   * *broken* rather than as *coming*, and the founder read the whole tier as
+   * hidden. A word is legible where a glyph is not, and the word carries the gold
+   * the brand uses for its own promises.
    */
   soonBadge: {
     position: 'absolute',
-    top: 4,
-    right: 4,
-    width: 15,
-    height: 15,
+    top: 3,
+    right: 3,
+    height: 16,
     borderRadius: 8,
+    paddingHorizontal: 5,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  /*
+   * 8/10.5 inside a 16pt pill, not 7.5/9 inside 14: the pill also has to hold
+   * Devanagari (जल्द, जल्दी), whose halant sits below the baseline and clipped at
+   * the smaller box.
+   */
+  soonBadgeText: {
+    fontSize: 8,
+    lineHeight: 10.5,
+    fontWeight: '800',
+    letterSpacing: 0.4,
   },
 
   /*
