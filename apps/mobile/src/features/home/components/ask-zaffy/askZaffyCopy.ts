@@ -32,7 +32,9 @@ export interface AskZaffyCopy {
   title: string;
   subtitle: string;
   ctaLabel: string;
-  scanLabel: string;
+  /** The reference's first intent: "Best under ₹500". */
+  budgetLabel: string;
+  /** The reference's second intent: "Compare deals". */
   compareLabel: string;
 }
 
@@ -44,7 +46,7 @@ export type AskZaffyCopySource = Pick<
   | 'askZaffyCta'
   | 'askZaffyV2Greeting'
   | 'askZaffyV2Hint'
-  | 'askZaffyV2ScanChip'
+  | 'askZaffyV2BudgetChip'
   | 'askZaffyV2CompareChip'
 >;
 
@@ -63,7 +65,7 @@ export function buildAskZaffyCopy(source: AskZaffyCopySource): AskZaffyCopy {
     title: source.askZaffyTitle,
     subtitle: source.askZaffyV2Hint || source.askZaffySubtitle,
     ctaLabel: source.askZaffyCta,
-    scanLabel: source.askZaffyV2ScanChip,
+    budgetLabel: source.askZaffyV2BudgetChip,
     compareLabel: source.askZaffyV2CompareChip,
   };
 }

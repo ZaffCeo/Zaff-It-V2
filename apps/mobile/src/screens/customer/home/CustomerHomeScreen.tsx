@@ -606,10 +606,9 @@ export const CustomerHomeScreen: React.FC = () => {
       onOpenAd={openPlacement}
       onOpenSponsored={openPlacement}
       onAskZaffy={() => openZaffyWithPrompt(t.askZaffyPrompt)}
-      /* The two chips on the v2 banner start real flows: the scanner sheet the
-         header's parchi button opens, and a comparison the assistant can run. */
-      onScanList={() => setParchiOpen(true)}
-      onAskCompare={() => openZaffyWithPrompt(t.askZaffyV2CompareChip)}
+      /* Both chips send their own (translated) label as the assistant's question —
+         "Best under ₹500" becomes the prompt, not a second English string. */
+      onAskPrompt={openZaffyWithPrompt}
       showEndCard={filteredProducts.length > 0}
     />
   );

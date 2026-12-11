@@ -245,7 +245,7 @@ test('the Ask Zaffy card speaks four languages, and none of them is English by a
     'askZaffyCta',
     'askZaffyV2Greeting',
     'askZaffyV2Hint',
-    'askZaffyV2ScanChip',
+    'askZaffyV2BudgetChip',
     'askZaffyV2CompareChip',
   ];
   for (const [lang, dict] of Object.entries(dicts)) {
@@ -263,7 +263,7 @@ test('the Ask Zaffy card speaks four languages, and none of them is English by a
         askZaffyCta: `${lang}-cta`,
         askZaffyV2Greeting: `${lang}-greeting`,
         askZaffyV2Hint: `${lang}-hint`,
-        askZaffyV2ScanChip: `${lang}-scan`,
+        askZaffyV2BudgetChip: `${lang}-scan`,
         askZaffyV2CompareChip: `${lang}-compare`,
       }),
     ]),
@@ -284,7 +284,7 @@ test('the card falls back to the old subtitle rather than to an empty line', () 
     askZaffyCta: 'Ask',
     askZaffyV2Greeting: 'Hi',
     askZaffyV2Hint: '',
-    askZaffyV2ScanChip: 'Scan',
+    askZaffyV2BudgetChip: 'Scan',
     askZaffyV2CompareChip: 'Compare',
   });
   assert.equal(copy.subtitle, 'legacy line');

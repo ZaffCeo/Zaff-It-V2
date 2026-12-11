@@ -107,36 +107,46 @@ describe('AskZaffyBreak, v2', () => {
     ctaLabel: 'Poochho',
   };
 
-  it('prints the greeting eyebrow and both intent chips when handlers exist', async () => {
-    const onScan = jest.fn();
-    const onCompare = jest.fn();
+  it('prints the greeting eyebrow and both intent chips when a handler exists', async () => {
+    const onAskPrompt = jest.fn();
     const view = await render(
       <AskZaffyBreak
         {...v2}
-        scanLabel="List scan karein"
-        compareLabel="Rate compare karein"
-        onScan={onScan}
-        onCompare={onCompare}
+        budgetLabel="Best under ₹500"
+        compareLabel="Compare deals"
+        onAskPrompt={onAskPrompt}
         onPress={() => {}}
       />,
     );
 
     expect(view.getByText(v2.greeting)).toBeOnTheScreen();
-    expect(view.getByText('List scan karein')).toBeOnTheScreen();
+    expect(view.getByText('Best under ₹500')).toBeOnTheScreen();
+    expect(view.getByText('Compare deals')).toBeOnTheScreen();
 
+    /*
+     * Each chip sends its own label as the prompt, so the assistant opens on that
+     * intent. Pressing "Compare deals" must not send the budget label — one handler,
+     * one string, no second hard-coded English prompt per intent.
+     */
     const user = userEvent.setup();
-    await user.press(view.getByLabelText('Rate compare karein'));
-    expect(onCompare).toHaveBeenCalledTimes(1);
-    expect(onScan).not.toHaveBeenCalled();
+    await user.press(view.getByLabelText('Compare deals'));
+    expect(onAskPrompt).toHaveBeenCalledTimes(1);
+    expect(onAskPrompt).toHaveBeenCalledWith('Compare deals');
   });
 
-  it('drops a chip whose handler is missing instead of showing a dead button', async () => {
+  it('drops the chips whose handler is missing instead of showing a dead button', async () => {
     const view = await render(
-      <AskZaffyBreak {...v2} scanLabel="List scan karein" onPress={() => {}} />,
+      <AskZaffyBreak
+        {...v2}
+        budgetLabel="Best under ₹500"
+        compareLabel="Compare deals"
+        onPress={() => {}}
+      />,
     );
 
-    // No handler, no chip — the row collapses and the card stays pressable.
-    expect(view.queryByText('List scan karein')).toBeNull();
+    // No prompt handler, no chips — the card stays pressable.
+    expect(view.queryByText('Best under ₹500')).toBeNull();
+    expect(view.queryByText('Compare deals')).toBeNull();
     expect(view.getByRole('button')).toBeOnTheScreen();
   });
 

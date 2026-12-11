@@ -156,7 +156,7 @@ export interface TranslationDictionary {
   searchResultsCount: string;
   askZaffyV2Greeting: string;
   askZaffyV2Hint: string;
-  askZaffyV2ScanChip: string;
+  askZaffyV2BudgetChip: string;
   askZaffyV2CompareChip: string;
 
   /*

@@ -61,12 +61,12 @@ export interface FeedSlotViewProps {
   onOpenSponsored: (ad: SponsoredStoreAd) => void;
   onAskZaffy: () => void;
   /**
-   * The two things the assistant can start from the feed: the Parchi scanner and
-   * a price comparison. Optional, because a screen may not have them wired; the
-   * banner drops the chip rather than showing one that does nothing.
+   * Starts the assistant from a chip, with the chip's own label as the question —
+   * "Best under ₹500", "Compare deals". Optional, because a screen may not have the
+   * assistant wired; the banner then drops the chips rather than showing ones that
+   * do nothing.
    */
-  onScanList?: () => void;
-  onAskCompare?: () => void;
+  onAskPrompt?: (prompt: string) => void;
   /** False on an empty catalogue: there is no feed to have reached the end of. */
   showEndCard: boolean;
 }
@@ -98,8 +98,7 @@ export const FeedSlotView: React.FC<FeedSlotViewProps> = ({
   onOpenAd,
   onOpenSponsored,
   onAskZaffy,
-  onScanList,
-  onAskCompare,
+  onAskPrompt,
   showEndCard,
 }) => {
   switch (slot.kind) {
@@ -187,12 +186,7 @@ export const FeedSlotView: React.FC<FeedSlotViewProps> = ({
     // must never disagree about what the assistant is for.
     case 'askZaffy':
       return (
-        <AskZaffyBreak
-          {...buildAskZaffyCopy(t)}
-          onScan={onScanList}
-          onCompare={onAskCompare}
-          onPress={onAskZaffy}
-        />
+        <AskZaffyBreak {...buildAskZaffyCopy(t)} onAskPrompt={onAskPrompt} onPress={onAskZaffy} />
       );
 
     case 'end':

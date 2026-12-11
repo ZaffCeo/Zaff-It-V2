@@ -118,7 +118,7 @@ test('the live offer takes its copy from the dictionary, not from a literal', ()
     ['askZaffyTitle', 'title'],
     ['askZaffyV2Hint', 'subtitle'],
     ['askZaffyCta', 'ctaLabel'],
-    ['askZaffyV2ScanChip', 'scanLabel'],
+    ['askZaffyV2BudgetChip', 'budgetLabel'],
     ['askZaffyV2CompareChip', 'compareLabel'],
   ] as const) {
     assert.match(
@@ -154,8 +154,8 @@ test("Zaffy's face is what the live card shows, not a generic icon", () => {
    */
   const mascot = code(MASCOT);
   assert.ok(
-    mascot.includes('ask-zaffy-mark.png'),
-    'the live Ask Zaffy card no longer shows the mascot',
+    mascot.includes('zaffy/zaffy-mascot.png'),
+    "the live Ask Zaffy card no longer shows the founder's standing mascot",
   );
   assert.match(mascot, /<Image[\s\S]{0,300}cachePolicy="memory-disk"/);
   // The generic sparkle must not come back into this card.
@@ -345,9 +345,10 @@ test('there is no reduce-motion path to get wrong, because nothing animates', ()
 });
 
 test('the mascot asset is a transparent cut-out, not a photo with a backdrop', () => {
-  // The pose arrived as a PNG with an alpha channel; the banner composites it
-  // over a dark gradient, so a baked-in background would show as a pale box.
-  const asset = readFileSync(join(ROOT, '..', 'assets', 'ask-zaffy', 'zaffy-listening.png'));
+  // The pose arrived as a GIF on a studio backdrop; the cut-out composites it
+  // over the card's pale lavender wash, so a baked-in background would show as a
+  // grey box. The file must therefore keep a real alpha channel.
+  const asset = readFileSync(join(ROOT, '..', 'assets', 'zaffy', 'zaffy-mascot.png'));
   assert.equal(asset.slice(1, 4).toString('ascii'), 'PNG', 'mascot must stay a PNG');
   // Colour type 6 / 4 (RGBA / grey+alpha) or a palette with tRNS: all carry alpha.
   const ihdr = asset.slice(8, 33);
