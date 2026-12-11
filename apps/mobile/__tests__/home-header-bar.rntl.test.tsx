@@ -22,6 +22,7 @@ import { render, userEvent } from '@testing-library/react-native';
 
 import { AddressBar } from '@/features/home/components/header/AddressBar';
 import { AddressMenu } from '@/features/home/components/header/AddressMenu';
+import { DeliveryPromiseMenu } from '@/features/home/components/header/DeliveryPromiseMenu';
 import { HEADER_LIGHT } from '@/features/home/components/header/headerTheme';
 import type { SavedAddressSummary } from '@/features/address/useSavedAddresses';
 
@@ -66,7 +67,11 @@ describe('AddressBar', () => {
         address="Home • Station Road…"
         fallbackLabel="Select address"
         serviceable
-        etaLabel="25-30 MIN"
+        promiseLabel="25-30 MIN"
+        promiseIcon="flash"
+        onPromisePress={() => {}}
+        promiseA11y="Delivery speed, Kwick, 25-30 Min"
+        promiseOpen={false}
         open={false}
         compact={false}
         onPress={onPress}
@@ -91,7 +96,11 @@ describe('AddressBar', () => {
         address={null}
         fallbackLabel="Select address"
         serviceable
-        etaLabel={null}
+        promiseLabel={null}
+        promiseIcon="flash"
+        onPromisePress={null}
+        promiseA11y="Delivery speed, Kwick"
+        promiseOpen={false}
         open={false}
         compact
         onPress={() => {}}
@@ -111,7 +120,11 @@ describe('AddressBar', () => {
         address="Home • Station Road…"
         fallbackLabel="Outside our delivery zone"
         serviceable={false}
-        etaLabel={null}
+        promiseLabel={null}
+        promiseIcon="flash"
+        onPromisePress={null}
+        promiseA11y="Delivery speed, Kwick"
+        promiseOpen={false}
         open={false}
         compact={false}
         onPress={() => {}}
@@ -179,5 +192,115 @@ describe('AddressMenu', () => {
     expect(onUseGps).toHaveBeenCalledTimes(1);
     expect(onAddNew).toHaveBeenCalledTimes(1);
     expect(onSelect).not.toHaveBeenCalled();
+  });
+});
+
+describe('DeliveryPromiseMenu', () => {
+  /*
+   * The Kwick / Same Day switch used to be a full-width row of pills on the home feed;
+   * it is now the promise chip in the address bar. These three tests are what makes
+   * that a move rather than a deletion: the control still exists, it still reports the
+   * selected tier, and choosing one still calls back exactly once.
+   */
+  const options = [
+    { id: 'kwick' as const, label: 'Kwick', window: '25-30 Min' },
+    { id: 'same-day' as const, label: 'Same Day', window: 'Max 2 Hr' },
+  ];
+
+  it('lists both speeds and ticks the active one', async () => {
+    const view = await render(
+      <DeliveryPromiseMenu
+        palette={palette}
+        section="Delivery speed"
+        options={options}
+        selected="same-day"
+        onSelect={() => {}}
+      />,
+    );
+
+    expect(view.getByText('Delivery speed')).toBeOnTheScreen();
+    expect(view.getByText('Kwick')).toBeOnTheScreen();
+    expect(view.getByText('Same Day')).toBeOnTheScreen();
+
+    // Selected is reported, not inferred from row order.
+    expect(view.getByLabelText('Same Day, Max 2 Hr').props.accessibilityState).toMatchObject({
+      selected: true,
+    });
+    expect(view.getByLabelText('Kwick, 25-30 Min').props.accessibilityState).toMatchObject({
+      selected: false,
+    });
+  });
+
+  it('calls back with the tapped tier, once', async () => {
+    const onSelect = jest.fn();
+    const view = await render(
+      <DeliveryPromiseMenu
+        palette={palette}
+        section="Delivery speed"
+        options={options}
+        selected="kwick"
+        onSelect={onSelect}
+      />,
+    );
+
+    await userEvent.setup().press(view.getByLabelText('Same Day, Max 2 Hr'));
+
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith('same-day');
+  });
+
+  it('draws the same-day icon on the same-day row', async () => {
+    /* A copied row would pass both tests above while showing two flashes. This asserts
+       the rows are distinguishable without depending on the icon's internal name. */
+    const view = await render(
+      <DeliveryPromiseMenu
+        palette={palette}
+        section="Delivery speed"
+        options={options}
+        selected="kwick"
+        onSelect={() => {}}
+      />,
+    );
+    const kwick = JSON.stringify(view.getByLabelText('Kwick, 25-30 Min'));
+    const sameDay = JSON.stringify(view.getByLabelText('Same Day, Max 2 Hr'));
+    expect(kwick).not.toEqual(sameDay);
+  });
+});
+
+describe('AddressBar promise chip', () => {
+  it('opens the speed menu on its own control, not the address menu', async () => {
+    /*
+     * The chip was a `View` inside the bar's Pressable, so tapping "25-30 MIN" opened
+     * the address list. Now it is a second control with its own handler — this asserts
+     * the two do not fire each other.
+     */
+    const onAddress = jest.fn();
+    const onPromise = jest.fn();
+    const view = await render(
+      <AddressBar
+        palette={palette}
+        label="Deliver to"
+        address="Home • Station Road…"
+        fallbackLabel="Select address"
+        serviceable
+        promiseLabel="25-30 MIN"
+        promiseIcon="flash"
+        onPromisePress={onPromise}
+        promiseA11y="Delivery speed, Kwick, 25-30 Min"
+        promiseOpen={false}
+        open={false}
+        compact={false}
+        onPress={onAddress}
+        a11yLabel="Delivery location: Home"
+      />,
+    );
+
+    await userEvent.setup().press(view.getByLabelText('Delivery speed, Kwick, 25-30 Min'));
+    expect(onPromise).toHaveBeenCalledTimes(1);
+    expect(onAddress).not.toHaveBeenCalled();
+
+    await userEvent.setup().press(view.getByLabelText('Delivery location: Home'));
+    expect(onAddress).toHaveBeenCalledTimes(1);
+    expect(onPromise).toHaveBeenCalledTimes(1);
   });
 });

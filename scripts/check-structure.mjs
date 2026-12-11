@@ -312,10 +312,10 @@ const HEX_BUDGET = {
    * Every component file that draws them is at zero: the palettes live in these
    * four and nowhere else, which is why `components/SearchBar.tsx` went 13 → gone.
    */
-  'features/search/searchTheme.ts': 12, // the warm pass: gold rim, charcoal pill, gold tick
+  'features/search/searchTheme.ts': 11, // warm rim, charcoal pill; the dot and the badge well are gone
   'features/home/components/ask-zaffy/askZaffyTheme.ts': 9,
   'features/search/components/ZaffyMark.tsx': 2,
-  'features/search/components/FilterPill.tsx': 4,
+  'features/search/components/FilterPill.tsx': 3,
   /*
    * The home header's two palettes. Eleven literals per scheme, and every one is
    * either a *wash* or a surface the app has no token for yet: the champagne

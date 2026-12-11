@@ -198,6 +198,8 @@ type Props = {
         products={products}
         surface={surface}
         onNotice={setHomeToast}
+        tier={homeTier}
+        onSelectTier={setHomeTier}
       />
 
       {/* ✦ Founder search design (Wave 16) — suggestions synon-p aware, Parchi
@@ -375,55 +377,16 @@ type Props = {
       ) : null}
 
       {/*
-       * The tier switch. Two pills, not a dropdown: the fork is the product's
-       * central promise, and a customer should be able to see both halves of it
-       * without opening anything.
+       * The tier switch used to live here as its own full-width row — two pills,
+       * "⚡ Kwick 25-30 Min" and "📅 Same Day Max 2 Hr" — directly under a carousel
+       * whose top edge already said "⚡ 25-30 MIN" in the address bar. The same
+       * fact, twice, 400dp apart, and one of them in a second row of pills on a
+       * screen that already has the search filters above it.
+       *
+       * It is now the promise chip in the bar: it states the current speed at rest
+       * and opens the two-row menu when tapped (`DeliveryPromiseMenu`). `homeTier`
+       * and `setHomeTier` are unchanged — only the control moved.
        */}
-      <View style={styles.tierPillRow}>
-        {(['kwick', 'same-day'] as const).map((tierId) => {
-          const active = homeTier === tierId;
-          const label = t[tierId === 'kwick' ? 'tierKwick' : 'tierSameDay'];
-          const badge = t[tierId === 'kwick' ? 'tierKwickBadge' : 'tierSameDayBadge'];
-          return (
-            <Pressable
-              key={tierId}
-              onPress={() => setHomeTier(tierId)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              accessibilityLabel={`${label}, ${badge}`}
-              style={[
-                styles.tierPill,
-                {
-                  backgroundColor: active ? BRAND_COLORS.goldenYellow : surface.surface1,
-                  borderColor: active ? BRAND_COLORS.goldenYellow : surface.border,
-                },
-              ]}
-            >
-              <Ionicons
-                name={tierId === 'kwick' ? 'flash' : 'calendar'}
-                size={12}
-                color={active ? BRAND_COLORS.charcoalBlack : surface.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.tierPillText,
-                  { color: active ? BRAND_COLORS.charcoalBlack : surface.textSecondary },
-                ]}
-              >
-                {label}
-              </Text>
-              <Text
-                style={[
-                  styles.tierPillBadge,
-                  { color: active ? BRAND_COLORS.charcoalBlack : surface.textMuted },
-                ]}
-              >
-                {badge}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
 
       {/* Shop By Category — Stitch 2x3 grid */}
       <View style={styles.sectionHeaderRow}>

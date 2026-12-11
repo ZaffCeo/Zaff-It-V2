@@ -332,7 +332,7 @@ const WEIGHT_BUDGET = {
    * The numbers to watch when this grows again are the entry budget below and the
    * per-route lazy loading in AppNavigator, not this total.
    */
-  jsKb: 7108,
+  jsKb: 7112,
   /*
    * 7,024 → 7,043 for the sticky pill's split and its quote layer:
    *
@@ -452,6 +452,12 @@ been raised 6,652 → 6,656 for `ProductStage`, the
  *   6486 -> 6514  the smart search system (2026-11-26): the capsule, the pills and
  *                 the suggestion panel are all on the home screen, so they are on
  *                 the cold-start path by definition — there is no lazy route.
+ *   6552 -> 6557  the delivery-speed menu (2026-11-26): the Kwick / Same Day switch
+ *                 moved out of the feed and into the address bar's promise chip, so
+ *                 the menu that changes it is on the cold-start path. Net +5 KB for
+ *                 the two rows (`DeliveryPromiseMenu`) and the 140ms reveal
+ *                 (`MenuReveal`) that both header menus now share — and -56dp of
+ *                 feed, which is the point of the move.
  *   6514 -> 6552  the home header's GPS option (2026-11-26): `expo-location` is
  *                 ~36 KB and the address menu that offers "Use Current Location"
  *                 is in the header. Metro's web export inlines dynamic imports, so
@@ -462,7 +468,7 @@ been raised 6,652 → 6,656 for `ProductStage`, the
  * should live behind a tap. That is why the wallet, orders and every other heavy
  * screen are lazy routes, and why this file fails rather than warns.
  */
-const ENTRY_KB_BUDGET = 6552;
+const ENTRY_KB_BUDGET = 6557;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,

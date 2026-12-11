@@ -87,6 +87,8 @@ export const mwr: TranslationDictionary = {
   headerCoinsA11y: 'Z-कॉइन वॉलेट, {n} कॉइन',
   headerAddressA11y: 'डिलीवरी रो पतो: {a}',
   headerEtaUnit: 'मिनट',
+  headerPromiseA11y: 'डिलीवरी स्पीड, {tier}, {window}',
+  headerDeliverySpeed: 'डिलीवरी स्पीड',
   headerWalletA11y: 'Z-कॉइन वॉलेट',
   headerProfileA11y: 'थारी प्रोफ़ाइल',
   headerBrandA11y: 'Zaff-It',

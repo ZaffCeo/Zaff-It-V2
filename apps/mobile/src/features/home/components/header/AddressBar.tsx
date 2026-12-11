@@ -3,7 +3,7 @@
  *
  * ```text
  *  ╭───────────────────────────────────────────────────────────────╮
- *  │ 📍 Deliver to                         ⚡ 25-30 MIN            │
+ *  │ 📍 Deliver to                    ⚡ 25-30 MIN ▾               │
  *  │    Home • Station Road, N…  ▾                                 │
  *  ╰───────────────────────────────────────────────────────────────╯
  * ```
@@ -25,8 +25,20 @@
  * rather than the 36dp a single-line pill would need.
  *
  * The pin turns amber and the bar says "Outside service area" when the selected
- * address is not inside a zone; that is the same fact the ETA badge would otherwise
- * contradict, so when unserviceable the badge is replaced by the warning.
+ * address is not inside a zone; that is the same fact the promise chip would otherwise
+ * contradict, so when unserviceable the chip is replaced by the warning.
+ *
+ * ## Two controls in one capsule, not one control with a decoration
+ *
+ * The speed chip used to be a `View` inside the bar's `Pressable`: tapping it opened
+ * the address menu, which is not what "25-30 MIN" offers to do. Now that it opens the
+ * delivery-speed menu it has to be its own control, so the bar is a `View` holding two
+ * pressables — the address region (flex 1) and the chip. That is also the honest
+ * accessibility tree: two buttons with two distinct names, instead of one button whose
+ * label happened to mention a speed.
+ *
+ * The capsule keeps its single visual edge (the fill and the hairline live on the
+ * outer `View`), so splitting the hit areas costs nothing on screen.
  */
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -42,9 +54,22 @@ export interface AddressBarProps {
   /** Shown instead of the address when there is none, e.g. "Select delivery address". */
   fallbackLabel: string;
   serviceable: boolean;
-  /** "25-30 MIN", or null when the catalogue has no honest estimate. */
-  etaLabel: string | null;
+  /**
+   * The promise chip: "25-30 MIN" for Kwick, "MAX 2 HR" for Same Day.
+   *
+   * Null when there is nothing honest to promise (an unserviceable address, or a
+   * catalogue with no timings), in which case no chip is drawn at all.
+   */
+  promiseLabel: string | null;
+  /** Flash for Kwick, calendar for Same Day. */
+  promiseIcon: 'flash' | 'calendar';
+  /** Opens the delivery-speed menu; null on an unserviceable address. */
+  onPromisePress: (() => void) | null;
+  /** Accessibility name of the promise chip, e.g. "Delivery speed, Kwick, 25-30 Min". */
+  promiseA11y: string;
   open: boolean;
+  /** True while the *promise* menu is the one open, so its chevron flips, not the bar's. */
+  promiseOpen: boolean;
   /**
    * Tighten the badge on phones narrower than ~360dp.
    *
@@ -65,33 +90,23 @@ export function AddressBar({
   address,
   fallbackLabel,
   serviceable,
-  etaLabel,
+  promiseLabel,
+  promiseIcon,
+  onPromisePress,
+  promiseA11y,
   open,
+  promiseOpen,
   compact,
   onPress,
   a11yLabel,
 }: AddressBarProps): React.ReactElement {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ expanded: open }}
-      accessibilityLabel={a11yLabel}
-      style={({ pressed }) => [
-        styles.bar,
-        compact && styles.barCompact,
-        {
-          backgroundColor: pressed ? palette.pressed : palette.glass,
-          borderColor: palette.hairline,
-        },
-      ]}
-    >
+  const pill = (
+    <>
       <Ionicons
         name={serviceable ? 'location' : 'warning-outline'}
         size={compact ? 16 : 17}
         color={serviceable ? palette.pin : palette.warnInk}
       />
-
       <View style={styles.textWrap}>
         <Text style={[styles.label, { color: palette.inkMuted }]} numberOfLines={1}>
           {serviceable ? label : fallbackLabel}
@@ -111,21 +126,56 @@ export function AddressBar({
           />
         </View>
       </View>
+    </>
+  );
 
-      {etaLabel ? (
-        <View
-          style={[styles.eta, compact && styles.etaCompact, { backgroundColor: palette.etaFill }]}
+  return (
+    <View
+      style={[
+        styles.bar,
+        compact && styles.barCompact,
+        { backgroundColor: palette.glass, borderColor: palette.hairline },
+      ]}
+    >
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={a11yLabel}
+        style={({ pressed }) => [styles.addressZone, pressed && styles.zonePressed]}
+      >
+        {pill}
+      </Pressable>
+
+      {promiseLabel && onPromisePress ? (
+        <Pressable
+          onPress={onPromisePress}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: promiseOpen }}
+          accessibilityLabel={promiseA11y}
+          hitSlop={4}
+          style={({ pressed }) => [
+            styles.eta,
+            compact && styles.etaCompact,
+            { backgroundColor: palette.etaFill },
+            pressed && styles.zonePressed,
+          ]}
         >
-          <Ionicons name="flash" size={compact ? 10 : 11} color={palette.etaInk} />
+          <Ionicons name={promiseIcon} size={compact ? 10 : 11} color={palette.etaInk} />
           <Text
             style={[styles.etaText, compact && styles.etaTextCompact, { color: palette.etaInk }]}
             numberOfLines={1}
           >
-            {etaLabel}
+            {promiseLabel}
           </Text>
-        </View>
+          <Ionicons
+            name={promiseOpen ? 'chevron-up' : 'chevron-down'}
+            size={compact ? 9 : 10}
+            color={palette.etaInk}
+          />
+        </Pressable>
       ) : null}
-    </Pressable>
+    </View>
   );
 }
 
@@ -147,6 +197,20 @@ const styles = StyleSheet.create({
     paddingLeft: 10,
     paddingRight: 8,
     gap: 6,
+  },
+  /* The address half of the capsule. `flex: 1` so the chip sits at the right edge and
+     the address is the thing that truncates, never the promise. */
+  addressZone: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  /* A press on either half dims that half only — the capsule's own fill stays put, so
+     the bar never looks like it moved. */
+  zonePressed: {
+    opacity: 0.62,
   },
   textWrap: {
     flex: 1,

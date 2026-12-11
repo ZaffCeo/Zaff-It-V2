@@ -60,23 +60,6 @@ export const styles = StyleSheet.create({
     gap: SPACING.sm,
     overflow: 'hidden',
   },
-  tierPillRow: {
-    flexDirection: 'row',
-    gap: SPACING.xs,
-    paddingHorizontal: 2,
-    marginBottom: SPACING.xs,
-  },
-  tierPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 6,
-    borderRadius: RADII.full,
-    borderWidth: 1,
-  },
-  tierPillText: { fontSize: 12, fontWeight: '700' },
-  tierPillBadge: { fontSize: 10, fontWeight: '600' },
   sectionHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',

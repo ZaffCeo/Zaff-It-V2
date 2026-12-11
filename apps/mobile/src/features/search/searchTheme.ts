@@ -67,15 +67,28 @@ export const INK_FAINT = '#9A9184';
  */
 export const ACTIVE_FROM = '#121416';
 export const ACTIVE_TO = '#3A2A12';
-/** The active pill's ambient glow and its indicator dot. */
+/**
+ * The active pill's ambient glow.
+ *
+ * There used to be a gold indicator dot as well, in the pill's top-right corner. With
+ * the count now printed as plain type the dot landed on the number, and a filled pill
+ * with white type already answers "which filter is on" — the dot was a third signal
+ * for a two-state control.
+ */
 export const ACTIVE_GLOW = '#C9962B';
-export const ACTIVE_DOT = '#FFD36A';
 
 /** An inactive pill: frosted glass, one hairpin border in the header's own tint. */
 export const PILL_FILL = 'rgba(255,255,255,0.66)';
 export const PILL_EDGE = 'rgba(150,132,96,0.34)';
-/** Its count badge: a quiet well, not a second bordered chip. */
-export const BADGE_FILL = 'rgba(23,20,14,0.06)';
+/**
+ * A pill's count.
+ *
+ * It used to sit in a filled well — a small grey capsule inside the pill's capsule,
+ * four of them in a row. That is two rounded rectangles of chrome per filter for a
+ * two-digit number, and at 390dp each well cost the row the ~14dp that pushed the
+ * fourth pill off screen. The count is plain tabular type now, which reads faster and
+ * lets all four filters share the width.
+ */
 export const BADGE_INK = '#5A5245';
 
 /* ─────────────────────────────── metrics ─────────────────────────────── */
@@ -117,7 +130,17 @@ export const ZAFFY_SIZE = 26;
 /** The pill row. */
 export const PILL_HEIGHT = 38;
 export const PILL_RADIUS = PILL_HEIGHT / 2;
-export const PILL_GAP = 8;
+/**
+ * 6dp, not 8.
+ *
+ * Measured at 390dp: with 8dp gaps and 13dp of side padding the fourth pill began at
+ * x=394 — 4dp past the right edge, i.e. completely invisible, so "Services" could not
+ * be discovered without a swipe. Tightening the gap and the padding is what buys the
+ * 53dp sliver that tells the customer the row continues.
+ */
+export const PILL_GAP = 6;
+/** Side padding inside a pill: 13 → 10, for the same measurement. */
+export const PILL_PAD_X = 10;
 /** Space between the capsule and the pill row — the brief's 8–12dp. */
 export const FIELD_TO_PILLS = 12;
 

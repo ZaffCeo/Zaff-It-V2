@@ -88,18 +88,20 @@ const RESUME_AFTER_TOUCH_MS = 6000;
 const CARD_BORDER_WIDTH = 2;
 
 /**
- * Horizontal inset of the card from the screen edge. Zero, because this element
- * occupies the slot the ZAFFFIRST hero banner used to occupy and that banner was
- * edge-to-edge.
+ * Horizontal inset of the card from the screen edge: 16dp, the feed's own gutter.
  *
- * It used to be 12dp, which lost the *slot* 24dp of width and the artwork 24dp
- * more on top of that. The banner is the largest single creative on this screen
- * and every dp it gives away is a dp the offer's own text is read at, so the
- * only remaining reason to inset it — showing a sliver of the next card as a
- * swipe hint — is served instead by the always-visible dots, which state the
- * count outright.
+ * It used to be 0, argued from the fact that the ZAFFFIRST hero banner this carousel
+ * replaced was edge-to-edge. Measured against the rest of the screen, that argument
+ * lost: the header, the search capsule, the filter row, every rail heading and every
+ * product card are inset 16dp, so a card that touched both edges was the only object
+ * on the page on a different grid — it read as a banner *sliding under* the content
+ * rather than as part of it. 16dp also gives the artwork a visible margin against the
+ * warmer page, which is what makes the card look placed rather than pasted.
+ *
+ * The card's height is derived from the artwork's ratio further down, so insetting it
+ * shrinks the card proportionally and cannot stretch the poster.
  */
-const SLIDE_GUTTER = 0;
+const SLIDE_GUTTER = 16;
 
 /**
  * Render paise as the figure the offer posters print.
