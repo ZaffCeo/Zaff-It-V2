@@ -135,13 +135,25 @@ export async function refreshCartQuote(input: RefreshCartQuoteInput): Promise<vo
 
   ticket += 1;
   const mine = ticket;
-  emit({ ...state, status: 'loading', pendingSignature: signature, error: null, attemptedAt: Date.now() });
+  emit({
+    ...state,
+    status: 'loading',
+    pendingSignature: signature,
+    error: null,
+    attemptedAt: Date.now(),
+  });
 
   if (!isSupabaseConfigured()) {
     /* No backend configured (demo builds): the caller falls back to its local
        estimate, which is correct — but it must never call that estimate confirmed. */
     if (mine === ticket) {
-      emit({ quote: null, status: 'failed', pendingSignature: signature, error: 'not-configured', attemptedAt: Date.now() });
+      emit({
+        quote: null,
+        status: 'failed',
+        pendingSignature: signature,
+        error: 'not-configured',
+        attemptedAt: Date.now(),
+      });
     }
     return;
   }

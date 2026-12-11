@@ -34,13 +34,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { LinearGradient as SvgLinearGradient, Path, Stop as SvgStop } from 'react-native-svg';
 import { buildSaddlePath, saddleGeometry } from '@/core/navigation/docks/saddleGeometry';
-import {
-  PILL_HEIGHT,
-  PILL_PAD_X,
-  PILL_RIM_STOPS,
-  PILL_SHELL,
-  PILL_SHELL_TOP,
-} from './pillTheme';
+import { PILL_HEIGHT, PILL_PAD_X, PILL_RIM_STOPS, PILL_SHELL, PILL_SHELL_TOP } from './pillTheme';
 
 export interface PillSaddleShellProps {
   /** Width of the capsule in dp — the window minus the dock's gutters. */
@@ -70,10 +64,7 @@ export function PillSaddleShell({
    * capsule ends without a seam — the reason this is an SVG rather than a styled
    * View, which cannot express a notched bottom edge at all.
    */
-  const geo = useMemo(
-    () => saddleGeometry(width, height, discRise),
-    [width, height, discRise],
-  );
+  const geo = useMemo(() => saddleGeometry(width, height, discRise), [width, height, discRise]);
   const path = useMemo(() => buildSaddlePath(geo), [geo]);
   const bandHeight = Math.max(0, height - geo.dip);
 

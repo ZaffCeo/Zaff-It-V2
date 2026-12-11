@@ -81,7 +81,10 @@ export function PillThumbnails({
       */}
       {overflow > 0 ? (
         <View
-          style={[styles.overflowChip, { marginLeft: thumbnails.length > 0 ? -PILL_THUMB_OVERLAP : 0 }]}
+          style={[
+            styles.overflowChip,
+            { marginLeft: thumbnails.length > 0 ? -PILL_THUMB_OVERLAP : 0 },
+          ]}
         >
           <Text style={styles.overflowText} allowFontScaling={false}>
             +{overflow > 99 ? '99' : overflow}

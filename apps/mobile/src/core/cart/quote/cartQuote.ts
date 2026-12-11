@@ -194,7 +194,9 @@ export function buildCartPreviewRequest(input: {
   return {
     store_id: input.storeId,
     ...(input.addressId ? { address_id: input.addressId } : {}),
-    ...(!input.addressId && typeof input.latitude === 'number' && typeof input.longitude === 'number'
+    ...(!input.addressId &&
+    typeof input.latitude === 'number' &&
+    typeof input.longitude === 'number'
       ? { lat: input.latitude, lng: input.longitude }
       : {}),
     ...(input.couponCode ? { coupon_code: input.couponCode } : {}),

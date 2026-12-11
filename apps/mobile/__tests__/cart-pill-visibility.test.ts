@@ -115,7 +115,10 @@ test('a full-screen dialog hides the pill, and dismissing it restores it', () =>
 });
 
 test('route beats keyboard beats overlay — the reason reported is the stable one', () => {
-  assert.equal(decide({ routeName: 'Checkout', keyboardOpen: true, overlayCount: 1 }).reason, 'route');
+  assert.equal(
+    decide({ routeName: 'Checkout', keyboardOpen: true, overlayCount: 1 }).reason,
+    'route',
+  );
   assert.equal(decide({ keyboardOpen: true, overlayCount: 1 }).reason, 'keyboard');
 });
 
@@ -123,8 +126,8 @@ test('rapid cart changes end in the state the last change implies', () => {
   /* The reported bug class: add, add, remove, remove, remove faster than the
      animations settle. Every step is a pure decision, so the sequence must be
      monotonic in the direction of the basket. */
-  const sequence = [1, 2, 3, 2, 1, 0].map((purchasableItems) =>
-    decide({ purchasableItems }).visible,
+  const sequence = [1, 2, 3, 2, 1, 0].map(
+    (purchasableItems) => decide({ purchasableItems }).visible,
   );
   assert.deepEqual(sequence, [true, true, true, true, true, false]);
 });
@@ -249,10 +252,13 @@ test('the basket signature is stable under reordering and ignores emptied lines'
   ]);
   assert.equal(a, b);
   assert.notEqual(a, quote.cartSignature('s1', [{ productId: 'p1', quantity: 3 }]));
-  assert.notEqual(a, quote.cartSignature('s2', [
-    { productId: 'p1', quantity: 2 },
-    { productId: 'p2', quantity: 1 },
-  ]));
+  assert.notEqual(
+    a,
+    quote.cartSignature('s2', [
+      { productId: 'p1', quantity: 2 },
+      { productId: 'p2', quantity: 1 },
+    ]),
+  );
   assert.equal(quote.cartSignature('s1', []), '');
   assert.equal(quote.cartSignature(null, [{ productId: 'p1', quantity: 1 }]), '');
 });
@@ -264,7 +270,10 @@ test('a quote only describes the basket it was asked about', () => {
     { storeId: 's1', signature, syncedAt: 1 },
   );
   assert.equal(quote.quoteMatches(mapped, signature), true);
-  assert.equal(quote.quoteMatches(mapped, quote.cartSignature('s1', [{ productId: 'p1', quantity: 3 }])), false);
+  assert.equal(
+    quote.quoteMatches(mapped, quote.cartSignature('s1', [{ productId: 'p1', quantity: 3 }])),
+    false,
+  );
   assert.equal(quote.quoteMatches(null, signature), false);
   assert.equal(quote.quoteMatches(mapped, ''), false);
 });
@@ -313,10 +322,19 @@ test('a body with no totals falls back to the parts, not to a guess', () => {
 });
 
 test('an unreadable body is not a quote', () => {
-  assert.equal(quote.mapCartPreviewResponse(null, { storeId: 's', signature: 'x', syncedAt: 0 }), null);
-  assert.equal(quote.mapCartPreviewResponse('nope', { storeId: 's', signature: 'x', syncedAt: 0 }), null);
+  assert.equal(
+    quote.mapCartPreviewResponse(null, { storeId: 's', signature: 'x', syncedAt: 0 }),
+    null,
+  );
+  assert.equal(
+    quote.mapCartPreviewResponse('nope', { storeId: 's', signature: 'x', syncedAt: 0 }),
+    null,
+  );
   // An `[]` from a misrouted endpoint must not become a ₹0 "checked" basket.
-  assert.equal(quote.mapCartPreviewResponse([], { storeId: 's', signature: 'x', syncedAt: 0 }), null);
+  assert.equal(
+    quote.mapCartPreviewResponse([], { storeId: 's', signature: 'x', syncedAt: 0 }),
+    null,
+  );
 });
 
 test('unavailable lines are counted once each, whether out of stock or over the limit', () => {
@@ -375,9 +393,20 @@ const T = {
 };
 
 test('the count uses the singular form for exactly one unit', () => {
-  assert.equal(copy.buildPillLabels({ copy: T, itemCount: 1, totalLabel: '₹99', status: 'verified' }).countLabel, '1 Item');
-  assert.equal(copy.buildPillLabels({ copy: T, itemCount: 2, totalLabel: '₹99', status: 'verified' }).countLabel, '2 Items');
-  assert.equal(copy.buildPillLabels({ copy: T, itemCount: 0, totalLabel: '₹0', status: 'syncing' }).countLabel, '0 Items');
+  assert.equal(
+    copy.buildPillLabels({ copy: T, itemCount: 1, totalLabel: '₹99', status: 'verified' })
+      .countLabel,
+    '1 Item',
+  );
+  assert.equal(
+    copy.buildPillLabels({ copy: T, itemCount: 2, totalLabel: '₹99', status: 'verified' })
+      .countLabel,
+    '2 Items',
+  );
+  assert.equal(
+    copy.buildPillLabels({ copy: T, itemCount: 0, totalLabel: '₹0', status: 'syncing' }).countLabel,
+    '0 Items',
+  );
 });
 
 test('each trust state says exactly what it can vouch for', () => {
@@ -403,7 +432,12 @@ test('an unavailable item outranks the network state — it is a fact about the 
 });
 
 test('the pill reads out as one sentence, with the money and the trust state', () => {
-  const labels = copy.buildPillLabels({ copy: T, itemCount: 3, totalLabel: '₹324', status: 'syncing' });
+  const labels = copy.buildPillLabels({
+    copy: T,
+    itemCount: 3,
+    totalLabel: '₹324',
+    status: 'syncing',
+  });
   assert.equal(labels.a11yLabel, '3 Items, ₹324. Checking prices…');
   assert.equal(labels.ctaLabel, 'Basket');
   assert.equal(labels.ctaA11yLabel, 'Open basket');
@@ -446,8 +480,7 @@ test('the count can never go negative, so one stray unmount cannot hide the pill
 
 test('a dialog opening and closing leaves the pill visible again', () => {
   overlays.resetOverlays();
-  const withDialog = () =>
-    decide({ overlayCount: overlays.overlayCount() }).visible;
+  const withDialog = () => decide({ overlayCount: overlays.overlayCount() }).visible;
   assert.equal(withDialog(), true);
   overlays.pushOverlay();
   assert.equal(withDialog(), false);
