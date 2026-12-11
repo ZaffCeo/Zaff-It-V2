@@ -12,7 +12,7 @@
  * web-safe confirm Modal (Alert.alert no-op on react-native-web).
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { FlatList, Platform, Pressable, ScrollView, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -20,14 +20,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image as ExpoImage } from 'expo-image';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import {
-  BRAND_COLORS,
-  pickProductArt,
-  SURFACE_CREAM as D,
-  TYPOGRAPHY,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, pickProductArt, SURFACE_CREAM as D } from '@zaff-it/shared/tokens';
 
 import { useAppStore, type CartItem } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
+import { BasketReplaceDialog } from '@/features/cart/components/BasketReplaceDialog';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { LoadingSkeleton } from '@/components/StateViews';
 import { PremiumEmptyState } from '@/components/EdgeStates';
@@ -79,6 +76,7 @@ export const StoreDetailScreen: React.FC = () => {
   }>();
   const storeId = route.params?.storeId ?? '';
   const storeNameParam = route.params?.storeName ?? 'Dukan';
+  const t = getTranslation(useAppStore((st) => st.language));
 
   const addToCart = useAppStore((s) => s.addToCart);
   const replaceCartWithItem = useAppStore((s) => s.replaceCartWithItem);
@@ -304,7 +302,11 @@ export const StoreDetailScreen: React.FC = () => {
         key={row.product_id}
         style={[styles.card, { backgroundColor: D.surface1, borderColor: D.border }]}
       >
-        <Pressable onPress={() => openProduct(row)}>
+        <Pressable
+          onPress={() => openProduct(row)}
+          accessibilityRole="button"
+          accessibilityLabel={row.name}
+        >
           <ExpoImage
             source={row.image_url ? { uri: row.image_url } : { uri: pickProductArt(row.name) }}
             style={[styles.cardImage, oos ? { opacity: 0.45 } : null]}
@@ -328,7 +330,16 @@ export const StoreDetailScreen: React.FC = () => {
             </View>
           )}
         </Pressable>
-        <Pressable onPress={() => openProduct(row)} style={styles.cardBody}>
+        <Pressable
+          onPress={() => openProduct(row)}
+          style={styles.cardBody}
+          accessibilityRole="button"
+          /* Name, price and stock in one name: the body is the row a sighted customer
+             reads before tapping, so it is what a screen reader should hear. */
+          accessibilityLabel={`${row.name}, ${formatPrice(row.selling_price_paise)}${
+            row.available_to_sell <= 0 ? ', out of stock' : ''
+          }`}
+        >
           <Text numberOfLines={2} style={[styles.cardName, { color: D.textPrimary }]}>
             {row.name}
           </Text>
@@ -605,68 +616,36 @@ export const StoreDetailScreen: React.FC = () => {
         />
       )}
 
-      {/* cross-store confirm — web-safe Modal */}
-      <Modal
+      {/* cross-store confirm — one basket, one shop (shared dialog) */}
+      <BasketReplaceDialog
         visible={replaceConfirm !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setReplaceConfirm(null)}
-      >
-        <Pressable style={styles.modalScrim} onPress={() => setReplaceConfirm(null)}>
-          <Pressable
-            style={[styles.modalCard, { backgroundColor: D.surface1, borderColor: D.border }]}
-            onPress={() => undefined}
-          >
-            <Text style={[styles.modalTitle, { color: D.textPrimary }]}>
-              Items from another store
-            </Text>
-            <Text style={[styles.modalBody, { color: D.textMuted }]}>
-              {`Your cart has items from ${cartStoreName ?? 'another store'}. Replace them with items from this store (${displayName})?`}
-            </Text>
-            <View style={styles.modalActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Cancel replace"
-                onPress={() => setReplaceConfirm(null)}
-                style={[styles.modalCancel, { borderColor: D.border }]}
-              >
-                <Text
-                  style={{
-                    color: D.textPrimary,
-                    fontWeight: '700',
-                    fontSize: TYPOGRAPHY.bodySm.fontSize,
-                  }}
-                >
-                  Cancel
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Replace basket with this store's items"
-                onPress={() => {
-                  const confirmed = replaceConfirm;
-                  setReplaceConfirm(null);
-                  if (confirmed) {
-                    replaceCartWithItem(confirmed.payload);
-                    flashAdded(confirmed.payload.productId);
-                  }
-                }}
-                style={styles.modalReplace}
-              >
-                <Text
-                  style={{
-                    color: D.onPrimary,
-                    fontWeight: '800',
-                    fontSize: TYPOGRAPHY.bodySm.fontSize,
-                  }}
-                >
-                  Replace
-                </Text>
-              </Pressable>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+        title="Items from another store"
+        body={`Your cart has items from ${cartStoreName ?? 'another store'}. Replace them with items from this store (${displayName})?`}
+        cancelLabel="Cancel"
+        confirmLabel="Replace"
+        cancelA11y="Cancel replace"
+        confirmA11y="Replace basket with this store's items"
+        a11yDismiss={t.a11yDismissBasketDialog}
+        a11yDialog={t.a11yBasketDialog}
+        colors={{
+          scrim: D.overlayScrim,
+          card: D.surface1,
+          border: D.border,
+          title: D.textPrimary,
+          body: D.textMuted,
+          cancelText: D.textPrimary,
+          confirmText: D.onPrimary,
+        }}
+        onCancel={() => setReplaceConfirm(null)}
+        onConfirm={() => {
+          const confirmed = replaceConfirm;
+          setReplaceConfirm(null);
+          if (confirmed) {
+            replaceCartWithItem(confirmed.payload);
+            flashAdded(confirmed.payload.productId);
+          }
+        }}
+      />
     </SafeAreaView>
   );
 };

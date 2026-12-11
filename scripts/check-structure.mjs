@@ -152,7 +152,9 @@ const SCREEN_LINE_BUDGET = {
   'screens/customer/auth/LoginOtpScreen.tsx': 1111,
   // A2: 859 -> 790; card + filter strip extracted to real files, paging added
   // inside the reclaimed room. round 61: 790 -> 824, Prettier re-wrap.
-  'screens/customer/discovery/UniversalSearchScreen.tsx': 824,
+  // 824 → 812: the replace-basket modal moved to BasketReplaceDialog (same markup was
+  // written twice); the a11y labels it needed are dictionary keys, not literals.
+  'screens/customer/discovery/UniversalSearchScreen.tsx': 812,
   // extracted in pass 2: three modals moved out of this screen (1379 -> 829)
   'screens/customer/orders/OrdersAndSupportScreen.tsx': 660, // paging to useOrderPaging/PagingFooter, card to OrderCard, order types to orderStatus
 };
@@ -499,8 +501,12 @@ const I18N_BUDGET = {
   'screens/customer/cart/RazorpayCheckoutScreen.tsx': 7,
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 2,
   'screens/customer/discovery/ProductDetailScreen.tsx': 1, // pass 21: 18 -> 1 (the 1 is the demo FALLBACK_PRODUCT description)
-  'screens/customer/discovery/StoreDetailScreen.tsx': 5,
-  'screens/customer/discovery/UniversalSearchScreen.tsx': 9, // A2: paging copy is in the dictionary; two strings left with the extracted card/filters
+  // 5 → 2: the replace-basket modal became BasketReplaceDialog, and its two scrim/card
+  // names are dictionary keys rather than literals.
+  'screens/customer/discovery/StoreDetailScreen.tsx': 2,
+  // 9 → 6: the modal's Cancel/Replace labels are now the shared dialog's props, and the
+  // scrim/card names are dictionary keys (a11yClearRecents, a11ySearchAgain, a11yDismiss…).
+  'screens/customer/discovery/UniversalSearchScreen.tsx': 6,
   'screens/customer/home/CustomerHomeScreen.tsx': 0,
   'screens/customer/home/ParchiSheet.tsx': 6,
   'screens/customer/merchant/MerchantRegistrationScreen.tsx': 2,

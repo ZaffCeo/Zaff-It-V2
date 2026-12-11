@@ -470,11 +470,15 @@ export const ProductDetailScreen: React.FC = () => {
               icon={outOfStock ? 'close-circle' : 'checkmark-circle'}
             />
             <StatusChip label="Quality Assured" tone="success" icon="shield-checkmark" />
-            {product.store_name ? (
-              <Text style={[styles.soldByText, { color: D.faint }]} numberOfLines={1}>
-                {product.store_name}
-              </Text>
-            ) : null}
+            {/*
+              No shop name here any more. It sat under the title as the third faint
+              chip, which made "who is selling this" the first thing read about a
+              product the customer came to buy — the ZSCFE brief is explicit that the
+              marketplace stays invisible. The honest place for it is the
+              "Available from local shops" list below, which names every shop, its
+              price and whether it has stock; the order and invoice name the one it
+              came from.
+            */}
           </View>
 
           {socialProof?.enabled === true ? (

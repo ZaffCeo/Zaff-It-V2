@@ -28,7 +28,7 @@ await build({
   logLevel: 'silent',
 });
 
-const { loadCatalogue, mapCatalogueRows, wasAborted } = (await import(
+const { loadCatalogue, mapCatalogueRows, wasAborted, beats, offerScore } = (await import(
   outfile
 )) as typeof import('../src/features/home/catalogueLoader.ts');
 
@@ -364,6 +364,130 @@ test('an in-stock listing beats a cheaper out-of-stock one', async () => {
   assert.equal(result.kind, 'ready');
   if (result.kind !== 'ready') return;
   assert.equal(result.products[0].selling_price_paise, 5000, 'the buyable listing wins');
+});
+
+test('₹2 cheaper but twenty minutes slower loses — the founder rule', async () => {
+  /*
+   * Two shops, same product. A is ₹45 and packs in 10 minutes (promise 30); B is
+   * ₹43 and takes 30 (promise 50). Cheapest-wins picked B and told the customer
+   * their groceries were twenty minutes away; the rule says that trade is a loss.
+   * The speed term is ₹1.50 a minute, so B's ₹2 saving buys 1⅓ minutes.
+   */
+  const a = { ...STORE, id: 'store-a', name: 'Shop A', prep_time_minutes: 10 };
+  const b = { ...STORE, id: 'store-b', name: 'Shop B', prep_time_minutes: 30 };
+  const fromA = { ...ROW, product_id: 'atta', selling_price_paise: 4500, available_to_sell: 9 };
+  const fromB = { ...ROW, product_id: 'atta', selling_price_paise: 4300, available_to_sell: 9 };
+
+  const merged = {
+    from: () => ({
+      select: () => ({ eq: () => ({ limit: async () => ({ data: [a, b], error: null }) }) }),
+    }),
+    rpc: async (_fn: string, params: Record<string, unknown>) => ({
+      data: params.p_store_id === a.id ? [fromA] : [fromB],
+      error: null,
+    }),
+  } satisfies CatalogueClient;
+
+  const result = await loadCatalogue(merged);
+  assert.equal(result.kind, 'ready');
+  if (result.kind !== 'ready') return;
+  assert.equal(result.products[0].selling_price_paise, 4500, 'the fast shop holds the card');
+  assert.equal(result.products[0].store_id, a.id);
+  assert.ok(
+    offerScore(result.products[0]) <
+      offerScore({ ...result.products[0], selling_price_paise: 4300, eta_max_minutes: 50 }),
+    'the score must actually separate the two offers',
+  );
+});
+
+test('a cheaper offer still wins when the saving is worth the wait', async () => {
+  /*
+   * The counter-example that keeps the rule honest: ₹30 off for ten extra minutes
+   * is ₹45 of promise-time against a ₹30 saving, so the cheaper shop wins. A rule
+   * that never lets price win is just a different bug.
+   */
+  const a = { ...STORE, id: 'store-a', name: 'Fast & Dear', prep_time_minutes: 10 };
+  const b = { ...STORE, id: 'store-b', name: 'Slow & Cheap', prep_time_minutes: 20 };
+  const dear = { ...ROW, product_id: 'ghee', selling_price_paise: 9000, available_to_sell: 4 };
+  const cheap = { ...ROW, product_id: 'ghee', selling_price_paise: 6000, available_to_sell: 4 };
+
+  const merged = {
+    from: () => ({
+      select: () => ({ eq: () => ({ limit: async () => ({ data: [a, b], error: null }) }) }),
+    }),
+    rpc: async (_fn: string, params: Record<string, unknown>) => ({
+      data: params.p_store_id === a.id ? [dear] : [cheap],
+      error: null,
+    }),
+  } satisfies CatalogueClient;
+
+  const result = await loadCatalogue(merged);
+  assert.equal(result.kind, 'ready');
+  if (result.kind !== 'ready') return;
+  assert.equal(result.products[0].selling_price_paise, 6000, '₹30 off for 10 minutes is worth it');
+});
+
+test('a shop that keeps cancelling does not win on a small price edge', async () => {
+  /*
+   * Reliability is not in the schema yet (see docs/ZSCFE-MAPPING.md), so this is
+   * pinned at the function the loader calls rather than through a fake column: the
+   * day the cron publishes a score, the ranking already uses it. A shop that
+   * delivers on time half the time pays ₹30 of the ₹60 penalty — enough to lose
+   * a ₹4 price edge at the same promise.
+   */
+  const base = {
+    product_id: 'rice',
+    store_id: 'store-a',
+    store_name: 'Shop A',
+    name: 'Rice',
+    category_name: '',
+    mrp_paise: 10000,
+    available_to_sell: 5,
+    unit_label: '5 kg',
+    eta_min_minutes: 25,
+    eta_max_minutes: 30,
+    image_url: null,
+  };
+  const cheapButFlaky = { ...base, selling_price_paise: 9000 };
+  const dearButSolid = {
+    ...base,
+    store_id: 'store-b',
+    store_name: 'Shop B',
+    selling_price_paise: 9400,
+  };
+
+  const flaky = (id: string) => (id === 'store-a' ? 0.5 : 1);
+  const solid = () => 1;
+
+  assert.equal(
+    beats(cheapButFlaky, dearButSolid, flaky),
+    false,
+    'a 50%-reliable shop must not take a ₹4 edge',
+  );
+  assert.equal(beats(cheapButFlaky, dearButSolid, solid), true, 'with equal trust, cheap wins');
+  assert.equal(
+    beats(cheapButFlaky, dearButSolid, () => undefined),
+    true,
+    'unknown trust is neutral, not punished',
+  );
+});
+
+test('prep time sets the promise when the store publishes no ETA columns', async () => {
+  /*
+   * Live `stores` has prep_time_minutes and no eta_* columns (AUDIT H17). Defaulting
+   * every shop to 25–30 made the speed term decorative — and advertised a 25-minute
+   * delivery from a kitchen that takes 40 minutes to pack.
+   */
+  const [row] = mapCatalogueRows([ROW], {
+    id: 'store-1',
+    name: 'Slow Kitchen',
+    prep_time_minutes: 40,
+  });
+  assert.equal(row.eta_min_minutes, 55);
+  assert.equal(row.eta_max_minutes, 60);
+
+  const [fallback] = mapCatalogueRows([ROW], { id: 'store-1', name: 'No idea' });
+  assert.deepEqual([fallback.eta_min_minutes, fallback.eta_max_minutes], [25, 30]);
 });
 
 test('a failed store does not skip its rows on the next page', async () => {
