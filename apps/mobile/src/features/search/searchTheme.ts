@@ -4,30 +4,29 @@
  * ## Warm gold, not lavender
  *
  * The first version of this bar followed the reference literally: a lavender →
- * cyan → rose rim and a deep indigo "All" pill. Sitting under the champagne-gold
+ * cyan → rose edge and a deep indigo "All" pill. Sitting under the champagne-gold
  * header it read as a second product's identity — the top of the screen was warm
  * brass and the search under it was cool violet. The founder's instruction was to
  * put the whole UI on the app's theme, so the *structure* of the reference is kept
- * exactly (glass capsule, three-stop rim, one filled pill, counts in badges) and
- * every hue is now drawn from the brand: champagne → gold → rose-gold for the rim,
+ * except the rim (see `FIELD_SHADOW_TINT`) and every hue is drawn from the brand:
  * charcoal → espresso for the filled pill, gold for the tick, the glow and the
  * mascot.
  *
  * ## What "glass" means without a blur engine
  *
- * A translucent fill with a hairline highlight reads as glass on cream, and an SVG
- * stroke with a three-stop gradient *is* a shifting rim. A real
- * `backdrop-filter: blur(24px)` is not available in this app's stack (`expo-blur`
+ * A translucent fill with a hairline highlight reads as glass on cream. (An SVG
+ * stroke with a three-stop gradient *is* a shifting rim, which is why the first
+ * version had one — it was also a second border around a bordered pill, so it is
+ * gone.) A real `backdrop-filter: blur(24px)` is not available in this app's stack (`expo-blur`
  * is not installed, and the dock's BlurView was deliberately removed because it
  * greyed the page behind it). So the glass is built from what it *looks like*
  * rather than what it samples: warm-white at 78% over the page, a 1dp white top
- * edge, a gold-tinted shadow, and the rim.
+ * edge and a gold-tinted shadow.
  *
  * ## Budget
  *
- * Eleven colour literals, all in this file: the three rim stops, their glow, the
- * ink/muted/faint trio, the two stops of the active gradient, its glow, and one
- * badge ink. Everything else is an `rgba()` of those. The structure guard counts
+ * Colour literals, all in this file: the shadow tint, the ink/muted/faint trio,
+ * the two stops of the active gradient, its glow, and one badge ink. Everything else is an `rgba()` of those. The structure guard counts
  * them per file, so the visual language cannot quietly fork.
  */
 
@@ -40,16 +39,15 @@ export const GLASS_WASH_FROM = 'rgba(255,255,255,0.55)';
 export const GLASS_WASH_TO = 'rgba(255,255,255,0.06)';
 
 /**
- * The rim, left → right: champagne, gold, rose-gold.
+ * The capsule's shadow tint — warm, not grey.
  *
- * These three are the whole "hybrid" idea in one line — the same family as the
- * header's ambient wash (`#FDF8EB`), the brand gold, and the warmer end of the
- * cream ramp. A gradient stop is a position on a ramp, which is why they live here
- * rather than in the token file.
+ * The field used to carry a three-stop gold rim (`RIM_STOPS`) and a gold glow with
+ * it. The rim read as a second border around a bordered pill, so it is gone; the
+ * shadow stayed, because a capsule on a champagne header needs one edge that says
+ * "this sits on top", and a neutral grey shadow on a warm page reads as dirt
+ * rather than depth.
  */
-export const RIM_STOPS = ['#F2D9A6', '#E7B84B', '#EFA98B'] as const;
-/** The glow the rim throws onto the page — gold, not violet. */
-export const RIM_GLOW = '#C9962B';
+export const FIELD_SHADOW_TINT = '#8A7233';
 
 /** Primary ink: the magnifier, the typed query, the pill labels. */
 export const INK = '#17140E';
