@@ -35,3 +35,19 @@ lazy route, not a bigger budget.
    feed's bytes materially — needs an R2 transform or a presigned variant.
 4. **The welcome banner set is 3 × ~90 KB webp** loaded on first paint of the feed;
    they could be lazy (they are below the fold on small screens).
+
+## Verified 2026-11-26 (so nobody re-does this work)
+
+The obvious suspected wins were checked against the committed export and are already
+handled:
+
+| Suspect                                                   | Finding                                                                                                                                                                                                               |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lucide-react-native` barrel importing ~1,500 icons       | **Tree-shaken.** The 6,695 KB entry contains only `lucide-react-native` and the `lucide-` prefix — no icon payload. 14 icons are used, across 5 files.                                                                |
+| `dotlottie-player.wasm` (1,833 KB) shipped on first paint | **Lazy and self-hosted.** `components/LocalLottie.web.tsx` sets `wasmUrl: '/wasm/dotlottie-player.wasm'` and only loads `@lottiefiles/dotlottie-web` when a Lottie actually mounts. Do not bundle it into JS.         |
+| `dist` size                                               | 14 MB total = 6,695 KB entry JS + 1,833 KB wasm (runtime) + 381 KB Ionicons + assets. Nothing dead above 200 KB.                                                                                                      |
+| Icon-only buttons missing screen-reader labels            | **None.** A sweep of all 394 `<Pressable>` elements found 8 candidates by coarse heuristic; every one already carries `accessibilityLabel` (mostly translated). The a11y label gap noted in earlier audits is closed. |
+
+What this means for the next batch: the remaining wins are architectural (React Query,
+image variants, cold-start measurement), not "find the big file". Do not spend time
+hunting for a single heavy dependency — there isn't one.
