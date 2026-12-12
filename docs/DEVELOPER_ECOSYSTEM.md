@@ -126,3 +126,17 @@ I attempted a programmatic de-text pass and stopped: the text overlaps the masco
 the "FREE DELIVERY" chip, so any fill smears visible stripes
 (`/tmp/erase-test.png` in the last session). It needs **textless source art**, after
 which `WelcomeOffersSlider` can draw translated lines over it.
+
+## 6. Appendix — what was verified, not assumed
+
+- `lucide-react-native` is tree-shaken in the export (checked the bundle for icon names).
+- The Lottie WASM renderer is a lazy runtime fetch, not part of the entry chunk.
+- No icon-only `Pressable` in `apps/mobile/src` lacks an `accessibilityLabel`
+  (394 checked, 8 candidates, 0 real offenders).
+- `supabase/migrations` does not exist by design: schema lives in
+  `infrastructure/database/*.sql` and CI applies **every** file to a disposable
+  PostgreSQL 16 before the tamper suites run.
+- CI already runs Prettier, DB invariants, grant hygiene, ZISE sync, the security
+  regression gate, structure, i18n, feature audit, dependency-cruiser and the export
+  check — the "Phase 6 CI" ask is largely already in place; `quality:check` is the
+  local mirror of it.
