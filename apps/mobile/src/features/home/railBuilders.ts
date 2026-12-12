@@ -64,10 +64,10 @@ function notAlreadyShown(product: RailProduct, excluded: ReadonlySet<string>): b
 }
 
 /** Cheapest in-stock products under ₹99, cheapest first. */
-export function under99(
-  products: readonly RailProduct[],
+export function under99<T extends RailProduct>(
+  products: readonly T[],
   options: { exclude?: ReadonlySet<string>; limit?: number } = {},
-): RailProduct[] {
+): T[] {
   const excluded = options.exclude ?? new Set<string>();
   return products
     .filter(
@@ -86,10 +86,10 @@ export function under99(
 }
 
 /** In-stock staples, in catalogue order (the shop's own ordering wins). */
-export function dailyEssentials(
-  products: readonly RailProduct[],
+export function dailyEssentials<T extends RailProduct>(
+  products: readonly T[],
   options: { exclude?: ReadonlySet<string>; limit?: number } = {},
-): RailProduct[] {
+): T[] {
   const excluded = options.exclude ?? new Set<string>();
   return products
     .filter((product) => {

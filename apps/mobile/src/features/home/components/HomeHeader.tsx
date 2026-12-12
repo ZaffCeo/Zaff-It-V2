@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -16,6 +16,7 @@ import type { CatalogueProduct, StoreInfo } from '@/features/home/homeData';
 import { PROMO_SLIDES } from '@/features/home/homeData';
 import { styles } from '@/features/home/homeStyles';
 import { HomeHeaderTop } from './header/HomeHeaderTop';
+import { dailyEssentials, under99 } from '../railBuilders';
 import { BuyAgainRail } from './BuyAgainRail';
 import { ShopByCategorySection } from './ShopByCategorySection';
 import { StoresNearbySection } from './StoresNearbySection';
@@ -150,6 +151,26 @@ type Props = {
    * Kwick, which is the promise the app is built around.
    */
   const [homeTier, setHomeTier] = React.useState<'kwick' | 'same-day'>('kwick');
+
+  /*
+   * Under ₹99 and Daily Essentials are computed once per catalogue, from the rows
+   * the feed already holds — no query, no extra page. `shallow` ids are excluded so
+   * neither rail repeats a card the customer has already scrolled past.
+   */
+  const shallowIds = useMemo(() => {
+    const shown = new Set<string>();
+    for (const product of breakfastProducts) shown.add(product.product_id);
+    for (const product of buyAgainProducts) shown.add(product.product_id);
+    return shown;
+  }, [breakfastProducts, buyAgainProducts]);
+  const under99Products = useMemo(
+    () => under99(regularProducts, { exclude: shallowIds }),
+    [regularProducts, shallowIds],
+  );
+  const essentialsProducts = useMemo(
+    () => dailyEssentials(regularProducts, { exclude: shallowIds }),
+    [regularProducts, shallowIds],
+  );
 
   return (
     <View style={styles.headerSections}>
@@ -337,6 +358,29 @@ type Props = {
       )}
 
       {/*
+        ── Under ₹99 · Daily Essentials ────────────────────────────────
+
+        Both rails are filters over the catalogue already in memory (railBuilders.ts),
+        so they cost nothing to add: no query, no page, no bundle beyond two functions.
+        They sit below Buy Again because Buy Again is what the customer came to do and
+        these are what they did not know they wanted.
+
+        Rendered only when non-empty: an empty "Under ₹99" is a claim about the shop's
+        pricing that it cannot keep.
+      */}
+      {under99Products.length > 0
+        ? renderThemedRow(
+            t.homeUnder99Title,
+            'pricetag-outline',
+            under99Products,
+            t.homeUnder99Badge,
+          )
+        : null}
+      {essentialsProducts.length > 0
+        ? renderThemedRow(t.homeDailyEssentialsTitle, 'basket-outline', essentialsProducts)
+        : null}
+
+      {/*
         ── Buy Again ──────────────────────────────────────────────────────
         
         Recency, not frequency — what you bought last, one tap to repeat. It sits
@@ -439,7 +483,7 @@ type Props = {
         with a "BEFORE 7 AM" badge, shown at every hour of the day. It is gone.
         The IST-gated rail at the top of the screen replaces it: same idea, but
         it actually stops existing at 11:00 instead of claiming 7 AM at noon.
-        `homeEssentialsTitle` / `homeBefore7Badge` are now unused and removed from
+        `homeDailyEssentialsTitle` / `homeBefore7Badge` are now unused and removed from
         the dictionary.
       */}
 

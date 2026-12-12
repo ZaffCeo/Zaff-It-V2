@@ -369,7 +369,7 @@ const WEIGHT_BUDGET = {
    * aspect-ratio helpers). The creatives themselves are assets, not JS.
    * 7,257 → 7,258: the same registry's prefix match, so a tile that opens by
    * name ("Fruits & Veggies") and a deep link by slug ("fruits") share a creative. */
-  jsKb: 7258,
+  jsKb: 7260, // +2 KB 2026-11-26: Under ₹99 and Daily Essentials rails (railBuilders.ts) are reachable from the home header, so they are in the entry graph
   /*
    * 7,024 → 7,043 for the sticky pill's split and its quote layer:
    *
@@ -525,7 +525,10 @@ been raised 6,652 → 6,656 for `ProductStage`, the
 /* 6,695 → 6,696 (2026-11-26, third pass): the assurance-strip strings above.
  * 6,696 → 6,703 (2026-11-26, fourth pass): the search placeholders, same reason —
  * the copy lives in the entry chunk because the search bar does. */
-const ENTRY_KB_BUDGET = 6703;
+// 6703 -> 6706 (2026-11-26): the two new rails and their dictionary keys land in
+// the cold-start chunk. Deliberate: both are pure array filters over rows the feed
+// already holds, so the honest trade is +3 KB of code against zero extra queries.
+const ENTRY_KB_BUDGET = 6706;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,

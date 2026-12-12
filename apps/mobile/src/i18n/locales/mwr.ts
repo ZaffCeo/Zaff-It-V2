@@ -279,6 +279,9 @@ export const mwr: TranslationDictionary = {
   /* Home rails — the two rows above the hero banner. */
   homeBuyAgainTitle: 'Pher se mangao',
   homeMorningTitle: 'Binsa ki jarurat',
+  homeUnder99Title: '₹99 se kam',
+  homeUnder99Badge: 'Sasta',
+  homeDailyEssentialsTitle: 'Roj ki jarurat',
   homeAddLabel: 'Jodo',
   homeMorningTill11: 'binsa 11 baje tak',
 

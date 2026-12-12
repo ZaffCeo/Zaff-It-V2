@@ -286,6 +286,9 @@ export const hiLatn: TranslationDictionary = {
   /* Home rails — the two rows above the hero banner. */
   homeBuyAgainTitle: 'Phir se mangayein',
   homeMorningTitle: 'Subah ki zarooratein',
+  homeUnder99Title: '₹99 se kam',
+  homeUnder99Badge: 'Sabse sasta',
+  homeDailyEssentialsTitle: 'Roz ki zarooratein',
   homeAddLabel: 'Jodein',
   homeMorningTill11: 'subah 11 baje tak',
 
