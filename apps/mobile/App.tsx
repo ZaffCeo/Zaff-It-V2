@@ -23,6 +23,29 @@
  */
 import React, { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
+import Constants from 'expo-constants';
+
+import { setLogSink } from './src/core/logging/logger.ts';
+import { createCrashTransport } from './src/core/logging/sentrySink.ts';
+
+/*
+ * Crash reporting, wired once at boot.
+ *
+ * `EXPO_PUBLIC_SENTRY_DSN` is deliberately the only switch: absent DSN means no
+ * transport, no request, no behaviour change — which is what a developer running
+ * without Sentry, and CI, both want. The DSN is a publishable client key (it ships
+ * inside every install); it still lives in `.env`/EAS secrets rather than this file
+ * so rotating it does not need a code change.
+ *
+ * The transport is installed as the logger's sink, so every `log.error` in the app
+ * already reports — no call site knows Sentry exists.
+ */
+const crashTransport = createCrashTransport({
+  dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
+  environment: __DEV__ ? 'development' : 'production',
+  appVersion: Constants?.expoConfig?.version ?? 'unknown',
+});
+if (process.env.EXPO_PUBLIC_SENTRY_DSN) setLogSink(crashTransport.sink);
 import { NavigationContainer } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';

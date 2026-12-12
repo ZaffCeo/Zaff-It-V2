@@ -369,7 +369,7 @@ const WEIGHT_BUDGET = {
    * aspect-ratio helpers). The creatives themselves are assets, not JS.
    * 7,257 → 7,258: the same registry's prefix match, so a tile that opens by
    * name ("Fruits & Veggies") and a deep link by slug ("fruits") share a creative. */
-  jsKb: 7261, // +1 KB 2026-11-26: core/logging/logger.ts (one seam + phone redaction) is reached from every screen that used to call the console // +2 KB 2026-11-26: Under ₹99 and Daily Essentials rails (railBuilders.ts) are reachable from the home header, so they are in the entry graph
+  jsKb: 7262, // +1 KB 2026-11-26: core/logging/sentrySink.ts — crash reporting with no dependency (Sentry's store endpoint over fetch) // +1 KB 2026-11-26: core/logging/logger.ts (one seam + phone redaction) is reached from every screen that used to call the console // +2 KB 2026-11-26: Under ₹99 and Daily Essentials rails (railBuilders.ts) are reachable from the home header, so they are in the entry graph
   /*
    * 7,024 → 7,043 for the sticky pill's split and its quote layer:
    *
