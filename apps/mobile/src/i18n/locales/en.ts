@@ -308,6 +308,16 @@ export const en: TranslationDictionary = {
   homeAssureOriginal: '100% Original',
   homeAssureKwick: '25-30 Min Drop',
   homeAssureMandi: 'Mandi Pricing',
+  // The search field's rotating placeholders (see features/search/useRotatingPlaceholder).
+  // Curated by the founder; order is the rotation order.
+  searchPlaceholder1: 'Search anything...',
+  searchPlaceholder2: 'Fresh fruits...',
+  searchPlaceholder3: 'Need something?',
+  searchPlaceholder4: 'Daily essentials...',
+  searchPlaceholder5: 'Fresh vegetables...',
+  searchPlaceholder6: 'Something tasty?',
+  searchPlaceholder7: 'Milk & dairy...',
+  searchPlaceholder8: 'Find your favourites...',
   homeMedicineNote: 'Ordering opens at checkout soon',
   homeMedicineToast: 'Medicine delivery is coming soon',
   homeLaundryTitle: 'Laundry Pickup',

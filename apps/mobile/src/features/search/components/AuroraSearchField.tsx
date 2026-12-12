@@ -39,6 +39,8 @@
  */
 import React from 'react';
 import {
+  Animated,
+  Easing,
   Platform,
   Pressable,
   StyleSheet,
@@ -51,6 +53,7 @@ import { ActivityIndicator } from 'react-native';
 import { Search, Mic, ScanText, X } from 'lucide-react-native';
 import { TextInput } from '@/components/LocalizedText';
 import { ZaffyMark } from './ZaffyMark';
+import { useReducedMotionPreference } from '../useRotatingPlaceholder';
 import {
   ACTION_HIT_SLOP,
   ACTION_SIZE,
@@ -85,6 +88,8 @@ export interface AuroraSearchFieldProps {
   onChangeText: (value: string) => void;
   onSubmit: () => void;
   onFocus: () => void;
+  /** Fires when the field loses focus; the placeholder rotation resumes on it. */
+  onBlur?: () => void;
   onClear: () => void;
   /** Already-localised placeholder. */
   placeholder: string;
@@ -103,6 +108,7 @@ export function AuroraSearchField({
   onChangeText,
   onSubmit,
   onFocus,
+  onBlur,
   onClear,
   placeholder,
   onVoicePress,
@@ -112,6 +118,8 @@ export function AuroraSearchField({
   labels,
   style,
 }: AuroraSearchFieldProps): React.ReactElement {
+  const shown = useAnimatedPlaceholder(placeholder);
+
   return (
     <View style={[styles.wrap, style]}>
       <View style={styles.capsule}>
@@ -128,24 +136,39 @@ export function AuroraSearchField({
         <View style={styles.row}>
           <Search size={19} color={INK_MUTED} strokeWidth={2.2} />
 
-          <TextInput
-            value={value}
-            onChangeText={onChangeText}
-            placeholder={placeholder}
-            placeholderTextColor={INK_MUTED}
-            style={[styles.input, WEB_INPUT_RESET]}
-            returnKeyType="search"
-            onSubmitEditing={onSubmit}
-            onFocus={onFocus}
-            autoCorrect={false}
-            /* Native/browser autofill paints its own box over the glass. */
-            autoComplete="off"
-            spellCheck={false}
-            importantForAutofill="no"
-            underlineColorAndroid="transparent"
-            disableFullscreenUI
-            accessibilityLabel={labels.field}
-          />
+          <View style={styles.inputWrap}>
+            <TextInput
+              value={value}
+              onChangeText={onChangeText}
+              /*
+               * No `placeholder` prop: the placeholder is the animated layer
+               * below. The input keeps `accessibilityLabel`, so a screen reader
+               * still names the field.
+               */
+              placeholder=""
+              placeholderTextColor={INK_MUTED}
+              style={[styles.input, WEB_INPUT_RESET]}
+              returnKeyType="search"
+              onSubmitEditing={onSubmit}
+              onFocus={onFocus}
+              onBlur={onBlur}
+              autoCorrect={false}
+              /* Native/browser autofill paints its own box over the glass. */
+              autoComplete="off"
+              spellCheck={false}
+              importantForAutofill="no"
+              underlineColorAndroid="transparent"
+              disableFullscreenUI
+              accessibilityLabel={labels.field}
+            />
+            {value.length === 0 ? (
+              <Animated.View pointerEvents="none" style={[styles.placeholderLayer, shown.style]}>
+                <Animated.Text numberOfLines={1} style={styles.placeholderText}>
+                  {shown.text}
+                </Animated.Text>
+              </Animated.View>
+            ) : null}
+          </View>
 
           {loading ? (
             <ActivityIndicator size="small" color={INK_MUTED} style={styles.spinner} />
@@ -201,6 +224,88 @@ export function AuroraSearchField({
 }
 
 /**
+ * The slide-and-fade behind the placeholder.
+ *
+ * Two phases, because one value cannot move the outgoing line up while the
+ * incoming line rises from below:
+ *
+ *   out  — opacity 1 → 0, offset 0 → −8dp   (the line lifts and fades)
+ *   swap the text after 130 ms
+ *   in   — opacity 0 → 1, offset +8dp → 0   (the new line settles into place)
+ *
+ * 340 ms of motion inside a 2.8 s beat leaves the field still for most of its
+ * life: a suggestion that never stops moving reads as a broken GIF, not polish.
+ *
+ * ## Why React Native's own `Animated`, not Reanimated
+ *
+ * Reanimated is in the project and would work — but this animation changes two
+ * numbers twice per beat, and the native driver already runs it off the JS thread.
+ * Importing Reanimated here also pulls `react-native-worklets` into every Jest
+ * render of the search bar, which tears down the existing component suite for a
+ * 340 ms crossfade. No new dependency, no broken suite, same result on a low-end
+ * phone.
+ *
+ * Reduced motion is read twice on purpose: the rotation hook stops the timer, and
+ * this hook drops the tween for the one change that still happens — the language
+ * changing under a screen that is already mounted.
+ */
+function useAnimatedPlaceholder(text: string) {
+  const reducedMotion = useReducedMotionPreference();
+  /* `useState` with an initialiser, not `useRef`: these values are read during
+     render (they are the style), and the compiler's `refs` rule is right to
+     reject reading a ref in the render path. */
+  const [opacity] = React.useState(() => new Animated.Value(1));
+  const [translateY] = React.useState(() => new Animated.Value(0));
+  const [shown, setShown] = React.useState(text);
+
+  React.useEffect(() => {
+    if (shown === text) return;
+    if (reducedMotion) {
+      opacity.setValue(1);
+      translateY.setValue(0);
+      setShown(text);
+      return;
+    }
+    Animated.parallel([
+      Animated.timing(opacity, {
+        toValue: 0,
+        duration: 130,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(translateY, {
+        toValue: -8,
+        duration: 130,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+    ]).start();
+    const id = setTimeout(() => {
+      setShown(text);
+      opacity.setValue(0);
+      translateY.setValue(8);
+      Animated.parallel([
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: 210,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(translateY, {
+          toValue: 0,
+          duration: 210,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }, 130);
+    return () => clearTimeout(id);
+  }, [text, shown, reducedMotion, opacity, translateY]);
+
+  return { text: shown, style: { opacity, transform: [{ translateY }] } };
+}
+
+/**
  * React Native Web gives a focused `<input>` the browser's black focus ring, which
  * on this capsule is a rectangle of default UA styling sitting inside a rounded
  * glass pill. The rim already shows focus (the input is only reachable by tapping
@@ -247,12 +352,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: FIELD_PAD_X,
     gap: ROW_GAP,
   },
+  inputWrap: {
+    flex: 1,
+    minWidth: 0,
+    justifyContent: 'center',
+  },
   input: {
     flex: 1,
     minWidth: 0,
     height: FIELD_HEIGHT,
     marginLeft: 4,
     color: INK,
+    ...SEARCH_TYPE.input,
+  },
+  /** Sits exactly over the input, with the same margin, so the suggestion lands
+   *  where the typed value will land the moment the customer types. */
+  placeholderLayer: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    marginLeft: 4,
+    justifyContent: 'center',
+  },
+  placeholderText: {
+    color: INK_MUTED,
     ...SEARCH_TYPE.input,
   },
   spinner: {

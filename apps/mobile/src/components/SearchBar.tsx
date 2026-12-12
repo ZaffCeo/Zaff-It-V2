@@ -53,6 +53,7 @@ import {
 } from '@/features/search/searchBarLogic';
 import { useSearchHistory } from '@/features/search/useSearchHistory';
 import { AuroraSearchField } from '@/features/search/components/AuroraSearchField';
+import { useRotatingPlaceholder } from '@/features/search/useRotatingPlaceholder';
 import { SmartFilterPills } from '@/features/search/components/SmartFilterPills';
 import { SearchSuggestionsPanel } from '@/features/search/components/SearchSuggestionsPanel';
 
@@ -95,8 +96,23 @@ export default function SearchBar({
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   /* Filter labels and a11y copy are customer copy: "सेवाएँ", not "Services". */
-  const t = getTranslation(useAppStore((state) => state.language));
+  const language = useAppStore((state) => state.language);
+  const t = getTranslation(language);
   const history = useSearchHistory();
+
+  /*
+   * The rotating suggestion: the language's own curated lines, one every 2.8 s,
+   * paused the moment the field is focused or holds a query. `useRotatingPlaceholder`
+   * owns the timer and the language reset; this screen only says whether the
+   * field is empty and unfocused.
+   */
+  const [fieldFocused, setFieldFocused] = useState(false);
+  const rotating = useRotatingPlaceholder({
+    language,
+    dictionary: t,
+    value: query,
+    focused: fieldFocused,
+  });
 
   const suggestions = useMemo(() => searchItems(items, query, filter), [items, query, filter]);
 
@@ -160,12 +176,16 @@ export default function SearchBar({
           setShowSuggestions(true);
         }}
         onSubmit={() => submit()}
-        onFocus={() => setShowSuggestions(true)}
+        onFocus={() => {
+          setFieldFocused(true);
+          setShowSuggestions(true);
+        }}
+        onBlur={() => setFieldFocused(false)}
         onClear={() => {
           setQuery('');
           setShowSuggestions(true);
         }}
-        placeholder={placeholder ?? t.searchPlaceholderAnywhere}
+        placeholder={placeholder ?? rotating.text}
         onVoicePress={onVoicePress}
         onScanPress={onParchiPress}
         onZaffyPress={onZaffyPress}
