@@ -249,6 +249,16 @@ type Props = {
         </View>
       ) : null}
 
+      {showWelcomeOffers ? (
+        <View style={styles.welcomeOffersWrap}>
+          <WelcomeOffersSlider
+            selectedCode={selectedWelcomeCode}
+            onSelect={(_id, code) => handleWelcomeSelect(code)}
+            subtotalPaise={totals.subtotalPaise}
+          />
+        </View>
+      ) : null}
+
       {/*
         ── The breakfast rail ─────────────────────────────────────────────
         
@@ -341,15 +351,6 @@ type Props = {
               screen is "what do I get", so it comes before Ask Zaffy and before the
               promo carousel — not after them.
             */}
-      {showWelcomeOffers ? (
-        <View style={styles.welcomeOffersWrap}>
-          <WelcomeOffersSlider
-            selectedCode={selectedWelcomeCode}
-            onSelect={(_id, code) => handleWelcomeSelect(code)}
-            subtotalPaise={totals.subtotalPaise}
-          />
-        </View>
-      ) : null}
 
       {/*
        * The tier switch used to live here as its own full-width row — two pills,
