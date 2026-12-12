@@ -528,7 +528,11 @@ been raised 6,652 → 6,656 for `ProductStage`, the
 // 6703 -> 6706 (2026-11-26): the two new rails and their dictionary keys land in
 // the cold-start chunk. Deliberate: both are pure array filters over rows the feed
 // already holds, so the honest trade is +3 KB of code against zero extra queries.
-const ENTRY_KB_BUDGET = 6706;
+// 6706 -> 6708 (2026-11-26): the crash transport is imported by App.tsx at boot,
+// so it is genuinely cold-start code — lazy-loading it would mean the first error a
+// user hits is the one we cannot report. 2 KB is the honest price of seeing crashes
+// on a release build at all.
+const ENTRY_KB_BUDGET = 6708;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,
