@@ -364,8 +364,12 @@ const WEIGHT_BUDGET = {
    * placeholders × four languages = 32 short lines, and they are entry code
    * because SearchBar is on the first screen. +6 KB of curated copy, no code.
    * 7,255 → 7,256: the same pass, after the lint fix moved two `Animated.Value`s
-   * from refs to state initialisers. Rounding, not a dependency. */
-  jsKb: 7256,
+   * from refs to state initialisers. Rounding, not a dependency.
+   * 7,256 → 7,257: the category-page banner registry (one `require` table and two
+   * aspect-ratio helpers). The creatives themselves are assets, not JS.
+   * 7,257 → 7,258: the same registry's prefix match, so a tile that opens by
+   * name ("Fruits & Veggies") and a deep link by slug ("fruits") share a creative. */
+  jsKb: 7258,
   /*
    * 7,024 → 7,043 for the sticky pill's split and its quote layer:
    *

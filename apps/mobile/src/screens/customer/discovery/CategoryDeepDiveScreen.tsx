@@ -34,7 +34,7 @@
  * changes what the screen *does* is not a redesign, it is a rewrite.
  */
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -58,6 +58,7 @@ import { useCartFlight } from '@/core/cart/useCartFlight';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import { useAppStore as useStoreForLanguage } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
+import { bannerForWidth, categoryBannerFor } from '@/features/catalogue/categoryBanners';
 import type { CustomerStackParamList } from '@/navigation/types';
 import type { ProductDetailInput } from '@/screens/customer/discovery/ProductDetailScreen';
 import {
@@ -246,6 +247,16 @@ export const CategoryDeepDiveScreen: React.FC = () => {
 
   const titleLabel = route.params?.category ?? t.exploreTitle;
 
+  /*
+   * The shelf's own creative, when the founder has one for it. It sits at the top
+   * of the street — the first thing after the search field — because a category
+   * page that opens on a banner reads as a shopfront, and one that opens on a
+   * chip rail reads as a filter.
+   */
+  const { width: windowWidth } = useWindowDimensions();
+  const banner = categoryBannerFor(route.params?.category);
+  const bannerArt = banner ? bannerForWidth(banner, windowWidth) : null;
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: surface.background }]}>
       {/* ── The street sign ─────────────────────────────────────────────── */}
@@ -375,6 +386,16 @@ export const CategoryDeepDiveScreen: React.FC = () => {
         onScroll={onScrollChrome}
         scrollEventThrottle={16}
       >
+        {bannerArt ? (
+          <View style={styles.bannerWrap}>
+            <Image
+              source={bannerArt.source}
+              style={[styles.bannerImage, { aspectRatio: bannerArt.aspectRatio }]}
+              resizeMode="cover"
+              accessible={false}
+            />
+          </View>
+        ) : null}
         {errorMsg ? (
           <View style={styles.stateWrap}>
             <PremiumEmptyState
@@ -451,6 +472,18 @@ export const CategoryDeepDiveScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
+  /** The shelf's creative: full-bleed to the content width, rounded like every
+   *  other card on the street, and never taller than a third of the screen. */
+  bannerWrap: {
+    marginHorizontal: SPACING.screenPadding,
+    marginTop: SPACING.sm,
+    borderRadius: RADII.lg,
+    overflow: 'hidden',
+  },
+  bannerImage: {
+    width: '100%',
+    maxHeight: 220,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
