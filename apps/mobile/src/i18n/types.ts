@@ -391,6 +391,15 @@ export interface TranslationDictionary {
   homeAssureOriginal: string;
   homeAssureKwick: string;
   homeAssureMandi: string;
+  /** Rotating search-field placeholders, in rotation order. */
+  searchPlaceholder1: string;
+  searchPlaceholder2: string;
+  searchPlaceholder3: string;
+  searchPlaceholder4: string;
+  searchPlaceholder5: string;
+  searchPlaceholder6: string;
+  searchPlaceholder7: string;
+  searchPlaceholder8: string;
   homeMedicineNote: string;
   homeMedicineToast: string;
   homeLaundryTitle: string;

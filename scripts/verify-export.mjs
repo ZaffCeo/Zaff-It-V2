@@ -359,8 +359,13 @@ const WEIGHT_BUDGET = {
    * ("100% Original", "25-30 Min Drop", "Mandi Pricing") came out of HomeHeader
    * and into four dictionaries. Three short strings × 4 languages, +1 KB. The
    * English-only badge row was the last visible English on the Hindi home feed.
-   * 7,248 → 7,249: the LIVE / COMING SOON service-chip rows in the same pass. */
-  jsKb: 7249,
+   * 7,248 → 7,249: the LIVE / COMING SOON service-chip rows in the same pass.
+   * 7,249 → 7,255 (2026-11-26, fourth pass): the search field's eight rotating
+   * placeholders × four languages = 32 short lines, and they are entry code
+   * because SearchBar is on the first screen. +6 KB of curated copy, no code.
+   * 7,255 → 7,256: the same pass, after the lint fix moved two `Animated.Value`s
+   * from refs to state initialisers. Rounding, not a dependency. */
+  jsKb: 7256,
   /*
    * 7,024 → 7,043 for the sticky pill's split and its quote layer:
    *
@@ -513,8 +518,10 @@ been raised 6,652 → 6,656 for `ProductStage`, the
 /* 6,566 → 6,664 (2026-11-26): the same coverage batch lands in the entry chunk
  * because `LocalizedText` is entry code, so the catalog it reads is too. Measured
  * 6,664. The split described above is the way back down. */
-/* 6,695 → 6,696 (2026-11-26, third pass): the assurance-strip strings above. */
-const ENTRY_KB_BUDGET = 6696;
+/* 6,695 → 6,696 (2026-11-26, third pass): the assurance-strip strings above.
+ * 6,696 → 6,703 (2026-11-26, fourth pass): the search placeholders, same reason —
+ * the copy lives in the entry chunk because the search bar does. */
+const ENTRY_KB_BUDGET = 6703;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,

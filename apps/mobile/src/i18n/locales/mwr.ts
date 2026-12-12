@@ -301,6 +301,16 @@ export const mwr: TranslationDictionary = {
   homeAssureOriginal: '100% ओरिजिनल',
   homeAssureKwick: '25-30 मिनट में डिलीवरी',
   homeAssureMandi: 'मंडी भाव',
+  // The search field's rotating placeholders (see features/search/useRotatingPlaceholder).
+  // Curated by the founder; order is the rotation order.
+  searchPlaceholder1: 'काई भी खोजो...',
+  searchPlaceholder2: 'ताजा फल खोजो...',
+  searchPlaceholder3: 'कांई चाहिजे?',
+  searchPlaceholder4: 'रोज़ रो सामान...',
+  searchPlaceholder5: 'ताजी सब्जी...',
+  searchPlaceholder6: 'कांई चटपटो चाहिजे?',
+  searchPlaceholder7: 'दूध अर डेयरी...',
+  searchPlaceholder8: 'थारी पसंद खोजो...',
   homeMedicineNote: 'ऑर्डर लवकर चेकआउटपासून सुरू होईल',
   homeMedicineToast: 'दवाई डिलीवरी जल्दी आवैली है',
   homeLaundryTitle: 'कपड़ा धुवाई पिकअप',
