@@ -32,8 +32,14 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-const ROOT = 'apps/mobile/src';
-const BASELINE = 'scripts/theme-hex-baseline.json';
+/*
+ * Overridable so the self-test can run against a throwaway tree. Mutating
+ * `apps/mobile/src` during a test run is not hermetic: node --test runs files in
+ * parallel, and a probe file appearing mid-run can change a file count another test
+ * is asserting on. CI caught exactly that; the test now writes to a temp dir instead.
+ */
+const ROOT = process.env.HEX_ROOT ?? 'apps/mobile/src';
+const BASELINE = process.env.HEX_BASELINE ?? 'scripts/theme-hex-baseline.json';
 const ALLOWED = /(\/|^)([^/]*[Tt]heme|theme|tokens|[^/]*[Pp]alette)[^/]*\.tsx?$/;
 
 const args = process.argv.slice(2);
