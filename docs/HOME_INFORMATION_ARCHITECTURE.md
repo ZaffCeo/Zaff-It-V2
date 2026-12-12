@@ -25,14 +25,23 @@ Local → Services → Trending → Deals → Recently Viewed.
 (Kwick) → Breakfast card → **Buy Again** → **promo carousel** → categories →
 nearby stores → assurance strip → **Reorder** → services.
 
-Two real differences, both worth fixing — **in one deliberate pass, not now**:
+Two real differences. **#1 is fixed** (this commit); #2 is still open.
 
-1. **Buy Again sits above the promo banner.** The banner is the one thing a new
-   customer must see first; Buy Again is empty for them, so on a fresh install the
-   top of the page is a gap where the offer should be.
+1. ~~Buy Again sits above the promo banner.~~ **Fixed 2026-11-26:** the offer
+   carousel now opens the feed, above the Kwick rail and above Buy Again. The old
+   order assumed a repeat purchase is the most likely act — true for a returning
+   customer, false for everyone else, and on a fresh install it left the top of the
+   page as a gap where the offer belonged.
 2. **Categories sit below the rail.** The brief puts shortcuts directly under
    search. Ours puts a product rail first, which is a browsing decision, not a
-   shopping one.
+   shopping one. Still open: moving the two tier grids up changes what the first
+   screenful contains for every customer, so it wants a screenshot review first.
+
+**Found while fixing #1:** the carousel is gated on
+`isSupabaseConfigured() && isFirstTimeCustomer && offers.length > 0`, so a **guest**
+sees no promo at all. Guests are the most first-time customers there are. Whether to
+show the welcome offers to a guest (who could still be a returning customer on
+another device) is a commercial decision, not a layout one — flagged, not changed.
 
 `HomeHeader.tsx` is 581 lines with a **0-slack line budget and a copy budget of 1**
 in `scripts/check-structure.mjs`. Reordering it is not a diff of three lines: the

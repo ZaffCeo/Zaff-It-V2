@@ -240,18 +240,28 @@ test('a customer with no history gets an empty rail, not a fake one', () => {
  * banner's slot had been renamed and the comment above it no longer said "hero".
  * That is exactly the kind of slip that survives review, so it gets a test.
  */
-test('on Home the rails sit above the hero slot, morning first', () => {
+test('on Home the offer opens the feed, then the Kwick rail, then Buy Again', () => {
+  /*
+   * Revision 2026-11-26. This test used to require both rails ABOVE the welcome
+   * offers, which is what the previous brief asked for. The hierarchy changed: the
+   * offer is now the first thing under the search field, because Buy Again is empty
+   * on a fresh install and the top of the page was a gap where the offer belonged.
+   * A returning customer still meets a repeat-purchase rail immediately below Kwick.
+   *
+   * The assertion is still source order, for the same reason as before: both rails
+   * render unconditionally, so mounting the header cannot tell you where they sit.
+   */
   const header = code(HEADER);
+  const heroSlot = header.indexOf('<WelcomeOffersSlider');
   const morning = header.indexOf('<MorningEssentialsRail');
   const buyAgain = header.indexOf('<BuyAgainRail');
-  const heroSlot = header.indexOf('<WelcomeOffersSlider');
 
   assert.ok(morning > -1 && buyAgain > -1 && heroSlot > -1, 'all three must render');
-  assert.ok(morning < buyAgain, 'morning rail comes before buy-again');
   assert.ok(
-    buyAgain < heroSlot,
-    'both rails must sit ABOVE the hero/welcome-offer slot — the brief put them at the top of the screen',
+    heroSlot < morning,
+    'the welcome offer must open the feed — it is the first commercial decision on the screen',
   );
+  assert.ok(morning < buyAgain, 'morning rail comes before buy-again');
 });
 
 test('the dead 7 AM row cannot come back', () => {
