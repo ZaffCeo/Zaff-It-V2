@@ -22,7 +22,7 @@ import {
   plannedStoreIds,
   type BasketLine,
   type BasketStore,
-} from '../src/features/cart/multiStorePlan.ts';
+} from '../src/features/cart/logic/multiStorePlan.ts';
 
 const store = (over: Partial<BasketStore> & { storeId: string }): BasketStore => ({
   name: `Store ${over.storeId}`,

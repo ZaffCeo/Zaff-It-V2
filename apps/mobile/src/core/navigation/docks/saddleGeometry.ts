@@ -49,7 +49,14 @@ export const SADDLE_CLEARANCE = 8;
  * button. At 6dp the crescent reads at arm's length and the disc still overlaps
  * the pill, so the two pieces stay one object.
  */
-export const SADDLE_GAP = 6;
+/*
+ * 6 -> 2 (2026-11-26): the pill floated a full 6dp clear of the dock's top edge, so
+ * the Zaff disc sat in the notch without ever meeting it — two pieces of chrome side
+ * by side instead of one saddle. At 2dp the disc's rim enters the notch, which is what
+ * the notch was drawn for, and the gap stays non-zero so the pill never fuses into the
+ * bar at rest.
+ */
+export const SADDLE_GAP = 2;
 
 /**
  * The pill's height.
