@@ -331,9 +331,11 @@ const styles = StyleSheet.create({
     // a tight neutral shadow rather than a coloured one (gold belongs to the disc).
     shadowColor: ESPRESSO,
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.18,
-    shadowRadius: 10,
-    elevation: 3,
+    // 0.18 -> 0.10 (2026-11-26): the selected tab's shadow bled under the adjacent
+    // label as the selection moved, which read as overlapping text rather than depth.
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 2,
   },
   iconStack: {
     width: 40,
