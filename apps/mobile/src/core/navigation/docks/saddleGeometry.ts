@@ -29,7 +29,7 @@
  * full-bodied where the text lives, and only the middle is carved away.
  */
 
-import { DISC_SIZE } from '../notchGeometry';
+import { DISC_SIZE } from '../notchGeometry.ts';
 
 /**
  * Breathing gap between the disc's outer edge and the saddle wall.
@@ -179,4 +179,29 @@ export function buildSaddlePath(geo: SaddleGeometry): string {
 /** Rounds for path output. Three decimals is sub-pixel at 4x density. */
 function num(value: number): string {
   return (Number.isFinite(value) ? value : 0).toFixed(3);
+}
+
+/**
+ * How tall the Basket button may actually be.
+ *
+ * The button used to be a flat 40dp while the band it sits in is `height - dip`,
+ * and `dip` is the notch the Zaff disc rises into — 32dp on a 385dp phone. So the
+ * band is 28dp and the button was 12dp taller than the space it was centred in:
+ * it overflowed the band, and the overflow lands in the crescent where the notch
+ * is, which is exactly why it never looked like it belonged there.
+ *
+ * The clamp keeps the shipped 40dp whenever the band allows it (wide screens, a
+ * shallow disc), and shrinks only as much as the notch demands, never below a
+ * thumb-sized 26dp.
+ */
+/**
+ * The button's shipped height. Duplicated from `pillTheme`, which cannot be imported
+ * here without dragging React Native into a pure module — a test asserts the two
+ * numbers agree, so the copy cannot drift silently.
+ */
+export const PILL_CTA_CEILING = 40;
+
+export function pillCtaHeight(bandHeight: number): number {
+  if (!Number.isFinite(bandHeight) || bandHeight <= 0) return PILL_CTA_CEILING;
+  return Math.max(26, Math.min(PILL_CTA_CEILING, Math.round(bandHeight - 4)));
 }

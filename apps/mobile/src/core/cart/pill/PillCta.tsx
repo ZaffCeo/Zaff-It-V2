@@ -36,6 +36,11 @@ export interface PillCtaProps {
   onPress: () => void;
   /** Narrow phones shrink the padding rather than the label. */
   compact?: boolean;
+  /**
+   * Band-aware height. The caller passes `pillCtaHeight(bandHeight)` so the button
+   * can never be taller than the space the notch leaves it.
+   */
+  height?: number;
 }
 
 export function PillCta({
@@ -43,6 +48,7 @@ export function PillCta({
   a11yLabel,
   onPress,
   compact = false,
+  height,
 }: PillCtaProps): React.ReactElement {
   return (
     <Pressable
@@ -50,7 +56,12 @@ export function PillCta({
       accessibilityRole="button"
       accessibilityLabel={a11yLabel}
       hitSlop={PILL_CTA_HIT_SLOP}
-      style={({ pressed }) => [styles.cta, compact && styles.ctaCompact, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.cta,
+        compact && styles.ctaCompact,
+        height !== undefined ? { height } : null,
+        pressed && styles.pressed,
+      ]}
     >
       <Text style={styles.text} numberOfLines={1} allowFontScaling={false}>
         {label}

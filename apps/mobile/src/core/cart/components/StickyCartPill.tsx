@@ -54,7 +54,12 @@ import {
 } from 'react-native';
 import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { notchGeometry } from '@/core/navigation/notchGeometry';
-import { SADDLE_GAP, SADDLE_MARGIN } from '@/core/navigation/docks/saddleGeometry';
+import {
+  SADDLE_GAP,
+  SADDLE_MARGIN,
+  pillCtaHeight,
+  saddleGeometry,
+} from '@/core/navigation/docks/saddleGeometry';
 import { MOTION } from '@zaff-it/shared/tokens';
 import type { ViewInstance } from 'react-native';
 import type { ThumbnailEntry } from '../cartThumbnails';
@@ -174,6 +179,17 @@ export function StickyCartPill({
   /** How far the disc rises above the dock's top edge — the notch is cut for it. */
   const discRise = useMemo(() => notchGeometry(1, 0).discRise, []);
 
+  /*
+   * The band is `PILL_HEIGHT - dip`, and the notch is what makes it short. Measure it
+   * here so the Basket button can be sized to the space actually available instead of
+   * a flat 40dp that overflows into the crescent.
+   */
+  const bandHeight = useMemo(() => {
+    const geo = saddleGeometry(pillWidth, PILL_HEIGHT, discRise);
+    return Math.max(0, PILL_HEIGHT - geo.dip);
+  }, [pillWidth, discRise]);
+  const ctaHeight = pillCtaHeight(bandHeight);
+
   const [systemReduced, setSystemReduced] = useState(false);
   useEffect(() => {
     if (reduceMotionProp !== undefined) return;
@@ -283,6 +299,7 @@ export function StickyCartPill({
           label={labels.ctaLabel}
           a11yLabel={labels.ctaA11yLabel}
           onPress={onPressCta}
+          height={ctaHeight}
           compact={narrow}
         />
       </View>
