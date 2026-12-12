@@ -355,7 +355,12 @@ const WEIGHT_BUDGET = {
    * catalogs per language behind a lazy import, not to raise this number twice. */
   /* 7,221 → 7,247 (2026-11-26, second pass): the a11y labels, the native
    * Alerts/share sheets and the 58 sentence templates those needed. +26 KB. */
-  jsKb: 7247,
+  /* 7,247 → 7,248 (2026-11-26, third pass): the assurance strip's three claims
+   * ("100% Original", "25-30 Min Drop", "Mandi Pricing") came out of HomeHeader
+   * and into four dictionaries. Three short strings × 4 languages, +1 KB. The
+   * English-only badge row was the last visible English on the Hindi home feed.
+   * 7,248 → 7,249: the LIVE / COMING SOON service-chip rows in the same pass. */
+  jsKb: 7249,
   /*
    * 7,024 → 7,043 for the sticky pill's split and its quote layer:
    *
@@ -508,7 +513,8 @@ been raised 6,652 → 6,656 for `ProductStage`, the
 /* 6,566 → 6,664 (2026-11-26): the same coverage batch lands in the entry chunk
  * because `LocalizedText` is entry code, so the catalog it reads is too. Measured
  * 6,664. The split described above is the way back down. */
-const ENTRY_KB_BUDGET = 6695;
+/* 6,695 → 6,696 (2026-11-26, third pass): the assurance-strip strings above. */
+const ENTRY_KB_BUDGET = 6696;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,

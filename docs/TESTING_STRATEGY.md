@@ -9,6 +9,7 @@ The pyramid as it exists today, with the number each layer actually reports.
 | Component (Jest + RNTL)              | `npm run test:component -w @zaff-it/mobile` | **77**     | yes            |
 | SQL suites (Postgres 16, disposable) | `sql-tamper` job                            | all suites | yes            |
 | Web smoke (geometry + tabs)          | `npm run smoke:web`                         | 1 run      | yes            |
+| Web copy (Hindi)                     | `npm run smoke:web:hi`                      | 1 run      | yes            |
 | Export freshness                     | `npm run verify:export`                     | budgets    | yes            |
 | Device flows                         | `maestro` (`e2e-maestro.yml`)               | flows      | manual/nightly |
 | Visual                               | local Playwright harness                    | ad-hoc     | **no**         |
@@ -24,6 +25,10 @@ The pyramid as it exists today, with the number each layer actually reports.
 
 ## Gaps, ranked
 
+0. **The Hindi pass is new (2026-11-26).** It exists because three badge strings
+   and the service chip's `LIVE` printed English on the Hindi home feed while every
+   static i18n check was green — the strings sat inside components, not missing rows.
+   The pass fails on English in that copy.
 1. **Playwright is not committed.** The screenshot harness that caught three real
    layout bugs this month lives in `/tmp`. Batch 2 moves it into `e2e/` with specs for
    boot, feed geometry and a Hindi pass that fails on English-only strings.

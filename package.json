@@ -49,7 +49,8 @@
     "test:node": "node --test apps/mobile/__tests__/*.test.ts packages/shared/__tests__/*.test.ts",
     "i18n:check": "node scripts/check-i18n.mjs",
     "i18n:update": "node scripts/check-i18n.mjs --update",
-    "quality:check": "npm run typecheck && npm run i18n:check && npm run structure:check && npm run permissions:check && npm run arch:check && npm run lint:gate && npm run format:check && npm run test:node && npm run test:component -w @zaff-it/mobile && npm run build && npm run verify:export"
+    "quality:check": "npm run typecheck && npm run i18n:check && npm run structure:check && npm run permissions:check && npm run arch:check && npm run lint:gate && npm run format:check && npm run test:node && npm run test:component -w @zaff-it/mobile && npm run build && npm run verify:export",
+    "smoke:web:hi": "node scripts/smoke-web.mjs --locale hi"
   },
   "engines": {
     "node": ">=20.0.0"

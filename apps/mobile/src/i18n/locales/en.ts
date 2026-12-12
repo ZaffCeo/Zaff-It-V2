@@ -304,6 +304,10 @@ export const en: TranslationDictionary = {
   homeTrendingNow: 'Trending now',
   homeGodownCatalogueToast: 'The full Zaff Fresh godown catalogue is below',
   homeMedicineTitle: 'Medicine Delivery',
+  // The assurance strip under the promo carousel: three claims, one line each.
+  homeAssureOriginal: '100% Original',
+  homeAssureKwick: '25-30 Min Drop',
+  homeAssureMandi: 'Mandi Pricing',
   homeMedicineNote: 'Ordering opens at checkout soon',
   homeMedicineToast: 'Medicine delivery is coming soon',
   homeLaundryTitle: 'Laundry Pickup',
