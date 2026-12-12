@@ -361,6 +361,9 @@ export interface TranslationDictionary {
   homeBuyAgainTitle: string;
   /** Morning Essentials — only ever rendered between 06:00 and 11:00 IST. */
   homeMorningTitle: string;
+  homeUnder99Title: string;
+  homeUnder99Badge: string;
+  homeDailyEssentialsTitle: string;
   /** The one Add label shared by both rails. */
   homeAddLabel: string;
   /** The quiet "till 11 am" chip on the morning rail. */

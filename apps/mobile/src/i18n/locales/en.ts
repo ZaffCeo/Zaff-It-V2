@@ -285,6 +285,9 @@ export const en: TranslationDictionary = {
   /* Home rails — the two rows above the hero banner. */
   homeBuyAgainTitle: 'Buy Again',
   homeMorningTitle: 'Morning Essentials',
+  homeUnder99Title: 'Under ₹99',
+  homeUnder99Badge: 'Best value',
+  homeDailyEssentialsTitle: 'Daily Essentials',
   homeAddLabel: 'Add',
   homeMorningTill11: 'till 11 am',
 

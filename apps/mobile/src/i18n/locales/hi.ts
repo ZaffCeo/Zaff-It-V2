@@ -279,6 +279,9 @@ export const hi: TranslationDictionary = {
   /* Home rails — the two rows above the hero banner. */
   homeBuyAgainTitle: 'फिर से मँगाएँ',
   homeMorningTitle: 'सुबह की ज़रूरतें',
+  homeUnder99Title: '₹99 से कम',
+  homeUnder99Badge: 'सबसे किफ़ायती',
+  homeDailyEssentialsTitle: 'रोज़ की ज़रूरतें',
   homeAddLabel: 'जोड़ें',
   homeMorningTill11: 'सुबह 11 बजे तक',
 
