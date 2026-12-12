@@ -23,6 +23,7 @@
  * caught by the `unhandledrejection` / `onerror` hooks installed in
  * `installGlobalErrorHooks`, which routes them to the same reporter.
  */
+import { log } from '../core/logging/logger.ts';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -71,7 +72,7 @@ export const reportClientError = (report: Omit<ClientErrorReport, 'at'>): void =
   reports.push(entry);
   if (reports.length > MAX_REPORTS) reports.shift();
   /* One line, greppable, already the shape a sink would receive. */
-  console.error(`[client-error:${entry.source}] ${entry.message}`);
+  log.error(`[client-error:${entry.source}] ${entry.message}`);
 };
 
 /** Test/debug view. Returns a copy so callers cannot mutate the buffer. */

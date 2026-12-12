@@ -10,6 +10,7 @@
  *  - 'demo'    = Demo OTP (code shown on screen; Indian SMS gateway baad me)
  *  - 'supabase'= Supabase native SMS (EXPO_PUBLIC_DEMO_OTP=false + gateway)
  */
+import { log } from '../../../core/logging/logger.ts';
 import React, { useEffect, useRef, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
 import {
@@ -351,7 +352,7 @@ export const LoginOtpScreen: React.FC = () => {
          * customer's fault — map to actionable copy first (emailOtpErrors.ts). */
         const copy = describeEmailOtpError(error);
         setErrorMsg(copy.message);
-        if (copy.retryable) console.warn('[email-otp]', error.code ?? '', error.message);
+        if (copy.retryable) log.warn('[email-otp]', error.code ?? '', error.message);
         /* A failure that retrying cannot fix must not start the 60s cooldown. */
         if (!copy.retryable) setResendIn(0);
         return;

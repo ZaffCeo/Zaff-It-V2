@@ -152,7 +152,8 @@ const SCREEN_LINE_BUDGET = {
   // 1111 -> 1117: the OTP boxes' screen-reader labels now go through
   // `translateTemplate`, which costs one import and one hook in a file that has
   // none to spare. Extraction is still the rule; this records the 6 lines.
-  'screens/customer/auth/LoginOtpScreen.tsx': 1117,
+  'screens/customer/auth/LoginOtpScreen.tsx': 1118, // 2026-11-26 +1: its console.warn moved to the shared logger; the screen is still 1,100+ and is the next extraction
+
   // A2: 859 -> 790; card + filter strip extracted to real files, paging added
   // inside the reclaimed room. round 61: 790 -> 824, Prettier re-wrap.
   // 824 → 812: the replace-basket modal moved to BasketReplaceDialog (same markup was

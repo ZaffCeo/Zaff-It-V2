@@ -1,3 +1,4 @@
+import { log } from '../logging/logger.ts';
 /**
  * One place for the sentence a customer reads when something fails.
  *
@@ -76,7 +77,7 @@ export function configErrorMessage(component: string, envVar?: string): string {
       ? `${component}: not configured. Set ${envVar}.`
       : `${component}: not configured in this build.`;
   }
-  console.warn(`[config] ${component} is not configured${envVar ? ` (${envVar})` : ''}.`);
+  log.warn(`[config] ${component} is not configured${envVar ? ` (${envVar})` : ''}.`);
   return OFFLINE_MESSAGE;
 }
 
@@ -93,7 +94,7 @@ export function configErrorMessage(component: string, envVar?: string): string {
  * closed" — it should say that instead and not call this.
  */
 export function loadFailureMessage(error: unknown, context?: string): string {
-  console.warn(`[load]${context ? ` ${context}:` : ''}`, error);
+  log.warn(`[load]${context ? ` ${context}:` : ''}`, error);
   return OFFLINE_MESSAGE;
 }
 
@@ -178,7 +179,7 @@ export function humanizeError(error: unknown, fallback: string = OFFLINE_MESSAGE
   const looksTechnical = JARGON.some((re) => re.test(text));
   // A wall of text is a stack trace or a serialized object, not a sentence.
   if (looksTechnical || text.length > 200) {
-    console.warn('[load] suppressed technical message:', text);
+    log.warn('[load] suppressed technical message:', text);
     return fallback;
   }
   return text;
