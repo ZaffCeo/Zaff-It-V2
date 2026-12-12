@@ -1,3 +1,4 @@
+import { log } from '../../core/logging/logger.ts';
 import { Platform } from 'react-native';
 import { useFonts } from 'expo-font';
 import { hasDevanagari, isDevanagariOnly } from './devanagari';
@@ -63,6 +64,6 @@ export function useIndicFonts(): void {
   const [loaded, error] = useFonts(devanagariFontMap);
   if (!loaded && error && __DEV__) {
     // Non-fatal and honest: the platform's own Devanagari face stays in use.
-    console.warn('[fonts] Devanagari face unavailable, using the system face:', error.message);
+    log.warn('[fonts] Devanagari face unavailable, using the system face:', error.message);
   }
 }

@@ -33,6 +33,7 @@
  * the one screen that must not wait — the persona switcher, right after a
  * merchant registration completes.
  */
+import { log } from '../../core/logging/logger.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/core/api/supabase';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
@@ -112,13 +113,13 @@ export function useHeldRoles(): HeldRoles {
          * line in the log rather than a mystery.
          */
         if (error) {
-          console.warn('[persona] my_roles failed:', error.message);
+          log.warn('[persona] my_roles failed:', error.message);
           return;
         }
         setRoles(parseRoles(data));
       } catch (e) {
         if (mountedRef.current) {
-          console.warn('[persona] my_roles threw:', e instanceof Error ? e.message : String(e));
+          log.warn('[persona] my_roles threw:', e instanceof Error ? e.message : String(e));
         }
       } finally {
         loadingRef.current = false;

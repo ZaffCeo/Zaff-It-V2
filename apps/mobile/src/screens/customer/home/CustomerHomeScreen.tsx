@@ -1,3 +1,4 @@
+import { log } from '../../../core/logging/logger.ts';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Platform, RefreshControl, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
@@ -331,7 +332,7 @@ export const CustomerHomeScreen: React.FC = () => {
           /* A sentence for the customer, the backend's text for the console: the shelf
              used to print "TypeError: Failed to fetch" under "Nothing on this shelf yet". */
           setErrorMsg(result.reason === 'offline' ? t.exploreOffline : t.errorGeneric);
-          console.warn('[home] catalogue load failed:', result.detail);
+          log.warn('[home] catalogue load failed:', result.detail);
           break;
         case 'unconfigured':
           setProducts(FALLBACK_PRODUCTS);
