@@ -219,6 +219,24 @@ type Props = {
         onZaffyPress={() => openZaffyWithPrompt('')}
       />
 
+      {/*
+       * Shop By Category — two tiers stacked: Zaff Kwick with its products, then
+       * Zaff Same Day with its categories. Dead tiles route to search, live ones
+       * filter this feed in place; the section's own docblock records why the tiers
+       * are stacked rather than switched.
+       */}
+      <ShopByCategorySection
+        t={t}
+        surface={surface}
+        selectedCategoryId={selectedCategory}
+        onExploreAll={() => navigation.navigate('ShopByCategory', { tier: homeTier })}
+        onSelectCategory={(categoryId) => {
+          setSearchQuery('');
+          setSelectedCategory(categoryId);
+        }}
+        onSearchFor={(query) => navigation.navigate('UniversalSearch', { initialQuery: query })}
+      />
+
       {/* Active text filter chip — searchbar removed, but store/sponsored taps
                 still set a hidden catalogue filter; isko clear karna zaroori hai. */}
       {searchQuery.trim().length > 0 ? (
@@ -363,24 +381,6 @@ type Props = {
        * and opens the two-row menu when tapped (`DeliveryPromiseMenu`). `homeTier`
        * and `setHomeTier` are unchanged — only the control moved.
        */}
-
-      {/*
-       * Shop By Category — two tiers stacked: Zaff Kwick with its products, then
-       * Zaff Same Day with its categories. Dead tiles route to search, live ones
-       * filter this feed in place; the section's own docblock records why the tiers
-       * are stacked rather than switched.
-       */}
-      <ShopByCategorySection
-        t={t}
-        surface={surface}
-        selectedCategoryId={selectedCategory}
-        onExploreAll={() => navigation.navigate('ShopByCategory', { tier: homeTier })}
-        onSelectCategory={(categoryId) => {
-          setSearchQuery('');
-          setSelectedCategory(categoryId);
-        }}
-        onSearchFor={(query) => navigation.navigate('UniversalSearch', { initialQuery: query })}
-      />
 
       {/* W33 Phase 1: Your Usuals — repeat purchase rail (Blinkit "Your
                 usuals" pattern, sirf real order history se). */}
