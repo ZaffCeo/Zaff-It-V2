@@ -61,6 +61,9 @@ import {
   type CategoryTile,
 } from '@/features/catalogue/categoryTiles';
 import { NOT_LIVE_TILE_IDS } from '@/features/catalogue/categoryMeta';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { CustomerStackParamList } from '@/navigation/types';
 import { styles as homeStyles } from '@/features/home/homeStyles';
 
 export interface ShopByCategorySectionProps {
@@ -76,6 +79,11 @@ export interface ShopByCategorySectionProps {
    */
   selectedCategoryId: string;
   /** Filters this feed in place; `'All'` clears it. */
+  /**
+   * @deprecated Tiles open their own page now; the feed is no longer filtered by
+   * a tile tap. Kept in the interface so the caller keeps compiling — remove both
+   * when the home screen is next touched.
+   */
   onSelectCategory: (categoryId: string) => void;
   /** Opens the full category screen, carrying the current tier. */
   onExploreAll: () => void;
@@ -113,18 +121,29 @@ const TierHeading: React.FC<{
 export function ShopByCategorySection({
   t,
   surface,
-  selectedCategoryId,
-  onSelectCategory,
   onExploreAll,
   onSearchFor,
 }: ShopByCategorySectionProps): React.ReactElement {
+  /*
+   * A tile is a door, not a filter.
+   *
+   * It used to re-filter the home feed in place, which meant the customer tapped
+   * "Fruits" and stayed on the same screen with fewer rows — the tap appeared not
+   * to work, and there was nowhere for a category's own banner to live. A tile now
+   * opens that shelf's page (`CategoryDeepDive`), which already renders the aisle's
+   * items, its counts and its creative.
+   *
+   * Shelves that are not live yet still go to search: an empty page is a worse
+   * answer than a search that says "nothing here yet".
+   */
+  const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const onTile = (tile: CategoryTile) => {
     if (NOT_LIVE_TILE_IDS.has(tile.id)) {
       onSearchFor(tile.title.replace(/\n/g, ' '));
       return;
     }
-    const categoryId = tile.catalogueCategories[0];
-    onSelectCategory(categoryId && selectedCategoryId !== categoryId ? categoryId : 'All');
+    const category = tile.catalogueCategories[0] ?? tile.id;
+    navigation.navigate('CategoryDeepDive', { category });
   };
 
   return (
