@@ -481,9 +481,9 @@ type Props = {
           <AssuranceStrip
             mode="light"
             items={[
-              { icon: 'shield-checkmark', label: '100% Original' },
-              { icon: 'flash', label: '25-30 Min Drop' },
-              { icon: 'trending-down', label: 'Mandi Pricing' },
+              { icon: 'shield-checkmark', label: t.homeAssureOriginal },
+              { icon: 'flash', label: t.homeAssureKwick },
+              { icon: 'trending-down', label: t.homeAssureMandi },
               { icon: 'cash-outline', label: 'COD' },
             ]}
           />

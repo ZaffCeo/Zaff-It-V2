@@ -387,6 +387,10 @@ export interface TranslationDictionary {
   homeTrendingNow: string;
   homeGodownCatalogueToast: string;
   homeMedicineTitle: string;
+  /** Assurance strip under the promo carousel. */
+  homeAssureOriginal: string;
+  homeAssureKwick: string;
+  homeAssureMandi: string;
   homeMedicineNote: string;
   homeMedicineToast: string;
   homeLaundryTitle: string;

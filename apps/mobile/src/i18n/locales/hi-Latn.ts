@@ -304,6 +304,10 @@ export const hiLatn: TranslationDictionary = {
   homeTrendingNow: 'Abhi trending',
   homeGodownCatalogueToast: 'Poora Zaff Fresh godown catalogue neeche hai',
   homeMedicineTitle: 'Medicine delivery',
+  // The assurance strip under the promo carousel: three claims, one line each.
+  homeAssureOriginal: '100% Asli',
+  homeAssureKwick: '25-30 min me delivery',
+  homeAssureMandi: 'Mandi rate',
   homeMedicineNote: 'Order jald checkout se shuru hoga',
   homeMedicineToast: 'Medicine delivery jald aa rahi hai',
   homeLaundryTitle: 'Laundry pickup',

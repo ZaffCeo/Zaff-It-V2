@@ -486,7 +486,7 @@ const I18N_BUDGET = {
   'components/StateViews.tsx': 1,
   'features/admin/components/RejectReasonDialog.tsx': 4,
   'features/catalogue/components/CategoryGrid.tsx': 1,
-  'features/home/components/HomeHeader.tsx': 2, // brand row + address bar moved to header/ with their copy
+  'features/home/components/HomeHeader.tsx': 1, // assurance strip's three claims now come from the dictionary (2 -> 1)
   'screens/admin/AdminApprovalsScreen.tsx': 11,
   'screens/admin/AdminMerchantsScreen.tsx': 2,
   'screens/admin/AdminOpsBoardScreen.tsx': 20,

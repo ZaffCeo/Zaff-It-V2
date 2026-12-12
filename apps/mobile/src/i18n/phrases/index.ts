@@ -213,6 +213,11 @@ const CATALOG: Record<string, UiTranslation> = {
   ...UI_TEXT_APP_FLOWS,
   ...UI_TEXT_APP_OPS,
   ...UI_TEXT_APP_HERO,
+  /* The service-card status chip (ComingSoonCard). It printed LIVE / COMING SOON
+     in every language, including Hindi, where the card sits under a Hindi heading.
+     They belong here and not in TEMPLATES: a template needs a placeholder. */
+  LIVE: { hi: 'लाइव', 'hi-Latn': 'Chalu', mwr: 'चालू' },
+  'COMING SOON': { hi: 'जल्द आ रहा है', 'hi-Latn': 'Jald aa raha hai', mwr: 'जल्दी आ रहो है' },
 };
 
 const normalise = (value: string): string => value.replace(/\s+/g, ' ').trim();

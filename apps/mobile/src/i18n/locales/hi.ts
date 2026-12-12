@@ -297,6 +297,10 @@ export const hi: TranslationDictionary = {
   homeTrendingNow: 'अभी ट्रेंडिंग',
   homeGodownCatalogueToast: 'पूरा ज़फ़ फ्रेश गोदाम कैटलॉग नीचे है',
   homeMedicineTitle: 'दवा डिलीवरी',
+  // The assurance strip under the promo carousel: three claims, one line each.
+  homeAssureOriginal: '100% ओरिजिनल',
+  homeAssureKwick: '25-30 मिनट में डिलीवरी',
+  homeAssureMandi: 'मंडी रेट',
   homeMedicineNote: 'ऑर्डर जल्द चेकआउट से शुरू होगा',
   homeMedicineToast: 'दवा डिलीवरी जल्द आ रही है',
   homeLaundryTitle: 'कपड़े धुलाई पिकअप',

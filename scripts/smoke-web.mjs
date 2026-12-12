@@ -49,6 +49,82 @@ const BASE = (() => {
 })();
 
 /**
+ * `--locale hi` runs the same export through the Hindi onboarding and asserts the
+ * *copy*, not the geometry.
+ *
+ * Why this exists: the English pass proves the render tree; it cannot prove the
+ * translation reached the pixels. Every badge that stayed English was invisible to
+ * `i18n:check` because the string lived in a component, not in a missing row — the
+ * assurance strip printed "100% Original / 25-30 Min Drop / Mandi Pricing" on a
+ * Hindi home feed for as long as it existed, and the service chip printed LIVE.
+ * The founder's rule is that English inside Hindi is a failure, so it is asserted
+ * in a browser, where the user sees it.
+ */
+const LOCALE = (() => {
+  const i = process.argv.indexOf('--locale');
+  return i > -1 ? (process.argv[i + 1] ?? 'en') : 'en';
+})();
+
+/** English that must not survive on the Hindi home feed. */
+const MUST_BE_TRANSLATED = [
+  'Get started',
+  '100% Original',
+  'Mandi Pricing',
+  '25-30 Min Drop',
+  'COMING SOON',
+];
+
+/** Clicks the element whose trimmed text matches `matcher`, by its centre. */
+async function clickText(page, matcher) {
+  const point = await page.evaluate((source) => {
+    const re = new RegExp(source);
+    const el = [...document.querySelectorAll('*')].find(
+      (e) => re.test((e.textContent || '').trim()) && (e.textContent || '').trim().length < 40,
+    );
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return null;
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }, matcher);
+  if (!point) return false;
+  await page.mouse.click(point.x, point.y);
+  return true;
+}
+
+/**
+ * The Hindi pass: pick हिन्दी on onboarding, enter with शुरू करें, and check the
+ * feed's copy. Returns the failures it found; the caller prints them.
+ */
+async function runHindi(page, failures) {
+  await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 240_000 });
+  await sleep(9_000);
+
+  if (!(await clickText(page, '^हिन्दी$')))
+    failures.push('the हिन्दी language control is not on screen');
+  await sleep(1_500);
+
+  if (!(await clickText(page, 'शुरू करें')))
+    failures.push('the Hindi call to action (शुरू करें) is not on screen');
+  await sleep(12_000);
+
+  const text = await page.evaluate(() => document.body.innerText);
+  const devanagari = (text.match(/[\u0900-\u097F]/g) || []).length;
+  if (devanagari < 900) {
+    failures.push(
+      `only ${devanagari} Devanagari characters on the Hindi home feed — is the locale applied?`,
+    );
+  }
+
+  for (const english of MUST_BE_TRANSLATED) {
+    if (text.includes(english))
+      failures.push(`"${english}" is still English on the Hindi home feed`);
+  }
+
+  console.log(`[smoke-web] hi: ${devanagari} Devanagari characters, ${text.length} chars of copy`);
+  return { text, devanagari };
+}
+
+/**
  * The contract, as numbers.
  *
  * These are the values the home feed held after every verified refactor step.
@@ -205,6 +281,24 @@ async function main() {
     if (/supabase|Failed to fetch|net::|ERR_|razorpay/i.test(text)) return;
     consoleErrors.push(text.slice(0, 120));
   });
+
+  if (LOCALE === 'hi') {
+    try {
+      await runHindi(page, failures);
+      if (consoleErrors.length) {
+        failures.push(`console errors: ${consoleErrors.slice(0, 3).join(' | ')}`);
+      }
+      if (failures.length) {
+        console.error('\n[smoke-web] FAILED (hi)');
+        for (const f of failures) console.error('  ✗ ' + f);
+        return 1;
+      }
+      console.log('\n[smoke-web] PASS (hi)');
+      return 0;
+    } finally {
+      await browser.close();
+    }
+  }
 
   try {
     await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 240_000 });

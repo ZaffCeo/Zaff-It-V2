@@ -161,6 +161,19 @@ jobs:
           npm install --no-save --no-audit --no-fund puppeteer-core@23
           CHROME_PATH=/usr/bin/google-chrome npm run smoke:web
 
+      # The English pass proves the render tree. It cannot prove the translation
+      # reached the pixels — three badge strings ("100% Original", "25-30 Min
+      # Drop", "Mandi Pricing") and the service chip's LIVE printed in English on
+      # a Hindi home feed for months while every static i18n check was green,
+      # because the strings lived inside components instead of missing rows.
+      # This pass picks हिन्दी on onboarding and fails on English in that copy.
+      - name: Web smoke (Hindi copy)
+        run: |
+          (cd apps/mobile/dist && python3 -m http.server 8082 &)
+          sleep 3
+          npm install --no-save --no-audit --no-fund puppeteer-core@23
+          CHROME_PATH=/usr/bin/google-chrome npm run smoke:web:hi -- --base http://localhost:8082
+
   # The five SQL suites in infrastructure/tests prove things no static check can:
   # RLS policies, column guards, role checks and the rider RPCs only fail when
   # real Postgres impersonates a real user. They ran by hand on a disposable
