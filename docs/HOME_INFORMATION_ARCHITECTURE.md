@@ -32,10 +32,10 @@ Two real differences. **#1 is fixed** (this commit); #2 is still open.
    order assumed a repeat purchase is the most likely act — true for a returning
    customer, false for everyone else, and on a fresh install it left the top of the
    page as a gap where the offer belonged.
-2. **Categories sit below the rail.** The brief puts shortcuts directly under
-   search. Ours puts a product rail first, which is a browsing decision, not a
-   shopping one. Still open: moving the two tier grids up changes what the first
-   screenful contains for every customer, so it wants a screenshot review first.
+2. ~~Categories sit below the rail.~~ **Fixed 2026-11-26:** the Kwick/Same Day
+   grids now sit directly under the search field and its filters, above the offer
+   carousel — the brief's #2, #3 and #4 in one pass. The first screenful is now:
+   location, search, filters, category shortcuts, the offer, then products.
 
 **Found while fixing #1:** the carousel is gated on
 `isSupabaseConfigured() && isFirstTimeCustomer && offers.length > 0`, so a **guest**
