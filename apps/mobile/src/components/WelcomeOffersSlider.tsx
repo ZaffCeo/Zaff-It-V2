@@ -164,7 +164,19 @@ export function WelcomeOffersSlider({
    * takes almost the whole screen: `windowWidth - edgeGutter * 2` with a small
    * 12dp gutter, leaving a sliver of the next card visible as the swipe hint.
    */
-  const cardWidth = Math.max(0, windowWidth - SLIDE_GUTTER * 2);
+  /*
+   * Full-bleed card, inset artwork.
+   *
+   * The card used to be `window - 2 × SLIDE_GUTTER` and then carried that same
+   * gutter as its own horizontal padding, so the artwork was inset twice — ~34dp
+   * of dead cream down each edge on a 385dp phone, and the banner read as a small
+   * picture floating in the page. The wrapper above is already full-bleed
+   * (negative margins), so the card can be the window and the single
+   * `SLIDE_GUTTER` on the card is the one and only gutter: artwork lands at
+   * exactly `SPACING.screenPadding` (16dp) from each edge, matching every other
+   * card on the screen.
+   */
+  const cardWidth = Math.max(0, windowWidth);
   /**
    * Width the artwork actually occupies: the card's content box.
    *
