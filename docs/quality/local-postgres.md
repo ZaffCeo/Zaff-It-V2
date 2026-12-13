@@ -71,3 +71,18 @@ npm run test:sql     # 26 assertions, ~4 seconds, real Postgres
 
 The harness lives in `scripts/lib/pg-local.mjs`, shared with `sql:local` — the thing that
 applies a migration is the same thing that tests it.
+
+### Ledger invariants (`122_ledger_balance_invariants.sql`)
+
+`npm run test:sql` also runs `scripts/test-sql-ledger.mjs` — **25 assertions**:
+
+| Claim                                             | How it is proven                                                                                                                                 |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A running ZaffCoin balance cannot drift unnoticed | `award_coins` twice, then a forged row with `balance_after = 500` — `wallet_ledger_breaks()` names it `balance_chain` and reports the true total |
+| Negative and sign-flipped entries are caught      | forged `-25` balance, forged `earn` with negative coins                                                                                          |
+| Settlement arithmetic is checked per row          | `net ≠ gross − commission`, commission above gross, `settled` with no timestamp                                                                  |
+| Payable is computable, not guessed                | `seller_payable_paise()` sums pending net; settled rows leave the total                                                                          |
+| Ops has one number to alert on                    | `ledger_health()` returns both break counts                                                                                                      |
+| Money diagnostics are not customer-callable       | `has_function_privilege('authenticated', …)` is false for both break detectors                                                                   |
+
+Total: **51 assertions** across inventory and ledgers, about 8 seconds, no server.

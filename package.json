@@ -54,7 +54,7 @@
     "theme:check": "node scripts/check-hex-literals.mjs",
     "deadcode:report": "knip --no-progress",
     "sql:local": "node scripts/sql-local.mjs",
-    "test:sql": "node scripts/test-sql-inventory.mjs"
+    "test:sql": "node scripts/test-sql-inventory.mjs && node scripts/test-sql-ledger.mjs"
   },
   "engines": {
     "node": ">=20.0.0"
