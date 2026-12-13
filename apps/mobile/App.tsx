@@ -59,6 +59,7 @@ track('app_open', {
   variant: Constants?.expoConfig?.slug ?? 'customer',
   cold_start: true,
 });
+import { AppLockGate } from './src/core/security/AppLockGate';
 import { NavigationContainer } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -173,7 +174,9 @@ export default function App(): React.JSX.Element {
              * customer app; the admin console is its own app (`apps/admin`) on
              * the same RPCs.
              */}
-            <AppRoot />
+            <AppLockGate>
+              <AppRoot />
+            </AppLockGate>
           </NavigationContainer>
         </ErrorBoundary>
       </SafeAreaProvider>

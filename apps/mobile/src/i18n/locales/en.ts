@@ -1166,4 +1166,7 @@ export const en: TranslationDictionary = {
   explore2ZoneA11y: '{zone} zone',
   explore2ParchiScan: 'Scan Parchi',
   ...LEGAL_COPY['en'],
+  appLockTitle: 'Zaff-It is locked',
+  appLockBody: 'Your wallet and orders stay private. Unlock with your fingerprint or face.',
+  appLockUnlockBtn: 'Unlock',
 };
