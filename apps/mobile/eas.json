@@ -11,8 +11,7 @@
       },
       "env": {
         "APP_VARIANT": "customer",
-        "EXPO_PUBLIC_ENV": "preview",
-        "EXPO_PUBLIC_DEMO_OTP": "true"
+        "EXPO_PUBLIC_ENV": "preview"
       },
       "channel": "customer-preview"
     },
@@ -23,8 +22,7 @@
       },
       "env": {
         "APP_VARIANT": "seller",
-        "EXPO_PUBLIC_ENV": "preview",
-        "EXPO_PUBLIC_DEMO_OTP": "true"
+        "EXPO_PUBLIC_ENV": "preview"
       },
       "channel": "seller-preview"
     },
@@ -35,8 +33,7 @@
       },
       "env": {
         "APP_VARIANT": "rider",
-        "EXPO_PUBLIC_ENV": "preview",
-        "EXPO_PUBLIC_DEMO_OTP": "true"
+        "EXPO_PUBLIC_ENV": "preview"
       },
       "channel": "rider-preview"
     },
@@ -48,8 +45,7 @@
       },
       "env": {
         "APP_VARIANT": "customer",
-        "EXPO_PUBLIC_ENV": "production",
-        "EXPO_PUBLIC_DEMO_OTP": "false"
+        "EXPO_PUBLIC_ENV": "production"
       },
       "channel": "customer-production"
     },
@@ -61,8 +57,7 @@
       },
       "env": {
         "APP_VARIANT": "seller",
-        "EXPO_PUBLIC_ENV": "production",
-        "EXPO_PUBLIC_DEMO_OTP": "false"
+        "EXPO_PUBLIC_ENV": "production"
       },
       "channel": "seller-production"
     },
@@ -73,8 +68,7 @@
       },
       "env": {
         "APP_VARIANT": "rider",
-        "EXPO_PUBLIC_ENV": "production",
-        "EXPO_PUBLIC_DEMO_OTP": "false"
+        "EXPO_PUBLIC_ENV": "production"
       },
       "channel": "rider-production"
     },
@@ -86,8 +80,7 @@
       },
       "env": {
         "APP_VARIANT": "customer",
-        "EXPO_PUBLIC_ENV": "development",
-        "EXPO_PUBLIC_DEMO_OTP": "true"
+        "EXPO_PUBLIC_ENV": "development"
       }
     }
   },
