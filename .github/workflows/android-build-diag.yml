@@ -1,0 +1,57 @@
+name: Android build diagnosis
+
+# EAS reports only "Gradle build failed with unknown error" and keeps the real
+# failure on expo.dev, which the agent sandbox cannot reach. GitHub's own logs are
+# equally unreadable from there (blob.core.windows.net), but an *annotation* is
+# readable — and annotations come from our own shell, so if we run Gradle here, we
+# can publish its last lines ourselves.
+#
+# This is a diagnosis tool, not a release path: EAS still produces the shipped
+# APK. Delete it once the Gradle failure is understood.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gradle:
+    name: prebuild + assembleRelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install workspace deps
+        run: npm ci --no-audit --no-fund
+
+      - name: Prebuild (customer variant)
+        working-directory: apps/mobile
+        env:
+          APP_VARIANT: customer
+          EXPO_PUBLIC_ENV: preview
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Gradle assembleRelease
+        working-directory: apps/mobile/android
+        run: |
+          set -o pipefail
+          if ! ./gradlew :app:assembleRelease --stacktrace --no-daemon 2>&1 | tee gradle.log; then
+            REASON=$(grep -nE "^e: |error:|FAILURE:|What went wrong|Caused by|> Task .* FAILED" gradle.log | tail -8 | tr '\n' ' ~ ' | cut -c1-1600)
+            echo "::error title=Gradle failed::${REASON:-no matching line; check artifact}"
+            exit 1
+          fi
+
+      - name: Upload gradle log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-log
+          path: apps/mobile/android/gradle.log
+          if-no-files-found: ignore
+          retention-days: 7
