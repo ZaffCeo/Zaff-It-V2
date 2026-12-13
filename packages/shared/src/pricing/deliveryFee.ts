@@ -77,6 +77,10 @@ export type OrderTotal = {
  */
 export function orderTotal(cartPaise: number): OrderTotal {
   const cart = Math.max(0, Math.round(Number.isFinite(cartPaise) ? cartPaise : 0));
+  /* An empty cart is not an order: no items, no delivery, nothing to collect. */
+  if (cart === 0) {
+    return { cartPaise: 0, deliveryPaise: 0, taxPaise: 0, totalPaise: 0 };
+  }
   const deliveryPaise = deliveryFeePaise(cart);
   const taxPaise = 0;
   return {
