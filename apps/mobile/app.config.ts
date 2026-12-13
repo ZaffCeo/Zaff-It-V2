@@ -172,8 +172,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
      * on an APK that lacks the native module it calls.
      */
     updates: {
-      url: `https://u.expo.dev/${process.env.EAS_PROJECT_ID ?? 'd48d6bd3-616f-4087-a422-cf285e4f8d40'}`,
-      enabled: process.env.EXPO_PUBLIC_ENV !== 'development',
+      /**
+       * The update URL is derived from the same project id the build uses. It was
+       * a separate literal once, kept pointing at the old project after the id
+       * moved, and EAS warned that updates were disabled because the URL and the
+       * project disagreed. One id, one source.
+       */
+      ...(easProjectId ? { url: `https://u.expo.dev/${easProjectId}` } : {}),
+      enabled: Boolean(easProjectId) && process.env.EXPO_PUBLIC_ENV !== 'development',
       fallbackToCacheTimeout: 3000,
     },
     runtimeVersion: { policy: 'appVersion' },
