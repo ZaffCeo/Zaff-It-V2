@@ -1,0 +1,374 @@
+{
+  "$description": "Zaff-It design tokens — generated from packages/shared/src. Do not edit by hand; run `node scripts/export-design-tokens.mjs`.",
+  "color": {
+    "brand": {
+      "base": {
+        "$type": "color",
+        "$value": "#FFC703"
+      },
+      "hover": {
+        "$type": "color",
+        "$value": "#D7A800"
+      },
+      "pressed": {
+        "$type": "color",
+        "$value": "#B78E00"
+      },
+      "soft": {
+        "$type": "color",
+        "$value": "#FFF9EA"
+      },
+      "softStrong": {
+        "$type": "color",
+        "$value": "#FFECC0"
+      },
+      "onBrand": {
+        "$type": "color",
+        "$value": "#121416"
+      }
+    },
+    "surface": {
+      "cream-page": {
+        "$type": "color",
+        "$value": "#F9F4E8"
+      },
+      "cream-card": {
+        "$type": "color",
+        "$value": "#FFFFFF"
+      },
+      "cream-border": {
+        "$type": "color",
+        "$value": "#ECE6D6"
+      },
+      "light-page": {
+        "$type": "color",
+        "$value": "#F8F6F2"
+      },
+      "light-card": {
+        "$type": "color",
+        "$value": "#FFFFFF"
+      },
+      "light-border": {
+        "$type": "color",
+        "$value": "#E6E4DE"
+      },
+      "dark-page": {
+        "$type": "color",
+        "$value": "#121416"
+      },
+      "dark-card": {
+        "$type": "color",
+        "$value": "#1D1C19"
+      },
+      "dark-border": {
+        "$type": "color",
+        "$value": "rgba(255, 255, 255, 0.1)"
+      }
+    },
+    "ink": {
+      "primary": {
+        "$type": "color",
+        "$value": "#1F1E1B"
+      },
+      "secondary": {
+        "$type": "color",
+        "$value": "#4E4D4A"
+      },
+      "tertiary": {
+        "$type": "color",
+        "$value": "#63625F"
+      }
+    },
+    "skeleton": {
+      "base": {
+        "$type": "color",
+        "$value": "#F1EFEA"
+      },
+      "highlight": {
+        "$type": "color",
+        "$value": "#E8E6E0"
+      }
+    }
+  },
+  "fontSize": {
+    "displayLg": {
+      "$type": "dimension",
+      "$value": "32px"
+    },
+    "headlineLg": {
+      "$type": "dimension",
+      "$value": "24px"
+    },
+    "headlineMd": {
+      "$type": "dimension",
+      "$value": "20px"
+    },
+    "titleMd": {
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "bodyLg": {
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "bodyMd": {
+      "$type": "dimension",
+      "$value": "14px"
+    },
+    "bodySm": {
+      "$type": "dimension",
+      "$value": "12px"
+    },
+    "labelLg": {
+      "$type": "dimension",
+      "$value": "14px"
+    },
+    "labelMd": {
+      "$type": "dimension",
+      "$value": "12px"
+    },
+    "captionMin": {
+      "$type": "dimension",
+      "$value": "11px"
+    }
+  },
+  "lineHeight": {
+    "displayLg": {
+      "$type": "dimension",
+      "$value": "40px"
+    },
+    "headlineLg": {
+      "$type": "dimension",
+      "$value": "32px"
+    },
+    "headlineMd": {
+      "$type": "dimension",
+      "$value": "26px"
+    },
+    "titleMd": {
+      "$type": "dimension",
+      "$value": "22px"
+    },
+    "bodyLg": {
+      "$type": "dimension",
+      "$value": "24px"
+    },
+    "bodyMd": {
+      "$type": "dimension",
+      "$value": "20px"
+    },
+    "bodySm": {
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "labelLg": {
+      "$type": "dimension",
+      "$value": "18px"
+    },
+    "labelMd": {
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "captionMin": {
+      "$type": "dimension",
+      "$value": "14px"
+    }
+  },
+  "spacing": {
+    "xxs": {
+      "$type": "dimension",
+      "$value": "2px"
+    },
+    "xs": {
+      "$type": "dimension",
+      "$value": "4px"
+    },
+    "sm": {
+      "$type": "dimension",
+      "$value": "8px"
+    },
+    "md": {
+      "$type": "dimension",
+      "$value": "12px"
+    },
+    "lg": {
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "xl": {
+      "$type": "dimension",
+      "$value": "24px"
+    },
+    "xxl": {
+      "$type": "dimension",
+      "$value": "32px"
+    },
+    "xxxl": {
+      "$type": "dimension",
+      "$value": "48px"
+    },
+    "gutter": {
+      "$type": "dimension",
+      "$value": "12px"
+    },
+    "screenPadding": {
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "cardPadding": {
+      "$type": "dimension",
+      "$value": "14px"
+    },
+    "sectionGap": {
+      "$type": "dimension",
+      "$value": "20px"
+    }
+  },
+  "borderRadius": {
+    "xs": {
+      "$type": "dimension",
+      "$value": "4px"
+    },
+    "sm": {
+      "$type": "dimension",
+      "$value": "8px"
+    },
+    "md": {
+      "$type": "dimension",
+      "$value": "12px"
+    },
+    "lg": {
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "xl": {
+      "$type": "dimension",
+      "$value": "24px"
+    },
+    "full": {
+      "$type": "dimension",
+      "$value": "9999px"
+    },
+    "role-image": {
+      "$type": "dimension",
+      "$value": "12px"
+    },
+    "role-tile": {
+      "$type": "dimension",
+      "$value": "8px"
+    },
+    "role-field": {
+      "$type": "dimension",
+      "$value": "12px"
+    },
+    "role-chip": {
+      "$type": "dimension",
+      "$value": "9999px"
+    },
+    "role-pill": {
+      "$type": "dimension",
+      "$value": "9999px"
+    },
+    "role-card": {
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "role-sheet": {
+      "$type": "dimension",
+      "$value": "24px"
+    },
+    "role-modal": {
+      "$type": "dimension",
+      "$value": "24px"
+    }
+  },
+  "motion": {
+    "fast": {
+      "$type": "number",
+      "$value": 120
+    },
+    "base": {
+      "$type": "number",
+      "$value": 180
+    },
+    "smooth": {
+      "$type": "number",
+      "$value": 260
+    },
+    "slow": {
+      "$type": "number",
+      "$value": 420
+    }
+  },
+  "gradient": {
+    "gold": {
+      "$type": "gradient",
+      "$value": [
+        {
+          "color": "#FFD25E",
+          "position": 0
+        },
+        {
+          "color": "#FFC703",
+          "position": 0.5
+        },
+        {
+          "color": "#D7A800",
+          "position": 1
+        }
+      ]
+    },
+    "goldWarm": {
+      "$type": "gradient",
+      "$value": [
+        {
+          "color": "#FFFAEE",
+          "position": 0
+        },
+        {
+          "color": "#FFDF91",
+          "position": 1
+        }
+      ]
+    },
+    "charcoal": {
+      "$type": "gradient",
+      "$value": [
+        {
+          "color": "#1A1D21",
+          "position": 0
+        },
+        {
+          "color": "#0B0C0E",
+          "position": 1
+        }
+      ]
+    },
+    "goldHalo": {
+      "$type": "gradient",
+      "$value": [
+        {
+          "color": "#775D13",
+          "position": 0
+        },
+        {
+          "color": "#121416",
+          "position": 1
+        }
+      ]
+    },
+    "green": {
+      "$type": "gradient",
+      "$value": [
+        {
+          "color": "#3B9940",
+          "position": 0
+        },
+        {
+          "color": "#0C831F",
+          "position": 1
+        }
+      ]
+    }
+  }
+}

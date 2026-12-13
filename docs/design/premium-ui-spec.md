@@ -177,6 +177,20 @@ node-creation tool on this connection. So the practical split:
 To unblock the read scope: reconnect Figma in Arena, and send the file URL
 (`figma.com/design/<key>/…`).
 
+### The artefacts that work today
+
+Because the API cannot create nodes, the design system is handed over as files
+generated from the app's own tokens — `npm run design:export`:
+
+| file | what it is | how it gets into Figma |
+|---|---|---|
+| `docs/design/figma/zaff-design-tokens.json` | W3C DTCG tokens: 20 colours, 10 type sizes, spacing, 14 radii, motion, gradients | Figma **Variables** import, or the Tokens Studio / Variables Sync plugin |
+| `docs/design/figma/zaff-spec-board.html` | self-contained board: palette, budgets, type ladder, radius roles, the two-layer cards, the rules | open it, then screenshot or print-to-PDF into a Figma page |
+
+`apps/mobile/__tests__/design-tokens-export.test.ts` fails if a token changes
+without a re-export, so the file a designer works from cannot silently become
+the wrong brand.
+
 ---
 
 ## 6. Blocked on you (cannot be invented)
