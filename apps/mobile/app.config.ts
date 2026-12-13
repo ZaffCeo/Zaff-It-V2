@@ -200,14 +200,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android: {
       package: `${baseId}${variant === 'customer' ? '.customer' : v.idSuffix}`,
       versionCode,
-      /* Expo SDK 58's own modules (expo.modules.application, expo.modules.asset,
-       * …) are compiled against android-37 and refuse to be consumed by a
-       * project built against anything older — 23 AAR metadata failures, one per
-       * module, and EAS only ever showed the generic "Gradle build failed with
-       * unknown error". compileSdk is a build-time choice and is independent of
-       * targetSdk, which stays 36: the app does not opt into Android 37 runtime
-       * behaviour, it only allows the compiler to read the newer APIs. */
-      compileSdkVersion: 37,
+      /* compileSdk is set in app.json under expo-build-properties, which is the
+       * plugin that actually writes android/gradle.properties. A legacy
+       * `android.compileSdkVersion` field here is ignored by prebuild — it was
+       * tried, and the AAR check kept reporting "compiled against android-36". */
       targetSdkVersion: 36,
       adaptiveIcon: {
         foregroundImage: './assets/adaptive-icon.png',
@@ -244,6 +240,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       appVariant: variant,
       appVariantLabel: v.label,
     },
-    plugins: [...(config.plugins ?? [])],
+    plugins: [
+      ...(config.plugins ?? []),
+    ],
   };
 };
