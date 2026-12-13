@@ -19,6 +19,21 @@
  */
 import { PALETTE, SEMANTIC } from './palette.ts';
 import {
+  ACCENT_BUDGET,
+  CARD,
+  CHOREO,
+  GRID,
+  IMAGE,
+  INK,
+  NUMERIC,
+  RADIUS_ROLE,
+  RADIUS_SCALE,
+  RHYTHM,
+  SKELETON,
+  SURFACE_BUDGET,
+  TYPE_FLOOR,
+} from './premium.ts';
+import {
   deriveBrand,
   deriveCreamSurfaces,
   deriveDarkSurfaces,
@@ -508,6 +523,36 @@ export function pickProductArt(name: string): string {
 }
 
 /**
+ * ── THE PREMIUM LAYER ──────────────────────────────────────────────────────
+ *
+ * Re-exported from `premium.ts` so a screen imports one module, not two. It
+ * carries the rules that make the difference between "works" and "looks paid
+ * for": accent budget, radius by role, two-layer card shadows, tabular prices,
+ * skeleton timings, press/stagger choreography. Enforced by
+ * `apps/mobile/__tests__/design-scale-ratchet.test.ts`.
+ */
+export {
+  ACCENT_BUDGET,
+  CARD,
+  CHOREO,
+  GRID,
+  HAIRLINE,
+  IMAGE,
+  INK,
+  NUMERIC,
+  PREMIUM_RULES,
+  RADIUS_ROLE,
+  RADIUS_SCALE,
+  RHYTHM,
+  SKELETON,
+  SURFACE_BUDGET,
+  TYPE_FLOOR,
+  TYPE_STEPS_PER_SCREEN,
+  type CardRecipe,
+  type ShadowLayer,
+} from './premium.ts';
+
+/**
  * The whole design system in one object.
  *
  * `brand` / `dark` / `light` are the historical names and still work. New code
@@ -534,6 +579,22 @@ export const THEME = {
   glow: GLOW,
   motion: MOTION,
   productArt: PRODUCT_ART,
+  /** The premium layer: cards, ink, skeleton, choreography, rhythm. */
+  premium: {
+    card: CARD,
+    ink: INK,
+    radiiByRole: RADIUS_ROLE,
+    radiusScale: RADIUS_SCALE,
+    numeric: NUMERIC,
+    skeleton: SKELETON,
+    choreography: CHOREO,
+    image: IMAGE,
+    rhythm: RHYTHM,
+    grid: GRID,
+    typeFloor: TYPE_FLOOR,
+    accentBudget: ACCENT_BUDGET,
+    surfaceBudget: SURFACE_BUDGET,
+  },
 } as const;
 
 export type ZaffTheme = typeof THEME;

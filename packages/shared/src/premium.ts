@@ -1,0 +1,294 @@
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  ZAFF-IT — THE PREMIUM LAYER
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * `tokens.ts` answers "what colour, how big". This file answers "why does it
+ * look cheap" — the difference between a screen that works and a screen that
+ * looks bought-and-paid-for is almost never a new colour. It is discipline:
+ * one accent used sparingly, one radius family, two-layer shadows, tabular
+ * prices, a 4-point grid, and nothing smaller than 11px.
+ *
+ * ── WHERE THE NUMBERS COME FROM ────────────────────────────────────────────
+ * The 99 reference screens in Drive `Ui screens` were measured, not eyeballed
+ * (`scripts/audit-reference-palette.py`, results in
+ * `docs/design/premium-ui-spec.md`):
+ *
+ *   near-white surface   #F7F7F7   50.45% of all pixels
+ *   charcoal             #181818    6.47%
+ *   brand gold           #F7C708    1.97%  (all warm accent incl. tints: 3.59%)
+ *   near-pure black                 1.18%
+ *
+ * So the reference language is: half the screen is quiet surface, the accent
+ * is a garnish, and black is never actually black. `ACCENT_BUDGET` below turns
+ * that into a rule a reviewer can apply.
+ *
+ * ── WHAT THIS FILE IS NOT ─────────────────────────────────────────────────
+ * It is not brand art. No logo, no illustration, no font file. Those must be
+ * supplied (see `docs/design/premium-ui-spec.md` "blocked on founder").
+ * Everything here is derived from the palette or measured from the references.
+ */
+import { AA_TEXT, contrast } from './color.ts';
+import { PALETTE } from './palette.ts';
+import { deriveBrand, deriveLightSurfaces } from './theme.ts';
+
+/**
+ * The grid. Every spacing, size and radius in the design is a multiple of this.
+ * A 13px radius and a 14px padding are not "close enough" — they are the two
+ * numbers that make a layout feel hand-nudged instead of designed.
+ */
+export const GRID = 4 as const;
+
+/**
+ * The smallest text we ship. Below this, a phone at arm's length in a bright
+ * kirana shop is not readable, and `tokens.ts` already declared the floor.
+ * The audit found 138 places under it (see the spec's debt table).
+ */
+export const TYPE_FLOOR = 11 as const;
+
+/** More than this many distinct text sizes on one screen and the eye stops ranking them. */
+export const TYPE_STEPS_PER_SCREEN = 4 as const;
+
+/** The only radii allowed in new code. Mirrors `RADII` in `tokens.ts`. */
+export const RADIUS_SCALE = [4, 8, 12, 16, 24] as const;
+
+/**
+ * Radius by ROLE, not by taste: a card is 16 because it is a card, not because
+ * 14 looked nice in one screenshot. When two cards in the same list have
+ * different radii, the list is the thing that looks wrong.
+ */
+export const RADIUS_ROLE = {
+  image: 12,
+  tile: 8,
+  field: 12,
+  chip: 9999,
+  pill: 9999,
+  card: 16,
+  sheet: 24,
+  modal: 24,
+} as const;
+
+/**
+ * How much of a screen the brand colour may cover before the app reads as
+ * "the yellow app" instead of a premium product. The references sit at 3.6%.
+ * This is a review rule, not a runtime check: fills and accents together
+ * should stay in this neighbourhood.
+ */
+export const ACCENT_BUDGET = 0.035 as const;
+
+/** At least this much of a customer screen should be quiet surface. */
+export const SURFACE_BUDGET = 0.45 as const;
+
+/** RN hairline border — crisper than a 1px line on a 3x screen. */
+export const HAIRLINE = 1 as const;
+
+export type ShadowLayer = {
+  readonly shadowColor: string;
+  readonly shadowOffset: { readonly width: number; readonly height: number };
+  readonly shadowOpacity: number;
+  readonly shadowRadius: number;
+  readonly elevation: number;
+};
+
+export type CardRecipe = {
+  readonly radius: number;
+  readonly backgroundColor: string;
+  readonly borderWidth: number;
+  readonly borderColor: string;
+  /**
+   * Two layers, painted by two stacked Views (React Native cannot stack
+   * shadows on one View): `ambient` is wide and brand-tinted, `key` is tight
+   * and neutral. A single `shadowOpacity: 0.18` black blur is what makes a
+   * card look like a 2014 Android app.
+   */
+  readonly layers: { readonly ambient: ShadowLayer; readonly key: ShadowLayer };
+};
+
+const BRAND = deriveBrand(PALETTE);
+const LIGHT = deriveLightSurfaces(PALETTE);
+
+/**
+ * The three card weights a screen ever needs. Anything more is decoration.
+ *
+ * - `flat`    — in a list, separated by a hairline. Use for rows and tiles.
+ * - `raised`  — the one thing on the screen you want touched (a shop, a deal).
+ * - `floating`— above content: sticky cart bar, floating action, bottom sheet top.
+ */
+export const CARD: {
+  readonly flat: CardRecipe;
+  readonly raised: CardRecipe;
+  readonly floating: CardRecipe;
+} = {
+  flat: {
+    radius: RADIUS_ROLE.card,
+    backgroundColor: LIGHT.surface1,
+    borderWidth: HAIRLINE,
+    borderColor: LIGHT.border,
+    layers: {
+      ambient: {
+        shadowColor: BRAND.brandInk,
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.04,
+        shadowRadius: 2,
+        elevation: 0,
+      },
+      key: {
+        shadowColor: '#000000',
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0,
+        shadowRadius: 0,
+        elevation: 0,
+      },
+    },
+  },
+  raised: {
+    radius: RADIUS_ROLE.card,
+    backgroundColor: LIGHT.surface1,
+    borderWidth: HAIRLINE,
+    borderColor: LIGHT.border,
+    layers: {
+      ambient: {
+        shadowColor: BRAND.brand,
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.1,
+        shadowRadius: 16,
+        elevation: 3,
+      },
+      key: {
+        shadowColor: '#000000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.06,
+        shadowRadius: 6,
+        elevation: 2,
+      },
+    },
+  },
+  floating: {
+    radius: RADIUS_ROLE.card,
+    backgroundColor: LIGHT.surface1,
+    borderWidth: 0,
+    borderColor: LIGHT.border,
+    layers: {
+      ambient: {
+        shadowColor: BRAND.brand,
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.14,
+        shadowRadius: 28,
+        elevation: 8,
+      },
+      key: {
+        shadowColor: '#000000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.1,
+        shadowRadius: 12,
+        elevation: 6,
+      },
+    },
+  },
+} as const;
+
+/**
+ * Ink hierarchy. Four steps, in decreasing weight — and the measured rule that
+ * the quietest one still clears WCAG AA on the surface it sits on. Tertiary
+ * grey is where apps quietly become unreadable for a 50-year-old shopkeeper.
+ */
+export const INK = {
+  primary: LIGHT.textPrimary,
+  secondary: LIGHT.textSecondary,
+  tertiary: LIGHT.textMuted,
+  /** Verified, not assumed. */
+  tertiaryContrastOnSurface1: contrast(LIGHT.textMuted, LIGHT.surface1),
+  minimumContrast: AA_TEXT,
+} as const;
+
+/**
+ * Money is the product. Every price uses tabular figures so digits do not jump
+ * sideways when a quantity changes, and prices align down a column.
+ */
+export const NUMERIC = {
+  fontVariant: ['tabular-nums'] as 'tabular-nums'[],
+  /** Prices are never the loudest thing on a product tile — the photo is. */
+  priceWeight: '700' as const,
+  strikeWeight: '400' as const,
+} as const;
+
+/**
+ * Loading is a design surface, not a spinner. A skeleton has to match the
+ * shape of what is coming, or it reads as a glitch.
+ */
+export const SKELETON = {
+  base: LIGHT.surface2,
+  highlight: LIGHT.surface3,
+  durationMs: 1200,
+  /** Below this, a flash of skeleton is worse than no skeleton at all. */
+  minimumVisibleMs: 300,
+  /** Shimmer travels at this fraction of the block width per cycle. */
+  shimmerWidthRatio: 0.6,
+  radius: RADIUS_ROLE.tile,
+} as const;
+
+/**
+ * Motion choreography. Durations stay in `MOTION` in `tokens.ts`; what was
+ * missing was *which* one to use where.
+ */
+export const CHOREO = {
+  /** Press feedback: a 3% scale is perceived, a 10% scale looks like a bug. */
+  pressScale: 0.97,
+  pressDurationMs: 120,
+  /** Stagger for lists revealing on mount. Slower than ~40ms feels broken. */
+  staggerMs: 28,
+  maxStaggerItems: 6,
+  screenEnterMs: 220,
+  sheetEnterMs: 260,
+  toastMs: 260,
+  /** Honour the OS setting; this file only names the rule. */
+  respectReducedMotion: true,
+} as const;
+
+/**
+ * Product photography treatment. The tile is square, the radius matches the
+ * card, and the photo is never cropped by text: the text block goes *under*
+ * the photo, never on it.
+ */
+export const IMAGE = {
+  aspectRatio: 1,
+  radius: RADIUS_ROLE.image,
+  resizeMode: 'cover' as const,
+  /** Fade the bitmap in; a hard pop on a slow 3G connection looks broken. */
+  fadeInMs: 180,
+  /** Behind the photo while it loads, so tiles do not flash white. */
+  placeholder: LIGHT.surface2,
+} as const;
+
+/**
+ * Vertical rhythm. Sections are separated by more than the gap inside them —
+ * that single ratio is most of what "generous" means.
+ */
+export const RHYTHM = {
+  screenPadding: 16,
+  sectionGap: 24,
+  insideSection: 12,
+  rowGap: 8,
+  headerHeight: 56,
+  stickyBarHeight: 72,
+  /** Never put two tappable things closer than this. */
+  minTouchGap: 8,
+} as const;
+
+/**
+ * A one-call summary for reviewers and for the spec test: does this screen
+ * respect the accent budget, or has a card grown a brand-coloured fill for no
+ * reason?
+ */
+export const PREMIUM_RULES = [
+  'brand fill + accent stays near ACCENT_BUDGET (3.5%) of the screen',
+  'at least SURFACE_BUDGET (45%) of a customer screen is quiet surface',
+  'no pure black background: dark chrome is charcoal',
+  'no text below TYPE_FLOOR (11px); at most TYPE_STEPS_PER_SCREEN sizes',
+  'radii come from RADIUS_SCALE; radius follows the role, not the screenshot',
+  'shadows are two layers (brand-tinted ambient + tight neutral key)',
+  'prices use NUMERIC (tabular figures)',
+  'every price row, quantity stepper and CTA clears 44dp',
+  'loading shows a SKELETON shaped like the content, never a bare spinner',
+] as const;
+
