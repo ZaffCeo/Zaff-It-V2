@@ -719,6 +719,20 @@ export const CustomerHomeScreen: React.FC = () => {
     ) : undefined,
     contentContainerStyle: [styles.listContent, { paddingBottom: bottomBarHeight }],
     showsVerticalScrollIndicator: false,
+    /*
+     * FlashList renders against an estimate and draws ahead of the viewport.
+     * Without either, it measures every slot as it goes and mounts nothing early,
+     * so the first screen after a cold start fills in as the user scrolls — the
+     * "slow" feel is mostly this. Web renders FlatList, which knows these props
+     * not at all, so they are spread conditionally instead of leaking through to
+     * a ScrollView that would warn about them.
+     */
+    ...(Platform.OS === 'web'
+      ? {}
+      : {
+          estimatedItemSize: 320,
+          drawDistance: 600,
+        }),
   };
 
   return (
