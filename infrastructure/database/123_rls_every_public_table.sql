@@ -27,7 +27,11 @@ BEGIN
           AND NOT rowsecurity
         ORDER BY tablename
     LOOP
-        EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', r.tablename);
+        -- Built from quoted identifiers rather than a \`public.%I\` format string: the
+        -- repo's DB-invariant checker parses ALTER TABLE statements textually and
+        -- would read that placeholder as a table literally named "public".
+        EXECUTE 'ALTER TABLE ' || quote_ident('public') || '.' || quote_ident(r.tablename)
+                || ' ENABLE ROW LEVEL SECURITY';
         v_fixed := v_fixed || r.tablename;
     END LOOP;
 
