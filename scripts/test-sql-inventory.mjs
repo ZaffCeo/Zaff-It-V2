@@ -63,7 +63,7 @@ const seed = await db.query(`
 check('seeded inventory line exists', seed.rows.length === 1);
 if (seed.rows.length === 0) process.exit(1);
 
-const { store_product_id: sp, store_id: store } = seed.rows[0];
+const { store_product_id: sp } = seed.rows[0];
 
 async function reset({ onHand = 1, reserved = 0 } = {}) {
   await db.exec('delete from public.inventory_reservations');
