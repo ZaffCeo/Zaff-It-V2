@@ -56,23 +56,13 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
   return toPlaceOrderSuccess(data);
 }
 
-/**
- * Closes a reservation when the order ends.
+/*
+ * Closing a reservation is deliberately **not** here.
  *
- * `consumed` for a delivered order, `released` for a cancelled one. The expiry
- * cron handles abandonment, so this is only for the two deliberate endings.
+ * `close_inventory_reservation` is granted to service_role only, and the
+ * grant-hygiene test is right to refuse a client call to it: it takes a
+ * reservation id and releases stock, so an authenticated caller could hand itself
+ * any id and free sold stock. Delivery and cancellation already go through
+ * server-side transitions, which is where the close belongs. Abandonment is the
+ * expiry cron's job.
  */
-export async function closeReservation(
-  reservationId: string,
-  outcome: 'consumed' | 'released',
-): Promise<boolean> {
-  const { error } = await supabase.rpc('close_inventory_reservation', {
-    p_reservation_id: reservationId,
-    p_outcome: outcome,
-  });
-  if (error) {
-    log.warn(`close_inventory_reservation failed: ${error.message}`);
-    return false;
-  }
-  return true;
-}
