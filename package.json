@@ -52,7 +52,8 @@
     "quality:check": "npm run typecheck && npm run i18n:check && npm run structure:check && npm run permissions:check && npm run arch:check && npm run theme:check && npm run lint:gate && npm run format:check && npm run test:node && npm run test:component -w @zaff-it/mobile && npm run build && npm run verify:export",
     "smoke:web:hi": "node scripts/smoke-web.mjs --locale hi",
     "theme:check": "node scripts/check-hex-literals.mjs",
-    "deadcode:report": "knip --no-progress"
+    "deadcode:report": "knip --no-progress",
+    "sql:local": "node scripts/sql-local.mjs"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -60,6 +61,7 @@
   "author": "ZaffmIND Technology / ZAFF Group",
   "license": "PROPRIETARY",
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@eslint/js": "^10.0.1",
     "@react-native/jest-preset": "0.88.1",
     "@testing-library/react-native": "14.1.1",
