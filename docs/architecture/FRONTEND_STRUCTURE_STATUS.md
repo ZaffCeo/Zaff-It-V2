@@ -32,38 +32,38 @@ apps/mobile/src/
 
 ## Migration log
 
-| Stage | Commit | What |
-| --- | --- | --- |
-| 1 | `fa0fe3d` | Architecture guard + killed all 26 dependency cycles |
-| 2 | `6c130fe` | Foundation moves: utils/hooks/services/nav/ui → `core/` + `shared/` |
-| 3.1 | `d5f7418` | `features/home` created; shelf rule extracted as pure logic |
-| 3.2a–d | `aca032a`…`894fa83` | Home rows, cards, data, catalogue loader moved out of the screen |
-| 3.2e | `eecdb2b` | Parchi flow → `hooks/useParchi.ts` + pure `parchiTokens.ts` (+8 tests) |
-| 3.2f | `671d387` | 662-line `renderListHeader` → `components/HomeHeader.tsx` |
-| — | `5773662` | Copy: honest coming-soon notes, real replace-basket labels (+3 tests) |
-| — | `679db30` | 26 flat customer screens → 8 domain folders |
-| 4.1 | `fccb2d8` | Quoted design tokens unquoted + a test that scans for them |
-| 4.2 | `21ec06e` | Wallet StyleSheet → `account/walletStyles.ts` (1,513 → 1,143) |
-| 4.3 | `ab09697` | Cart StyleSheet → `cart/styles.ts` (1,572 → 1,197) |
-| 4.4 | `8b9c90c` | Cart promo maths → pure `cart/cartPromo.ts` (+8 tests) |
-| — | `aecf60c` | Return reasons restored + SQL↔TS parity test (+4) |
-| — | `823a755` | CI smoke actually runs (was a silent no-op) |
-| — | `bc9057c` | Support modal no longer clears the form on open |
-| 4.5 | `5fe6c53` | Sign-in StyleSheet + palette → `auth/` (1,435 → 1,038) |
-| 4.6 | `cff2c0c` | Dead Ask-Zaffy modal deleted from home (1,332 → 1,181) |
-| 4.7 | `648043b` | Cancel/refund → `useOrderLifecycle` + contract test (1,529 → 1,462) |
-| 4.8 | `aebc39f` | Passkeys → `usePasskeys` + `passkeyErrors` (+6 tests) (1,497 → 1,383) |
+| Stage  | Commit              | What                                                                   |
+| ------ | ------------------- | ---------------------------------------------------------------------- |
+| 1      | `fa0fe3d`           | Architecture guard + killed all 26 dependency cycles                   |
+| 2      | `6c130fe`           | Foundation moves: utils/hooks/services/nav/ui → `core/` + `shared/`    |
+| 3.1    | `d5f7418`           | `features/home` created; shelf rule extracted as pure logic            |
+| 3.2a–d | `aca032a`…`894fa83` | Home rows, cards, data, catalogue loader moved out of the screen       |
+| 3.2e   | `eecdb2b`           | Parchi flow → `hooks/useParchi.ts` + pure `parchiTokens.ts` (+8 tests) |
+| 3.2f   | `671d387`           | 662-line `renderListHeader` → `components/HomeHeader.tsx`              |
+| —      | `5773662`           | Copy: honest coming-soon notes, real replace-basket labels (+3 tests)  |
+| —      | `679db30`           | 26 flat customer screens → 8 domain folders                            |
+| 4.1    | `fccb2d8`           | Quoted design tokens unquoted + a test that scans for them             |
+| 4.2    | `21ec06e`           | Wallet StyleSheet → `account/walletStyles.ts` (1,513 → 1,143)          |
+| 4.3    | `ab09697`           | Cart StyleSheet → `cart/styles.ts` (1,572 → 1,197)                     |
+| 4.4    | `8b9c90c`           | Cart promo maths → pure `cart/cartPromo.ts` (+8 tests)                 |
+| —      | `aecf60c`           | Return reasons restored + SQL↔TS parity test (+4)                      |
+| —      | `823a755`           | CI smoke actually runs (was a silent no-op)                            |
+| —      | `bc9057c`           | Support modal no longer clears the form on open                        |
+| 4.5    | `5fe6c53`           | Sign-in StyleSheet + palette → `auth/` (1,435 → 1,038)                 |
+| 4.6    | `cff2c0c`           | Dead Ask-Zaffy modal deleted from home (1,332 → 1,181)                 |
+| 4.7    | `648043b`           | Cancel/refund → `useOrderLifecycle` + contract test (1,529 → 1,462)    |
+| 4.8    | `aebc39f`           | Passkeys → `usePasskeys` + `passkeyErrors` (+6 tests) (1,497 → 1,383)  |
 
 ### Where the big six stand
 
-| Screen | Before | After | What moved out |
-| --- | --- | --- | --- |
-| `CustomerHomeScreen` | 3,722 | **1,181** | `features/home` (rows, cards, header, parchi) |
-| `auth/LoginOtpScreen` | 1,435 | **1,038** | `loginStyles.ts`, `authPalette.ts` |
-| `account/AccountComplianceScreen` | 1,970 | **1,383** | `styles.ts`, `usePasskeys`, `passkeyErrors` |
-| `cart/CartCheckoutScreen` | 1,572 | **1,197** | `cart/styles.ts`, `cartPromo.ts` |
-| `account/WalletScreen` | 1,513 | **1,143** | `account/walletStyles.ts` |
-| `orders/OrdersAndSupportScreen` | 1,878 | **1,462** | `styles.ts`, `useOrderReturn`, `useSupportTicket`, `useOrderLifecycle` |
+| Screen                            | Before | After     | What moved out                                                         |
+| --------------------------------- | ------ | --------- | ---------------------------------------------------------------------- |
+| `CustomerHomeScreen`              | 3,722  | **1,181** | `features/home` (rows, cards, header, parchi)                          |
+| `auth/LoginOtpScreen`             | 1,435  | **1,038** | `loginStyles.ts`, `authPalette.ts`                                     |
+| `account/AccountComplianceScreen` | 1,970  | **1,383** | `styles.ts`, `usePasskeys`, `passkeyErrors`                            |
+| `cart/CartCheckoutScreen`         | 1,572  | **1,197** | `cart/styles.ts`, `cartPromo.ts`                                       |
+| `account/WalletScreen`            | 1,513  | **1,143** | `account/walletStyles.ts`                                              |
+| `orders/OrdersAndSupportScreen`   | 1,878  | **1,462** | `styles.ts`, `useOrderReturn`, `useSupportTicket`, `useOrderLifecycle` |
 
 The recipe is the same each time and is worth keeping: pure logic and style
 sheets move verbatim into a sibling module, the screen keeps its state and JSX,
