@@ -1,3 +1,4 @@
+import { trackAddToCart, trackProductView } from '../../../core/analytics/index.ts';
 import { log } from '../../../core/logging/logger.ts';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Platform, RefreshControl, View } from 'react-native';
@@ -418,6 +419,7 @@ export const CustomerHomeScreen: React.FC = () => {
   const bottomBarHeight = useBottomBarHeight();
 
   const handleAddItem = (item: CatalogueProduct) => {
+    trackAddToCart(item.product_id);
     const payload: Omit<CartItem, 'quantity'> = {
       productId: item.product_id,
       storeId: item.store_id,
@@ -579,7 +581,10 @@ export const CustomerHomeScreen: React.FC = () => {
    * here rather than three copies of a route string.
    */
   const openProductDetail = useCallback(
-    (item: CatalogueProduct) => navigation.navigate('ProductDetail', { product: item }),
+    (item: CatalogueProduct) => {
+      trackProductView(item.product_id);
+      navigation.navigate('ProductDetail', { product: item });
+    },
     [navigation],
   );
 

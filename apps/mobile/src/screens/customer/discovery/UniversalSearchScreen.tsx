@@ -1,3 +1,4 @@
+import { trackSearch } from '@/core/analytics';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
 import { ActivityIndicator, Image, Pressable, ScrollView, View } from 'react-native';
@@ -216,6 +217,9 @@ export const UniversalSearchScreen: React.FC = () => {
         );
         setRows(mapped);
         setTotalCount(total);
+        // Fires `search` and, when nothing matched, `search_no_results`: a query with
+        // no results is the catalogue research this business would otherwise never get.
+        trackSearch(q, total);
 
         // W4c Zaff Ads: admin-approved sponsored placements (always labelled).
         try {
