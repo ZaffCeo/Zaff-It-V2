@@ -123,6 +123,11 @@ jobs:
           ls -lh ./zaffit-preview.apk
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        # eas-cli finds the project by looking for app.config.ts / eas.json in the
+        # working directory. This is a monorepo, so from the repo root there is no
+        # app config and EAS gives up with the uninformative "build command
+        # failed". The app lives in apps/mobile.
+        working-directory: apps/mobile
         timeout-minutes: 45
 
       - name: Upload EAS build log
@@ -131,8 +136,8 @@ jobs:
         with:
           name: eas-build-log
           path: |
-            eas-build.log
-            eas-build.json
+            apps/mobile/eas-build.log
+            apps/mobile/eas-build.json
           if-no-files-found: ignore
           retention-days: 7
 
