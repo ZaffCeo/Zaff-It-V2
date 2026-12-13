@@ -94,27 +94,24 @@ jobs:
           npx --yes eas-cli@latest project:info || true
           grep -n "owner\|projectId" apps/mobile/app.config.ts | head -5 || true
 
-      # The build's own output is written to eas-build.log and uploaded whatever
-      # happens. `gh run view --log` cannot be read from the build sandbox (it
-      # returns EOF), so the log has to come back as an artifact instead of as
-      # console text.
+      # The whole EAS invocation has to sit inside the `if`, including its
+      # arguments. The previous version wrapped only the first line, so bash saw
+      # `--platform android` as a stray token and died with "syntax error near
+      # unexpected token" before EAS was ever reached — three red runs for a
+      # one-line mistake of mine, not a token problem.
       - name: Build preview APK (EAS cloud)
         run: |
           set -o pipefail
-          if ! npx --yes eas-cli@latest build 2>&1 | tee eas-build.log; then
-            # GitHub hosts logs and artifacts on *.blob.core.windows.net, which the
-            # agent sandbox cannot reach — it can read annotations but not logs.
-            # So the failure reason is republished as an annotation, which is the
-            # only channel that survives.
+          if ! npx --yes eas-cli@latest build \
+              --platform android \
+              --profile "${{ inputs.profile || 'customer-preview' }}" \
+              --non-interactive \
+              --wait \
+              --json 2>&1 | tee eas-build.log > eas-build.json; then
             REASON=$(grep -iE "error|not found|unauthor|forbidden|failed" eas-build.log | tail -1 | cut -c1-800)
             echo "::error title=EAS build failed::${REASON:-see eas-build.log artifact}"
             exit 1
-          fi \
-            --platform android \
-            --profile "${{ inputs.profile || 'customer-preview' }}" \
-            --non-interactive \
-            --wait \
-            --json | tee -a eas-build.log > eas-build.json
+          fi
           node -e "
             const builds = require('./eas-build.json');
             const url = builds[0] && builds[0].artifacts && builds[0].artifacts.buildUrl;
