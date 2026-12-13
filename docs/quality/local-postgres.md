@@ -1,0 +1,52 @@
+# Local PostgreSQL, in the sandbox, with no laptop and no server
+
+`@electric-sql/pglite` is PostgreSQL 16 compiled to WebAssembly. It is not an emulation —
+it is Postgres. That means the repository's own migrations, RLS policies and SQL functions
+can be executed by Node alone, which is what `scripts/sql-local.mjs` does.
+
+```
+npm run sql:local            # apply every migration, print what applied and what failed
+node scripts/sql-local.mjs --list
+```
+
+## The result, first run
+
+```
+applied        106 of 120 migrations
+tables         128 created
+RLS enabled    127 of 128
+functions      233 created
+```
+
+Fourteen migrations fail, and every failure is a **Supabase runtime**, not our schema:
+
+| Failure                                     | Why                                                                                                                           |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `extension "pg_cron" is not available`      | the cron extension is not part of the PGlite contrib set; the harness stubs `cron.schedule()` but not the extension itself    |
+| `relation "storage.buckets" does not exist` | Supabase Storage's schema; the harness creates a minimal stub                                                                 |
+| the remaining twelve                        | newer Supabase-only objects (sweep leases, service-only RPC grants, maintenance functions) that assume the full Supabase host |
+
+## What is stubbed, and only this
+
+- roles `anon`, `authenticated`, `service_role`
+- `auth.users` / `auth.identities` (the shape our foreign keys point at)
+- `auth.uid()`, `auth.role()`, `auth.jwt()` reading a session variable, so a policy can be
+  exercised from both sides by setting `request.jwt.claim.sub`
+- `storage.buckets`, `cron.schedule()`
+- contrib extensions the migrations ask for: `pgcrypto`, `uuid-ossp`, `pg_trgm`, `citext`,
+  `btree_gin`, `btree_gist`, `unaccent`
+
+The extensions have to be **imported**, not merely enabled — that detail cost the first run
+an hour of looking like the schema was broken when the harness was.
+
+## What this unlocks
+
+Until today, every database claim in this repository ended with "verified in CI". Now the
+schema can be built and queried in the same session as the code that reads it, which means
+the next migrations — inventory reservation, ledger invariants, serviceability — can be
+tested before they are pushed, and a failure costs a minute instead of a round trip.
+
+**Honest limit:** 106/120 is not the same as the CI suite, which runs Supabase's real
+Postgres and its real extensions. This harness is for _shape and logic_, not for proving
+that a policy behaves under Supabase's auth. Both exist now, and they answer different
+questions.
