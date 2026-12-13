@@ -1126,4 +1126,7 @@ export const hi: TranslationDictionary = {
   explore2ZoneA11y: '{zone} क्षेत्र',
   explore2ParchiScan: 'पर्ची स्कैन',
   ...LEGAL_COPY['hi'],
+  appLockTitle: 'Zaff-It लॉक है',
+  appLockBody: 'आपका वॉलेट और ऑर्डर निजी रहेंगे। फिंगरप्रिंट या चेहरे से खोलें।',
+  appLockUnlockBtn: 'खोलें',
 };

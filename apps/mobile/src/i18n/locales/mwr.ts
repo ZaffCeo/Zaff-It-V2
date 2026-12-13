@@ -1126,4 +1126,7 @@ export const mwr: TranslationDictionary = {
   explore2ZoneA11y: '{zone} इलाको',
   explore2ParchiScan: 'परची स्कैन',
   ...LEGAL_COPY['mwr'],
+  appLockTitle: 'Zaff-It lock hai',
+  appLockBody: 'थांरो वॉलेट अर ऑर्डर गुप्त रैहसी। फिंगरप्रिंट या चेहरे स्यूं खोलो।',
+  appLockUnlockBtn: 'खोलो',
 };

@@ -42,6 +42,10 @@ export const LANGUAGE_LABELS: Record<AppLanguage, { label: string; native: strin
 export interface TranslationDictionary {
   // Common
   appName: string;
+  /* Biometric app lock — see core/security/AppLockGate.tsx. */
+  appLockTitle: string;
+  appLockBody: string;
+  appLockUnlockBtn: string;
   continueBtn: string;
   retryBtn: string;
   /** A4 — the offline banner. Must say what WORKS offline, not just what does not. */
