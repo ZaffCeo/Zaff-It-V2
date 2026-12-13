@@ -46,6 +46,36 @@ jobs:
             exit 1
           fi
 
+      # Supabase's direct host (db.<ref>.supabase.co) is IPv6-only, and GitHub's
+      # runners have no IPv6 route: pg_dump dies with "Network is unreachable".
+      # The session pooler is IPv4. Rather than asking for a second secret, a
+      # direct URI is rewritten into the pooler form, user included
+      # (postgres -> postgres.<ref>).
+      - name: Resolve connection URL (IPv6 direct → IPv4 pooler)
+        env:
+          RAW_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_REGION: ${{ vars.SUPABASE_REGION || 'ap-south-1' }}
+        run: |
+          python3 - "$RAW_URL" "$SUPABASE_REGION" <<'PYEOF'
+          import re, sys, os
+          url, region = sys.argv[1], sys.argv[2]
+          rewritten = url
+          m = re.match(r'^(postgres(?:ql)?://)([^:]+):(.+)@db\.([a-z0-9]+)\.supabase\.co:5432/(.*)$', url)
+          if m:
+              proto, _user, password, ref, rest = m.groups()
+              rewritten = (
+                  f"{proto}postgres.{ref}:{password}"
+                  f"@aws-0-{region}.pooler.supabase.com:6543/{rest}"
+              )
+              print(f"::notice::Direct IPv6 host rewritten to the {region} session pooler")
+          elif ':6543' in url or 'pooler.supabase.com' in url:
+              print("::notice::Connection URL is already a pooler URL")
+          else:
+              print("::warning::URL shape not recognised; using it unchanged")
+          with open(os.environ['GITHUB_ENV'], 'a') as fh:
+              fh.write(f"DB_URL_RESOLVED={rewritten}\n")
+          PYEOF
+
       - name: Install PostgreSQL 17 client
         run: |
           sudo sh -c 'echo "deb https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
@@ -55,14 +85,12 @@ jobs:
           pg_dump --version
 
       - name: Dump schema + data
-        env:
-          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           mkdir -p backup
           STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
           # --no-owner/--no-privileges so the dump can be restored into a fresh
           # project without carrying Supabase's internal role names.
-          if ! pg_dump "$DB_URL" \
+          if ! pg_dump "$DB_URL_RESOLVED" \
               --no-owner --no-privileges --clean --if-exists \
               --format=plain --file="backup/zaff-${STAMP}.sql" 2> pg_dump.err; then
             # The log is unreadable from the agent sandbox (it lives on
@@ -71,7 +99,7 @@ jobs:
             echo "::error title=pg_dump failed::$(tail -3 pg_dump.err | tr '\n' ' ~ ' | cut -c1-900)"
             exit 1
           fi
-          pg_dump "$DB_URL" --schema-only --no-owner --no-privileges \
+          pg_dump "$DB_URL_RESOLVED" --schema-only --no-owner --no-privileges \
             --file="backup/zaff-${STAMP}-schema.sql"
           gzip -9 backup/zaff-${STAMP}.sql
           ls -lh backup
