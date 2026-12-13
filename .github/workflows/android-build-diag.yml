@@ -44,6 +44,13 @@ jobs:
           if ! ./gradlew :app:assembleRelease --stacktrace --no-daemon 2>&1 | tee gradle.log; then
             REASON=$(grep -nE "^e: |error:|FAILURE:|What went wrong|Caused by|> Task .* FAILED" gradle.log | tail -8 | tr '\n' ' ~ ' | cut -c1-1600)
             echo "::error title=Gradle failed::${REASON:-no matching line; check artifact}"
+            # AAR metadata failures list one numbered line per dependency, right
+            # after the headline. Those lines name the culprits; without them the
+            # message only says "N issues".
+            AAR=$(grep -A 26 "issues were found when checking AAR metadata" gradle.log | head -28 | tr '\n' ' ~ ' | cut -c1-1800)
+            if [ -n "$AAR" ]; then
+              echo "::error title=AAR metadata detail::${AAR}"
+            fi
             exit 1
           fi
 
