@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
@@ -9,7 +9,12 @@ import { useNavigation } from '@react-navigation/native';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
 import { styles } from './styles';
-import { InvoiceModal } from './InvoiceModal';
+/* The invoice pulls in expo-print, a PDF renderer that no one needs to open the
+ * orders tab. Loading it on demand is what keeps the cold-start chunk inside its
+ * budget; the modal only appears after a deliberate tap. */
+const InvoiceModal = lazy(() =>
+  import('./InvoiceModal').then((m) => ({ default: m.InvoiceModal })),
+);
 import { ReturnRequestModal } from './ReturnRequestModal';
 import { SupportTicketModal } from './SupportTicketModal';
 import { useOrderReturn } from '@/features/customer/hooks/useOrderReturn';
@@ -618,8 +623,9 @@ export const OrdersAndSupportScreen: React.FC = () => {
       <SupportTicketModal state={supportTicket} />
       <ReturnRequestModal state={orderReturn} />
 
-      <InvoiceModal
-        order={selectedOrder}
+      <Suspense fallback={null}>
+        <InvoiceModal
+          order={selectedOrder}
         billCustomer={billCustomer}
         onClose={() => setSelectedOrder(null)}
         footer={
@@ -651,7 +657,8 @@ export const OrdersAndSupportScreen: React.FC = () => {
             </>
           ) : null
         }
-      />
+        />
+      </Suspense>
     </SafeAreaView>
   );
 };
