@@ -1,5 +1,10 @@
 -- ============================================================================
--- 124. ROLLBACK FOR 121–123
+-- ROLLBACK FOR 121–123
+--
+-- NOT in infrastructure/database/ on purpose: anything in that directory is applied
+-- in filename order by sql-local and by `supabase db push`, and this file starts by
+-- dropping the table 121 creates. A rollback that runs automatically is a data loss
+-- button, so it lives outside the migration directory and is run by hand.
 --
 -- Not a migration to apply. This is the escape hatch for the batch that goes to
 -- production without a Supabase backup (Free plan has none; see

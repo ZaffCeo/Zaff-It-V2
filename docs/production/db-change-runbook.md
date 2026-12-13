@@ -22,7 +22,7 @@ waits for Pro.
 
 ## 2. A rollback file is committed before the change, not after
 
-`infrastructure/database/124_rollback_121_123.sql` reverses the batch and is in git before
+`infrastructure/rollback/rollback_121_123.sql` reverses the batch and is in git before
 the batch is applied. It deliberately does **not** revert 123: turning row-level security
 back off is never the safer direction.
 
@@ -74,7 +74,7 @@ reason, not for this week's migrations.
     where schemaname = 'public' and tablename = 'inventory_reservations';  -- 1 row
    ```
 
-4. If any verification fails, run `124_rollback_121_123.sql`.
+4. If any verification fails, run `infrastructure/rollback/rollback_121_123.sql`.
 
 ## The honest risk that remains
 
