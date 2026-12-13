@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { createWebStore } from './webSessionStore';
 import { describeEnvironment } from '../config/environmentGuard';
+import { log } from '../logging/logger';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co';
 
@@ -19,7 +20,7 @@ export const environmentVerdict = describeEnvironment({
 });
 
 if (environmentVerdict.warn) {
-  console.warn(`[zaff] ${environmentVerdict.message}`);
+  log.warn(environmentVerdict.message);
 }
 const SUPABASE_ANON_KEY_VALUE = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder-anon-key';
 
