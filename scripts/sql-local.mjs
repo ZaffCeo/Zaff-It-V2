@@ -114,5 +114,23 @@ const counts = await db.query(`
        where n.nspname = 'public') as functions
 `);
 
+// `--tables` prints one table name per line, so drift against a live project is
+// a one-liner:
+//   node scripts/sql-local.mjs --tables | sort > /tmp/local.txt
+//   # paste the live list from the dashboard / connector the same way, then
+//   comm -23 /tmp/local.txt /tmp/prod.txt   # in repo, missing from prod
+if (process.argv.includes('--tables') || process.argv.includes('--functions')) {
+  const rel = process.argv.includes('--functions')
+    ? `select p.proname as name from pg_proc p
+         join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' order by 1`
+    : `select tablename as name from pg_tables
+        where schemaname = 'public' order by 1`;
+  const rows = await db.query(rel);
+  for (const row of rows.rows) console.log(row.name);
+  await db.close();
+  process.exit(0);
+}
+
 console.log(JSON.stringify({ applied: applied.length, failed, ...counts.rows[0] }, null, 2));
 await db.close();
