@@ -1,0 +1,19 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.mjs"],
+      "project": ["scripts/**/*.mjs"]
+    },
+    "apps/mobile": {
+      "entry": ["index.ts", "App.tsx", "metro.config.js", "__tests__/**/*.test.ts", "**/*.test.ts"],
+      "project": ["src/**/*.{ts,tsx}", "__tests__/**/*.ts"]
+    },
+    "packages/shared": {
+      "entry": ["src/index.ts"],
+      "project": ["src/**/*.ts"]
+    }
+  },
+  "ignore": ["apps/mobile/dist/**", "**/*.d.ts"],
+  "ignoreDependencies": ["eslint-*", "@types/*", "prettier", "jest", "babel-*"]
+}
