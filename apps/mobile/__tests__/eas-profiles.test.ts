@@ -43,10 +43,20 @@ test('every build profile declares its APP_VARIANT', () => {
   assert.deepEqual(silent, [], 'a profile without APP_VARIANT builds the wrong app identity');
 });
 
-test('a production profile never ships demo OTP', () => {
-  for (const profile of profiles.filter((name) => name.endsWith('-production'))) {
+test('no profile promises a demo OTP that the app no longer has', () => {
+  /*
+   * The demo login was deleted outright — a code path that signs anyone in is one
+   * environment variable away from a production bypass. The flag outlived it, so
+   * every profile advertised a convenience the bundle could not deliver. The test
+   * now asserts the opposite of what it used to: the flag must be absent.
+   */
+  for (const profile of profiles) {
     const config = eas.build[profile] as { env?: Record<string, string> };
-    assert.equal(config.env?.EXPO_PUBLIC_DEMO_OTP, 'false', profile);
+    assert.equal(
+      config.env?.EXPO_PUBLIC_DEMO_OTP,
+      undefined,
+      `${profile} still advertises a demo OTP the app does not implement`,
+    );
   }
 });
 

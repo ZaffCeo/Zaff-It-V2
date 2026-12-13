@@ -200,7 +200,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android: {
       package: `${baseId}${variant === 'customer' ? '.customer' : v.idSuffix}`,
       versionCode,
-      compileSdkVersion: 36,
+      /* compileSdk is set in app.json under expo-build-properties, which is the
+       * plugin that actually writes android/gradle.properties. A legacy
+       * `android.compileSdkVersion` field here is ignored by prebuild — it was
+       * tried, and the AAR check kept reporting "compiled against android-36". */
       targetSdkVersion: 36,
       adaptiveIcon: {
         foregroundImage: './assets/adaptive-icon.png',
@@ -237,6 +240,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       appVariant: variant,
       appVariantLabel: v.label,
     },
-    plugins: [...(config.plugins ?? [])],
+    plugins: [
+      ...(config.plugins ?? []),
+    ],
   };
 };
