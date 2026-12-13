@@ -74,10 +74,33 @@ jobs:
       # `--local` builds on this runner instead of uploading to EAS's build
       # fleet: the artifact is needed for one hour on one machine, not in a
       # dashboard. It requires the Android SDK, which ubuntu-latest ships.
-      - name: Build preview APK locally
-        run: npx eas build --platform android --profile "${{ inputs.profile || 'customer-preview' }}" --local --non-interactive --output ./zaffit-preview.apk
+      # Cloud build, not `--local`: a local build needs the Android SDK and a
+      # matching JDK on the runner, and without them EAS fails within a minute
+      # with an error that says nothing about the app. The first run of this
+      # workflow did exactly that (44s, build step red). A cloud build needs only
+      # EXPO_TOKEN, downloads the finished APK, and keeps the toolchain on Expo's
+      # side where it is maintained.
+      - name: Build preview APK (EAS cloud)
+        run: |
+          set -euo pipefail
+          npx --yes eas-cli@latest build \
+            --platform android \
+            --profile "${{ inputs.profile || 'customer-preview' }}" \
+            --non-interactive \
+            --wait \
+            --json > eas-build.json
+          node -e "
+            const builds = require('./eas-build.json');
+            const url = builds[0] && builds[0].artifacts && builds[0].artifacts.buildUrl;
+            if (!url) { console.error('No buildUrl in EAS output'); process.exit(1); }
+            console.log('artifact:', url);
+            require('fs').writeFileSync('apk-url.txt', url);
+          "
+          curl -fsSL "$(cat apk-url.txt)" -o ./zaffit-preview.apk
+          ls -lh ./zaffit-preview.apk
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        timeout-minutes: 45
 
       # ReactiveCircus's emulator runner boots a real AVD (KVM-accelerated on
       # GitHub's runners) and keeps it alive for the following steps.
