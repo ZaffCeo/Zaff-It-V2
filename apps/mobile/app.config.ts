@@ -95,6 +95,21 @@ const VARIANTS: Record<
   },
 };
 
+/**
+ * One EAS project per variant, because Play listings, signing keys and update
+ * channels are per project — and because a project's `slug` must match the
+ * `slug` this config produces. A single hardcoded id shipped here once and made
+ * every build fail with "slug does not match the projectId"; seller and rider
+ * have no project yet, so they carry no id and EAS says so plainly instead of
+ * silently building the customer app.
+ */
+const EAS_PROJECT_IDS: Record<string, string | undefined> = {
+  customer: process.env.EAS_PROJECT_ID ?? '6a7cbdc1-8473-44fd-b337-7b7687fe6ffd',
+  seller: process.env.EAS_PROJECT_ID_SELLER,
+  rider: process.env.EAS_PROJECT_ID_RIDER,
+  web: process.env.EAS_PROJECT_ID,
+};
+
 function resolveVariant(): Variant {
   const raw = (process.env.APP_VARIANT ?? '').trim().toLowerCase();
   if (raw === 'seller' || raw === 'merchant') return 'seller';
@@ -112,6 +127,7 @@ function resolveVariant(): Variant {
 export default ({ config }: ConfigContext): ExpoConfig => {
   const variant = resolveVariant();
   const v = VARIANTS[variant];
+  const easProjectId = EAS_PROJECT_IDS[variant];
   const baseId = 'com.zafftechnology.zaffit';
 
   /*
@@ -172,9 +188,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
             : 'ZAFF-IT uses your location to check delivery availability in Makrana and show nearby stores.',
         NSFaceIDUsageDescription:
           'ZAFF-IT uses Face ID to unlock the app and protect your wallet, orders and settlement details.',
-        ...(variant === 'rider'
-          ? { UIBackgroundModes: ['location', 'remote-notification'] }
-          : {}),
+        ...(variant === 'rider' ? { UIBackgroundModes: ['location', 'remote-notification'] } : {}),
       },
     },
     android: {
@@ -212,9 +226,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     extra: {
       ...(config.extra ?? {}),
-      eas: {
-        projectId: process.env.EAS_PROJECT_ID ?? 'd48d6bd3-616f-4087-a422-cf285e4f8d40',
-      },
+      eas: easProjectId ? { projectId: easProjectId } : {},
       /** Read by `core/config/variant.ts` at bundle time, and by the build log. */
       appVariant: variant,
       appVariantLabel: v.label,
