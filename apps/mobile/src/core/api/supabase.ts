@@ -2,8 +2,26 @@ import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { createWebStore } from './webSessionStore';
+import { describeEnvironment } from '../config/environmentGuard';
+import { log } from '../logging/logger';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co';
+
+/**
+ * Says out loud which database this bundle talks to.
+ *
+ * `.env.production` is loaded for every release build, preview profiles included,
+ * so a tester's APK can be wired to the live database. That is legitimate for a
+ * pilot, but it must never be silent — see `core/config/environmentGuard.ts`.
+ */
+export const environmentVerdict = describeEnvironment({
+  environment: process.env.EXPO_PUBLIC_ENV,
+  supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL,
+});
+
+if (environmentVerdict.warn) {
+  log.warn(environmentVerdict.message);
+}
 const SUPABASE_ANON_KEY_VALUE = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder-anon-key';
 
 /**
