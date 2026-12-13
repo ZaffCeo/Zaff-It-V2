@@ -50,3 +50,60 @@ tested before they are pushed, and a failure costs a minute instead of a round t
 Postgres and its real extensions. This harness is for _shape and logic_, not for proving
 that a policy behaves under Supabase's auth. Both exist now, and they answer different
 questions.
+
+## Tests, not just counts
+
+```bash
+npm run test:sql     # 26 assertions, ~4 seconds, real Postgres
+```
+
+`scripts/test-sql-inventory.mjs` proves the inventory claims the launch board makes:
+
+| Claim                                        | How it is proven                                                                        |
+| -------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Last unit cannot be sold twice               | two `reserve_inventory` calls on one unit — the second raises `Insufficient stock`      |
+| Abandoned checkout releases itself           | hold deadline pushed into the past, sweep run, unit sellable again                      |
+| Retries do not move stock twice              | `close_inventory_reservation` called twice — second returns `changed: false`            |
+| Confirmed order deducts on-hand              | consume moves `on_hand_qty` down and clears the hold                                    |
+| `reserved_qty` always equals open holds      | `inventory_reservation_drift()` returns a row when a leak is simulated, none when clean |
+| Stock leaked before holds existed comes back | backfill + sweep returns stuck units to sale                                            |
+| Holds are not readable across customers      | RLS enabled with a policy on `inventory_reservations`                                   |
+
+The harness lives in `scripts/lib/pg-local.mjs`, shared with `sql:local` — the thing that
+applies a migration is the same thing that tests it.
+
+### Ledger invariants (`122_ledger_balance_invariants.sql`)
+
+`npm run test:sql` also runs `scripts/test-sql-ledger.mjs` — **25 assertions**:
+
+| Claim                                             | How it is proven                                                                                                                                 |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A running ZaffCoin balance cannot drift unnoticed | `award_coins` twice, then a forged row with `balance_after = 500` — `wallet_ledger_breaks()` names it `balance_chain` and reports the true total |
+| Negative and sign-flipped entries are caught      | forged `-25` balance, forged `earn` with negative coins                                                                                          |
+| Settlement arithmetic is checked per row          | `net ≠ gross − commission`, commission above gross, `settled` with no timestamp                                                                  |
+| Payable is computable, not guessed                | `seller_payable_paise()` sums pending net; settled rows leave the total                                                                          |
+| Ops has one number to alert on                    | `ledger_health()` returns both break counts                                                                                                      |
+| Money diagnostics are not customer-callable       | `has_function_privilege('authenticated', …)` is false for both break detectors                                                                   |
+
+Total: **51 assertions** across inventory and ledgers, about 8 seconds, no server.
+
+### Row-level security (`scripts/test-sql-rls.mjs`, 15 assertions)
+
+The harness now mirrors Supabase's **default privileges**, so a failing query fails
+because a _policy_ denied it, never because a GRANT was missing. That distinction
+matters: grants get fumbled back open, policies do not.
+
+| Claim                                  | How it is proven                                                                                              |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| A customer sees only their own wallet  | two users, `SET ROLE authenticated` + `request.jwt.claim.sub`, row counts compared                            |
+| Anonymous sees nothing                 | same query as `anon` returns zero rows                                                                        |
+| A customer cannot mint coins           | insert into `wallet_ledger` raises `row-level security`                                                       |
+| A customer cannot delete their history | the DELETE succeeds with `affectedRows = 0`; the row is still there                                           |
+| Money diagnostics stay internal        | `wallet_ledger_breaks()` → `permission denied` for `authenticated`                                            |
+| Service role sees everything           | 3 of 3 ledger rows, detector runs clean                                                                       |
+| No public table is left open           | `123_rls_every_public_table.sql` enables RLS on anything missing it, and the test asserts the result is empty |
+
+This found a real hole on its first run: **`notify_sweep_state` had RLS off** — the
+notification dispatcher's cursor and lease state was readable and writable by any
+authenticated client. Migration 123 fixes it as a ratchet over the catalog, not a
+patch on one table name.

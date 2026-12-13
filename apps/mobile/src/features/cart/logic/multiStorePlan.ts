@@ -140,6 +140,20 @@ function groupByStore(lines: readonly BasketLine[]): Map<string, BasketLine[]> {
  * Builds the plan. Never throws; every refusal is a caveat on a shop, not a
  * failure of the basket.
  */
+/**
+ * Caveats leave in a deterministic order.
+ *
+ * They are collected while walking a Map built from the basket, so their order
+ * used to follow the order the customer added items — which changes when the cart
+ * is re-read from storage, and made the caveat list jump between renders. Sorting
+ * by kind, then id, costs nothing and removes the flicker.
+ */
+function sortCaveats(caveats: PlanCaveat[]): PlanCaveat[] {
+  return [...caveats].sort(
+    (a, b) => a.kind.localeCompare(b.kind) || a.storeId.localeCompare(b.storeId),
+  );
+}
+
 export function planFulfilment(input: {
   lines: readonly BasketLine[];
   stores: readonly BasketStore[];
@@ -174,7 +188,7 @@ export function planFulfilment(input: {
     return {
       mode: 'empty',
       legs: [],
-      caveats,
+      caveats: sortCaveats(caveats),
       deliveryFeePaise: 0,
       subtotalPaise: 0,
       reasonCode: caveats.length > 0 ? 'nothing_packable' : 'empty_basket',
@@ -186,7 +200,10 @@ export function planFulfilment(input: {
      one is still packing. Ties break on distance, then on name, so the order is
      stable across renders. */
   const first = [...eligible].sort(
-    (a, b) => a.store.prepMinutes - b.store.prepMinutes || a.store.name.localeCompare(b.store.name),
+    (a, b) =>
+      a.store.prepMinutes - b.store.prepMinutes ||
+      a.store.name.localeCompare(b.store.name) ||
+      a.store.storeId.localeCompare(b.store.storeId),
   )[0];
 
   const withDistance = eligible.map((entry) => ({
@@ -204,7 +221,10 @@ export function planFulfilment(input: {
     (a, b) =>
       a.store.prepMinutes - b.store.prepMinutes ||
       a.kmFromFirstPickup - b.kmFromFirstPickup ||
-      a.store.name.localeCompare(b.store.name),
+      a.store.name.localeCompare(b.store.name) ||
+      // Final tie-break on id: two shops can share a name, a prep time and a
+      // location, and the plan must still be identical between renders.
+      a.store.storeId.localeCompare(b.store.storeId),
   );
 
   const legs: PlanLeg[] = ordered.map((entry, index) => ({
@@ -230,7 +250,7 @@ export function planFulfilment(input: {
   return {
     mode: singleTrip ? 'single_rider_route' : 'split_delivery',
     legs,
-    caveats,
+    caveats: sortCaveats(caveats),
     deliveryFeePaise,
     subtotalPaise: ordered.reduce((sum, entry) => sum + entry.subtotal, 0),
     reasonCode,

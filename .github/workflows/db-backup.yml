@@ -1,0 +1,89 @@
+name: DB backup (free tier)
+
+# Supabase's Free plan has no backups — Backups and PITR are Pro features. That
+# left the project with no restore point at all before any schema change, which is
+# exactly the situation that turns a small migration into an incident.
+#
+# This workflow is the free replacement: a nightly logical dump, kept as a GitHub
+# Actions artifact (30 days on a private repo's free minutes, longer if raised).
+# It is not PITR and it is not a substitute for Pro before launch — a dump taken
+# at 02:00 loses the hours after it. It is enough to answer "what did the database
+# look like before the migration that broke it".
+#
+# Requires one repository secret: SUPABASE_DB_URL
+#   Supabase dashboard → Project Settings → Database → Connection string → URI
+#   Replace [YOUR-PASSWORD] with the database password. Use the *session pooler*
+#   URI (port 5432 on the pooler host) when the direct host is IPv6-only.
+#
+# Run it manually with "Run workflow" before any schema change — that is the
+# restore point the free plan does not give you.
+
+on:
+  schedule:
+    - cron: '30 20 * * *' # 02:00 IST
+  workflow_dispatch:
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  dump:
+    name: pg_dump → artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check the secret exists
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$DB_URL" ]; then
+            echo "::error::SUPABASE_DB_URL is not set. Add it in Settings → Secrets → Actions."
+            echo "Without it there is no restore point before a schema change."
+            exit 1
+          fi
+
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo sh -c 'echo "deb https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/pgdg.gpg
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          pg_dump --version
+
+      - name: Dump schema + data
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          mkdir -p backup
+          STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+          # --no-owner/--no-privileges so the dump can be restored into a fresh
+          # project without carrying Supabase's internal role names.
+          pg_dump "$DB_URL" \
+            --no-owner --no-privileges --clean --if-exists \
+            --format=plain --file="backup/zaff-${STAMP}.sql"
+          pg_dump "$DB_URL" --schema-only --no-owner --no-privileges \
+            --file="backup/zaff-${STAMP}-schema.sql"
+          gzip -9 backup/zaff-${STAMP}.sql
+          ls -lh backup
+          echo "STAMP=${STAMP}" >> "$GITHUB_ENV"
+
+      - name: Sanity-check the dump is not empty
+        run: |
+          SIZE=$(stat -c%s "backup/zaff-${STAMP}.sql.gz")
+          echo "dump size: $SIZE bytes"
+          if [ "$SIZE" -lt 10000 ]; then
+            echo "::error::Dump is suspiciously small — treating as a failed backup."
+            exit 1
+          fi
+          grep -c "CREATE TABLE" "backup/zaff-${STAMP}-schema.sql" | xargs echo "tables in schema:"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ env.STAMP }}
+          path: backup/
+          retention-days: 30
+          if-no-files-found: error

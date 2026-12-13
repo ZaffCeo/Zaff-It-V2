@@ -74,10 +74,85 @@ jobs:
       # `--local` builds on this runner instead of uploading to EAS's build
       # fleet: the artifact is needed for one hour on one machine, not in a
       # dashboard. It requires the Android SDK, which ubuntu-latest ships.
-      - name: Build preview APK locally
-        run: npx eas build --platform android --profile "${{ inputs.profile || 'customer-preview' }}" --local --non-interactive --output ./zaffit-preview.apk
+      # Cloud build, not `--local`: a local build needs the Android SDK and a
+      # matching JDK on the runner, and without them EAS fails within a minute
+      # with an error that says nothing about the app. The first run of this
+      # workflow did exactly that (44s, build step red). A cloud build needs only
+      # EXPO_TOKEN, downloads the finished APK, and keeps the toolchain on Expo's
+      # side where it is maintained.
+      # Diagnostics first: the previous two runs failed inside the build step and
+      # told us nothing, because the failure text only reached the log. These three
+      # lines answer, in order: is the token valid, does it belong to the account
+      # that owns the project, and is the project reachable at all.
+      - name: EAS diagnostics
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          set -x
+          npx --yes eas-cli@latest --version || true
+          npx --yes eas-cli@latest whoami || true
+          npx --yes eas-cli@latest project:info || true
+          grep -n "owner\|projectId" apps/mobile/app.config.ts | head -5 || true
+
+      # The whole EAS invocation has to sit inside the `if`, including its
+      # arguments. The previous version wrapped only the first line, so bash saw
+      # `--platform android` as a stray token and died with "syntax error near
+      # unexpected token" before EAS was ever reached — three red runs for a
+      # one-line mistake of mine, not a token problem.
+      - name: Build preview APK (EAS cloud)
+        run: |
+          set -o pipefail
+          if ! npx --yes eas-cli@latest build \
+              --platform android \
+              --profile "${{ inputs.profile || 'customer-preview' }}" \
+              --non-interactive \
+              --wait \
+              --json 2>&1 | tee eas-build.log > eas-build.json; then
+            REASON=$(grep -iE "error|not found|unauthor|forbidden|failed" eas-build.log | tail -1 | cut -c1-800)
+            echo "::error title=EAS build failed::${REASON:-see eas-build.log artifact}"
+            exit 1
+          fi
+          node -e "
+            const builds = require('./eas-build.json');
+            const url = builds[0] && builds[0].artifacts && builds[0].artifacts.buildUrl;
+            if (!url) { console.error('No buildUrl in EAS output'); process.exit(1); }
+            console.log('artifact:', url);
+            require('fs').writeFileSync('apk-url.txt', url);
+          "
+          curl -fsSL "$(cat apk-url.txt)" -o ./zaffit-preview.apk
+          ls -lh ./zaffit-preview.apk
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        # eas-cli finds the project by looking for app.config.ts / eas.json in the
+        # working directory. This is a monorepo, so from the repo root there is no
+        # app config and EAS gives up with the uninformative "build command
+        # failed". The app lives in apps/mobile.
+        working-directory: apps/mobile
+        timeout-minutes: 45
+
+      # The agent sandbox cannot read Actions logs (they live on
+      # blob.core.windows.net), so the reason has to arrive as an annotation or not
+      # at all. This runs unconditionally and prints the last five lines.
+      - name: Report EAS log tail
+        if: always()
+        working-directory: apps/mobile
+        run: |
+          if [ -f eas-build.log ]; then
+            echo "::error title=EAS log tail::$(tail -5 eas-build.log | tr '\n' ' ~ ' | cut -c1-900)"
+          else
+            echo "::error title=EAS log missing::eas-build.log was never written"
+          fi
+
+      - name: Upload EAS build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eas-build-log
+          path: |
+            apps/mobile/eas-build.log
+            apps/mobile/eas-build.json
+          if-no-files-found: ignore
+          retention-days: 7
 
       # ReactiveCircus's emulator runner boots a real AVD (KVM-accelerated on
       # GitHub's runners) and keeps it alive for the following steps.
