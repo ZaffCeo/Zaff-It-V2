@@ -130,6 +130,19 @@ jobs:
         working-directory: apps/mobile
         timeout-minutes: 45
 
+      # The agent sandbox cannot read Actions logs (they live on
+      # blob.core.windows.net), so the reason has to arrive as an annotation or not
+      # at all. This runs unconditionally and prints the last five lines.
+      - name: Report EAS log tail
+        if: always()
+        working-directory: apps/mobile
+        run: |
+          if [ -f eas-build.log ]; then
+            echo "::error title=EAS log tail::$(tail -5 eas-build.log | tr '\n' ' ~ ' | cut -c1-900)"
+          else
+            echo "::error title=EAS log missing::eas-build.log was never written"
+          fi
+
       - name: Upload EAS build log
         if: always()
         uses: actions/upload-artifact@v4
