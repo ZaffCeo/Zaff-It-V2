@@ -21,6 +21,7 @@ import {
   SURFACE_DARK,
   SURFACE_LIGHT,
 } from '../../../packages/shared/src/tokens.ts';
+import { DURATION } from '../../../packages/shared/src/motion.ts';
 import { INK, RADIUS_ROLE, TYPE_FLOOR } from '../../../packages/shared/src/premium.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -31,6 +32,7 @@ const doc = JSON.parse(readFileSync(FILE, 'utf8')) as {
   spacing: Record<string, Token>;
   borderRadius: Record<string, Token>;
   fontSize: Record<string, Token>;
+  duration: Record<string, Token>;
 };
 
 test('the exported palette matches the app', () => {
@@ -52,6 +54,12 @@ test('the exported scales match the app', () => {
   }
   for (const [role, value] of Object.entries(RADIUS_ROLE)) {
     assert.equal(doc.borderRadius[`role-${role}`].$value, `${value}px`, `role-${role} is stale`);
+  }
+});
+
+test('the exported motion durations match the contract', () => {
+  for (const [name, value] of Object.entries(DURATION)) {
+    assert.equal(doc.duration[name].$value, `${value}ms`, `duration.${name} is stale`);
   }
 });
 

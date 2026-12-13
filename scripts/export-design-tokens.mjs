@@ -30,6 +30,7 @@ import {
   TYPOGRAPHY,
   BRAND_COLORS,
 } from '../packages/shared/src/tokens.ts';
+import { DURATION, RECIPES, SPRING } from '../packages/shared/src/motion.ts';
 import {
   ACCENT_BUDGET,
   CARD,
@@ -99,6 +100,9 @@ const tokens = {
     ...Object.fromEntries(Object.entries(RADII).map(([k, v]) => [k, dim(v)])),
     ...Object.fromEntries(Object.entries(RADIUS_ROLE).map(([k, v]) => [`role-${k}`, dim(v)])),
   },
+  duration: Object.fromEntries(
+    Object.entries(DURATION).map(([k, v]) => [k, { $type: 'duration', $value: `${v}ms` }]),
+  ),
   motion: {
     ...Object.fromEntries(
       Object.entries(MOTION)
@@ -253,6 +257,28 @@ ${Object.entries(TYPOGRAPHY).map(typeRow).filter(Boolean).join('\n')}
     ${Object.entries(RHYTHM)
       .map(
         ([k, v]) => `<figure class="sw"><span class="chip" style="background:${SURFACE_DARK.surface2};width:${Math.min(42, v)}px;height:${Math.min(42, v)}px"></span><figcaption><strong>${k}</strong><code>${v}</code></figcaption></figure>`,
+      )
+      .join('')}
+  </div>
+
+  <h2>Motion — 16.7 ms a frame, opacity and transform only</h2>
+  <table>
+    <thead><tr><th>interaction</th><th>gesture</th><th>spring</th><th>duration</th><th>reduce-motion</th></tr></thead>
+    <tbody>
+${Object.entries(RECIPES)
+  .map(
+    ([name, r]) =>
+      `<tr><td><code>${name}</code></td><td>${r.gesture}</td><td>${r.spring ?? '—'}</td><td>${
+        r.spring ? `${r.durationMs} ms` : `${r.durationMs} ms`
+      }</td><td>${r.reducedMotion}</td></tr>`,
+  )
+  .join('\n')}
+    </tbody>
+  </table>
+  <div class="grid" style="margin-top:18px">
+    ${Object.entries(SPRING)
+      .map(
+        ([name, spring]) => `<figure class="sw"><span class="chip" style="background:${BRAND_COLORS.goldSoft};width:34px;height:34px;border-radius:999px"></span><figcaption><strong>spring ${name}</strong><code>d ${spring.damping} · k ${spring.stiffness} · m ${spring.mass}</code></figcaption></figure>`,
       )
       .join('')}
   </div>

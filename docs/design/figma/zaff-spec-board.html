@@ -200,6 +200,30 @@
     <figure class="sw"><span class="chip" style="background:#282724;width:16px;height:16px"></span><figcaption><strong>screenPadding</strong><code>16</code></figcaption></figure><figure class="sw"><span class="chip" style="background:#282724;width:24px;height:24px"></span><figcaption><strong>sectionGap</strong><code>24</code></figcaption></figure><figure class="sw"><span class="chip" style="background:#282724;width:12px;height:12px"></span><figcaption><strong>insideSection</strong><code>12</code></figcaption></figure><figure class="sw"><span class="chip" style="background:#282724;width:8px;height:8px"></span><figcaption><strong>rowGap</strong><code>8</code></figcaption></figure><figure class="sw"><span class="chip" style="background:#282724;width:42px;height:42px"></span><figcaption><strong>headerHeight</strong><code>56</code></figcaption></figure><figure class="sw"><span class="chip" style="background:#282724;width:42px;height:42px"></span><figcaption><strong>stickyBarHeight</strong><code>72</code></figcaption></figure><figure class="sw"><span class="chip" style="background:#282724;width:8px;height:8px"></span><figcaption><strong>minTouchGap</strong><code>8</code></figcaption></figure>
   </div>
 
+  <h2>Motion — 16.7 ms a frame, opacity and transform only</h2>
+  <table>
+    <thead><tr><th>interaction</th><th>gesture</th><th>spring</th><th>duration</th><th>reduce-motion</th></tr></thead>
+    <tbody>
+<tr><td><code>add-to-cart</code></td><td>tap</td><td>pop</td><td>140 ms</td><td>fade</td></tr>
+<tr><td><code>quantity</code></td><td>tap</td><td>press</td><td>140 ms</td><td>none</td></tr>
+<tr><td><code>sheet</code></td><td>drag</td><td>sheet</td><td>260 ms</td><td>fade</td></tr>
+<tr><td><code>page</code></td><td>swipe</td><td>—</td><td>300 ms</td><td>fade</td></tr>
+<tr><td><code>success</code></td><td>tap</td><td>pop</td><td>420 ms</td><td>instant</td></tr>
+<tr><td><code>error</code></td><td>tap</td><td>settle</td><td>200 ms</td><td>fade</td></tr>
+<tr><td><code>empty</code></td><td>tap</td><td>—</td><td>200 ms</td><td>fade</td></tr>
+<tr><td><code>loading</code></td><td>scroll</td><td>—</td><td>1200 ms</td><td>fade</td></tr>
+<tr><td><code>goal</code></td><td>tap</td><td>settle</td><td>200 ms</td><td>fade</td></tr>
+<tr><td><code>reward</code></td><td>tap</td><td>pop</td><td>420 ms</td><td>instant</td></tr>
+<tr><td><code>shared-element</code></td><td>tap</td><td>fly</td><td>200 ms</td><td>fade</td></tr>
+<tr><td><code>pull-refresh</code></td><td>pull</td><td>press</td><td>140 ms</td><td>fade</td></tr>
+<tr><td><code>swipe-delete</code></td><td>swipe</td><td>settle</td><td>200 ms</td><td>none</td></tr>
+<tr><td><code>toast</code></td><td>tap</td><td>—</td><td>200 ms</td><td>fade</td></tr>
+    </tbody>
+  </table>
+  <div class="grid" style="margin-top:18px">
+    <figure class="sw"><span class="chip" style="background:#FFF9EA;width:34px;height:34px;border-radius:999px"></span><figcaption><strong>spring press</strong><code>d 18 · k 320 · m 0.9</code></figcaption></figure><figure class="sw"><span class="chip" style="background:#FFF9EA;width:34px;height:34px;border-radius:999px"></span><figcaption><strong>spring settle</strong><code>d 26 · k 180 · m 1</code></figcaption></figure><figure class="sw"><span class="chip" style="background:#FFF9EA;width:34px;height:34px;border-radius:999px"></span><figcaption><strong>spring sheet</strong><code>d 22 · k 220 · m 1</code></figcaption></figure><figure class="sw"><span class="chip" style="background:#FFF9EA;width:34px;height:34px;border-radius:999px"></span><figcaption><strong>spring pop</strong><code>d 12 · k 260 · m 0.8</code></figcaption></figure><figure class="sw"><span class="chip" style="background:#FFF9EA;width:34px;height:34px;border-radius:999px"></span><figcaption><strong>spring fly</strong><code>d 20 · k 200 · m 0.9</code></figcaption></figure>
+  </div>
+
   <h2>The rules</h2>
   <ol class="rules">
     <li>Brand fill + accents stay near 3.5% of the screen.</li>

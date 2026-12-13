@@ -282,6 +282,36 @@
       "$value": "24px"
     }
   },
+  "duration": {
+    "tap": {
+      "$type": "duration",
+      "$value": "90ms"
+    },
+    "micro": {
+      "$type": "duration",
+      "$value": "140ms"
+    },
+    "base": {
+      "$type": "duration",
+      "$value": "200ms"
+    },
+    "sheet": {
+      "$type": "duration",
+      "$value": "260ms"
+    },
+    "page": {
+      "$type": "duration",
+      "$value": "300ms"
+    },
+    "celebrate": {
+      "$type": "duration",
+      "$value": "420ms"
+    },
+    "ceiling": {
+      "$type": "duration",
+      "$value": "400ms"
+    }
+  },
   "motion": {
     "fast": {
       "$type": "number",

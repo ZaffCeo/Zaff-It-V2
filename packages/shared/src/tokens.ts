@@ -33,6 +33,7 @@ import {
   SURFACE_BUDGET,
   TYPE_FLOOR,
 } from './premium.ts';
+import { DURATION, EASING, RECIPES, SPRING } from './motion.ts';
 import {
   deriveBrand,
   deriveCreamSurfaces,
@@ -554,6 +555,28 @@ export {
 } from './premium.ts';
 
 /**
+ * ── THE MOTION CONTRACT ────────────────────────────────────────────────────
+ *
+ * Which movement belongs to which interaction, on a 60 fps budget: durations,
+ * cubic-bezier curves, interruptible springs, the fourteen recipes that cover
+ * the app, and what each one degrades to under "reduce motion".
+ */
+export {
+  DURATION,
+  EASING,
+  FRAME,
+  MOTION_RULES,
+  PRESS,
+  RECIPES,
+  SPRING,
+  underReducedMotion,
+  type Gesture,
+  type MotionRecipe,
+  type Pattern,
+  type ReducedMotion,
+} from './motion.ts';
+
+/**
  * The whole design system in one object.
  *
  * `brand` / `dark` / `light` are the historical names and still work. New code
@@ -595,6 +618,10 @@ export const THEME = {
     typeFloor: TYPE_FLOOR,
     accentBudget: ACCENT_BUDGET,
     surfaceBudget: SURFACE_BUDGET,
+    motionRecipes: RECIPES,
+    springs: SPRING,
+    durations: DURATION,
+    easings: EASING,
   },
 } as const;
 
