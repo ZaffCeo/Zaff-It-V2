@@ -1,0 +1,113 @@
+/**
+ * A real Postgres in-process, for scripts that need one.
+ *
+ * `@electric-sql/pglite` is PostgreSQL compiled to WebAssembly — not an emulation —
+ * so the repository's own migrations, RLS policies and SQL functions run unmodified.
+ *
+ * Only the Supabase-shaped pieces are stubbed, and only those:
+ *   - roles `anon`, `authenticated`, `service_role`
+ *   - `auth.uid()` / `auth.role()` / `auth.jwt()`, reading a session variable so a
+ *     policy can be tested from both sides
+ *   - `auth.users` / `auth.identities` (the shape our foreign keys expect)
+ *   - `storage.buckets` and `cron.schedule()`, which are Supabase runtime, not SQL
+ *
+ * Contrib extensions must be *imported* — enabling them with `create extension`
+ * alone fails with "extension is not available", which reads like a broken schema
+ * rather than a broken harness.
+ */
+
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { PGlite } from '@electric-sql/pglite';
+import { btree_gin } from '@electric-sql/pglite/contrib/btree_gin';
+import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
+import { citext } from '@electric-sql/pglite/contrib/citext';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
+import { unaccent } from '@electric-sql/pglite/contrib/unaccent';
+import { uuid_ossp } from '@electric-sql/pglite/contrib/uuid_ossp';
+
+export const MIGRATIONS_DIR = 'infrastructure/database';
+
+export function migrationFiles() {
+  return readdirSync(MIGRATIONS_DIR)
+    .filter((name) => name.endsWith('.sql'))
+    .sort();
+}
+
+const PRELUDE = `
+create schema if not exists auth;
+create schema if not exists storage;
+create schema if not exists cron;
+create table if not exists storage.buckets (id text primary key, name text, public boolean default false);
+create or replace function cron.schedule(job_name text, schedule text, command text) returns bigint language sql as $$ select 1::bigint; $$;
+create schema if not exists extensions;
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if;
+end $$;
+create table if not exists auth.users (
+  id uuid primary key default gen_random_uuid(),
+  email text,
+  phone text,
+  raw_user_meta_data jsonb default '{}'::jsonb,
+  created_at timestamptz default now()
+);
+create table if not exists auth.identities (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete cascade,
+  provider text
+);
+
+create or replace function auth.uid() returns uuid language sql stable as $$
+  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
+$$;
+create or replace function auth.role() returns text language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claim.role', true), ''), 'anon');
+$$;
+create or replace function auth.jwt() returns jsonb language sql stable as $$ select '{}'::jsonb; $$;
+`;
+
+export async function createLocalDb() {
+  const db = await new PGlite({
+    extensions: { pgcrypto, uuid_ossp, pg_trgm, citext, btree_gin, btree_gist, unaccent },
+  });
+  await db.exec(PRELUDE);
+  return db;
+}
+
+/**
+ * Apply every migration in filename order, exactly as `supabase db push` would.
+ * A failing file does not stop the run: one bad migration must not hide the state
+ * of the other 120.
+ */
+export async function applyMigrations(db, { files = migrationFiles() } = {}) {
+  const applied = [];
+  const failed = [];
+
+  for (const file of files) {
+    const sql = readFileSync(join(MIGRATIONS_DIR, file), 'utf8');
+    try {
+      await db.exec(sql);
+      applied.push(file);
+    } catch (error) {
+      failed.push({ file, message: String(error?.message ?? error).split('\n')[0] });
+      await db.exec('rollback').catch(() => undefined);
+    }
+  }
+
+  return { applied, failed };
+}
+
+export async function schemaCounts(db) {
+  const result = await db.query(`
+    select
+      (select count(*) from pg_tables where schemaname = 'public') as tables,
+      (select count(*) from pg_tables t
+         where t.schemaname = 'public' and t.rowsecurity) as rls_tables,
+      (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+         where n.nspname = 'public') as functions
+  `);
+  return result.rows[0];
+}

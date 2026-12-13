@@ -50,3 +50,24 @@ tested before they are pushed, and a failure costs a minute instead of a round t
 Postgres and its real extensions. This harness is for _shape and logic_, not for proving
 that a policy behaves under Supabase's auth. Both exist now, and they answer different
 questions.
+
+## Tests, not just counts
+
+```bash
+npm run test:sql     # 26 assertions, ~4 seconds, real Postgres
+```
+
+`scripts/test-sql-inventory.mjs` proves the inventory claims the launch board makes:
+
+| Claim                                        | How it is proven                                                                        |
+| -------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Last unit cannot be sold twice               | two `reserve_inventory` calls on one unit — the second raises `Insufficient stock`      |
+| Abandoned checkout releases itself           | hold deadline pushed into the past, sweep run, unit sellable again                      |
+| Retries do not move stock twice              | `close_inventory_reservation` called twice — second returns `changed: false`            |
+| Confirmed order deducts on-hand              | consume moves `on_hand_qty` down and clears the hold                                    |
+| `reserved_qty` always equals open holds      | `inventory_reservation_drift()` returns a row when a leak is simulated, none when clean |
+| Stock leaked before holds existed comes back | backfill + sweep returns stuck units to sale                                            |
+| Holds are not readable across customers      | RLS enabled with a policy on `inventory_reservations`                                   |
+
+The harness lives in `scripts/lib/pg-local.mjs`, shared with `sql:local` — the thing that
+applies a migration is the same thing that tests it.

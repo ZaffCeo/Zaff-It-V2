@@ -53,7 +53,8 @@
     "smoke:web:hi": "node scripts/smoke-web.mjs --locale hi",
     "theme:check": "node scripts/check-hex-literals.mjs",
     "deadcode:report": "knip --no-progress",
-    "sql:local": "node scripts/sql-local.mjs"
+    "sql:local": "node scripts/sql-local.mjs",
+    "test:sql": "node scripts/test-sql-inventory.mjs"
   },
   "engines": {
     "node": ">=20.0.0"
