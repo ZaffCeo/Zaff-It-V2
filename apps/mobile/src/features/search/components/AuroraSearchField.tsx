@@ -51,6 +51,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { ActivityIndicator } from 'react-native';
 import { Search, Mic, ScanText, X } from 'lucide-react-native';
+import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 import { TextInput } from '@/components/LocalizedText';
 import { ZaffyMark } from './ZaffyMark';
 import { useReducedMotionPreference } from '../useRotatingPlaceholder';
@@ -119,10 +120,12 @@ export function AuroraSearchField({
   style,
 }: AuroraSearchFieldProps): React.ReactElement {
   const shown = useAnimatedPlaceholder(placeholder);
+  /* Drives the focus rim on the capsule; the inner input has no outline on web. */
+  const [focused, setFocused] = React.useState(false);
 
   return (
     <View style={[styles.wrap, style]}>
-      <View style={styles.capsule}>
+      <View style={[styles.capsule, focused && styles.capsuleFocused]}>
         {/* Glass wash: brighter top-left, per the reference. Not a gradient *of*
             the fill but a light falling across it. */}
         <LinearGradient
@@ -150,8 +153,14 @@ export function AuroraSearchField({
               style={[styles.input, WEB_INPUT_RESET]}
               returnKeyType="search"
               onSubmitEditing={onSubmit}
-              onFocus={onFocus}
-              onBlur={onBlur}
+              onFocus={() => {
+                setFocused(true);
+                onFocus();
+              }}
+              onBlur={() => {
+                setFocused(false);
+                onBlur?.();
+              }}
               autoCorrect={false}
               /* Native/browser autofill paints its own box over the glass. */
               autoComplete="off"
@@ -315,7 +324,24 @@ function useAnimatedPlaceholder(text: string) {
  * that RN's own types do not know about.
  */
 const WEB_INPUT_RESET =
-  Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
+  Platform.OS === 'web'
+    ? ({
+        /*
+         * `outlineStyle: none` alone is not enough. Chrome on Android still paints
+         * its own focus rectangle for inputs whose outline shorthand it considers
+         * unset, and RN Web adds a box-shadow ring of its own. All four are
+         * cleared, and the background is made explicit so autofill cannot tint the
+         * inner box either. The visible focus lives on the capsule instead — see
+         * `capsuleFocused`.
+         */
+        outlineStyle: 'none',
+        outlineWidth: 0,
+        outlineColor: 'transparent',
+        boxShadow: 'none',
+        borderWidth: 0,
+        backgroundColor: 'transparent',
+      } as unknown as TextStyle)
+    : null;
 
 const styles = StyleSheet.create({
   /**
@@ -333,6 +359,15 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
     elevation: 4,
+  },
+  /*
+   * The pill is the focus indicator. On web the inner input's own outline is
+   * removed, so this is what a keyboard user sees and what a tap produces; on
+   * native it reads as a lit rim, which is the same idea.
+   */
+  capsuleFocused: {
+    borderColor: BRAND_COLORS.goldenYellow,
+    borderWidth: 1.5,
   },
   capsule: {
     height: FIELD_HEIGHT,
