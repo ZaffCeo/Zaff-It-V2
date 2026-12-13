@@ -94,15 +94,19 @@ jobs:
           npx --yes eas-cli@latest project:info || true
           grep -n "owner\|projectId" apps/mobile/app.config.ts | head -5 || true
 
+      # The build's own output is written to eas-build.log and uploaded whatever
+      # happens. `gh run view --log` cannot be read from the build sandbox (it
+      # returns EOF), so the log has to come back as an artifact instead of as
+      # console text.
       - name: Build preview APK (EAS cloud)
         run: |
-          set -euo pipefail
-          npx --yes eas-cli@latest build \
+          set -o pipefail
+          npx --yes eas-cli@latest build 2>&1 | tee eas-build.log \
             --platform android \
             --profile "${{ inputs.profile || 'customer-preview' }}" \
             --non-interactive \
             --wait \
-            --json > eas-build.json
+            --json | tee -a eas-build.log > eas-build.json
           node -e "
             const builds = require('./eas-build.json');
             const url = builds[0] && builds[0].artifacts && builds[0].artifacts.buildUrl;
@@ -115,6 +119,17 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         timeout-minutes: 45
+
+      - name: Upload EAS build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eas-build-log
+          path: |
+            eas-build.log
+            eas-build.json
+          if-no-files-found: ignore
+          retention-days: 7
 
       # ReactiveCircus's emulator runner boots a real AVD (KVM-accelerated on
       # GitHub's runners) and keeps it alive for the following steps.
