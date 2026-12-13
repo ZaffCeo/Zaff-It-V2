@@ -157,25 +157,41 @@ export function deriveCreamSurfaces(spec: PaletteSpec) {
   const { c, h } = hexToOklch(spec.brand);
   const warm = Math.min(c * 0.11, 0.017);
 
-  const background = oklchToHex({ l: 0.968, c: warm, h });
-  const cream = oklchToHex({ l: 0.978, c: warm * 1.25, h });
-  const creamDeep = oklchToHex({ l: 0.955, c: warm * 1.6, h });
+  /**
+   * A pinned canvas wins.
+   *
+   * `PaletteSpec.canvas` is documented as "pin the light canvas", and
+   * `deriveLightSurfaces` has always honoured it — but the **customer** surfaces
+   * (the cream family, which is what 90% of the app actually paints) derived
+   * their page from the brand hue and ignored the pin entirely. Measured: a spec
+   * with `canvas: '#FAF6EC'` still produced `#FEF2EB` (the brand-hued peach).
+   * That is why a brand could be pinned to a bone page and the app would still
+   * open peach.
+   *
+   * When a canvas is pinned, the whole ramp is rebuilt *from it* — lightened for
+   * the raised cream, shaded for borders and chips, and only the hero gradient
+   * is allowed to borrow the brand hue.
+   */
+  const pinned = spec.canvas;
+  const background = pinned ?? oklchToHex({ l: 0.968, c: warm, h });
+  const cream = pinned ? blend(background, WHITE, 0.42) : oklchToHex({ l: 0.978, c: warm * 1.25, h });
+  const creamDeep = pinned ? shade(background, 0.05) : oklchToHex({ l: 0.955, c: warm * 1.6, h });
 
   const light = deriveLightSurfaces(spec);
 
   return {
     background,
-    heroTop: oklchToHex({ l: 0.94, c: warm * 1.9, h }),
-    heroBottom: oklchToHex({ l: 0.972, c: warm * 1.1, h }),
+    heroTop: pinned ? blend(background, spec.brand, 0.1) : oklchToHex({ l: 0.94, c: warm * 1.9, h }),
+    heroBottom: pinned ? blend(background, WHITE, 0.5) : oklchToHex({ l: 0.972, c: warm * 1.1, h }),
     canvasLowest: WHITE,
     surface1: WHITE,
-    surface2: oklchToHex({ l: 0.949, c: warm * 0.5, h }),
-    surface3: oklchToHex({ l: 0.925, c: warm * 0.7, h }),
+    surface2: pinned ? shade(background, 0.05) : oklchToHex({ l: 0.949, c: warm * 0.5, h }),
+    surface3: pinned ? shade(background, 0.09) : oklchToHex({ l: 0.925, c: warm * 0.7, h }),
     cream,
     creamDeep,
-    creamBorder: oklchToHex({ l: 0.925, c: warm * 1.3, h }),
-    border: oklchToHex({ l: 0.922, c: warm * 0.9, h }),
-    borderStrong: oklchToHex({ l: 0.882, c: warm * 1.1, h }),
+    creamBorder: pinned ? shade(background, 0.07) : oklchToHex({ l: 0.925, c: warm * 1.3, h }),
+    border: pinned ? shade(background, 0.08) : oklchToHex({ l: 0.922, c: warm * 0.9, h }),
+    borderStrong: pinned ? shade(background, 0.15) : oklchToHex({ l: 0.882, c: warm * 1.1, h }),
     textPrimary: light.textPrimary,
     textSecondary: light.textSecondary,
     textMuted: light.textMuted,

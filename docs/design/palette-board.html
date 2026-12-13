@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Zaff-It — palette board</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px clamp(16px, 4vw, 56px) 72px; background: #121416; color: #F4F2EE;
+         font: 15px/1.5 -apple-system, "Segoe UI", Roboto, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  h1 { font-size: clamp(24px, 3.4vw, 34px); margin: 0 0 6px; letter-spacing: -0.02em; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.16em; color: #B45309; margin: 46px 0 16px; }
+  p.lede { color: #B9B5AD; max-width: 72ch; margin: 0; }
+  .row { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 26px; }
+  .phone-wrap { flex: 1 1 240px; max-width: 300px; }
+  .phone-wrap h3 { font-size: 16px; margin: 0 0 2px; }
+  .tag { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; background: #B45309; color: #fff;
+         padding: 2px 6px; border-radius: 999px; vertical-align: middle; }
+  .character { margin: 0 0 12px; font-size: 12px; color: #B9B5AD; }
+  .phone { border-radius: 22px; padding: 14px; min-height: 300px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); }
+  .status { display: flex; justify-content: space-between; font-size: 9px; letter-spacing: 0.12em; }
+  .search { margin-top: 10px; border: 1px solid; border-radius: 12px; padding: 8px 10px; font-size: 10px; }
+  .rail { display: flex; gap: 6px; margin-top: 10px; }
+  .chip { font-size: 9px; padding: 4px 8px; border-radius: 999px; }
+  .tile { margin-top: 12px; border: 1px solid; border-radius: 16px; padding: 8px; }
+  .thumb { aspect-ratio: 1; border-radius: 12px; }
+  .name { font-size: 11px; font-weight: 700; margin-top: 6px; }
+  .row { display: flex; gap: 6px; align-items: baseline; margin-top: 2px; font-size: 11px; }
+  .price { font-weight: 800; }
+  .mrp { text-decoration: line-through; font-size: 10px; }
+  .cta { margin-top: 8px; border-radius: 8px; text-align: center; padding: 7px; font-size: 11px; font-weight: 800; }
+  .bar { margin-top: 12px; border-radius: 12px; padding: 10px; display: flex; justify-content: space-between; font-size: 10px; }
+  .metrics { display: grid; grid-template-columns: 1fr; gap: 2px; margin: 12px 0 6px; font-size: 11px; }
+  .metrics div { display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding: 3px 0; }
+  .metrics dt { color: #B9B5AD; }
+  .metrics dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .why { font-size: 11px; color: #8F8B84; margin: 6px 0 0; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; background: #1A1B1E; border-radius: 12px; overflow: hidden; }
+  th, td { padding: 9px 12px; text-align: right; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,0.07); }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: #B9B5AD; }
+  td.good { color: #5FD08A; } td.warn { color: #E8B84B; } td.bad { color: #F2705B; font-weight: 700; }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #8F8B84; }
+  footer { margin-top: 48px; font-size: 12px; color: #8F8B84; }
+</style>
+</head>
+<body>
+  <h1>Palette board — five themes, measured</h1>
+  <p class="lede">
+    Every colour below is derived by the app's own engine from one brand hex plus one pinned canvas,
+    so this is what the app actually paints, not a moodboard. Numbers are WCAG 2.1 ratios on this
+    palette's own page; the ΔE column is OKLab distance to the brands we share a home screen with
+    (under ~6 is "the same colour").
+  </p>
+
+  <h2>The five</h2>
+  <div class="row">
+    
+    <section class="phone-wrap">
+      <header>
+        <h3>Kesari <span class="tag">active</span></h3>
+        <p class="character">deep saffron, bone page, white ink</p>
+      </header>
+      <div class="phone" style="background:#FAF6EC">
+        <div class="status" style="color:#65615F">
+          <span>9:41</span><span>ZAFF-IT</span>
+        </div>
+        <div class="search" style="background:#FFFFFF;border-color:#E3DFD5;color:#65615F">
+          Search atta, doodh, sabzi
+        </div>
+        <div class="rail">
+          <div class="chip" style="background:#FFE8DC;color:#341200">Sabzi</div>
+          <div class="chip" style="background:#EAE6DC;color:#201D1C">Dairy</div>
+          <div class="chip" style="background:#EAE6DC;color:#201D1C">Atta</div>
+        </div>
+        <div class="tile" style="background:#FFFFFF;border-color:#E3DFD5">
+          <div class="thumb" style="background:#EAE6DC"></div>
+          <div class="name" style="color:#201D1C">Tata Salt 1 kg</div>
+          <div class="row">
+            <span class="price" style="color:#201D1C">₹28</span>
+            <span class="mrp" style="color:#65615F">₹32</span>
+          </div>
+          <div class="cta" style="background:#B45309;color:#FFFFFF">Add</div>
+        </div>
+        <div class="bar" style="background:#1E1B1A;color:#FCF9F8">
+          <span style="color:#B45309">Zaff Coins</span>
+          <span style="color:#A7A4A2">checkout</span>
+        </div>
+      </div>
+      <dl class="metrics">
+        <div><dt>white on brand</dt><dd>5.02:1</dd></div>
+        <div><dt>brand as text</dt><dd>13.96:1</dd></div>
+        <div><dt>body ink</dt><dd>15.52:1</dd></div>
+        <div><dt>nearest rival</dt><dd>Zomato · ΔE 11.1</dd></div>
+      </dl>
+      <p class="why">white on brand 5.02:1 · brand text on page 4.65:1 · ΔE 11.1 from the nearest competitor</p>
+    </section>
+
+    <section class="phone-wrap">
+      <header>
+        <h3>Makrana</h3>
+        <p class="character">marble gold, cream page, dark ink</p>
+      </header>
+      <div class="phone" style="background:#F9F4E8">
+        <div class="status" style="color:#63625F">
+          <span>9:41</span><span>ZAFF-IT</span>
+        </div>
+        <div class="search" style="background:#FFFFFF;border-color:#ECE6D6;color:#63625F">
+          Search atta, doodh, sabzi
+        </div>
+        <div class="rail">
+          <div class="chip" style="background:#FFF9EA;color:#4D3A00">Sabzi</div>
+          <div class="chip" style="background:#F0EEE8;color:#1F1E1B">Dairy</div>
+          <div class="chip" style="background:#F0EEE8;color:#1F1E1B">Atta</div>
+        </div>
+        <div class="tile" style="background:#FFFFFF;border-color:#ECE6D6">
+          <div class="thumb" style="background:#F0EEE8"></div>
+          <div class="name" style="color:#1F1E1B">Tata Salt 1 kg</div>
+          <div class="row">
+            <span class="price" style="color:#1F1E1B">₹28</span>
+            <span class="mrp" style="color:#63625F">₹32</span>
+          </div>
+          <div class="cta" style="background:#FFC703;color:#121416">Add</div>
+        </div>
+        <div class="bar" style="background:#1D1C19;color:#FBFAF7">
+          <span style="color:#FFC703">Zaff Coins</span>
+          <span style="color:#A6A4A1">checkout</span>
+        </div>
+      </div>
+      <dl class="metrics">
+        <div><dt>white on brand</dt><dd>11.80:1</dd></div>
+        <div><dt>brand as text</dt><dd>7.46:1</dd></div>
+        <div><dt>body ink</dt><dd>15.19:1</dd></div>
+        <div><dt>nearest rival</dt><dd>Blinkit · ΔE 2.3</dd></div>
+      </dl>
+      <p class="why">dark ink on brand 11.8:1 · brand as text is 1.43:1 (fills only) · ΔE 2.3 from Blinkit</p>
+    </section>
+
+    <section class="phone-wrap">
+      <header>
+        <h3>Nilgiri</h3>
+        <p class="character">deep teal, cool page, white ink</p>
+      </header>
+      <div class="phone" style="background:#F4F7F6">
+        <div class="status" style="color:#5F6362">
+          <span>9:41</span><span>ZAFF-IT</span>
+        </div>
+        <div class="search" style="background:#FFFFFF;border-color:#DDE0DF;color:#5F6362">
+          Search atta, doodh, sabzi
+        </div>
+        <div class="rail">
+          <div class="chip" style="background:#C5F8F1;color:#001F1C">Sabzi</div>
+          <div class="chip" style="background:#E4E7E6;color:#1B1F1E">Dairy</div>
+          <div class="chip" style="background:#E4E7E6;color:#1B1F1E">Atta</div>
+        </div>
+        <div class="tile" style="background:#FFFFFF;border-color:#DDE0DF">
+          <div class="thumb" style="background:#E4E7E6"></div>
+          <div class="name" style="color:#1B1F1E">Tata Salt 1 kg</div>
+          <div class="row">
+            <span class="price" style="color:#1B1F1E">₹28</span>
+            <span class="mrp" style="color:#5F6362">₹32</span>
+          </div>
+          <div class="cta" style="background:#0F766E;color:#FFFFFF">Add</div>
+        </div>
+        <div class="bar" style="background:#1A1C1C;color:#F9FAFA">
+          <span style="color:#0F766E">Zaff Coins</span>
+          <span style="color:#A3A5A5">checkout</span>
+        </div>
+      </div>
+      <dl class="metrics">
+        <div><dt>white on brand</dt><dd>5.47:1</dd></div>
+        <div><dt>brand as text</dt><dd>14.33:1</dd></div>
+        <div><dt>body ink</dt><dd>15.45:1</dd></div>
+        <div><dt>nearest rival</dt><dd>Zomato · ΔE 30.4</dd></div>
+      </dl>
+      <p class="why">white on brand 5.47:1 · ΔE 30.4 from the nearest competitor · coolest of the five</p>
+    </section>
+
+    <section class="phone-wrap">
+      <header>
+        <h3>Jamun</h3>
+        <p class="character">plum, blush page, white ink</p>
+      </header>
+      <div class="phone" style="background:#FAF5F7">
+        <div class="status" style="color:#646163">
+          <span>9:41</span><span>ZAFF-IT</span>
+        </div>
+        <div class="search" style="background:#FFFFFF;border-color:#E3DEE0;color:#646163">
+          Search atta, doodh, sabzi
+        </div>
+        <div class="rail">
+          <div class="chip" style="background:#FFD7F4;color:#190014">Sabzi</div>
+          <div class="chip" style="background:#EAE5E7;color:#201D1F">Dairy</div>
+          <div class="chip" style="background:#EAE5E7;color:#201D1F">Atta</div>
+        </div>
+        <div class="tile" style="background:#FFFFFF;border-color:#E3DEE0">
+          <div class="thumb" style="background:#EAE5E7"></div>
+          <div class="name" style="color:#201D1F">Tata Salt 1 kg</div>
+          <div class="row">
+            <span class="price" style="color:#201D1F">₹28</span>
+            <span class="mrp" style="color:#646163">₹32</span>
+          </div>
+          <div class="cta" style="background:#5B1E4F;color:#FFFFFF">Add</div>
+        </div>
+        <div class="bar" style="background:#1D1B1C;color:#FBF9FB">
+          <span style="color:#924F80">Zaff Coins</span>
+          <span style="color:#A6A4A5">checkout</span>
+        </div>
+      </div>
+      <dl class="metrics">
+        <div><dt>white on brand</dt><dd>12.05:1</dd></div>
+        <div><dt>brand as text</dt><dd>17.89:1</dd></div>
+        <div><dt>body ink</dt><dd>15.49:1</dd></div>
+        <div><dt>nearest rival</dt><dd>Zomato · ΔE 29.7</dd></div>
+      </dl>
+      <p class="why">white on brand 12.05:1 · ΔE 29.7 from the nearest competitor · the celebration palette</p>
+    </section>
+
+    <section class="phone-wrap">
+      <header>
+        <h3>Syahi</h3>
+        <p class="character">ink brand, paper page, white ink</p>
+      </header>
+      <div class="phone" style="background:#FAFAF8">
+        <div class="status" style="color:#606265">
+          <span>9:41</span><span>ZAFF-IT</span>
+        </div>
+        <div class="search" style="background:#FFFFFF;border-color:#E3E3E1;color:#606265">
+          Search atta, doodh, sabzi
+        </div>
+        <div class="rail">
+          <div class="chip" style="background:#DBE3EF;color:#010511">Sabzi</div>
+          <div class="chip" style="background:#EAEAE8;color:#1D1E21">Dairy</div>
+          <div class="chip" style="background:#EAEAE8;color:#1D1E21">Atta</div>
+        </div>
+        <div class="tile" style="background:#FFFFFF;border-color:#E3E3E1">
+          <div class="thumb" style="background:#EAEAE8"></div>
+          <div class="name" style="color:#1D1E21">Tata Salt 1 kg</div>
+          <div class="row">
+            <span class="price" style="color:#1D1E21">₹28</span>
+            <span class="mrp" style="color:#606265">₹32</span>
+          </div>
+          <div class="cta" style="background:#1F2937;color:#FFFFFF">Add</div>
+        </div>
+        <div class="bar" style="background:#1B1C1C;color:#FAFAFA">
+          <span style="color:#596576">Zaff Coins</span>
+          <span style="color:#A4A4A5">checkout</span>
+        </div>
+      </div>
+      <dl class="metrics">
+        <div><dt>white on brand</dt><dd>14.68:1</dd></div>
+        <div><dt>brand as text</dt><dd>19.08:1</dd></div>
+        <div><dt>body ink</dt><dd>15.95:1</dd></div>
+        <div><dt>nearest rival</dt><dd>Zomato · ΔE 39.5</dd></div>
+      </dl>
+      <p class="why">white on brand 14.68:1 · ΔE 39.5 from the nearest competitor · zero warmth</p>
+    </section>
+  </div>
+
+  <h2>Distance from the competition (OKLab ΔE)</h2>
+  <table>
+    <thead>
+      <tr><th>rival brand</th><th>Kesari</th><th>Makrana</th><th>Nilgiri</th><th>Jamun</th><th>Syahi</th></tr>
+    </thead>
+    <tbody><tr><th>Blinkit <code>#F8CB46</code></th><td class="good">32.1</td><td class="bad">2.3</td><td class="good">39.4</td><td class="good">55.6</td><td class="good">60.9</td></tr><tr><th>Zepto <code>#FF2D55</code></th><td class="good">16.6</td><td class="good">31.8</td><td class="good">35.2</td><td class="good">34.8</td><td class="good">45.1</td></tr><tr><th>Instamart <code>#FC8019</code></th><td class="good">17.7</td><td class="good">16.8</td><td class="good">33.0</td><td class="good">42.4</td><td class="good">49.6</td></tr><tr><th>BigBasket <code>#A5CD39</code></th><td class="good">30.8</td><td class="warn">12.4</td><td class="good">32.2</td><td class="good">52.2</td><td class="good">55.1</td></tr><tr><th>Zomato <code>#E23744</code></th><td class="warn">11.1</td><td class="good">32.7</td><td class="good">30.4</td><td class="good">29.7</td><td class="good">39.5</td></tr></tbody>
+  </table>
+
+  <footer>
+    Flip with one line: <code>ACTIVE_PALETTE_ID</code> in <code>packages/shared/src/palette.ts</code>.
+    Re-generate with <code>node scripts/export-palette-board.mjs</code>.
+  </footer>
+</body>
+</html>

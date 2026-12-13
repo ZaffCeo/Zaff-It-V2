@@ -187,6 +187,28 @@ export function oklchToHex({ l, c, h }: OKLCH): string {
  * constant, so the result reads as "the same colour, lighter" rather than a new
  * tint — and the step is the same visible size on every hue.
  */
+/**
+ * Perceptual distance between two colours, in OKLab.
+ *
+ * Euclidean OKLab is not a full ΔE2000, but it is honest enough for the one
+ * question we actually ask: *are these two brands the same colour to a
+ * customer?* Roughly — under 2 is imperceptible, under 10 is "same family",
+ * over 20 is a different brand.
+ *
+ * This is how we found that our old gold `#FFC703` sits **1.8** from Blinkit's
+ * `#F8CB46`: not similar, not inspired — the same yellow.
+ */
+export function deltaEOk(a: string, b: string): number {
+  const p = hexToOklch(a);
+  const q = hexToOklch(b);
+  const h = (deg: number) => (deg * Math.PI) / 180;
+  const a1 = p.c * Math.cos(h(p.h));
+  const b1 = p.c * Math.sin(h(p.h));
+  const a2 = q.c * Math.cos(h(q.h));
+  const b2 = q.c * Math.sin(h(q.h));
+  return Math.sqrt((p.l - q.l) ** 2 + (a1 - a2) ** 2 + (b1 - b2) ** 2) * 100;
+}
+
 export function stepLightness(hex: string, delta: number): string {
   const { l, c, h } = hexToOklch(hex);
   return oklchToHex({ l: l + delta, c, h });

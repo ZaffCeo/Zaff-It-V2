@@ -76,6 +76,18 @@ export const BRAND_COLORS = {
 } as const;
 
 /**
+ * The **derived** brand family: `brand`, `brandSheen`, `brandMid`, `brandDeep`,
+ * `brandSoft`, `brandInk`, `onBrand`, `brandOnDark`, the gradients' stops.
+ *
+ * `BRAND_COLORS` above is the historical alias map; this is the family that is
+ * actually derived in OKLCH, and it is what chrome materials need — a metal is
+ * *three* stops of one hue, not one gold. Used by the dock/pill gold, and by any
+ * surface that has to read as the same material as the brand without copying the
+ * hex.
+ */
+export const BRAND_FAMILY = DERIVED_BRAND;
+
+/**
  * Dark surfaces — merchant, rider, admin chrome.
  *
  * Generated from the brand hue at low chroma, so the ramp's *temperature*
@@ -221,6 +233,44 @@ export const FONT_FAMILIES = {
   display: 'PlusJakartaSans',
   body: 'Inter',
   mono: 'JetBrainsMono',
+} as const;
+
+/**
+ * ── DEVANAGARI IS NOT "HINDI IN AN ENGLISH FONT" ───────────────────────────
+ *
+ * Our app is Hinglish: "Tata Salt 1 kg" and "आटा, दूध, सब्ज़ी" share a screen.
+ * A Latin face renders Devanagari by falling back to the system font mid-line,
+ * which is why so many Indian apps look like two apps stitched together.
+ *
+ * The fix is one companion family with matched Latin glyphs. The research is
+ * consistent about which ones: **Mukta** (Ek Type, humanist Devanagari + Latin,
+ * designed as a pair), Noto Sans Devanagari (universal coverage), Hind (clean
+ * UI), Baloo 2 (friendly display — festivals, mascot, onboarding).
+ *
+ * Matras need vertical room, so the Devanagari floor is higher than the Latin
+ * one: 17px for body (comfortable) and 12px for a caption — never the 11px
+ * Latin floor, where conjuncts like क्ष and त्र live or die. Load only the
+ * weights actually used: Devanagari files are several times larger than Latin
+ * and this app ships on 4G.
+ *
+ * Blocked on files: the `.ttf`/`.woff2` are not in the repo yet (licence +
+ * bundling). The tokens below are what the app should ask for the day they are.
+ */
+export const DEVANAGARI_TYPE = {
+  /** Companion family for anything with Devanagari script. */
+  family: 'Mukta',
+  /** Latin companions that pair with it, display first. */
+  latinCompanions: ['PlusJakartaSans', 'Inter'],
+  /** Display face for festive/onboarding moments. */
+  displayFamily: 'Baloo2',
+  /** Universal fallback if Mukta is not bundled. */
+  universalFallback: 'NotoSansDevanagari',
+  /** Minimum comfortable body size for Devanagari (Latin floor is 11). */
+  minBodyPx: 17,
+  /** Minimum caption size; below this the matras close up. */
+  minCaptionPx: 12,
+  /** Devanagari needs more leading than Latin at the same size. */
+  lineHeightRatio: 1.55,
 } as const;
 
 /**
@@ -593,6 +643,7 @@ export const THEME = {
   status: STATUS_COLORS,
   orderStatus: ORDER_STATUS_TOKENS,
   fonts: FONT_FAMILIES,
+  devanagari: DEVANAGARI_TYPE,
   typography: TYPOGRAPHY,
   spacing: SPACING,
   radii: RADII,
