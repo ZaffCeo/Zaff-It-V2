@@ -62,9 +62,15 @@ jobs:
           STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
           # --no-owner/--no-privileges so the dump can be restored into a fresh
           # project without carrying Supabase's internal role names.
-          pg_dump "$DB_URL" \
-            --no-owner --no-privileges --clean --if-exists \
-            --format=plain --file="backup/zaff-${STAMP}.sql"
+          if ! pg_dump "$DB_URL" \
+              --no-owner --no-privileges --clean --if-exists \
+              --format=plain --file="backup/zaff-${STAMP}.sql" 2> pg_dump.err; then
+            # The log is unreadable from the agent sandbox (it lives on
+            # blob.core.windows.net), so the reason is republished as an
+            # annotation, which is the one channel that survives.
+            echo "::error title=pg_dump failed::$(tail -3 pg_dump.err | tr '\n' ' ~ ' | cut -c1-900)"
+            exit 1
+          fi
           pg_dump "$DB_URL" --schema-only --no-owner --no-privileges \
             --file="backup/zaff-${STAMP}-schema.sql"
           gzip -9 backup/zaff-${STAMP}.sql
