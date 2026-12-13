@@ -44,6 +44,9 @@ const INTERNAL_ONLY = new Set([
   // failures keyed by a masked phone number — useful to the founder, worthless
   // to an attacker, and never legitimately reachable from the app.
   'sms_hook_attempts',
+  // Feature switches read only through is_feature_enabled()/zone_feature_flags_for()
+  // and written only by the admin console over the service role (125).
+  'zone_feature_flags',
   'referral_tier_grants',
   'wallet_first500_grants',
 ]);
