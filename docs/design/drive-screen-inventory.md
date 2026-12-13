@@ -8,6 +8,9 @@ parent `Zaff-It` (`1hEDL-8jwoItRsoeNCf5Mpqm_CbxY9O96`).
 - Every image is 1600 px tall; width varies 145-1510 px, so they are not device captures at one
   fixed viewport — they are concept renders exported from a design canvas.
 - Order below = Drive `modifiedTime` ascending. `#` is only my reading order; it is not in the file names.
+- **Named copies:** folder `Ui screens (named)` — https://drive.google.com/drive/folders/1rWuHTInrpAM4b0-VjA8f9QYqY1nA3hvh
+  (inside `Zaff-It`, 99 files, `NNN_<what-it-is>.png`). Originals in `Ui screens` are untouched.
+  File-by-file mapping: `docs/design/drive-screen-map.csv` (`order, drive_file_id, copy_name`).
 
 Legend: **HAVE** = usable design exists · **PARTIAL** = same screen exists but a needed state/variant does not · **UNCLEAR** = legible enough to categorise, not enough to name.
 
