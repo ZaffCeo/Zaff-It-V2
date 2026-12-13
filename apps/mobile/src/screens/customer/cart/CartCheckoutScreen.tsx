@@ -907,7 +907,7 @@ export const CartCheckoutScreen: React.FC = () => {
                           marginTop: 8,
                           paddingVertical: 8,
                           paddingHorizontal: 10,
-                          borderRadius: 10,
+                          borderRadius: 12,
                           backgroundColor: applyWallet ? 'rgba(30,215,96,0.10)' : 'transparent',
                           borderWidth: 1,
                           borderColor: applyWallet ? BRAND_COLORS.electricGreen : surface.border,

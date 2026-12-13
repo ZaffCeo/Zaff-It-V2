@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
   haloAlt: {
     width: 116,
     height: 116,
-    borderRadius: 58,
+    borderRadius: 999,
     backgroundColor: BRAND_COLORS.goldenYellowGlow,
     borderWidth: 2,
     borderColor: BRAND_COLORS.goldBorder,

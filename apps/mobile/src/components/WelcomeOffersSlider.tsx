@@ -592,7 +592,7 @@ const styles = StyleSheet.create({
     right: SPACING.sm,
     width: 28,
     height: 28,
-    borderRadius: 14,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: BRAND_COLORS.goldenYellow,
@@ -753,7 +753,7 @@ const styles = StyleSheet.create({
   dot: {
     width: 6,
     height: 6,
-    borderRadius: 3,
+    borderRadius: 999,
     backgroundColor: 'rgba(18,20,22,0.20)',
   },
   dotActive: {

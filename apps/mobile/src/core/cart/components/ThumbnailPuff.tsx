@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 4,
     height: 4,
-    borderRadius: 2,
+    borderRadius: 999,
     backgroundColor: 'rgba(255,255,255,0.85)',
   },
 });

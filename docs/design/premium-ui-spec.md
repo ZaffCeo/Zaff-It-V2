@@ -71,7 +71,7 @@ Measured over `apps/mobile/src` (81 files with `StyleSheet.create`):
 | debt | at audit | now | worst offenders |
 |---|---|---|---|
 | `fontSize` below the 11px floor | 138 | **135** | `features/home/homeStyles.ts` (9), `screens/customer/discovery/ExploreStreet.tsx` (6), `features/catalogue/components/categoryGridStyles.ts` (5) |
-| `borderRadius` off the scale | 95 | **90** | `screens/customer/auth/loginStyles.ts` (11), `screens/admin/adminApprovalsStyles.ts` (7), `screens/customer/account/walletStyles.ts` (7) |
+| `borderRadius` off the scale | 95 | **0** | swept in 46 files (see below) |
 | hardcoded brand literals (`rgba(255,199,3,…)` / `#FFC703`) | 51 | **0** | fixed in 27 files |
 | files using a shadow at all | 16 of 81 | 16 | every other card is flat — this is why lists look like forms |
 
@@ -83,7 +83,23 @@ those 51 lines quietly broke it — change the brand and every chip stays gold.
 They now call `brandAlpha(α)`, which reads the live brand, so a re-theme reaches
 the tints too. Rendered output is byte-different and pixel-identical.
 
-`design-scale-baseline.json` now freezes 135 / 90 / 0. The test fails on growth
+### The radius sweep (done)
+
+95 off-scale radii in 46 files. Two rules, applied by script and reviewed as a
+diff, not by taste:
+
+- **round things stay round.** Every value that was exactly half of a square
+  (`26×26 r13`, `38×38 r19`, `280×280 r140` …) is now `999` — a pill on a square
+  is the same circle, and the 38 duplicating spellings collapse into one.
+- **everything else moves to the nearest rung**, never more than 2dp:
+  `14→16`, `13→12`, `10→12`, `9→8`, `5→4`, `2→4`. Nobody can see 1dp; the point
+  is that the *next* person cannot add a 15 either.
+
+Same treatment pending for the 135 small text sizes — that one changes layout
+(a wider word in a fixed chip), so it goes screen by screen with a screenshot,
+not by script.
+
+`design-scale-baseline.json` now freezes 135 / 0 / 0. The test fails on growth
 and passes on shrinkage; set `DESIGN_BASELINE_WRITE=1` after a cleanup to lock
 in the lower number.
 
@@ -133,7 +149,7 @@ This is our one chance to *beat* the reference set:
 
 ### Step 6 — Debt sweep (mechanical, safe) — **brand literals done**
 51 brand literals → `brandAlpha()`: done, 0 left.
-Remaining: 90 radii → `RADIUS_ROLE`, 135 tiny sizes → 11/12. File by file, with
+Radii done (95 → 0). Remaining: 135 tiny sizes → 11/12. File by file, with
 the ratchet number dropping each time.
 
 ---

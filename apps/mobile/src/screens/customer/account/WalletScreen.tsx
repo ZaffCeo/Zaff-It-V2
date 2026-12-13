@@ -496,7 +496,7 @@ export const WalletScreen: React.FC = () => {
               gap: 10,
               marginBottom: 12,
               padding: 12,
-              borderRadius: 14,
+              borderRadius: 16,
               backgroundColor: surface.surface1,
               borderWidth: 1,
               borderColor: BRAND_COLORS.goldenYellow,

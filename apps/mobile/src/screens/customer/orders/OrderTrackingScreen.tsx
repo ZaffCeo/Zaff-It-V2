@@ -452,7 +452,7 @@ export const OrderTrackingScreen: React.FC = () => {
                   style={{
                     width: 38,
                     height: 38,
-                    borderRadius: 19,
+                    borderRadius: 999,
                     backgroundColor: BRAND_COLORS.goldenYellow,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -592,7 +592,7 @@ export const OrderTrackingScreen: React.FC = () => {
                   style={{
                     width: 38,
                     height: 38,
-                    borderRadius: 19,
+                    borderRadius: 999,
                     backgroundColor: BRAND_COLORS.goldenYellow,
                     alignItems: 'center',
                     justifyContent: 'center',

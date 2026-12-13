@@ -481,7 +481,7 @@ const styles = StyleSheet.create({
   rewardAvatar: {
     width: 30,
     height: 30,
-    borderRadius: 15,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },

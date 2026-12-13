@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
   headerBadge: {
     marginLeft: 'auto',
     backgroundColor: BRAND_COLORS.goldenYellow,
-    borderRadius: 6,
+    borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },

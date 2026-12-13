@@ -24,7 +24,7 @@ export const styles = StyleSheet.create({
   backChip: {
     width: 34,
     height: 34,
-    borderRadius: 10,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(18,20,22,0.10)',

@@ -452,7 +452,7 @@ const styles = StyleSheet.create({
   perkIconWrap: {
     width: 34,
     height: 34,
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: brandAlpha(0.14),
     alignItems: 'center',
     justifyContent: 'center',

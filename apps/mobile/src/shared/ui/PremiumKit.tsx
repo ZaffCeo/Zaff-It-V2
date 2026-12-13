@@ -527,7 +527,7 @@ const bannerStyles = StyleSheet.create({
   dot: {
     width: 5,
     height: 5,
-    borderRadius: 3,
+    borderRadius: 4,
     backgroundColor: 'rgba(255,255,255,0.28)',
   },
   dotActive: {

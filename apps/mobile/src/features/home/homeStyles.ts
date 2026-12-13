@@ -238,7 +238,7 @@ export const styles = StyleSheet.create({
   rowBadge: {
     flexShrink: 0,
     backgroundColor: brandAlpha(0.2),
-    borderRadius: 5,
+    borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
@@ -269,7 +269,7 @@ export const styles = StyleSheet.create({
     top: 4,
     left: 4,
     backgroundColor: BRAND_COLORS.goldenYellow,
-    borderRadius: 5,
+    borderRadius: 4,
     paddingHorizontal: 5,
     paddingVertical: 2,
   },
@@ -343,7 +343,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   storeOpenChip: {
-    borderRadius: 5,
+    borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,
   },

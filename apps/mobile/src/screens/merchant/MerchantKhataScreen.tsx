@@ -555,7 +555,7 @@ const styles = StyleSheet.create({
     gap: 3,
     height: 56,
   },
-  bar: { width: 9, borderRadius: 3 },
+  bar: { width: 9, borderRadius: 4 },
   chartLabel: { fontSize: 9, fontWeight: '600' },
   countPill: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '700' },
   ledgerEmpty: {

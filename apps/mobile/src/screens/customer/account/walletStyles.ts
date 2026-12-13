@@ -22,7 +22,7 @@ export const styles = StyleSheet.create({
   celeCard: {
     width: '84%',
     maxWidth: 420,
-    borderRadius: 26,
+    borderRadius: 24,
     borderWidth: 1.5,
     borderColor: BRAND_COLORS.goldenYellow,
     alignItems: 'center',
@@ -33,7 +33,7 @@ export const styles = StyleSheet.create({
   celeBadge: {
     width: 72,
     height: 72,
-    borderRadius: 36,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: brandAlpha(0.14),
@@ -103,7 +103,7 @@ export const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,
     marginTop: 14,
-    borderRadius: 18,
+    borderRadius: 16,
     padding: 14,
   },
   tierRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -243,7 +243,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 8,
     marginTop: 12,
@@ -269,7 +269,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 12,
     marginBottom: 8,
     gap: 10,
@@ -296,7 +296,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     backgroundColor: BRAND_COLORS.goldenYellow,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
@@ -319,7 +319,7 @@ export const styles = StyleSheet.create({
   ledgerSkeletonIcon: {
     width: 22,
     height: 22,
-    borderRadius: 11,
+    borderRadius: 999,
     backgroundColor: 'rgba(18,20,22,0.08)',
   },
   ledgerSkeletonBar: {

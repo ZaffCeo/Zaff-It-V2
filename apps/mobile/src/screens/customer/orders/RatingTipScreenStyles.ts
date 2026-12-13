@@ -30,7 +30,7 @@ export const styles = StyleSheet.create({
   deliveredIcon: {
     width: 34,
     height: 34,
-    borderRadius: 17,
+    borderRadius: 999,
     backgroundColor: BRAND_COLORS.electricGreenSurface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -48,7 +48,7 @@ export const styles = StyleSheet.create({
   riderAvatar: {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: 999,
     backgroundColor: BRAND_COLORS.goldenYellow,
     alignItems: 'center',
     justifyContent: 'center',
@@ -126,7 +126,7 @@ export const styles = StyleSheet.create({
     top: -8,
     right: 8,
     backgroundColor: BRAND_COLORS.charcoalBlack,
-    borderRadius: 6,
+    borderRadius: 8,
     paddingHorizontal: 6,
     paddingVertical: 2,
   },

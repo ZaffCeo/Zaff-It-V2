@@ -549,7 +549,7 @@ const styles = StyleSheet.create({
   streetEndRule: {
     width: 44,
     height: 3,
-    borderRadius: 2,
+    borderRadius: 4,
     backgroundColor: BRAND_COLORS.goldenYellow,
   },
   streetEndText: {

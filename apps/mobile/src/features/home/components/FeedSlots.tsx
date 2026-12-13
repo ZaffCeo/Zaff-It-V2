@@ -539,7 +539,7 @@ const styles = StyleSheet.create({
   endRule: {
     width: 40,
     height: 3,
-    borderRadius: 2,
+    borderRadius: 4,
     backgroundColor: BRAND_COLORS.goldBorder,
     marginBottom: 4,
   },

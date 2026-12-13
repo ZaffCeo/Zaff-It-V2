@@ -797,7 +797,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 34,
     height: 26,
-    borderRadius: 13,
+    borderRadius: 12,
     backgroundColor: brandAlpha(0.28),
   },
   /**

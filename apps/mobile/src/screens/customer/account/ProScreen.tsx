@@ -500,7 +500,7 @@ const styles = StyleSheet.create({
   planIcon: {
     width: 38,
     height: 38,
-    borderRadius: 19,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },
