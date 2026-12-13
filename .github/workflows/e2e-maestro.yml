@@ -80,6 +80,20 @@ jobs:
       # workflow did exactly that (44s, build step red). A cloud build needs only
       # EXPO_TOKEN, downloads the finished APK, and keeps the toolchain on Expo's
       # side where it is maintained.
+      # Diagnostics first: the previous two runs failed inside the build step and
+      # told us nothing, because the failure text only reached the log. These three
+      # lines answer, in order: is the token valid, does it belong to the account
+      # that owns the project, and is the project reachable at all.
+      - name: EAS diagnostics
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          set -x
+          npx --yes eas-cli@latest --version || true
+          npx --yes eas-cli@latest whoami || true
+          npx --yes eas-cli@latest project:info || true
+          grep -n "owner\|projectId" apps/mobile/app.config.ts | head -5 || true
+
       - name: Build preview APK (EAS cloud)
         run: |
           set -euo pipefail
