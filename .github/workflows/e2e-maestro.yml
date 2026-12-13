@@ -101,7 +101,15 @@ jobs:
       - name: Build preview APK (EAS cloud)
         run: |
           set -o pipefail
-          npx --yes eas-cli@latest build 2>&1 | tee eas-build.log \
+          if ! npx --yes eas-cli@latest build 2>&1 | tee eas-build.log; then
+            # GitHub hosts logs and artifacts on *.blob.core.windows.net, which the
+            # agent sandbox cannot reach — it can read annotations but not logs.
+            # So the failure reason is republished as an annotation, which is the
+            # only channel that survives.
+            REASON=$(grep -iE "error|not found|unauthor|forbidden|failed" eas-build.log | tail -1 | cut -c1-800)
+            echo "::error title=EAS build failed::${REASON:-see eas-build.log artifact}"
+            exit 1
+          fi \
             --platform android \
             --profile "${{ inputs.profile || 'customer-preview' }}" \
             --non-interactive \
