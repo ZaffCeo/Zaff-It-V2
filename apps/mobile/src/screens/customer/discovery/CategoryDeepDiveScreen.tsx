@@ -41,6 +41,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
+  brandAlpha,
   BRAND_COLORS,
   pickProductArt,
   RADII,
@@ -281,7 +282,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
             {t.exploreStreetSub}
           </Text>
         </View>
-        <View style={[styles.walkPill, { backgroundColor: 'rgba(255,199,3,0.16)' }]}>
+        <View style={[styles.walkPill, { backgroundColor: brandAlpha(0.16) }]}>
           <Ionicons name="storefront" size={12} color={BRAND_COLORS.goldenYellowPressed} />
           <Text style={[styles.walkPillText, { color: surface.textPrimary }]}>
             {index.length - 1}
@@ -359,7 +360,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
                   style={[
                     styles.indexCount,
                     {
-                      backgroundColor: active ? 'rgba(255,199,3,0.20)' : 'rgba(18,20,22,0.06)',
+                      backgroundColor: active ? brandAlpha(0.2) : 'rgba(18,20,22,0.06)',
                     },
                   ]}
                 >

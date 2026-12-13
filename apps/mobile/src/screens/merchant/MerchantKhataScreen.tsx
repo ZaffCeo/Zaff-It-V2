@@ -20,6 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import {
+  brandAlpha,
   BRAND_COLORS,
   RADII,
   SPACING,
@@ -250,7 +251,7 @@ export const MerchantKhataScreen: React.FC = () => {
                 <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>
                   Today — cash vs online
                 </Text>
-                <View style={[styles.livePill, { backgroundColor: 'rgba(255,199,3,0.14)' }]}>
+                <View style={[styles.livePill, { backgroundColor: brandAlpha(0.14) }]}>
                   <Text style={[styles.liveText, { color: BRAND_COLORS.goldenYellow }]}>
                     {detail.today_orders} order{detail.today_orders === 1 ? '' : 's'}
                   </Text>
@@ -354,7 +355,7 @@ export const MerchantKhataScreen: React.FC = () => {
                                 ? 'rgba(16,185,129,0.14)'
                                 : s.status === 'reversed'
                                   ? 'rgba(239,68,68,0.14)'
-                                  : 'rgba(255,199,3,0.14)',
+                                  : brandAlpha(0.14),
                             },
                           ]}
                         >

@@ -533,6 +533,7 @@ export function pickProductArt(name: string): string {
  */
 export {
   ACCENT_BUDGET,
+  brandAlpha,
   CARD,
   CHOREO,
   GRID,

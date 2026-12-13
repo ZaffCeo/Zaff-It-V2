@@ -8,7 +8,7 @@
  * See docs/CODE_STRUCTURE.md.
  */
 import { StyleSheet } from 'react-native';
-import { BRAND_COLORS, RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { brandAlpha, BRAND_COLORS, RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BRAND_COLORS.goldenYellow },
@@ -133,7 +133,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: 'rgba(255,199,3,0.18)',
+    backgroundColor: brandAlpha(0.18),
     borderRadius: 999,
     paddingHorizontal: 7,
     paddingVertical: 2,

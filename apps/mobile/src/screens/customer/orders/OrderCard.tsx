@@ -21,7 +21,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
-import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { brandAlpha, BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { styles } from './styles';
 import { getStatusPillStyle, RETURN_WINDOW_MS, type OrderRecord } from './orderStatus';
 
@@ -174,7 +174,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
             style={[
               styles.secondaryBtn,
               {
-                backgroundColor: 'rgba(255,199,3,0.14)',
+                backgroundColor: brandAlpha(0.14),
                 borderColor: BRAND_COLORS.goldenYellow,
               },
             ]}
@@ -200,7 +200,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
             style={[
               styles.secondaryBtn,
               {
-                backgroundColor: 'rgba(255,199,3,0.10)',
+                backgroundColor: brandAlpha(0.1),
                 borderColor: BRAND_COLORS.goldenYellow,
               },
             ]}

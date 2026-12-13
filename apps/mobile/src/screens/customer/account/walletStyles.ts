@@ -6,7 +6,7 @@
  */
 import { StyleSheet } from 'react-native';
 
-import { BRAND_COLORS, RADII } from '@zaff-it/shared/tokens';
+import { brandAlpha, BRAND_COLORS, RADII } from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   celeRoot: {
@@ -36,7 +36,7 @@ export const styles = StyleSheet.create({
     borderRadius: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,199,3,0.14)',
+    backgroundColor: brandAlpha(0.14),
     borderWidth: 1.5,
     borderColor: BRAND_COLORS.goldenYellow,
     marginBottom: 6,
@@ -259,7 +259,7 @@ export const styles = StyleSheet.create({
   },
   sectionSeeAll: { fontSize: 11, fontWeight: '600' },
   missionHintChip: {
-    backgroundColor: 'rgba(255,199,3,0.18)',
+    backgroundColor: brandAlpha(0.18),
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 3,

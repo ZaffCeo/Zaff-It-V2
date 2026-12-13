@@ -44,6 +44,7 @@ import { LoginTrustFooter } from './LoginTrustFooter';
 import { styles } from './loginStyles';
 import { LoginHero } from './LoginHero';
 import { configErrorMessage, humanizeError } from '@/core/errors/userFacingErrors';
+import { brandAlpha } from '@zaff-it/shared/tokens';
 
 type Step = 'options' | 'phone' | 'otp';
 
@@ -1089,7 +1090,7 @@ export const LoginOtpScreen: React.FC = () => {
               {/* ── Bottom gold wave ───────────────────────────────── */}
               <View style={styles.bottomWaveWrap} pointerEvents="none">
                 <LinearGradient
-                  colors={['rgba(255,199,3,0.10)', 'rgba(255,199,3,0.30)']}
+                  colors={[brandAlpha(0.1), brandAlpha(0.3)]}
                   style={StyleSheet.absoluteFill}
                 />
                 <Svg width="100%" height={72} viewBox="0 0 375 72" preserveAspectRatio="none">

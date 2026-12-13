@@ -13,7 +13,7 @@
  * `rgba(...)` overlays, which have no token yet.
  */
 import { StyleSheet } from 'react-native';
-import { BRAND_COLORS, RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { brandAlpha, BRAND_COLORS, RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   safe: {
@@ -237,7 +237,7 @@ export const styles = StyleSheet.create({
   },
   rowBadge: {
     flexShrink: 0,
-    backgroundColor: 'rgba(255,199,3,0.2)',
+    backgroundColor: brandAlpha(0.2),
     borderRadius: 5,
     paddingHorizontal: 6,
     paddingVertical: 2,

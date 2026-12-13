@@ -31,7 +31,7 @@ import React, { useCallback } from 'react';
 import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { brandAlpha, BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { APP_SHARE_MESSAGE, APP_SHARE_URL } from '@/core/config/social';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
@@ -71,7 +71,7 @@ export const BrandFooter: React.FC<BrandFooterProps> = ({
           style={({ pressed }) => [
             styles.shareBtn,
             {
-              backgroundColor: dark ? 'rgba(255,199,3,0.12)' : BRAND_COLORS.goldSoft,
+              backgroundColor: dark ? brandAlpha(0.12) : BRAND_COLORS.goldSoft,
               borderColor: BRAND_COLORS.goldBorder,
               opacity: pressed ? 0.6 : 1,
             },

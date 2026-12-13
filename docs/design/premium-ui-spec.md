@@ -68,22 +68,24 @@ anyone being able to say why. That is the cheapest visible upgrade we have.
 
 Measured over `apps/mobile/src` (81 files with `StyleSheet.create`):
 
-| debt | count | worst offenders |
-|---|---|---|
-| `fontSize` below the 11px floor | **138** | `features/home/homeStyles.ts` (9), `screens/customer/discovery/ExploreStreet.tsx` (6), `features/catalogue/components/categoryGridStyles.ts` (5) |
-| `borderRadius` off the scale | **95** | `screens/customer/auth/loginStyles.ts` (11), `screens/admin/adminApprovalsStyles.ts` (7), `screens/customer/account/walletStyles.ts` (7), `features/home/components/ProductCard.tsx` (5) |
-| hardcoded brand literals (`rgba(255,199,3,…)` / `#FFC703`) | **51** | `components/Chrome.tsx` (5), `VipConciergeScreen.tsx` (5), `CatalogReviewScreen.tsx` (4), `UniversalSearchScreen.tsx` (4) |
-| files using a shadow at all | **16 of 81** | every other card is flat — this is why lists look like forms |
+| debt | at audit | now | worst offenders |
+|---|---|---|---|
+| `fontSize` below the 11px floor | 138 | **135** | `features/home/homeStyles.ts` (9), `screens/customer/discovery/ExploreStreet.tsx` (6), `features/catalogue/components/categoryGridStyles.ts` (5) |
+| `borderRadius` off the scale | 95 | **90** | `screens/customer/auth/loginStyles.ts` (11), `screens/admin/adminApprovalsStyles.ts` (7), `screens/customer/account/walletStyles.ts` (7) |
+| hardcoded brand literals (`rgba(255,199,3,…)` / `#FFC703`) | 51 | **0** | fixed in 27 files |
+| files using a shadow at all | 16 of 81 | 16 | every other card is flat — this is why lists look like forms |
 
-The 51 brand literals are the worst of the four, and not for looks: they are
-`255,199,3` typed into 17 files. The palette file promises "one line re-themes
-the app". These 51 lines quietly break that promise — change the brand and
-those chips stay gold. They should be `BRAND_COLORS.brandSoft` /
-`withAlpha(brand, 0.12)`.
+### The brand-literal sweep (done)
 
-`design-scale-baseline.json` freezes 138 / 95 / 51. The test fails on growth and
-passes on shrinkage; set `DESIGN_BASELINE_WRITE=1` after a cleanup to lock in
-the lower number.
+51 hand-typed `rgba(255,199,3,α)` lines across 27 files were the worst of the
+four, and not for looks: `palette.ts` promises "one line re-themes the app", and
+those 51 lines quietly broke it — change the brand and every chip stays gold.
+They now call `brandAlpha(α)`, which reads the live brand, so a re-theme reaches
+the tints too. Rendered output is byte-different and pixel-identical.
+
+`design-scale-baseline.json` now freezes 135 / 90 / 0. The test fails on growth
+and passes on shrinkage; set `DESIGN_BASELINE_WRITE=1` after a cleanup to lock
+in the lower number.
 
 ---
 
@@ -91,13 +93,16 @@ the lower number.
 
 Each step is independently shippable and independently reviewable.
 
-### Step 1 — Product card (biggest area on the most screens)
-`features/home/components/ProductCard.tsx` (5 off-scale radii today).
-- square photo, `IMAGE.radius`, `IMAGE.placeholder` behind it, 180 ms fade
-- card = `CARD.flat` (hairline, no drama); the *photo* carries the tile
-- price in `NUMERIC`, MRP struck at `NUMERIC.strikeWeight`
-- stepper 44dp, gap ≥ `RHYTHM.minTouchGap`
-- accent only on the add button, nothing else — target: brand ≤ 3.5% of the tile
+### Step 1 — Product card — **done** (`87e46a9` + this commit)
+`features/home/components/ProductCard.tsx` had 5 off-scale radii, three text
+sizes below the floor and a proportional price.
+- photo radius 14 → `RADIUS_ROLE.card`, plus a **hairline keyline** at
+  `surface.border` so a white packet on cream still reads as a tile
+- 5 radii → 4 / 8 (`RADIUS_ROLE.tile`) throughout; no geometry moved more than 1dp
+- discount badge 8.5 → **11px**, pack-size chip 9 → **11px**, name 11.5 → 12/16
+- prices use `NUMERIC` tabular figures (and MRP too) so a column of prices stops
+  shimmering
+- untouched: layout, the floating gold add control, the stepper, the art chain
 Reference: 054 `category_super_kirana.png`, 064 `category_fresh_sabzi.png`.
 
 ### Step 2 — Home (`092_home.png` is the closest reference we have)
@@ -126,9 +131,10 @@ This is our one chance to *beat* the reference set:
 - empty cart: what we recommend, not a shrug — 3 tiles + "pichhli baar yahi liya tha"
 - empty orders, no-results: same component, one line of Hinglish, one action
 
-### Step 6 — Debt sweep (mechanical, safe)
-51 brand literals → tokens; 95 radii → `RADIUS_ROLE`; 138 tiny sizes → raise to
-11/12. Do it file-by-file with the ratchet numbers dropping each time.
+### Step 6 — Debt sweep (mechanical, safe) — **brand literals done**
+51 brand literals → `brandAlpha()`: done, 0 left.
+Remaining: 90 radii → `RADIUS_ROLE`, 135 tiny sizes → 11/12. File by file, with
+the ratchet number dropping each time.
 
 ---
 

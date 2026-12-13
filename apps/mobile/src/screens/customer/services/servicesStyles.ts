@@ -7,7 +7,7 @@
  * moving them cannot change behaviour — tsc and the export build both prove it.
  */
 import { StyleSheet } from 'react-native';
-import { BRAND_COLORS, RADII, SPACING, STATUS_COLORS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { brandAlpha, BRAND_COLORS, RADII, SPACING, STATUS_COLORS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   safe: { flex: 1 },
@@ -29,7 +29,7 @@ export const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,199,3,0.10)',
+    backgroundColor: brandAlpha(0.1),
   },
   title: { ...TYPOGRAPHY.headlineLg, fontWeight: '800' },
   subtitle: { ...TYPOGRAPHY.bodySm, marginTop: 2 },

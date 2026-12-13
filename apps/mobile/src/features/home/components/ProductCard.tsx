@@ -55,6 +55,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import {
   BRAND_COLORS,
+  NUMERIC,
+  RADIUS_ROLE,
   STATUS_COLORS,
   SURFACE_CREAM,
   TOUCH_TARGETS,
@@ -155,7 +157,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           fallbackColor={surface.surface2}
           blurRadius={18}
           inset={6}
-          style={styles.visual}
+          style={[styles.visual, { borderColor: surface.border }]}
           accessibilityLabel={item.name}
           overlay={
             <>
@@ -306,10 +308,17 @@ const styles = StyleSheet.create({
   visual: {
     width: '100%',
     aspectRatio: 1,
-    borderRadius: 14,
+    borderRadius: RADIUS_ROLE.card,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+    /*
+     * A hairline keyline, not a border. A white packet photographed on white has
+     * no edge, and on a cream page the tile dissolves into the background. One
+     * hairline at 8% ink is the cheapest fix there is — and unlike a shadow on
+     * every tile in a 30-item grid, it costs nothing to draw.
+     */
+    borderWidth: StyleSheet.hairlineWidth,
   },
   artGlyph: {
     fontSize: 38,
@@ -319,13 +328,14 @@ const styles = StyleSheet.create({
     top: 4,
     left: 4,
     backgroundColor: BRAND_COLORS.electricGreen,
-    paddingHorizontal: 4,
+    paddingHorizontal: 5,
     paddingVertical: 2,
-    borderRadius: 5,
+    borderRadius: 4,
   },
   discountText: {
     color: BRAND_COLORS.pureWhite,
-    fontSize: 8.5,
+    /* 11 is the floor: an 8.5px badge is a dot at arm's length in a shop. */
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.1,
   },
@@ -360,18 +370,18 @@ const styles = StyleSheet.create({
     bottom: 2,
     paddingHorizontal: 4,
     paddingVertical: 1,
-    borderRadius: 5,
+    borderRadius: 4,
     backgroundColor: 'rgba(255,253,248,0.92)',
-    maxWidth: '62%',
+    maxWidth: '68%',
   },
   unitChipText: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '700',
   },
   add: {
     width: 30,
     height: 30,
-    borderRadius: 9,
+    borderRadius: RADIUS_ROLE.tile,
     backgroundColor: ADD_GOLD,
     alignItems: 'center',
     justifyContent: 'center',
@@ -387,7 +397,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: ADD_GOLD,
-    borderRadius: 9,
+    borderRadius: RADIUS_ROLE.tile,
     borderWidth: 2,
     borderColor: ADD_RING,
     height: 30,
@@ -414,7 +424,7 @@ const styles = StyleSheet.create({
   oos: {
     height: 26,
     paddingHorizontal: 6,
-    borderRadius: 8,
+    borderRadius: RADIUS_ROLE.tile,
     justifyContent: 'center',
     borderWidth: 2,
     borderColor: ADD_RING,
@@ -424,12 +434,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   name: {
-    fontSize: 11.5,
-    lineHeight: 15,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: '700',
     // Reserved for two lines so a one-line name does not lift its own price row
     // out of line with its neighbours' — the grid must stay a grid.
-    minHeight: 30,
+    minHeight: 32,
     marginTop: 6,
   },
   priceRow: {
@@ -443,10 +453,14 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '800',
     letterSpacing: -0.2,
+    /* Tabular figures: 1, 4 and 7 are different widths in a proportional face,
+     * so a column of thirty prices shimmers. */
+    fontVariant: NUMERIC.fontVariant,
   },
   mrp: {
-    fontSize: 10,
+    fontSize: 11,
     textDecorationLine: 'line-through',
+    fontVariant: NUMERIC.fontVariant,
   },
 });
 

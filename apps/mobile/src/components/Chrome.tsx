@@ -8,6 +8,7 @@ import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
+  brandAlpha,
   BRAND_COLORS,
   DEPTH,
   RADII,
@@ -49,7 +50,7 @@ const TONE_PALETTE = {
     fgLight: '#1E40AF',
   },
   gold: {
-    bgDark: 'rgba(255,199,3,0.16)',
+    bgDark: brandAlpha(0.16),
     bgLight: BRAND_COLORS.goldSoft,
     fgDark: BRAND_COLORS.goldenYellow,
     fgLight: BRAND_COLORS.goldInkDeep,
@@ -154,7 +155,7 @@ export const StatTile: React.FC<{
         {
           backgroundColor: accent
             ? mode === 'dark'
-              ? 'rgba(255,199,3,0.10)'
+              ? brandAlpha(0.1)
               : BRAND_COLORS.goldSoft
             : surface.surface2,
           borderColor: accent ? BRAND_COLORS.goldBorder : surface.border,
@@ -219,7 +220,7 @@ export const LinkRow: React.FC<{
             backgroundColor:
               tint !== undefined
                 ? mode === 'dark'
-                  ? 'rgba(255,199,3,0.12)'
+                  ? brandAlpha(0.12)
                   : BRAND_COLORS.goldSoft
                 : surface.surface2,
           },
@@ -286,7 +287,7 @@ export const ComingSoonCard: React.FC<{
         styles.comingCard,
         {
           width,
-          backgroundColor: mode === 'dark' ? 'rgba(255,199,3,0.08)' : BRAND_COLORS.goldSoft,
+          backgroundColor: mode === 'dark' ? brandAlpha(0.08) : BRAND_COLORS.goldSoft,
           borderColor: BRAND_COLORS.goldBorder,
         },
       ]}
@@ -455,7 +456,7 @@ const styles = StyleSheet.create({
     borderRadius: RADII.full,
     borderWidth: 1,
     borderColor: BRAND_COLORS.goldBorder,
-    backgroundColor: 'rgba(255,199,3,0.14)',
+    backgroundColor: brandAlpha(0.14),
   },
   comingChipText: {
     ...TYPOGRAPHY.captionMin,

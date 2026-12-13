@@ -13,6 +13,7 @@ import { useNavigation } from '@react-navigation/native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
+  brandAlpha,
   BRAND_COLORS,
   RADII,
   SPACING,
@@ -169,8 +170,8 @@ const RiderEarningsCard: React.FC = () => {
 
 const earningsStyles = StyleSheet.create({
   card: {
-    backgroundColor: 'rgba(255,199,3,0.08)',
-    borderColor: 'rgba(255,199,3,0.45)',
+    backgroundColor: brandAlpha(0.08),
+    borderColor: brandAlpha(0.45),
     borderWidth: 1,
     borderRadius: RADII.lg,
     padding: SPACING.cardPadding,

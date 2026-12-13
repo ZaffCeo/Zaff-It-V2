@@ -33,7 +33,7 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { PressableScale } from '@/shared/ui';
 import { PremiumToast } from '@/components/PremiumToast';
-import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { brandAlpha, BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
 import { CoinHeroCard } from './CoinHeroCard';
 import { styles } from './walletStyles';
@@ -404,7 +404,7 @@ export const WalletScreen: React.FC = () => {
       id: 'threeStores',
       icon: 'storefront-outline',
       iconColor: BRAND_COLORS.goldenYellowPressed,
-      iconBg: 'rgba(255,199,3,0.16)',
+      iconBg: brandAlpha(0.16),
       title: t.wlOrderThreeStores,
       subtitle: '', // replaced by the progress line
       cta: 'Shop',
@@ -587,7 +587,7 @@ export const WalletScreen: React.FC = () => {
             borderRadius: 16,
             backgroundColor: surface.surface1,
             borderWidth: 1,
-            borderColor: 'rgba(255,199,3,0.45)',
+            borderColor: brandAlpha(0.45),
           }}
           accessibilityLabel={t.wlCardsNotInLaunch}
         >

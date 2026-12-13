@@ -11,7 +11,7 @@
  *
  * ## What changed from the espresso version, and why
  *
- * The approved brief's capsule is *near-black* `#121416` with a `#FFC703` CTA and a
+ * The approved brief's capsule is *near-black* `#121416` with a a brand-gold CTA and a
  * height of 58–64dp. The earlier pill was espresso `#1C1917` at 48dp. The saddle
  * (the crescent cut around the ZAFF disc) and the crescent's gold rim survive —
  * they are what makes the pill and the dock one piece of furniture rather than two
@@ -25,6 +25,7 @@
  * carries a hex budget of exactly three, so a second palette cannot grow beside
  * this one.
  */
+import { ACTIVE_BRAND } from '@zaff-it/shared/tokens';
 import { SADDLE_HEIGHT } from '@/core/navigation/docks/saddleGeometry';
 import {
   BADGE_RED,
@@ -48,7 +49,7 @@ export const PILL_SHELL = '#121416';
 export const PILL_SHELL_TOP = '#191D21';
 
 /** The CTA's gold, per the brief. The disc's own gold is a shade warmer. */
-export const PILL_ACCENT = '#FFC703';
+export const PILL_ACCENT = ACTIVE_BRAND;
 
 /** Ink on the CTA: the shell itself, so the button looks punched out of the pill. */
 export const PILL_ACCENT_INK = PILL_SHELL;

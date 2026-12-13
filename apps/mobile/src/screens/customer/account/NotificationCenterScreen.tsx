@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { brandAlpha, BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { EmptyState, ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
@@ -166,7 +166,7 @@ export const NotificationCenterScreen: React.FC = () => {
                 <View
                   style={[
                     styles.iconBox,
-                    { backgroundColor: isUnread ? 'rgba(255,199,3,0.16)' : surface.surface1 },
+                    { backgroundColor: isUnread ? brandAlpha(0.16) : surface.surface1 },
                   ]}
                 >
                   <Ionicons

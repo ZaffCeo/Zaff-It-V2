@@ -28,7 +28,7 @@
  * supplied (see `docs/design/premium-ui-spec.md` "blocked on founder").
  * Everything here is derived from the palette or measured from the references.
  */
-import { AA_TEXT, contrast } from './color.ts';
+import { AA_TEXT, alpha, contrast } from './color.ts';
 import { PALETTE } from './palette.ts';
 import { deriveBrand, deriveLightSurfaces } from './theme.ts';
 
@@ -291,4 +291,16 @@ export const PREMIUM_RULES = [
   'every price row, quantity stepper and CTA clears 44dp',
   'loading shows a SKELETON shaped like the content, never a bare spinner',
 ] as const;
+
+/**
+ * The brand colour at an opacity — the only correct way to write a tinted gold.
+ *
+ * `rgba(255,199,3,0.12)` typed by hand looks identical today and survives a
+ * re-theme, which is precisely the bug: `palette.ts` promises one line recolours
+ * the app, and 51 hand-typed gold channels quietly broke that promise. This
+ * function reads the live brand, so a re-theme reaches the tints too.
+ */
+export function brandAlpha(opacity: number): string {
+  return alpha(BRAND.brand, opacity);
+}
 
