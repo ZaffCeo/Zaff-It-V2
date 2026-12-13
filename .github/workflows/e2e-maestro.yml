@@ -139,6 +139,14 @@ jobs:
         run: |
           if [ -f eas-build.log ]; then
             echo "::error title=EAS log tail::$(tail -5 eas-build.log | tr '\n' ' ~ ' | cut -c1-900)"
+            # The tail is JSON summary; the gradle failure is further up. Same
+            # pattern as the diag workflow: publish the lines that name a cause,
+            # because the log itself lives on blob.core.windows.net and cannot be
+            # read from the agent's sandbox.
+            CAUSE=$(grep -nE "^e: |error:|FAILURE:|What went wrong|Caused by|> Task .* FAILED|Execution failed for task" eas-build.log | tail -10 | tr '\n' ' ~ ' | cut -c1-1600)
+            if [ -n "$CAUSE" ]; then
+              echo "::error title=EAS failure cause::${CAUSE}"
+            fi
           else
             echo "::error title=EAS log missing::eas-build.log was never written"
           fi
