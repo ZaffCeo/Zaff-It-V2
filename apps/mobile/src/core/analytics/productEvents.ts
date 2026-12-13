@@ -1,0 +1,29 @@
+/**
+ * Intent-level wrappers around `track`.
+ *
+ * Screens call `trackSearch(q, total)` rather than assembling a payload: the mapping
+ * from "what the customer did" to "what we record" lives in one place, so the two can
+ * never drift, and a screen stays a one-line change instead of a five-line one — which
+ * matters, because every screen in this repo has a line budget for a reason.
+ *
+ * `search` also fires `search_no_results` from here. That pairing is a rule ("a query
+ * that found nothing is the catalogue research"), not something each call site should
+ * have to remember to do.
+ */
+
+import { track } from './analytics.ts';
+
+export function trackProductView(productId: string): void {
+  track('view_item', { product_id: productId });
+}
+
+export function trackAddToCart(productId: string, quantity = 1): void {
+  track('add_to_cart', { product_id: productId, quantity });
+}
+
+export function trackSearch(query: string, results: number): void {
+  const trimmed = query.trim();
+  if (trimmed.length === 0) return;
+  track('search', { query: trimmed, results });
+  if (results === 0) track('search_no_results', { query: trimmed });
+}

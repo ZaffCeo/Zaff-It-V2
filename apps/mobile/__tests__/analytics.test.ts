@@ -64,3 +64,39 @@ test('a throwing sink cannot break the caller', () => {
   assert.doesNotThrow(() => track('app_open', { variant: 'customer', cold_start: true }));
   assert.equal(bufferedEvents().length, 1, 'the event is still recorded');
 });
+
+/*
+ * The intent-level wrappers. Their whole value is that the rule lives in one place:
+ * a zero-result search must also fire `search_no_results`, and no screen should have to
+ * remember that.
+ */
+test('trackSearch fires search, and adds search_no_results only when nothing matched', async () => {
+  const { trackSearch } = await import('../src/core/analytics/productEvents.ts');
+  trackSearch('karela', 0);
+  assert.deepEqual(
+    bufferedEvents().map((event) => event.name),
+    ['search', 'search_no_results'],
+  );
+  resetAnalyticsForTests();
+  trackSearch('milk', 12);
+  assert.deepEqual(
+    bufferedEvents().map((event) => event.name),
+    ['search'],
+  );
+});
+
+test('an empty or whitespace query is not a search', async () => {
+  const { trackSearch } = await import('../src/core/analytics/productEvents.ts');
+  trackSearch('   ', 0);
+  assert.equal(bufferedEvents().length, 0);
+});
+
+test('cart and view wrappers carry the product id and default to one unit', async () => {
+  const { trackAddToCart, trackProductView } =
+    await import('../src/core/analytics/productEvents.ts');
+  trackProductView('p1');
+  trackAddToCart('p1');
+  const [view, cart] = bufferedEvents();
+  assert.equal(view?.name, 'view_item');
+  assert.deepEqual(cart?.payload, { product_id: 'p1', quantity: 1 });
+});

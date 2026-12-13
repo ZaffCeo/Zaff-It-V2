@@ -142,7 +142,8 @@ const SCREEN_LINE_BUDGET = {
   // restock, collection and featured shapes need to open a product. The blocks
   // themselves live in `features/home/components/FeedStyleSlots.tsx`; this is the
   // single line that hands them the screen's navigate call.
-  'screens/customer/home/CustomerHomeScreen.tsx': 804,
+  'screens/customer/home/CustomerHomeScreen.tsx': 808, // 2026-11-26 +4: analytics — import, add_to_cart tap, view_item tap, and the wrapper call's line break. The screen is the next extraction target; this is instrumenting what is already there, not adding UI.
+
   // pass 5: StreakTracker out, hardcoded hex -> semantic ramps (1105 -> 1050)
   // pass 16: four booster-mission cards -> BoosterMissions.tsx (1050 -> 1011 cap)
   // round 61: 1011 -> 1051, Prettier re-wrap (same tokens; see the note above).
@@ -159,7 +160,8 @@ const SCREEN_LINE_BUDGET = {
   // 824 → 812: the replace-basket modal moved to BasketReplaceDialog (same markup was
   // written twice); the a11y labels it needed are dictionary keys, not literals.
   // 812 -> 817: same batch (result counts and the search a11y labels).
-  'screens/customer/discovery/UniversalSearchScreen.tsx': 817,
+  'screens/customer/discovery/UniversalSearchScreen.tsx': 821, // 2026-11-26 +4: analytics import + trackSearch call, so a zero-result query is recorded instead of lost.
+
   // extracted in pass 2: three modals moved out of this screen (1379 -> 829)
   'screens/customer/orders/OrdersAndSupportScreen.tsx': 660, // paging to useOrderPaging/PagingFooter, card to OrderCard, order types to orderStatus
 };
