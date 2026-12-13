@@ -86,3 +86,24 @@ applies a migration is the same thing that tests it.
 | Money diagnostics are not customer-callable       | `has_function_privilege('authenticated', …)` is false for both break detectors                                                                   |
 
 Total: **51 assertions** across inventory and ledgers, about 8 seconds, no server.
+
+### Row-level security (`scripts/test-sql-rls.mjs`, 15 assertions)
+
+The harness now mirrors Supabase's **default privileges**, so a failing query fails
+because a _policy_ denied it, never because a GRANT was missing. That distinction
+matters: grants get fumbled back open, policies do not.
+
+| Claim                                  | How it is proven                                                                                              |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| A customer sees only their own wallet  | two users, `SET ROLE authenticated` + `request.jwt.claim.sub`, row counts compared                            |
+| Anonymous sees nothing                 | same query as `anon` returns zero rows                                                                        |
+| A customer cannot mint coins           | insert into `wallet_ledger` raises `row-level security`                                                       |
+| A customer cannot delete their history | the DELETE succeeds with `affectedRows = 0`; the row is still there                                           |
+| Money diagnostics stay internal        | `wallet_ledger_breaks()` → `permission denied` for `authenticated`                                            |
+| Service role sees everything           | 3 of 3 ledger rows, detector runs clean                                                                       |
+| No public table is left open           | `123_rls_every_public_table.sql` enables RLS on anything missing it, and the test asserts the result is empty |
+
+This found a real hole on its first run: **`notify_sweep_state` had RLS off** — the
+notification dispatcher's cursor and lease state was readable and writable by any
+authenticated client. Migration 123 fixes it as a ratchet over the catalog, not a
+patch on one table name.

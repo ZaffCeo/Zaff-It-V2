@@ -67,6 +67,18 @@ create or replace function auth.role() returns text language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claim.role', true), ''), 'anon');
 $$;
 create or replace function auth.jwt() returns jsonb language sql stable as $$ select '{}'::jsonb; $$;
+
+-- Supabase grants anon/authenticated/service_role broad privileges on everything
+-- created in \`public\` and lets RLS be the only gate. Default privileges reproduce
+-- that at creation time, so a migration's own REVOKE still wins — which is exactly
+-- how the live project behaves. Without this the harness fails for the wrong
+-- reason: "permission denied" instead of "policy denied".
+alter default privileges in schema public
+  grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public
+  grant all on sequences to anon, authenticated, service_role;
+alter default privileges in schema public
+  grant execute on functions to anon, authenticated, service_role;
 `;
 
 export async function createLocalDb() {
