@@ -72,6 +72,19 @@ export const CartCheckoutScreen: React.FC = () => {
   const outsideZone = !zone.serviceable;
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('razorpay');
+  /*
+   * The platform kill switch (`payments.cod`). Read here, above the order-intent
+   * effect, because the payment method is part of the intent: if cash is switched
+   * off, the order must be sent with the method the customer is actually on.
+   */
+  const flags = useFeatureFlags();
+  const codSwitchedOff = !flags.isEnabled(FLAGS.codPayments);
+  /* A customer must not stay on a payment method that just disappeared, and the
+   * order must not be sent with it either. Derived rather than written back into
+   * state: an effect that corrected `paymentMethod` would re-render the whole
+   * screen to change a value one expression can compute. */
+  const effectivePaymentMethod: PaymentMethod =
+    codSwitchedOff && paymentMethod === 'cod' ? 'razorpay' : paymentMethod;
   const [promoInput, setPromoInput] = useState(promoCode ?? '');
   const [promoFeedback, setPromoFeedback] = useState<string | null>(null);
   const [validating, setValidating] = useState(false);
@@ -113,7 +126,7 @@ export const CartCheckoutScreen: React.FC = () => {
     setIdempotencyKey(generateUuidV4());
     // EXTAUDIT-7 fix (client): applyWallet changes the order intent — the
     // retry key must change with it (server now also compares payload_hash).
-  }, [cartSignature, paymentMethod, selectedAddressId, promoCode, applyWallet]);
+  }, [cartSignature, effectivePaymentMethod, selectedAddressId, promoCode, applyWallet]);
 
   const localTotals = useMemo(() => {
     const base = computeLocalCartTotalsPaise(cartItems, zone);
@@ -365,8 +378,6 @@ export const CartCheckoutScreen: React.FC = () => {
    * customer's own cash behaviour. The switch wins, because it is the lever used
    * when the payment path itself is broken.
    */
-  const flags = useFeatureFlags();
-  const codSwitchedOff = !flags.isEnabled(FLAGS.codPayments);
   const codAvailability: CodAvailability | undefined = codSwitchedOff
     ? { available: false, reason: null }
     : shieldCod.status
@@ -378,11 +389,6 @@ export const CartCheckoutScreen: React.FC = () => {
           highValueThresholdPaise: shieldCod.status.highValueThresholdPaise ?? undefined,
         }
       : undefined;
-
-  /* A customer must not stay on a payment method that just disappeared. */
-  useEffect(() => {
-    if (codSwitchedOff && paymentMethod === 'cod') setPaymentMethod('razorpay');
-  }, [codSwitchedOff, paymentMethod, setPaymentMethod]);
 
   // AUDIT H3: monotonic sequence so a SLOW older cart-preview response can
   // never overwrite newer totals (display-only guard; server always re-prices).
@@ -476,7 +482,7 @@ export const CartCheckoutScreen: React.FC = () => {
         body: JSON.stringify({
           store_id: cartStoreId,
           address_id: selectedAddressId,
-          payment_method: paymentMethod,
+          payment_method: effectivePaymentMethod,
           coupon_code: promoCode,
           use_wallet: applyWallet,
           items: cartItems.map((i) => ({
@@ -974,7 +980,7 @@ export const CartCheckoutScreen: React.FC = () => {
 
                 {/* Payment methods — own file, see PaymentSelector.tsx */}
                 <PaymentSelector
-                  selected={paymentMethod}
+                  selected={effectivePaymentMethod}
                   onSelect={setPaymentMethod}
                   payablePaise={activeTotals.subtotalPaise - activeTotals.discountPaise}
                   t={t}

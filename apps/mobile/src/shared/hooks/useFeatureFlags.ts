@@ -42,11 +42,12 @@ function load(zoneKey: string, zoneId: string | null): Promise<FlagMap> {
   return promise;
 }
 
-/** Drops the cache — for tests, and for an admin who just flipped a switch. */
-export function clearFeatureFlagCache(): void {
-  cache.clear();
-  inFlight.clear();
-}
+/*
+ * No cache-clearing export on purpose. The cache is keyed by zone and lives for the
+ * session: a switch flipped at 9pm reaches customers on their next cold start, and
+ * an operator who needs it sooner can reload the app. A `clearFeatureFlags()` with
+ * no caller would be dead code pretending to be a feature.
+ */
 
 export type FeatureFlagsFeed = {
   /** Switch state. Everything on until the read lands. */
@@ -59,32 +60,29 @@ export function useFeatureFlags(): FeatureFlagsFeed {
   const zone = useAppStore((s) => s.zone);
   const zoneId = zone?.id ?? null;
   const zoneKey = zoneId ?? 'platform';
-  const [flags, setFlags] = useState<FlagMap>(() => cache.get(zoneKey) ?? FLAGS_ON);
-  const [loading, setLoading] = useState(() => !cache.has(zoneKey));
+
+  /*
+   * The cache IS the state. Reading it during render means a resolved read is
+   * visible without an effect that copies it into `useState` — that copy is the
+   * `set-state-in-effect` shape the hooks rule (rightly) rejects, and it also made
+   * the first render after a load show stale flags for one frame.
+   *
+   * `tick` only exists to re-render once a read resolves.
+   */
+  const [, setTick] = useState(0);
+  const flags = cache.get(zoneKey) ?? FLAGS_ON;
+  const loading = !cache.has(zoneKey);
 
   useEffect(() => {
+    if (cache.has(zoneKey)) return;
     let alive = true;
-    const ready = cache.get(zoneKey);
-    if (ready) {
-      setFlags(ready);
-      setLoading(false);
-      return () => {
-        alive = false;
-      };
-    }
-    setLoading(true);
-    void load(zoneKey, zoneId).then((map) => {
-      if (!alive) return;
-      setFlags(map);
-      setLoading(false);
+    void load(zoneKey, zoneId).then(() => {
+      if (alive) setTick((n) => n + 1);
     });
     return () => {
       alive = false;
     };
   }, [zoneId, zoneKey]);
 
-  return {
-    isEnabled: (flag: FeatureFlag) => isOn(flags, flag),
-    loading,
-  };
+  return { isEnabled: (flag: FeatureFlag) => isOn(flags, flag), loading };
 }
