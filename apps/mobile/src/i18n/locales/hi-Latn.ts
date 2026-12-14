@@ -158,6 +158,9 @@ export const hiLatn: TranslationDictionary = {
   noResultsTitle: 'Kuch nahi mila',
   noResultsSubtitle:
     'Is search ya category se kuch nahi mila. Doosra word try karein ya filter hataayein.',
+  browseCategoriesBtn: 'Categories dekhein',
+  exploreCategoriesBtn: 'Categories explore karein',
+  areaComingSoon: 'Hum jald aapke ilake mein aa rahe hain',
   browseStoresBtn: 'Dukanein dekhein',
   billSummaryTitle: 'Bill ka hisaab',
   subtotalLabel: 'Saaman ka total',

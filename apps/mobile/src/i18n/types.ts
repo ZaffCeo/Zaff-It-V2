@@ -246,6 +246,9 @@ export interface TranslationDictionary {
   /* A filter or search is active and matched nothing — different fix. */
   noResultsTitle: string;
   noResultsSubtitle: string;
+  browseCategoriesBtn: string;
+  exploreCategoriesBtn: string;
+  areaComingSoon: string;
   browseStoresBtn: string;
   billSummaryTitle: string;
   subtotalLabel: string;

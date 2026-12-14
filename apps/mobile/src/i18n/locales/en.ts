@@ -157,6 +157,9 @@ export const en: TranslationDictionary = {
   noResultsTitle: 'No matches',
   noResultsSubtitle:
     'Nothing matched this search or category. Try a different word or clear the filter.',
+  browseCategoriesBtn: 'Browse categories',
+  exploreCategoriesBtn: 'Explore categories',
+  areaComingSoon: 'We are coming to your area soon',
   browseStoresBtn: 'Browse stores',
   billSummaryTitle: 'Bill summary',
   subtotalLabel: 'Item subtotal',
