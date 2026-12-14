@@ -7,10 +7,11 @@ subscription instead.** Their own store stays theirs, their products also appear
 on the ZAFF-IT home feed category-by-category, and the plan decides *how
 prominently* and *with what tools* — never *whether* they exist.
 
-Status: **design approved in shape, not built.** The four open decisions were
-answered on 2026-11-26 (§9) and are locked into this document. No migration, no
-billing code, no plan card exists yet — implementation starts only on an explicit
-go-ahead.
+Status: **design approved in shape, not built.** The four decisions were
+answered on 2026-11-26 (§9) and are locked in. A fifth arrived with them — a
+no-subscription track that pays 5% of sales (§2.5) — which changes the entry
+point of the whole model and is designed here. No migration, no billing code, no
+plan card exists yet: implementation starts only on an explicit go-ahead.
 
 ---
 
@@ -29,6 +30,12 @@ would be "protection money for visibility" — the thing that makes sellers leav
 platforms. If every plan bought maximum placement, the home feed becomes an ad
 wall and customers stop trusting any of it (and we would be selling the same
 tile twice).
+
+**And nobody is turned away for ₹234.82.** A shop that will not or cannot pay a
+monthly fee is onboarded on the commission track (§2.5): no fixed cost, 5% of
+sales. The subscription is then a *price*, not a toll gate — which is also the
+only way the ₹199 plan can be sold honestly in a market where a shopkeeper's
+first question is "kitna dena padega mahine ka?".
 
 ---
 
@@ -67,6 +74,70 @@ because they are two storefronts, two catalogues and two delivery origins).
 Add-ons priced separately for **any** plan (they are metered, so they cannot be
 flat): extra SKU packs (₹49 / 50 SKUs), Zaff Ads top-ups, extra hero days
 (₹149/day), extra photo storage.
+
+---
+
+## 2.5 The second track: no subscription, 5% of sales
+
+Not every shop will commit to a monthly fee, and a marketplace that asks for one
+before a shop has sold anything loses the shop. So there are two ways in:
+
+| | **Pay-as-you-grow** (default for new shops) | **Subscription** (Starter → Elite) |
+| --- | --- | --- |
+| Monthly fee | **₹0** | ₹199 – ₹999 + GST (§2) |
+| Platform charge | **5% of the item subtotal** on delivered orders ("₹5 per ₹100") | **0%** |
+| Findable in search + own store page + QR | ✅ | ✅ |
+| Home feed | *All* rail only | 2 → all categories by plan (§2) |
+| Sponsored tiles / hero | buy as add-on | Pro / Elite include them |
+| Home trial bookings | not included | Growth and above |
+| SKU cap | 30 | 30 → unlimited |
+| Payout | T+3 | T+3 → T+0 |
+| Ads credit | — | ₹200 – ₹1,500 |
+| Support | WhatsApp, 24h | 8h → 1h |
+
+**What 5% is charged on.** The item subtotal after seller discounts, excluding
+delivery fees, platform charges, tips, and taxes. ₹5 per ₹100 is exactly
+`commission_bps = 500` — the column that already exists, which is why this track
+needs no new money plumbing: `settlement_ledger` already knows how to deduct a
+commission line, and this track simply leaves it switched on at 5% instead of 0.
+
+**When it is charged.** On **delivered** orders only. Cancelled, returned or
+fully refunded orders carry no commission; a partial refund recomputes it on what
+the customer kept. Rounding is to the paisa per order (₹249 → ₹12.45), summed
+monthly on the settlement, never rounded up per line.
+
+**The switch point.** 5% of a month's sales equals a plan's fee at:
+
+| Plan | Break-even monthly sales | In words |
+| --- | --- | --- |
+| Starter ₹199 | **₹3,980** | sell more than ~₹4,000 a month and ₹199 is cheaper |
+| Growth ₹399 | **₹7,980** | …₹8,000 |
+| Pro ₹649 | **₹12,980** | …₹13,000 |
+| Elite ₹999 | **₹19,980** | …₹20,000 |
+
+The console must show this as a fact, not a pitch: *"Is mahine aapne ₹3,240 sale
+ki, commission ₹162. Agla mahina Starter (₹199 + GST) lene se ₹29 bachta hai."*
+The nudge fires only when the arithmetic actually favours it — a shop selling
+₹2,000 a month should never be told to subscribe.
+
+**Moving between tracks.** Commission → subscription: any time, effective
+immediately, commission stops at that moment. Subscription → commission: at cycle
+end by choice, or automatically when a payment lapses (§5) — a shop that falls
+behind on ₹234.82 goes back to 5% on what it sells, which is both fairer and far
+cheaper for us than chasing a debt. **The reverse never happens silently:**
+nobody is upgraded into a monthly fee without asking.
+
+**Why 5% and not 8%.** Today's `commission_bps` is 8% (800) on the seeded shops
+and 10% (1000) by schema default. Both drop to 5% for this track: it is the
+number a shopkeeper can do in his head, it sits below every competitor's commission
+band, and it makes the ₹199 plan look like what it is — a bulk discount on the
+platform fee, not a separate product.
+
+**GST.** Commission is a service, so each monthly commission invoice carries 18%
+GST on top of the 5% (₹500 of commission → ₹590 invoiced, of which ₹90 is tax a
+registered seller claims back). We deduct the commission from the settlement and
+issue the tax invoice for it in the same cycle — never net-of-tax, never without a
+document.
 
 ---
 
@@ -122,8 +193,8 @@ zone's fixed ops cost before any commission argument returns.
 | Situation | Rule |
 | --- | --- |
 | Payment fails | 5-day grace, full features kept; reminder on day 1 and day 3 |
-| Grace ends | Home placement and trial bookings pause the same hour. Search listing and the store link **stay live for 30 days** |
-| 30 days unpaid | Store hidden from discovery but **not deleted**; owner keeps console read-only access to orders, khata and payouts forever |
+| Grace ends | The shop drops to the **commission track (§2.5)** — catalog, store page and search listing stay live, 5% applies to new delivered orders, paid features pause |
+| 30 days unpaid | Still listed and still selling on 5%; nothing is hidden and nothing is deleted. The console keeps nudging the switch-back only when the maths favours it |
 | Downgrade | Takes effect at cycle end, never mid-cycle; SKU cap enforced by making the excess read-only, never by deleting products |
 | Upgrade | Immediate, prorated by day, new features on instantly |
 | Refund | Not pro-rated except where we failed (delivery SLA breach twice in a cycle) — then one month back |
@@ -211,16 +282,19 @@ estimated in days until §9 is answered.
    assumes **per store**, which is what a storefront actually is — but it means a
    merchant row can hold several subscriptions, so `seller_subscriptions` keys on
    `store_id`, not `merchant_id`.
-2. **A free "listed only" tier** (10 SKUs, no home placement, no trial bookings)
-   for the long tail of shops that cannot pay ₹234.82 a month — recommended, so
-   ₹199 has something to be better than and every shop stays findable.
+2. ~~A free "listed only" tier~~ — **resolved by §2.5.** The commission track *is*
+   the free tier (₹0/month, 5% of sales), so the long tail is onboarded without a
+   monthly fee and ₹199 still has something to be better than.
 3. **Annual prepay** — e.g. ₹1,990 + GST for Starter with two months free. Cheap
    to design now, expensive to retrofit after autopay mandates are live.
 
 ### Build order once approved
 
+0. `commission_bps = 500` for the commission track (no new plumbing — the
+   settlement line already exists), plus the break-even nudge in the console.
 1. `seller_plans` + `seller_subscriptions` + `plan_allows(store, capability)`,
-   with `commission_bps = 0` and the entitlement checks reading one function.
+   with `commission_bps = 0` while a subscription is active and the entitlement
+   checks reading one function.
 2. Placement: eligibility floor (§3), sponsored slot allocator, `is_sponsored` on
    the catalogue RPC so the tile label comes from data.
 3. Seller console: plan card, usage meters, upgrade/downgrade, invoices.
