@@ -11,6 +11,7 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { BRAND_COLORS, SURFACE_CREAM, pickProductArt } from '@zaff-it/shared/tokens';
+import { deliveryGoal } from '@zaff-it/shared/pricing/deliveryGoal';
 import {
   computeLocalCartTotalsPaise,
   formatPaise,
@@ -499,8 +500,16 @@ export const CustomerHomeScreen: React.FC = () => {
 
   const totals = computeLocalCartTotalsPaise(cartItems, zone);
   const totalCount = cartItems.reduce((sum, i) => sum + i.quantity, 0);
-  const freeDeliveryThresholdPaise = Math.trunc(zone.freeDeliveryThresholdPaise);
-  const remainingForFreePaise = Math.max(0, freeDeliveryThresholdPaise - totals.subtotalPaise);
+  /*
+   * The shortfall comes from `deliveryGoal`, not from the zone's own threshold.
+   *
+   * They can differ — the zone carries a configurable `freeDeliveryThresholdPaise`
+   * while the bill is charged from `DELIVERY_RULE` — and when they did, the home
+   * sheet promised "₹120 more for free delivery" at a number the cart would never
+   * honour. One meter, one arithmetic, one promise.
+   */
+  const cartGoal = deliveryGoal(totals.subtotalPaise);
+  const remainingForFreePaise = cartGoal.remainingPaise;
 
   /**
    * One place that decides whether the welcome slider appears.
@@ -795,6 +804,7 @@ export const CustomerHomeScreen: React.FC = () => {
         totalCount={totalCount}
         grandTotalPaise={totals.grandTotalPaise}
         remainingForFreePaise={remainingForFreePaise}
+        freeDeliveryProgress={cartGoal.progress}
         labels={{ itemsInCart: t.itemsInCart, viewCartBtn: t.viewCartBtn }}
         surface={surface}
       />

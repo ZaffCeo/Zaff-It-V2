@@ -122,6 +122,18 @@ export const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 2,
   },
+  /* Compact free-delivery track under the sheet's subtitle. Heights are in the
+   * 4-8 px band: any thicker and the sheet's header competes with the total. */
+  cartPreviewTrack: {
+    height: 4,
+    borderRadius: 4,
+    marginTop: 6,
+    overflow: 'hidden',
+  },
+  cartPreviewTrackFill: {
+    height: '100%',
+    borderRadius: 4,
+  },
   cartPreviewTotal: {
     fontSize: TYPOGRAPHY.titleMd.fontSize,
     fontWeight: '800',

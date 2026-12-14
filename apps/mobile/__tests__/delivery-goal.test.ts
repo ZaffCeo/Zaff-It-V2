@@ -81,3 +81,42 @@ test('nonsense input cannot produce a negative remaining amount', () => {
     assert.ok(goal.progress >= 0 && goal.progress <= 1, `bad progress for ${value}`);
   }
 });
+
+/**
+ * A source ratchet, because the bug this replaces was not arithmetic — it was
+ * duplication. The home sheet used `zone.freeDeliveryThresholdPaise - subtotal`
+ * while the bill used `DELIVERY_RULE`, so the promise and the charge could
+ * disagree. Two numbers that must agree should have one expression.
+ */
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
+
+function sourceFiles(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) sourceFiles(full, out);
+    else if (/\.tsx?$/.test(entry)) out.push(full);
+  }
+  return out;
+}
+
+test('no screen invents its own free-delivery shortfall', () => {
+  const offenders = sourceFiles(SRC).filter((file) =>
+    /freeDeliveryThresholdPaise\s*-/.test(readFileSync(file, 'utf8')),
+  );
+  assert.deepEqual(
+    offenders.map((f) => f.slice(SRC.length + 1)),
+    [],
+    'a screen is subtracting a zone threshold to promise free delivery; use deliveryGoal()',
+  );
+});
+
+test('both places that nag about free delivery read the same value object', () => {
+  const home = readFileSync(join(SRC, 'screens/customer/home/CustomerHomeScreen.tsx'), 'utf8');
+  const cart = readFileSync(join(SRC, 'screens/customer/cart/CartCheckoutScreen.tsx'), 'utf8');
+  assert.ok(home.includes('deliveryGoal('), 'home shortfall must come from deliveryGoal');
+  assert.ok(cart.includes('FreeDeliveryMeter'), 'cart bill must render the shared meter');
+});

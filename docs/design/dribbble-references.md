@@ -93,10 +93,34 @@ the *next* threshold made the bar snap from 99% back to 67% the moment a
 customer crossed ₹199. The bar now measures against the final threshold and only
 grows.
 
+## Item 2 — shipped: one meter everywhere
+
+Item 1 measured the cart. This one removes the second, contradicting copy on the
+home basket sheet.
+
+`CustomerHomeScreen` computed
+
+```
+zone.freeDeliveryThresholdPaise - totals.subtotalPaise
+```
+
+while the bill was charged from `DELIVERY_RULE`. Those are allowed to differ —
+the zone threshold is configurable — so the sheet could promise "₹120 more for
+free delivery" at a number the cart would never honour. Exactly the class of
+disagreement that ends in a doorstep argument.
+
+- Home now reads `deliveryGoal(totals.subtotalPaise).remainingPaise`.
+- `CartPreviewSheet` gains the **compact** variant from `ref-12`: a 4 px track
+  under the subtitle, static width (the sheet already slides in; a second
+  animation inside a moving surface reads as lag).
+- Two source ratchets in `delivery-goal.test.ts`: no screen may subtract a zone
+  threshold to promise free delivery, and both nagging surfaces must read the
+  same value object.
+
 ## Backlog — the next items, in the order they pay off
 
-1. **Empty cart that sells** (`ref-11`): the reference pattern is a friendly
-   line + the last basket one tap away, not an illustration.
+1. ~~Empty cart that sells~~ — already exists (`EmptyCartPremium` +
+   `ReorderRail`); it needs polish, not invention. Moved to the polish list.
 2. **Category tiles with count badges** (`dribbble-05`, `ref-09`).
 3. **PDP → cart continuity** (`dribbble-08`): the photo travels, the sheet does
    not slide over the whole screen.
