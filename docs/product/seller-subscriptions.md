@@ -352,10 +352,10 @@ shops that will not prepay.
    — it will leave, and it will tell other shops. The cap costs us almost nothing
    (those baskets are rare) and removes the only objection a high-ticket seller
    has to the entry track.
-2. **Sell annual prepay at 2 months free (~17%), not a token discount.** Shopify's
-   yearly billing saves ~25% and Dukaan's ~33%; 17% is the conservative version
-   and it buys a year of cash and a year without churn from the ₹199 tier. Show it
-   as "₹1,990 for 12 months" beside "₹234.82/month", GST extra.
+2. **Sell term prepay, on a 8 / 12 / 20% ladder.** Shopify's yearly billing saves
+   ~25% and Dukaan's ~33%; 20% at twelve months is the conservative version and it
+   buys a year of cash and a year without churn from the ₹199 tier. Terms and
+   exact totals in §13.
 3. **Say "no per-order fee, ever" out loud on every plan card.** Blinkit's
    ₹25,000-per-SKU listing fee, Zepto's ₹5–6 lakh package and Instamart's
    ₹4.5–9 lakh packages are the real competition for a shopkeeper's trust. The
@@ -379,3 +379,77 @@ and the ₹3,980/₹7,980/₹12,980/₹19,980 break-evens all survive the compar
 one thing worth re-testing after 90 days is **₹399 Growth**: Dukaan's equivalent
 step is ₹299 and Shopify's is ₹1,994, so we sit in an empty gap — good if sellers
 see the category rails as worth ₹165 more than Starter, unproven until they do.
+
+---
+
+## 13. Term pricing — 1, 3, 6 and 12 months
+
+One price list, four durations, same features. **Headline totals below are
+exclusive of GST** (decision D3); the charged amount adds 18% and is listed in
+the last column so nobody is surprised at the bank.
+
+### 13.1 The grid (₹, ex-GST)
+
+| Plan | 1 month | 3 months | 6 months | 12 months |
+| --- | --- | --- | --- | --- |
+| **Starter** | ₹199 | **₹549** (₹183/mo · 8% off) | **₹1,049** (₹174.83/mo · 12% off) | **₹1,899** (₹158.25/mo · 20% off) |
+| **Growth** | ₹399 | **₹1,099** (₹366.33/mo · 8% off) | **₹2,099** (₹349.83/mo · 12% off) | **₹3,799** (₹316.58/mo · 21% off) |
+| **Pro** | ₹649 | **₹1,799** (₹599.67/mo · 8% off) | **₹3,399** (₹566.50/mo · 13% off) | **₹6,199** (₹516.58/mo · 20% off) |
+| **Elite** | ₹999 | **₹2,749** (₹916.33/mo · 8% off) | **₹5,199** (₹866.50/mo · 13% off) | **₹9,499** (₹791.58/mo · 21% off) |
+
+### 13.2 What actually leaves the bank (18% GST)
+
+| Plan | 1 month | 3 months | 6 months | 12 months |
+| --- | --- | --- | --- | --- |
+| Starter | ₹234.82 | ₹647.82 | ₹1,237.82 | **₹2,240.82** |
+| Growth | ₹470.82 | ₹1,296.82 | ₹2,476.82 | **₹4,482.82** |
+| Pro | ₹765.82 | ₹2,122.82 | ₹4,010.82 | **₹7,314.82** |
+| Elite | ₹1,178.82 | ₹3,243.82 | ₹6,134.82 | **₹11,208.82** |
+
+### 13.3 How the ladder is sold, in the shopkeeper's language
+
+| Term | Discount | In months free | The sentence on the card |
+| --- | --- | --- | --- |
+| 1 month | — | — | "₹199 mahina" |
+| 3 months | ~8% | ~1 week | "₹549 / 3 mahine — ₹183 mahina" |
+| 6 months | ~12% | ~3 weeks | "₹1,049 / 6 mahine — ₹175 mahina" |
+| 12 months | ~20% | **~2.5 months** | "₹1,899 / saal — ₹158 mahina, 2.5 mahine free" |
+
+The 3-month discount is deliberately modest. It is there so the ladder has a
+first step, not to cannibalise the year; the jump from 8% to 20% is the whole
+argument for paying annually, and it is real money (Starter: ₹1,140 saved against
+twelve monthly payments, before GST).
+
+### 13.4 Rules that have to be written into the product, not the invoice
+
+| Situation | Rule |
+| --- | --- |
+| Trial + term | 14-day Pro trial runs first; **the paid term starts the day after it ends**, so no paid day is lost to the trial |
+| Price lock | A 12-month term freezes that plan's price for its duration — if we raise prices mid-term, the seller is unaffected until renewal. This is the honest reason to pay early, and it must be stated on the card |
+| Upgrade mid-term | Remaining days of the current term are credited at **its effective monthly rate**, and the new plan is charged from that date — no forfeiting the discount already earned |
+| Downgrade | At term end only. Never mid-term, because the discount was priced for the term |
+| Refund | None for early exit, except where we failed the delivery SLA twice in a cycle (one month back, as in §5) |
+| Term end | Auto-renews on the same term if an autopay mandate exists, with the RBI-required pre-debit notice; otherwise the shop drops to the **5% commission track** (§2.5) — it is never silently deactivated |
+| Commission track | No terms, no prepay, no discount: it is per delivered order by definition |
+| Mandate size | Every total above is under ₹15,000, so a single UPI Autopay mandate covers 12 months of Elite today. If Elite's price ever crosses it, that term needs an additional-factor authentication step — check before the price changes, not after |
+| Invoicing | One tax invoice per term, issued at payment: taxable value + 18% GST. A 12-month invoice is also the seller's ITC document for a year |
+
+### 13.5 Why this shape, not "flat 20% off everything"
+
+A shop that will not commit for a year should still be able to buy three months
+without feeling punished — and a shop that commits for a year must get something
+worth ₹1,140. Three rungs do that. Two would either overpay the quarterly buyer
+(costing us margin on the tier most likely to churn) or underpay the annual one
+(killing the only incentive that matters). The percentages are also small enough
+that the commission track stays honest: at ₹3,980 of monthly sales, 5% commission
+(₹199) is still exactly Starter's monthly price, and the term discount does not
+distort that comparison.
+
+### 13.6 What it does to cash
+
+Twelve Starter sellers paying annually put ₹22,788 (ex-GST) in the bank in month
+one instead of ₹2,388 spread thin — that is a month of a Makrana zone's fixed cost
+from twelve shops, and it arrives before we have spent anything on their
+acquisition. The trade is that the revenue is earned over the year, not booked on
+day one; the accounts must show it as deferred income or the quarterly numbers
+will lie.
