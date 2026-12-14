@@ -2,7 +2,11 @@ import { useNavigation } from '@react-navigation/native';
 /**
  * AdminZonesScreen — REAL geofence view (Wave-A).
  * Makrana service zones: radius, delivery fee, free threshold, service hours.
- * Read-only (zone writes stay SQL-side, audited).
+ *
+ * The zone rows are read-only: a radius or a fee is changed in SQL, audited there.
+ * The one write on this screen is the kill-switch panel, and it is not an exception
+ * to that rule — it calls an admin-gated endpoint which calls the one function that
+ * owns the write, and every flip lands in `audit_logs` with its reason.
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -22,6 +26,7 @@ import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { ScreenHeader, SectionCard, StatusChip, type ChromeMode } from '@/components/Chrome';
 import { formatPaise } from '@zaff-it/shared/money';
 import { getTranslation } from '@/i18n';
+import { KillSwitchPanel } from '@/features/admin/components/KillSwitchPanel';
 
 type ZoneRow = {
   id: string;
@@ -110,6 +115,11 @@ export const AdminZonesScreen: React.FC = () => {
         {load === 'loading' ? (
           <Text style={[styles.loadingText, { color: surface.textMuted }]}>Loading zones…</Text>
         ) : null}
+        <KillSwitchPanel
+          mode={mode}
+          zones={zones.map((z) => ({ id: z.id, code: z.code }))}
+          t={t}
+        />
         {zones.map((z) => (
           <SectionCard mode={mode} key={z.id} style={styles.zoneCard}>
             <View style={styles.zoneTop}>

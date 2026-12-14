@@ -638,6 +638,52 @@ export interface TranslationDictionary {
   rkKycUnlockBody: string;
   rkBackToDuty: string;
   rkCaptureSelfie: string;
+  // Rider earnings — the screen the rider app was missing.
+  reTitle: string;
+  reSubtitle: string;
+  reTodayLabel: string;
+  reDeliveriesToday: string;
+  reWeekLabel: string;
+  reLifetimeLabel: string;
+  rePerDeliveryLabel: string;
+  reCodTitle: string;
+  reCodOwed: string;
+  reCodEmpty: string;
+  reCodOverdue: string;
+  reCodOrdersTitle: string;
+  reDepositTotal: string;
+  reDepositCta: string;
+  reDepositConfirmTitle: string;
+  reDepositConfirmBody: string;
+  reDepositConfirmCta: string;
+  reDepositSubmitted: string;
+  reDepositNoneSelected: string;
+  reDepositsTitle: string;
+  reDepositsEmpty: string;
+  reStatusPending: string;
+  reStatusVerified: string;
+  reStatusRejected: string;
+  reWaitingDays: string;
+  reErrorTitle: string;
+  reErrorBody: string;
+  reRetry: string;
+  reEmptyTitle: string;
+  reEmptyBody: string;
+  reRefreshA11y: string;
+  reBackA11y: string;
+  rePayoutNote: string;
+  // Referral code entry — the referee half of the invite loop.
+  invHaveCodeTitle: string;
+  invHaveCodeBody: string;
+  invCodePlaceholder: string;
+  invApplyCta: string;
+  invApplied: string;
+  invAppliedBody: string;
+  invErrInvalid: string;
+  invErrSelf: string;
+  invErrAlready: string;
+  invErrDevice: string;
+  invErrGeneric: string;
   rtSosFail: string;
   rtSosCallNow: string;
   rtSosTransferred: string;
@@ -1292,6 +1338,24 @@ export interface TranslationDictionary {
   legalData4Body: string;
   legalData5Head: string;
   legalData5Body: string;
+  killSwitchTitle: string;
+  killSwitchBody: string;
+  killSwitchZonePicker: string;
+  killSwitchInherit: string;
+  killSwitchOn: string;
+  killSwitchOff: string;
+  killSwitchReason: string;
+  killSwitchFailed: string;
+  killSwitchPlatformOn: string;
+  killSwitchPlatformOff: string;
+  killSwitchCodTitle: string;
+  killSwitchCodBody: string;
+  killSwitchChatTitle: string;
+  killSwitchChatBody: string;
+  killSwitchSubsTitle: string;
+  killSwitchSubsBody: string;
+  killSwitchFlashTitle: string;
+  killSwitchFlashBody: string;
 }
 
 /**

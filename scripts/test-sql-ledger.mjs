@@ -62,6 +62,29 @@ check(
 let breaks = await db.query('select * from public.wallet_ledger_breaks()');
 check('honest ledger reports no breaks', breaks.rows.length === 0, JSON.stringify(breaks.rows));
 
+/*
+ * Two entries stamped with the same instant — what `now()` does inside one
+ * transaction — must still be ordered by append sequence, not by a random UUID.
+ *
+ * This was a real flake: the RLS suite's two awards landed in the same millisecond
+ * and the detector reported both rows as broken (15 then 40 against recorded 55 and
+ * 40). The rows were right; the checker had no order. Migration 127 gives the ledger
+ * `seq` and orders the window by it.
+ */
+await db.query(`update public.wallet_ledger set created_at = timestamptz '2026-12-14 08:09:50.299+00' where user_id = $1`, [userId]);
+const tie = await db.query('select * from public.wallet_ledger_breaks()');
+check('a same-instant pair is not a break', tie.rows.length === 0, JSON.stringify(tie.rows));
+
+const seqOrder = await db.query(
+  `select coins, seq from public.wallet_ledger where user_id = $1 order by seq`,
+  [userId],
+);
+check(
+  'seq follows insertion order, not the clock',
+  seqOrder.rows.length === 2 && seqOrder.rows[0].coins === 50 && seqOrder.rows[1].coins === 25,
+  JSON.stringify(seqOrder.rows),
+);
+
 const derived = await db.query('select public.wallet_balance_from_ledger($1) as b', [userId]);
 check('ledger-derived balance matches', derived.rows[0].b === 75, String(derived.rows[0].b));
 

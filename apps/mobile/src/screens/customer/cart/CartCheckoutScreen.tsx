@@ -15,6 +15,7 @@ import { computePriceDrift, type PriceDrift } from './priceDrift';
 import { PriceDriftBanner, PriceDriftLineMeta } from './PriceDriftBanner';
 import { PromoCodeCard } from './PromoCodeCard';
 import { PaymentSelector, type PaymentMethod, type CodAvailability } from './PaymentSelector';
+import { codAvailabilityFor } from '@/features/checkout/codAvailability';
 import { useShieldCodStatus } from '@/features/customer/hooks/useShieldCodStatus';
 import { CodAppealModal } from './CodAppealModal';
 import { useCodAppeal } from '@/features/customer/hooks/useCodAppeal';
@@ -39,6 +40,8 @@ import { SavingsChip } from '@/shared/ui';
 import { FreeDeliveryMeter } from '@/features/cart/components/FreeDeliveryMeter';
 import type { CustomerTabParamList } from '@/navigation/types';
 import { humanizeError } from '@/core/errors/userFacingErrors';
+import { FLAGS } from '@/core/flags/flagNames';
+import { useFeatureFlags } from '@/shared/hooks/useFeatureFlags';
 import { generateUuidV4 } from '@/shared/utils/idempotencyKey';
 
 export const CartCheckoutScreen: React.FC = () => {
@@ -70,6 +73,14 @@ export const CartCheckoutScreen: React.FC = () => {
   const outsideZone = !zone.serviceable;
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('razorpay');
+  /* The kill switch (`payments.cod`), read above the order-intent effect because
+   * the method is part of the intent. See docs/FEATURE_FLAGS.md. */
+  const flags = useFeatureFlags();
+  const codSwitchedOff = !flags.isEnabled(FLAGS.codPayments);
+  /* Derived, not written back into state: an effect that "corrected" the method
+   * would re-render the screen to compute one expression. */
+  const effectivePaymentMethod: PaymentMethod =
+    codSwitchedOff && paymentMethod === 'cod' ? 'razorpay' : paymentMethod;
   const [promoInput, setPromoInput] = useState(promoCode ?? '');
   const [promoFeedback, setPromoFeedback] = useState<string | null>(null);
   const [validating, setValidating] = useState(false);
@@ -111,7 +122,7 @@ export const CartCheckoutScreen: React.FC = () => {
     setIdempotencyKey(generateUuidV4());
     // EXTAUDIT-7 fix (client): applyWallet changes the order intent — the
     // retry key must change with it (server now also compares payload_hash).
-  }, [cartSignature, paymentMethod, selectedAddressId, promoCode, applyWallet]);
+  }, [cartSignature, effectivePaymentMethod, selectedAddressId, promoCode, applyWallet]);
 
   const localTotals = useMemo(() => {
     const base = computeLocalCartTotalsPaise(cartItems, zone);
@@ -356,15 +367,12 @@ export const CartCheckoutScreen: React.FC = () => {
    */
   const appeal = useCodAppeal(shieldCod.fileAppeal);
 
-  const codAvailability: CodAvailability | undefined = shieldCod.status
-    ? {
-        available: shieldCod.status.codAvailable,
-        reason: shieldCod.status.explanation,
-        activeOrders: shieldCod.status.activeCodOrders,
-        maxOrders: shieldCod.status.maxCodOrders,
-        highValueThresholdPaise: shieldCod.status.highValueThresholdPaise ?? undefined,
-      }
-    : undefined;
+  /* Two reasons cash can be unavailable — the platform switch and this customer's
+   * own cash behaviour. The precedence lives in `codAvailabilityFor`. */
+  const codAvailability: CodAvailability | undefined = codAvailabilityFor(
+    codSwitchedOff,
+    shieldCod.status,
+  );
 
   // AUDIT H3: monotonic sequence so a SLOW older cart-preview response can
   // never overwrite newer totals (display-only guard; server always re-prices).
@@ -458,7 +466,7 @@ export const CartCheckoutScreen: React.FC = () => {
         body: JSON.stringify({
           store_id: cartStoreId,
           address_id: selectedAddressId,
-          payment_method: paymentMethod,
+          payment_method: effectivePaymentMethod,
           coupon_code: promoCode,
           use_wallet: applyWallet,
           items: cartItems.map((i) => ({
@@ -956,7 +964,7 @@ export const CartCheckoutScreen: React.FC = () => {
 
                 {/* Payment methods — own file, see PaymentSelector.tsx */}
                 <PaymentSelector
-                  selected={paymentMethod}
+                  selected={effectivePaymentMethod}
                   onSelect={setPaymentMethod}
                   payablePaise={activeTotals.subtotalPaise - activeTotals.discountPaise}
                   t={t}

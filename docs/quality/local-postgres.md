@@ -74,7 +74,7 @@ applies a migration is the same thing that tests it.
 
 ### Ledger invariants (`122_ledger_balance_invariants.sql`)
 
-`npm run test:sql` also runs `scripts/test-sql-ledger.mjs` — **25 assertions**:
+`npm run test:sql` also runs `scripts/test-sql-ledger.mjs` — **27 assertions**:
 
 | Claim                                             | How it is proven                                                                                                                                 |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -82,10 +82,11 @@ applies a migration is the same thing that tests it.
 | Negative and sign-flipped entries are caught      | forged `-25` balance, forged `earn` with negative coins                                                                                          |
 | Settlement arithmetic is checked per row          | `net ≠ gross − commission`, commission above gross, `settled` with no timestamp                                                                  |
 | Payable is computable, not guessed                | `seller_payable_paise()` sums pending net; settled rows leave the total                                                                          |
+| The chain has an order, even when the clock ties  | two entries stamped with the same `created_at` stay unbroken, because the window walks `seq` (127) and not a random UUID break on the timestamp   |
 | Ops has one number to alert on                    | `ledger_health()` returns both break counts                                                                                                      |
 | Money diagnostics are not customer-callable       | `has_function_privilege('authenticated', …)` is false for both break detectors                                                                   |
 
-Total: **51 assertions** across inventory and ledgers, about 8 seconds, no server.
+Total: **53 assertions** across inventory and ledgers, about 8 seconds, no server.
 
 ### Row-level security (`scripts/test-sql-rls.mjs`, 15 assertions)
 

@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Linking, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -14,6 +14,11 @@ import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { formatINR, coinsToPaise } from '@zaff-it/shared/money';
 import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
+import {
+  isPlausibleCode,
+  normaliseReferralCode,
+  referralErrorKey,
+} from '@/features/customer/referralCode';
 
 interface ReferralSummary {
   code: string;
@@ -49,10 +54,21 @@ export const InviteScreen: React.FC = () => {
    * still starts null: the screen renders the invite card only once a code
    * exists, which is a different state from "loaded with no rewards".
    */
-  type InviteData = { summary: ReferralSummary | null; rewards: RewardRow[] };
+  type InviteData = {
+    summary: ReferralSummary | null;
+    rewards: RewardRow[];
+    /**
+     * The code this account already claimed, if any.
+     *
+     * `apply_referral_code` allows one referral per account, so the entry box has
+     * to become a receipt once it has been used — asking again would only produce
+     * an error the customer cannot act on.
+     */
+    appliedCode: string | null;
+  };
 
   const invite = useAsyncData<InviteData>({
-    initial: { summary: null, rewards: [] },
+    initial: { summary: null, rewards: [], appliedCode: null },
     load: useCallback(async () => {
       if (!isSupabaseConfigured()) {
         throw new Error(OFFLINE_MESSAGE);
@@ -67,14 +83,31 @@ export const InviteScreen: React.FC = () => {
         .order('created_at', { ascending: false })
         .limit(5);
 
+      /* Own referee row, if this account was referred. RLS keys `referrals` to
+       * the referrer, so a referee read can legitimately come back empty — the
+       * card then stays visible and the server answers the mistake. */
+      const { data: refereeRows } = await supabase
+        .from('referrals')
+        .select('code_used, status')
+        .eq('referee_id', (await supabase.auth.getSession()).data.session?.user.id ?? '')
+        .limit(1);
+      const appliedCode =
+        ((refereeRows ?? [])[0] as { code_used?: string } | undefined)?.code_used ?? null;
+
       return {
         summary: (data as unknown as ReferralSummary | null) ?? null,
         rewards: (rows ?? []) as unknown as RewardRow[],
+        appliedCode,
       };
     }, [t.errorGeneric]),
   });
   const summary = invite.data.summary;
   const rewards = invite.data.rewards;
+  const appliedCode = invite.data.appliedCode;
+  /** A friend's code, as typed. Normalised on submit, not on every keystroke. */
+  const [codeInput, setCodeInput] = useState('');
+  const [applying, setApplying] = useState(false);
+  const [codeResult, setCodeResult] = useState<string | null>(null);
   const loading = invite.loading;
   const errorMsg = invite.error;
 
@@ -98,6 +131,44 @@ export const InviteScreen: React.FC = () => {
     const url = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
     void Linking.openURL(url);
   }, [summary, shareMessage]);
+
+  /**
+   * Claims a friend's code.
+   *
+   * The client only checks the shape; whether the code exists, is the caller's
+   * own, has already been used, or has already been claimed on this device is the
+   * function's decision, and its exception text is what the customer is shown.
+   */
+  const handleApplyCode = useCallback(async () => {
+    const code = normaliseReferralCode(codeInput);
+    if (!isPlausibleCode(code) || applying) return;
+    if (!isSupabaseConfigured()) {
+      setCodeResult(t.invErrGeneric);
+      return;
+    }
+    setApplying(true);
+    setCodeResult(null);
+    const { error } = await supabase.rpc('apply_referral_code', { p_code: code });
+    setApplying(false);
+    if (error) {
+      const key = referralErrorKey(error.message);
+      setCodeResult(
+        key === 'invalid'
+          ? t.invErrInvalid
+          : key === 'self'
+            ? t.invErrSelf
+            : key === 'already'
+              ? t.invErrAlready
+              : key === 'device'
+                ? t.invErrDevice
+                : t.invErrGeneric,
+      );
+      return;
+    }
+    setCodeInput('');
+    setCodeResult(t.invApplied);
+    await invite.reload();
+  }, [applying, codeInput, invite, t]);
 
   const handleSms = useCallback(() => {
     if (!summary) return;
@@ -234,6 +305,63 @@ export const InviteScreen: React.FC = () => {
           </View>
         </View>
 
+        {/* A friend's code — the half of the loop that had no UI at all. */}
+        <View
+          style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+        >
+          <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
+            {t.invHaveCodeTitle}
+          </Text>
+          {appliedCode !== null ? (
+            <Text style={[styles.bodyText, { color: surface.textMuted }]}>
+              {t.invAppliedBody.replace('{code}', appliedCode)}
+            </Text>
+          ) : (
+            <>
+              <Text style={[styles.bodyText, { color: surface.textMuted }]}>
+                {t.invHaveCodeBody}
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+                <TextInput
+                  value={codeInput}
+                  onChangeText={setCodeInput}
+                  placeholder={t.invCodePlaceholder}
+                  placeholderTextColor={surface.textMuted}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  maxLength={16}
+                  accessibilityLabel={t.invCodePlaceholder}
+                  style={[
+                    styles.codeInput,
+                    {
+                      color: surface.textPrimary,
+                      borderColor: surface.border,
+                      backgroundColor: surface.background,
+                    },
+                  ]}
+                />
+                <Pressable
+                  onPress={handleApplyCode}
+                  disabled={!isPlausibleCode(normaliseReferralCode(codeInput)) || applying}
+                  style={[
+                    styles.actionBtnSolid,
+                    { opacity: isPlausibleCode(normaliseReferralCode(codeInput)) ? 1 : 0.5 },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.invApplyCta}
+                >
+                  <Text style={styles.actionBtnSolidText}>{applying ? '…' : t.invApplyCta}</Text>
+                </Pressable>
+              </View>
+              {codeResult !== null ? (
+                <Text style={[styles.bodyText, { color: surface.textMuted, marginTop: 8 }]}>
+                  {codeResult}
+                </Text>
+              ) : null}
+            </>
+          )}
+        </View>
+
         {/* Share channels */}
         <View
           style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
@@ -360,6 +488,15 @@ export const InviteScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  codeInput: {
+    flex: 1,
+    height: 44,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    ...TYPOGRAPHY.bodyMd,
+    letterSpacing: 1.5,
+  },
   screen: { flex: 1 },
   header: {
     flexDirection: 'row',

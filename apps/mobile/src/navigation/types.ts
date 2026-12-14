@@ -122,6 +122,15 @@ export type MerchantTabParamList = {
 
 export type RiderTabParamList = {
   RiderDuty: undefined;
+  /**
+   * Handover verification, split out from `RiderEarnings`.
+   *
+   * The route names were honest about the dock and wrong about the screens:
+   * `RiderEarnings` rendered the OTP handover screen and `RiderProfile` rendered
+   * KYC, so the tab labelled "Earnings" (cash icon, drawn since the dock was
+   * built) had no earnings screen behind it. Two separate concerns, two routes.
+   */
+  RiderHandover: undefined;
   RiderEarnings: undefined;
   RiderProfile: undefined;
 };

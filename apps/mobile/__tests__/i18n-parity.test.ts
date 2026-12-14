@@ -104,6 +104,7 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'headerPromiseA11y', // screen-reader sentence around two tier names; "delivery speed" is the Hinglish
   'trackSameDayShift', // "SameDay" is the shift product's own name, not a description of it
   'stCatPaymentRefund', // "Payment / Refund" is the bilingual term customers use and support replies in
+  'reDeliveriesToday', // Hinglish says "deliveries" — "delivery" is the same word in either script
 
   'orderNumberLabel', // "Order #1234" is how Hinglish says it
   'guestModeLabel', // "Guest mode" is standard
