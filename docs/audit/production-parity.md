@@ -403,3 +403,51 @@ a customer must not parse them on cold start). The four-language dictionary for
 the ~31 new strings is *not* splittable — the customer build can reach the
 merchant persona — so the entry budget moved 6566 → 6580 KB and the dist budget
 7420 → 7444 KB, each with the reason written beside it in `verify-export.mjs`.
+
+---
+
+## 10e. A seller can register, try Pro free for 14 days, and see the ladder (2026-11-26)
+
+The last piece the founder asked for in *"seller registration and 14 days free
+trial and plan sector wagera catalogue etc sab banao"*. Registration already
+existed (`register_as_merchant`, 037); migration **137** adds everything after
+it.
+
+### What the seller now sees
+
+1. Register → merchant persona → the dashboard opens with a **Plan card**:
+   *"Start 14-day free trial"* when the trial is untouched, *"13 days left in
+   trial"* while it runs, *"On Growth"* once paid, each with the shop's item
+   count against its ceiling and the live commission line (5% → 0%).
+2. The card opens **Plan & trial** (lazy sheet): the four tiers, a 1/3/6/12-month
+   selector, GST-inclusive totals, and one honest CTA per tier — *"Request
+   Growth"*, followed by *"we send a payment link; the plan starts the day it is
+   paid"*.
+3. Starting the trial is one tap: `start_seller_trial` writes a Pro `trialing`
+   row, and `store_has_paid_plan` makes commission 0% for fourteen days from that
+   same row. A second trial is impossible — the database holds an `EXCLUDE`
+   constraint, so no client and no future admin screen can hand one out.
+
+### Why a request instead of a checkout
+
+There is no Razorpay Autopay mandate in this build — no live key, no webhook, no
+subscription product. A "Subscribe ₹649" button that collected nothing would be
+worse than a queue: the seller pays by link, an admin calls
+`activate_seller_plan(request_id)`, and the `active` row starts. When Autopay
+lands it becomes the webhook's last step; the seller-facing flow does not change.
+
+### The ceiling, and why it is a trigger
+
+`trg_store_products_plan_limit` counts a shop's items before every insert and
+refuses the one past its plan: free 30, Starter 30, Growth 150, Pro 500, Elite
+unlimited. Verified against a real Postgres (`scripts/test-sql-seller-plans.mjs`,
+now part of `npm run test:sql`): a Growth shop lists 40 items without complaint,
+a free shop stops exactly at 30, and **ZAFF-IT Fresh keeps its 151 seeded items**
+because the trigger gates inserts, never deletes. Nothing sweeps a live catalogue
+away because a price card says 30.
+
+### Cost
+
+The 32 new strings × 4 locales ride in the entry bundle (the customer build can
+reach the merchant persona); the sheet itself is `React.lazy`. Budget raised
+6566 → 6620 KB entry with the reason beside it in `verify-export.mjs`.

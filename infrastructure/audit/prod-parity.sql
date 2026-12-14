@@ -231,6 +231,14 @@ with expected(kind, name, introduced_by) as (
   ('function', 'store_is_house', '135_demo_sellers_out.sql'),
   ('function', 'count_verified_partners', '135_demo_sellers_out.sql'),
   ('function', 'claim_house_store', '136_no_placeholder_phone.sql'),
+  ('function', 'seller_plan_now', '137_seller_plans_trial.sql'),
+  ('function', 'seller_free_sku_limit', '137_seller_plans_trial.sql'),
+  ('function', 'seller_sku_limit', '137_seller_plans_trial.sql'),
+  ('function', 'start_seller_trial', '137_seller_plans_trial.sql'),
+  ('function', 'request_seller_plan', '137_seller_plans_trial.sql'),
+  ('function', 'activate_seller_plan', '137_seller_plans_trial.sql'),
+  ('function', 'store_plan_state', '137_seller_plans_trial.sql'),
+  ('function', 'trg_store_products_plan_limit', '137_seller_plans_trial.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -368,7 +376,11 @@ with expected(kind, name, introduced_by) as (
   ('table', 'zone_feature_flags', '125_zone_feature_flags.sql'),
   ('table', 'order_fee_shadow', '133_handling_fee_shadow.sql'),
   ('table', 'seller_commission_config', '134_seller_commission.sql'),
-  ('table', 'seller_commission_charges', '134_seller_commission.sql')
+  ('table', 'seller_commission_charges', '134_seller_commission.sql'),
+  ('table', 'subscription_plans', '137_seller_plans_trial.sql'),
+  ('table', 'subscription_terms', '137_seller_plans_trial.sql'),
+  ('table', 'seller_subscriptions', '137_seller_plans_trial.sql'),
+  ('table', 'seller_plan_requests', '137_seller_plans_trial.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

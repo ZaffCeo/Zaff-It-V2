@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -19,6 +19,14 @@ import { styles } from './merchantDashboardStyles';
 import { MerchantInsightsCard } from '@/features/merchant/components/MerchantInsightsCard';
 import { MerchantKhataCard } from '@/features/merchant/components/MerchantKhataCard';
 import { MerchantSettlementCard } from '@/features/merchant/components/MerchantSettlementCard';
+import { SellerPlanCard } from '@/features/merchant/components/SellerPlanCard';
+
+/* The plan ladder is four cards x four terms: a lot of layout that a shopkeeper
+   does not need on a cold start. Lazy, like the add-product sheet. */
+const SellerPlanSheet = lazy(async () => {
+  const mod = await import('@/features/merchant/components/SellerPlanSheet');
+  return { default: mod.SellerPlanSheet };
+});
 import { useMerchantDashboard } from '@/features/merchant/hooks/useMerchantDashboard';
 
 // Shared with the data layer (features -> screens would be a cycle).
@@ -87,6 +95,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
   const [refreshing, setRefreshing] = useState(false);
   const [togglingStore, setTogglingStore] = useState(false);
   const [closeModalVisible, setCloseModalVisible] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string>(
     'Unable to sync store dashboard with server. Check your connection and retry.',
   );
@@ -298,6 +307,9 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
           </View>
         </View>
 
+        {/* Plan & trial — what the 5% becomes once a plan is on */}
+        <SellerPlanCard storeId={metrics.storeId} onOpen={() => setPlanOpen(true)} />
+
         {/* Today ledger (live settlement + order summary) */}
         <MerchantKhataCard />
         <MerchantSettlementCard />
@@ -413,6 +425,17 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      {planOpen ? (
+        <Suspense fallback={null}>
+          <SellerPlanSheet
+            visible={planOpen}
+            storeId={metrics.storeId}
+            onClose={() => setPlanOpen(false)}
+            onChanged={() => void onRefresh?.()}
+          />
+        </Suspense>
+      ) : null}
 
       {/* Store Pause / Close Confirmation Modal */}
       <Modal

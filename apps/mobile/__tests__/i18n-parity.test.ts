@@ -96,6 +96,9 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'otpPlaceholder', // dots
   'razorpayTitle', // product name
   'privacyPolicyTitle', // legal document title, quoted verbatim
+  'spCardTrial', // "Pro trial" — Pro is a product name
+  'spFivePercent', // "5% commission" — Hinglish says kameeshan only in jest
+  'spZeroCommission', // "0% commission" — same
   'liveStatusBadge', // "LIVE" read as a badge, not a sentence
   'zaffidStatusActive', // "ACTIVE" on a status pill — Hinglish keeps the English badge
   'headerBrandA11y', // "Zaff-It" is the brand, spelled the same in every script

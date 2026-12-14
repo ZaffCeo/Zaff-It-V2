@@ -518,3 +518,85 @@ commission revenue.
   generator, not a money path.
 - **No self-serve rate screen for sellers.** They see the rate and the month's
   total; changing it is admin work, deliberately.
+
+---
+
+## 15. Plans and the trial, as built (2026-11-26)
+
+Migration **137** turned §13's grid from a document into five tables and six
+functions. What is live is the *seller's* side: a trial that starts in one tap,
+the ladder on a screen, and a ceiling that is enforced rather than advertised.
+What is deliberately **not** live is billing — see §15.5.
+
+### 15.1 A trial is a subscription row
+
+`start_seller_trial(store_id)` writes one row: plan `pro`, `status='trialing'`,
+`is_trial = true`, `starts_at = now()`, `ends_at = now() + 14 days`, all three
+money columns zero. Then everything else in this document keeps working
+unchanged: `store_has_paid_plan()` counts a trial as a plan, so commission is
+**0% for fourteen days**, and the seller's console shows "13 days left in trial"
+from the same row.
+
+Why a row and not a `trial_started_at` column on `stores`:
+
+- one question ("is this shop on a plan?") keeps one answer, so the commission
+  path, the SKU ceiling and the console cannot disagree;
+- the one-trial-per-shop rule is an `EXCLUDE` constraint, not an application
+  check — `seller_one_trial_per_store`, and it survives every future client;
+- a trial that converts becomes a new `active` row while the trial row stays for
+  history, and the audit trail reads correctly afterwards.
+
+Pro, not Starter, because the trial has to show what the seller would *keep*.
+Commission is the product; a Starter trial would hide the ads and the same-day
+dispatch that the ₹649 tier is sold on.
+
+### 15.2 The ladder is data
+
+`subscription_plans` (4 rows) and `subscription_terms` (16 rows) hold every
+number on the screen: ₹199/399/649/999 a month, 1/3/6/12-month prices, 30/150/
+500/unlimited items, 3/2/1/0-day dispatch, ad budgets, sponsored tiles. The app
+carries **no price literal** — a test in `seller-plans-trial.test.ts` fails the
+build if one appears — so a price change is an `UPDATE`, not a release.
+
+### 15.3 The ceiling is enforced where items are created
+
+`trg_store_products_plan_limit` (BEFORE INSERT on `store_products`) counts the
+shop's items and raises `plan_sku_limit` with a hint at the plan's ceiling. Free
+track: 30 items. Growth: 150. Pro: 500. Elite and any NULL limit: 1,000,000,
+which is "unlimited" for a shop in Makrana.
+
+**Existing catalogues are grandfathered.** ZAFF-IT Fresh ships with 151 items and
+no plan; it keeps all of them and simply cannot add a 152nd. A stock sweep must
+never delete a live catalogue because a price card says 30 — and a trigger, not
+a nightly job, is what makes that true while a seller is watching.
+
+Category limits (1/2/4/unlimited) are **shown, not blocked**, in this release:
+the one live seller lists ten items across six categories, and a hard category
+cap would freeze its own catalogue. They belong to home-rail placement, which is
+an ops decision until the feed is worth paying for.
+
+### 15.4 Paid plans are requests, not checkouts
+
+`request_seller_plan(store, plan, months)` writes `seller_plan_requests` and
+returns the exact GST-inclusive total (6-month Growth: ₹2,099 → ₹2,476.82). An
+admin runs `activate_seller_plan(request_id)` after the money is in the bank; the
+function cancels any live trial, writes the `active` row, stamps the request and
+records an audit entry.
+
+There is **no Razorpay Autopay mandate in this build** — no live key, no
+subscription product, no webhook. So the button tells the truth ("we send a
+payment link on WhatsApp; the plan starts the day it is paid") instead of
+pretending to charge. When Autopay lands, `activate_seller_plan` is the webhook's
+last step and nothing else changes.
+
+### 15.5 What this does not do yet
+
+- **No recurring charge and no auto-renew.** `ends_at` passes and the shop drops
+  to the free track on its own, at 5% — graceful, not punitive.
+- **No proration, no refunds on plan change.** Cancelling early keeps the paid
+  period (the row is not truncated), which is the seller-friendly default.
+- **No admin screen for the request queue** — it is a table plus an RPC. A queue
+  UI is a dashboard, not a money path; it can come after the first ten requests
+  are real.
+- **No GST invoice for plans.** 18% is computed and stored (`gst_paise`,
+  `total_paise`); printing it is the same document generator §14.5 owes.
