@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
+import { deliveryFeePaise as deliveryFeePaiseFor } from '@zaff-it/shared/pricing/deliveryFee';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { ColorSchemeMode } from '@zaff-it/shared/tokens';
 import type { AppLanguage } from '@/i18n';
@@ -190,7 +191,11 @@ const DEFAULT_MAKRANA_ZONE: MakranaZoneInfo = {
  */
 export function computeLocalCartTotalsPaise(
   items: CartItem[],
-  zone: MakranaZoneInfo,
+  /* Kept in the signature on purpose: every caller passes the delivery zone, and
+   * it is still what decides serviceability and the minimum order. It no longer
+   * decides the fee — the fee is the shared ladder, see the note below the
+   * subtotal. */
+  _zone: MakranaZoneInfo,
 ): CartTotalsPaise {
   const subtotalPaise = items.reduce((sum, item) => {
     const unit = Math.trunc(item.unitPricePaise);
@@ -208,10 +213,19 @@ export function computeLocalCartTotalsPaise(
     };
   }
 
-  const deliveryFeePaise =
-    subtotalPaise >= Math.trunc(zone.freeDeliveryThresholdPaise)
-      ? 0
-      : Math.trunc(zone.baseDeliveryFeePaise);
+  /*
+   * Delivery comes from the shared ladder, the same table the meter above the bill
+   * reads. This used to price off `zone.baseDeliveryFeePaise` and the zone's own
+   * free threshold, which is a *different* rule from the one the meter renders —
+   * so before the server preview arrived the cart showed "₹20 · free at ₹199" in
+   * the bill and "₹30 · free at ₹299" eight pixels above it.
+   *
+   * `zone` still decides serviceability and the minimum order; it no longer
+   * decides the fee. The server preview (and the charging RPC) remain the
+   * authority on what is actually collected; see docs/design/delivery-fees.md for
+   * the distance-slab legacy path that still charges today.
+   */
+  const deliveryFeePaise = deliveryFeePaiseFor(subtotalPaise);
   // Handling fee — doc §6: ₹5 (cart < ₹199) · ₹10 (cart >= ₹199). Offline fallback estimate;
   // server cart-preview / create_checkout_order are authoritative.
   const handlingFeePaise = subtotalPaise < 19900 ? 500 : 1000;
