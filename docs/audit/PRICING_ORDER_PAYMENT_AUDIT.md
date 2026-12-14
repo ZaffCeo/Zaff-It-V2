@@ -267,6 +267,7 @@ open and are *not* exploited today, but are owed.
 | S8 | Info | 2 functions executable by `anon`, both inert | Accepted |
 | S9 | Info | No price anomaly detection (§2.7) | Open by design |
 | S10 | **Medium** | **Production's `create_checkout_order` is not the repo's.** It still carries the pre-090 coin rule (`LEAST(spendable, FLOOR(subtotal/100))`) instead of `zaffcoin_redemption_quote`'s funded/safe caps — so the order can grant a larger coin discount than `cart-preview` showed, and larger than the coin ledger has funded. Found while preparing 139; 139 closes it by shipping the repo body | Open in prod until 139 is applied |
+| S11 | **Medium** | `release_inventory` (003) decremented `reserved_qty` but never closed the `inventory_reservations` hold that 121 introduced — six cancellation paths left `held` rows behind, and the minute-by-minute sweeper then released the same unit **twice**, taking stock from whoever held it next. Found by the new sweep proof; fixed in 141 | **Fixed (141)** + proven |
 
 **Verified as *not* vulnerable:** client-supplied prices (server ignores them),
 wallet minting (service-role only), refund amounts (from the payment row),
@@ -438,7 +439,13 @@ Total ≈ **18 working days** of focused work, and every phase ends with product
 better than it started. P1 is the keystone: nothing else should touch pricing
 until the fee math is in one place.
 
-> **Shipped since this audit · 139 `server_checkout_quote.sql`.** The first half of
+> **Also shipped since this audit · 140 + 141.** 140 stores the invoice's taxable
+> value as a generated column and lets a cart line name a seller listing id (not
+> only a product id). 141 fixes an inventory-integrity bug the audit missed:
+> `release_inventory` did not close the hold that 121 introduced, so every
+> cancellation leaked a hold that the sweeper later released a second time.
+>
+> > **Shipped since this audit · 139 `server_checkout_quote.sql`.** The first half of
 > P1 landed: `compute_checkout_pricing()` is now the single pricing body,
 > `create_checkout_quote()` issues a 15-minute server quote, and
 > `create_checkout_order()` charges that quote or refuses with `PRICE_CHANGED`

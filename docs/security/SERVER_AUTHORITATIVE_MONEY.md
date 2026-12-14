@@ -197,3 +197,70 @@ last.** The RPC keeps `p_quote_id` and `p_payload_hash` defaulted, so the curren
 deployed function keeps working against the new schema; the app also tolerates a
 database that has not been migrated yet (`isQuoteRpcUnavailable` → check out the
 way the previous release did).
+
+---
+
+## 7. Why there are no seller sub-orders (and what the snapshot holds)
+
+### Single-seller by construction, not by convention
+
+A customer cannot order from two shops at once, and this is a schema fact rather
+than a UI rule:
+
+- `carts` has `UNIQUE (user_id, store_id)` **and** a partial
+  `UNIQUE (user_id) WHERE status = 'active'` (001) — one live basket, one shop.
+- `create_checkout_order` prices `cart_items` joined to `store_products` filtered
+  by that cart's `store_id`, and `orders.store_id` is `NOT NULL`.
+- Rider assignment, `delivery_tasks`, settlements and COD deposits all key off
+  `order_id` + `store_id`; a sub-order layer would have to re-key four workflows
+  to gain nothing today.
+
+So §5 of the spec ("if customers can order from multiple sellers, implement
+sub-orders") does not apply yet: the precondition is false. If multi-seller carts
+ever land, the migration is `orders` → parent + `order_sellers (order_id,
+store_id, subtotal_paise, …)` with `order_items.store_id`, and the rider flow
+gains a pickup set instead of a single pickup — that is a project, not a column.
+Adding `order_items.store_id` now would be a second copy of `orders.store_id`
+with nothing enforcing "they agree".
+
+### What a line records at the moment of sale
+
+| Field | Column | Why it must be a snapshot |
+| --- | --- | --- |
+| Product name | `product_name_snapshot` | Renames must not rewrite history |
+| Product id | `product_id` | The catalogue identity, even if the listing is deleted |
+| Seller listing | `store_product_id` | The exact listing sold (price band, pack size) |
+| Store | `orders.store_id` | One shop per order — see above |
+| SKU | `sku_snapshot` (139) | `products.sku` is editable |
+| Quantity | `qty` | — |
+| Unit selling price | `unit_price_paise` | The price the customer agreed to |
+| MRP | `mrp_paise` | The legal reference price at the time of sale |
+| Discount | `orders.discount_paise` (+ `coupon_code`) | Applies to the order, not the line |
+| GST rate | `gst_bps` | The rate charged, not today's rate |
+| Taxable value | `taxable_value_paise` (140, generated) | `line_total - tax`; the invoice figure |
+| Tax amount | `tax_paise` | GST-inclusive pricing, extracted |
+| Line total | `line_total_paise` | GST-inclusive, what the customer paid per line |
+| Delivery / handling | `orders.delivery_fee_paise` / `handling_fee_paise` | Order-level, frozen by `guard_order_amounts_immutable` (081) |
+| Order total | `orders.total_paise` | Same trigger |
+
+`orders` and `order_items` are immutable after creation (`081`), and the only
+writer is `create_checkout_order` (`138` revokes client writes and guards the
+trigger). That is what makes "historical prices never change" a property rather
+than a promise.
+
+### Reservation lifecycle, end to end
+
+| Moment | What happens | Owner |
+| --- | --- | --- |
+| Checkout | `reserve_inventory` writes a hold with a 15-minute deadline | `create_checkout_order` |
+| Payment captured | order leaves `payment_pending`; hold stays, stock still not deducted | `razorpay-webhook` |
+| Delivered | `settle_delivered_order_inventory` consumes the hold: on-hand drops | delivery flow |
+| Cancel / refund | `release_inventory` closes the hold **and** returns the units (141) | cancel + refund RPCs |
+| Abandoned payment | cron every 15 min: `expire_stale_payment_pending_orders(30)` cancels and releases | pg_cron |
+| Reservation TTL | cron every minute: `expire_inventory_reservations` closes stale holds | pg_cron |
+| Any drift | `inventory_reservation_drift()` must return zero rows | daily check + test suite |
+
+Before 141 the middle row of that table was a lie: `release_inventory` returned
+the units without closing the hold, so the sweeper released them a second time.
+The proof is in `scripts/test-sql-checkout-quote.mjs` ("with no hold left behind",
+"the reservation ledger still agrees with inventory").

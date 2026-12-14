@@ -37,12 +37,24 @@ const checkoutSchema = z.object({
    * would only be telling the server what it already computes.
    */
   quote_id: z.string().uuid().optional().nullable(),
+  /*
+   * A cart line identifies a LISTING, not a product. `store_product_id` is the
+   * precise form (the same product can be listed twice at one shop — two pack
+   * sizes, two price bands); `product_id` stays for app builds that predate 140.
+   * Whichever is sent, `stage_cart_items_for_checkout` resolves it against the
+   * cart's store and refuses a listing that belongs to somebody else.
+   */
   items: z
     .array(
-      z.object({
-        product_id: z.string().uuid(),
-        quantity: z.number().int().min(1).max(50),
-      }),
+      z
+        .object({
+          product_id: z.string().uuid().optional(),
+          store_product_id: z.string().uuid().optional(),
+          quantity: z.number().int().min(1).max(50),
+        })
+        .refine((item) => Boolean(item.product_id ?? item.store_product_id), {
+          message: 'each item needs product_id or store_product_id',
+        }),
     )
     .min(1)
     .max(100),
@@ -289,15 +301,35 @@ Deno.serve(async (req: Request): Promise<Response> => {
     );
   }
 
-  // Resolve store_products for requested product_ids and prepare active cart for atomic RPC
-  const productIds = payload.items.map((i) => i.product_id);
+  // Resolve every requested line against THIS store before anything is written:
+  // a listing id must be this shop's listing, and a product id must be listed here.
+  const listingIds = payload.items
+    .map((i) => i.store_product_id)
+    .filter((v): v is string => typeof v === 'string');
+  const productIds = payload.items.map((i) => i.product_id).filter((v): v is string => typeof v === 'string');
+
+  const resolveFilter = [
+    listingIds.length > 0 ? `id.in.(${listingIds.join(',')})` : null,
+    productIds.length > 0 ? `product_id.in.(${productIds.join(',')})` : null,
+  ]
+    .filter((part): part is string => part !== null)
+    .join(',');
+
   const { data: storeProducts, error: spErr } = await adminClient
     .from('store_products')
     .select('id, product_id')
     .eq('store_id', payload.store_id)
-    .in('product_id', productIds);
+    .or(resolveFilter);
 
-  if (spErr || !storeProducts || storeProducts.length !== productIds.length) {
+  const resolvedProducts = storeProducts ?? [];
+  const unresolved = payload.items.some(
+    (item) =>
+      !resolvedProducts.some((sp) =>
+        item.store_product_id ? sp.id === item.store_product_id : sp.product_id === item.product_id,
+      ),
+  );
+
+  if (spErr || resolvedProducts.length === 0 || unresolved) {
     return jsonError(404, 'NOT_FOUND', 'One or more products not found for this store', requestId);
   }
 
@@ -325,10 +357,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
     p_idempotency_key: idempotencyKey,
     p_coupon_code: payload.coupon_code ?? null,
     p_use_wallet: payload.use_wallet,
-    p_items: payload.items.map((item) => ({
-      product_id: item.product_id,
-      quantity: item.quantity,
-    })),
+    p_items: payload.items.map((item) =>
+      item.store_product_id !== undefined
+        ? { store_product_id: item.store_product_id, quantity: item.quantity }
+        : { product_id: item.product_id, quantity: item.quantity },
+    ),
     p_quote_id: payload.quote_id ?? null,
     p_payload_hash: payloadHash,
   });

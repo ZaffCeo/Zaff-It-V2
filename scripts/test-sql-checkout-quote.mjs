@@ -496,6 +496,144 @@ const oversell = await expectError(
 check('an order cannot outrun stock that vanished after the quote', oversell.ok, oversell.message);
 check('and the failure leaves no order', (await countOrders()) === ordersBeforeScarce);
 
+/* --------------------------------------------- listing ids, snapshots (140) */
+
+/* A cart line may name the LISTING (store_product_id), not only the product. */
+await db.query(`update public.inventory set on_hand_qty = 1 where store_product_id = $1`, [SP_B]);
+const qListing = await quote(CUSTOMER_A, ADDR_A, JSON.stringify([{ store_product_id: SP_B, quantity: 1 }]));
+check(
+  'a quote accepts a seller listing id instead of a product id',
+  qListing.subtotal_paise === 10000 && qListing.lines.length === 1,
+  JSON.stringify({ subtotal: qListing.subtotal_paise }),
+);
+
+const otherShopListing = (
+  await db.query(`select id from public.store_products where store_id <> $1 limit 1`, [shop.store_id])
+).rows[0]?.id;
+const foreignListing = await expectError(
+  quote(CUSTOMER_A, ADDR_A, JSON.stringify([{ store_product_id: otherShopListing, quantity: 1 }])),
+  'not available at this store',
+);
+check("another shop's listing id cannot be staged into this cart", foreignListing.ok, foreignListing.message);
+
+const structured = await db.query(
+  `select taxable_value_paise, line_total_paise, tax_paise, sku_snapshot from public.order_items where order_id = $1`,
+  [order.order_id],
+);
+check(
+  'the invoice taxable value is stored, not recalculated later',
+  structured.rows[0].taxable_value_paise === structured.rows[0].line_total_paise - structured.rows[0].tax_paise,
+  JSON.stringify(structured.rows[0]),
+);
+
+const negative = await expectError(
+  db.query(`update public.inventory set on_hand_qty = -1 where store_product_id = $1`, [SP_B]),
+  'check constraint',
+);
+check('stock cannot go negative', negative.ok, negative.message);
+
+/* ------------------------------------------- failed payment, then the sweep */
+
+const paidHold = await reservedOf(SP_B);
+const rzpQuote = await quote(CUSTOMER_A, ADDR_A, JSON.stringify([{ store_product_id: SP_B, quantity: 1 }]), {
+  paymentMethod: 'razorpay',
+});
+await asUser(CUSTOMER_A);
+const rzpCart = (
+  await db.query(`select id from public.carts where user_id = $1 and status = 'active'`, [CUSTOMER_A])
+).rows[0].id;
+const rzpOrder = (
+  await db.query(`select public.create_checkout_order($1, $2, 'razorpay', $3, null, false, $4::jsonb, $5, null) as r`, [
+    rzpCart,
+    ADDR_A,
+    '99999999-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    JSON.stringify([{ store_product_id: SP_B, quantity: 1 }]),
+    rzpQuote.quote_id,
+  ])
+).rows[0].r;
+check('an unpaid online order starts in payment_pending', rzpOrder.status === 'payment_pending');
+
+await db.query(`update public.payments set status = 'failed' where order_id = $1`, [rzpOrder.order_id]);
+const afterFail = await db.query(`select status, payment_state from public.orders where id = $1`, [rzpOrder.order_id]);
+check(
+  'a failed payment is recorded without cancelling the order the customer may retry',
+  afterFail.rows[0].payment_state === 'failed' && afterFail.rows[0].status === 'payment_pending',
+  JSON.stringify(afterFail.rows[0]),
+);
+check('and the stock it holds is still held (not silently dropped)', (await reservedOf(SP_B)) === paidHold + 1);
+
+/* The sweeper is what releases an abandoned payment window (cron: every 15 min). */
+await db.query(`update public.orders set created_at = now() - interval '45 minutes' where id = $1`, [
+  rzpOrder.order_id,
+]);
+const swept = await db.query(`select public.expire_stale_payment_pending_orders(30) as r`);
+check(
+  'the sweep picked up the abandoned order',
+  (swept.rows[0].r.order_ids ?? []).includes(rzpOrder.order_id),
+  JSON.stringify(swept.rows[0].r),
+);
+const expiredOrder = await db.query(`select status from public.orders where id = $1`, [rzpOrder.order_id]);
+check('an abandoned payment window cancels the order', expiredOrder.rows[0].status === 'cancelled');
+check('and releases its stock', (await reservedOf(SP_B)) === paidHold);
+const openHolds = await db.query(
+  `select count(*)::int as n from public.inventory_reservations where order_id = $1 and state = 'held'`,
+  [rzpOrder.order_id],
+);
+check('with no hold left behind', openHolds.rows[0].n === 0);
+
+/* ------------------------------------------------ lifecycle vs payment state */
+
+const statusDef = (
+  await db.query(
+    `select pg_get_constraintdef(oid) as def from pg_constraint
+      where conrelid = 'public.orders'::regclass and contype = 'c'
+        and pg_get_constraintdef(oid) like '%payment_pending%'`,
+  )
+).rows[0].def;
+for (const status of [
+  'created',
+  'payment_pending',
+  'accepted',
+  'preparing',
+  'ready_for_pickup',
+  'out_for_delivery',
+  'delivered',
+  'cancelled',
+  'refund_pending',
+  'refunded',
+]) {
+  check(`the lifecycle permits ${status}`, statusDef.includes(`'${status}'`));
+}
+
+const beforeLifecycle = (
+  await db.query(`select payment_state from public.orders where id = $1`, [order.order_id])
+).rows[0].payment_state;
+await db.query(`update public.orders set status = 'accepted' where id = $1`, [order.order_id]);
+await db.query(`update public.orders set status = 'preparing' where id = $1`, [order.order_id]);
+check(
+  'moving the order through fulfilment does not move its payment state',
+  (await db.query(`select payment_state from public.orders where id = $1`, [order.order_id])).rows[0]
+    .payment_state === beforeLifecycle,
+);
+
+const unknownStatus = await expectError(
+  db.query(`update public.orders set status = 'packing' where id = $1`, [order.order_id]),
+  'orders_status_check',
+);
+check('an invented status is refused', unknownStatus.ok, unknownStatus.message);
+
+for (const [paymentStatus, expected] of [
+  ['refund_pending', 'refund_pending'],
+  ['refunded', 'refunded'],
+]) {
+  await db.query(`update public.payments set status = $2 where order_id = $1`, [order.order_id, paymentStatus]);
+  check(
+    `payments.status=${paymentStatus} becomes payment_state=${expected}`,
+    (await db.query(`select payment_state from public.orders where id = $1`, [order.order_id])).rows[0]
+      .payment_state === expected,
+  );
+}
+
 /* ------------------------------------------------------------ immutability */
 await db.query(`update public.store_products set selling_price_paise = 99999, mrp_paise = 99999 where id = $1`, [
   SP_A,
@@ -511,6 +649,9 @@ check('nor its SKU', after.rows[0].sku_snapshot !== 'RESKU-PROOF');
 check('nor its product name', after.rows[0].product_name_snapshot !== 'Renamed');
 
 /* ------------------------------------------------ payment state vs fulfilment */
+const statusBeforeCapture = (
+  await db.query(`select status from public.orders where id = $1`, [order.order_id])
+).rows[0].status;
 await db.query(`update public.payments set status = 'captured' where order_id = $1`, [order.order_id]);
 check(
   'payment captured makes the order paid',
@@ -519,7 +660,8 @@ check(
 );
 check(
   'and does not touch the fulfilment status',
-  (await db.query(`select status from public.orders where id = $1`, [order.order_id])).rows[0].status === 'placed',
+  (await db.query(`select status from public.orders where id = $1`, [order.order_id])).rows[0].status ===
+    statusBeforeCapture,
 );
 await db.query(`update public.payments set status = 'failed' where order_id = $1`, [order.order_id]);
 check(
