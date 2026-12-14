@@ -9,6 +9,9 @@
  * a threshold the fee table already covers is a promise that costs nothing to
  * keep and therefore shouldn't be advertised as a benefit.
  */
+import { deliveryFeePaise } from '@zaff-it/shared/pricing/deliveryFee';
+import { paiseToCoins } from '@zaff-it/shared/reward';
+
 import type { WelcomeOfferId } from '@/components/welcomeOffersConfig';
 
 export interface WelcomeOfferData {
@@ -22,16 +25,27 @@ export interface WelcomeOfferData {
   gives: { discountPaise: number; freeDelivery: boolean; feeFree: boolean };
 }
 
+/**
+ * WELCOME30's banner artwork reads "₹30 OFF + FREE DELIVERY".
+ *
+ * It does not have free delivery to give: the fee table already charges nothing
+ * at ₹299, which is the same cart value the offer's own minimum requires. So the
+ * claim was crediting the customer for something they already had. The data now
+ * says ₹30 and nothing else; the artwork still needs regenerating, which is a
+ * design task and is listed with the other founder-blocked items.
+ *
+ * That is a copy fix, not a pricing one: what the coupon is worth is unchanged.
+ */
 export const WELCOME_OFFER_DATA: readonly WelcomeOfferData[] = [
   {
     id: 'WELCOME30',
     code: 'WELCOME30',
     eyebrow: 'MOST POPULAR',
-    headline: '₹30 OFF + FREE DELIVERY',
+    headline: '₹30 OFF',
     terms: 'Min. order ₹299',
-    freeDeliveryThresholdPaise: 29900,
+    freeDeliveryThresholdPaise: null,
     minOrderPaise: 29900,
-    gives: { discountPaise: 3000, freeDelivery: true, feeFree: false },
+    gives: { discountPaise: 3000, freeDelivery: false, feeFree: false },
   },
   {
     id: 'WELCOME50',
@@ -55,3 +69,21 @@ export const WELCOME_OFFER_DATA: readonly WelcomeOfferData[] = [
     gives: { discountPaise: 0, freeDelivery: true, feeFree: false },
   },
 ] as const;
+
+/**
+ * What the offer is worth, in **Z-Coins** — the only form this platform pays
+ * rewards in (see `packages/shared/src/reward.ts`).
+ *
+ * A discount converts directly. A free-delivery promise is worth whatever the fee
+ * table would have charged at that threshold, so it converts too — 150 coins for
+ * the ₹15 waived at ₹199. Expressing both in one currency is what lets the slider,
+ * the wallet and the ledger agree about the size of a reward without three
+ * different literals.
+ */
+export function rewardCoinsFor(offer: WelcomeOfferData): number {
+  const waiverPaise =
+    offer.gives.freeDelivery && offer.freeDeliveryThresholdPaise !== null
+      ? deliveryFeePaise(offer.freeDeliveryThresholdPaise)
+      : 0;
+  return paiseToCoins(offer.gives.discountPaise + waiverPaise);
+}

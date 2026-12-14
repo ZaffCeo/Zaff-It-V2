@@ -89,22 +89,16 @@ test('no offer asks for more spend than the fee table already rewards', () => {
  *
  * At ₹199 the fee table charges ₹15, so waiving it is real money. At ₹299 it
  * charges nothing — advertising free delivery there is crediting the customer for
- * something they already had.
- *
- * `WELCOME30` is the one place that does exactly that: its banner artwork reads
- * "₹30 OFF + FREE DELIVERY" at ₹299. It is listed here rather than silently
- * passing, because the fix is to change what the artwork says, and that is the
- * founder's copy to change, not a test's. Delete this entry when the headline
- * becomes "₹30 OFF".
+ * something they already had, which is exactly what WELCOME30 used to do. The
+ * claim was removed from the data; the artwork that still prints it is listed
+ * with the founder-blocked design items.
  */
-const CLAIMS_FREE_DELIVERY_WHERE_NONE_IS_CHARGED = new Set(['WELCOME30']);
-
 test('a welcome offer only advertises a fee that exists', () => {
   const offenders: string[] = [];
   for (const offer of WELCOME_OFFER_DATA) {
     if (!offer.gives.freeDelivery || offer.freeDeliveryThresholdPaise === null) continue;
     const feeAtThreshold = deliveryFeePaise(offer.freeDeliveryThresholdPaise);
-    if (feeAtThreshold === 0 && !CLAIMS_FREE_DELIVERY_WHERE_NONE_IS_CHARGED.has(offer.id)) {
+    if (feeAtThreshold === 0) {
       offenders.push(
         `${offer.id} advertises "free delivery" at ₹${offer.freeDeliveryThresholdPaise / 100}, where delivery is already free`,
       );
@@ -118,4 +112,19 @@ test('codes and ids are unique', () => {
   const ids = WELCOME_OFFER_DATA.map((o) => o.id);
   assert.equal(new Set(codes).size, codes.length, 'a duplicate code pays out twice');
   assert.equal(new Set(ids).size, ids.length);
+});
+
+test('every offer is worth a whole number of Z-Coins, as the reward rule requires', async () => {
+  const { rewardCoinsFor } = await import('../src/features/home/logic/welcomeOfferData.ts');
+  const expected: Record<string, number> = {
+    WELCOME30: 300, // ₹30 off
+    WELCOME50: 500, // ₹50 off
+    'WELCOME FREE': 150, // the ₹15 fee waived at ₹199
+  };
+  for (const offer of WELCOME_OFFER_DATA) {
+    const coins = rewardCoinsFor(offer);
+    assert.ok(coins > 0, `${offer.id} pays no reward — a welcome offer that grants nothing`);
+    assert.equal(coins, expected[offer.id], `${offer.id} pays ${coins} coins`);
+    assert.equal(coins % 1, 0, 'coins are whole');
+  }
 });
