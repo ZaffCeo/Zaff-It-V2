@@ -39,8 +39,54 @@ const PRELUDE = `
 create schema if not exists auth;
 create schema if not exists storage;
 create schema if not exists cron;
-create table if not exists storage.buckets (id text primary key, name text, public boolean default false);
-create or replace function cron.schedule(job_name text, schedule text, command text) returns bigint language sql as $$ select 1::bigint; $$;
+create table if not exists storage.buckets (
+  id text primary key,
+  name text,
+  public boolean default false,
+  file_size_limit bigint,
+  allowed_mime_types text[]
+);
+/*
+ * pg_cron is Supabase runtime, not SQL, so it is stubbed — but stubbed *properly*:
+ * migrations do not only call cron.schedule, they look in cron.job first (to decide
+ * whether a job already exists) and call cron.unschedule before re-creating it. A
+ * stub without the table skipped every such migration, including 025, where the
+ * wallet gains expires_at and remaining_coins — a suite that never applies the
+ * wallet rules cannot test the wallet.
+ */
+create table if not exists cron.job (
+  jobid bigint primary key generated always as identity,
+  jobname text,
+  schedule text,
+  command text,
+  active boolean default true
+);
+create or replace function cron.schedule(job_name text, schedule text, command text)
+returns bigint language plpgsql as $$
+declare v_id bigint;
+begin
+  insert into cron.job (jobname, schedule, command) values (job_name, schedule, command)
+  returning jobid into v_id;
+  return v_id;
+end $$;
+create or replace function cron.schedule(schedule text, command text)
+returns bigint language sql as $$ select cron.schedule('', $1, $2); $$;
+create or replace function cron.unschedule(job_name text)
+returns boolean language plpgsql as $$
+declare v_count integer;
+begin
+  delete from cron.job where jobname = job_name;
+  get diagnostics v_count = row_count;
+  return v_count > 0;
+end $$;
+create or replace function cron.unschedule(job_id bigint)
+returns boolean language plpgsql as $$
+declare v_count integer;
+begin
+  delete from cron.job where jobid = job_id;
+  get diagnostics v_count = row_count;
+  return v_count > 0;
+end $$;
 create schema if not exists extensions;
 do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
@@ -53,6 +99,16 @@ create table if not exists auth.users (
   phone text,
   raw_user_meta_data jsonb default '{}'::jsonb,
   created_at timestamptz default now()
+);
+/*
+ * auth.sessions exists in Supabase and is read by the push-token guards (063j) to
+ * decide whether a session is still live. Without it the migration was skipped, so
+ * the "signed-out users are never pushed to" rule was untested.
+ */
+create table if not exists auth.sessions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete cascade,
+  not_after timestamptz
 );
 create table if not exists auth.identities (
   id uuid primary key default gen_random_uuid(),
