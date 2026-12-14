@@ -266,6 +266,7 @@ open and are *not* exploited today, but are owed.
 | S7 | Low | `order-lifecycle` runs `verify_jwt:false`; it authenticates via `getUser()` + `user_roles` correctly, but the pattern means every call reaches the function body first | Accepted, documented |
 | S8 | Info | 2 functions executable by `anon`, both inert | Accepted |
 | S9 | Info | No price anomaly detection (§2.7) | Open by design |
+| S10 | **Medium** | **Production's `create_checkout_order` is not the repo's.** It still carries the pre-090 coin rule (`LEAST(spendable, FLOOR(subtotal/100))`) instead of `zaffcoin_redemption_quote`'s funded/safe caps — so the order can grant a larger coin discount than `cart-preview` showed, and larger than the coin ledger has funded. Found while preparing 139; 139 closes it by shipping the repo body | Open in prod until 139 is applied |
 
 **Verified as *not* vulnerable:** client-supplied prices (server ignores them),
 wallet minting (service-role only), refund amounts (from the payment row),
