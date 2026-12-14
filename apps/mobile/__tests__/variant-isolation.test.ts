@@ -173,11 +173,39 @@ test('admin screens are reachable only from the web variant', () => {
   }
 
   const web = read(join('src', 'variants', 'web', 'index.tsx'));
-  assert.match(
+  /*
+   * Mounted here, and only as a *dynamic* import.
+   *
+   * A static `from '@/screens/admin/…'` would put all seven admin screens in the
+   * entry chunk — the code a customer parses before the home screen paints — for a
+   * console they will never open. `React.lazy` keeps them in the web build (which
+   * is where the console lives until `apps/admin` ships) without charging every
+   * shopper for them.
+   */
+  assert.doesNotMatch(
     web,
     /from '@\/screens\/admin\//,
-    'the web variant is where admin screens are mounted',
+    'admin screens must not be statically imported into the web entry — use React.lazy',
   );
+  for (const screen of [
+    'AdminApprovalsScreen',
+    'AdminOpsBoardScreen',
+    'AdminMerchantsScreen',
+    'AdminVaultScreen',
+    'AdminCoinVaultScreen',
+    'AdminZonesScreen',
+    'CatalogReviewScreen',
+  ]) {
+    /* `includes` rather than a RegExp: the path is a literal, and escaping a
+     * dynamic path through a template into a pattern is how this assertion broke the
+     * first time (a `\(` became a group-opener and matched nothing). */
+    assert.ok(
+      web.includes(`import('@/screens/admin/${screen}')`),
+      `${screen} is not mounted from the web variant`,
+    );
+  }
+  /* The rider tree is deferred for the same reason: a customer is not a rider. */
+  assert.ok(web.includes("import('@/navigation/RiderApp')"), 'the rider tree is not deferred');
 });
 
 test('the variant constant refuses an unknown APP_VARIANT', () => {
