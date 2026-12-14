@@ -1,8 +1,9 @@
 # Seller settlement, financial ledger, GST, COD cash & wallet
 
 Status: **built and proven against a real Postgres locally (425 SQL checks across
-12 suites); migrations written; applied to production only by hand, as a financial
-change, with a backup first.**
+12 suites). Migrations 144–146 are written, committed and staged locally; they are
+NOT applied to production yet — they are a financial schema change and are waiting
+for explicit approval. Production is at 143.**
 Scope: Part 5 of the money work. It extends the tables and functions that already
 owned settlement (031, 093, 122, 134) and adds the three things they could not
 answer: _when is a seller's money payable_, _what happened to a transfer that
@@ -377,6 +378,9 @@ separately — see `RAZORPAY_PAYMENT_ENGINE.md`).
 
 ## 9. Applying it, and turning payouts on
 
+Do these **by hand, with explicit approval** — nothing about this is automatic, and
+no CI job applies these files.
+
 Migrations, in order, on a database with a fresh backup:
 
 ```
@@ -396,6 +400,17 @@ select public.wallet_ledger_breaks();         -- must be empty
 select public.admin_money_report(now() - interval '30 days', now());
 select count(*) from public.ops_seller_fee_config where payouts_enabled;  -- 0
 ```
+
+A pre-migration snapshot of the money rows taken on 2026-11-26 is at
+`infrastructure/audit/backups/2026-11-26-part5-pre.json` (3 settlement_ledger rows,
+3 batches, 1 COD deposit, 11 payments, 2 config rows; the rest of the database
+relies on the provider's daily backup).
+
+Staging note: Supabase database branching was attempted for this project; the
+branch reported itself as the default branch of the same project (no separate
+database), so it was **not** used as a staging target. Staging for these
+migrations is the local PGlite harness, which applies all 146 files in order, plus
+verification on the target database _before_ the next file is applied.
 
 Then, and only then, in this order:
 
