@@ -51,14 +51,42 @@ coin value with it instead of leaving a stale literal in a banner.
 - **Unchanged:** the server remains authoritative. These numbers are the ones the
   app *shows*; `promotions` and the coin ledger decide what is actually granted.
 
+## What the rule found when it was applied backwards
+
+Auditing the surfaces that already existed — rather than only writing new code
+against the rule — turned up three defects. All three are fixed here.
+
+1. **`InviteScreen` under-reported every reward by 10×.** It rendered
+   `formatINR(coinsToPaise(coins / 10))`, applying the 10-paise rate twice: 500
+   earned coins showed as ₹5 instead of ₹50. A customer looking at "Coins Earned"
+   saw a tenth of what they had. Fixed to `coinsToPaise(coins)`; a source-level
+   test now fails the build on any coin amount divided by the rate before a paise
+   conversion, and on any `formatINR(<identifier>coins)` that skips conversion.
+2. **The wallet sold "₹50 OFF" for 450 coins.** At 1 coin = 10 paise, 450 coins
+   are ₹45, so the label promised ₹5 that checkout would never apply. The discount
+   keeps its word and now costs 500 coins; the catalogue carries `valuePaise` and
+   derives the price with `paiseToCoins`, so label and price cannot drift again.
+   Perks whose value is a thing rather than money (Xerox, Good Day, VIP pass, free
+   delivery) declare `valuePaise: null` and keep an explicit coin price.
+3. **Two conversions existed.** `reward.ts` had shipped its own
+   `coins → paise` beside `money/convertCurrency.ts`. It now re-exports the
+   implementation the wallet already used, keeping only a guard for `null`/`NaN`/
+   fractional input — a reward screen is fed by API JSON, and "₹NaN" on a wallet
+   is a support ticket. One rate, one rounding, one function.
+
+The lesson generalises: a currency rule is only real when the *existing* screens
+obey it. New code follows a rule by default; old code has to be read.
+
 ## Still to wire, in order
 
-1. **Wallet catalogue** (`screens/customer/account/walletRewards.ts`) already
-   prices redemptions in coins (100 coins = ₹10) — consistent, but the labels say
-   "₹10 OFF" first. Under the rule the coin should be the headline and the rupee
-   the translation: `describeReward()` does the formatting.
-2. **Referral** (`InviteScreen`) shows a reward amount; it should show coins, from
-   the same module.
+1. **Wallet catalogue labels** read "₹10 OFF" with the coin price on the card's
+   badge, which is already the right order on screen (coins are the price, rupees
+   are the promise). No wording change is needed there after the repricing; the
+   remaining work is i18n (11 strings) so the section reads in Hindi/Hinglish too.
+2. **Referral** headlines stay rupee-framed ("Gift ₹50, Get ₹50") because the
+   benefit *is* a ₹50 reward, and the earned figure is coin-labelled beside them.
+   The 10× defect above was in that figure, not in the framing. i18n outstanding:
+   9 strings.
 3. **Campaign composer** (`features/zaffcoin`) already speaks in `rewardCoins` —
    the admin side is ahead of the customer side here.
 4. **Bill savings chip** is *not* a reward and stays a rupee figure. Savings is a
@@ -70,3 +98,8 @@ coin value with it instead of leaving a stale literal in a banner.
   direction, the round trip, and the SQL parity check.
 - `apps/mobile/__tests__/welcome-offer-data.test.ts` — every welcome offer is
   worth a whole number of coins, and the amount matches the benefit.
+- `apps/mobile/__tests__/wallet-perk-values.test.ts` — a perk's rupee label is
+  exactly what its coins buy, goods declare no rupee promise, and affordability is
+  inclusive at the boundary.
+- `apps/mobile/__tests__/cart-promo.test.ts` — the promo sentence quotes the
+  discount the bill applies and the minimum that is enforced.

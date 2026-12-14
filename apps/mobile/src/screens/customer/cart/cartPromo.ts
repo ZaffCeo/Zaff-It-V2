@@ -21,6 +21,7 @@
  * Anything else, an empty code, or an empty basket leaves the totals untouched.
  */
 import type { CartTotalsPaise } from '@/store/useAppStore';
+import { formatPaise } from '@zaff-it/shared/money';
 
 /** Minimum subtotal for either pilot coupon. */
 export const PROMO_MIN_SUBTOTAL_PAISE = 19_900; // ₹199
@@ -55,4 +56,36 @@ export function applyLocalPromoTotals(base: CartTotalsPaise, code: string | null
   );
 
   return { ...base, discountPaise, grandTotalPaise };
+}
+
+/**
+ * What the cart says after a code is typed.
+ *
+ * The copy lives with the rules so it cannot drift from them: it used to be
+ * retyped in the screen, which is how feedback ends up promising a minimum the
+ * bill does not apply. Returns `null` when there is nothing to say, so callers
+ * can pass the result straight to state.
+ *
+ * No emoji. A tick or a warning sign renders differently on every device and
+ * reads as decoration next to a money figure.
+ */
+export function promoFeedback(input: {
+  code: string;
+  /** Subtotal in paise; omit while the server is still validating. */
+  subtotalPaise?: number;
+}): string | null {
+  const code = input.code.trim().toUpperCase();
+  if (code === '') return null;
+
+  /* Server configured: the verdict comes back from the preview call, so all the
+   * cart can honestly say is that it is asking. */
+  if (input.subtotalPaise === undefined) return `Checking ${code}...`;
+
+  const flat = PROMO_FLAT_PAISE[code];
+  if (flat === undefined) return 'Promo code will be validated at server checkout.';
+
+  if (input.subtotalPaise < PROMO_MIN_SUBTOTAL_PAISE) {
+    return `Add items worth ${formatPaise(PROMO_MIN_SUBTOTAL_PAISE)}+ to unlock ${code}.`;
+  }
+  return `${code} applied — ${formatPaise(flat)} off.`;
 }

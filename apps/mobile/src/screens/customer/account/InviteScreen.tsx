@@ -166,7 +166,11 @@ export const InviteScreen: React.FC = () => {
               <View style={styles.heroStatDivider} />
               <View style={styles.heroStat}>
                 <Text style={styles.heroStatValue}>
-                  {formatINR(coinsToPaise(Math.floor(summary.earned_coins / 10)))}
+                  {/* Coins are already coins. Dividing by ten first and then
+                   * converting through `coinsToPaise` applied the 10-paise rate
+                   * twice, so a customer who had earned ₹50 of coins was shown
+                   * ₹5 — a 10× under-report of their own reward. */}
+                  {formatINR(coinsToPaise(summary.earned_coins))}
                 </Text>
                 <Text style={styles.heroStatLabel}>Coins Earned</Text>
               </View>

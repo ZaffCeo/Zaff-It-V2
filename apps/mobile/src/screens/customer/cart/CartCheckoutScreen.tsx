@@ -19,7 +19,7 @@ import { useShieldCodStatus } from '@/features/customer/hooks/useShieldCodStatus
 import { CodAppealModal } from './CodAppealModal';
 import { useCodAppeal } from '@/features/customer/hooks/useCodAppeal';
 import { ForgotRail, type ForgotSuggestion } from './ForgotRail';
-import { PROMO_FLAT_PAISE, PROMO_MIN_SUBTOTAL_PAISE, applyLocalPromoTotals } from './cartPromo';
+import { applyLocalPromoTotals, promoFeedback as promoFeedbackFor } from './cartPromo';
 import {
   computeLocalCartTotalsPaise,
   formatPaise,
@@ -39,17 +39,7 @@ import { SavingsChip } from '@/shared/ui';
 import { FreeDeliveryMeter } from '@/features/cart/components/FreeDeliveryMeter';
 import type { CustomerTabParamList } from '@/navigation/types';
 import { humanizeError } from '@/core/errors/userFacingErrors';
-
-/** W33 Phase 1: "Did you forget?" — same store ke live catalogue se ek
- * add-on suggestion. Sirf real rows, koi fabricated discount/rating nahi. */
-
-function generateUuidV4(): string {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = Math.floor(Math.random() * 16);
-    const v = c === 'x' ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-}
+import { generateUuidV4 } from '@/shared/utils/idempotencyKey';
 
 export const CartCheckoutScreen: React.FC = () => {
   const navigation = useNavigation<
@@ -310,11 +300,11 @@ export const CartCheckoutScreen: React.FC = () => {
       // AUDIT H6: surface the server's promo verdict — no more stuck
       // "Validating…" when the code is rejected; clear the dead code.
       if (json.promo_error) {
-        setPromoFeedback(`⚠️ ${json.promo_error}`);
+        setPromoFeedback(`Promo not applied — ${json.promo_error}`);
         setPromoInput('');
         setPromoCode(null);
       } else if (promoCode && seq === previewSeqRef.current) {
-        setPromoFeedback(`${promoCode} applied ✅`);
+        setPromoFeedback(`${promoCode} applied.`);
       }
     } catch {
       if (seq === previewSeqRef.current) {
@@ -388,26 +378,14 @@ export const CartCheckoutScreen: React.FC = () => {
       return;
     }
     setPromoCode(cleaned);
+    /* The wording, the threshold and the saving all come from `cartPromo`, which
+     * is what actually applies the discount — retyping them here is how the
+     * feedback ends up disagreeing with the bill. */
     if (!isSupabaseConfigured()) {
-      if (cleaned === 'ZAFFMAKRANA') {
-        const base = computeLocalCartTotalsPaise(cartItems, zone);
-        /* The threshold and the saving come from `cartPromo`, which is what
-         * actually applies the discount. They used to be retyped here, so a
-         * changed minimum produced feedback that disagreed with the bill. */
-        if (base.subtotalPaise >= PROMO_MIN_SUBTOTAL_PAISE) {
-          setPromoFeedback(
-            `ZAFFMAKRANA applied: ${formatPaise(PROMO_FLAT_PAISE.ZAFFMAKRANA)} saved!`,
-          );
-        } else {
-          setPromoFeedback(
-            `Add items worth ${formatPaise(PROMO_MIN_SUBTOTAL_PAISE)}+ to unlock ZAFFMAKRANA.`,
-          );
-        }
-      } else {
-        setPromoFeedback('Promo code will be validated at server checkout.');
-      }
+      const base = computeLocalCartTotalsPaise(cartItems, zone);
+      setPromoFeedback(promoFeedbackFor({ code: cleaned, subtotalPaise: base.subtotalPaise }));
     } else {
-      setPromoFeedback(`Validating ${cleaned}...`);
+      setPromoFeedback(promoFeedbackFor({ code: cleaned }));
     }
   };
 

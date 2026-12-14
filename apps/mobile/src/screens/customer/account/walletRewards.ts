@@ -11,6 +11,8 @@
  * (1 coin / Rs.10 spent, review bonus, referral bonus).
  */
 
+import { paiseToCoins } from '@zaff-it/shared/reward';
+
 /** One row in the Z-Coins passbook. `coins` is signed: negative on redemption. */
 export type LedgerEntry = {
   id: string;
@@ -22,28 +24,54 @@ export type LedgerEntry = {
 
 export type RewardCat = 'flat' | 'free' | 'vip';
 
-export const REDEMPTIONS: {
+/**
+ * Perks are **priced in Z-Coins**, and a ₹ label must equal what those coins buy.
+ *
+ * `r50` used to read "₹50 OFF" for 450 coins. At 1 coin = 10 paise (see
+ * `packages/shared/src/reward.ts`) 450 coins are ₹45, so the label promised ₹5
+ * more than checkout would apply. The fix is the price, not the promise: the
+ * discount keeps its word and now costs what it is worth.
+ *
+ * Perks whose value is a thing rather than money — a service, a free item, a VIP
+ * day — carry `valuePaise: null` and an explicit coin price, because the business
+ * decides what those are worth and there is no rupee promise to contradict.
+ */
+export type Redemption = {
   id: string;
   label: string;
   sub: string;
   coins: number;
+  /** What the perk is worth, when its label quotes rupees. null for goods/services. */
+  valuePaise: number | null;
   cat: RewardCat;
   tag: string;
-}[] = [
+};
+
+export const REDEMPTIONS: Redemption[] = [
   {
     id: 'bw',
     label: 'B&W Xerox ×10',
     sub: 'Cyber Hub Xerox service',
     coins: 50,
+    valuePaise: null,
     cat: 'free',
     tag: 'SERVICE',
   },
-  { id: 'r10', label: '₹10 OFF', sub: 'Any order', coins: 100, cat: 'flat', tag: 'FLAT DISCOUNT' },
+  {
+    id: 'r10',
+    label: '₹10 OFF',
+    sub: 'Any order',
+    coins: paiseToCoins(1_000),
+    valuePaise: 1_000,
+    cat: 'flat',
+    tag: 'FLAT DISCOUNT',
+  },
   {
     id: 'fdel',
     label: 'FREE Delivery',
     sub: 'Next 3 orders',
     coins: 150,
+    valuePaise: null,
     cat: 'free',
     tag: 'FREE ITEM',
   },
@@ -52,6 +80,7 @@ export const REDEMPTIONS: {
     label: 'Free Britannia Good Day',
     sub: 'Al-Madina Store pickup',
     coins: 150,
+    valuePaise: null,
     cat: 'free',
     tag: 'FREE ITEM',
   },
@@ -59,7 +88,8 @@ export const REDEMPTIONS: {
     id: 'r50',
     label: '₹50 OFF',
     sub: 'Orders ₹299+',
-    coins: 450,
+    coins: paiseToCoins(5_000),
+    valuePaise: 5_000,
     cat: 'flat',
     tag: 'FLAT DISCOUNT',
   },
@@ -68,6 +98,7 @@ export const REDEMPTIONS: {
     label: 'VIP Fast Pass',
     sub: 'Priority runner, 1 day',
     coins: 800,
+    valuePaise: null,
     cat: 'vip',
     tag: 'ZAFF VIP',
   },

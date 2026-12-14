@@ -11,9 +11,11 @@ import test from 'node:test';
 
 import {
   applyLocalPromoTotals,
+  promoFeedback,
   PROMO_FLAT_PAISE,
   PROMO_MIN_SUBTOTAL_PAISE,
 } from '../src/screens/customer/cart/cartPromo.ts';
+import { formatPaise } from '../../../packages/shared/src/money/index.ts';
 
 /** Minimal totals fixture; every field the function reads is present. */
 const totals = (subtotalPaise: number) => ({
@@ -85,4 +87,62 @@ test('the grand total can never go negative', () => {
   );
   assert.equal(out.grandTotalPaise, 14_900);
   assert.ok(out.grandTotalPaise >= 0);
+});
+
+/* ── Feedback must not disagree with the bill ─────────────────────────────────
+ * The screen used to write its own sentence ("ZAFFMAKRANA applied: ₹25 saved!")
+ * beside its own copy of the threshold. Feedback and discount are now produced
+ * from the same constants, so the test asserts the pair rather than the string.
+ */
+test('feedback says applied exactly when the discount is applied', () => {
+  const below = PROMO_MIN_SUBTOTAL_PAISE - 1;
+  const atOrAbove = PROMO_MIN_SUBTOTAL_PAISE;
+
+  for (const code of ['ZAFFMAKRANA', 'ZAFFFIRST']) {
+    const blocked = promoFeedback({ code, subtotalPaise: below });
+    const allowed = promoFeedback({ code, subtotalPaise: atOrAbove });
+    assert.ok(blocked && /unlock/.test(blocked), `${code} below the minimum must explain the minimum`);
+    assert.ok(allowed && /applied/.test(allowed), `${code} at the minimum must say applied`);
+
+    const totals = (subtotalPaise: number) => ({
+      subtotalPaise,
+      deliveryFeePaise: 0,
+      handlingFeePaise: 0,
+      discountPaise: 0,
+      grandTotalPaise: subtotalPaise,
+    });
+    assert.equal(applyLocalPromoTotals(totals(below), code).discountPaise, 0);
+    assert.equal(applyLocalPromoTotals(totals(atOrAbove), code).discountPaise, PROMO_FLAT_PAISE[code]);
+  }
+});
+
+test('the rupee figure in the sentence is the discount the bill applies', () => {
+  for (const [code, flat] of Object.entries(PROMO_FLAT_PAISE)) {
+    const message = promoFeedback({ code, subtotalPaise: PROMO_MIN_SUBTOTAL_PAISE });
+    assert.ok(message?.includes(formatPaise(flat)), `${code}: "${message}" should quote ${formatPaise(flat)}`);
+  }
+});
+
+test('the minimum in the sentence is the minimum that is enforced', () => {
+  const message = promoFeedback({ code: 'ZAFFMAKRANA', subtotalPaise: 0 });
+  assert.ok(message?.includes(formatPaise(PROMO_MIN_SUBTOTAL_PAISE)), `"${message}"`);
+});
+
+test('an empty code says nothing and an unknown code promises nothing', () => {
+  assert.equal(promoFeedback({ code: '   ' }), null);
+  assert.equal(promoFeedback({ code: 'zaffmakrana', subtotalPaise: 50_000 }).startsWith('ZAFFMAKRANA'), true);
+  const unknown = promoFeedback({ code: 'NOPE', subtotalPaise: 50_000 });
+  assert.ok(unknown && !/applied/.test(unknown), 'an unknown code must not claim a discount');
+});
+
+test('no emoji in promo feedback', () => {
+  const messages = [
+    promoFeedback({ code: 'ZAFFMAKRANA', subtotalPaise: 0 }),
+    promoFeedback({ code: 'ZAFFMAKRANA', subtotalPaise: 50_000 }),
+    promoFeedback({ code: 'NOPE', subtotalPaise: 50_000 }),
+    promoFeedback({ code: 'ZAFFMAKRANA' }),
+  ];
+  for (const message of messages) {
+    assert.ok(message && !/\p{Extended_Pictographic}/u.test(message), `emoji in "${message}"`);
+  }
 });

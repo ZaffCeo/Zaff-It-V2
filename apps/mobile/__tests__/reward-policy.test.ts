@@ -71,3 +71,49 @@ test('the smallest redemption is not below one coin', () => {
   assert.ok(MIN_REDEEM_COINS >= 1);
   assert.equal(coinsToPaise(MIN_REDEEM_COINS) % COIN_VALUE_PAISE, 0);
 });
+
+/* ── The double-conversion class ───────────────────────────────────────────────
+ * `InviteScreen` showed `formatINR(coinsToPaise(Math.floor(coins / 10)))`, which
+ * applied the 10-paise rate twice and under-reported a ₹50 reward as ₹5. The
+ * defect is invisible to types, screenshots and a happy-path test: the number is
+ * simply wrong by 10×. So it is checked at the source, across the whole app.
+ */
+const SRC_ROOT = new URL('../src/', import.meta.url);
+
+function sourceFiles(dir: URL): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const child = new URL(`${entry.name}${entry.isDirectory() ? '/' : ''}`, dir);
+    if (entry.isDirectory()) out.push(...sourceFiles(child));
+    else if (/\.(ts|tsx)$/.test(entry.name) && !entry.name.endsWith('.test.ts')) out.push(fileURLToPath(child));
+  }
+  return out;
+}
+
+test('no screen converts coins to rupees twice', () => {
+  const offenders: string[] = [];
+  for (const file of sourceFiles(SRC_ROOT)) {
+    const text = readFileSync(file, 'utf8');
+    for (const line of text.split('\n')) {
+      /* A coin count divided by ten (or by the per-coin rate) and then handed to a
+       * paise conversion is the bug, whichever constant spelled it. */
+      const divided = /(coins?[A-Za-z_]*)\s*\/\s*(10\b|PAISE_PER_COIN|COIN_VALUE_PAISE)/i.test(line);
+      if (divided && /coinsToPaise|formatINR/.test(line)) offenders.push(`${file}: ${line.trim()}`);
+    }
+  }
+  assert.deepEqual(offenders, [], 'coin amounts converted through the rate twice');
+});
+
+test('no screen prints a coin count as if it were rupees', () => {
+  const offenders: string[] = [];
+  for (const file of sourceFiles(SRC_ROOT)) {
+    for (const line of readFileSync(file, 'utf8').split('\n')) {
+      /* formatINR takes paise. A bare coin identifier inside it means the amount
+       * is being read as 1/10th of its value. */
+      if (/format(INR|Rupees|Paise)\(\s*[A-Za-z_][\w.]*coins[A-Za-z_]*\s*\)/i.test(line)) {
+        offenders.push(`${file}: ${line.trim()}`);
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], 'coin amounts formatted directly as money');
+});

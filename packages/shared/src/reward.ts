@@ -29,8 +29,34 @@
  * because spending must never invent money.)
  */
 
-/** What one Z-Coin is worth, in paise. Mirrors `v_wallet_coins * 10` in SQL. */
-export const COIN_VALUE_PAISE = 10 as const;
+import { PAISE_PER_COIN, coinsToPaise as coinsToPaiseShared } from './money/convertCurrency.ts';
+
+/**
+ * What one Z-Coin is worth, in paise.
+ *
+ * Re-exported from `money/convertCurrency.ts` rather than written again: this
+ * file first shipped its own `10`, and a second conversion is exactly how a 10×
+ * money error survives review. There is one rate, it came from the wallet code,
+ * and `v_wallet_coins * 10` in SQL is checked against it by a test.
+ */
+export const COIN_VALUE_PAISE = PAISE_PER_COIN as 10;
+
+/**
+ * Coins → paise. The **same implementation** the wallet uses, not a copy.
+ *
+ * `money/convertCurrency.ts` truncates, and that is right for both directions:
+ * a balance must never be rounded up into money the customer did not earn.
+ *
+ * This wrapper only guards the inputs a reward screen can actually receive: a
+ * missing column (`null`/`undefined`), a string from JSON, or `NaN` from a
+ * broken sum would otherwise render "₹NaN" or a negative balance as rupees.
+ * Fractional coin counts are floored for the same reason — 0.9 of a coin is not
+ * nine paise.
+ */
+export function coinsToPaise(coins: number): number {
+  if (typeof coins !== 'number' || !Number.isFinite(coins) || coins <= 0) return 0;
+  return coinsToPaiseShared(Math.floor(coins));
+}
 
 /** The currency every reward is paid in. Written down so it can be asserted. */
 export const REWARD_CURRENCY = 'zcoin' as const;
@@ -47,12 +73,6 @@ export const MIN_REDEEM_COINS = 10 as const;
 export function paiseToCoins(paise: number): number {
   if (!Number.isFinite(paise) || paise <= 0) return 0;
   return Math.ceil(Math.round(paise) / COIN_VALUE_PAISE);
-}
-
-/** Coins → paise. Exact and integral; never rounds a balance upward. */
-export function coinsToPaise(coins: number): number {
-  if (!Number.isFinite(coins) || coins <= 0) return 0;
-  return Math.floor(Math.round(coins) * COIN_VALUE_PAISE);
 }
 
 /**

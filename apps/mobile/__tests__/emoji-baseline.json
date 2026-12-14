@@ -23,7 +23,6 @@
   "apps/mobile/src/i18n/phrases/extra.ts": 1,
   "apps/mobile/src/i18n/phrases/index.ts": 1,
   "apps/mobile/src/screens/customer/account/WalletScreen.tsx": 1,
-  "apps/mobile/src/screens/customer/cart/CartCheckoutScreen.tsx": 2,
   "apps/mobile/src/screens/customer/cart/ForgotRail.tsx": 1,
   "apps/mobile/src/screens/customer/discovery/ExploreStreet.tsx": 1,
   "apps/mobile/src/screens/customer/discovery/SearchFilterBar.tsx": 3,

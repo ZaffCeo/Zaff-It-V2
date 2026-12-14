@@ -30,7 +30,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '../../..');
 
 /**
- * The rule is new; the code is not. 39 files already carry 98 emoji, so a hard
+ * The rule is new; the code is not. 38 files still carry 96 emoji, so a hard
  * ban today would be a red sheet nobody could read, and deleting them blind would
  * change screens nobody has looked at yet.
  *
