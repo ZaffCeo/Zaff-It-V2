@@ -92,21 +92,23 @@ pinned, or if the API in question has not moved:
 ## 3. Measure drift before trusting memory about a package
 
 Run `node scripts/check-doc-drift.mjs`. It asks the npm registry for each watched
-package's latest version and classifies the gap. Measured on 2026-11-26:
+package's latest version and classifies the gap. Re-measured with `check-doc-drift.mjs` (the table below is the script's output,
+not a memory of it — an earlier version of this table still claimed supabase-js
+was 71 minors behind after the app had moved to 2.120):
 
-| package | pinned | latest | gap |
+| package | pinned (installed) | latest | gap |
 |---|---|---|---|
-| expo | 58.1.0 | 58.1.1 | patch |
-| react-native | 0.88.1 | 0.88.2 | patch |
-| react / react-dom | 19.3.0 | 19.3.1 | patch |
+| @supabase/supabase-js | 2.120.0 | 2.120.0 | same |
+| expo | 58.1.1 | 58.1.3 | patch |
 | expo-image | 58.0.19 | 58.0.19 | same |
-| react-native-safe-area-context | 5.11.1 | 5.11.1 | same |
-| @shopify/flash-list | 2.3.2 | 2.3.3 | patch |
-| @supabase/supabase-js | **2.49.0** | 2.120.0 | minor (71 minors) |
+| react-native | 0.88.1 | 0.89.0 | minor |
+| react / react-dom | 19.3.0 | 19.3.1 | patch |
+| @shopify/flash-list | 2.3.3 | 2.3.3 | same |
 | react-native-reanimated | 4.7.1 | 4.8.1 | minor |
-| react-native-screens | 4.30.1 | 4.31.0 | minor |
-| @react-navigation/native | 7.1.0 | 7.5.3 | minor |
-| @react-navigation/native-stack | 7.3.0 | 7.21.2 | minor |
+| react-native-safe-area-context | 5.11.1 | 5.11.1 | same |
+| react-native-screens | 4.31.0 | 4.31.0 | same |
+| @react-navigation/native | 7.5.3 | 7.5.3 | same |
+| @react-navigation/native-stack | 7.21.2 | 7.21.2 | same |
 | **typescript** | **5.8.3** | **7.0.2** | **major** |
 
 The two that matter:
@@ -115,11 +117,13 @@ The two that matter:
   to typecheck this repo, and 5.8 is what every dependency's `.d.ts` was written
   against. Do not "helpfully" upgrade it. It is listed so nobody reads TypeScript
   guidance aimed at 7.x and applies it to this compiler.
-- **supabase-js 2.49 vs 2.120** is 71 minor releases, not one. The API this repo
-  uses (`from`, `rpc`, `auth.getSession`, `channel`) is stable across all of them,
-  but anything newer — the SSR helpers, the newer auth flows — may not exist at
-  2.49. Check with `api-lookup` before using a method you have not seen in this
-  repo.
+- **supabase-js is current (2.120.0)**, so the SSR helpers and newer auth flows
+  do exist — but this repo may still be written against the older shape. Read
+  `node_modules/@supabase/supabase-js` rather than either extreme: memory of 2.49
+  is too old, "latest docs" is too new, and the `.d.ts` you ship against is
+  exactly right.
+- **react-native 0.89.0 exists**; this repo is on 0.88.1. Guidance written for
+  0.89 is not wrong but is not verified here — the pinned declarations win.
 
 Two majors are far ahead of common knowledge and worth checking every time rather
 than assuming:
@@ -150,3 +154,68 @@ second with no build step. Pure logic belongs in a plain module (no React, no
 classes with parameter properties — the strip-only TypeScript loader rejects
 those) so it can be pinned by these tests. The feed planner, the Explore aisle
 arrangement and the catalogue loader all follow this shape.
+
+## 6. How to teach this repository something (and how not to)
+
+A rule that lives only in a chat message dies when the session ends. A rule that
+lives in a document is read once. A rule that lives in a **test** is enforced on
+every push, by every agent, forever. Teach in that order.
+
+### The ladder, strongest first
+
+1. **A test or a ratchet** — `apps/mobile/__tests__/*.test.ts` (node, sub-second,
+   no build). This is the only form that cannot be forgotten. A ratchet with a
+   baseline JSON (`design-scale-baseline.json`) lets a number improve and refuses
+   to let it regress.
+2. **A constant, next to its reason** — if the rule is a number, it belongs in
+   code (`ACCENT_BUDGET`, `DELIVERY_RULE`, `DURATION`), not in prose. The comment
+   above it carries the *why*; the tests carry the *enforcement*.
+3. **A line in this file** — for rules that cannot be tested (tone, ordering,
+   "ask before merging"). Short, imperative, one line each. This file is 150
+   lines; at 400 nobody reads it, including agents.
+4. **A sentence in chat** — works for exactly one session. If it matters, say
+   *"likh do"* in the same turn, or expect it to evaporate.
+
+### The shape of a teachable rule
+
+```
+Rule:        imperative, one line, no adjectives
+Number:      the limit (3.5%, 4.5:1, 44dp, 400ms) — a rule without a number
+             cannot be tested and will be interpreted differently every time
+Why:         the failure it prevents, with the incident if there was one
+Where:       test file / token / ratchet that enforces it
+Counter:     one screenshot, file path, or before/after number
+```
+
+A real example, from this turn's work:
+
+```
+Rule:    the brand may not be used as a foreground on the dark ramp
+Number:  4.5:1 against the lightest step (surface3)
+Why:     kesari 3.41, teal 3.13, plum 1.42, ink 1.16 — the accent was invisible
+Where:   apps/mobile/__tests__/dark-ramp.test.ts, SURFACE_DARK.brandOnDark
+Counter: docs/design/colour-audit.md, the table before/after
+```
+
+### What does not work
+
+- **Pasting an article.** The rules in it are usually already known; what is
+  missing is the *measurement* of whether this codebase obeys them. Send the
+  claim, not the article: *"check if we break this, and if we do, fix it and pin
+  it."* That instruction produced the dark-ramp bug above; the article did not.
+- **Adjectives as specifications.** "Premium", "modern", "next level" cannot be
+  tested, so they get re-litigated every session. Attach a reference screen or a
+  number.
+- **A rule stated twice, differently.** The second version silently wins. If a
+  rule changes, edit the old line; never add a contradicting one underneath.
+- **A rule that needs a human to check it.** If no test can see it, it will decay
+  the moment attention moves.
+
+### For visual rules specifically
+
+An agent without a renderer cannot judge a screen. The highest-bandwidth form of
+visual teaching in this repo is: **a 360dp screenshot + one sentence naming what
+is wrong with it.** Screenshots go in a Drive folder (see
+`docs/design/dribbble-references.md`); the sentence becomes a rule; the rule
+becomes a number (spacing, size, contrast, share of frame); the number becomes a
+test where it can.

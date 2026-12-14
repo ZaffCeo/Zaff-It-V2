@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
   },
   boardRule: {
     width: 3,
-    borderRadius: 2,
+    borderRadius: 4,
     backgroundColor: BRAND_COLORS.goldenYellow,
     marginRight: SPACING.sm,
   },

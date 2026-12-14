@@ -551,7 +551,7 @@ export const AccountComplianceScreen: React.FC = () => {
                           {
                             width: 34,
                             height: 34,
-                            borderRadius: 10,
+                            borderRadius: 12,
                             alignItems: 'center',
                             justifyContent: 'center',
                             backgroundColor: BRAND_COLORS.goldSoft,

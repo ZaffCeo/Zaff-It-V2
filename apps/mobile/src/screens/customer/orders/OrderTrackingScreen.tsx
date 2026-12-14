@@ -431,7 +431,7 @@ export const OrderTrackingScreen: React.FC = () => {
             </View>
             {order.delivery_otp !== null ? (
               <Text style={[styles.otpHint, { color: surface.textMuted }]}>
-                Share the delivery PIN with the rider only at handover.
+                {t.trackPinHint}
               </Text>
             ) : null}
           </View>
@@ -452,7 +452,7 @@ export const OrderTrackingScreen: React.FC = () => {
                   style={{
                     width: 38,
                     height: 38,
-                    borderRadius: 19,
+                    borderRadius: 999,
                     backgroundColor: BRAND_COLORS.goldenYellow,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -468,7 +468,7 @@ export const OrderTrackingScreen: React.FC = () => {
                       color: surface.textPrimary,
                     }}
                   >
-                    No rider available
+                    {t.trackNoRider}
                   </Text>
                   <Text
                     style={{
@@ -508,7 +508,7 @@ export const OrderTrackingScreen: React.FC = () => {
                     opacity: escalationBusy ? 0.6 : 1,
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel="Wait 10 more minutes for a rider"
+                  accessibilityLabel={t.trackWait10A11y}
                 >
                   <Text
                     style={{
@@ -517,7 +517,7 @@ export const OrderTrackingScreen: React.FC = () => {
                       fontSize: TYPOGRAPHY.bodySm.fontSize,
                     }}
                   >
-                    10 min wait
+                    {t.trackWait10}
                   </Text>
                 </Pressable>
                 <Pressable
@@ -533,7 +533,7 @@ export const OrderTrackingScreen: React.FC = () => {
                     opacity: escalationBusy ? 0.6 : 1,
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel="Request SameDay shift"
+                  accessibilityLabel={t.trackRequestSameDayA11y}
                 >
                   <Text
                     style={{
@@ -542,7 +542,7 @@ export const OrderTrackingScreen: React.FC = () => {
                       fontSize: TYPOGRAPHY.bodySm.fontSize,
                     }}
                   >
-                    SameDay shift
+                    {t.trackSameDayShift}
                   </Text>
                 </Pressable>
                 <Pressable
@@ -560,7 +560,7 @@ export const OrderTrackingScreen: React.FC = () => {
                     opacity: escalationBusy ? 0.6 : 1,
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel="Free cancel order with full refund"
+                  accessibilityLabel={t.trackFreeCancelA11y}
                 >
                   <Text
                     style={{
@@ -569,7 +569,7 @@ export const OrderTrackingScreen: React.FC = () => {
                       fontSize: TYPOGRAPHY.bodySm.fontSize,
                     }}
                   >
-                    Free cancel
+                    {t.trackFreeCancel}
                   </Text>
                 </Pressable>
               </View>
@@ -585,14 +585,14 @@ export const OrderTrackingScreen: React.FC = () => {
                 { backgroundColor: surface.surface1, borderColor: surface.border },
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Rate delivery and add tip"
+              accessibilityLabel={t.trackRateA11y}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View
                   style={{
                     width: 38,
                     height: 38,
-                    borderRadius: 19,
+                    borderRadius: 999,
                     backgroundColor: BRAND_COLORS.goldenYellow,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -608,7 +608,7 @@ export const OrderTrackingScreen: React.FC = () => {
                       color: surface.textPrimary,
                     }}
                   >
-                    Rate Your Delivery Hero
+                    {t.rtRateHero}
                   </Text>
                   <Text
                     style={{

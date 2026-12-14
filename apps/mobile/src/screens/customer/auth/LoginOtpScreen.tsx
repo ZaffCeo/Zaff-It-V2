@@ -26,7 +26,7 @@ import { Text, TextInput } from '@/components/LocalizedText';
 import { useKeyboardHeight } from '@/core/platform/useKeyboardHeight';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { useNavigation } from '@react-navigation/native';
 
 import { useAppStore, type UserRole } from '@/store/useAppStore';
@@ -39,191 +39,19 @@ import {
   SMS_OTP_LENGTH,
 } from '@/core/auth/emailOtpErrors';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
-import { GOLD, GOLD_DEEP, GREEN, INK, INK_SOFT } from './authPalette';
+import { GOLD, GOLD_DEEP, INK, INK_SOFT } from './authPalette';
+import {
+  PhoneIcon, MailIcon, GlobeIcon, ChevronDownIcon, ChevronRightIcon, ChevronLeftIcon,
+  CheckIcon, ChatIcon, FingerprintIcon, RefreshIcon, CheckCircleIcon,
+} from './loginIcons';
 import { LoginTrustFooter } from './LoginTrustFooter';
 import { styles } from './loginStyles';
 import { LoginHero } from './LoginHero';
 import { configErrorMessage, humanizeError } from '@/core/errors/userFacingErrors';
+import { brandAlpha } from '@zaff-it/shared/tokens';
 
 type Step = 'options' | 'phone' | 'otp';
 
-// Inline SVG icons (font icons can fail to load on web builds).
-type IconProps = { size?: number; color?: string };
-
-const PhoneIcon = ({ size = 15, color = INK }: IconProps) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Path
-      d="M7 2.5h10a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z"
-      stroke={color}
-      strokeWidth={1.7}
-    />
-    <Path d="M10.5 18h3" stroke={color} strokeWidth={1.7} strokeLinecap="round" />
-  </Svg>
-);
-
-const MailIcon = ({ size = 15, color = INK }: IconProps) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Path d="M3 6.5h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-11Z" stroke={color} strokeWidth={1.7} />
-    <Path d="m3.5 7.5 8.5 6 8.5-6" stroke={color} strokeWidth={1.7} strokeLinejoin="round" />
-  </Svg>
-);
-
-const GlobeIcon = ({ size = 15, color = INK }: IconProps) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.7} fill="none" />
-    <Path
-      d="M3 12h18M12 3c3 3.6 3 14.4 0 18M12 3c-3 3.6-3 14.4 0 18"
-      stroke={color}
-      strokeWidth={1.5}
-      fill="none"
-    />
-  </Svg>
-);
-
-const ChevronDownIcon = ({ size = 13, color = INK }: IconProps) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path
-      d="M5 9l7 7 7-7"
-      stroke={color}
-      strokeWidth={2.6}
-      fill="none"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </Svg>
-);
-
-const ChevronRightIcon = ({ size = 20, color = INK }: IconProps) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path
-      d="M9 5l7 7-7 7"
-      stroke={color}
-      strokeWidth={2.4}
-      fill="none"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </Svg>
-);
-
-const ChevronLeftIcon = ({ size = 16, color = INK }: IconProps) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path
-      d="M15 5l-7 7 7 7"
-      stroke={color}
-      strokeWidth={2.4}
-      fill="none"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </Svg>
-);
-
-const CheckIcon = ({ size = 15, color = INK }: IconProps) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path
-      d="M5 13l4.5 4.5L19 7"
-      stroke={color}
-      strokeWidth={2.6}
-      fill="none"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </Svg>
-);
-
-const ChatIcon = ({ size = 26, color = INK }: IconProps) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path
-      d="M4 4.5h16v11H10l-6 4.2V4.5z"
-      stroke={color}
-      strokeWidth={1.9}
-      fill="none"
-      strokeLinejoin="round"
-    />
-    <Path d="M8 8.6h8M8 12h5" stroke={color} strokeWidth={1.9} strokeLinecap="round" />
-  </Svg>
-);
-
-const FingerprintIcon = ({ size = 28, color = INK }: IconProps) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path
-      d="M12 20c-1.5 0-2.6-.7-3.6-1.7M12 3.2c4.8 0 8.6 3.4 8.6 8"
-      stroke={color}
-      strokeWidth={1.7}
-      fill="none"
-      strokeLinecap="round"
-    />
-    <Path
-      d="M3.4 11.2C3.4 6.7 7.2 3.2 12 3.2s8.6 3.5 8.6 8c0 3.2-.7 6.4-2.3 8.8"
-      stroke={color}
-      strokeWidth={1.7}
-      fill="none"
-      strokeLinecap="round"
-    />
-    <Path
-      d="M6.6 11.6c0-3 2.4-5.4 5.4-5.4s5.4 2.4 5.4 5.4c0 3-.7 5.9-1.9 7.9"
-      stroke={color}
-      strokeWidth={1.7}
-      fill="none"
-      strokeLinecap="round"
-    />
-    <Path
-      d="M9.4 11.8c0-1.5 1.2-2.7 2.6-2.7s2.6 1.2 2.6 2.7c0 2.7-.5 4.9-1.3 6.6"
-      stroke={color}
-      strokeWidth={1.7}
-      fill="none"
-      strokeLinecap="round"
-    />
-    <Path
-      d="M3.6 15.4c.6 2 1.8 3.6 3.4 4.6"
-      stroke={color}
-      strokeWidth={1.7}
-      fill="none"
-      strokeLinecap="round"
-    />
-  </Svg>
-);
-
-const RefreshIcon = ({ size = 15, color = GOLD_DEEP }: IconProps) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path
-      d="M20 12a8 8 0 1 1-2.4-5.7"
-      stroke={color}
-      strokeWidth={2}
-      fill="none"
-      strokeLinecap="round"
-    />
-    <Path
-      d="M20 4.5V9h-4.6"
-      stroke={color}
-      strokeWidth={2}
-      fill="none"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </Svg>
-);
-
-const CheckCircleIcon = ({ size = 20, color = GREEN }: IconProps) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Circle cx={12} cy={12} r={9.2} fill={color} />
-    <Path
-      d="M7.8 12.3l2.9 2.9 5.5-6"
-      stroke="#FFFFFF"
-      strokeWidth={2.1}
-      fill="none"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </Svg>
-);
-
-/**
- * Passkey errors surface raw GoTrue strings ("passkey_disabled",
- * "webauthn_disabled", "WebAuthn is not supported"). Map the ones we know to
- * an actionable line; anything else keeps the server text so support can debug.
- */
 const friendlyPasskeyError = (raw: string, code?: string | null): string => {
   // Prefer the stable GoTrue error code (CR r1) — messages are user-facing
   // prose that can change between releases, codes are the contract.
@@ -1089,7 +917,7 @@ export const LoginOtpScreen: React.FC = () => {
               {/* ── Bottom gold wave ───────────────────────────────── */}
               <View style={styles.bottomWaveWrap} pointerEvents="none">
                 <LinearGradient
-                  colors={['rgba(255,199,3,0.10)', 'rgba(255,199,3,0.30)']}
+                  colors={[brandAlpha(0.1), brandAlpha(0.3)]}
                   style={StyleSheet.absoluteFill}
                 />
                 <Svg width="100%" height={72} viewBox="0 0 375 72" preserveAspectRatio="none">

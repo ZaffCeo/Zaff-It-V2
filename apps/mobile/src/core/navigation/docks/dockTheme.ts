@@ -2,7 +2,22 @@
  * The approved palette for the docked chrome: the bottom navigation dock, the
  * raised ZAFF button, its tabs, and the sticky basket pill.
  *
- * These are *specification* colours, not theme colours. They were approved as a
+ * Two families live here, split by what they are:
+ *
+ *   - **materials (brand-derived).** The gold rim, the 3D gold and the ink on
+ *     gold now come from the live brand. They have to: when the palette moved
+ *     from marble gold `#FFC703` to kesari saffron `#B45309`, a literal gold
+ *     dock next to a saffron CTA read as two apps. Metal is brand.
+ *   - **grounds (fixed).** The pearl whites, the espresso shell and the greys
+ *     are *surfaces*, not brand — they must stay the same material under any
+ *     palette, or a re-theme would repaint the chrome's neutrality too.
+ *
+ * This also fixed a real readability bug: `INK_ON_GOLD` was espresso, which on
+ * the saffron brand is 3.68:1 — fine for a "+" glyph, too low for the stepper's
+ * digits. It now uses the engine's computed `onBrand` (white, 5.02:1).
+ *
+ * The original intent — one module, one place to argue about a hex — is
+ * unchanged. They were approved as a
  * set ("Design 3: Metallic Gold-Trimmed Pearlescent Dock" and "1A Ultra-Slim
  * Crescent Saddle Sticky Cart Pill") and their whole point is that they do not
  * drift with the app's theme: the gold rim, the pearl ground and the espresso
@@ -25,15 +40,21 @@
  * is what the spec states as a value.
  */
 
-/* ── the metals ─────────────────────────────────────────────────────────── */
+import { BRAND_FAMILY } from '@zaff-it/shared/tokens';
+
+/** The live brand family. Metal is brand; see the note above. */
+const BRAND = BRAND_FAMILY;
+
+/* ── the metals (brand-derived) ─────────────────────────────────────────── */
 
 /**
- * The metallic gold rim, left → right.
+ * The metallic rim, left → right.
  *
- * Duller at the ends, brightest just past centre: a flat gold stroke reads as a
+ * Duller at the ends, brightest just past centre: a flat stroke reads as a
  * painted outline at 1.5dp, a three-stop one reads as metal catching light.
+ * Sheen → mid → deep keeps that relationship for whatever the brand is.
  */
-export const GOLD_RIM_STOPS = ['#E8C56B', '#FFD84D', '#D9A73A'] as const;
+export const GOLD_RIM_STOPS = [BRAND.brandSheen, BRAND.brandMid, BRAND.brandDeep] as const;
 
 /** Where each rim stop sits along the axis. */
 export const GOLD_RIM_LOCATIONS = [0, 0.52, 1] as const;
@@ -42,10 +63,10 @@ export const GOLD_RIM_LOCATIONS = [0, 0.52, 1] as const;
  * The 3D gold of every actionable gold surface (the ZAFF disc, the pill's CTA,
  * the product card's add button): highlight, body, turn-away.
  */
-export const GOLD_3D = ['#FFE047', '#FFC700', '#F59E0B'] as const;
+export const GOLD_3D = [BRAND.brandSheen, BRAND.brand, BRAND.brandDeep] as const;
 
-/** The amber the gold surfaces cast their shadow in — a same-hue shadow, never black. */
-export const GOLD_SHADOW = '#F59E0B';
+/** The brand's own deep tone as a shadow — a same-hue shadow, never black. */
+export const GOLD_SHADOW = BRAND.brandDeep;
 
 /* ── the surfaces ───────────────────────────────────────────────────────── */
 
@@ -66,8 +87,13 @@ export const ESPRESSO = '#1C1917';
 
 /* ── the inks ───────────────────────────────────────────────────────────── */
 
-/** Ink on any gold surface. Espresso, never pure black. */
-export const INK_ON_GOLD = ESPRESSO;
+/**
+ * Ink on any brand surface: the engine's computed best foreground.
+ *
+ * Was espresso. Espresso on kesari saffron is 3.68:1 — legal for an icon, not
+ * for the 12px quantity digits that sit in the same pill.
+ */
+export const INK_ON_GOLD = BRAND.onBrand;
 
 /** Ink on any dark surface. */
 export const INK_ON_DARK = '#FFFFFF';
@@ -76,7 +102,7 @@ export const INK_ON_DARK = '#FFFFFF';
 export const INK_MUTED = '#6B665E';
 
 /** The selection dot under an active tab label. */
-export const TAB_DOT = '#F59E0B';
+export const TAB_DOT = BRAND.brandDeep;
 
 /** Basket badge shell. Red is the shopping convention; the spec allows red/dark. */
 export const BADGE_RED = '#DC2626';

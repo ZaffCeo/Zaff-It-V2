@@ -46,6 +46,8 @@
     "variant:isolation:fast": "node scripts/check-variant-isolation.mjs --skip-build",
     "prepare": "husky",
     "test:staged": "lint-staged",
+    "palette:board": "node scripts/export-palette-board.mjs",
+    "design:export": "node scripts/export-design-tokens.mjs",
     "test:node": "node --test apps/mobile/__tests__/*.test.ts packages/shared/__tests__/*.test.ts",
     "i18n:check": "node scripts/check-i18n.mjs",
     "i18n:update": "node scripts/check-i18n.mjs --update",

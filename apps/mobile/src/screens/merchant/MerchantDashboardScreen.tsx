@@ -202,7 +202,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <View style={styles.stateContainer}>
           <View style={[styles.stateBadge, { backgroundColor: BRAND_COLORS.goldenYellowGlow }]}>
-            <Text style={[styles.stateBadgeText, { color: BRAND_COLORS.goldenYellow }]}>
+            <Text style={[styles.stateBadgeText, { color: SURFACE_DARK.brandOnDark }]}>
               NO ORDERS YET
             </Text>
           </View>
@@ -368,7 +368,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
               <Text style={styles.kpiLabel}>Pending</Text>
             </View>
             <View style={styles.kpiBox}>
-              <Text style={[styles.kpiNumber, { color: BRAND_COLORS.goldenYellow }]}>
+              <Text style={[styles.kpiNumber, { color: SURFACE_DARK.brandOnDark }]}>
                 {metrics.packingOrdersCount}
               </Text>
               <Text style={styles.kpiLabel}>Packing</Text>

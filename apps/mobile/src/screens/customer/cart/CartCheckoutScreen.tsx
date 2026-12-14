@@ -19,7 +19,7 @@ import { useShieldCodStatus } from '@/features/customer/hooks/useShieldCodStatus
 import { CodAppealModal } from './CodAppealModal';
 import { useCodAppeal } from '@/features/customer/hooks/useCodAppeal';
 import { ForgotRail, type ForgotSuggestion } from './ForgotRail';
-import { applyLocalPromoTotals } from './cartPromo';
+import { applyLocalPromoTotals, promoFeedback as promoFeedbackFor } from './cartPromo';
 import {
   computeLocalCartTotalsPaise,
   formatPaise,
@@ -35,20 +35,11 @@ import { EmptyCartPremium } from '@/components/EdgeStates';
 import { OrderPlacedCelebration } from '@/components/Celebration';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
-import { FreeDeliveryProgressBar, SavingsChip } from '@/shared/ui';
+import { SavingsChip } from '@/shared/ui';
+import { FreeDeliveryMeter } from '@/features/cart/components/FreeDeliveryMeter';
 import type { CustomerTabParamList } from '@/navigation/types';
 import { humanizeError } from '@/core/errors/userFacingErrors';
-
-/** W33 Phase 1: "Did you forget?" — same store ke live catalogue se ek
- * add-on suggestion. Sirf real rows, koi fabricated discount/rating nahi. */
-
-function generateUuidV4(): string {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = Math.floor(Math.random() * 16);
-    const v = c === 'x' ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-}
+import { generateUuidV4 } from '@/shared/utils/idempotencyKey';
 
 export const CartCheckoutScreen: React.FC = () => {
   const navigation = useNavigation<
@@ -309,11 +300,11 @@ export const CartCheckoutScreen: React.FC = () => {
       // AUDIT H6: surface the server's promo verdict — no more stuck
       // "Validating…" when the code is rejected; clear the dead code.
       if (json.promo_error) {
-        setPromoFeedback(`⚠️ ${json.promo_error}`);
+        setPromoFeedback(`Promo not applied — ${json.promo_error}`);
         setPromoInput('');
         setPromoCode(null);
       } else if (promoCode && seq === previewSeqRef.current) {
-        setPromoFeedback(`${promoCode} applied ✅`);
+        setPromoFeedback(`${promoCode} applied.`);
       }
     } catch {
       if (seq === previewSeqRef.current) {
@@ -387,19 +378,14 @@ export const CartCheckoutScreen: React.FC = () => {
       return;
     }
     setPromoCode(cleaned);
+    /* The wording, the threshold and the saving all come from `cartPromo`, which
+     * is what actually applies the discount — retyping them here is how the
+     * feedback ends up disagreeing with the bill. */
     if (!isSupabaseConfigured()) {
-      if (cleaned === 'ZAFFMAKRANA') {
-        const base = computeLocalCartTotalsPaise(cartItems, zone);
-        if (base.subtotalPaise >= 19900) {
-          setPromoFeedback('ZAFFMAKRANA applied: ₹25 saved!');
-        } else {
-          setPromoFeedback('Add items worth ₹199+ to unlock ZAFFMAKRANA.');
-        }
-      } else {
-        setPromoFeedback('Promo code will be validated at server checkout.');
-      }
+      const base = computeLocalCartTotalsPaise(cartItems, zone);
+      setPromoFeedback(promoFeedbackFor({ code: cleaned, subtotalPaise: base.subtotalPaise }));
     } else {
-      setPromoFeedback(`Validating ${cleaned}...`);
+      setPromoFeedback(promoFeedbackFor({ code: cleaned }));
     }
   };
 
@@ -839,12 +825,20 @@ export const CartCheckoutScreen: React.FC = () => {
                       </View>
                     </View>
 
-                    {activeTotals.deliveryFeePaise > 0 ? (
-                      <FreeDeliveryProgressBar
-                        currentPaise={activeTotals.subtotalPaise - activeTotals.discountPaise}
-                        thresholdPaise={activeTotals.subtotalPaise + activeTotals.deliveryFeePaise}
-                      />
-                    ) : null}
+                    {/*
+                     * Replaces the old FreeDeliveryProgressBar, whose threshold
+                     * was `subtotal + deliveryFee` — a goal that moved when the
+                     * fee did, so "add ₹30 more" could never be reached exactly.
+                     * The meter reads the fee table instead, and shows the
+                     * unlocked state as a reward rather than disappearing.
+                     */}
+                    <FreeDeliveryMeter
+                      subtotalPaise={Math.max(
+                        0,
+                        activeTotals.subtotalPaise - activeTotals.discountPaise,
+                      )}
+                      surface={surface}
+                    />
                     <SavingsChip savedPaise={activeTotals.discountPaise} />
                     {mrpSavingsPaise > 0 ? (
                       <View style={styles.billLine}>
@@ -907,7 +901,7 @@ export const CartCheckoutScreen: React.FC = () => {
                           marginTop: 8,
                           paddingVertical: 8,
                           paddingHorizontal: 10,
-                          borderRadius: 10,
+                          borderRadius: 12,
                           backgroundColor: applyWallet ? 'rgba(30,215,96,0.10)' : 'transparent',
                           borderWidth: 1,
                           borderColor: applyWallet ? BRAND_COLORS.electricGreen : surface.border,

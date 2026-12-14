@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
+  brandAlpha,
   BRAND_COLORS,
   BRAND_GRADIENTS,
   SPACING,
@@ -432,7 +433,7 @@ export const ServicesScreen: React.FC = () => {
       <View
         style={[
           styles.trustStrip,
-          { backgroundColor: dark ? 'rgba(255,199,3,0.08)' : SURFACE_CREAM.cream },
+          { backgroundColor: dark ? brandAlpha(0.08) : SURFACE_CREAM.cream },
         ]}
       >
         <Ionicons name="shield-checkmark" size={14} color={BRAND_COLORS.goldInkDeep} />
@@ -615,7 +616,7 @@ export const ServicesScreen: React.FC = () => {
                               borderColor: isBest ? BRAND_COLORS.goldenYellow : surface.border,
                               backgroundColor: isBest
                                 ? dark
-                                  ? 'rgba(255,199,3,0.08)'
+                                  ? brandAlpha(0.08)
                                   : '#FFF9E3'
                                 : 'transparent',
                             },

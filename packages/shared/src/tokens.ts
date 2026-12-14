@@ -19,6 +19,22 @@
  */
 import { PALETTE, SEMANTIC } from './palette.ts';
 import {
+  ACCENT_BUDGET,
+  CARD,
+  CHOREO,
+  GRID,
+  IMAGE,
+  INK,
+  NUMERIC,
+  RADIUS_ROLE,
+  RADIUS_SCALE,
+  RHYTHM,
+  SKELETON,
+  SURFACE_BUDGET,
+  TYPE_FLOOR,
+} from './premium.ts';
+import { DURATION, EASING, RECIPES, SPRING } from './motion.ts';
+import {
   deriveBrand,
   deriveCreamSurfaces,
   deriveDarkSurfaces,
@@ -60,6 +76,18 @@ export const BRAND_COLORS = {
 } as const;
 
 /**
+ * The **derived** brand family: `brand`, `brandSheen`, `brandMid`, `brandDeep`,
+ * `brandSoft`, `brandInk`, `onBrand`, `brandOnDark`, the gradients' stops.
+ *
+ * `BRAND_COLORS` above is the historical alias map; this is the family that is
+ * actually derived in OKLCH, and it is what chrome materials need — a metal is
+ * *three* stops of one hue, not one gold. Used by the dock/pill gold, and by any
+ * surface that has to read as the same material as the brand without copying the
+ * hex.
+ */
+export const BRAND_FAMILY = DERIVED_BRAND;
+
+/**
  * Dark surfaces — merchant, rider, admin chrome.
  *
  * Generated from the brand hue at low chroma, so the ramp's *temperature*
@@ -81,6 +109,13 @@ export const SURFACE_DARK = {
   textMuted: DERIVED_DARK.textMuted,
   /** Ink that sits on a brand fill in dark chrome — measured, not assumed. */
   onPrimary: DERIVED_BRAND.onBrand,
+  /**
+   * The brand as *text or an icon* on charcoal. Never use the raw brand here:
+   * it fails AA on every palette we ship except makrana gold (kesari 3.41:1,
+   * teal 3.13, plum 1.42, ink 1.16 on `surface1`). Derived to clear 4.5:1 on
+   * the lightest step, so it holds on all four.
+   */
+  brandOnDark: DERIVED_DARK.brandOnDark,
   onSuccess: DERIVED_SEMANTICS.success.onBase,
   overlayScrim: DERIVED_DARK.overlayScrim,
 } as const;
@@ -205,6 +240,44 @@ export const FONT_FAMILIES = {
   display: 'PlusJakartaSans',
   body: 'Inter',
   mono: 'JetBrainsMono',
+} as const;
+
+/**
+ * ── DEVANAGARI IS NOT "HINDI IN AN ENGLISH FONT" ───────────────────────────
+ *
+ * Our app is Hinglish: "Tata Salt 1 kg" and "आटा, दूध, सब्ज़ी" share a screen.
+ * A Latin face renders Devanagari by falling back to the system font mid-line,
+ * which is why so many Indian apps look like two apps stitched together.
+ *
+ * The fix is one companion family with matched Latin glyphs. The research is
+ * consistent about which ones: **Mukta** (Ek Type, humanist Devanagari + Latin,
+ * designed as a pair), Noto Sans Devanagari (universal coverage), Hind (clean
+ * UI), Baloo 2 (friendly display — festivals, mascot, onboarding).
+ *
+ * Matras need vertical room, so the Devanagari floor is higher than the Latin
+ * one: 17px for body (comfortable) and 12px for a caption — never the 11px
+ * Latin floor, where conjuncts like क्ष and त्र live or die. Load only the
+ * weights actually used: Devanagari files are several times larger than Latin
+ * and this app ships on 4G.
+ *
+ * Blocked on files: the `.ttf`/`.woff2` are not in the repo yet (licence +
+ * bundling). The tokens below are what the app should ask for the day they are.
+ */
+export const DEVANAGARI_TYPE = {
+  /** Companion family for anything with Devanagari script. */
+  family: 'Mukta',
+  /** Latin companions that pair with it, display first. */
+  latinCompanions: ['PlusJakartaSans', 'Inter'],
+  /** Display face for festive/onboarding moments. */
+  displayFamily: 'Baloo2',
+  /** Universal fallback if Mukta is not bundled. */
+  universalFallback: 'NotoSansDevanagari',
+  /** Minimum comfortable body size for Devanagari (Latin floor is 11). */
+  minBodyPx: 17,
+  /** Minimum caption size; below this the matras close up. */
+  minCaptionPx: 12,
+  /** Devanagari needs more leading than Latin at the same size. */
+  lineHeightRatio: 1.55,
 } as const;
 
 /**
@@ -508,6 +581,59 @@ export function pickProductArt(name: string): string {
 }
 
 /**
+ * ── THE PREMIUM LAYER ──────────────────────────────────────────────────────
+ *
+ * Re-exported from `premium.ts` so a screen imports one module, not two. It
+ * carries the rules that make the difference between "works" and "looks paid
+ * for": accent budget, radius by role, two-layer card shadows, tabular prices,
+ * skeleton timings, press/stagger choreography. Enforced by
+ * `apps/mobile/__tests__/design-scale-ratchet.test.ts`.
+ */
+export {
+  ACCENT_BUDGET,
+  brandAlpha,
+  CARD,
+  CHOREO,
+  GRID,
+  HAIRLINE,
+  IMAGE,
+  INK,
+  NUMERIC,
+  PREMIUM_RULES,
+  RADIUS_ROLE,
+  RADIUS_SCALE,
+  RHYTHM,
+  SKELETON,
+  SURFACE_BUDGET,
+  TYPE_FLOOR,
+  TYPE_STEPS_PER_SCREEN,
+  type CardRecipe,
+  type ShadowLayer,
+} from './premium.ts';
+
+/**
+ * ── THE MOTION CONTRACT ────────────────────────────────────────────────────
+ *
+ * Which movement belongs to which interaction, on a 60 fps budget: durations,
+ * cubic-bezier curves, interruptible springs, the fourteen recipes that cover
+ * the app, and what each one degrades to under "reduce motion".
+ */
+export {
+  DURATION,
+  EASING,
+  FRAME,
+  MOTION_RULES,
+  PRESS,
+  RECIPES,
+  SPRING,
+  underReducedMotion,
+  type Gesture,
+  type MotionRecipe,
+  type Pattern,
+  type ReducedMotion,
+} from './motion.ts';
+
+/**
  * The whole design system in one object.
  *
  * `brand` / `dark` / `light` are the historical names and still work. New code
@@ -524,6 +650,7 @@ export const THEME = {
   status: STATUS_COLORS,
   orderStatus: ORDER_STATUS_TOKENS,
   fonts: FONT_FAMILIES,
+  devanagari: DEVANAGARI_TYPE,
   typography: TYPOGRAPHY,
   spacing: SPACING,
   radii: RADII,
@@ -534,6 +661,26 @@ export const THEME = {
   glow: GLOW,
   motion: MOTION,
   productArt: PRODUCT_ART,
+  /** The premium layer: cards, ink, skeleton, choreography, rhythm. */
+  premium: {
+    card: CARD,
+    ink: INK,
+    radiiByRole: RADIUS_ROLE,
+    radiusScale: RADIUS_SCALE,
+    numeric: NUMERIC,
+    skeleton: SKELETON,
+    choreography: CHOREO,
+    image: IMAGE,
+    rhythm: RHYTHM,
+    grid: GRID,
+    typeFloor: TYPE_FLOOR,
+    accentBudget: ACCENT_BUDGET,
+    surfaceBudget: SURFACE_BUDGET,
+    motionRecipes: RECIPES,
+    springs: SPRING,
+    durations: DURATION,
+    easings: EASING,
+  },
 } as const;
 
 export type ZaffTheme = typeof THEME;

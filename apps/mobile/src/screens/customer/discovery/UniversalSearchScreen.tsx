@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { BRAND_COLORS, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { brandAlpha, BRAND_COLORS, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import type { CartItem } from '@/store/useAppStore';
@@ -615,7 +615,7 @@ export const UniversalSearchScreen: React.FC = () => {
               <View
                 style={[
                   styles.intentChip,
-                  { backgroundColor: 'rgba(255,199,3,0.12)', borderColor: 'rgba(255,199,3,0.35)' },
+                  { backgroundColor: brandAlpha(0.12), borderColor: brandAlpha(0.35) },
                 ]}
               >
                 <Ionicons name="swap-horizontal" size={13} color={BRAND_COLORS.goldenYellow} />
@@ -632,8 +632,8 @@ export const UniversalSearchScreen: React.FC = () => {
                     style={[
                       styles.resultCard,
                       {
-                        backgroundColor: 'rgba(255,199,3,0.10)',
-                        borderColor: 'rgba(255,199,3,0.45)',
+                        backgroundColor: brandAlpha(0.1),
+                        borderColor: brandAlpha(0.45),
                       },
                     ]}
                     accessibilityRole="button"

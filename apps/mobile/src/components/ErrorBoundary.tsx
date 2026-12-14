@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.sm,
     padding: SPACING.lg,
-    borderRadius: 20,
+    borderRadius: 16,
     backgroundColor: 'rgba(255,255,255,0.04)',
   },
   title: { fontSize: 18, fontWeight: '700', color: BRAND_COLORS.pureWhite, textAlign: 'center' },

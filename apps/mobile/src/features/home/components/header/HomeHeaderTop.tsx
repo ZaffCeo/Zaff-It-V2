@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
     top: -120,
     width: 280,
     height: 280,
-    borderRadius: 140,
+    borderRadius: 999,
     opacity: 0.26,
   },
   row: {

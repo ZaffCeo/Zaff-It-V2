@@ -36,9 +36,9 @@ export const styles = StyleSheet.create({
   },
   exitConsoleText: {
     ...TYPOGRAPHY.labelMd,
-    color: BRAND_COLORS.goldenYellow,
+    color: SURFACE_DARK.brandOnDark,
   },
-  eyebrow: { ...TYPOGRAPHY.captionMin, color: BRAND_COLORS.goldenYellow, letterSpacing: 0.8 },
+  eyebrow: { ...TYPOGRAPHY.captionMin, color: SURFACE_DARK.brandOnDark, letterSpacing: 0.8 },
   screenTitle: { ...TYPOGRAPHY.headlineLg, color: SURFACE_DARK.textPrimary },
   sectionCard: {
     backgroundColor: SURFACE_DARK.surface1,
@@ -52,7 +52,7 @@ export const styles = StyleSheet.create({
   sectionTitle: { ...TYPOGRAPHY.titleMd, color: SURFACE_DARK.textPrimary },
   readinessPct: {
     ...TYPOGRAPHY.headlineMd,
-    color: BRAND_COLORS.goldenYellow,
+    color: SURFACE_DARK.brandOnDark,
     fontVariant: ['tabular-nums'],
   },
   readinessCount: {
@@ -138,7 +138,7 @@ export const styles = StyleSheet.create({
   },
   sevBadge: { paddingHorizontal: SPACING.sm, paddingVertical: SPACING.xs, borderRadius: RADII.sm },
   sevBadgeText: { ...TYPOGRAPHY.captionMin },
-  excLocality: { ...TYPOGRAPHY.bodySm, color: BRAND_COLORS.goldenYellow },
+  excLocality: { ...TYPOGRAPHY.bodySm, color: SURFACE_DARK.brandOnDark },
   excSummary: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary },
   excActionRow: { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.xs },
   excSecondaryBtn: {

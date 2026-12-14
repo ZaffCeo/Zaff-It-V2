@@ -135,7 +135,7 @@ export const MerchantInsightsCard: React.FC = () => {
         accessibilityState={{ expanded }}
         style={styles.moreRow}
       >
-        <Text style={[styles.moreText, { color: BRAND_COLORS.goldenYellowPressed }]}>
+        <Text style={[styles.moreText, { color: SURFACE_DARK.brandOnDark }]}>
           {expanded ? 'Kam dikhao' : 'See best sellers, low stock and unsold items'}
         </Text>
         <Ionicons

@@ -192,11 +192,11 @@ const styles = StyleSheet.create({
   },
   progressTrack: {
     height: 3,
-    borderRadius: 2,
+    borderRadius: 4,
     backgroundColor: SURFACE_LIGHT.border,
     overflow: 'hidden',
   },
-  progressFill: { height: 3, borderRadius: 2, backgroundColor: ACCENT },
+  progressFill: { height: 3, borderRadius: 4, backgroundColor: ACCENT },
   hint: { fontSize: 10, color: SURFACE_LIGHT.textMuted, textAlign: 'center' },
   errorText: {
     fontSize: 10,

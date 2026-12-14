@@ -243,7 +243,7 @@ const local = StyleSheet.create({
   disc: {
     width: 26,
     height: 26,
-    borderRadius: 13,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },

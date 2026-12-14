@@ -93,3 +93,29 @@ export function isClosed(status: OrderStatus): boolean {
 export function canCancel(status: OrderStatus): boolean {
   return CANCELLABLE_FROM.includes(status);
 }
+
+/**
+ * What a **customer** may cancel — narrower than staff, on purpose.
+ *
+ * `CANCELLABLE_FROM` answers "is this order still cancellable at all", and it stays
+ * permissive because support and the merchant console need it that way: an order that
+ * is ready for pickup is still recoverable by a human, and refunding it is a decision,
+ * not an impossibility. A customer tapping "Cancel" on a bag already on a rider's bike
+ * is a different question — it costs the rider a trip and the kitchen the food.
+ *
+ * This list used to live inside `OrdersAndSupportScreen` as a local
+ * `canCancelOrder`, and that was the bug: two lists that must agree, one of them
+ * invisible to every test. It is now declared here, next to the wider policy it
+ * refines, and `customer-cancel-policy.test.ts` holds the two together.
+ */
+export const CUSTOMER_CANCELLABLE_FROM: readonly OrderStatus[] = [
+  'created',
+  'payment_pending',
+  'placed',
+  'accepted',
+  'preparing',
+];
+
+export function canCustomerCancel(status: OrderStatus): boolean {
+  return CUSTOMER_CANCELLABLE_FROM.includes(status);
+}

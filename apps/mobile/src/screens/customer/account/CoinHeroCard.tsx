@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   heroLoadingBar: {
     width: 96,
     height: 22,
-    borderRadius: 6,
+    borderRadius: 8,
     backgroundColor: `${BRAND_COLORS.goldInkDeep}26`,
   },
   heroLoadingText: { fontSize: 11.5, color: BRAND_COLORS.goldInkDeep, opacity: 0.8 },
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,
     marginTop: 14,
-    borderRadius: 18,
+    borderRadius: 16,
     padding: 14,
   },
 

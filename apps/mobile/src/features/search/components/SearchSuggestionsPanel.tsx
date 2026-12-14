@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
    */
   panel: {
     marginTop: 10,
-    borderRadius: 20,
+    borderRadius: 16,
     paddingVertical: 10,
     paddingHorizontal: 6,
     backgroundColor: GLASS_FILL,
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   rowIcon: {
     width: 30,
     height: 30,
-    borderRadius: 15,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(15,23,42,0.04)',
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 4,
     paddingHorizontal: 10,
     paddingVertical: 11,
-    borderRadius: 14,
+    borderRadius: 16,
     backgroundColor: 'rgba(15,23,42,0.05)',
   },
   seeAllText: {

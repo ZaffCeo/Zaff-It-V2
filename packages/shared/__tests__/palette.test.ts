@@ -16,7 +16,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { DARK_BASE, PALETTE, PALETTE_PRESETS, SEMANTIC } from '../src/palette.ts';
+import { DARK_BASE, PALETTE, PALETTES, PALETTE_PRESETS, SEMANTIC } from '../src/palette.ts';
+
+/**
+ * A palette that is deliberately as unlike the active brand as one of ours gets.
+ * The tests below are proving *brand-independence*; naming a fixed hue here
+ * ("indigo") made them break the day the active palette changed, which is the
+ * opposite of what they are for.
+ */
+const COUNTER_BRAND = PALETTES.teal.spec;
 import {
   AA_LARGE,
   AA_TEXT,
@@ -251,8 +259,8 @@ test('legacy names resolve to the derived values, not stale gold', () => {
   assert.equal(aliases.coralRed, t.semantics.danger.base);
 });
 
-test('legacy aliases follow a re-brand (indigo theme is not gold)', () => {
-  const indigo = deriveLegacyAliases(PALETTE_PRESETS.indigo);
+test('legacy aliases follow a re-brand (a counter-brand is not the active brand)', () => {
+  const indigo = deriveLegacyAliases(COUNTER_BRAND);
   const gold = deriveLegacyAliases(PALETTE);
   assert.notEqual(
     indigo.goldenYellow,
@@ -344,9 +352,9 @@ test('hex parsing rejects non-colours and accepts short form', () => {
 
 // ── 6. gradients & glow follow the brand ───────────────────────────────────
 
-test('brand gradients are built from the brand, not from gold', () => {
+test('brand gradients are built from the brand, not from the active hue', () => {
   const gold = deriveGradients(PALETTE);
-  const indigo = deriveGradients(PALETTE_PRESETS.indigo);
+  const indigo = deriveGradients(COUNTER_BRAND);
   assert.notDeepEqual(gold.brand, indigo.brand);
   // Charcoal is chrome and must not move.
   assert.deepEqual(gold.charcoal, indigo.charcoal);

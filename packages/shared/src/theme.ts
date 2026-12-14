@@ -140,6 +140,20 @@ export function deriveDarkSurfaces(spec: PaletteSpec) {
     textPrimary: oklchToHex({ l: 0.985, c: Math.min(c * 0.02, 0.004), h }),
     textSecondary: ensureContrast(oklchToHex({ l: 0.87, c: warm, h }), background, AA_TEXT),
     textMuted: ensureContrast(oklchToHex({ l: 0.72, c: warm, h }), background, AA_TEXT),
+    /**
+     * The brand, as a *foreground*, on the dark ramp.
+     *
+     * Measured, not assumed: the raw brand fails as text on charcoal for every
+     * palette we ship — kesari 3.41:1 on `surface1`, teal 3.13, plum 1.42, ink
+     * 1.16 (AA for body text is 4.5). Only makrana gold survives, because light
+     * yellow is the one hue that is *brighter* than charcoal.
+     *
+     * So the dark ramp gets its own brand. It is the same hue, lightened only as
+     * far as `surface3` requires (the lightest step is the worst case), which is
+     * what the "desaturate, do not invert" rule actually means in practice: the
+     * accent keeps its identity and stops vibrating.
+     */
+    brandOnDark: ensureContrast(spec.brand, surface3, AA_TEXT),
     overlayScrim: 'rgba(8, 9, 11, 0.62)',
   } as const;
 }
@@ -157,25 +171,41 @@ export function deriveCreamSurfaces(spec: PaletteSpec) {
   const { c, h } = hexToOklch(spec.brand);
   const warm = Math.min(c * 0.11, 0.017);
 
-  const background = oklchToHex({ l: 0.968, c: warm, h });
-  const cream = oklchToHex({ l: 0.978, c: warm * 1.25, h });
-  const creamDeep = oklchToHex({ l: 0.955, c: warm * 1.6, h });
+  /**
+   * A pinned canvas wins.
+   *
+   * `PaletteSpec.canvas` is documented as "pin the light canvas", and
+   * `deriveLightSurfaces` has always honoured it — but the **customer** surfaces
+   * (the cream family, which is what 90% of the app actually paints) derived
+   * their page from the brand hue and ignored the pin entirely. Measured: a spec
+   * with `canvas: '#FAF6EC'` still produced `#FEF2EB` (the brand-hued peach).
+   * That is why a brand could be pinned to a bone page and the app would still
+   * open peach.
+   *
+   * When a canvas is pinned, the whole ramp is rebuilt *from it* — lightened for
+   * the raised cream, shaded for borders and chips, and only the hero gradient
+   * is allowed to borrow the brand hue.
+   */
+  const pinned = spec.canvas;
+  const background = pinned ?? oklchToHex({ l: 0.968, c: warm, h });
+  const cream = pinned ? blend(background, WHITE, 0.42) : oklchToHex({ l: 0.978, c: warm * 1.25, h });
+  const creamDeep = pinned ? shade(background, 0.05) : oklchToHex({ l: 0.955, c: warm * 1.6, h });
 
   const light = deriveLightSurfaces(spec);
 
   return {
     background,
-    heroTop: oklchToHex({ l: 0.94, c: warm * 1.9, h }),
-    heroBottom: oklchToHex({ l: 0.972, c: warm * 1.1, h }),
+    heroTop: pinned ? blend(background, spec.brand, 0.1) : oklchToHex({ l: 0.94, c: warm * 1.9, h }),
+    heroBottom: pinned ? blend(background, WHITE, 0.5) : oklchToHex({ l: 0.972, c: warm * 1.1, h }),
     canvasLowest: WHITE,
     surface1: WHITE,
-    surface2: oklchToHex({ l: 0.949, c: warm * 0.5, h }),
-    surface3: oklchToHex({ l: 0.925, c: warm * 0.7, h }),
+    surface2: pinned ? shade(background, 0.05) : oklchToHex({ l: 0.949, c: warm * 0.5, h }),
+    surface3: pinned ? shade(background, 0.09) : oklchToHex({ l: 0.925, c: warm * 0.7, h }),
     cream,
     creamDeep,
-    creamBorder: oklchToHex({ l: 0.925, c: warm * 1.3, h }),
-    border: oklchToHex({ l: 0.922, c: warm * 0.9, h }),
-    borderStrong: oklchToHex({ l: 0.882, c: warm * 1.1, h }),
+    creamBorder: pinned ? shade(background, 0.07) : oklchToHex({ l: 0.925, c: warm * 1.3, h }),
+    border: pinned ? shade(background, 0.08) : oklchToHex({ l: 0.922, c: warm * 0.9, h }),
+    borderStrong: pinned ? shade(background, 0.15) : oklchToHex({ l: 0.882, c: warm * 1.1, h }),
     textPrimary: light.textPrimary,
     textSecondary: light.textSecondary,
     textMuted: light.textMuted,

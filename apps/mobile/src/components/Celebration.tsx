@@ -165,14 +165,14 @@ const styles = StyleSheet.create({
   checkCircle: {
     width: 92,
     height: 92,
-    borderRadius: 46,
+    borderRadius: 999,
     backgroundColor: BRAND_COLORS.electricGreen,
     alignItems: 'center',
     justifyContent: 'center',
   },
   particle: {
     position: 'absolute',
-    borderRadius: 2,
+    borderRadius: 4,
   },
   title: {
     fontSize: TYPOGRAPHY.headlineLg.fontSize,

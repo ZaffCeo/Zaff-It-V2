@@ -36,7 +36,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { BRAND_COLORS, GLOW, RADII, SPACING } from '@zaff-it/shared/tokens';
+import { brandAlpha, BRAND_COLORS, GLOW, RADII, SPACING } from '@zaff-it/shared/tokens';
 import { formatINR, formatPaise } from '@zaff-it/shared/money';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
@@ -270,7 +270,7 @@ export function ShimmerBox({
         ]}
       >
         <LinearGradient
-          colors={['transparent', 'rgba(255,199,3,0.13)', 'transparent']}
+          colors={['transparent', brandAlpha(0.13), 'transparent']}
           start={{ x: 0, y: 0.5 }}
           end={{ x: 1, y: 0.5 }}
           style={StyleSheet.absoluteFill}
@@ -513,7 +513,7 @@ const bannerStyles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.05)',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,199,3,0.35)',
+    borderColor: brandAlpha(0.35),
   },
   dotsRow: {
     position: 'absolute',
@@ -527,7 +527,7 @@ const bannerStyles = StyleSheet.create({
   dot: {
     width: 5,
     height: 5,
-    borderRadius: 3,
+    borderRadius: 4,
     backgroundColor: 'rgba(255,255,255,0.28)',
   },
   dotActive: {

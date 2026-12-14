@@ -72,7 +72,7 @@ export const MerchantKhataCard: React.FC = () => {
           <Text style={styles.statLabel}>earnings today</Text>
         </View>
         <View style={styles.stat}>
-          <Text style={[styles.statValue, { color: BRAND_COLORS.goldenYellow }]}>
+          <Text style={[styles.statValue, { color: SURFACE_DARK.brandOnDark }]}>
             {formatPaise(khata.pending_paise)}
           </Text>
           <Text style={styles.statLabel}>payout pending</Text>

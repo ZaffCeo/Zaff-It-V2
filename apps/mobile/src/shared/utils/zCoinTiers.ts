@@ -26,13 +26,13 @@ export const ZCOIN_TIERS: ZCoinTier[] = [
     name: 'Gold',
     min: 500,
     icon: 'diamond-outline',
-    perk: 'Coins 18 mahine valid + priority support',
+    perk: 'Gold badge on your wallet profile',
   },
   {
     name: 'Kohinoor',
     min: 2000,
     icon: 'trophy-outline',
-    perk: 'Free delivery hamesha + priority runner + 24/7 concierge hotline',
+    perk: 'Kohinoor badge — the top Z-Coin band',
   },
 ];
 

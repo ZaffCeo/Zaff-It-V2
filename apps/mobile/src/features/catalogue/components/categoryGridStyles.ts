@@ -47,7 +47,7 @@ export const styles = StyleSheet.create({
   card: {
     flexGrow: 0,
     flexShrink: 0,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     overflow: 'hidden',
     elevation: 2,
@@ -146,14 +146,14 @@ export const styles = StyleSheet.create({
     bottom: 4,
     width: 18,
     height: 18,
-    borderRadius: 9,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cardDiscOnArtMd: {
     width: 21,
     height: 21,
-    borderRadius: 10.5,
+    borderRadius: 12.5,
   },
 
   /*
@@ -203,7 +203,7 @@ export const styles = StyleSheet.create({
     textAlign: 'center',
   },
   requestChip: {
-    borderRadius: 5,
+    borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,
     marginTop: 3,

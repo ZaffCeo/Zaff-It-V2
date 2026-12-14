@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
   appIconWrap: {
     width: 27,
     height: 27,
-    borderRadius: 9,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: P.goldWash,

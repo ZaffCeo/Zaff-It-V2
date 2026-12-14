@@ -66,7 +66,7 @@ export const OpenStateLine: React.FC<{
         style={{
           width: 6,
           height: 6,
-          borderRadius: 3,
+          borderRadius: 999,
           backgroundColor: open ? surface.greenChipText : surface.textMuted,
         }}
       />

@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BRAND_COLORS, RADII, SPACING, SURFACE_DARK, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { brandAlpha, BRAND_COLORS, RADII, SPACING, SURFACE_DARK, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { formatPaise } from '@zaff-it/shared/money';
 
@@ -92,7 +92,7 @@ export const MerchantSettlementCard: React.FC = () => {
           <Text style={styles.statLabel}>settled</Text>
         </View>
         <View style={styles.stat}>
-          <Text style={[styles.statValue, { color: BRAND_COLORS.goldenYellow }]}>
+          <Text style={[styles.statValue, { color: SURFACE_DARK.brandOnDark }]}>
             {formatPaise(summary.fee_paise)}
           </Text>
           <Text style={styles.statLabel}>fee/order</Text>
@@ -107,7 +107,7 @@ export const MerchantSettlementCard: React.FC = () => {
                 styles.batchChip,
                 {
                   backgroundColor:
-                    s.status === 'settled' ? 'rgba(16,185,129,0.16)' : 'rgba(255,199,3,0.16)',
+                    s.status === 'settled' ? 'rgba(16,185,129,0.16)' : brandAlpha(0.16),
                 },
               ]}
             >

@@ -8,7 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
-import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { brandAlpha, BRAND_COLORS, RADII, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
@@ -354,7 +354,7 @@ export const VipConciergeScreen: React.FC = () => {
           <View
             style={[
               styles.drawCard,
-              { backgroundColor: surface.surface1, borderColor: 'rgba(255,199,3,0.45)' },
+              { backgroundColor: surface.surface1, borderColor: brandAlpha(0.45) },
             ]}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
     borderRadius: RADII.xl,
     padding: SPACING.lg,
     borderWidth: 1,
-    borderColor: 'rgba(255,199,3,0.5)',
+    borderColor: brandAlpha(0.5),
   },
   heroTopRow: { flexDirection: 'row', gap: SPACING.md, alignItems: 'center' },
   heroTitle: { fontSize: 24, fontWeight: '900', color: BRAND_COLORS.pureWhite, marginTop: 6 },
@@ -452,8 +452,8 @@ const styles = StyleSheet.create({
   perkIconWrap: {
     width: 34,
     height: 34,
-    borderRadius: 10,
-    backgroundColor: 'rgba(255,199,3,0.14)',
+    borderRadius: 12,
+    backgroundColor: brandAlpha(0.14),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -495,7 +495,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,199,3,0.14)',
+    backgroundColor: brandAlpha(0.14),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -504,7 +504,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 999,
-    backgroundColor: 'rgba(255,199,3,0.2)',
+    backgroundColor: brandAlpha(0.2),
   },
   runChipText: {
     fontSize: 8,

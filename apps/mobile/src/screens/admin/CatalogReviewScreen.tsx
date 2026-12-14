@@ -16,6 +16,7 @@ import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
+  brandAlpha,
   BRAND_COLORS,
   RADII,
   SPACING,
@@ -260,13 +261,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 8,
-    backgroundColor: 'rgba(255,199,3,0.10)',
+    backgroundColor: brandAlpha(0.1),
   },
   headerIcon: {
     width: 40,
     height: 40,
     borderRadius: RADII.md,
-    backgroundColor: 'rgba(255,199,3,0.12)',
+    backgroundColor: brandAlpha(0.12),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -278,7 +279,7 @@ const styles = StyleSheet.create({
     borderRadius: RADII.lg,
     padding: SPACING.sm,
     borderWidth: 1,
-    borderColor: 'rgba(255,199,3,0.18)',
+    borderColor: brandAlpha(0.18),
   },
   cardTop: { flexDirection: 'row', gap: SPACING.sm },
   thumb: {
@@ -293,13 +294,13 @@ const styles = StyleSheet.create({
   sub: { ...TYPOGRAPHY.bodySm, color: SURFACE_DARK.textMuted },
   chipRow: { flexDirection: 'row', gap: 6, marginTop: 4, flexWrap: 'wrap' },
   chip: {
-    backgroundColor: 'rgba(255,199,3,0.10)',
+    backgroundColor: brandAlpha(0.1),
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
   chipAlt: { backgroundColor: 'rgba(255,255,255,0.08)' },
-  chipText: { ...TYPOGRAPHY.captionMin, color: BRAND_COLORS.goldenYellow },
+  chipText: { ...TYPOGRAPHY.captionMin, color: SURFACE_DARK.brandOnDark },
   actionRow: {
     flexDirection: 'row',
     gap: SPACING.sm,

@@ -20,6 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import {
+  brandAlpha,
   BRAND_COLORS,
   RADII,
   SPACING,
@@ -250,8 +251,8 @@ export const MerchantKhataScreen: React.FC = () => {
                 <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>
                   Today — cash vs online
                 </Text>
-                <View style={[styles.livePill, { backgroundColor: 'rgba(255,199,3,0.14)' }]}>
-                  <Text style={[styles.liveText, { color: BRAND_COLORS.goldenYellow }]}>
+                <View style={[styles.livePill, { backgroundColor: brandAlpha(0.14) }]}>
+                  <Text style={[styles.liveText, { color: SURFACE_DARK.brandOnDark }]}>
                     {detail.today_orders} order{detail.today_orders === 1 ? '' : 's'}
                   </Text>
                 </View>
@@ -354,7 +355,7 @@ export const MerchantKhataScreen: React.FC = () => {
                                 ? 'rgba(16,185,129,0.14)'
                                 : s.status === 'reversed'
                                   ? 'rgba(239,68,68,0.14)'
-                                  : 'rgba(255,199,3,0.14)',
+                                  : brandAlpha(0.14),
                             },
                           ]}
                         >
@@ -554,7 +555,7 @@ const styles = StyleSheet.create({
     gap: 3,
     height: 56,
   },
-  bar: { width: 9, borderRadius: 3 },
+  bar: { width: 9, borderRadius: 4 },
   chartLabel: { fontSize: 9, fontWeight: '600' },
   countPill: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '700' },
   ledgerEmpty: {

@@ -226,9 +226,9 @@ export const ZaffyTrustBadge: React.FC<{ palette: ZaffIdPalette; label: string }
     {/* The visor: two lenses and a bridge, drawn with three views so it inherits
         the palette instead of hard-coding an icon colour. */}
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-      <View style={{ width: 8, height: 6, borderRadius: 3, backgroundColor: palette.gold }} />
+      <View style={{ width: 8, height: 6, borderRadius: 4, backgroundColor: palette.gold }} />
       <View style={{ width: 3, height: 1.5, backgroundColor: palette.gold, opacity: 0.75 }} />
-      <View style={{ width: 8, height: 6, borderRadius: 3, backgroundColor: palette.gold }} />
+      <View style={{ width: 8, height: 6, borderRadius: 4, backgroundColor: palette.gold }} />
     </View>
     <Text style={{ fontSize: 11.5, fontWeight: '700', color: palette.textSecondary }}>{label}</Text>
   </View>
@@ -306,7 +306,7 @@ export const StepRow: React.FC<{
       style={{
         width: 26,
         height: 26,
-        borderRadius: 13,
+        borderRadius: 999,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: palette.goldWash,

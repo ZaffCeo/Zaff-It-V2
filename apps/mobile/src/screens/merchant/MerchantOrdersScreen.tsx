@@ -449,7 +449,7 @@ const styles = StyleSheet.create({
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
   totalText: {
     ...TYPOGRAPHY.titleMd,
-    color: BRAND_COLORS.goldenYellow,
+    color: SURFACE_DARK.brandOnDark,
     fontVariant: ['tabular-nums'],
   },
   paymentPill: {
@@ -543,7 +543,7 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND_COLORS.goldenYellowGlow,
   },
   reasonText: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary },
-  reasonTextActive: { ...TYPOGRAPHY.labelLg, color: BRAND_COLORS.goldenYellow },
+  reasonTextActive: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.brandOnDark },
   customInput: {
     minHeight: TOUCH_TARGETS.recommendedSize,
     borderRadius: RADII.md,

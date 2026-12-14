@@ -19,7 +19,7 @@ import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BRAND_COLORS, BRAND_GRADIENTS } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, BRAND_FAMILY, BRAND_GRADIENTS } from '@zaff-it/shared/tokens';
 import { formatPaise, type CartItem } from '@/store/useAppStore';
 import { styles } from '@/features/home/homeStyles';
 import { useOverlayPresence } from '@/core/overlays/overlayPresence';
@@ -48,6 +48,13 @@ interface Props {
   grandTotalPaise: number;
   /** 0 means delivery is already free, and the sheet says so instead of ₹0. */
   remainingForFreePaise: number;
+  /**
+   * 0..1 toward free delivery, from `deliveryGoal` — the same value object the
+   * cart bills from. Optional so an older caller keeps working, but the home
+   * screen always passes it: a sheet that nags and a bill that charges must not
+   * disagree about how far away "free" is.
+   */
+  freeDeliveryProgress?: number;
   labels: { itemsInCart: string; viewCartBtn: string };
   surface: {
     canvasLowest: string;
@@ -66,6 +73,7 @@ export const CartPreviewSheet: React.FC<Props> = ({
   totalCount,
   grandTotalPaise,
   remainingForFreePaise,
+  freeDeliveryProgress = remainingForFreePaise > 0 ? 0 : 1,
   labels,
   surface,
 }) => {
@@ -94,6 +102,22 @@ export const CartPreviewSheet: React.FC<Props> = ({
                   ? `${formatPaise(remainingForFreePaise)} more for FREE delivery`
                   : 'FREE delivery unlocked'}
               </Text>
+              {/*
+               * Compact variant of the cart meter (reference: the one-line mobile
+               * shipping bar). Static width on purpose: the sheet already slides
+               * in, and a second animation inside a moving surface reads as lag.
+               */}
+              <View style={[styles.cartPreviewTrack, { backgroundColor: surface.surface2 }]}>
+                <View
+                  style={[
+                    styles.cartPreviewTrackFill,
+                    {
+                      width: `${Math.round(Math.min(1, Math.max(0, freeDeliveryProgress)) * 100)}%`,
+                      backgroundColor: remainingForFreePaise > 0 ? BRAND_FAMILY.brand : BRAND_FAMILY.brandDeep,
+                    },
+                  ]}
+                />
+              </View>
             </View>
             <Text style={[styles.cartPreviewTotal, { color: surface.textPrimary }]}>
               {formatPaise(grandTotalPaise)}

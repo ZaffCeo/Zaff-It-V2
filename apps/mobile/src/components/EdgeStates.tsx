@@ -10,6 +10,7 @@ import { translateTemplate } from '@/i18n/phrases';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   BRAND_COLORS,
+  BRAND_FAMILY,
   RADII,
   SPACING,
   SURFACE_DARK,
@@ -217,7 +218,7 @@ export const UnserviceableState: React.FC<
     <View style={[styles.wrap, style]}>
       <MascotHalo />
       <Text style={[styles.title, { color: surface.textPrimary }]}>
-        We are coming to your area soon
+        {getTranslation(useAppStore.getState().language).areaComingSoon}
       </Text>
       <Text style={[styles.subtitle, { color: surface.textSecondary }]}>
         {areaLabel
@@ -237,23 +238,32 @@ export const EmptyCartPremium: React.FC<
   BaseProps & { onBrowse: () => void; onExplore?: () => void }
 > = ({ mode = 'light', style, onBrowse, onExplore }) => {
   const surface = useSurface(mode);
+  const language = useAppStore((st) => st.language);
+  const t = getTranslation(language);
   return (
     <View style={[styles.wrap, style]}>
       <MascotHalo size={120} />
-      <Text style={[styles.title, { color: surface.textPrimary }]}>Your cart is empty</Text>
+      <Text style={[styles.title, { color: surface.textPrimary }]}>{t.emptyCartTitle}</Text>
       <Text style={[styles.subtitle, { color: surface.textSecondary }]}>
         From milk to marble — everything from Makrana stores in 25–30 minutes. Ask Zaffy for
         anything.
       </Text>
-      <GoldCta label="Browse stores" onPress={onBrowse} icon="storefront-outline" />
+      <GoldCta label={t.browseStoresBtn} onPress={onBrowse} icon="storefront-outline" />
       {onExplore ? (
         <Pressable
           onPress={onExplore}
           accessibilityRole="button"
-          accessibilityLabel="Explore categories"
+          accessibilityLabel={t.exploreCategoriesBtn}
           style={styles.linkBtn}
         >
-          <Text style={styles.linkText}>Browse categories</Text>
+          <Text
+            style={[
+              styles.linkText,
+              { color: mode === 'dark' ? SURFACE_DARK.brandOnDark : BRAND_FAMILY.brandText },
+            ]}
+          >
+            {t.browseCategoriesBtn}
+          </Text>
           <Ionicons name="arrow-forward" size={14} color={BRAND_COLORS.goldenYellow} />
         </Pressable>
       ) : null}
@@ -271,6 +281,7 @@ export const NoResultsState: React.FC<
   }
 > = ({ mode = 'light', style, query, prompts, onPrompt, onExplore }) => {
   const language = useAppStore((st) => st.language);
+  const t = getTranslation(language);
   const surface = useSurface(mode);
   return (
     <View style={[styles.wrap, style]}>
@@ -299,7 +310,7 @@ export const NoResultsState: React.FC<
         ))}
       </View>
       {onExplore ? (
-        <GoldCta label="Browse categories" onPress={onExplore} icon="grid-outline" />
+        <GoldCta label={t.browseCategoriesBtn} onPress={onExplore} icon="grid-outline" />
       ) : null}
     </View>
   );
@@ -355,7 +366,7 @@ const styles = StyleSheet.create({
   haloAlt: {
     width: 116,
     height: 116,
-    borderRadius: 58,
+    borderRadius: 999,
     backgroundColor: BRAND_COLORS.goldenYellowGlow,
     borderWidth: 2,
     borderColor: BRAND_COLORS.goldBorder,
@@ -417,10 +428,12 @@ const styles = StyleSheet.create({
     marginTop: SPACING.sm,
     paddingVertical: 8,
   },
+  /* No colour here on purpose: this style is shared by states on cream and on
+   * charcoal. The colour is applied at the call site from the surface's own
+   * brand-as-text role, because the raw brand fails AA on the dark ramp. */
   linkText: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '700',
-    color: BRAND_COLORS.goldenYellow,
   },
   promptWrap: {
     flexDirection: 'row',

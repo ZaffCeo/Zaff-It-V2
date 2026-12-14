@@ -59,7 +59,7 @@ import * as Haptics from 'expo-haptics';
 import { LocalLottie } from '@/components/LocalLottie';
 import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
-import { BRAND_COLORS, ELEVATION, RADII, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
+import { brandAlpha, BRAND_COLORS, ELEVATION, RADII, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
 
 /* ────────────────────────────  geometry  ──────────────────────────── */
 
@@ -797,8 +797,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 34,
     height: 26,
-    borderRadius: 13,
-    backgroundColor: 'rgba(255,199,3,0.28)',
+    borderRadius: 12,
+    backgroundColor: brandAlpha(0.28),
   },
   /**
    * Soft ring that breathes behind the active icon. Sits one step wider than the
@@ -809,7 +809,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(255,199,3,0.18)',
+    backgroundColor: brandAlpha(0.18),
   },
   /**
    * The spark field. Larger than the icon on purpose and NOT clipped, so the
@@ -883,7 +883,7 @@ const styles = StyleSheet.create({
     width: DISC + 20,
     height: DISC + 20,
     borderRadius: (DISC + 20) / 2,
-    backgroundColor: 'rgba(255,199,3,0.07)',
+    backgroundColor: brandAlpha(0.07),
   },
   disc: {
     width: DISC,

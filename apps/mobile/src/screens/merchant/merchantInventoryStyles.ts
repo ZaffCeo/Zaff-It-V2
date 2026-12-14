@@ -250,7 +250,7 @@ export const styles = StyleSheet.create({
   },
   barcodeStatusText: {
     marginTop: SPACING.xs,
-    color: BRAND_COLORS.goldenYellow,
+    color: SURFACE_DARK.brandOnDark,
     fontSize: TYPOGRAPHY.captionMin.fontSize,
   },
 });

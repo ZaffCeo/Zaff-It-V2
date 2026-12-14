@@ -8,6 +8,7 @@
 import { StyleSheet } from 'react-native';
 
 import {
+  brandAlpha,
   BRAND_COLORS,
   RADII,
   SPACING,
@@ -356,8 +357,8 @@ export const styles = StyleSheet.create({
   upiBadge: {
     alignSelf: 'flex-start',
     marginTop: 4,
-    backgroundColor: 'rgba(255,199,3,0.12)',
-    borderColor: 'rgba(255,199,3,0.4)',
+    backgroundColor: brandAlpha(0.12),
+    borderColor: brandAlpha(0.4),
     borderWidth: 1,
     borderRadius: 999,
     paddingHorizontal: 8,

@@ -21,7 +21,7 @@ import { PrimaryButton } from '@/components/StateViews';
 import { useAppStore } from '@/store/useAppStore';
 import { translateText } from '@/i18n/phrases';
 import { formatPaise } from '@/store/useAppStore';
-import { BRAND_COLORS, RADII, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { brandAlpha, BRAND_COLORS, RADII, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { styles } from './styles';
 import {
   buildInvoiceHtml,
@@ -358,7 +358,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                       alignItems: 'center',
                       paddingVertical: 9,
                       borderRadius: RADII.full,
-                      backgroundColor: 'rgba(255,199,3,0.16)',
+                      backgroundColor: brandAlpha(0.16),
                       borderWidth: 1,
                       borderColor: BRAND_COLORS.goldenYellow,
                     }}

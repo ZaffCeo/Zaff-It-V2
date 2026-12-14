@@ -20,7 +20,7 @@ export const styles = StyleSheet.create({
   heroIcon: {
     width: 44,
     height: 44,
-    borderRadius: 14,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(18,20,22,0.14)',
@@ -30,7 +30,7 @@ export const styles = StyleSheet.create({
   heroRefresh: {
     width: 40,
     height: 40,
-    borderRadius: 13,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(18,20,22,0.10)',
@@ -70,7 +70,7 @@ export const styles = StyleSheet.create({
   segTextActive: { color: BRAND_COLORS.charcoalBlack },
   segCount: {
     backgroundColor: 'rgba(18,20,22,0.10)',
-    borderRadius: 9,
+    borderRadius: 8,
     minWidth: 20,
     paddingHorizontal: 6,
     paddingVertical: 1,
@@ -91,7 +91,7 @@ export const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   kindCount: {
-    borderRadius: 9,
+    borderRadius: 8,
     minWidth: 20,
     paddingHorizontal: 6,
     paddingVertical: 1,
@@ -103,7 +103,7 @@ export const styles = StyleSheet.create({
   avatar: {
     width: 42,
     height: 42,
-    borderRadius: 21,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -162,8 +162,8 @@ export const styles = StyleSheet.create({
     gap: 10,
   },
   skeletonRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  skelAvatar: { width: 42, height: 42, borderRadius: 21 },
-  skelLine: { height: 10, borderRadius: 5 },
+  skelAvatar: { width: 42, height: 42, borderRadius: 999 },
+  skelLine: { height: 10, borderRadius: 4 },
   emptyCard: {
     borderWidth: 1,
     borderRadius: RADII.lg,

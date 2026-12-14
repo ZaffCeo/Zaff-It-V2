@@ -17,7 +17,9 @@ import {
   canAfford,
   coinsShort,
   perksForFilter,
+  redemptionMessage,
 } from '../src/screens/customer/account/walletRewards.ts';
+import { COIN_VALUE_PAISE } from '../../../packages/shared/src/reward.ts';
 
 test('a balance exactly equal to the cost is affordable', () => {
   const perk = { coins: 100 };
@@ -76,5 +78,55 @@ test('every FAQ entry has both a question and an answer', () => {
   for (const entry of HOW_IT_WORKS) {
     assert.ok(entry.q.trim().length > 0, 'an FAQ entry has no question');
     assert.ok(entry.a.trim().length > 0, `"${entry.q}" has no answer`);
+  }
+});
+
+/* ── Redemption honesty ───────────────────────────────────────────────────────
+ * The screen used to take coins from the local balance and promise the perk at
+ * checkout; nothing carried it there. And two perks promised what the order RPC
+ * cannot do at all: `p_use_wallet` applies up to 10% of the subtotal, fees are
+ * never wallet-paid, and a free item is a store fulfilment.
+ */
+test('a perk that is not live says why, and never promises a discount', () => {
+  for (const perk of REDEMPTIONS.filter((p) => !p.redeemableAtCheckout)) {
+    assert.ok(perk.unavailableReason && perk.unavailableReason.length > 20, `${perk.id} needs a reason`);
+    const message = redemptionMessage(perk, 10_000);
+    assert.ok(message.length > 0, `${perk.id}: no message`);
+    assert.ok(!/turn on/i.test(message), `${perk.id}: must not send the customer to a toggle`);
+  }
+});
+
+test('a live perk points at the only mechanism that can spend coins', () => {
+  for (const perk of REDEMPTIONS.filter((p) => p.redeemableAtCheckout)) {
+    assert.equal(perk.valuePaise !== null, true, `${perk.id}: a live perk must quote rupees`);
+    assert.match(redemptionMessage(perk, 10_000), /Use Z-Coins/);
+  }
+});
+
+test('short of coins, the message counts the gap and nothing is spent', () => {
+  const perk = REDEMPTIONS.find((p) => p.redeemableAtCheckout && p.coins > 100);
+  assert.ok(perk);
+  const message = redemptionMessage(perk, 0);
+  assert.match(message, new RegExp(String(perk.coins)));
+  assert.match(message, /needed/);
+});
+
+test('every rupee perk is redeemable and every non-rupee perk is not', () => {
+  for (const perk of REDEMPTIONS) {
+    assert.equal(
+      perk.redeemableAtCheckout,
+      perk.valuePaise !== null,
+      `${perk.id}: the checkout path only applies rupee discounts`,
+    );
+  }
+});
+
+test('the passbook seed does not claim a perk was redeemed', () => {
+  for (const row of SEED_LEDGER) {
+    if (row.kind !== 'redeem') continue;
+    assert.ok(!/OFF/i.test(row.label), `"${row.label}" implies a perk was granted`);
+    assert.equal(Math.abs(row.coins) % 1, 0, `${row.label} is a fractional coin count`);
+    assert.ok(row.coins < 0, `${row.label}: a redemption row must be negative`);
+    assert.ok(Math.abs(row.coins) * COIN_VALUE_PAISE > 0, `${row.label} is worth nothing`);
   }
 });

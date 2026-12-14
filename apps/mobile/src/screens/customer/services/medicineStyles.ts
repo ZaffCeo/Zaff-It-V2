@@ -59,7 +59,7 @@ export const styles = StyleSheet.create({
   stepNum: {
     width: 20,
     height: 20,
-    borderRadius: 10,
+    borderRadius: 999,
     backgroundColor: BRAND_COLORS.goldSoft,
     alignItems: 'center',
     justifyContent: 'center',

@@ -16,7 +16,7 @@ import { translateTemplate } from '@/i18n/phrases';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BRAND_COLORS } from '@zaff-it/shared/tokens';
+import { brandAlpha, BRAND_COLORS } from '@zaff-it/shared/tokens';
 import { styles } from './servicesStyles';
 import type { ServiceOption, SurfaceTokens } from './serviceTypes';
 import { useOverlayPresence } from '@/core/overlays/overlayPresence';
@@ -105,7 +105,7 @@ export const ProviderApplyModal: React.FC<Props> = ({
                       borderColor: on ? BRAND_COLORS.goldenYellow : surface.border,
                       backgroundColor: on
                         ? dark
-                          ? 'rgba(255,199,3,0.12)'
+                          ? brandAlpha(0.12)
                           : '#FFF9E3'
                         : 'transparent',
                     },

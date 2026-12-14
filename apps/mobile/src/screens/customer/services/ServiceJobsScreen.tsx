@@ -18,6 +18,7 @@ import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
+  brandAlpha,
   BRAND_COLORS,
   RADII,
   SPACING,
@@ -308,10 +309,10 @@ const styles = StyleSheet.create({
   backBtn: {
     width: 42,
     height: 42,
-    borderRadius: 14,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,199,3,0.10)',
+    backgroundColor: brandAlpha(0.1),
     marginRight: 4,
   },
   header: {

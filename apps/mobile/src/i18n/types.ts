@@ -246,6 +246,9 @@ export interface TranslationDictionary {
   /* A filter or search is active and matched nothing — different fix. */
   noResultsTitle: string;
   noResultsSubtitle: string;
+  browseCategoriesBtn: string;
+  exploreCategoriesBtn: string;
+  areaComingSoon: string;
   browseStoresBtn: string;
   billSummaryTitle: string;
   subtotalLabel: string;
@@ -275,6 +278,26 @@ export interface TranslationDictionary {
   statusDelivered: string;
   statusCancelled: string;
   deliveryOtpLabel: string;
+  trackPinHint: string;
+  trackNoRider: string;
+  trackWait10: string;
+  trackWait10A11y: string;
+  trackSameDayShift: string;
+  trackRequestSameDayA11y: string;
+  trackFreeCancel: string;
+  trackFreeCancelA11y: string;
+  trackRateA11y: string;
+  stTitle: string;
+  stCloseA11y: string;
+  stIssueCategory: string;
+  stSubjectPlaceholder: string;
+  stDescribePlaceholder: string;
+  stSubmit: string;
+  stCatOrderIssue: string;
+  stCatMissingItem: string;
+  stCatPaymentRefund: string;
+  stCatDeliveryDelay: string;
+  stCatOther: string;
   riderAssignedLabel: string;
 
   // Account & Compliance

@@ -23,7 +23,7 @@ import type { ZaffIdPalette } from './ZaffIdSurfaces';
  * gold this screen shows therefore moves when the brand moves, and there is no
  * place in the app where a champagne gradient can drift away from a saffron
  * CTA. The wash/border tones are built with `rgba()` from the brand hex at call
- * time rather than typed as `rgba(255,199,3,…)`, because a hard-coded channel
+ * time rather than typed as a raw gold rgba, because a hard-coded channel
  * triple is a second gold wearing a disguise.
  */
 

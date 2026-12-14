@@ -13,7 +13,7 @@
  * `rgba(...)` overlays, which have no token yet.
  */
 import { StyleSheet } from 'react-native';
-import { BRAND_COLORS, RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { brandAlpha, BRAND_COLORS, RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   safe: {
@@ -121,6 +121,18 @@ export const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.captionMin.fontSize,
     fontWeight: '600',
     marginTop: 2,
+  },
+  /* Compact free-delivery track under the sheet's subtitle. Heights are in the
+   * 4-8 px band: any thicker and the sheet's header competes with the total. */
+  cartPreviewTrack: {
+    height: 4,
+    borderRadius: 4,
+    marginTop: 6,
+    overflow: 'hidden',
+  },
+  cartPreviewTrackFill: {
+    height: '100%',
+    borderRadius: 4,
   },
   cartPreviewTotal: {
     fontSize: TYPOGRAPHY.titleMd.fontSize,
@@ -237,8 +249,8 @@ export const styles = StyleSheet.create({
   },
   rowBadge: {
     flexShrink: 0,
-    backgroundColor: 'rgba(255,199,3,0.2)',
-    borderRadius: 5,
+    backgroundColor: brandAlpha(0.2),
+    borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
@@ -269,7 +281,7 @@ export const styles = StyleSheet.create({
     top: 4,
     left: 4,
     backgroundColor: BRAND_COLORS.goldenYellow,
-    borderRadius: 5,
+    borderRadius: 4,
     paddingHorizontal: 5,
     paddingVertical: 2,
   },
@@ -343,7 +355,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   storeOpenChip: {
-    borderRadius: 5,
+    borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
