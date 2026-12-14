@@ -62,6 +62,93 @@ const CHOICE_LABEL = {
   close: 'vaultReviewNoAction',
 } as const;
 
+/* --- subcomponents, declared at module scope ------------------------------ *
+ * Declared inside the panel they would be a new component identity on every
+ * render — the row spinner would reset and react-hooks/static-components warns,
+ * correctly. They take the resolved surface instead of reading it from a closure.
+ * ------------------------------------------------------------------------- */
+type SurfaceTokens = typeof SURFACE_DARK | typeof SURFACE_LIGHT;
+
+const ChoiceButton: React.FC<{
+  surface: SurfaceTokens;
+  label: string;
+  kind: 'primary' | 'quiet';
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  disabled: boolean;
+  busy: boolean;
+  a11y: string;
+  onPress: () => void;
+}> = ({ surface, label, kind, icon, disabled, busy, a11y, onPress }) => (
+  <Pressable
+    onPress={onPress}
+    disabled={disabled}
+    accessibilityRole="button"
+    accessibilityLabel={a11y}
+    accessibilityState={{ disabled, busy }}
+    style={[
+      styles.choice,
+      kind === 'primary' ? styles.choicePrimary : styles.choiceQuiet,
+      kind === 'quiet' && { borderColor: surface.borderStrong },
+      { opacity: disabled ? 0.5 : 1 },
+    ]}
+  >
+    {busy ? (
+      <ActivityIndicator
+        size="small"
+        color={kind === 'primary' ? BRAND_COLORS.charcoalBlack : surface.textPrimary}
+      />
+    ) : (
+      <Ionicons
+        name={icon}
+        size={16}
+        color={kind === 'primary' ? BRAND_COLORS.charcoalBlack : surface.textPrimary}
+      />
+    )}
+    <Text
+      style={[
+        styles.choiceText,
+        { color: kind === 'primary' ? BRAND_COLORS.charcoalBlack : surface.textPrimary },
+      ]}
+    >
+      {label}
+    </Text>
+  </Pressable>
+);
+
+const Row: React.FC<{ surface: SurfaceTokens; children: React.ReactNode }> = ({
+  surface,
+  children,
+}) => <View style={[styles.row, { borderTopColor: surface.border }]}>{children}</View>;
+
+const Head: React.FC<{
+  surface: SurfaceTokens;
+  mode: ChromeMode;
+  value: string;
+  label: string;
+  chip: string;
+  tone: 'error' | 'warning' | 'info';
+}> = ({ surface, mode, value, label, chip, tone }) => (
+  <View style={styles.head}>
+    <View style={styles.headText}>
+      <Text style={[styles.headValue, { color: surface.textPrimary }]}>{value}</Text>
+      <Text style={[styles.headLabel, { color: surface.textMuted }]}>{label}</Text>
+    </View>
+    <StatusChip mode={mode} label={chip} tone={tone} />
+  </View>
+);
+
+const LoadError: React.FC<{ surface: SurfaceTokens; text: string }> = ({ surface, text }) => (
+  <View
+    style={[
+      styles.notice,
+      { backgroundColor: surface.surface2, borderColor: surface.borderStrong },
+    ]}
+  >
+    <Ionicons name="alert-circle" size={15} color={BRAND_COLORS.goldenYellow} />
+    <Text style={[styles.noticeText, { color: surface.textSecondary }]}>{text}</Text>
+  </View>
+);
+
 export const CodShieldPanels: React.FC<CodShieldPanelsProps> = ({
   mode,
   t,
@@ -75,91 +162,19 @@ export const CodShieldPanels: React.FC<CodShieldPanelsProps> = ({
 
   const nameOf = (name: string | null, id: string): string => name ?? id.slice(0, 8).toUpperCase();
 
-  const ChoiceButton: React.FC<{
-    label: string;
-    kind: 'primary' | 'quiet';
-    icon: React.ComponentProps<typeof Ionicons>['name'];
-    disabled: boolean;
-    busy: boolean;
-    a11y: string;
-    onPress: () => void;
-  }> = ({ label, kind, icon, disabled, busy, a11y, onPress }) => (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={a11y}
-      accessibilityState={{ disabled, busy }}
-      style={[
-        styles.choice,
-        kind === 'primary' ? styles.choicePrimary : styles.choiceQuiet,
-        kind === 'quiet' && { borderColor: surface.borderStrong },
-        { opacity: disabled ? 0.5 : 1 },
-      ]}
-    >
-      {busy ? (
-        <ActivityIndicator
-          size="small"
-          color={kind === 'primary' ? BRAND_COLORS.charcoalBlack : surface.textPrimary}
-        />
-      ) : (
-        <Ionicons
-          name={icon}
-          size={16}
-          color={kind === 'primary' ? BRAND_COLORS.charcoalBlack : surface.textPrimary}
-        />
-      )}
-      <Text
-        style={[
-          styles.choiceText,
-          { color: kind === 'primary' ? BRAND_COLORS.charcoalBlack : surface.textPrimary },
-        ]}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-
-  const Row: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <View style={[styles.row, { borderTopColor: surface.border }]}>{children}</View>
-  );
-
-  const Head: React.FC<{
-    value: string;
-    label: string;
-    chip: string;
-    tone: 'error' | 'warning' | 'info';
-  }> = ({ value, label, chip, tone }) => (
-    <View style={styles.head}>
-      <View style={styles.headText}>
-        <Text style={[styles.headValue, { color: surface.textPrimary }]}>{value}</Text>
-        <Text style={[styles.headLabel, { color: surface.textMuted }]}>{label}</Text>
-      </View>
-      <StatusChip mode={mode} label={chip} tone={tone} />
-    </View>
-  );
-
-  const LoadError: React.FC<{ text: string }> = ({ text }) => (
-    <View
-      style={[
-        styles.notice,
-        { backgroundColor: surface.surface2, borderColor: surface.borderStrong },
-      ]}
-    >
-      <Ionicons name="alert-circle" size={15} color={BRAND_COLORS.goldenYellow} />
-      <Text style={[styles.noticeText, { color: surface.textSecondary }]}>{text}</Text>
-    </View>
-  );
-
   const actionError = shortfalls.actionError ?? blocks.actionError ?? reviews.actionError;
 
   return (
     <>
-      {shortfalls.error !== null ? <LoadError text={t.vaultShortfallLoadFailed} /> : null}
+      {shortfalls.error !== null ? (
+        <LoadError surface={surface} text={t.vaultShortfallLoadFailed} />
+      ) : null}
 
       {shortfallTotals.count > 0 ? (
         <SectionCard mode={mode} style={styles.card}>
           <Head
+            surface={surface}
+            mode={mode}
             value={formatPaise(shortfallTotals.totalPaise)}
             label={t.vaultShortfallTitle}
             chip="SHORTFALL"
@@ -179,7 +194,7 @@ export const CodShieldPanels: React.FC<CodShieldPanelsProps> = ({
               order: label,
             });
             return (
-              <Row key={s.orderId}>
+              <Row surface={surface} key={s.orderId}>
                 <View style={styles.rowTop}>
                   <Text style={[styles.rowTitle, { color: surface.textPrimary }]}>
                     {label} · {formatPaise(s.shortfallPaise)}
@@ -201,6 +216,7 @@ export const CodShieldPanels: React.FC<CodShieldPanelsProps> = ({
                 ) : null}
                 <View style={styles.choices}>
                   <ChoiceButton
+                    surface={surface}
                     label={t.vaultShortfallWaive}
                     kind="quiet"
                     icon="remove-circle-outline"
@@ -210,6 +226,7 @@ export const CodShieldPanels: React.FC<CodShieldPanelsProps> = ({
                     onPress={() => void shortfalls.resolve(s, 'waived')}
                   />
                   <ChoiceButton
+                    surface={surface}
                     label={t.vaultShortfallRecovered}
                     kind="primary"
                     icon="cash"
@@ -225,11 +242,15 @@ export const CodShieldPanels: React.FC<CodShieldPanelsProps> = ({
         </SectionCard>
       ) : null}
 
-      {reviews.error !== null ? <LoadError text={t.vaultReviewLoadFailed} /> : null}
+      {reviews.error !== null ? (
+        <LoadError surface={surface} text={t.vaultReviewLoadFailed} />
+      ) : null}
 
       {reviews.reviews.length > 0 ? (
         <SectionCard mode={mode} style={styles.card}>
           <Head
+            surface={surface}
+            mode={mode}
             value={String(reviews.reviews.length)}
             label={t.vaultReviewsTitle}
             chip="APPEALS"
@@ -242,7 +263,7 @@ export const CodShieldPanels: React.FC<CodShieldPanelsProps> = ({
             const label = nameOf(review.name, review.customerId);
             const a11y = translateTemplate(t.vaultReviewA11y, language, { name: label });
             return (
-              <Row key={review.id}>
+              <Row surface={surface} key={review.id}>
                 <View style={styles.rowTop}>
                   <Text style={[styles.rowTitle, { color: surface.textPrimary }]}>{label}</Text>
                   <Text style={[styles.rowMeta, { color: surface.textMuted }]}>
@@ -262,6 +283,7 @@ export const CodShieldPanels: React.FC<CodShieldPanelsProps> = ({
                   <View style={styles.choices}>
                     {choices.map((choice) => (
                       <ChoiceButton
+                        surface={surface}
                         key={choice.action}
                         label={t[CHOICE_LABEL[choice.kind]]}
                         kind={choice.kind === 'lift' ? 'primary' : 'quiet'}
@@ -286,11 +308,15 @@ export const CodShieldPanels: React.FC<CodShieldPanelsProps> = ({
         </SectionCard>
       ) : null}
 
-      {blocks.error !== null ? <LoadError text={t.vaultBlockedLoadFailed} /> : null}
+      {blocks.error !== null ? (
+        <LoadError surface={surface} text={t.vaultBlockedLoadFailed} />
+      ) : null}
 
       {blocks.blocks.length > 0 ? (
         <SectionCard mode={mode} style={styles.card}>
           <Head
+            surface={surface}
+            mode={mode}
             value={String(blocks.blocks.length)}
             label={t.vaultBlockedTitle}
             chip="COD BLOCK"
@@ -302,7 +328,7 @@ export const CodShieldPanels: React.FC<CodShieldPanelsProps> = ({
             const label = nameOf(b.name, b.customerId);
             const a11y = translateTemplate(t.vaultBlockedA11y, language, { name: label });
             return (
-              <Row key={b.customerId}>
+              <Row surface={surface} key={b.customerId}>
                 <View style={styles.rowTop}>
                   <Text style={[styles.rowTitle, { color: surface.textPrimary }]}>{label}</Text>
                   <Text style={[styles.rowMeta, { color: surface.textMuted }]}>
@@ -319,6 +345,7 @@ export const CodShieldPanels: React.FC<CodShieldPanelsProps> = ({
                 ) : null}
                 <View style={styles.choices}>
                   <ChoiceButton
+                    surface={surface}
                     label={t.vaultBlockedLift}
                     kind="quiet"
                     icon="lock-open"
@@ -334,7 +361,7 @@ export const CodShieldPanels: React.FC<CodShieldPanelsProps> = ({
         </SectionCard>
       ) : null}
 
-      {actionError !== null ? <LoadError text={actionError} /> : null}
+      {actionError !== null ? <LoadError surface={surface} text={actionError} /> : null}
     </>
   );
 };
