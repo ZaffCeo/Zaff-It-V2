@@ -74,7 +74,7 @@ await db.query(
   [campaign],
 );
 
-let issued = null;
+let issued;
 try {
   issued = (await db.query(`select public.zaffcoin_issue_coins($1, $2, 'order') as coins`, [
     customer,
