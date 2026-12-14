@@ -228,6 +228,8 @@ with expected(kind, name, introduced_by) as (
   ('function', 'compute_seller_commission', '134_seller_commission.sql'),
   ('function', 'trg_seller_commission_refund', '134_seller_commission.sql'),
   ('function', 'set_seller_commission_config', '134_seller_commission.sql'),
+  ('function', 'store_is_house', '135_demo_sellers_out.sql'),
+  ('function', 'count_verified_partners', '135_demo_sellers_out.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),

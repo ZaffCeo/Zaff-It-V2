@@ -111,10 +111,18 @@ export function useZaffAds(): UseZaffAdsResult {
     if (!isSupabaseConfigured()) return;
     void (async () => {
       try {
+        /*
+         * Real partners only. The demo seed shops are deactivated and flagged
+         * (`is_demo`), and the house storefront is ours, not a partner — counting
+         * either of them would put a number on screen that the platform cannot
+         * stand behind (migration 135).
+         */
         const { data } = await supabase
           .from('stores')
           .select('id, name, address_line1, city, is_open, prep_time_minutes, min_order_paise')
           .eq('is_active', true)
+          .eq('is_demo', false)
+          .eq('is_house', false)
           .order('name')
           .limit(6);
         if (data && data.length > 0) setNearbyStores(data as StoreInfo[]);

@@ -52,34 +52,33 @@ export interface StoreInfo {
   min_order_paise: number;
 }
 
-// Real Makrana stores (mirrors public.stores). Zaff Fresh godown = own supply.
+/*
+ * The two storefronts that actually exist (mirrors public.stores after 135).
+ *
+ * One is the platform's own shop — the grocery/produce catalogue is ours, so it
+ * is labelled as ours; the other is the only seller who has onboarded. The demo
+ * shops this list used to carry ("Makrana Super Kirana", "Marwar Fresh Mart")
+ * were seed data, and a fallback that invents sellers is a worse lie than an
+ * empty rail: it shows a customer shops that cannot take their order.
+ */
 export const FALLBACK_STORES: StoreInfo[] = [
   {
     id: 'str_zaff_fresh_godown',
-    name: 'Zaff Fresh — Apna Fruits Godown',
-    address_line1: 'Zaff Fresh Godown, Fruit Mandi Road',
+    name: 'ZAFF-IT Fresh',
+    address_line1: 'Fruit Mandi Road, Makrana',
     city: 'Makrana',
     is_open: true,
     prep_time_minutes: 15,
     min_order_paise: 4900,
   },
   {
-    id: 'str_makrana_kirana_01',
-    name: 'Makrana Super Kirana - Station Road',
-    address_line1: 'Near Railway Station Circle, Main Bazaar',
+    id: 'str_resha_fashion',
+    name: 'ReSha Fashion',
+    address_line1: 'Gali No. 6, Sharifa Colony, Joosri Road',
     city: 'Makrana',
     is_open: true,
-    prep_time_minutes: 8,
-    min_order_paise: 4900,
-  },
-  {
-    id: 'str_marwar_fresh_02',
-    name: 'Marwar Fresh Mart - Borawar Road',
-    address_line1: 'Plot 14, Borawar Road, Near Marble Mandi Gate',
-    city: 'Makrana',
-    is_open: true,
-    prep_time_minutes: 10,
-    min_order_paise: 4900,
+    prep_time_minutes: 20,
+    min_order_paise: 0,
   },
 ];
 
@@ -87,7 +86,7 @@ export const FALLBACK_PRODUCTS: CatalogueProduct[] = [
   {
     product_id: 'prod_zf_banana',
     store_id: 'str_zaff_fresh_godown',
-    store_name: 'Zaff Fresh — Apna Fruits Godown',
+    store_name: 'ZAFF-IT Fresh',
     name: 'Zaff Fresh Robusta Banana',
     category_name: 'Fruits & Veggies',
     mrp_paise: 5500,
@@ -100,7 +99,7 @@ export const FALLBACK_PRODUCTS: CatalogueProduct[] = [
   {
     product_id: 'prod_zf_apple',
     store_id: 'str_zaff_fresh_godown',
-    store_name: 'Zaff Fresh — Apna Fruits Godown',
+    store_name: 'ZAFF-IT Fresh',
     name: 'Zaff Fresh Shimla Apple',
     category_name: 'Fruits & Veggies',
     mrp_paise: 18000,
@@ -113,7 +112,7 @@ export const FALLBACK_PRODUCTS: CatalogueProduct[] = [
   {
     product_id: 'prod_zf_orange',
     store_id: 'str_zaff_fresh_godown',
-    store_name: 'Zaff Fresh — Apna Fruits Godown',
+    store_name: 'ZAFF-IT Fresh',
     name: 'Zaff Fresh Nagpur Orange',
     category_name: 'Fruits & Veggies',
     mrp_paise: 8000,
@@ -125,8 +124,8 @@ export const FALLBACK_PRODUCTS: CatalogueProduct[] = [
   },
   {
     product_id: 'prod_tomato_500g',
-    store_id: 'str_makrana_kirana_01',
-    store_name: 'Marwar Kirana & General Store',
+    store_id: 'str_zaff_fresh_godown',
+    store_name: 'ZAFF-IT Fresh',
     name: 'Fresh Hybrid Tomatoes',
     category_name: 'Fruits & Veggies',
     mrp_paise: 4500,
@@ -138,8 +137,8 @@ export const FALLBACK_PRODUCTS: CatalogueProduct[] = [
   },
   {
     product_id: 'prod_rice_5kg',
-    store_id: 'str_makrana_kirana_01',
-    store_name: 'Marwar Kirana & General Store',
+    store_id: 'str_zaff_fresh_godown',
+    store_name: 'ZAFF-IT Fresh',
     name: 'India Gate Basmati Rice',
     category_name: 'Groceries',
     mrp_paise: 49900,
@@ -151,8 +150,8 @@ export const FALLBACK_PRODUCTS: CatalogueProduct[] = [
   },
   {
     product_id: 'prod_banana_6pc',
-    store_id: 'str_makrana_kirana_01',
-    store_name: 'Marwar Kirana & General Store',
+    store_id: 'str_zaff_fresh_godown',
+    store_name: 'ZAFF-IT Fresh',
     name: 'Fresh Robusta Bananas',
     category_name: 'Fruits & Veggies',
     mrp_paise: 5500,
@@ -164,8 +163,8 @@ export const FALLBACK_PRODUCTS: CatalogueProduct[] = [
   },
   {
     product_id: 'prod_milk_500ml',
-    store_id: 'str_makrana_kirana_01',
-    store_name: 'Marwar Kirana & General Store',
+    store_id: 'str_zaff_fresh_godown',
+    store_name: 'ZAFF-IT Fresh',
     name: 'Amul Taaza Toned Milk',
     category_name: 'Dairy & Breakfast',
     mrp_paise: 2800,
@@ -177,8 +176,8 @@ export const FALLBACK_PRODUCTS: CatalogueProduct[] = [
   },
   {
     product_id: 'prod_lays_50g',
-    store_id: 'str_makrana_kirana_01',
-    store_name: 'Marwar Kirana & General Store',
+    store_id: 'str_zaff_fresh_godown',
+    store_name: 'ZAFF-IT Fresh',
     name: 'Lay’s Classic Salted Chips',
     category_name: 'Snacks & Munchies',
     mrp_paise: 2500,
@@ -190,8 +189,8 @@ export const FALLBACK_PRODUCTS: CatalogueProduct[] = [
   },
   {
     product_id: 'prod_detergent_1l',
-    store_id: 'str_makrana_kirana_01',
-    store_name: 'Marwar Kirana & General Store',
+    store_id: 'str_zaff_fresh_godown',
+    store_name: 'ZAFF-IT Fresh',
     name: 'Surf Excel Liquid Wash',
     category_name: 'Home Care',
     mrp_paise: 24000,

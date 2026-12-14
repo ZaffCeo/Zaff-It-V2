@@ -185,8 +185,10 @@ select * from public.tables_without_rls();
 | Online payment disabled in the shipped build                       | paste the `rzp_live_…` / `rzp_test_…` **public** key id into `EXPO_PUBLIC_RAZORPAY_KEY_ID`, then `npm run build` |
 | `sms_test_otp` = `123456` for one number valid to 2026-12-30       | clear it in Auth → Phone before launch                                                                           |
 | `auth-otp-guard` deployed with no source in the repo               | adopt or delete                                                                                                  |
-| `QA Test Store` visible to customers                               | deactivate it                                                                                                    |
-| Catalogue depth (24 SKUs, 5 stores)                                | data entry / catalogue ingest                                                                                    |
+| ~~`QA Test Store` visible to customers~~                           | **done in `135`** — deactivated, `is_demo`, unreachable                                                          |
+| House shop's placeholder identity (`ZAFF-IT Fresh`)                | replace phone `+919999900000` and the Fruit Mandi Road address with the real dark-store address before launch     |
+| Catalogue depth (19 SKUs on the house shelf, 10 at ReSha)          | data entry / catalogue ingest — the demo shelves that padded it are gone                                         |
+| 3 past orders sit on demo shops                                    | they are history, not trade; leave them or ask support to void them                                              |
 
 ## 9. What is genuinely ready
 
@@ -281,6 +283,42 @@ override available.
 The ledger gained no new construct: one `order_credit` per delivered order with
 `gross − commission = net`, exactly as before, and a `seller_commission_charges`
 row beside it for the GST split the invoice will need.
+
+## 10c. The demo sellers are out; the shelf is not (2026-11-26)
+
+Applied 2026-11-26 as `demo_sellers_out` (`infrastructure/database/135_demo_sellers_out.sql`).
+
+Four of the five storefronts were seed data, and the home screen was telling
+customers "5 verified partners in Makrana" when exactly one seller has onboarded.
+Deleting the seed data would have emptied the shelf; leaving it would have kept
+the lie. So the catalogue stayed and the sellers left:
+
+| | Before | After |
+| --- | --- | --- |
+| Storefronts a customer can reach | 5 | **2** |
+| Real sellers | ReSha + 4 seeds | **ReSha Fashion** (10 items) |
+| House shop | `Zaff Fresh — Apna Fruits Godown` (8 produce) | **ZAFF-IT Fresh**, own merchant row, 16 live items merged from the demo shelves |
+| "Verified partners in Makrana" | 5 | **1** (`count_verified_partners()`) |
+| Demo shop rows | active | `is_demo`, inactive, products retired (`is_available = false`) |
+
+Three things are worth knowing:
+
+1. **Orders were not edited.** `order_items.store_product_id` references the
+   store-product rows, so the demo rows were *retired*, not deleted — the first
+   production attempt failed on exactly that foreign key. The 3 past orders on
+   demo shops keep their lines, and the `stores` RLS policy now lets a customer
+   read a shop **they have ordered from**, even after it is closed, so history
+   says what it said when the order was placed.
+2. **The house shop is not a partner.** It has its own merchant row
+   (`ZAFF-IT Store`), `is_house = true`, and is excluded from the partner count
+   and the "stores near you" rail. Its placeholders are on the founder list.
+3. **The offline fallback stopped inventing shops.** `FALLBACK_STORES` used to
+   list three demo storefronts (one of them a name that never existed anywhere
+   else); it now lists the two that do.
+
+Frontend: the partner rail filters `is_demo = false and is_house = false`, the
+admin merchant list shows `HOUSE` and `DEMO` chips, and the bundle moved by
+−1 KB.
 
 ## 11. How a shop puts its own products up
 
