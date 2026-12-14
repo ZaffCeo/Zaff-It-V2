@@ -9,7 +9,8 @@
     "./tokens": "./src/tokens.ts",
     "./money": "./src/money/index.ts",
     "./zise": "./src/zise.ts",
-    "./pricing/deliveryFee": "./src/pricing/deliveryFee.ts"
+    "./pricing/deliveryFee": "./src/pricing/deliveryFee.ts",
+    "./pricing/deliveryGoal": "./src/pricing/deliveryGoal.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

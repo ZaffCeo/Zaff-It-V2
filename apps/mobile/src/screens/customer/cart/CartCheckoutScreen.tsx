@@ -35,7 +35,8 @@ import { EmptyCartPremium } from '@/components/EdgeStates';
 import { OrderPlacedCelebration } from '@/components/Celebration';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
-import { FreeDeliveryProgressBar, SavingsChip } from '@/shared/ui';
+import { SavingsChip } from '@/shared/ui';
+import { FreeDeliveryMeter } from '@/features/cart/components/FreeDeliveryMeter';
 import type { CustomerTabParamList } from '@/navigation/types';
 import { humanizeError } from '@/core/errors/userFacingErrors';
 
@@ -839,12 +840,20 @@ export const CartCheckoutScreen: React.FC = () => {
                       </View>
                     </View>
 
-                    {activeTotals.deliveryFeePaise > 0 ? (
-                      <FreeDeliveryProgressBar
-                        currentPaise={activeTotals.subtotalPaise - activeTotals.discountPaise}
-                        thresholdPaise={activeTotals.subtotalPaise + activeTotals.deliveryFeePaise}
-                      />
-                    ) : null}
+                    {/*
+                     * Replaces the old FreeDeliveryProgressBar, whose threshold
+                     * was `subtotal + deliveryFee` — a goal that moved when the
+                     * fee did, so "add ₹30 more" could never be reached exactly.
+                     * The meter reads the fee table instead, and shows the
+                     * unlocked state as a reward rather than disappearing.
+                     */}
+                    <FreeDeliveryMeter
+                      subtotalPaise={Math.max(
+                        0,
+                        activeTotals.subtotalPaise - activeTotals.discountPaise,
+                      )}
+                      surface={surface}
+                    />
                     <SavingsChip savedPaise={activeTotals.discountPaise} />
                     {mrpSavingsPaise > 0 ? (
                       <View style={styles.billLine}>
