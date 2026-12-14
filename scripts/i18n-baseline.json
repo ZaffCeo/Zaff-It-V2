@@ -1,1 +1,8 @@
-[]
+[
+  "Every step is checked again on the server. A refused move means the order already changed.",
+  "No further step — this order is already finished.",
+  "Nothing waiting. A laundry or medicine order appears here the moment it is placed.",
+  "laundry ·",
+  "{x0} — {x1} order {x2}",
+  "· waiting"
+]

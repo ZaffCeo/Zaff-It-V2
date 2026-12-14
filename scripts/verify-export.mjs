@@ -370,14 +370,14 @@ const WEIGHT_BUDGET = {
    * 7,257 → 7,258: the same registry's prefix match, so a tile that opens by
    * name ("Fruits & Veggies") and a deep link by slug ("fruits") share a creative. */
   /* 7266 -> 7419 (2026-12-26): the session's admin work, measured rather than guessed.
- *   · the vertical queue (laundry + medicine) and its transition table
- *   · the three Shield queues on the COD Vault — shortfalls, appeals, live blocks —
- *     with their parsers, hooks and copy in four locales
- *   · the rider's cash shortfall line
- * Every byte of that is operator-facing and now lives in chunks, not the entry: the
- * entry budget above fell by 273 KB in the same change. Raised to the measured total
- * with slack 0, so the next addition still has to argue for itself. */
-   jsKb: 7419, // +1 KB 2026-11-26: the intent-level tracking wrappers (search pairs itself with search_no_results) // +3 KB 2026-11-26: core/analytics (event schema + bounded buffer) is imported by App.tsx's app_open // +1 KB 2026-11-26: core/logging/sentrySink.ts — crash reporting with no dependency (Sentry's store endpoint over fetch) // +1 KB 2026-11-26: core/logging/logger.ts (one seam + phone redaction) is reached from every screen that used to call the console // +2 KB 2026-11-26: Under ₹99 and Daily Essentials rails (railBuilders.ts) are reachable from the home header, so they are in the entry graph
+   *   · the vertical queue (laundry + medicine) and its transition table
+   *   · the three Shield queues on the COD Vault — shortfalls, appeals, live blocks —
+   *     with their parsers, hooks and copy in four locales
+   *   · the rider's cash shortfall line
+   * Every byte of that is operator-facing and now lives in chunks, not the entry: the
+   * entry budget above fell by 273 KB in the same change. Raised to the measured total
+   * with slack 0, so the next addition still has to argue for itself. */
+  jsKb: 7420, // +1 KB 2026-11-26: the cart's savings line goes through the phrase catalog in four languages ("You save {x0} on delivery") instead of an English template literal — content, not a dependency. // +1 KB 2026-11-26: the intent-level tracking wrappers (search pairs itself with search_no_results) // +3 KB 2026-11-26: core/analytics (event schema + bounded buffer) is imported by App.tsx's app_open // +1 KB 2026-11-26: core/logging/sentrySink.ts — crash reporting with no dependency (Sentry's store endpoint over fetch) // +1 KB 2026-11-26: core/logging/logger.ts (one seam + phone redaction) is reached from every screen that used to call the console // +2 KB 2026-11-26: Under ₹99 and Daily Essentials rails (railBuilders.ts) are reachable from the home header, so they are in the entry graph
   /*
    * 7,024 → 7,043 for the sticky pill's split and its quote layer:
    *

@@ -39,7 +39,12 @@ export interface VerticalOrderQueueProps {
   /**
    * The section heading, from the dictionary.
    *
-   * The rest of this component's copy is English by the admin-surface decision, but
+   * The rest of this component's copy is English by the admin-surface decision
+   * (docs/FRONTEND_AUDIT_2026-11-26.md §4: admins are internal and read English),
+   * and those strings are recorded — deliberately, one by one — in
+   * `scripts/i18n-baseline.json` rather than translated. Baselined is not the same
+   * as ignored: the ratchet still fails if more English copy appears here, and each
+   * of the six can be translated later without touching this notice. But
    * a heading is the one string the audit counts, so it goes through the catalog
    * rather than raising the untranslated ceiling by one for a title.
    */
