@@ -23,6 +23,9 @@ import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { ScreenHeader, SectionCard, StatusChip, type ChromeMode } from '@/components/Chrome';
 import { formatPaise, formatINR } from '@zaff-it/shared/money';
+import { translateTemplate } from '@/i18n/phrases';
+import { useCodShortfalls } from '@/features/admin/hooks/useCodShortfalls';
+import { daysWaiting, shortfallSummary } from '@/features/admin/codShortfalls';
 
 type DepositRow = {
   id: string;
@@ -41,7 +44,8 @@ type RiderMeta = { id: string; phone: string | null; full_name: string | null };
 export const AdminVaultScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const colorScheme = useAppStore((s) => s.colorScheme);
-  const t = getTranslation(useAppStore((s) => s.language));
+  const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
   const mode: ChromeMode = colorScheme;
   const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
 
@@ -50,6 +54,11 @@ export const AdminVaultScreen: React.FC = () => {
   const [riders, setRiders] = useState<Record<string, RiderMeta>>({});
   const [actingId, setActingId] = useState<string | null>(null);
   const [actionNote, setActionNote] = useState<string | null>(null);
+  /* Shortfalls live in their own hook: they are a different table, a different RPC
+   * and a different decision from "verify this deposit", and mixing them into the
+   * deposit loader is how one failure starts looking like the other. */
+  const shortfalls = useCodShortfalls();
+  const shortfallTotals = shortfallSummary(shortfalls.shortfalls);
 
   const loadData = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
@@ -104,6 +113,9 @@ export const AdminVaultScreen: React.FC = () => {
       } else {
         setActionNote(approve ? 'Deposit verified ✓' : 'Deposit rejected');
         await loadData();
+        /* 087 reconciles a verified deposit against the collections it covers, so a
+         * shortfall can close because of this action. Reload rather than assume. */
+        await shortfalls.reload();
       }
     } catch (e) {
       setActionNote(`Action failed: ${String(e)}`);
@@ -158,6 +170,138 @@ export const AdminVaultScreen: React.FC = () => {
             <Text style={[styles.summaryLabel, { color: surface.textMuted }]}>verified total</Text>
           </View>
         </View>
+
+        {/* Shortfalls: money a rider collected short, which only an admin can close.
+            087 shows it to the rider and blocks new COD orders; before this section
+            nothing called `resolve_cod_shortfall`, so the block was permanent. */}
+        {shortfalls.error !== null ? (
+          <View
+            style={[
+              styles.actionNote,
+              { backgroundColor: surface.surface2, borderColor: surface.borderStrong },
+            ]}
+          >
+            <Ionicons name="alert-circle" size={15} color={BRAND_COLORS.goldenYellow} />
+            <Text style={[styles.actionNoteText, { color: surface.textSecondary }]}>
+              {t.vaultShortfallLoadFailed}
+            </Text>
+          </View>
+        ) : null}
+
+        {shortfallTotals.count > 0 ? (
+          <SectionCard mode={mode} style={styles.depositCard}>
+            <View style={styles.depositTop}>
+              <View style={styles.depositAmountWrap}>
+                <Text style={[styles.depositAmount, { color: surface.textPrimary }]}>
+                  {formatINR(shortfallTotals.totalPaise)}
+                </Text>
+                <Text style={[styles.depositDate, { color: surface.textMuted }]}>
+                  {t.vaultShortfallTitle}
+                </Text>
+              </View>
+              <StatusChip mode={mode} label="SHORTFALL" tone="error" />
+            </View>
+            <Text style={[styles.noteLine, { color: surface.textSecondary }]}>
+              {translateTemplate(t.vaultShortfallBody, language, {
+                amount: formatPaise(shortfallTotals.totalPaise),
+                count: String(shortfallTotals.count),
+              })}
+            </Text>
+
+            {shortfalls.shortfalls.map((s) => {
+              const rider = riders[s.riderId];
+              const orderLabel = s.orderNumber ?? `#${s.orderId.slice(0, 8).toUpperCase()}`;
+              const busy = shortfalls.busyId === s.orderId;
+              return (
+                <View
+                  key={s.orderId}
+                  style={[styles.shortfallRow, { borderTopColor: surface.border }]}
+                >
+                  <View style={styles.rowTopLine}>
+                    <Text style={[styles.riderLine, { color: surface.textPrimary }]}>
+                      {orderLabel} · {formatPaise(s.shortfallPaise)}
+                    </Text>
+                    <Text style={[styles.depositDate, { color: surface.textMuted }]}>
+                      {translateTemplate(t.vaultShortfallWaited, language, {
+                        days: String(daysWaiting(s.collectedAt)),
+                      })}
+                    </Text>
+                  </View>
+                  <Text style={[styles.depositDate, { color: surface.textMuted }]}>
+                    <Ionicons name="bicycle" size={12} color={surface.textMuted} />{' '}
+                    {rider?.full_name ?? rider?.phone ?? s.riderId.slice(0, 8)}
+                  </Text>
+                  {s.reason !== null ? (
+                    <Text style={[styles.noteLine, { color: surface.textMuted }]} numberOfLines={2}>
+                      “{s.reason}”
+                    </Text>
+                  ) : null}
+                  <View style={styles.actionRow}>
+                    <Pressable
+                      onPress={() => void shortfalls.resolve(s, 'waived')}
+                      disabled={shortfalls.busyId !== null}
+                      accessibilityRole="button"
+                      accessibilityLabel={translateTemplate(t.vaultShortfallA11y, language, {
+                        amount: formatPaise(s.shortfallPaise),
+                        order: orderLabel,
+                      })}
+                      accessibilityState={{ disabled: shortfalls.busyId !== null, busy }}
+                      style={[
+                        styles.actionBtn,
+                        styles.rejectBtn,
+                        {
+                          borderColor: surface.borderStrong,
+                          opacity: shortfalls.busyId !== null ? 0.5 : 1,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name="remove-circle-outline"
+                        size={18}
+                        color={surface.textPrimary}
+                      />
+                      <Text style={[styles.rejectText, { color: surface.textPrimary }]}>
+                        {t.vaultShortfallWaive}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => void shortfalls.resolve(s, 'recovered')}
+                      disabled={shortfalls.busyId !== null}
+                      accessibilityRole="button"
+                      accessibilityLabel={translateTemplate(t.vaultShortfallA11y, language, {
+                        amount: formatPaise(s.shortfallPaise),
+                        order: orderLabel,
+                      })}
+                      accessibilityState={{ disabled: shortfalls.busyId !== null, busy }}
+                      style={[
+                        styles.actionBtn,
+                        styles.approveBtn,
+                        { opacity: shortfalls.busyId !== null ? 0.5 : 1 },
+                      ]}
+                    >
+                      <Ionicons name="cash" size={18} color={BRAND_COLORS.charcoalBlack} />
+                      <Text style={styles.approveText}>{t.vaultShortfallRecovered}</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              );
+            })}
+          </SectionCard>
+        ) : null}
+
+        {shortfalls.actionError !== null ? (
+          <View
+            style={[
+              styles.actionNote,
+              { backgroundColor: surface.surface2, borderColor: surface.borderStrong },
+            ]}
+          >
+            <Ionicons name="alert-circle" size={15} color={BRAND_COLORS.goldenYellow} />
+            <Text style={[styles.actionNoteText, { color: surface.textSecondary }]}>
+              {shortfalls.actionError}
+            </Text>
+          </View>
+        ) : null}
 
         {actionNote !== null ? (
           <View
@@ -381,6 +525,17 @@ const styles = StyleSheet.create({
   riderLine: {
     ...TYPOGRAPHY.bodySm,
     fontWeight: '600',
+  },
+  rowTopLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
+  },
+  shortfallRow: {
+    gap: SPACING.xxs,
+    paddingTop: SPACING.sm,
+    borderTopWidth: 1,
   },
   noteLine: {
     ...TYPOGRAPHY.bodySm,

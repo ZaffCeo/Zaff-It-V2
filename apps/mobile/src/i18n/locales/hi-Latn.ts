@@ -703,6 +703,15 @@ export const hiLatn: TranslationDictionary = {
   reCodOverdue:
     'Jama karne ki date nikal gayi. Jab tak ops cash verify nahi karte, naye COD order band rahenge.',
   reCodOrdersTitle: 'Is deposit ke order',
+  vaultShortfallTitle: 'Niptaane ke liye kami',
+  vaultShortfallBody:
+    '{count} delivery me {amount} — rider ne order se kam cash liya. Maaf karo, ya cash aane par vasool hua darj karo.',
+  vaultShortfallWaive: 'Maaf karo',
+  vaultShortfallRecovered: 'Vasool hua',
+  vaultShortfallSettled: 'Kami band ho gayi',
+  vaultShortfallLoadFailed: 'Kami load nahi ho payi. Neeche ke deposit par iska asar nahi.',
+  vaultShortfallWaited: '{days} din se baaki',
+  vaultShortfallA11y: 'Order {order} ki {amount} kami niptaao',
   adminVerticalOrders: 'Vertical ke order',
   reShortfallTitle: '{amount} kam hai',
   reShortfallBody:
@@ -1240,7 +1249,8 @@ export const hiLatn: TranslationDictionary = {
   appLockUnlockBtn: 'Kholein',
   /* Ops kill switches - see docs/FEATURE_FLAGS.md. */
   killSwitchTitle: 'Bhaari switch',
-  killSwitchBody: 'Zone ka faisla platform se upar chalta hai. Badlav customer ko agli baar app kholne par dikhega.',
+  killSwitchBody:
+    'Zone ka faisla platform se upar chalta hai. Badlav customer ko agli baar app kholne par dikhega.',
   killSwitchZonePicker: 'Kaunsa zone',
   killSwitchInherit: 'Platform ka faisla',
   killSwitchOn: 'Chalu',
@@ -1259,5 +1269,6 @@ export const hiLatn: TranslationDictionary = {
   killSwitchFlashBody: 'Chalu sale window aur unke daam chhup jaate hain.',
   /* Wallet expiry warning - see features/customer/walletExpiry.ts. */
   walletExpiryNotice: '{coins} Z-Coins jaldi khatam ho jayenge',
-  walletExpiryHint: 'Kamane ke 90 din baad coins khatam ho jate hain. Agle order me kharch kar lein.',
+  walletExpiryHint:
+    'Kamane ke 90 din baad coins khatam ho jate hain. Agle order me kharch kar lein.',
 };

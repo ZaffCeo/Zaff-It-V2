@@ -685,6 +685,15 @@ export const hi: TranslationDictionary = {
   reCodEmpty: 'कोई कैश बाकी नहीं — जो लिया था वो जमा हो गया।',
   reCodOverdue: 'जमा करने की तारीख निकल गई। जब तक ऑप्स कैश वेरिफ़ाई नहीं करते, नए COD ऑर्डर बंद रहेंगे।',
   reCodOrdersTitle: 'इस जमा के ऑर्डर',
+  vaultShortfallTitle: 'निपटाने के लिए कमी',
+  vaultShortfallBody:
+    '{count} डिलीवरी में {amount} — राइडर ने ऑर्डर से कम कैश लिया। माफ़ करें, या कैश मिलने पर वसूल हुआ दर्ज करें।',
+  vaultShortfallWaive: 'माफ़ करें',
+  vaultShortfallRecovered: 'वसूल हुआ',
+  vaultShortfallSettled: 'कमी बंद हुई',
+  vaultShortfallLoadFailed: 'कमी लोड नहीं हो सकी। नीचे के डिपॉज़िट पर इसका असर नहीं।',
+  vaultShortfallWaited: '{days} दिन से बाकी',
+  vaultShortfallA11y: 'ऑर्डर {order} की {amount} कमी निपटाएँ',
   adminVerticalOrders: 'वर्टिकल के ऑर्डर',
   reShortfallTitle: '{amount} कम है',
   reShortfallBody:

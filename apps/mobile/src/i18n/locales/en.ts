@@ -702,6 +702,15 @@ export const en: TranslationDictionary = {
   reCodEmpty: 'No cash pending — everything you collected is deposited.',
   reCodOverdue: 'Deposit overdue. New COD orders stay blocked until ops verifies your cash.',
   reCodOrdersTitle: 'Orders in this deposit',
+  vaultShortfallTitle: 'Shortfalls to settle',
+  vaultShortfallBody:
+    '{amount} across {count} delivery — the rider collected less than the order total. Write it off, or record it recovered once the cash comes in.',
+  vaultShortfallWaive: 'Write off',
+  vaultShortfallRecovered: 'Recovered',
+  vaultShortfallSettled: 'Shortfall closed',
+  vaultShortfallLoadFailed: 'Shortfalls could not be loaded. The deposits below are unaffected.',
+  vaultShortfallWaited: '{days}d waiting',
+  vaultShortfallA11y: 'Settle the {amount} shortfall on order {order}',
   adminVerticalOrders: 'Vertical orders',
   reShortfallTitle: 'Short by {amount}',
   reShortfallBody:
