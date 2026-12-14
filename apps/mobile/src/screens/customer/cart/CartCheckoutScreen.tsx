@@ -15,6 +15,7 @@ import { computePriceDrift, type PriceDrift } from './priceDrift';
 import { PriceDriftBanner, PriceDriftLineMeta } from './PriceDriftBanner';
 import { PromoCodeCard } from './PromoCodeCard';
 import { PaymentSelector, type PaymentMethod, type CodAvailability } from './PaymentSelector';
+import { codAvailabilityFor } from '@/features/checkout/codAvailability';
 import { useShieldCodStatus } from '@/features/customer/hooks/useShieldCodStatus';
 import { CodAppealModal } from './CodAppealModal';
 import { useCodAppeal } from '@/features/customer/hooks/useCodAppeal';
@@ -72,17 +73,12 @@ export const CartCheckoutScreen: React.FC = () => {
   const outsideZone = !zone.serviceable;
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('razorpay');
-  /*
-   * The platform kill switch (`payments.cod`). Read here, above the order-intent
-   * effect, because the payment method is part of the intent: if cash is switched
-   * off, the order must be sent with the method the customer is actually on.
-   */
+  /* The kill switch (`payments.cod`), read above the order-intent effect because
+   * the method is part of the intent. See docs/FEATURE_FLAGS.md. */
   const flags = useFeatureFlags();
   const codSwitchedOff = !flags.isEnabled(FLAGS.codPayments);
-  /* A customer must not stay on a payment method that just disappeared, and the
-   * order must not be sent with it either. Derived rather than written back into
-   * state: an effect that corrected `paymentMethod` would re-render the whole
-   * screen to change a value one expression can compute. */
+  /* Derived, not written back into state: an effect that "corrected" the method
+   * would re-render the screen to compute one expression. */
   const effectivePaymentMethod: PaymentMethod =
     codSwitchedOff && paymentMethod === 'cod' ? 'razorpay' : paymentMethod;
   const [promoInput, setPromoInput] = useState(promoCode ?? '');
@@ -371,24 +367,12 @@ export const CartCheckoutScreen: React.FC = () => {
    */
   const appeal = useCodAppeal(shieldCod.fileAppeal);
 
-  /*
-   * Two independent reasons cash can be unavailable, and they must not be
-   * conflated: the platform kill switch (`payments.cod`) turns COD off for
-   * everyone in the zone within a minute, while the shield status is about this
-   * customer's own cash behaviour. The switch wins, because it is the lever used
-   * when the payment path itself is broken.
-   */
-  const codAvailability: CodAvailability | undefined = codSwitchedOff
-    ? { available: false, reason: null }
-    : shieldCod.status
-      ? {
-          available: shieldCod.status.codAvailable,
-          reason: shieldCod.status.explanation,
-          activeOrders: shieldCod.status.activeCodOrders,
-          maxOrders: shieldCod.status.maxCodOrders,
-          highValueThresholdPaise: shieldCod.status.highValueThresholdPaise ?? undefined,
-        }
-      : undefined;
+  /* Two reasons cash can be unavailable — the platform switch and this customer's
+   * own cash behaviour. The precedence lives in `codAvailabilityFor`. */
+  const codAvailability: CodAvailability | undefined = codAvailabilityFor(
+    codSwitchedOff,
+    shieldCod.status,
+  );
 
   // AUDIT H3: monotonic sequence so a SLOW older cart-preview response can
   // never overwrite newer totals (display-only guard; server always re-prices).
