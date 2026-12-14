@@ -46,6 +46,12 @@ whole point of the ratchets — a document is read once, a test runs on every pu
   its coins buy, and the wallet copy against the expiry/spend rules in SQL
 - `apps/mobile/__tests__/motion-contract.test.ts` — durations, ceilings, driver choice
 
+## Ops levers
+
+`docs/FEATURE_FLAGS.md` — the kill switch end to end: the table, the client read,
+the COD gate in checkout, the `orders` trigger that enforces it, the admin
+endpoint that flips one, and the audit row every flip writes.
+
 ## Open, and waiting on a human
 
 - Delivery fees: apply migration 124 in production, then port the wallet/coupon/Pro branches into
