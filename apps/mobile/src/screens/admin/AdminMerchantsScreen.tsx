@@ -38,6 +38,9 @@ type MerchantRow = {
   kyc_status: string | null;
   commission_bps: number | null;
   is_active: boolean | null;
+  /** Seed/demo shop, or the platform's own storefront (migrations 134/135). */
+  is_demo: boolean | null;
+  is_house: boolean | null;
   created_at: string;
 };
 
@@ -66,7 +69,7 @@ export const AdminMerchantsScreen: React.FC = () => {
         supabase
           .from('merchants')
           .select(
-            'id, business_name, legal_name, phone, email, gstin, kyc_status, commission_bps, is_active, created_at',
+            'id, business_name, legal_name, phone, email, gstin, kyc_status, commission_bps, is_active, is_demo, is_house, created_at',
           )
           .order('created_at', { ascending: false })
           .limit(60),
@@ -169,6 +172,16 @@ export const AdminMerchantsScreen: React.FC = () => {
                       label={`KYC ${m.kyc_status.toUpperCase()}`}
                       tone={kycTone(m.kyc_status)}
                     />
+                  ) : null}
+                  {m.is_house === true ? (
+                    /* Ours. A shop the platform runs must never be read as an
+                       onboarded partner in the admin list either. */
+                    <StatusChip mode={mode} label="HOUSE" tone="info" />
+                  ) : null}
+                  {m.is_demo === true ? (
+                    /* Seed data, deactivated by 135. Kept visible so nobody
+                       mistakes its old orders for real trade. */
+                    <StatusChip mode={mode} label="DEMO" tone="warning" />
                   ) : null}
                   <StatusChip
                     mode={mode}

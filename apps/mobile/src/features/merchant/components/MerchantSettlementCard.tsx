@@ -23,17 +23,44 @@ type SettlementRow = {
   created_at: string;
 };
 
+type CommissionRule = {
+  live: boolean;
+  charged_from: string;
+  rate_bps: number;
+  cap_paise: number;
+  gst_bps: number;
+  stores: { store_id: string; store_name: string; rate_bps: number; plan: 'paid' | 'commission' }[];
+  this_month: {
+    base_paise: number;
+    commission_paise: number;
+    gst_paise: number;
+    total_paise: number;
+    orders: number;
+  };
+};
+
 type SettlementSummary = {
   fee_paise: number;
   pending_unbatched_paise: number;
   pending_batched_paise: number;
   settled_total_paise: number;
+  commission?: CommissionRule;
   settlements: SettlementRow[];
 };
 
+/** 500 bps = 5%, 525 = 5.25%, 0 = 0%. Never 5.0%. */
+const formatRate = (bps: number): string =>
+  `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2).replace(/0$/, '')}%`;
+
 /**
- * W-Seller: settlement card — flat seller fee per order, daily 8-10AM IST payout
+ * W-Seller: settlement card — commission per order, daily 8-10AM IST payout
  * batches, UTR-tracked bank transfers. Backed by my_seller_settlements().
+ *
+ * The commission line is deliberately on the same card as the payout: a seller
+ * should never have to hunt for what was deducted from their money. Before the
+ * rate changes (seven days' notice, migration 134) the card says the new rate and
+ * the date it starts — a rate change the shop only discovers in its bank account
+ * is the seller-side version of drip pricing.
  */
 export const MerchantSettlementCard: React.FC = () => {
   const t = getTranslation(useAppStore((st) => st.language));
@@ -60,6 +87,9 @@ export const MerchantSettlementCard: React.FC = () => {
   if (!summary) return null;
 
   const pendingTotal = summary.pending_unbatched_paise + summary.pending_batched_paise;
+  const rule = summary.commission;
+  const storeRate = rule ? rule.stores[0]?.rate_bps ?? rule.rate_bps : null;
+  const month = rule?.this_month;
 
   return (
     <Pressable
@@ -93,11 +123,32 @@ export const MerchantSettlementCard: React.FC = () => {
         </View>
         <View style={styles.stat}>
           <Text style={[styles.statValue, { color: SURFACE_DARK.brandOnDark }]}>
-            {formatPaise(summary.fee_paise)}
+            {storeRate === null ? '—' : formatRate(storeRate)}
           </Text>
-          <Text style={styles.statLabel}>fee/order</Text>
+          <Text style={styles.statLabel}>
+            {storeRate === 0 ? t.mStPaidPlan : t.mStCommission}
+          </Text>
         </View>
       </View>
+
+      {rule && month && month.orders > 0 ? (
+        <View style={styles.monthBlock}>
+          <View style={styles.monthHeader}>
+            <Text style={styles.monthTitle}>{t.mStMonthTitle}</Text>
+            <Text style={styles.monthOrders}>{t.mStMonthOrders.replace('{n}', String(month.orders))}</Text>
+          </View>
+          <Text style={styles.monthLine}>
+            {t.mStMonthLine
+              .replace('{fee}', formatPaise(month.total_paise))
+              .replace('{sales}', formatPaise(month.base_paise))}
+          </Text>
+          {month.gst_paise > 0 ? (
+            <Text style={styles.monthSub}>
+              {t.mStGstLine.replace('{gst}', formatPaise(month.gst_paise))}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
 
       {summary.settlements.slice(0, 3).map((s) => (
         <View key={s.id} style={styles.batchRow}>
@@ -140,6 +191,24 @@ export const MerchantSettlementCard: React.FC = () => {
           </View>
         </View>
       ))}
+
+      {rule ? (
+        <Text style={styles.ruleText}>
+          {t.mStRule
+            .replace('{rate}', formatRate(storeRate ?? rule.rate_bps).replace('%', ''))
+            .replace('{cap}', formatPaise(rule.cap_paise))
+            .replace('{gst}', formatRate(rule.gst_bps).replace('%', ''))}
+        </Text>
+      ) : null}
+
+      {rule && !rule.live ? (
+        <Text style={styles.noticeText}>
+          {t.mStStartsFrom.replace(
+            '{date}',
+            new Date(rule.charged_from).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+          )}
+        </Text>
+      ) : null}
 
       <View style={styles.footRow}>
         <Text style={styles.footText}>Daily 8-10AM IST batch · UTR-tracked bank transfer</Text>
@@ -231,6 +300,37 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   batchUtr: { color: SURFACE_DARK.textMuted, fontSize: 10 },
+  monthBlock: {
+    marginTop: SPACING.sm,
+    paddingTop: SPACING.sm,
+    borderTopWidth: 1,
+    borderTopColor: SURFACE_DARK.border,
+    gap: 2,
+  },
+  monthHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  monthTitle: {
+    color: SURFACE_DARK.textPrimary,
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    fontWeight: '800',
+  },
+  monthOrders: { color: SURFACE_DARK.textMuted, fontSize: TYPOGRAPHY.captionMin.fontSize },
+  monthLine: {
+    color: SURFACE_DARK.textPrimary,
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    fontWeight: '700',
+  },
+  monthSub: { color: SURFACE_DARK.textMuted, fontSize: TYPOGRAPHY.captionMin.fontSize },
+  ruleText: {
+    color: SURFACE_DARK.textMuted,
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    marginTop: SPACING.sm,
+  },
+  noticeText: {
+    color: SURFACE_DARK.brandOnDark,
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    fontWeight: '700',
+    marginTop: 2,
+  },
   footRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',

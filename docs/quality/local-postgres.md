@@ -74,7 +74,7 @@ applies a migration is the same thing that tests it.
 
 ### Ledger invariants (`122_ledger_balance_invariants.sql`)
 
-`npm run test:sql` also runs `scripts/test-sql-ledger.mjs` — **27 assertions**:
+`npm run test:sql` also runs `scripts/test-sql-ledger.mjs` — **28 assertions**:
 
 | Claim                                             | How it is proven                                                                                                                                 |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -82,11 +82,35 @@ applies a migration is the same thing that tests it.
 | Negative and sign-flipped entries are caught      | forged `-25` balance, forged `earn` with negative coins                                                                                          |
 | Settlement arithmetic is checked per row          | `net ≠ gross − commission`, commission above gross, `settled` with no timestamp                                                                  |
 | Payable is computable, not guessed                | `seller_payable_paise()` sums pending net; settled rows leave the total                                                                          |
+| The ledger cannot be credited by nobody           | an insert with no `funding_lot_id` is refused (090), so a coin always names who paid for it                                                     |
 | The chain has an order, even when the clock ties  | two entries stamped with the same `created_at` stay unbroken, because the window walks `seq` (127) and not a random UUID break on the timestamp   |
 | Ops has one number to alert on                    | `ledger_health()` returns both break counts                                                                                                      |
 | Money diagnostics are not customer-callable       | `has_function_privilege('authenticated', …)` is false for both break detectors                                                                   |
 
-Total: **53 assertions** across inventory and ledgers, about 8 seconds, no server.
+### Coin funding and wallet expiry (`129`, `128`)
+
+Two more suites run the real functions end to end:
+
+| Suite | Assertions | What it pins |
+| --- | --- | --- |
+| `scripts/test-sql-coin-funding.mjs` | 17 | the funded path can issue; the ladder attaches the platform's house campaign or refuses by name; a pot too small refuses; **every `source_type` the constraint allows must move the spendable balance** |
+| `scripts/test-sql-wallet-expiry.mjs` | 12 | `get_z_coin_summary()` reports the 7-day and 30-day windows and the soonest expiry; spent coins, already-expired coins and other customers' coins are never counted |
+
+### The harness applies what it tests
+
+The stub for Supabase's runtime used to define `cron.schedule` and nothing else, so
+every migration that *looks in* `cron.job` before scheduling was skipped — including
+`025`, where the wallet gains `expires_at` and `remaining_coins`. The suite was testing
+a wallet schema without the wallet rules in it. `scripts/lib/pg-local.mjs` now stubs
+`cron.job` + both `cron.unschedule` overloads, `storage.buckets` with its limits
+columns, and `auth.sessions`: **127 of 128 migrations apply** (only `010` needs the
+real `pg_cron` extension).
+
+That change is what surfaced the coin-engine defects above — they were invisible
+precisely because the migrations that define the engine were never applied together.
+
+Total: **143 assertions** across inventory, ledgers, coins, RLS, checkout and the kill
+switch, about 25 seconds, no server.
 
 ### Row-level security (`scripts/test-sql-rls.mjs`, 15 assertions)
 

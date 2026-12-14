@@ -241,6 +241,11 @@ const TEMPLATES: Record<string, UiTranslation> = {
     'hi-Latn': '{count} item • {pay} • {total}',
     mwr: '{count} चीजां • {pay} • {total}',
   },
+  'You save {x0} on delivery': {
+    hi: 'डिलीवरी पर {x0} की बचत',
+    'hi-Latn': 'Delivery par {x0} bachat',
+    mwr: 'डिलीवरी पर {x0} बचत',
+  },
   'You saved {amount} on this order': {
     hi: 'इस ऑर्डर पर आपने {amount} बचाए',
     'hi-Latn': 'Is order par aapne {amount} bachaye',

@@ -263,6 +263,18 @@ export interface TranslationDictionary {
   codTitle: string;
   codSubtitle: string;
   placeOrderBtn: string;
+  /**
+   * The checkout quote refused to charge (migration 139). "Price updated" and the
+   * two sentences beside it are the only thing standing between a customer and a
+   * silently larger bill, so they are translated, not English-only.
+   */
+  checkoutPriceUpdatedTitle: string;
+  checkoutPriceUpdatedBody: string;
+  checkoutPriceUpdatedWalletBody: string;
+  checkoutQuoteStale: string;
+  checkoutPriceChangedUnreadable: string;
+  /** Shown when Razorpay's confirmation is still with the bank/webhook. */
+  checkoutPaymentConfirming: string;
   validatingTotals: string;
   serverValidatedBadge: string;
 
@@ -651,6 +663,32 @@ export interface TranslationDictionary {
   reCodEmpty: string;
   reCodOverdue: string;
   reCodOrdersTitle: string;
+  adminVerticalOrders: string;
+  vaultReviewsTitle: string;
+  vaultReviewsBody: string;
+  vaultReviewLift: string;
+  vaultReviewUphold: string;
+  vaultReviewNoAction: string;
+  vaultReviewOther: string;
+  vaultReviewLoadFailed: string;
+  vaultReviewA11y: string;
+  vaultReviewWaited: string;
+  vaultBlockedTitle: string;
+  vaultBlockedBody: string;
+  vaultBlockedUntil: string;
+  vaultBlockedLift: string;
+  vaultBlockedLoadFailed: string;
+  vaultBlockedA11y: string;
+  vaultShortfallTitle: string;
+  vaultShortfallBody: string;
+  vaultShortfallWaive: string;
+  vaultShortfallRecovered: string;
+  vaultShortfallSettled: string;
+  vaultShortfallLoadFailed: string;
+  vaultShortfallWaited: string;
+  vaultShortfallA11y: string;
+  reShortfallTitle: string;
+  reShortfallBody: string;
   reDepositTotal: string;
   reDepositCta: string;
   reDepositConfirmTitle: string;
@@ -788,6 +826,37 @@ export interface TranslationDictionary {
   miSyncFailed: string;
   miRetryCatalog: string;
   miStoreInventory: string;
+  miAddProduct: string;
+  lsTitle: string;
+  lsBody: string;
+  lsCta: string;
+  lsLinking: string;
+  lsErrNoShop: string;
+  lsErrClaimed: string;
+  lsErrPhone: string;
+  lsSignOut: string;
+  lsForCustomers: string;
+  apHint: string;
+  apName: string;
+  apNamePlaceholder: string;
+  apUnitPlaceholder: string;
+  apUnit: string;
+  apMrp: string;
+  apPrice: string;
+  apStock: string;
+  apCategory: string;
+  apOther: string;
+  apSave: string;
+  apSaving: string;
+  apSaved: string;
+  apNoStore: string;
+  apErrName: string;
+  apErrPrice: string;
+  apErrAboveMrp: string;
+  apErrExists: string;
+  apErrOwner: string;
+  apErrGeneric: string;
+  apLinkedByPhone: string;
   miNoProducts: string;
   miResetFilters: string;
   miAvailable: string;
@@ -810,6 +879,47 @@ export interface TranslationDictionary {
   mKhRefreshA11y: string;
   mStTitle: string;
   mStRefreshA11y: string;
+  mStCommission: string;
+  mStPaidPlan: string;
+  mStMonthTitle: string;
+  mStMonthOrders: string;
+  mStMonthLine: string;
+  mStGstLine: string;
+  mStRule: string;
+  mStStartsFrom: string;
+  /* Seller plan & trial — SellerPlanCard / SellerPlanSheet (migration 137). */
+  spTitle: string;
+  spClose: string;
+  spFree: string;
+  spTrialLeft: string;
+  spActiveUntil: string;
+  spItems: string;
+  spItemsUnlimited: string;
+  spFivePercent: string;
+  spZeroCommission: string;
+  spStartTrial: string;
+  spTrialNote: string;
+  spTrialDone: string;
+  spTrialStarted: string;
+  spChooseTerm: string;
+  spMonths: string;
+  spRequest: string;
+  spRequestNote: string;
+  spRequested: string;
+  spAlreadyRequested: string;
+  spSkuLimit: string;
+  spSkuUnlimited: string;
+  spEta: string;
+  spSameDay: string;
+  spExGst: string;
+  spCurrent: string;
+  spWorking: string;
+  spError: string;
+  spSeePlans: string;
+  spCardFree: string;
+  spCardTrial: string;
+  spCardActive: string;
+  spTrialPlanNote: string;
   msShoppingMode: string;
   msSwitchToCustomerHint: string;
   msOpenTime: string;
@@ -1356,6 +1466,8 @@ export interface TranslationDictionary {
   killSwitchSubsBody: string;
   killSwitchFlashTitle: string;
   killSwitchFlashBody: string;
+  walletExpiryNotice: string;
+  walletExpiryHint: string;
 }
 
 /**

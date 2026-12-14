@@ -15,7 +15,8 @@ import React, { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/LocalizedText';
-import { formatPaise } from '@/store/useAppStore';
+import { translateTemplate } from '@/i18n/phrases';
+import { formatPaise, useAppStore } from '@/store/useAppStore';
 import {
   APP_THEME,
   BRAND_FAMILY,
@@ -39,6 +40,7 @@ export const FreeDeliveryMeter: React.FC<FreeDeliveryMeterProps> = ({
   surface = APP_THEME.cream,
 }) => {
   const goal = deliveryGoal(subtotalPaise);
+  const language = useAppStore((s) => s.language);
   /* Lazy-initialised once. `useRef(new …).current` reads a ref during render,
    * which the hooks rule (rightly) rejects; a state initialiser does not. */
   const [fill] = useState(() => new Animated.Value(goal.progress));
@@ -108,7 +110,9 @@ export const FreeDeliveryMeter: React.FC<FreeDeliveryMeterProps> = ({
 
       {!unlocked && goal.savesPaise > 0 ? (
         <Text style={[styles.saves, { color: surface.textMuted }]}>
-          {`You save ${formatPaise(goal.savesPaise)} on delivery`}
+          {translateTemplate('You save {x0} on delivery', language, {
+            x0: formatPaise(goal.savesPaise),
+          })}
         </Text>
       ) : null}
     </View>

@@ -222,3 +222,75 @@ function, the funding-aware checkout path, and the three screens that call it.
 
 Writing this down is part of the deliverable. A loyalty engine that grows by
 accident becomes a liability engine.
+
+---
+
+## The engine could not issue a coin (found 2026-12-14, fixed in 129)
+
+Two applied migrations disagreed about what a credit row is, and the disagreement was
+invisible because no test ran them together.
+
+| Where | Said |
+|---|---|
+| `025` `wallet_ledger_credit_chk` | a positive row's `source_type` must be one of `earn`, `bonus`, `refund`, `topup` |
+| `090` `zaffcoin_issue_coins()` | writes `source_type = 'campaign'` |
+| `025–058b` `wallet_spendable()` | sums rows whose `source_type` is one of those same four |
+
+So the funded path failed at the insert, and — had it succeeded — the coins would have
+been invisible to the balance, to `redeem_coins()`, to the expiry sweep and to the
+summary RPC. `source_type` is what the *balance engine* filters on; provenance is
+`campaign_id` + `funding_lot_id`, which the row already carries. 129 makes the engine
+write `'earn'` and leaves the reader graph alone.
+
+The second half of the same file:
+
+`090` also added `wallet_ledger_funded_chk` — a credit must name a `funding_lot_id`,
+unless it predates **2026-12-09**. The legacy ladder (`wallet_credit()` → referral 026,
+ratings, refunds) never names a lot. 090's own note says those paths "migrate to the
+funded path when their campaigns are built, not by breaking them here" — no campaign
+was ever built, so from that date every `award_coins()` call is refused with a raw
+constraint error.
+
+129 keeps the rule and gives the ladder a funder instead of exempting it.
+
+### The house campaign
+
+`platform_house_campaign()` returns the newest active `zaff_campaign` that has
+**collected** money behind it. `wallet_credit()` attaches that campaign and its
+earliest lot, and refuses by name when there is none:
+
+```
+wallet_credit: no funded platform campaign can pay for this credit
+HINT: Create a zaff_campaign with a collected coin_funding_lot (docs/ZAFFCOIN_FUNDING_ENGINE.md).
+```
+
+**Still a founder decision:** the size of that pot. Nothing in 129 invents a budget.
+To open the ladder:
+
+```sql
+-- 1. the campaign that funds referral / review / refund credits
+insert into public.coin_campaigns (funder_kind, name, budget_paise, coins_per_reward, status)
+values ('zaff_campaign', 'Platform loyalty pot', 500000, 10, 'active')  -- ₹5,000
+returning id;
+
+-- 2. the money behind it (committed == collected once it is actually secured)
+insert into public.coin_funding_lots (campaign_id, committed_paise, collected_paise, reference)
+values ('<id from step 1>', 500000, 500000, 'founder transfer 2026-12-15');
+
+-- 3. check the ladder
+select public.wallet_credit('<a test user>', 10, 'bonus', 'smoke test');
+```
+
+`budget_paise` is the ceiling on coins the platform can grant from this pot: 500000
+paise = 50,000 coins = ₹5,000 of redemption liability. When it runs dry the ladder
+refuses with `platform coin budget exhausted` rather than quietly creating unfunded
+coins — that is the vault working, not a bug.
+
+### What is now enforced by tests
+
+`scripts/test-sql-coin-funding.mjs` (17 assertions) runs the real functions:
+`zaffcoin_issue_coins` issues and names its lot; the ladder refuses without a pot and
+credits with one; a pot too small refuses; an unfunded insert is still refused; and —
+the guard for the original mistake — **every `source_type` the credit constraint allows
+must move the spendable balance**, so a future source cannot be added to the schema
+without teaching the balance functions about it.

@@ -55,6 +55,39 @@ export const styles = StyleSheet.create({
     gap: SPACING.md,
     paddingBottom: SPACING.xxl,
   },
+  /* The refused-charge notice (139). Not an error: nothing failed and nothing
+     was charged — the server declined a price the customer had not seen. It sits
+     where the error banner sits, in the brand's warning tone, because the next
+     action is the customer's. */
+  priceChangeCard: {
+    marginBottom: SPACING.md,
+    padding: SPACING.md,
+    borderRadius: RADII.lg,
+    borderWidth: 1.5,
+    borderColor: BRAND_COLORS.goldenYellow,
+    backgroundColor: SURFACE_CREAM.cream,
+    gap: SPACING.xs,
+  },
+  priceChangeTitle: {
+    fontFamily: TYPOGRAPHY.titleMd.fontFamily,
+    fontSize: TYPOGRAPHY.titleMd.fontSize,
+    lineHeight: TYPOGRAPHY.titleMd.lineHeight,
+    fontWeight: TYPOGRAPHY.titleMd.fontWeight,
+    color: SURFACE_CREAM.textPrimary,
+  },
+  priceChangeAmount: {
+    fontFamily: TYPOGRAPHY.headlineMd.fontFamily,
+    fontSize: TYPOGRAPHY.headlineMd.fontSize,
+    lineHeight: TYPOGRAPHY.headlineMd.lineHeight,
+    fontWeight: TYPOGRAPHY.headlineMd.fontWeight,
+    color: SURFACE_CREAM.textPrimary,
+  },
+  priceChangeBody: {
+    fontFamily: TYPOGRAPHY.bodySm.fontFamily,
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    lineHeight: TYPOGRAPHY.bodySm.lineHeight,
+    color: SURFACE_CREAM.textSecondary,
+  },
   addressCard: {
     minHeight: TOUCH_TARGETS.primaryCtaHeight,
     padding: SPACING.md,

@@ -24,6 +24,18 @@ const InventoryPhotoSlot = lazy(async () => {
   return { default: mod.InventoryPhotoSlot };
 });
 
+/**
+ * The add-product form is the same story one step further: a shop opens it maybe
+ * twice a week, and it carries its own inputs, validation and rupee conversion.
+ * On the customer build this whole tree is reachable (the persona switch mounts
+ * `BusinessTabs`), so a static import would put a merchant form in every
+ * customer's cold start — `verify:export` caught exactly that at +24 KB.
+ */
+const AddProductSheet = lazy(async () => {
+  const mod = await import('@/features/merchant/components/AddProductSheet');
+  return { default: mod.AddProductSheet };
+});
+
 export type InventoryLoadState = 'ready' | 'loading' | 'empty' | 'error';
 // Shared with the data layer (features -> screens would be a cycle).
 export type { StockFilter, StoreProductItem } from '@/features/merchant/types';
@@ -73,6 +85,8 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
    * from the client would be the kind of fake integration this repo does not do.
    */
   const [photoUrls, setPhotoUrls] = useState<Record<string, string | null>>({});
+  /** The add-product sheet: the one write this screen can perform on the shelf. */
+  const [addOpen, setAddOpen] = useState(false);
   const handlePhotoUploaded = useCallback((productId: string, url: string | null) => {
     setPhotoUrls((prev) => ({ ...prev, [productId]: url }));
   }, []);
@@ -198,7 +212,17 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
       <View style={styles.headerBlock}>
-        <Text style={styles.screenTitle}>{t.miStoreInventory}</Text>
+        <View style={styles.titleRow}>
+          <Text style={styles.screenTitle}>{t.miStoreInventory}</Text>
+          <TouchableOpacity
+            style={styles.addBtn}
+            onPress={() => setAddOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={t.miAddProduct}
+          >
+            <Text style={styles.addBtnText}>+ {t.miAddProduct}</Text>
+          </TouchableOpacity>
+        </View>
         <Text style={styles.screenSubtitle}>
           Tap + / - to adjust on-hand stock. Available = On Hand − Reserved.
         </Text>
@@ -403,6 +427,21 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
             );
           }}
         />
+      )}
+
+      {addOpen && (
+        <Suspense fallback={null}>
+          <AddProductSheet
+            visible={addOpen}
+            t={t}
+            onClose={() => setAddOpen(false)}
+            onSaved={() => {
+              /* Reload through the same path pull-to-refresh uses, so the new row
+                 arrives with its real ids instead of a client-side guess. */
+              void handleRefresh();
+            }}
+          />
+        </Suspense>
       )}
     </SafeAreaView>
   );

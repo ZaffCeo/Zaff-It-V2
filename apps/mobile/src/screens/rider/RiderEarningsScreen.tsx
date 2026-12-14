@@ -50,6 +50,8 @@ import {
   daysWaiting,
   isEmptyEarnings,
   perDeliveryPaise,
+  shortfallNotice,
+  type CashPosition,
   type CodDeposit,
   type CodOrder,
   type EarningsLoadState,
@@ -63,6 +65,13 @@ export interface RiderEarningsScreenProps {
   t: ReturnType<typeof getTranslation>;
   initialState?: EarningsLoadState;
   initialEarnings?: RiderEarnings;
+  /**
+   * Ops' view of the cash, from `my_cash_position()`. Only the **shortfall** is drawn
+   * from it: the totals above come from `my_rider_earnings`, and two sources for one
+   * number is how a screen starts contradicting itself. `null`/absent = unknown =
+   * say nothing.
+   */
+  cashPosition?: CashPosition | null;
   onRefresh?: () => Promise<void> | void;
   /** Returns true when ops now has the cash. */
   onSubmitDeposit?: (orderIds: string[]) => Promise<boolean>;
@@ -96,7 +105,10 @@ const CodOrderRow: React.FC<{
   const delivered = order.deliveredAt === null ? null : Date.parse(order.deliveredAt);
   /* Relative, not a date: a rider deciding what to deposit cares that they
    * collected this cash today or three days ago, not about a calendar stamp. */
-  const age = delivered === null || Number.isNaN(delivered) ? null : Math.max(0, Math.floor((now - delivered) / 86_400_000));
+  const age =
+    delivered === null || Number.isNaN(delivered)
+      ? null
+      : Math.max(0, Math.floor((now - delivered) / 86_400_000));
   return (
     <Pressable
       onPress={() => onToggle(order.orderId)}
@@ -113,9 +125,7 @@ const CodOrderRow: React.FC<{
           {order.orderNumber}
         </Text>
         {age !== null ? (
-          <Text style={styles.orderTime}>
-            {age === 0 ? 'today' : `${age}d`}
-          </Text>
+          <Text style={styles.orderTime}>{age === 0 ? 'today' : `${age}d`}</Text>
         ) : null}
       </View>
       <Text style={styles.orderAmount}>{money(order.codPaise)}</Text>
@@ -133,6 +143,7 @@ export const RiderEarningsView: React.FC<RiderEarningsScreenProps> = ({
   t,
   initialState = 'loading',
   initialEarnings = EMPTY_EARNINGS,
+  cashPosition = null,
   onRefresh,
   onSubmitDeposit,
   now,
@@ -161,8 +172,14 @@ export const RiderEarningsView: React.FC<RiderEarningsScreenProps> = ({
     return () => clearTimeout(id);
   }, [toast]);
 
-  const check = useMemo(() => depositCheck(earnings.codOrders, selected), [earnings.codOrders, selected]);
+  const check = useMemo(
+    () => depositCheck(earnings.codOrders, selected),
+    [earnings.codOrders, selected],
+  );
   const cash = codState(earnings);
+  /* A shortfall means the platform is short cash it already expected: it blocks new
+   * COD orders, so it has to be visible *above* the amounts, not buried in history. */
+  const shortfall = shortfallNotice(cashPosition);
   const avg = perDeliveryPaise(earnings);
 
   const toggle = useCallback((orderId: string) => {
@@ -240,7 +257,11 @@ export const RiderEarningsView: React.FC<RiderEarningsScreenProps> = ({
         style={styles.scroll}
         contentContainerStyle={styles.container}
         refreshControl={
-          <RefreshControl refreshing={busy} onRefresh={refresh} tintColor={BRAND_COLORS.goldenYellow} />
+          <RefreshControl
+            refreshing={busy}
+            onRefresh={refresh}
+            tintColor={BRAND_COLORS.goldenYellow}
+          />
         }
       >
         {header}
@@ -281,6 +302,26 @@ export const RiderEarningsView: React.FC<RiderEarningsScreenProps> = ({
             <Text style={styles.cardTitle}>{t.reCodTitle}</Text>
             <Text style={styles.codAmount}>{money(earnings.pendingCodPaise)}</Text>
           </View>
+
+          {shortfall !== null && (
+            <View
+              style={styles.shortfallRow}
+              accessible
+              accessibilityLabel={`${translateTemplate(t.reShortfallTitle, language, {
+                amount: money(shortfall.amountPaise),
+              })} ${t.reShortfallBody}`}
+            >
+              <Ionicons name="alert-circle" size={18} color={STATUS_COLORS.errorBright} />
+              <View style={styles.shortfallBody}>
+                <Text style={styles.shortfallTitle}>
+                  {translateTemplate(t.reShortfallTitle, language, {
+                    amount: money(shortfall.amountPaise),
+                  })}
+                </Text>
+                <Text style={styles.cardBody}>{t.reShortfallBody}</Text>
+              </View>
+            </View>
+          )}
 
           {cash === 'none' ? (
             <Text style={styles.cardBody}>{t.reCodEmpty}</Text>
@@ -409,6 +450,7 @@ export const RiderEarningsScreen: React.FC = () => {
               : 'ready'
       }
       initialEarnings={feed.earnings}
+      cashPosition={feed.cashPosition}
       language={language}
       onRefresh={async () => {
         await feed.reload();

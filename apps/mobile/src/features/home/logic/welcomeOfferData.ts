@@ -12,7 +12,16 @@
 import { deliveryFeePaise } from '@zaff-it/shared/pricing/deliveryFee';
 import { paiseToCoins } from '@zaff-it/shared/reward';
 
-import type { WelcomeOfferId } from '@/components/welcomeOffersConfig';
+/**
+ * The three offer ids.
+ *
+ * Declared here rather than in `components/welcomeOffersConfig.ts` to break an
+ * import cycle: the config imports this module's data, so this module must not
+ * import the config back — not even for a type, because dependency-cruiser counts
+ * type imports as edges and the cycle was failing the architecture gate. The config
+ * re-exports it, so every existing consumer still imports from one place.
+ */
+export type WelcomeOfferId = 'WELCOME30' | 'WELCOME50' | 'WELCOME FREE';
 
 export interface WelcomeOfferData {
   id: WelcomeOfferId;

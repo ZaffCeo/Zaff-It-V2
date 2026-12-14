@@ -119,9 +119,21 @@ test('the mode the database writes is a mode this function accepts', () => {
   assert.match(decide, /refund_mode = ANY \(ARRAY\[\s*'razorpay_refund'/);
 });
 
-test('the refund can never exceed the captured payment', () => {
-  assert.match(fn, /returnAmountPaise > \(returnPayment\.amount_paise \?\? 0\)/);
+test('the refund can never exceed what is left of the captured payment', () => {
+  /*
+   * 142: the limit is the refundable BALANCE, not the original amount. Two 60%
+   * returns against one payment must not both be claimable, so the number comes
+   * from the database function that the refunds-table trigger also enforces.
+   */
+  assert.match(fn, /rpc\('payment_refundable_paise'/);
+  assert.match(fn, /returnAmountPaise > refundablePaise/);
+  assert.match(fn, /refundablePaise <= 0/);
   assert.match(fn, /\.eq\('status', 'captured'\)/);
+
+  const migration142 = read('infrastructure/database/142_partial_refunds_and_balance_guard.sql');
+  assert.match(migration142, /CREATE OR REPLACE FUNCTION public\.payment_refundable_paise/);
+  assert.match(migration142, /CREATE TRIGGER trg_refund_balance_guard/);
+  assert.match(migration142, /would exceed the captured payment/);
 });
 
 test('the caller is authorised from the JWT and the database, never the body', () => {
@@ -163,5 +175,11 @@ test('every column written exists in the live schema', () => {
       `refunds.${col} is written by complete_refund`,
     );
   }
-  assert.match(fn, /'X-Razorpay-Idempotency-Key'/);
+  /*
+   * The header Razorpay's refunds API documents is `X-Refund-Idempotency`;
+   * `X-Razorpay-Idempotency-Key` belongs to Orders/Payments and was ignored, so
+   * the provider-side lock did not exist.
+   */
+  assert.match(fn, /'X-Refund-Idempotency'/);
+  assert.match(fn, /receipt: idempotencyKey/);
 });

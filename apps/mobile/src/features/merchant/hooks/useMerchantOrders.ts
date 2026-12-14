@@ -85,11 +85,29 @@ function toScreenStatus(dbStatus: string): MerchantOrderStatus | null {
   }
 }
 
-/** Screen vocabulary → what `orders.status` actually accepts. */
+/**
+ * Screen vocabulary → what `orders.status` actually accepts.
+ *
+ * "Packing" is the counter's word; the schema's is `preparing`. The app used to
+ * send `packing` straight to PostgREST, which the CHECK constraint rejected —
+ * so this button had never once worked. Migration 138 puts the transition table
+ * in `merchant_set_order_status()` and names `preparing`, which is why this map
+ * is now the only place the two vocabularies meet.
+ */
 const DB_STATUS_FOR: Record<'packing' | 'ready_for_pickup', string> = {
-  packing: 'packing',
+  packing: 'preparing',
   ready_for_pickup: 'ready_for_pickup',
 };
+
+/** The server's refusal is a sentence for the shop, not a stack trace. */
+function statusErrorText(error: { message?: string } | null): string | null {
+  const message = error?.message ?? '';
+  if (message.includes('status_transition')) return 'Order moved on — pull to refresh.';
+  if (message.includes('status_not_allowed')) return 'The shop cannot set that status.';
+  if (message.includes('not_your_order')) return 'This order belongs to another shop.';
+  if (message.includes('order_not_found')) return 'That order is no longer there.';
+  return null;
+}
 
 function minutesRemaining(createdAt: string, prepMinutes: number): number {
   const elapsed = (Date.now() - new Date(createdAt).getTime()) / 60000;
@@ -194,7 +212,17 @@ export function useMerchantOrders(): MerchantOrdersFeed {
       });
 
       const result = await feed.run(async () => {
-        await supabase.from('orders').update({ status: dbStatus }).eq('id', orderId).throwOnError();
+        /* No direct table write: `orders` is closed to clients (138). The
+           server owns the transition table, the timestamps and the stock
+           release, so "delivered" is unreachable from a shop token. */
+        const { error } = await supabase.rpc('merchant_set_order_status', {
+          p_order_id: orderId,
+          p_status: dbStatus,
+          p_reason: null,
+        });
+        if (error !== null) {
+          throw new Error(statusErrorText(error) ?? error.message);
+        }
       });
 
       if (!result.ok) {
@@ -226,16 +254,16 @@ export function useMerchantOrders(): MerchantOrdersFeed {
         );
       });
       const result = await feed.run(async () => {
-        await supabase
-          .from('orders')
-          .update({
-            status: 'cancelled',
-            // The rejection reason is the merchant's own words; it is stored on
-            // the order so support can answer "why was my order cancelled?".
-            cancellation_reason: reason,
-          })
-          .eq('id', orderId)
-          .throwOnError();
+        // The rejection reason is the merchant's own words; it is stored on the
+        // order so support can answer "why was my order cancelled?".
+        const { error } = await supabase.rpc('merchant_set_order_status', {
+          p_order_id: orderId,
+          p_status: 'cancelled',
+          p_reason: reason,
+        });
+        if (error !== null) {
+          throw new Error(statusErrorText(error) ?? error.message);
+        }
       });
       if (!result.ok) {
         if (previous) {

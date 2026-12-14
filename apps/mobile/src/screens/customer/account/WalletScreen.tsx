@@ -42,6 +42,8 @@ import { PassbookList } from './PassbookList';
 import { StreakTracker } from './StreakTracker';
 import { BoosterMissions, type MissionId, type MissionSpec } from './BoosterMissions';
 import { getTranslation } from '@/i18n';
+import { expiryNotice } from '@/features/customer/walletExpiry';
+import { CoinsExpiryCard } from '@/features/customer/components/CoinsExpiryCard';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { ZCOIN_TIERS, tierProgressFor, shouldCelebrate } from '@/shared/utils/zCoinTiers';
@@ -94,6 +96,16 @@ export const WalletScreen: React.FC = () => {
   // Wave 17: lifetime EARNED coins drive tiers (redeem must not demote you);
   // spendable `balance` only drives what can still be redeemed.
   const [lifetime, setLifetime] = useState<number | null>(initial.lifetime);
+  /*
+   * Coins expire (025, R3) and nothing in the app ever said so. These are the three
+   * numbers 128 adds to the summary; `expiryNotice()` decides whether they add up to
+   * a sentence worth showing.
+   */
+  const [expiry, setExpiry] = useState<{
+    expiring7d: number;
+    expiring30d: number;
+    nextExpiryAt: string | null;
+  } | null>(null);
   const [celebrateIdx, setCelebrateIdx] = useState<number | null>(null);
   const [tierLoadFailed, setTierLoadFailed] = useState(false);
   // CR fix: animation values are created at RENDER time via useMemo (keyed to
@@ -257,6 +269,18 @@ export const WalletScreen: React.FC = () => {
             const life = Number((sum as { lifetime_earned?: number }).lifetime_earned ?? 0);
             setBalance(bal);
             setLifetime(life);
+            /* Absent fields read as zero, so an older server yields silence rather
+             * than a fabricated warning. */
+            const asSummary = sum as {
+              expiring_7d?: number;
+              expiring_30d?: number;
+              next_expiry_at?: string | null;
+            };
+            setExpiry({
+              expiring7d: Number(asSummary.expiring_7d ?? 0),
+              expiring30d: Number(asSummary.expiring_30d ?? 0),
+              nextExpiryAt: asSummary.next_expiry_at ?? null,
+            });
             setTierLoadFailed(false);
             setIsLive(true);
             // Tier unlock celebration: only a STRICTLY higher tier than the
@@ -439,6 +463,10 @@ export const WalletScreen: React.FC = () => {
     }
   };
 
+  /* One expression, computed at render: the window rule lives in the feature module,
+   * not in this screen. */
+  const coinsExpiring = expiryNotice(expiry);
+
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: surface.background }]}>
       {/* Header — back + stacked title + live coin chip (Stitch) */}
@@ -507,6 +535,11 @@ export const WalletScreen: React.FC = () => {
               {first500Claiming ? '…' : 'CLAIM'}
             </Text>
           </Pressable>
+        ) : null}
+
+        {/* Customer surfaces are cream by design (W29), so the card is light. */}
+        {coinsExpiring !== null ? (
+          <CoinsExpiryCard mode="light" notice={coinsExpiring} t={t} />
         ) : null}
 
         {/* Hero — a guest has no wallet yet, so the balance card is replaced

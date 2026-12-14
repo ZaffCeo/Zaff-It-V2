@@ -24,12 +24,37 @@ const checkoutSchema = z.object({
   coupon_code: z.string().trim().min(1).max(32).toUpperCase().optional().nullable(),
   use_wallet: z.boolean().optional().default(false),
   delivery_instructions: z.string().trim().max(300).optional().nullable(),
+  /*
+   * The server-priced quote this order is allowed to charge (139).
+   *
+   * Optional on purpose: an app build that predates the quote still checks out,
+   * it simply does not get the "the price moved, ask the customer" guarantee.
+   * When a quote IS supplied, `create_checkout_order` verifies that it belongs to
+   * this customer, is unexpired and unspent, and promises the same amount — and
+   * answers PRICE_CHANGED (below) instead of charging a different one.
+   *
+   * There is deliberately no amount beside it. A client that could send a total
+   * would only be telling the server what it already computes.
+   */
+  quote_id: z.string().uuid().optional().nullable(),
+  /*
+   * A cart line identifies a LISTING, not a product. `store_product_id` is the
+   * precise form (the same product can be listed twice at one shop — two pack
+   * sizes, two price bands); `product_id` stays for app builds that predate 140.
+   * Whichever is sent, `stage_cart_items_for_checkout` resolves it against the
+   * cart's store and refuses a listing that belongs to somebody else.
+   */
   items: z
     .array(
-      z.object({
-        product_id: z.string().uuid(),
-        quantity: z.number().int().min(1).max(50),
-      }),
+      z
+        .object({
+          product_id: z.string().uuid().optional(),
+          store_product_id: z.string().uuid().optional(),
+          quantity: z.number().int().min(1).max(50),
+        })
+        .refine((item) => Boolean(item.product_id ?? item.store_product_id), {
+          message: 'each item needs product_id or store_product_id',
+        }),
     )
     .min(1)
     .max(100),
@@ -144,7 +169,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const payload = parsed.data;
-  const payloadHash = await sha256Hex(JSON.stringify(payload));
+  /*
+   * The hash covers the ORDER, not the quote. `quote_id` is a proof of price, not
+   * a part of what the customer is buying — hashing it would turn "re-quote and
+   * retry" into a spurious idempotency conflict on the same basket.
+   */
+  const payloadHash = await sha256Hex(JSON.stringify({ ...payload, quote_id: undefined }));
   const adminClient = createClient(supabaseUrl, serviceKey);
 
   // Check idempotency key for existing order
@@ -271,15 +301,35 @@ Deno.serve(async (req: Request): Promise<Response> => {
     );
   }
 
-  // Resolve store_products for requested product_ids and prepare active cart for atomic RPC
-  const productIds = payload.items.map((i) => i.product_id);
+  // Resolve every requested line against THIS store before anything is written:
+  // a listing id must be this shop's listing, and a product id must be listed here.
+  const listingIds = payload.items
+    .map((i) => i.store_product_id)
+    .filter((v): v is string => typeof v === 'string');
+  const productIds = payload.items.map((i) => i.product_id).filter((v): v is string => typeof v === 'string');
+
+  const resolveFilter = [
+    listingIds.length > 0 ? `id.in.(${listingIds.join(',')})` : null,
+    productIds.length > 0 ? `product_id.in.(${productIds.join(',')})` : null,
+  ]
+    .filter((part): part is string => part !== null)
+    .join(',');
+
   const { data: storeProducts, error: spErr } = await adminClient
     .from('store_products')
     .select('id, product_id')
     .eq('store_id', payload.store_id)
-    .in('product_id', productIds);
+    .or(resolveFilter);
 
-  if (spErr || !storeProducts || storeProducts.length !== productIds.length) {
+  const resolvedProducts = storeProducts ?? [];
+  const unresolved = payload.items.some(
+    (item) =>
+      !resolvedProducts.some((sp) =>
+        item.store_product_id ? sp.id === item.store_product_id : sp.product_id === item.product_id,
+      ),
+  );
+
+  if (spErr || resolvedProducts.length === 0 || unresolved) {
     return jsonError(404, 'NOT_FOUND', 'One or more products not found for this store', requestId);
   }
 
@@ -307,16 +357,48 @@ Deno.serve(async (req: Request): Promise<Response> => {
     p_idempotency_key: idempotencyKey,
     p_coupon_code: payload.coupon_code ?? null,
     p_use_wallet: payload.use_wallet,
-    p_items: payload.items.map((item) => ({
-      product_id: item.product_id,
-      quantity: item.quantity,
-    })),
+    p_items: payload.items.map((item) =>
+      item.store_product_id !== undefined
+        ? { store_product_id: item.store_product_id, quantity: item.quantity }
+        : { product_id: item.product_id, quantity: item.quantity },
+    ),
+    p_quote_id: payload.quote_id ?? null,
+    p_payload_hash: payloadHash,
   });
 
   if (rpcErr || !rpcOrder) {
     const msg = rpcErr?.message ?? 'Order creation failed';
+
+    /*
+     * The quote gate answered. The RPC has already rolled the whole transaction
+     * back — no order, no reservation, no promo count, no coins — and attached
+     * the new number, so the app can show the customer what it would cost now
+     * and ask, instead of charging it.
+     */
+    const priceChangedAt = msg.indexOf('PRICE_CHANGED:');
+    if (priceChangedAt >= 0) {
+      let details: Record<string, unknown> = {};
+      try {
+        details = JSON.parse(msg.slice(priceChangedAt + 'PRICE_CHANGED:'.length));
+      } catch {
+        /* An unparseable payload still refuses the order; the customer just
+         * sees a generic "price changed" message. Never fall through to charge. */
+      }
+      return jsonError(
+        409,
+        'PRICE_CHANGED',
+        'The price changed since you were quoted',
+        requestId,
+        details,
+      );
+    }
+
     if (msg.toLowerCase().includes('insufficient stock')) return jsonError(409, 'INSUFFICIENT_STOCK', msg, requestId);
     if (msg.toLowerCase().includes('service zone')) return jsonError(422, 'OUT_OF_SERVICE_ZONE', msg, requestId);
+    if (msg.includes('Checkout quote expired')) return jsonError(409, 'QUOTE_EXPIRED', msg, requestId);
+    if (msg.includes('Checkout quote already used')) return jsonError(409, 'QUOTE_CONSUMED', msg, requestId);
+    if (msg.includes('Checkout quote does not match')) return jsonError(409, 'QUOTE_MISMATCH', msg, requestId);
+    if (msg.includes('Checkout quote not found')) return jsonError(409, 'QUOTE_INVALID', msg, requestId);
     if (msg.toLowerCase().includes('not found')) return jsonError(404, 'NOT_FOUND', msg, requestId);
     if (msg.toLowerCase().includes('idempotency')) return jsonError(409, 'IDEMPOTENCY_CONFLICT', msg, requestId);
     return jsonError(400, 'VALIDATION_ERROR', msg, requestId);
@@ -363,9 +445,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
   }
 
-  // EXTAUDIT-7 fix: persist the canonical hash with the order so every future
-  // replay of this key compares full payload identity.
-  await adminClient.from('orders').update({ payload_hash: payloadHash }).eq('id', orderId);
+  // EXTAUDIT-7: the canonical hash is written by `create_checkout_order` in the
+  // same transaction as the order (139), so it exists even if this function dies
+  // before it answers — and a direct RPC caller gets the same replay protection.
   const { data: createdOrder } = await adminClient
     .from('orders')
     .select('fulfillment_type, created_at')

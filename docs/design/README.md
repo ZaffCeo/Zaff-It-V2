@@ -46,6 +46,16 @@ whole point of the ratchets — a document is read once, a test runs on every pu
   its coins buy, and the wallet copy against the expiry/spend rules in SQL
 - `apps/mobile/__tests__/motion-contract.test.ts` — durations, ceilings, driver choice
 
+## Money the customer can see
+
+`128_wallet_expiry_visibility.sql` + `features/customer/walletExpiry.ts` — coins
+expire after 90 days (180 for refunds) and the wallet used to say nothing about it.
+`get_z_coin_summary()` now returns a 7-day and a 30-day window plus the soonest
+expiry; `expiryNotice()` decides which window wins (the 30-day one *contains* the
+7-day one, so showing both would double-count coins); `CoinsExpiryCard` shows the
+sentence on the wallet screen. Silence is the answer for a summary without those
+fields, so an older server cannot produce a fabricated warning.
+
 ## Ops levers
 
 `docs/FEATURE_FLAGS.md` — the kill switch end to end: the table, the client read,

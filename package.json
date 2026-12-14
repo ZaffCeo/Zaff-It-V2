@@ -2,7 +2,7 @@
   "name": "zaff-it-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "ZAFF-IT \u2014 Hyperlocal Quick-Commerce Ecosystem (Makrana Merchant-First Pilot -> Dark Store at 500 orders/day)",
+  "description": "ZAFF-IT — Hyperlocal Quick-Commerce Ecosystem (Makrana Merchant-First Pilot -> Dark Store at 500 orders/day)",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -25,7 +25,7 @@
     "db:push": "npx supabase db push",
     "db:reset": "npx supabase db reset",
     "functions:serve": "npx supabase functions serve",
-    "functions:deploy": "npx supabase functions deploy checkout-create-order --yes && npx supabase functions deploy checkout-create-pro-order --yes && npx supabase functions deploy checkout-create-ad-order --yes && npx supabase functions deploy cart-preview --yes && npx supabase functions deploy razorpay-create-refund --yes && npx supabase functions deploy razorpay-webhook --yes --no-verify-jwt && npx supabase functions deploy order-lifecycle --yes --no-verify-jwt && npx supabase functions deploy auth-delete-account --yes && npx supabase functions deploy r2-presign-upload --yes && npx supabase functions deploy zise-media-gateway --yes && npx supabase functions deploy catalog-enrich --yes --no-verify-jwt && npx supabase functions deploy catalog-ingest --yes --no-verify-jwt && npx supabase functions deploy zaffy-ai-assistant --yes && npx supabase functions deploy parchi-ocr --yes --no-verify-jwt && npx supabase functions deploy geocode-makrana --yes --no-verify-jwt && npx supabase functions deploy notify-sweep --yes --no-verify-jwt && npx supabase functions deploy send-sms-hook --yes --no-verify-jwt && npx supabase functions deploy health --yes --no-verify-jwt && npx supabase functions deploy admin-set-feature-flag --yes",
+    "functions:deploy": "npx supabase functions deploy checkout-create-order --yes && npx supabase functions deploy checkout-create-pro-order --yes && npx supabase functions deploy checkout-create-ad-order --yes && npx supabase functions deploy cart-preview --yes && npx supabase functions deploy razorpay-create-refund --yes && npx supabase functions deploy razorpay-webhook --yes --no-verify-jwt && npx supabase functions deploy razorpay-verify-payment --yes && npx supabase functions deploy razorpay-reconcile --yes --no-verify-jwt && npx supabase functions deploy order-lifecycle --yes --no-verify-jwt && npx supabase functions deploy auth-delete-account --yes && npx supabase functions deploy r2-presign-upload --yes && npx supabase functions deploy zise-media-gateway --yes && npx supabase functions deploy catalog-enrich --yes --no-verify-jwt && npx supabase functions deploy catalog-ingest --yes --no-verify-jwt && npx supabase functions deploy zaffy-ai-assistant --yes && npx supabase functions deploy parchi-ocr --yes --no-verify-jwt && npx supabase functions deploy geocode-makrana --yes --no-verify-jwt && npx supabase functions deploy notify-sweep --yes --no-verify-jwt && npx supabase functions deploy send-sms-hook --yes --no-verify-jwt && npx supabase functions deploy health --yes --no-verify-jwt && npx supabase functions deploy admin-set-feature-flag --yes",
     "eas:build:android:preview": "eas build --platform android --profile customer-preview",
     "eas:build:android:prod": "eas build --platform android --profile customer-production",
     "palette:check": "node scripts/check-palette.mjs",
@@ -51,12 +51,14 @@
     "test:node": "node --test apps/mobile/__tests__/*.test.ts packages/shared/__tests__/*.test.ts",
     "i18n:check": "node scripts/check-i18n.mjs",
     "i18n:update": "node scripts/check-i18n.mjs --update",
-    "quality:check": "npm run typecheck && npm run i18n:check && npm run structure:check && npm run permissions:check && npm run arch:check && npm run theme:check && npm run lint:gate && npm run format:check && npm run test:node && npm run test:component -w @zaff-it/mobile && npm run build && npm run verify:export",
+    "quality:check": "npm run typecheck && npm run i18n:check && npm run structure:check && npm run permissions:check && npm run arch:check && npm run theme:check && npm run parity:sql:check && npm run lint:gate && npm run format:check && npm run test:node && npm run test:component -w @zaff-it/mobile && npm run build && npm run verify:export",
     "smoke:web:hi": "node scripts/smoke-web.mjs --locale hi",
     "theme:check": "node scripts/check-hex-literals.mjs",
     "deadcode:report": "knip --no-progress",
     "sql:local": "node scripts/sql-local.mjs",
-    "test:sql": "node scripts/test-sql-inventory.mjs && node scripts/test-sql-ledger.mjs && node scripts/test-sql-rls.mjs && node scripts/test-sql-place-order.mjs && node scripts/test-sql-kill-switch.mjs"
+    "parity:sql": "node scripts/gen-parity-sql.mjs",
+    "parity:sql:check": "node scripts/gen-parity-sql.mjs --check",
+    "test:sql": "node scripts/test-sql-inventory.mjs && node scripts/test-sql-ledger.mjs && node scripts/test-sql-rls.mjs && node scripts/test-sql-place-order.mjs && node scripts/test-sql-kill-switch.mjs && node scripts/test-sql-coin-funding.mjs && node scripts/test-sql-wallet-expiry.mjs && node scripts/test-sql-seller-plans.mjs && node scripts/test-sql-client-cannot-move-money.mjs && node scripts/test-sql-checkout-quote.mjs && node scripts/test-sql-refunds.mjs"
   },
   "engines": {
     "node": ">=20.0.0"

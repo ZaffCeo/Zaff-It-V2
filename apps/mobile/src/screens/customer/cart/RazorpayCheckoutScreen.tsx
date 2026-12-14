@@ -10,6 +10,7 @@ import { OrderPlacedCelebration } from '@/components/Celebration';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import { getRazorpayKeyId, isCheckoutConfigured } from '@/integrations/razorpay/checkout';
+import { verifyRazorpayPayment } from '@/core/api/payments';
 import { formatINR } from '@zaff-it/shared/money';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RazorpayCheckout'>;
@@ -67,16 +68,40 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
   };
 
   const onMessage = (event: WebViewMessageEvent) => {
-    let data: { type?: string; description?: string };
+    let data: {
+      type?: string;
+      description?: string;
+      paymentId?: string;
+      razorpayOrderId?: string;
+      signature?: string;
+    };
     try {
       data = JSON.parse(String(event.nativeEvent.data));
     } catch {
       return;
     }
     if (data.type === 'success') {
-      // W30 founder: celebrate the real payment-success signal once, then
-      // land on tracking (webhook remains the source of truth).
-      setCelebrating(true);
+      /*
+       * Server-side verification before any "paid" signal (same rule as web):
+       * the signature is recomputed over the Razorpay order id we stored and
+       * Razorpay's API is asked for the capture. A failed payment is shown as a
+       * failure; a not-yet-confirmed one still lands on tracking, because the
+       * order exists and the webhook settles it.
+       */
+      void (async () => {
+        const verification = await verifyRazorpayPayment({
+          orderId,
+          razorpayOrderId: data.razorpayOrderId || razorpayOrderId,
+          razorpayPaymentId: data.paymentId ?? '',
+          razorpaySignature: data.signature ?? '',
+        });
+        if (verification.reason === 'provider_failed') {
+          setOutcome('failed');
+          setFailureText('Payment failed — the order is saved, retry from Orders.');
+          return;
+        }
+        setCelebrating(true);
+      })();
       return;
     }
     if (data.type === 'failed') {
@@ -236,13 +261,28 @@ function buildCheckoutHtml(opts: {
   var post = function (obj) {
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(obj));
   };
+  /*
+   * AUDIT P2: the success path used to rely on rzp.on('payment.dismissed')
+   * and never sent a success message at all, so a real payment inside the
+   * WebView produced no signal. "handler" is the documented success callback;
+   * it also gives us the two values razorpay-verify-payment needs.
+   */
+  payload.handler = function (resp) {
+    post({
+      type: 'success',
+      paymentId: (resp && resp.razorpay_payment_id) || '',
+      razorpayOrderId: (resp && resp.razorpay_order_id) || payload.order_id,
+      signature: (resp && resp.razorpay_signature) || ''
+    });
+  };
+  payload.modal = {
+    confirm_close: true,
+    ondismiss: function () { post({ type: 'dismissed' }); }
+  };
   try {
     var rzp = new Razorpay(payload);
     rzp.on('payment.failed', function (resp) {
       post({ type: 'failed', description: (resp.error && resp.error.description) || '' });
-    });
-    rzp.on('payment.dismissed', function () {
-      post({ type: 'dismissed' });
     });
     rzp.open();
     document.getElementById('status').style.display = 'none';

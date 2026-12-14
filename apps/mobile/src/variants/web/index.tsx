@@ -33,7 +33,7 @@
  * exception required by the boundary policy (step 8: "document intentional
  * exceptions").
  */
-import React, { useMemo } from 'react';
+import React, { Suspense, lazy, useMemo } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
 import { useAppStore } from '@/store/useAppStore';
@@ -41,15 +41,57 @@ import { StaffDock } from '@/core/navigation/docks/StaffDock';
 
 import { SplashAndOnboardingScreen } from '@/screens/customer/auth/SplashAndOnboardingScreen';
 import { CustomerApp } from '@/navigation/CustomerApp';
-import { RiderApp } from '@/navigation/RiderApp';
+/*
+ * The rider tree is lazy for the same reason the admin screens are, and one more:
+ * a customer is not a rider. Fifteen rider screens — task offers, the earnings
+ * ledger, KYC upload, the SOS sheet — used to be parsed before a shopper's home
+ * screen painted, on the phone that has to scroll a mandi catalogue.
+ *
+ * `roles` decides the root one authenticated query after boot, so a rider fetches
+ * this chunk during their own session. The fallback is the shared cream field.
+ */
+const RiderApp = lazy(() =>
+  import('@/navigation/RiderApp').then((m) => ({ default: m.RiderApp })),
+);
 
-import { AdminApprovalsScreen } from '@/screens/admin/AdminApprovalsScreen';
-import { AdminOpsBoardScreen } from '@/screens/admin/AdminOpsBoardScreen';
-import { AdminMerchantsScreen } from '@/screens/admin/AdminMerchantsScreen';
-import { AdminVaultScreen } from '@/screens/admin/AdminVaultScreen';
-import { AdminCoinVaultScreen } from '@/screens/admin/AdminCoinVaultScreen';
-import { AdminZonesScreen } from '@/screens/admin/AdminZonesScreen';
-import { CatalogReviewScreen } from '@/screens/admin/CatalogReviewScreen';
+import { RouteFallback } from '@/navigation/lazyScreens';
+
+/*
+ * The seven admin screens are lazy, and that is a customer-facing decision.
+ *
+ * They used to be static imports here, which put every admin form — approvals,
+ * the vault, the catalogue review, the coin console — into the chunk a *customer*
+ * parses before the home screen paints. `apps/admin` does not exist yet, so web is
+ * still the only way an admin reaches the console and the screens have to ship; but
+ * they do not have to ship in the entry chunk.
+ *
+ * The import is reached only after `roles` says `admin`, which is one authenticated
+ * query after boot, so the chunk is fetched during the session the admin is already
+ * in. The fallback is the same cream field every other deferred route uses, and the
+ * whole admin shell sits behind one boundary because an admin visit is not a cold
+ * start for a customer.
+ */
+const AdminApprovalsScreen = lazy(() =>
+  import('@/screens/admin/AdminApprovalsScreen').then((m) => ({ default: m.AdminApprovalsScreen })),
+);
+const AdminOpsBoardScreen = lazy(() =>
+  import('@/screens/admin/AdminOpsBoardScreen').then((m) => ({ default: m.AdminOpsBoardScreen })),
+);
+const AdminMerchantsScreen = lazy(() =>
+  import('@/screens/admin/AdminMerchantsScreen').then((m) => ({ default: m.AdminMerchantsScreen })),
+);
+const AdminVaultScreen = lazy(() =>
+  import('@/screens/admin/AdminVaultScreen').then((m) => ({ default: m.AdminVaultScreen })),
+);
+const AdminCoinVaultScreen = lazy(() =>
+  import('@/screens/admin/AdminCoinVaultScreen').then((m) => ({ default: m.AdminCoinVaultScreen })),
+);
+const AdminZonesScreen = lazy(() =>
+  import('@/screens/admin/AdminZonesScreen').then((m) => ({ default: m.AdminZonesScreen })),
+);
+const CatalogReviewScreen = lazy(() =>
+  import('@/screens/admin/CatalogReviewScreen').then((m) => ({ default: m.CatalogReviewScreen })),
+);
 
 import type { AdminTabParamList } from '@/navigation/types';
 
@@ -124,7 +166,16 @@ const WebRoot: React.FC = () => {
   }, [heldRoles, userId, hasCompletedOnboarding]);
 
   if (root === 'onboarding') return <SplashAndOnboardingScreen />;
-  if (root === 'admin') return <AdminTabs />;
+  if (root === 'admin') {
+    /* One boundary above the tab navigator: the first admin screen to mount
+     * suspends, the cream field paints, and every later tab is instant because the
+     * chunks are cached. */
+    return (
+      <Suspense fallback={<RouteFallback />}>
+        <AdminTabs />
+      </Suspense>
+    );
+  }
   /*
    * A merchant gets the CUSTOMER app, not a separate seller app.
    *
@@ -133,7 +184,13 @@ const WebRoot: React.FC = () => {
    * Business like on the phone. Rendering `SellerApp` here would give web a
    * console with no shopping in it — the exact split this change removes.
    */
-  if (root === 'rider') return <RiderApp />;
+  if (root === 'rider') {
+    return (
+      <Suspense fallback={<RouteFallback />}>
+        <RiderApp />
+      </Suspense>
+    );
+  }
   return <CustomerApp />;
 };
 

@@ -130,7 +130,10 @@ const SCREEN_LINE_BUDGET = {
   // behind the same number.
   'screens/customer/account/AccountComplianceScreen.tsx': 776,
   // pass 5: PaymentSelector + ForgotRail out (1197 -> 1051)
-  'screens/customer/cart/CartCheckoutScreen.tsx': 1051,
+  // round 63: 1051 -> 950. The order-submit flow (quote request, PRICE_CHANGED
+  // handling, Razorpay hand-off) moved to `placeOrderFlow.ts` and the refused-
+  // charge notice to `PriceChangeNotice.tsx` — the screen is layout again.
+  'screens/customer/cart/CartCheckoutScreen.tsx': 950,
   // pass 6: ParchiSheet modal out (1181 -> 918)
   // pass 14: CartPreviewSheet + ReplaceBasketModal out (918 -> 790)
   // round 62: 791 -> 803. The catalogue read gained a load watchdog (a request
@@ -391,7 +394,9 @@ const HEX_BUDGET = {
   'screens/customer/auth/loginStyles.ts': 11, // pass 13: 13 dead demo-OTP/channel keys removed
   'screens/customer/auth/LoginTrustFooter.tsx': 1,
   'screens/customer/cart/CartCheckoutScreen.tsx': 1,
-  'screens/customer/cart/RazorpayCheckoutScreen.tsx': 2,
+  // payment-engine pass: the two raw hex literals moved into the shared tokens
+  // (verify call + native handler); 2 -> 0.
+  'screens/customer/cart/RazorpayCheckoutScreen.tsx': 0,
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 0, // pass 38: street redesign is token-only (1 -> 0)
   'screens/customer/discovery/ProductDetailScreen.tsx': 3,
   'screens/customer/discovery/UniversalSearchScreen.tsx': 0, // A2: the card's one literal moved out with the card, and it became SEMANTIC.danger

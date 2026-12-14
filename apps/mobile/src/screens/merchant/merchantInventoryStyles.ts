@@ -34,6 +34,26 @@ export const styles = StyleSheet.create({
     ...TYPOGRAPHY.headlineLg,
     color: SURFACE_DARK.textPrimary,
   },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
+  },
+  addBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    minHeight: TOUCH_TARGETS.recommendedSize,
+    paddingHorizontal: 14,
+    borderRadius: RADII.md,
+    backgroundColor: BRAND_COLORS.goldenYellow,
+  },
+  addBtnText: {
+    ...TYPOGRAPHY.bodySm,
+    fontWeight: '900',
+    color: BRAND_COLORS.charcoalBlack,
+  },
   screenSubtitle: {
     ...TYPOGRAPHY.bodySm,
     color: SURFACE_DARK.textMuted,

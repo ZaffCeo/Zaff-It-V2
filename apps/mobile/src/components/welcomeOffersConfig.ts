@@ -48,9 +48,15 @@ import { useCallback } from 'react';
  * "already used a welcome offer" is a single question with a single answer.
  */
 
-import { WELCOME_OFFER_DATA } from '@/features/home/logic/welcomeOfferData';
+import {
+  WELCOME_OFFER_DATA,
+  type WelcomeOfferId,
+} from '@/features/home/logic/welcomeOfferData';
 
-export type WelcomeOfferId = 'WELCOME30' | 'WELCOME50' | 'WELCOME FREE';
+/* Re-exported so `WelcomeOffersSlider` and friends keep one import site; the type
+ * itself lives in the data module, which this one is allowed to depend on (see the
+ * cycle note there). */
+export type { WelcomeOfferId };
 
 export interface WelcomeOfferSlide {
   /** Stable key for lists. */

@@ -96,6 +96,9 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'otpPlaceholder', // dots
   'razorpayTitle', // product name
   'privacyPolicyTitle', // legal document title, quoted verbatim
+  'spCardTrial', // "Pro trial" — Pro is a product name
+  'spFivePercent', // "5% commission" — Hinglish says kameeshan only in jest
+  'spZeroCommission', // "0% commission" — same
   'liveStatusBadge', // "LIVE" read as a badge, not a sentence
   'zaffidStatusActive', // "ACTIVE" on a status pill — Hinglish keeps the English badge
   'headerBrandA11y', // "Zaff-It" is the brand, spelled the same in every script
@@ -104,6 +107,9 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'headerPromiseA11y', // screen-reader sentence around two tier names; "delivery speed" is the Hinglish
   'trackSameDayShift', // "SameDay" is the shift product's own name, not a description of it
   'stCatPaymentRefund', // "Payment / Refund" is the bilingual term customers use and support replies in
+  'apMrp', // the statutory abbreviation on every Indian price tag; "MRP" is the word
+  'apUnit', // a shop says "unit" for piece/pack/gram; "Ikai" is dictionary Hindi, not Hinglish
+  'lsSignOut', // the verb on every app's menu in this market; "Sign out" survives translation
   'reDeliveriesToday', // Hinglish says "deliveries" — "delivery" is the same word in either script
 
   'orderNumberLabel', // "Order #1234" is how Hinglish says it
@@ -315,6 +321,9 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'explore2Insured', // "100% insured" is a policy phrase, kept verbatim
   'explore2UtilParcelSub', // "Parcel · ₹29 pickup" — noun + price
   'explore2ZoneA11y', // "{zone} zone" — "zone" is the word Makrana uses
+  // ── Settlements: the trade word, and a plan name ──────────────────────────
+  'mStCommission', // "commission" is how a Makrana shopkeeper says it; there is no shorter Hinglish
+  'mStPaidPlan', // "Pro · 0%" — a plan name and a number, not a sentence
 ]);
 
 test('hi-Latn does not quietly fall back to English copy', async () => {

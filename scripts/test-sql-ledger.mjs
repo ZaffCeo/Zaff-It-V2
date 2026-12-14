@@ -45,8 +45,41 @@ const user = await db.query(
 );
 const userId = user.rows[0].id;
 
-await db.query(`select public.award_coins($1, 50, 'welcome', 'referral')`, [userId]);
-await db.query(`select public.award_coins($1, 25, 'order_complete', 'order')`, [userId]);
+/*
+ * Coins go in through the FUNDED path (`zaffcoin_issue_coins`, 090), not
+ * `award_coins`. Since 090 a credit must name the money behind it, and the 025
+ * ladder never got a campaign — see the tripwire at the end of this file and
+ * docs/ZAFFCOIN_FUNDING_ENGINE.md. The chain being tested here is the balance chain,
+ * so the credits are attached to a real lot rather than to a broken legacy path.
+ */
+const seedCampaign = async (reward) => {
+  const id = (await db.query(
+    `insert into public.coin_campaigns (funder_kind, name, budget_paise, coins_per_reward, status)
+     values ('zaff_campaign', 'Ledger chain campaign', 100000, $1, 'active') returning id`,
+    [reward],
+  )).rows[0].id;
+  await db.query(
+    `insert into public.coin_funding_lots (campaign_id, committed_paise, collected_paise)
+     values ($1, 100000, 100000)`,
+    [id],
+  );
+  return id;
+};
+/*
+ * Distinct reference ids: `zaffcoin_issue_coins` refuses a second reward for the
+ * same purchase, and "same purchase" with a NULL reference means "any row already
+ * exists" — so two awards need two purchases.
+ */
+const campaign50 = await seedCampaign(50);
+const campaign25 = await seedCampaign(25);
+await db.query(`select public.zaffcoin_issue_coins($1, $2, 'referral', gen_random_uuid())`, [
+  userId,
+  campaign50,
+]);
+await db.query(`select public.zaffcoin_issue_coins($1, $2, 'order', gen_random_uuid())`, [
+  userId,
+  campaign25,
+]);
 
 const ledger = await db.query(
   `select coins, balance_after from public.wallet_ledger where user_id = $1 order by created_at, id`,
@@ -85,13 +118,47 @@ check(
   JSON.stringify(seqOrder.rows),
 );
 
+/* The vault rule: a credit that names no funder is not allowed. Before 090 applied
+ * in this harness, nothing here could have caught a regression in that. */
+let unfundedRefused = false;
+try {
+  await db.query(
+    `insert into public.wallet_ledger (user_id, entry_type, coins, reason, balance_after)
+     values ($1, 'earn', 10, 'unfunded', 85)`,
+    [userId],
+  );
+} catch {
+  unfundedRefused = true;
+}
+check('a credit with no funding lot is refused', unfundedRefused);
+
 const derived = await db.query('select public.wallet_balance_from_ledger($1) as b', [userId]);
 check('ledger-derived balance matches', derived.rows[0].b === 75, String(derived.rows[0].b));
 
+/*
+ * Since 090 every credited coin must name the money behind it
+ * (`wallet_ledger_funded_chk`). The forged rows below therefore carry a real
+ * campaign and lot — the constraint is about *provenance*, and these rows are
+ * testing the balance chain, not the vault. The vault rule gets its own assertion
+ * further down.
+ */
+const campaign = await db.query(
+  `insert into public.coin_campaigns (funder_kind, name, budget_paise, coins_per_reward, status)
+   values ('zaff_campaign', 'Ledger test campaign', 100000, 10, 'active') returning id`,
+);
+const campaignId = campaign.rows[0].id;
+const lot = await db.query(
+  `insert into public.coin_funding_lots (campaign_id, committed_paise, collected_paise)
+   values ($1, 100000, 100000) returning id`,
+  [campaignId],
+);
+const lotId = lot.rows[0].id;
+
 const forged = await db.query(
-  `insert into public.wallet_ledger (user_id, entry_type, coins, reason, balance_after)
-   values ($1, 'earn', 10, 'forged', 500) returning id`,
-  [userId],
+  `insert into public.wallet_ledger
+     (user_id, entry_type, coins, reason, balance_after, campaign_id, funding_lot_id)
+   values ($1, 'earn', 10, 'forged', 500, $2, $3) returning id`,
+  [userId, campaignId, lotId],
 );
 breaks = await db.query('select * from public.wallet_ledger_breaks()');
 check('forged balance_after is caught', breaks.rows.length === 1, JSON.stringify(breaks.rows));
@@ -109,8 +176,8 @@ check(
 await db.query('delete from public.wallet_ledger where id = $1', [forged.rows[0].id]);
 
 const negative = await db.query(
-  `insert into public.wallet_ledger (user_id, entry_type, coins, reason, balance_after)
-   values ($1, 'redeem', -100, 'overdraft', -25) returning id`,
+  `insert into public.wallet_ledger (user_id, entry_type, source_type, coins, reason, balance_after)
+   values ($1, 'redeem', 'redeem', -100, 'overdraft', -25) returning id`,
   [userId],
 );
 breaks = await db.query('select * from public.wallet_ledger_breaks()');
@@ -121,9 +188,16 @@ check(
 );
 await db.query('delete from public.wallet_ledger where id = $1', [negative.rows[0].id]);
 
+/*
+ * `entry_type = 'earn'` with negative coins is exactly the row the detector is for.
+ * It cannot be written as `source_type = 'earn'` any more — `wallet_ledger_credit_chk`
+ * (025, restored to force by 129) refuses a negative credit source — so the row is
+ * written as an 'adjust', which is the debit branch the constraint allows. The point
+ * stands: the detector reads `entry_type` and catches the sign.
+ */
 const wrongSign = await db.query(
-  `insert into public.wallet_ledger (user_id, entry_type, coins, reason, balance_after)
-   values ($1, 'earn', -10, 'sign flip', 65) returning id`,
+  `insert into public.wallet_ledger (user_id, entry_type, source_type, coins, reason, balance_after)
+   values ($1, 'earn', 'adjust', -10, 'sign flip', 65) returning id`,
   [userId],
 );
 breaks = await db.query('select * from public.wallet_ledger_breaks()');

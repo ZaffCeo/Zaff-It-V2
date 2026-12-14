@@ -23,6 +23,10 @@ import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { ScreenHeader, SectionCard, StatusChip, type ChromeMode } from '@/components/Chrome';
 import { formatPaise, formatINR } from '@zaff-it/shared/money';
+import { useCodShortfalls } from '@/features/admin/hooks/useCodShortfalls';
+import { useCodBlocks } from '@/features/admin/hooks/useCodBlocks';
+import { useShieldReviews } from '@/features/admin/hooks/useShieldReviews';
+import { CodShieldPanels } from '@/features/admin/components/CodShieldPanels';
 
 type DepositRow = {
   id: string;
@@ -41,7 +45,8 @@ type RiderMeta = { id: string; phone: string | null; full_name: string | null };
 export const AdminVaultScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const colorScheme = useAppStore((s) => s.colorScheme);
-  const t = getTranslation(useAppStore((s) => s.language));
+  const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
   const mode: ChromeMode = colorScheme;
   const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
 
@@ -50,6 +55,15 @@ export const AdminVaultScreen: React.FC = () => {
   const [riders, setRiders] = useState<Record<string, RiderMeta>>({});
   const [actingId, setActingId] = useState<string | null>(null);
   const [actionNote, setActionNote] = useState<string | null>(null);
+  /* Shortfalls live in their own hook: they are a different table, a different RPC
+   * and a different decision from "verify this deposit", and mixing them into the
+   * deposit loader is how one failure starts looking like the other. */
+  const shortfalls = useCodShortfalls();
+  /* 084's policy comment promises the customer knows COD is paused; nothing shows it
+   * to them, and until this hook nothing could end the pause early either. */
+  const blocks = useCodBlocks();
+  /* `file_appeal()` promises the customer a review; `resolve_review` is that review. */
+  const reviews = useShieldReviews();
 
   const loadData = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
@@ -104,6 +118,9 @@ export const AdminVaultScreen: React.FC = () => {
       } else {
         setActionNote(approve ? 'Deposit verified ✓' : 'Deposit rejected');
         await loadData();
+        /* 087 reconciles a verified deposit against the collections it covers, so a
+         * shortfall can close because of this action. Reload rather than assume. */
+        await shortfalls.reload();
       }
     } catch (e) {
       setActionNote(`Action failed: ${String(e)}`);
@@ -158,6 +175,18 @@ export const AdminVaultScreen: React.FC = () => {
             <Text style={[styles.summaryLabel, { color: surface.textMuted }]}>verified total</Text>
           </View>
         </View>
+
+        {/* Money and access the Shield engine took out of someone's hands: a rider's
+            shortfall, a customer's appeal, and every live COD pause. Three queues, one
+            component — see CodShieldPanels for why they live together. */}
+        <CodShieldPanels
+          mode={mode}
+          t={t}
+          language={language}
+          shortfalls={shortfalls}
+          blocks={blocks}
+          reviews={reviews}
+        />
 
         {actionNote !== null ? (
           <View

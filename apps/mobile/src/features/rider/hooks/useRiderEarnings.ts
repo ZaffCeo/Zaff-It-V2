@@ -1,12 +1,22 @@
 /**
  * The live half of `RiderEarningsScreen`.
  *
- * One read (`my_rider_earnings`) and one write (`submit_cod_deposit`), both
- * SECURITY DEFINER functions that key off `auth.uid()`. There is deliberately no
- * table access here:
+ * Two reads (`my_rider_earnings`, `my_cash_position`) and one write
+ * (`submit_cod_deposit`), all SECURITY DEFINER functions that key off `auth.uid()`.
+ * There is deliberately no table access here:
  *
  *   delivery_tasks        the payout lives on the task, priced server-side
  *   rider_cod_deposits    revoked from `authenticated`; only the RPC writes it
+ *   shield_cod_collections  the shortfall lives here; reachable only through
+ *                         `my_cash_position()`.
+ *
+ * ## Why the cash read is allowed to fail quietly
+ *
+ * `my_rider_earnings` is the screen: if it fails, the rider gets an error. The cash
+ * position only ever *adds* a warning line, so a failed read degrades to silence
+ * rather than turning a working earnings screen into a red one. Failing loud here
+ * would mean a rider holding real cash sees no amounts at all because a secondary
+ * diagnostic was down.
  *
  * ## Why the deposit amount is sent, not computed
  *
@@ -24,7 +34,9 @@ import { useScreenLoad } from '@/shared/hooks/useScreenLoad';
 import {
   EMPTY_EARNINGS,
   depositCheck,
+  parseCashPosition,
   parseRiderEarnings,
+  type CashPosition,
   type CodOrder,
   type DepositCheck,
   type RiderEarnings,
@@ -32,6 +44,8 @@ import {
 
 export type RiderEarningsFeed = {
   earnings: RiderEarnings;
+  /** Ops' view of the cash on the rider; `null` when the read failed. */
+  cashPosition: CashPosition | null;
   loading: boolean;
   error: string | null;
   actionError: string | null;
@@ -43,26 +57,39 @@ export type RiderEarningsFeed = {
   submitDeposit: (selectedIds: Iterable<string>) => Promise<boolean>;
 };
 
+type EarningsPayload = { earnings: RiderEarnings; cashPosition: CashPosition | null };
+
+const EMPTY_PAYLOAD: EarningsPayload = { earnings: EMPTY_EARNINGS, cashPosition: null };
+
 export function useRiderEarnings(): RiderEarningsFeed {
-  const feed = useScreenLoad<RiderEarnings>({
-    initial: EMPTY_EARNINGS,
+  const feed = useScreenLoad<EarningsPayload>({
+    initial: EMPTY_PAYLOAD,
     load: useCallback(async () => {
       if (!isSupabaseConfigured()) throw new Error(OFFLINE_MESSAGE);
-      const { data, error } = await supabase.rpc('my_rider_earnings');
-      if (error) throw new Error(error.message);
-      return parseRiderEarnings(data);
+      /* Both reads go out together: the earnings read decides success, the cash
+       * read is a bonus that is allowed to reject without taking the screen down. */
+      const [earningsResult, cashResult] = await Promise.all([
+        supabase.rpc('my_rider_earnings'),
+        Promise.resolve(supabase.rpc('my_cash_position')).catch(() => null),
+      ]);
+      if (earningsResult.error) throw new Error(earningsResult.error.message);
+      return {
+        earnings: parseRiderEarnings(earningsResult.data),
+        cashPosition:
+          cashResult === null || cashResult.error ? null : parseCashPosition(cashResult.data),
+      };
     }, []),
   });
 
   const checkDeposit = useCallback(
     (selectedIds: Iterable<string>): DepositCheck =>
-      depositCheck(feed.data.codOrders, selectedIds),
-    [feed.data.codOrders],
+      depositCheck(feed.data.earnings.codOrders, selectedIds),
+    [feed.data.earnings.codOrders],
   );
 
   const submitDeposit = useCallback(
     async (selectedIds: Iterable<string>): Promise<boolean> => {
-      const check = depositCheck(feed.data.codOrders, selectedIds);
+      const check = depositCheck(feed.data.earnings.codOrders, selectedIds);
       /* A blocked selection never becomes a network call: the server would answer
        * with an amount mismatch, and the rider would read that as "the app is
        * broken" while holding the cash. */
@@ -83,7 +110,8 @@ export function useRiderEarnings(): RiderEarningsFeed {
 
   return useMemo(
     () => ({
-      earnings: feed.data,
+      earnings: feed.data.earnings,
+      cashPosition: feed.data.cashPosition,
       loading: feed.loading,
       error: feed.error,
       actionError: feed.actionError,
@@ -92,7 +120,16 @@ export function useRiderEarnings(): RiderEarningsFeed {
       checkDeposit,
       submitDeposit,
     }),
-    [feed.data, feed.loading, feed.error, feed.actionError, feed.actionBusy, feed.reload, checkDeposit, submitDeposit],
+    [
+      feed.data,
+      feed.loading,
+      feed.error,
+      feed.actionError,
+      feed.actionBusy,
+      feed.reload,
+      checkDeposit,
+      submitDeposit,
+    ],
   );
 }
 

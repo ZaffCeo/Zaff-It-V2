@@ -82,7 +82,18 @@ const deletedFiles = run(
   .filter((c) => c.files.some((f) => /^(apps|packages)\//.test(f)));
 
 // ── 2. Unreachable screens ─────────────────────────────────────────────────
-const navigatorText = walk(join(SRC, 'navigation'))
+/*
+ * Reachability is "some mount surface references this screen", not "a file under
+ * navigation/ does". The admin screens live in `variants/web/` — the web root mounts
+ * seven of them — and the first version of this script reported all seven as dead,
+ * which is exactly the false alarm that makes a person distrust the whole report.
+ */
+const navigatorText = [
+  ...walk(join(SRC, 'navigation')),
+  ...walk(join(SRC, 'variants')),
+  join(ROOT, 'apps/mobile/App.tsx'),
+]
+  .filter(existsSync)
   .map((f) => readFileSync(f, 'utf8'))
   .join('\n');
 const screens = walk(join(SRC, 'screens'), [], /Screen\.tsx$/);
@@ -151,6 +162,124 @@ for (const [fn, defAt] of defIndex) {
   if (!isTrigger && !isPolicy && !isCron && !calledInternally) dbUnused.push(fn);
 }
 
+// ── 5. Backend built, frontend missing ─────────────────────────────────────
+/*
+ * What this asks: which database functions is a CLIENT allowed to call that no
+ * client code calls? A function granted to `authenticated` and referenced only by
+ * other SQL is infrastructure; a function granted to a client role and called by
+ * nobody is a promise with no door — the shape of "the backend is ready, the screen
+ * is not".
+ *
+ * Grants are read from the migration text, because that is where they live: `revoke
+ * ... from public, anon` followed by `grant execute ... to authenticated` is the
+ * repo's standard, so a function is client-callable when the last grant in the file
+ * names `authenticated` or `anon`.
+ */
+const clientCallable = new Set();
+const grantEvents = [];
+for (const m of sql.matchAll(
+  /grant\s+execute\s+on\s+function\s+(?:public\.)?([a-z_][a-z0-9_]*)\s*\([^)]*\)\s*to\s+([^;]+);/gi,
+)) {
+  grantEvents.push({ at: m.index, fn: m[1].toLowerCase(), add: /authenticated|anon/.test(m[2].toLowerCase()) });
+}
+for (const m of sql.matchAll(
+  /revoke\s+all\s+on\s+function\s+(?:public\.)?([a-z_][a-z0-9_]*)\s*\([^)]*\)\s*from\s+([^;]+);/gi,
+)) {
+  grantEvents.push({
+    at: m.index,
+    fn: m[1].toLowerCase(),
+    add: false,
+    scoped: /authenticated|anon/.test(m[2].toLowerCase()),
+  });
+}
+/*
+ * Applied in document order. The repo's idiom is
+ *   REVOKE ALL … FROM PUBLIC, anon, authenticated;   -- lock it
+ *   GRANT EXECUTE … TO authenticated;                -- then open exactly one door
+ * so a pass that applies all grants and then all revokes (the first version of this
+ * function) deletes the very grants it just found, and reports 12 instead of 162.
+ */
+grantEvents.sort((a, b) => a.at - b.at);
+for (const event of grantEvents) {
+  if (event.add) clientCallable.add(event.fn);
+  else if (event.scoped === false) clientCallable.add(event.fn);
+  else clientCallable.delete(event.fn);
+}
+
+const sqlOnlySources = sql;
+/*
+ * A client-callable RPC the app never calls is one of two things:
+ *   - infrastructure another function calls (a door for the server, not the app), or
+ *   - a feature that was built and never wired.
+ * Both are reported, because "granted to authenticated, called by nobody the customer
+ * can reach" is exactly the question this section exists to answer. The distinction
+ * is printed so the two are not confused again.
+ */
+const callableButUncalled = [...clientCallable.keys()]
+  .filter((fn) => !rpcCalls.has(fn))
+  .map((fn) => ({
+    fn,
+    usedInternally: [...sqlOnlySources.matchAll(new RegExp(`\\b${fn}\\s*\\(`, 'ig'))].length > 1,
+  }))
+  .sort((a, b) => Number(a.usedInternally) - Number(b.usedInternally) || a.fn.localeCompare(b.fn));
+
+// ── 6. Edge functions: defined vs invoked ──────────────────────────────────
+const edgeDirs = existsSync('supabase/functions')
+  ? readdirSync('supabase/functions').filter((name) => {
+      const p = join('supabase/functions', name);
+      return statSync(p).isDirectory() && !name.startsWith('_');
+    })
+  : [];
+/*
+ * The app reaches edge functions two ways: `supabase.functions.invoke('name')`, and a
+ * plain `fetch(`${SUPABASE_FUNCTIONS_URL}/name`)` where the response shape matters.
+ * Only looking for `invoke` reported `cart-preview` and the three checkout functions
+ * as uncalled — the three calls that move money.
+ */
+const invoked = new Set([
+  ...[...appSources.matchAll(/functions\.invoke\(\s*['"`]([a-z0-9-]+)['"`]/gi)].map((m) =>
+    m[1].toLowerCase(),
+  ),
+  ...[...appSources.matchAll(/FUNCTIONS_URL\}\/([a-z0-9-]+)/gi)].map((m) => m[1].toLowerCase()),
+  ...[...appSources.matchAll(/functions\/v1\/([a-z0-9-]+)/gi)].map((m) => m[1].toLowerCase()),
+]);
+
+/* Server-to-server endpoints have no app caller by design: webhooks (Razorpay, SMS,
+ * catalog ingest) and the cron-driven sweeps. The deploy script marks them with
+ * `--no-verify-jwt`, which is the same signal the platform uses. */
+const deployScript = readFileSync('package.json', 'utf8');
+const serverToServer = new Set(
+  [...deployScript.matchAll(/functions deploy ([a-z0-9-]+)[^&]*--no-verify-jwt/gi)].map((m) =>
+    m[1].toLowerCase(),
+  ),
+);
+const edgeUncalled = edgeDirs
+  .filter((name) => !invoked.has(name.toLowerCase()) && !serverToServer.has(name.toLowerCase()))
+  .sort();
+
+// ── 7. Under development, measured ─────────────────────────────────────────
+/*
+ * "Under development" means a promise in the product, not the word "placeholder" in
+ * a prop name. So: TODO/FIXME comments, ComingSoon components, "coming soon" in copy,
+ * and explicit "not implemented". The i18n locale files and anything whose own name
+ * says Placeholder are excluded — counting them made the first version of this report
+ * claim 442 markers when the real number is a handful.
+ */
+const placeholders = [];
+for (const file of walk(SRC)) {
+  const rel = relative(ROOT, file);
+  if (rel.includes('/i18n/locales/') || rel.endsWith('i18n/types.ts')) continue;
+  if (/Placeholder/i.test(rel)) continue;
+  const text = readFileSync(file, 'utf8');
+  const hits = [
+    ...text.matchAll(
+      /(\/\/[^\n]*(TODO|FIXME)|\/\*[^*]*(TODO|FIXME)|<ComingSoon\w*|'(coming soon|not implemented)[^']*'|"(coming soon|not implemented)[^"]*")/gi,
+    ),
+  ];
+  if (hits.length > 0) placeholders.push({ file: rel, hits: hits.length });
+}
+placeholders.sort((a, b) => b.hits - a.hits);
+
 // ── Report ─────────────────────────────────────────────────────────────────
 const result = {
   since,
@@ -161,6 +290,11 @@ const result = {
   sqlFunctions: sqlFunctions.size,
   dbUnused: dbUnused.sort(),
   screens: screens.length,
+  clientCallable: clientCallable.size,
+  callableButUncalled,
+  edgeFunctions: edgeDirs.length,
+  edgeUncalled,
+  placeholders,
 };
 
 if (asJson) {
@@ -199,6 +333,25 @@ if (!dbUnused.length)
   console.log(
     '   (none — every function is reached by the app, a trigger, a policy, a cron job or another function)',
   );
+
+console.log(
+  `\n5. BACKEND READY, FRONTEND MISSING: ${callableButUncalled.length} of ${clientCallable.size} client-callable RPCs are never called by the app or an edge function`,
+);
+for (const f of callableButUncalled) {
+  console.log(`      ~ ${f.fn}${f.usedInternally ? '  (callable by clients, only other SQL calls it)' : '  (NO caller at all)'}`);
+}
+if (!callableButUncalled.length) console.log('   (none — every client-callable RPC has a caller)');
+
+console.log(
+  `\n6. EDGE FUNCTIONS: ${edgeDirs.length} defined, ${edgeDirs.length - edgeUncalled.length - serverToServer.size} called from the app, ${serverToServer.size} server-to-server, ${edgeUncalled.length} with no caller at all`,
+);
+for (const f of edgeUncalled) console.log(`      ~ ${f}`);
+if (!edgeUncalled.length) console.log('   (all invoked, or called by an outside system)');
+
+console.log(
+  `\n7. UNDER DEVELOPMENT: ${placeholders.reduce((n, p) => n + p.hits, 0)} placeholder marker(s) in ${placeholders.length} file(s)`,
+);
+for (const p of placeholders.slice(0, 12)) console.log(`      · ${p.hits.toString().padStart(3)}  ${p.file}`);
 
 console.log('\nRead-only. Nothing here deletes anything.');
 
