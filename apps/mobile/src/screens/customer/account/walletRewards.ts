@@ -11,7 +11,7 @@
  * (1 coin / Rs.10 spent, review bonus, referral bonus).
  */
 
-import { paiseToCoins } from '@zaff-it/shared/reward';
+import { describeReward, paiseToCoins } from '@zaff-it/shared/reward';
 
 /** One row in the Z-Coins passbook. `coins` is signed: negative on redemption. */
 export type LedgerEntry = {
@@ -43,6 +43,19 @@ export type Redemption = {
   coins: number;
   /** What the perk is worth, when its label quotes rupees. null for goods/services. */
   valuePaise: number | null;
+  /**
+   * Whether the platform can actually honour this perk today.
+   *
+   * The only way coins leave a balance is `p_use_wallet` at order creation
+   * (`025_w6_wallet_rules.sql`): up to 10% of the product subtotal, and fees are
+   * explicitly never wallet-paid. So a rupee discount is redeemable, and a free
+   * delivery, a free item, a service or a priority pass is not — there is no
+   * coupon or fulfilment path behind them. They stay visible because they are the
+   * roadmap, but tapping one must not take coins for something that cannot arrive.
+   */
+  redeemableAtCheckout: boolean;
+  /** Shown when the perk is not live yet; required when it is not redeemable. */
+  unavailableReason?: string;
   cat: RewardCat;
   tag: string;
 };
@@ -54,6 +67,8 @@ export const REDEMPTIONS: Redemption[] = [
     sub: 'Cyber Hub Xerox service',
     coins: 50,
     valuePaise: null,
+    redeemableAtCheckout: false,
+    unavailableReason: 'Print-shop perks need a store-side voucher flow — not live yet.',
     cat: 'free',
     tag: 'SERVICE',
   },
@@ -63,6 +78,7 @@ export const REDEMPTIONS: Redemption[] = [
     sub: 'Any order',
     coins: paiseToCoins(1_000),
     valuePaise: 1_000,
+    redeemableAtCheckout: true,
     cat: 'flat',
     tag: 'FLAT DISCOUNT',
   },
@@ -72,6 +88,8 @@ export const REDEMPTIONS: Redemption[] = [
     sub: 'Next 3 orders',
     coins: 150,
     valuePaise: null,
+    redeemableAtCheckout: false,
+    unavailableReason: 'Delivery fees are never paid with coins — this needs a coupon.',
     cat: 'free',
     tag: 'FREE ITEM',
   },
@@ -81,6 +99,8 @@ export const REDEMPTIONS: Redemption[] = [
     sub: 'Al-Madina Store pickup',
     coins: 150,
     valuePaise: null,
+    redeemableAtCheckout: false,
+    unavailableReason: 'A free item has to come from the store, not from your balance.',
     cat: 'free',
     tag: 'FREE ITEM',
   },
@@ -90,6 +110,7 @@ export const REDEMPTIONS: Redemption[] = [
     sub: 'Orders ₹299+',
     coins: paiseToCoins(5_000),
     valuePaise: 5_000,
+    redeemableAtCheckout: true,
     cat: 'flat',
     tag: 'FLAT DISCOUNT',
   },
@@ -99,6 +120,8 @@ export const REDEMPTIONS: Redemption[] = [
     sub: 'Priority runner, 1 day',
     coins: 800,
     valuePaise: null,
+    redeemableAtCheckout: false,
+    unavailableReason: 'Priority dispatch is not built into the rider queue yet.',
     cat: 'vip',
     tag: 'ZAFF VIP',
   },
@@ -147,8 +170,34 @@ export const SEED_LEDGER: LedgerEntry[] = [
     when: 'Yesterday · 7:45 PM',
   },
   { id: 'e4', kind: 'earn', label: 'Referral — Suresh joined', coins: 100, when: 'Mon · 9:12 AM' },
-  { id: 'e5', kind: 'redeem', label: '₹10 OFF redeemed', coins: -100, when: 'Sun · 6:30 PM' },
+  /* The row says what was spent, in the same wording every other coin figure
+   * uses — `describeReward` is the one place that decides how coins read. */
+  {
+    id: 'e5',
+    kind: 'redeem',
+    label: `${describeReward(100)} used at checkout`,
+    coins: -100,
+    when: 'Sun · 6:30 PM',
+  },
 ];
+
+/**
+ * What tapping a perk should say.
+ *
+ * The wallet used to take the coins locally, write a passbook row and promise the
+ * perk would "apply at checkout" — but nothing carried that perk to checkout, so
+ * in demo builds the coins simply disappeared. Coins are only spent by the order
+ * RPC, so this returns an explanation, never a mutation.
+ */
+export function redemptionMessage(perk: Redemption, balance: number | null): string {
+  if (!perk.redeemableAtCheckout) {
+    return perk.unavailableReason ?? 'This perk is not live yet.';
+  }
+  if (balance !== null && !canAfford(balance, perk)) {
+    return `${coinsShort(balance, perk)} more Z-Coins needed for ${perk.label}.`;
+  }
+  return `Spend ${perk.coins} Z-Coins at checkout — turn on "Use Z-Coins" while placing the order.`;
+}
 
 /** A perk is affordable when the balance covers it exactly — `>=`, not `>`. */
 export function canAfford(balance: number, perk: { coins: number }): boolean {

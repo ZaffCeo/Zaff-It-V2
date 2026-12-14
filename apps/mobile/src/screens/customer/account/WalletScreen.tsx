@@ -52,8 +52,9 @@ import {
   HOW_IT_WORKS,
   REDEMPTIONS,
   canAfford,
-  coinsShort,
+  redemptionMessage,
   type LedgerEntry,
+  type Redemption,
 } from './walletRewards';
 
 export const WalletScreen: React.FC = () => {
@@ -141,35 +142,23 @@ export const WalletScreen: React.FC = () => {
    */
   const tier = useMemo(() => tierProgressFor(lifetime ?? 0), [lifetime]);
 
-  const redeem = (r: (typeof REDEMPTIONS)[number]) => {
-    if (isLive) {
-      // Wave 17 honesty: live redemption is server-side (checkout
-      // create-order RPC -> wallet_redeem, service role only). Client-side
-      // mutation would fake the passbook.
-      setToast(`${r.label} applies at checkout — turn on Use Z-Coins while placing the order`);
-      return;
-    }
-    if (balance === null) {
+  /**
+   * Coins are only ever spent by the order RPC (`p_use_wallet`), so a tap can
+   * explain the mechanic but never mutate the balance.
+   *
+   * This used to deduct locally in demo builds and write a "redeemed" passbook
+   * row, promising the perk would apply at checkout — nothing carried it there,
+   * so the coins vanished. Two perks also promised things the server cannot do
+   * at all: delivery fees are never wallet-paid, and a free item is a store
+   * fulfilment, not a balance debit. `redemptionMessage` is where that lives.
+   */
+  const redeem = (perk: Redemption) => {
+    if (balance === null && perk.redeemableAtCheckout) {
       // Unknown balance: never guess whether they can afford it.
       setToast('Still loading your coin balance — try again in a moment.');
       return;
     }
-    if (!canAfford(balance, r)) {
-      setToast(`${coinsShort(balance, r)} more coins needed for ${r.label}`);
-      return;
-    }
-    setBalance((b) => (b === null ? null : b - r.coins));
-    setLedger((l) => [
-      {
-        id: `rd${Date.now()}`,
-        kind: 'redeem',
-        label: `${r.label} redeemed`,
-        coins: -r.coins,
-        when: 'Just now',
-      },
-      ...l,
-    ]);
-    setToast(`${r.label} unlocked. It applies automatically at checkout.`);
+    setToast(redemptionMessage(perk, balance));
   };
 
   React.useEffect(() => {
@@ -734,8 +723,10 @@ export const WalletScreen: React.FC = () => {
         </View>
         <View style={styles.rewardsGrid}>
           {REDEMPTIONS.filter((r) => bazaarFilter === 'all' || r.cat === bazaarFilter).map((r) => {
-            // An unknown balance is not affordable — the tap explains why.
-            const affordable = balance !== null && canAfford(balance, r);
+            /* An unknown balance is not affordable, and a perk the platform cannot
+             * honour yet is not highlighted as buyable — the tap explains why. */
+            const affordable =
+              r.redeemableAtCheckout && balance !== null && canAfford(balance, r);
             return (
               <PressableScale
                 key={r.id}
@@ -758,7 +749,7 @@ export const WalletScreen: React.FC = () => {
                       },
                     ]}
                   >
-                    {r.tag}
+                    {r.redeemableAtCheckout ? r.tag : `${r.tag} · SOON`}
                   </Text>
                 </View>
                 <Text

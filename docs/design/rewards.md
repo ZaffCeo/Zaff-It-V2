@@ -77,6 +77,28 @@ against the rule — turned up three defects. All three are fixed here.
 The lesson generalises: a currency rule is only real when the *existing* screens
 obey it. New code follows a rule by default; old code has to be read.
 
+### The fourth defect: a tap that took coins and gave nothing
+
+The perk cards were a vending machine that was not connected to the till.
+Tapping one called `redeem()`, which in demo builds subtracted the coins from the
+local balance, wrote a passbook row and said the perk would "apply automatically
+at checkout". Nothing carried it there: the **only** way coins leave a balance is
+`p_use_wallet` on order creation (`025_w6_wallet_rules.sql`), which spends up to a
+tenth of the product subtotal. So the coins vanished and the perk never arrived.
+
+Two of the six perks also promised what the server structurally cannot do:
+`FREE Delivery` (fees are never wallet-paid — R5) and `Free Good Day` (a free
+item is a store fulfilment, not a balance debit). `VIP Fast Pass` needs a rider
+priority queue that does not exist, and the Xerox perk needs a store-side voucher.
+
+Decision, taken without asking because none of these change what a customer is
+owed: **the wallet is a rate card, not a vending machine.** Each perk now says
+whether checkout can honour it (`redeemableAtCheckout`); the two rupee discounts
+do, the other four are labelled `SOON` and tapping one explains why instead of
+spending coins. `redemptionMessage()` is the single place that copy lives, and it
+never mutates a balance. A tap cannot lose money any more — that is the invariant
+worth having, independent of when the remaining four ship.
+
 ## Still to wire, in order
 
 1. **Wallet catalogue labels** read "₹10 OFF" with the coin price on the card's
