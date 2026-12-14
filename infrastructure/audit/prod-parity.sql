@@ -242,6 +242,10 @@ with expected(kind, name, introduced_by) as (
   ('function', 'merchant_set_order_status', '138_client_cannot_move_money.sql'),
   ('function', 'guard_orders_client_write', '138_client_cannot_move_money.sql'),
   ('function', 'guard_store_product_price_ceiling', '138_client_cannot_move_money.sql'),
+  ('function', 'sync_order_payment_state', '139_server_checkout_quote.sql'),
+  ('function', 'stage_cart_items_for_checkout', '139_server_checkout_quote.sql'),
+  ('function', 'compute_checkout_pricing', '139_server_checkout_quote.sql'),
+  ('function', 'create_checkout_quote', '139_server_checkout_quote.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -383,7 +387,8 @@ with expected(kind, name, introduced_by) as (
   ('table', 'subscription_plans', '137_seller_plans_trial.sql'),
   ('table', 'subscription_terms', '137_seller_plans_trial.sql'),
   ('table', 'seller_subscriptions', '137_seller_plans_trial.sql'),
-  ('table', 'seller_plan_requests', '137_seller_plans_trial.sql')
+  ('table', 'seller_plan_requests', '137_seller_plans_trial.sql'),
+  ('table', 'checkout_quotes', '139_server_checkout_quote.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

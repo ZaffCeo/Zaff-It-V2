@@ -175,6 +175,13 @@ export const hiLatn: TranslationDictionary = {
   codTitle: 'Delivery par cash',
   codSubtitle: 'Darwaze par cash ya UPI se pay karein',
   placeOrderBtn: 'Order place karein',
+  checkoutPriceUpdatedTitle: 'Daam badal gaya',
+  checkoutPriceUpdatedBody:
+    'Checkout ke dauraan daam badal gaya. Koi payment nahi liya gaya. Upar bill dekhein, phir nayi rakam confirm karne ke liye dobara Pay dabayein.',
+  checkoutPriceUpdatedWalletBody:
+    'Aapka coin balance badal gaya, is liye kam coins lagenge. Koi payment nahi liya gaya. Upar bill dekhein, phir nayi rakam confirm karne ke liye dobara Pay dabayein.',
+  checkoutQuoteStale: 'Daam abhi taaza kiye gaye hain. Rakam confirm karne ke liye dobara Pay dabayein.',
+  checkoutPriceChangedUnreadable: 'Checkout ke dauraan daam badal gaya. Bill dekh kar dobara payment karein.',
   validatingTotals: 'Latest prices check ho rahi hain…',
   serverValidatedBadge: 'Daam verified',
 

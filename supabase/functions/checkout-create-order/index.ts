@@ -24,6 +24,19 @@ const checkoutSchema = z.object({
   coupon_code: z.string().trim().min(1).max(32).toUpperCase().optional().nullable(),
   use_wallet: z.boolean().optional().default(false),
   delivery_instructions: z.string().trim().max(300).optional().nullable(),
+  /*
+   * The server-priced quote this order is allowed to charge (139).
+   *
+   * Optional on purpose: an app build that predates the quote still checks out,
+   * it simply does not get the "the price moved, ask the customer" guarantee.
+   * When a quote IS supplied, `create_checkout_order` verifies that it belongs to
+   * this customer, is unexpired and unspent, and promises the same amount — and
+   * answers PRICE_CHANGED (below) instead of charging a different one.
+   *
+   * There is deliberately no amount beside it. A client that could send a total
+   * would only be telling the server what it already computes.
+   */
+  quote_id: z.string().uuid().optional().nullable(),
   items: z
     .array(
       z.object({
@@ -144,7 +157,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const payload = parsed.data;
-  const payloadHash = await sha256Hex(JSON.stringify(payload));
+  /*
+   * The hash covers the ORDER, not the quote. `quote_id` is a proof of price, not
+   * a part of what the customer is buying — hashing it would turn "re-quote and
+   * retry" into a spurious idempotency conflict on the same basket.
+   */
+  const payloadHash = await sha256Hex(JSON.stringify({ ...payload, quote_id: undefined }));
   const adminClient = createClient(supabaseUrl, serviceKey);
 
   // Check idempotency key for existing order
@@ -311,12 +329,43 @@ Deno.serve(async (req: Request): Promise<Response> => {
       product_id: item.product_id,
       quantity: item.quantity,
     })),
+    p_quote_id: payload.quote_id ?? null,
+    p_payload_hash: payloadHash,
   });
 
   if (rpcErr || !rpcOrder) {
     const msg = rpcErr?.message ?? 'Order creation failed';
+
+    /*
+     * The quote gate answered. The RPC has already rolled the whole transaction
+     * back — no order, no reservation, no promo count, no coins — and attached
+     * the new number, so the app can show the customer what it would cost now
+     * and ask, instead of charging it.
+     */
+    const priceChangedAt = msg.indexOf('PRICE_CHANGED:');
+    if (priceChangedAt >= 0) {
+      let details: Record<string, unknown> = {};
+      try {
+        details = JSON.parse(msg.slice(priceChangedAt + 'PRICE_CHANGED:'.length));
+      } catch {
+        /* An unparseable payload still refuses the order; the customer just
+         * sees a generic "price changed" message. Never fall through to charge. */
+      }
+      return jsonError(
+        409,
+        'PRICE_CHANGED',
+        'The price changed since you were quoted',
+        requestId,
+        details,
+      );
+    }
+
     if (msg.toLowerCase().includes('insufficient stock')) return jsonError(409, 'INSUFFICIENT_STOCK', msg, requestId);
     if (msg.toLowerCase().includes('service zone')) return jsonError(422, 'OUT_OF_SERVICE_ZONE', msg, requestId);
+    if (msg.includes('Checkout quote expired')) return jsonError(409, 'QUOTE_EXPIRED', msg, requestId);
+    if (msg.includes('Checkout quote already used')) return jsonError(409, 'QUOTE_CONSUMED', msg, requestId);
+    if (msg.includes('Checkout quote does not match')) return jsonError(409, 'QUOTE_MISMATCH', msg, requestId);
+    if (msg.includes('Checkout quote not found')) return jsonError(409, 'QUOTE_INVALID', msg, requestId);
     if (msg.toLowerCase().includes('not found')) return jsonError(404, 'NOT_FOUND', msg, requestId);
     if (msg.toLowerCase().includes('idempotency')) return jsonError(409, 'IDEMPOTENCY_CONFLICT', msg, requestId);
     return jsonError(400, 'VALIDATION_ERROR', msg, requestId);
@@ -363,9 +412,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
   }
 
-  // EXTAUDIT-7 fix: persist the canonical hash with the order so every future
-  // replay of this key compares full payload identity.
-  await adminClient.from('orders').update({ payload_hash: payloadHash }).eq('id', orderId);
+  // EXTAUDIT-7: the canonical hash is written by `create_checkout_order` in the
+  // same transaction as the order (139), so it exists even if this function dies
+  // before it answers — and a direct RPC caller gets the same replay protection.
   const { data: createdOrder } = await adminClient
     .from('orders')
     .select('fulfillment_type, created_at')

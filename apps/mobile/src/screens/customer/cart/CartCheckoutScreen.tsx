@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
-import { Image, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -29,7 +29,6 @@ import {
 } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
-import { openRazorpayCheckout } from '@/integrations/razorpay/checkout';
 import { UnserviceableState } from '@/components/EdgeStates';
 import { ErrorRetryBanner, LoadingSkeleton, PrimaryButton } from '@/components/StateViews';
 import { EmptyCartPremium } from '@/components/EdgeStates';
@@ -39,10 +38,13 @@ import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import { SavingsChip } from '@/shared/ui';
 import { FreeDeliveryMeter } from '@/features/cart/components/FreeDeliveryMeter';
 import type { CustomerTabParamList } from '@/navigation/types';
-import { humanizeError } from '@/core/errors/userFacingErrors';
 import { FLAGS } from '@/core/flags/flagNames';
 import { useFeatureFlags } from '@/shared/hooks/useFeatureFlags';
 import { generateUuidV4 } from '@/shared/utils/idempotencyKey';
+import { humanizeError } from '@/core/errors/userFacingErrors';
+import type { CheckoutPriceChange } from '@/features/checkout/quote';
+import { PriceChangeNotice } from './PriceChangeNotice';
+import { placeOrderFlow } from './placeOrderFlow';
 
 export const CartCheckoutScreen: React.FC = () => {
   const navigation = useNavigation<
@@ -91,6 +93,8 @@ export const CartCheckoutScreen: React.FC = () => {
     orderId: string;
   } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  /* A refused charge, not a failure — see PriceChangeNotice. */
+  const [priceChange, setPriceChange] = useState<CheckoutPriceChange | null>(null);
   /** store-level blocker (closed / out-of-zone) — friendly card, not an error dump */
   const [storeIssue, setStoreIssue] = useState<{ code: string; message: string } | null>(null);
   const [serverTotals, setServerTotals] = useState<CartTotalsPaise | null>(null);
@@ -415,143 +419,30 @@ export const CartCheckoutScreen: React.FC = () => {
     setErrorMsg('Address book unavailable. Restart the app and try again.');
   };
 
-  const handlePlaceOrder = async () => {
-    if (cartItems.length === 0 || cartStoreId === null) return;
-    setErrorMsg(null);
-
-    // Guest browsing is allowed; ordering needs an account (orders, wallet and
-    // refunds all key off auth.users). The cart is persisted locally, so the
-    // guest returns to exactly this basket after signing in.
-    if (userId === null) {
-      setErrorMsg('Sign in to place your order. Your cart stays saved.');
-      navigation.navigate('LoginOtp');
-      return;
-    }
-
-    if (selectedAddressId === null) {
-      setErrorMsg('Please select a delivery address before placing your order.');
-      return;
-    }
-
-    if (outsideZone) {
-      setErrorMsg(`${t.outsideServiceArea} — change the delivery address and try again.`);
-      return;
-    }
-
-    if (!isSupabaseConfigured()) {
-      if (!__DEV__) {
-        // Production build without Supabase env: fail loudly instead of
-        // showing a fake "order placed" celebration for an order that does not exist.
-        setErrorMsg(t.errorGeneric);
-        return;
-      }
-      const mockOrderId = `ord_local_${Date.now()}`;
-      setActiveOrderId(mockOrderId);
-      setCelebrate({ orderNumber: null, orderId: mockOrderId });
-      clearCart();
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData.session?.access_token ?? '';
-      const response = await fetch(`${SUPABASE_FUNCTIONS_URL}/checkout-create-order`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-          'Idempotency-Key': idempotencyKey,
-        },
-        body: JSON.stringify({
-          store_id: cartStoreId,
-          address_id: selectedAddressId,
-          payment_method: effectivePaymentMethod,
-          coupon_code: promoCode,
-          use_wallet: applyWallet,
-          items: cartItems.map((i) => ({
-            product_id: i.productId,
-            quantity: i.quantity,
-          })),
-        }),
-      });
-
-      const json = (await response.json()) as {
-        order_id?: string;
-        order_number?: string;
-        error?: { message?: string };
-        payment?: {
-          provider: 'razorpay' | 'cod';
-          razorpay_order_id: string | null;
-          amount_paise: number;
-          currency: string;
-        };
-      };
-
-      if (!response.ok || json.order_id === undefined) {
-        setErrorMsg(humanizeError(json.error?.message, t.errorGeneric));
-        return;
-      }
-
-      // Web: open the Razorpay popup for online payments. Confirmation is
-      // server-side (razorpay-webhook verifies the HMAC signature); the popup
-      // result is UX signal only.
-      if (
-        json.payment?.provider === 'razorpay' &&
-        json.payment.razorpay_order_id &&
-        Platform.OS === 'web'
-      ) {
-        // WEB: popup flow (below). NATIVE (Android/iOS): in-app WebView checkout
-        // screen — same server-side webhook confirmation, popup result is UX-only.
-        try {
-          const result = await openRazorpayCheckout({
-            razorpayOrderId: json.payment.razorpay_order_id,
-            amountPaise: json.payment.amount_paise,
-            currency: json.payment.currency,
-            orderNumber: json.order_number ?? '',
-            themeColor: BRAND_COLORS.goldenYellow,
-          });
-          if (result.outcome === 'failed') {
-            setErrorMsg(
-              result.description
-                ? `Payment failed: ${result.description}. Order saved — retry from Orders.`
-                : t.errorGeneric,
-            );
-          } else if (result.outcome === 'dismissed') {
-            setErrorMsg('Payment window closed. Order saved — retry payment from Orders.');
-          }
-        } catch {
-          setErrorMsg('Could not open the payment window. Order saved — retry from Orders.');
-        }
-      }
-
-      if (
-        json.payment?.provider === 'razorpay' &&
-        json.payment.razorpay_order_id &&
-        Platform.OS !== 'web'
-      ) {
-        // Android/iOS: native WebView checkout screen performs the same
-        // post-flow (clear basket, fresh idempotency key) on completion.
-        navigation.navigate('RazorpayCheckout', {
-          razorpayOrderId: json.payment.razorpay_order_id,
-          amountPaise: json.payment.amount_paise,
-          currency: json.payment.currency,
-          orderNumber: json.order_number ?? '',
-          orderId: json.order_id,
-        });
-        return;
-      }
-
-      setActiveOrderId(json.order_id);
-      setCelebrate({ orderNumber: json.order_number ?? null, orderId: json.order_id });
-      clearCart();
-      setIdempotencyKey(generateUuidV4());
-    } catch {
-      setErrorMsg(t.errorGeneric);
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const handlePlaceOrder = () =>
+    placeOrderFlow({
+      items: cartItems.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+      storeId: cartStoreId,
+      userId,
+      addressId: selectedAddressId,
+      outsideZone,
+      promoCode,
+      useWallet: applyWallet,
+      paymentMethod: effectivePaymentMethod,
+      idempotencyKey,
+      supabaseConfigured: isSupabaseConfigured(),
+      dev: __DEV__,
+      setErrorMsg,
+      setSubmitting,
+      setActiveOrderId,
+      setCelebrate,
+      setPriceChange,
+      setIdempotencyKey,
+      clearCart,
+      onRequireLogin: () => navigation.navigate('LoginOtp'),
+      onNativeRazorpay: (handoff) => navigation.navigate('RazorpayCheckout', handoff),
+      t,
+    });
 
   const activeTotals = serverTotals ?? localTotals;
 
@@ -627,6 +518,15 @@ export const CartCheckoutScreen: React.FC = () => {
                     retryLabel={t.retryBtn}
                     onRetry={validateCartTotals}
                     mode="light"
+                  />
+                ) : null}
+
+                {priceChange !== null ? (
+                  <PriceChangeNotice
+                    change={priceChange}
+                    title={t.checkoutPriceUpdatedTitle}
+                    body={t.checkoutPriceUpdatedBody}
+                    walletBody={t.checkoutPriceUpdatedWalletBody}
                   />
                 ) : null}
 

@@ -1,0 +1,273 @@
+import { Platform } from 'react-native';
+
+import { BRAND_COLORS } from '@zaff-it/shared/tokens';
+
+import { supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
+import { humanizeError } from '@/core/errors/userFacingErrors';
+import { openRazorpayCheckout } from '@/integrations/razorpay/checkout';
+import { generateUuidV4 } from '@/shared/utils/idempotencyKey';
+import type { PaymentMethod } from './PaymentSelector';
+import {
+  buildQuoteRpcArgs,
+  CHECKOUT_QUOTE_RPC,
+  classifyCheckoutFailure,
+  readQuoteResult,
+  type CheckoutPriceChange,
+} from '@/features/checkout/quote';
+
+/**
+ * Placing an order: the whole of it, in one place.
+ *
+ * ## Why this is not in the screen
+ *
+ * Three things have to be true at once here, and each of them is easy to break
+ * while editing JSX:
+ *
+ *   1. **The price is the server's.** A quote is requested first and its id is
+ *      sent with the order; the server charges that quote or refuses
+ *      (`PRICE_CHANGED`). Nothing in this file computes money.
+ *   2. **A refusal is not a failure.** `PRICE_CHANGED` means the order does not
+ *      exist: no row, no hold, no coins. The customer is shown both totals and
+ *      must tap again — which is the confirmation. Collapsing that into an error
+ *      banner would teach people to tap through it.
+ *   3. **A cart belongs to one seller.** The store id is part of the request and
+ *      the server prices one store's lines; there are no multi-seller orders to
+ *      reconcile, and this file must not imply one by looping over stores.
+ *
+ * Behaviour is the previous screen's, moved: the same guards, the same order,
+ * the same Razorpay hand-off. What is new is the quote step, and it degrades to
+ * the old behaviour when the database has not been migrated yet.
+ */
+
+/** The Razorpay order the native WebView screen needs to continue. */
+export interface NativeRazorpayHandoff {
+  razorpayOrderId: string;
+  amountPaise: number;
+  currency: string;
+  orderNumber: string;
+  orderId: string;
+}
+
+export interface PlaceOrderDeps {
+  items: ReadonlyArray<{ productId: string; quantity: number }>;
+  storeId: string | null;
+  userId: string | null;
+  addressId: string | null;
+  outsideZone: boolean;
+  promoCode: string | null;
+  useWallet: boolean;
+  paymentMethod: PaymentMethod;
+  idempotencyKey: string;
+  /** False in a build without Supabase env — the DEV-only mock path. */
+  supabaseConfigured: boolean;
+  dev: boolean;
+  setErrorMsg: (message: string | null) => void;
+  setSubmitting: (submitting: boolean) => void;
+  setActiveOrderId: (orderId: string) => void;
+  setCelebrate: (value: { orderNumber: string | null; orderId: string }) => void;
+  setPriceChange: (change: CheckoutPriceChange | null) => void;
+  setIdempotencyKey: (key: string) => void;
+  clearCart: () => void;
+  onRequireLogin: () => void;
+  onNativeRazorpay: (handoff: NativeRazorpayHandoff) => void;
+  t: {
+    errorGeneric: string;
+    outsideServiceArea: string;
+    checkoutQuoteStale: string;
+    checkoutPriceChangedUnreadable: string;
+  };
+}
+
+export async function placeOrderFlow(deps: PlaceOrderDeps): Promise<void> {
+  const {
+    items,
+    storeId,
+    userId,
+    addressId,
+    outsideZone,
+    promoCode,
+    useWallet,
+    paymentMethod,
+    idempotencyKey,
+    supabaseConfigured,
+    dev,
+    setErrorMsg,
+    setSubmitting,
+    setActiveOrderId,
+    setCelebrate,
+    setPriceChange,
+    setIdempotencyKey,
+    clearCart,
+    onRequireLogin,
+    onNativeRazorpay,
+    t,
+  } = deps;
+
+  if (items.length === 0 || storeId === null) return;
+  setErrorMsg(null);
+
+  // Guest browsing is allowed; ordering needs an account (orders, wallet and
+  // refunds all key off auth.users). The cart is persisted locally, so the guest
+  // returns to exactly this basket after signing in.
+  if (userId === null) {
+    setErrorMsg('Sign in to place your order. Your cart stays saved.');
+    onRequireLogin();
+    return;
+  }
+
+  if (addressId === null) {
+    setErrorMsg('Please select a delivery address before placing your order.');
+    return;
+  }
+
+  if (outsideZone) {
+    setErrorMsg(`${t.outsideServiceArea} — change the delivery address and try again.`);
+    return;
+  }
+
+  if (!supabaseConfigured) {
+    if (!dev) {
+      // Production build without Supabase env: fail loudly instead of showing a
+      // fake "order placed" celebration for an order that does not exist.
+      setErrorMsg(t.errorGeneric);
+      return;
+    }
+    const mockOrderId = `ord_local_${Date.now()}`;
+    setActiveOrderId(mockOrderId);
+    setCelebrate({ orderNumber: null, orderId: mockOrderId });
+    clearCart();
+    return;
+  }
+
+  setSubmitting(true);
+  setPriceChange(null);
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData.session?.access_token ?? '';
+
+    /* Ask the server what this basket costs, and hold that number. The order is
+     * only allowed to charge it (139). */
+    const { data: quoteData, error: quoteError } = await supabase.rpc(
+      CHECKOUT_QUOTE_RPC,
+      buildQuoteRpcArgs({
+        storeId,
+        addressId,
+        paymentMethod,
+        couponCode: promoCode,
+        useWallet,
+        items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+      }),
+    );
+    const { quote, unavailable, errorMessage } = readQuoteResult(quoteData, quoteError);
+    if (quote === null && !unavailable) {
+      setErrorMsg(humanizeError(errorMessage, t.errorGeneric));
+      return;
+    }
+
+    const response = await fetch(`${SUPABASE_FUNCTIONS_URL}/checkout-create-order`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        'Idempotency-Key': idempotencyKey,
+      },
+      body: JSON.stringify({
+        store_id: storeId,
+        address_id: addressId,
+        payment_method: paymentMethod,
+        coupon_code: promoCode,
+        use_wallet: useWallet,
+        /* Omitted when the database has not been migrated yet (deploy skew):
+         * checkout then behaves exactly as the previous release did. */
+        ...(quote !== null ? { quote_id: quote.quoteId } : {}),
+        items: items.map((i) => ({ product_id: i.productId, quantity: i.quantity })),
+      }),
+    });
+
+    const json = (await response.json()) as {
+      order_id?: string;
+      order_number?: string;
+      error?: { code?: string; message?: string; details?: unknown };
+      payment?: {
+        provider: 'razorpay' | 'cod';
+        razorpay_order_id: string | null;
+        amount_paise: number;
+        currency: string;
+      };
+    };
+
+    /* Every branch below that is not "order_id exists" means no order was
+     * created — the server rolls the whole transaction back. A fresh key keeps
+     * the next attempt a new attempt. */
+    const failure = classifyCheckoutFailure(json.error);
+    if (failure.kind !== 'other') {
+      setIdempotencyKey(generateUuidV4());
+      if (failure.kind === 'price_changed') setPriceChange(failure.change);
+      else if (failure.kind === 'price_changed_unreadable')
+        setErrorMsg(t.checkoutPriceChangedUnreadable);
+      else setErrorMsg(t.checkoutQuoteStale);
+      return;
+    }
+
+    if (!response.ok || json.order_id === undefined) {
+      setErrorMsg(humanizeError(json.error?.message, t.errorGeneric));
+      return;
+    }
+
+    // Web: open the Razorpay popup for online payments. Confirmation is
+    // server-side (razorpay-webhook verifies the HMAC signature); the popup
+    // result is UX signal only.
+    if (
+      json.payment?.provider === 'razorpay' &&
+      json.payment.razorpay_order_id &&
+      Platform.OS === 'web'
+    ) {
+      try {
+        const result = await openRazorpayCheckout({
+          razorpayOrderId: json.payment.razorpay_order_id,
+          amountPaise: json.payment.amount_paise,
+          currency: json.payment.currency,
+          orderNumber: json.order_number ?? '',
+          themeColor: BRAND_COLORS.goldenYellow,
+        });
+        if (result.outcome === 'failed') {
+          setErrorMsg(
+            result.description
+              ? `Payment failed: ${result.description}. Order saved — retry from Orders.`
+              : t.errorGeneric,
+          );
+        } else if (result.outcome === 'dismissed') {
+          setErrorMsg('Payment window closed. Order saved — retry payment from Orders.');
+        }
+      } catch {
+        setErrorMsg('Could not open the payment window. Order saved — retry from Orders.');
+      }
+    }
+
+    if (
+      json.payment?.provider === 'razorpay' &&
+      json.payment.razorpay_order_id &&
+      Platform.OS !== 'web'
+    ) {
+      // Android/iOS: the native WebView checkout performs the same post-flow
+      // (clear basket, fresh idempotency key) on completion.
+      onNativeRazorpay({
+        razorpayOrderId: json.payment.razorpay_order_id,
+        amountPaise: json.payment.amount_paise,
+        currency: json.payment.currency,
+        orderNumber: json.order_number ?? '',
+        orderId: json.order_id,
+      });
+      return;
+    }
+
+    setActiveOrderId(json.order_id);
+    setCelebrate({ orderNumber: json.order_number ?? null, orderId: json.order_id });
+    clearCart();
+    setIdempotencyKey(generateUuidV4());
+  } catch {
+    setErrorMsg(t.errorGeneric);
+  } finally {
+    setSubmitting(false);
+  }
+}

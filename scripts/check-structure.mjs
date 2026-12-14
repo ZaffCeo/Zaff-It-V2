@@ -130,7 +130,10 @@ const SCREEN_LINE_BUDGET = {
   // behind the same number.
   'screens/customer/account/AccountComplianceScreen.tsx': 776,
   // pass 5: PaymentSelector + ForgotRail out (1197 -> 1051)
-  'screens/customer/cart/CartCheckoutScreen.tsx': 1051,
+  // round 63: 1051 -> 950. The order-submit flow (quote request, PRICE_CHANGED
+  // handling, Razorpay hand-off) moved to `placeOrderFlow.ts` and the refused-
+  // charge notice to `PriceChangeNotice.tsx` — the screen is layout again.
+  'screens/customer/cart/CartCheckoutScreen.tsx': 950,
   // pass 6: ParchiSheet modal out (1181 -> 918)
   // pass 14: CartPreviewSheet + ReplaceBasketModal out (918 -> 790)
   // round 62: 791 -> 803. The catalogue read gained a load watchdog (a request

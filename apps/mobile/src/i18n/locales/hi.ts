@@ -170,6 +170,13 @@ export const hi: TranslationDictionary = {
   codTitle: 'कैश ऑन डिलीवरी',
   codSubtitle: 'दरवाज़े पर नकद या UPI से भुगतान करें',
   placeOrderBtn: 'ऑर्डर करें',
+  checkoutPriceUpdatedTitle: 'दाम बदल गया',
+  checkoutPriceUpdatedBody:
+    'चेकआउट के दौरान दाम बदल गया। कोई भुगतान नहीं लिया गया। ऊपर बिल देखें, फिर नई राशि की पुष्टि के लिए दोबारा Pay दबाएँ।',
+  checkoutPriceUpdatedWalletBody:
+    'आपका कॉइन बैलेंस बदल गया, इसलिए कम कॉइन लगेंगे। कोई भुगतान नहीं लिया गया। ऊपर बिल देखें, फिर नई राशि की पुष्टि के लिए दोबारा Pay दबाएँ।',
+  checkoutQuoteStale: 'दाम अभी ताज़ा किए गए हैं। राशि की पुष्टि के लिए दोबारा Pay दबाएँ।',
+  checkoutPriceChangedUnreadable: 'चेकआउट के दौरान दाम बदल गया। बिल देखकर दोबारा भुगतान करें।',
   validatingTotals: 'ताज़ा दाम जाँचे जा रहे हैं…',
   serverValidatedBadge: 'दाम सत्यापित',
 

@@ -174,6 +174,14 @@ export const en: TranslationDictionary = {
   codTitle: 'Cash on delivery',
   codSubtitle: 'Pay by cash or UPI at your door',
   placeOrderBtn: 'Place order',
+  checkoutPriceUpdatedTitle: 'Price updated',
+  checkoutPriceUpdatedBody:
+    'The price moved while you were checking out. Nothing has been charged. Review the bill above, then tap Pay again to confirm the new total.',
+  checkoutPriceUpdatedWalletBody:
+    'Your coin balance changed, so fewer coins can be used. Nothing has been charged. Review the bill above, then tap Pay again to confirm the new total.',
+  checkoutQuoteStale: 'Prices were just refreshed. Please tap Pay again to confirm the total.',
+  checkoutPriceChangedUnreadable:
+    'The price changed while you were checking out. Please review the bill and pay again.',
   validatingTotals: 'Checking latest prices…',
   serverValidatedBadge: 'Price verified',
 

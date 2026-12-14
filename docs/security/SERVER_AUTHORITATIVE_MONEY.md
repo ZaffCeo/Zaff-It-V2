@@ -131,3 +131,69 @@ npm run test:node         # the static half
 
 If either fails, money is movable from a browser. Treat it as a security
 incident, not a red test.
+
+---
+
+## 6. The price the customer agreed to (139)
+
+Server-pricing (sections 1–3) answers *"can the client set the price?"* — no.
+It does not answer *"is the customer charged what they were shown?"* Between
+`cart-preview` and `create_checkout_order` the catalogue can move, a promo can hit
+its cap, or the coin balance can change on another device, and the order is priced
+from the new state. The customer saw one number and paid another.
+
+### The rule now
+
+```
+create_checkout_quote(...)   → a priced promise, id + 15-minute life
+create_checkout_order(..., p_quote_id)
+                             → charges that promise
+                             → or refuses with PRICE_CHANGED:<old, new, breakdown>
+```
+
+A refusal is a rollback, not a warning: no order row, no reservation, no promo
+count, no coins. The customer is shown `₹249 → ₹274` and must tap Pay again, which
+re-quotes at the current price. **There is no path that increases a payable amount
+without that second tap**, and none at all that charges an amount the server did
+not compute.
+
+Both calls price through the same function, `compute_checkout_pricing`, so "the
+quote said ₹X" and "the order charged ₹X" are the same arithmetic rather than two
+implementations that agree today.
+
+### What the client may say
+
+`apps/mobile/src/features/checkout/quote.ts` builds the request: store, address,
+payment method, coupon, wallet flag, and `{product_id, quantity}` lines. There is
+no amount field to fill in, and the unit test asserts no key matching
+`price|paise|amount|total|discount|gst|tax|fee|charge|subtotal` exists in it.
+
+### Flow status and payment status are different columns
+
+`orders.status` is fulfilment (placed → delivered), written by the merchant/rider
+flows. `orders.payment_state` is derived from `payments` by
+`trg_sync_order_payment_state` and cannot be written by a client or by the
+checkout RPC. "Delivered but unpaid" is now expressible — which is exactly the
+state that the §2 attack tried to create and then collect on.
+
+### Known deploy skew (read before applying 139)
+
+Production's `create_checkout_order` is **not** the version in the repo. It still
+carries the pre-090 coin rule:
+
+```sql
+v_wallet_coins := LEAST(v_spendable, FLOOR(v_subtotal_paise / 100));
+```
+
+while `090_zaffcoin_funding_engine.sql` replaced it with
+`zaffcoin_redemption_quote(user, subtotal, discount)` and its `min(cap, wallet,
+funded, safe)` limits. 139 ships the repo version, so applying it to production
+also fixes that drift — and shrinks the coin discount a customer can get at
+checkout, because the funded/safe caps now apply. That is a deliberate money
+change, not a refactor; it should be applied in a quiet window and announced.
+
+Order of operations when deploying: **migration first, Edge Function second, app
+last.** The RPC keeps `p_quote_id` and `p_payload_hash` defaulted, so the currently
+deployed function keeps working against the new schema; the app also tolerates a
+database that has not been migrated yet (`isQuoteRpcUnavailable` → check out the
+way the previous release did).

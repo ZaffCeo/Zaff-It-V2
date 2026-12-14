@@ -437,6 +437,14 @@ Total ≈ **18 working days** of focused work, and every phase ends with product
 better than it started. P1 is the keystone: nothing else should touch pricing
 until the fee math is in one place.
 
+> **Shipped since this audit · 139 `server_checkout_quote.sql`.** The first half of
+> P1 landed: `compute_checkout_pricing()` is now the single pricing body,
+> `create_checkout_quote()` issues a 15-minute server quote, and
+> `create_checkout_order()` charges that quote or refuses with `PRICE_CHANGED`
+> (both totals, new breakdown, whole transaction rolled back). `cart-preview` is
+> *not* yet routed through the same function, so D6 is closed at the charge step
+> only — the display step still prices in TypeScript. That remainder is still P1.
+
 ---
 
 ## 10. What I deliberately did not do

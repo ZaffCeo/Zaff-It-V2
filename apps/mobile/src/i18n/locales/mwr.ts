@@ -171,6 +171,13 @@ export const mwr: TranslationDictionary = {
   codTitle: 'कैश ऑन डिलीवरी',
   codSubtitle: 'दरवाजै पर नगद या UPI सूं भुगतान करो',
   placeOrderBtn: 'ऑर्डर करो',
+  checkoutPriceUpdatedTitle: 'दाम बदल गयो',
+  checkoutPriceUpdatedBody:
+    'चेकआउट के दरम्यान दाम बदल गयो। कोई भुगतान नीं लियो गयो। ऊपर बिल देखो, फिर नई रकम की पुष्टि खातर दोबारा Pay दबाओ।',
+  checkoutPriceUpdatedWalletBody:
+    'थारो कॉइन बैलेंस बदल गयो, इण खातर कम कॉइन लागसी। कोई भुगतान नीं लियो गयो। ऊपर बिल देखो, फिर नई रकम की पुष्टि खातर दोबारा Pay दबाओ।',
+  checkoutQuoteStale: 'दाम अबार ताज़ा करया गया है। रकम की पुष्टि खातर दोबारा Pay दबाओ।',
+  checkoutPriceChangedUnreadable: 'चेकआउट के दरम्यान दाम बदल गयो। बिल देखकर दोबारा भुगतान करो।',
   validatingTotals: 'नयो दाम जांच रया हैं…',
   serverValidatedBadge: 'दाम सत्यापित',
 
