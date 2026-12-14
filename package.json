@@ -2,7 +2,7 @@
   "name": "zaff-it-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "ZAFF-IT — Hyperlocal Quick-Commerce Ecosystem (Makrana Merchant-First Pilot -> Dark Store at 500 orders/day)",
+  "description": "ZAFF-IT \u2014 Hyperlocal Quick-Commerce Ecosystem (Makrana Merchant-First Pilot -> Dark Store at 500 orders/day)",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -56,7 +56,7 @@
     "theme:check": "node scripts/check-hex-literals.mjs",
     "deadcode:report": "knip --no-progress",
     "sql:local": "node scripts/sql-local.mjs",
-    "test:sql": "node scripts/test-sql-inventory.mjs && node scripts/test-sql-ledger.mjs && node scripts/test-sql-rls.mjs && node scripts/test-sql-place-order.mjs"
+    "test:sql": "node scripts/test-sql-inventory.mjs && node scripts/test-sql-ledger.mjs && node scripts/test-sql-rls.mjs && node scripts/test-sql-place-order.mjs && node scripts/test-sql-kill-switch.mjs"
   },
   "engines": {
     "node": ">=20.0.0"

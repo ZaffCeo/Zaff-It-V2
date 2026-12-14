@@ -39,6 +39,8 @@ import { SavingsChip } from '@/shared/ui';
 import { FreeDeliveryMeter } from '@/features/cart/components/FreeDeliveryMeter';
 import type { CustomerTabParamList } from '@/navigation/types';
 import { humanizeError } from '@/core/errors/userFacingErrors';
+import { FLAGS } from '@/core/flags/flagNames';
+import { useFeatureFlags } from '@/shared/hooks/useFeatureFlags';
 import { generateUuidV4 } from '@/shared/utils/idempotencyKey';
 
 export const CartCheckoutScreen: React.FC = () => {
@@ -356,15 +358,31 @@ export const CartCheckoutScreen: React.FC = () => {
    */
   const appeal = useCodAppeal(shieldCod.fileAppeal);
 
-  const codAvailability: CodAvailability | undefined = shieldCod.status
-    ? {
-        available: shieldCod.status.codAvailable,
-        reason: shieldCod.status.explanation,
-        activeOrders: shieldCod.status.activeCodOrders,
-        maxOrders: shieldCod.status.maxCodOrders,
-        highValueThresholdPaise: shieldCod.status.highValueThresholdPaise ?? undefined,
-      }
-    : undefined;
+  /*
+   * Two independent reasons cash can be unavailable, and they must not be
+   * conflated: the platform kill switch (`payments.cod`) turns COD off for
+   * everyone in the zone within a minute, while the shield status is about this
+   * customer's own cash behaviour. The switch wins, because it is the lever used
+   * when the payment path itself is broken.
+   */
+  const flags = useFeatureFlags();
+  const codSwitchedOff = !flags.isEnabled(FLAGS.codPayments);
+  const codAvailability: CodAvailability | undefined = codSwitchedOff
+    ? { available: false, reason: null }
+    : shieldCod.status
+      ? {
+          available: shieldCod.status.codAvailable,
+          reason: shieldCod.status.explanation,
+          activeOrders: shieldCod.status.activeCodOrders,
+          maxOrders: shieldCod.status.maxCodOrders,
+          highValueThresholdPaise: shieldCod.status.highValueThresholdPaise ?? undefined,
+        }
+      : undefined;
+
+  /* A customer must not stay on a payment method that just disappeared. */
+  useEffect(() => {
+    if (codSwitchedOff && paymentMethod === 'cod') setPaymentMethod('razorpay');
+  }, [codSwitchedOff, paymentMethod, setPaymentMethod]);
 
   // AUDIT H3: monotonic sequence so a SLOW older cart-preview response can
   // never overwrite newer totals (display-only guard; server always re-prices).
