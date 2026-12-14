@@ -1218,4 +1218,7 @@ export const mwr: TranslationDictionary = {
   killSwitchSubsBody: 'सामान घटै तो विकल्प सुझावणो बंद।',
   killSwitchFlashTitle: 'फ़्लैश सेल',
   killSwitchFlashBody: 'चालू सेल विंडो अर उणा दाम छिप जावै।',
+  /* Wallet expiry warning - see features/customer/walletExpiry.ts. */
+  walletExpiryNotice: '{coins} Z-Coins झट खत्म हों जावैला',
+  walletExpiryHint: 'कमाण के 90 दिन पछै सिक्का खत्म हों जावै। अगले ऑर्डर में खर्च कर ल्यो।',
 };

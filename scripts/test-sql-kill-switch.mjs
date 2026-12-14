@@ -74,7 +74,10 @@ if (!line) process.exit(1);
 const zoneRow = await db.query(
   `select id from public.service_zones order by created_at limit 1`,
 );
-const zoneId = zoneRow.rows[0]?.id ?? null;
+/* Reassigned below from the order that actually landed: `place_order` resolves the
+ * zone from the delivery address, and "the first zone by created_at" is only a guess
+ * about which one that is. Scoping the switch to a guessed zone tests nothing. */
+let zoneId = zoneRow.rows[0]?.id ?? null;
 check('a zone exists to scope the switch to', Boolean(zoneId));
 
 const CUSTOMER = '22222222-2222-4222-8222-222222222222';
@@ -116,6 +119,12 @@ check('the switch starts with no row at all', noRow.rows[0].n === 0);
 /* 1. Absence means on. */
 const clean = await order('cod', 'switch-absent');
 check('with no flag row, a COD order is accepted', clean.rows[0].result?.order_id?.length === 36);
+
+const landed = await db.query(
+  `select service_zone_id from public.orders where idempotency_key = 'switch-absent'`,
+);
+if (landed.rows[0]?.service_zone_id) zoneId = landed.rows[0].service_zone_id;
+check('the accepted order records the zone the switch must be scoped to', Boolean(zoneId));
 
 /* 2. Platform-wide off stops it. */
 await setFlag(false, null);

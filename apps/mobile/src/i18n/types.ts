@@ -1356,6 +1356,8 @@ export interface TranslationDictionary {
   killSwitchSubsBody: string;
   killSwitchFlashTitle: string;
   killSwitchFlashBody: string;
+  walletExpiryNotice: string;
+  walletExpiryHint: string;
 }
 
 /**

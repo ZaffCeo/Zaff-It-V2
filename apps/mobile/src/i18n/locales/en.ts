@@ -1259,4 +1259,7 @@ export const en: TranslationDictionary = {
   killSwitchSubsBody: 'Stops offering a replacement when an item runs short.',
   killSwitchFlashTitle: 'Flash sales',
   killSwitchFlashBody: 'Hides live sale windows and their prices.',
+  /* Wallet expiry warning - see features/customer/walletExpiry.ts. */
+  walletExpiryNotice: '{coins} Z-Coins expire soon',
+  walletExpiryHint: 'Coins expire 90 days after earning. Spend them on your next order.',
 };

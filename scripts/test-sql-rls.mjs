@@ -51,6 +51,22 @@ const bob = (
   await db.query(`insert into auth.users (email) values ('bob@zaff.local') returning id`)
 ).rows[0].id;
 
+/*
+ * Since 129 every credit names the money behind it, so the ladder needs a funded
+ * platform pot before it can award anything — exactly as in production. Without this
+ * the seed rows fail with "no funded platform campaign", which is the correct
+ * refusal and not something these RLS assertions are about.
+ */
+const houseCampaign = (await db.query(
+  `insert into public.coin_campaigns (funder_kind, name, budget_paise, coins_per_reward, status)
+   values ('zaff_campaign', 'RLS seed pot', 100000, 10, 'active') returning id`,
+)).rows[0].id;
+await db.query(
+  `insert into public.coin_funding_lots (campaign_id, committed_paise, collected_paise)
+   values ($1, 100000, 100000)`,
+  [houseCampaign],
+);
+
 await db.query(`select public.award_coins($1, 120, 'welcome', 'referral')`, [alice]);
 await db.query(`select public.award_coins($1, 40, 'welcome', 'referral')`, [bob]);
 await db.query(`select public.award_coins($1, 15, 'review', 'review')`, [bob]);

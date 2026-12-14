@@ -1253,4 +1253,7 @@ export const hiLatn: TranslationDictionary = {
   killSwitchSubsBody: 'Cheez kam hone par replacement sujhana band.',
   killSwitchFlashTitle: 'Flash sale',
   killSwitchFlashBody: 'Chalu sale window aur unke daam chhup jaate hain.',
+  /* Wallet expiry warning - see features/customer/walletExpiry.ts. */
+  walletExpiryNotice: '{coins} Z-Coins jaldi khatam ho jayenge',
+  walletExpiryHint: 'Kamane ke 90 din baad coins khatam ho jate hain. Agle order me kharch kar lein.',
 };
