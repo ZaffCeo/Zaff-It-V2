@@ -1,7 +1,7 @@
 # UI references — the Dribbble set, and what we take from each
 
 Drive folder: **[UI References — Grocery & Quick-commerce (2026)](https://drive.google.com/drive/folders/1kqUgNjOXKK9mvUZSP7I4vB7pt-UPpbst)**
-(14 files, inside `Zaff-It`).
+(17 files, inside `Zaff-It`).
 
 These are **other people's work — reference, not specification.** Nothing here is
 copied; the point is to extract the *pattern* and rebuild it on our tokens
@@ -9,6 +9,14 @@ copied; the point is to extract the *pattern* and rebuild it on our tokens
 reads as Zaff-It.
 
 ## The shot you sent: Ziply (iCoderz), Dribbble #27933349
+
+> Honest gap: the sandbox has no route to `cdn.dribbble.com`, so the hero
+> **image bytes** of this exact shot are not in the folder. The shot's *page*
+> was fetched, which is where the palette below and the description come from —
+> measured values, not guesses. The 17 files that did arrive are the nearest
+> retrievable shots plus the studio's profile. If you want the hero itself in
+> Drive, download it from the link above and drop it in; everything else is set
+> up to receive it.
 
 [dribbble.com/shots/27933349](https://dribbble.com/shots/27933349-Ziply-Grocery-Delivery-App-Design)
 
@@ -57,6 +65,9 @@ What that tells us, measured against our own rules:
 | `ref-12-free-shipping-mobile.jpg` | mobile shipping bar | compact one-line variant |
 | `ref-13-cart-progress-bar.jpg` | CartProgress | progress track proportions |
 | `ref-14-free-shipping-styles.jpg` | six bar styles | which styles *not* to use (stripes, emoji) |
+| `ref-15-food-delivery-app-icoderz.jpg` | [shot 20281230](https://dribbble.com/shots/20281230-Food-Delivery-App) | same studio's palette discipline on a dark ground |
+| `ref-16-food-delivery-dashboard.png` | [shot 25251322](https://dribbble.com/shots/25251322-Food-Delivery-Dashboard-Design) | merchant/admin density — useful for our merchant screens |
+| `ref-17-icoderz-profile-page.webp` | [iCoderz profile](https://dribbble.com/icoderzsolutions?page=4) | index into the sibling shots worth pulling next |
 
 ## Item 1 — shipped this turn: the free-delivery meter
 
