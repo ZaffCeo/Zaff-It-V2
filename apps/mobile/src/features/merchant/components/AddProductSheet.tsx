@@ -1,0 +1,264 @@
+/**
+ * AddProductSheet — the shop's own "add a product" form.
+ *
+ * ## Why a sheet and not a screen
+ *
+ * The merchant app mounts `MerchantInventoryScreen` from two different
+ * navigators (`SellerApp` and `BusinessTabs`), and only one of them has a stack.
+ * A sheet renders in both with no route to maintain, and the shop keeps the shelf
+ * it was looking at behind it — which is where they want to see the new item
+ * appear.
+ *
+ * ## What it deliberately does not do
+ *
+ * No photo picker. `store_products.primary_image_asset_id` exists (migration 097)
+ * but the media registry is not deployed, so a picker would upload a file nothing
+ * can serve. The hint says a photo can come later, which is true and actionable;
+ * a broken upload button is neither.
+ *
+ * No category creation. A shop picks from the shelf names the platform defined,
+ * or leaves it blank and lands in "Other" — `merchant_create_product` decides
+ * that, not this form.
+ */
+import React, { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, Modal, Pressable, ScrollView, TouchableOpacity, View } from 'react-native';
+
+import { Text, TextInput } from '@/components/LocalizedText';
+import { getTranslation } from '@/i18n';
+import type { AddProductErrorCode } from '@/features/merchant/hooks/useAddProduct';
+import { useAddProduct } from '@/features/merchant/hooks/useAddProduct';
+import { BRAND_COLORS } from '@zaff-it/shared/tokens';
+
+import { styles } from './addProductSheetStyles';
+
+type Dict = ReturnType<typeof getTranslation>;
+
+export interface AddProductSheetProps {
+  visible: boolean;
+  t: Dict;
+  onClose: () => void;
+  /** Called after a successful save, so the shelf behind can reload. */
+  onSaved: () => void;
+}
+
+const errorKey = (code: AddProductErrorCode): keyof Dict => {
+  switch (code) {
+    case 'name':
+      return 'apErrName';
+    case 'price':
+      return 'apErrPrice';
+    case 'price_above_mrp':
+      return 'apErrAboveMrp';
+    case 'duplicate':
+      return 'apErrExists';
+    case 'not_owner':
+      return 'apErrOwner';
+    case 'no_store':
+      return 'apNoStore';
+    default:
+      return 'apErrGeneric';
+  }
+};
+
+export const AddProductSheet: React.FC<AddProductSheetProps> = ({ visible, t, onClose, onSaved }) => {
+  const api = useAddProduct();
+  const [name, setName] = useState('');
+  const [mrp, setMrp] = useState('');
+  const [price, setPrice] = useState('');
+  const [unit, setUnit] = useState('');
+  const [onHand, setOnHand] = useState('');
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [errorCode, setErrorCode] = useState<AddProductErrorCode | null>(null);
+
+  const storeId = useMemo(() => api.stores[0]?.id ?? '', [api.stores]);
+
+  const reset = useCallback(() => {
+    setName('');
+    setMrp('');
+    setPrice('');
+    setUnit('');
+    setOnHand('');
+    setCategoryId(null);
+    setSaved(false);
+    setErrorCode(null);
+  }, []);
+
+  const handleClose = useCallback(() => {
+    reset();
+    onClose();
+  }, [onClose, reset]);
+
+  const handleSave = useCallback(async () => {
+    setSaving(true);
+    setErrorCode(null);
+    const result = await api.create({
+      storeId,
+      name,
+      mrpRupees: mrp,
+      priceRupees: price,
+      unitLabel: unit,
+      onHand,
+      categoryId,
+    });
+    setSaving(false);
+
+    if (!result.ok) {
+      setErrorCode(result.errorCode ?? 'unknown');
+      return;
+    }
+    setSaved(true);
+    onSaved();
+    setName('');
+    setMrp('');
+    setPrice('');
+    setUnit('');
+    setOnHand('');
+    setCategoryId(null);
+  }, [api, categoryId, mrp, name, onHand, onSaved, price, storeId, unit]);
+
+  /* Two shops on one account is rare but real (a second counter, a godown); the
+     first is preselected and the note names it, so the shop can see where the
+     item will land before saving. */
+  const storeName = api.stores[0]?.name ?? '';
+
+  return (
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={handleClose}>
+      <View style={styles.backdrop}>
+        <ScrollView contentContainerStyle={styles.sheetScroll} keyboardShouldPersistTaps="handled">
+          <View style={styles.sheet}>
+            <View style={styles.grabber} />
+            <Text style={styles.title}>{t.miAddProduct}</Text>
+            <Text style={styles.hint}>
+              {api.stores.length > 0 ? `${storeName} · ${t.apHint}` : t.apNoStore}
+            </Text>
+
+            {api.loading ? (
+              <ActivityIndicator color={BRAND_COLORS.goldenYellow} />
+            ) : (
+              <>
+                <Text style={styles.label}>{t.apName}</Text>
+                <TextInput
+                  style={styles.input}
+                  value={name}
+                  onChangeText={setName}
+                  placeholder={t.apNamePlaceholder}
+                  autoCapitalize="words"
+                  accessibilityLabel={t.apName}
+                />
+
+                <View style={styles.row}>
+                  <View style={styles.half}>
+                    <Text style={styles.label}>{t.apMrp}</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={mrp}
+                      onChangeText={setMrp}
+                      placeholder="0"
+                      keyboardType="numeric"
+                      accessibilityLabel={t.apMrp}
+                    />
+                  </View>
+                  <View style={styles.half}>
+                    <Text style={styles.label}>{t.apPrice}</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={price}
+                      onChangeText={setPrice}
+                      placeholder="0"
+                      keyboardType="numeric"
+                      accessibilityLabel={t.apPrice}
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.row}>
+                  <View style={styles.half}>
+                    <Text style={styles.label}>{t.apUnit}</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={unit}
+                      onChangeText={setUnit}
+                      placeholder={t.apUnitPlaceholder}
+                      accessibilityLabel={t.apUnit}
+                    />
+                  </View>
+                  <View style={styles.half}>
+                    <Text style={styles.label}>{t.apStock}</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={onHand}
+                      onChangeText={setOnHand}
+                      placeholder="0"
+                      keyboardType="numeric"
+                      accessibilityLabel={t.apStock}
+                    />
+                  </View>
+                </View>
+
+                {api.categories.length > 0 && (
+                  <>
+                    <Text style={styles.label}>{t.apCategory}</Text>
+                    <View style={styles.chipRow}>
+                      <TouchableOpacity
+                        style={[styles.chip, categoryId === null && styles.chipActive]}
+                        onPress={() => setCategoryId(null)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: categoryId === null }}
+                      >
+                        <Text style={[styles.chipText, categoryId === null && styles.chipTextActive]}>
+                          {t.apOther}
+                        </Text>
+                      </TouchableOpacity>
+                      {api.categories.map((c) => {
+                        const active = categoryId === c.id;
+                        return (
+                          <TouchableOpacity
+                            key={c.id}
+                            style={[styles.chip, active && styles.chipActive]}
+                            onPress={() => setCategoryId(c.id)}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: active }}
+                          >
+                            <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                              {c.name}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </>
+                )}
+
+                {saved && <Text style={styles.savedText}>{t.apSaved}</Text>}
+                {errorCode !== null && (
+                  <Text style={styles.errorText}>{t[errorKey(errorCode)]}</Text>
+                )}
+
+                <View style={styles.actions}>
+                  <Pressable
+                    style={[styles.saveBtn, (saving || storeId === '') && styles.saveBtnDisabled]}
+                    onPress={handleSave}
+                    disabled={saving || storeId === ''}
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: saving || storeId === '' }}
+                  >
+                    <Text style={styles.saveBtnText}>{saving ? t.apSaving : t.apSave}</Text>
+                  </Pressable>
+                  <TouchableOpacity
+                    style={styles.cancelBtn}
+                    onPress={handleClose}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.cancelBtnText}>✕</Text>
+                  </TouchableOpacity>
+                </View>
+              </>
+            )}
+          </View>
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+};

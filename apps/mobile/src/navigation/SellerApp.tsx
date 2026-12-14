@@ -19,7 +19,7 @@
  * as broken. Being told "this is the seller app, sign in with a shop account" is
  * a better answer than six blank tabs.
  */
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
@@ -35,6 +35,16 @@ import { MerchantAdsScreen } from '@/screens/merchant/MerchantAdsScreen';
 import { MerchantStoreScreen } from '@/screens/merchant/MerchantStoreScreen';
 
 import type { MerchantStackParamList, MerchantTabParamList } from './types';
+
+/*
+ * The link screen is one button and one RPC, opened by a shopkeeper who has not
+ * linked yet — once per shop, ever. Loading it lazily keeps that code out of the
+ * customer build's cold start, where the merchant persona is only a switch away.
+ */
+const LinkShopScreen = lazy(async () => {
+  const mod = await import('@/screens/merchant/LinkShopScreen');
+  return { default: mod.LinkShopScreen };
+});
 
 const MerchantTab = createBottomTabNavigator<MerchantTabParamList>();
 const SellerStackNav = createNativeStackNavigator<MerchantStackParamList>();
@@ -79,8 +89,22 @@ export const SellerApp: React.FC = () => {
 
   return (
     <SellerStackNav.Navigator screenOptions={{ headerShown: false }}>
-      {!hasCompletedOnboarding || !isMerchant ? (
+      {/*
+        Three doors, not two. Signed out or not onboarded → login. Signed in but
+        not yet a merchant → `LinkShopScreen`, because that is a shop that exists
+        in the database with no auth user attached (every seeded pilot shop), and
+        sending them back to the login screen was a loop with no exit.
+      */}
+      {!hasCompletedOnboarding || userId === null ? (
         <SellerStackNav.Screen name="LoginOtp" component={LoginOtpScreen} />
+      ) : !isMerchant ? (
+        <SellerStackNav.Screen name="LinkShop">
+          {() => (
+            <Suspense fallback={null}>
+              <LinkShopScreen />
+            </Suspense>
+          )}
+        </SellerStackNav.Screen>
       ) : (
         <SellerStackNav.Screen name="SellerTabs" component={SellerTabs} />
       )}

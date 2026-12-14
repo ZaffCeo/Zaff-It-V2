@@ -377,7 +377,7 @@ const WEIGHT_BUDGET = {
    * Every byte of that is operator-facing and now lives in chunks, not the entry: the
    * entry budget above fell by 273 KB in the same change. Raised to the measured total
    * with slack 0, so the next addition still has to argue for itself. */
-  jsKb: 7420, // +1 KB 2026-11-26: the cart's savings line goes through the phrase catalog in four languages ("You save {x0} on delivery") instead of an English template literal — content, not a dependency. // +1 KB 2026-11-26: the intent-level tracking wrappers (search pairs itself with search_no_results) // +3 KB 2026-11-26: core/analytics (event schema + bounded buffer) is imported by App.tsx's app_open // +1 KB 2026-11-26: core/logging/sentrySink.ts — crash reporting with no dependency (Sentry's store endpoint over fetch) // +1 KB 2026-11-26: core/logging/logger.ts (one seam + phone redaction) is reached from every screen that used to call the console // +2 KB 2026-11-26: Under ₹99 and Daily Essentials rails (railBuilders.ts) are reachable from the home header, so they are in the entry graph
+  jsKb: 7444, // +1 KB 2026-11-26: the cart's savings line goes through the phrase catalog in four languages ("You save {x0} on delivery") instead of an English template literal — content, not a dependency. // +1 KB 2026-11-26: the intent-level tracking wrappers (search pairs itself with search_no_results) // +3 KB 2026-11-26: core/analytics (event schema + bounded buffer) is imported by App.tsx's app_open // +1 KB 2026-11-26: core/logging/sentrySink.ts — crash reporting with no dependency (Sentry's store endpoint over fetch) // +1 KB 2026-11-26: core/logging/logger.ts (one seam + phone redaction) is reached from every screen that used to call the console // +2 KB 2026-11-26: Under ₹99 and Daily Essentials rails (railBuilders.ts) are reachable from the home header, so they are in the entry graph // +24 KB 2026-11-26: merchant self-serve catalogue — 30 strings x 4 dictionaries (Devanagari/Hinglish/Marwari) plus the lazily-split AddProductSheet chunk. The strings cannot be lazy: the customer build reaches the merchant persona through the workspace switch, so the dictionary is shared by construction.
   /*
    * 7,024 → 7,043 for the sticky pill's split and its quote layer:
    *
@@ -553,7 +553,10 @@ been raised 6,652 → 6,656 for `ProductStage`, the
  *
  * That is -273 KB (-4%) of cold-start parse, which is the number this whole check
  * exists for. */
-const ENTRY_KB_BUDGET = 6566;
+/* +14 KB 2026-11-26: same change — the shared dictionary is parsed first by every
+   cold start, and four languages of 30 merchant strings is 14 KB of entry, not a
+   dependency that can be split out. */
+const ENTRY_KB_BUDGET = 6580;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,

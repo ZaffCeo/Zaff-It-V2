@@ -228,9 +228,58 @@ What the pack did **not** give, and what that costs:
    renders for the still-unpriced three; the fashion items only exist inside the
    mockup screenshots. Bundling them would put brand photography in the app bundle when
    the media registry (`094`–`097`) is the thing that was built to serve it.
-3. **The merchant account.** `owner_user_id` is null, so Rehana and Shabana cannot
-   log in to the merchant console yet. When they do, attach the existing merchant
-   row — do not create a second one, or the store will be orphaned from its
-   catalogue.
+3. **The merchant account.** `owner_user_id` was null; migration 132 makes it
+   self-serve — see §11. They sign in with `+91 92513 61400` and tap *Link my
+   shop*; nobody should create a second merchant row for them, or the store is
+   orphaned from its own catalogue.
 4. **Coordinates.** `lat/lng` is the zone centre, not the shop door. Refine from
    the map before quoting delivery distances against it.
+
+## 11. How a shop puts its own products up
+
+Applied 2026-11-26 as `merchant_self_serve_catalog_132`
+(`infrastructure/database/132_merchant_self_serve_catalog.sql`). Three blockers
+were in the way, and only the last one was a screen:
+
+| Blocker | Before | Now |
+| --- | --- | --- |
+| Nobody owned a shop | `merchants.owner_user_id` null, so `is_merchant_owner_of_store()` was false for every human | `merchant_claim_account()` links the account whose **OTP-verified phone** matches `merchants.phone` |
+| `products` was admin-only | a merchant could not create a product at all | `merchant_create_product()` does find-or-create with the shared product row |
+| No form | `MerchantInventoryScreen` only stepped stock | **+ Add product** on the inventory screen, and a *Link my shop* door in the seller build |
+
+### What Rehana and Shabana do
+
+1. Install the seller build (or switch to the shop workspace) and sign in with
+   **+91 92513 61400** — the number on the merchant row.
+2. Tap **Link my shop**. The app calls `merchant_claim_account()`; the server
+   matches the verified phone, writes `owner_user_id`, adds the `merchant` role
+   and leaves every other role alone. One shot: a second account cannot take it.
+3. **Inventory → + Add product**: name, MRP, selling price, unit, stock,
+   category. Prices are typed in rupees and stored in paise (`rupeeInput.ts`),
+   and the shelf row gets its `inventory` row in the same call, because a store
+   product without stock is invisible in `get_store_catalogue`.
+
+### What the model refuses, on purpose
+
+- **No merchant INSERT policy on `products`.** It is one shared table; a policy
+  could not reuse an existing row, could not stop a shop editing another shop's
+  product, and would let duplicate SKUs in. Hence the SECURITY DEFINER function.
+- **No duplicate names per shop** (`name_already_on_shelf`) — two "Silk Naqab"
+  rows at different prices is a support ticket, not a feature. Same name at a
+  *different* shop reuses the shared row, which is what keeps cross-shop price
+  comparison honest.
+- **No price above MRP**, no negative stock, no unexplained CHECK-constraint
+  error: each refusal is a sentence the shop can act on.
+- **No photo upload yet.** `primary_image_asset_id` and
+  `attach_store_product_photo()` are in 097, still undeployed. The form says a
+  photo can come later rather than shipping an upload that cannot be served.
+- **No new categories.** A category is a platform taxonomy; a blank field lands
+  in `Other`, created once and shared.
+
+### Bundle cost
+
+The sheet and the link screen are `React.lazy` (a shop opens them twice a week;
+a customer must not parse them on cold start). The four-language dictionary for
+the ~31 new strings is *not* splittable — the customer build can reach the
+merchant persona — so the entry budget moved 6566 → 6580 KB and the dist budget
+7420 → 7444 KB, each with the reason written beside it in `verify-export.mjs`.
