@@ -47,7 +47,8 @@ const db = await createLocalDb();
 const { applied, failed } = await applyMigrations(db);
 console.log(`migrations: ${applied.length} applied, ${failed.length} failed`);
 const appliedOk =
-  applied.includes('125_zone_feature_flags.sql') && applied.includes('126_kill_switch_enforcement.sql');
+  applied.includes('125_zone_feature_flags.sql') &&
+  applied.includes('126_kill_switch_enforcement.sql');
 check(
   '125 and 126 apply on a real Postgres',
   appliedOk,
@@ -68,12 +69,25 @@ const seed = await db.query(`
   limit 1
 `);
 const line = seed.rows[0];
+
+/* A test database must not fail because it is 01:00 in Jaipur. The service-hours
+ * guard is real and still runs; the fixture simply opens the window it needs. */
+await db.query(
+  `update public.stores set is_open = true, is_active = true,
+     opens_at = '00:00:00', closes_at = '23:59:59' where id = $1`,
+  [line.store_id],
+);
+await db.query(
+  `update public.service_zones set is_active = true,
+     service_open_time = '00:00:00', service_close_time = '23:59:59'
+   where id = (select service_zone_id from public.stores where id = $1)`,
+  [line.store_id],
+);
+
 check('the seed produces a sellable line', Boolean(line));
 if (!line) process.exit(1);
 
-const zoneRow = await db.query(
-  `select id from public.service_zones order by created_at limit 1`,
-);
+const zoneRow = await db.query(`select id from public.service_zones order by created_at limit 1`);
 /* Reassigned below from the order that actually landed: `place_order` resolves the
  * zone from the delivery address, and "the first zone by created_at" is only a guess
  * about which one that is. Scoping the switch to a guessed zone tests nothing. */
@@ -90,7 +104,12 @@ await db.query(
 await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [CUSTOMER]);
 await db.query(`select set_config('request.jwt.claim.role', $1, false)`, ['authenticated']);
 
-const address = JSON.stringify({ label: 'test', line1: 'Makrana', city: 'Makrana', pincode: '341505' });
+const address = JSON.stringify({
+  label: 'test',
+  line1: 'Makrana',
+  city: 'Makrana',
+  pincode: '341505',
+});
 const oneLine = JSON.stringify([{ store_product_id: line.store_product_id, qty: 1 }]);
 
 const order = (method, key) =>
@@ -128,7 +147,10 @@ check('the accepted order records the zone the switch must be scoped to', Boolea
 
 /* 2. Platform-wide off stops it. */
 await setFlag(false, null);
-const blocked = await expectError(() => order('cod', 'switch-off'), 'Cash on delivery is temporarily unavailable');
+const blocked = await expectError(
+  () => order('cod', 'switch-off'),
+  'Cash on delivery is temporarily unavailable',
+);
 check('a platform row switched off refuses a COD order', blocked.ok, blocked.message);
 /* The customer sees the sentence, ops needs the switch name: the HINT carries it
  * and Postgres keeps hints out of `message`, so the hint is asserted at the source. */
@@ -146,7 +168,10 @@ check('and no order row was left behind by the refusal', stillThere.rows[0].n ==
 /* 3. Zone on overrides global off. */
 await setFlag(true, zoneId);
 const zoneOn = await order('cod', 'switch-zone-on');
-check('a zone row switched on overrides the platform off', zoneOn.rows[0].result?.order_id?.length === 36);
+check(
+  'a zone row switched on overrides the platform off',
+  zoneOn.rows[0].result?.order_id?.length === 36,
+);
 
 /* 4. Zone off overrides global on. */
 await setFlag(true, null);
@@ -159,7 +184,10 @@ check('a zone row switched off overrides the platform on', zoneOff.ok, zoneOff.m
 
 /* 5. Online payments are unaffected. */
 const online = await order('razorpay', 'switch-online');
-check('an online payment still goes through while COD is off', online.rows[0].result?.order_id?.length === 36);
+check(
+  'an online payment still goes through while COD is off',
+  online.rows[0].result?.order_id?.length === 36,
+);
 
 /* 6. Flipping the switch leaves an audit row — 125 promised this and did not do it. */
 const audits = await db.query(
@@ -214,20 +242,23 @@ check(
 );
 
 /* 8. The console's reader says WHERE the decision came from — zone or platform. */
-await db.query(
-  `select public.set_zone_feature_flag('zaffy.chat', false, $1, 'chat spam')`,
-  [zoneId],
-);
-const scoped = await db.query(`select flag, enabled, scope, note from public.zone_feature_flags_for($1)`, [
+await db.query(`select public.set_zone_feature_flag('zaffy.chat', false, $1, 'chat spam')`, [
   zoneId,
 ]);
+const scoped = await db.query(
+  `select flag, enabled, scope, note from public.zone_feature_flags_for($1)`,
+  [zoneId],
+);
 const chat = scoped.rows.filter((r) => r.flag === 'zaffy.chat');
 check(
   'a zone override is reported as a zone row',
   chat.some((r) => r.scope === 'zone' && r.enabled === false),
   JSON.stringify(chat),
 );
-check('the reason travels with it', chat.some((r) => r.note === 'chat spam'));
+check(
+  'the reason travels with it',
+  chat.some((r) => r.note === 'chat spam'),
+);
 check(
   'a platform row is still visible, marked as platform',
   scoped.rows.some((r) => r.flag === 'payments.cod' && r.scope === 'platform'),
@@ -249,7 +280,9 @@ try {
 check('a clear without a zone is refused', platformClearRefused);
 
 /* 10. The reader itself defaults to true — what the client relies on. */
-const reader = await db.query(`select public.is_feature_enabled('never.set.flag', $1) as enabled`, [zoneId]);
+const reader = await db.query(`select public.is_feature_enabled('never.set.flag', $1) as enabled`, [
+  zoneId,
+]);
 check('an unknown flag reads as enabled', reader.rows[0].enabled === true);
 
 console.log(`\n${passed} passed, ${failures.length} failed`);

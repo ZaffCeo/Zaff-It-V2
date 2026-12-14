@@ -100,9 +100,18 @@ const shop = await one(
   `select s.id as store_id, s.service_zone_id as zone_id, s.merchant_id
      from public.stores s join public.store_products sp on sp.store_id = s.id limit 1`,
 );
-await db.query(`update public.stores set is_open = true, is_active = true where id = $1`, [
-  shop.store_id,
-]);
+await db.query(
+  `update public.stores set is_open = true, is_active = true,
+     opens_at = '00:00:00', closes_at = '23:59:59' where id = $1`,
+  [shop.store_id],
+);
+/* Deterministic window: the service-hours guard is tested by its own path, not by
+ * whatever time of day the suite happens to run. */
+await db.query(
+  `update public.service_zones set is_active = true,
+     service_open_time = '00:00:00', service_close_time = '23:59:59' where id = $1`,
+  [shop.zone_id],
+);
 await db.query(`update public.merchants set owner_user_id = $1 where id = $2`, [
   SELLER,
   shop.merchant_id,
