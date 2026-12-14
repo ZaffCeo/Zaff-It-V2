@@ -278,10 +278,11 @@ estimated in days until §9 is answered.
 
 ### Still open (small, but they change the schema)
 
-1. **Per store or per merchant** for owners of two counters. This document
-   assumes **per store**, which is what a storefront actually is — but it means a
-   merchant row can hold several subscriptions, so `seller_subscriptions` keys on
-   `store_id`, not `merchant_id`.
+1. ~~Per store or per merchant~~ — **decided 2026-11-26: per store.** A storefront
+   is what a customer walks into, what holds a catalogue and what a plan's
+   category rails apply to, so `seller_subscriptions` keys on `store_id`. A second
+   counter is a second subscription, and the console must say so before an owner
+   with two shops is surprised by two charges.
 2. ~~A free "listed only" tier~~ — **resolved by §2.5.** The commission track *is*
    the free tier (₹0/month, 5% of sales), so the long tail is onboarded without a
    monthly fee and ₹199 still has something to be better than.

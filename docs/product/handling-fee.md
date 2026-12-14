@@ -171,14 +171,32 @@ discount the fee quietly into a subsidy nobody can see.
   line is the subscription or 5% of sales.
 - **No hidden round-up.** The courier collects exactly the total shown.
 
-## 7. Open questions before implementation
+## 7. Decisions — approved 2026-11-26
 
-1. **₹9 flat or ₹9 below ₹299 / ₹5 above?** A degressive shape is defensible and
-   more generous on big baskets, but harder to explain. The design above is flat.
-2. **₹149 small-cart threshold** — or match the free-delivery threshold so there is
-   only one number for a customer to remember?
-3. **Does Zaff Pro waive the small-cart fee too**, or only handling? Waiving both
-   makes Pro a stronger sell; waiving only handling keeps the small-basket
-   economics honest.
-4. **COD fee now or later?** Later, in the design above — but if RTO on COD stays
-   above ~25%, it moves to "now".
+All four calls were delegated ("apne hisaab se best approval do") and are now
+locked. Each one is a judgement with a cost, not a preference.
+
+| # | Question | Decision | Why |
+| --- | --- | --- | --- |
+| H1 | ₹9 flat, or degressive (₹9 below ₹299 / ₹5 above)? | **₹9 flat, every order** | One number a shopkeeper and a customer can both repeat. Degressive invites "why is it cheaper for the expensive cart", and it saves ₹4 on the basket that can most afford ₹9. The small-cart fee already does the work the tier was meant to do |
+| H2 | Small-cart threshold ₹149, or match the free-delivery threshold? | **₹149**, with free delivery at the zone threshold shown on the same line | The two fees have different jobs: ₹15 protects the pick-and-pack cost of a tiny basket, free delivery is a basket-building nudge. Matching both at ₹199 would leave a ₹160 cart paying delivery *and* a full pick cost with no small-cart fee. Displayed together they read as a ladder: "₹149 tak small-cart ₹15 · ₹199 se delivery free" |
+| H3 | Does Pro waive the small-cart fee too? | **Yes — Pro waives handling and small-cart, never delivery** | Pro's promise is "no annoyance fees". Delivery is a real distance cost paid to a rider; waiving it would make the membership a subsidy on our costliest line, and the first month with heavy Pro adoption would show it |
+| H4 | COD fee now or later? | **Later** — after 30 days of RTO data, and only if COD RTO stays above ~25% | Two new fees in one month is a conversion experiment no one can read. The display path is built now so the fee, when it comes, is disclosed from the cart and not at payment |
+| H5 | Platform fee? | **Never** | Blinkit's zero stance is worth more than ₹2 an order; Zepto introduced one and rolled it back |
+| H6 | Rain / peak surcharge? | **Flag exists, stays off at launch** | We are not the fastest delivery in India and cannot charge a premium for weather we cannot beat |
+
+### What is built now, and what waits
+
+- **Live (migration 133):** the six numbers above as `service_zones` columns, and
+  a **shadow log** — every order records what the approved rule *would* have
+  charged beside what it actually charged. Customers pay exactly what they paid
+  before; not one rupee changed.
+- **Waits for the shadow week + the client work:** flipping the charge on. The fee
+  has to be visible from the product page and the cart first, in the same amount
+  that is charged, invoiced and collected by the rider. A fee that first appears
+  at payment is a dark pattern under the CCPA 2023 guidelines (Zepto: ₹7 lakh,
+  December 2025).
+- **Waits for the one-function refactor:** `023`, `025` and `027` each carry their
+  own copy of the fee block. The charge must not flip until `cart-preview` and
+  `place_order` call the same `compute_order_fees()` — the shadow log is designed
+  to expose exactly that drift before a customer does.
