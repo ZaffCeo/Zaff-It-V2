@@ -702,6 +702,13 @@ export const en: TranslationDictionary = {
   reCodEmpty: 'No cash pending — everything you collected is deposited.',
   reCodOverdue: 'Deposit overdue. New COD orders stay blocked until ops verifies your cash.',
   reCodOrdersTitle: 'Orders in this deposit',
+  vaultBlockedTitle: 'COD blocks',
+  vaultBlockedBody:
+    'Cash-on-delivery is paused for these customers. It lapses on its own; lift it early once support has cleared the case.',
+  vaultBlockedUntil: '{days}d left',
+  vaultBlockedLift: 'Lift block',
+  vaultBlockedLoadFailed: 'COD blocks could not be loaded.',
+  vaultBlockedA11y: 'Lift the COD block on {name}',
   vaultShortfallTitle: 'Shortfalls to settle',
   vaultShortfallBody:
     '{amount} across {count} delivery — the rider collected less than the order total. Write it off, or record it recovered once the cash comes in.',

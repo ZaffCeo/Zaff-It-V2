@@ -703,6 +703,13 @@ export const hiLatn: TranslationDictionary = {
   reCodOverdue:
     'Jama karne ki date nikal gayi. Jab tak ops cash verify nahi karte, naye COD order band rahenge.',
   reCodOrdersTitle: 'Is deposit ke order',
+  vaultBlockedTitle: 'COD block',
+  vaultBlockedBody:
+    'In grahakon ke liye cash-on-delivery ruki hai. Ye apne aap khatam hoti hai; support clear kar de to pehle bhi hata sakte ho.',
+  vaultBlockedUntil: '{days} din baaki',
+  vaultBlockedLift: 'Block hataao',
+  vaultBlockedLoadFailed: 'COD block load nahi ho sake.',
+  vaultBlockedA11y: '{name} ka COD block hataao',
   vaultShortfallTitle: 'Niptaane ke liye kami',
   vaultShortfallBody:
     '{count} delivery me {amount} — rider ne order se kam cash liya. Maaf karo, ya cash aane par vasool hua darj karo.',

@@ -26,6 +26,8 @@ import { formatPaise, formatINR } from '@zaff-it/shared/money';
 import { translateTemplate } from '@/i18n/phrases';
 import { useCodShortfalls } from '@/features/admin/hooks/useCodShortfalls';
 import { daysWaiting, shortfallSummary } from '@/features/admin/codShortfalls';
+import { useCodBlocks } from '@/features/admin/hooks/useCodBlocks';
+import { daysLeft } from '@/features/admin/codBlocks';
 
 type DepositRow = {
   id: string;
@@ -59,6 +61,9 @@ export const AdminVaultScreen: React.FC = () => {
    * deposit loader is how one failure starts looking like the other. */
   const shortfalls = useCodShortfalls();
   const shortfallTotals = shortfallSummary(shortfalls.shortfalls);
+  /* 084's policy comment promises the customer knows COD is paused; nothing shows it
+   * to them, and until this hook nothing could end the pause early either. */
+  const blocks = useCodBlocks();
 
   const loadData = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
@@ -299,6 +304,100 @@ export const AdminVaultScreen: React.FC = () => {
             <Ionicons name="alert-circle" size={15} color={BRAND_COLORS.goldenYellow} />
             <Text style={[styles.actionNoteText, { color: surface.textSecondary }]}>
               {shortfalls.actionError}
+            </Text>
+          </View>
+        ) : null}
+
+        {/* COD blocks. `set_cod_restriction` writes an expiry and a reason; it lapses
+            on its own, so the only action worth having here is "lift it now". */}
+        {blocks.error !== null ? (
+          <View
+            style={[
+              styles.actionNote,
+              { backgroundColor: surface.surface2, borderColor: surface.borderStrong },
+            ]}
+          >
+            <Ionicons name="alert-circle" size={15} color={BRAND_COLORS.goldenYellow} />
+            <Text style={[styles.actionNoteText, { color: surface.textSecondary }]}>
+              {t.vaultBlockedLoadFailed}
+            </Text>
+          </View>
+        ) : null}
+
+        {blocks.blocks.length > 0 ? (
+          <SectionCard mode={mode} style={styles.depositCard}>
+            <View style={styles.depositTop}>
+              <View style={styles.depositAmountWrap}>
+                <Text style={[styles.depositAmount, { color: surface.textPrimary }]}>
+                  {blocks.blocks.length}
+                </Text>
+                <Text style={[styles.depositDate, { color: surface.textMuted }]}>
+                  {t.vaultBlockedTitle}
+                </Text>
+              </View>
+              <StatusChip mode={mode} label="COD BLOCK" tone="warning" />
+            </View>
+            <Text style={[styles.noteLine, { color: surface.textSecondary }]}>
+              {t.vaultBlockedBody}
+            </Text>
+
+            {blocks.blocks.map((b) => {
+              const label = b.name ?? b.customerId.slice(0, 8).toUpperCase();
+              const busy = blocks.busyId === b.customerId;
+              return (
+                <View
+                  key={b.customerId}
+                  style={[styles.shortfallRow, { borderTopColor: surface.border }]}
+                >
+                  <View style={styles.rowTopLine}>
+                    <Text style={[styles.riderLine, { color: surface.textPrimary }]}>{label}</Text>
+                    <Text style={[styles.depositDate, { color: surface.textMuted }]}>
+                      {translateTemplate(t.vaultBlockedUntil, language, {
+                        days: String(daysLeft(b.restrictedUntil)),
+                      })}
+                      {b.band !== null ? ` · ${b.band.toUpperCase()}` : ''}
+                    </Text>
+                  </View>
+                  {b.reason !== null ? (
+                    <Text style={[styles.noteLine, { color: surface.textMuted }]} numberOfLines={2}>
+                      {b.reason}
+                    </Text>
+                  ) : null}
+                  <View style={styles.actionRow}>
+                    <Pressable
+                      onPress={() => void blocks.lift(b)}
+                      disabled={blocks.busyId !== null}
+                      accessibilityRole="button"
+                      accessibilityLabel={translateTemplate(t.vaultBlockedA11y, language, {
+                        name: label,
+                      })}
+                      accessibilityState={{ disabled: blocks.busyId !== null, busy }}
+                      style={[
+                        styles.actionBtn,
+                        styles.approveBtn,
+                        { opacity: blocks.busyId !== null ? 0.5 : 1 },
+                      ]}
+                    >
+                      <Ionicons name="lock-open" size={18} color={BRAND_COLORS.charcoalBlack} />
+                      <Text style={styles.approveText}>{t.vaultBlockedLift}</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              );
+            })}
+          </SectionCard>
+        ) : null}
+
+        {blocks.actionError !== null ? (
+          <View
+            style={[
+              styles.actionNote,
+              { backgroundColor: surface.surface2, borderColor: surface.borderStrong },
+            ]}
+          >
+            <Ionicons name="alert-circle" size={15} color={BRAND_COLORS.goldenYellow} />
+            <Text style={[styles.actionNoteText, { color: surface.textSecondary }]}>
+              {blocks.actionError}
             </Text>
           </View>
         ) : null}

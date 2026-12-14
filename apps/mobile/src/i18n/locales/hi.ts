@@ -685,6 +685,13 @@ export const hi: TranslationDictionary = {
   reCodEmpty: 'कोई कैश बाकी नहीं — जो लिया था वो जमा हो गया।',
   reCodOverdue: 'जमा करने की तारीख निकल गई। जब तक ऑप्स कैश वेरिफ़ाई नहीं करते, नए COD ऑर्डर बंद रहेंगे।',
   reCodOrdersTitle: 'इस जमा के ऑर्डर',
+  vaultBlockedTitle: 'COD ब्लॉक',
+  vaultBlockedBody:
+    'इन ग्राहकों के लिए कैश-ऑन-डिलीवरी रुकी है। यह अपने आप खत्म होती है; सपोर्ट क्लियर कर दे तो पहले भी हटा सकते हैं।',
+  vaultBlockedUntil: '{days} दिन बाकी',
+  vaultBlockedLift: 'ब्लॉक हटाएँ',
+  vaultBlockedLoadFailed: 'COD ब्लॉक लोड नहीं हो सके।',
+  vaultBlockedA11y: '{name} का COD ब्लॉक हटाएँ',
   vaultShortfallTitle: 'निपटाने के लिए कमी',
   vaultShortfallBody:
     '{count} डिलीवरी में {amount} — राइडर ने ऑर्डर से कम कैश लिया। माफ़ करें, या कैश मिलने पर वसूल हुआ दर्ज करें।',

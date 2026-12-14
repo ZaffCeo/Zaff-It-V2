@@ -652,6 +652,12 @@ export interface TranslationDictionary {
   reCodOverdue: string;
   reCodOrdersTitle: string;
   adminVerticalOrders: string;
+  vaultBlockedTitle: string;
+  vaultBlockedBody: string;
+  vaultBlockedUntil: string;
+  vaultBlockedLift: string;
+  vaultBlockedLoadFailed: string;
+  vaultBlockedA11y: string;
   vaultShortfallTitle: string;
   vaultShortfallBody: string;
   vaultShortfallWaive: string;
