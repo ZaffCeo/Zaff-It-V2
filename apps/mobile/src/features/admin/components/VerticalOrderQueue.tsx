@@ -11,7 +11,7 @@
  * (`reject` for a missing Schedule H prescription, `cancel` before pickup) appear as
  * quieter secondary buttons, never as a dropdown that would hide them.
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
@@ -94,8 +94,12 @@ export const VerticalOrderQueue: React.FC<VerticalOrderQueueProps> = ({
   error = null,
   actionError = null,
   onAdvance,
-  now = Date.now(),
+  now,
 }) => {
+  /* Read once, at mount: the wait is shown in whole hours, so a clock read on every
+   * render would only make the component impure for no visible benefit. */
+  const [mountedAt] = useState(() => Date.now());
+  const clock = now ?? mountedAt;
   /* `null` is "we do not know yet". Drawing an empty state for it would be a claim
    * the caller has not made. */
   if (orders === null) return null;
@@ -130,7 +134,7 @@ export const VerticalOrderQueue: React.FC<VerticalOrderQueueProps> = ({
                   </Text>
                   <Text style={styles.rowMeta}>
                     {statusLabel(order.vertical, order.status)} · waiting{' '}
-                    {waitingHours(order.createdAt, now)}h
+                    {waitingHours(order.createdAt, clock)}h
                     {order.slot !== null ? ` · ${order.slot}` : ''}
                     {order.itemCount > 0
                       ? ` · ${order.itemCount} ${order.vertical === 'laundry' ? 'pcs' : 'items'}`
