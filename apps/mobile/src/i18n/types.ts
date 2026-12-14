@@ -672,6 +672,18 @@ export interface TranslationDictionary {
   reRefreshA11y: string;
   reBackA11y: string;
   rePayoutNote: string;
+  // Referral code entry — the referee half of the invite loop.
+  invHaveCodeTitle: string;
+  invHaveCodeBody: string;
+  invCodePlaceholder: string;
+  invApplyCta: string;
+  invApplied: string;
+  invAppliedBody: string;
+  invErrInvalid: string;
+  invErrSelf: string;
+  invErrAlready: string;
+  invErrDevice: string;
+  invErrGeneric: string;
   rtSosFail: string;
   rtSosCallNow: string;
   rtSosTransferred: string;

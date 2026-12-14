@@ -700,7 +700,8 @@ export const hiLatn: TranslationDictionary = {
   reCodTitle: 'Haath mein cash',
   reCodOwed: 'Jo cash aapke paas hai use jama karo',
   reCodEmpty: 'Koi cash baaki nahi — jo liya tha wo jama ho gaya.',
-  reCodOverdue: 'Jama karne ki date nikal gayi. Jab tak ops cash verify nahi karte, naye COD order band rahenge.',
+  reCodOverdue:
+    'Jama karne ki date nikal gayi. Jab tak ops cash verify nahi karte, naye COD order band rahenge.',
   reCodOrdersTitle: 'Is deposit ke order',
   reDepositTotal: 'Jama karne ki rakam',
   reDepositCta: 'Cash jama karo',
@@ -723,6 +724,19 @@ export const hiLatn: TranslationDictionary = {
   reRefreshA11y: 'Kamai refresh karo',
   reBackA11y: 'Rider duty par wapas',
   rePayoutNote: 'Payout har hafte aapke registered UPI par aata hai.',
+  // Referral code daalna — invite loop ka wo aadha hissa jiska koi UI hi nahi tha.
+  invHaveCodeTitle: 'Dost ka code hai?',
+  invHaveCodeBody:
+    'Pehla order karne se pehle yahan daalo. Wo order deliver hote hi dono ko coin milenge.',
+  invCodePlaceholder: 'Dost ka code',
+  invApplyCta: 'Code lagao',
+  invApplied: 'Code lag gaya. Pehla order deliver hote hi paisa milega.',
+  invAppliedBody: 'Aap {code} ke saath jude.',
+  invErrInvalid: 'Yeh code nahi hai. Dost se letters mila lo.',
+  invErrSelf: 'Yeh aapka hi code hai — ise kisi dost ko bhejo.',
+  invErrAlready: 'Is account par ek code pehle hi lag chuka hai.',
+  invErrDevice: 'Is phone se ek referral pehle hi liya ja chuka hai.',
+  invErrGeneric: 'Code nahi laga. Connection dekho aur dobara koshish karo.',
   rtSosFail: 'SOS nahi bheja ja saka',
   rtSosCallNow: 'Control room ko turant call karo.',
   rtSosTransferred:

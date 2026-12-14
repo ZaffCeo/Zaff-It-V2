@@ -723,6 +723,19 @@ export const en: TranslationDictionary = {
   reRefreshA11y: 'Refresh earnings',
   reBackA11y: 'Back to rider duty',
   rePayoutNote: 'Payouts settle to your registered UPI on the weekly cycle.',
+  // Referral code entry — the referee half of the invite loop.
+  invHaveCodeTitle: "Have a friend's code?",
+  invHaveCodeBody:
+    'Type it here before your first order. You both get coins once that order is delivered.',
+  invCodePlaceholder: "Friend's code",
+  invApplyCta: 'Apply code',
+  invApplied: 'Code applied. It pays out when your first order is delivered.',
+  invAppliedBody: 'You joined with {code}.',
+  invErrInvalid: 'That code does not exist. Check the letters with your friend.',
+  invErrSelf: 'That is your own code — send it to a friend instead.',
+  invErrAlready: 'A code has already been used on this account.',
+  invErrDevice: 'A referral was already claimed from this phone.',
+  invErrGeneric: 'Could not apply the code. Check your connection and try again.',
   rtSosFail: 'SOS fail',
   rtSosCallNow: 'Call the control room immediately.',
   rtSosTransferred:
