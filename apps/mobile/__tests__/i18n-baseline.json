@@ -1,5 +1,5 @@
 {
-  "total": 259,
+  "total": 241,
   "files": {
     "components/Celebration.tsx": 1,
     "components/ReorderRail.tsx": 2,
@@ -44,12 +44,10 @@
     "screens/customer/merchant/MerchantRegistrationScreen.tsx": 2,
     "screens/customer/orders/InvoiceModal.tsx": 8,
     "screens/customer/orders/OrderCard.tsx": 3,
-    "screens/customer/orders/OrderTrackingScreen.tsx": 9,
     "screens/customer/orders/OrdersAndSupportScreen.tsx": 3,
     "screens/customer/orders/PagingFooter.tsx": 2,
     "screens/customer/orders/RequestItScreen.tsx": 6,
     "screens/customer/orders/ReturnRequestModal.tsx": 4,
-    "screens/customer/orders/SupportTicketModal.tsx": 9,
     "screens/customer/orders/invoiceBill.ts": 5,
     "screens/customer/orders/orderStatus.ts": 1,
     "screens/customer/services/PostJobModal.tsx": 5,

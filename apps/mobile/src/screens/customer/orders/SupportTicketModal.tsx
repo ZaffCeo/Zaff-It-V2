@@ -13,6 +13,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PrimaryButton } from '@/components/StateViews';
 import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 import type {
   SupportTicketState,
   TicketCategory,
@@ -24,12 +26,22 @@ import { styles } from './styles';
  * presentation, so it lives with the JSX that renders it — the hook only needs
  * to know the `TicketCategory` union its validator checks.
  */
-const TICKET_CATEGORIES: ReadonlyArray<{ id: TicketCategory; label: string }> = [
-  { id: 'order_issue', label: 'Order Issue' },
-  { id: 'missing_item', label: 'Missing Item' },
-  { id: 'payment_refund', label: 'Payment / Refund' },
-  { id: 'delivery_delay', label: 'Delivery Delay' },
-  { id: 'other', label: 'Other' },
+/* The id is what the ticket is filed under; the label is display only, so it
+ * comes from the catalog and can be translated without changing what the
+ * Makrana support team receives. */
+type TicketLabelKey =
+  | 'stCatOrderIssue'
+  | 'stCatMissingItem'
+  | 'stCatPaymentRefund'
+  | 'stCatDeliveryDelay'
+  | 'stCatOther';
+
+const TICKET_CATEGORIES: ReadonlyArray<{ id: TicketCategory; labelKey: TicketLabelKey }> = [
+  { id: 'order_issue', labelKey: 'stCatOrderIssue' },
+  { id: 'missing_item', labelKey: 'stCatMissingItem' },
+  { id: 'payment_refund', labelKey: 'stCatPaymentRefund' },
+  { id: 'delivery_delay', labelKey: 'stCatDeliveryDelay' },
+  { id: 'other', labelKey: 'stCatOther' },
 ];
 
 export interface SupportTicketModalProps {
@@ -39,6 +51,8 @@ export interface SupportTicketModalProps {
 
 export const SupportTicketModal: React.FC<SupportTicketModalProps> = ({ state }) => {
   const supportTicket = state;
+  const language = useAppStore((st) => st.language);
+  const t = getTranslation(language);
   const surface = SURFACE_CREAM;
 
   return (
@@ -54,12 +68,12 @@ export const SupportTicketModal: React.FC<SupportTicketModalProps> = ({ state })
         <View style={[styles.header, { borderBottomColor: surface.border }]}>
           <View style={styles.headerRow}>
             <Text style={[styles.headerTitle, { color: surface.textPrimary, flex: 1 }]}>
-              Create Support Ticket
+              {t.stTitle}
             </Text>
             <Pressable
               onPress={() => supportTicket.close()}
               accessibilityRole="button"
-              accessibilityLabel="Close support ticket modal"
+              accessibilityLabel={t.stCloseA11y}
               style={[styles.iconBtn, { borderColor: surface.border }]}
             >
               <Ionicons name="close" size={22} color={surface.textPrimary} />
@@ -75,7 +89,7 @@ export const SupportTicketModal: React.FC<SupportTicketModalProps> = ({ state })
             ]}
           >
             <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
-              Issue Category
+              {t.stIssueCategory}
             </Text>
             <View style={styles.chipWrap}>
               {TICKET_CATEGORIES.map((cat) => {
@@ -102,7 +116,7 @@ export const SupportTicketModal: React.FC<SupportTicketModalProps> = ({ state })
                         },
                       ]}
                     >
-                      {cat.label}
+                      {t[cat.labelKey]}
                     </Text>
                   </Pressable>
                 );
@@ -112,7 +126,7 @@ export const SupportTicketModal: React.FC<SupportTicketModalProps> = ({ state })
             <TextInput
               value={supportTicket.subject}
               onChangeText={supportTicket.setSubject}
-              placeholder="Subject (e.g. Missing item in my order)"
+              placeholder={t.stSubjectPlaceholder}
               placeholderTextColor={surface.textMuted}
               style={[
                 styles.input,
@@ -126,7 +140,7 @@ export const SupportTicketModal: React.FC<SupportTicketModalProps> = ({ state })
             <TextInput
               value={supportTicket.description}
               onChangeText={supportTicket.setDescription}
-              placeholder="Describe what happened so our Makrana team can help quickly..."
+              placeholder={t.stDescribePlaceholder}
               placeholderTextColor={surface.textMuted}
               multiline
               numberOfLines={4}
@@ -143,7 +157,7 @@ export const SupportTicketModal: React.FC<SupportTicketModalProps> = ({ state })
           </View>
 
           <PrimaryButton
-            label="Submit Support Ticket"
+            label={t.stSubmit}
             onPress={supportTicket.submit}
             loading={supportTicket.submitting}
             variant="success"
