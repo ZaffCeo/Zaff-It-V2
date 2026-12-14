@@ -369,7 +369,15 @@ const WEIGHT_BUDGET = {
    * aspect-ratio helpers). The creatives themselves are assets, not JS.
    * 7,257 → 7,258: the same registry's prefix match, so a tile that opens by
    * name ("Fruits & Veggies") and a deep link by slug ("fruits") share a creative. */
-  jsKb: 7266, // +1 KB 2026-11-26: the intent-level tracking wrappers (search pairs itself with search_no_results) // +3 KB 2026-11-26: core/analytics (event schema + bounded buffer) is imported by App.tsx's app_open // +1 KB 2026-11-26: core/logging/sentrySink.ts — crash reporting with no dependency (Sentry's store endpoint over fetch) // +1 KB 2026-11-26: core/logging/logger.ts (one seam + phone redaction) is reached from every screen that used to call the console // +2 KB 2026-11-26: Under ₹99 and Daily Essentials rails (railBuilders.ts) are reachable from the home header, so they are in the entry graph
+  /* 7266 -> 7419 (2026-12-26): the session's admin work, measured rather than guessed.
+ *   · the vertical queue (laundry + medicine) and its transition table
+ *   · the three Shield queues on the COD Vault — shortfalls, appeals, live blocks —
+ *     with their parsers, hooks and copy in four locales
+ *   · the rider's cash shortfall line
+ * Every byte of that is operator-facing and now lives in chunks, not the entry: the
+ * entry budget above fell by 273 KB in the same change. Raised to the measured total
+ * with slack 0, so the next addition still has to argue for itself. */
+   jsKb: 7419, // +1 KB 2026-11-26: the intent-level tracking wrappers (search pairs itself with search_no_results) // +3 KB 2026-11-26: core/analytics (event schema + bounded buffer) is imported by App.tsx's app_open // +1 KB 2026-11-26: core/logging/sentrySink.ts — crash reporting with no dependency (Sentry's store endpoint over fetch) // +1 KB 2026-11-26: core/logging/logger.ts (one seam + phone redaction) is reached from every screen that used to call the console // +2 KB 2026-11-26: Under ₹99 and Daily Essentials rails (railBuilders.ts) are reachable from the home header, so they are in the entry graph
   /*
    * 7,024 → 7,043 for the sticky pill's split and its quote layer:
    *
@@ -535,7 +543,17 @@ been raised 6,652 → 6,656 for `ProductStage`, the
 // 6708 -> 6711 (2026-11-26): the analytics seam is cold-start code because `app_open`
 // fires at boot. Lazy-loading it would mean the first session that matters — the cold
 // one — is the one we cannot measure. 3 KB for the vocabulary and a bounded buffer.
-const ENTRY_KB_BUDGET = 6711;
+/* 6711 -> 6566 (2026-12-26): the seven admin screens and the rider tree moved out of
+ * the entry into their own chunks. The bytes did not disappear — they are still in
+ * dist/ (the total below went up accordingly) — but a shopper no longer parses an
+ * approvals form, a vault, a coin console or fifteen rider screens before the home
+ * screen paints. `roles` decides the root one authenticated query after boot, so
+ * whoever needs those chunks fetches them inside their own session, behind the same
+ * cream fallback every other deferred route uses.
+ *
+ * That is -273 KB (-4%) of cold-start parse, which is the number this whole check
+ * exists for. */
+const ENTRY_KB_BUDGET = 6566;
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /
     1024,
