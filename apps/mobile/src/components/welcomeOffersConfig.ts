@@ -48,6 +48,8 @@ import { useCallback } from 'react';
  * "already used a welcome offer" is a single question with a single answer.
  */
 
+import { WELCOME_OFFER_DATA } from '@/features/home/logic/welcomeOfferData';
+
 export type WelcomeOfferId = 'WELCOME30' | 'WELCOME50' | 'WELCOME FREE';
 
 export interface WelcomeOfferSlide {
@@ -114,42 +116,16 @@ export const WELCOME_BANNER_SIZE = { width: 1056, height: 594 } as const;
  */
 export const WELCOME_CAMPAIGN_ID = 'WELCOME_FIRST_ORDER';
 
-export const WELCOME_OFFERS: readonly WelcomeOfferSlide[] = [
-  {
-    id: 'WELCOME30',
-    code: 'WELCOME30',
-    eyebrow: 'MOST POPULAR',
-    headline: '₹30 OFF + FREE DELIVERY',
-    terms: 'Min. order ₹299',
-    bannerImage: require('../../assets/banners/welcome30.webp'),
-    freeDeliveryThresholdPaise: 29900,
-    minOrderPaise: 29900,
-    gives: { discountPaise: 3000, freeDelivery: true, feeFree: false },
-  },
-  {
-    id: 'WELCOME50',
-    code: 'WELCOME50',
-    eyebrow: 'BIG SAVINGS',
-    headline: '₹50 OFF',
-    terms: 'Min. order ₹499 · Delivery charges apply.',
-    bannerImage: require('../../assets/banners/welcome50.webp'),
-    // ₹50 off, but delivery is charged — so no free-delivery threshold.
-    freeDeliveryThresholdPaise: null,
-    minOrderPaise: 49900,
-    gives: { discountPaise: 5000, freeDelivery: false, feeFree: false },
-  },
-  {
-    id: 'WELCOME FREE',
-    code: 'WELCOMEFREE',
-    eyebrow: 'DELIVERY SAVINGS',
-    headline: 'FREE DELIVERY',
-    terms: 'Min. order ₹199',
-    bannerImage: require('../../assets/banners/welcome_free.webp'),
-    freeDeliveryThresholdPaise: 19900,
-    minOrderPaise: 19900,
-    gives: { discountPaise: 0, freeDelivery: true, feeFree: false },
-  },
-] as const;
+const WELCOME_BANNERS: Record<WelcomeOfferId, number> = {
+  WELCOME30: require('../../assets/banners/welcome30.webp'),
+  WELCOME50: require('../../assets/banners/welcome50.webp'),
+  'WELCOME FREE': require('../../assets/banners/welcome_free.webp'),
+};
+
+export const WELCOME_OFFERS: readonly WelcomeOfferSlide[] = WELCOME_OFFER_DATA.map((offer) => ({
+  ...offer,
+  bannerImage: WELCOME_BANNERS[offer.id],
+}));
 
 /*
  * The six welcome rules used to live here as an English string array. They now

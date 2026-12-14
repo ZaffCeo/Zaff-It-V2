@@ -19,7 +19,7 @@ import { useShieldCodStatus } from '@/features/customer/hooks/useShieldCodStatus
 import { CodAppealModal } from './CodAppealModal';
 import { useCodAppeal } from '@/features/customer/hooks/useCodAppeal';
 import { ForgotRail, type ForgotSuggestion } from './ForgotRail';
-import { applyLocalPromoTotals } from './cartPromo';
+import { PROMO_FLAT_PAISE, PROMO_MIN_SUBTOTAL_PAISE, applyLocalPromoTotals } from './cartPromo';
 import {
   computeLocalCartTotalsPaise,
   formatPaise,
@@ -391,10 +391,17 @@ export const CartCheckoutScreen: React.FC = () => {
     if (!isSupabaseConfigured()) {
       if (cleaned === 'ZAFFMAKRANA') {
         const base = computeLocalCartTotalsPaise(cartItems, zone);
-        if (base.subtotalPaise >= 19900) {
-          setPromoFeedback('ZAFFMAKRANA applied: ₹25 saved!');
+        /* The threshold and the saving come from `cartPromo`, which is what
+         * actually applies the discount. They used to be retyped here, so a
+         * changed minimum produced feedback that disagreed with the bill. */
+        if (base.subtotalPaise >= PROMO_MIN_SUBTOTAL_PAISE) {
+          setPromoFeedback(
+            `ZAFFMAKRANA applied: ${formatPaise(PROMO_FLAT_PAISE.ZAFFMAKRANA)} saved!`,
+          );
         } else {
-          setPromoFeedback('Add items worth ₹199+ to unlock ZAFFMAKRANA.');
+          setPromoFeedback(
+            `Add items worth ${formatPaise(PROMO_MIN_SUBTOTAL_PAISE)}+ to unlock ZAFFMAKRANA.`,
+          );
         }
       } else {
         setPromoFeedback('Promo code will be validated at server checkout.');
