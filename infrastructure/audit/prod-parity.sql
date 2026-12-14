@@ -230,6 +230,7 @@ with expected(kind, name, introduced_by) as (
   ('function', 'set_seller_commission_config', '134_seller_commission.sql'),
   ('function', 'store_is_house', '135_demo_sellers_out.sql'),
   ('function', 'count_verified_partners', '135_demo_sellers_out.sql'),
+  ('function', 'claim_house_store', '136_no_placeholder_phone.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),

@@ -186,7 +186,7 @@ select * from public.tables_without_rls();
 | `sms_test_otp` = `123456` for one number valid to 2026-12-30       | clear it in Auth → Phone before launch                                                                           |
 | `auth-otp-guard` deployed with no source in the repo               | adopt or delete                                                                                                  |
 | ~~`QA Test Store` visible to customers~~                           | **done in `135`** — deactivated, `is_demo`, unreachable                                                          |
-| House shop's placeholder identity (`ZAFF-IT Fresh`)                | replace phone `+919999900000` and the Fruit Mandi Road address with the real dark-store address before launch     |
+| House shop registration (`ZAFF-IT Fresh`)                          | sign in as admin with the shop's real number, run `select public.claim_house_store('zaff-fresh-godown');`, then set the real address / GSTIN / FSSAI (still the seed godown's) |
 | Catalogue depth (19 SKUs on the house shelf, 10 at ReSha)          | data entry / catalogue ingest — the demo shelves that padded it are gone                                         |
 | 3 past orders sit on demo shops                                    | they are history, not trade; leave them or ask support to void them                                              |
 
@@ -319,6 +319,41 @@ Three things are worth knowing:
 Frontend: the partner rail filters `is_demo = false and is_house = false`, the
 admin merchant list shows `HOUSE` and `DEMO` chips, and the bundle moved by
 −1 KB.
+
+## 10d. No invented phone number, and Zaff Fresh is a seller we register (2026-11-26)
+
+Applied 2026-11-26 as `no_placeholder_phone` (`infrastructure/database/136_no_placeholder_phone.sql`).
+
+Migration 135 had given the house shop `+919999900000` to satisfy a `NOT NULL`
+column. That is a fake number on a real business — the kind of placeholder that
+later gets dialled by a rider or printed on an invoice. The founder's call: *no
+number*, and **Zaff Fresh is our own fruits business, to be operated on this
+platform as a seller after we register**.
+
+| | Before | After |
+| --- | --- | --- |
+| House shop phone (merchant + store) | `+919999900000` | **NULL** |
+| `merchants.phone` / `stores.phone` | `NOT NULL` | nullable — NULL means "not registered yet", never a placeholder |
+| `is_house` means | "the platform's shop" | **"ours, not yet registered"** — no partner count, no rail, no phone |
+| Registering it | nobody could | `select public.claim_house_store('zaff-fresh-godown');` |
+
+**What the handoff does** (admin-only, because a shop with no phone cannot be
+claimed by phone matching, and "first person to ask" is how a platform loses its
+own storefront): takes the phone from the **signed-in admin's verified
+`auth.users` row** — the caller cannot type a number — refuses if that phone
+belongs to another shop, sets `owner_user_id`, flips `is_house` off, and writes
+an audit row. From that moment ZAFF-IT Fresh is an ordinary seller: it counts as
+a partner (`count_verified_partners` → 2), appears in the stores rail, and is on
+the ordinary 5% commission rule. No special case for a shop we happen to own —
+the ledger and the payout report must not need to know who owns a shop.
+
+Verified against real PG: placeholder count 0, both columns nullable, claim
+attaches the account and phone, second claim refused (`not_a_house_store`), a
+taken phone refused (`phone_taken`), partners 1 → 2 after claiming.
+
+**To do it:** sign in on the founder account (needs the `admin` role), then run
+the one line above. After that, set the shop's real address, GSTIN and FSSAI —
+those are still the seed godown's.
 
 ## 11. How a shop puts its own products up
 

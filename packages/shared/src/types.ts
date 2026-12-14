@@ -196,12 +196,17 @@ export interface Merchant {
   legal_name: string | null;
   gstin: string | null;
   fssai_license: string | null;
-  phone: string;
+  /** OTP-verified shop line. NULL = not registered yet. Never a placeholder. */
+  phone: string | null;
   email: string | null;
   kyc_status: KycStatus;
   /** Per-merchant override, basis points. NULL = the platform rule (5%). */
   commission_bps: number | null;
   is_active: boolean;
+  /** Our own business before it is registered as a seller (136). */
+  is_house: boolean;
+  /** Seed/demo shop. Never shown, never counted as a partner. */
+  is_demo: boolean;
   created_at: ISOTimestamp;
   updated_at: ISOTimestamp;
 }
@@ -219,13 +224,16 @@ export interface Store {
   pincode: string;
   lat: number;
   lng: number;
-  phone: string;
+  /** Line the rider calls. NULL = not registered yet. Never a placeholder. */
+  phone: string | null;
   is_open: boolean;
   opens_at: string;
   closes_at: string;
   prep_time_minutes: number;
   min_order_paise: Paise;
   is_active: boolean;
+  is_house: boolean;
+  is_demo: boolean;
   created_at: ISOTimestamp;
   updated_at: ISOTimestamp;
 }
