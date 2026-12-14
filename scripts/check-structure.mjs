@@ -153,7 +153,7 @@ const SCREEN_LINE_BUDGET = {
   // 1111 -> 1117: the OTP boxes' screen-reader labels now go through
   // `translateTemplate`, which costs one import and one hook in a file that has
   // none to spare. Extraction is still the rule; this records the 6 lines.
-  'screens/customer/auth/LoginOtpScreen.tsx': 1118, // 2026-11-26 +1: its console.warn moved to the shared logger; the screen is still 1,100+ and is the next extraction
+  'screens/customer/auth/LoginOtpScreen.tsx': 954,
 
   // A2: 859 -> 790; card + filter strip extracted to real files, paging added
   // inside the reclaimed room. round 61: 790 -> 824, Prettier re-wrap.
@@ -302,7 +302,7 @@ const HEX_BUDGET = {
    * `rgba()` of the shell's own ink. Budget 3 so a fourth colour has to be argued
    * for rather than typed.
    */
-  'core/cart/pill/pillTheme.ts': 3,
+  'core/cart/pill/pillTheme.ts': 2,
   /*
    * The smart search system's palette, in one file per surface.
    *
@@ -364,7 +364,7 @@ const HEX_BUDGET = {
    * gold in `core/cart/pill/pillTheme.ts`, so those three espresso/cold-gold
    * shades were deleted rather than left as a second palette to choose from.
    */
-  'core/navigation/docks/dockTheme.ts': 16,
+  'core/navigation/docks/dockTheme.ts': 8,
   'core/navigation/docks/StaffDock.tsx': 2,
   'features/catalogue/categoryTiles.ts': 3,
   'features/home/components/HomeHeader.tsx': 0, // the store card's status colours moved to STATUS_COLORS // Zaff Fresh + Makrana cards moved out; see docs
@@ -387,7 +387,7 @@ const HEX_BUDGET = {
   'screens/customer/account/walletStyles.ts': 3,
   // round 44: ZaffIdScreen's last literal moved into zaffIdTheme.ts — a zero-
   // literal file drops its line entirely (see the rule's comment above).
-  'screens/customer/auth/LoginOtpScreen.tsx': 1,
+  'screens/customer/auth/LoginOtpScreen.tsx': 0,
   'screens/customer/auth/loginStyles.ts': 11, // pass 13: 13 dead demo-OTP/channel keys removed
   'screens/customer/auth/LoginTrustFooter.tsx': 1,
   'screens/customer/cart/CartCheckoutScreen.tsx': 1,

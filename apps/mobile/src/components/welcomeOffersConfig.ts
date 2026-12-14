@@ -1,3 +1,5 @@
+import { useCallback } from 'react';
+
 /**
  * Welcome offer slides — the three first-order offers, as data.
  *
@@ -170,4 +172,27 @@ export const WELCOME_TRANSITION_MS = 400;
  */
 export function meetsWelcomeThreshold(offer: WelcomeOfferSlide, subtotalPaise: number): boolean {
   return subtotalPaise >= offer.minOrderPaise;
+}
+
+/**
+ * Selecting a welcome code only *chooses* it — no discount is computed here.
+ *
+ * The discount is the checkout's to compute from the code, and duplicating that
+ * arithmetic in a slide's onPress is how a banner starts promising 50% off an
+ * order the server prices at 30%.
+ */
+export function useWelcomeSelect(deps: {
+  setSelectedCode: (code: string | null) => void;
+  setPromoCode: (code: string | null) => void;
+  setHomeToast: (message: string | null) => void;
+}): (code: string) => void {
+  const { setSelectedCode, setPromoCode, setHomeToast } = deps;
+  return useCallback(
+    (code: string) => {
+      setSelectedCode(code);
+      setPromoCode(code);
+      setHomeToast(`${code} selected — discount is applied at checkout`);
+    },
+    [setSelectedCode, setPromoCode, setHomeToast],
+  );
 }

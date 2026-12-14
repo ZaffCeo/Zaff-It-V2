@@ -12,6 +12,8 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { BRAND_COLORS, SURFACE_CREAM, pickProductArt } from '@zaff-it/shared/tokens';
 import { deliveryGoal } from '@zaff-it/shared/pricing/deliveryGoal';
+import { useOpenPlacement } from '@/features/home/hooks/useOpenPlacement';
+import { useZaffyPrompt } from '@/features/home/hooks/useZaffyPrompt';
 import {
   computeLocalCartTotalsPaise,
   formatPaise,
@@ -22,7 +24,8 @@ import {
 import { getTranslation } from '@/i18n';
 import { registerPushToken } from '@/integrations/notifications/push';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
-import { WELCOME_OFFERS } from '@/components/welcomeOffersConfig';
+import { WELCOME_OFFERS, useWelcomeSelect } from '@/components/welcomeOffersConfig';
+import { shouldShowWelcomeOffers } from '@/features/home/logic/welcomeVisibility';
 import {
   FALLBACK_STORES,
   FALLBACK_PRODUCTS,
@@ -493,43 +496,36 @@ export const CustomerHomeScreen: React.FC = () => {
     }
   }, [parchiRequestTick, setParchiRequestTick, setParchiOpen]);
 
-  const openZaffyWithPrompt = (presetPrompt: string) => {
-    // Zaffy v14: full chat screen (history, tools, confirmations) replaces the inline modal.
-    navigation.navigate('ZaffyChat', { initialQuery: presetPrompt || undefined });
-  };
+  /* Zaffy v14: the full chat screen replaces the old inline modal. */
+  const openZaffyWithPrompt = useZaffyPrompt(navigation);
 
   const totals = computeLocalCartTotalsPaise(cartItems, zone);
   const totalCount = cartItems.reduce((sum, i) => sum + i.quantity, 0);
-  /*
-   * The shortfall comes from `deliveryGoal`, not from the zone's own threshold.
-   *
-   * They can differ — the zone carries a configurable `freeDeliveryThresholdPaise`
-   * while the bill is charged from `DELIVERY_RULE` — and when they did, the home
-   * sheet promised "₹120 more for free delivery" at a number the cart would never
-   * honour. One meter, one arithmetic, one promise.
-   */
+  /* Shortfall from `deliveryGoal`, not the zone threshold: they differed, and the
+   * sheet promised a number the bill would never honour. */
   const cartGoal = deliveryGoal(totals.subtotalPaise);
   const remainingForFreePaise = cartGoal.remainingPaise;
 
-  /**
-   * One place that decides whether the welcome slider appears.
-   *
-   * Requires all three: a configured backend (otherwise eligibility is unknown
-   * and the marketing claim is unverifiable), a confirmed first-time customer,
-   * and at least one offer configured.
-   */
-  const showWelcomeOffers =
-    isSupabaseConfigured() && isFirstTimeCustomer && WELCOME_OFFERS.length > 0;
+  const openPlacement = useOpenPlacement({
+    viewerKey,
+    sponsoredToast: t.sponsoredToast,
+    setSelectedCategory,
+    setSearchQuery,
+    setHomeToast,
+  });
 
-  /** Select handler: sets the code locally, never computes a discount. */
-  const handleWelcomeSelect = useCallback(
-    (code: string) => {
-      setSelectedWelcomeCode(code);
-      setPromoCode(code);
-      setHomeToast(`${code} selected — discount is applied at checkout`);
-    },
-    [setPromoCode, setHomeToast],
-  );
+  const showWelcomeOffers = shouldShowWelcomeOffers({
+    configured: isSupabaseConfigured(),
+    isFirstTimeCustomer,
+    offerCount: WELCOME_OFFERS.length,
+  });
+
+  /* Choosing a code writes it locally; the discount is the checkout's arithmetic. */
+  const handleWelcomeSelect = useWelcomeSelect({
+    setSelectedCode: setSelectedWelcomeCode,
+    setPromoCode,
+    setHomeToast,
+  });
 
   /*
    * One row of the home feed.
@@ -537,26 +533,6 @@ export const CustomerHomeScreen: React.FC = () => {
    * Row *shapes* live in `features/home/components/HomeRows.tsx`. What stays here
    * is the wiring — which cart line a product has, which handler fires.
    */
-  /**
-   * A paid placement was tapped — sponsored store or banner ad.
-   *
-   * Both do the same three things, because both are the same transaction: the
-   * customer clicked an advert. Record the click (the merchant paid for it),
-   * scope the catalogue to that store, and say out loud that the list is now
-   * sponsored. One handler, so the two can never drift into behaving differently
-   * for the same money.
-   */
-  const openPlacement = (placement: { campaign_id: string; store_name: string }) => {
-    void supabase.rpc('record_ad_event', {
-      p_campaign_id: placement.campaign_id,
-      p_event_type: 'click',
-      p_viewer_key: viewerKey,
-    });
-    setSelectedCategory('All');
-    setSearchQuery(placement.store_name);
-    setHomeToast(t.sponsoredToast.replace('{store}', placement.store_name));
-  };
-
   const cartLine = (productId: string) => cartItems.find((c) => c.productId === productId);
 
   /*

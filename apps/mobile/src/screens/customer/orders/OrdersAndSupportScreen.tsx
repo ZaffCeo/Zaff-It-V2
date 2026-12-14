@@ -22,6 +22,7 @@ import { useSupportTicket } from '@/features/customer/hooks/useSupportTicket';
 import { useOrderLifecycle } from '@/features/customer/hooks/useOrderLifecycle';
 import type { BillCustomer } from './invoiceBill';
 import type { OrderStatus } from '@zaff-it/shared/types';
+import { canCustomerCancel } from '@/features/orders/logic/orderTransitions';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
@@ -36,16 +37,6 @@ import {
   LoadingSkeleton,
   PrimaryButton,
 } from '@/components/StateViews';
-
-function canCancelOrder(status: OrderStatus): boolean {
-  return (
-    status === 'created' ||
-    status === 'payment_pending' ||
-    status === 'placed' ||
-    status === 'accepted' ||
-    status === 'preparing'
-  );
-}
 
 /**
  * The columns this screen reads from `orders`.
@@ -631,7 +622,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
         footer={
           selectedOrder ? (
             <>
-              {canCancelOrder(selectedOrder.status) ? (
+              {canCustomerCancel(selectedOrder.status) ? (
                 <PrimaryButton
                   label="Cancel Order"
                   onPress={() => orderLifecycle.trigger(selectedOrder, 'cancel')}
