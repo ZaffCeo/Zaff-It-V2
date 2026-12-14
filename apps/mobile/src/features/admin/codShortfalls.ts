@@ -31,6 +31,8 @@ export type CodShortfall = {
   /** `orders.order_number`, or null when the order row is not readable. */
   orderNumber: string | null;
   riderId: string;
+  /** Display name from `profiles` when readable; the screen falls back to an id. */
+  riderName: string | null;
   expectedPaise: number;
   collectedPaise: number;
   /** Positive = cash missing. Never negative. */
@@ -53,6 +55,7 @@ const nonNegative = (v: unknown): number => {
 export function parseShortfalls(
   rows: unknown,
   orderNumbers: Record<string, string | null> = {},
+  names: Record<string, string | null> = {},
 ): CodShortfall[] {
   if (!Array.isArray(rows)) return [];
   const out: CodShortfall[] = [];
@@ -74,6 +77,7 @@ export function parseShortfalls(
       orderId,
       orderNumber: orderNumbers[orderId] ?? null,
       riderId,
+      riderName: names[riderId] ?? null,
       expectedPaise: expected,
       collectedPaise: collected,
       shortfallPaise: Math.max(0, expected - collected),

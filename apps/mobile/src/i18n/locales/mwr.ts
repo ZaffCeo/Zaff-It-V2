@@ -685,6 +685,16 @@ export const mwr: TranslationDictionary = {
   reCodEmpty: 'कैश कोनी बाकी — जो लियो हो वो जमा होग्यो।',
   reCodOverdue: 'जमा करबा री तारीख निकल गी। जद तक ऑप्स कैश वेरिफ़ाई कोनी करै, नया COD ऑर्डर बंद रैसी।',
   reCodOrdersTitle: 'इण जमा रा ऑर्डर',
+  vaultReviewsTitle: 'देखबार खातर अपीलां',
+  vaultReviewsBody:
+    'ग्राहकां नै कैश-ऑन-डिलीवरी रा फ़ैसला पर सवाल उठायो है। जवाब देबा पर पॉज़ हटै या बणी रैवै — वजह दोनों हाल में रिकॉर्ड रैवै।',
+  vaultReviewLift: 'COD चालू करो',
+  vaultReviewUphold: 'पॉज़ बणी रैवै',
+  vaultReviewNoAction: 'कुणी कोनी बदलसी',
+  vaultReviewOther: 'शील्ड कंसोल में जासी — यो COD पॉज़ कोनी है।',
+  vaultReviewLoadFailed: 'अपीलां लोड कोनी होय सकीं।',
+  vaultReviewA11y: '{name} री अपील देखो',
+  vaultReviewWaited: '{days} दिन सूं बाकी',
   vaultBlockedTitle: 'COD ब्लॉक',
   vaultBlockedBody:
     'इण ग्राहकां खातर कैश-ऑन-डिलीवरी रुकी है। यो आपूं आप खतम होवै; सपोर्ट साफ करै तो पैलां भी हटा सको हो।',

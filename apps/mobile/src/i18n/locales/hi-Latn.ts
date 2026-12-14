@@ -703,6 +703,16 @@ export const hiLatn: TranslationDictionary = {
   reCodOverdue:
     'Jama karne ki date nikal gayi. Jab tak ops cash verify nahi karte, naye COD order band rahenge.',
   reCodOrdersTitle: 'Is deposit ke order',
+  vaultReviewsTitle: 'Review ke liye appeal',
+  vaultReviewsBody:
+    'Grahakon ne cash-on-delivery ke faisle par sawaal uthaya hai. Jawab dene par pause hatti hai ya bani rehti hai — wajah dono haal me record rehti hai.',
+  vaultReviewLift: 'COD chalu karo',
+  vaultReviewUphold: 'Pause bani rahe',
+  vaultReviewNoAction: 'Kuch nahi badlega',
+  vaultReviewOther: 'Shield console me jayega — ye COD pause nahi hai.',
+  vaultReviewLoadFailed: 'Appeal load nahi ho payi.',
+  vaultReviewA11y: '{name} ki appeal dekho',
+  vaultReviewWaited: '{days} din se baaki',
   vaultBlockedTitle: 'COD block',
   vaultBlockedBody:
     'In grahakon ke liye cash-on-delivery ruki hai. Ye apne aap khatam hoti hai; support clear kar de to pehle bhi hata sakte ho.',

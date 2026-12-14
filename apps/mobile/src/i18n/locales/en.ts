@@ -702,6 +702,16 @@ export const en: TranslationDictionary = {
   reCodEmpty: 'No cash pending — everything you collected is deposited.',
   reCodOverdue: 'Deposit overdue. New COD orders stay blocked until ops verifies your cash.',
   reCodOrdersTitle: 'Orders in this deposit',
+  vaultReviewsTitle: 'Appeals to review',
+  vaultReviewsBody:
+    'Customers contested a Cash on Delivery decision. Answering lifts or upholds the pause — the events behind it stay on record either way.',
+  vaultReviewLift: 'Lift COD',
+  vaultReviewUphold: 'Uphold',
+  vaultReviewNoAction: 'No change',
+  vaultReviewOther: 'Needs the Shield console — this is not a COD pause.',
+  vaultReviewLoadFailed: 'Appeals could not be loaded.',
+  vaultReviewA11y: 'Review the appeal from {name}',
+  vaultReviewWaited: '{days}d waiting',
   vaultBlockedTitle: 'COD blocks',
   vaultBlockedBody:
     'Cash-on-delivery is paused for these customers. It lapses on its own; lift it early once support has cleared the case.',

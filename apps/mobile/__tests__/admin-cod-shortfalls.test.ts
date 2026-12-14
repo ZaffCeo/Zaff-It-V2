@@ -146,10 +146,13 @@ test('the hook reads the shortfall rows and calls the resolver', () => {
 
 test('the COD vault renders both decisions against a real shortfall', () => {
   const screen = code(read('apps/mobile/src/screens/admin/AdminVaultScreen.tsx'));
+  const panel = code(read('apps/mobile/src/features/admin/components/CodShieldPanels.tsx'));
   assert.match(screen, /const shortfalls = useCodShortfalls\(\)/);
-  assert.match(screen, /shortfalls\.resolve\(s, 'waived'\)/);
-  assert.match(screen, /shortfalls\.resolve\(s, 'recovered'\)/);
-  assert.match(screen, /shortfallTotals\.totalPaise/);
+  assert.match(screen, /<CodShieldPanels/);
+  assert.match(panel, /shortfalls\.resolve\(s, 'waived'\)/);
+  assert.match(panel, /shortfalls\.resolve\(s, 'recovered'\)/);
+  assert.match(panel, /shortfallSummary\(shortfalls\.shortfalls\)/);
+  assert.match(panel, /formatPaise\(shortfallTotals\.totalPaise\)/);
   /* Every string on the surface comes from the dictionary. */
   for (const key of [
     'vaultShortfallTitle',
@@ -160,7 +163,7 @@ test('the COD vault renders both decisions against a real shortfall', () => {
     'vaultShortfallWaited',
     'vaultShortfallA11y',
   ]) {
-    assert.match(screen, new RegExp(`t\\.${key}`), key);
+    assert.match(panel, new RegExp(`t\\.${key}`), key);
   }
   /* A verified deposit can close a shortfall (087), so the queue reloads with it. */
   assert.match(screen, /await shortfalls\.reload\(\)/);

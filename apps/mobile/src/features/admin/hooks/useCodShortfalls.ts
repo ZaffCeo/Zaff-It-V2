@@ -79,7 +79,30 @@ export function useCodShortfalls(): CodShortfallFeed {
         }
       }
 
-      return parseShortfalls(rows, orderNumbers);
+      /* Who is short matters as much as how much: an operator settles this with a
+       * person, not an order id. A failed name read is not fatal — the row still has
+       * the id to fall back to. */
+      const riderIds = Array.from(
+        new Set(
+          rows.map((r) => r['rider_id']).filter((id): id is string => typeof id === 'string'),
+        ),
+      );
+      const names: Record<string, string | null> = {};
+      if (riderIds.length > 0) {
+        const { data: people } = await supabase
+          .from('profiles')
+          .select('id, full_name, phone')
+          .in('id', riderIds);
+        for (const p of (people ?? []) as Array<{
+          id: string;
+          full_name: string | null;
+          phone: string | null;
+        }>) {
+          names[p.id] = p.full_name ?? p.phone ?? null;
+        }
+      }
+
+      return parseShortfalls(rows, orderNumbers, names);
     }, []),
   });
 

@@ -131,8 +131,9 @@ test('the hook filters on the live timestamp and calls the lift', () => {
 
 test('the COD vault renders a lift, with dictionary copy', () => {
   const screen = code(read('apps/mobile/src/screens/admin/AdminVaultScreen.tsx'));
+  const panel = code(read('apps/mobile/src/features/admin/components/CodShieldPanels.tsx'));
   assert.match(screen, /const blocks = useCodBlocks\(\)/);
-  assert.match(screen, /blocks\.lift\(b\)/);
+  assert.match(panel, /blocks\.lift\(b\)/);
   for (const key of [
     'vaultBlockedTitle',
     'vaultBlockedBody',
@@ -141,7 +142,7 @@ test('the COD vault renders a lift, with dictionary copy', () => {
     'vaultBlockedLoadFailed',
     'vaultBlockedA11y',
   ]) {
-    assert.match(screen, new RegExp(`t\\.${key}`), key);
+    assert.match(panel, new RegExp(`t\\.${key}`), key);
   }
 });
 
