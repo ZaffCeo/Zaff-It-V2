@@ -150,3 +150,68 @@ second with no build step. Pure logic belongs in a plain module (no React, no
 classes with parameter properties — the strip-only TypeScript loader rejects
 those) so it can be pinned by these tests. The feed planner, the Explore aisle
 arrangement and the catalogue loader all follow this shape.
+
+## 6. How to teach this repository something (and how not to)
+
+A rule that lives only in a chat message dies when the session ends. A rule that
+lives in a document is read once. A rule that lives in a **test** is enforced on
+every push, by every agent, forever. Teach in that order.
+
+### The ladder, strongest first
+
+1. **A test or a ratchet** — `apps/mobile/__tests__/*.test.ts` (node, sub-second,
+   no build). This is the only form that cannot be forgotten. A ratchet with a
+   baseline JSON (`design-scale-baseline.json`) lets a number improve and refuses
+   to let it regress.
+2. **A constant, next to its reason** — if the rule is a number, it belongs in
+   code (`ACCENT_BUDGET`, `DELIVERY_RULE`, `DURATION`), not in prose. The comment
+   above it carries the *why*; the tests carry the *enforcement*.
+3. **A line in this file** — for rules that cannot be tested (tone, ordering,
+   "ask before merging"). Short, imperative, one line each. This file is 150
+   lines; at 400 nobody reads it, including agents.
+4. **A sentence in chat** — works for exactly one session. If it matters, say
+   *"likh do"* in the same turn, or expect it to evaporate.
+
+### The shape of a teachable rule
+
+```
+Rule:        imperative, one line, no adjectives
+Number:      the limit (3.5%, 4.5:1, 44dp, 400ms) — a rule without a number
+             cannot be tested and will be interpreted differently every time
+Why:         the failure it prevents, with the incident if there was one
+Where:       test file / token / ratchet that enforces it
+Counter:     one screenshot, file path, or before/after number
+```
+
+A real example, from this turn's work:
+
+```
+Rule:    the brand may not be used as a foreground on the dark ramp
+Number:  4.5:1 against the lightest step (surface3)
+Why:     kesari 3.41, teal 3.13, plum 1.42, ink 1.16 — the accent was invisible
+Where:   apps/mobile/__tests__/dark-ramp.test.ts, SURFACE_DARK.brandOnDark
+Counter: docs/design/colour-audit.md, the table before/after
+```
+
+### What does not work
+
+- **Pasting an article.** The rules in it are usually already known; what is
+  missing is the *measurement* of whether this codebase obeys them. Send the
+  claim, not the article: *"check if we break this, and if we do, fix it and pin
+  it."* That instruction produced the dark-ramp bug above; the article did not.
+- **Adjectives as specifications.** "Premium", "modern", "next level" cannot be
+  tested, so they get re-litigated every session. Attach a reference screen or a
+  number.
+- **A rule stated twice, differently.** The second version silently wins. If a
+  rule changes, edit the old line; never add a contradicting one underneath.
+- **A rule that needs a human to check it.** If no test can see it, it will decay
+  the moment attention moves.
+
+### For visual rules specifically
+
+An agent without a renderer cannot judge a screen. The highest-bandwidth form of
+visual teaching in this repo is: **a 360dp screenshot + one sentence naming what
+is wrong with it.** Screenshots go in a Drive folder (see
+`docs/design/dribbble-references.md`); the sentence becomes a rule; the rule
+becomes a number (spacing, size, contrast, share of frame); the number becomes a
+test where it can.
