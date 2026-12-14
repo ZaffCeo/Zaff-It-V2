@@ -685,6 +685,10 @@ export const mwr: TranslationDictionary = {
   reCodEmpty: 'कैश कोनी बाकी — जो लियो हो वो जमा होग्यो।',
   reCodOverdue: 'जमा करबा री तारीख निकल गी। जद तक ऑप्स कैश वेरिफ़ाई कोनी करै, नया COD ऑर्डर बंद रैसी।',
   reCodOrdersTitle: 'इण जमा रा ऑर्डर',
+  adminVerticalOrders: 'वर्टिकल रा ऑर्डर',
+  reShortfallTitle: '{amount} कम है',
+  reShortfallBody:
+    'ऑप्स नै इण ऑर्डर री अपेक्षा कम कैश गिण्यो। ऑप्स सूं निपटारो करो — जद तक यो साफ़ कोनी होवै, नया COD ऑर्डर बंद रैसी।',
   reDepositTotal: 'जमा करबा री रकम',
   reDepositCta: 'कैश जमा करो',
   reDepositConfirmTitle: 'कैश जमा करबो है?',

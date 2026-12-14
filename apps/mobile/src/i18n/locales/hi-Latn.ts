@@ -703,6 +703,10 @@ export const hiLatn: TranslationDictionary = {
   reCodOverdue:
     'Jama karne ki date nikal gayi. Jab tak ops cash verify nahi karte, naye COD order band rahenge.',
   reCodOrdersTitle: 'Is deposit ke order',
+  adminVerticalOrders: 'Vertical ke order',
+  reShortfallTitle: '{amount} kam hai',
+  reShortfallBody:
+    'Ops ne in order ki apeksha kam cash gina. Ops se niptaara karo — jab tak yeh saaf nahi hota, naye COD order band rahenge.',
   reDepositTotal: 'Jama karne ki rakam',
   reDepositCta: 'Cash jama karo',
   reDepositConfirmTitle: 'Cash jama karna hai?',

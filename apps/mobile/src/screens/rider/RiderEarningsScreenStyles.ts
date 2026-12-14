@@ -52,7 +52,12 @@ export const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   heroAmount: { ...TYPOGRAPHY.displayLg, color: SURFACE_DARK.textPrimary, marginTop: SPACING.xs },
-  heroMetaRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, marginTop: SPACING.sm },
+  heroMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    marginTop: SPACING.sm,
+  },
   heroMeta: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary },
   heroDivider: { width: 1, height: 12, backgroundColor: SURFACE_DARK.border },
 
@@ -95,6 +100,22 @@ export const styles = StyleSheet.create({
   },
   codBannerTitle: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.textPrimary },
   codAmount: { ...TYPOGRAPHY.headlineLg, color: SURFACE_DARK.textPrimary },
+
+  /* The one place on this screen that shouts. A shortfall is money the platform has
+   * already counted as collected; it blocks new COD orders, so it earns the loudest
+   * border in the palette — and nothing else here uses red. */
+  shortfallRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: SPACING.sm,
+    borderRadius: RADII.md,
+    padding: SPACING.md,
+    borderWidth: 1,
+    backgroundColor: STATUS_COLORS.errorBgDark,
+    borderColor: STATUS_COLORS.errorBright,
+  },
+  shortfallBody: { flex: 1, gap: SPACING.xxs },
+  shortfallTitle: { ...TYPOGRAPHY.labelLg, color: STATUS_COLORS.errorBright },
 
   orderRow: {
     flexDirection: 'row',

@@ -685,6 +685,10 @@ export const hi: TranslationDictionary = {
   reCodEmpty: 'कोई कैश बाकी नहीं — जो लिया था वो जमा हो गया।',
   reCodOverdue: 'जमा करने की तारीख निकल गई। जब तक ऑप्स कैश वेरिफ़ाई नहीं करते, नए COD ऑर्डर बंद रहेंगे।',
   reCodOrdersTitle: 'इस जमा के ऑर्डर',
+  adminVerticalOrders: 'वर्टिकल के ऑर्डर',
+  reShortfallTitle: '{amount} कम है',
+  reShortfallBody:
+    'ऑप्स ने इन ऑर्डर की अपेक्षा कम कैश गिना। ऑप्स से निपटारा करें — जब तक यह साफ़ नहीं होता, नए COD ऑर्डर बंद रहेंगे।',
   reDepositTotal: 'जमा करने की रकम',
   reDepositCta: 'कैश जमा करें',
   reDepositConfirmTitle: 'कैश जमा करें?',

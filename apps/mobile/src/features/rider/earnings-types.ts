@@ -227,3 +227,76 @@ export function daysWaiting(deposit: CodDeposit, now: number): number {
   const ms = now - submitted;
   return ms <= 0 ? 0 : Math.floor(ms / 86_400_000);
 }
+
+/**
+ * The ops-side view of the cash the rider is carrying (`my_cash_position`, 087).
+ *
+ * ## Why a second read when `my_rider_earnings` already lists COD orders
+ *
+ * They answer different questions, and only one of them is about the rider's own
+ * arithmetic:
+ *
+ *   `my_rider_earnings().cod_orders`   the orders whose cash the rider holds
+ *   `my_cash_position()`               what OPS says, including a **shortfall** —
+ *                                      cash the platform expected and did not collect
+ *
+ * The shortfall is not derivable from the order list: it lives on
+ * `shield_cod_collections.status = 'shortfall'` and is decided during reconciliation.
+ * Before this read, a rider with ₹200 under review saw a screen that said everything
+ * was fine.
+ */
+export type CashPosition = {
+  cashInHandPaise: number;
+  openShortfallPaise: number;
+  undepositedOrders: number;
+  /** Server-authored sentence; kept for logs and a11y, never parsed. */
+  message: string;
+};
+
+export const EMPTY_CASH_POSITION: CashPosition = {
+  cashInHandPaise: 0,
+  openShortfallPaise: 0,
+  undepositedOrders: 0,
+  message: '',
+};
+
+const nonNegative = (value: unknown): number => {
+  const n = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Math.trunc(n);
+};
+
+/**
+ * Parse `my_cash_position()`.
+ *
+ * Anything that is not a well-formed object reads as empty — a failed or absent read
+ * must not invent a shortfall. The screen only ever shows this when
+ * `openShortfallPaise > 0`, so "unknown" and "nothing owed" are the same thing to the
+ * rider, which is the safe direction to be wrong in.
+ */
+export function parseCashPosition(raw: unknown): CashPosition {
+  if (typeof raw !== 'object' || raw === null) return EMPTY_CASH_POSITION;
+  const r = raw as Record<string, unknown>;
+  return {
+    cashInHandPaise: nonNegative(r['cash_in_hand_paise']),
+    openShortfallPaise: nonNegative(r['open_shortfall_paise']),
+    undepositedOrders: nonNegative(r['undeposited_orders']),
+    message: typeof r['message'] === 'string' ? r['message'] : '',
+  };
+}
+
+/**
+ * The shortfall line, or `null` when there is nothing to say.
+ *
+ * Separate from the parse because the *rule* is what tests should pin: a shortfall of
+ * one paisa is still a shortfall; zero is silence; and an unknown read is silence.
+ */
+export function shortfallNotice(
+  position: CashPosition | null | undefined,
+): { amountPaise: number } | null {
+  if (position === null || position === undefined) return null;
+  if (!Number.isFinite(position.openShortfallPaise) || position.openShortfallPaise <= 0) {
+    return null;
+  }
+  return { amountPaise: Math.trunc(position.openShortfallPaise) };
+}

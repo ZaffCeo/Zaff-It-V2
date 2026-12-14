@@ -651,6 +651,9 @@ export interface TranslationDictionary {
   reCodEmpty: string;
   reCodOverdue: string;
   reCodOrdersTitle: string;
+  adminVerticalOrders: string;
+  reShortfallTitle: string;
+  reShortfallBody: string;
   reDepositTotal: string;
   reDepositCta: string;
   reDepositConfirmTitle: string;

@@ -702,6 +702,10 @@ export const en: TranslationDictionary = {
   reCodEmpty: 'No cash pending — everything you collected is deposited.',
   reCodOverdue: 'Deposit overdue. New COD orders stay blocked until ops verifies your cash.',
   reCodOrdersTitle: 'Orders in this deposit',
+  adminVerticalOrders: 'Vertical orders',
+  reShortfallTitle: 'Short by {amount}',
+  reShortfallBody:
+    'Ops counted less cash than these orders expected. Settle it with ops — new COD orders stay blocked until this clears.',
   reDepositTotal: 'Total to deposit',
   reDepositCta: 'Deposit cash',
   reDepositConfirmTitle: 'Deposit cash?',
