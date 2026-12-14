@@ -58,7 +58,7 @@ export const styles = StyleSheet.create({
     gap: SPACING.md,
   },
   taskHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  taskEyebrow: { ...TYPOGRAPHY.captionMin, color: BRAND_COLORS.goldenYellow },
+  taskEyebrow: { ...TYPOGRAPHY.captionMin, color: SURFACE_DARK.brandOnDark },
   orderCode: {
     ...TYPOGRAPHY.headlineMd,
     color: SURFACE_DARK.textPrimary,
@@ -96,7 +96,7 @@ export const styles = StyleSheet.create({
   cellLabel: { ...TYPOGRAPHY.captionMin, color: SURFACE_DARK.textMuted },
   payoutValue: {
     ...TYPOGRAPHY.titleMd,
-    color: BRAND_COLORS.goldenYellow,
+    color: SURFACE_DARK.brandOnDark,
     fontVariant: ['tabular-nums'],
   },
   metricValue: {
@@ -111,7 +111,7 @@ export const styles = StyleSheet.create({
     gap: SPACING.md,
   },
   routeStop: { gap: SPACING.xxs },
-  stopTag: { ...TYPOGRAPHY.captionMin, color: BRAND_COLORS.goldenYellow },
+  stopTag: { ...TYPOGRAPHY.captionMin, color: SURFACE_DARK.brandOnDark },
   stopTitle: { ...TYPOGRAPHY.titleMd, color: SURFACE_DARK.textPrimary },
   stopAddress: { ...TYPOGRAPHY.bodySm, color: SURFACE_DARK.textSecondary },
   routeDivider: { height: 1, backgroundColor: SURFACE_DARK.border },
@@ -159,7 +159,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: SPACING.md,
   },
-  osmNavBtn56Text: { ...TYPOGRAPHY.labelLg, color: BRAND_COLORS.goldenYellow },
+  osmNavBtn56Text: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.brandOnDark },
   ctaPrimary56: {
     minHeight: TOUCH_TARGETS.riderActionHeight,
     borderRadius: RADII.md,

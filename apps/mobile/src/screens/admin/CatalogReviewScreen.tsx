@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   chipAlt: { backgroundColor: 'rgba(255,255,255,0.08)' },
-  chipText: { ...TYPOGRAPHY.captionMin, color: BRAND_COLORS.goldenYellow },
+  chipText: { ...TYPOGRAPHY.captionMin, color: SURFACE_DARK.brandOnDark },
   actionRow: {
     flexDirection: 'row',
     gap: SPACING.sm,

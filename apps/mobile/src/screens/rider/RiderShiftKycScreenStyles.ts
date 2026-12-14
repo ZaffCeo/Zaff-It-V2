@@ -38,7 +38,7 @@ export const styles = StyleSheet.create({
     borderColor: SURFACE_DARK.border,
     gap: SPACING.xs,
   },
-  eyebrow: { ...TYPOGRAPHY.captionMin, color: BRAND_COLORS.goldenYellow, letterSpacing: 0.8 },
+  eyebrow: { ...TYPOGRAPHY.captionMin, color: SURFACE_DARK.brandOnDark, letterSpacing: 0.8 },
   riderName: { ...TYPOGRAPHY.headlineLg, color: SURFACE_DARK.textPrimary },
   riderMeta: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary },
   sectionCard: {

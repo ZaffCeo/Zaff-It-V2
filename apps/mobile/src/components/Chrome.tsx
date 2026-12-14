@@ -10,6 +10,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   brandAlpha,
   BRAND_COLORS,
+  BRAND_FAMILY,
   DEPTH,
   RADII,
   SEMANTIC_RAMPS,
@@ -199,6 +200,9 @@ export const LinkRow: React.FC<{
 }> = ({ mode, icon, title, subtitle, onPress, tint, badge, last = false }) => {
   const surface = surfaceFor(mode);
   const rowTint = tint ?? surface.textPrimary;
+  /* The badge is brand-as-text on whichever chrome it sits on; the raw brand is
+   * 3.41:1 on charcoal, so dark chrome uses the ramp's derived brand. */
+  const badgeTint = mode === 'dark' ? SURFACE_DARK.brandOnDark : BRAND_FAMILY.brandText;
   return (
     <Pressable
       onPress={onPress}
@@ -232,7 +236,7 @@ export const LinkRow: React.FC<{
         <Text numberOfLines={1} style={[styles.linkTitle, { color: surface.textPrimary }]}>
           {title}
           {badge !== undefined ? (
-            <Text style={[styles.linkBadge, { color: BRAND_COLORS.goldenYellow }]}>
+            <Text style={[styles.linkBadge, { color: badgeTint }]}>
               {'  '}
               {badge}
             </Text>

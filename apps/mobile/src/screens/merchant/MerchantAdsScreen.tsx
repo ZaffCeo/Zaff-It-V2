@@ -297,7 +297,7 @@ export const MerchantAdsScreen: React.FC = () => {
         <View style={{ flex: 1 }}>
           <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
             Zaff Ads
-            <Text style={{ color: BRAND_COLORS.goldenYellow }}> · Makrana</Text>
+            <Text style={{ color: SURFACE_DARK.brandOnDark }}> · Makrana</Text>
           </Text>
           <Text style={[styles.headerSub, { color: surface.textMuted }]}>{t.maTitle}</Text>
         </View>
@@ -381,7 +381,7 @@ export const MerchantAdsScreen: React.FC = () => {
                   <Text style={[styles.pricingKey, { color: surface.textSecondary }]}>
                     {p.pricing_key.replace(/_/g, ' ')}
                   </Text>
-                  <Text style={[styles.pricingVal, { color: BRAND_COLORS.goldenYellow }]}>
+                  <Text style={[styles.pricingVal, { color: SURFACE_DARK.brandOnDark }]}>
                     {formatPaise(p.price_paise)}/day
                   </Text>
                 </View>
@@ -461,7 +461,7 @@ export const MerchantAdsScreen: React.FC = () => {
                 </Text>
               </View>
               {c.status === 'pending_review' ? (
-                <Text style={[styles.bodyText, { color: BRAND_COLORS.goldenYellow, marginTop: 6 }]}>
+                <Text style={[styles.bodyText, { color: SURFACE_DARK.brandOnDark, marginTop: 6 }]}>
                   Admin review pending — under 90 minutes. Once approved, the ad runs in search with
                   a Sponsored tag.
                 </Text>
@@ -735,7 +735,7 @@ export const MerchantAdsScreen: React.FC = () => {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.inputLabel, { color: surface.textSecondary }]}>Preview</Text>
-                  <Text style={[styles.previewAmount, { color: BRAND_COLORS.goldenYellow }]}>
+                  <Text style={[styles.previewAmount, { color: SURFACE_DARK.brandOnDark }]}>
                     {previewAmount !== null ? formatPaise(previewAmount) : '—'}
                   </Text>
                 </View>
@@ -760,7 +760,7 @@ export const MerchantAdsScreen: React.FC = () => {
               </Pressable>
 
               {bookMsg !== null ? (
-                <Text style={[styles.bodyText, { color: BRAND_COLORS.goldenYellow }]}>
+                <Text style={[styles.bodyText, { color: SURFACE_DARK.brandOnDark }]}>
                   {bookMsg}
                 </Text>
               ) : null}

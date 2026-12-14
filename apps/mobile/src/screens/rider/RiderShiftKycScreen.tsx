@@ -184,7 +184,7 @@ const earningsStyles = StyleSheet.create({
   },
   title: {
     ...TYPOGRAPHY.captionMin,
-    color: BRAND_COLORS.goldenYellow,
+    color: SURFACE_DARK.brandOnDark,
     fontWeight: '900',
   },
   overdueChip: {
@@ -210,7 +210,7 @@ const earningsStyles = StyleSheet.create({
   },
   statValue: {
     ...TYPOGRAPHY.titleMd,
-    color: BRAND_COLORS.goldenYellow,
+    color: SURFACE_DARK.brandOnDark,
     fontWeight: '900',
   },
   statLabel: {

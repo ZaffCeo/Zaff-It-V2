@@ -44,10 +44,19 @@ untouched because it already passed. Six tests hold it: legible on all four
 steps, never a white fallback (ΔE > 15 from `#FFFFFF`), still in the brand family
 (ΔE < 46), body text AAA, muted AA, and dark steps separable without shouting.
 
-**Not yet swept:** 36 `color: BRAND_COLORS.goldenYellow` occurrences across
-~20 dark-surface files still point at the raw brand. That is a mechanical sweep
-with a ratchet (`no raw brand as a foreground on SURFACE_DARK`) — next item, not
-done here, so nothing is half-migrated.
+**Swept.** 36 raw-brand foregrounds across 20 dark-surface files now use the
+ramp's own brand:
+
+- 16 dark-only files (merchant, rider, admin, sos) — mechanical, no mode logic.
+- `CategoryGrid`'s Request-It tile sits on a `SURFACE_DARK` → gold gradient.
+- `MerchantKhataScreen` is dark at runtime (`isDark = true`).
+- `Chrome` and `EdgeStates` are genuinely mode-aware, so they pick
+  `brandOnDark` on dark and `BRAND_FAMILY.brandText` on light instead of
+  hard-coding either.
+
+A ratchet now forbids `color: BRAND_COLORS.goldenYellow` (or `brand`) in any file
+that also mentions `SURFACE_DARK`. Fills are untouched and must stay raw brand —
+white ink sits on them, not the brand.
 
 ## Rule 1 — why 60-30-10 is only "partial"
 

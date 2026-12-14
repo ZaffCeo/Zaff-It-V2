@@ -252,7 +252,7 @@ export const MerchantKhataScreen: React.FC = () => {
                   Today — cash vs online
                 </Text>
                 <View style={[styles.livePill, { backgroundColor: brandAlpha(0.14) }]}>
-                  <Text style={[styles.liveText, { color: BRAND_COLORS.goldenYellow }]}>
+                  <Text style={[styles.liveText, { color: SURFACE_DARK.brandOnDark }]}>
                     {detail.today_orders} order{detail.today_orders === 1 ? '' : 's'}
                   </Text>
                 </View>

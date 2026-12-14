@@ -87,3 +87,45 @@ test('borders separate without shouting', () => {
     assert.ok(separation < AA_NON_TEXT, `${id}: dark steps are too loud (${separation.toFixed(2)})`);
   }
 });
+
+/**
+ * The sweep, held by a ratchet.
+ *
+ * `brandOnDark` fixed the engine; this keeps the app from quietly going back to
+ * painting the raw brand on charcoal. Before the sweep there were 36 such
+ * usages across 20 files — all of them invisible to every other test, because a
+ * colour that is merely too dark is not a type error.
+ */
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
+
+function walk(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) walk(full, out);
+    else if (/\.tsx?$/.test(entry)) out.push(full);
+  }
+  return out;
+}
+
+test('no file paints the raw brand as a foreground on dark chrome', () => {
+  const offenders: string[] = [];
+  for (const file of walk(SRC)) {
+    const source = readFileSync(file, 'utf8');
+    if (!source.includes('SURFACE_DARK')) continue;
+    /* `color:` is the foreground role. Fills (`backgroundColor`, gradient stops)
+     * are legitimately the raw brand — white ink sits on them, not the brand. */
+    const line = source
+      .split('\n')
+      .findIndex((text) => /(^|[^a-zA-Z])color:\s*BRAND_(COLORS|FAMILY)\.(goldenYellow|brand)\b/.test(text));
+    if (line !== -1) offenders.push(`${file.slice(SRC.length + 1)}:${line + 1}`);
+  }
+  assert.deepEqual(
+    offenders,
+    [],
+    `use SURFACE_DARK.brandOnDark (or the surface's brandText) instead of the raw brand:\n${offenders.join('\n')}`,
+  );
+});

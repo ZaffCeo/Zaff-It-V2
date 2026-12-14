@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '700',
   },
-  typeTextActive: { color: BRAND_COLORS.goldenYellow },
+  typeTextActive: { color: SURFACE_DARK.brandOnDark },
   noteInput: {
     color: SURFACE_DARK.textPrimary,
     backgroundColor: SURFACE_DARK.surface1,
@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   callText: {
-    color: BRAND_COLORS.goldenYellow,
+    color: SURFACE_DARK.brandOnDark,
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
     fontWeight: '800',
   },
@@ -390,7 +390,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   ticketText: {
-    color: BRAND_COLORS.goldenYellow,
+    color: SURFACE_DARK.brandOnDark,
     fontSize: TYPOGRAPHY.captionMin.fontSize,
     fontWeight: '900',
     letterSpacing: 0.4,

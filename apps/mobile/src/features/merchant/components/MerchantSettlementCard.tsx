@@ -92,7 +92,7 @@ export const MerchantSettlementCard: React.FC = () => {
           <Text style={styles.statLabel}>settled</Text>
         </View>
         <View style={styles.stat}>
-          <Text style={[styles.statValue, { color: BRAND_COLORS.goldenYellow }]}>
+          <Text style={[styles.statValue, { color: SURFACE_DARK.brandOnDark }]}>
             {formatPaise(summary.fee_paise)}
           </Text>
           <Text style={styles.statLabel}>fee/order</Text>

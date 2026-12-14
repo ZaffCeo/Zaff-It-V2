@@ -384,7 +384,7 @@ export const AdminApprovalsScreen: React.FC = () => {
         ]}
       >
         <Text
-          style={[styles.segCountText, statusFilter === st && { color: BRAND_COLORS.goldenYellow }]}
+          style={[styles.segCountText, statusFilter === st && { color: SURFACE_DARK.brandOnDark }]}
         >
           {counts[st]}
         </Text>

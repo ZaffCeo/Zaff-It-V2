@@ -120,7 +120,7 @@ export const styles = StyleSheet.create({
     borderColor: SURFACE_DARK.border,
     gap: SPACING.xs,
   },
-  eyebrow: { ...TYPOGRAPHY.captionMin, color: BRAND_COLORS.goldenYellow },
+  eyebrow: { ...TYPOGRAPHY.captionMin, color: SURFACE_DARK.brandOnDark },
   orderCode: {
     ...TYPOGRAPHY.headlineLg,
     color: SURFACE_DARK.textPrimary,
@@ -237,7 +237,7 @@ export const styles = StyleSheet.create({
   totalLabel: { ...TYPOGRAPHY.titleMd, color: SURFACE_DARK.textPrimary },
   totalValue: {
     ...TYPOGRAPHY.titleMd,
-    color: BRAND_COLORS.goldenYellow,
+    color: SURFACE_DARK.brandOnDark,
     fontVariant: ['tabular-nums'],
   },
   codCashValue: {

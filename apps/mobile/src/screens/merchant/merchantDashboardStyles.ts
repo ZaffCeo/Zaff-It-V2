@@ -185,7 +185,7 @@ export const styles = StyleSheet.create({
   },
   revenueValue: {
     ...TYPOGRAPHY.displayLg,
-    color: BRAND_COLORS.goldenYellow,
+    color: SURFACE_DARK.brandOnDark,
     fontVariant: ['tabular-nums'],
   },
   splitRow: {
