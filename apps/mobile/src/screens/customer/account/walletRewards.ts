@@ -141,15 +141,15 @@ export const HOW_IT_WORKS = [
   },
   {
     q: 'Where to use them',
-    a: 'Apply Z-Coins with one toggle at checkout — valid on cash-on-delivery orders too.',
+    a: 'Apply Z-Coins with one toggle at checkout — up to 10% of the order, on cash-on-delivery too. Delivery and handling fees are never paid with coins.',
   },
   {
     q: 'Do coins expire?',
-    a: 'Earned coins stay valid for 12 months, and 18 months for Gold tier (500+) members.',
+    a: 'Earned and bonus coins stay valid for 90 days; refunded coins get 180 days. The passbook shows the expiry on every credit.',
   },
   {
-    q: 'What is VIP Club?',
-    a: '2000+ coins = Kohinoor tier: free delivery hamesha, priority runner aur 24/7 concierge hotline.',
+    q: 'What are the tiers?',
+    a: 'Silver, Gold at 500 coins earned and Kohinoor at 2000 — a badge on your wallet today. Free delivery and priority dispatch for tiers are not live yet, so nothing is promised for them.',
   },
 ];
 

@@ -91,8 +91,27 @@ Two of the six perks also promised what the server structurally cannot do:
 item is a store fulfilment, not a balance debit). `VIP Fast Pass` needs a rider
 priority queue that does not exist, and the Xerox perk needs a store-side voucher.
 
-Decision, taken without asking because none of these change what a customer is
-owed: **the wallet is a rate card, not a vending machine.** Each perk now says
+### The fifth and sixth defects: two sentences the ledger contradicts
+
+The FAQ and the tier list made claims no migration implements.
+
+- *"Earned coins stay valid for 12 months, and 18 months for Gold members."*
+  `025_w6_wallet_rules.sql` R3 expires earn **and** bonus credits after **90
+  days, for every member**, with no tier extension anywhere in the schema. A
+  customer reading that FAQ would plan around a year and lose the coins in three
+  months. Copy now says 90 days, with the 180-day refund expiry stated separately
+  because it is a genuinely different rule.
+- *"2000+ coins = Kohinoor tier: free delivery hamesha, priority runner, 24/7
+  concierge hotline."* There is no tier branch in the fee calculation, no rider
+  priority queue and no concierge surface. The tiers are now described as what
+  they are today — badges — and the FAQ says plainly that tier perks are not
+  live yet instead of listing three that will never arrive.
+
+Both were caught by reading the SQL next to the copy, not by running the app: the
+screens render perfectly, and the wrong number is the one the customer trusts.
+
+Decision on the vending machine, taken without asking because none of it changes
+what a customer is owed: **the wallet is a rate card, not a vending machine.** Each perk now says
 whether checkout can honour it (`redeemableAtCheckout`); the two rupee discounts
 do, the other four are labelled `SOON` and tapping one explains why instead of
 spending coins. `redemptionMessage()` is the single place that copy lives, and it
