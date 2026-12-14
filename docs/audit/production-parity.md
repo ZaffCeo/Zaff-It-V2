@@ -13,17 +13,17 @@ the app shows as a generic failure — the feature looks broken, not unshipped.
 
 ## 1. RPCs the app calls that do not exist in production
 
-| Migration | Missing function | Called from | User impact today |
-| --- | --- | --- | --- |
-| 089 | `respond_to_delivery_offer` | `features/rider/hooks/useRiderTask.ts` | **A rider cannot accept or refuse a delivery offer.** |
-| 092 | `rider_accept_task`, `rider_confirm_pickup` | same | **A rider cannot move `assigned → accepted → picked_up`.** |
-| 093 | `claim_order_refund`, `complete_refund`, `record_seller_refund_debit` | `razorpay-create-refund`, `razorpay-webhook` | **Refunds are created in Razorpay but never recorded**; seller reversal never happens. |
-| 090 | `zaffcoin_summary`, `zaffcoin_issue_coins`, `sum_lot`, `coin_lot_outstanding` | `core/api/zaffcoin.ts`, `AdminCoinVaultScreen` | Coin engine absent; cart preview silently drops the redemption quote. |
-| 095/096/097 | `media_is_servable`, `media_owner_usage`, `attach_store_product_photo`, `detach_store_product_photo` | `zise-media-gateway`, `useMerchantInventory` | **Merchant product photos cannot be attached**; media gateway 500s. |
-| 125/126 | `is_feature_enabled`, `zone_feature_flags_for`, `clear_zone_feature_flag`, `guard_cod_payment_flag` | `core/flags/featureFlags.ts`, `useKillSwitches` | **The kill switch is inert** — every flag reads as on (fail-open by design), so a broken feature cannot be turned off. |
-| 124 | `place_order`, `delivery_fee_for_cart` | `core/api/orders.ts` (**no importer — dead code**) | none yet; do not wire it until 124 is deployed. |
-| 091/101 | `guard_delivery_task_write`, `assert_payment_allocations_balance` | triggers only | no client impact; 091 is a write guard worth having. |
-| 129 | `platform_house_campaign`, `zaffcoin_issue_coins` | coin funding | blocked on the house-campaign budget decision anyway. |
+| Migration   | Missing function                                                                                     | Called from                                        | User impact today                                                                                                      |
+| ----------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 089         | `respond_to_delivery_offer`                                                                          | `features/rider/hooks/useRiderTask.ts`             | **A rider cannot accept or refuse a delivery offer.**                                                                  |
+| 092         | `rider_accept_task`, `rider_confirm_pickup`                                                          | same                                               | **A rider cannot move `assigned → accepted → picked_up`.**                                                             |
+| 093         | `claim_order_refund`, `complete_refund`, `record_seller_refund_debit`                                | `razorpay-create-refund`, `razorpay-webhook`       | **Refunds are created in Razorpay but never recorded**; seller reversal never happens.                                 |
+| 090         | `zaffcoin_summary`, `zaffcoin_issue_coins`, `sum_lot`, `coin_lot_outstanding`                        | `core/api/zaffcoin.ts`, `AdminCoinVaultScreen`     | Coin engine absent; cart preview silently drops the redemption quote.                                                  |
+| 095/096/097 | `media_is_servable`, `media_owner_usage`, `attach_store_product_photo`, `detach_store_product_photo` | `zise-media-gateway`, `useMerchantInventory`       | **Merchant product photos cannot be attached**; media gateway 500s.                                                    |
+| 125/126     | `is_feature_enabled`, `zone_feature_flags_for`, `clear_zone_feature_flag`, `guard_cod_payment_flag`  | `core/flags/featureFlags.ts`, `useKillSwitches`    | **The kill switch is inert** — every flag reads as on (fail-open by design), so a broken feature cannot be turned off. |
+| 124         | `place_order`, `delivery_fee_for_cart`                                                               | `core/api/orders.ts` (**no importer — dead code**) | none yet; do not wire it until 124 is deployed.                                                                        |
+| 091/101     | `guard_delivery_task_write`, `assert_payment_allocations_balance`                                    | triggers only                                      | no client impact; 091 is a write guard worth having.                                                                   |
+| 129         | `platform_house_campaign`, `zaffcoin_issue_coins`                                                    | coin funding                                       | blocked on the house-campaign budget decision anyway.                                                                  |
 
 `get_z_coin_summary` (128), `ledger_health` (122), `tables_without_rls` (123),
 `search_products` (088), `record_cod_collection` / `resolve_cod_shortfall` (083),
@@ -74,14 +74,28 @@ cannot flip a flag until this is deployed.
 - **No payment provider is configured for e-mail**, which is fine: phone is the
   only channel the app offers.
 
-## 5. Data
+## 5. Data (read live)
 
-`stores` 4 · `store_products` 19 · `profiles` 40 · `orders` 11 ·
-`laundry_orders` 2 · `medicine_orders` 0 · `service_zones` 2 · `coupons` 1 ·
-`flash_sales` 0 · `shield_reviews` 0.
+`stores` 4 (all active) · `store_products` 19, all with stock ·
+`profiles` 40 · `orders` 11 (3 delivered, 8 cancelled, **0 open**) ·
+`laundry_orders` 2 (1 `pending_pickup`, 1 cancelled) · `medicine_orders` 0 ·
+`service_zones` 2 · `coupons` 1 (`ZAFFFIRST`, active to 2027-01-26) ·
+`promo_campaigns` 1 (`WELCOME_FIRST_ORDER`, active) · `flash_sales` 0 ·
+`shield_reviews` 0 · `shield_config` 1 row · `payment_pending` 0.
 
-Software-ready, catalogue-empty. A customer opening the app in Makrana sees four
-shops and nineteen SKUs; nothing in this document changes that.
+Roles: 1 admin, 2 merchants, 1 rider, 2 customers, 4 service_providers — so a
+delivery _can_ be assigned; it cannot be accepted until 089/092 are deployed.
+Vertical delivery fees: grocery 0, laundry 0, medicine ₹69, medicine-at-night ₹99.
+
+Two things a real customer would notice that only the founder can fix:
+
+- **`QA Test Store` is active** and therefore in the customer catalogue next to
+  the three real shops.
+- **One laundry order has sat at `pending_pickup`** — the ops queue can advance
+  it (`set_laundry_status` is deployed); nothing in the app is blocking it.
+
+Software-ready, catalogue-empty: four shops and nineteen SKUs. Nothing in this
+document changes that.
 
 ## 6. Re-running this check
 
@@ -144,7 +158,19 @@ where n.nspname = 'public' and p.proname in
 select * from public.tables_without_rls();
 ```
 
-## 8. What is genuinely ready
+## 8. Needs the founder, not another commit
+
+| Gap                                                                | Owner action                                                                                                     |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| ~40 pending migrations (rider, refunds, media, coins, kill switch) | `npx supabase db push` from this repo — see §7                                                                   |
+| `admin-set-feature-flag` not deployed                              | `npm run functions:deploy`                                                                                       |
+| Online payment disabled in the shipped build                       | paste the `rzp_live_…` / `rzp_test_…` **public** key id into `EXPO_PUBLIC_RAZORPAY_KEY_ID`, then `npm run build` |
+| `sms_test_otp` = `123456` for one number valid to 2026-12-30       | clear it in Auth → Phone before launch                                                                           |
+| `auth-otp-guard` deployed with no source in the repo               | adopt or delete                                                                                                  |
+| `QA Test Store` visible to customers                               | deactivate it                                                                                                    |
+| Catalogue depth (19 SKUs, 4 stores)                                | data entry / catalogue ingest                                                                                    |
+
+## 9. What is genuinely ready
 
 Login (OTP over Fast2SMS), browse, store catalogue, cart, `cart-preview`,
 `checkout-create-order`, COD placement, COD Vault, Shield risk/OTP/reviews,
