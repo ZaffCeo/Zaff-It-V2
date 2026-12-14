@@ -199,7 +199,8 @@ export interface Merchant {
   phone: string;
   email: string | null;
   kyc_status: KycStatus;
-  commission_bps: number;
+  /** Per-merchant override, basis points. NULL = the platform rule (5%). */
+  commission_bps: number | null;
   is_active: boolean;
   created_at: ISOTimestamp;
   updated_at: ISOTimestamp;

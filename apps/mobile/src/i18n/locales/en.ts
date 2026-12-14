@@ -932,6 +932,14 @@ export const en: TranslationDictionary = {
   mKhRefreshA11y: 'Refresh today’s khata',
   mStTitle: 'Settlements',
   mStRefreshA11y: 'Refresh seller settlements',
+  mStCommission: 'commission',
+  mStPaidPlan: 'Pro · 0%',
+  mStMonthTitle: 'This month',
+  mStMonthOrders: '{n} orders',
+  mStMonthLine: '{fee} commission on {sales} sales',
+  mStGstLine: 'includes {gst} GST',
+  mStRule: '{rate}% of item value · max {cap}/order · +{gst}% GST',
+  mStStartsFrom: 'New rate from {date}',
 
   // Legal & Safety documents — kept in their own module (see i18n/legalCopy.ts)
   legalPrivacySubtitle: 'Your data, your control — never sold to anyone',

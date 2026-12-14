@@ -256,6 +256,32 @@ conduct Zepto was fined ₹7 lakh for in December 2025. It also waits on
 collapsing the three copies of that fee block (`023`, `025`, `027`) into one
 `compute_order_fees()`, so `cart-preview` and the charge cannot disagree.
 
+## 10b. Sellers who do not subscribe now pay per order
+
+Applied 2026-11-26 as `seller_commission` (`infrastructure/database/134_seller_commission.sql`),
+design in `docs/product/seller-subscriptions.md` §14.
+
+The rule replaces a flat ₹7 with **5% of the item subtotal, capped at ₹250, plus
+18% GST** on the commission — the founder's "₹5 per ₹100". Applied to all four
+merchants; `merchants.commission_bps` (the schema's 1000 default and ReSha's 800)
+was decorative and is now null, which means "use the 5% rule" and leaves an admin
+override available.
+
+| | |
+| --- | --- |
+| Live from | **2026-12-21** (`charged_from`) — seven days' notice |
+| Until then | the flat ₹7 still accrues, so no delivered order goes un-billed |
+| Paid plans | `store_has_paid_plan()` returns false for every store today and 0% the moment `seller_subscriptions` has an active row |
+| ₹30 order | ₹1.77 total deduction |
+| ₹100 order | ₹5.90 |
+| ReSha's ₹2,899 suit | ₹171.04 |
+| ₹10,000 order | ₹295.00 (cap) |
+| Where the seller sees it | the Settlements card: rate, cap, GST, this month's commission on this month's sales, and the date a new rate starts |
+
+The ledger gained no new construct: one `order_credit` per delivered order with
+`gross − commission = net`, exactly as before, and a `seller_commission_charges`
+row beside it for the GST split the invoice will need.
+
 ## 11. How a shop puts its own products up
 
 Applied 2026-11-26 as `merchant_self_serve_catalog_132`

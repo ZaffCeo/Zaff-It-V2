@@ -932,6 +932,14 @@ export const hiLatn: TranslationDictionary = {
   mKhRefreshA11y: 'Aaj ka khata refresh karo',
   mStTitle: 'Settlement',
   mStRefreshA11y: 'Seller settlement refresh karo',
+  mStCommission: 'commission',
+  mStPaidPlan: 'Pro · 0%',
+  mStMonthTitle: 'Is mahine',
+  mStMonthOrders: '{n} order',
+  mStMonthLine: '{sales} ki sale pe {fee} commission',
+  mStGstLine: 'isme {gst} GST hai',
+  mStRule: 'item value ka {rate}% · max {cap}/order · +{gst}% GST',
+  mStStartsFrom: 'Naya rate {date} se',
 
   // Legal & Safety documents — kept in their own module (see i18n/legalCopy.ts)
   legalPrivacySubtitle: 'Aapka data, aapka control — kisi ko nahi becha',

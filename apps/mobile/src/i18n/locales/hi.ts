@@ -909,6 +909,14 @@ export const hi: TranslationDictionary = {
   mKhRefreshA11y: 'आज का खाता रिफ्रेश करें',
   mStTitle: 'सेटलमेंट',
   mStRefreshA11y: 'सेलर सेटलमेंट रिफ्रेश करें',
+  mStCommission: 'कमीशन',
+  mStPaidPlan: 'Pro · 0%',
+  mStMonthTitle: 'इस महीने',
+  mStMonthOrders: '{n} ऑर्डर',
+  mStMonthLine: '{sales} की बिक्री पर {fee} कमीशन',
+  mStGstLine: 'इसमें {gst} GST शामिल है',
+  mStRule: 'आइटम वैल्यू का {rate}% · अधिकतम {cap}/ऑर्डर · +{gst}% GST',
+  mStStartsFrom: 'नया रेट {date} से',
 
   // Legal & Safety documents — kept in their own module (see i18n/legalCopy.ts)
   legalPrivacySubtitle: 'आपका डेटा, आपका नियंत्रण — किसी को नहीं बेचा जाता',

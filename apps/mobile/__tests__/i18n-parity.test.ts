@@ -318,6 +318,9 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'explore2Insured', // "100% insured" is a policy phrase, kept verbatim
   'explore2UtilParcelSub', // "Parcel · ₹29 pickup" — noun + price
   'explore2ZoneA11y', // "{zone} zone" — "zone" is the word Makrana uses
+  // ── Settlements: the trade word, and a plan name ──────────────────────────
+  'mStCommission', // "commission" is how a Makrana shopkeeper says it; there is no shorter Hinglish
+  'mStPaidPlan', // "Pro · 0%" — a plan name and a number, not a sentence
 ]);
 
 test('hi-Latn does not quietly fall back to English copy', async () => {

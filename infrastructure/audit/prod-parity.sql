@@ -222,6 +222,12 @@ with expected(kind, name, introduced_by) as (
   ('function', 'merchant_my_stores', '132_merchant_self_serve_catalog.sql'),
   ('function', 'merchant_create_product', '132_merchant_self_serve_catalog.sql'),
   ('function', 'log_order_fee_shadow', '133_handling_fee_shadow.sql'),
+  ('function', 'seller_commission_live', '134_seller_commission.sql'),
+  ('function', 'store_has_paid_plan', '134_seller_commission.sql'),
+  ('function', 'seller_commission_rate_bps', '134_seller_commission.sql'),
+  ('function', 'compute_seller_commission', '134_seller_commission.sql'),
+  ('function', 'trg_seller_commission_refund', '134_seller_commission.sql'),
+  ('function', 'set_seller_commission_config', '134_seller_commission.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -357,7 +363,9 @@ with expected(kind, name, introduced_by) as (
   ('table', 'checkout_groups', '104_checkout_groups.sql'),
   ('table', 'inventory_reservations', '121_inventory_reservation_expiry.sql'),
   ('table', 'zone_feature_flags', '125_zone_feature_flags.sql'),
-  ('table', 'order_fee_shadow', '133_handling_fee_shadow.sql')
+  ('table', 'order_fee_shadow', '133_handling_fee_shadow.sql'),
+  ('table', 'seller_commission_config', '134_seller_commission.sql'),
+  ('table', 'seller_commission_charges', '134_seller_commission.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

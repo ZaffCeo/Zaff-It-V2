@@ -454,3 +454,67 @@ from twelve shops, and it arrives before we have spent anything on their
 acquisition. The trade is that the revenue is earned over the year, not booked on
 day one; the accounts must show it as deferred income or the quarterly numbers
 will lie.
+
+## 14. Commission, as built (2026-11-26)
+
+The founder's call: *"seller jo subscription nahi lete wo bhi per order charges
+denge"*, with the structure left to me. It is now the charged rule — migration
+134, `infrastructure/database/134_seller_commission.sql`.
+
+### 14.1 The rule
+
+| | |
+| --- | --- |
+| Base | the order's **item subtotal** — delivery, handling, taxes, tips and wrapper charges are excluded, because that money was never the seller's |
+| Rate | **5%** (`500` bps), or the merchant row's `commission_bps` when an admin has set one |
+| Cap | **₹250 per order** — a ₹10,000 parcel pays ₹250, not ₹500 |
+| GST | **18% on the commission**, added on top and shown as its own line |
+| Effective | 5.9% of item value, never above ₹295 an order |
+| Paid plan | **0%** — `store_has_paid_plan()` is the only place that answers this |
+| Charged on | **delivered** orders only. A cancelled or undelivered order costs the seller nothing |
+
+What that means at the counter: a ₹30 soap pays **₹1.77**, a ₹100 order pays
+**₹5.90**, ReSha's ₹2,899 suit pays **₹171.04**, and anything above ₹5,000 pays
+**₹295** flat. The old flat ₹7 was 23% of the soap and 0.24% of the suit.
+
+### 14.2 The four calls I made
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Flat per order, or a percentage? | **Percentage** | The founder's own words were "₹5 per ₹100". A flat fee punishes the small seller, who is the one most likely to leave |
+| Cap or no cap? | **₹250** | ReSha sells ₹2,899 suits; 5% is fair. At ₹10,000 an uncapped rate is ₹500 for one parcel the shop packed itself, and the seller starts routing expensive items around us |
+| GST inside the 5% or on top? | **On top, shown separately** | It is our tax liability, not margin. Hiding it inside the rate would make the invoice wrong for the seller's ITC and ours |
+| Charge immediately after changing the rule? | **No — seven days' notice, during which the flat ₹7 still applies** | Changing what a live shop pays without telling it first is the seller-side version of drip pricing |
+
+### 14.3 How it is enforced, and where it is visible
+
+- One row per delivered order in `seller_commission_charges` (base, rate,
+  commission, GST, total, and `reversed_paise` for refunds): the invoice line.
+- One `order_credit` row in `settlement_ledger` with
+  `gross − commission = net`: the payout. `build_seller_settlements()` and
+  `reconcile_settlements()` already read that, so batching needed no change.
+- `my_seller_settlements()` returns the live rule, its start date and **this
+  month's commission on this month's sales** — rendered on the Settlements card
+  the merchant already opens, next to the payout figure.
+- Admin changes go through `set_seller_commission_config()`, which requires
+  `is_admin()` and writes both the old and new values to the audit log.
+
+### 14.4 Refunds need no new debit
+
+`record_seller_refund_debit` (093) reverses the seller's **net**, and net was
+already net of commission — so a full refund leaves the seller at zero and the
+commission with it. A half refund leaves them with half the commission on the
+half they kept. Nothing was added to the money path; the new trigger only
+reduces `reversed_paise` so a refunded order does not stand as taxable
+commission revenue.
+
+### 14.5 What this does not do yet
+
+- **Paid plans still do not exist.** `store_has_paid_plan()` returns false for
+  every store today and 0% the moment `seller_subscriptions` has an active row.
+  When the plans are built, the commission side needs no further change.
+- **No commission invoice is generated.** The rows are there for it, and the
+  GST split is stored, but a printable monthly tax invoice is a document
+  generator, not a money path.
+- **No self-serve rate screen for sellers.** They see the rate and the month's
+  total; changing it is admin work, deliberately.

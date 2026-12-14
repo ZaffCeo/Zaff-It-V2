@@ -867,6 +867,14 @@ export interface TranslationDictionary {
   mKhRefreshA11y: string;
   mStTitle: string;
   mStRefreshA11y: string;
+  mStCommission: string;
+  mStPaidPlan: string;
+  mStMonthTitle: string;
+  mStMonthOrders: string;
+  mStMonthLine: string;
+  mStGstLine: string;
+  mStRule: string;
+  mStStartsFrom: string;
   msShoppingMode: string;
   msSwitchToCustomerHint: string;
   msOpenTime: string;
