@@ -140,6 +140,20 @@ export function deriveDarkSurfaces(spec: PaletteSpec) {
     textPrimary: oklchToHex({ l: 0.985, c: Math.min(c * 0.02, 0.004), h }),
     textSecondary: ensureContrast(oklchToHex({ l: 0.87, c: warm, h }), background, AA_TEXT),
     textMuted: ensureContrast(oklchToHex({ l: 0.72, c: warm, h }), background, AA_TEXT),
+    /**
+     * The brand, as a *foreground*, on the dark ramp.
+     *
+     * Measured, not assumed: the raw brand fails as text on charcoal for every
+     * palette we ship — kesari 3.41:1 on `surface1`, teal 3.13, plum 1.42, ink
+     * 1.16 (AA for body text is 4.5). Only makrana gold survives, because light
+     * yellow is the one hue that is *brighter* than charcoal.
+     *
+     * So the dark ramp gets its own brand. It is the same hue, lightened only as
+     * far as `surface3` requires (the lightest step is the worst case), which is
+     * what the "desaturate, do not invert" rule actually means in practice: the
+     * accent keeps its identity and stops vibrating.
+     */
+    brandOnDark: ensureContrast(spec.brand, surface3, AA_TEXT),
     overlayScrim: 'rgba(8, 9, 11, 0.62)',
   } as const;
 }

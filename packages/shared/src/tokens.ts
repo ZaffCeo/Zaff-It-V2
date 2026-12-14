@@ -109,6 +109,13 @@ export const SURFACE_DARK = {
   textMuted: DERIVED_DARK.textMuted,
   /** Ink that sits on a brand fill in dark chrome — measured, not assumed. */
   onPrimary: DERIVED_BRAND.onBrand,
+  /**
+   * The brand as *text or an icon* on charcoal. Never use the raw brand here:
+   * it fails AA on every palette we ship except makrana gold (kesari 3.41:1,
+   * teal 3.13, plum 1.42, ink 1.16 on `surface1`). Derived to clear 4.5:1 on
+   * the lightest step, so it holds on all four.
+   */
+  brandOnDark: DERIVED_DARK.brandOnDark,
   onSuccess: DERIVED_SEMANTICS.success.onBase,
   overlayScrim: DERIVED_DARK.overlayScrim,
 } as const;
