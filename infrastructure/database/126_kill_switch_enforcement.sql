@@ -58,3 +58,67 @@ COMMENT ON FUNCTION public.guard_cod_payment_flag() IS
     'Refuses a COD order when the payments.cod feature flag is off. Absence of the flag means on (125).';
 
 REVOKE ALL ON FUNCTION public.guard_cod_payment_flag() FROM PUBLIC, anon, authenticated;
+
+-- ============================================================================
+-- AUDIT — "every change is audited" was a comment in 125, not code
+-- ============================================================================
+--
+-- 125's header promises "Every change is audited. A kill switch flipped at 9pm
+-- during a festival rush has to be explainable the next morning." The writer
+-- (`set_zone_feature_flag`) only upserts. Nothing recorded WHO flipped WHAT, or
+-- why — so the promise was a sentence, and flipping a switch from the SQL editor
+-- left no trace at all.
+--
+-- An AFTER trigger rather than a call inside the writer, for the same reason the
+-- COD guard is a trigger: the writer is not the only way in. A founder with the SQL
+-- editor, a migration, or a future admin endpoint all end at this table, and all of
+-- them should be explainable by the same row in `audit_logs`.
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION public.audit_feature_flag_change()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $function$
+DECLARE
+    v_old JSONB;
+    v_new JSONB;
+BEGIN
+    IF TG_OP = 'UPDATE' THEN
+        v_old := jsonb_build_object('enabled', OLD.enabled, 'note', OLD.note, 'zone_id', OLD.zone_id);
+    END IF;
+    v_new := jsonb_build_object(
+        'enabled', NEW.enabled,
+        'note', NEW.note,
+        'zone_id', NEW.zone_id,
+        'flag', NEW.flag
+    );
+
+    /* No-op updates (same enabled, same note) are noise, not audit. */
+    IF TG_OP = 'UPDATE' AND OLD.enabled IS NOT DISTINCT FROM NEW.enabled
+       AND OLD.note IS NOT DISTINCT FROM NEW.note THEN
+        RETURN NEW;
+    END IF;
+
+    PERFORM public.record_audit_log(
+        COALESCE(auth.uid(), NEW.updated_by),
+        'admin',
+        CASE WHEN TG_OP = 'INSERT' THEN 'feature_flag.set' ELSE 'feature_flag.changed' END,
+        'zone_feature_flags',
+        NEW.id,
+        v_old,
+        v_new,
+        jsonb_build_object('scope', CASE WHEN NEW.zone_id IS NULL THEN 'platform' ELSE 'zone' END)
+    );
+    RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS trg_audit_feature_flag_change ON public.zone_feature_flags;
+CREATE TRIGGER trg_audit_feature_flag_change
+    AFTER INSERT OR UPDATE ON public.zone_feature_flags
+    FOR EACH ROW
+    EXECUTE FUNCTION public.audit_feature_flag_change();
+
+REVOKE ALL ON FUNCTION public.audit_feature_flag_change() FROM PUBLIC, anon, authenticated;

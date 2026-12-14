@@ -152,7 +152,25 @@ check('a zone row switched off overrides the platform on', zoneOff.ok, zoneOff.m
 const online = await order('razorpay', 'switch-online');
 check('an online payment still goes through while COD is off', online.rows[0].result?.order_id?.length === 36);
 
-/* 6. The reader itself defaults to true — what the client relies on. */
+/* 6. Flipping the switch leaves an audit row — 125 promised this and did not do it. */
+const audits = await db.query(
+  `select actor_role, action, old_data, new_data
+   from public.audit_logs
+   where entity_type = 'zone_feature_flags'
+   order by created_at`,
+);
+check('every flip wrote an audit row', audits.rows.length >= 4, `${audits.rows.length} rows`);
+check(
+  'the audit says which flag and which way',
+  audits.rows.some((r) => r.new_data?.flag === 'payments.cod' && r.new_data?.enabled === false),
+  JSON.stringify(audits.rows[0] ?? {}),
+);
+check(
+  'a change records the previous value too',
+  audits.rows.some((r) => r.action === 'feature_flag.changed' && r.old_data !== null),
+);
+
+/* 7. The reader itself defaults to true — what the client relies on. */
 const reader = await db.query(`select public.is_feature_enabled('never.set.flag', $1) as enabled`, [zoneId]);
 check('an unknown flag reads as enabled', reader.rows[0].enabled === true);
 

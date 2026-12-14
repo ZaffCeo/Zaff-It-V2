@@ -41,19 +41,30 @@ rule in SQL and defaults to `true`.
 
 ## Flipping one
 
-The writer (`set_zone_feature_flag`) is service-role only, by design: only the
-admin console (or the founder in the SQL editor) may change a switch, and every
-change is audited with its note.
+The writer (`set_zone_feature_flag`) is service-role only, by design: a customer's
+phone must never be able to turn a payment method off for a town. Two ways in:
+
+**From a console** — `POST /functions/v1/admin-set-feature-flag` with
+`{ flag, enabled, zoneId?, note? }`. It authenticates the caller, proves they are an
+admin through `user_roles` (not a JWT claim), rejects a flag name the app cannot
+honour, and then calls the one function that owns the write. JWT verification is
+left on for this function, unlike the webhook-style endpoints.
+
+**From SQL** — the same function, called directly.
 
 ```sql
 select public.set_zone_feature_flag('payments.cod', false, null, 'razorpay outage 21:04');
 select public.set_zone_feature_flag('payments.cod', true,  null, 'razorpay recovered 21:41');
 ```
 
-There is no in-app admin toggle yet, on purpose: the mobile app runs as
-`authenticated`, the writer is granted to `service_role`, and adding an edge
-function that elevates would be a new privileged surface — worth doing
-deliberately, not as a side effect of wiring the read side. It is listed below.
+The audit is an AFTER trigger on `zone_feature_flags` (migration 126), not a call
+inside the writer, because the writer is not the only way in: the SQL editor, a
+migration and the endpoint all end at that table, and all of them are explainable
+by the same `audit_logs` row — actor, direction, previous value, reason.
+
+**No in-app toggle yet.** The admin screens are a next step; the endpoint is the
+contract they will call. Until one exists, a switch is flipped from a console or the
+SQL editor, deliberately.
 
 ## Enforced by
 
@@ -67,8 +78,8 @@ deliberately, not as a side effect of wiring the read side. It is listed below.
 
 ## Open
 
-- An admin toggle for the switches (needs a service-role edge function with an
-  admin guard).
+- A toggle UI in the admin console (the endpoint it needs now exists).
+- Deploy the endpoint: `npm run functions:deploy` carries it.
 - 124 and 125 are not applied in production (prod is at 123). Until 125 is applied,
   `is_feature_enabled` does not exist there and the client keeps everything on —
   which is the intended degradation, but it also means the switch is inert until

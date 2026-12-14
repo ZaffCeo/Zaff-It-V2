@@ -65,3 +65,31 @@ test('a payment path consults the kill switch', () => {
   assert.match(src, /FLAGS\.codPayments/, 'checkout must consult the COD kill switch');
   assert.match(src, /useFeatureFlags\(/, 'and through the shared hook, not an ad-hoc call');
 });
+
+test('the endpoint can only write flags the app can honour', () => {
+  /* A switch the app does not know about is a row that changes nothing, so the
+   * writer and the reader must list the same flags. This is the drift guard: add a
+   * flag to one file and this fails until the other catches up. */
+  const endpoint = readFileSync(
+    new URL('../../../supabase/functions/admin-set-feature-flag/index.ts', import.meta.url),
+    'utf8',
+  );
+  const block = endpoint.slice(endpoint.indexOf('const KNOWN_FLAGS'), endpoint.indexOf('] as const;'));
+  const names = [...block.matchAll(/'([a-z]+\.[a-z_]+)'/g)].map((m) => m[1]!);
+  assert.deepEqual([...names].sort(), [...ALL_FLAGS].sort());
+});
+
+test('the write path is admin-gated and rejects unknown flags', () => {
+  const src = readFileSync(
+    new URL('../../../supabase/functions/admin-set-feature-flag/index.ts', import.meta.url),
+    'utf8',
+  );
+  assert.match(src, /from\('user_roles'\)/, 'the role gate reads user_roles, not a JWT claim');
+  assert.match(src, /role === 'admin'/);
+  assert.match(src, /rpc\('set_zone_feature_flag'/);
+  assert.doesNotMatch(
+    src,
+    /from\('zone_feature_flags'\)\s*\.(insert|upsert)/,
+    'the endpoint must not write the table directly — 125 owns the upsert and 126 the audit',
+  );
+});
