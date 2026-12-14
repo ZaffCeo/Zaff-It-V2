@@ -14,8 +14,12 @@ import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK } from '@zaff-it/shared/token
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
+import { getTranslation } from '@/i18n';
 import { ScreenBackChip } from '@/components/Chrome';
 import { useOpsBoard } from '@/features/admin/hooks/useOpsBoard';
+import { useVerticalOrders } from '@/features/admin/hooks/useVerticalOrders';
+import { VerticalOrderQueue } from '@/features/admin/components/VerticalOrderQueue';
+import type { VerticalOrder } from '@/features/admin/verticalOrders';
 
 // Shared with the data layer (features -> screens would be a cycle).
 export type {
@@ -47,6 +51,15 @@ export interface AdminOpsBoardScreenProps {
     flag: 'enableDarkStore' | 'enableP1Verticals',
     nextValue: boolean,
   ) => Promise<void> | void;
+  /**
+   * Laundry + medicine orders waiting on an operator. `null` = not wired (the
+   * presentational default), which draws nothing; `[]` = wired and genuinely empty.
+   */
+  verticalOrders?: VerticalOrder[] | null;
+  verticalBusyId?: string | null;
+  verticalError?: string | null;
+  verticalActionError?: string | null;
+  onAdvanceVertical?: (order: VerticalOrder, nextStatus: string) => Promise<void> | void;
   onRefresh?: () => Promise<void> | void;
 }
 
@@ -86,6 +99,11 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
   initialExceptions = [],
   initialZoneRules = EMPTY_RULES,
   initialReadiness = EMPTY_READINESS,
+  verticalOrders = null,
+  verticalBusyId = null,
+  verticalError = null,
+  verticalActionError = null,
+  onAdvanceVertical,
   onResolveException,
   onReassignRider,
   onSaveZoneRules,
@@ -404,7 +422,19 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
           )}
         </View>
 
-        {/* 3. Makrana Geofence & Service Zone Rules Editor */}
+        {/* 3. Laundry + medicine: orders the operator has to move by hand.
+            Before this, `set_laundry_status`/`set_medicine_status` had no caller
+            anywhere in the app, so a vertical order sat where it was created. */}
+        <VerticalOrderQueue
+          title={getTranslation(language).adminVerticalOrders}
+          orders={verticalOrders}
+          busyId={verticalBusyId}
+          error={verticalError}
+          actionError={verticalActionError}
+          onAdvance={onAdvanceVertical}
+        />
+
+        {/* 4. Makrana Geofence & Service Zone Rules Editor */}
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>Makrana Geofence & Zone Rules</Text>
 
@@ -575,6 +605,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
  */
 export const AdminOpsBoardScreen: React.FC = () => {
   const board = useOpsBoard();
+  const verticals = useVerticalOrders();
 
   return (
     <AdminOpsBoardView
@@ -596,8 +627,19 @@ export const AdminOpsBoardScreen: React.FC = () => {
       onToggleFeatureFlag={async (flag, next) => {
         await board.toggleFlag(flag, next);
       }}
+      /* The read lives in the hook, so this list is whatever the last load or
+       * reload returned — no local copy to fall out of step. An error is passed
+       * through separately so the section can say "could not load" instead of
+       * drawing a calm empty queue. */
+      verticalOrders={verticals.orders}
+      verticalBusyId={verticals.busyId}
+      verticalError={verticals.error}
+      verticalActionError={verticals.actionError}
+      onAdvanceVertical={async (order, nextStatus) => {
+        await verticals.advance(order, nextStatus);
+      }}
       onRefresh={async () => {
-        await board.reload();
+        await Promise.all([board.reload(), verticals.reload()]);
       }}
     />
   );
