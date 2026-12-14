@@ -92,21 +92,23 @@ pinned, or if the API in question has not moved:
 ## 3. Measure drift before trusting memory about a package
 
 Run `node scripts/check-doc-drift.mjs`. It asks the npm registry for each watched
-package's latest version and classifies the gap. Measured on 2026-11-26:
+package's latest version and classifies the gap. Re-measured with `check-doc-drift.mjs` (the table below is the script's output,
+not a memory of it — an earlier version of this table still claimed supabase-js
+was 71 minors behind after the app had moved to 2.120):
 
-| package | pinned | latest | gap |
+| package | pinned (installed) | latest | gap |
 |---|---|---|---|
-| expo | 58.1.0 | 58.1.1 | patch |
-| react-native | 0.88.1 | 0.88.2 | patch |
-| react / react-dom | 19.3.0 | 19.3.1 | patch |
+| @supabase/supabase-js | 2.120.0 | 2.120.0 | same |
+| expo | 58.1.1 | 58.1.3 | patch |
 | expo-image | 58.0.19 | 58.0.19 | same |
-| react-native-safe-area-context | 5.11.1 | 5.11.1 | same |
-| @shopify/flash-list | 2.3.2 | 2.3.3 | patch |
-| @supabase/supabase-js | **2.49.0** | 2.120.0 | minor (71 minors) |
+| react-native | 0.88.1 | 0.89.0 | minor |
+| react / react-dom | 19.3.0 | 19.3.1 | patch |
+| @shopify/flash-list | 2.3.3 | 2.3.3 | same |
 | react-native-reanimated | 4.7.1 | 4.8.1 | minor |
-| react-native-screens | 4.30.1 | 4.31.0 | minor |
-| @react-navigation/native | 7.1.0 | 7.5.3 | minor |
-| @react-navigation/native-stack | 7.3.0 | 7.21.2 | minor |
+| react-native-safe-area-context | 5.11.1 | 5.11.1 | same |
+| react-native-screens | 4.31.0 | 4.31.0 | same |
+| @react-navigation/native | 7.5.3 | 7.5.3 | same |
+| @react-navigation/native-stack | 7.21.2 | 7.21.2 | same |
 | **typescript** | **5.8.3** | **7.0.2** | **major** |
 
 The two that matter:
@@ -115,11 +117,13 @@ The two that matter:
   to typecheck this repo, and 5.8 is what every dependency's `.d.ts` was written
   against. Do not "helpfully" upgrade it. It is listed so nobody reads TypeScript
   guidance aimed at 7.x and applies it to this compiler.
-- **supabase-js 2.49 vs 2.120** is 71 minor releases, not one. The API this repo
-  uses (`from`, `rpc`, `auth.getSession`, `channel`) is stable across all of them,
-  but anything newer — the SSR helpers, the newer auth flows — may not exist at
-  2.49. Check with `api-lookup` before using a method you have not seen in this
-  repo.
+- **supabase-js is current (2.120.0)**, so the SSR helpers and newer auth flows
+  do exist — but this repo may still be written against the older shape. Read
+  `node_modules/@supabase/supabase-js` rather than either extreme: memory of 2.49
+  is too old, "latest docs" is too new, and the `.d.ts` you ship against is
+  exactly right.
+- **react-native 0.89.0 exists**; this repo is on 0.88.1. Guidance written for
+  0.89 is not wrong but is not verified here — the pinned declarations win.
 
 Two majors are far ahead of common knowledge and worth checking every time rather
 than assuming:
