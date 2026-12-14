@@ -246,6 +246,9 @@ with expected(kind, name, introduced_by) as (
   ('function', 'stage_cart_items_for_checkout', '139_server_checkout_quote.sql'),
   ('function', 'compute_checkout_pricing', '139_server_checkout_quote.sql'),
   ('function', 'create_checkout_quote', '139_server_checkout_quote.sql'),
+  ('function', 'payment_refundable_paise', '142_partial_refunds_and_balance_guard.sql'),
+  ('function', 'refund_balance_guard', '142_partial_refunds_and_balance_guard.sql'),
+  ('function', 'payments_needing_reconciliation', '143_payment_reconciliation.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -388,7 +391,8 @@ with expected(kind, name, introduced_by) as (
   ('table', 'subscription_terms', '137_seller_plans_trial.sql'),
   ('table', 'seller_subscriptions', '137_seller_plans_trial.sql'),
   ('table', 'seller_plan_requests', '137_seller_plans_trial.sql'),
-  ('table', 'checkout_quotes', '139_server_checkout_quote.sql')
+  ('table', 'checkout_quotes', '139_server_checkout_quote.sql'),
+  ('table', 'ops_payment_reconcile_token', '143_payment_reconciliation.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

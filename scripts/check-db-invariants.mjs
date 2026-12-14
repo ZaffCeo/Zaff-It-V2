@@ -33,6 +33,9 @@ const INTERNAL_ONLY = new Set([
   'notification_dispatches',
   'notify_sweep_state',
   'ops_catalog_ingest_token',
+  // 143: the payment-reconciliation shared secret. Read by the cron job and
+  // compared by razorpay-reconcile; service_role only, never the app.
+  'ops_payment_reconcile_token',
   // Zaffy answers: readable only through zaffy_cache_lookup(), which the edge
   // function calls with the service role. A cached answer must never be exposed
   // without the role check that produced it (070_zaffy_answer_cache.sql).

@@ -273,6 +273,8 @@ export interface TranslationDictionary {
   checkoutPriceUpdatedWalletBody: string;
   checkoutQuoteStale: string;
   checkoutPriceChangedUnreadable: string;
+  /** Shown when Razorpay's confirmation is still with the bank/webhook. */
+  checkoutPaymentConfirming: string;
   validatingTotals: string;
   serverValidatedBadge: string;
 

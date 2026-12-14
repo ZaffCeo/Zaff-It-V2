@@ -121,7 +121,17 @@ export type RazorpayCheckoutInput = {
 };
 
 export type RazorpayCheckoutResult =
-  | { outcome: 'success'; paymentId?: string }
+  /**
+   * The three values Checkout hands back. They are NOT proof of payment — they
+   * are what `razorpay-verify-payment` needs in order to prove it server-side
+   * (signature over our stored order id + Razorpay's own API).
+   */
+  | {
+      outcome: 'success';
+      paymentId?: string;
+      razorpayOrderId?: string;
+      signature?: string;
+    }
   | { outcome: 'failed'; description?: string }
   | { outcome: 'dismissed' };
 
@@ -163,7 +173,12 @@ export async function openRazorpayCheckout(
       // `payment.success/error/dismiss` event names are not documented and
       // never fired, so the awaited promise could hang forever.
       handler: (resp: RazorpayHandlerResponse) => {
-        finish({ outcome: 'success', paymentId: resp.razorpay_payment_id });
+        finish({
+          outcome: 'success',
+          paymentId: resp.razorpay_payment_id,
+          razorpayOrderId: resp.razorpay_order_id,
+          signature: resp.razorpay_signature,
+        });
       },
       modal: {
         confirm_close: true,

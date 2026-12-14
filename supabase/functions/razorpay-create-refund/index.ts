@@ -231,11 +231,33 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (!payment) return fail(409, 'INVALID_STATE', 'No captured payment found for this order', requestId);
 
     const returnPayment = payment as { id: string; amount_paise: number; razorpay_payment_id: string | null };
-    if (returnAmountPaise > (returnPayment.amount_paise ?? 0)) {
+    /*
+     * 142: the limit is the REFUNDABLE BALANCE, not the original amount. A
+     * payment of ₹500 that already returned ₹300 has ₹200 left; comparing this
+     * return against ₹500 would let two 60% returns through. The number comes
+     * from the database (pending claims count, failed ones do not), so this
+     * check and the refunds-table trigger can never disagree.
+     */
+    const { data: balanceData, error: balanceError } = await admin.rpc('payment_refundable_paise', {
+      p_payment_id: returnPayment.id,
+    });
+    if (balanceError) {
+      return fail(500, 'INTERNAL_ERROR', `Refundable balance lookup failed: ${balanceError.message}`, requestId);
+    }
+    const refundablePaise = Number(balanceData ?? 0);
+    if (refundablePaise <= 0) {
+      return fail(
+        409,
+        'INVALID_STATE',
+        'This payment has no refundable balance left (already fully refunded, or still claimed)',
+        requestId,
+      );
+    }
+    if (returnAmountPaise > refundablePaise) {
       return fail(
         400,
         'VALIDATION_ERROR',
-        `Refund ${inr(returnAmountPaise)} exceeds the captured payment ${inr(returnPayment.amount_paise ?? 0)}`,
+        `Refund ${inr(returnAmountPaise)} exceeds the refundable balance ${inr(refundablePaise)} of a ${inr(returnPayment.amount_paise ?? 0)} payment`,
         requestId,
       );
     }
@@ -309,15 +331,24 @@ Deno.serve(async (req: Request): Promise<Response> => {
         Authorization: `Basic ${auth}`,
         'Content-Type': 'application/json',
         /*
-         * Razorpay honours this header itself, so even a repeated request from
-         * a crashed-and-retried function collapses to one refund. The DB claim
-         * and this header are two independent locks on the same mistake.
+         * Razorpay's refunds API documents `X-Refund-Idempotency` (the generic
+         * `X-Razorpay-Idempotency-Key` belongs to Orders/Payments and is ignored
+         * here): "add the header X-Refund-Idempotency to the request and pass an
+         * idempotency key against it… safely retry the transaction without risk
+         * of double-refund". The header this function used to send was therefore
+         * not a lock at all — the DB claim was the only one.
          */
-        'X-Razorpay-Idempotency-Key': idempotencyKey,
+        'X-Refund-Idempotency': idempotencyKey,
       },
       body: JSON.stringify({
         amount: amountPaise,
         speed: 'normal',
+        /*
+         * Razorpay also treats `receipt` as an idempotency key ("Duplicate
+         * receipt found for this refund request"). `ret_<uuid>` and `ord_<uuid>`
+         * are exactly 40 characters — the documented maximum.
+         */
+        receipt: idempotencyKey,
         notes: { order_id: orderId, initiated_by: callerId },
       }),
       signal: AbortSignal.timeout(20_000),
@@ -347,6 +378,26 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   if (!rzpResponse.ok || !rzpBody?.id) {
     const description = rzpBody?.error?.description ?? `HTTP ${rzpResponse.status}`;
+
+    /*
+     * 409 means "another request with this idempotency key is still being
+     * processed" — not a refusal. The claim must stay `pending` so the retry (or
+     * the webhook) can resolve it; marking it failed would invite a second,
+     * real refund.
+     */
+    if (rzpResponse.status === 409) {
+      await admin
+        .from('refunds')
+        .update({ updated_at: new Date().toISOString() })
+        .eq('id', refundId);
+      return fail(
+        409,
+        'REFUND_IN_PROGRESS',
+        `Razorpay still holds an in-flight request for this refund (${description}). Retry in a minute; the claim stays pending.`,
+        requestId,
+      );
+    }
+
     /* A definite refusal (4xx with an error body) did not move money. */
     const definite = rzpResponse.status >= 400 && rzpResponse.status < 500;
     await admin

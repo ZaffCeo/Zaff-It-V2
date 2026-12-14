@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 
 import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 
+import { shouldCelebratePayment, verifyRazorpayPayment } from '@/core/api/payments';
 import { supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import { humanizeError } from '@/core/errors/userFacingErrors';
 import { openRazorpayCheckout } from '@/integrations/razorpay/checkout';
@@ -9,6 +10,7 @@ import { generateUuidV4 } from '@/shared/utils/idempotencyKey';
 import type { PaymentMethod } from './PaymentSelector';
 import {
   buildQuoteRpcArgs,
+  CHECKOUT_ORDER_FN,
   CHECKOUT_QUOTE_RPC,
   classifyCheckoutFailure,
   readQuoteResult,
@@ -75,6 +77,7 @@ export interface PlaceOrderDeps {
     outsideServiceArea: string;
     checkoutQuoteStale: string;
     checkoutPriceChangedUnreadable: string;
+    checkoutPaymentConfirming: string;
   };
 }
 
@@ -164,7 +167,7 @@ export async function placeOrderFlow(deps: PlaceOrderDeps): Promise<void> {
       return;
     }
 
-    const response = await fetch(`${SUPABASE_FUNCTIONS_URL}/checkout-create-order`, {
+    const response = await fetch(`${SUPABASE_FUNCTIONS_URL}/${CHECKOUT_ORDER_FN}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -214,9 +217,15 @@ export async function placeOrderFlow(deps: PlaceOrderDeps): Promise<void> {
       return;
     }
 
-    // Web: open the Razorpay popup for online payments. Confirmation is
-    // server-side (razorpay-webhook verifies the HMAC signature); the popup
-    // result is UX signal only.
+    /*
+     * Web: open the Razorpay popup for online payments.
+     *
+     * The popup result is UX signal, never payment proof. After a success the
+     * server is asked to verify it (`razorpay-verify-payment`): signature over
+     * the Razorpay order id WE stored, then Razorpay's own API for amount,
+     * currency and captured status. The webhook stays the source of truth.
+     */
+    let paymentUnconfirmed = false;
     if (
       json.payment?.provider === 'razorpay' &&
       json.payment.razorpay_order_id &&
@@ -231,15 +240,43 @@ export async function placeOrderFlow(deps: PlaceOrderDeps): Promise<void> {
           themeColor: BRAND_COLORS.goldenYellow,
         });
         if (result.outcome === 'failed') {
+          paymentUnconfirmed = true;
           setErrorMsg(
             result.description
               ? `Payment failed: ${result.description}. Order saved — retry from Orders.`
               : t.errorGeneric,
           );
         } else if (result.outcome === 'dismissed') {
+          /* Closed without paying: the order is saved unpaid, so no celebration. */
+          paymentUnconfirmed = true;
           setErrorMsg('Payment window closed. Order saved — retry payment from Orders.');
+        } else {
+          /*
+           * The popup said "paid". Ask the server, which recomputes the HMAC
+           * over the Razorpay order id we stored and asks Razorpay for the
+           * payment. Only then does the app show a confirmed payment; if the
+           * answer is "not yet", the order is still saved and the webhook
+           * settles it (that is the normal path for a slow bank).
+           */
+          const verification = await verifyRazorpayPayment({
+            orderId: json.order_id,
+            razorpayOrderId: result.razorpayOrderId ?? json.payment.razorpay_order_id,
+            razorpayPaymentId: result.paymentId ?? '',
+            razorpaySignature: result.signature ?? '',
+          });
+          if (!verification.verified) {
+            paymentUnconfirmed = true;
+            setErrorMsg(
+              verification.reason === 'provider_failed'
+                ? 'Payment did not go through. Order saved — retry from Orders.'
+                : t.checkoutPaymentConfirming,
+            );
+          }
+          /* `shouldCelebratePayment` is the single answer to "is this good news?" */
+          if (!shouldCelebratePayment(verification)) paymentUnconfirmed = true;
         }
       } catch {
+        paymentUnconfirmed = true;
         setErrorMsg('Could not open the payment window. Order saved — retry from Orders.');
       }
     }
@@ -261,8 +298,15 @@ export async function placeOrderFlow(deps: PlaceOrderDeps): Promise<void> {
       return;
     }
 
+    /*
+     * The order exists, so the basket is spent and the key is burnt either way.
+     * The celebration is only shown when the payment is not known-bad: a failed
+     * or still-confirming payment gets the banner above instead.
+     */
     setActiveOrderId(json.order_id);
-    setCelebrate({ orderNumber: json.order_number ?? null, orderId: json.order_id });
+    if (!paymentUnconfirmed) {
+      setCelebrate({ orderNumber: json.order_number ?? null, orderId: json.order_id });
+    }
     clearCart();
     setIdempotencyKey(generateUuidV4());
   } catch {

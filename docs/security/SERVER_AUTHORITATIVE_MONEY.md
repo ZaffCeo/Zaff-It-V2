@@ -264,3 +264,26 @@ Before 141 the middle row of that table was a lie: `release_inventory` returned
 the units without closing the hold, so the sweeper released them a second time.
 The proof is in `scripts/test-sql-checkout-quote.mjs` ("with no hold left behind",
 "the reservation ledger still agrees with inventory").
+
+---
+
+## 8. Payment, refund & reconciliation (142/143 + Razorpay functions)
+
+The cart and order half of this document stops at `orders.payment_state`. The
+gateway half — signature verification, capture, refunds, COD and reconciliation —
+is documented in **[`RAZORPAY_PAYMENT_ENGINE.md`](./RAZORPAY_PAYMENT_ENGINE.md)**,
+organised by the eight requirements of the payment task.
+
+Three facts from that document that belong here, because they are ledger rules:
+
+1. **Only `captured` is collected.** `payments.status` is the only source; the
+   app's success screen, a screenshot and a client "success" call are not inputs
+   to it. `payment_state` on `orders` is derived from it by trigger (139/142).
+2. **A refund can never exceed what is left.** `payment_refundable_paise(id)` =
+   captured − Σ(pending+processed refunds), enforced by
+   `trg_refund_balance_guard` on `refunds`, so no caller (Edge Function, SQL,
+   dashboard repair) can over-refund a payment.
+3. **A partial refund is its own state.** `payments.status='partially_refunded'`
+   (and the same value on `orders.payment_state`) means part of the money came
+   back; the order keeps its fulfilment status. Only a full refund moves the
+   order to `refunded`.

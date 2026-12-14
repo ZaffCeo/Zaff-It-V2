@@ -394,7 +394,9 @@ const HEX_BUDGET = {
   'screens/customer/auth/loginStyles.ts': 11, // pass 13: 13 dead demo-OTP/channel keys removed
   'screens/customer/auth/LoginTrustFooter.tsx': 1,
   'screens/customer/cart/CartCheckoutScreen.tsx': 1,
-  'screens/customer/cart/RazorpayCheckoutScreen.tsx': 2,
+  // payment-engine pass: the two raw hex literals moved into the shared tokens
+  // (verify call + native handler); 2 -> 0.
+  'screens/customer/cart/RazorpayCheckoutScreen.tsx': 0,
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 0, // pass 38: street redesign is token-only (1 -> 0)
   'screens/customer/discovery/ProductDetailScreen.tsx': 3,
   'screens/customer/discovery/UniversalSearchScreen.tsx': 0, // A2: the card's one literal moved out with the card, and it became SEMANTIC.danger

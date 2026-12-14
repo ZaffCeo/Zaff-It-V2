@@ -176,6 +176,8 @@ export const hi: TranslationDictionary = {
   checkoutPriceUpdatedWalletBody:
     'आपका कॉइन बैलेंस बदल गया, इसलिए कम कॉइन लगेंगे। कोई भुगतान नहीं लिया गया। ऊपर बिल देखें, फिर नई राशि की पुष्टि के लिए दोबारा Pay दबाएँ।',
   checkoutQuoteStale: 'दाम अभी ताज़ा किए गए हैं। राशि की पुष्टि के लिए दोबारा Pay दबाएँ।',
+  checkoutPaymentConfirming:
+    'भुगतान प्राप्त हुआ। बैंक से पुष्टि हो रही है — ऑर्डर कुछ ही देर में अपडेट होगा।',
   checkoutPriceChangedUnreadable: 'चेकआउट के दौरान दाम बदल गया। बिल देखकर दोबारा भुगतान करें।',
   validatingTotals: 'ताज़ा दाम जाँचे जा रहे हैं…',
   serverValidatedBadge: 'दाम सत्यापित',
