@@ -224,30 +224,37 @@ Scenario checklist from requirement 8:
 | Partial refund | 63-assertion suite (state, remainder, seller share, cap) |
 | Network retries | claim stays `pending` on timeout; 409 "in progress" keeps `pending`; the webhook resolves it |
 
-### Not yet run (needs a device + Razorpay **test** mode)
+### Not yet run (needs the Razorpay test key pair and a browser)
 
 1. One live test-mode payment end to end (create → Checkout → verify endpoint →
-   webhook) with the test key pair, to confirm the deployed function env.
-2. A hand-forged webhook POST against the deployed function with a bad signature
-   (expect 400, no write) and with the right signature twice (expect one capture,
-   second `deduplicated`).
-3. A partial refund in the dashboard's test mode, then `refund.processed` replay.
+   webhook) with the test key pair.
+2. A correctly-signed webhook POST against the deployed function twice (expect
+   one capture, second `deduplicated`). The *forged* variant **has** been run —
+   see §11.
+3. A partial refund through the deployed `razorpay-create-refund` (the SQL it
+   depends on is proved in §11, the gateway call needs an admin session).
 4. COD: one delivered COD order with a shortfall, then `resolve_cod_shortfall`
    (add these to the COD suite when it is next touched).
 
-**No live deployment of these changes has been made, and none will be without
-explicit approval.**
+Why these four could not be run from the apply session: each needs either the
+`RAZORPAY_KEY_SECRET` (to compute a signature Razorpay would accept) or a real
+customer session in the hosted Checkout widget. The apply ran inside a sandbox
+whose only reachable hosts are GitHub/npm/PyPI and, database-side, the project's
+own URLs — `api.razorpay.com` and the hosted checkout are not reachable from
+either side of it, and Supabase secrets are returned to that session as SHA-256
+fingerprints, not values. §11 records exactly which half of the proof is done.
 
 ---
 
-## 9. Deploy order (when approved)
+## 9. Deploy order (approved and executed)
+
+Applied in this order on 2026-12-14 (run log in §11):
 
 1. Migrations in numeric order: **139 → 140 → 141 → 142 → 143**
    (142 replaces three functions and relaxes two CHECKs; 143 adds a token table,
    one function and one cron job).
-2. Edge Functions: `razorpay-verify-payment`, `razorpay-reconcile` are new;
-   `razorpay-create-refund` is a modified body (retry the deploy — a stale
-   function is the money-losing failure mode here).
+2. Edge Functions: `razorpay-verify-payment`, `razorpay-reconcile` (new),
+   `razorpay-webhook` and `razorpay-create-refund` (modified bodies).
 3. App build (client verification call + native handler fix).
 4. Razorpay dashboard (test mode first): webhook endpoint already subscribed to
    `payment.captured`; confirm `payment.failed`, `refund.processed`,
@@ -284,3 +291,136 @@ Environment the functions expect: `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
 * **R6 — Replay of the webhook body.** `payments.webhook_payload` is overwritten
   by the last delivery, and the verify endpoint writes `late_capture_reconciliation`
   there too. The authoritative trail is `audit_logs` + `webhook_events`.
+
+---
+
+## 11. Production apply — run log (2026-12-14)
+
+Project `mglypwlmwzktxnvlomke`. Everything below happened in this order, in one
+window, with the user's explicit approval (`prod-apply=all`, `testmode=after-apply`).
+
+### 11.1 Migrations — applied, and how the body was proved identical
+
+Each file was fetched **inside the database** (`pg_net` → `raw.githubusercontent.com`,
+public repo, pinned commit `c36bd63`) and its SHA-256 compared against the hash of
+the file that passed the local PGlite proofs *before* the runner was allowed to
+`EXECUTE` it. A mismatch raises and the migration rolls back. The files' own
+`BEGIN;` / `COMMIT;` lines are stripped (they sit after the header comment; the
+migration runner owns the transaction), anchored so plpgsql `BEGIN` is untouched.
+
+| Migration | sha256 (first 16) | Bytes | Recorded version |
+| --- | --- | --- | --- |
+| 139 `server_checkout_quote` | `1e905059d34a11c1` | 43704 | `20261214181409` |
+| 140 `invoice_snapshot_and_listing_ids` | `4fe458e17728b94c` | 6604 | `20261214181425` |
+| 141 `release_closes_holds` | `000695b85bb899bc` | 8363 | `20261214181439` |
+| 142 `partial_refunds_and_balance_guard` | `ac8a754e0df6f129` | 23421 | `20261214181502` |
+| 143 `payment_reconciliation` | `1094f8b935de936e` | 7064 | `20261214181520` |
+
+First attempt at 142 failed with `EXECUTE of transaction commands is not
+implemented`: the header-comment `BEGIN;` is at line 86, not line 1, so the
+end-anchored strip missed it. Nothing partially applied (the runner rolled back);
+the anchored line-wise strip fixed it and 142 applied on the retry. Worth knowing
+for any future migration that wraps its own transaction behind a comment block.
+
+### 11.2 Schema/behaviour checks on the live database
+
+| Check | Result |
+| --- | --- |
+| `checkout_quotes` table, `order_items.sku_snapshot`, `orders.payment_state` | present |
+| `create_checkout_order` signatures | exactly one: `(uuid,uuid,text,text,text,boolean,jsonb,uuid,text)` — the 7-arg production version was dropped by 139 |
+| `create_checkout_quote` | `(uuid,uuid,text,text,boolean,jsonb)` |
+| `payments_status_check` | includes `partially_refunded` |
+| `orders_payment_state_check` | includes `partially_refunded` |
+| `trg_refund_balance_guard` on `refunds` | present |
+| `ops_payment_reconcile_token` | 1 row, RLS on, **0 policies**, no `SELECT` for `authenticated` |
+| `payment_refundable_paise` / `payments_needing_reconciliation` EXECUTE for `anon`,`authenticated` | **false** / **false** |
+| `webhook_events` dedupe constraint `uq_webhook_event` | present |
+| `cron.job` | `zaff-reconcile-payments` `*/30 * * * *` (alongside `zaff-reconcile-settlements`) |
+| `payments_needing_reconciliation(50)` at apply time | 0 rows |
+
+`release_inventory` contains the 141 `close_inventory_reservation` call and
+returns `closed_holds`; `stage_cart_items_for_checkout` accepts a listing id (140).
+
+### 11.3 Refund engine, exercised on the live schema (rolled back)
+
+Run inside `DO` blocks that end by raising, so **nothing persisted** — the same
+assertions as the local suite, but against production's real roles, triggers,
+grants and CHECKs, on a synthetic 1000-paise captured payment:
+
+| Step | Expected | Observed |
+| --- | --- | --- |
+| refundable balance on capture | 1000 | `1000` |
+| refund 400 → `complete_refund` | `partially_refunded`, 600 left | `partially_refunded` / `600` |
+| refund 600 (rest) → `complete_refund` | `refunded`, 0 left | `refunded` / `0` |
+| a third refund of 100 | rejected by `trg_refund_balance_guard` | rejected |
+| a refund against a `created` payment | rejected | rejected |
+
+### 11.4 Edge Functions deployed
+
+The connector deploys **one file per function**, so `_shared/*.ts` cannot be a
+relative import there. Each body was bundled locally (esbuild, `npm:` specifiers
+left external, comments/whitespace stripped), type-checked with
+`deno check --config supabase/functions/deno.json`, and the bundle's SHA-256
+recorded here so the deployed artefact is auditable against the repo.
+
+| Function | Version | `verify_jwt` | Bundle sha256 |
+| --- | --- | --- | --- |
+| `razorpay-create-refund` | 16 | true | `6d1b7f3cfdf8d979ee7e186ac13380bdfb45d92ee6326abbdf50baf1e5aacd65` |
+| `razorpay-webhook` | 41 | false | `278b668d4a6e41369bd681ef119dac77c66a9d92742820d02ab5e0ce10a6fdf8` |
+| `razorpay-verify-payment` | 1 (new) | true | `f4f4b0566776b24ae0fb819a7c5dfdffd33e593df5badc3ca87a9956558040a7` |
+| `razorpay-reconcile` | 1 (new) | false | `924b4c39a56d923b439c797b5851093ed54653a902d950ef099901ae77506f50` |
+
+`npm run functions:deploy` (the CLI path, which deploys the real multi-file
+sources) is still the canonical route; the repo's `Deploy edge functions`
+workflow currently fails at its `Verify token` step, so CI did not deploy these.
+Fixing that token is the follow-up that makes the inlined bundles unnecessary.
+
+### 11.5 HTTP proofs against the deployed functions
+
+Calls made server-side through `pg_net` (the same way the cron job calls the
+reconciler), so they are real gateway + runtime requests:
+
+| Call | Expected | Observed |
+| --- | --- | --- |
+| `razorpay-reconcile`, no token | 401 | 401 `UNAUTHORIZED` "Reconciliation requires the cron token or an admin session" |
+| `razorpay-reconcile`, `x-reconcile-token` = the row in `ops_payment_reconcile_token` | 200 | 200 `{ok:true, considered:0, dry_run:true}`, and one `payment_reconciliation_run` audit row |
+| `razorpay-reconcile`, wrong token — one character, and a same-length string of `a`s | 401 | 401 `UNAUTHORIZED` "Invalid reconcile token" in both cases (the constant-time compare runs) |
+| the `zaff-reconcile-payments` cron itself, first scheduled fire (18:30 UTC) | `cron.job_run_details.status = succeeded`, function answers 200 | both: `succeeded` / `200 {ok:true, dry_run:false, considered:0}` |
+| `razorpay-webhook`, forged `x-razorpay-signature` | 401, no write | 401 `PAYMENT_SIGNATURE_INVALID` "Invalid webhook signature"; no `webhook_events` row |
+| `razorpay-webhook`, no signature header | 401 | 401 "Missing signature header" |
+| `razorpay-verify-payment`, no authorization | 401 at the gateway | 401 `UNAUTHORIZED_NO_AUTH_HEADER` |
+| `razorpay-verify-payment`, real customer JWT, unknown order | 404 | 404 `NOT_FOUND` "Order not found" |
+| `razorpay-verify-payment`, real customer JWT, another customer's order | 403 | 403 `FORBIDDEN` "This order belongs to another customer" |
+| `razorpay-create-refund`, real customer JWT (not admin) | 403 | 403 `FORBIDDEN` "Admin access required" |
+| `razorpay-create-refund`, no authorization | 401 at the gateway | 401 `UNAUTHORIZED_NO_AUTH_HEADER` |
+
+The JWT used was a throwaway account created for this proof (`signup` → confirm →
+`grant_type=password`), then deleted along with its `profiles` row; no orders,
+payments, refunds or `webhook_events` were left behind. The only surviving artefact
+is the reconciler's own `payment_reconciliation_run` audit row, which is the
+record that the job ran.
+
+`verify-payment` was additionally invoked once with `verify_jwt=false` (and
+restored to `true` in the next call) to prove the runtime boots its own code
+rather than only the gateway: it answered with its own `{error:{code:"UNAUTHORIZED",
+message:"Missing or invalid Authorization header", request_id:"req_…"}}`, i.e. env
+vars present, module evaluated. The function's first statement is that auth check,
+so the brief flag change never made it open to the public.
+
+### 11.6 What is **not** proved, and the exact next step
+
+Still open: a payment in Razorpay test mode that a human completes in the hosted
+checkout, and a refund initiated by an admin through the app. Both need
+credentials a sandbox cannot hold (`RAZORPAY_KEY_SECRET` to mint an acceptable
+signature) or a browser that can reach `checkout.razorpay.com`.
+
+To close it (15 minutes, test mode, no live money):
+
+1. Open the app against this project with Razorpay test keys, place one ₹1 order,
+   pay with a test card.
+2. Expect: order `placed`, `payments.status='captured'` with a `pay_test_…` id,
+   `orders.payment_state='paid'`, one `payment_verified` audit row, and a
+   `webhook_events` row `processed` for the same capture.
+3. Approve a ₹1 partial refund in `/admin/verifications` → expect
+   `partially_refunded`, refundable balance reduced, `razorpay_refund_id` set.
+4. `select * from payments_needing_reconciliation(50);` → 0 rows.

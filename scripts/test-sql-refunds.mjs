@@ -74,7 +74,10 @@ const CUSTOMER = '33333333-3333-4333-8333-333333333333';
 try {
   await db.query(`insert into auth.users (id) values ($1)`, [CUSTOMER]);
 } catch {
-  await db.query(`insert into auth.users (id, email) values ($1, $2)`, [CUSTOMER, `${CUSTOMER}@zaff.test`]);
+  await db.query(`insert into auth.users (id, email) values ($1, $2)`, [
+    CUSTOMER,
+    `${CUSTOMER}@zaff.test`,
+  ]);
 }
 await db.query(
   `insert into public.profiles (id, full_name, phone) values ($1, 'Refund Proof', '9000000003')
@@ -83,7 +86,9 @@ await db.query(
 );
 
 const shopRow = (
-  await db.query(`select id as store_id, service_zone_id as zone_id, merchant_id from public.stores limit 1`)
+  await db.query(
+    `select id as store_id, service_zone_id as zone_id, merchant_id from public.stores limit 1`,
+  )
 ).rows[0];
 check('the seed offers a store', Boolean(shopRow));
 if (!shopRow) process.exit(1);
@@ -185,13 +190,9 @@ const claimedRefund = async (paymentId, amount, key) => {
 };
 
 const paymentRow = async (id) =>
-  (
-    await db.query(`select status, amount_paise from public.payments where id = $1`, [id])
-  ).rows[0];
+  (await db.query(`select status, amount_paise from public.payments where id = $1`, [id])).rows[0];
 const orderRow = async (id) =>
-  (
-    await db.query(`select status, payment_state from public.orders where id = $1`, [id])
-  ).rows[0];
+  (await db.query(`select status, payment_state from public.orders where id = $1`, [id])).rows[0];
 const refundable = async (id) =>
   (await db.query(`select public.payment_refundable_paise($1) as paise`, [id])).rows[0].paise;
 const debitTotal = async (orderId) =>
@@ -214,7 +215,9 @@ const debitTotal = async (orderId) =>
   check('payments.status accepts partially_refunded', ok.ok, ok.message);
 
   const os = await expectOk(
-    db.query(`update public.orders set payment_state = 'partially_refunded' where id = $1`, [orderId]),
+    db.query(`update public.orders set payment_state = 'partially_refunded' where id = $1`, [
+      orderId,
+    ]),
   );
   check('orders.payment_state accepts partially_refunded', os.ok, os.message);
 
@@ -238,7 +241,10 @@ const debitTotal = async (orderId) =>
   check('a 60% partial refund can be claimed', Boolean(first));
   check('a pending claim reduces the refundable balance', (await refundable(payId)) === 20000);
 
-  const over = await expectError(claimedRefund(payId, 25000, 'ret_proof_b'), 'exceed the captured payment');
+  const over = await expectError(
+    claimedRefund(payId, 25000, 'ret_proof_b'),
+    'exceed the captured payment',
+  );
   check('a claim above the remaining balance is refused', over.ok, over.message);
 
   const exact = await claimedRefund(payId, 20000, 'ret_proof_c');
@@ -271,31 +277,54 @@ const debitTotal = async (orderId) =>
     await db.query(`select public.complete_refund($1, 'rfnd_TESTPARTIAL') as result`, [refundId])
   ).rows[0].result;
 
-  check('the completion reports a partial refund', done.payment_status === 'partially_refunded', JSON.stringify(done));
-  check('a partial refund leaves the order fulfilled', (await orderRow(orderId)).status === 'delivered');
+  check(
+    'the completion reports a partial refund',
+    done.payment_status === 'partially_refunded',
+    JSON.stringify(done),
+  );
+  check(
+    'a partial refund leaves the order fulfilled',
+    (await orderRow(orderId)).status === 'delivered',
+  );
   check(
     'a partial refund shows up on the order as partial',
     (await orderRow(orderId)).payment_state === 'partially_refunded',
   );
-  check('the payment row says partially refunded', (await paymentRow(payId)).status === 'partially_refunded');
+  check(
+    'the payment row says partially refunded',
+    (await paymentRow(payId)).status === 'partially_refunded',
+  );
   check('the remainder is known', done.remaining_paise === 30000, JSON.stringify(done));
   check('the refunded total is known', done.refunded_paise === 20000, JSON.stringify(done));
 
   /* the seller owes the refunded share of their net (net × 20000/50000) */
   const expectedFirst = shareOfNet(net, 20000, 50000);
-  check('the seller is debited the refunded share', (await debitTotal(orderId)) === expectedFirst,
-    `debit ${await debitTotal(orderId)}, expected ${expectedFirst}`);
+  check(
+    'the seller is debited the refunded share',
+    (await debitTotal(orderId)) === expectedFirst,
+    `debit ${await debitTotal(orderId)}, expected ${expectedFirst}`,
+  );
 
   /* replay: same refund, processed again */
   const again = (
     await db.query(`select public.complete_refund($1, 'rfnd_TESTPARTIAL') as result`, [refundId])
   ).rows[0].result;
-  check('a replayed completion is deduplicated', again.deduplicated === true, JSON.stringify(again));
+  check(
+    'a replayed completion is deduplicated',
+    again.deduplicated === true,
+    JSON.stringify(again),
+  );
   check('a replay moves no additional balance', (await refundable(payId)) === 30000);
-  check('a replay does not debit the seller twice', (await debitTotal(orderId)) === expectedFirst,
-    `debit ${await debitTotal(orderId)}`);
+  check(
+    'a replay does not debit the seller twice',
+    (await debitTotal(orderId)) === expectedFirst,
+    `debit ${await debitTotal(orderId)}`,
+  );
 
-  const refundRows = await db.query(`select count(*)::int as n from public.refunds where payment_id = $1`, [payId]);
+  const refundRows = await db.query(
+    `select count(*)::int as n from public.refunds where payment_id = $1`,
+    [payId],
+  );
   check('a replay creates no second refund row', refundRows.rows[0].n === 1);
 
   /* second partial brings the payment to fully refunded */
@@ -303,17 +332,30 @@ const debitTotal = async (orderId) =>
   const final = (
     await db.query(`select public.complete_refund($1, 'rfnd_TESTSECOND') as result`, [second])
   ).rows[0].result;
-  check('the final partial completes the refund', final.payment_status === 'refunded', JSON.stringify(final));
-  check('a fully refunded order is marked refunded', (await orderRow(orderId)).status === 'refunded');
+  check(
+    'the final partial completes the refund',
+    final.payment_status === 'refunded',
+    JSON.stringify(final),
+  );
+  check(
+    'a fully refunded order is marked refunded',
+    (await orderRow(orderId)).status === 'refunded',
+  );
   check(
     'a fully refunded order says so on payment_state',
     (await orderRow(orderId)).payment_state === 'refunded',
   );
-  check('the seller is debited the whole net', (await debitTotal(orderId)) === net,
-    `debit ${await debitTotal(orderId)}, net ${net}`);
+  check(
+    'the seller is debited the whole net',
+    (await debitTotal(orderId)) === net,
+    `debit ${await debitTotal(orderId)}, net ${net}`,
+  );
   check('nothing is refundable after a full refund', (await refundable(payId)) === 0);
 
-  const afterFull = await expectError(claimedRefund(payId, 100, 'ret_proof_after'), 'exceed the captured payment');
+  const afterFull = await expectError(
+    claimedRefund(payId, 100, 'ret_proof_after'),
+    'exceed the captured payment',
+  );
   check('a refund after a full refund is refused', afterFull.ok, afterFull.message);
 }
 
@@ -340,28 +382,46 @@ const debitTotal = async (orderId) =>
   await db.query(`select public.complete_refund($1, 'rfnd_TESTBEFORECANCEL')`, [part]);
   check('the order still has a balance to refund', (await refundable(payId)) === 30000);
 
-  const claim = (
-    await db.query(`select public.claim_order_refund($1) as result`, [orderId])
-  ).rows[0].result;
-  check('cancellation claims the remaining balance, not the original amount',
-    claim.amount_paise === 30000, JSON.stringify(claim));
-  check('the cancellation claim uses the ord_ key',
-    (await db.query(`select 1 from public.refunds where id = $1 and idempotency_key = $2`, [
-      claim.refund_id,
-      `ord_${orderId}`,
-    ])).rows.length === 1);
+  const claim = (await db.query(`select public.claim_order_refund($1) as result`, [orderId]))
+    .rows[0].result;
+  check(
+    'cancellation claims the remaining balance, not the original amount',
+    claim.amount_paise === 30000,
+    JSON.stringify(claim),
+  );
+  check(
+    'the cancellation claim uses the ord_ key',
+    (
+      await db.query(`select 1 from public.refunds where id = $1 and idempotency_key = $2`, [
+        claim.refund_id,
+        `ord_${orderId}`,
+      ])
+    ).rows.length === 1,
+  );
 
   const done = (
-    await db.query(`select public.complete_refund($1, 'rfnd_TESTCANCEL') as result`, [claim.refund_id])
+    await db.query(`select public.complete_refund($1, 'rfnd_TESTCANCEL') as result`, [
+      claim.refund_id,
+    ])
   ).rows[0].result;
-  check('cancellation closes the order after the remainder', done.payment_status === 'refunded', JSON.stringify(done));
+  check(
+    'cancellation closes the order after the remainder',
+    done.payment_status === 'refunded',
+    JSON.stringify(done),
+  );
   check('the cancelled order ends refunded', (await orderRow(orderId)).status === 'refunded');
 
-  const twice = (
-    await db.query(`select public.claim_order_refund($1) as result`, [orderId])
-  ).rows[0].result;
-  check('a second cancellation claim is deduplicated', twice.deduplicated === true, JSON.stringify(twice));
-  check('the deduplicated claim still points at the same refund row', twice.refund_id === claim.refund_id);
+  const twice = (await db.query(`select public.claim_order_refund($1) as result`, [orderId]))
+    .rows[0].result;
+  check(
+    'a second cancellation claim is deduplicated',
+    twice.deduplicated === true,
+    JSON.stringify(twice),
+  );
+  check(
+    'the deduplicated claim still points at the same refund row',
+    twice.refund_id === claim.refund_id,
+  );
 }
 
 /* ------------------------------------ a fully refunded order cannot re-claim */
@@ -375,11 +435,7 @@ const debitTotal = async (orderId) =>
     db.query(`select public.claim_order_refund($1)`, [orderId]),
     'not refund_pending',
   );
-  check(
-    'a fully refunded order cannot be claimed for a second refund',
-    claim.ok,
-    claim.message,
-  );
+  check('a fully refunded order cannot be claimed for a second refund', claim.ok, claim.message);
   const balance = await refundable(payId);
   check('and there is no balance left to claim', balance === 0, `balance ${balance}`);
 }
@@ -389,7 +445,10 @@ const debitTotal = async (orderId) =>
   const orderId = await makeOrder();
   const payId = await makePayment(orderId, { amount: 5000, status: 'failed' });
   check('a failed payment has nothing to refund', (await refundable(payId)) === 0);
-  const claim = await expectError(claimedRefund(payId, 100, 'ret_proof_failed_pay'), 'not refundable');
+  const claim = await expectError(
+    claimedRefund(payId, 100, 'ret_proof_failed_pay'),
+    'not refundable',
+  );
   check('a refund claim against a failed payment is refused', claim.ok, claim.message);
 
   const codOrder = await makeOrder();
@@ -398,8 +457,11 @@ const debitTotal = async (orderId) =>
      values ($1,$2,$3,'cod',12000,'created') returning id`,
     [codOrder, CUSTOMER, `refund-cod-${Date.now()}`],
   );
-  check('a COD payment has nothing to refund through the card rails',
-    (await refundable(codPay.rows[0].id)) === 0, 'created status must not be refundable');
+  check(
+    'a COD payment has nothing to refund through the card rails',
+    (await refundable(codPay.rows[0].id)) === 0,
+    'created status must not be refundable',
+  );
 }
 
 /* --------------------------------------------- the reconciliation work list */
@@ -423,7 +485,10 @@ const debitTotal = async (orderId) =>
 
   const staleOrder = await makeOrder();
   const stalePay = await makePayment(staleOrder, { amount: 12000, status: 'created' });
-  await db.query(`update public.payments set created_at = now() - interval '20 minutes' where id = $1`, [stalePay]);
+  await db.query(
+    `update public.payments set created_at = now() - interval '20 minutes' where id = $1`,
+    [stalePay],
+  );
 
   const freshOrder = await makeOrder();
   const freshPay = await makePayment(freshOrder, { amount: 12000, status: 'created' });
@@ -441,9 +506,7 @@ const debitTotal = async (orderId) =>
   const failedOrder = await makeOrder();
   const failedPay = await makePayment(failedOrder, { amount: 8000, status: 'failed' });
 
-  const list = (
-    await db.query(`select * from public.payments_needing_reconciliation(50)`)
-  ).rows;
+  const list = (await db.query(`select * from public.payments_needing_reconciliation(50)`)).rows;
   const ids = new Set(list.map((r) => r.payment_id));
   const reasonFor = (id) => list.find((r) => r.payment_id === id)?.reason;
 
@@ -451,9 +514,17 @@ const debitTotal = async (orderId) =>
   check('its reason is stale_unpaid', reasonFor(stalePay) === 'stale_unpaid', reasonFor(stalePay));
   check('a fresh unpaid payment is NOT on the list', !ids.has(freshPay));
   check('an authorized hold is on the list', ids.has(holdPay));
-  check('its reason is authorized_hold', reasonFor(holdPay) === 'authorized_hold', reasonFor(holdPay));
+  check(
+    'its reason is authorized_hold',
+    reasonFor(holdPay) === 'authorized_hold',
+    reasonFor(holdPay),
+  );
   check('a captured payment with no provider id is on the list', ids.has(noIdPay));
-  check('its reason is captured_without_id', reasonFor(noIdPay) === 'captured_without_id', reasonFor(noIdPay));
+  check(
+    'its reason is captured_without_id',
+    reasonFor(noIdPay) === 'captured_without_id',
+    reasonFor(noIdPay),
+  );
   check('a settled payment is not on the list', !ids.has(settledPay));
   check('a failed payment is not on the list', !ids.has(failedPay));
 
@@ -463,7 +534,9 @@ const debitTotal = async (orderId) =>
   const floor = (await db.query(`select * from public.payments_needing_reconciliation(0)`)).rows;
   check('a zero limit still returns one row, never everything', floor.length === 1);
 
-  const token = (await db.query(`select count(*)::int as n from public.ops_payment_reconcile_token`)).rows[0];
+  const token = (
+    await db.query(`select count(*)::int as n from public.ops_payment_reconcile_token`)
+  ).rows[0];
   check('exactly one reconcile token exists', token.n === 1);
 
   const customerRead = await asRole(

@@ -177,8 +177,7 @@ export const mwr: TranslationDictionary = {
   checkoutPriceUpdatedWalletBody:
     'थारो कॉइन बैलेंस बदल गयो, इण खातर कम कॉइन लागसी। कोई भुगतान नीं लियो गयो। ऊपर बिल देखो, फिर नई रकम की पुष्टि खातर दोबारा Pay दबाओ।',
   checkoutQuoteStale: 'दाम अबार ताज़ा करया गया है। रकम की पुष्टि खातर दोबारा Pay दबाओ।',
-  checkoutPaymentConfirming:
-    'भुगतान मिलग्यो। बैंक सूं पुष्टि हो रही है — ऑर्डर थोड़ै देर में अपडेट हो जासी।',
+  checkoutPaymentConfirming: 'भुगतान मिलग्यो। बैंक सूं पुष्टि हो रही है — ऑर्डर थोड़ै देर में अपडेट हो जासी।',
   checkoutPriceChangedUnreadable: 'चेकआउट के दरम्यान दाम बदल गयो। बिल देखकर दोबारा भुगतान करो।',
   validatingTotals: 'नयो दाम जांच रया हैं…',
   serverValidatedBadge: 'दाम सत्यापित',

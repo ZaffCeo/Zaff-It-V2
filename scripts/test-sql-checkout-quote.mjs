@@ -99,9 +99,10 @@ if (!shop) process.exit(1);
 
 const [SP_A, SP_B] = shop.sp_ids;
 
-await db.query(`update public.stores set is_open = true, is_active = true, min_order_paise = 0 where id = $1`, [
-  shop.store_id,
-]);
+await db.query(
+  `update public.stores set is_open = true, is_active = true, min_order_paise = 0 where id = $1`,
+  [shop.store_id],
+);
 await db.query(
   `update public.service_zones
       set is_active = true,
@@ -126,12 +127,17 @@ const setPrice = async (spId, targetPaise) => {
     ).rows[0].selling_price_paise;
     if (cur === targetPaise) return;
     const next =
-      targetPaise > cur ? Math.min(targetPaise, cur * 10) : Math.max(targetPaise, Math.ceil(cur / 10));
+      targetPaise > cur
+        ? Math.min(targetPaise, cur * 10)
+        : Math.max(targetPaise, Math.ceil(cur / 10));
     await db.query(
       `update public.store_products set mrp_paise = greatest(mrp_paise, $2) where id = $1`,
       [spId, next],
     );
-    await db.query(`update public.store_products set selling_price_paise = $2 where id = $1`, [spId, next]);
+    await db.query(`update public.store_products set selling_price_paise = $2 where id = $1`, [
+      spId,
+      next,
+    ]);
   }
 };
 
@@ -188,10 +194,11 @@ const items = (a, b = 0) => {
   return JSON.stringify(out);
 };
 
-const countOrders = async () => (await db.query(`select count(*)::int as n from public.orders`)).rows[0].n;
+const countOrders = async () =>
+  (await db.query(`select count(*)::int as n from public.orders`)).rows[0].n;
 const reservedOf = async (spId) =>
-  (await db.query(`select reserved_qty from public.inventory where store_product_id = $1`, [spId])).rows[0]
-    .reserved_qty;
+  (await db.query(`select reserved_qty from public.inventory where store_product_id = $1`, [spId]))
+    .rows[0].reserved_qty;
 
 const quote = async (userId, addressId, payload, opts = {}) => {
   await asUser(userId);
@@ -211,19 +218,34 @@ const quote = async (userId, addressId, payload, opts = {}) => {
 
 /* -------------------------------------------------------------- the quote */
 const q1 = await quote(CUSTOMER_A, ADDR_A, items(1));
-check('a quote is issued with a server id', typeof q1.quote_id === 'string' && q1.quote_id.length === 36);
+check(
+  'a quote is issued with a server id',
+  typeof q1.quote_id === 'string' && q1.quote_id.length === 36,
+);
 check(
   'the quoted total is subtotal + delivery + handling',
-  q1.total_paise === q1.subtotal_paise + q1.delivery_fee_paise + q1.handling_fee_paise - q1.discount_paise,
+  q1.total_paise ===
+    q1.subtotal_paise + q1.delivery_fee_paise + q1.handling_fee_paise - q1.discount_paise,
   JSON.stringify(q1),
 );
-check('the quoted price came from store_products, not the request', q1.subtotal_paise === 10000, String(q1.subtotal_paise));
+check(
+  'the quoted price came from store_products, not the request',
+  q1.subtotal_paise === 10000,
+  String(q1.subtotal_paise),
+);
 check('the quote expires', q1.expires_in_seconds === 900, String(q1.expires_in_seconds));
 check('the quote carries a per-line breakdown', Array.isArray(q1.lines) && q1.lines.length === 1);
 
 /* A tampered request has nowhere to put the tampered number. */
 const tampered = JSON.stringify([
-  { product_id: PRODUCT_A, quantity: 1, price_paise: 1, unit_price_paise: 1, total_paise: 1, discount_paise: 9999 },
+  {
+    product_id: PRODUCT_A,
+    quantity: 1,
+    price_paise: 1,
+    unit_price_paise: 1,
+    total_paise: 1,
+    discount_paise: 9999,
+  },
 ]);
 const qTamper = await quote(CUSTOMER_A, ADDR_A, tampered);
 check(
@@ -240,7 +262,11 @@ await db.query(
   [shop.store_id],
 );
 const qCoupon = await quote(CUSTOMER_A, ADDR_A, items(1), { coupon: 'proof10' });
-check('a coupon is priced by the server', qCoupon.discount_paise === 1000, String(qCoupon.discount_paise));
+check(
+  'a coupon is priced by the server',
+  qCoupon.discount_paise === 1000,
+  String(qCoupon.discount_paise),
+);
 check(
   'and normalised onto the quote',
   qCoupon.coupon_code === 'PROOF10',
@@ -254,7 +280,9 @@ const placed = await db.query(
   `select public.create_checkout_order($1, $2, 'cod', $3, null, false, $4::jsonb, $5, null) as r`,
   [
     (
-      await db.query(`select id from public.carts where user_id = $1 and status = 'active'`, [CUSTOMER_A])
+      await db.query(`select id from public.carts where user_id = $1 and status = 'active'`, [
+        CUSTOMER_A,
+      ])
     ).rows[0].id,
     ADDR_A,
     KEY_1,
@@ -264,11 +292,24 @@ const placed = await db.query(
 );
 const order = placed.rows[0].r;
 check('an order is created against a matching quote', typeof order.order_id === 'string');
-check('and charged exactly the quoted total', order.total_paise === q1.total_paise, JSON.stringify(order));
-check('it starts unpaid, and the payment state is its own column', order.payment_state === 'unpaid');
+check(
+  'and charged exactly the quoted total',
+  order.total_paise === q1.total_paise,
+  JSON.stringify(order),
+);
+check(
+  'it starts unpaid, and the payment state is its own column',
+  order.payment_state === 'unpaid',
+);
 
-const spent = await db.query(`select consumed_at, order_id from public.checkout_quotes where id = $1`, [q1.quote_id]);
-check('the quote is spent, once', spent.rows[0].consumed_at !== null && spent.rows[0].order_id === order.order_id);
+const spent = await db.query(
+  `select consumed_at, order_id from public.checkout_quotes where id = $1`,
+  [q1.quote_id],
+);
+check(
+  'the quote is spent, once',
+  spent.rows[0].consumed_at !== null && spent.rows[0].order_id === order.order_id,
+);
 
 const snapshot = await db.query(
   `select unit_price_paise, mrp_paise, gst_bps, tax_paise, line_total_paise, qty, sku_snapshot, product_name_snapshot
@@ -277,10 +318,14 @@ const snapshot = await db.query(
 );
 check('the order carries an immutable line snapshot', snapshot.rows.length === 1);
 check('with the price actually sold', snapshot.rows[0].unit_price_paise === 10000);
-check('and the SKU as it was sold', typeof snapshot.rows[0].sku_snapshot === 'string' && snapshot.rows[0].sku_snapshot.length > 0);
+check(
+  'and the SKU as it was sold',
+  typeof snapshot.rows[0].sku_snapshot === 'string' && snapshot.rows[0].sku_snapshot.length > 0,
+);
 check(
   'and GST-inclusive tax, not a guess',
-  snapshot.rows[0].tax_paise === Math.round((10000 * snapshot.rows[0].gst_bps) / (10000 + snapshot.rows[0].gst_bps)),
+  snapshot.rows[0].tax_paise ===
+    Math.round((10000 * snapshot.rows[0].gst_bps) / (10000 + snapshot.rows[0].gst_bps)),
 );
 
 /* ---------------------------------------------------------- one hold, once */
@@ -292,7 +337,9 @@ const holds = await db.query(
 check('exactly one open hold exists for the order', holds.rows[0].n === 1);
 
 const cartId = (
-  await db.query(`select id from public.carts where user_id = $1 and status = 'active'`, [CUSTOMER_A])
+  await db.query(`select id from public.carts where user_id = $1 and status = 'active'`, [
+    CUSTOMER_A,
+  ])
 ).rows[0]?.id;
 if (cartId) {
   const replay = await db.query(
@@ -311,7 +358,9 @@ if (cartId) {
     [CUSTOMER_A, shop.store_id],
   );
   const freshCart = (
-    await db.query(`select id from public.carts where user_id = $1 and status = 'active'`, [CUSTOMER_A])
+    await db.query(`select id from public.carts where user_id = $1 and status = 'active'`, [
+      CUSTOMER_A,
+    ])
   ).rows[0].id;
   const replay = await db.query(
     `select public.create_checkout_order($1, $2, 'cod', $3, null, false, $4::jsonb, null, null) as r`,
@@ -324,11 +373,14 @@ if (cartId) {
 
 /* ------------------------------------------------------- the price moved */
 const qMove = await quote(CUSTOMER_A, ADDR_A, items(1), { coupon: 'PROOF10' });
-await db.query(`update public.store_products set selling_price_paise = 11000 where id = $1`, [SP_A]);
+await db.query(`update public.store_products set selling_price_paise = 11000 where id = $1`, [
+  SP_A,
+]);
 
 const ordersBefore = await countOrders();
-const promoBefore = (await db.query(`select used_count from public.promotions where code = 'PROOF10'`)).rows[0]
-  .used_count;
+const promoBefore = (
+  await db.query(`select used_count from public.promotions where code = 'PROOF10'`)
+).rows[0].used_count;
 const reservedBefore = await reservedOf(SP_A);
 
 const keyMove = '22222222-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -339,19 +391,18 @@ const cartMove = await db.query(
   [CUSTOMER_A, shop.store_id],
 );
 const moved = await expectError(
-  db.query(`select public.create_checkout_order($1, $2, 'cod', $3, 'PROOF10', false, $4::jsonb, $5, null)`, [
-    cartMove.rows[0].id,
-    ADDR_A,
-    keyMove,
-    items(1),
-    qMove.quote_id,
-  ]),
+  db.query(
+    `select public.create_checkout_order($1, $2, 'cod', $3, 'PROOF10', false, $4::jsonb, $5, null)`,
+    [cartMove.rows[0].id, ADDR_A, keyMove, items(1), qMove.quote_id],
+  ),
   'PRICE_CHANGED',
 );
 check('a price that moved after the quote is refused', moved.ok, moved.message);
 
 if (moved.ok) {
-  const payload = JSON.parse(moved.message.slice(moved.message.indexOf('PRICE_CHANGED:') + 'PRICE_CHANGED:'.length));
+  const payload = JSON.parse(
+    moved.message.slice(moved.message.indexOf('PRICE_CHANGED:') + 'PRICE_CHANGED:'.length),
+  );
   check(
     'the refusal carries both numbers, so the app can ask',
     payload.quoted_total_paise !== payload.new_total_paise &&
@@ -365,26 +416,36 @@ check('no order was created by the refusal', (await countOrders()) === ordersBef
 check('no stock stayed held', (await reservedOf(SP_A)) === reservedBefore);
 check(
   'the promo counter did not move',
-  (await db.query(`select used_count from public.promotions where code = 'PROOF10'`)).rows[0].used_count === promoBefore,
+  (await db.query(`select used_count from public.promotions where code = 'PROOF10'`)).rows[0]
+    .used_count === promoBefore,
 );
 check(
   'the quote is still open — the customer can confirm',
-  (await db.query(`select consumed_at from public.checkout_quotes where id = $1`, [qMove.quote_id])).rows[0]
-    .consumed_at === null,
+  (await db.query(`select consumed_at from public.checkout_quotes where id = $1`, [qMove.quote_id]))
+    .rows[0].consumed_at === null,
 );
 
 /* Confirming means a fresh quote at the new price, which then charges. */
 const qMoved = await quote(CUSTOMER_A, ADDR_A, items(1));
-check('re-quoting picks up the new price', qMoved.subtotal_paise === 11000, String(qMoved.subtotal_paise));
+check(
+  're-quoting picks up the new price',
+  qMoved.subtotal_paise === 11000,
+  String(qMoved.subtotal_paise),
+);
 const cartMoved = (
-  await db.query(`select id from public.carts where user_id = $1 and status = 'active'`, [CUSTOMER_A])
+  await db.query(`select id from public.carts where user_id = $1 and status = 'active'`, [
+    CUSTOMER_A,
+  ])
 ).rows[0].id;
 await asUser(CUSTOMER_A);
 const confirmed = await db.query(
   `select public.create_checkout_order($1, $2, 'cod', $3, null, false, $4::jsonb, $5, null) as r`,
   [cartMoved, ADDR_A, '33333333-aaaa-4aaa-8aaa-aaaaaaaaaaaa', items(1), qMoved.quote_id],
 );
-check('the confirmed price is what is charged', confirmed.rows[0].r.total_paise === qMoved.total_paise);
+check(
+  'the confirmed price is what is charged',
+  confirmed.rows[0].r.total_paise === qMoved.total_paise,
+);
 
 /* ------------------------------------------------------ quote is not a token */
 const qReuse = await quote(CUSTOMER_A, ADDR_A, items(1));
@@ -394,7 +455,9 @@ await db.query(
   [CUSTOMER_A, shop.store_id],
 );
 const cartReuse = (
-  await db.query(`select id from public.carts where user_id = $1 and status = 'active'`, [CUSTOMER_A])
+  await db.query(`select id from public.carts where user_id = $1 and status = 'active'`, [
+    CUSTOMER_A,
+  ])
 ).rows[0].id;
 
 // foreign quote
@@ -407,30 +470,25 @@ const cartB = (
   )
 ).rows[0].id;
 const foreign = await expectError(
-  db.query(`select public.create_checkout_order($1, $2, 'cod', $3, null, false, $4::jsonb, $5, null)`, [
-    cartB,
-    ADDR_B,
-    '44444444-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    items(1),
-    qReuse.quote_id,
-  ]),
+  db.query(
+    `select public.create_checkout_order($1, $2, 'cod', $3, null, false, $4::jsonb, $5, null)`,
+    [cartB, ADDR_B, '44444444-aaaa-4aaa-8aaa-aaaaaaaaaaaa', items(1), qReuse.quote_id],
+  ),
   'Checkout quote not found',
 );
 check("another customer's quote cannot be spent", foreign.ok, foreign.message);
 
 // expired
-await db.query(`update public.checkout_quotes set expires_at = now() - interval '1 second' where id = $1`, [
-  qReuse.quote_id,
-]);
+await db.query(
+  `update public.checkout_quotes set expires_at = now() - interval '1 second' where id = $1`,
+  [qReuse.quote_id],
+);
 await asUser(CUSTOMER_A);
 const expired = await expectError(
-  db.query(`select public.create_checkout_order($1, $2, 'cod', $3, null, false, $4::jsonb, $5, null)`, [
-    cartReuse,
-    ADDR_A,
-    '55555555-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    items(1),
-    qReuse.quote_id,
-  ]),
+  db.query(
+    `select public.create_checkout_order($1, $2, 'cod', $3, null, false, $4::jsonb, $5, null)`,
+    [cartReuse, ADDR_A, '55555555-aaaa-4aaa-8aaa-aaaaaaaaaaaa', items(1), qReuse.quote_id],
+  ),
   'Checkout quote expired',
 );
 check('an expired quote cannot be spent', expired.ok, expired.message);
@@ -438,26 +496,20 @@ check('an expired quote cannot be spent', expired.ok, expired.message);
 // intent mismatch: quoted with a coupon, ordered without
 const qIntent = await quote(CUSTOMER_A, ADDR_A, items(1), { coupon: 'PROOF10' });
 const mismatch = await expectError(
-  db.query(`select public.create_checkout_order($1, $2, 'cod', $3, null, false, $4::jsonb, $5, null)`, [
-    cartReuse,
-    ADDR_A,
-    '66666666-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    items(1),
-    qIntent.quote_id,
-  ]),
+  db.query(
+    `select public.create_checkout_order($1, $2, 'cod', $3, null, false, $4::jsonb, $5, null)`,
+    [cartReuse, ADDR_A, '66666666-aaaa-4aaa-8aaa-aaaaaaaaaaaa', items(1), qIntent.quote_id],
+  ),
   'does not match this order',
 );
 check('a quote is bound to the intent it was priced for', mismatch.ok, mismatch.message);
 
 // replay of a spent quote
 const spentReuse = await expectError(
-  db.query(`select public.create_checkout_order($1, $2, 'cod', $3, null, false, $4::jsonb, $5, null)`, [
-    cartReuse,
-    ADDR_A,
-    '77777777-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    items(1),
-    q1.quote_id,
-  ]),
+  db.query(
+    `select public.create_checkout_order($1, $2, 'cod', $3, null, false, $4::jsonb, $5, null)`,
+    [cartReuse, ADDR_A, '77777777-aaaa-4aaa-8aaa-aaaaaaaaaaaa', items(1), q1.quote_id],
+  ),
   'Checkout quote',
 );
 check('a spent quote cannot fund a second order', spentReuse.ok, spentReuse.message);
@@ -475,7 +527,9 @@ await db.query(`update public.store_products set max_qty_per_order = 50 where id
 await db.query(`update public.store_products set max_qty_per_order = 50 where id = $1`, [SP_B]);
 const qScarce = await quote(CUSTOMER_A, ADDR_A, items(1, 1));
 const scarceCart = (
-  await db.query(`select id from public.carts where user_id = $1 and status = 'active'`, [CUSTOMER_A])
+  await db.query(`select id from public.carts where user_id = $1 and status = 'active'`, [
+    CUSTOMER_A,
+  ])
 ).rows[0].id;
 const ordersBeforeScarce = await countOrders();
 const oversellKey = '88888888-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -484,13 +538,10 @@ const oversellKey = '88888888-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
  * design, and the reservation pass runs after pricing. */
 await db.query(`update public.inventory set on_hand_qty = 0 where store_product_id = $1`, [SP_B]);
 const oversell = await expectError(
-  db.query(`select public.create_checkout_order($1, $2, 'cod', $3, null, false, $4::jsonb, $5, null)`, [
-    scarceCart,
-    ADDR_A,
-    oversellKey,
-    items(1, 1),
-    qScarce.quote_id,
-  ]),
+  db.query(
+    `select public.create_checkout_order($1, $2, 'cod', $3, null, false, $4::jsonb, $5, null)`,
+    [scarceCart, ADDR_A, oversellKey, items(1, 1), qScarce.quote_id],
+  ),
   'Insufficient stock',
 );
 check('an order cannot outrun stock that vanished after the quote', oversell.ok, oversell.message);
@@ -500,7 +551,11 @@ check('and the failure leaves no order', (await countOrders()) === ordersBeforeS
 
 /* A cart line may name the LISTING (store_product_id), not only the product. */
 await db.query(`update public.inventory set on_hand_qty = 1 where store_product_id = $1`, [SP_B]);
-const qListing = await quote(CUSTOMER_A, ADDR_A, JSON.stringify([{ store_product_id: SP_B, quantity: 1 }]));
+const qListing = await quote(
+  CUSTOMER_A,
+  ADDR_A,
+  JSON.stringify([{ store_product_id: SP_B, quantity: 1 }]),
+);
 check(
   'a quote accepts a seller listing id instead of a product id',
   qListing.subtotal_paise === 10000 && qListing.lines.length === 1,
@@ -508,13 +563,19 @@ check(
 );
 
 const otherShopListing = (
-  await db.query(`select id from public.store_products where store_id <> $1 limit 1`, [shop.store_id])
+  await db.query(`select id from public.store_products where store_id <> $1 limit 1`, [
+    shop.store_id,
+  ])
 ).rows[0]?.id;
 const foreignListing = await expectError(
   quote(CUSTOMER_A, ADDR_A, JSON.stringify([{ store_product_id: otherShopListing, quantity: 1 }])),
   'not available at this store',
 );
-check("another shop's listing id cannot be staged into this cart", foreignListing.ok, foreignListing.message);
+check(
+  "another shop's listing id cannot be staged into this cart",
+  foreignListing.ok,
+  foreignListing.message,
+);
 
 const structured = await db.query(
   `select taxable_value_paise, line_total_paise, tax_paise, sku_snapshot from public.order_items where order_id = $1`,
@@ -522,7 +583,8 @@ const structured = await db.query(
 );
 check(
   'the invoice taxable value is stored, not recalculated later',
-  structured.rows[0].taxable_value_paise === structured.rows[0].line_total_paise - structured.rows[0].tax_paise,
+  structured.rows[0].taxable_value_paise ===
+    structured.rows[0].line_total_paise - structured.rows[0].tax_paise,
   JSON.stringify(structured.rows[0]),
 );
 
@@ -535,44 +597,64 @@ check('stock cannot go negative', negative.ok, negative.message);
 /* ------------------------------------------- failed payment, then the sweep */
 
 const paidHold = await reservedOf(SP_B);
-const rzpQuote = await quote(CUSTOMER_A, ADDR_A, JSON.stringify([{ store_product_id: SP_B, quantity: 1 }]), {
-  paymentMethod: 'razorpay',
-});
+const rzpQuote = await quote(
+  CUSTOMER_A,
+  ADDR_A,
+  JSON.stringify([{ store_product_id: SP_B, quantity: 1 }]),
+  {
+    paymentMethod: 'razorpay',
+  },
+);
 await asUser(CUSTOMER_A);
 const rzpCart = (
-  await db.query(`select id from public.carts where user_id = $1 and status = 'active'`, [CUSTOMER_A])
+  await db.query(`select id from public.carts where user_id = $1 and status = 'active'`, [
+    CUSTOMER_A,
+  ])
 ).rows[0].id;
 const rzpOrder = (
-  await db.query(`select public.create_checkout_order($1, $2, 'razorpay', $3, null, false, $4::jsonb, $5, null) as r`, [
-    rzpCart,
-    ADDR_A,
-    '99999999-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    JSON.stringify([{ store_product_id: SP_B, quantity: 1 }]),
-    rzpQuote.quote_id,
-  ])
+  await db.query(
+    `select public.create_checkout_order($1, $2, 'razorpay', $3, null, false, $4::jsonb, $5, null) as r`,
+    [
+      rzpCart,
+      ADDR_A,
+      '99999999-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      JSON.stringify([{ store_product_id: SP_B, quantity: 1 }]),
+      rzpQuote.quote_id,
+    ],
+  )
 ).rows[0].r;
 check('an unpaid online order starts in payment_pending', rzpOrder.status === 'payment_pending');
 
-await db.query(`update public.payments set status = 'failed' where order_id = $1`, [rzpOrder.order_id]);
-const afterFail = await db.query(`select status, payment_state from public.orders where id = $1`, [rzpOrder.order_id]);
+await db.query(`update public.payments set status = 'failed' where order_id = $1`, [
+  rzpOrder.order_id,
+]);
+const afterFail = await db.query(`select status, payment_state from public.orders where id = $1`, [
+  rzpOrder.order_id,
+]);
 check(
   'a failed payment is recorded without cancelling the order the customer may retry',
   afterFail.rows[0].payment_state === 'failed' && afterFail.rows[0].status === 'payment_pending',
   JSON.stringify(afterFail.rows[0]),
 );
-check('and the stock it holds is still held (not silently dropped)', (await reservedOf(SP_B)) === paidHold + 1);
+check(
+  'and the stock it holds is still held (not silently dropped)',
+  (await reservedOf(SP_B)) === paidHold + 1,
+);
 
 /* The sweeper is what releases an abandoned payment window (cron: every 15 min). */
-await db.query(`update public.orders set created_at = now() - interval '45 minutes' where id = $1`, [
-  rzpOrder.order_id,
-]);
+await db.query(
+  `update public.orders set created_at = now() - interval '45 minutes' where id = $1`,
+  [rzpOrder.order_id],
+);
 const swept = await db.query(`select public.expire_stale_payment_pending_orders(30) as r`);
 check(
   'the sweep picked up the abandoned order',
   (swept.rows[0].r.order_ids ?? []).includes(rzpOrder.order_id),
   JSON.stringify(swept.rows[0].r),
 );
-const expiredOrder = await db.query(`select status from public.orders where id = $1`, [rzpOrder.order_id]);
+const expiredOrder = await db.query(`select status from public.orders where id = $1`, [
+  rzpOrder.order_id,
+]);
 check('an abandoned payment window cancels the order', expiredOrder.rows[0].status === 'cancelled');
 check('and releases its stock', (await reservedOf(SP_B)) === paidHold);
 const openHolds = await db.query(
@@ -612,8 +694,8 @@ await db.query(`update public.orders set status = 'accepted' where id = $1`, [or
 await db.query(`update public.orders set status = 'preparing' where id = $1`, [order.order_id]);
 check(
   'moving the order through fulfilment does not move its payment state',
-  (await db.query(`select payment_state from public.orders where id = $1`, [order.order_id])).rows[0]
-    .payment_state === beforeLifecycle,
+  (await db.query(`select payment_state from public.orders where id = $1`, [order.order_id]))
+    .rows[0].payment_state === beforeLifecycle,
 );
 
 const unknownStatus = await expectError(
@@ -626,19 +708,25 @@ for (const [paymentStatus, expected] of [
   ['refund_pending', 'refund_pending'],
   ['refunded', 'refunded'],
 ]) {
-  await db.query(`update public.payments set status = $2 where order_id = $1`, [order.order_id, paymentStatus]);
+  await db.query(`update public.payments set status = $2 where order_id = $1`, [
+    order.order_id,
+    paymentStatus,
+  ]);
   check(
     `payments.status=${paymentStatus} becomes payment_state=${expected}`,
-    (await db.query(`select payment_state from public.orders where id = $1`, [order.order_id])).rows[0]
-      .payment_state === expected,
+    (await db.query(`select payment_state from public.orders where id = $1`, [order.order_id]))
+      .rows[0].payment_state === expected,
   );
 }
 
 /* ------------------------------------------------------------ immutability */
-await db.query(`update public.store_products set selling_price_paise = 99999, mrp_paise = 99999 where id = $1`, [
-  SP_A,
+await db.query(
+  `update public.store_products set selling_price_paise = 99999, mrp_paise = 99999 where id = $1`,
+  [SP_A],
+);
+await db.query(`update public.products set sku = 'RESKU-PROOF', name = 'Renamed' where id = $1`, [
+  PRODUCT_A,
 ]);
-await db.query(`update public.products set sku = 'RESKU-PROOF', name = 'Renamed' where id = $1`, [PRODUCT_A]);
 const after = await db.query(
   `select unit_price_paise, mrp_paise, sku_snapshot, product_name_snapshot from public.order_items where order_id = $1`,
   [order.order_id],
@@ -652,22 +740,26 @@ check('nor its product name', after.rows[0].product_name_snapshot !== 'Renamed')
 const statusBeforeCapture = (
   await db.query(`select status from public.orders where id = $1`, [order.order_id])
 ).rows[0].status;
-await db.query(`update public.payments set status = 'captured' where order_id = $1`, [order.order_id]);
+await db.query(`update public.payments set status = 'captured' where order_id = $1`, [
+  order.order_id,
+]);
 check(
   'payment captured makes the order paid',
-  (await db.query(`select payment_state from public.orders where id = $1`, [order.order_id])).rows[0]
-    .payment_state === 'paid',
+  (await db.query(`select payment_state from public.orders where id = $1`, [order.order_id]))
+    .rows[0].payment_state === 'paid',
 );
 check(
   'and does not touch the fulfilment status',
-  (await db.query(`select status from public.orders where id = $1`, [order.order_id])).rows[0].status ===
-    statusBeforeCapture,
+  (await db.query(`select status from public.orders where id = $1`, [order.order_id])).rows[0]
+    .status === statusBeforeCapture,
 );
-await db.query(`update public.payments set status = 'failed' where order_id = $1`, [order.order_id]);
+await db.query(`update public.payments set status = 'failed' where order_id = $1`, [
+  order.order_id,
+]);
 check(
   'a failed payment is recorded as failed, not as unpaid-but-delivered',
-  (await db.query(`select payment_state from public.orders where id = $1`, [order.order_id])).rows[0]
-    .payment_state === 'failed',
+  (await db.query(`select payment_state from public.orders where id = $1`, [order.order_id]))
+    .rows[0].payment_state === 'failed',
 );
 
 /* --------------------------------------------------------------- the client */
@@ -740,7 +832,11 @@ await asUser(CUSTOMER_A);
 
 /* --------------------------------------------------------------- the ledger */
 const drift = await db.query(`select * from public.inventory_reservation_drift()`);
-check('the reservation ledger still agrees with inventory', drift.rows.length === 0, JSON.stringify(drift.rows));
+check(
+  'the reservation ledger still agrees with inventory',
+  drift.rows.length === 0,
+  JSON.stringify(drift.rows),
+);
 
 console.log(`\n${passed} passed, ${failures.length} failed`);
 if (failures.length > 0) {
