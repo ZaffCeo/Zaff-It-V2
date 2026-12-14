@@ -221,6 +221,7 @@ with expected(kind, name, introduced_by) as (
   ('function', 'merchant_claim_account', '132_merchant_self_serve_catalog.sql'),
   ('function', 'merchant_my_stores', '132_merchant_self_serve_catalog.sql'),
   ('function', 'merchant_create_product', '132_merchant_self_serve_catalog.sql'),
+  ('function', 'log_order_fee_shadow', '133_handling_fee_shadow.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -355,7 +356,8 @@ with expected(kind, name, introduced_by) as (
   ('table', 'dispatch_decisions', '101_zscfe_packages_allocations.sql'),
   ('table', 'checkout_groups', '104_checkout_groups.sql'),
   ('table', 'inventory_reservations', '121_inventory_reservation_expiry.sql'),
-  ('table', 'zone_feature_flags', '125_zone_feature_flags.sql')
+  ('table', 'zone_feature_flags', '125_zone_feature_flags.sql'),
+  ('table', 'order_fee_shadow', '133_handling_fee_shadow.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

@@ -205,6 +205,7 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({ visible, t, on
                         style={[styles.chip, categoryId === null && styles.chipActive]}
                         onPress={() => setCategoryId(null)}
                         accessibilityRole="button"
+                        accessibilityLabel={t.apOther}
                         accessibilityState={{ selected: categoryId === null }}
                       >
                         <Text style={[styles.chipText, categoryId === null && styles.chipTextActive]}>
@@ -219,6 +220,7 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({ visible, t, on
                             style={[styles.chip, active && styles.chipActive]}
                             onPress={() => setCategoryId(c.id)}
                             accessibilityRole="button"
+                            accessibilityLabel={c.name}
                             accessibilityState={{ selected: active }}
                           >
                             <Text style={[styles.chipText, active && styles.chipTextActive]}>
@@ -242,6 +244,7 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({ visible, t, on
                     onPress={handleSave}
                     disabled={saving || storeId === ''}
                     accessibilityRole="button"
+                    accessibilityLabel={saving ? t.apSaving : t.apSave}
                     accessibilityState={{ disabled: saving || storeId === '' }}
                   >
                     <Text style={styles.saveBtnText}>{saving ? t.apSaving : t.apSave}</Text>
@@ -250,6 +253,7 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({ visible, t, on
                     style={styles.cancelBtn}
                     onPress={handleClose}
                     accessibilityRole="button"
+                    accessibilityLabel={t.a11yCloseWithoutSaving}
                   >
                     <Text style={styles.cancelBtnText}>✕</Text>
                   </TouchableOpacity>

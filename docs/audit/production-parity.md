@@ -235,6 +235,27 @@ What the pack did **not** give, and what that costs:
 4. **Coordinates.** `lat/lng` is the zone centre, not the shop door. Refine from
    the map before quoting delivery distances against it.
 
+## 10a. The handling fee starts as a shadow, not a charge
+
+Applied 2026-11-26 as `handling_fee_shadow` (`infrastructure/database/133_handling_fee_shadow.sql`),
+design in `docs/product/handling-fee.md`, approvals in §7 of that file.
+
+Both zones now carry the approved numbers — `handling_fee_paise 900`,
+`small_cart_threshold_paise 14900`, `small_cart_fee_paise 1500`,
+`handling_waived_for_pro true`, `peak_surcharge_paise 0` — and every order from
+this point appends one row to `order_fee_shadow`: what the approved rule would
+have charged beside what it actually charged. `order_fee_shadow` is admin-read
+only, and the trigger swallows its own errors, so a logging bug cannot drop a
+customer's order.
+
+**Nothing is charged yet.** The live fee is still the old ₹5/₹10 block inside
+`place_order`. The charge flips on after (a) a week of shadow rows, and (b) the
+cart and product page showing the fee as a line, because a fee that first
+appears at payment is drip pricing under the CCPA's 2023 guidelines — the
+conduct Zepto was fined ₹7 lakh for in December 2025. It also waits on
+collapsing the three copies of that fee block (`023`, `025`, `027`) into one
+`compute_order_fees()`, so `cart-preview` and the charge cannot disagree.
+
 ## 11. How a shop puts its own products up
 
 Applied 2026-11-26 as `merchant_self_serve_catalog_132`

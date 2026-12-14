@@ -115,6 +115,7 @@ export const LinkShopScreen: React.FC = () => {
           onPress={handleLink}
           disabled={busy}
           accessibilityRole="button"
+          accessibilityLabel={busy ? t.lsLinking : t.lsCta}
           accessibilityState={{ disabled: busy }}
           style={{
             minHeight: 48,
@@ -137,6 +138,7 @@ export const LinkShopScreen: React.FC = () => {
         <TouchableOpacity
           onPress={() => void supabase.auth.signOut()}
           accessibilityRole="button"
+          accessibilityLabel={t.lsSignOut}
           style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
         >
           <Text style={{ fontSize: TYPOGRAPHY.bodySm.fontSize, color: SURFACE_DARK.textSecondary }}>

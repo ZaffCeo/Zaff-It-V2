@@ -25,7 +25,7 @@ export const styles = StyleSheet.create({
     alignSelf: 'center',
     width: 40,
     height: 4,
-    borderRadius: 2,
+    borderRadius: RADII.full,
     backgroundColor: SURFACE_DARK.borderStrong,
     marginBottom: 6,
   },
