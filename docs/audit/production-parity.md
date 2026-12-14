@@ -198,28 +198,35 @@ repo replayed against real Postgres (143 SQL assertions).
 
 ## 10. ReSha Fashion — live, from the founder's own pack
 
-Applied 2026-11-26 as migration `resha_store_130`; the file is
-`infrastructure/database/130_resha_store.sql` and the transcription is pinned by
-`apps/mobile/__tests__/resha-store-seed.test.ts`.
+Applied 2026-11-26 as `resha_store_130` (the pack's own five items) and
+`resha_refreshments_131` (the prices the founder sent afterwards); the files are
+`infrastructure/database/130_resha_store.sql` and `131_resha_refreshments.sql`,
+pinned by `apps/mobile/__tests__/resha-store-seed.test.ts` and
+`resha-refreshments.test.ts`.
 
 | | |
 | --- | --- |
 | Store | `resha-fashion` · ReSha Fashion · Makrana Central zone · pincode 341505 |
 | Merchant | `+91 92513 61400`, `kyc_status = verified`, no auth user yet |
-| Shelf | 5 products, ₹499–₹2,899, 4–12 in stock each, all visible through `get_store_catalogue` |
-| Categories | Burqa · Abayas · Naqab · Ethnic Wear · Skincare & Home — the pack's own chip words |
+| Shelf | 10 products, ₹10–₹2,899, all visible through `get_store_catalogue` |
+| Categories | Burqa · Abayas · Naqab · Ethnic Wear · Skincare & Home · Mouth Freshener & Supari |
 | Policy | Only female visit or contact; home trial in Makrana via a ZAFF-IT rider, rider charges apply |
 
 What the pack did **not** give, and what that costs:
 
-1. **Four prices.** Handmade Soaps, Facial Wipes, Winter Chappal and Pocha Liquid
-   Cleaner appear in the pack with `+ Add` and no amount. They are not seeded —
-   `store_products` refuses a row without a price, and a guessed price is the
-   number a customer is charged. One insert each once the founder sends them
-   (template in the migration header).
+1. **Three prices.** Facial Wipes, Winter Chappal and Pocha Liquid Cleaner are
+   still in the pack with `+ Add` and no amount — they stay out, because
+   `store_products` refuses a row without a price and a guessed price is what the
+   customer is charged. One insert each when the numbers arrive (template in the
+   130 header). Soap, saunf and supari were priced by the merchant on
+   2026-11-26 and are live: ₹30 / ₹100 (4-pack) · ₹10 · ₹20 / ₹50 — the four-pack
+   is the only strike-through in the store, and only because four singles really
+   do cost ₹120 on the same screen. Chikni supari is listed as food, so its pack
+   needs the FSSAI intake warning and no tobacco/pan-masala variant can be added
+   (banned in Rajasthan).
 2. **Product photographs for the five sellable items.** The pack has 5 MB design
-   renders for the *other* four; the fashion items only exist inside the mockup
-   screenshots. Bundling them would put brand photography in the app bundle when
+   renders for the still-unpriced three; the fashion items only exist inside the
+   mockup screenshots. Bundling them would put brand photography in the app bundle when
    the media registry (`094`–`097`) is the thing that was built to serve it.
 3. **The merchant account.** `owner_user_id` is null, so Rehana and Shabana cannot
    log in to the merchant console yet. When they do, attach the existing merchant
