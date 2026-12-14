@@ -105,6 +105,7 @@ const TAB_VISUALS: Record<string, TabVisual> = {
   MerchantAds: { icon: 'megaphone-outline', iconActive: 'megaphone', label: 'Ads' },
   // Rider
   RiderDuty: { icon: 'bicycle-outline', iconActive: 'bicycle', label: 'Duty' },
+  RiderHandover: { icon: 'qr-code-outline', iconActive: 'qr-code', label: 'Handover' },
   RiderEarnings: { icon: 'cash-outline', iconActive: 'cash', label: 'Earnings' },
   RiderProfile: { icon: 'shield-checkmark-outline', iconActive: 'shield-checkmark', label: 'KYC' },
   // Admin
