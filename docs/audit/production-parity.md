@@ -122,13 +122,31 @@ applied as its own transaction (`create_migration` rolls back on failure), so a
 bad file stops the run without leaving a half-applied migration behind.
 
 Run the whole block from the repository, not by hand — the exact bytes are the
-point:
+point. **`npx supabase db push` does not work here**: the CLI applies
+`supabase/migrations/`, and this repository keeps its 130 files in
+`infrastructure/database/`. The directory is deliberately not a stamp — the
+files are numbered and repeatable, and `scripts/check-migration-drift.mjs` reads
+them from there. `db push` on this repo would report "nothing to apply" and look
+like success.
+
+Two paths that do apply them, both from the repository root:
 
 ```bash
-npx supabase link --project-ref mglypwlmwzktxnvlomke   # once
-npx supabase db push                                    # applies what is pending
-npm run functions:deploy                                # then the functions above
+# a) one file at a time through psql, each in its own transaction and stopping
+#    on the first error (`-1` = single transaction, `ON_ERROR_STOP` = no half-file)
+for f in infrastructure/database/{089,092,093,094,095,096,097,101,124,125,126,127,128,129}_*.sql; do
+  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f "$f" || break
+done
+
+# b) one file at a time through the Management API / SQL editor, same order.
+#    `create_migration` wraps the statement in a transaction and rolls back on
+#    failure, which is why the ReSha seed (§9) went in that way.
+
+npm run functions:deploy   # then the edge functions above
 ```
+
+`DATABASE_URL` is the pooler connection string from the dashboard (Project
+Settings → Database). Ten minutes in the SQL editor, no local toolchain.
 
 1. `089` rider offer response → unblocks the rider app.
 2. `090` coin funding engine (tables + `zaffcoin_*`) — skip if the house-campaign
@@ -162,13 +180,13 @@ select * from public.tables_without_rls();
 
 | Gap                                                                | Owner action                                                                                                     |
 | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| ~40 pending migrations (rider, refunds, media, coins, kill switch) | `npx supabase db push` from this repo — see §7                                                                   |
+| ~40 pending migrations (rider, refunds, media, coins, kill switch) | apply them one file at a time — `db push` no-ops in this repo, see §7                                            |
 | `admin-set-feature-flag` not deployed                              | `npm run functions:deploy`                                                                                       |
 | Online payment disabled in the shipped build                       | paste the `rzp_live_…` / `rzp_test_…` **public** key id into `EXPO_PUBLIC_RAZORPAY_KEY_ID`, then `npm run build` |
 | `sms_test_otp` = `123456` for one number valid to 2026-12-30       | clear it in Auth → Phone before launch                                                                           |
 | `auth-otp-guard` deployed with no source in the repo               | adopt or delete                                                                                                  |
 | `QA Test Store` visible to customers                               | deactivate it                                                                                                    |
-| Catalogue depth (19 SKUs, 4 stores)                                | data entry / catalogue ingest                                                                                    |
+| Catalogue depth (24 SKUs, 5 stores)                                | data entry / catalogue ingest                                                                                    |
 
 ## 9. What is genuinely ready
 
@@ -177,3 +195,35 @@ Login (OTP over Fast2SMS), browse, store catalogue, cart, `cart-preview`,
 laundry, medicine orders, seller settlements, Zaffy, the admin console, the web
 export (`apps/mobile/dist`, `verify:export` green), and the whole 129-migration
 repo replayed against real Postgres (143 SQL assertions).
+
+## 10. ReSha Fashion — live, from the founder's own pack
+
+Applied 2026-11-26 as migration `resha_store_130`; the file is
+`infrastructure/database/130_resha_store.sql` and the transcription is pinned by
+`apps/mobile/__tests__/resha-store-seed.test.ts`.
+
+| | |
+| --- | --- |
+| Store | `resha-fashion` · ReSha Fashion · Makrana Central zone · pincode 341505 |
+| Merchant | `+91 92513 61400`, `kyc_status = verified`, no auth user yet |
+| Shelf | 5 products, ₹499–₹2,899, 4–12 in stock each, all visible through `get_store_catalogue` |
+| Categories | Burqa · Abayas · Naqab · Ethnic Wear · Skincare & Home — the pack's own chip words |
+| Policy | Only female visit or contact; home trial in Makrana via a ZAFF-IT rider, rider charges apply |
+
+What the pack did **not** give, and what that costs:
+
+1. **Four prices.** Handmade Soaps, Facial Wipes, Winter Chappal and Pocha Liquid
+   Cleaner appear in the pack with `+ Add` and no amount. They are not seeded —
+   `store_products` refuses a row without a price, and a guessed price is the
+   number a customer is charged. One insert each once the founder sends them
+   (template in the migration header).
+2. **Product photographs for the five sellable items.** The pack has 5 MB design
+   renders for the *other* four; the fashion items only exist inside the mockup
+   screenshots. Bundling them would put brand photography in the app bundle when
+   the media registry (`094`–`097`) is the thing that was built to serve it.
+3. **The merchant account.** `owner_user_id` is null, so Rehana and Shabana cannot
+   log in to the merchant console yet. When they do, attach the existing merchant
+   row — do not create a second one, or the store will be orphaned from its
+   catalogue.
+4. **Coordinates.** `lat/lng` is the zone centre, not the shop door. Refine from
+   the map before quoting delivery distances against it.
