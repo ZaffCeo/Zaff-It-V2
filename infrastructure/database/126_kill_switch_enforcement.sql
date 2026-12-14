@@ -85,6 +85,20 @@ DECLARE
     v_old JSONB;
     v_new JSONB;
 BEGIN
+    IF TG_OP = 'DELETE' THEN
+        PERFORM public.record_audit_log(
+            COALESCE(auth.uid(), OLD.updated_by),
+            'admin',
+            'feature_flag.cleared',
+            'zone_feature_flags',
+            OLD.id,
+            jsonb_build_object('enabled', OLD.enabled, 'note', OLD.note, 'zone_id', OLD.zone_id),
+            NULL,
+            jsonb_build_object('flag', OLD.flag, 'scope', 'zone')
+        );
+        RETURN OLD;
+    END IF;
+
     IF TG_OP = 'UPDATE' THEN
         v_old := jsonb_build_object('enabled', OLD.enabled, 'note', OLD.note, 'zone_id', OLD.zone_id);
     END IF;
@@ -117,8 +131,102 @@ $function$;
 
 DROP TRIGGER IF EXISTS trg_audit_feature_flag_change ON public.zone_feature_flags;
 CREATE TRIGGER trg_audit_feature_flag_change
-    AFTER INSERT OR UPDATE ON public.zone_feature_flags
+    AFTER INSERT OR UPDATE OR DELETE ON public.zone_feature_flags
     FOR EACH ROW
     EXECUTE FUNCTION public.audit_feature_flag_change();
 
 REVOKE ALL ON FUNCTION public.audit_feature_flag_change() FROM PUBLIC, anon, authenticated;
+
+-- ============================================================================
+-- A WAY BACK — clearing a zone override
+-- ============================================================================
+--
+-- `set_zone_feature_flag` can only write a boolean, so a zone override is a
+-- one-way door: once a zone has its own row, "follow the platform switch again" is
+-- not expressible. An operator who flips a zone off during an incident and then
+-- wants it back on the platform's terms has to delete the row by hand — the kind of
+-- silent, unlogged edit 125 said it was preventing.
+--
+-- Clearing is therefore a first-class write: it deletes the zone row (never the
+-- platform row — `p_zone_id` is required), the audit trigger records it as
+-- `feature_flag.cleared` with the value that was overridden, and the zone falls
+-- back to the platform decision through the same COALESCE that 125 already tests.
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION public.clear_zone_feature_flag(
+    p_flag TEXT,
+    p_zone_id UUID,
+    p_note TEXT DEFAULT NULL
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $function$
+DECLARE
+    v_deleted INTEGER;
+BEGIN
+    IF p_zone_id IS NULL THEN
+        RAISE EXCEPTION 'clear_zone_feature_flag() needs a zone: the platform row is not an override'
+            USING HINT = 'Use set_zone_feature_flag(flag, enabled, NULL, note) to change the platform switch.';
+    END IF;
+
+    /* The note carries the reason for the clear into the audit row. */
+    UPDATE public.zone_feature_flags SET note = COALESCE(p_note, note)
+    WHERE flag = p_flag AND zone_id = p_zone_id;
+
+    DELETE FROM public.zone_feature_flags
+    WHERE flag = p_flag AND zone_id = p_zone_id;
+    GET DIAGNOSTICS v_deleted = ROW_COUNT;
+
+    RETURN v_deleted > 0;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.clear_zone_feature_flag(TEXT, UUID, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.clear_zone_feature_flag(TEXT, UUID, TEXT) TO service_role;
+
+-- ============================================================================
+-- THE READER THE CONSOLE NEEDS — scope, because "inherit" is a state
+-- ============================================================================
+--
+-- `zone_feature_flags_for(zone)` (125) returns zone rows OR platform rows with no
+-- way to tell them apart, so a console reading it cannot answer the one question a
+-- three-way control asks: does this zone have its own decision, or is it following
+-- the platform? It also drops the note, which is the "why" an operator needs when
+-- they open the screen a week later.
+--
+-- Replaced in place (125 has never been applied to production, and nothing calls
+-- it), now returning scope and note. The effective value is still
+-- `is_feature_enabled()` — this is display data for admins, never a second source
+-- of truth for the app.
+-- ============================================================================
+
+DROP FUNCTION IF EXISTS public.zone_feature_flags_for(UUID);
+
+CREATE OR REPLACE FUNCTION public.zone_feature_flags_for(p_zone_id UUID DEFAULT NULL)
+RETURNS TABLE (
+    flag TEXT,
+    enabled BOOLEAN,
+    scope TEXT,
+    note TEXT,
+    updated_at TIMESTAMPTZ
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+    SELECT
+        f.flag,
+        f.enabled,
+        CASE WHEN f.zone_id IS NULL THEN 'platform' ELSE 'zone' END AS scope,
+        f.note,
+        f.updated_at
+    FROM public.zone_feature_flags f
+    WHERE f.zone_id = p_zone_id OR f.zone_id IS NULL
+    ORDER BY f.flag, scope DESC;
+$$;
+
+REVOKE ALL ON FUNCTION public.zone_feature_flags_for(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.zone_feature_flags_for(UUID) TO authenticated, service_role;

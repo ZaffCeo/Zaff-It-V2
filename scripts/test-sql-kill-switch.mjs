@@ -170,7 +170,76 @@ check(
   audits.rows.some((r) => r.action === 'feature_flag.changed' && r.old_data !== null),
 );
 
-/* 7. The reader itself defaults to true — what the client relies on. */
+/* 7. Clearing a zone override — the way back to the platform switch. */
+const beforeClear = await db.query(
+  `select public.is_feature_enabled('payments.cod', $1) as zone_says`,
+  [zoneId],
+);
+check('the zone override is in force before the clear', beforeClear.rows[0].zone_says === false);
+
+const cleared = await db.query(
+  `select public.clear_zone_feature_flag('payments.cod', $1, 'incident over') as cleared`,
+  [zoneId],
+);
+check('the clear reports that it removed a row', cleared.rows[0].cleared === true);
+
+const afterClear = await db.query(
+  `select
+     public.is_feature_enabled('payments.cod', $1) as zone_says,
+     (select count(*)::int from public.zone_feature_flags
+       where flag = 'payments.cod' and zone_id = $1) as zone_rows`,
+  [zoneId],
+);
+check('the row is gone', afterClear.rows[0].zone_rows === 0);
+check('the zone follows the platform switch again', afterClear.rows[0].zone_says === true);
+
+const clearAudit = await db.query(
+  `select action, old_data from public.audit_logs
+   where action = 'feature_flag.cleared'`,
+);
+check('a clear is audited', clearAudit.rows.length === 1);
+check(
+  'the audit keeps the value that was overridden',
+  clearAudit.rows[0]?.old_data?.enabled === false,
+  JSON.stringify(clearAudit.rows[0] ?? {}),
+);
+
+/* 8. The console's reader says WHERE the decision came from — zone or platform. */
+await db.query(
+  `select public.set_zone_feature_flag('zaffy.chat', false, $1, 'chat spam')`,
+  [zoneId],
+);
+const scoped = await db.query(`select flag, enabled, scope, note from public.zone_feature_flags_for($1)`, [
+  zoneId,
+]);
+const chat = scoped.rows.filter((r) => r.flag === 'zaffy.chat');
+check(
+  'a zone override is reported as a zone row',
+  chat.some((r) => r.scope === 'zone' && r.enabled === false),
+  JSON.stringify(chat),
+);
+check('the reason travels with it', chat.some((r) => r.note === 'chat spam'));
+check(
+  'a platform row is still visible, marked as platform',
+  scoped.rows.some((r) => r.flag === 'payments.cod' && r.scope === 'platform'),
+  JSON.stringify(scoped.rows.slice(0, 3)),
+);
+check(
+  'and it is possible to tell that a zone has NO row at all',
+  chat.filter((r) => r.scope === 'zone').length === 1,
+  'one zone row means the others are inheriting',
+);
+
+/* 9. Clearing the platform row is refused — that would delete the decision itself. */
+let platformClearRefused = false;
+try {
+  await db.query(`select public.clear_zone_feature_flag('payments.cod', null, 'oops')`);
+} catch {
+  platformClearRefused = true;
+}
+check('a clear without a zone is refused', platformClearRefused);
+
+/* 10. The reader itself defaults to true — what the client relies on. */
 const reader = await db.query(`select public.is_feature_enabled('never.set.flag', $1) as enabled`, [zoneId]);
 check('an unknown flag reads as enabled', reader.rows[0].enabled === true);
 

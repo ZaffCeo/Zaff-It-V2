@@ -62,9 +62,23 @@ inside the writer, because the writer is not the only way in: the SQL editor, a
 migration and the endpoint all end at that table, and all of them are explainable
 by the same `audit_logs` row — actor, direction, previous value, reason.
 
-**No in-app toggle yet.** The admin screens are a next step; the endpoint is the
-contract they will call. Until one exists, a switch is flipped from a console or the
-SQL editor, deliberately.
+**In the app**: Admin → Geofence carries a *Kill switches* panel
+(`features/admin/components/KillSwitchPanel.tsx`), one card per switch, three states:
+
+| Pill | Writes | Means |
+|---|---|---|
+| Platform | `clear_zone_feature_flag` | no zone row — follow the platform switch |
+| On | `set_zone_feature_flag(flag, true, zone)` | this zone runs the feature |
+| Off | `set_zone_feature_flag(flag, false, zone)` | this zone does not |
+
+`Platform` is a state and not a reset menu entry because a boolean writer alone makes
+an override permanent: once a zone has a row, "follow the platform again" would not
+be expressible. The reason field at the top of the panel travels into the audit row.
+
+After a successful flip the panel clears the customer-side flag cache
+(`clearFeatureFlagCache()`) — the device an operator holds may also be signed in as a
+shopper, and it should agree with what they just did rather than with a read from
+before.
 
 ## Enforced by
 
@@ -78,8 +92,9 @@ SQL editor, deliberately.
 
 ## Open
 
-- A toggle UI in the admin console (the endpoint it needs now exists).
 - Deploy the endpoint: `npm run functions:deploy` carries it.
+- The panel is admin-only by role gate, but there is no audit *view* in the app yet:
+  the evidence is in `audit_logs`, read from SQL.
 - 124 and 125 are not applied in production (prod is at 123). Until 125 is applied,
   `is_feature_enabled` does not exist there and the client keeps everything on —
   which is the intended degradation, but it also means the switch is inert until

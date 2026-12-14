@@ -1338,6 +1338,24 @@ export interface TranslationDictionary {
   legalData4Body: string;
   legalData5Head: string;
   legalData5Body: string;
+  killSwitchTitle: string;
+  killSwitchBody: string;
+  killSwitchZonePicker: string;
+  killSwitchInherit: string;
+  killSwitchOn: string;
+  killSwitchOff: string;
+  killSwitchReason: string;
+  killSwitchFailed: string;
+  killSwitchPlatformOn: string;
+  killSwitchPlatformOff: string;
+  killSwitchCodTitle: string;
+  killSwitchCodBody: string;
+  killSwitchChatTitle: string;
+  killSwitchChatBody: string;
+  killSwitchSubsTitle: string;
+  killSwitchSubsBody: string;
+  killSwitchFlashTitle: string;
+  killSwitchFlashBody: string;
 }
 
 /**

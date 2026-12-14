@@ -22,6 +22,9 @@
  *     silently inert row.
  *
  * Request  : POST { flag, enabled, zoneId?, note? }
+ *            `enabled: null` (with a zoneId) CLEARS the zone override, so the zone
+ *            follows the platform switch again. Without this a zone override is a
+ *            one-way door — see clear_zone_feature_flag() in migration 126.
  * Response : { ok: true, flag, enabled, scope, zoneId }
  */
 import { createClient } from 'npm:@supabase/supabase-js@^2.49.0';
@@ -49,7 +52,8 @@ const KNOWN_FLAGS = [
 
 const Body = z.object({
   flag: z.string().trim().min(3).max(64),
-  enabled: z.boolean(),
+  /* null = remove the zone override (inherit the platform switch again). */
+  enabled: z.boolean().nullable(),
   zoneId: z.string().uuid().nullish(),
   note: z.string().trim().max(200).nullish(),
 });
@@ -114,6 +118,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
   const { flag, enabled, zoneId, note } = parsed.data;
 
+  if (enabled === null && !zoneId) {
+    return fail(
+      400,
+      'VALIDATION_ERROR',
+      'Clearing needs a zone: the platform row is the decision itself, not an override',
+      requestId,
+    );
+  }
+
   if (!(KNOWN_FLAGS as readonly string[]).includes(flag)) {
     return fail(
       400,
@@ -123,15 +136,22 @@ Deno.serve(async (req: Request): Promise<Response> => {
     );
   }
 
-  /* The database owns the write: 125's ON CONFLICT upsert, and 126's AFTER trigger
-   * that records operator, direction, previous value and the reason in
-   * `audit_logs`. Nothing here duplicates either. */
-  const { error: writeError } = await admin.rpc('set_zone_feature_flag', {
-    p_flag: flag,
-    p_enabled: enabled,
-    p_zone_id: zoneId ?? null,
-    p_note: note ?? null,
-  });
+  /* The database owns the write: 125's ON CONFLICT upsert or 126's clear, and 126's
+   * AFTER trigger that records operator, direction, previous value and the reason
+   * in `audit_logs`. Nothing here duplicates either. */
+  const { error: writeError } =
+    enabled === null
+      ? await admin.rpc('clear_zone_feature_flag', {
+          p_flag: flag,
+          p_zone_id: zoneId,
+          p_note: note ?? null,
+        })
+      : await admin.rpc('set_zone_feature_flag', {
+          p_flag: flag,
+          p_enabled: enabled,
+          p_zone_id: zoneId ?? null,
+          p_note: note ?? null,
+        });
   if (writeError) {
     return fail(500, 'INTERNAL_ERROR', `Flag write failed: ${writeError.message}`, requestId);
   }
@@ -142,5 +162,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
     enabled,
     scope: zoneId ? 'zone' : 'platform',
     zoneId: zoneId ?? null,
+    cleared: enabled === null,
   });
 });

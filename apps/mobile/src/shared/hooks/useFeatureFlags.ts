@@ -42,12 +42,18 @@ function load(zoneKey: string, zoneId: string | null): Promise<FlagMap> {
   return promise;
 }
 
-/*
- * No cache-clearing export on purpose. The cache is keyed by zone and lives for the
- * session: a switch flipped at 9pm reaches customers on their next cold start, and
- * an operator who needs it sooner can reload the app. A `clearFeatureFlags()` with
- * no caller would be dead code pretending to be a feature.
+/**
+ * Drops the cache.
+ *
+ * The one caller is the admin console: after an operator flips a switch, the device
+ * they are holding may also be signed in as a customer, and it should agree with
+ * what they just did rather than with a read from before. Customers never call it —
+ * for them a flip arrives on the next cold start, which is the intended reach.
  */
+export function clearFeatureFlagCache(): void {
+  cache.clear();
+  inFlight.clear();
+}
 
 export type FeatureFlagsFeed = {
   /** Switch state. Everything on until the read lands. */
