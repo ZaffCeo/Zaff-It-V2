@@ -1,0 +1,136 @@
+{
+  "purpose": "Pre-migration snapshot of every money-bearing row before 144–146 were applied to production (Part 5). Take with a read-only SELECT on 2026-11-26; the full database backup remains the provider's daily one. Restore = re-insert these rows after running each migration's rollback block.",
+  "project_ref": "mglypwlmwzktxnvlomke",
+  "taken_at": "2026-11-26",
+  "row_counts": {
+    "orders": 11,
+    "payments": 11,
+    "refunds": 0,
+    "settlement_ledger": 3,
+    "seller_settlements": 3,
+    "seller_commission_charges": 0,
+    "rider_cod_deposits": 1,
+    "wallet_ledger": 16,
+    "stores": 5
+  },
+  "settlement_ledger": [
+    {
+      "id": "454cf8c0-6b08-4b47-9591-135fcdc3af29",
+      "merchant_id": "22222222-2222-4222-8222-222222222201",
+      "store_id": "33333333-3333-4333-8333-333333333301",
+      "order_id": "f70e1531-dac8-4e5a-bead-52bddfdadf4d",
+      "entry_type": "order_credit",
+      "gross_amount_paise": 5400,
+      "commission_paise": 700,
+      "net_amount_paise": 4700,
+      "status": "settled",
+      "settlement_id": "a0ac28c2-da53-4d67-a463-17543404998d",
+      "payout_reference": "UTR9KX7Q2M",
+      "settled_at": "2026-11-27T20:41:18.57434+00:00",
+      "created_at": "2026-11-27T20:39:45.642657+00:00"
+    },
+    {
+      "id": "f8e4f15d-ca50-4ee0-bec8-0885924a3a26",
+      "merchant_id": "22222222-2222-4222-8222-222222222202",
+      "store_id": "c8c61c83-c84b-4522-a6e4-ddd8361b0137",
+      "order_id": "14eea88f-3ee9-47c1-9458-e9fbc8f0e08a",
+      "entry_type": "order_credit",
+      "gross_amount_paise": 7800,
+      "commission_paise": 700,
+      "net_amount_paise": 7100,
+      "status": "settled",
+      "settlement_id": "f8648e15-5e59-4ec9-99ba-9835ec894cd9",
+      "payout_reference": "UTR4BZ77Q1",
+      "settled_at": "2026-11-27T20:42:12.323849+00:00",
+      "created_at": "2026-11-27T20:39:45.642657+00:00"
+    },
+    {
+      "id": "faa12340-33df-48f1-91be-90955e0bdaf9",
+      "merchant_id": "22222222-2222-4222-8222-222222222202",
+      "store_id": "33333333-3333-4333-8333-333333333302",
+      "order_id": "513eb088-9785-469b-ae5b-ccd40910c770",
+      "entry_type": "order_credit",
+      "gross_amount_paise": 8400,
+      "commission_paise": 700,
+      "net_amount_paise": 7700,
+      "status": "pending",
+      "settlement_id": "ad10bd56-6465-44d1-b085-9f583ad735c1",
+      "payout_reference": null,
+      "settled_at": null,
+      "created_at": "2026-11-27T20:42:37.258086+00:00"
+    }
+  ],
+  "seller_settlements": [
+    {
+      "id": "a0ac28c2-da53-4d67-a463-17543404998d",
+      "merchant_id": "22222222-2222-4222-8222-222222222201",
+      "store_id": "33333333-3333-4333-8333-333333333301",
+      "order_count": 1,
+      "gross_paise": 5400,
+      "commission_paise": 700,
+      "net_paise": 4700,
+      "status": "settled",
+      "utr": "UTR9KX7Q2M",
+      "settled_at": "2026-11-27T20:41:18.57434+00:00",
+      "settled_by": "af650ff7-5d0c-4989-bc46-52487f86dff1"
+    },
+    {
+      "id": "f8648e15-5e59-4ec9-99ba-9835ec894cd9",
+      "merchant_id": "22222222-2222-4222-8222-222222222202",
+      "store_id": "c8c61c83-c84b-4522-a6e4-ddd8361b0137",
+      "order_count": 1,
+      "gross_paise": 7800,
+      "commission_paise": 700,
+      "net_paise": 7100,
+      "status": "settled",
+      "utr": "UTR4BZ77Q1",
+      "settled_at": "2026-11-27T20:42:12.323849+00:00",
+      "settled_by": "af650ff7-5d0c-4989-bc46-52487f86dff1"
+    },
+    {
+      "id": "ad10bd56-6465-44d1-b085-9f583ad735c1",
+      "merchant_id": "22222222-2222-4222-8222-222222222202",
+      "store_id": "33333333-3333-4333-8333-333333333302",
+      "order_count": 1,
+      "gross_paise": 8400,
+      "commission_paise": 700,
+      "net_paise": 7700,
+      "status": "pending",
+      "utr": null
+    }
+  ],
+  "rider_cod_deposits": [
+    {
+      "id": "c755d549-09a6-4557-aa2a-dd5bcf5ca8b2",
+      "rider_id": "88d4c82e-fb80-4fed-a2d9-a76a7a18cc80",
+      "amount_paise": 7400,
+      "order_ids": ["f70e1531-dac8-4e5a-bead-52bddfdadf4d"],
+      "deposit_date": "2026-11-28",
+      "status": "verified",
+      "verified_by": "af650ff7-5d0c-4989-bc46-52487f86dff1",
+      "verified_at": "2026-11-27T21:09:53.00489+00:00",
+      "ledger_reconciled": true,
+      "note": "Cash received at office"
+    }
+  ],
+  "payments": [
+    { "id": "42521ff3-8d02-466d-93fb-5bbf1bb13744", "order_id": "f70e1531-dac8-4e5a-bead-52bddfdadf4d", "provider": "cod", "status": "captured", "amount_paise": 7400, "razorpay_ids": null },
+    { "id": "157e8362-905d-43b5-a865-b2c6d8057961", "order_id": "8cc35192-15c5-4b97-b15f-ed1388bc3958", "provider": "razorpay", "status": "failed", "amount_paise": 7400 },
+    { "id": "5b0aa058-5a32-426a-9687-a730765483b7", "order_id": "513eb088-9785-469b-ae5b-ccd40910c770", "provider": "cod", "status": "created", "amount_paise": 8900 },
+    { "id": "566fea7f-90fc-4ea0-aade-c9def3155e5f", "order_id": "9976f93c-9550-431b-a19b-4eb6113bbaa0", "provider": "razorpay", "status": "failed", "amount_paise": 16100 },
+    { "id": "42df7e9b-395a-4a82-b0dc-ce54696d02ba", "order_id": "adc5f069-9007-4f27-bcc4-cd64fb958010", "provider": "razorpay", "status": "failed", "amount_paise": 18600 },
+    { "id": "7ee2048b-5097-410b-a445-7e4bc3127a2c", "order_id": "c3ffb810-3aed-4ee9-a1b3-b8994edb316a", "provider": "razorpay", "status": "failed", "amount_paise": 24400 },
+    { "id": "a0d67b50-9138-44d8-a5bd-cbd29471a573", "order_id": "e0e009ff-e5fd-4491-aec2-155c4cc5e864", "provider": "razorpay", "status": "created", "amount_paise": 14540 },
+    { "id": "38819ffb-ab54-44a6-845c-5363a14dfadc", "order_id": "b2d2b931-88d8-4d8c-a058-3fe4389aeedb", "provider": "cod", "status": "created", "amount_paise": 21100 },
+    { "id": "4dcea6d9-fb66-47cb-b83d-202b366dc861", "order_id": "bfb0408a-a84a-4907-9a58-40685bf2422a", "provider": "cod", "status": "created", "amount_paise": 21590 },
+    { "id": "e710ebe7-346d-44e1-b952-f241023df237", "order_id": "14eea88f-3ee9-47c1-9458-e9fbc8f0e08a", "provider": "cod", "status": "created", "amount_paise": 8300 },
+    { "id": "2a4bfaa6-1096-4173-a50d-82c5f647bbf4", "order_id": "0e80c31e-1fcf-4c8a-acac-5b087ad7ba99", "provider": "cod", "status": "created", "amount_paise": 15600 }
+  ],
+  "refunds": [],
+  "ops_seller_fee_config": [
+    { "singleton": true, "seller_fee_paise": 700, "window_start_hour": 8, "window_end_hour": 10, "updated_by": "af650ff7-5d0c-4989-bc46-52487f86dff1", "updated_at": "2026-11-27T20:42:47.712329+00:00" }
+  ],
+  "seller_commission_config": [
+    { "singleton": true, "rate_bps": 500, "cap_paise": 25000, "gst_bps": 1800, "paid_plan_rate_bps": 0, "charged_from": "2026-12-21T12:25:28.367545+00:00" }
+  ]
+}

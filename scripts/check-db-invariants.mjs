@@ -52,6 +52,16 @@ const INTERNAL_ONLY = new Set([
   'zone_feature_flags',
   'referral_tier_grants',
   'wallet_first500_grants',
+  // 144: the tax configuration row (inclusive/exclusive, approved slabs,
+  // invoice series, platform GSTIN). Read through tax_config_readiness() and the
+  // invoice/credit-note functions; writable only by an admin over the service
+  // role, because changing it re-prices the catalogue.
+  'ops_tax_config',
+  'finance_document_counters',
+  // 146: the contractual gateway rate. Read through payment_fee_paise() and
+  // admin_money_report(); a client that could read or write it could change
+  // what "net revenue" means.
+  'ops_payment_fee_config',
 ]);
 
 const files = readdirSync(DIR)
