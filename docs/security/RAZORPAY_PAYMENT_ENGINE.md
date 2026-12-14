@@ -369,6 +369,34 @@ recorded here so the deployed artefact is auditable against the repo.
 | `razorpay-webhook` | 41 | false | `278b668d4a6e41369bd681ef119dac77c66a9d92742820d02ab5e0ce10a6fdf8` |
 | `razorpay-verify-payment` | 1 (new) | true | `f4f4b0566776b24ae0fb819a7c5dfdffd33e593df5badc3ca87a9956558040a7` |
 | `razorpay-reconcile` | 1 (new) | false | `924b4c39a56d923b439c797b5851093ed54653a902d950ef099901ae77506f50` |
+| `checkout-create-order` | 30 | true | `118dfdf0bda3b4cb5bdfb9d63f5ca0b4c36afaf375afac750a47103dbaf09e0f` |
+
+`checkout-create-order` had to ship in the same window as 139 even though it is
+not one of "the four": 139 drops the 7-argument `create_checkout_order`, and the
+version deployed since before this work both *sends* the 7-argument call and
+would reject the new client's `store_product_id` items (its item schema required
+`product_id`) and drop `quote_id`. So the server would have been ahead of the app
+in the wrong direction — the new app build would have failed at the first item.
+
+Old callers do **not** break: the 9-argument function gives `p_quote_id` and
+`p_payload_hash` DEFAULTs, so a 7-parameter PostgREST call still resolves to it.
+That was checked live rather than assumed — calling the RPC by its old parameter
+set with the anon key returned `42501 permission denied for function
+create_checkout_order`, i.e. resolution succeeded and only the grant refused it.
+A `PGRST202 function not found` would have been the failure. `zaffy-ai-assistant`
+(which calls the RPC with the old shape from its checkout-in-chat path) is
+therefore unaffected and was left at its deployed version.
+
+### 11.4a What went wrong, and how it was caught
+
+The first `checkout-create-order` deploy (v29) carried a **truncated body**: the
+deploy API accepted it and returned `ACTIVE`. That is worth recording, because it
+means a successful deploy response proves nothing about the code. It was caught
+immediately by the probes in §11.5 (the boot probe returned a runtime failure
+instead of our JSON), and v30 replaced it with the complete bundle before the
+window closed. Every function in §11.4 was then probed through a path that
+touches real logic, not just liveness — and only after that was the window
+considered closed.
 
 `npm run functions:deploy` (the CLI path, which deploys the real multi-file
 sources) is still the canonical route; the repo's `Deploy edge functions`
@@ -393,6 +421,10 @@ reconciler), so they are real gateway + runtime requests:
 | `razorpay-verify-payment`, real customer JWT, another customer's order | 403 | 403 `FORBIDDEN` "This order belongs to another customer" |
 | `razorpay-create-refund`, real customer JWT (not admin) | 403 | 403 `FORBIDDEN` "Admin access required" |
 | `razorpay-create-refund`, no authorization | 401 at the gateway | 401 `UNAUTHORIZED_NO_AUTH_HEADER` |
+| `checkout-create-order`, real customer JWT, no `Idempotency-Key` | 400 | 400 `VALIDATION_ERROR` "Valid UUID Idempotency-Key header is required" |
+| `checkout-create-order`, real customer JWT, `{}` body | 400 with zod issues | 400 "Invalid checkout payload" + `details.issues.store_id` / `address_id` |
+| `checkout-create-order`, real customer JWT, unknown store | 404 | 404 `NOT_FOUND` "One or more products not found for this store" |
+| `create_checkout_order` RPC called with the **old 7 parameters** | resolves (not `PGRST202`) | `42501 permission denied for function create_checkout_order` — resolved, grant refused |
 
 The JWT used was a throwaway account created for this proof (`signup` → confirm →
 `grant_type=password`), then deleted along with its `profiles` row; no orders,
