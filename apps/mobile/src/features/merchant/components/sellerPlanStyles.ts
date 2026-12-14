@@ -80,8 +80,8 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   termChipActive: {
-    borderColor: BRAND_COLORS.goldenYellow,
-    backgroundColor: 'rgba(255,199,3,0.12)',
+    borderColor: SURFACE_DARK.brandOnDark,
+    backgroundColor: SURFACE_DARK.surface3,
   },
   termText: {
     color: SURFACE_DARK.textMuted,

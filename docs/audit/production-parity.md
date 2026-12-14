@@ -451,3 +451,54 @@ away because a price card says 30.
 The 32 new strings × 4 locales ride in the entry bundle (the customer build can
 reach the merchant persona); the sheet itself is `React.lazy`. Budget raised
 6566 → 6620 KB entry with the reason beside it in `verify-export.mjs`.
+
+---
+
+## 10f. A browser cannot move money (2026-11-26, migration 138)
+
+The founder's rule — *"koi browser se manipulate ya fraud ya cheat na kar sake,
+har paise wali cheez server side"* — was **not** true in production when this
+started. Full model and reasoning: `docs/security/SERVER_AUTHORITATIVE_MONEY.md`.
+
+**The hole.** `073` granted `INSERT, UPDATE, DELETE` on every public table to
+`authenticated`, and the `orders` RLS policy scopes the *row*, never the
+*columns*. Amounts were frozen; `status` was not. So:
+
+```
+PATCH /rest/v1/orders?id=eq.<the shop's own order>   {"status": "delivered"}
+```
+
+fires `trg_settle_on_delivered` and `trg_seller_earnings` — a settlement for a
+delivery that never happened, from a merchant's ordinary session. `091` had
+revoked that UPDATE once; a later blanket grant restored it. **A revoke is a
+snapshot, a trigger is a rule.**
+
+Two smaller ones of the same shape: `rider_tips` accepted a direct INSERT (any
+amount, any rider, skipping the ₹10–₹2,000 bound and the ownership check) and
+`return_requests` accepted one, skipping the return window and dedupe rules.
+
+**The fix.**
+
+| Change | Effect |
+| --- | --- |
+| `merchant_set_order_status()` | The shop's only door to an order: transition table, timestamps, `release_inventory()` per line on cancel. `delivered` is not in its vocabulary. |
+| `trg_orders_client_write_guard` | Refuses any `orders` write whose session role is `authenticated`/`anon`. A future blanket `GRANT` cannot reopen it. |
+| Revokes on 18 tables | `orders`, `order_items`, `rider_tips`, `return_requests`, `payments`, `refunds`, `wallet_ledger`, settlements, coin/ad/subscription tables — clients read, functions write. |
+| `guard_store_product_price_ceiling` | A shelf price can no longer exceed its own MRP (on INSERT as well as UPDATE) — "MRP ₹999, yours ₹499" is a claim about someone else's product. |
+
+**Found while proving it:** the merchant app sent `status='packing'`, which the
+`orders_status_check` CHECK constraint rejects — so the shop's "Packing" button
+had *never* worked. The RPC now names `preparing` and the app maps
+`packing → preparing` in one place.
+
+**Proven:** `scripts/test-sql-client-cannot-move-money.mjs` (22 assertions, in
+`npm run test:sql`) runs the attacks as the real `authenticated` role and the
+shop's legitimate flow beside them, including a re-granted `UPDATE` still being
+refused by the trigger. `apps/mobile/__tests__/client-cannot-move-money.test.ts`
+guards the client half. Applied to prod and verified: `has_table_privilege` is
+false for every write on those tables, the RPC is executable, both triggers
+exist, and the 11 live orders are untouched.
+
+**Deployment order matters this once:** the database and this build ship
+together. If the migration lands first, an old app's Accept/Ready buttons fail
+(they were writing `orders` directly); the new build is already in this branch.

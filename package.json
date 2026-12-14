@@ -58,7 +58,7 @@
     "sql:local": "node scripts/sql-local.mjs",
     "parity:sql": "node scripts/gen-parity-sql.mjs",
     "parity:sql:check": "node scripts/gen-parity-sql.mjs --check",
-    "test:sql": "node scripts/test-sql-inventory.mjs && node scripts/test-sql-ledger.mjs && node scripts/test-sql-rls.mjs && node scripts/test-sql-place-order.mjs && node scripts/test-sql-kill-switch.mjs && node scripts/test-sql-coin-funding.mjs && node scripts/test-sql-wallet-expiry.mjs && node scripts/test-sql-seller-plans.mjs"
+    "test:sql": "node scripts/test-sql-inventory.mjs && node scripts/test-sql-ledger.mjs && node scripts/test-sql-rls.mjs && node scripts/test-sql-place-order.mjs && node scripts/test-sql-kill-switch.mjs && node scripts/test-sql-coin-funding.mjs && node scripts/test-sql-wallet-expiry.mjs && node scripts/test-sql-seller-plans.mjs && node scripts/test-sql-client-cannot-move-money.mjs"
   },
   "engines": {
     "node": ">=20.0.0"

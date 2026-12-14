@@ -107,7 +107,12 @@ const anonView = await as('anon', null, () => db.query('select * from public.wal
 check('anonymous sees nothing', anonView.rows.length === 0, `${anonView.rows.length} rows`);
 
 // ---------------------------------------------------------------------------
-// A customer cannot write coins, even with the table privilege
+// A customer cannot write coins
+//
+// Two layers stop this and either one is enough: RLS has no INSERT policy on
+// `wallet_ledger`, and migration 138 removed the table privilege as well. The
+// message therefore changed from "violates row-level security policy" to
+// "permission denied" — the write is still refused, which is what is asserted.
 // ---------------------------------------------------------------------------
 const forged = await as('authenticated', alice, () =>
   denied(
@@ -116,21 +121,18 @@ const forged = await as('authenticated', alice, () =>
        values ($1, 'earn', 100000, 'forged', 100120)`,
       [alice],
     ),
-    'row-level security',
+    'permission denied',
   ),
 );
-check('customer insert into wallet_ledger is refused by RLS', forged.ok, forged.reason);
+check('customer insert into wallet_ledger is refused', forged.ok, forged.reason);
 
+// Before 138 this DELETE with no DELETE policy matched zero rows silently; now
+// the privilege is gone too, so it raises. Either outcome is "nothing deleted" —
+// the assertion that matters is the row count below.
 const del = await as('authenticated', alice, () =>
-  db.query('delete from public.wallet_ledger where user_id = $1', [alice]),
+  denied(db.query('delete from public.wallet_ledger where user_id = $1', [alice]), 'permission denied'),
 );
-// A DELETE with no DELETE policy is not an error — it silently matches no rows.
-// The property worth asserting is that the money is still there afterwards.
-check(
-  'customer delete removes nothing',
-  del.affectedRows === 0,
-  `${del.affectedRows} rows deleted`,
-);
+check('customer delete is refused', del.ok, del.reason);
 const stillThere = await db.query(
   'select count(*)::int as n from public.wallet_ledger where user_id = $1',
   [alice],
