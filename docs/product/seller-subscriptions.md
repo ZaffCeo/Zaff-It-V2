@@ -301,3 +301,81 @@ estimated in days until §9 is answered.
 4. Billing: Razorpay Subscriptions + UPI Autopay, webhook, dunning ladder (§5),
    GST invoices.
 5. Admin: plan editor, manual UPI activation, placement audit log, zone revenue.
+
+---
+
+## 12. Market check — what everyone else charges (checked 2026-11-26)
+
+Sources are public pricing pages and 2026 trade reporting; where a platform does
+not publish a rate, that is said so. Rates move — re-check before quoting a seller.
+
+### 12.1 The rate card landscape
+
+| Platform | What a seller pays | Monthly fee | Notes |
+| --- | --- | --- | --- |
+| Blinkit | 2% under ₹500, 6% ₹500–700, 18% above ₹1,200 + fulfilment; **30–35% all-in** | — | + ₹25,000 **per SKU per state** listing fee, returned as ad credit |
+| Zepto | 10–25% by category; take rate **22–23% of GOV** | — | ₹5–6 lakh onboarding package; "Atom" analytics ₹30,000/mo |
+| Swiggy Instamart | 15–25% | — | Onboarding packages ₹4.5–9 lakh, adjusted against ads |
+| Amazon India | **0% referral up to ₹1,000** in most categories (since Mar 2026), 8–23% above; closing fee ₹2–₹101; shipping ₹29–₹140 | — | 18% GST on every fee |
+| Meesho | **0% commission**; earns on shipping + ads | — | Take ~31% *including* logistics pass-through |
+| ONDC seller apps | **1–5% of a delivered order** (Vikra 1%, Kaarobari 2%, Mystore 2–5%) | ₹0 | + ONDC network fee ₹1.50 per txn > ₹250 (repeatedly deferred) |
+| Shopify India | 2% third-party txn fee + gateway ~2% | **₹1,994** monthly / ₹1,499 yearly | + 18% GST on top |
+| Dukaan | 4.99% → 0.99% per order, **capped ₹200/order** | **₹0 / ₹299 / ₹999 / ₹5,999** | GST included in the price |
+| IndiaMART | — (lead-gen, not a sale) | **₹35,000–40,000/yr** minimum | free listing exists, ranks below paid |
+
+### 12.2 What this says about our ladder
+
+**The prices are in the right band.** ₹199–₹999 sits inside the Indian small-shop
+SaaS range (Dukaan ₹299–₹999, Shopify ₹1,994) and *below* the point where a
+shopkeeper has to think about it. ₹199 + GST = ₹234.82 is cheaper than Dukaan's
+₹299 Starter, with no per-order fee attached — that is a defensible headline.
+
+**The commission track is priced below every marketplace and above ONDC.** At 5%
+we undercut Blinkit (12–22% base), Zepto (10–25%) and Amazon above ₹1,000
+(8–23%) by a wide margin, and we are above ONDC seller apps (1–5%). That is the
+right place to be: ONDC has no customers of its own, we do. On ReSha's ₹1,899
+burqa, Amazon takes ~₹285; our 5% takes ₹95, and Elite at ₹999 is cheaper still
+above ₹19,980 of monthly sales.
+
+**The two-track shape is validated by the market.** Dukaan runs exactly this
+model — a ₹0 plan with a 4.99% per-order fee, or ₹299/month with 3.99% — and
+Meesho runs 0% commission with monetisation on shipping and ads. Nobody in Indian
+hyperlocal offers *subscription with 0% commission*; that is genuinely our
+differentiator, and it is only credible because the commission track exists for
+shops that will not prepay.
+
+### 12.3 Three changes the benchmarks argue for
+
+1. **Cap the commission per order — ₹250.** Dukaan caps its per-order fee at
+   ₹200, and every marketplace caps something. Without a cap, a shop selling one
+   ₹25,000 bridal order on the commission track pays ₹1,250 for a single delivery
+   — it will leave, and it will tell other shops. The cap costs us almost nothing
+   (those baskets are rare) and removes the only objection a high-ticket seller
+   has to the entry track.
+2. **Sell annual prepay at 2 months free (~17%), not a token discount.** Shopify's
+   yearly billing saves ~25% and Dukaan's ~33%; 17% is the conservative version
+   and it buys a year of cash and a year without churn from the ₹199 tier. Show it
+   as "₹1,990 for 12 months" beside "₹234.82/month", GST extra.
+3. **Say "no per-order fee, ever" out loud on every plan card.** Blinkit's
+   ₹25,000-per-SKU listing fee, Zepto's ₹5–6 lakh package and Instamart's
+   ₹4.5–9 lakh packages are the real competition for a shopkeeper's trust. The
+   comparison that sells our ₹199 is not "cheaper than Shopify" — it is "you will
+   never be charged for listing a product."
+
+### 12.4 Two things not to copy
+
+- **Blinkit/Zepto's ad minimums** (₹2–3 lakh/month reported; ₹5–6 lakh entry
+  packages). They buy short-term revenue and long-term resentment; our bundled
+  credits plus a CPC floor are the honest version.
+- **Amazon's 0%-under-₹1,000 referral.** It looks generous and it is — but it is
+  funded by closing fees and shipping on every order. We already charge delivery
+  separately and in the open; adding a hidden closing fee to look cheaper would
+  undo the one thing this brand sells.
+
+### 12.5 Numbers kept as-is
+
+Trial (14 days Pro), GST-exclusive pricing, 0% commission on every subscription,
+and the ₹3,980/₹7,980/₹12,980/₹19,980 break-evens all survive the comparison. The
+one thing worth re-testing after 90 days is **₹399 Growth**: Dukaan's equivalent
+step is ₹299 and Shopify's is ₹1,994, so we sit in an empty gap — good if sellers
+see the category rails as worth ₹165 more than Starter, unproven until they do.
