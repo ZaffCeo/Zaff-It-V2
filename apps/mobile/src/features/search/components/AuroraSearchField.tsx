@@ -56,6 +56,7 @@ import ScanText from 'lucide-react-native/icons/scan-text';
 import X from 'lucide-react-native/icons/x';
 import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 import { TextInput } from '@/components/LocalizedText';
+import { indicFontFamilyFor } from '@/i18n/fonts';
 import { ZaffyMark } from './ZaffyMark';
 import { useReducedMotionPreference } from '../useRotatingPlaceholder';
 import {
@@ -106,6 +107,25 @@ export interface AuroraSearchFieldProps {
   /** Extra style for the outer wrapper (margins, mostly). */
   style?: ViewStyle;
 }
+
+/*
+ * The field's family, with the Devanagari face appended.
+ *
+ * The placeholder used to render as ▯▯▯ boxes on a browser with no Indic system
+ * font (a Linux desktop, a kiosk, an in-app webview) because the typography
+ * scale names a Latin family and nothing else. Hindi in the *placeholder* is the
+ * one string a customer reads before typing, so it is the worst place to lose.
+ * Appending rather than replacing keeps Latin exactly as designed — the browser
+ * resolves each character against the list in order.
+ */
+/*
+ * Web only: React Native has no font fallback lists, so on native this would
+ * replace a Latin face with a Devanagari-only one and turn English into boxes.
+ * The browser resolves a list per character, which is why the append is safe
+ * there and nowhere else.
+ */
+const INDIC_FIELD_FAMILY =
+  Platform.OS === 'web' ? (indicFontFamilyFor('\u0905') ?? undefined) : undefined;
 
 export function AuroraSearchField({
   value,
@@ -402,6 +422,8 @@ const styles = StyleSheet.create({
     marginLeft: 4,
     color: INK,
     ...SEARCH_TYPE.input,
+    /* Same reason as the placeholder: typed Hindi must not become boxes. */
+    fontFamily: INDIC_FIELD_FAMILY,
   },
   /** Sits exactly over the input, with the same margin, so the suggestion lands
    *  where the typed value will land the moment the customer types. */
@@ -417,6 +439,7 @@ const styles = StyleSheet.create({
   placeholderText: {
     color: INK_MUTED,
     ...SEARCH_TYPE.input,
+    fontFamily: INDIC_FIELD_FAMILY,
   },
   spinner: {
     width: ACTION_SIZE,
