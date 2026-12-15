@@ -8,7 +8,7 @@
  * *named* in the catalogue; it cannot see that a translation drops the amount, or
  * that a language was left out. Those are the failures pinned here.
  *
- * The catalogue is read as text, not imported: `phrases/index.ts` imports its
+ * The catalogue is read as text, not imported: the phrase files import
  * neighbours without file extensions, which Metro resolves and Node does not.
  */
 import assert from 'node:assert/strict';
@@ -18,7 +18,24 @@ import { test } from 'node:test';
 const SOURCE = 'You save {x0} on delivery';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
-const catalogue = read('../src/i18n/phrases/index.ts');
+/*
+ * The catalogue is spread over one file per subject (`customer.ts`, `ops.ts`, …)
+ * and composed in `catalog.ts`; text-searching only `index.ts` found nothing once
+ * the data moved out of it. Read them all — the entry for a given key lives in
+ * exactly one of them, and this test only cares that it exists.
+ */
+const catalogue = [
+  'catalog.ts',
+  'extra.ts',
+  'customer.ts',
+  'ops.ts',
+  'app-customer.ts',
+  'app-flows.ts',
+  'app-ops.ts',
+  'app-home-hero.ts',
+]
+  .map((file) => read(`../src/i18n/phrases/${file}`))
+  .join('\n');
 const screen = read('../src/features/cart/components/FreeDeliveryMeter.tsx');
 
 /** The `{ hi, hi-Latn, mwr }` block for one catalogue key. */

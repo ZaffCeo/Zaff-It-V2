@@ -29,7 +29,6 @@ import { usePasskeys } from '@/features/customer/hooks/usePasskeys';
 import { useProfileName } from '@/features/customer/hooks/useProfileName';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation, LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n';
-import { loadLanguage } from '@/i18n';
 import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import { registerPushToken, unregisterPushToken } from '@/integrations/notifications/push';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
@@ -230,9 +229,6 @@ export const AccountComplianceScreen: React.FC = () => {
   }, [userId]);
 
   const handleLanguageChange = async (nextLang: AppLanguage) => {
-    // The dictionary is a separate chunk now; fetch it before switching so the
-    // screen never renders a frame of the previous language's leftovers.
-    await loadLanguage(nextLang);
     setLanguage(nextLang);
     if (isSupabaseConfigured() && userId !== null) {
       await supabase.from('profiles').update({ preferred_language: nextLang }).eq('id', userId);

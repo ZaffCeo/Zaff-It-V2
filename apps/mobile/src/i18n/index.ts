@@ -40,6 +40,7 @@
  * through English on the way to Marwari.
  */
 import { en } from './locales/en';
+import { registerPhrases, type PhraseBundle } from './phrases';
 import type { AppLanguage, TranslationDictionary } from './types';
 
 export * from './types';
@@ -55,6 +56,21 @@ const LOADERS: Record<Exclude<AppLanguage, 'en'>, () => Promise<TranslationDicti
   hi: () => import('./locales/hi').then((m) => m.hi),
   mwr: () => import('./locales/mwr').then((m) => m.mwr),
   'hi-Latn': () => import('./locales/hi-Latn').then((m) => m.hiLatn),
+};
+
+/**
+ * The phrase tables for the same languages — the source-string translations
+ * (`'Out of Stock'` → Hindi), split per language by
+ * `scripts/gen-phrase-bundles.mjs`.
+ *
+ * Loaded together with the dictionary on purpose: a screen with Hindi labels and
+ * English phrases is a half-translated screen, and would be visible for as long
+ * as the second chunk took.
+ */
+const PHRASE_LOADERS: Record<Exclude<AppLanguage, 'en'>, () => Promise<PhraseBundle>> = {
+  hi: () => import('./phrases/generated/hi').then((m) => m.PHRASES),
+  mwr: () => import('./phrases/generated/mwr').then((m) => m.PHRASES),
+  'hi-Latn': () => import('./phrases/generated/hi-Latn').then((m) => m.PHRASES),
 };
 
 /**
@@ -76,6 +92,7 @@ export interface LanguageRegistry {
 export function createLanguageRegistry(
   baseline: TranslationDictionary,
   loaders: Record<Exclude<AppLanguage, 'en'>, () => Promise<TranslationDictionary>>,
+  phraseLoaders?: Record<Exclude<AppLanguage, 'en'>, () => Promise<PhraseBundle>>,
 ): LanguageRegistry {
   /** The dictionaries currently in memory. The baseline is always present. */
   const loaded: Partial<Record<AppLanguage, TranslationDictionary>> = { en: baseline };
@@ -94,8 +111,14 @@ export function createLanguageRegistry(
    */
   const loadLanguage = (language: AppLanguage): Promise<void> => {
     if (language === 'en' || loaded[language]) return Promise.resolve();
-    inFlight[language] ??= loaders[language]()
-      .then((dictionary) => {
+    inFlight[language] ??= Promise.all([
+      loaders[language](),
+      phraseLoaders ? phraseLoaders[language]() : Promise.resolve(null),
+    ])
+      .then(([dictionary, phrases]) => {
+        // Phrases first: `isLanguageLoaded` must not turn true for a language
+        // whose source-string translations are still missing.
+        if (phrases) registerPhrases(language, phrases);
         loaded[language] = dictionary;
       })
       .catch(() => {
@@ -122,7 +145,7 @@ export function createLanguageRegistry(
   return { isLanguageLoaded, loadLanguage, getTranslation, loadedLanguages };
 }
 
-const registry = createLanguageRegistry(en, LOADERS);
+const registry = createLanguageRegistry(en, LOADERS, PHRASE_LOADERS);
 
 export const isLanguageLoaded = registry.isLanguageLoaded;
 export const loadLanguage = registry.loadLanguage;

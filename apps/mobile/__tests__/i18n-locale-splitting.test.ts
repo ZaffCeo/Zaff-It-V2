@@ -58,22 +58,24 @@ test('the boot gate exists and reads the active language', () => {
   assert.match(app, /<LocaleGate>/, 'App.tsx does not wrap the tree in LocaleGate');
 });
 
-test('the language pickers load before they commit', () => {
-  // A picker that calls setLanguage() first renders one frame of the previous
-  // language's leftovers before the chunk lands.
-  for (const screen of [
-    'src/screens/customer/auth/SplashAndOnboardingScreen.tsx',
-    'src/screens/customer/auth/LoginOtpScreen.tsx',
-    'src/screens/customer/account/AccountComplianceScreen.tsx',
-  ]) {
-    const code = readFileSync(join(ROOT, screen), 'utf8');
-    assert.match(code, /loadLanguage\(/, `${screen} switches language without loading it`);
-    const loadAt = code.indexOf('loadLanguage(');
-    const setAt = code.indexOf('setLanguage(');
-    assert.ok(loadAt !== -1 && setAt !== -1, `${screen} is missing one of the two calls`);
-    assert.ok(
-      loadAt < setAt,
-      `${screen} calls setLanguage() before loadLanguage() — that is the flash`,
-    );
-  }
+test('the store loads a language before it switches to it', () => {
+  // A picker that writes `language` first renders one frame of the new language
+  // with the previous phrases (or English, the fallback). The rule lives in one
+  // place — the store action — so no picker can forget it.
+  const store = readFileSync(join(ROOT, 'src', 'store', 'useAppStore.ts'), 'utf8');
+  const action = store.slice(store.indexOf('setLanguage: (language) =>'));
+  const body = action.slice(0, action.indexOf('setColorScheme'));
+  assert.match(body, /isLanguageLoaded\(language\)/, 'setLanguage no longer checks residency');
+  assert.match(
+    body,
+    /loadLanguage\(language\)\.then/,
+    'setLanguage no longer loads before setting',
+  );
+  // The deferred path must set the language *inside* the .then — a `set` before
+  // it is the flash this rule exists to prevent.
+  const deferred = body.slice(body.indexOf('void loadLanguage(language).then'));
+  assert.ok(
+    deferred.indexOf('set({ language') > -1 && deferred.indexOf('set({ language') < 200,
+    'the deferred path does not commit the language after the chunks land',
+  );
 });
