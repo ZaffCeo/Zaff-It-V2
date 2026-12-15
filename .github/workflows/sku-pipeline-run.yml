@@ -83,7 +83,7 @@ jobs:
             # reach the database has to say why on the next run, not the next day.
             if psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 --csv \
                  -o "$WORK/feed.csv" -f "$PIPELINE/feed_from_catalogue.sql" \
-                 2>&1 | tee -a "$diag"; then
+                 > "$WORK/reports/psql.log" 2>&1; then
               rows=$(( $(wc -l < "$WORK/feed.csv" 2>/dev/null || echo 1) - 1 ))
               echo "feed rows: $rows" | tee -a "$diag"
               if [ "$rows" -ge 20 ]; then
@@ -93,7 +93,14 @@ jobs:
                 echo "::warning::Catalogue query returned $rows rows; that is a broken query, not a small catalogue." | tee -a "$diag"
               fi
             else
-              echo "psql exited non-zero (see above)" | tee -a "$diag"
+              # The workflow log endpoint is not readable from every environment
+              # (it answers EOF behind some egress proxies), but annotations are.
+              # So the reason is surfaced as an annotation, with the URL's
+              # credentials stripped: host and port are diagnosis, a password is
+              # not.
+              reason=$(head -c 400 "$WORK/reports/psql.log" | sed -E 's#(://[^:/@]+):[^@]*@#\1:***@#g' | tr '\n' ' ')
+              echo "psql failed: ${reason}" | tee -a "$diag"
+              echo "::warning title=feed-diagnosis::psql failed: ${reason}"
             fi
           fi
 
