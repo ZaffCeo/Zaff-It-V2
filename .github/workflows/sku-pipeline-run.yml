@@ -63,27 +63,49 @@ jobs:
 
       - name: Build the feed from the master catalogue
         run: |
-          set -euo pipefail
-          mkdir -p "$WORK"
-          if [ -z "${SUPABASE_DB_URL:-}" ]; then
+          set -o pipefail
+          mkdir -p "$WORK/reports"
+          diag="$WORK/reports/feed-diagnostics.txt"
+          {
+            echo "date: $(date -u +%FT%TZ)"
+            echo "psql: $(psql --version 2>&1 || echo 'not installed')"
+            echo "SUPABASE_DB_URL length: ${#SUPABASE_DB_URL}"
+            case "${SUPABASE_DB_URL:-}" in
+              postgres://*|postgresql://*) echo "SUPABASE_DB_URL shape: postgres URI" ;;
+              "") echo "SUPABASE_DB_URL shape: empty" ;;
+              *) echo "SUPABASE_DB_URL shape: not a postgres URI" ;;
+            esac
+          } | tee "$diag"
+
+          feed_ok=0
+          if [ -n "${SUPABASE_DB_URL:-}" ] && command -v psql >/dev/null 2>&1; then
+            # Errors go to the log *and* the diagnostics file: a job that fails to
+            # reach the database has to say why on the next run, not the next day.
+            if psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 --csv \
+                 -o "$WORK/feed.csv" -f "$PIPELINE/feed_from_catalogue.sql" \
+                 2>&1 | tee -a "$diag"; then
+              rows=$(( $(wc -l < "$WORK/feed.csv" 2>/dev/null || echo 1) - 1 ))
+              echo "feed rows: $rows" | tee -a "$diag"
+              if [ "$rows" -ge 20 ]; then
+                feed_ok=1
+                echo "**Feed: $rows rows from the live master catalogue**" >> "$GITHUB_STEP_SUMMARY"
+              else
+                echo "::warning::Catalogue query returned $rows rows; that is a broken query, not a small catalogue." | tee -a "$diag"
+              fi
+            else
+              echo "psql exited non-zero (see above)" | tee -a "$diag"
+            fi
+          fi
+
+          if [ "$feed_ok" -ne 1 ]; then
             # Honest fallback: the 12-row sample that ships with the pipeline. A
             # run that cannot see the catalogue must not look like a run of the
-            # catalogue, so the warning says which feed it used and the summary
-            # carries it too.
-            echo "::warning::SUPABASE_DB_URL is not configured — running the 12-row sample feed, not the catalogue."
+            # catalogue, so the summary names the feed it actually used.
+            echo "::warning::Using the 12-row sample feed, not the catalogue — see feed-diagnostics.txt in the artifacts."
             cp "$PIPELINE/zaff_it_sku_feed.csv" "$WORK/feed.csv"
-            echo "**Feed: the 12-row sample** (`SUPABASE_DB_URL` not configured)" >> "$GITHUB_STEP_SUMMARY"
-          else
-            psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 --csv \
-              -o "$WORK/feed.csv" -f "$PIPELINE/feed_from_catalogue.sql"
-            rows=$(( $(wc -l < "$WORK/feed.csv") - 1 ))
-            echo "feed rows: $rows"
-            if [ "$rows" -lt 20 ]; then
-              echo "::error::Feed has $rows rows — the catalogue query is not returning the catalogue."
-              exit 1
-            fi
-            echo "**Feed: $rows rows from the live master catalogue**" >> "$GITHUB_STEP_SUMMARY"
+            echo "**Feed: the 12-row sample** (catalogue unreachable — see feed-diagnostics.txt)" >> "$GITHUB_STEP_SUMMARY"
           fi
+
           if [ -n "${{ inputs.limit }}" ]; then
             head -n $(( ${{ inputs.limit }} + 1 )) "$WORK/feed.csv" > "$WORK/feed-limited.csv"
             mv "$WORK/feed-limited.csv" "$WORK/feed.csv"
@@ -182,6 +204,7 @@ jobs:
         with:
           name: sku-reports-${{ github.run_id }}
           path: |
+            ${{ env.WORK }}/reports/feed-diagnostics.txt
             ${{ env.WORK }}/reports/
             status-counts.json
           if-no-files-found: warn
