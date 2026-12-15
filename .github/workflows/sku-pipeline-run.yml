@@ -171,6 +171,34 @@ jobs:
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "Artifacts: sku_report.csv, source_attribution.json, catalogue_image_update.sql." >> "$GITHUB_STEP_SUMMARY"
 
+          # The counts go out as an annotation too: from some networks the run page
+          # and its log endpoint are unreachable while annotations are not. A zero
+          # with a reason is a diagnosis; "Success" is a shrug.
+          python - "$WORK/reports/sku_report.json" > "$WORK/reports/qa-annotation.txt" <<'PY'
+          import json
+          import sys
+          from collections import Counter
+
+          counts = json.load(open("status-counts.json"))
+          summary = ", ".join(f"{k}={v}" for k, v in sorted(counts.items()))
+          reasons: Counter[str] = Counter()
+          try:
+              items = json.load(open(sys.argv[1])).get("items", [])
+          except Exception:  # noqa: BLE001 - diagnostics must never fail the run
+              items = []
+          for item in items:
+              for why in (item.get("failed_variants") or {}).values():
+                  for reason in why or []:
+                      reasons[str(reason).split("(")[0].strip()[:80]] += 1
+              status = item.get("final_status")
+              if status in {"PENDING_ASSET", "FAILED_DOWNLOAD", "REVIEW_PACK_MISMATCH"}:
+                  note = (item.get("notes") or [status])[0]
+                  reasons[f"{status}: {str(note)[:60]}"] += 1
+          top = "; ".join(f"{r} x{n}" for r, n in reasons.most_common(5))
+          print(summary + (" | " + top if top else ""))
+          PY
+          echo "::notice title=qa::$(cat "$WORK/reports/qa-annotation.txt")"
+
       - name: Upload to the sku-images bucket
         if: ${{ inputs.upload && env.SUPABASE_SERVICE_ROLE_KEY != '' }}
         run: |

@@ -142,7 +142,13 @@ def main(argv: list[str]) -> int:
     args = parse_args(argv)
     planned = plan_uploads(args.report, prefix=args.prefix)
     if not planned:
+        # Write the (empty) SQL anyway: the next step distinguishes "there was
+        # nothing to point at" from "the previous step died", and should read that
+        # from a file rather than guess it from an absence.
         print("nothing READY_UPLOAD — no images to ingest")
+        if args.sql_out:
+            args.sql_out.parent.mkdir(parents=True, exist_ok=True)
+            args.sql_out.write_text("-- nothing READY_UPLOAD: catalogue untouched\n", encoding="utf-8")
         return 0
 
     if args.dry_run:
