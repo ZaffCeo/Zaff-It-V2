@@ -486,6 +486,9 @@ test('Marwari phrases are not silently Hindi', async () => {
      */
     '{eta} मिनट',
     '{eta} मिनट · {closing}',
+    /* Distance and the tracking card's "about N minutes" chip. */
+    '{km} किमी',
+    '~{minutes} मिनट',
     'कैमरा',
     'गैलरी',
     'इमरजेंसी SOS',

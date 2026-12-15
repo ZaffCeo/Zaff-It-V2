@@ -1,7 +1,8 @@
 /**
  * GoTrue passkey errors, translated into something a customer can act on.
  *
- * Extracted from `AccountComplianceScreen`. The raw messages are GoTrue codes
+ * Extracted from `AccountComplianceScreen`; `LoginOtpScreen` used to carry its own
+ * copy of this mapping, which drifted. One mapping, both screens. The raw messages are GoTrue codes
  * ("passkey_disabled") or WebAuthn DOMException names ("NotAllowedError"), which
  * mean nothing on screen. Kept as a pure function so the mapping is testable —
  * it is the only thing standing between a failed passkey and a confusing error.
@@ -28,13 +29,13 @@ const UNSUPPORTED =
 export function friendlyPasskeyError(raw: string, code?: string | null): string {
   const key = `${code ?? ''} ${raw}`;
   if (DISABLED.test(key)) {
-    return 'Passkeys are not enabled on Zaff-It yet. Our team is turning them on.';
+    return 'Passkeys are not enabled on Zaff-It yet. Use OTP to sign in.';
   }
   if (DUPLICATE.test(key)) {
-    return 'This device already has a passkey for Zaff-It — try signing in with it.';
+    return 'This device already has a passkey for Zaff-It. Sign in with it or use OTP.';
   }
   if (UNSUPPORTED.test(key)) {
-    return 'This device or browser cannot use passkeys right now.';
+    return 'This device or browser cannot use passkeys right now. Use OTP to sign in.';
   }
   return raw;
 }
