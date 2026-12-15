@@ -34,7 +34,33 @@ create table if not exists public._off_stage (
   fetched_at timestamptz not null default now()
 );
 
-create or replace view public._off_candidates as
+-- `_off_req` holds the pg_net request id of each brand search. On Supabase it is
+-- filled by the block at the end of this file; on a plain PostgreSQL 16 (the
+-- disposable CI database, which has no `net` schema) it simply stays empty and
+-- `_off_candidates` returns no rows instead of failing the build.
+create table if not exists public._off_req (
+  brand text primary key,
+  request_id bigint not null,
+  page integer not null default 1
+);
+
+do $mig$
+begin
+  if to_regclass('net._http_response') is null then
+    /* No pg_net: the pipeline is not runnable here, but the schema must still
+     * build. An empty view with the right columns keeps every later migration
+     * and suite that touches it working. */
+    execute $v$
+      create or replace view public._off_candidates as
+      select null::text as barcode, null::text as name, null::text as brand,
+             null::text as quantity, null::text as image_url, null::text as cats,
+             null::text as nlow, null::text as brand_key, null::numeric as grams,
+             null::text as category_slug
+      where false
+    $v$;
+    raise notice 'pg_net is absent: _off_candidates is empty (expected outside Supabase)';
+  else
+    execute $v$create or replace view public._off_candidates as
 with hits as (
   select q.brand as qbrand, e.value as j
   from public._off_req q
@@ -96,7 +122,11 @@ where s.barcode ~ '^[0-9]{8,14}$'
   and s.brand ilike '%' || s.brand_key || '%'
   and s.grams is not null
   and s.grams > 0
-  and s.grams <= 10000;
+  and s.grams <= 10000$v$;
+  end if;
+end
+$mig$;
+
 
 -- ── the searches this pipeline ran ──────────────────────────────────────────
 --
