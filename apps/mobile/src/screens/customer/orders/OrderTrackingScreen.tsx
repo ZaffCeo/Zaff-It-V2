@@ -23,6 +23,7 @@ import { SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import { EmptyState, ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { PulsingDot } from '@/shared/ui';
 import type { CustomerTabParamList } from '@/navigation/types';
+import { RiderTrackCard } from '@/features/tracking/RiderTrackCard';
 import { styles } from './orderTrackingStyles';
 import { humanizeError } from '@/core/errors/userFacingErrors';
 
@@ -390,6 +391,10 @@ export const OrderTrackingScreen: React.FC = () => {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.scrollContent}>
+          {/* Live rider card — only renders once a rider is assigned and has
+              pinged; one cheap RPC per 15 s while dispatched, none when done. */}
+          <RiderTrackCard orderId={activeOrderId} status={order.status} language={language} />
+
           {/* Summary Card */}
           <View
             style={[

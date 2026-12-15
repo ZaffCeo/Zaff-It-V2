@@ -98,10 +98,11 @@ Karna: **2s CPU** ki limit ko rule banao —
 | Image variants, monthly reports, bulk import | **Queue + worker** (pgmq/pg_cron ya ek chhota VPS) |
 
 ### 3.6 Tracking — *firehose mat banao*
-Aaj: `rider_locations` table hai, **koi writer nahi**.
-Karna: rider app 15–30s ya 100m par ek point likhe (RPC), "latest position" ek row me
-(ya materialized), history 30 din baad archive. Customer app location *stream* subscribe
-na kare — sirf driver ka latest point + ETA. Ye design 10× riders tak bina badlav chalta hai.
+Aaj: `rider_locations` table hai, **koi writer nahi**. → **157 + client, likha ja chuka,
+prod par apply nahi**: `rider_live_position` (ek row per rider), `rider_report_location`
+(15s/25m server-side throttle), `get_order_rider_track` (ek call = poora map payload).
+Customer poll karta hai (15s, sirf card khula ho tab), realtime socket nahi — cost ka pura
+hisaab `docs/RIDER_TRACKING_COST.md` me. Baaki: history 30 din baad archive.
 
 ### 3.7 Maps — *apna tile server, mahine ke ₹10 me*
 Aaj: OSM public tiles + ZAFFMAP branding + ek env var se switch. ✅ (pipeline doc me)

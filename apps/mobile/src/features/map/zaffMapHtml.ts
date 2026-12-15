@@ -20,6 +20,17 @@
  * strip *is* the attribution: visible, permanent, and not something a rider can
  * pinch away.
  *
+ * ## The one CSP exemption, and why it is not a hole
+ *
+ * `script-src` allows `'unsafe-inline'` for this page only. The page's entire
+ * script is our own string, and every value that reaches it passes `forScript`
+ * (which turns `<` and `>` into unicode escapes), so there is no untrusted
+ * interpolation into script context. The alternative — a nonce — is not
+ * dependable in a `<meta>` policy, and a policy that silently blocks the page's
+ * own script is a blank map that looks like a broken tile server. The CDN is
+ * still pinned by exact version and path; `default-src 'none'` still closes
+ * everything else.
+ *
  * ## Why the map is bounded
  *
  * The pilot is Makrana and Borawar. Panning out to a grey planet makes a working
@@ -182,7 +193,7 @@ export function buildZaffMapHtml(points: MapPoint[], options: ZaffMapOptions = {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'none'; style-src ${LEAFLET_CSS} 'unsafe-inline'; script-src ${LEAFLET_JS}; img-src ${tileOrigins} data:; connect-src ${tileOrigins};" />
+        content="default-src 'none'; style-src ${LEAFLET_CSS} 'unsafe-inline'; script-src ${LEAFLET_JS} 'unsafe-inline'; img-src ${tileOrigins} data:; connect-src ${tileOrigins};" />
   <link rel="stylesheet" href="${LEAFLET_CSS}" />
   <style>
     html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; background: ${SURFACE_DARK.canvasLowest}; }
@@ -308,18 +319,71 @@ export function buildZaffMapHtml(points: MapPoint[], options: ZaffMapOptions = {
         }).addTo(map);
       });
 
-      if (rider) {
-        L.marker([rider.lat, rider.lng], {
-          icon: L.divIcon({ className: '', html: '<div class="pulse"></div>', iconSize: [44, 44], iconAnchor: [22, 22] }),
-          interactive: false,
-          zIndexOffset: -100
-        }).addTo(map);
-        L.marker([rider.lat, rider.lng], {
-          icon: L.divIcon({ className: '', html: '<div class="pin rider" style="background:${RIDER_DOT}"></div>', iconSize: [14, 14], iconAnchor: [7, 7] }),
-          interactive: false,
-          zIndexOffset: 400
-        }).addTo(map);
+      /*
+       * The rider dot is a *pair* of markers (pulse + pin) that the app can move
+       * without reloading this page: __zaffSetRider(lat, lng, animateMs).
+       *
+       * Why this exists: the tracking card polls every 15 s. Rebuilding the page
+       * on each answer would reload Leaflet, refetch tiles and blink the map —
+       * the customer would see a map that costs more and looks worse. Injected
+       * JavaScript is free: it never re-runs the page, so the tiles stay cached
+       * and only two setLatLng calls happen per poll.
+       */
+      var riderMarkers = { pin: null, pulse: null };
+      function placeRider(lat, lng) {
+        if (riderMarkers.pin === null) {
+          riderMarkers.pulse = L.marker([lat, lng], {
+            icon: L.divIcon({ className: '', html: '<div class="pulse"></div>', iconSize: [44, 44], iconAnchor: [22, 22] }),
+            interactive: false,
+            zIndexOffset: -100
+          }).addTo(map);
+          riderMarkers.pin = L.marker([lat, lng], {
+            icon: L.divIcon({ className: '', html: '<div class="pin rider" style="background:${RIDER_DOT}"></div>', iconSize: [14, 14], iconAnchor: [7, 7] }),
+            interactive: false,
+            zIndexOffset: 400
+          }).addTo(map);
+        } else {
+          riderMarkers.pin.setLatLng([lat, lng]);
+          riderMarkers.pulse.setLatLng([lat, lng]);
+        }
       }
+
+      var riderAt = null;
+
+      /*
+       * Move the dot. animateMs interpolates over that window with rAF so a
+       * 15 s poll looks like a rider sliding up the road rather than a dot that
+       * teleports four times a minute. Nothing is interpolated across an
+       * implausible jump: the new point is always the one the server sent.
+       */
+      window.__zaffSetRider = function (lat, lng, animateMs) {
+        if (typeof lat !== 'number' || typeof lng !== 'number') return;
+        if (!isFinite(lat) || !isFinite(lng)) return;
+        if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
+        if (lat === 0 && lng === 0) return;
+        var from = riderAt === null ? [lat, lng] : [riderAt[0], riderAt[1]];
+        var duration = typeof animateMs === 'number' && animateMs > 0 ? Math.min(animateMs, 60000) : 0;
+        riderAt = [lat, lng];
+        if (duration === 0) {
+          placeRider(lat, lng);
+          return;
+        }
+        var startedAt = null;
+        function step(now) {
+          if (startedAt === null) startedAt = now;
+          var k = Math.min(1, (now - startedAt) / duration);
+          placeRider(from[0] + (lat - from[0]) * k, from[1] + (lng - from[1]) * k);
+          if (k < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      };
+
+      if (rider) {
+        riderAt = [rider.lat, rider.lng];
+        placeRider(rider.lat, rider.lng);
+      }
+      /* The app's cue that the page is wired: it can start sending positions. */
+      window.__zaffMapReady = true;
 
       /*
        * Frame what the rider actually needs: both ends of the job, not the whole

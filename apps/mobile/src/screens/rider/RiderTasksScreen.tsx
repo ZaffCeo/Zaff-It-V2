@@ -18,6 +18,7 @@ import { getTranslation } from '@/i18n';
 import { ScreenBackChip } from '@/components/Chrome';
 import { useRiderTask } from '@/features/rider/hooks/useRiderTask';
 import { useRiderPosition } from '@/features/rider/hooks/useRiderPosition';
+import { useRiderLocationReporter } from '@/features/rider/hooks/useRiderLocationReporter';
 import type { LatLng } from '@/features/map/zaffMapConfig';
 import { RiderSosModal, type SosResultUi } from '@/components/RiderSosModal';
 /*
@@ -582,6 +583,15 @@ export const RiderTasksScreen: React.FC<{ onProceedToOtp?: (a: RiderAssignment) 
   const feed = useRiderTask();
   /* One fix per mount — see the hook for why this is not a watcher. */
   const riderPosition = useRiderPosition();
+  /*
+   * The customer's map needs a stream, and a stream is only honest while a
+   * delivery is in hand: not while an offer is counting down (the rider may
+   * decline), and nothing at all once the app leaves the foreground. `taskId` is
+   * the whole switch — null stops the watcher and the writes with it.
+   */
+  const reportingTaskId =
+    feed.assignment !== null && feed.assignment.phase !== 'offer' ? feed.assignment.taskId : null;
+  useRiderLocationReporter(reportingTaskId);
 
   return (
     <RiderTasksView

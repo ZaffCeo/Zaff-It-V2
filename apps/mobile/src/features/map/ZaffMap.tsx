@@ -50,7 +50,7 @@
  *     and the configured tile host;
  *   - no coordinates are logged.
  */
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { SURFACE_DARK } from '@zaff-it/shared/tokens';
@@ -69,6 +69,17 @@ export interface ZaffMapProps {
   distanceKm?: number;
   /** The rider's own position, when the app has one. */
   rider?: LatLng | null;
+  /**
+   * Keep the page alive and *move* the rider dot instead of rebuilding the HTML.
+   *
+   * A tracking card polls every 15 s. Rebuilding the page on each answer would
+   * reload Leaflet, refetch tiles and blink; this routes each update through the
+   * page's own `__zaffSetRider`, so a poll costs two `setLatLng` calls and no
+   * network at all. Requires `rider` to keep being passed.
+   */
+  liveRider?: boolean;
+  /** Interpolate each move over this window so the dot slides, not teleports. */
+  riderAnimateMs?: number;
   /** A card beside something else: no zoom buttons, 18 px strip, area framed. */
   compact?: boolean;
   /** Draw MAKRANA and BORAWAR as labels — the service-area map. */
@@ -87,6 +98,8 @@ export const ZaffMap: React.FC<ZaffMapProps> = ({
   towns = false,
   height = 200,
   style,
+  liveRider = false,
+  riderAnimateMs = 0,
   unavailableLabel = 'Location not available for this order',
 }) => {
   /*
@@ -97,10 +110,38 @@ export const ZaffMap: React.FC<ZaffMapProps> = ({
     hasUsableCoordinates(points) ||
     (rider ? hasUsableCoordinates([rider]) : false) ||
     (towns && points.length === 0);
-  const html = useMemo(
-    () => (usable ? buildZaffMapHtml(points, { distanceKm, rider, compact, towns }) : ''),
-    [usable, points, distanceKm, rider, compact, towns],
+  /*
+   * The page is keyed on the *content* of the points, not on the array's
+   * identity. A caller that builds `[{...}]` inline (which is every caller) would
+   * otherwise rebuild and reload the WebView on each render — refetching tiles for
+   * a map that has not changed. In live mode the rider is deliberately excluded:
+   * its position arrives by injection, so the page is built once per order.
+   */
+  const pointsKey = useMemo(
+    () => points.map((p) => `${p.lat},${p.lng},${p.tone},${p.label}`).join('|'),
+    [points],
   );
+  const pageRider = liveRider ? null : rider;
+  const html = useMemo(
+    () =>
+      usable
+        ? buildZaffMapHtml(points, { distanceKm, rider: pageRider, compact, towns })
+        : '',
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `pointsKey` is the content of `points`
+    [usable, pointsKey, distanceKm, pageRider, compact, towns],
+  );
+
+  const webview = useRef<React.ComponentRef<typeof WebView>>(null);
+  useEffect(() => {
+    if (!liveRider || !usable || rider == null) return;
+    const { lat, lng } = rider;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    /* Coordinates are numbers and are checked for finiteness above, so they cannot
+     * carry script. `true;` keeps the WebView from warning about a non-void result. */
+    webview.current?.injectJavaScript(
+      `window.__zaffSetRider && window.__zaffSetRider(${lat}, ${lng}, ${Math.max(0, Math.round(riderAnimateMs))}); true;`,
+    );
+  }, [liveRider, usable, rider, riderAnimateMs]);
 
   /*
    * No coordinates → say so, in the same box. A blank rectangle reads as a bug;
@@ -117,6 +158,7 @@ export const ZaffMap: React.FC<ZaffMapProps> = ({
   return (
     <View style={[styles.wrap, { height }, style]}>
       <WebView
+        ref={webview}
         source={{ html, baseUrl: 'about:blank' }}
         style={styles.webview}
         /* The page is inline HTML with no navigation of its own. */

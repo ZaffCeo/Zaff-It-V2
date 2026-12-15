@@ -1,0 +1,252 @@
+/**
+ * The arithmetic behind the rider dot — no React, no network, no device.
+ *
+ * ## The question this module answers
+ *
+ * "Rider ko map par dikhao, bina server bill badhaye." Three numbers decide that
+ * bill, and all three are chosen here rather than in a screen:
+ *
+ *   1. **How often we ask.** Every extra poll is a request; every request is CPU
+ *      on the database plus egress. A rider at 25 km/h covers ~104 m in 15 s, and
+ *      a dot that lags one poll behind is ~100 m off — well inside the accuracy
+ *      of the phone's own GPS. Polling faster than 15 s buys detail the sensor
+ *      does not have.
+ *   2. **How often the rider writes.** That is throttled server-side in 157 (15 s
+ *      / 25 m) so a modified client cannot turn its phone into a write amplifier.
+ *      `TRACK_WRITE_*` here mirrors those constants for the reporter hook, and
+ *      the SQL is the authority if the two ever disagree.
+ *   3. **When we stop.** A delivered order has no moving dot. Stopping is the
+ *      cheapest optimisation in the file: zero requests, zero writes, and no
+ *      socket left open on a screen nobody is looking at.
+ *
+ * ## Why a poll and not a realtime socket
+ *
+ * Realtime is billed per message and per peak connection, and a websocket per
+ * open tracking screen is a *concurrent connection* for as long as the customer
+ * stares at the map. A 15 s poll is billed as one ordinary PostgREST request
+ * against a single-row function — no message quota, no connection ceiling, and
+ * it reconnects for free after a tunnel. `docs/RIDER_TRACKING_COST.md` carries
+ * the comparison in rupees; the short version is that polling costs less than a
+ * tenth of realtime at pilot volume and does not get worse as viewers pile up.
+ *
+ * ## Staleness is shown, not hidden
+ *
+ * A rider who walked into a basement stops pinging. The card says so — "location
+ * paused" — instead of freezing the dot and implying the rider parked. `isStale`
+ * is the one rule that decides when to say it.
+ */
+import type { LatLng } from '@/features/map/zaffMapConfig.ts';
+
+/** Rider assigned and moving: 100 m of travel per poll at town speed. */
+export const TRACK_POLL_DISPATCHED_MS = 15_000;
+/** Order accepted/packing: a rider may be assigned at any moment, so keep looking. */
+export const TRACK_POLL_PREP_MS = 45_000;
+/** Nothing to see yet (payment pending, placed). Barely worth a request. */
+export const TRACK_POLL_IDLE_MS = 60_000;
+/** A dead endpoint must not become a 4-requests-a-minute battery drain. */
+export const TRACK_MAX_INTERVAL_MS = 120_000;
+/** Older than this and the dot is a memory, not a position. */
+export const TRACK_STALE_SECONDS = 90;
+/** A fix this vague is not a position — the server would store noise. */
+export const TRACK_WORST_ACCURACY_METERS = 250;
+/** Must match 157 `rider_report_location`: 15 s and 25 m, server-enforced. */
+export const TRACK_WRITE_MIN_INTERVAL_MS = 15_000;
+export const TRACK_WRITE_MIN_DISTANCE_M = 25;
+/** The rider's own watcher; slower than the write rule so most fixes are skipped. */
+export const TRACK_WATCH_INTERVAL_MS = 20_000;
+export const TRACK_WATCH_DISTANCE_M = 30;
+
+export interface TrackPoint {
+  lat: number;
+  lng: number;
+}
+
+export interface RiderTrack {
+  lat: number;
+  lng: number;
+  /** Degrees clockwise from north, when the device reported it. */
+  heading: number | null;
+  /** Seconds between the ping and the server's answer. */
+  ageSeconds: number;
+  /** First name is enough for "Salim aa rahe hain". */
+  name: string | null;
+}
+
+export interface OrderTrack {
+  orderStatus: string;
+  taskStatus: string | null;
+  store: TrackPoint | null;
+  drop: TrackPoint | null;
+  rider: RiderTrack | null;
+}
+
+/**
+ * How long to wait before asking again, in ms. `0` means stop asking.
+ *
+ * The statuses are the app's own order pipeline (`OrderStatus` plus the live enum
+ * values the tracking screen maps down to it), kept as plain strings so this
+ * module stays testable without the store.
+ */
+export function pollIntervalMs(status: string): number {
+  switch (status) {
+    case 'delivered':
+    case 'cancelled':
+    case 'refunded':
+    case 'refund_pending':
+      return 0;
+    case 'dispatched':
+    case 'out_for_delivery':
+    case 'picked_up':
+    case 'rider_assigned':
+      return TRACK_POLL_DISPATCHED_MS;
+    case 'packing':
+    case 'preparing':
+    case 'accepted':
+    case 'ready_for_pickup':
+      return TRACK_POLL_PREP_MS;
+    default:
+      return TRACK_POLL_IDLE_MS;
+  }
+}
+
+/**
+ * Exponential backoff, capped.
+ *
+ * A failed poll must not retry at full rate: three failures in a row on a dead
+ * network is 45 requests a minute if the base interval is naive. `failures` is
+ * the count *including* the one that just failed.
+ */
+export function backoffIntervalMs(baseMs: number, failures: number): number {
+  if (baseMs <= 0) return 0;
+  const capped = Math.min(Math.max(failures, 0), 3);
+  return Math.min(baseMs * 2 ** capped, TRACK_MAX_INTERVAL_MS);
+}
+
+/** A point worth drawing: finite, in range, and not the classic `0,0` "no fix". */
+export function usablePoint(point: TrackPoint | null | undefined): point is TrackPoint {
+  if (!point) return false;
+  const { lat, lng } = point;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return false;
+  return !(lat === 0 && lng === 0);
+}
+
+/** Great-circle distance in metres — the client half of the server's 25 m rule. */
+export function distanceMeters(from: TrackPoint, to: TrackPoint): number {
+  const R = 6_371_000;
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(to.lat - from.lat);
+  const dLng = rad(to.lng - from.lng);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(from.lat)) * Math.cos(rad(to.lat)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+/**
+ * Should the rider's phone send this fix at all?
+ *
+ * Mirrors the server's throttle so the app does not spend a request to be told
+ * "skipped". The server still decides — this only saves the round trip.
+ */
+export function shouldReport(
+  last: { point: TrackPoint; atMs: number } | null,
+  next: TrackPoint,
+  nowMs: number,
+): boolean {
+  if (!usablePoint(next)) return false;
+  if (!last) return true;
+  if (!usablePoint(last.point)) return true;
+  if (nowMs - last.atMs >= TRACK_WRITE_MIN_INTERVAL_MS) return true;
+  return distanceMeters(last.point, next) >= TRACK_WRITE_MIN_DISTANCE_M;
+}
+
+/**
+ * Is the dot old enough to be labelled "paused"?
+ *
+ * The server's `age_seconds` is measured when the reply was built; the time the
+ * reply took to arrive (and any time the screen sat in the background) is added,
+ * so a phone that slept for five minutes does not show a five-minute-old point
+ * as if it were live.
+ */
+export function isStale(ageSeconds: number, fetchedAtMs: number, nowMs: number): boolean {
+  const elapsed = ageSeconds + Math.max(0, nowMs - fetchedAtMs) / 1000;
+  return elapsed > TRACK_STALE_SECONDS;
+}
+
+const num = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isFinite(value) ? value : null;
+
+function readPoint(value: unknown): TrackPoint | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const record = value as Record<string, unknown>;
+  const lat = num(record.lat);
+  const lng = num(record.lng);
+  if (lat === null || lng === null) return null;
+  const point = { lat, lng };
+  return usablePoint(point) ? point : null;
+}
+
+/**
+ * Turns `get_order_rider_track`'s JSON into something a component may trust.
+ *
+ * The shape arrives from `supabase.rpc`, typed `any`. Everything here is
+ * defensive on purpose: a rename in SQL, a null store, an order with no rider —
+ * each must degrade to "no dot", never to a crash on the tracking screen or a
+ * pin in the Atlantic.
+ */
+export function parseOrderTrack(raw: unknown): OrderTrack | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const record = raw as Record<string, unknown>;
+
+  const riderRecord =
+    typeof record.rider === 'object' && record.rider !== null
+      ? (record.rider as Record<string, unknown>)
+      : null;
+  const riderPoint = readPoint(riderRecord);
+  const ageSeconds = riderRecord ? (num(riderRecord.age_seconds) ?? Number.POSITIVE_INFINITY) : null;
+  const nameRaw = riderRecord?.name;
+
+  return {
+    orderStatus: typeof record.order_status === 'string' ? record.order_status : 'unknown',
+    taskStatus: typeof record.task_status === 'string' ? record.task_status : null,
+    store: readPoint(record.store),
+    drop: readPoint(record.drop),
+    rider: riderPoint
+      ? {
+          lat: riderPoint.lat,
+          lng: riderPoint.lng,
+          heading: riderRecord ? num(riderRecord.heading) : null,
+          /* An unknown age is treated as old: the card says "paused" rather than
+           * claiming a live rider it cannot vouch for. */
+          ageSeconds: ageSeconds ?? Number.POSITIVE_INFINITY,
+          name: typeof nameRaw === 'string' && nameRaw.trim().length > 0 ? nameRaw.trim() : null,
+        }
+      : null,
+  };
+}
+
+/** The two fixed ends of the delivery, in the map's own point vocabulary. */
+export function trackEnds(track: OrderTrack): { lat: number; lng: number; label: string; tone: 'store' | 'customer' }[] {
+  const ends: { lat: number; lng: number; label: string; tone: 'store' | 'customer' }[] = [];
+  if (usablePoint(track.store)) {
+    ends.push({ lat: track.store.lat, lng: track.store.lng, label: 'Pickup', tone: 'store' });
+  }
+  if (usablePoint(track.drop)) {
+    ends.push({ lat: track.drop.lat, lng: track.drop.lng, label: 'Delivery', tone: 'customer' });
+  }
+  return ends;
+}
+
+/** The rider as a `LatLng`, for the map that draws a static dot. */
+export function riderPoint(track: OrderTrack | null): LatLng | null {
+  if (!track || !usablePoint(track.rider)) return null;
+  return { lat: track.rider.lat, lng: track.rider.lng };
+}
+
+/** First name only — "Salim", not "Salim Khan s/o ...". */
+export function riderFirstName(name: string | null): string | null {
+  if (!name) return null;
+  const first = name.trim().split(/\s+/)[0];
+  return first.length > 0 ? first : null;
+}

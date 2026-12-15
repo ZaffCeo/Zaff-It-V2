@@ -306,6 +306,8 @@ with expected(kind, name, introduced_by) as (
   ('function', 'enforce_order_rate_limit', '156_security_hardening.sql'),
   ('function', 'safe_uuid', '156_security_hardening.sql'),
   ('function', 'security_posture', '156_security_hardening.sql'),
+  ('function', 'rider_report_location', '157_rider_live_track.sql'),
+  ('function', 'get_order_rider_track', '157_rider_live_track.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -459,7 +461,8 @@ with expected(kind, name, introduced_by) as (
   ('table', 'seller_payouts', '145_seller_payouts.sql'),
   ('table', 'ops_payment_fee_config', '146_finance_ledger.sql'),
   ('table', 'finance_ledger', '146_finance_ledger.sql'),
-  ('table', '_security_audit_applied', '150_security_audit_reconciliation.sql')
+  ('table', '_security_audit_applied', '150_security_audit_reconciliation.sql'),
+  ('table', 'rider_live_position', '157_rider_live_track.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

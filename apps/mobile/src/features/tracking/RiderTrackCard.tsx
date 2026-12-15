@@ -1,0 +1,134 @@
+/**
+ * The map card on the tracking screen: where the rider is, right now.
+ *
+ * ## What it costs
+ *
+ * One `get_order_rider_track` RPC every 15 s while the order is dispatched, and
+ * nothing at all once it is delivered or cancelled. The map is ZAFFMAP in a
+ * WebView that is built **once** per order — position updates are injected into
+ * the living page, so a poll never refetches a tile. That split (data polls,
+ * page does not reload) is the whole reason a live map is affordable here; the
+ * arithmetic is in `docs/RIDER_TRACKING_COST.md`.
+ *
+ * ## What it refuses to fake
+ *
+ *   - No rider yet → no card. A map with pins and no rider invites the question
+ *     "where is he?", and the honest answer is the status line the screen already
+ *     shows.
+ *   - A ping older than 90 s → the dot stays, the label says "location paused".
+ *     Freezing silently would read as "he is parked outside".
+ *   - No coordinates → `ZaffMap`'s own fallback, not a pin in the ocean.
+ */
+import React, { useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { Text } from '@/components/LocalizedText';
+import { ZaffMap } from '@/features/map/ZaffMap';
+import { translateTemplate } from '@/i18n/phrases';
+import type { AppLanguage } from '@/i18n/types';
+import {
+  TRACK_POLL_DISPATCHED_MS,
+  riderFirstName,
+  riderPoint,
+  trackEnds,
+  type OrderTrack,
+} from './riderTrack.ts';
+import { useRiderTrack } from './useRiderTrack.ts';
+
+export interface RiderTrackCardProps {
+  orderId: string | null;
+  /** The screen's own mapped status (`pending` … `delivered`). */
+  status: string;
+  language: AppLanguage;
+}
+
+/** Seconds since the ping, rounded down — "12s", not "12.7s". */
+function ageSeconds(track: OrderTrack): number {
+  const age = track.rider?.ageSeconds;
+  if (!Number.isFinite(age)) return 0;
+  return Math.max(0, Math.floor(age as number));
+}
+
+export const RiderTrackCard: React.FC<RiderTrackCardProps> = ({ orderId, status, language }) => {
+  const { track, stale } = useRiderTrack(orderId, status);
+
+  const points = useMemo(() => (track ? trackEnds(track) : []), [track]);
+  const rider = riderPoint(track);
+
+  if (track === null || rider === null) return null;
+
+  const name = riderFirstName(track.rider?.name ?? null);
+  const seconds = ageSeconds(track);
+  const headline = name
+    ? translateTemplate('{name} is on the way', language, { name })
+    : translateTemplate('Rider is on the way', language, {});
+
+  const freshness = stale
+    ? translateTemplate('Location paused a while ago', language, {})
+    : translateTemplate('Updated {seconds}s ago', language, { seconds });
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.header}>
+        <View style={styles.titleWrap}>
+          <View style={[styles.dot, stale ? styles.dotStale : styles.dotLive]} />
+          <Text style={styles.title}>{headline}</Text>
+        </View>
+        <Text style={styles.freshness}>{freshness}</Text>
+      </View>
+      <ZaffMap
+        points={points}
+        rider={rider}
+        liveRider
+        /* 15 s of travel, animated in the page: the dot slides instead of
+           jumping, and the page is never rebuilt. */
+        riderAnimateMs={TRACK_POLL_DISPATCHED_MS}
+        compact
+        height={148}
+      />
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: SURFACE_CREAM.surface1,
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    borderColor: SURFACE_CREAM.border,
+    padding: SPACING.md,
+    gap: SPACING.sm,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
+  },
+  titleWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
+  },
+  dot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  dotLive: { backgroundColor: SURFACE_CREAM.onSuccess },
+  dotStale: { backgroundColor: SURFACE_CREAM.textMuted },
+  title: {
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+    fontWeight: '700',
+    color: SURFACE_CREAM.textPrimary,
+    flexShrink: 1,
+  },
+  freshness: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    color: SURFACE_CREAM.textMuted,
+  },
+});
+
+export default RiderTrackCard;
