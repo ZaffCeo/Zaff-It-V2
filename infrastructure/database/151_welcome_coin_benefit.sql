@@ -261,6 +261,12 @@ REVOKE ALL ON FUNCTION public.enforce_welcome_campaign() FROM PUBLIC, anon, auth
 
 
 -- ─── 4c. Who pays for the welcome bonus, and how many it can pay ───────────
+-- Two shapes of `wallet_credit` exist in this repo: the 025 original, which
+-- writes a ledger row and nothing else, and the 129 addition, which refuses any
+-- credit not covered by money collected in `coin_funding_lots`. Production runs
+-- the first (090/129 are not applied there), the test harness runs the second.
+-- The offer has to work in both without lying about which one it is on, so the
+-- readiness call the award consults branches on whether the vault exists.
 -- Coins are not free money (090): every credit is paid out of a `coin_campaigns`
 -- pot with `coin_funding_lots` money actually collected, at 10 paise per coin.
 -- The welcome offer is funded by the platform's own pot — `platform_house_campaign()`
@@ -279,11 +285,22 @@ DECLARE
     v_collected BIGINT;
     v_issued    BIGINT;
 BEGIN
-    v_campaign := public.platform_house_campaign();
+    IF to_regprocedure('public.platform_house_campaign()') IS NULL THEN
+        RETURN jsonb_build_object(
+            'ready', true,
+            'funding_engine', 'absent',
+            'reason', 'unfunded_wallet_credit',
+            'note', 'This database runs the 025 wallet_credit: coins are credited without a funding lot, so 090/129 funding is not enforced here.',
+            'offer', v_offer
+        );
+    END IF;
+
+    EXECUTE 'SELECT public.platform_house_campaign()' INTO v_campaign;
 
     IF v_campaign IS NULL THEN
         RETURN jsonb_build_object(
             'ready', false,
+            'funding_engine', 'enforced',
             'reason', 'no_funded_platform_pot',
             'offer', v_offer,
             'hint', 'Create an active zaff_campaign coin campaign and record a collected coin_funding_lot. Coins are issued only against money actually collected (docs/ZAFFCOIN_FUNDING_ENGINE.md).'
@@ -297,6 +314,7 @@ BEGIN
 
     RETURN jsonb_build_object(
         'ready', (v_collected - v_issued) > 0,
+        'funding_engine', 'enforced',
         'campaign_id', v_campaign,
         'collected_paise', v_collected,
         'issued_coins', v_issued,
