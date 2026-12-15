@@ -149,6 +149,8 @@ export const mwr: TranslationDictionary = {
   cartAddressSelect: 'चुणो',
   cartAddressA11y: 'डिलीवरी पता चुणो या बदलो',
   cartPausedTitle: 'थारी बास्केट अबै डिलीवर कोनी हो सकै',
+  searchWebHeading: 'ZAFF-IT पर अबै कोनी है',
+  searchWebRequest: 'माँगो',
   storeIssueTitle: 'अबै डिलीवर कोनी हो सकै',
   storeIssueClosedNote: 'दुकान बंद है या सेवा समय सूं बाहर। थोड़ी देर बाद कोशिश करो।',
   storeIssueZoneNote: 'ई दुकान अबे ई पते पर डिलीवरी कोनी करै। दूसरो पतो चुणो या दूसरी दुकान देखो।',

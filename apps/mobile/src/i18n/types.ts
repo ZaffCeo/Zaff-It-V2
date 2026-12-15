@@ -244,6 +244,9 @@ export interface TranslationDictionary {
   cartAddressA11y: string;
   /** Shown instead of naming a shop when fulfilment is paused. */
   cartPausedTitle: string;
+  /** Heading over results that came from outside the catalogue (never buyable). */
+  searchWebHeading: string;
+  searchWebRequest: string;
   storeIssueTitle: string;
   storeIssueClosedNote: string;
   storeIssueZoneNote: string;

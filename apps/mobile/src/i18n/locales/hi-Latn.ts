@@ -151,6 +151,8 @@ export const hiLatn: TranslationDictionary = {
   cartAddressSelect: 'Chunein',
   cartAddressA11y: 'Delivery address chunein ya badlein',
   cartPausedTitle: 'Aapki basket abhi deliver nahi ho sakti',
+  searchWebHeading: 'ZAFF-IT par abhi nahi hai',
+  searchWebRequest: 'Maangein',
   storeIssueTitle: 'abhi deliver nahi ho sakta',
   storeIssueClosedNote: 'Dukan band hai ya service hours ke bahar hai. Thodi der baad try karein.',
   storeIssueZoneNote:

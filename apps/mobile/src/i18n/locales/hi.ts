@@ -148,6 +148,8 @@ export const hi: TranslationDictionary = {
   cartAddressSelect: 'चुनें',
   cartAddressA11y: 'डिलीवरी पता चुनें या बदलें',
   cartPausedTitle: 'आपकी बास्केट अभी डिलीवर नहीं हो सकती',
+  searchWebHeading: 'ZAFF-IT पर अभी नहीं है',
+  searchWebRequest: 'माँगें',
   storeIssueTitle: 'अभी डिलीवर नहीं हो सकता',
   storeIssueClosedNote: 'दुकान बंद है या सेवा समय के बाहर है। कृपया थोड़ी देर बाद कोशिश करें।',
   storeIssueZoneNote: 'यह दुकान अभी इस पते पर डिलीवरी नहीं करती। दूसरा पता चुनें या दूसरी दुकान देखें।',

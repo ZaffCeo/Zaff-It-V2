@@ -150,6 +150,8 @@ export const en: TranslationDictionary = {
   cartAddressSelect: 'Select',
   cartAddressA11y: 'Select or change delivery address',
   cartPausedTitle: 'Your basket can’t be delivered right now',
+  searchWebHeading: 'Not in ZAFF-IT yet',
+  searchWebRequest: 'Request it',
   storeIssueTitle: 'can’t be delivered right now',
   storeIssueClosedNote: 'This store is closed or outside service hours. Please try again later.',
   storeIssueZoneNote:

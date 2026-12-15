@@ -24,6 +24,8 @@ type SpeechRecognitionLike = {
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { NoResultsState } from '@/components/EdgeStates';
+import { WebCatalogueRail } from '@/features/search/components/WebCatalogueRail';
+import { useWebCatalogue } from '@/features/search/hooks/useWebCatalogue';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { resolveInitialQuery } from '@/core/navigation/deepLinkPaths';
 import type { ProductDetailInput } from '@/screens/customer/discovery/ProductDetailScreen';
@@ -423,6 +425,13 @@ export const UniversalSearchScreen: React.FC = () => {
   const intentHint = intentHintLabel !== null && rows.length > 0;
 
   const showIdleState = query.trim().length === 0 && rows.length === 0 && !loading;
+  /*
+   * A miss is worth a second question: does the internet know this thing? Only
+   * asked when our own catalogue answered nothing, never for the idle state, and
+   * never rendered as a product — see `WebCatalogueRail`.
+   */
+  const missState = !loading && rows.length === 0 && query.trim().length >= 3;
+  const webCatalogue = useWebCatalogue(query, missState);
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: surface.background }]}>
@@ -583,16 +592,26 @@ export const UniversalSearchScreen: React.FC = () => {
             </View>
           </>
         ) : rows.length === 0 ? (
-          <NoResultsState
-            query={query}
-            prompts={SUGGESTED_PROMPTS}
-            onPrompt={(q) => {
-              setQuery(q);
-              runSearch(q);
-            }}
-            onExplore={() => navigation.navigate('CategoryDeepDive')}
-            mode="light"
-          />
+          <>
+            <WebCatalogueRail
+              items={webCatalogue.items}
+              checking={webCatalogue.checking}
+              heading={t.searchWebHeading}
+              actionLabel={t.searchWebRequest}
+              onRequest={(name) => navigation.navigate('RequestIt', { initialRequest: name })}
+              surface={surface}
+            />
+              <NoResultsState
+              query={query}
+              prompts={SUGGESTED_PROMPTS}
+              onPrompt={(q) => {
+                setQuery(q);
+                runSearch(q);
+              }}
+              onExplore={() => navigation.navigate('CategoryDeepDive')}
+              mode="light"
+            />
+          </>
         ) : (
           <>
             {intentHint ? (
