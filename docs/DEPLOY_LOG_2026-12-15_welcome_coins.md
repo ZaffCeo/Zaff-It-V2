@@ -1,7 +1,8 @@
 # Deploy log — 2026-12-15 · welcome offers paid in ZAFF coins
 
-Production `mglypwlmwzktxnvlomke`. Three migrations applied the same day: **151**,
-**152**, **153**. 153 corrects 151's reading of the rule. No money moved, no edge
+Production `mglypwlmwzktxnvlomke`. Four migrations applied the same day: **151**,
+**152**, **153**, **154**. 153 corrects 151's reading; 154 gives WELCOMEFREE its
+real meaning (free delivery, not coins). No money moved, no edge
 function redeployed, no existing table rewritten.
 
 ## The rule, in the founder's words
@@ -31,12 +32,54 @@ So, precisely:
 * re-activates the three original codes as coin benefits;
 * adds `coin_reward` (`flat` | `delivery_fee` | `percent_of_cart`) and
   `coin_flat_paise`, so a code's value is data:
-  * `WELCOME30` → flat ₹30 → **300 coins**
-  * `WELCOME50` → flat ₹50 → **500 coins**
-  * `WELCOMEFREE` → that order's delivery fee → coins (a ₹29 fee pays **290 coins**)
+  * `WELCOME30` → flat ₹30 → **300 coins** after delivery
+  * `WELCOME50` → flat ₹50 → **500 coins** after delivery
+  * `WELCOMEFREE` → superseded by 154: it waives the fee on the bill
 * keeps every guard 151 built: first order only, once in a lifetime, paid at
   delivery, claim-once, clamp at the ₹10,000 wallet cap, and a delivery never
   fails because a coin award did.
+
+## 154 — WELCOMEFREE means free delivery
+
+> "WELCOMEFREE wale offer pe free delivery for first user."
+
+So the third offer is not a coin credit. The delivery fee is waived **on the
+bill**, first order only, once in a lifetime. WELCOME30 / WELCOME50 still pay in
+coins after delivery; this one is paid at checkout.
+
+The waiver lives inside `compute_checkout_pricing` (139) — the single pricing body
+that both the quote the customer sees and the order that is written go through.
+Anywhere else (an `orders` trigger, the edge function) would let the displayed
+price and the charged price disagree. The fee is zeroed before the total is
+computed, and the payload now reports `delivery_fee_waived_paise`.
+
+Eligibility is the same function the order trigger uses (`welcome_offer_eligible`,
+067): campaign active, no earlier order, nothing redeemed before. An ineligible
+customer is refused **at quote time** with `WELCOME_NOT_FIRST_ORDER`, not after
+paying.
+
+How it was deployed matters: rather than retyping 11 059 characters of money math
+(that is exactly how `razorpay-webhook` v29 got corrupted), the migration rewrote
+the deployed function **in place** — `pg_get_functiondef` → three anchored
+`replace()` calls → `EXECUTE` — and aborts without changing anything if the
+anchors are not found exactly once. Production result: 11 059 → 12 207 chars,
+waiver present, `free_delivery` check present.
+
+Also in 154: `benefit_kind` gains `'free_delivery'`; 152's guard now covers these
+codes too (their `promotions` row must stay `('coins', 0)`, so the fee can never
+be discounted twice); `validate_coupon` reports `free_delivery: true`; and
+`award_welcome_coins` answers `free_delivery_no_coins` — already paid, on the bill.
+
+Production probe:
+
+```
+codes   WELCOME10:coins/active=false | WELCOME30:coins/active=true
+        | WELCOME50:coins/active=true | WELCOMEFREE:free_delivery/active=true
+fresh customer  {"valid":true,"free_delivery":true,"discount_paise":0,
+                 "paid_on":"this_order","first_order_only":true,"once_per_customer":true}
+repeat customer {"valid":false,"reason":"not_first_order"}
+carrier         coins/0
+```
 
 ## 152 — the codes have to be accepted at checkout
 
@@ -101,9 +144,9 @@ and campaign coins behave. It needs its own session and its own approval.
 
 | gate | result |
 |---|---|
-| `npm run test:sql` | 522 checks, 0 failed, 15 suites (`test-sql-welcome-coins` now 30) |
+| `npm run test:sql` | 523 checks, 0 failed, 15 suites (`test-sql-welcome-coins` now 31) |
 | `npm run test:e2e` | 30 passed, 0 failed |
-| `npm run check:db` | 153 migrations · 156 tables · 174 functions (155 definer) |
+| `npm run check:db` | 154 migrations · 156 tables · 174 functions (155 definer) |
 | `npm run parity:sql:check` | 292 functions, 154 tables, up to date |
 | prod probes | as above |
 
@@ -115,10 +158,11 @@ the 10%-of-cart spending cap is still present in the checkout functions.
 
 ## Remaining app-side work
 
-The checkout screen should show these as "₹50 back in ZAFF coins" (from
-`validate_coupon`'s `coins` / `paid_on` / `spend_cap` fields), not as a rupee
-deduction, and the wallet screen should say coins expire 90 days after they are
-credited. `DiscountType` in `packages/shared` already includes `'coins'`.
+The checkout screen should show WELCOME30/50 as "₹30 / ₹50 back in ZAFF coins"
+(from `validate_coupon`'s `coins` / `paid_on` / `spend_cap` fields) — never as a
+rupee deduction — and WELCOMEFREE as "free delivery" applied to the fee line.
+The wallet screen should say coins expire 90 days after they are credited.
+`DiscountType` in `packages/shared` already includes `'coins'`.
 
 ## Still held, still deliberate
 

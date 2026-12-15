@@ -133,8 +133,8 @@ check(
   JSON.stringify(byCode.WELCOME50),
 );
 check(
-  'WELCOMEFREE pays the delivery fee back in coins',
-  byCode.WELCOMEFREE?.coin_reward === 'delivery_fee' && byCode.WELCOMEFREE.is_active === true,
+  'WELCOMEFREE is free delivery, not a coin credit',
+  byCode.WELCOMEFREE?.benefit_kind === 'free_delivery' && byCode.WELCOMEFREE.is_active === true,
   JSON.stringify(byCode.WELCOMEFREE),
 );
 check(
@@ -144,24 +144,23 @@ check(
 );
 
 const offer = await one(`select public.welcome_coin_offer() as o`).then((r) => r.o);
-check('the offer list reports the three live codes', Array.isArray(offer) && offer.length === 3, JSON.stringify(offer));
+check(
+  'the coin-offer list reports the two coin codes, not the free-delivery one',
+  Array.isArray(offer) && offer.length === 2
+    && offer.every((o) => o.code === 'WELCOME30' || o.code === 'WELCOME50'),
+  JSON.stringify(offer),
+);
 
 /* pricing, in the units the ledger uses: 1 coin = 10 paise */
 const preview = async (code, subtotal, fee = null) =>
   (await one(`select public.welcome_coin_preview($1, $2, $3) as p`, [code, subtotal, fee])).p;
 check('₹30 = 300 coins', (await preview('WELCOME30', 50000)).coins === 300);
 check('₹50 = 500 coins', (await preview('WELCOME50', 50000)).coins === 500);
-const freeFee = await preview('WELCOMEFREE', 50000, 2000);
+const freePreview = await preview('WELCOMEFREE', 50000, 2000);
 check(
-  'a ₹20 delivery fee = 200 coins',
-  freeFee.coins === 200 && freeFee.value_paise === 2000,
-  JSON.stringify(freeFee),
-);
-const freeUnknown = await preview('WELCOMEFREE', 50000);
-check(
-  'before checkout, the free-delivery offer says the fee is not known yet rather than guessing',
-  freeUnknown.coins === null && freeUnknown.note === 'delivery fee is known at checkout',
-  JSON.stringify(freeUnknown),
+  'WELCOMEFREE has no coin value to preview — it waives the fee instead',
+  freePreview.available === false && freePreview.reason === 'no_coin_offer',
+  JSON.stringify(freePreview),
 );
 
 /* ───────────────────────────────────────────── 1b. who pays for the coins */
@@ -258,9 +257,69 @@ const order5 = await makeOrder({ customer: C5, coupon: 'WELCOME50' });
 await db.query(`update public.orders set status = 'delivered', delivered_at = now() where id = $1`, [order5]);
 check('WELCOME50 pays 500 coins', (await one(`select coins_awarded n from public.promo_redemptions where order_id=$1`, [order5])).n === 500);
 
-const order6 = await makeOrder({ customer: C6, coupon: 'WELCOMEFREE', deliveryFee: 2900 });
+const order6 = await makeOrder({ customer: C6, coupon: 'WELCOMEFREE', deliveryFee: 0 });
 await db.query(`update public.orders set status = 'delivered', delivered_at = now() where id = $1`, [order6]);
-check('WELCOMEFREE pays the actual delivery fee, 290 coins for ₹29', (await one(`select coins_awarded n from public.promo_redemptions where order_id=$1`, [order6])).n === 290);
+const freeAward = (await one(`select public.award_welcome_coins($1) as r`, [order6])).r;
+check(
+  'a free-delivery order earns no coins — the benefit was already on the bill',
+  freeAward.awarded === false && freeAward.reason === 'free_delivery_no_coins'
+    && (await one(`select count(*)::int n from public.wallet_ledger where reference_id = $1`, [order6])).n === 0,
+  JSON.stringify(freeAward),
+);
+
+/* ────────────────────── 3b. free delivery through the real pricing body ── */
+console.log('\nWELCOMEFREE waives the fee through compute_checkout_pricing');
+const sp = (await one(
+  `select sp.id, sp.selling_price_paise from public.store_products sp
+    where sp.store_id = $1 and sp.is_available limit 1`, [shop.store_id],
+));
+const storeGeo = await one(`select lat, lng from public.stores where id = $1`, [shop.store_id]);
+/* Make sure there is a fee to waive: no launch-free-delivery, a threshold the
+   cart cannot reach, and a cart that clears the store minimum. */
+await db.query(
+  `update public.service_zones set launch_free_delivery = false,
+     free_delivery_threshold_paise = 1000000 where id = $1`, [shop.zone_id],
+);
+await db.query(`update public.inventory set on_hand_qty = 50 where store_product_id = $1`, [sp.id]);
+
+async function quoteFor(user, coupon) {
+  const cart = await one(
+    `insert into public.carts (user_id, store_id, status) values ($1,$2,'active')
+     on conflict (user_id, store_id) do update set status = 'active' returning id`,
+    [user, shop.store_id],
+  );
+  await db.query(`delete from public.cart_items where cart_id = $1`, [cart.id]);
+  await db.query(`insert into public.cart_items (cart_id, store_product_id, qty) values ($1,$2,2)`, [cart.id, sp.id]);
+  const addr = await one(
+    `insert into public.addresses (user_id, label, recipient_name, phone, line1, city, pincode, lat, lng)
+     values ($1,'Home','Proof','9000000000','Line 1','Makrana','341505', $2, $3) returning id`,
+    [user, storeGeo.lat, storeGeo.lng],
+  );
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [user]);
+  await db.query(`select set_config('request.jwt.claim.role', $1, false)`, ['authenticated']);
+  return attempt(db.query(
+    `select public.compute_checkout_pricing($1,$2,'cod',$3,false) as p`,
+    [cart.id, addr.id, coupon],
+  ));
+}
+
+const freeQuote = await quoteFor(C7, 'WELCOMEFREE');
+check(
+  'a first-time customer gets ₹0 delivery and the waived amount is reported',
+  freeQuote.ok
+    && freeQuote.value.rows[0].p.delivery_fee_paise === 0
+    && freeQuote.value.rows[0].p.delivery_fee_waived_paise === 2500,
+  JSON.stringify(freeQuote.ok
+    ? { fee: freeQuote.value.rows[0].p.delivery_fee_paise, waived: freeQuote.value.rows[0].p.delivery_fee_waived_paise }
+    : freeQuote.message),
+);
+const repeatQuote = await quoteFor(C3, 'WELCOMEFREE');
+check(
+  'a customer who has already ordered is refused at quote time, not after paying',
+  !repeatQuote.ok && repeatQuote.message.includes('WELCOME_NOT_FIRST_ORDER'),
+  repeatQuote.message,
+);
+await db.query(`select set_config('request.jwt.claim.role', '', false)`);
 
 /* ───────────────────────────────────────────────────────── 4. the cap */
 console.log('\nthe wallet cap');
