@@ -111,6 +111,12 @@ export type MerchantStackParamList = {
 export type RiderStackParamList = {
   LoginOtp: undefined;
   RiderTabs: undefined;
+  /*
+   * Signed in, but `my_roles()` has no `rider`. Reached instead of bouncing back
+   * to LoginOtp — that bounce was an infinite loop for a rider whose account had
+   * not been approved yet.
+   */
+  RiderApplication: undefined;
 };
 
 export type MerchantTabParamList = {

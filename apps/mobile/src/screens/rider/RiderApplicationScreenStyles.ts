@@ -1,0 +1,128 @@
+/**
+ * Styles for `RiderApplicationScreen` — the "you are not a rider yet" door.
+ *
+ * Kept in a sibling file for the same reason every other screen does: the
+ * structure gate counts screen lines, and padding is not the thing a reviewer is
+ * reading for.
+ */
+import { StyleSheet } from 'react-native';
+import {
+  BRAND_COLORS,
+  RADII,
+  SPACING,
+  STATUS_COLORS,
+  SURFACE_DARK,
+  TOUCH_TARGETS,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
+
+export const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: SURFACE_DARK.background },
+  scroll: { padding: SPACING.screenPadding, gap: SPACING.lg },
+  hero: {
+    alignItems: 'center',
+    gap: SPACING.sm,
+    paddingVertical: SPACING.lg,
+  },
+  heroBadge: {
+    width: 64,
+    height: 64,
+    borderRadius: RADII.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: SURFACE_DARK.surface2,
+    borderWidth: 1,
+    borderColor: SURFACE_DARK.border,
+  },
+  heroTitle: {
+    ...TYPOGRAPHY.headlineLg,
+    color: SURFACE_DARK.textPrimary,
+    textAlign: 'center',
+  },
+  heroSub: {
+    ...TYPOGRAPHY.bodySm,
+    color: SURFACE_DARK.textMuted,
+    textAlign: 'center',
+    maxWidth: 300,
+  },
+  card: {
+    backgroundColor: SURFACE_DARK.surface1,
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    borderColor: SURFACE_DARK.border,
+    padding: SPACING.lg,
+    gap: SPACING.md,
+  },
+  cardTitle: { ...TYPOGRAPHY.titleMd, color: SURFACE_DARK.textPrimary },
+  cardBody: { ...TYPOGRAPHY.bodySm, color: SURFACE_DARK.textMuted, lineHeight: 19 },
+  label: { ...TYPOGRAPHY.labelMd, color: SURFACE_DARK.textMuted, letterSpacing: 0.4 },
+  input: {
+    backgroundColor: SURFACE_DARK.surface2,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    borderColor: SURFACE_DARK.border,
+    color: SURFACE_DARK.textPrimary,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm + 2,
+    minHeight: TOUCH_TARGETS.minSize,
+    ...TYPOGRAPHY.bodyMd,
+  },
+  phoneRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    backgroundColor: SURFACE_DARK.surface2,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    borderColor: SURFACE_DARK.border,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm + 2,
+  },
+  phoneText: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textPrimary },
+  phoneHint: { ...TYPOGRAPHY.labelMd, color: SURFACE_DARK.textMuted },
+  primary: {
+    minHeight: TOUCH_TARGETS.minSize,
+    borderRadius: RADII.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: BRAND_COLORS.goldenYellow,
+    paddingHorizontal: SPACING.lg,
+  },
+  primaryText: { ...TYPOGRAPHY.titleMd, color: SURFACE_DARK.canvasLowest },
+  primaryDisabled: { opacity: 0.45 },
+  secondary: {
+    minHeight: TOUCH_TARGETS.minSize,
+    borderRadius: RADII.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: SURFACE_DARK.border,
+    paddingHorizontal: SPACING.lg,
+  },
+  secondaryText: { ...TYPOGRAPHY.titleMd, color: SURFACE_DARK.textPrimary },
+  error: { ...TYPOGRAPHY.bodySm, color: STATUS_COLORS.error, lineHeight: 19 },
+  success: { ...TYPOGRAPHY.bodySm, color: STATUS_COLORS.success, lineHeight: 19 },
+  pendingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    backgroundColor: SURFACE_DARK.surface2,
+    borderRadius: RADII.md,
+    padding: SPACING.md,
+  },
+  pendingText: { flex: 1, ...TYPOGRAPHY.bodySm, color: SURFACE_DARK.textPrimary, lineHeight: 19 },
+  steps: { gap: SPACING.sm },
+  stepRow: { flexDirection: 'row', gap: SPACING.sm, alignItems: 'flex-start' },
+  stepNum: {
+    width: 20,
+    height: 20,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: SURFACE_DARK.surface2,
+    ...TYPOGRAPHY.labelMd,
+    color: SURFACE_DARK.brandOnDark,
+  },
+  stepText: { flex: 1, ...TYPOGRAPHY.bodySm, color: SURFACE_DARK.textMuted, lineHeight: 19 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACING.sm },
+});

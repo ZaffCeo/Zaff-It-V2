@@ -17,6 +17,8 @@ import { registerPushToken } from '@/integrations/notifications/push';
 import { getTranslation } from '@/i18n';
 import { ScreenBackChip } from '@/components/Chrome';
 import { useRiderTask } from '@/features/rider/hooks/useRiderTask';
+import { useRiderPosition } from '@/features/rider/hooks/useRiderPosition';
+import type { LatLng } from '@/features/map/zaffMapConfig';
 import { RiderSosModal, type SosResultUi } from '@/components/RiderSosModal';
 /*
  * Lazy, because the map is the one heavy thing on this screen.
@@ -53,6 +55,11 @@ export interface RiderTasksScreenProps {
   onConfirmPickup?: (taskId: string) => Promise<void> | void;
   onProceedToOtp?: (assignment: RiderAssignment) => void;
   onRefresh?: () => Promise<RiderAssignment | null | void> | void;
+  /**
+   * The rider's own GPS fix, when the app has one. Optional: a denied permission
+   * or a cold fix draws the map exactly as before, just without the dot.
+   */
+  riderPosition?: LatLng | null;
 }
 
 function formatPaiseToINR(paise: number): string {
@@ -68,6 +75,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
   initialState = 'ready',
   initialOnline = true,
   initialAssignment = null,
+  riderPosition = null,
   onToggleOnline,
   onAcceptOffer,
   onDeclineOffer,
@@ -489,6 +497,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
                   },
                 ]}
                 distanceKm={assignment.distanceKm}
+                rider={riderPosition}
                 height={190}
                 style={styles.liveMap}
                 unavailableLabel={t.rtMapUnavailable}
@@ -571,10 +580,13 @@ export const RiderTasksScreen: React.FC<{ onProceedToOtp?: (a: RiderAssignment) 
 }) => {
   const t = getTranslation(useAppStore((st) => st.language));
   const feed = useRiderTask();
+  /* One fix per mount — see the hook for why this is not a watcher. */
+  const riderPosition = useRiderPosition();
 
   return (
     <RiderTasksView
       t={t}
+      riderPosition={riderPosition}
       initialState={feed.assignment === null ? 'empty' : 'ready'}
       initialAssignment={feed.assignment}
       onProceedToOtp={onProceedToOtp}

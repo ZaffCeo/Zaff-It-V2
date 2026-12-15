@@ -18,6 +18,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { useAppStore } from '@/store/useAppStore';
+import { RiderApplicationScreen } from '@/screens/rider/RiderApplicationScreen';
 import { StaffDock } from '@/core/navigation/docks/StaffDock';
 
 import { LoginOtpScreen } from '@/screens/customer/auth/LoginOtpScreen';
@@ -55,17 +56,30 @@ export const RiderTabs: React.FC = () => (
 
 export const RiderApp: React.FC = () => {
   const userId = useAppStore((s) => s.userId);
-  const role = useAppStore((s) => s.role);
+  const roles = useAppStore((s) => s.roles);
   const hasCompletedOnboarding = useAppStore((s) => s.hasCompletedOnboarding);
 
-  const isRider = userId !== null && role === 'rider';
+  /*
+   * `roles`, not `role`.
+   *
+   * `role` is the value carried in the JWT at sign-in, and a granted role never
+   * enters the JWT — an admin approving a rider writes `user_roles`, not the
+   * token. So `role === 'rider'` was false for every actual rider, and the app
+   * sent them to the login screen they had already passed. `roles` comes from
+   * `my_roles()` via `useHeldRoles()` in the app shell, which is the same source
+   * `CustomerApp` uses to show the Business tab.
+   */
+  const isRider = userId !== null && roles.includes('rider');
 
   return (
     <RiderStackNav.Navigator screenOptions={{ headerShown: false }}>
-      {!hasCompletedOnboarding || !isRider ? (
+      {!hasCompletedOnboarding || userId === null ? (
         <RiderStackNav.Screen name="LoginOtp" component={LoginOtpScreen} />
-      ) : (
+      ) : isRider ? (
         <RiderStackNav.Screen name="RiderTabs" component={RiderTabs} />
+      ) : (
+        /* Signed in without the role: apply, check status, or sign out. */
+        <RiderStackNav.Screen name="RiderApplication" component={RiderApplicationScreen} />
       )}
     </RiderStackNav.Navigator>
   );

@@ -13,10 +13,11 @@ Read with `docs/THREE_APPS.md` (the packaging rules, which already hold) and
 - **Packaging is done.** Three identities build from one codebase, each with its
   own package id, versionCode base, permissions and EAS profile. Variant
   isolation is a real gate, not a comment.
-- **The rider app cannot complete a delivery on production today.** Migrations
-  `089`, `091`, `092` were never applied there: `respond_to_delivery_offer`,
-  `rider_accept_task`, `rider_confirm_pickup` and `delivery_offer_declines` do
-  not exist. Accept → pickup → handover is the entire rider loop.
+- **The rider loop now exists on production.** `089` and `092` were applied on
+  2026-11-26 (`respond_to_delivery_offer`, `delivery_offer_declines`,
+  `rider_accept_task`, `rider_confirm_pickup`, and the allocator's
+  decline-exclusion). `091`'s write guard is still unapplied — defence in depth,
+  not the thing that blocks the loop. See §2.1.
 - **The seller app cannot add a product photo on production.** `095`/`096`/`097`
   are also missing: no `media_assets`, no `media_upload_sessions`, no
   `attach_store_product_photo`.
@@ -59,7 +60,7 @@ production, (b) two Expo projects, (c) the handful of surfaces below.
 
 ## 2. P0 — blocks a usable seller or rider APK
 
-### 2.1 Production is missing the rider transition block (089/091/092)
+### 2.1 Production was missing the rider transition block (089/091/092) — 089 and 092 now applied
 
 Probed on prod on 2026-11-26:
 
@@ -77,11 +78,18 @@ offer and press nothing that works: `accepted` is never reached, `picked_up` is
 never reached, and `RiderDeliveryOtpScreen` is unreachable because there is no
 picked-up task to hand over.
 
-Fix: apply `089`, `091`, `092` in that order (they are rider-functional, no
-money movement), then probe `pg_proc` for the three names. `091`'s
-`guard_delivery_task_write` is what stops a direct PostgREST write from
-bypassing the RPC allow-lists; without it, applying `089`/`092` adds doors but
-leaves the old hole open.
+**Applied 2026-11-26** (three connector migrations):
+`respond_to_delivery_offer` + `delivery_offer_declines` + the allocator body that
+skips a rider who already declined, then `rider_accept_task` +
+`rider_confirm_pickup`. Verified in production: all four functions exist, are
+`SECURITY DEFINER`, `anon` cannot execute them, `authenticated` can, and
+`auto_assign_delivery_task` is still service-role only.
+
+**Still open:** `091_financial_authority_and_client_write_guards.sql` — its
+`guard_delivery_task_write` trigger is the belt to the RPCs' braces. Without it a
+future client-write policy on `delivery_tasks` would go straight past the status
+allow-lists. Nothing can write there today (the rider update policy is still
+dropped), so this is defence in depth rather than a blocker.
 
 ### 2.2 Production is missing the media block (095/096/097)
 
@@ -120,22 +128,24 @@ Fix (account action, ~10 min): create two Expo projects under
 `EAS_PROJECT_ID_SELLER` / `EAS_PROJECT_ID_RIDER`, then build both previews and
 confirm `npx expo config --type public` shows the right `slug` + `updates.url`.
 
-### 2.4 Rider app dead-ends a non-rider account
+### 2.4 Rider app dead-ended a non-rider account — fixed
 
-`RiderApp.tsx` renders `LoginOtpScreen` when `role !== 'rider'` — **while the
-user is still signed in**. There is no "you are not a rider" message, no sign
-out, and no way to apply. A customer who installs the rider APK (or a rider
-signed into the wrong number) sees an OTP screen that keeps returning to itself.
+**Fixed 2026-11-26.** Two bugs, one screen:
 
-The seller app already solved this shape with a third door (`LinkShopScreen`).
-The rider app needs the same: a `NotARiderScreen` with *sign out* and *apply*, or
-a real onboarding form.
+1. The gate read `role` (the JWT value), which never carries a granted role, so
+   `role === 'rider'` was false for every actual rider. It now reads
+   `roles` from `my_roles()` — the same source `CustomerApp` uses for its
+   Business tab. `SellerApp` had the identical bug (`role === 'merchant'`) and
+   the identical fix.
+2. Signed in without the role now lands on `RiderApplicationScreen`: apply
+   (name, vehicle, last 4 of DL), see pending/rejected state with the admin's
+   note, re-check status (re-reads the request **and** `my_roles()`, so approval
+   unlocks the tabs without a restart), or sign out.
 
-There is also **no rider onboarding path at all** in the database: no
-`register_as_rider`, no `riders` table. A rider becomes a rider by an admin
-inserting `user_roles` (`role='rider'`) and `verification_requests` rows. That is
-fine for 3–5 pilot riders onboarded by hand, but it must be written down as the
-process, and the rider app must say so instead of looping on OTP.
+The backend already supported this and did not need a new table:
+`submit_verification_request(kind='rider')` files the request, and
+`admin_decide_verification` **grants the `rider` role** on approval. The screen
+collects no Aadhaar/PAN and only the last four characters of the DL.
 
 ### 2.5 Rider KYC is read-only
 
@@ -172,7 +182,7 @@ stack), then land on `SellerTabs`.
 | Seller payouts | `145_seller_payouts.sql` held; `payouts_enabled` false; UI is `MerchantSettlementCard` on dashboard + khata | A seller can see what he earned and no way it reaches his bank. Sell-side trust dies here. |
 | GST invoices | `144_gst_invoice_engine.sql` held | Seller cannot issue a bill with GST; B2B customers will ask in week one. |
 | Seller returns/refunds | `request_order_return` is customer-side only; `record_seller_refund_debit` has no seller surface | A seller learns about a refund from his settlement number, not the app. |
-| Rider live location | `rider_locations` table is never written — **no RPC, no client writer anywhere in the repo** | Customer "where is my order" and admin Radar both read a table nobody fills. The one true hole in rider tracking. |
+| Rider live location | `rider_locations` is still never written — **no RPC anywhere**. The app now *knows* the rider's position (ZAFFMAP dot via `useRiderPosition`), but the server does not | Customer "where is my order" and admin Radar both read a table nobody fills. The one true hole in rider tracking. |
 | Rider batch | `delivery_batches` missing on prod, no rider UI at all | Multi-order runs will be manual. Fine for 3 riders, not for 30. |
 | Rider payout ledger | earnings are computed (`calc_rider_payout` + `ops_rider_payout_config`); COD tracked via `rider_cod_deposits`/`my_cash_position`; **no rider payout table** | Settlement is arithmetic done by a human. Write down who does it and how often. |
 | Notifications | seller/rider have no notification centre or support entry (`NotificationCenterScreen`, `ZaffyChatScreen` exist but only in the customer stack) | A rejected order and a customer complaint both reach the seller as a push that opens the wrong app. |
@@ -183,6 +193,14 @@ stack), then land on `SellerTabs`.
 | iOS | not built | Nothing structural blocks it; `ios.bundleIdentifier` already varies. |
 
 ---
+
+## 3.5 Rider map (ZAFFMAP) — added 2026-11-26
+
+`apps/mobile/src/features/map/` now owns the map: ZAFFMAP branding on the
+attribution strip, Makrana–Borawar bounds, a dashed route line, the rider's own
+dot, and a single environment variable that points it at self-hosted tiles. The
+licence credit stays next to the brand — see `docs/ZAFFMAP.md` for why that is not
+negotiable while the data is OpenStreetMap's, and for the tile pipeline.
 
 ## 4. What stays shared
 

@@ -96,6 +96,14 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'otpPlaceholder', // dots
   'razorpayTitle', // product name
   'privacyPolicyTitle', // legal document title, quoted verbatim
+  /* Rider application: the brand, the platform's own verb ('Sign out'), and two
+   * format examples (a number plate and four digits) say the same thing in
+   * Hinglish — translating them would be inventing a word, not translating one. */
+  'raAppTitle',
+  'raSignOut',
+  'raA11ySignOut',
+  'raVehiclePlaceholder',
+  'raDlPlaceholder',
   'spCardTrial', // "Pro trial" — Pro is a product name
   'spFivePercent', // "5% commission" — Hinglish says kameeshan only in jest
   'spZeroCommission', // "0% commission" — same
