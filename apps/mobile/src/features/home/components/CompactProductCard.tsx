@@ -25,7 +25,13 @@ import { translateTemplate } from '@/i18n/phrases';
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
-import { BRAND_COLORS, SURFACE_CREAM, TOUCH_TARGETS, pickProductArt } from '@zaff-it/shared/tokens';
+import {
+  BRAND_COLORS,
+  BRAND_FAMILY,
+  SURFACE_CREAM,
+  TOUCH_TARGETS,
+  pickProductArt,
+} from '@zaff-it/shared/tokens';
 import { formatPaise } from '@/store/useAppStore';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import type { ProductCardCartLine } from '@/features/home/components/ProductCard';
@@ -124,7 +130,7 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
               style={styles.rowCardStepBtn}
               hitSlop={TOUCH_TARGETS.hitSlopDefault}
             >
-              <Ionicons name="remove" size={13} color={BRAND_COLORS.charcoalBlack} />
+              <Ionicons name="remove" size={13} color={BRAND_FAMILY.onBrand} />
             </Pressable>
             <Text style={styles.rowCardStepQty}>{inCart.quantity}</Text>
             <Pressable
@@ -134,7 +140,7 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
               style={styles.rowCardStepBtn}
               hitSlop={TOUCH_TARGETS.hitSlopDefault}
             >
-              <Ionicons name="add" size={13} color={BRAND_COLORS.charcoalBlack} />
+              <Ionicons name="add" size={13} color={BRAND_FAMILY.onBrand} />
             </Pressable>
           </View>
         ) : (
@@ -145,7 +151,10 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
             style={[styles.rowCardAdd, { backgroundColor: BRAND_COLORS.goldenYellow }]}
             hitSlop={TOUCH_TARGETS.hitSlopDefault}
           >
-            <Ionicons name="add" size={16} color={BRAND_COLORS.charcoalBlack} />
+            <Ionicons name="add" size={13} color={BRAND_FAMILY.onBrand} />
+            <Text style={styles.rowCardAddLabel} allowFontScaling={false}>
+              ADD
+            </Text>
           </Pressable>
         )}
       </View>

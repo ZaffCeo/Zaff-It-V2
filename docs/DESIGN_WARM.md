@@ -53,11 +53,24 @@ Said plainly, because a theme that only re-colours is not the brief:
   `saddleGeometry.ts` are unchanged because the saddle variant still uses them.
   The sticky cart bar above it is still the _saddle_ pill, not the brief's
   full-width bar.
-- **Home, Explore, PDP, Ask Zaffy, Basket, Checkout, Tracking and Orders are
-  re-coloured, not rebuilt.** The layout, sections and copy are the ones that
-  existed; the brief's new screens (4-column pastel category grid, "Trending in
-  Makrana" 2-col cards with a `+ ADD` → `- 1 +` stepper, the sticky add-to-cart
-  bar, the chat product cards) are not in this change.
+- **Home and Explore are re-coloured and re-detailed, not rebuilt.** What is
+  new: the grid card's `+ ADD` pill (the bare `+` disc is gone), terracotta
+  discount badges instead of green ones, warm pastel tile backdrops (the cold sky
+  blue is gone), a sand Same Day panel instead of the info-blue one, sand "Soon"
+  pills, and white service cards instead of the brand's mint tint. What is still
+  missing from the brief: the "Trending in Makrana" heading, the PDP sticky bar,
+  the full-width sticky cart bar, and the in-chat product cards in Ask Zaffy.
+- **Ask Zaffy, PDP, Basket, Checkout, Tracking and Orders were not touched in
+  this pass** — they still render the layout they had, now in the new palette.
+
+## Seen, not assumed
+
+`docs/design/preview/` holds three screenshots of the real export (home, home
+scrolled to the product cards, Explore). They are produced by
+`scripts/preview-shot.mjs`, which drives the committed `dist/` in a real Chromium
+— see `docs/PREVIEW_SCREENSHOTS.md` for how the browser is assembled without apt
+and how to re-run it after a change.
+
 - **The sticky cart bar above the dock** is the existing saddle pill, not the
   brief's full-width bar.
 - **No screenshot test.** The preview is the check: `npm run build:web`, serve

@@ -74,12 +74,14 @@ export const HEADER_LIGHT: HeaderPalette = {
   /* Champagne: #FDF8EB at the status bar, cooling to #FAF6EC, then gone before the
      search capsule starts. Three stops because a two-stop wash has a visible line
      where it ends. */
-  ambient: ['#FDF8EB', '#FAF6EC', 'rgba(250,246,236,0)'],
-  glow: 'rgba(255,222,150,0.42)',
+  /* Warm palette: the wash is the page's own bone, not champagne. A gold
+     ambient over an alabaster page reads as a yellow band, not as light. */
+  ambient: ['#F6F3EF', '#F1EEEA', 'rgba(241,238,234,0)'],
+  glow: 'rgba(199,179,162,0.30)',
   glass: 'rgba(255,255,255,0.72)',
-  hairline: 'rgba(120,92,32,0.10)',
+  hairline: 'rgba(199,179,162,0.35)',
   menu: '#FFFFFF',
-  menuEdge: 'rgba(120,92,32,0.12)',
+  menuEdge: 'rgba(199,179,162,0.45)',
   menuShadow: 'rgba(74,53,12,0.20)',
   ink: BRAND_COLORS.charcoalBlack,
   inkMuted: 'rgba(24,22,18,0.52)',

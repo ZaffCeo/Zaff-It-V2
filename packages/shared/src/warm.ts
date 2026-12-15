@@ -55,8 +55,16 @@ export const OFFER = '#C74B13';
  */
 export const GOLD = '#BFAE56';
 
-/** Ink gradient for the raised ZAFF button: olive-charcoal → deep leaf. */
-export const INK_GRADIENT = ['#31310F', '#4A6B22'] as const;
+/**
+ * Ink gradient for the raised ZAFF button: olive-charcoal → deep leaf.
+ *
+ * **Three** stops, not two: `ZaffDisc` interpolates at `[0, 0.52, 1]`, and a
+ * two-colour array against three locations renders as a single flat colour on
+ * web (expo-linear-gradient pads rather than interpolates). The middle stop is
+ * also the honest one — a two-stop ramp is a lit circle, three stops is a
+ * moulded button, which is the same argument the gold disc's header makes.
+ */
+export const INK_GRADIENT = ['#31310F', '#3B4F17', '#4A6B22'] as const;
 
 /** The warm role map. Prefer these names over a literal anywhere else. */
 export const WARM = {

@@ -110,5 +110,15 @@ export const BADGE_RED = '#DC2626';
  */
 export const SAND_HAIRLINE = 'rgba(199, 179, 162, 0.35)';
 
+/**
+ * The disc's specular band, per material.
+ *
+ * Gold needs a 0.6 highlight to read as moulded metal; the ink button falls
+ * apart at that strength (a 0.6 white band lifts `#31310F` to mid green-grey and
+ * the dark button stops being dark). Two stops, two materials, one place.
+ */
+export const DISC_SPECULAR_GOLD = ['rgba(255,255,255,0.6)', 'rgba(255,255,255,0)'] as const;
+export const DISC_SPECULAR_INK = ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)'] as const;
+
 /** Free-delivery confirmation. The app's success green, on espresso. */
 export const FREE_GREEN = '#10B981';
