@@ -156,6 +156,12 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--function-url", required=True, help="https://<ref>.supabase.co/functions/v1/sku-image-ingest")
     parser.add_argument("--token", default=os.environ.get("GITHUB_OIDC_TOKEN", ""))
     parser.add_argument("--prefix", default="skus")
+    parser.add_argument(
+        "--existing-keys",
+        type=Path,
+        default=None,
+        help="File of object keys already in the bucket (one per line); they are not sent again",
+    )
     parser.add_argument("--batch-size", type=int, default=25)
     parser.add_argument("--attempts", type=int, default=3)
     parser.add_argument("--timeout", type=int, default=120)
@@ -189,9 +195,18 @@ def main(argv: list[str]) -> int:
         print("no OIDC token available (permissions: id-token: write missing?)", file=sys.stderr)
         return 2
 
-    stored: set[str] = set()
+    existing: set[str] = set()
+    if args.existing_keys and args.existing_keys.exists():
+        existing = {
+            line.strip() for line in args.existing_keys.read_text(encoding="utf-8").splitlines() if line.strip()
+        }
+    already = [item for item in planned if item["key"] in existing]
+    todo = [item for item in planned if item["key"] not in existing]
+    print(f"{len(already)} objects already in the bucket, {len(todo)} to send")
+
+    stored: set[str] = {item["key"] for item in already}
     failed: dict[str, str] = {}
-    for index, group in enumerate(batches(planned, args.batch_size), start=1):
+    for index, group in enumerate(batches(todo, args.batch_size), start=1):
         try:
             result = _post_with_retry(args, group)
         except Exception as exc:  # noqa: BLE001 - the reason has to leave this process
@@ -220,7 +235,13 @@ def main(argv: list[str]) -> int:
         args.sql_out.write_text(sql, encoding="utf-8")
         print(f"catalogue SQL: {args.sql_out} ({sql.count('update ')} updates)")
 
-    return 0 if not failed else 1
+    if not failed:
+        return 0
+    if stored:
+        # Something landed: let the workflow apply the SQL for what it has and
+        # report the rest. Losing two hundred pictures over one is not a trade.
+        return 2
+    return 1
 
 
 if __name__ == "__main__":

@@ -43,7 +43,7 @@ concurrency:
 jobs:
   images:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -226,17 +226,37 @@ jobs:
           token=$(printf '%s' "$response" | python -c 'import json,sys;print(json.load(sys.stdin)["value"])')
           [ -n "$token" ] || { echo "::error::GitHub returned no OIDC token"; exit 1; }
 
+          # What is already stored is not sent again: the keys carry a version,
+          # so an object that exists is finished, and re-uploading 600 of them
+          # every run only buys timeouts.
+          if [ -n "${ZAFF_DB_URL:-}" ]; then
+            psql "$ZAFF_DB_URL" -t -A -c "select name from storage.objects where bucket_id = 'sku-images'" \
+              > "$WORK/reports/existing_keys.txt" 2>/dev/null || true
+            echo "already stored: $(wc -l < "$WORK/reports/existing_keys.txt" 2>/dev/null || echo 0) objects"
+          fi
+
+          set +e
           python "$PIPELINE/upload_via_ingest.py" \
             --report "$WORK/reports/sku_report.json" \
             --function-url "$base/functions/v1/sku-image-ingest" \
             --token "$token" \
             --prefix skus \
+            --batch-size 10 \
+            --existing-keys "$WORK/reports/existing_keys.txt" \
             --base-url "$base/storage/v1/object/public" \
             --out-json "$WORK/reports/upload_report.json" \
-            --sql-out "$WORK/reports/catalogue_image_update.sql" || {
-              echo "::warning title=ingest::The ingest function refused or partially accepted the upload — see the step output and the artifacts.";
-              exit 1
-            }
+            --sql-out "$WORK/reports/catalogue_image_update.sql"
+          code=$?
+          set -e
+          if [ "$code" -eq 0 ]; then
+            exit 0
+          fi
+          if [ "$code" -eq 2 ]; then
+            echo "::warning title=ingest-partial::Some objects were refused; the ones that landed will still be pointed at."
+            exit 0
+          fi
+          echo "::error title=ingest::Nothing reached the bucket — see the batch error above."
+          exit "$code"
 
       - name: Note that upload was skipped
         if: ${{ inputs.upload == false }}

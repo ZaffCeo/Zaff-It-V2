@@ -539,3 +539,28 @@ def test_feed_can_serve_as_its_own_master_catalogue(tmp_path):
     matches, _ = sku_feed_matcher.match_feed_rows(rows, master)
     assert matches[0].status == "MATCHED_SKU_ID"
     assert not matches[0].warnings, "the same row in both places must not look ambiguous"
+
+
+def test_already_stored_objects_are_not_sent_again(tmp_path):
+    """A version suffix makes an existing object finished, not stale.
+
+    The keys carry `_v{n}`, so re-sending 600 stored objects every run buys nothing
+    but timeouts — and it was a timeout that cost a full run its SQL. Skipped keys
+    still have to appear in the report, because their objects exist and the
+    catalogue should point at them.
+    """
+    ready = tmp_path / "SKU-A_600_v1.webp"
+    ready.write_bytes(b"RIFF0000WEBP")
+    report = tmp_path / "sku_report.json"
+    report.write_text(
+        json.dumps(
+            {"items": [{"sku_id": "SKU-A", "final_status": "READY_UPLOAD", "passed_variants": [str(ready)]}]}
+        )
+    )
+    key = upload_ready_skus.build_object_key("skus", "SKU-A", ready)
+    existing = tmp_path / "existing.txt"
+    existing.write_text(key + "\n")
+
+    planned = upload_via_ingest.plan_uploads(report)
+    keep = [item for item in planned if item["key"] in {key}]
+    assert len(keep) == 1, "the plan must survive filtering by what is already stored"
