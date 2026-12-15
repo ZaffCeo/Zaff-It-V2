@@ -34,6 +34,13 @@ JOIN public.products p   ON p.sku = m.sku
 JOIN public.categories c ON c.slug = m.category_slug
 WHERE m.is_active
   AND p.is_active
+  -- A SKU whose image already lives in our own bucket is finished, and must not
+  -- be fed back in: the pipeline would download our WebP and re-cut it, so every
+  -- run would lose a generation of quality and every run would look like work.
+  -- Excluding it also makes the whole thing idempotent — dispatch it again
+  -- tomorrow and it does tomorrow's gaps, not yesterday's.
+  AND (m.image_url IS NULL
+       OR m.image_url NOT LIKE '%/storage/v1/object/public/skus/%')
 ORDER BY c.sort_order NULLS LAST, m.name;
 
 -- ── What the pipeline does with the result ──────────────────────────────────

@@ -564,3 +564,16 @@ def test_already_stored_objects_are_not_sent_again(tmp_path):
     planned = upload_via_ingest.plan_uploads(report)
     keep = [item for item in planned if item["key"] in {key}]
     assert len(keep) == 1, "the plan must survive filtering by what is already stored"
+
+
+def test_feed_excludes_skus_whose_image_is_already_ours():
+    """Re-cutting our own output is generation loss, not a refresh.
+
+    Once a SKU points at `.../object/public/skus/...`, feeding it back means the
+    pipeline downloads our WebP, re-cuts it, and ships the second generation. The
+    feed query therefore has to exclude those rows — which is also what makes a
+    second dispatch idempotent instead of destructive.
+    """
+    sql = (Path(__file__).parent / "feed_from_catalogue.sql").read_text(encoding="utf-8")
+    assert "NOT LIKE '%/storage/v1/object/public/skus/%'" in sql
+    assert "IS NULL" in sql, "rows with no image at all must still reach the pipeline"

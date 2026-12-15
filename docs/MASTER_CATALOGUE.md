@@ -140,3 +140,81 @@ The originals stay in the tree — they are the source of truth and the pipeline
 re-runnable. `apps/mobile/__tests__/catalogue-image-quality.test.ts` is the
 ratchet: no bundled picture may drop below 512 px, and the produce library must
 stay opaque plates rather than drifting back to mattes.
+
+## The SKU image pipeline (rounds 58–60)
+
+`scripts/sku_pipeline/` takes the catalogue and gives every SKU a picture we own,
+in three sizes, on our own storage. It is not a script that was run once; it is a
+workflow that can be dispatched again next week without a thought.
+
+```
+feed_from_catalogue.sql      the 295-row catalogue, exported as the pipeline's CSV
+  → legal_image_lookup.py    brand feed / barcode registry / OFF, Beauty, Products
+  → sku_feed_matcher.py      four tiers: sku_id → barcode+pack → fingerprint → new
+  → sku_image_downloader.py  fetch, verify it is an image, respect the licence
+  → sku_image_pipeline.py    trim, flatten to white, 82 % fill, 300/600/1200 WebP
+  → orchestrate_sku_images.py QA gate, report, attribution
+  → upload_via_ingest.py     write to the `sku-images` bucket
+  → catalogue SQL            point `catalogue_master.image_url` at the 600 px WebP
+```
+
+Dispatch it from the Actions tab (**SKU images (run)**) or:
+
+```bash
+gh workflow run sku-pipeline-run.yml --ref main -f limit=0 -f upload=true
+```
+
+`limit` = 0 means the whole catalogue. `auto_lookup` additionally asks Open Food /
+Beauty / Products Facts for the rows that have no image, which is where the 54
+PENDING_ASSET rows stand: fruit and loose staples that nobody has photographed.
+
+### Why it runs on a GitHub runner
+
+The build sandbox has no route to any image CDN, and a local run needs somebody's
+laptop to be awake. A runner has the internet and a fixed 90-minute budget. The
+one thing it does not have — and must not have — is the service-role key.
+
+### Why an edge function holds the key instead
+
+The bucket accepts writes only from the service role. Putting that key in a
+workflow file is not an option, and this repository's automation cannot install a
+repository secret at all. So the runner proves who it is: GitHub mints a
+short-lived OIDC token for the job, `supabase/functions/sku-image-ingest` verifies
+it against GitHub's published keys (`repository`, `ref`, signature), and writes
+the bytes from inside its own environment, where the key already lives. The
+function refuses any key outside `skus/<sku>/<sku>[_<size>]_v<n>.webp`, anything
+that is not a WebP, and anything over the bucket's 2 MB limit.
+
+Consequence worth stating: the job needs `permissions: id-token: write`, and the
+token is worthless anywhere except that one function.
+
+### Connecting to the database from a runner
+
+Supabase's direct host (`db.<ref>.supabase.co`) resolves to IPv6 only on new
+projects, and GitHub's runners have no IPv6 route — `psql` dies with "Network is
+unreachable" before running a query, which reads exactly like a bad password. It
+cost a dispatch to learn. `db_url_candidates.py` turns the direct URL into the
+pooler's (IPv4, session mode, because we apply DDL), and the workflow tries each
+candidate, logging hosts and never URLs.
+
+### Reading a run when logs are not readable
+
+From some networks GitHub's workflow-log endpoint answers EOF while the run page
+needs a sign-in. Annotations do not. So the pipeline reports where it will be
+read: the feed's row count, the QA verdict (`READY_UPLOAD=217, PENDING_ASSET=54,
+FAILED_DOWNLOAD=24` plus the top reasons), which batch of ingest failed and why,
+and whether the catalogue SQL applied. A green run that did nothing is the failure
+mode this exists to prevent — an empty feed must never look like a small one.
+
+### What the pipeline refuses
+
+- A source picture whose pack size disagrees with the feed: `REVIEW_PACK_MISMATCH`,
+  never a wrong bottle under a right name.
+- Anything below the resolution floor, anything that is not actually an image,
+  anything whose QA cannot reach the size caps (300 ≤ 35 KB, 600 ≤ 90 KB,
+  1200 ≤ 220 KB).
+- Blinkit/Zepto/BigBasket/Amazon/Flipkart and Google Images as sources, at all.
+
+Every accepted picture carries its `attribution` and `license_info` into
+`sku_report.csv`, because "we own the picture" and "we may use the picture" are
+different claims and only one of them is a legal defence.
