@@ -75,5 +75,6 @@ bypass is live.
 
 ## State after this deploy
 
-Production = **143 + 147 + 149 + 150**. `payouts_enabled` is still `false`; no
+Production = **143 + 147 + 149 + 150**, then 151 on 2026-12-15 (see
+`docs/DEPLOY_LOG_2026-12-15_151_welcome_coins.md`). `payouts_enabled` is still `false`; no
 money moved; no edge function was redeployed.
