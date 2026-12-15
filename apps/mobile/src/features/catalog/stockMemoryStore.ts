@@ -41,9 +41,3 @@ export function writeStockMemory(next: StockMemory): void {
   }, 800);
 }
 
-/** Tests and logout. */
-export function resetStockMemoryCache(): void {
-  cache = null;
-  if (writeTimer) clearTimeout(writeTimer);
-  writeTimer = null;
-}

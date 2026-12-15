@@ -551,15 +551,24 @@ export const hi: TranslationDictionary = {
 
   // Product detail — Pass 21.
   pdChoosePack: 'पैक साइज़ चुनें',
-  pdFromLocalShops: 'आस-पास की दुकानों में उपलब्ध',
   pdProductInfo: 'उत्पाद जानकारी',
-  pdIfUnavailable: 'अगर यह सामान उपलब्ध न हो',
-  pdUnavailableNote:
-    'अगर checkout पर स्टॉक कम पड़े, तो ऑर्डर रुक जाता है और बताता है कितने बचे हैं। चुपचाप कुछ बदला नहीं जाता और पैसे नहीं कटते।',
-  pdBrowseShop: 'इस दुकान का पूरा कैटलॉग देखें',
   pdProductInfoLabel: 'उत्पाद जानकारी',
-  pdLocalSourced: 'स्थानीय दुकान से',
   pdEasyReturns: 'आसान वापसी',
+  pdEta: '25–30 मिनट',
+  pdQualityAssured: 'गुणवत्ता प्रमाणित',
+  pdQualityChecked: 'गुणवत्ता जाँची गई',
+  pdVeg: '100% शाकाहारी',
+  pdNonVeg: 'मांसाहारी',
+  pdSimilarPicks: 'मिलते-जुलते ताज़ा विकल्प',
+  pdAdd: 'जोड़ें',
+  pdAddToBasket: 'बास्केट में डालें',
+  pdNotifyMe: 'सूचना दें',
+  pdAlertOn: 'सूचना चालू',
+  pdBackInStock: 'स्टॉक में वापस आ गया — अब बास्केट में जोड़ सकते हैं।',
+  pdOnlyLeft: 'सिर्फ़ {n} बचे',
+  pdBrandLabel: 'ब्रांड',
+  pdPackLabel: 'पैक साइज़',
+  pdCategoryLabel: 'श्रेणी',
 
   // Laundry — Pass 22.
   ldSignInToBook: 'असली पिकअप बुक करने के लिए साइन इन करें।',

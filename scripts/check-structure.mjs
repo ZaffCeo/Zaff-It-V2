@@ -398,7 +398,13 @@ const HEX_BUDGET = {
   // (verify call + native handler); 2 -> 0.
   'screens/customer/cart/RazorpayCheckoutScreen.tsx': 0,
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 0, // pass 38: street redesign is token-only (1 -> 0)
-  'screens/customer/discovery/ProductDetailScreen.tsx': 3,
+  /*
+   * 3 -> 0: the PDP's hero chip, cart pill and stock colours became tokens when
+   * the page was rebuilt (round 51) — the last three literals were `#E11D48` for
+   * a liked heart, the gold CTA and a stock red, and all three now come from
+   * WARM / SEMANTIC. Zero, so the next literal has to be argued for.
+   */
+  'screens/customer/discovery/ProductDetailScreen.tsx': 0,
   'screens/customer/discovery/UniversalSearchScreen.tsx': 0, // A2: the card's one literal moved out with the card, and it became SEMANTIC.danger
   'screens/customer/orders/invoiceBill.ts': 11,
   'screens/customer/orders/InvoiceModal.tsx': 1,

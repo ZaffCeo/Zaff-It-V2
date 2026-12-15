@@ -568,15 +568,24 @@ export const hiLatn: TranslationDictionary = {
 
   // Product detail — Pass 21.
   pdChoosePack: 'Pack size chuno',
-  pdFromLocalShops: 'Aas-paas ki dukanon me available',
   pdProductInfo: 'Product ki jaankari',
-  pdIfUnavailable: 'Agar ye samaan available na ho',
-  pdUnavailableNote:
-    'Agar checkout par stock kam pade, to order ruk jaata hai aur bataata hai kitne bache hain. Chupchaap kuch badla nahi jaata aur paise nahi katte.',
-  pdBrowseShop: 'Is dukan ka poora catalog dekho',
   pdProductInfoLabel: 'Product ki jaankari',
-  pdLocalSourced: 'Local dukan se',
   pdEasyReturns: 'Aasan returns',
+  pdEta: '25–30 minat',
+  pdQualityAssured: 'Quality certified',
+  pdQualityChecked: 'Quality check hui',
+  pdVeg: '100% Shakahari',
+  pdNonVeg: 'Mansahari',
+  pdSimilarPicks: 'Milte-julte fresh options',
+  pdAdd: 'Jodo',
+  pdAddToBasket: 'Basket me daalo',
+  pdNotifyMe: 'Batao jab aaye',
+  pdAlertOn: 'Alert chalu',
+  pdBackInStock: 'Stock me wapas aa gaya — ab basket me jod sakte ho.',
+  pdOnlyLeft: 'Sirf {n} bache',
+  pdBrandLabel: 'Brand ka naam',
+  pdPackLabel: 'Pack kitna',
+  pdCategoryLabel: 'Kis cheez ka',
 
   // Laundry — Pass 22.
   ldSignInToBook: 'Asli pickup book karne ke liye sign in karo.',

@@ -77,6 +77,29 @@ measured in the built bundle, `goldenYellow` is now an alias of the leaf-green
 brand colour, and the first attempt rendered the tagline green against a gold
 artwork. The screenshots are how that was caught.
 
+## Product detail, rebuilt (round 51)
+
+`docs/preview-pdp-390.png`, `…-pdp-lower-390.png`, and the out-of-stock pair
+`…-pdp-oos-390.png` / `…-pdp-oos-lower-390.png`.
+
+What the four shots are meant to settle, top to bottom: one offer pill and one ETA
+pill on the hero (the discount is printed once, not in three places); a title
+block whose subtitle is `pack · category` (the category used to appear twice); a
+pack-pill row built from real siblings (250 g / 500 g / 1 kg — the middle one
+active); three trust chips on one line; the collapsible details card; the similar
+rail; and a sticky bar that offers _Notify Me_ instead of a dead "Out of Stock"
+button when the shelf is empty.
+
+Store names are gone from every shot on purpose: there is no "Available from
+Local Shops", no "Selected store" tag and no per-shop row any more. Routing picks
+the shop; the customer never sees one.
+
+As with the round-49 hero, the data behind these shots is a Playwright route (the
+sandbox browser cannot reach Supabase) — three routes, in fact, because the page
+asks for the product, its category's shelf and the prices of that shelf. So the
+pack sizes and neighbours are stand-ins; the layout, the interaction, the token
+palette and the copy are the shipped code.
+
 ## Product detail hero (round 49)
 
 `docs/preview-product-detail-390.png` and `…-detail-zoom-390.png`.

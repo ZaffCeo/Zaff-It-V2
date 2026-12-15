@@ -551,15 +551,24 @@ export const mwr: TranslationDictionary = {
 
   // Product detail — Pass 21.
   pdChoosePack: 'पैक साइज़ चुणो',
-  pdFromLocalShops: 'आस-पास री दुकानां में मिले है',
   pdProductInfo: 'सामान री जाणकारी',
-  pdIfUnavailable: 'जै यो सामान कोनी मिले',
-  pdUnavailableNote:
-    'जै checkout पर स्टॉक कम पड़े, तो ऑर्डर रुक जावे अर बतावे कितना बच्या है। चुपचाप कुछ बदल्यो कोनी जावे अर पैसा कोनी कटे।',
-  pdBrowseShop: 'यो दुकान रो पूरो कैटलॉग देखो',
   pdProductInfoLabel: 'सामान री जाणकारी',
-  pdLocalSourced: 'थली दुकान स्यूं',
   pdEasyReturns: 'सौंखी वापसी',
+  pdEta: '25–30 मिनट',
+  pdQualityAssured: 'गुणवत्ता प्रमाणित',
+  pdQualityChecked: 'गुणवत्ता जाँची',
+  pdVeg: '100% शाकाहारी',
+  pdNonVeg: 'मांसाहारी',
+  pdSimilarPicks: 'ए जैसा ताजो विकल्प',
+  pdAdd: 'जोड़ो',
+  pdAddToBasket: 'बास्केट में घालो',
+  pdNotifyMe: 'बताओ जद आवे',
+  pdAlertOn: 'सूचना चालू',
+  pdBackInStock: 'स्टॉक में वापस आ ग्यो — अब बास्केट में जोड़ सको हो।',
+  pdOnlyLeft: 'सिर्फ़ {n} बच्या',
+  pdBrandLabel: 'ब्रांड',
+  pdPackLabel: 'पैक साइज़',
+  pdCategoryLabel: 'श्रेणी',
 
   // Laundry — Pass 22.
   ldSignInToBook: 'साच्चो पिकअप बुक करण खातर साइन इन करो।',

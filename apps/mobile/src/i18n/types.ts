@@ -533,15 +533,25 @@ export interface TranslationDictionary {
 
   // Product detail — Pass 21.
   pdChoosePack: string;
-  pdFromLocalShops: string;
   pdProductInfo: string;
-  pdIfUnavailable: string;
   /** A3 — replaces the substitution radios that read nothing. */
-  pdUnavailableNote: string;
-  pdBrowseShop: string;
   pdProductInfoLabel: string;
-  pdLocalSourced: string;
   pdEasyReturns: string;
+  pdEta: string;
+  pdQualityAssured: string;
+  pdQualityChecked: string;
+  pdVeg: string;
+  pdNonVeg: string;
+  pdSimilarPicks: string;
+  pdAdd: string;
+  pdAddToBasket: string;
+  pdNotifyMe: string;
+  pdAlertOn: string;
+  pdBackInStock: string;
+  pdOnlyLeft: string;
+  pdBrandLabel: string;
+  pdPackLabel: string;
+  pdCategoryLabel: string;
 
   // Laundry — Pass 22.
   ldSignInToBook: string;

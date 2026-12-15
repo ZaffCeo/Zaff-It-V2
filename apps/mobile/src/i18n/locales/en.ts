@@ -568,15 +568,24 @@ export const en: TranslationDictionary = {
 
   // Product detail — Pass 21.
   pdChoosePack: 'Choose Pack Size',
-  pdFromLocalShops: 'Available from Local Shops',
   pdProductInfo: 'Product Information',
-  pdIfUnavailable: 'If this item is unavailable',
-  pdUnavailableNote:
-    'If stock runs short at checkout, the order stops and tells you how many are left. Nothing is swapped silently and nothing is charged.',
-  pdBrowseShop: 'Browse this shop’s full catalog',
   pdProductInfoLabel: 'Product information',
-  pdLocalSourced: 'Local Shop Sourced',
   pdEasyReturns: 'Easy Returns',
+  pdEta: '25–30 min',
+  pdQualityAssured: 'Quality Assured',
+  pdQualityChecked: 'Quality Checked',
+  pdVeg: '100% Veg',
+  pdNonVeg: 'Non-Veg',
+  pdSimilarPicks: 'Similar Fresh Picks',
+  pdAdd: 'Add',
+  pdAddToBasket: 'Add to Basket',
+  pdNotifyMe: 'Notify Me',
+  pdAlertOn: 'Alert On',
+  pdBackInStock: 'Back in stock — add it to your basket.',
+  pdOnlyLeft: 'Only {n} left',
+  pdBrandLabel: 'Brand',
+  pdPackLabel: 'Pack size',
+  pdCategoryLabel: 'Category',
 
   // Laundry — Pass 22.
   ldSignInToBook: 'Sign in to book a real pickup.',
