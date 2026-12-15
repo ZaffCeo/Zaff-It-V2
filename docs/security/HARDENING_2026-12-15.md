@@ -78,6 +78,9 @@ in `156_security_hardening.sql`, so the repo is the source of truth.
 
 ## Not fixable from here — and exactly what to click
 
+> Tracked as open items in **`docs/security/OPEN_SECURITY_ACTIONS.md`** ("isko yaad rakho
+> badme dekhege") — that file is the list to come back to, this section is the reason.
+
 These live in GoTrue's configuration. The connector's `update_auth_config` does
 not expose these fields, and the database has no column for them. They are
 reported as `auth_config_not_checkable_here` on purpose, so they never look green.

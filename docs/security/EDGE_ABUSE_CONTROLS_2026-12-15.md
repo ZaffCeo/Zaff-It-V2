@@ -61,6 +61,8 @@ Evidence below is from the repo and from production `mglypwlmwzktxnvlomke`
 6. **No edge body-size cap / WAF rule of ours.** PostgREST and the edge runtime
    have platform limits; we have not tested them.
 
+## Open items from this page live in `docs/security/OPEN_SECURITY_ACTIONS.md`
+
 ## Update — same day, migrations 156 closed gaps 1, 2 and 4
 
 * **Gap 1 and 2 (timeouts)** are fixed: `anon` 5s / `authenticated` 10s
