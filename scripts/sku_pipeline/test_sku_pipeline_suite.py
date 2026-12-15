@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import json
 import sys
+import urllib.parse as urlparse
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -12,6 +13,7 @@ from PIL import Image
 # Ensure sibling modules resolve cleanly when pytest runs from repo root
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import db_url_candidates
 import legal_image_lookup
 import sku_feed_matcher
 import sku_image_pipeline
@@ -438,3 +440,39 @@ def test_sql_out_dry_run_uses_base_url_so_it_can_be_reviewed_first() -> None:
 
     assert "https://cdn.zaff-it.in/skus/BEV-CAMPA-COLA-2L/BEV-CAMPA-COLA-2L_600_v1.webp" in sql
     assert "art_source = 'photo'" in sql
+
+
+def test_direct_database_url_gains_ipv4_pooler_candidates():
+    """The direct host is IPv6-only on new projects; runners have no IPv6.
+
+    A run that only ever tries `db.<ref>.supabase.co` fails before any query, so
+    the pooler form has to be offered — with `postgres.<ref>` as the user, which
+    is what the pooler wants and what a copied direct URL does not have.
+    """
+    direct = "postgresql://postgres:p%40ss@db.mglypwlmwzktxnvlomke.supabase.co:5432/postgres"
+    found = db_url_candidates.candidates(direct, region="ap-south-1")
+
+    assert found[0] == direct, "the URL we were given is always tried first"
+    poolers = [urlparse.urlsplit(u) for u in found[1:]]
+    assert poolers, "no IPv4 fallback offered"
+    for parts in poolers:
+        assert parts.hostname.endswith(".pooler.supabase.com")
+        assert parts.hostname.startswith(("aws-0-", "aws-1-")), "region prefix unknown"
+        assert parts.port == 5432, "session mode, not transaction mode: we run DDL"
+        assert parts.username == "postgres.mglypwlmwzktxnvlomke"
+        assert parts.password == "p%40ss", "the password must survive untouched"
+
+
+def test_non_supabase_url_is_passed_through_and_logs_no_password():
+    """Self-hosted Postgres, or a URL that is already a pooler, must not be rewritten.
+
+    Guessing hosts for a database we were not told about only buys slower
+    failures. And whatever we log, the password does not go with it.
+    """
+    local = "postgresql://zaff:hunter2@db.internal:5432/zaff"
+    assert db_url_candidates.candidates(local) == [local]
+    assert db_url_candidates.candidates("") == []
+
+    shown = db_url_candidates.describe(local)
+    assert "hunter2" not in shown
+    assert "db.internal:5432" in shown
