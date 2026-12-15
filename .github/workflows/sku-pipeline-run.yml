@@ -66,42 +66,42 @@ jobs:
           set -o pipefail
           mkdir -p "$WORK/reports"
           diag="$WORK/reports/feed-diagnostics.txt"
-          {
-            echo "date: $(date -u +%FT%TZ)"
-            echo "psql: $(psql --version 2>&1 || echo 'not installed')"
-            echo "SUPABASE_DB_URL length: ${#SUPABASE_DB_URL}"
-            case "${SUPABASE_DB_URL:-}" in
-              postgres://*|postgresql://*) echo "SUPABASE_DB_URL shape: postgres URI" ;;
-              "") echo "SUPABASE_DB_URL shape: empty" ;;
-              *) echo "SUPABASE_DB_URL shape: not a postgres URI" ;;
-            esac
-          } | tee "$diag"
+          : > "$diag"
+          echo "psql: $(psql --version 2>&1 || echo 'not installed')" | tee -a "$diag"
 
           feed_ok=0
-          if [ -n "${SUPABASE_DB_URL:-}" ] && command -v psql >/dev/null 2>&1; then
-            # Errors go to the log *and* the diagnostics file: a job that fails to
-            # reach the database has to say why on the next run, not the next day.
-            if psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 --csv \
-                 -o "$WORK/feed.csv" -f "$PIPELINE/feed_from_catalogue.sql" \
-                 > "$WORK/reports/psql.log" 2>&1; then
-              rows=$(( $(wc -l < "$WORK/feed.csv" 2>/dev/null || echo 1) - 1 ))
-              echo "feed rows: $rows" | tee -a "$diag"
-              if [ "$rows" -ge 20 ]; then
-                feed_ok=1
-                echo "**Feed: $rows rows from the live master catalogue**" >> "$GITHUB_STEP_SUMMARY"
-              else
-                echo "::warning::Catalogue query returned $rows rows; that is a broken query, not a small catalogue." | tee -a "$diag"
+          if command -v psql >/dev/null 2>&1 && [ -n "${SUPABASE_DB_URL:-}" ]; then
+            # Supabase's direct host is IPv6-only on projects created recently and
+            # GitHub's runners have no IPv6 route, so psql dies with "Network is
+            # unreachable" before running a single query. Every candidate the
+            # helper returns is tried in turn; hosts are logged, URLs never are.
+            mapfile -t urls < <(python3 "$PIPELINE/db_url_candidates.py" || true)
+            for url in "${urls[@]}"; do
+              host=$(printf '%s' "$url" | sed -E 's#.*://[^@]*@([^:/]+).*#\1#')
+              echo "trying ${host} ..." | tee -a "$diag"
+              if psql "$url" -v ON_ERROR_STOP=1 --csv \
+                   -o "$WORK/feed.csv" -f "$PIPELINE/feed_from_catalogue.sql" \
+                   > "$WORK/reports/psql.log" 2>&1; then
+                rows=$(( $(wc -l < "$WORK/feed.csv" 2>/dev/null || echo 1) - 1 ))
+                echo "${host}: ${rows} rows" | tee -a "$diag"
+                if [ "$rows" -ge 20 ]; then
+                  feed_ok=1
+                  # Reused by the step that applies the catalogue SQL. Kept in the
+                  # environment, never on disk: an artifact must not carry a DSN.
+                  echo "ZAFF_DB_URL=$url" >> "$GITHUB_ENV"
+                  echo "**Feed: ${rows} rows from the live master catalogue**" >> "$GITHUB_STEP_SUMMARY"
+                else
+                  echo "::warning::Catalogue query returned ${rows} rows; that is a broken query, not a small catalogue." | tee -a "$diag"
+                fi
+                break
               fi
-            else
-              # The workflow log endpoint is not readable from every environment
-              # (it answers EOF behind some egress proxies), but annotations are.
-              # So the reason is surfaced as an annotation, with the URL's
-              # credentials stripped: host and port are diagnosis, a password is
-              # not.
+              # Annotations are readable where the log endpoint is not (it answers
+              # EOF behind some egress proxies), so the reason goes out as one, with
+              # any URL credentials stripped: a host is diagnosis, a password is not.
               reason=$(head -c 400 "$WORK/reports/psql.log" | sed -E 's#(://[^:/@]+):[^@]*@#\1:***@#g' | tr '\n' ' ')
-              echo "psql failed: ${reason}" | tee -a "$diag"
-              echo "::warning title=feed-diagnosis::psql failed: ${reason}"
-            fi
+              echo "${host} failed: ${reason}" | tee -a "$diag"
+              echo "::warning title=feed-diagnosis::${host} failed: ${reason}"
+            done
           fi
 
           if [ "$feed_ok" -ne 1 ]; then
@@ -203,7 +203,18 @@ jobs:
             echo "::warning::Nothing READY_UPLOAD — catalogue left untouched."
             exit 0
           fi
-          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f "$sql"
+          if [ -n "${ZAFF_DB_URL:-}" ]; then
+            psql "$ZAFF_DB_URL" -v ON_ERROR_STOP=1 -f "$sql"
+          else
+            # The feed step did not reach the database either, so try the
+            # candidates again rather than assume the first one works.
+            ok=0
+            mapfile -t urls < <(python3 "$PIPELINE/db_url_candidates.py" || true)
+            for url in "${urls[@]}"; do
+              if psql "$url" -v ON_ERROR_STOP=1 -f "$sql"; then ok=1; break; fi
+            done
+            [ "$ok" -eq 1 ] || { echo "::error::Could not reach the database to apply the catalogue SQL."; exit 1; }
+          fi
 
       - name: Keep the reports
         if: always()
