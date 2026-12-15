@@ -1,0 +1,36 @@
+sku,barcode,name,brand,unit,category_slug,mrp,price,store_slug,hi_name,veg,gst_bps
+ZAF-MILK-004,,Amul Gold Full Cream Milk,Amul,500 ml,dairy-breakfast,36,35,zaff-fresh-godown,अमूल गोल्ड दूध 500 मिली,true,0
+ZAF-MILK-005,,Mother Dairy Classic Curd,Mother Dairy,400 g,dairy-breakfast,40,38,zaff-fresh-godown,मदर डेयरी दही 400 ग्राम,true,0
+ZAF-MILK-006,,Amul Masti Dahi,Amul,500 g,dairy-breakfast,45,43,makrana-super-kirana-station-road,अमूल मस्ती दही 500 ग्राम,true,0
+ZAF-MILK-007,,Nestle Everyday Dairy Whitener,Nestle,400 g,dairy-breakfast,255,242,makrana-super-kirana-station-road,नेस्ले एवरीडे 400 ग्राम,true,500
+ZAF-EGG-001,,Farm Fresh Brown Eggs (6 pc),Local Farm,6 pc,dairy-breakfast,60,56,zaff-fresh-godown,फार्म अंडे 6 पीस,false,0
+ZAF-BREAD-001,,Makrana Bakery Milk Bread,Makrana Bakery,400 g,dairy-breakfast,40,38,marwar-fresh-mart-borawar-road,मकराना बेकरी ब्रेड 400 ग्राम,true,500
+ZAF-STA-004,,Tata Sampann Toor Dal,Tata,1 kg,atta-rice-dal,185,172,makrana-super-kirana-station-road,टाटा तूर दाल 1 किलो,true,0
+ZAF-STA-005,,Tata Sampann Chana Dal,Tata,1 kg,atta-rice-dal,120,112,makrana-super-kirana-station-road,टाटा चना दाल 1 किलो,true,0
+ZAF-STA-006,,Uttam Sugar,Uttam,1 kg,atta-rice-dal,52,48,makrana-super-kirana-station-road,उत्तम चीनी 1 किलो,true,500
+ZAF-STA-008,,Madhur Refined Sugar 5 kg,Madhur,5 kg,atta-rice-dal,275,249,marwar-fresh-mart-borawar-road,मधुर चीनी 5 किलो,true,500
+ZAF-OIL-003,,Saffola Gold Blended Oil 1 L,Saffola,1 L,oils-masala,210,189,marwar-fresh-mart-borawar-road,सैफोला गोल्ड तेल 1 लीटर,true,500
+ZAF-OIL-004,,Mustard Oil Kachi Ghani 1 L,Engine Brand,1 L,oils-masala,175,158,makrana-super-kirana-station-road,सरसों तेल कच्ची घानी 1 लीटर,true,500
+ZAF-MAS-001,,Everest Turmeric Powder,Everest,100 g,oils-masala,42,38,makrana-super-kirana-station-road,एवरेस्ट हल्दी 100 ग्राम,true,500
+ZAF-MAS-002,,MDH Deggi Mirch,MDH,100 g,oils-masala,55,49,makrana-super-kirana-station-road,एमडीएच देगी मिर्च 100 ग्राम,true,500
+ZAF-MAS-003,,Catch Coriander Powder,Catch,100 g,oils-masala,40,36,marwar-fresh-mart-borawar-road,कैच धनिया पाउडर 100 ग्राम,true,500
+ZAF-MAS-004,,Tata Tea Gold Leaf,Tata Tea,500 g,oils-masala,295,275,makrana-super-kirana-station-road,टाटा टी गोल्ड 500 ग्राम,true,500
+ZAF-SNK-002,,Maggi 2-Minute Masala Noodles 70 g,Maggi,70 g,snacks-biscuits,14,14,zaff-fresh-godown,मैगी मसाला नूडल्स 70 ग्राम,true,1800
+ZAF-SNK-003,,Maggi 2-Minute Masala Noodles 8 Pack,Maggi,8 x 70 g,snacks-biscuits,112,104,marwar-fresh-mart-borawar-road,मैगी 8 पैक,true,1800
+ZAF-SNK-004,,Lays Classic Salted Chips,Lays,52 g,snacks-biscuits,20,20,makrana-super-kirana-station-road,लेज़ क्लासिक 52 ग्राम,true,1800
+ZAF-SNK-005,,Kurkure Masala Munch,Kurkure,90 g,snacks-biscuits,20,20,marwar-fresh-mart-borawar-road,कुरकुरे मसाला 90 ग्राम,true,1800
+ZAF-SNK-006,,Britannia Good Day Cashew,Britannia,200 g,snacks-biscuits,45,42,makrana-super-kirana-station-road,ब्रिटानिया गुड डे 200 ग्राम,true,1800
+ZAF-SNK-007,,Haldiram Bhujia,Haldiram,200 g,snacks-biscuits,60,55,marwar-fresh-mart-borawar-road,हल्दीराम भुजिया 200 ग्राम,true,1800
+ZAF-SNK-008,,Parle Monaco Salted Biscuits,Parle,200 g,snacks-biscuits,30,28,zaff-fresh-godown,पारले मोनाको 200 ग्राम,true,1800
+ZAF-HHD-002,,Vim Dishwash Bar 300 g,Vim,300 g,household-cleaning,30,28,makrana-super-kirana-station-road,विम बार 300 ग्राम,true,1800
+ZAF-HHD-003,,Colgate Strong Teeth 200 g,Colgate,200 g,household-cleaning,105,95,makrana-super-kirana-station-road,कोलगेट 200 ग्राम,true,1800
+ZAF-HHD-004,,Lifebuoy Total Soap 125 g,Lifebuoy,125 g,household-cleaning,35,32,marwar-fresh-mart-borawar-road,लाइफबॉय साबुन 125 ग्राम,true,1800
+ZAF-HHD-005,,Harpic Power Plus Toilet Cleaner 500 ml,Harpic,500 ml,household-cleaning,99,92,marwar-fresh-mart-borawar-road,हार्पिक 500 मिली,true,1800
+ZAF-HHD-006,,Good Knight Gold Flash Refill,Good Knight,45 ml,household-cleaning,78,72,makrana-super-kirana-station-road,गुड नाइट रिफिल,true,1800
+ZAF-FRT-009,,Tomato Hybrid,ZAFF Fresh,500 g,fruits-veggies,32,29,zaff-fresh-godown,टमाटर 500 ग्राम,true,0
+ZAF-FRT-010,,Potato (Aloo),ZAFF Fresh,1 kg,fruits-veggies,38,34,zaff-fresh-godown,आलू 1 किलो,true,0
+ZAF-FRT-011,,Onion (Pyaz),ZAFF Fresh,1 kg,fruits-veggies,42,38,zaff-fresh-godown,प्याज़ 1 किलो,true,0
+ZAF-FRT-012,,Coriander Bunch (Dhaniya),ZAFF Fresh,100 g,fruits-veggies,15,12,zaff-fresh-godown,धनिया गड्डी,true,0
+ZAF-FRT-013,,Green Chilli (Hari Mirch),ZAFF Fresh,100 g,fruits-veggies,12,10,zaff-fresh-godown,हरी मिर्च 100 ग्राम,true,0
+ZAF-FRT-014,,Spinach Bunch (Palak),ZAFF Fresh,250 g,fruits-veggies,25,22,zaff-fresh-godown,पालक गड्डी,true,0
+ZAF-FRT-015,,Cucumber (Kheera),ZAFF Fresh,500 g,fruits-veggies,28,24,zaff-fresh-godown,खीरा 500 ग्राम,true,0
