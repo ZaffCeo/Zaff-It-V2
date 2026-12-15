@@ -19,6 +19,7 @@ import base64
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -88,6 +89,26 @@ def post_batch(url: str, token: str, objects: list[dict[str, str]], timeout: int
         raise RuntimeError(f"HTTP {exc.code}: {detail}") from exc
 
 
+def _post_with_retry(args: argparse.Namespace, group: list[dict[str, str]]) -> dict[str, Any]:
+    """Post one batch, retrying the transient failures that a long run collects.
+
+    A twenty-batch ingest over a slow image set will lose one batch to a timeout
+    sooner or later, and losing one batch used to mean losing the SQL for every
+    SKU in it — the run reports failure and the catalogue stays pointing at
+    somebody else's CDN. Three attempts with backoff costs seconds.
+    """
+    last_error: Exception | None = None
+    for attempt in range(args.attempts):
+        try:
+            return post_batch(args.function_url, args.token, group, timeout=args.timeout)
+        except Exception as exc:  # noqa: BLE001 - retried, then re-raised
+            last_error = exc
+            if attempt + 1 < args.attempts:
+                time.sleep(1.5 * (attempt + 1))
+    assert last_error is not None
+    raise last_error
+
+
 def write_records(
     planned: list[dict[str, str]], stored: set[str], failed: dict[str, str], base_url: str, out_json: Path
 ) -> list[upload_ready_skus.UploadRecord]:
@@ -135,7 +156,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--function-url", required=True, help="https://<ref>.supabase.co/functions/v1/sku-image-ingest")
     parser.add_argument("--token", default=os.environ.get("GITHUB_OIDC_TOKEN", ""))
     parser.add_argument("--prefix", default="skus")
-    parser.add_argument("--batch-size", type=int, default=40)
+    parser.add_argument("--batch-size", type=int, default=25)
+    parser.add_argument("--attempts", type=int, default=3)
+    parser.add_argument("--timeout", type=int, default=120)
     parser.add_argument("--base-url", default="")
     parser.add_argument("--out-json", type=Path, default=Path("sku-work/reports/upload_report.json"))
     parser.add_argument("--sql-out", type=Path, default=None)
@@ -170,7 +193,7 @@ def main(argv: list[str]) -> int:
     failed: dict[str, str] = {}
     for index, group in enumerate(batches(planned, args.batch_size), start=1):
         try:
-            result = post_batch(args.function_url, args.token, group)
+            result = _post_with_retry(args, group)
         except Exception as exc:  # noqa: BLE001 - the reason has to leave this process
             # A workflow log is not always readable from where a failure is
             # diagnosed; a workflow command always is.
