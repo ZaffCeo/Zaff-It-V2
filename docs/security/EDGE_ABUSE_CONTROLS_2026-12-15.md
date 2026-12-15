@@ -61,9 +61,18 @@ Evidence below is from the repo and from production `mglypwlmwzktxnvlomke`
 6. **No edge body-size cap / WAF rule of ours.** PostgREST and the edge runtime
    have platform limits; we have not tested them.
 
-## What I did *not* change
+## Update — same day, migrations 156 closed gaps 1, 2 and 4
 
-Nothing in this document is a change. The rate-limit settings, timeouts and
-functions are exactly as they were; this is an inventory, and the three settings
-in gap 1–2 are a database-wide change that needs to be made deliberately, with a
-before/after, not as a side effect of a documentation pass.
+* **Gap 1 and 2 (timeouts)** are fixed: `anon` 5s / `authenticated` 10s
+  `statement_timeout`, and `idle_in_transaction_session_timeout = 15s` on the API
+  roles. `service_role` and the migration role are untouched.
+* **Gap 4 (no limiter on the money path)** is fixed at the table: a
+  `BEFORE INSERT` trigger on `orders` enforces 20 orders per customer per 10
+  minutes through the same atomic `check_rate_limit`, so every order writer is
+  covered.
+* Gap 3 (other paths, e.g. `cart-preview`) and gap 5 (load shedding) remain open.
+* A new call, `public.security_posture()`, reports the whole posture — including
+  the three settings above — as one JSON document.
+
+See `docs/security/HARDENING_2026-12-15.md` for the full pass and what still
+needs the dashboard.
