@@ -1,0 +1,13 @@
+sku_id,barcode_ean,title,brand,net_weight,category,is_fresh_produce,image_url,image_version
+ZAF-FRUIT-001,,Zaff Fresh Robusta Banana,Zaff Fresh,12 pcs,Fresh Fruits,true,,1
+ZAF-FRT-010,,Potato (Aloo),Zaff Fresh,1 kg,Fresh Fruits,true,,1
+ZAF-BREAD-001,,Makrana Bakery Milk Bread,Makrana Bakery,400 g,Bakery,false,,1
+OFF-8901262010153,8901262010153,Amul Butter,Amul,100 g,Dairy,false,https://images.openfoodfacts.org/images/products/890/126/201/0153/front_en.3.400.jpg,1
+OFF-8901648022169,8901648022169,Mother Dairy Classic Dahi,Mother Dairy,1 kg,Dairy,false,https://images.openfoodfacts.org/images/products/890/164/802/2169/front_en.15.400.jpg,1
+GRO-CHO-001,,Cadbury Dairy Milk 40 g,Cadbury,40 g,Chocolates,false,,1
+OFF-8901262071017,8901262071017,Amul Belgian Chocolate,Amul,125 g,Chocolates,false,https://images.openfoodfacts.org/images/products/890/126/207/1017/front_en.4.400.jpg,1
+BEV-CAMPA-COLA-2L,8904132992313,Campa Cola 2 L,Campa,2 L,Cold Drinks,false,https://images.openfoodfacts.org/images/products/890/413/299/2313/front_en.5.400.jpg,1
+GRO-SOJ-001,,Sooji / Rava 500 g,Loose,500 g,Poha Sooji,false,,1
+OFF-8901063401457,8901063401457,Britannia Cheese,Britannia,250 g,Dairy,false,https://images.openfoodfacts.org/images/products/890/106/340/1457/front_en.4.400.jpg,1
+OFF-8901747001546,8901747001546,Wagh Bakri Tea,Wagh Bakri,500 g,Tea & Coffee,false,https://images.openfoodfacts.org/images/products/890/174/700/1546/front_en.13.400.jpg,1
+OFF-8718951564862,8718951564862,Colgate Triple Action Toothpaste,Colgate,75 ml,Personal Care,false,https://images.openfoodfacts.org/images/products/871/895/156/4862/front_en.27.400.jpg,1

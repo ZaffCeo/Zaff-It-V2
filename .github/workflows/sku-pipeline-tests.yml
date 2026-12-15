@@ -1,0 +1,38 @@
+name: SKU Image Pipeline Tests
+
+on:
+  push:
+    paths:
+      - 'scripts/sku_pipeline/**'
+      - '.github/workflows/sku-pipeline-tests.yml'
+  pull_request:
+    paths:
+      - 'scripts/sku_pipeline/**'
+      - '.github/workflows/sku-pipeline-tests.yml'
+
+concurrency:
+  group: sku-pipeline-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r scripts/sku_pipeline/requirements.txt
+
+      - name: Run SKU pipeline test suite
+        run: pytest -v scripts/sku_pipeline/test_sku_pipeline_suite.py
