@@ -33,34 +33,42 @@ import { StyleSheet, View } from 'react-native';
 import { SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
 import { useAppStore } from '@/store/useAppStore';
+import type { AppLanguage } from './types';
 import { isLanguageLoaded, loadLanguage } from './index';
 
 export const LocaleGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const language = useAppStore((s) => s.language);
-  const [ready, setReady] = useState(() => isLanguageLoaded(language));
+  /*
+   * Residency is *derived*, not mirrored in effect state: a frame after the
+   * chunk lands, `isLanguageLoaded` is already true and the tree renders. The
+   * state below only exists to re-render when a load we started finishes —
+   * which is why it is written in the promise, never synchronously in the
+   * effect body.
+   */
+  const [justLoaded, setJustLoaded] = useState<AppLanguage | null>(null);
 
   useEffect(() => {
-    if (isLanguageLoaded(language)) {
-      setReady(true);
-      return undefined;
-    }
     let cancelled = false;
-    setReady(false);
-    // `loadLanguage` never rejects, so there is no error state to model: it
-    // either fills the dictionary (render the app) or leaves English in place
-    // (also render the app — just in the fallback language).
+    // `loadLanguage` never rejects: it either fills the dictionary or leaves
+    // English in place, and both mean "render the app".
     void loadLanguage(language).then(() => {
-      if (!cancelled) setReady(true);
+      if (!cancelled) setJustLoaded(language);
     });
     return () => {
       cancelled = true;
     };
   }, [language]);
 
+  const ready = isLanguageLoaded(language) || justLoaded === language;
   if (!ready) return <View style={styles.ground} accessibilityLabel="Starting" />;
   return <>{children}</>;
 };
 
+/**
+ * The app's own cream ground, the same surface `RouteFallback` uses: a boot that
+ * paints white reads as a glitch, a boot that paints the page colour reads as
+ * starting.
+ */
 const styles = StyleSheet.create({
   ground: { flex: 1, backgroundColor: SURFACE_CREAM.background },
 });
