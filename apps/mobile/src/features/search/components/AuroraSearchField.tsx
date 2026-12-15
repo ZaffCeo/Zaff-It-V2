@@ -50,7 +50,10 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ActivityIndicator } from 'react-native';
-import { Search, Mic, ScanText, X } from 'lucide-react-native';
+import Search from 'lucide-react-native/icons/search';
+import Mic from 'lucide-react-native/icons/mic';
+import ScanText from 'lucide-react-native/icons/scan-text';
+import X from 'lucide-react-native/icons/x';
 import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 import { TextInput } from '@/components/LocalizedText';
 import { ZaffyMark } from './ZaffyMark';
