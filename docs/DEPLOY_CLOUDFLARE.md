@@ -6,15 +6,15 @@
 
 ## Build & Deploy configuration (Cloudflare dashboard → Worker → Settings → Build & Deploy)
 
-| Field | Value |
-|---|---|
-| **Deploy command** | `npx wrangler deploy` |
-| **Preview command** | `npx wrangler preview` (leave empty if unused) |
-| Build command | *(empty — `dist/` is committed and verified, see below)* |
-| Install command | default (`npm clean-install`) |
-| Node | 22 (auto-detected) |
+| Field               | Value                                                    |
+| ------------------- | -------------------------------------------------------- |
+| **Deploy command**  | `npx wrangler deploy`                                    |
+| **Preview command** | `npx wrangler preview` (leave empty if unused)           |
+| Build command       | _(empty — `dist/` is committed and verified, see below)_ |
+| Install command     | default (`npm clean-install`)                            |
+| Node                | 22 (auto-detected)                                       |
 
-> **⚠️ The dashboard has TWO commands. On 2026-12-08 the *preview* one was set to
+> **⚠️ The dashboard has TWO commands. On 2026-12-08 the _preview_ one was set to
 > `npx wrangler preview` and the build log showed:**
 >
 > ```
@@ -51,18 +51,18 @@
 > **`--clear` is not optional.** Metro reuses a cached transform across builds even when
 > every `EXPO_PUBLIC_*` value has changed, so a rebuild can emit a bundle with yesterday's
 > env values baked in. Reproduced 2026-12-03: without `--clear` the export hash was
-> byte-identical to a build made with a *different* Razorpay key, and `grep` found the
+> byte-identical to a build made with a _different_ Razorpay key, and `grep` found the
 > test-key literal but not the configured value. With `--clear` the value appears
-> immediately. Same trap previously produced a build that only *looked* broken.
+> immediately. Same trap previously produced a build that only _looked_ broken.
 
 ## Environment variables (Build → Variables and Secrets)
 
-| Key | Type | Notes |
-|---|---|---|
-| `EXPO_PUBLIC_SUPABASE_URL` | Text | `https://mglypwlmwzktxnvlomke.supabase.co` |
+| Key                             | Type       | Notes                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_SUPABASE_URL`      | Text       | `https://mglypwlmwzktxnvlomke.supabase.co`                                                                                                                                                                                                                                                                                                              |
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | **Secret** | Full 3-segment JWT (~208 chars). MUST be in the **Build** variables list (not runtime bindings) — `EXPO_PUBLIC_*` is inlined by Metro at bundle time. **Gotcha (2026-11-28):** a paste-truncated key (no signature segment) shipped once → all Supabase calls 401. Verify length ends with a long signature. Masked as `••••` in logs — that is normal. |
-| `EXPO_PUBLIC_RAZORPAY_KEY_ID` | Text | **Required once `EXPO_PUBLIC_ENV=production`.** Public id (`rzp_live_…`, safe in the client). If it is missing in a production build, checkout fails closed — the payment screen shows "Payments are not available yet" and never opens with the test key. Browsing, cart and orders keep working. |
-| `NODE_VERSION` | Text | `22` |
+| `EXPO_PUBLIC_RAZORPAY_KEY_ID`   | Text       | **Required once `EXPO_PUBLIC_ENV=production`.** Public id (`rzp_live_…`, safe in the client). If it is missing in a production build, checkout fails closed — the payment screen shows "Payments are not available yet" and never opens with the test key. Browsing, cart and orders keep working.                                                      |
+| `NODE_VERSION`                  | Text       | `22`                                                                                                                                                                                                                                                                                                                                                    |
 
 > **Do NOT set `EXPO_PUBLIC_ENV=production` until `EXPO_PUBLIC_RAZORPAY_KEY_ID` is in the
 > same Build variables list.** The two are a pair: `ENV=production` is what arms the
@@ -90,6 +90,7 @@ would look wrong after a deploy too, and you find out in a second instead of
 ten minutes.
 
 Notes:
+
 - First load compiles the whole bundle — **~45 seconds / 3,800 modules** — then
   it is cached. That wait is Metro, not your code.
 - The dev server is not the production worker: it does not apply the CSP and
@@ -135,16 +136,16 @@ the deploy path (below), not the app.
 Measured over 2026-11-28 → 12-07 (10 days), against the free-plan 3,000 build
 minutes/month:
 
-| Quantity | Number |
-|---|---|
-| Build attempts | **511** (~51/day) |
-| Commits reaching `main` | 503 |
-| ...that changed `apps/mobile/dist` | **64** |
-| ...that changed nothing we deploy | 422 |
-| Waste | **8x** |
-| Build cost per attempt | `npm ci` 26s + toolchain 10s + wrangler ≈ **45-60s** |
-| Cost at 51/day, 30 days | ≈ 3,800-4,700 min → **over 3,000** |
-| Cost at 1 merge/day | **≈ 45-90 min → 3% of budget** |
+| Quantity                           | Number                                               |
+| ---------------------------------- | ---------------------------------------------------- |
+| Build attempts                     | **511** (~51/day)                                    |
+| Commits reaching `main`            | 503                                                  |
+| ...that changed `apps/mobile/dist` | **64**                                               |
+| ...that changed nothing we deploy  | 422                                                  |
+| Waste                              | **8x**                                               |
+| Build cost per attempt             | `npm ci` 26s + toolchain 10s + wrangler ≈ **45-60s** |
+| Cost at 51/day, 30 days            | ≈ 3,800-4,700 min → **over 3,000**                   |
+| Cost at 1 merge/day                | **≈ 45-90 min → 3% of budget**                       |
 
 Two independent facts fall out of that table, and they matter more than any
 tuning:
@@ -180,7 +181,7 @@ Two things worth knowing about that screen, because they explain most of the
 
 **3. If Workers Builds is kept, set Build watch paths.** Settings → Build →
 Build watch paths. This is the one that actually keeps it cheap, because the
-filter is evaluated *before* a build starts — a skipped build costs nothing:
+filter is evaluated _before_ a build starts — a skipped build costs nothing:
 
 - **Include:** `apps/mobile/dist/*`, `worker/*`
 - **Exclude:** (empty)
@@ -201,7 +202,7 @@ that minute — a build could change behaviour with no repo change at all.
 
 **5. Keep one merge a day if it suits you — but it is not the lever.** At 1
 merge/24h the month costs 3-5% of budget whether or not anything above is done.
-The lever is *what triggers a build*, not *how often `main` moves*.
+The lever is _what triggers a build_, not _how often `main` moves_.
 
 ### Two things to check when a deploy "doesn't show up"
 
@@ -228,12 +229,12 @@ the end, on the day you wanted to ship.
 
 Practical edges worth knowing:
 
-| Situation | Do this |
-|---|---|
-| Urgent fix, cannot wait for the daily merge | Cherry-pick it to a small `hotfix/*` PR and merge that. Do not force the big one early. |
-| `main` moved and the PR conflicts | Merge `main` into the branch (`git merge origin/main`), resolve, push. Do not rebase a branch others can see. |
-| Two people editing the same screens | Separate PRs with separate owners. One long PR per person, not one for everybody. |
-| Something broke after the merge | Revert the merge commit on `main` — it is one commit, so one revert. |
+| Situation                                   | Do this                                                                                                       |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Urgent fix, cannot wait for the daily merge | Cherry-pick it to a small `hotfix/*` PR and merge that. Do not force the big one early.                       |
+| `main` moved and the PR conflicts           | Merge `main` into the branch (`git merge origin/main`), resolve, push. Do not rebase a branch others can see. |
+| Two people editing the same screens         | Separate PRs with separate owners. One long PR per person, not one for everybody.                             |
+| Something broke after the merge             | Revert the merge commit on `main` — it is one commit, so one revert.                                          |
 
 ### Reading the branch without deploying
 
@@ -262,11 +263,32 @@ public URL is production.
 
 ## Deploying TODAY, when Workers Builds is broken and Actions has no secrets
 
-**Status on 2026-12-08:** Cloudflare Workers Builds has not updated the site
-since 2026-12-06 (35 failed builds, 2 zero-second no-ops), and the GitHub
-`Deploy web` workflow cannot run at all — repository secrets resolve empty and
-the job does not reference the `Cloudflare` environment. So there are two
-working paths, and only one of them can be run today.
+> **Correction, 2026-12-15 — Workers Builds is working again, and it is what
+> production runs on.** It was measured, not assumed: on the merge commit
+> `33ceaf4` the `Workers Builds: zaff-it-v2` check ran (`in_progress` →
+> `success` at 09:50Z), and `/.build-fingerprint` on the Worker changed from
+> `6fd3f739…` (the dist `main` had before the merge) to `742c0976…` (the dist
+> that merge committed). The stale-by-days reading above is history, not status.
+>
+> Two consequences for anyone reading the rest of this file:
+>
+> - **A merge to `main` is the deploy.** Do not assume a merge needs a manual
+>   upload; check the check-run first.
+> - **`/.build-fingerprint` is edge-cached.** The plain URL can answer with the
+>   previous build for minutes after a deploy. Add a cache-buster
+>   (`/.build-fingerprint?v=<anything>`) before concluding anything is stale —
+>   this file's own stale-status claim was made from an uncached-looking URL.
+>
+> The GitHub `Deploy web` workflow is still red on every push (repository-scope
+> `CLOUDFLARE_*` secrets resolve empty), and that is now only noise: it is a
+> second, unused path. Either add the two secrets to silence it, or delete the
+> workflow so a red X stops implying the site is stale.
+
+**Status on 2026-12-08 (kept for the record):** Cloudflare Workers Builds had not
+updated the site since 2026-12-06 (35 failed builds, 2 zero-second no-ops), and the
+GitHub `Deploy web` workflow could not run at all — repository secrets resolved
+empty and the job did not reference the `Cloudflare` environment. So there were two
+working paths, and only one of them could be run that day.
 
 ### Path A — from a laptop, one command (works now)
 
@@ -325,20 +347,23 @@ Actions minutes are unmetered on public repositories, and static asset serving
 on Workers is free and unlimited.
 
 ## Serving architecture
+
 - `wrangler.jsonc`: explicit `main: worker/index.ts` + `assets.binding: ASSETS`
-  + `not_found_handling: single-page-application` (SPA deep-link fallback — do NOT
-  also add a `_redirects` file; Pages-style `_redirects` triggers an infinite-loop
-  validation error in Workers assets mode).
+  - `not_found_handling: single-page-application` (SPA deep-link fallback — do NOT
+    also add a `_redirects` file; Pages-style `_redirects` triggers an infinite-loop
+    validation error in Workers assets mode).
 - `worker/index.ts`: `env.ASSETS.fetch(request)` passthrough; returns real error text
   on failure instead of an opaque 500.
 
 ## Verified-good signals (from build log)
+
 - `Web Bundled ... (1313 modules)` → `Exported: dist`
 - `Read 61 files from the assets directory ...`
 - `Uploaded zaff-it-v2` + `Deployed zaff-it-v2 triggers` + workers.dev URL printed
 - `✨ Success! Build completed.`
 
 ## Lessons learned (do not re-fight these)
+
 1. Workers (not Pages) flow → wrangler config REQUIRED at repo root (workspace-root
    detection error otherwise).
 2. `_redirects` + `not_found_handling` together = deploy-time API error (100324).
@@ -349,7 +374,7 @@ on Workers is free and unlimited.
    with a real browser (incognito + hard refresh) before debugging serving.
 6. **`npm ci` fails with `Invalid: lock file's zod@X does not satisfy zod@Y`** — the
    committed `package-lock.json` is older than a dependency bump. Fix is `npm install`
-   at the repo root + commit the regenerated lockfile. *Proven 2026-12-02:* every
+   at the repo root + commit the regenerated lockfile. _Proven 2026-12-02:_ every
    commit up to `63970a4` shipped a lockfile pinning `zod@3.25.76` while
    `packages/shared` declared `^4.6.7`, so the install step aborted before build.
    Fixed in `c04d9dc`. Diagnose with

@@ -50,6 +50,42 @@ const SECURITY_HEADERS: Record<string, string> = {
   'Content-Security-Policy': CONTENT_SECURITY_POLICY,
 };
 
+/**
+ * How long a response may be cached, decided by *what the file is*.
+ *
+ * The assets binding answers every request with `max-age=0, must-revalidate`,
+ * which is correct for `index.html` and wrong for everything the export names by
+ * content hash: a returning customer revalidated 40 requests — 40 round trips of
+ * pure latency before the app could trust a single byte it already had. On a
+ * 40 ms link that is over a second of the third visit spent asking whether
+ * anything changed.
+ *
+ * The rules, in order:
+ *   - `/_expo/static/**` is Metro's own output, every filename carries a hash.
+ *   - Anything carrying a long hex run in its name is a hashed asset. Metro
+ *     writes `name.<32 hex>.js`; Expo's asset copier writes
+ *     `banner-festival.<32 hex>.webp`. Both are content-addressed, so both are
+ *     immutable — matching only one of the two shapes is how half the images
+ *     kept revalidating.
+ *   - `/fonts/**`, icons and the manifest keep their names, so they get a day —
+ *     long enough to help, short enough that replacing art does not need a purge.
+ *   - HTML is always revalidated (handled at the call site, below).
+ */
+export function cacheControlFor(pathname: string): string | null {
+  if (pathname.startsWith('/_expo/static/')) return 'public, max-age=31536000, immutable';
+  if (/[.-][0-9a-f]{16,}\.[a-z0-9]+$/i.test(pathname)) return 'public, max-age=31536000, immutable';
+  if (
+    pathname.startsWith('/fonts/') ||
+    pathname.startsWith('/wasm/') ||
+    pathname === '/manifest.webmanifest' ||
+    pathname === '/icon-512.png' ||
+    pathname === '/apple-touch-icon.png'
+  ) {
+    return 'public, max-age=86400';
+  }
+  return null;
+}
+
 /** Generic body the client sees on an unexpected failure. */
 const INTERNAL_ERROR_BODY = 'Zaff-It: internal error. Please retry in a moment.';
 
@@ -57,11 +93,14 @@ export default {
   async fetch(request, env): Promise<Response> {
     try {
       const response = await env.ASSETS.fetch(request);
-      // Immutable hashed assets keep the Worker's cache; HTML must revalidate.
+      // Immutable hashed assets keep the client's cache; HTML must revalidate.
       const headers = new Headers(response.headers);
       Object.entries(SECURITY_HEADERS).forEach(([key, value]) => headers.set(key, value));
       if ((headers.get('content-type') ?? '').includes('text/html')) {
         headers.set('Cache-Control', 'no-cache');
+      } else {
+        const cacheControl = cacheControlFor(new URL(request.url).pathname);
+        if (cacheControl) headers.set('Cache-Control', cacheControl);
       }
       return new Response(response.body, {
         status: response.status,

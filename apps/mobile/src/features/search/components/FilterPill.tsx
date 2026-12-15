@@ -21,7 +21,9 @@ import React from 'react';
 import { Text } from '@/components/LocalizedText';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ShoppingBag, Store, Wrench } from 'lucide-react-native';
+import ShoppingBag from 'lucide-react-native/icons/shopping-bag';
+import Store from 'lucide-react-native/icons/store';
+import Wrench from 'lucide-react-native/icons/wrench';
 import { ZaffyMark } from './ZaffyMark';
 import {
   ACTIVE_FROM,

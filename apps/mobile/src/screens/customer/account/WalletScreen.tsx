@@ -489,7 +489,7 @@ export const WalletScreen: React.FC = () => {
         <View style={styles.headerChip}>
           <Ionicons name="help-circle-outline" size={13} color={BRAND_COLORS.charcoalBlack} />
           <Image
-            source={require('../../../../assets/zaffcoin-v2.png')}
+            source={require('../../../../assets/zaffcoin-v2.webp')}
             style={styles.headerCoinIcon}
             resizeMode="contain"
           />
@@ -801,7 +801,7 @@ export const WalletScreen: React.FC = () => {
                 >
                   <View style={styles.rewardCoinInner}>
                     <Image
-                      source={require('../../../../assets/zaffcoin-v2.png')}
+                      source={require('../../../../assets/zaffcoin-v2.webp')}
                       style={styles.miniCoinIcon}
                       resizeMode="contain"
                     />
@@ -974,7 +974,7 @@ export const WalletScreen: React.FC = () => {
                   ]}
                 >
                   <Image
-                    source={require('../../../../assets/zaffcoin-v2.png')}
+                    source={require('../../../../assets/zaffcoin-v2.webp')}
                     style={{ width: size, height: size }}
                     resizeMode="contain"
                   />

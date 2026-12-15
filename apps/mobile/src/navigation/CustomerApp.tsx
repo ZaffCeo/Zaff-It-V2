@@ -35,8 +35,13 @@ import { OfflineBanner } from '@/components/OfflineBanner';
  * *his* app rather than a second app he must install. The import is gated at
  * the route level below, so a customer who does not hold the merchant role never
  * gets the route registered.
+ *
+ * It is *deferred* as well as gated. A static import shipped the console — six
+ * merchant screens plus `StaffDock` — inside the customer entry chunk, where it
+ * was parsed by every shopper on every cold start for a tab most of them will
+ * never see. The route below still decides whether the tab exists at all; this
+ * only decides when its bytes arrive.
  */
-import { BusinessTabs } from './BusinessTabs';
 
 /* Screens — customer tree only. */
 import { SplashAndOnboardingScreen } from '@/screens/customer/auth/SplashAndOnboardingScreen';
@@ -184,6 +189,9 @@ const UniversalSearchScreen = lazy(() =>
     default: m.UniversalSearchScreen,
   })),
 );
+const BusinessTabsScreen = lazy(() =>
+  import('./BusinessTabs').then((m) => ({ default: m.BusinessTabs })),
+);
 
 /*
  * React Navigation needs a component, not a suspending value: without a boundary
@@ -218,6 +226,7 @@ const LazyZaffIdScreen = withRouteFallback(ZaffIdScreen, 'ZaffIdScreen');
 const LazyLaundryScreen = withRouteFallback(LaundryScreen, 'LaundryScreen');
 const LazyMedicineScreen = withRouteFallback(MedicineScreen, 'MedicineScreen');
 const LazyServicesScreen = withRouteFallback(ServicesScreen, 'ServicesScreen');
+const LazyBusinessTabs = withRouteFallback(BusinessTabsScreen, 'BusinessTabs');
 const LazyServiceJobsScreen = withRouteFallback(ServiceJobsScreen, 'ServiceJobsScreen');
 const LazyExploreTab = withTabFallback(ExploreScreen, 'ExploreScreen');
 const LazyZaffMoveScreen = withRouteFallback(ZaffMoveScreen, 'ZaffMoveScreen');
@@ -443,7 +452,7 @@ export const CustomerTabs: React.FC = () => {
       {holdsMerchantRole ? (
         <CustomerTab.Screen
           name="BusinessTab"
-          component={BusinessTabs}
+          component={LazyBusinessTabs}
           options={{
             title: 'Business',
             tabBarBadge: pendingMerchantOrders > 0 ? pendingMerchantOrders : undefined,

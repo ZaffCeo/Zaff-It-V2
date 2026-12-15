@@ -19,15 +19,13 @@
  */
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import {
-  ArrowUpLeft,
-  Clock3,
-  Search,
-  ShoppingBag,
-  Sparkles,
-  Store,
-  Wrench,
-} from 'lucide-react-native';
+import ArrowUpLeft from 'lucide-react-native/icons/arrow-up-left';
+import Clock3 from 'lucide-react-native/icons/clock-3';
+import Search from 'lucide-react-native/icons/search';
+import ShoppingBag from 'lucide-react-native/icons/shopping-bag';
+import Sparkles from 'lucide-react-native/icons/sparkles';
+import Store from 'lucide-react-native/icons/store';
+import Wrench from 'lucide-react-native/icons/wrench';
 import { Text } from '@/components/LocalizedText';
 import type { SearchItem } from '../searchBarLogic';
 import {

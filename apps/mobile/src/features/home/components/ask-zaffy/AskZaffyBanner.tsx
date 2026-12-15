@@ -38,7 +38,9 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ArrowRight, Scale, Wallet } from 'lucide-react-native';
+import ArrowRight from 'lucide-react-native/icons/arrow-right';
+import Scale from 'lucide-react-native/icons/scale';
+import Wallet from 'lucide-react-native/icons/wallet';
 import { Text } from '@/components/LocalizedText';
 import { ZaffyMark } from '@/features/search/components/ZaffyMark';
 import { AskZaffyMascot } from './AskZaffyMascot';

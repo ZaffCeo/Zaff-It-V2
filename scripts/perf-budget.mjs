@@ -1,0 +1,164 @@
+/**
+ * Performance budget — the tripwire for the web bundle.
+ *
+ * ## Why a gate and not a habit
+ *
+ * This app's bundle grew to a **6.6 MB single entry chunk** (1270 KB gzipped)
+ * without anyone deciding that: a barrel import of an icon library and one
+ * eager cross-role import were enough. Nobody notices 40 KB per pull request;
+ * everybody notices 6 MB after a quarter. The budget makes each step visible in
+ * the pull request that causes it, which is the only moment it is cheap to fix.
+ *
+ * ## What it measures
+ *
+ * Sizes on disk, not on a fast machine's network: they are deterministic, they
+ * need no browser, and they are what the load is made of. The browser-level
+ * numbers (FCP, LCP, long tasks) live in the lab harness described in
+ * `docs/PERFORMANCE.md`; a gate that needs a throttled Chromium is a gate that
+ * gets skipped.
+ *
+ *   node scripts/perf-budget.mjs            # human table, exits 1 on breach
+ *   node scripts/perf-budget.mjs --json     # machine output for CI logs
+ *
+ * ## Raising a budget
+ *
+ * Lowering one is free. Raising one is a decision: change the number in
+ * `BUDGETS` in the same commit that needs it, so the diff records both the
+ * cost and who accepted it.
+ */
+import { readdir, readFile, stat } from 'node:fs/promises';
+import { createBrotliCompress, createGzip } from 'node:zlib';
+import { join, extname, basename } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+
+const DIST = join(import.meta.dirname, '..', 'apps', 'mobile', 'dist');
+const JSON_OUT = process.argv.includes('--json');
+
+/**
+ * Budgets are kilobytes (1024-byte) and describe the export in `apps/mobile/dist`.
+ *
+ * They are set a few percent above the measured 2026-12-15 numbers, so an
+ * ordinary feature does not trip them but a new dependency does.
+ */
+const BUDGETS = {
+  /** The file every visitor must download and parse before anything paints. */
+  entryRawKB: 4200,
+  entryGzipKB: 1030,
+  /** Every route chunk together. Catches "lazy" imports that never split. */
+  jsTotalKB: 5500,
+  /** Images are the second-biggest category after JS. */
+  imagesTotalKB: 2700,
+  /** A single image above this is a 3x retina export nobody sized. */
+  imageMaxKB: 160,
+  /** Weights for the two font files the shell can load. */
+  fontsTotalKB: 520,
+};
+
+async function compressedSize(file, kind) {
+  const buf = await readFile(file);
+  const compressor = kind === 'br' ? createBrotliCompress() : createGzip({ level: 9 });
+  const chunks = [];
+  await pipeline(Readable.from([buf]), compressor, async (source) => {
+    for await (const chunk of source) chunks.push(chunk);
+  });
+  return Buffer.concat(chunks).length;
+}
+
+async function walk(dir) {
+  const out = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const p = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...(await walk(p)));
+    else out.push(p);
+  }
+  return out;
+}
+
+const files = await walk(DIST);
+const sizeOf = async (f) => (await stat(f)).size;
+
+const jsFiles = files.filter((f) => extname(f) === '.js');
+/**
+ * The entry chunk is the `index-*.js` Metro emits for the app root. Route chunks
+ * are named after their module (`BusinessTabs-*.js`), so the prefix test is
+ * exact rather than fuzzy.
+ */
+const entryFile = jsFiles.find((f) => basename(f).startsWith('index-'));
+const otherIndex = jsFiles.filter((f) => basename(f).startsWith('index-') && f !== entryFile);
+
+const imageFiles = files.filter((f) =>
+  ['.png', '.jpg', '.jpeg', '.webp', '.avif'].includes(extname(f).toLowerCase()),
+);
+const fontFiles = files.filter((f) =>
+  ['.ttf', '.otf', '.woff', '.woff2'].includes(extname(f).toLowerCase()),
+);
+
+const kb = (n) => Math.round(n / 1024);
+
+const measured = {
+  // Budgets are kilobytes — convert, do not compare bytes against KB limits.
+  entryRawKB: kb(await sizeOf(entryFile)),
+  entryGzipKB: kb(await compressedSize(entryFile, 'gzip')),
+  entryBrotliKB: kb(await compressedSize(entryFile, 'br')),
+  jsTotalKB: kb((await Promise.all(jsFiles.map(sizeOf))).reduce((a, b) => a + b, 0)),
+  imagesTotalKB: kb((await Promise.all(imageFiles.map(sizeOf))).reduce((a, b) => a + b, 0)),
+  imageMaxKB: kb(Math.max(0, ...(await Promise.all(imageFiles.map(sizeOf))))),
+  fontsTotalKB: kb((await Promise.all(fontFiles.map(sizeOf))).reduce((a, b) => a + b, 0)),
+  distTotalKB: kb((await Promise.all(files.map(sizeOf))).reduce((a, b) => a + b, 0)),
+  jsChunks: jsFiles.length,
+  images: imageFiles.length,
+};
+
+const checks = [
+  ['entryRawKB', measured.entryRawKB, BUDGETS.entryRawKB, basename(entryFile)],
+  ['entryGzipKB', measured.entryGzipKB, BUDGETS.entryGzipKB, 'entry chunk, gzip'],
+  ['jsTotalKB', measured.jsTotalKB, BUDGETS.jsTotalKB, `${measured.jsChunks} chunks`],
+  ['imagesTotalKB', measured.imagesTotalKB, BUDGETS.imagesTotalKB, `${measured.images} images`],
+  ['imageMaxKB', measured.imageMaxKB, BUDGETS.imageMaxKB, 'largest single image'],
+  ['fontsTotalKB', measured.fontsTotalKB, BUDGETS.fontsTotalKB, `${fontFiles.length} font files`],
+];
+
+const failures = checks.filter(([, value, budget]) => value > budget);
+
+if (JSON_OUT) {
+  console.log(
+    JSON.stringify(
+      {
+        measured,
+        budgets: BUDGETS,
+        failures: failures.map(([name, value, budget]) => ({ name, value, budget })),
+      },
+      null,
+      1,
+    ),
+  );
+} else {
+  console.log(`perf-budget: ${DIST.replace(process.cwd() + '/', '')}`);
+  for (const [name, value, budget, note] of checks) {
+    const over = value > budget;
+    const bar = `${value}/${budget} KB`;
+    console.log(`${over ? '✗' : '✓'} ${name.padEnd(14)} ${bar.padStart(18)}  ${note}`);
+  }
+  console.log(
+    `  entryBrotliKB  ${String(measured.entryBrotliKB).padStart(13)} (informational — Cloudflare serves brotli)`,
+  );
+  console.log(`  distTotalKB    ${String(measured.distTotalKB).padStart(13)} (informational)`);
+  if (otherIndex.length) {
+    console.log(
+      `  note: ${otherIndex.length} other chunk(s) named index-* — dynamic imports, sized inside jsTotalKB`,
+    );
+  }
+}
+
+if (failures.length) {
+  console.error(
+    `\nperf-budget: FAIL — ${failures
+      .map(([name, value, budget]) => `${name} ${value} KB > ${budget} KB`)
+      .join('; ')}`,
+  );
+  console.error('See docs/PERFORMANCE.md for what moved the numbers last time.');
+  process.exit(1);
+}
+
+if (!JSON_OUT) console.log('\nperf-budget: OK');

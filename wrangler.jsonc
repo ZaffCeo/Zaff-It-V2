@@ -5,7 +5,27 @@
   "assets": {
     "directory": "./apps/mobile/dist",
     "not_found_handling": "single-page-application",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    // ── WHY THE WORKER RUNS BEFORE THE ASSETS ────────────────────────────────
+    //
+    // Without this, Workers Static Assets answers any request that matches a
+    // file *itself* and the Worker is never invoked for it. Two things were
+    // therefore silently not happening in production, both proved with
+    // `wrangler dev` on 2026-12-15:
+    //
+    //   1. `Cache-Control` was `public, max-age=0, must-revalidate` on every
+    //      response — including the entry chunk, every image and the icon font.
+    //      A customer returning to the app revalidated ~40 requests before it
+    //      would trust a byte it already had.
+    //   2. The security headers in `worker/index.ts` (CSP, HSTS, nosniff,
+    //      frame-options) were applied to the HTML fallback only. Every JS,
+    //      image and font response went out without them.
+    //
+    // `run_worker_first: true` makes the Worker the entry point for every
+    // request; it forwards to `env.ASSETS.fetch()` and sets headers on the way
+    // back. The SPA fallback still works, because `not_found_handling` is
+    // evaluated by the assets binding, not by the Worker.
+    "run_worker_first": true,
   },
   // ── WHY A `previews` BLOCK EXISTS ON A PRODUCTION WORKER ──────────────────
   //
@@ -30,5 +50,5 @@
   // from production only in where it is reachable. If a Preview host is later
   // wanted, its domain goes here — see
   // https://developers.cloudflare.com/workers/previews/configuration/
-  "previews": {}
+  "previews": {},
 }

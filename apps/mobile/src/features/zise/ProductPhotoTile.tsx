@@ -13,7 +13,9 @@
  */
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
-import { Camera, Pencil, RotateCcw } from 'lucide-react-native';
+import Camera from 'lucide-react-native/icons/camera';
+import Pencil from 'lucide-react-native/icons/pencil';
+import RotateCcw from 'lucide-react-native/icons/rotate-ccw';
 
 import { ProductStage } from '@/shared/ui';
 import { BRAND_COLORS, RADII, SPACING, STATUS_COLORS, SURFACE_LIGHT } from '@zaff-it/shared/tokens';

@@ -37,7 +37,7 @@ export interface ZaffyMarkProps {
   surface?: string;
 }
 
-const MARK = require('../../../../assets/zaffy/zaffy-mark.png');
+const MARK = require('../../../../assets/zaffy/zaffy-mark.webp');
 
 export function ZaffyMark({
   size = 22,

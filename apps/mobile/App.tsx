@@ -70,7 +70,6 @@ import { CUSTOMER_LINKING } from '@/core/navigation/deepLinks';
 import { supabase } from '@/core/api/supabase';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { useIndicFonts } from '@/i18n/fonts';
-import { configureDotLottieWasm } from '@/core/platform/dotlottieWasm';
 import { ErrorBoundary, installGlobalErrorHooks } from '@/components/ErrorBoundary';
 import { useHeldRoles } from '@/features/persona/useHeldRoles';
 
@@ -78,9 +77,16 @@ export default function App(): React.JSX.Element {
   // One-time load of the bundled Devanagari face (web: CSS @font-face, native: expo-font).
   // Non-blocking by design — a missing font must never stop the app from rendering.
   useIndicFonts();
-  // Point the web Lottie renderer at our own WASM copy instead of a CDN.
-  // Runs once; a failure leaves the gradient-only tab bar, never a crash.
-  configureDotLottieWasm();
+  /*
+   * Lottie is initialised later, not here.
+   *
+   * This used to call `configureDotLottieWasm()`, which `require`d the whole
+   * dotLottie player into the entry chunk — 157 KB parsed before first paint to
+   * assign a WASM URL nothing had asked for yet. The renderer is now a dynamic
+   * import inside `LocalLottie.web.tsx`, configured at the moment the first
+   * player is created and gated on the connection being able to afford its
+   * 1.8 MB WASM. See `docs/PERFORMANCE.md`.
+   */
   /*
    * Errors React boundaries cannot see: a rejected promise, a throw inside a
    * timer. Installed here rather than in a module so it starts with the app and

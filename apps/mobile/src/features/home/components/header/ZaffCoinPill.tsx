@@ -31,7 +31,7 @@ export interface ZaffCoinPillProps {
 
 /* The founder's token art. Loaded as a static asset so it is bundled once and
    painted with the pill rather than fetched. */
-const COIN = require('../../../../../assets/zaffcoin-v2.png');
+const COIN = require('../../../../../assets/zaffcoin-v2.webp');
 
 export function ZaffCoinPill({
   palette,

@@ -28,10 +28,13 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { View, type StyleProp, type ViewStyle, type ViewInstance } from 'react-native';
 
-/** Local, same-origin copy — see `public/wasm/` and the deploy note in README. */
-const WASM_URL = '/wasm/dotlottie-player.wasm';
-
-let workerUrlInstalled = false;
+import {
+  browserConnection,
+  browserDevice,
+  browserLottieScheduler,
+  scheduleLottie,
+} from '@/core/platform/lottieAffordability';
+import { configureDotLottieWasm, DOTLOTTIE_WASM_URL } from '@/core/platform/dotlottieWasm';
 
 /**
  * Tell every dotLottie class where the WASM lives.
@@ -44,22 +47,23 @@ let workerUrlInstalled = false;
  * Returns the library module, or `null` when running on native (where Lottie
  * uses the platform renderer and needs no WASM at all).
  */
-function loadDotLottieWeb(): typeof import('@lottiefiles/dotlottie-web') | null {
-  if (typeof window === 'undefined') return null;
+type DotLottieWeb = typeof import('@lottiefiles/dotlottie-web');
 
-  // Metro asset/optional-dependency require is idiomatic React Native.
-  const mod = require('@lottiefiles/dotlottie-web') as typeof import('@lottiefiles/dotlottie-web');
-  if (!mod) return null;
+let libraryPromise: Promise<DotLottieWeb | null> | null = null;
 
-  if (!workerUrlInstalled) {
-    workerUrlInstalled = true;
-    for (const ctor of [mod.DotLottie, mod.DotLottieWorker]) {
-      const setter = (ctor as unknown as { setWasmUrl?: (u: string) => void })?.setWasmUrl;
-      if (typeof setter === 'function') setter.call(ctor, WASM_URL);
-    }
-  }
-
-  return mod;
+/**
+ * Load the renderer on demand.
+ *
+ * This used to be `require('@lottiefiles/dotlottie-web')`, which Metro inlines
+ * into the entry chunk: 157 KB of minified player parsed by every visitor,
+ * including every visitor who never sees an animation because the connection
+ * policy below skipped it. A dynamic `import()` makes it a chunk of its own,
+ * fetched only when a player is actually about to be created.
+ */
+function loadDotLottieWeb(): Promise<DotLottieWeb | null> {
+  if (typeof window === 'undefined') return Promise.resolve(null);
+  libraryPromise ??= import('@lottiefiles/dotlottie-web').catch(() => null);
+  return libraryPromise;
 }
 
 export type LocalLottieProps = {
@@ -100,11 +104,14 @@ export function LocalLottie({
     let cancelled = false;
     let raf = 0;
 
-    const start = () => {
+    const start = async () => {
       if (cancelled) return;
 
-      const mod = loadDotLottieWeb();
-      if (!mod) return;
+      const loaded = await loadDotLottieWeb();
+      if (cancelled) return;
+      if (!loaded) return;
+      configureDotLottieWasm(loaded);
+      const mod = loaded;
 
       /*
        * Get the host DOM element.
@@ -141,18 +148,31 @@ export function LocalLottie({
           autoplay: autoPlay,
           loop,
           // Same-origin WASM — the whole point of this module.
-          wasmUrl: WASM_URL,
+          wasmUrl: DOTLOTTIE_WASM_URL,
         } as never) as unknown as { destroy: () => void };
       } catch {
         canvas.remove();
       }
     };
 
-    // Wait one frame so react-native-web has attached the DOM node.
-    raf = requestAnimationFrame(start);
+    // One frame, so react-native-web has attached the DOM node — then the
+    // affordability gate, so the 1.8 MB WASM renderer never competes with the
+    // screen it decorates (see `lottieAffordability.ts` for the measurement).
+    const scheduler = browserLottieScheduler();
+    const cancelGate = scheduler
+      ? scheduleLottie(
+          browserConnection(),
+          scheduler,
+          () => {
+            raf = requestAnimationFrame(() => void start());
+          },
+          browserDevice(),
+        )
+      : () => {};
 
     return () => {
       cancelled = true;
+      cancelGate();
       cancelAnimationFrame(raf);
       try {
         playerRef.current?.destroy();
