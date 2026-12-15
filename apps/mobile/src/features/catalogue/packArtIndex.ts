@@ -43,6 +43,18 @@ const PACKS: readonly PackEntry[] = [
     words: ['fortune sunlite', 'sunlite sunflower', 'fortune sunflower'],
   },
   { labelKey: 'packSurfExcel', words: ['surf excel'] },
+
+  // Round 54: the six SKUs the name search could not resolve to a licensed
+  // photograph, each confirmed against the pack by eye. Phrases stay as narrow as
+  // the pack: `maggi 8 pack` must not steal the 70 g pouch, which has its own
+  // (verified) product photo.
+  { labelKey: 'packAmulGold', words: ['amul gold'] },
+  { labelKey: 'packToorDal', words: ['sampann toor', 'tata toor'] },
+  { labelKey: 'packMaggi8', words: ['noodles 8 pack', 'maggi 8 pack', 'maggi 8-pack'] },
+  { labelKey: 'packColgate', words: ['colgate'] },
+  { labelKey: 'packHarpic', words: ['harpic'] },
+  { labelKey: 'packLays', words: ['lays', "lay's"] },
+  { labelKey: 'packMadhurSugar', words: ['madhur'] },
 ];
 
 /**

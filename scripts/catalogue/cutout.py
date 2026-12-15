@@ -203,7 +203,7 @@ def cut(path: Path, tolerance: int) -> Image.Image:
     return canvas.resize((OUT_SIZE, OUT_SIZE), Image.LANCZOS)
 
 
-def plate_on_white(path: Path) -> Image.Image:
+def plate_on_white(path: Path, size: int = OUT_SIZE) -> Image.Image:
     """The alternative to cutting: give the photograph a seamless white page.
 
     Loose staples are photographed in white ceramic bowls on a near-white sweep
@@ -238,6 +238,13 @@ def plate_on_white(path: Path) -> Image.Image:
     # keeps its own colour relative to the page it was shot on.
     scaled = np.clip(255.0 + (rgb - surface), 0, 255)
 
+    # ...and then anything that is *nearly* the page is the page. A studio sweep
+    # photographs at 246–252, not 255, and a plane fit leaves that few-level gap
+    # behind as a grey square on a white card. The subject never sits in that
+    # range: even a cauliflower's florets carry shading below 242.
+    pale = scaled.min(axis=2) >= 242
+    scaled[pale] = 255.0
+
     image = Image.fromarray(scaled.astype(np.uint8), mode='RGB')
     grey = np.asarray(image.convert('L'))
     box = Image.fromarray(np.where(grey < 250, 255, 0).astype(np.uint8), mode='L').getbbox()
@@ -246,17 +253,15 @@ def plate_on_white(path: Path) -> Image.Image:
     side = int(max(image.size) * (1 + MARGIN * 2))
     canvas = Image.new('RGB', (side, side), (255, 255, 255))
     canvas.paste(image, ((side - image.width) // 2, (side - image.height) // 2))
-    canvas = canvas.resize((OUT_SIZE, OUT_SIZE), Image.LANCZOS)
+    canvas = canvas.resize((size, size), Image.LANCZOS)
 
     # Whatever gradient survives the plane fit, the last eight pixels nearest the
     # frame can be faded into white for free: the subject never reaches there —
     # the padding above guarantees it. Without the fade the plate's own square
     # edge shows on a card, which is the exact artefact this mode exists to avoid.
-    fade = np.minimum.outer(
-        np.minimum(np.arange(OUT_SIZE), np.arange(OUT_SIZE)[::-1]),
-        np.minimum(np.arange(OUT_SIZE), np.arange(OUT_SIZE)[::-1]),
-    ).astype(np.float32)
-    ramp = np.clip(fade / (OUT_SIZE * 0.05), 0, 1)[:, :, None]
+    axis = np.minimum(np.arange(size), np.arange(size)[::-1])
+    fade = np.minimum.outer(axis, axis).astype(np.float32)
+    ramp = np.clip(fade / (size * 0.05), 0, 1)[:, :, None]
     flat = np.asarray(canvas).astype(np.float32)
     faded = flat * ramp + 255.0 * (1.0 - ramp)
     return Image.fromarray(faded.astype(np.uint8), mode='RGB')
@@ -273,6 +278,7 @@ def main() -> int:
         default='cut',
         help='cut: transparent matte (produce); plate: white-normalised photo (white ceramic)',
     )
+    parser.add_argument('--size', type=int, default=OUT_SIZE)
     parser.add_argument('--preview', help='composite one file on the cream page')
     args = parser.parse_args()
 
@@ -281,7 +287,7 @@ def main() -> int:
     files = sorted(p for p in src.iterdir() if p.suffix.lower() in {'.webp', '.png', '.jpg'})
     total_in = total_out = 0
     for path in files:
-        image = cut(path, args.tolerance) if args.mode == 'cut' else plate_on_white(path)
+        image = cut(path, args.tolerance) if args.mode == 'cut' else plate_on_white(path, args.size)
         target = dst / f'{path.stem}.webp'
         image.save(target, 'WEBP', quality=88, method=6)
         total_in += path.stat().st_size

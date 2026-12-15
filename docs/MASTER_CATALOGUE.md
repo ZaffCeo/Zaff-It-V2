@@ -7,20 +7,20 @@ of it into `products` + `store_products` + `inventory`. Both live in
 
 ## Where the catalogue stands (prod, round 51)
 
-| Category | SKUs | Lines in stock | Stock range |
-|---|---|---|---|
-| Atta, Rice & Dal | 6 | 9 | 24–76 |
-| Dairy & Breakfast | 8 | 11 | 24–140 |
-| Edible Oils & Masala | 8 | 11 | 24–116 |
-| Fruits & Veggies | 15 | 15 | 24–120 |
-| Household & Cleaning | 6 | 7 | 24–44 |
-| Mouth Freshener & Supari | 3 | 3 | 20–40 |
-| Snacks & Biscuits | 8 | 9 | 24–120 |
-| Abayas | 1 | 1 | 12 |
-| Burqa | 1 | 1 | 12 |
-| Ethnic Wear | 1 | 1 | 12 |
-| Naqab | 1 | 1 | 12 |
-| Skincare & Home | 3 | 3 | 12–30 |
+| Category                 | SKUs | Lines in stock | Stock range |
+| ------------------------ | ---- | -------------- | ----------- |
+| Atta, Rice & Dal         | 6    | 9              | 24–76       |
+| Dairy & Breakfast        | 8    | 11             | 24–140      |
+| Edible Oils & Masala     | 8    | 11             | 24–116      |
+| Fruits & Veggies         | 15   | 15             | 24–120      |
+| Household & Cleaning     | 6    | 7              | 24–44       |
+| Mouth Freshener & Supari | 3    | 3              | 20–40       |
+| Snacks & Biscuits        | 8    | 9              | 24–120      |
+| Abayas                   | 1    | 1              | 12          |
+| Burqa                    | 1    | 1              | 12          |
+| Ethnic Wear              | 1    | 1              | 12          |
+| Naqab                    | 1    | 1              | 12          |
+| Skincare & Home          | 3    | 3              | 12–30       |
 
 61 SKUs, 12 categories, **no line at zero**. Every category is stocked in at
 least one store in the Makrana zone; the storefront aggregates offers across
@@ -35,29 +35,53 @@ be bending a subscription rule so a seed script runs quietly. The distribution
 stays inside the cap; `apply_master_catalogue()` reports how many SKUs a store
 would hold before you call it.
 
-## Pictures: the `art_source` rule
+## Pictures
 
-| Value | Meaning | Where it comes from |
-|---|---|---|
-| `cutout` | produce, background removed | `apps/mobile/assets/cutouts/` via `catalogueArtFor(name)` |
-| `photo` | packaged goods, **name-verified** against Open Food Facts | `products.image_url` |
-| `none` | nothing verified | the app draws a category plate |
+Three sources, and the order matters — a bundled picture always beats a remote one:
 
-Round 51 cleared seven images that failed verification — Amul Gold (was showing
-Amul Masti Dahi), Tata Sampann Toor Dal (was showing Tata Salt), the Maggi 8-pack
-(was showing a single 70 g pack), Madhur Sugar, Harpic, Colgate and Lays (each
-carried a barcode that is not the Indian SKU). A wrong pack photo under the right
-name is worse than no photo: it is a promise about what arrives.
+| Source                | What it is                                              | Where it lives                      |
+| --------------------- | ------------------------------------------------------- | ----------------------------------- |
+| bundled pack shot     | a branded pack photographed on white                    | `apps/mobile/assets/catalogue/`     |
+| bundled produce plate | fruit and veg, backdrop normalised to white             | `apps/mobile/assets/cutouts/fresh/` |
+| bundled loose plate   | kirana staples in bowls                                 | `apps/mobile/assets/cutouts/loose/` |
+| `products.image_url`  | the seller's / Open Food Facts photo                    | remote, `.full.jpg`                 |
+| `art_source = 'none'` | nothing verified — a category plate, never a wrong pack | —                                   |
+
+### Why the produce library is plated, not matted
+
+Round 53 cut every fruit and vegetable out of its backdrop. The mattes were
+technically transparent and visually wrong: the sources were 512 px and 4–53 KB,
+so products looked crushed, and a silhouette floating on a cream card reads as a
+sticker. Round 54 replaced the library with **plates** — the backdrop is
+normalised to pure white and the frame is faded into the card, no matte — at
+640 px from sources of 600–3000 px. `cutout.py --mode plate` does this; the
+`cut` mode is still there for graphics that genuinely need alpha.
+
+### Licensing, stated plainly
+
+Open Food Facts photographs are contributed under CC-BY-SA and are fine to use
+with attribution; every packaged SKU that resolves to one now points at
+`.full.jpg` rather than a 200/400 px thumbnail. The produce plates come from
+stock libraries — some free (Pixabay, Unsplash), some previews of paid images.
+**They must be replaced with licensed or own photography before launch.** The
+watermarked ones were rejected on sight during this pass; a paid licence or one
+studio day removes the whole question.
+
+The seven ReSha own-brand SKUs (abaya, burqa, ethnic suit, naqab, soaps, NOOR
+cream) and Makrana Bakery bread have no picture at all, by choice: a stock abaya
+under "Emerald Abaya" is the same defect as Amul Gold showing Amul Masti Dahi.
+They need the founder's own photographs.
 
 ## Regenerating the cutouts
 
 ```bash
-python3 scripts/catalogue/cutout.py \
-  --in apps/mobile/assets/fresh --out apps/mobile/assets/cutouts/fresh
-python3 scripts/catalogue/cutout.py \
+python3 scripts/catalogue/cutout.py --mode plate \
+  --in apps/mobile/assets/fresh --out apps/mobile/assets/cutouts/fresh --size 640
+python3 scripts/catalogue/cutout.py --mode plate \
   --in apps/mobile/assets/loose --out apps/mobile/assets/cutouts/loose
 ```
 
 The originals stay in the tree — they are the source of truth and the pipeline is
-re-runnable. `apps/mobile/__tests__/cutout-library.test.ts` fails if a cutout
-loses its alpha channel or if an art index points back at an un-matted original.
+re-runnable. `apps/mobile/__tests__/catalogue-image-quality.test.ts` is the
+ratchet: no bundled picture may drop below 512 px, and the produce library must
+stay opaque plates rather than drifting back to mattes.

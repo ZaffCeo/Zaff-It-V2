@@ -1,0 +1,58 @@
+# Where every bundled catalogue picture came from
+
+The files in `apps/mobile/assets/cutouts/fresh`, `assets/catalogue` and
+`assets/loose` are derivatives. This is the provenance list, kept so that a
+licensing question has an answer that does not depend on anyone's memory.
+
+## Licence classes
+
+| Class       | Meaning                                                                                                                           |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **OFF**     | Open Food Facts contributor photo, CC-BY-SA 3.0. Needs attribution; safe to ship.                                                 |
+| **Free**    | Pixabay / Unsplash content licence — free for commercial use, no attribution required.                                            |
+| **Preview** | A stock library's unwatermarked preview (iStock, Dreamstime, Adobe Stock, retailer CDN). **Not licensed.** Replace before launch. |
+| **Own**     | The founder's own studio shots (`assets/fresh`, `assets/loose` originals).                                                        |
+
+## Produce — `assets/cutouts/fresh` (640 px plates)
+
+| SKU art             | Source                                    | Class   |
+| ------------------- | ----------------------------------------- | ------- |
+| tomato              | Wikimedia-hosted tomato on white (740 px) | Free    |
+| onion               | iStock preview, red onion on white        | Preview |
+| potato              | Dreamstime preview, whole + halved potato | Preview |
+| green chilli        | Pixabay chilli peppers on white (640 px)  | Free    |
+| cucumber            | iStock preview, single cucumber           | Preview |
+| spinach             | iStock preview, bunch on white            | Preview |
+| coriander           | Dreamstime preview, bunch on white        | Preview |
+| grapes              | Pixabay green grapes on white (1440 px)   | Free    |
+| orange              | Unsplash orange on white (3000 px)        | Free    |
+| papaya              | iStock preview, whole + half              | Preview |
+| pomegranate         | iStock preview, fruit + half              | Preview |
+| banana              | Dreamstime preview, bunch                 | Preview |
+| apple               | Pixabay apple on white (1280 px)          | Free    |
+| watermelon          | iStock preview, slice                     | Preview |
+| guava               | iStock preview, whole + halves            | Preview |
+| the other 23 plates | `assets/fresh` originals, plated          | Own     |
+
+## Packs — `assets/catalogue` (640 px plates)
+
+| SKU                        | Source                           | Class   |
+| -------------------------- | -------------------------------- | ------- |
+| Tata Sampann Toor Dal      | thaneshop product page (1020 px) | Preview |
+| Amul Gold 500 ml           | jiomart product page             | Preview |
+| Maggi 8-pack               | dookan product page              | Preview |
+| Colgate Strong Teeth 200 g | sastasundar product page         | Preview |
+| Harpic Power Plus 500 ml   | indiamart product page (1000 px) | Preview |
+| Lay's Classic Salted       | tradeindia product page          | Preview |
+| Madhur Sugar 5 kg          | Flipkart product page            | Preview |
+
+Everything else with a picture uses `products.image_url` pointing at Open Food
+Facts `.full.jpg` — **OFF** class, 30 SKUs.
+
+## What is deliberately blank
+
+Seven ReSha own-brand SKUs (Emerald Abaya, Black Embroidered Burqa, Festive
+Ethnic Suit, Silk Naqab, two Handmade Soaps, NOOR cream), Makrana Bakery Milk
+Bread and Mouth Freshener — Saunf. No honest picture exists for these yet; a
+matched stock photo would repeat the Amul Gold defect. They draw a category
+plate until the founder photographs them.
