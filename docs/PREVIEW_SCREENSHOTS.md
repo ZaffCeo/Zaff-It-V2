@@ -15,7 +15,7 @@ cd - && bash scripts/lib/nss-stub.sh             # writes /tmp/nssstub
 
 Why it is assembled this way:
 
-- **`@sparticuz/chromium`** ships a complete Chromium *inside the npm tarball*
+- **`@sparticuz/chromium`** ships a complete Chromium _inside the npm tarball_
   (it targets AWS Lambda). The sandbox has no apt and cannot reach a browser CDN,
   so this is the only way in.
 - **`scripts/lib/nss-stub.sh`** builds no-op `libnss3 / libnspr4 / libnssutil3`.
@@ -35,8 +35,50 @@ LD_LIBRARY_PATH=/tmp/nssstub node scripts/preview-shot.mjs \
   --steps 'click=Get started|wait=2500|shot=/tmp/home.png|scroll=900|shot=/tmp/home2.png'
 ```
 
-Steps understood by the script: `click=<text>` · `wait=<ms>` · `scroll=<px>` ·
-`shot=<path>` · `text` (dumps the visible text, useful when a screen is blank).
+Steps understood by the script: `click=<text>` · `type=<text>` · `wait=<ms>` ·
+`scroll=<px>` · `shot=<path>` · `text` (dumps the visible text, useful when a
+screen is blank) · `goto=<path>` (re-enter on a deep link after onboarding).
+
+`type=` clicks the first visible input and types at 60 ms/key rather than filling
+it in one event, because this app debounces search (450 ms in
+`useWebCatalogue`) and a one-shot fill would photograph a state no customer sees.
+
+## Screens behind the onboarding gate
+
+`goto=` exists because every customer screen sits behind language → Get started,
+and a `goto` before that gate is redirected straight back to it. The pattern that
+works:
+
+```bash
+LD_LIBRARY_PATH=/tmp/nssstub node scripts/preview-shot.mjs --url http://127.0.0.1:41777/ \
+  --width 390 --height 844 --out /tmp/x.png \
+  --steps 'click=English|wait=1200|click=Get started|wait=2500|goto=/search?q=maggi%20noodles|wait=5000|shot=/tmp/rail.png|text'
+```
+
+For Hindi, the gate's own labels change with the language, so the second click is
+`click=शुरू करें`, not `click=Get started`.
+
+## Search-miss rail (round 47)
+
+`docs/preview-search-web-catalogue-390.png` (English),
+`…-catalogue-hi-390.png` (Hindi) and `…-web-request-390.png` (the CTA's
+destination) were taken from a 390×844 export of this branch.
+
+**What was faked, and why.** The sandbox browser has no outbound HTTPS — every
+request to `*.supabase.co` and `images.openfoodfacts.org` dies with
+`ERR_CONNECTION_CLOSED`, which is also the correct demonstration that the rail
+fails silently. So the screenshots were taken with two Playwright route
+overrides:
+
+1. `**/functions/v1/catalog-lookup` → the **real** JSON body the deployed
+   function wrote to `external_lookup_cache` for `maggi noodles` (six rows,
+   copied out of production with `execute_query`).
+2. `**/images.openfoodfacts.org/**` → three Maggi packshots pulled with image
+   search. The real OFF image URLs were never rendered here, so the photos in
+   these PNGs are stand-ins of the right product, not the OFF bytes.
+
+Everything else is the committed build: layout, copy, translations, the tap
+target and the Request-It screen it opens (prefilled with the item's name).
 
 `--width 390 --height 844` is the default (iPhone 14 logical size at 2× DPR).
 
@@ -45,7 +87,7 @@ Steps understood by the script: `click=<text>` · `wait=<ms>` · `scroll=<px>` �
 - Catching the thing no test asserts: two colours that both pass WCAG but make
   a page look like two apps.
 - Checking a chrome change (dock, header, badges) across screens in one run.
-- Keeping the *evidence*: `/tmp/*.png` gets attached to the review of the change.
+- Keeping the _evidence_: `/tmp/*.png` gets attached to the review of the change.
 
 ## What it cannot do
 
