@@ -302,6 +302,7 @@ with expected(kind, name, introduced_by) as (
   ('function', 'welcome_coin_readiness', '151_welcome_coin_benefit.sql'),
   ('function', 'award_welcome_coins', '151_welcome_coin_benefit.sql'),
   ('function', 'trg_welcome_coins_on_delivery', '151_welcome_coin_benefit.sql'),
+  ('function', 'enforce_coin_code_zero_discount', '152_welcome_code_at_checkout.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),

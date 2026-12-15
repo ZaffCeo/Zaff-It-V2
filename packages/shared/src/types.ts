@@ -75,7 +75,10 @@ export type RefundStatus = 'pending' | 'processed' | 'failed';
 export type LedgerEntryType =
   'order_credit' | 'commission_debit' | 'refund_debit' | 'payout_debit' | 'adjustment';
 export type LedgerStatus = 'pending' | 'settled' | 'reversed';
-export type DiscountType = 'flat_paise' | 'percent_bps';
+// 'coins' carries no discount: the welcome offer (151/152) exists in
+// promotions only so checkout accepts the code; its benefit is paid in coins
+// after delivery.
+export type DiscountType = 'flat_paise' | 'percent_bps' | 'coins';
 export type TicketCategory =
   | 'order_issue'
   | 'payment_refund'

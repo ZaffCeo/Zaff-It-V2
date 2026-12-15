@@ -255,13 +255,71 @@ check(
   JSON.stringify({ capped, balance }),
 );
 
+/* ──────────────────────────────── 4b. usable at checkout (152) ────────── */
+console.log('\nusable at checkout, still worth nothing off the bill');
+const carrier = await one(
+  `select discount_type, discount_value, is_active from public.promotions where upper(code) = 'WELCOME10'`,
+);
+check(
+  'the code exists in the table the order RPC reads, as a coins-type ₹0 row',
+  carrier?.discount_type === 'coins' && carrier.discount_value === 0 && carrier.is_active === true,
+  JSON.stringify(carrier),
+);
+const discountAttempt = await attempt(
+  db.query(`update public.promotions set discount_value = 5000 where upper(code) = 'WELCOME10'`),
+);
+check(
+  'the carrier row cannot be turned into a discount — that would pay the customer twice',
+  !discountAttempt.ok && discountAttempt.message.includes('COIN_CODE_CANNOT_DISCOUNT'),
+  discountAttempt.message,
+);
+const percentAttempt = await attempt(
+  db.query(`update public.promotions set discount_type = 'percent', discount_value = 10 where upper(code) = 'WELCOME10'`),
+);
+check('nor into a percentage', !percentAttempt.ok && percentAttempt.message.includes('COIN_CODE_CANNOT_DISCOUNT'), percentAttempt.message);
+
+async function asUser(uid) {
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [uid ?? '']);
+}
+const C5 = '55555555-6666-4000-8000-00000000f105';
+await db.query(`insert into auth.users (id) values ($1) on conflict (id) do nothing`, [C5]);
+await db.query(`insert into public.profiles (id, full_name, phone) values ($1,'Fresh Preview','9000091005') on conflict (id) do nothing`, [C5]);
+
+await asUser(C5);
+const quote = (await one(`select public.validate_coupon('WELCOME10', 50000) as q`)).q;
+check(
+  'a fresh customer previews the offer: valid, ₹0 off, 500 coins, paid on delivery',
+  quote.valid === true && quote.discount_paise === 0 && quote.coins === 500
+    && quote.first_order_only === true && quote.once_per_customer === true && quote.paid_on === 'delivery',
+  JSON.stringify(quote),
+);
+await asUser(C3);
+const usedQuote = (await one(`select public.validate_coupon('WELCOME10', 50000) as q`)).q;
+check(
+  'a customer who has already ordered is told why it is not available',
+  usedQuote.valid === false && usedQuote.reason === 'not_first_order',
+  JSON.stringify(usedQuote),
+);
+await asUser(null);
+const anonQuote = (await one(`select public.validate_coupon('WELCOME10', 50000) as q`)).q;
+check('an anonymous caller gets no welcome preview', anonQuote.valid === false, JSON.stringify(anonQuote));
+await asUser(null);
+const knownCoupon = (await one(`select public.validate_coupon('ZAFFFIRST', 50000) as q`)).q;
+check(
+  'a normal coupon still prices exactly as before',
+  knownCoupon.valid === true && knownCoupon.discount_type === 'flat' && knownCoupon.discount_paise === 5000,
+  JSON.stringify(knownCoupon),
+);
+
 /* ─────────────────────────────────── 5. it is not a discount by accident */
 console.log('\nno accidental discount');
 const asCoupon = (await one(`select count(*)::int n from public.coupons where upper(code)='WELCOME10'`)).n;
-const asPromotion = (await one(`select count(*)::int n from public.promotions where upper(code)='WELCOME10'`)).n;
+const asPromotion = await one(
+  `select discount_type, discount_value from public.promotions where upper(code)='WELCOME10'`,
+);
 check(
-  'WELCOME10 exists in neither pricing table, so it can never discount the bill',
-  asCoupon === 0 && asPromotion === 0,
+  'WELCOME10 is in no coupon table and worth ₹0 wherever it is visible',
+  asCoupon === 0 && asPromotion?.discount_type === 'coins' && asPromotion.discount_value === 0,
   JSON.stringify({ asCoupon, asPromotion }),
 );
 

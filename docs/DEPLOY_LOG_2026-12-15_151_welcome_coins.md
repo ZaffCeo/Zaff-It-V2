@@ -67,6 +67,45 @@ new columns  promo_redemptions.coins_awarded, coins_awarded_at (2)
 anon can call award_welcome_coins → false
 ```
 
+## 152 — the code was valid but unusable, so it was made usable
+
+Probing production after 151 caught the gap the repo tests could not: the offer
+was enforced and priced correctly, but **no customer could use it**.
+`validate_coupon('WELCOME10', 50000)` returned `{"valid": false, "reason":
+"invalid_or_expired"}`, because the app-side preview reads only `coupons`, and
+both order paths (`create_order` in 003 and the live `create_checkout_quote` in
+139) look the code up in `promotions` and raise "Invalid or expired coupon code"
+for anything not there.
+
+`promotions` will not hold a free row — `discount_value > 0` and the type check
+allowed only `flat_paise` / `percent_bps` — so 152 adds the type the offer
+needed:
+
+* `discount_type = 'coins'`, with `discount_value = 0` as its only legal value.
+  Pricing code that branches `flat_paise` / "otherwise percent" computes
+  `0 × bps` — a real zero, with no pricing function touched.
+* A **guard trigger** refuses to let any code whose benefit is paid in coins be
+  anything but `('coins', 0)` in `promotions`. That is the double-payment hole
+  closed structurally: a customer cannot get 10% off the bill *and* 10% in coins.
+* `validate_coupon` gains the coin branch: valid, `discount_paise: 0`, the coin
+  preview, and this customer's real eligibility.
+
+Production probe, verbatim:
+
+```
+carrier      coins/0/active=true
+guard        1 trigger
+type check   CHECK (discount_type = ANY (ARRAY['flat_paise','percent_bps','coins']))
+fresh customer      {"valid":true,"coins":500,"discount_paise":0,"coin_bps":1000,
+                     "paid_on":"delivery","first_order_only":true,"once_per_customer":true}
+customer w/ orders  {"valid":false,"reason":"not_first_order"}
+ZAFFFIRST           {"valid":true,"discount_type":"flat","discount_paise":5000}   (unchanged)
+```
+
+Remaining app-side work: the checkout screen should render `discount_type:
+"coins"` as "10% back in ZAFF coins" rather than as a rupee discount, and the
+shared `DiscountType` union now includes `'coins'` so TypeScript cannot drift.
+
 ## A finding that changes the coin programme
 
 **Production has no coin funding engine.** `public.coin_campaigns`,
@@ -96,7 +135,7 @@ needs its own session and its own approval.
 | `npm run test:e2e` | 30 passed, 0 failed |
 | `npm run check:db` | 151 migrations · 156 tables · 174 functions (155 definer) |
 | `npm run parity:sql:check` | 291 functions, 154 tables, up todate |
-| prod probes | as above |
+| prod probes | as above, for 151 and 152 |
 
 The production probe proves installation, not behaviour — behaviour is proved by
 the SQL suite against a real Postgres (first order accepted, second refused,
