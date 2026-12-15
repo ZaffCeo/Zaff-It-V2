@@ -44,10 +44,15 @@ ever becomes legible enough to tempt someone into putting a caption on it.
 
 Said plainly, because a theme that only re-colours is not the brief:
 
-- **The dock is still the notched silhouette.** It is white, sand-trimmed and
-  green-active now, but the brief's flat 64dp pill (`marginHorizontal 16`,
-  `radius 32`) with five slots and no cradle is _not_ built. `notchGeometry.ts`,
-  `saddleGeometry.ts` and their tests are unchanged.
+- **The dock is the pill now — for the customer only.** `CustomerDock` grew a
+  `variant`: `pill` is the brief's flat 64dp capsule (16dp gutters, 32dp radius,
+  white, sand hairline, disc riding 20dp over the edge), `saddle` is the old
+  notched bar the consoles, riders and admin still use. Five slots read
+  Home · Explore · [ZAFF] · Basket · Orders; the centre button opens the account
+  sheet, which is where the old disc already went. `notchGeometry.ts` and
+  `saddleGeometry.ts` are unchanged because the saddle variant still uses them.
+  The sticky cart bar above it is still the _saddle_ pill, not the brief's
+  full-width bar.
 - **Home, Explore, PDP, Ask Zaffy, Basket, Checkout, Tracking and Orders are
   re-coloured, not rebuilt.** The layout, sections and copy are the ones that
   existed; the brief's new screens (4-column pastel category grid, "Trending in
