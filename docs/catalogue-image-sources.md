@@ -1,0 +1,115 @@
+# Where every bundled catalogue picture came from
+
+The files in `apps/mobile/assets/cutouts/fresh`, `assets/catalogue` and
+`assets/loose` are derivatives. This is the provenance list, kept so that a
+licensing question has an answer that does not depend on anyone's memory.
+
+## Licence classes
+
+| Class       | Meaning                                                                                                                           |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **OFF**     | Open Food Facts contributor photo, CC-BY-SA 3.0. Needs attribution; safe to ship.                                                 |
+| **Free**    | Pixabay / Unsplash content licence — free for commercial use, no attribution required.                                            |
+| **Preview** | A stock library's unwatermarked preview (iStock, Dreamstime, Adobe Stock, retailer CDN). **Not licensed.** Replace before launch. |
+| **Own**     | The founder's own studio shots (`assets/fresh`, `assets/loose` originals).                                                        |
+
+## Produce — `assets/cutouts/fresh` (640 px plates)
+
+| SKU art             | Source                                    | Class   |
+| ------------------- | ----------------------------------------- | ------- |
+| tomato              | Wikimedia-hosted tomato on white (740 px) | Free    |
+| onion               | iStock preview, red onion on white        | Preview |
+| potato              | Dreamstime preview, whole + halved potato | Preview |
+| green chilli        | Pixabay chilli peppers on white (640 px)  | Free    |
+| cucumber            | iStock preview, single cucumber           | Preview |
+| spinach             | iStock preview, bunch on white            | Preview |
+| coriander           | Dreamstime preview, bunch on white        | Preview |
+| grapes              | Pixabay green grapes on white (1440 px)   | Free    |
+| orange              | Unsplash orange on white (3000 px)        | Free    |
+| papaya              | iStock preview, whole + half              | Preview |
+| pomegranate         | iStock preview, fruit + half              | Preview |
+| banana              | Dreamstime preview, bunch                 | Preview |
+| apple               | Pixabay apple on white (1280 px)          | Free    |
+| watermelon          | iStock preview, slice                     | Preview |
+| guava               | iStock preview, whole + halves            | Preview |
+| the other 23 plates | `assets/fresh` originals, plated          | Own     |
+
+## Packs — `assets/catalogue` (640 px plates)
+
+| SKU                        | Source                           | Class   |
+| -------------------------- | -------------------------------- | ------- |
+| Tata Sampann Toor Dal      | thaneshop product page (1020 px) | Preview |
+| Amul Gold 500 ml           | jiomart product page             | Preview |
+| Maggi 8-pack               | dookan product page              | Preview |
+| Colgate Strong Teeth 200 g | sastasundar product page         | Preview |
+| Harpic Power Plus 500 ml   | indiamart product page (1000 px) | Preview |
+| Lay's Classic Salted       | tradeindia product page          | Preview |
+| Madhur Sugar 5 kg          | Flipkart product page            | Preview |
+
+Everything else with a picture uses `products.image_url` pointing at Open Food
+Facts `.full.jpg` — **OFF** class, 30 SKUs.
+
+## Drinks — `assets/catalogue-drinks` (640 px plates, round 55)
+
+| SKU                  | Source                                   | Class   |
+| -------------------- | ---------------------------------------- | ------- |
+| Coca-Cola 750 ml     | indiamart product page                   | Preview |
+| Pepsi 750 ml         | nxtby product page                       | Preview |
+| Thums Up 750 ml      | hipermart product page                   | Preview |
+| Sprite 750 ml        | tradeindia product page                  | Preview |
+| Fanta Orange 750 ml  | baskethunt product page                  | Preview |
+| Maaza Mango 600 ml   | starquik product page (1000 px)          | Preview |
+| Sting Energy 250 ml  | indiamart product page (900 px)          | Preview |
+| Coca-Cola Can 330 ml | amazon pack shot                         | Preview |
+| Pepsi Can 330 ml     | nicepng cutout (grey page, plated)       | Preview |
+| Sprite Can 330 ml    | liquorltd product page                   | Preview |
+| Red Bull 250 ml      | austriansupermarket product page         | Preview |
+| Real Mixed Fruit 1 L | aapkabazar product page (900 px)         | Preview |
+| Tropicana Orange 1 L | pinterest-original carton shot (2365 px) | Preview |
+| Bisleri 1 L          | amazon pack shot (1500 px)               | Preview |
+| Kinley 1 L           | tradeindia product page                  | Preview |
+
+Retailer and marketplace pack shots are the same class as the rest of the shelf:
+recognisable, accurate, and **not licensed**. They are the category the pilot can
+least do without, so they are recorded rather than hidden.
+
+## What is deliberately blank
+
+Seven ReSha own-brand SKUs (Emerald Abaya, Black Embroidered Burqa, Festive
+Ethnic Suit, Silk Naqab, two Handmade Soaps, NOOR cream), Makrana Bakery Milk
+Bread and Mouth Freshener — Saunf. No honest picture exists for these yet; a
+matched stock photo would repeat the Amul Gold defect. They draw a category
+plate until the founder photographs them.
+
+## Campa — 13 SKUs, 150 ml → 2 L (round 57)
+
+Every barcode in the ladder is Campa's own (8904132…), and every photo is the one
+Open Food Facts holds against that barcode — the same source the app already
+consults for search misses. Licence **CC-BY-SA**, attribution "Open Food Facts
+contributors", and no cropping or recolouring: the file is served from OFF's CDN,
+not copied into the bundle.
+
+| SKU                        | barcode       | photo revision |
+| -------------------------- | ------------- | -------------- |
+| Jeera Up 150 ml            | 8904132976962 | 4              |
+| Cola 185 ml                | 8904132953413 | 3              |
+| Cola 200 ml                | 8904132975392 | 3              |
+| Lemon 200 ml               | 8904132949768 | 3              |
+| Cola 500 ml                | 8904132975408 | 14             |
+| Lemon 500 ml               | 8904132948198 | 14             |
+| Cricket Electrolyte 500 ml | 8904132950788 | 3              |
+| Cola 600 ml                | 8904132944671 | 3              |
+| Cola 1 L                   | 8904132949751 | 3              |
+| Lemon 1 L                  | 8904132949775 | 3              |
+| Cola 2 L                   | 8904132992313 | 5              |
+| Energy 250 ml              | 8904132972056 | 3              |
+| Energy 330 ml              | 8904132974111 | 3              |
+
+The revision column is the part that bites: `front_en.<n>.full.jpg` is a different
+file per product, and the first cut of this shelf hardcoded `n = 3`, which 404s on
+the 2 L (revision 5) and both 500 ml bottles (14). All thirteen URLs were then
+fetched through `pg_net` and answered `200 image/jpeg`; the revision each one
+needs is recorded above and in `171_campa_ladder.sql`.
+
+**No 100 ml Campa exists.** 150 ml Jeera Up is the smallest pack in the brand's
+range on Open Food Facts, and nothing was invented to fill the gap.

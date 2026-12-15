@@ -82,7 +82,11 @@ test('every matched label has a photograph behind it, except the listed gaps', (
 
 test('the waiting list only shrinks', () => {
   const resolved = [...AWAITING_ART].filter((key) => providedKeys.has(key)).sort();
-  assert.deepEqual(resolved, [], `art now exists for ${resolved.join(', ')} — delete those entries`);
+  assert.deepEqual(
+    resolved,
+    [],
+    `art now exists for ${resolved.join(', ')} — delete those entries`,
+  );
   const unknown = [...AWAITING_ART].filter((key) => !wantedKeys.has(key)).sort();
   assert.deepEqual(unknown, [], `${unknown.join(', ')} is not in the vocabulary any more`);
 });

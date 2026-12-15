@@ -43,6 +43,37 @@ const PACKS: readonly PackEntry[] = [
     words: ['fortune sunlite', 'sunlite sunflower', 'fortune sunflower'],
   },
   { labelKey: 'packSurfExcel', words: ['surf excel'] },
+
+  // Round 54: the six SKUs the name search could not resolve to a licensed
+  // photograph, each confirmed against the pack by eye. Phrases stay as narrow as
+  // the pack: `maggi 8 pack` must not steal the 70 g pouch, which has its own
+  // (verified) product photo.
+  { labelKey: 'packAmulGold', words: ['amul gold'] },
+  { labelKey: 'packToorDal', words: ['sampann toor', 'tata toor'] },
+  { labelKey: 'packMaggi8', words: ['noodles 8 pack', 'maggi 8 pack', 'maggi 8-pack'] },
+  { labelKey: 'packColgate', words: ['colgate'] },
+  { labelKey: 'packHarpic', words: ['harpic'] },
+  { labelKey: 'packLays', words: ['lays', "lay's"] },
+  { labelKey: 'packMadhurSugar', words: ['madhur'] },
+
+  // Drinks, round 55. Cans are listed before bottles and both carry their size in
+  // the phrase, because `pepsi` alone would match the 750 ml bottle and the 330 ml
+  // can and the first entry would win for both.
+  { labelKey: 'packCokeCan', words: ['coca-cola can', 'coke can'] },
+  { labelKey: 'packPepsiCan', words: ['pepsi can'] },
+  { labelKey: 'packSpriteCan', words: ['sprite can'] },
+  { labelKey: 'packRedBull', words: ['red bull'] },
+  { labelKey: 'packSting', words: ['sting energy', 'sting 250'] },
+  { labelKey: 'packCoke750', words: ['coca-cola 750', 'coke 750'] },
+  { labelKey: 'packPepsi750', words: ['pepsi 750'] },
+  { labelKey: 'packThumsUp', words: ['thums up'] },
+  { labelKey: 'packSprite750', words: ['sprite 750'] },
+  { labelKey: 'packFanta', words: ['fanta'] },
+  { labelKey: 'packMaaza', words: ['maaza'] },
+  { labelKey: 'packRealJuice', words: ['real mixed fruit', 'real juice'] },
+  { labelKey: 'packTropicana', words: ['tropicana'] },
+  { labelKey: 'packBisleri', words: ['bisleri'] },
+  { labelKey: 'packKinley', words: ['kinley'] },
 ];
 
 /**

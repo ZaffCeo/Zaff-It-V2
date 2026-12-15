@@ -567,3 +567,81 @@ test('every store failing on the RPC is classified too', async () => {
   assert.equal(result.kind, 'error');
   assert.equal(result.kind === 'error' && result.reason, 'offline');
 });
+
+// ── The master catalogue feed ────────────────────────────────────────────────
+
+test('master source: one RPC, every card sold by ZAFF-IT itself', async () => {
+  /*
+   * The pilot has no seller shelves; ZAFF-IT sells the catalogue. Reading it
+   * store-by-store capped the app at 30 SKUs per shop, so the customer saw 90
+   * of the hundred-odd SKUs we had written.
+   */
+  const calls: string[] = [];
+  const c: CatalogueClient = {
+    from: () => {
+      throw new Error('the master feed must not read stores');
+    },
+    rpc: async (fn: string) => {
+      calls.push(fn);
+      return { data: [ROW], error: null };
+    },
+  };
+  const result = await loadCatalogue(c, { source: 'master' });
+  assert.deepEqual(calls, ['get_master_catalogue']);
+  assert.equal(result.kind, 'ready');
+  if (result.kind !== 'ready') return;
+  assert.equal(result.products.length, 1);
+  assert.equal(result.products[0].store_name, 'ZAFF-IT');
+  assert.equal(result.hasMore, false);
+  assert.equal(result.nextOffset, 1);
+});
+
+test('master source: a full page keeps the feed paging from the same cursor', async () => {
+  let seen: Record<string, unknown> = {};
+  const rows = Array.from({ length: 30 }, (_, i) => ({ ...ROW, product_id: `p${i}` }));
+  const result = await loadCatalogue(
+    {
+      from: () => {
+        throw new Error('unused');
+      },
+      rpc: async (_fn: string, params: Record<string, unknown>) => {
+        seen = params;
+        return { data: rows, error: null };
+      },
+    },
+    { source: 'master', offset: 30, limit: 30 },
+  );
+  assert.equal(result.kind, 'ready');
+  if (result.kind !== 'ready') return;
+  assert.equal(result.hasMore, true);
+  assert.equal(result.nextOffset, 60);
+  assert.equal(seen.p_offset, 30);
+});
+
+test('master source: an empty first page is the empty shelf, not a blank grid', async () => {
+  const result = await loadCatalogue(
+    {
+      from: () => {
+        throw new Error('unused');
+      },
+      rpc: async () => ({ data: [], error: null }),
+    },
+    { source: 'master' },
+  );
+  assert.equal(result.kind, 'empty');
+});
+
+test('master source: an RPC failure is an error, never a stale shelf', async () => {
+  const result = await loadCatalogue(
+    {
+      from: () => {
+        throw new Error('unused');
+      },
+      rpc: async () => ({ data: null, error: { message: 'Network request failed' } }),
+    },
+    { source: 'master' },
+  );
+  assert.equal(result.kind, 'error');
+  if (result.kind !== 'error') return;
+  assert.equal(result.reason, 'offline');
+});

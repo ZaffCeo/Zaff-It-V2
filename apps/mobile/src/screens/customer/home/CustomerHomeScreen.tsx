@@ -311,7 +311,10 @@ export const CustomerHomeScreen: React.FC = () => {
     }, 12_000);
 
     try {
-      const result = await loadCatalogueFromClient(supabase, { isCancelled });
+      /* The pilot's shelf is the master catalogue: ZAFF-IT is the seller of
+       * record until sellers list their own stock, and a store-driven feed is
+       * capped at 30 SKUs per shop. */
+      const result = await loadCatalogueFromClient(supabase, { isCancelled, source: 'master' });
       if (wasAborted(result)) return;
 
       switch (result.kind) {
