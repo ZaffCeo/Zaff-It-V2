@@ -27,6 +27,11 @@ from typing import Any
 import upload_ready_skus
 
 
+def _annotation(text: str, limit: int = 500) -> str:
+    """Escape a message for a GitHub workflow command (`::error title=..::msg`)."""
+    return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")[:limit]
+
+
 def plan_uploads(report_json_path: Path, prefix: str = "skus") -> list[dict[str, str]]:
     """Every READY_UPLOAD variant, in report order, with its object key."""
     data = json.loads(report_json_path.read_text(encoding="utf-8"))
@@ -164,13 +169,23 @@ def main(argv: list[str]) -> int:
     stored: set[str] = set()
     failed: dict[str, str] = {}
     for index, group in enumerate(batches(planned, args.batch_size), start=1):
-        result = post_batch(args.function_url, args.token, group)
+        try:
+            result = post_batch(args.function_url, args.token, group)
+        except Exception as exc:  # noqa: BLE001 - the reason has to leave this process
+            # A workflow log is not always readable from where a failure is
+            # diagnosed; a workflow command always is.
+            print(f"::error title=ingest-batch-{index}::{_annotation(str(exc))}")
+            raise
         stored.update(result.get("stored", []))
         for failure in result.get("failed", []):
             failed[str(failure.get("key", ""))] = str(failure.get("error", ""))
         print(f"batch {index}: stored {result.get('storedCount', 0)}, failed {result.get('failedCount', 0)}")
         for failure in result.get("failed", []):
             print(f"  FAILED {failure.get('key')}: {failure.get('error')}")
+        if result.get("failed"):
+            first = result["failed"][0]
+            detail = _annotation(f"{first.get('key')}: {first.get('error')}")
+            print(f"::warning title=ingest-partial::{detail}")
 
     base_url = (args.base_url or "").rstrip("/")
     records = write_records(planned, stored, failed, base_url, args.out_json)
