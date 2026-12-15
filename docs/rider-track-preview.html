@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ZAFF-IT — live rider tracking (demo)</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b0d0f; color: #e9edf1;
+         font: 14px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 520px; margin: 0 auto; padding: 28px 18px 56px; }
+  h1 { font-size: 18px; margin: 0 0 4px; letter-spacing: -0.2px; }
+  h1 b { color: #f4c453; letter-spacing: .16em; font-size: 12px; display: block; margin-bottom: 6px; }
+  .lede { color: #8f99a4; font-size: 12.5px; margin: 0 0 18px; }
+  .card { background: #14171a; border: 1px solid #23282d; border-radius: 18px; padding: 12px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .who { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 13.5px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #3ddc97; }
+  .dot.paused { background: #8f99a4; }
+  .sub { color: #8f99a4; font-size: 11.5px; margin-top: 2px; }
+  .eta { font-weight: 800; font-size: 15px; padding: 6px 12px; border-radius: 999px;
+         border: 1px solid #2f363c; background: #1a1e22; white-space: nowrap; }
+  iframe { width: 100%; height: 300px; border: 0; border-radius: 14px; display: block; }
+  .controls { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  button { font: inherit; font-size: 12.5px; font-weight: 600; padding: 8px 14px; border-radius: 10px;
+           border: 1px solid #2f363c; background: #1a1e22; color: #e9edf1; cursor: pointer; }
+  button:hover { border-color: #4a545d; }
+  button.primary { background: #f4c453; border-color: #f4c453; color: #12140f; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .stat { background: #101315; border: 1px solid #23282d; border-radius: 12px; padding: 8px 10px; }
+  .stat b { display: block; font-size: 15px; }
+  .stat span { color: #8f99a4; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; }
+  .note { margin-top: 18px; color: #8f99a4; font-size: 12px; }
+  .note code { background: #101315; border: 1px solid #23282d; border-radius: 5px; padding: 1px 5px; }
+</style>
+</head>
+<body>
+<main>
+  <h1><b>ZAFF-IT</b>Rider tracking — the smooth dot</h1>
+  <p class="lede">
+    This is the real ZAFFMAP page, built by <code>buildZaffMapHtml</code>, driven the way
+    the app drives it: one poll every 5s (the app uses 15s), each answer
+    <em>injected</em> into the living page. No reload, no tile refetch — the dot glides.
+  </p>
+
+  <div class="card">
+    <div class="head">
+      <div>
+        <div class="who"><span class="dot" id="dot"></span><span id="name">Salim is on the way</span></div>
+        <div class="sub" id="sub">waiting for the first ping…</div>
+      </div>
+      <div class="eta" id="eta">—</div>
+    </div>
+    <iframe id="map" title="ZAFFMAP live tracking demo" srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot; /&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no&quot; /&gt;
+  &lt;meta http-equiv=&quot;Content-Security-Policy&quot;
+        content=&quot;default-src &#39;none&#39;; style-src https://unpkg.com/leaflet@1.9.4/dist/leaflet.css &#39;unsafe-inline&#39;; script-src https://unpkg.com/leaflet@1.9.4/dist/leaflet.js &#39;unsafe-inline&#39;; img-src https://tile.openstreetmap.org https://*.openstreetmap.org data:; connect-src https://tile.openstreetmap.org https://*.openstreetmap.org;&quot; /&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;https://unpkg.com/leaflet@1.9.4/dist/leaflet.css&quot; /&gt;
+  &lt;style&gt;
+    html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; background: #0B0908; }
+    .leaflet-container { font: inherit; background: #0B0908; }
+    /* The popups are the only place text appears; keep them dark-mode legible. */
+    .leaflet-popup-content-wrapper { background: #292625; color: #FCF9F8; border-radius: 12px; }
+    .leaflet-popup-tip { background: #292625; }
+    .pin { width: 20px; height: 20px; border-radius: 50%; border: 3px solid #0B0908; box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+    .pin.rider { width: 14px; height: 14px; border-color: #0B0908; }
+    .pulse { width: 44px; height: 44px; border-radius: 50%; background: rgba(61,220,151,.22);
+             animation: zaff-pulse 2.2s ease-out infinite; }
+    @keyframes zaff-pulse { 0% { transform: scale(.45); opacity: .9; } 100% { transform: scale(1); opacity: 0; } }
+
+    .dist { position: absolute; z-index: 999; left: 10px; top: 10px; padding: 6px 12px;
+            border-radius: 999px; background: #0B0908; color: #FCF9F8;
+            font: 600 13px system-ui, -apple-system, sans-serif; }
+
+    /* Leaflet keeps its controls at the bottom; lift them over our strip. */
+    .leaflet-bottom { bottom: 26px; }
+    .leaflet-bar a { background: #292625; color: #FCF9F8;
+                     border-bottom-color: rgba(255,255,255,.08); }
+    .leaflet-bar a:hover { background: #292625; }
+
+    /*
+     * The strip. This is the surface a Google map fills with its logo and its
+     * links; here it carries the ZAFFMAP wordmark and the licence credit the
+     * tiles require. It is not an overlay that can be dismissed.
+     */
+    .zstrip { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1200; height: 26px;
+              display: flex; align-items: center; gap: 7px; padding: 0 10px;
+              background: linear-gradient(to top, #0B0908 62%, rgba(0,0,0,0));
+              font: 500 9.5px system-ui, -apple-system, sans-serif; pointer-events: none; }
+    .zbrand { display: inline-flex; align-items: center; gap: 5px;
+              color: #B45309; font-weight: 800; font-size: 10px; letter-spacing: .16em; }
+    .zbrand i { width: 5px; height: 5px; background: #B45309;
+                transform: rotate(45deg); border-radius: 1px; }
+    .zsep { color: #A7A4A2; opacity: .55; }
+    .zcredit { color: #A7A4A2; letter-spacing: .02em; }
+    .zregion { margin-left: auto; color: #A7A4A2; opacity: .7;
+               letter-spacing: .1em; font-size: 8.5px; }
+    /* Compact card: the same strip, one notch smaller, still fully attributed. */
+    .zstrip.compact { height: 18px; gap: 5px; padding: 0 7px; }
+    .zstrip.compact .zbrand { font-size: 8px; letter-spacing: .12em; }
+    .zstrip.compact .zbrand i { width: 4px; height: 4px; }
+    .zstrip.compact .zcredit { font-size: 7.5px; }
+    .zstrip.compact .zregion { display: none; }
+    /* Town labels: text, not a pin — a name answers &quot;kahan&quot; better than a dot. */
+    .town { color: #FCF9F8; font: 700 9px system-ui, -apple-system, sans-serif;
+            letter-spacing: .1em; text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 6px rgba(0,0,0,.7);
+            white-space: nowrap; }
+    .town.dot::before { content: &#39;&#39;; display: inline-block; width: 5px; height: 5px; margin-right: 4px;
+                        border-radius: 50%; background: #FCF9F8; vertical-align: middle; }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div id=&quot;map&quot;&gt;&lt;/div&gt;
+  
+  &lt;div class=&quot;zstrip&quot; role=&quot;contentinfo&quot; aria-label=&quot;ZAFFMAP map, data © OpenStreetMap&quot;&gt;
+    &lt;span class=&quot;zbrand&quot;&gt;&lt;i&gt;&lt;/i&gt;ZAFFMAP&lt;/span&gt;
+    &lt;span class=&quot;zsep&quot;&gt;·&lt;/span&gt;
+    &lt;span class=&quot;zcredit&quot;&gt;© OpenStreetMap&lt;/span&gt;
+    &lt;span class=&quot;zregion&quot;&gt;MAKRANA · BORAWAR&lt;/span&gt;
+  &lt;/div&gt;
+  &lt;script src=&quot;https://unpkg.com/leaflet@1.9.4/dist/leaflet.js&quot;&gt;&lt;/script&gt;
+  &lt;script&gt;
+    (function () {
+      var points = [{&quot;lat&quot;:27.0437,&quot;lng&quot;:74.7241,&quot;label&quot;:&quot;Zaff Fresh · Station Road, Makrana&quot;,&quot;colour&quot;:&quot;#B45309&quot;},{&quot;lat&quot;:27.02433,&quot;lng&quot;:74.67811,&quot;label&quot;:&quot;Drop · Borawar bus stand&quot;,&quot;colour&quot;:&quot;#FCF9F8&quot;}];
+      var rider = null;
+      var towns = [{&quot;name&quot;:&quot;MAKRANA&quot;,&quot;lat&quot;:27.0437,&quot;lng&quot;:74.7241},{&quot;name&quot;:&quot;BORAWAR&quot;,&quot;lat&quot;:27.02,&quot;lng&quot;:74.68}];
+      var bounds = [[26.955, 74.615], [27.095, 74.8]];
+
+      var map = L.map(&#39;map&#39;, {
+        zoomControl: true,
+        attributionControl: false,
+        preferCanvas: true,
+        tap: false,
+        minZoom: 11,
+        maxZoom: 18,
+        maxBounds: bounds,
+        maxBoundsViscosity: 1.0
+      }).setView([27.034015, 74.70110500000001], 14);
+
+      L.tileLayer(&quot;https://tile.openstreetmap.org/{z}/{x}/{y}.png&quot;, {
+        minZoom: 11,
+        maxZoom: 18,
+        bounds: L.latLngBounds(bounds),
+        attribution: &quot;© OpenStreetMap&quot;
+      }).addTo(map);
+
+      /* The route as a straight, dashed line: we know the two ends, not the road. */
+      if (points.length &gt; 1) {
+        L.polyline(points.map(function (p) { return [p.lat, p.lng]; }), {
+          color: &quot;#B45309&quot;,
+          weight: 3,
+          opacity: 0.9,
+          dashArray: &#39;7 7&#39;,
+          lineCap: &#39;round&#39;
+        }).addTo(map);
+      }
+
+      var markers = points.map(function (p) {
+        var icon = L.divIcon({
+          className: &#39;&#39;,
+          html: &#39;&lt;div class=&quot;pin&quot; style=&quot;background:&#39; + p.colour + &#39;&quot;&gt;&lt;/div&gt;&#39;,
+          iconSize: [20, 20],
+          iconAnchor: [10, 10]
+        });
+        return L.marker([p.lat, p.lng], { icon: icon, title: p.label })
+                .addTo(map)
+                .bindPopup(p.label);
+      });
+
+      var townMarkers = towns.map(function (t) {
+        return L.marker([t.lat, t.lng], {
+          icon: L.divIcon({
+            className: &#39;&#39;,
+            html: &#39;&lt;div class=&quot;town dot&quot;&gt;&#39; + t.name + &#39;&lt;/div&gt;&#39;,
+            iconSize: [0, 0],
+            iconAnchor: [-6, 6]
+          }),
+          interactive: false,
+          zIndexOffset: -50
+        }).addTo(map);
+      });
+
+      /*
+       * The rider dot is a *pair* of markers (pulse + pin) that the app can move
+       * without reloading this page: __zaffSetRider(lat, lng, animateMs).
+       *
+       * Why this exists: the tracking card polls every 15 s. Rebuilding the page
+       * on each answer would reload Leaflet, refetch tiles and blink the map —
+       * the customer would see a map that costs more and looks worse. Injected
+       * JavaScript is free: it never re-runs the page, so the tiles stay cached
+       * and only two setLatLng calls happen per poll.
+       */
+      var riderMarkers = { pin: null, pulse: null };
+      /* Where the dot is drawn right now — not where it is headed. An update that
+       * arrives mid-animation restarts from here, so two polls in a row never
+       * snap the dot backwards to the previous target. */
+      var renderedAt = null;
+      function placeRider(lat, lng) {
+        renderedAt = [lat, lng];
+        if (riderMarkers.pin === null) {
+          riderMarkers.pulse = L.marker([lat, lng], {
+            icon: L.divIcon({ className: &#39;&#39;, html: &#39;&lt;div class=&quot;pulse&quot;&gt;&lt;/div&gt;&#39;, iconSize: [44, 44], iconAnchor: [22, 22] }),
+            interactive: false,
+            zIndexOffset: -100
+          }).addTo(map);
+          riderMarkers.pin = L.marker([lat, lng], {
+            icon: L.divIcon({ className: &#39;&#39;, html: &#39;&lt;div class=&quot;pin rider&quot; style=&quot;background:#0C831F&quot;&gt;&lt;/div&gt;&#39;, iconSize: [14, 14], iconAnchor: [7, 7] }),
+            interactive: false,
+            zIndexOffset: 400
+          }).addTo(map);
+        } else {
+          riderMarkers.pin.setLatLng([lat, lng]);
+          riderMarkers.pulse.setLatLng([lat, lng]);
+        }
+      }
+
+      var riderAt = null;
+
+      /*
+       * Move the dot. animateMs interpolates over that window with rAF so a
+       * 15 s poll looks like a rider sliding up the road rather than a dot that
+       * teleports four times a minute. Nothing is interpolated across an
+       * implausible jump: the new point is always the one the server sent.
+       */
+      window.__zaffSetRider = function (lat, lng, animateMs) {
+        if (typeof lat !== &#39;number&#39; || typeof lng !== &#39;number&#39;) return;
+        if (!isFinite(lat) || !isFinite(lng)) return;
+        if (lat &lt; -90 || lat &gt; 90 || lng &lt; -180 || lng &gt; 180) return;
+        if (lat === 0 &amp;&amp; lng === 0) return;
+        /* First fix: appear at once. Waiting a frame to draw a dot that is
+         * already known is a visible delay for no reason. */
+        if (renderedAt === null) {
+          riderAt = [lat, lng];
+          placeRider(lat, lng);
+          return;
+        }
+        var from = [renderedAt[0], renderedAt[1]];
+        var duration = typeof animateMs === &#39;number&#39; &amp;&amp; animateMs &gt; 0 ? Math.min(animateMs, 60000) : 0;
+        riderAt = [lat, lng];
+        if (duration === 0) {
+          placeRider(lat, lng);
+          return;
+        }
+        var startedAt = null;
+        function step(now) {
+          if (startedAt === null) startedAt = now;
+          var k = Math.min(1, (now - startedAt) / duration);
+          placeRider(from[0] + (lat - from[0]) * k, from[1] + (lng - from[1]) * k);
+          if (k &lt; 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      };
+
+      if (rider) {
+        riderAt = [rider.lat, rider.lng];
+        placeRider(rider.lat, rider.lng);
+      }
+
+      /*
+       * The remaining distance, updated without reloading the page.
+       *
+       * The chip is created on first use when the page was built without one, so
+       * a tracking card can add &quot;6.8 km&quot; a second after the map appears — and can
+       * keep it shrinking as the rider moves. Same injection as the dot: no
+       * reload, no tile fetch.
+       */
+      window.__zaffSetDistance = function (km) {
+        if (typeof km !== &#39;number&#39; || !isFinite(km) || km &lt; 0) return;
+        var el = document.getElementById(&#39;zaff-dist&#39;);
+        if (!el) {
+          el = document.createElement(&#39;div&#39;);
+          el.id = &#39;zaff-dist&#39;;
+          el.className = &#39;dist&#39;;
+          document.body.appendChild(el);
+        }
+        el.textContent = (Math.round(km * 10) / 10) + &#39; km&#39;;
+      };
+
+      /* The dot as drawn, for a caller that wants to know before moving it. */
+      window.__zaffRiderAt = function () {
+        return renderedAt === null ? null : [renderedAt[0], renderedAt[1]];
+      };
+      /* The app&#39;s cue that the page is wired: it can start sending positions. */
+      window.__zaffMapReady = true;
+
+      /*
+       * Frame what the rider actually needs: both ends of the job, not the whole
+       * box. The strip eats 26px at the bottom, so the padding is asymmetric.
+       */
+      if (markers.length &gt; 1) {
+        map.fitBounds(L.featureGroup(markers).getBounds(), {
+          paddingTopLeft: [30, 34],
+          paddingBottomRight: [30, 52],
+          maxZoom: 16
+        });
+      } else if (markers.length === 1 &amp;&amp; !towns.length) {
+        map.setView([points[0].lat, points[0].lng], 15);
+      } else if (towns.length &gt; 0) {
+        /* The service area: both towns in frame, with room for the labels. */
+        map.fitBounds(L.featureGroup(townMarkers).getBounds(), {
+          paddingTopLeft: [28, 26],
+          paddingBottomRight: [40, 46],
+          maxZoom: 13
+        });
+      }
+    })();
+  &lt;/script&gt;
+
+&lt;script&gt;
+  (function () {
+    var ROUTE = [{&quot;lat&quot;:27.0437,&quot;lng&quot;:74.7241},{&quot;lat&quot;:27.043561642857146,&quot;lng&quot;:74.72377150000001},{&quot;lat&quot;:27.043423285714287,&quot;lng&quot;:74.723443},{&quot;lat&quot;:27.04328492857143,&quot;lng&quot;:74.72311450000001},{&quot;lat&quot;:27.043146571428572,&quot;lng&quot;:74.72278600000001},{&quot;lat&quot;:27.043008214285717,&quot;lng&quot;:74.7224575},{&quot;lat&quot;:27.042869857142858,&quot;lng&quot;:74.72212900000001},{&quot;lat&quot;:27.042731500000002,&quot;lng&quot;:74.7218005},{&quot;lat&quot;:27.042593142857143,&quot;lng&quot;:74.721472},{&quot;lat&quot;:27.042454785714288,&quot;lng&quot;:74.72114350000001},{&quot;lat&quot;:27.04231642857143,&quot;lng&quot;:74.720815},{&quot;lat&quot;:27.042178071428573,&quot;lng&quot;:74.7204865},{&quot;lat&quot;:27.042039714285714,&quot;lng&quot;:74.72015800000001},{&quot;lat&quot;:27.04190135714286,&quot;lng&quot;:74.7198295},{&quot;lat&quot;:27.041763,&quot;lng&quot;:74.71950100000001},{&quot;lat&quot;:27.041624642857144,&quot;lng&quot;:74.71917250000001},{&quot;lat&quot;:27.041486285714285,&quot;lng&quot;:74.718844},{&quot;lat&quot;:27.04134792857143,&quot;lng&quot;:74.71851550000001},{&quot;lat&quot;:27.041209571428574,&quot;lng&quot;:74.718187},{&quot;lat&quot;:27.041071214285715,&quot;lng&quot;:74.7178585},{&quot;lat&quot;:27.04093285714286,&quot;lng&quot;:74.71753000000001},{&quot;lat&quot;:27.0407945,&quot;lng&quot;:74.7172015},{&quot;lat&quot;:27.040656142857145,&quot;lng&quot;:74.716873},{&quot;lat&quot;:27.040517785714286,&quot;lng&quot;:74.71654450000001},{&quot;lat&quot;:27.04037942857143,&quot;lng&quot;:74.716216},{&quot;lat&quot;:27.04024107142857,&quot;lng&quot;:74.71588750000001},{&quot;lat&quot;:27.040102714285716,&quot;lng&quot;:74.71555900000001},{&quot;lat&quot;:27.039964357142857,&quot;lng&quot;:74.7152305},{&quot;lat&quot;:27.039826,&quot;lng&quot;:74.71490200000001},{&quot;lat&quot;:27.039687642857142,&quot;lng&quot;:74.7145735},{&quot;lat&quot;:27.039549285714287,&quot;lng&quot;:74.714245},{&quot;lat&quot;:27.039410928571428,&quot;lng&quot;:74.71391650000001},{&quot;lat&quot;:27.039272571428572,&quot;lng&quot;:74.713588},{&quot;lat&quot;:27.039134214285713,&quot;lng&quot;:74.7132595},{&quot;lat&quot;:27.038995857142858,&quot;lng&quot;:74.71293100000001},{&quot;lat&quot;:27.0388575,&quot;lng&quot;:74.7126025},{&quot;lat&quot;:27.038719142857143,&quot;lng&quot;:74.71227400000001},{&quot;lat&quot;:27.038580785714288,&quot;lng&quot;:74.71194550000001},{&quot;lat&quot;:27.03844242857143,&quot;lng&quot;:74.711617},{&quot;lat&quot;:27.038304071428573,&quot;lng&quot;:74.71128850000001},{&quot;lat&quot;:27.038165714285714,&quot;lng&quot;:74.71096},{&quot;lat&quot;:27.03802735714286,&quot;lng&quot;:74.7106315},{&quot;lat&quot;:27.037889,&quot;lng&quot;:74.71030300000001},{&quot;lat&quot;:27.037750642857144,&quot;lng&quot;:74.7099745},{&quot;lat&quot;:27.037612285714285,&quot;lng&quot;:74.709646},{&quot;lat&quot;:27.03747392857143,&quot;lng&quot;:74.70931750000001},{&quot;lat&quot;:27.03733557142857,&quot;lng&quot;:74.708989},{&quot;lat&quot;:27.037197214285715,&quot;lng&quot;:74.70866050000001},{&quot;lat&quot;:27.037058857142856,&quot;lng&quot;:74.70833200000001},{&quot;lat&quot;:27.0369205,&quot;lng&quot;:74.7080035},{&quot;lat&quot;:27.03678214285714,&quot;lng&quot;:74.70767500000001},{&quot;lat&quot;:27.036643785714286,&quot;lng&quot;:74.7073465},{&quot;lat&quot;:27.036505428571427,&quot;lng&quot;:74.707018},{&quot;lat&quot;:27.03636707142857,&quot;lng&quot;:74.70668950000001},{&quot;lat&quot;:27.036228714285716,&quot;lng&quot;:74.706361},{&quot;lat&quot;:27.036090357142857,&quot;lng&quot;:74.7060325},{&quot;lat&quot;:27.035952,&quot;lng&quot;:74.70570400000001},{&quot;lat&quot;:27.035813642857143,&quot;lng&quot;:74.7053755},{&quot;lat&quot;:27.035675285714287,&quot;lng&quot;:74.70504700000001},{&quot;lat&quot;:27.035536928571428,&quot;lng&quot;:74.70471850000001},{&quot;lat&quot;:27.035398571428573,&quot;lng&quot;:74.70439},{&quot;lat&quot;:27.035260214285714,&quot;lng&quot;:74.70406150000001},{&quot;lat&quot;:27.035121857142858,&quot;lng&quot;:74.703733},{&quot;lat&quot;:27.0349835,&quot;lng&quot;:74.7034045},{&quot;lat&quot;:27.034845142857144,&quot;lng&quot;:74.70307600000001},{&quot;lat&quot;:27.034706785714285,&quot;lng&quot;:74.7027475},{&quot;lat&quot;:27.03456842857143,&quot;lng&quot;:74.702419},{&quot;lat&quot;:27.03443007142857,&quot;lng&quot;:74.70209050000001},{&quot;lat&quot;:27.034291714285715,&quot;lng&quot;:74.701762},{&quot;lat&quot;:27.034153357142856,&quot;lng&quot;:74.70143350000001},{&quot;lat&quot;:27.034015,&quot;lng&quot;:74.70110500000001},{&quot;lat&quot;:27.033876642857145,&quot;lng&quot;:74.7007765},{&quot;lat&quot;:27.033738285714286,&quot;lng&quot;:74.70044800000001},{&quot;lat&quot;:27.03359992857143,&quot;lng&quot;:74.7001195},{&quot;lat&quot;:27.03346157142857,&quot;lng&quot;:74.699791},{&quot;lat&quot;:27.033323214285716,&quot;lng&quot;:74.69946250000001},{&quot;lat&quot;:27.033184857142857,&quot;lng&quot;:74.699134},{&quot;lat&quot;:27.0330465,&quot;lng&quot;:74.6988055},{&quot;lat&quot;:27.032908142857142,&quot;lng&quot;:74.69847700000001},{&quot;lat&quot;:27.032769785714287,&quot;lng&quot;:74.6981485},{&quot;lat&quot;:27.032631428571428,&quot;lng&quot;:74.69782000000001},{&quot;lat&quot;:27.032493071428572,&quot;lng&quot;:74.6974915},{&quot;lat&quot;:27.032354714285713,&quot;lng&quot;:74.697163},{&quot;lat&quot;:27.032216357142858,&quot;lng&quot;:74.69683450000001},{&quot;lat&quot;:27.032078,&quot;lng&quot;:74.696506},{&quot;lat&quot;:27.031939642857143,&quot;lng&quot;:74.6961775},{&quot;lat&quot;:27.031801285714284,&quot;lng&quot;:74.69584900000001},{&quot;lat&quot;:27.03166292857143,&quot;lng&quot;:74.6955205},{&quot;lat&quot;:27.031524571428573,&quot;lng&quot;:74.695192},{&quot;lat&quot;:27.031386214285714,&quot;lng&quot;:74.69486350000001},{&quot;lat&quot;:27.03124785714286,&quot;lng&quot;:74.694535},{&quot;lat&quot;:27.0311095,&quot;lng&quot;:74.6942065},{&quot;lat&quot;:27.030971142857144,&quot;lng&quot;:74.693878},{&quot;lat&quot;:27.030832785714285,&quot;lng&quot;:74.6935495},{&quot;lat&quot;:27.03069442857143,&quot;lng&quot;:74.69322100000001},{&quot;lat&quot;:27.03055607142857,&quot;lng&quot;:74.6928925},{&quot;lat&quot;:27.030417714285715,&quot;lng&quot;:74.692564},{&quot;lat&quot;:27.030279357142856,&quot;lng&quot;:74.69223550000001},{&quot;lat&quot;:27.030141,&quot;lng&quot;:74.691907},{&quot;lat&quot;:27.03000264285714,&quot;lng&quot;:74.6915785},{&quot;lat&quot;:27.029864285714286,&quot;lng&quot;:74.69125000000001},{&quot;lat&quot;:27.029725928571427,&quot;lng&quot;:74.6909215},{&quot;lat&quot;:27.02958757142857,&quot;lng&quot;:74.690593},{&quot;lat&quot;:27.029449214285712,&quot;lng&quot;:74.6902645},{&quot;lat&quot;:27.029310857142857,&quot;lng&quot;:74.689936},{&quot;lat&quot;:27.0291725,&quot;lng&quot;:74.68960750000001},{&quot;lat&quot;:27.029034142857142,&quot;lng&quot;:74.689279},{&quot;lat&quot;:27.028895785714287,&quot;lng&quot;:74.6889505},{&quot;lat&quot;:27.028757428571428,&quot;lng&quot;:74.68862200000001},{&quot;lat&quot;:27.028619071428572,&quot;lng&quot;:74.6882935},{&quot;lat&quot;:27.028480714285713,&quot;lng&quot;:74.687965},{&quot;lat&quot;:27.028342357142858,&quot;lng&quot;:74.68763650000001},{&quot;lat&quot;:27.028204,&quot;lng&quot;:74.687308},{&quot;lat&quot;:27.028065642857143,&quot;lng&quot;:74.6869795},{&quot;lat&quot;:27.027927285714284,&quot;lng&quot;:74.686651},{&quot;lat&quot;:27.02778892857143,&quot;lng&quot;:74.6863225},{&quot;lat&quot;:27.02765057142857,&quot;lng&quot;:74.68599400000001},{&quot;lat&quot;:27.027512214285714,&quot;lng&quot;:74.6856655},{&quot;lat&quot;:27.027373857142855,&quot;lng&quot;:74.685337},{&quot;lat&quot;:27.0272355,&quot;lng&quot;:74.68500850000001},{&quot;lat&quot;:27.02709714285714,&quot;lng&quot;:74.68468},{&quot;lat&quot;:27.026958785714285,&quot;lng&quot;:74.6843515},{&quot;lat&quot;:27.026820428571426,&quot;lng&quot;:74.68402300000001},{&quot;lat&quot;:27.02668207142857,&quot;lng&quot;:74.6836945},{&quot;lat&quot;:27.026543714285715,&quot;lng&quot;:74.683366},{&quot;lat&quot;:27.026405357142856,&quot;lng&quot;:74.6830375},{&quot;lat&quot;:27.026267,&quot;lng&quot;:74.682709},{&quot;lat&quot;:27.02612864285714,&quot;lng&quot;:74.68238050000001},{&quot;lat&quot;:27.025990285714286,&quot;lng&quot;:74.682052},{&quot;lat&quot;:27.025851928571427,&quot;lng&quot;:74.6817235},{&quot;lat&quot;:27.02571357142857,&quot;lng&quot;:74.68139500000001},{&quot;lat&quot;:27.025575214285713,&quot;lng&quot;:74.6810665},{&quot;lat&quot;:27.025436857142857,&quot;lng&quot;:74.680738},{&quot;lat&quot;:27.025298499999998,&quot;lng&quot;:74.68040950000001},{&quot;lat&quot;:27.025160142857143,&quot;lng&quot;:74.680081},{&quot;lat&quot;:27.025021785714284,&quot;lng&quot;:74.6797525},{&quot;lat&quot;:27.024883428571428,&quot;lng&quot;:74.679424},{&quot;lat&quot;:27.02474507142857,&quot;lng&quot;:74.6790955},{&quot;lat&quot;:27.024606714285714,&quot;lng&quot;:74.67876700000001},{&quot;lat&quot;:27.024468357142855,&quot;lng&quot;:74.6784385},{&quot;lat&quot;:27.02433,&quot;lng&quot;:74.67811}];
+    var DROP = {&quot;lat&quot;:27.02433,&quot;lng&quot;:74.67811};
+    var TICK_MS = 5000;
+    var ROAD_FACTOR = 1.35;
+    var SPEED_KMH = 22;
+    var PICKUP_ALLOWANCE_MIN = 4;
+    var STALE_AFTER_MS = 90000;
+
+    var index = 0, playing = true, polls = 0, travelledM = 0, lastPingAt = Date.now(), last = null;
+
+    function metres(a, b) {
+      var R = 6371000, rad = Math.PI / 180;
+      var dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+      var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+              Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return R * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
+    }
+
+    function report() {
+      var point = ROUTE[index];
+      var km = (metres(point, DROP) / 1000) * ROAD_FACTOR;
+      var minutes = Math.max(1, Math.ceil((km / SPEED_KMH) * 60));
+      var ageMs = Date.now() - lastPingAt;
+      var stale = ageMs &gt; STALE_AFTER_MS;
+      var eta = km &lt; 0.05 ? &#39;at the door&#39; : &#39;~&#39; + minutes + &#39; min&#39;;
+      if (stale &amp;&amp; km &gt;= 0.05) eta = &#39;~&#39; + minutes + &#39; min&#39;;
+      parent.postMessage({
+        type: &#39;zaff-track&#39;,
+        polls: polls,
+        km: km,
+        minutes: minutes,
+        eta: eta,
+        stale: stale,
+        ageSeconds: Math.round(ageMs / 1000),
+        travelledM: travelledM,
+        done: index &gt;= ROUTE.length - 1
+      }, &#39;*&#39;);
+    }
+
+    function push(animateMs) {
+      var point = ROUTE[index];
+      if (last) travelledM += metres(last, point);
+      last = point;
+      if (typeof window.__zaffSetRider === &#39;function&#39;) {
+        window.__zaffSetRider(point.lat, point.lng, animateMs);
+        polls += 1;
+        lastPingAt = Date.now();
+      }
+      /* The map&#39;s own chip, updated the same way the app does it: injection,
+       * not a rebuild — so the tiles are never refetched. */
+      if (typeof window.__zaffSetDistance === &#39;function&#39;) {
+        window.__zaffSetDistance((metres(point, DROP) / 1000) * ROAD_FACTOR);
+      }
+      report();
+    }
+
+    setInterval(function () {
+      if (!playing) { report(); return; }
+      if (index &gt;= ROUTE.length - 1) { playing = false; report(); return; }
+      index += 1;
+      push(TICK_MS);
+    }, TICK_MS);
+    setInterval(report, 1000);
+
+    window.addEventListener(&#39;message&#39;, function (event) {
+      var cmd = event &amp;&amp; event.data &amp;&amp; event.data.cmd;
+      if (cmd === &#39;pause&#39;) { playing = false; report(); }
+      if (cmd === &#39;resume&#39;) { playing = true; report(); }
+      if (cmd === &#39;restart&#39;) {
+        index = 0; playing = true; polls = 0; travelledM = 0; last = null;
+        lastPingAt = Date.now(); push(0);
+      }
+      if (cmd === &#39;jump&#39;) {
+        index = Math.max(0, ROUTE.length - 13); playing = true; push(TICK_MS);
+      }
+    });
+
+    /* The first ping: the dot is created by the page, not by a rebuild. */
+    setTimeout(function () { push(0); }, 250);
+  })();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;"></iframe>
+    <div class="stats">
+      <div class="stat"><b id="polls">0</b><span>polls</span></div>
+      <div class="stat"><b id="km">—</b><span>road km left</span></div>
+      <div class="stat"><b id="moved">0 m</b><span>drawn travel</span></div>
+    </div>
+    <div class="controls">
+      <button class="primary" id="toggle">Pause rider</button>
+      <button id="restart">Restart delivery</button>
+      <button id="jump">Jump to last 500 m</button>
+    </div>
+  </div>
+
+  <p class="note">
+    The ETA is arithmetic on the same payload the map uses
+    (1.35× crow-flies ÷ 22 km/h, plus
+    4 min counter allowance before pickup) — it costs
+    <b>zero</b> extra requests. Pause the rider and the label goes to
+    “location paused” after 90 s, exactly as the app does: a frozen dot is never
+    presented as a live one.
+  </p>
+</main>
+<script>
+  var frame = document.getElementById('map');
+  var etaEl = document.getElementById('eta');
+  var subEl = document.getElementById('sub');
+  var dotEl = document.getElementById('dot');
+  var pollsEl = document.getElementById('polls');
+  var kmEl = document.getElementById('km');
+  var movedEl = document.getElementById('moved');
+  var toggle = document.getElementById('toggle');
+  var playing = true;
+
+  function send(cmd) {
+    if (frame.contentWindow) frame.contentWindow.postMessage({ cmd: cmd }, '*');
+  }
+
+  window.addEventListener('message', function (event) {
+    var data = event && event.data;
+    if (!data || data.type !== 'zaff-track') return;
+    etaEl.textContent = data.eta;
+    kmEl.textContent = data.km.toFixed(1) + ' km';
+    pollsEl.textContent = String(data.polls);
+    movedEl.textContent = data.travelledM >= 1000
+      ? (data.travelledM / 1000).toFixed(1) + ' km'
+      : Math.round(data.travelledM) + ' m';
+    dotEl.className = data.stale ? 'dot paused' : 'dot';
+    subEl.textContent = data.stale
+      ? 'location paused a while ago'
+      : 'updated ' + data.ageSeconds + 's ago';
+    if (data.done) toggle.textContent = 'Restart delivery';
+  });
+
+  toggle.addEventListener('click', function () {
+    if (toggle.textContent === 'Restart delivery') { send('restart'); playing = true; toggle.textContent = 'Pause rider'; return; }
+    playing = !playing;
+    send(playing ? 'resume' : 'pause');
+    toggle.textContent = playing ? 'Pause rider' : 'Resume rider';
+  });
+  document.getElementById('restart').addEventListener('click', function () {
+    send('restart');
+    playing = true;
+    toggle.textContent = 'Pause rider';
+  });
+  document.getElementById('jump').addEventListener('click', function () { send('jump'); });
+</script>
+</body>
+</html>

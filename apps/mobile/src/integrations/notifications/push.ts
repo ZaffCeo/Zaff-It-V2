@@ -185,10 +185,14 @@ async function doRegister(): Promise<PushRegistrationStatus> {
     // security-definer RPC stamps user_id from auth.uid() and takes over a
     // row previously owned by another account on this device, so switching
     // accounts never fails RLS and old owners stop receiving pushes.
+    // The project id is recorded with the token (160): the two apps are two
+    // Expo projects, and the sweep must know which one a token belongs to
+    // before it can batch pushes (Expo rejects a mixed batch wholesale).
     const { error } = await supabase.rpc('register_device_token', {
       p_expo_push_token: token,
       p_platform: Platform.OS === 'ios' ? 'ios' : 'android',
       p_app_version: Constants.expoConfig?.version ?? null,
+      p_expo_project_id: projectId,
     });
     if (error) return 'failed';
 

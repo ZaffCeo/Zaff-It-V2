@@ -758,8 +758,7 @@ export const WalletScreen: React.FC = () => {
           {REDEMPTIONS.filter((r) => bazaarFilter === 'all' || r.cat === bazaarFilter).map((r) => {
             /* An unknown balance is not affordable, and a perk the platform cannot
              * honour yet is not highlighted as buyable — the tap explains why. */
-            const affordable =
-              r.redeemableAtCheckout && balance !== null && canAfford(balance, r);
+            const affordable = r.redeemableAtCheckout && balance !== null && canAfford(balance, r);
             return (
               <PressableScale
                 key={r.id}

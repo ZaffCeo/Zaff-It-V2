@@ -26,16 +26,11 @@
  * would be a regression dressed as a redesign.
  */
 import React, { useCallback, useState } from 'react';
+import { WARM } from '@zaff-it/shared/warm';
 import { Image, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import {
-  BRAND_COLORS,
-  BRAND_GRADIENTS,
-  SEMANTIC_RAMPS,
-  SURFACE_CREAM,
-  SURFACE_DARK,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, BRAND_GRADIENTS, SURFACE_CREAM, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PASTEL, type CategoryTile } from '@/features/catalogue/categoryTiles';
 import type { CategoryTitleKey } from '@/features/catalogue/categoryMeta';
@@ -59,8 +54,14 @@ export interface TierAccent {
  * (`SEMANTIC_RAMPS.info`), so the promise and the colour agree.
  */
 export const TIER_ACCENTS: Record<'kwick' | 'same-day', TierAccent> = {
-  kwick: { disc: BRAND_COLORS.goldenYellowLight, ink: BRAND_COLORS.charcoalBlack },
-  'same-day': { disc: SEMANTIC_RAMPS.info.surface, ink: SEMANTIC_RAMPS.info.textOnSurface },
+  kwick: { disc: BRAND_COLORS.goldenYellowLight, ink: WARM.ink },
+  /*
+   * Same Day used the info ramp's blue. On the warm palette that is the one cool
+   * object on the page — it read as a different product, not as a slower tier.
+   * Sand instead: a warmer, quieter room, and the difference between the tiers is
+   * now "fast green" vs "calm sand" rather than "green vs blue".
+   */
+  'same-day': { disc: WARM.sandTint, ink: WARM.ink },
 };
 
 export interface CategoryGridProps {
@@ -174,16 +175,18 @@ const CategoryCard: React.FC<{
             style={[
               styles.soonBadge,
               {
-                backgroundColor: BRAND_COLORS.goldenYellowLight,
-                borderColor: BRAND_COLORS.goldenYellow,
+                /*
+                 * Sand, not brand. "Soon" is the absence of an action; painted
+                 * in the action green it read as "available" on every tile that
+                 * has no catalogue yet, which is the most tiles on this screen.
+                 */
+                backgroundColor: WARM.sandTint,
+                borderColor: WARM.sandBorder,
                 borderWidth: StyleSheet.hairlineWidth,
               },
             ]}
           >
-            <Text
-              style={[styles.soonBadgeText, { color: BRAND_COLORS.charcoalBlack }]}
-              numberOfLines={1}
-            >
+            <Text style={[styles.soonBadgeText, { color: WARM.ink }]} numberOfLines={1}>
               {soonLabel}
             </Text>
           </View>

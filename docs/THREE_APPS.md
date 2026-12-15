@@ -3,6 +3,17 @@
 How ZAFF-IT ships a Customer app, a Seller app and a Rider app from one
 repository, and why admin is not one of them.
 
+> **What is still missing before either new app can ship** — measured against
+> production on 2026-11-26 — is in
+> [`SELLER_RIDER_APP_GAPS_2026-11-26.md`](SELLER_RIDER_APP_GAPS_2026-11-26.md).
+> Scale options and the app-count decision are in
+[`INFRA_SCALE_OPTIONS.md`](INFRA_SCALE_OPTIONS.md) and
+[`APP_COUNT_DECISION.md`](APP_COUNT_DECISION.md).
+Short version: the packaging below is done; production is missing migrations
+> 089/091/092 (rider accept → pickup) and 095–097 (seller product photos), there
+> is no Expo project for either new app yet, and the seller APK still cannot shop
+> (§5 of that document is a product decision, not a patch).
+
 ## What ships
 
 | App | Where it goes | Package id | Role |

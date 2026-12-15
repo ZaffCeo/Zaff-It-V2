@@ -303,4 +303,3 @@ export const PREMIUM_RULES = [
 export function brandAlpha(opacity: number): string {
   return alpha(BRAND.brand, opacity);
 }
-

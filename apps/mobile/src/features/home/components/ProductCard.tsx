@@ -53,6 +53,7 @@ import { translateTemplate } from '@/i18n/phrases';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
+import { WARM } from '@zaff-it/shared/warm';
 import {
   BRAND_COLORS,
   NUMERIC,
@@ -260,7 +261,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 })}
                 style={styles.add}
               >
-                <Ionicons name="add" size={19} color={ADD_INK} />
+                <Ionicons name="add" size={15} color={ADD_INK} />
+                <Text style={styles.addLabel} allowFontScaling={false}>
+                  {t.addBtn}
+                </Text>
               </BouncePress>
             </PopInView>
           )}
@@ -327,8 +331,10 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 4,
     left: 4,
-    backgroundColor: BRAND_COLORS.electricGreen,
-    paddingHorizontal: 5,
+    // Offers are terracotta, not brand: a green discount badge reads as
+    // "available", and the brief keeps green for actions only.
+    backgroundColor: WARM.offer,
+    paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
   },
@@ -379,9 +385,21 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   add: {
-    width: 30,
+    /*
+     * A pill that says ADD, not a bare disc.
+     *
+     * The disc was a deliberate choice once (the word was 40% of the width and
+     * a returning customer knows what a plus does). The brief asks for `+ ADD`
+     * by name, and the label is doing real work on a shelf where the same tile
+     * shape also means "open the product": the word is the only thing that says
+     * "this tap spends money".
+     */
+    flexDirection: 'row',
+    gap: 2,
+    paddingHorizontal: 8,
     height: 30,
-    borderRadius: RADIUS_ROLE.tile,
+    minWidth: 30,
+    borderRadius: 999,
     backgroundColor: ADD_GOLD,
     alignItems: 'center',
     justifyContent: 'center',
@@ -392,6 +410,12 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 5,
     elevation: 3,
+  },
+  addLabel: {
+    color: ADD_INK,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.2,
   },
   stepper: {
     flexDirection: 'row',

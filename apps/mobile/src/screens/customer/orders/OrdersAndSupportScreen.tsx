@@ -617,37 +617,37 @@ export const OrdersAndSupportScreen: React.FC = () => {
       <Suspense fallback={null}>
         <InvoiceModal
           order={selectedOrder}
-        billCustomer={billCustomer}
-        onClose={() => setSelectedOrder(null)}
-        footer={
-          selectedOrder ? (
-            <>
-              {canCustomerCancel(selectedOrder.status) ? (
-                <PrimaryButton
-                  label="Cancel Order"
-                  onPress={() => orderLifecycle.trigger(selectedOrder, 'cancel')}
-                  loading={orderLifecycle.busy}
-                  variant="danger"
-                  icon="close-circle-outline"
-                  mode="light"
-                />
-              ) : null}
-              {/* Refund on a delivered order is a return request (048/052). */}
-              {selectedOrder.status === 'delivered' ? (
-                <PrimaryButton
-                  label="Request Refund"
-                  onPress={() => {
-                    orderReturn.openFor(selectedOrder);
-                    setSelectedOrder(null);
-                  }}
-                  variant="outline"
-                  icon="refresh-circle-outline"
-                  mode="light"
-                />
-              ) : null}
-            </>
-          ) : null
-        }
+          billCustomer={billCustomer}
+          onClose={() => setSelectedOrder(null)}
+          footer={
+            selectedOrder ? (
+              <>
+                {canCustomerCancel(selectedOrder.status) ? (
+                  <PrimaryButton
+                    label="Cancel Order"
+                    onPress={() => orderLifecycle.trigger(selectedOrder, 'cancel')}
+                    loading={orderLifecycle.busy}
+                    variant="danger"
+                    icon="close-circle-outline"
+                    mode="light"
+                  />
+                ) : null}
+                {/* Refund on a delivered order is a return request (048/052). */}
+                {selectedOrder.status === 'delivered' ? (
+                  <PrimaryButton
+                    label="Request Refund"
+                    onPress={() => {
+                      orderReturn.openFor(selectedOrder);
+                      setSelectedOrder(null);
+                    }}
+                    variant="outline"
+                    icon="refresh-circle-outline"
+                    mode="light"
+                  />
+                ) : null}
+              </>
+            ) : null
+          }
         />
       </Suspense>
     </SafeAreaView>

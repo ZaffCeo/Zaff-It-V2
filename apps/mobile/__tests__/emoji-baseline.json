@@ -15,7 +15,6 @@
   "apps/mobile/src/features/home/components/header/HomeHeaderTop.tsx": 1,
   "apps/mobile/src/features/home/morningEssentials.ts": 1,
   "apps/mobile/src/features/merchant/components/MerchantInsightsCard.tsx": 1,
-  "apps/mobile/src/features/rider/components/LiveRouteMap.tsx": 1,
   "apps/mobile/src/i18n/phrases/app-customer.ts": 19,
   "apps/mobile/src/i18n/phrases/app-flows.ts": 4,
   "apps/mobile/src/i18n/phrases/app-ops.ts": 4,

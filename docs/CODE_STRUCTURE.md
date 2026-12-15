@@ -93,10 +93,10 @@ isliye mapping ki:
 
 | Design value                              | Token                                                                                       |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `#F5A623` amber                           | `BRAND_COLORS.goldenYellow`                                                                 |
+| `#4C7F27` leaf (brand)                    | `BRAND_COLORS.goldenYellow` · `BRAND_FAMILY.brand` · `WARM.cta`                             |
 | `#FFD600` amberBright                     | `BRAND_COLORS.goldenYellowLight`                                                            |
 | `#181A20` / `#6B7280`                     | `SURFACE_CREAM.textPrimary` / `.textSecondary`                                              |
-| `#0C831F` + `#E6F4EA`                     | `SEMANTIC_RAMPS.success.textOnSurface` + `.surface`                                         |
+| `#0F7C4A` + `#E6F4EA`                     | `SEMANTIC_RAMPS.success.textOnSurface` + `.surface`                                         |
 | `#B45309` + `#FFF4D6`                     | `SEMANTIC_RAMPS.warning.textOnSurface` + `.surface`                                         |
 | `#FDF3D7` / `#EBF4FF` / `#FCEBF1` pastels | `PASTEL` — token nahi hai (decorative, na brand na state), isliye **ek jagah** teen naam se |
 

@@ -31,7 +31,14 @@ import React, { useCallback } from 'react';
 import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { brandAlpha, BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  brandAlpha,
+  BRAND_COLORS,
+  RADII,
+  SPACING,
+  SURFACE_CREAM,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 import { APP_SHARE_MESSAGE, APP_SHARE_URL } from '@/core/config/social';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';

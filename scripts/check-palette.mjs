@@ -28,6 +28,7 @@ import {
   deriveTheme,
   hexToOklch,
 } from '../packages/shared/src/theme.ts';
+import { LEAF, OFFER, GOLD, SAND, WARM } from '../packages/shared/src/warm.ts';
 
 const GREEN = '\x1b[32m';
 const RED = '\x1b[31m';
@@ -271,6 +272,67 @@ for (const [name, spec] of targets) {
     for (const w of collide) console.log(`  ${YELLOW}!${OFF} ${w}`);
   }
 }
+
+/*
+ * ── reserved roles ────────────────────────────────────────────────────────
+ *
+ * `warm.ts` names four colours the engine has no opinion about. Two of them
+ * carry text and must clear AA; two are decoration and must *keep failing* AA,
+ * because the day a decorative sand silently passes is the day someone puts a
+ * caption on it and no gate notices.
+ *
+ * So this block asserts both directions: readable roles must pass, and
+ * tint-only roles are asserted to be tint-only. If leaf ever becomes legible
+ * enough to be text, the check says so instead of quietly allowing a new use.
+ */
+function checkWarmRoles() {
+  const must = [
+    ['white on offer', '#FFFFFF', OFFER, AA_TEXT],
+    ['gold on ink', GOLD, WARM.ink, AA_TEXT],
+    ['ink on canvas', WARM.ink, WARM.canvas, 7],
+    ['muted on canvas', WARM.muted, WARM.canvas, AA_TEXT],
+    ['faint on canvas', WARM.faint, WARM.canvas, AA_TEXT],
+    ['white on cta', '#FFFFFF', WARM.cta, AA_TEXT],
+  ];
+  const tintOnly = [
+    ['leaf on canvas', LEAF, WARM.canvas],
+    ['sand on canvas', SAND, WARM.canvas],
+  ];
+
+  const bad = [];
+  console.log(`\n${BOLD}warm roles${OFF} ${DIM}(packages/shared/src/warm.ts)${OFF}`);
+  for (const [label, fg, bg, min] of must) {
+    const ratio = contrast(fg, bg);
+    const pass = ratio >= min;
+    console.log(
+      `  ${pass ? `${GREEN}✓${OFF}` : `${RED}✗${OFF}`} ${ratio.toFixed(2).padStart(5)}:1 ` +
+        `${DIM}(min ${min})${OFF}  ${label}`,
+    );
+    if (!pass) bad.push({ label, ratio, min });
+  }
+  for (const [label, fg, bg] of tintOnly) {
+    const ratio = contrast(fg, bg);
+    const ok = ratio < AA_TEXT;
+    console.log(
+      `  ${ok ? `${GREEN}✓${OFF}` : `${YELLOW}!${OFF}`} ${ratio.toFixed(2).padStart(5)}:1 ` +
+        `${DIM}(tint only, < ${AA_TEXT})${OFF}  ${label}`,
+    );
+    if (!ok) {
+      console.log(
+        `    ${YELLOW}${label} is now legible: either promote it to a text role on purpose, ` +
+          `or pick a quieter tint.${OFF}`,
+      );
+    }
+  }
+  return bad;
+}
+
+/* Reserved roles are palette-independent, so they are checked once. */
+const warmFailures = checkWarmRoles();
+for (const b of warmFailures) {
+  console.log(`    ${b.label}: ${b.ratio.toFixed(2)}:1, needs ${b.min}`);
+}
+failures += warmFailures.length;
 
 if (failures > 0) {
   console.log(

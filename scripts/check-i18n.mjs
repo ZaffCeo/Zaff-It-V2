@@ -126,7 +126,13 @@ function templateKeys() {
   const visit = (node) => {
     if (ts.isVariableDeclaration(node) && node.name.getText() === 'TEMPLATES' && node.initializer) {
       for (const prop of node.initializer.properties ?? []) {
-        if (ts.isPropertyAssignment(prop) && ts.isStringLiteral(prop.name))
+        // Identifier keys count too: Prettier drops the quotes from `'Arriving'`
+        // on save, and a template that is written one way and prettified another
+        // must not read as untranslated.
+        if (
+          ts.isPropertyAssignment(prop) &&
+          (ts.isStringLiteral(prop.name) || ts.isIdentifier(prop.name))
+        )
           found.add(normalise(prop.name.text));
       }
     }

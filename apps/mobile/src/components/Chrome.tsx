@@ -19,6 +19,7 @@ import {
   SURFACE_LIGHT,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { WARM } from '@zaff-it/shared/warm';
 import { useNavigation } from '@react-navigation/native';
 
 export type ChromeMode = 'dark' | 'light';
@@ -291,14 +292,23 @@ export const ComingSoonCard: React.FC<{
         styles.comingCard,
         {
           width,
-          backgroundColor: mode === 'dark' ? brandAlpha(0.08) : BRAND_COLORS.goldSoft,
-          borderColor: BRAND_COLORS.goldBorder,
+          /*
+           * White card, sand hairline — the warm palette's card, not a green
+           * tint. `goldSoft` is the brand's soft tint, and on the old saffron
+           * brand that was a warm cream; on the leaf brand the same token is a
+           * mint, which read as a different design language sitting next to the
+           * alabaster page.
+           */
+          backgroundColor: mode === 'dark' ? brandAlpha(0.08) : WARM.surface,
+          borderColor: mode === 'dark' ? BRAND_COLORS.goldBorder : WARM.sandBorder,
         },
       ]}
     >
       <View style={styles.comingTopRow}>
-        <View style={styles.comingIcon}>
-          <Ionicons name={icon} size={20} color={BRAND_COLORS.charcoalBlack} />
+        <View
+          style={[styles.comingIcon, mode === 'dark' ? null : { backgroundColor: WARM.sandTint }]}
+        >
+          <Ionicons name={icon} size={20} color={WARM.ink} />
         </View>
         <View
           style={[

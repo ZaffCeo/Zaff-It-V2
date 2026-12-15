@@ -44,14 +44,8 @@ import { Text } from '@/components/LocalizedText';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { MOTION, RADII } from '@zaff-it/shared/tokens';
-import {
-  BADGE_RED,
-  ESPRESSO,
-  INK_MUTED,
-  INK_ON_DARK,
-  PEARL_RING,
-  TAB_DOT,
-} from '@/core/navigation/docks/dockTheme';
+import { INK_ON_DARK, PEARL_RING } from '@/core/navigation/docks/dockTheme';
+import { WARM } from '@zaff-it/shared/warm';
 
 /**
  * Active tab colours, per the approved dock spec.
@@ -63,17 +57,17 @@ import {
  * gold disc competing for attention, so the selected tab must win by *value*
  * rather than by colour.
  */
-const PILL_ACTIVE = ESPRESSO;
+const PILL_ACTIVE = WARM.cta;
 /** The glyph inside the espresso pill. Pure white, not cream: it must not read gold-tinted. */
 const INK_ON_PILL = INK_ON_DARK;
 /** The active *label* sits on the pearl dock, under the pill. */
-const INK_ACTIVE_LABEL = ESPRESSO;
+const INK_ACTIVE_LABEL = WARM.cta;
 /** Inactive label + icon ink: warm grey, per spec. */
-const INK_INACTIVE = INK_MUTED;
+const INK_INACTIVE = WARM.muted;
 /** The small selection dot under the active label. */
-const DOT = TAB_DOT;
+const DOT = WARM.leaf;
 /** Badge shell. Red is the shopping convention; the spec allows red/dark. */
-const BADGE_BG = BADGE_RED;
+const BADGE_BG = WARM.leaf;
 
 export interface TabVisual {
   icon: keyof typeof Ionicons.glyphMap;
@@ -329,7 +323,7 @@ const styles = StyleSheet.create({
     backgroundColor: PILL_ACTIVE,
     // The pill is the selected state; it needs to sit *on* the dock, so it casts
     // a tight neutral shadow rather than a coloured one (gold belongs to the disc).
-    shadowColor: ESPRESSO,
+    shadowColor: WARM.cta,
     shadowOffset: { width: 0, height: 3 },
     // 0.18 -> 0.10 (2026-11-26): the selected tab's shadow bled under the adjacent
     // label as the selection moved, which read as overlapping text rather than depth.

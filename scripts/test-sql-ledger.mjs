@@ -53,11 +53,13 @@ const userId = user.rows[0].id;
  * so the credits are attached to a real lot rather than to a broken legacy path.
  */
 const seedCampaign = async (reward) => {
-  const id = (await db.query(
-    `insert into public.coin_campaigns (funder_kind, name, budget_paise, coins_per_reward, status)
+  const id = (
+    await db.query(
+      `insert into public.coin_campaigns (funder_kind, name, budget_paise, coins_per_reward, status)
      values ('zaff_campaign', 'Ledger chain campaign', 100000, $1, 'active') returning id`,
-    [reward],
-  )).rows[0].id;
+      [reward],
+    )
+  ).rows[0].id;
   await db.query(
     `insert into public.coin_funding_lots (campaign_id, committed_paise, collected_paise)
      values ($1, 100000, 100000)`,
@@ -104,7 +106,10 @@ check('honest ledger reports no breaks', breaks.rows.length === 0, JSON.stringif
  * 40). The rows were right; the checker had no order. Migration 127 gives the ledger
  * `seq` and orders the window by it.
  */
-await db.query(`update public.wallet_ledger set created_at = timestamptz '2026-12-14 08:09:50.299+00' where user_id = $1`, [userId]);
+await db.query(
+  `update public.wallet_ledger set created_at = timestamptz '2026-12-14 08:09:50.299+00' where user_id = $1`,
+  [userId],
+);
 const tie = await db.query('select * from public.wallet_ledger_breaks()');
 check('a same-instant pair is not a break', tie.rows.length === 0, JSON.stringify(tie.rows));
 
@@ -236,64 +241,104 @@ async function insertSettlement({ gross, commission, net, status = 'pending', se
   return result.rows[0].id;
 }
 
-const goodId = await insertSettlement({ gross: 10000, commission: 700, net: 9300 });
-let sBreaks = await db.query('select * from public.settlement_ledger_breaks()');
-check('honest settlement row passes', sBreaks.rows.length === 0, JSON.stringify(sBreaks.rows));
+/*
+ * 145 makes `settlement_ledger` append-only: a bad row cannot be deleted, only
+ * reversed. The forgery checks below therefore run inside a transaction that is
+ * rolled back — the detector sees the row, the ledger keeps no trace of a row
+ * that was never real.
+ */
+async function withRollback(fn) {
+  await db.exec('begin');
+  try {
+    await fn();
+  } finally {
+    await db.exec('rollback');
+  }
+}
 
-const payable = await db.query('select public.seller_payable_paise($1) as p', [merchantId]);
-check('payable equals pending net', Number(payable.rows[0].p) === 9300, String(payable.rows[0].p));
+await withRollback(async () => {
+  await insertSettlement({ gross: 10000, commission: 700, net: 9300 });
+  const sBreaks = await db.query('select * from public.settlement_ledger_breaks()');
+  check('honest settlement row passes', sBreaks.rows.length === 0, JSON.stringify(sBreaks.rows));
 
-const badMath = await insertSettlement({ gross: 10000, commission: 700, net: 9500 });
-sBreaks = await db.query('select * from public.settlement_ledger_breaks()');
-check(
-  'net that does not add up is caught',
-  sBreaks.rows.some((r) => r.break_type === 'net_math'),
-  JSON.stringify(sBreaks.rows),
-);
-await db.query('delete from public.settlement_ledger where id = $1', [badMath]);
-
-const overCommission = await insertSettlement({ gross: 500, commission: 900, net: -400 });
-sBreaks = await db.query('select * from public.settlement_ledger_breaks()');
-check(
-  'commission above gross is caught',
-  sBreaks.rows.some((r) => r.break_type === 'commission_exceeds_gross'),
-  JSON.stringify(sBreaks.rows),
-);
-await db.query('delete from public.settlement_ledger where id = $1', [overCommission]);
-
-const liar = await insertSettlement({
-  gross: 10000,
-  commission: 700,
-  net: 9300,
-  status: 'settled',
+  const payable = await db.query('select public.seller_payable_paise($1) as p', [merchantId]);
+  check(
+    'payable equals pending net',
+    Number(payable.rows[0].p) === 9300,
+    String(payable.rows[0].p),
+  );
 });
-sBreaks = await db.query('select * from public.settlement_ledger_breaks()');
-check(
-  'settled without a timestamp is caught',
-  sBreaks.rows.some((r) => r.break_type === 'settled_without_timestamp'),
-  JSON.stringify(sBreaks.rows),
-);
-await db.query('delete from public.settlement_ledger where id = $1', [liar]);
 
-const settled = await insertSettlement({
-  gross: 20000,
-  commission: 1400,
-  net: 18600,
-  status: 'settled',
-  settledAt: new Date().toISOString(),
+await withRollback(async () => {
+  await insertSettlement({ gross: 10000, commission: 700, net: 9500 });
+  const sBreaks = await db.query('select * from public.settlement_ledger_breaks()');
+  check(
+    'net that does not add up is caught',
+    sBreaks.rows.some((r) => r.break_type === 'net_math'),
+    JSON.stringify(sBreaks.rows),
+  );
 });
-sBreaks = await db.query('select * from public.settlement_ledger_breaks()');
-check('a properly settled row passes', sBreaks.rows.length === 0, JSON.stringify(sBreaks.rows));
 
-const payableAfter = await db.query('select public.seller_payable_paise($1) as p', [merchantId]);
-check(
-  'settled rows leave the payable total',
-  Number(payableAfter.rows[0].p) === 9300,
-  String(payableAfter.rows[0].p),
-);
-await db.query('delete from public.settlement_ledger where id = any($1::uuid[])', [
-  [goodId, settled],
-]);
+await withRollback(async () => {
+  await insertSettlement({ gross: 500, commission: 900, net: -400 });
+  const sBreaks = await db.query('select * from public.settlement_ledger_breaks()');
+  check(
+    'commission above gross is caught',
+    sBreaks.rows.some((r) => r.break_type === 'commission_exceeds_gross'),
+    JSON.stringify(sBreaks.rows),
+  );
+});
+
+await withRollback(async () => {
+  await insertSettlement({ gross: 10000, commission: 700, net: 9300, status: 'settled' });
+  const sBreaks = await db.query('select * from public.settlement_ledger_breaks()');
+  check(
+    'settled without a timestamp is caught',
+    sBreaks.rows.some((r) => r.break_type === 'settled_without_timestamp'),
+    JSON.stringify(sBreaks.rows),
+  );
+});
+
+await withRollback(async () => {
+  await insertSettlement({
+    gross: 20000,
+    commission: 1400,
+    net: 18600,
+    status: 'settled',
+    settledAt: new Date().toISOString(),
+  });
+  const sBreaks = await db.query('select * from public.settlement_ledger_breaks()');
+  check('a properly settled row passes', sBreaks.rows.length === 0, JSON.stringify(sBreaks.rows));
+
+  const payableAfter = await db.query('select public.seller_payable_paise($1) as p', [merchantId]);
+  check(
+    'settled rows leave the payable total',
+    Number(payableAfter.rows[0].p) === 0,
+    String(payableAfter.rows[0].p),
+  );
+});
+
+/* Append-only is the point: the delete that used to clean up must now fail. */
+const goodRow = await insertSettlement({ gross: 10000, commission: 700, net: 9300 });
+let deleteBlocked = false;
+try {
+  await db.query('delete from public.settlement_ledger where id = $1', [goodRow]);
+} catch {
+  deleteBlocked = true;
+}
+check('a ledger row cannot be deleted — corrections are reversals', deleteBlocked);
+const editableBlocked = await (async () => {
+  try {
+    await db.query('update public.settlement_ledger set net_amount_paise = 1 where id = $1', [
+      goodRow,
+    ]);
+    return false;
+  } catch {
+    return true;
+  }
+})();
+check('a ledger row cannot be re-priced after the fact', editableBlocked);
+await db.query(`update public.settlement_ledger set status = 'reversed' where id = $1`, [goodRow]);
 
 // ---------------------------------------------------------------------------
 // One-call health, which is what ops will actually schedule

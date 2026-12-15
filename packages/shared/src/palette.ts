@@ -62,6 +62,16 @@ export type PaletteSpec = {
    * being a stock grey sitting under a warm colour.
    */
   canvas?: string;
+  /**
+   * Optional: pin the body ink. Omit to use a near-neutral dark derived from
+   * `DARK_BASE`.
+   *
+   * This exists because "warm minimalist" is mostly *ink*: a green brand on a
+   * bone page still reads clinical with a blue-black headline, and warm with an
+   * olive-charcoal one. The pin only supplies the hue — contrast is still
+   * measured, and a pin that fails AA is darkened until it passes.
+   */
+  ink?: string;
 };
 
 /**
@@ -112,6 +122,27 @@ export const PALETTES = {
     character: 'deep saffron, bone page, white ink',
     spec: { brand: '#B45309', canvas: '#FAF6EC' },
     why: 'white on brand 5.02:1 · brand text on page 4.65:1 · ΔE 11.1 from the nearest competitor',
+  },
+
+  /**
+   * ACTIVE. Leaf green on warm alabaster.
+   *
+   * The "warm minimalist quick-commerce" palette: a bone page, white cards, one
+   * leaf green that means *action*, one terracotta that means *offer*, and a
+   * muted gold kept for the brand mark and the ZAFF button's ring.
+   *
+   * The brief's green is `#609E31`; measured, white on it is **3.26:1** — legal
+   * only for large text, and the dock's tab label is 11pt. So the *fill* is the
+   * AA-safe sibling of the same hue (`#4C7F27`, white 4.80:1) and `#609E31`
+   * survives as `warm.leaf` for tints, dots, borders and icons where no text
+   * sits on it. Same colour family, one of them legal under a label.
+   */
+  leaf: {
+    id: 'leaf',
+    name: 'Leaf',
+    character: 'leaf green, alabaster page, olive-charcoal ink',
+    spec: { brand: '#4C7F27', canvas: '#F1EEEA', ink: '#31310F' },
+    why: 'white on brand 4.80:1 · ink on page 11.5:1 · ΔE 25.7 from the nearest competitor',
   },
 
   /**
@@ -174,7 +205,7 @@ export type PaletteId = keyof typeof PALETTES;
  *
  * Change the id, rebuild. `makrana` is the one-line rollback to the gold app.
  */
-export const ACTIVE_PALETTE_ID: PaletteId = 'kesari';
+export const ACTIVE_PALETTE_ID: PaletteId = 'leaf';
 
 export const PALETTE: PaletteSpec = { ...PALETTES[ACTIVE_PALETTE_ID].spec };
 
@@ -184,8 +215,9 @@ export const PALETTE: PaletteSpec = { ...PALETTES[ACTIVE_PALETTE_ID].spec };
  * `PALETTES` (specs + rationale) or `ACTIVE_PALETTE_ID`.
  */
 export const PALETTE_PRESETS = {
-  makranaGold: PALETTES.makrana.spec,
+  leaf: PALETTES.leaf.spec,
   saffron: PALETTES.kesari.spec,
+  makranaGold: PALETTES.makrana.spec,
   teal: PALETTES.teal.spec,
   plum: PALETTES.plum.spec,
   ink: PALETTES.ink.spec,
@@ -211,7 +243,16 @@ export type SemanticSpec = {
 };
 
 export const SEMANTIC: SemanticSpec = {
-  success: '#0C831F', // delivered · verified · approve · in stock
+  /*
+   * Delivered · verified · approve · in stock.
+   *
+   * A **forest** green, not the brand's leaf. Measured in OKLCH: the leaf CTA
+   * `#4C7F27` sits at hue 134.6°, the old success `#0C831F` at 144.3° — a 9.6°
+   * gap, which `palette.test.ts` rejects because "Delivered" then reads as
+   * marketing. This is 156.2° (21.6° away): still unmistakably green, and no
+   * longer mistakable for the call to action. White on it is 5.25:1.
+   */
+  success: '#0F7C4A',
   warning: '#B45309', // pending · low stock · action needed
   danger: '#C81E1E', // failed · destructive · blocked
   info: '#1D4ED8', // neutral information

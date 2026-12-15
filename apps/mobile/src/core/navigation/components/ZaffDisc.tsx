@@ -36,7 +36,15 @@ import { Text } from '@/components/LocalizedText';
 import { MOTION } from '@zaff-it/shared/tokens';
 import { ZaffDiscMark } from './ZaffDiscMark';
 import { DISC_RIM, DISC_SIZE } from '../notchGeometry';
-import { GOLD_3D, GOLD_SHADOW, INK_ON_GOLD, PEARL_RING } from '../docks/dockTheme';
+import {
+  DISC_SPECULAR_GOLD,
+  DISC_SPECULAR_INK,
+  GOLD_3D,
+  GOLD_SHADOW,
+  INK_ON_GOLD,
+  PEARL_RING,
+} from '../docks/dockTheme';
+import { GOLD, INK_GRADIENT } from '@zaff-it/shared/warm';
 
 /**
  * The disc's sculpted warm-gold gradient, exactly as approved.
@@ -59,6 +67,16 @@ const DISC_INK = INK_ON_GOLD;
 export interface ZaffDiscProps {
   /** Whether the route this disc opens is currently focused. */
   focused: boolean;
+  /**
+   * Which material the disc is cut from.
+   *
+   * `gold` is the original moulded-gold button (the consoles keep it). `ink` is
+   * the customer app's: an olive-charcoal → deep-leaf gradient inside a 2dp
+   * gold ring, with the mark itself in gold — the brief's "dark button, gold
+   * Infinity-Z". Both live here so the *geometry* (DISC_SIZE, rim, cradles) can
+   * never drift between the two.
+   */
+  tone?: 'gold' | 'ink';
   onPress: () => void;
   onLongPress: () => void;
   /** Hint for screen readers; the route's own label. */
@@ -71,6 +89,7 @@ export interface ZaffDiscProps {
 
 export function ZaffDisc({
   focused,
+  tone = 'gold',
   onPress,
   onLongPress,
   accessibilityLabel,
@@ -127,6 +146,11 @@ export function ZaffDisc({
 
   const translateY = lift.interpolate({ inputRange: [0, 1], outputRange: [0, -2] });
 
+  /* The warm variant: dark gradient, gold ring and gold mark. */
+  const gradient = tone === 'ink' ? INK_GRADIENT : DISC_GRADIENT;
+  const ringColor = tone === 'ink' ? GOLD : PEARL_RING;
+  const markColor = tone === 'ink' ? GOLD : DISC_INK;
+
   return (
     <Animated.View style={{ transform: [{ translateY }, { scale: press }] }}>
       <Pressable
@@ -140,10 +164,10 @@ export function ZaffDisc({
         // The disc is the largest target in the bar; a little horizontal slop
         // makes it forgiving without stealing taps from its neighbours.
         hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
-        style={styles.disc}
+        style={[styles.disc, { borderColor: ringColor }]}
       >
         <LinearGradient
-          colors={[...DISC_GRADIENT]}
+          colors={[...gradient]}
           locations={[...DISC_GRADIENT_STOPS]}
           start={{ x: 0.15, y: 0 }}
           end={{ x: 0.9, y: 1 }}
@@ -159,7 +183,12 @@ export function ZaffDisc({
           covered half the face at 0.42 and made the gold look foggy.
         */}
         <LinearGradient
-          colors={['rgba(255,255,255,0.6)', 'rgba(255,255,255,0)']}
+          /*
+           * Specular band, per material — see `DISC_SPECULAR_*` in `dockTheme`.
+           * At the gold strength the ink button lifts to a mid green-grey and
+           * stops reading as the dark object the brief asks for.
+           */
+          colors={[...(tone === 'ink' ? DISC_SPECULAR_INK : DISC_SPECULAR_GOLD)]}
           start={{ x: 0.5, y: 0 }}
           end={{ x: 0.5, y: 0.45 }}
           style={StyleSheet.absoluteFill}
@@ -167,7 +196,7 @@ export function ZaffDisc({
         />
 
         <View style={styles.content} pointerEvents="none">
-          <ZaffDiscMark size={24} color={DISC_INK} />
+          <ZaffDiscMark size={24} color={markColor} />
           <Text style={styles.wordmark} allowFontScaling={false}>
             ZAFF
           </Text>

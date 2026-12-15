@@ -69,7 +69,9 @@ export const KillSwitchPanel: React.FC<{
     <SectionCard mode={mode} style={styles.card}>
       <View style={styles.head}>
         <Ionicons name="options" size={16} color={BRAND_COLORS.goldenYellow} />
-        <Text style={[styles.title, { color: surface.textPrimary }]}>{copy('killSwitchTitle')}</Text>
+        <Text style={[styles.title, { color: surface.textPrimary }]}>
+          {copy('killSwitchTitle')}
+        </Text>
       </View>
       <Text style={[styles.body, { color: surface.textMuted }]}>{copy('killSwitchBody')}</Text>
 

@@ -41,36 +41,26 @@ import {
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 import { GOLD, GOLD_DEEP, INK, INK_SOFT } from './authPalette';
 import {
-  PhoneIcon, MailIcon, GlobeIcon, ChevronDownIcon, ChevronRightIcon, ChevronLeftIcon,
-  CheckIcon, ChatIcon, FingerprintIcon, RefreshIcon, CheckCircleIcon,
+  PhoneIcon,
+  MailIcon,
+  GlobeIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ChevronLeftIcon,
+  CheckIcon,
+  ChatIcon,
+  FingerprintIcon,
+  RefreshIcon,
+  CheckCircleIcon,
 } from './loginIcons';
 import { LoginTrustFooter } from './LoginTrustFooter';
+import { friendlyPasskeyError } from '@/features/customer/hooks/passkeyErrors';
 import { styles } from './loginStyles';
 import { LoginHero } from './LoginHero';
 import { configErrorMessage, humanizeError } from '@/core/errors/userFacingErrors';
 import { brandAlpha } from '@zaff-it/shared/tokens';
 
 type Step = 'options' | 'phone' | 'otp';
-
-const friendlyPasskeyError = (raw: string, code?: string | null): string => {
-  // Prefer the stable GoTrue error code (CR r1) — messages are user-facing
-  // prose that can change between releases, codes are the contract.
-  const key = `${code ?? ''} ${raw}`;
-  if (/passkey_disabled|webauthn_disabled|passkeys?_?not_?enabled/i.test(key)) {
-    return 'Passkeys are not enabled on Zaff-It yet. Use OTP to sign in.';
-  }
-  if (
-    /webauthn_not_supported|browser.*not.*support|not supported|unsupported|isSecureContext|NotAllowedError|SecurityError/i.test(
-      key,
-    )
-  ) {
-    return 'This device or browser cannot use passkeys right now. Use OTP to sign in.';
-  }
-  if (/previously_registered|already.*registered|duplicate|credential.*exists/i.test(key)) {
-    return 'This device already has a passkey for Zaff-It. Sign in with it or use OTP.';
-  }
-  return raw;
-};
 
 export const LoginOtpScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);

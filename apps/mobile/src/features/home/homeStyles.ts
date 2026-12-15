@@ -13,7 +13,19 @@
  * `rgba(...)` overlays, which have no token yet.
  */
 import { StyleSheet } from 'react-native';
-import { brandAlpha, BRAND_COLORS, RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { BRAND_FAMILY } from '@zaff-it/shared/tokens';
+import { WARM } from '@zaff-it/shared/warm';
+
+/** The measured ink for a brand fill (white on the leaf, 4.80:1). */
+const ON_BRAND = BRAND_FAMILY.onBrand;
+import {
+  brandAlpha,
+  BRAND_COLORS,
+  RADII,
+  SPACING,
+  TOUCH_TARGETS,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   safe: {
@@ -280,12 +292,18 @@ export const styles = StyleSheet.create({
     position: 'absolute',
     top: 4,
     left: 4,
-    backgroundColor: BRAND_COLORS.goldenYellow,
+    // The discount badge is an offer, not an action — terracotta, always.
+    backgroundColor: WARM.offer,
     borderRadius: 4,
     paddingHorizontal: 5,
     paddingVertical: 2,
   },
-  rowCardBadgeText: { fontSize: 8, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
+  rowCardBadgeText: {
+    fontSize: 8,
+    fontWeight: '900',
+    // measured ink for the brand fill (AA), never charcoal: see palette.why
+    color: ON_BRAND,
+  },
   rowCardName: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '700',
@@ -300,11 +318,22 @@ export const styles = StyleSheet.create({
   rowCardPrice: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900' },
   rowCardMrp: { fontSize: 9, textDecorationLine: 'line-through' },
   rowCardAdd: {
-    width: 30,
+    /* `+ ADD` pill, matching the grid card: the word is what says "this spends
+       money" on a tile that otherwise opens the product sheet. */
+    flexDirection: 'row',
+    gap: 1,
+    paddingHorizontal: 8,
     height: 28,
-    borderRadius: RADII.sm,
+    minWidth: 28,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  rowCardAddLabel: {
+    color: ON_BRAND,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.2,
   },
   rowCardStepper: {
     flexDirection: 'row',
@@ -388,7 +417,7 @@ export const styles = StyleSheet.create({
   storeCtaText: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '900',
-    color: BRAND_COLORS.charcoalBlack,
+    color: ON_BRAND,
   },
   // ---- Concierge card ----
   // ---- Home toast ----
@@ -587,7 +616,7 @@ export const styles = StyleSheet.create({
   parchiAddAllText: {
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
     fontWeight: '900',
-    color: BRAND_COLORS.charcoalBlack,
+    color: ON_BRAND,
   },
   // ---- Zaff Fresh godown banner ----
 });

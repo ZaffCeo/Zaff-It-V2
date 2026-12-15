@@ -82,7 +82,13 @@ test('no tile carries a hardcoded colour', () => {
   // documentation, not code.
   const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1');
   const hexes = code.match(/#[0-9A-Fa-f]{6}/g) ?? [];
-  const allowed = new Set(['#FDF3D7', '#EBF4FF', '#FCEBF1']); // PASTEL itself
+  /*
+   * PASTEL itself, spelled out. These are the warm palette's three moods — the
+   * cool sky and the two creams were replaced when the app moved to alabaster,
+   * because a blue disc behind a product cutout was the only cold object on a
+   * warm page.
+   */
+  const allowed = new Set(['#FBF1E0', '#F1ECE6', '#FAEDE8']);
   const unexpected = hexes.filter((h) => !allowed.has(h.toUpperCase()) && !allowed.has(h));
   assert.deepEqual(unexpected, [], `tile data carries non-pastel hexes: ${unexpected.join(', ')}`);
 });

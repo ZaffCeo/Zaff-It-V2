@@ -113,7 +113,8 @@ export const CartPreviewSheet: React.FC<Props> = ({
                     styles.cartPreviewTrackFill,
                     {
                       width: `${Math.round(Math.min(1, Math.max(0, freeDeliveryProgress)) * 100)}%`,
-                      backgroundColor: remainingForFreePaise > 0 ? BRAND_FAMILY.brand : BRAND_FAMILY.brandDeep,
+                      backgroundColor:
+                        remainingForFreePaise > 0 ? BRAND_FAMILY.brand : BRAND_FAMILY.brandDeep,
                     },
                   ]}
                 />

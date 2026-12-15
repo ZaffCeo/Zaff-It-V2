@@ -47,6 +47,20 @@ create table if not exists storage.buckets (
   allowed_mime_types text[]
 );
 /*
+ * storage.objects is Supabase runtime too, and migrations now carry policies on
+ * it (156 scopes product-images uploads to a store the caller owns). Stubbed so
+ * those policies are created and tested rather than skipped — a policy that is
+ * never created in the harness is a policy nothing checks.
+ */
+create table if not exists storage.objects (
+  id uuid primary key default gen_random_uuid(),
+  bucket_id text references storage.buckets(id),
+  name text not null,
+  owner uuid,
+  created_at timestamptz not null default now()
+);
+alter table storage.objects enable row level security;
+/*
  * pg_cron is Supabase runtime, not SQL, so it is stubbed — but stubbed *properly*:
  * migrations do not only call cron.schedule, they look in cron.job first (to decide
  * whether a job already exists) and call cron.unschedule before re-creating it. A

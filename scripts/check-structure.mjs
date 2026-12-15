@@ -367,7 +367,7 @@ const HEX_BUDGET = {
    * gold in `core/cart/pill/pillTheme.ts`, so those three espresso/cold-gold
    * shades were deleted rather than left as a second palette to choose from.
    */
-  'core/navigation/docks/dockTheme.ts': 8,
+  'core/navigation/docks/dockTheme.ts': 7,
   'core/navigation/docks/StaffDock.tsx': 2,
   'features/catalogue/categoryTiles.ts': 3,
   'features/home/components/HomeHeader.tsx': 0, // the store card's status colours moved to STATUS_COLORS // Zaff Fresh + Makrana cards moved out; see docs

@@ -4,23 +4,23 @@
     "brand": {
       "base": {
         "$type": "color",
-        "$value": "#B45309"
+        "$value": "#4C7F27"
       },
       "hover": {
         "$type": "color",
-        "$value": "#984400"
+        "$value": "#386C06"
       },
       "pressed": {
         "$type": "color",
-        "$value": "#813800"
+        "$value": "#2E5B00"
       },
       "soft": {
         "$type": "color",
-        "$value": "#FFE8DC"
+        "$value": "#D7F9C4"
       },
       "softStrong": {
         "$type": "color",
-        "$value": "#FFB892"
+        "$value": "#AFD799"
       },
       "onBrand": {
         "$type": "color",
@@ -30,7 +30,7 @@
     "surface": {
       "cream-page": {
         "$type": "color",
-        "$value": "#FAF6EC"
+        "$value": "#F1EEEA"
       },
       "cream-card": {
         "$type": "color",
@@ -38,11 +38,11 @@
       },
       "cream-border": {
         "$type": "color",
-        "$value": "#E3DFD5"
+        "$value": "#DBD8D4"
       },
       "light-page": {
         "$type": "color",
-        "$value": "#FAF6EC"
+        "$value": "#F1EEEA"
       },
       "light-card": {
         "$type": "color",
@@ -50,7 +50,7 @@
       },
       "light-border": {
         "$type": "color",
-        "$value": "#E8E3E0"
+        "$value": "#E2E5E1"
       },
       "dark-page": {
         "$type": "color",
@@ -58,7 +58,7 @@
       },
       "dark-card": {
         "$type": "color",
-        "$value": "#1E1B1A"
+        "$value": "#1B1C1A"
       },
       "dark-border": {
         "$type": "color",
@@ -68,25 +68,25 @@
     "ink": {
       "primary": {
         "$type": "color",
-        "$value": "#201D1C"
+        "$value": "#31310F"
       },
       "secondary": {
         "$type": "color",
-        "$value": "#504C4B"
+        "$value": "#51524B"
       },
       "tertiary": {
         "$type": "color",
-        "$value": "#65615F"
+        "$value": "#656660"
       }
     },
     "skeleton": {
       "base": {
         "$type": "color",
-        "$value": "#F3EDEB"
+        "$value": "#EDF0EB"
       },
       "highlight": {
         "$type": "color",
-        "$value": "#EBE5E2"
+        "$value": "#E4E7E2"
       }
     }
   },
@@ -335,15 +335,15 @@
       "$type": "gradient",
       "$value": [
         {
-          "color": "#CA6F39",
+          "color": "#679749",
           "position": 0
         },
         {
-          "color": "#B45309",
+          "color": "#4C7F27",
           "position": 0.5
         },
         {
-          "color": "#984400",
+          "color": "#386C06",
           "position": 1
         }
       ]
@@ -352,11 +352,11 @@
       "$type": "gradient",
       "$value": [
         {
-          "color": "#FFECE2",
+          "color": "#DAFCC7",
           "position": 0
         },
         {
-          "color": "#E59163",
+          "color": "#89B56F",
           "position": 1
         }
       ]
@@ -378,7 +378,7 @@
       "$type": "gradient",
       "$value": [
         {
-          "color": "#532814",
+          "color": "#243B1A",
           "position": 0
         },
         {
@@ -391,11 +391,11 @@
       "$type": "gradient",
       "$value": [
         {
-          "color": "#3B9940",
+          "color": "#3C9262",
           "position": 0
         },
         {
-          "color": "#0C831F",
+          "color": "#0F7C4A",
           "position": 1
         }
       ]

@@ -12,11 +12,7 @@
  */
 
 export type PlaceOrderFailureKind =
-  | 'out_of_stock'
-  | 'above_max_qty'
-  | 'not_sellable_here'
-  | 'no_inventory'
-  | 'unknown';
+  'out_of_stock' | 'above_max_qty' | 'not_sellable_here' | 'no_inventory' | 'unknown';
 
 export type PlaceOrderFailure = {
   readonly ok: false;

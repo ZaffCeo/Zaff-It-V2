@@ -30,10 +30,10 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** `create [or replace] function public.x(` → `x`, lowercased. */
-const FUNCTION_RE = /create\s+(?:or\s+replace\s+)?function\s+(?:(?:public)\.)?([a-z_][a-z0-9_]*)\s*\(/gi;
+const FUNCTION_RE =
+  /create\s+(?:or\s+replace\s+)?function\s+(?:(?:public)\.)?([a-z_][a-z0-9_]*)\s*\(/gi;
 /** `create table [if not exists] public.x` → `x`. */
-const TABLE_RE =
-  /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)\s*\(/gi;
+const TABLE_RE = /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)\s*\(/gi;
 
 /**
  * Removes `--` line comments and `/* … *\/` block comments before scanning.
@@ -68,7 +68,9 @@ export function expectedObjects(
 ) {
   const functions = new Map();
   const tables = new Map();
-  for (const file of listing(dir).filter((f) => f.endsWith('.sql')).sort()) {
+  for (const file of listing(dir)
+    .filter((f) => f.endsWith('.sql'))
+    .sort()) {
     const sql = stripComments(readFile(join(dir, file))).toLowerCase();
     for (const match of sql.matchAll(FUNCTION_RE)) {
       const name = match[1];

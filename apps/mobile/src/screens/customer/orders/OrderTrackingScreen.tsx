@@ -1,5 +1,5 @@
 import { translateTemplate } from '@/i18n/phrases';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { Alert } from 'react-native';
@@ -40,6 +40,20 @@ interface TrackedOrder {
 }
 
 const PIPELINE_STEPS: OrderStatus[] = ['pending', 'accepted', 'packing', 'dispatched', 'delivered'];
+
+/*
+ * The live rider card is `React.lazy` on purpose.
+ *
+ * It is the only customer surface that pulls in ZAFFMAP (the WebView page
+ * builder) and the tracking poller, and it is only useful on a dispatched order
+ * with a rider. Eagerly imported it put the map into the entry chunk — the bytes
+ * a cold start parses before showing anything — which the export weight gate
+ * rejected. A lazy chunk costs one extra request the first time an order is in
+ * flight, and nothing for the shopper browsing the home screen.
+ */
+const RiderTrackCard = React.lazy(() =>
+  import('@/features/tracking/RiderTrackCard').then((m) => ({ default: m.RiderTrackCard })),
+);
 
 export const OrderTrackingScreen: React.FC = () => {
   const navigation = useNavigation<
@@ -390,6 +404,12 @@ export const OrderTrackingScreen: React.FC = () => {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.scrollContent}>
+          {/* Live rider card — only renders once a rider is assigned and has
+              pinged; one cheap RPC per 15 s while dispatched, none when done. */}
+          <Suspense fallback={null}>
+            <RiderTrackCard orderId={activeOrderId} status={order.status} language={language} />
+          </Suspense>
+
           {/* Summary Card */}
           <View
             style={[
@@ -430,9 +450,7 @@ export const OrderTrackingScreen: React.FC = () => {
               ) : null}
             </View>
             {order.delivery_otp !== null ? (
-              <Text style={[styles.otpHint, { color: surface.textMuted }]}>
-                {t.trackPinHint}
-              </Text>
+              <Text style={[styles.otpHint, { color: surface.textMuted }]}>{t.trackPinHint}</Text>
             ) : null}
           </View>
 

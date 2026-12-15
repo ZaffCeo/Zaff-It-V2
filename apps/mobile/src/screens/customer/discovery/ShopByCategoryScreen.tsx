@@ -46,7 +46,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { BRAND_COLORS, SEMANTIC_RAMPS, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { WARM } from '@zaff-it/shared/warm';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
@@ -84,9 +85,9 @@ const TIER_PANELS: Record<'kwick' | 'same-day', { bg: string; border: string; in
     ink: SURFACE_CREAM.textSecondary,
   },
   'same-day': {
-    bg: SEMANTIC_RAMPS.info.surface,
-    border: SEMANTIC_RAMPS.info.textOnSurface,
-    ink: SEMANTIC_RAMPS.info.textOnSurface,
+    bg: WARM.sandTint,
+    border: WARM.sandBorder,
+    ink: WARM.ink,
   },
 };
 

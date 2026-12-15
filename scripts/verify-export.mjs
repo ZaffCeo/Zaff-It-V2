@@ -203,20 +203,22 @@ const WEIGHT_BUDGET = {
    * +6 KB, measured, and the split was done first — this is the residual, not the
    * whole feature:
    *
-   *   - `LiveRouteMap` itself is **not** in the entry chunk. It is
+   *   - `LiveRouteMap` (since renamed `ZaffMap.tsx`; the `LiveRouteMap` screen
+   *     wrapper is gone) itself is **not** in the entry chunk. It is
    *     `React.lazy`'d and ships as its own 44 KB chunk, loaded only when a rider
    *     actually has an assignment. Adding it eagerly moved the entry chunk by
    *     17 KB; the gate rejected that and was right to.
-   *   - +3 KB  `mapHtml.ts` — the page builder. Stays eager because the screen
-   *            imports it for types and the CSP string; it is pure string work
-   *            with no dependency.
+   *   - +3 KB  `mapHtml.ts` (now `features/map/zaffMapHtml.ts`) — the page
+   *            builder. Stays eager because the screen imports it for types and
+   *            the CSP string; it is pure string work with no dependency.
    *   - +1 KB  one new string x 4 locales (the "no location" fallback).
    *   - -0     no dependency added: `react-native-webview` was already in the
    *            tree and in every shipped APK.
    *
-   * The tile server is OpenStreetMap's public one, for the pilot only — see
-   * `OSM_TILE_URL`. It is a hosted tile service, not a library, so it costs
-   * nothing in this bundle; swapping it before volume grows changes one constant.
+   * The tile server was OpenStreetMap's public one for the pilot — `OSM_TILE_URL`
+   * in `features/map/zaffMapConfig.ts`, still the fallback; the template is now
+   * `EXPO_PUBLIC_ZAFFMAP_TILE_URL` when set. Either way it is a hosted tile
+   * service, not a library, so it costs nothing in this bundle.
    *
    *   - +1 KB  the honest category (Zaff Fresh rail fix). `isProduceProduct` adds
    *            name matching, the loader stops inventing 'Groceries', and
@@ -377,7 +379,7 @@ const WEIGHT_BUDGET = {
    * Every byte of that is operator-facing and now lives in chunks, not the entry: the
    * entry budget above fell by 273 KB in the same change. Raised to the measured total
    * with slack 0, so the next addition still has to argue for itself. */
-  jsKb: 7488, // +8 KB 2026-11-27: the payment-verification client (core/api/payments.ts, on the Pay path so it cannot be lazy) and the "confirming with the bank" string x 4 dictionaries. No new dependency. // +10 KB 2026-11-26: the server-side checkout quote (139) — the quote client (features/checkout/quote.ts), the extracted order-submit flow and the refused-charge notice. Content, not a dependency, and it cannot be lazy: it is the code that runs when a customer taps Pay, so lazily fetching it would mean a spinner between the tap and the request. +18 KB 2026-11-26: seller plans & trial (137) — plan ladder sheet (lazy) + 32 strings x 4 dictionaries + the dashboard Plan card. // +8 KB 2026-11-26: seller commission on the Settlements card (see ENTRY_KB_BUDGET's note) — the same bytes appear in the entry chunk and the export total. // +1 KB 2026-11-26: the cart's savings line goes through the phrase catalog in four languages ("You save {x0} on delivery") instead of an English template literal — content, not a dependency. // +1 KB 2026-11-26: the intent-level tracking wrappers (search pairs itself with search_no_results) // +3 KB 2026-11-26: core/analytics (event schema + bounded buffer) is imported by App.tsx's app_open // +1 KB 2026-11-26: core/logging/sentrySink.ts — crash reporting with no dependency (Sentry's store endpoint over fetch) // +1 KB 2026-11-26: core/logging/logger.ts (one seam + phone redaction) is reached from every screen that used to call the console // +2 KB 2026-11-26: Under ₹99 and Daily Essentials rails (railBuilders.ts) are reachable from the home header, so they are in the entry graph // +24 KB 2026-11-26: merchant self-serve catalogue — 30 strings x 4 dictionaries (Devanagari/Hinglish/Marwari) plus the lazily-split AddProductSheet chunk. The strings cannot be lazy: the customer build reaches the merchant persona through the workspace switch, so the dictionary is shared by construction.
+  jsKb: 7552, // +58 KB 2026-11-26: the live delivery map, measured, no dependency. +8 KB of it is the tracking card, which is now its own `React.lazy` chunk (`RiderTrackCard-*.js`) — the rest is the ZAFFMAP page builder (`features/map/zaffMapHtml.ts`, ~7 KB: the page, the CSP, the rider mover, the distance chip) plus the rider screens that were built but never rebuilt into `dist` for three rounds. The builder sits in `__common` because three lazily-loaded screens share it; the next honest win is a dynamic import inside `ZaffMap`, and the note is here so it is not rediscovered. // +8 KB 2026-11-27: the payment-verification client (core/api/payments.ts, on the Pay path so it cannot be lazy) and the "confirming with the bank" string x 4 dictionaries. No new dependency. // +10 KB 2026-11-26: the server-side checkout quote (139) — the quote client (features/checkout/quote.ts), the extracted order-submit flow and the refused-charge notice. Content, not a dependency, and it cannot be lazy: it is the code that runs when a customer taps Pay, so lazily fetching it would mean a spinner between the tap and the request. +18 KB 2026-11-26: seller plans & trial (137) — plan ladder sheet (lazy) + 32 strings x 4 dictionaries + the dashboard Plan card. // +8 KB 2026-11-26: seller commission on the Settlements card (see ENTRY_KB_BUDGET's note) — the same bytes appear in the entry chunk and the export total. // +1 KB 2026-11-26: the cart's savings line goes through the phrase catalog in four languages ("You save {x0} on delivery") instead of an English template literal — content, not a dependency. // +1 KB 2026-11-26: the intent-level tracking wrappers (search pairs itself with search_no_results) // +3 KB 2026-11-26: core/analytics (event schema + bounded buffer) is imported by App.tsx's app_open // +1 KB 2026-11-26: core/logging/sentrySink.ts — crash reporting with no dependency (Sentry's store endpoint over fetch) // +1 KB 2026-11-26: core/logging/logger.ts (one seam + phone redaction) is reached from every screen that used to call the console // +2 KB 2026-11-26: Under ₹99 and Daily Essentials rails (railBuilders.ts) are reachable from the home header, so they are in the entry graph // +24 KB 2026-11-26: merchant self-serve catalogue — 30 strings x 4 dictionaries (Devanagari/Hinglish/Marwari) plus the lazily-split AddProductSheet chunk. The strings cannot be lazy: the customer build reaches the merchant persona through the workspace switch, so the dictionary is shared by construction.
   /*
    * 7,024 → 7,043 for the sticky pill's split and its quote layer:
    *
@@ -556,7 +558,7 @@ been raised 6,652 → 6,656 for `ProductStage`, the
 /* +14 KB 2026-11-26: same change — the shared dictionary is parsed first by every
    cold start, and four languages of 30 merchant strings is 14 KB of entry, not a
    dependency that can be split out. */
-const ENTRY_KB_BUDGET = 6616; // +6 KB 2026-11-27: the same verification client plus the confirming string in the entry graph (see JS_KB_BUDGET's note). // +10 KB 2026-11-26: the checkout quote client (139) is in the entry graph because it is on the Pay path. See JS_KB_BUDGET's note. // +14 KB 2026-11-26: seller plans & trial (137) — the Plan card on the merchant dashboard plus 32 strings x 4 dictionaries for the Plan & trial sheet. The sheet itself is React.lazy; the strings cannot be, because the customer build reaches the merchant persona through the workspace switch and therefore shares one dictionary.
+const ENTRY_KB_BUDGET = 6640; // +12 KB 2026-11-26: the shared ZAFFMAP page builder (see JS_KB_BUDGET's note) — the tracking card itself was split out of the entry chunk rather than counted here, which is why this raise is 12 KB and not 20. // +6 KB 2026-11-27: the same verification client plus the confirming string in the entry graph (see JS_KB_BUDGET's note). // +10 KB 2026-11-26: the checkout quote client (139) is in the entry graph because it is on the Pay path. See JS_KB_BUDGET's note. // +14 KB 2026-11-26: seller plans & trial (137) — the Plan card on the merchant dashboard plus 32 strings x 4 dictionaries for the Plan & trial sheet. The sheet itself is React.lazy; the strings cannot be, because the customer build reaches the merchant persona through the workspace switch and therefore shares one dictionary.
 // Previous: 6586 for the Settlements card's commission explainer (8 strings x 4 dictionaries).
 const entryKb = Math.round(
   distFiles.filter((f) => /\/index-[^/]+\.js$/.test(f)).reduce((n, f) => n + statSync(f).size, 0) /

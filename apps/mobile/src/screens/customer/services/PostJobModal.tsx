@@ -97,11 +97,7 @@ export const PostJobModal: React.FC<Props> = ({
                   {
                     borderColor: category === c.key ? BRAND_COLORS.goldenYellow : surface.border,
                     backgroundColor:
-                      category === c.key
-                        ? dark
-                          ? brandAlpha(0.12)
-                          : '#FFF9E3'
-                        : 'transparent',
+                      category === c.key ? (dark ? brandAlpha(0.12) : '#FFF9E3') : 'transparent',
                   },
                 ]}
               >

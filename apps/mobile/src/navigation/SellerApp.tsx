@@ -82,10 +82,16 @@ export const SellerTabs: React.FC = () => (
 
 export const SellerApp: React.FC = () => {
   const userId = useAppStore((s) => s.userId);
-  const role = useAppStore((s) => s.role);
+  /*
+   * `roles`, not `role`. A granted role never enters the JWT, so `role` stays
+   * `'customer'` for every approved shopkeeper — `SellerApp` was gating on the one
+   * field that cannot hold the answer. `CustomerApp` already reads `roles` for its
+   * Business tab; this is the same source, kept identical on purpose.
+   */
+  const roles = useAppStore((s) => s.roles);
   const hasCompletedOnboarding = useAppStore((s) => s.hasCompletedOnboarding);
 
-  const isMerchant = userId !== null && role === 'merchant';
+  const isMerchant = userId !== null && roles.includes('merchant');
 
   return (
     <SellerStackNav.Navigator screenOptions={{ headerShown: false }}>

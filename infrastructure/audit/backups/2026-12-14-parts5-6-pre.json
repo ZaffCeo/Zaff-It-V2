@@ -1,0 +1,115 @@
+{
+  "purpose": "Pre-deploy snapshot of every money-bearing row, taken read-only immediately before 147 (live coupon path), 149 (settlement break signs) and 150 (security-audit reconciliation) were applied to production on 2026-12-14. 144-146 and 148 were NOT applied. Restore = re-run each migration's rollback block, then re-insert these rows. The provider's daily backup remains the full recovery path.",
+  "project_ref": "mglypwlmwzktxnvlomke",
+  "taken_at": "2026-12-14",
+  "schema_before": "143 + 147/149/150 pending; 144,145,146,148 absent",
+  "row_counts": {
+    "orders": 11,
+    "payments": 11,
+    "refunds": 0,
+    "settlement_ledger": 3,
+    "seller_settlements": 3,
+    "rider_cod_deposits": 1,
+    "wallet_ledger": 16,
+    "stores": 5,
+    "coupons": 1,
+    "promotions": 1
+  },
+  "totals_paise": {
+    "orders_total": 163930,
+    "captured_payments": 7400,
+    "settlement_ledger_net": 19500,
+    "seller_settlements_net": 19500,
+    "rider_cod_verified": 7400
+  },
+  "settlement_ledger": [
+    {
+      "id": "454cf8c0-6b08-4b47-9591-135fcdc3af29",
+      "order_id": "f70e1531-dac8-4e5a-bead-52bddfdadf4d",
+      "merchant_id": "22222222-2222-4222-8222-222222222201",
+      "store_id": "33333333-3333-4333-8333-333333333301",
+      "entry_type": "order_credit",
+      "gross_amount_paise": 5400,
+      "commission_paise": 700,
+      "net_amount_paise": 4700,
+      "status": "settled",
+      "settlement_id": "a0ac28c2-da53-4d67-a463-17543404998d",
+      "payout_reference": "UTR9KX7Q2M",
+      "settled_at": "2026-11-27T20:41:18.57434+00:00"
+    },
+    {
+      "id": "f8e4f15d-ca50-4ee0-bec8-0885924a3a26",
+      "order_id": "14eea88f-3ee9-47c1-9458-e9fbc8f0e08a",
+      "merchant_id": "22222222-2222-4222-8222-222222222202",
+      "store_id": "c8c61c83-c84b-4522-a6e4-ddd8361b0137",
+      "entry_type": "order_credit",
+      "gross_amount_paise": 7800,
+      "commission_paise": 700,
+      "net_amount_paise": 7100,
+      "status": "settled",
+      "settlement_id": "f8648e15-5e59-4ec9-99ba-9835ec894cd9",
+      "payout_reference": "UTR4BZ77Q1",
+      "settled_at": "2026-11-27T20:42:12.323849+00:00"
+    },
+    {
+      "id": "faa12340-33df-48f1-91be-90955e0bdaf9",
+      "order_id": "513eb088-9785-469b-ae5b-ccd40910c770",
+      "merchant_id": "22222222-2222-4222-8222-222222222202",
+      "store_id": "33333333-3333-4333-8333-333333333302",
+      "entry_type": "order_credit",
+      "gross_amount_paise": 8400,
+      "commission_paise": 700,
+      "net_amount_paise": 7700,
+      "status": "pending",
+      "settlement_id": "ad10bd56-6465-44d1-b085-9f583ad735c1",
+      "payout_reference": null,
+      "settled_at": null
+    }
+  ],
+  "seller_settlements": [
+    {
+      "id": "a0ac28c2-da53-4d67-a463-17543404998d",
+      "store_id": "33333333-3333-4333-8333-333333333301",
+      "merchant_id": "22222222-2222-4222-8222-222222222201",
+      "order_count": 1,
+      "gross_paise": 5400,
+      "commission_paise": 700,
+      "net_paise": 4700,
+      "status": "settled",
+      "created_at": "2026-11-27T20:40:50.120534+00:00"
+    },
+    {
+      "id": "f8648e15-5e59-4ec9-99ba-9835ec894cd9",
+      "store_id": "c8c61c83-c84b-4522-a6e4-ddd8361b0137",
+      "merchant_id": "22222222-2222-4222-8222-222222222202",
+      "order_count": 1,
+      "gross_paise": 7800,
+      "commission_paise": 700,
+      "net_paise": 7100,
+      "status": "settled",
+      "created_at": "2026-11-27T20:40:50.120534+00:00"
+    },
+    {
+      "id": "ad10bd56-6465-44d1-b085-9f583ad735c1",
+      "store_id": "33333333-3333-4333-8333-333333333302",
+      "merchant_id": "22222222-2222-4222-8222-222222222202",
+      "order_count": 1,
+      "gross_paise": 8400,
+      "commission_paise": 700,
+      "net_paise": 7700,
+      "status": "pending",
+      "created_at": "2026-11-28T02:40:00.04185+00:00"
+    }
+  ],
+  "rider_cod_deposits": [
+    {
+      "id": "c755d549-09a6-4557-aa2a-dd5bcf5ca8b2",
+      "rider_id": "88d4c82e-fb80-4fed-a2d9-a76a7a18cc80",
+      "amount_paise": 7400,
+      "order_ids": ["f70e1531-dac8-4e5a-bead-52bddfdadf4d"],
+      "status": "verified",
+      "verified_at": "2026-11-27T21:09:53.00489+00:00",
+      "deposit_date": "2026-11-28"
+    }
+  ]
+}

@@ -41,9 +41,16 @@ import {
 
 /* ── decorative backdrops (not brand, not state — see header) ─────────────── */
 export const PASTEL = {
-  sun: '#FDF3D7',
-  sky: '#EBF4FF',
-  blush: '#FCEBF1',
+  /*
+   * Warm-minimalist backdrops. The three moods are unchanged (warm/neutral,
+   * cold/fresh, personal care) — what changed is that "cold" no longer means a
+   * blue: a sky-blue disc behind a product cutout is the one cool object on an
+   * alabaster page, and it read as a different app. It is a warm stone now; the
+   * freshness cue comes from the artwork itself.
+   */
+  sun: '#FBF1E0',
+  sky: '#F1ECE6',
+  blush: '#FAEDE8',
 } as const;
 
 export type CategoryBackdrop = keyof typeof PASTEL;

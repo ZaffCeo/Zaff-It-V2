@@ -2,7 +2,7 @@
  * Pins the passkey error translation.
  *
  * This mapping is the whole difference between a customer seeing "passkey_disabled"
- * and seeing "Passkeys are not enabled on Zaff-It yet. Our team is turning them on."
+ * and seeing "Passkeys are not enabled on Zaff-It yet. Use OTP to sign in."
  * Nothing else in the app explains a failed passkey, so a regression here turns
  * every passkey failure into a dead end.
  */

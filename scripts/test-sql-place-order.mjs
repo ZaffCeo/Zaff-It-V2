@@ -42,7 +42,14 @@ const { applied, failed } = await applyMigrations(db);
 console.log(`migrations: ${applied.length} applied, ${failed.length} failed`);
 
 const has124 = applied.includes('124_place_order.sql');
-check('124 applies on a real Postgres', has124, failed.filter((f) => f.file.startsWith('124')).map((f) => f.message).join('; '));
+check(
+  '124 applies on a real Postgres',
+  has124,
+  failed
+    .filter((f) => f.file.startsWith('124'))
+    .map((f) => f.message)
+    .join('; '),
+);
 if (!has124) process.exit(1);
 
 /* A customer and a store with a known single-unit line, from the seed corpus. */
@@ -55,6 +62,21 @@ const seed = await db.query(`
   limit 1
 `);
 const line = seed.rows[0];
+
+/* A test database must not fail because it is 01:00 in Jaipur. The service-hours
+ * guard is real and still runs; the fixture simply opens the window it needs. */
+await db.query(
+  `update public.stores set is_open = true, is_active = true,
+     opens_at = '00:00:00', closes_at = '23:59:59' where id = $1`,
+  [line.store_id],
+);
+await db.query(
+  `update public.service_zones set is_active = true,
+     service_open_time = '00:00:00', service_close_time = '23:59:59'
+   where id = (select service_zone_id from public.stores where id = $1)`,
+  [line.store_id],
+);
+
 check('the seed produces a sellable line', Boolean(line));
 if (!line) process.exit(1);
 
@@ -83,7 +105,12 @@ check('a customer exists for the proofs', Boolean(customerId));
 await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [customerId]);
 await db.query(`select set_config('request.jwt.claim.role', $1, false)`, ['authenticated']);
 
-const address = JSON.stringify({ label: 'test', line1: 'Makrana', city: 'Makrana', pincode: '341505' });
+const address = JSON.stringify({
+  label: 'test',
+  line1: 'Makrana',
+  city: 'Makrana',
+  pincode: '341505',
+});
 const oneLine = JSON.stringify([{ store_product_id: line.store_product_id, qty: 1 }]);
 
 /* ---------------------------------------------------------------- happy path */
@@ -95,7 +122,8 @@ const result = placed.rows[0].result;
 check('an order is created', typeof result.order_id === 'string' && result.order_id.length === 36);
 check(
   'the total is subtotal + delivery and nothing else',
-  result.total_paise === result.subtotal_paise + result.delivery_fee_paise && result.tax_paise === 0,
+  result.total_paise === result.subtotal_paise + result.delivery_fee_paise &&
+    result.tax_paise === 0,
   JSON.stringify(result),
 );
 check(
@@ -110,7 +138,8 @@ const afterOne = await db.query(
 );
 check(
   'the reservation moved stock, it did not sell it',
-  afterOne.rows[0].reserved_qty === line.reserved_qty + 1 && afterOne.rows[0].on_hand_qty === line.on_hand_qty,
+  afterOne.rows[0].reserved_qty === line.reserved_qty + 1 &&
+    afterOne.rows[0].on_hand_qty === line.on_hand_qty,
   JSON.stringify(afterOne.rows[0]),
 );
 
@@ -132,10 +161,15 @@ const afterReplay = await db.query(
   `select reserved_qty from public.inventory where store_product_id = $1`,
   [line.store_product_id],
 );
-check('a replay reserves nothing twice', afterReplay.rows[0].reserved_qty === afterOne.rows[0].reserved_qty);
+check(
+  'a replay reserves nothing twice',
+  afterReplay.rows[0].reserved_qty === afterOne.rows[0].reserved_qty,
+);
 
 /* ---------------------------------------------------------------- oversell */
-const tooMany = JSON.stringify([{ store_product_id: line.store_product_id, qty: line.on_hand_qty + 5 }]);
+const tooMany = JSON.stringify([
+  { store_product_id: line.store_product_id, qty: line.on_hand_qty + 5 },
+]);
 const ordersBefore = await db.query(`select count(*)::int as n from public.orders`);
 const oversell = await expectError(
   db.query(`select public.place_order($1, $2::jsonb, $3::jsonb, 'cod', 'key-oversell')`, [
@@ -158,11 +192,17 @@ const reservedAfterOversell = await db.query(
   `select reserved_qty from public.inventory where store_product_id = $1`,
   [line.store_product_id],
 );
-check('and reserves nothing', reservedAfterOversell.rows[0].reserved_qty === afterReplay.rows[0].reserved_qty);
+check(
+  'and reserves nothing',
+  reservedAfterOversell.rows[0].reserved_qty === afterReplay.rows[0].reserved_qty,
+);
 
 /* ------------------------------------------------------- refuses bad requests */
 const noLines = await expectError(
-  db.query(`select public.place_order($1, '[]'::jsonb, $2::jsonb, 'cod', 'key-empty')`, [line.store_id, address]),
+  db.query(`select public.place_order($1, '[]'::jsonb, $2::jsonb, 'cod', 'key-empty')`, [
+    line.store_id,
+    address,
+  ]),
   'at least one line',
 );
 check('an empty order is refused', noLines.ok, noLines.message);
@@ -198,7 +238,10 @@ const fee = await db.query(`
 const row = fee.rows[0];
 check(
   'the SQL rule matches the shared table at every step',
-  Number(row.below) === 3000 && Number(row.at199) === 1500 && Number(row.below299) === 1500 && Number(row.at299) === 0,
+  Number(row.below) === 3000 &&
+    Number(row.at199) === 1500 &&
+    Number(row.below299) === 1500 &&
+    Number(row.at299) === 0,
   JSON.stringify(row),
 );
 

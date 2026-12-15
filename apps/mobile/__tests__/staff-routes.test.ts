@@ -18,7 +18,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-const read = (path: string): string => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
+const read = (path: string): string =>
+  readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
 
 const TYPES = read('navigation/types.ts');
 const DOCK = read('core/navigation/docks/StaffDock.tsx');
@@ -32,7 +33,12 @@ const parametList = (name: string): string[] => {
 
 const navigatorRoutes = (file: string, component: string): string[] => {
   const src = read(file);
-  const re = new RegExp(`<${component}\\.Screen name="([A-Za-z]+)"`, 'g');
+  /*
+   * The attribute may be on the line after the tag: Prettier splits a `<Screen`
+   * with three attributes, and a formatting-only change must not read as a
+   * missing route.
+   */
+  const re = new RegExp(`<${component}\\.Screen\\b[^>]*?name="([A-Za-z]+)"`, 'gs');
   return [...src.matchAll(re)].map((m) => m[1]!);
 };
 
