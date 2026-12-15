@@ -1,0 +1,133 @@
+# Deploy log — 2026-12-15 · welcome offers paid in ZAFF coins
+
+Production `mglypwlmwzktxnvlomke`. Three migrations applied the same day: **151**,
+**152**, **153**. 153 corrects 151's reading of the rule. No money moved, no edge
+function redeployed, no existing table rewritten.
+
+## The rule, in the founder's words
+
+> "Offer wahi purane rahenge — WELCOME30 / WELCOME50 / WELCOMEFREE — lekin bill
+> amount pe minus nahi hoga. 30 / 50 rupees wallet mein milege as Zcoin, jo wo agli
+> shopping mein use kar sakta hai. Rule wahi rahega ki coin use karega to maximum
+> 10% of the cart size ka. Instant discount nahi denge."
+
+So, precisely:
+
+* **The three offers stay.** Same codes, same ₹30 / ₹50 / free-delivery values.
+* **The benefit is coins, not a bill discount.** The customer pays the full price;
+  the value is credited to the wallet as ZAFF coins, spendable on the next order.
+* **Once per lifetime, first order only.** Unchanged, enforced by the table.
+* **Spending coins is capped at 10% of the cart.** That cap already existed in 025
+  (`LEAST(spendable, subtotal_paise / 100)` in `create_checkout_order`) and is
+  untouched. It is a *spending* rule, never an *earning* rate.
+
+## 151 read it wrong, 153 puts it right
+
+151 took "10% of cart" as the earning rate and invented a `WELCOME10` code paying
+10% of the cart in coins. That was a different offer. 153:
+
+* deactivates `WELCOME10` (history kept) and removes its carrier row if no order
+  ever used it;
+* re-activates the three original codes as coin benefits;
+* adds `coin_reward` (`flat` | `delivery_fee` | `percent_of_cart`) and
+  `coin_flat_paise`, so a code's value is data:
+  * `WELCOME30` → flat ₹30 → **300 coins**
+  * `WELCOME50` → flat ₹50 → **500 coins**
+  * `WELCOMEFREE` → that order's delivery fee → coins (a ₹29 fee pays **290 coins**)
+* keeps every guard 151 built: first order only, once in a lifetime, paid at
+  delivery, claim-once, clamp at the ₹10,000 wallet cap, and a delivery never
+  fails because a coin award did.
+
+## 152 — the codes have to be accepted at checkout
+
+Probing production after 151 caught a gap the unit tests could not: the offer was
+enforced and priced correctly but **nobody could use it**. `validate_coupon`
+reads only `coupons`, and both order paths (`create_order` 003 and the live
+`create_checkout_quote` 139) read `promotions` and raise "Invalid or expired
+coupon code" for anything else. `promotions` will not hold a free row — it
+required `discount_value > 0` and two types — so 152 adds the type the offer
+needs:
+
+* `discount_type = 'coins'`, legal only with `discount_value = 0`. Existing pricing
+  branches compute `0 × bps`, so **no pricing function changed**;
+* a guard trigger keeps any coin-benefit code at `('coins', 0)` forever — the
+  "discount *and* coins" double payment is refused by the table, not by a code
+  review;
+* `validate_coupon` gains the coin branch: valid, `discount_paise: 0`, the coin
+  value, `paid_on: "delivery"`, `spend_cap: "10% of cart"`, and the caller's real
+  first-order/lifetime eligibility.
+
+## Production probe output (verbatim)
+
+```
+codes        WELCOME10:coins/percent_of_cart/-/active=false | WELCOME30:coins/flat/3000/active=true
+             | WELCOME50:coins/flat/5000/active=true | WELCOMEFREE:coins/delivery_fee/-/active=true
+promotions   WELCOME30:coins/0, WELCOME50:coins/0, WELCOMEFREE:coins/0,
+             ZAFFFIRST:flat_paise/5000, ZAFFMAKRANA:flat_paise/2500      (untouched)
+preview W30  {"code":"WELCOME30","coins":300,"value_paise":3000,"coin_reward":"flat"}
+preview W50  {"code":"WELCOME50","coins":500,"value_paise":5000,"coin_reward":"flat"}
+preview FREE {"code":"WELCOMEFREE","coins":290,"value_paise":2900,"coin_reward":"delivery_fee"}
+preview fns  1 overload (151's misleading one-argument version dropped)
+
+fresh customer, WELCOME50:
+  {"valid":true,"coins":500,"discount_paise":0,"description":"Welcome offer — ₹50 back in ZAFF coins",
+   "paid_on":"delivery","spend_cap":"10% of cart","first_order_only":true,"once_per_customer":true}
+
+customer who has already ordered, WELCOMEFREE:
+  {"valid":false,"reason":"not_first_order"}
+```
+
+## A finding that changes the coin programme
+
+**Production has no coin funding engine.** `public.coin_campaigns`,
+`public.coin_funding_lots` and `public.coin_platform_config` do not exist, and
+`wallet_ledger` has no `campaign_id` / `funding_lot_id` columns. The
+`wallet_credit` in production is the 025 original (1 463-byte body, no funding
+reference), not the 129 version that refuses a credit no collected money covers.
+So on production **coins are not linked to anyone's money at all** — the vault
+described in `docs/ZAFFCOIN_FUNDING_ENGINE.md` was never applied there.
+
+The welcome code is honest about this rather than papering over it:
+`welcome_coin_readiness()` reports `funding_engine: "absent"` on production and
+`"enforced"` (with the pot, the collected total, and how many bonuses it can pay)
+wherever the vault exists. The test harness runs the vault, so the enforced branch
+is covered by tests; production exercises the absent branch.
+
+This is a **separate decision**: applying 090/129 would retro-link new credits to
+funding lots and start refusing unfunded ones, which changes how referral, service
+and campaign coins behave. It needs its own session and its own approval.
+
+## Verification
+
+| gate | result |
+|---|---|
+| `npm run test:sql` | 522 checks, 0 failed, 15 suites (`test-sql-welcome-coins` now 30) |
+| `npm run test:e2e` | 30 passed, 0 failed |
+| `npm run check:db` | 153 migrations · 156 tables · 174 functions (155 definer) |
+| `npm run parity:sql:check` | 292 functions, 154 tables, up to date |
+| prod probes | as above |
+
+The suite proves behaviour against a real Postgres: each code pays its own value,
+a second welcome order is refused, a prior-order customer gets none, a cancelled
+first order pays nothing, a retried delivery pays nothing, the wallet cap clamps
+(200 coins fit → 200 paid), every carrier row refuses to become a discount, and
+the 10%-of-cart spending cap is still present in the checkout functions.
+
+## Remaining app-side work
+
+The checkout screen should show these as "₹50 back in ZAFF coins" (from
+`validate_coupon`'s `coins` / `paid_on` / `spend_cap` fields), not as a rupee
+deduction, and the wallet screen should say coins expire 90 days after they are
+credited. `DiscountType` in `packages/shared` already includes `'coins'`.
+
+## Still held, still deliberate
+
+144 (GST invoice engine), 145 (seller payouts), 146 (finance ledger, **after** 145
+because of the `payout_id` FK and `trg_fl_on_payout`), 148 (admin risk console,
+**after** all three because it calls their functions). ~2 600 lines, one file per
+session, probes between files.
+
+**F3 is still live**: `sms_test_otp="123456=8320070695"` (valid to 2026-12-30) is an
+auth bypass and cannot be cleared from this environment — only from the dashboard
+(Authentication → Providers → Phone → test OTP) or
+`PATCH /v1/projects/<ref>/config/auth`.
