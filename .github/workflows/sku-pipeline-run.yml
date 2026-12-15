@@ -113,7 +113,9 @@ jobs:
             echo "**Feed: the 12-row sample** (catalogue unreachable — see feed-diagnostics.txt)" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-          if [ -n "${{ inputs.limit }}" ]; then
+          # 0 (and blank) mean the whole feed; a stray 0 must not trim the run to
+          # its header row and call that success.
+          if [ -n "${{ inputs.limit }}" ] && [ "${{ inputs.limit }}" != "0" ]; then
             head -n $(( ${{ inputs.limit }} + 1 )) "$WORK/feed.csv" > "$WORK/feed-limited.csv"
             mv "$WORK/feed-limited.csv" "$WORK/feed.csv"
             echo "trimmed to ${{ inputs.limit }} rows for this run"
