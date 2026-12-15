@@ -31,6 +31,7 @@ import { useNavigation } from '@react-navigation/native';
 
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
+import { loadLanguage } from '@/i18n';
 import { LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n/types'; // labels for the picker
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import {
@@ -516,8 +517,10 @@ export const LoginOtpScreen: React.FC = () => {
                     <Pressable
                       key={code}
                       onPress={() => {
-                        setLanguage(code);
-                        setLangOpen(false);
+                        void loadLanguage(code).then(() => {
+                          setLanguage(code);
+                          setLangOpen(false);
+                        });
                       }}
                       accessibilityRole="button"
                       accessibilityLabel={LANGUAGE_LABELS[code].label}

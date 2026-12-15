@@ -70,6 +70,7 @@ import { CUSTOMER_LINKING } from '@/core/navigation/deepLinks';
 import { supabase } from '@/core/api/supabase';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { useIndicFonts } from '@/i18n/fonts';
+import { LocaleGate } from '@/i18n/LocaleGate';
 import { ErrorBoundary, installGlobalErrorHooks } from '@/components/ErrorBoundary';
 import { useHeldRoles } from '@/features/persona/useHeldRoles';
 
@@ -180,9 +181,17 @@ export default function App(): React.JSX.Element {
              * customer app; the admin console is its own app (`apps/admin`) on
              * the same RPCs.
              */}
-            <AppLockGate>
-              <AppRoot />
-            </AppLockGate>
+            {/*
+             * One language is in the bundle; the other three arrive on demand
+             * (`i18n/index.ts`). The gate holds the first render until the
+             * device's language is resident, so a Hindi customer never sees an
+             * English splash — and an English customer never downloads Hindi.
+             */}
+            <LocaleGate>
+              <AppLockGate>
+                <AppRoot />
+              </AppLockGate>
+            </LocaleGate>
           </NavigationContainer>
         </ErrorBoundary>
       </SafeAreaProvider>

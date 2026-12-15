@@ -47,6 +47,15 @@ module.exports = {
      */
     '^lucide-react-native$':
       '<rootDir>/../../node_modules/lucide-react-native/dist/cjs/lucide-react-native.js',
+    /*
+     * The app imports icons one module at a time (`lucide-react-native/icons/x`)
+     * so the web bundle ships 14 icons instead of 5 012 — see
+     * docs/PERFORMANCE.md. Metro resolves those to the package's `.mjs` files,
+     * which jest cannot execute as CommonJS, so the same subpath is mapped to
+     * the CJS build here. Same components, different module format.
+     */
+    '^lucide-react-native/icons/(.*)$':
+      '<rootDir>/../../node_modules/lucide-react-native/dist/cjs/icons/$1.js',
   },
   /*
    * This is a monorepo, and npm hoists most packages to the repo root — but

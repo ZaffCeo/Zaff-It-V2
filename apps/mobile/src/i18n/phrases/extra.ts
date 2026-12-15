@@ -3,6 +3,11 @@ import type { UiTranslation } from '../types';
 /** Second batch of source-text translations, merged over the base catalog. */
 export const UI_TEXT_EXTRA: Record<string, UiTranslation> = {
   // ── Home ─────────────────────────────────────────────────────────────────
+  // ── Boot ─────────────────────────────────────────────────────────────────
+  /* The screen-reader label on the ground LocaleGate paints while a locale's
+     chunk is still arriving (i18n/index.ts). Same English source the route
+     fallback uses, translated once here. */
+  Starting: { hi: 'शुरू हो रहा है', 'hi-Latn': 'Shuru ho raha hai', mwr: 'शुरू हो रै है' },
   'Shop By Category': {
     hi: 'श्रेणी से खरीदें',
     'hi-Latn': 'Category se kharidein',

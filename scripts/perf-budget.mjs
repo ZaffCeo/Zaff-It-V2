@@ -80,11 +80,25 @@ const sizeOf = async (f) => (await stat(f)).size;
 
 const jsFiles = files.filter((f) => extname(f) === '.js');
 /**
- * The entry chunk is the `index-*.js` Metro emits for the app root. Route chunks
- * are named after their module (`BusinessTabs-*.js`), so the prefix test is
- * exact rather than fuzzy.
+ * The entry chunk is the `index-*.js` the HTML actually loads.
+ *
+ * Not "the first file whose name starts with index-" — dynamic imports of
+ * packages whose entry module is called `index` (dotLottie) produce chunks with
+ * the same prefix, and an alphabetical pick measured that 157 KB player instead
+ * of the 3.7 MB app. `index.html` names the real one, so read it.
  */
-const entryFile = jsFiles.find((f) => basename(f).startsWith('index-'));
+const html = await readFile(join(DIST, 'index.html'), 'utf8');
+const htmlChunks = [...html.matchAll(/_expo\/static\/js\/web\/([A-Za-z0-9._-]+\.js)/g)].map(
+  (m) => m[1],
+);
+const entryName = htmlChunks.find((name) => name.startsWith('index-'));
+const entryFile = entryName
+  ? jsFiles.find((f) => basename(f) === entryName)
+  : jsFiles.filter((f) => basename(f).startsWith('index-')).sort((a, b) => 1)[0];
+if (!entryFile) {
+  console.error('perf-budget: FAIL — no entry chunk found in dist/index.html');
+  process.exit(1);
+}
 const otherIndex = jsFiles.filter((f) => basename(f).startsWith('index-') && f !== entryFile);
 
 const imageFiles = files.filter((f) =>
