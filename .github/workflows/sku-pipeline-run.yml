@@ -1,0 +1,181 @@
+name: SKU images (run)
+
+# Runs the image pipeline where the internet is: on a GitHub runner.
+#
+# The pipeline itself is offline-testable (sku-pipeline-tests.yml) and the
+# founder can run it on Windows (run_sku_pipeline.ps1), but neither of those
+# reaches the Open Food Facts CDN from a sandbox with no egress. This job does:
+# it builds the feed from the live master catalogue, downloads, re-cuts to WebP,
+# and — only when a service-role key is configured — uploads to the `sku-images`
+# bucket and rewrites `catalogue_master.image_url`.
+#
+# Without the key the job still runs to completion and leaves the same reports and
+# the same SQL as artifacts, so the flip can be done by hand from a laptop. The
+# pipeline refuses to pretend an upload happened; neither does this workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      auto_lookup:
+        description: 'Look up blank image_url rows in Open Food/Beauty/Products Facts'
+        type: boolean
+        default: true
+      upload:
+        description: 'Upload WebP to the sku-images bucket and apply the catalogue SQL'
+        type: boolean
+        default: true
+      limit:
+        description: 'Only process the first N feed rows (blank = all)'
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sku-images-run
+  cancel-in-progress: false
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      PIPELINE: scripts/sku_pipeline
+      WORK: ${{ github.workspace }}/sku-work
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install Pillow and pytest
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r "$PIPELINE/requirements.txt"
+
+      - name: Build the feed from the master catalogue
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_DB_URL:-}" ]; then
+            echo "::error::SUPABASE_DB_URL is not configured; the feed comes from the catalogue, not the repo."
+            exit 1
+          fi
+          mkdir -p "$WORK"
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 --csv \
+            -o "$WORK/feed.csv" -f "$PIPELINE/feed_from_catalogue.sql"
+          rows=$(( $(wc -l < "$WORK/feed.csv") - 1 ))
+          echo "feed rows: $rows"
+          if [ "$rows" -lt 20 ]; then
+            echo "::error::Feed has $rows rows — the catalogue query is not returning the catalogue."
+            exit 1
+          fi
+          if [ -n "${{ inputs.limit }}" ]; then
+            head -n $(( ${{ inputs.limit }} + 1 )) "$WORK/feed.csv" > "$WORK/feed-limited.csv"
+            mv "$WORK/feed-limited.csv" "$WORK/feed.csv"
+            echo "trimmed to ${{ inputs.limit }} rows for this run"
+          fi
+
+      - name: Download, re-cut to WebP, and QA
+        run: |
+          set -euo pipefail
+          args=(
+            "$PIPELINE/orchestrate_sku_images.py"
+            --csv "$WORK/feed.csv"
+            --raw-dir "$WORK/raw_skus"
+            --webp-dir "$WORK/ready_webp"
+            --json-out "$WORK/reports/sku_report.json"
+            --csv-out "$WORK/reports/sku_report.csv"
+            --attribution-out "$WORK/reports/source_attribution.json"
+            --timeout 20 --retries 3
+          )
+          if [ "${{ inputs.auto_lookup }}" = "true" ]; then
+            args+=(--auto-lookup)
+          fi
+          # Exit code 1 means some SKUs failed their QA gate, which is information,
+          # not a broken run — the report says which and why. Only a crash without
+          # a report is fatal, and that is caught on the next line.
+          python "${args[@]}" || true
+          test -f "$WORK/reports/sku_report.json" || {
+            echo "::error::No report produced — the pipeline crashed rather than reporting."
+            exit 1
+          }
+          python - "$WORK/reports/sku_report.json" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1]))
+          counts = {}
+          for item in data.get("items", []):
+              counts[item.get("final_status", "?")] = counts.get(item.get("final_status", "?"), 0) + 1
+          print("status breakdown:", counts)
+          json.dump(counts, open("status-counts.json", "w"))
+          PY
+
+      - name: Summarise in the run page
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          counts = json.load(open("status-counts.json"))
+          print("| status | SKUs |")
+          print("| --- | --: |")
+          for key in sorted(counts):
+              print(f"| {key} | {counts[key]} |")
+          PY
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Artifacts: sku_report.csv, source_attribution.json, catalogue_image_update.sql." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload to the sku-images bucket
+        if: ${{ inputs.upload && env.SUPABASE_SERVICE_ROLE_KEY != '' }}
+        run: |
+          set -euo pipefail
+          python "$PIPELINE/upload_ready_skus.py" \
+            --report "$WORK/reports/sku_report.json" \
+            --provider supabase \
+            --bucket sku-images \
+            --prefix skus \
+            --out-json "$WORK/reports/upload_report.json" \
+            --sql-out "$WORK/reports/catalogue_image_update.sql" \
+            --base-url "$SUPABASE_URL/storage/v1/object/public"
+          echo "uploaded: $(python -c "import json;print(json.load(open('$WORK/reports/upload_report.json'))['uploaded'])")"
+
+      - name: Note that upload was skipped
+        if: ${{ inputs.upload && env.SUPABASE_SERVICE_ROLE_KEY == '' }}
+        run: |
+          echo "::warning::SUPABASE_SERVICE_ROLE_KEY is not configured — WebP was built but not uploaded; the catalogue SQL points at the bucket and was not applied."
+          python "$PIPELINE/upload_ready_skus.py" \
+            --report "$WORK/reports/sku_report.json" \
+            --provider supabase --bucket sku-images --prefix skus \
+            --out-json "$WORK/reports/upload_report.json" \
+            --sql-out "$WORK/reports/catalogue_image_update.sql" \
+            --base-url "${SUPABASE_URL:-https://<project>.supabase.co}/storage/v1/object/public" \
+            --dry-run
+
+      - name: Point the catalogue at our own CDN
+        if: ${{ inputs.upload && env.SUPABASE_SERVICE_ROLE_KEY != '' }}
+        run: |
+          set -euo pipefail
+          sql="$WORK/reports/catalogue_image_update.sql"
+          updates=$(grep -c '^update ' "$sql" || true)
+          echo "applying $updates catalogue updates"
+          if [ "$updates" -eq 0 ]; then
+            echo "::warning::Nothing READY_UPLOAD — catalogue left untouched."
+            exit 0
+          fi
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f "$sql"
+
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sku-reports-${{ github.run_id }}
+          path: |
+            ${{ env.WORK }}/reports/
+            status-counts.json
+          if-no-files-found: warn
+          retention-days: 14
