@@ -116,6 +116,34 @@ icons, manifest), and `no-cache` to HTML. Verified with `curl -D-` against `wran
 against the real edge (Cloudflare's own edge cache sits in front of the Worker), and this sandbox has
 no HTTPS egress. What is proven is the header the browser will receive.
 
+### 2.6 Locale dictionaries: one language in the bundle, the rest on demand
+
+`i18n/index.ts` imported all four locale files statically, so every visitor parsed
+Hindi (177 KB), Marwari (166 KB) and Hinglish (60 KB) — three languages they cannot
+read — inside the entry chunk. A session uses one.
+
+English stays eager (it is the master copy and the fallback for a missing key); the
+other three are per-language chunks behind `import()`. `getTranslation` stays
+synchronous — it answers with the loaded dictionary or English, so 200 call sites
+were untouched — and `loadLanguage()` caches both the result and the in-flight
+promise, because three pickers (splash, login, account) can ask at once.
+
+The new `LocaleGate` holds the first render on the app's cream ground until the
+device's language is resident, and the fetch starts at mount, in parallel with the
+rest of boot: a Hindi customer must not watch an English splash while Hindi
+arrives. The pickers `await loadLanguage()` _before_ committing a switch, so the
+screen never blinks through English on the way to Marwari. A failed chunk is not
+cached as a failure — it leaves English readable and can be retried.
+
+**This is a parse and memory win more than a download win.** Devanagari compresses
+extremely well in brotli, so the entry fell 401 KB raw but only 38 KB on the wire.
+
+While verifying this on screen, a separate defect surfaced: the search field's
+placeholder rendered as ▯▯▯ boxes in Hindi, because the typography scale names a
+Latin family and the placeholder was the one string not passed through the Indic
+font layer. `AuroraSearchField` now appends the Devanagari face to the field's
+family (web only — React Native has no fallback lists). Screenshot-verified.
+
 ---
 
 ## 3. Results
@@ -124,10 +152,10 @@ no HTTPS egress. What is proven is the header the browser will receive.
 
 |                              | Before (`0caac12`) | After        | Change                   |
 | ---------------------------- | ------------------ | ------------ | ------------------------ |
-| Entry chunk, raw             | 6 632 KB           | **4 078 KB** | −38 %                    |
-| Entry chunk, gzip -9         | 1 270 KB           | **974 KB**   | −23 %                    |
-| Entry chunk, brotli          | —                  | 733 KB       | (what Cloudflare serves) |
-| All JS                       | 7 408 KB           | 5 284 KB     | −29 %                    |
+| Entry chunk, raw             | 6 632 KB           | **3 677 KB** | −45 %                    |
+| Entry chunk, gzip -9         | 1 270 KB           | **899 KB**   | −29 %                    |
+| Entry chunk, brotli          | —                  | 695 KB       | (what Cloudflare serves) |
+| All JS (every chunk)         | 7 408 KB           | 5 287 KB     | −29 %                    |
 | dist total                   | 15 MB              | 11 MB        | −27 %                    |
 | Images on disk               | 4 041 KB           | 2 584 KB     | −36 %                    |
 | First-load images            | 1 803 KB           | **551 KB**   | −69 %                    |
@@ -141,13 +169,13 @@ tapping **Get started** on the splash to the home feed being in the DOM.
 
 | Metric                   | Before   | After        | Change          |
 | ------------------------ | -------- | ------------ | --------------- |
-| First contentful paint   | 3 180 ms | **2 384 ms** | −796 ms (−25 %) |
+| First contentful paint   | 3 180 ms | **2 380 ms** | −800 ms (−25 %) |
 | Largest contentful paint | 3 344 ms | **2 452 ms** | −892 ms (−27 %) |
-| DOMContentLoaded         | 2 733 ms | **1 950 ms** | −783 ms         |
-| Long-task blocking time  | 1 696 ms | **1 103 ms** | −593 ms (−35 %) |
-| Total transferred        | 5 099 KB | **1 808 KB** | −65 %           |
-| JS transferred           | 962 KB   | 758 KB       | −21 %           |
-| JS heap after load       | 32 MB    | **18 MB**    | −44 %           |
+| DOMContentLoaded         | 2 733 ms | **1 930 ms** | −803 ms         |
+| Long-task blocking time  | 1 696 ms | **1 130 ms** | −566 ms (−33 %) |
+| Total transferred        | 5 099 KB | **1 770 KB** | −65 %           |
+| JS transferred           | 962 KB   | 719 KB       | −25 %           |
+| JS heap after load       | 32 MB    | **17 MB**    | −47 %           |
 | Tap → home text in DOM   | 2 459 ms | 2 443 ms     | **flat**        |
 
 The flat last row is the honest weak spot: removing 3.3 MB did not move time-to-home, because that
