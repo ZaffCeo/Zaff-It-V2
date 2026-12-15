@@ -40,6 +40,7 @@ import { useHeldRoles } from '@/features/persona/useHeldRoles';
 import { useRiderApplication, type SubmitError } from '@/features/rider/hooks/useRiderApplication';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation, type TranslationKey } from '@/i18n';
+import { ZaffMap } from '@/features/map/ZaffMap';
 import { styles } from './RiderApplicationScreenStyles';
 
 const ERROR_KEY: Record<SubmitError, TranslationKey> = {
@@ -257,6 +258,26 @@ export const RiderApplicationScreen: React.FC = () => {
 
         {errorText ? <Text style={styles.error}>{errorText}</Text> : null}
         {notice ? <Text style={styles.success}>{notice}</Text> : null}
+
+        {/*
+          The area, beside the words. A rider deciding whether to apply wants to
+          know how far the work goes before reading a form — and this is the same
+          component the task map uses, so it cannot drift.
+        */}
+        <View style={styles.areaCard}>
+          <View style={styles.areaText}>
+            <Text style={styles.cardTitle}>{t.raAreaTitle}</Text>
+            <Text style={styles.cardBody}>{t.raAreaBody}</Text>
+          </View>
+          <ZaffMap
+            points={[]}
+            towns
+            compact
+            height={116}
+            style={styles.areaMap}
+            unavailableLabel={t.raStatusBodyOffline}
+          />
+        </View>
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t.raStepsTitle}</Text>

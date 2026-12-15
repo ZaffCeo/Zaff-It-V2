@@ -271,3 +271,44 @@ test('the distance chip appears only when there is a distance', () => {
   );
   assert.equal(broken.includes('NaN'), false);
 });
+
+/* ── the compact card, and the two towns ───────────────────────────────────── */
+
+test('compact drops the chrome but never the credit', () => {
+  const card = buildZaffMapHtml([], { towns: true, compact: true });
+  /* No zoom buttons on a 122 px card. */
+  assert.match(card, /zoomControl: false/);
+  assert.match(card, /zstrip compact/);
+  /* The licence does not shrink away with the size. */
+  assert.match(card, /OpenStreetMap/);
+  assert.match(card, new RegExp(ZAFFMAP_BRAND));
+});
+
+test('the full map keeps its zoom buttons', () => {
+  const full = buildZaffMapHtml([], { towns: true });
+  assert.match(full, /zoomControl: true/);
+  assert.equal(full.includes('zstrip compact'), false);
+});
+
+test('both towns are labelled by name, not by a bare dot', () => {
+  const html = buildZaffMapHtml([], { towns: true });
+  assert.match(html, /MAKRANA/);
+  assert.match(html, /BORAWAR/);
+  assert.match(html, /class="town dot"/);
+  /* Two towns, no pins: a service-area map is not a route. */
+  assert.equal((html.match(/"lat":27\.02/g) ?? []).length >= 1, true);
+});
+
+test('towns are off unless asked for', () => {
+  /* The marker code lives in the template; the *data* is what decides. */
+  const html = buildZaffMapHtml([{ lat: makrana.lat, lng: makrana.lng, label: 'x', tone: 'store' }]);
+  assert.match(html, /var towns = \[\];/);
+  const withTowns = buildZaffMapHtml([], { towns: true });
+  assert.match(withTowns, /var towns = \[[^\]]*MAKRANA/);
+});
+
+test('a town-only map frames the whole service area', () => {
+  const html = buildZaffMapHtml([], { towns: true });
+  /* No pins to fit, so the towns set the view — otherwise the card shows the box centre. */
+  assert.match(html, /L\.featureGroup\(townMarkers\)\.getBounds\(\)/);
+});

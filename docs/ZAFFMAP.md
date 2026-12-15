@@ -18,7 +18,9 @@ peeche. Test bhi hai jo ise girata hai agar koi "cleanup" me uda de
 every branding change"*).
 
 Live preview: [`zaffmap-preview.html`](zaffmap-preview.html) — asli component se
-generate hui page, Makrana store → Borawar drop.
+generate hui page: bada rider map, **side me chhota service-area card** (Makrana +
+Borawar labels ke saath), aur dono sheher ka bada map. Dobara banane ke liye:
+`node scripts/gen-zaffmap-preview.mjs`.
 
 ---
 
@@ -36,6 +38,10 @@ generate hui page, Makrana store → Borawar drop.
   GPS dot bhi dikhta hai (`useRiderPosition` — ek fix per mount, watcher nahi).
 - **Bottom strip** wahi jagah hai jahan Google apna logo/ToS link daalta hai:
   brand `◈ ZAFFMAP`, phir `· © OpenStreetMap`, phir daayen `MAKRANA · BORAWAR`.
+- **Compact mode** (`<ZaffMap towns compact height={116} />`): zoom buttons off,
+  strip 18 px, type chhota, poora service area frame me — 148 px ke card me bhi
+  brand aur credit dono rehte hain. Rider apply screen par "hum yahan deliver karte
+  hain" card isi ka use karta hai.
 - **Bounds**: `26.955–27.095 N`, `74.615–74.80 E`, zoom 11–18,
   `maxBoundsViscosity: 1.0` — rider map se bahar drag nahi kar sakta, isliye
   "map toota hua hai" wali shikayat nahi aati.
@@ -150,7 +156,8 @@ pins lagte hain; house-number level accuracy ke liye survey chahiye.
 | Makrana–Borawar bounds + zoom 11–18 | `zaffMapConfig.ts` |
 | Rider ka apna dot (GPS se) | `useRiderPosition.ts`, `RiderTasksScreen.tsx` |
 | 18 tests (brand, credit, bounds, tile switch, CSP, escaping, `0,0`) | `apps/mobile/__tests__/zaff-map.test.ts` |
-| Live preview | `docs/zaffmap-preview.html` |
+| Compact card + town labels (`towns`, `compact`) | `zaffMapHtml.ts`, `ZaffMap.tsx` |
+| Live preview generator | `scripts/gen-zaffmap-preview.mjs` → `docs/zaffmap-preview.html` |
 
 ---
 

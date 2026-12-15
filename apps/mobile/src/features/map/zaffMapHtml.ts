@@ -35,6 +35,7 @@ import {
   ZAFFMAP_MAX_ZOOM,
   ZAFFMAP_MIN_ZOOM,
   ZAFFMAP_REGION_NAME,
+  ZAFFMAP_TOWNS,
   resolveCredit,
   resolveTileUrl,
   tileCspOrigins,
@@ -62,6 +63,13 @@ export interface ZaffMapOptions {
   /** Deployment overrides — the defaults read the Expo environment. */
   tileUrl?: string;
   credit?: string;
+  /**
+   * A card, not a screen: no zoom buttons, an 18 px strip, smaller type, and the
+   * whole service area framed — for a 150 px map shown *beside* something else.
+   */
+  compact?: boolean;
+  /** Draw MAKRANA and BORAWAR as labels. The service-area map, not a route. */
+  towns?: boolean;
 }
 
 /**
@@ -165,6 +173,9 @@ export function buildZaffMapHtml(points: MapPoint[], options: ZaffMapOptions = {
       ? `<div class="dist">${esc(String(options.distanceKm))} km</div>`
       : '';
 
+  const compact = options.compact === true;
+  const towns = options.towns === true ? ZAFFMAP_TOWNS.map((t) => ({ name: esc(t.name), lat: t.lat, lng: t.lng })) : [];
+
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -212,12 +223,24 @@ export function buildZaffMapHtml(points: MapPoint[], options: ZaffMapOptions = {
     .zcredit { color: ${SURFACE_DARK.textMuted}; letter-spacing: .02em; }
     .zregion { margin-left: auto; color: ${SURFACE_DARK.textMuted}; opacity: .7;
                letter-spacing: .1em; font-size: 8.5px; }
+    /* Compact card: the same strip, one notch smaller, still fully attributed. */
+    .zstrip.compact { height: 18px; gap: 5px; padding: 0 7px; }
+    .zstrip.compact .zbrand { font-size: 8px; letter-spacing: .12em; }
+    .zstrip.compact .zbrand i { width: 4px; height: 4px; }
+    .zstrip.compact .zcredit { font-size: 7.5px; }
+    .zstrip.compact .zregion { display: none; }
+    /* Town labels: text, not a pin — a name answers "kahan" better than a dot. */
+    .town { color: ${SURFACE_DARK.textPrimary}; font: 700 9px system-ui, -apple-system, sans-serif;
+            letter-spacing: .1em; text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 6px rgba(0,0,0,.7);
+            white-space: nowrap; }
+    .town.dot::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 4px;
+                        border-radius: 50%; background: ${SURFACE_DARK.textPrimary}; vertical-align: middle; }
   </style>
 </head>
 <body>
   <div id="map"></div>
   ${distance}
-  <div class="zstrip" role="contentinfo" aria-label="${esc(ZAFFMAP_BRAND)} map, data ${esc(credit)}">
+  <div class="zstrip${compact ? ' compact' : ''}" role="contentinfo" aria-label="${esc(ZAFFMAP_BRAND)} map, data ${esc(credit)}">
     <span class="zbrand"><i></i>${esc(ZAFFMAP_BRAND)}</span>
     <span class="zsep">·</span>
     <span class="zcredit">${esc(credit)}</span>
@@ -228,10 +251,11 @@ export function buildZaffMapHtml(points: MapPoint[], options: ZaffMapOptions = {
     (function () {
       var points = ${forScript(safePoints)};
       var rider = ${forScript(rider)};
+      var towns = ${forScript(towns)};
       var bounds = [[${ZAFFMAP_BOUNDS.south}, ${ZAFFMAP_BOUNDS.west}], [${ZAFFMAP_BOUNDS.north}, ${ZAFFMAP_BOUNDS.east}]];
 
       var map = L.map('map', {
-        zoomControl: true,
+        zoomControl: ${compact ? 'false' : 'true'},
         attributionControl: false,
         preferCanvas: true,
         tap: false,
@@ -239,7 +263,7 @@ export function buildZaffMapHtml(points: MapPoint[], options: ZaffMapOptions = {
         maxZoom: ${ZAFFMAP_MAX_ZOOM},
         maxBounds: bounds,
         maxBoundsViscosity: 1.0
-      }).setView([${centre.lat}, ${centre.lng}], 14);
+      }).setView([${centre.lat}, ${centre.lng}], ${compact ? 12 : 14});
 
       L.tileLayer(${forScript(tileUrl)}, {
         minZoom: ${ZAFFMAP_MIN_ZOOM},
@@ -271,6 +295,19 @@ export function buildZaffMapHtml(points: MapPoint[], options: ZaffMapOptions = {
                 .bindPopup(p.label);
       });
 
+      var townMarkers = towns.map(function (t) {
+        return L.marker([t.lat, t.lng], {
+          icon: L.divIcon({
+            className: '',
+            html: '<div class="town dot">' + t.name + '</div>',
+            iconSize: [0, 0],
+            iconAnchor: [-6, 6]
+          }),
+          interactive: false,
+          zIndexOffset: -50
+        }).addTo(map);
+      });
+
       if (rider) {
         L.marker([rider.lat, rider.lng], {
           icon: L.divIcon({ className: '', html: '<div class="pulse"></div>', iconSize: [44, 44], iconAnchor: [22, 22] }),
@@ -294,8 +331,15 @@ export function buildZaffMapHtml(points: MapPoint[], options: ZaffMapOptions = {
           paddingBottomRight: [30, 52],
           maxZoom: 16
         });
-      } else if (markers.length === 1) {
+      } else if (markers.length === 1 && !towns.length) {
         map.setView([points[0].lat, points[0].lng], 15);
+      } else if (towns.length > 0) {
+        /* The service area: both towns in frame, with room for the labels. */
+        map.fitBounds(L.featureGroup(townMarkers).getBounds(), {
+          paddingTopLeft: [28, 26],
+          paddingBottomRight: [40, ${compact ? 26 : 46}],
+          maxZoom: 13
+        });
       }
     })();
   </script>

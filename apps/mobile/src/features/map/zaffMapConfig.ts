@@ -58,6 +58,18 @@ export const MAKRANA: LatLng = { lat: 27.0437, lng: 74.7241 };
 export const BORAWAR: LatLng = { lat: 27.02, lng: 74.68 };
 
 /**
+ * The two towns, as labels the map can draw.
+ *
+ * A service-area map needs place names, not pins: "Makrana" and "Borawar" are the
+ * only two answers a customer or a rider needs from it, and a town name on a 150
+ * px card is more useful than a dot with no name.
+ */
+export const ZAFFMAP_TOWNS = [
+  { name: 'MAKRANA', ...MAKRANA },
+  { name: 'BORAWAR', ...BORAWAR },
+] as const satisfies readonly { name: string; lat: number; lng: number }[];
+
+/**
  * The box the map is allowed to show.
  *
  * Wide enough to hold both towns with a couple of kilometres of the road between

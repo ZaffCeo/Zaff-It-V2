@@ -1407,6 +1407,8 @@ export const en: TranslationDictionary = {
   raApplying: 'Submitting…',
   raSubmitted: 'Application submitted. An admin will approve it, then the app unlocks.',
   raRefreshed: 'Status updated.',
+  raAreaTitle: 'Where we deliver',
+  raAreaBody: 'Makrana and Borawar. Duty hours 07:00–23:00, 25–30 minutes per drop.',
   raStepsTitle: 'What happens next',
   raStep1: 'Your request goes to the admin.',
   raStep2: 'The admin checks your DL and RC offline and approves it.',

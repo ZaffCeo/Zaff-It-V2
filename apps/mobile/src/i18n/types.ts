@@ -784,6 +784,8 @@ export interface TranslationDictionary {
   raApplying: string;
   raSubmitted: string;
   raRefreshed: string;
+  raAreaTitle: string;
+  raAreaBody: string;
   raStepsTitle: string;
   raStep1: string;
   raStep2: string;

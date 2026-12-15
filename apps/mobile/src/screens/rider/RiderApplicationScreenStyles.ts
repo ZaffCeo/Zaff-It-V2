@@ -124,5 +124,17 @@ export const styles = StyleSheet.create({
     color: SURFACE_DARK.brandOnDark,
   },
   stepText: { flex: 1, ...TYPOGRAPHY.bodySm, color: SURFACE_DARK.textMuted, lineHeight: 19 },
+  areaCard: {
+    flexDirection: 'row',
+    gap: SPACING.md,
+    alignItems: 'center',
+    backgroundColor: SURFACE_DARK.surface1,
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    borderColor: SURFACE_DARK.border,
+    padding: SPACING.md,
+  },
+  areaText: { flex: 1, gap: SPACING.xs },
+  areaMap: { flexBasis: 148, flexGrow: 0, flexShrink: 1, width: 148 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACING.sm },
 });

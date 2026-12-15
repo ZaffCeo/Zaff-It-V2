@@ -69,6 +69,10 @@ export interface ZaffMapProps {
   distanceKm?: number;
   /** The rider's own position, when the app has one. */
   rider?: LatLng | null;
+  /** A card beside something else: no zoom buttons, 18 px strip, area framed. */
+  compact?: boolean;
+  /** Draw MAKRANA and BORAWAR as labels — the service-area map. */
+  towns?: boolean;
   height?: number;
   style?: import('react-native').StyleProp<import('react-native').ViewStyle>;
   /** Set when the coordinates are missing or zero — see `hasUsableCoordinates`. */
@@ -79,14 +83,23 @@ export const ZaffMap: React.FC<ZaffMapProps> = ({
   points,
   distanceKm,
   rider,
+  compact = false,
+  towns = false,
   height = 200,
   style,
   unavailableLabel = 'Location not available for this order',
 }) => {
-  const usable = hasUsableCoordinates(points) || (rider ? hasUsableCoordinates([rider]) : false);
+  /*
+   * A service-area card has no points and no rider — the towns *are* the map, so
+   * `towns` alone is enough to draw something worth looking at.
+   */
+  const usable =
+    hasUsableCoordinates(points) ||
+    (rider ? hasUsableCoordinates([rider]) : false) ||
+    (towns && points.length === 0);
   const html = useMemo(
-    () => (usable ? buildZaffMapHtml(points, { distanceKm, rider }) : ''),
-    [usable, points, distanceKm, rider],
+    () => (usable ? buildZaffMapHtml(points, { distanceKm, rider, compact, towns }) : ''),
+    [usable, points, distanceKm, rider, compact, towns],
   );
 
   /*

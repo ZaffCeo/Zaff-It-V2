@@ -1363,6 +1363,8 @@ export const mwr: TranslationDictionary = {
   raApplying: 'Jama ho rayo…',
   raSubmitted: 'Arji jama ho gi. Admin approve karega, pachhe app khul jasi.',
   raRefreshed: 'Status update ho giyo.',
+  raAreaTitle: 'Haan kaam kare haan',
+  raAreaBody: 'Makrana ne Borawar. Duty 07:00–23:00, ek drop 25–30 minute.',
   raStepsTitle: 'Aage kya hosi',
   raStep1: 'Thari arji admin kaai jaave hai.',
   raStep2: 'Admin tharo DL ne RC offline jaanch kar approve kare hai.',

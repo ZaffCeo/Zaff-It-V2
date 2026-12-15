@@ -1401,6 +1401,8 @@ export const hiLatn: TranslationDictionary = {
   raApplying: 'Jama ho raha hai…',
   raSubmitted: 'Request jama ho gayi. Admin approve karega, phir app khul jayega.',
   raRefreshed: 'Status update ho gaya.',
+  raAreaTitle: 'Hum kahan deliver karte hain',
+  raAreaBody: 'Makrana aur Borawar. Duty 07:00–23:00, ek drop 25–30 minute.',
   raStepsTitle: 'Aage kya hoga',
   raStep1: 'Aapki request admin ke paas jaati hai.',
   raStep2: 'Admin aapka DL aur RC offline check karke approve karta hai.',
