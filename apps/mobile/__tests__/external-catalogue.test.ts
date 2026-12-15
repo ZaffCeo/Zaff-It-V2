@@ -85,6 +85,8 @@ test('search-a-licious hits map: array brands, xx: prefix stripped, hits not pro
           brands: ['xx:maggi'],
           quantity: '70g',
           product_name: 'Maggi Noodles',
+          image_front_url:
+            'https://images.openfoodfacts.org/images/products/890/106/302/0837/front_en.12.400.jpg',
           image_front_small_url:
             'https://images.openfoodfacts.org/images/products/890/105/802/2193/front_en.9.200.jpg',
         },
@@ -97,6 +99,9 @@ test('search-a-licious hits map: array brands, xx: prefix stripped, hits not pro
   assert.equal(out.length, 1);
   assert.equal(out[0].brand, 'maggi');
   assert.equal(out[0].unit, '70g');
+  /* The 400 px photo is chosen over the 200 px one: same picture, but the small
+   * one goes soft on a 3x card. */
+  assert.ok(out[0].imageUrl.endsWith('.400.jpg'), out[0].imageUrl);
 });
 
 test('a malformed search-a-licious body is empty, not a throw', () => {

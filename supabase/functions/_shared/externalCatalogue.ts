@@ -50,9 +50,12 @@ export function mapOpenFoodFactsRow(raw: unknown): ExternalItem | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const row = raw as Record<string, unknown>;
   const name = typeof row.product_name === 'string' ? row.product_name.trim() : '';
+  /* `image_front_url` is ~400 px; `image_front_small_url` is 200 px and goes soft
+   * on a 3x card. Both are the same photo, so take the larger one when it is
+   * there and fall back rather than drop the row. */
   const imageUrl =
-    (typeof row.image_front_small_url === 'string' && row.image_front_small_url) ||
     (typeof row.image_front_url === 'string' && row.image_front_url) ||
+    (typeof row.image_front_small_url === 'string' && row.image_front_small_url) ||
     '';
   if (name.length < 2 || imageUrl.length === 0) return null;
   // Only https: an http image is blocked as mixed content in the web build and
