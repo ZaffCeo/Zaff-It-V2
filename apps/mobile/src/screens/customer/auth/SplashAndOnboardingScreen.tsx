@@ -69,7 +69,7 @@ export const SplashAndOnboardingScreen: React.FC = () => {
         style={[styles.heroWrap, { opacity: heroOpacity, transform: [{ scale: heroScale }] }]}
       >
         <Image
-          source={require('../../../../assets/splash-rider-hero.jpg')}
+          source={require('../../../../assets/splash-rider-hero.webp')}
           style={styles.heroImage}
           resizeMode="cover"
           accessibilityLabel="ZAFF-IT — Need It? Zaff-It"

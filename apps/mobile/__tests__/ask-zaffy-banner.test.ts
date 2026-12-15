@@ -154,7 +154,7 @@ test("Zaffy's face is what the live card shows, not a generic icon", () => {
    */
   const mascot = code(MASCOT);
   assert.ok(
-    mascot.includes('zaffy/zaffy-mascot.png'),
+    mascot.includes('zaffy/zaffy-mascot.webp'),
     "the live Ask Zaffy card no longer shows the founder's standing mascot",
   );
   assert.match(mascot, /<Image[\s\S]{0,300}cachePolicy="memory-disk"/);
@@ -348,23 +348,26 @@ test('the mascot asset is a transparent cut-out, not a photo with a backdrop', (
   // The pose arrived as a GIF on a studio backdrop; the cut-out composites it
   // over the card's pale lavender wash, so a baked-in background would show as a
   // grey box. The file must therefore keep a real alpha channel.
-  const asset = readFileSync(join(ROOT, '..', 'assets', 'zaffy', 'zaffy-mascot.png'));
-  assert.equal(asset.slice(1, 4).toString('ascii'), 'PNG', 'mascot must stay a PNG');
-  // Colour type 6 / 4 (RGBA / grey+alpha) or a palette with tRNS: all carry alpha.
-  const ihdr = asset.slice(8, 33);
-  const colourType = ihdr[9 + 8];
-  assert.ok(
-    [0, 4, 6].includes(colourType) || colourType === 3,
-    `unexpected PNG colour type ${colourType}`,
-  );
-  // Type 3 (palette) carries alpha only via a tRNS chunk — require it.
-  if (colourType === 3) {
+  //
+  // It is WebP now, not PNG: the same cut-out at 35 KB instead of 189 KB (see
+  // `scripts/optimize-images.mjs`). The transparency requirement did not change,
+  // only the container — so this reads the WebP alpha flag instead of the PNG
+  // colour type, and still fails if the backdrop comes back.
+  const asset = readFileSync(join(ROOT, '..', 'assets', 'zaffy', 'zaffy-mascot.webp'));
+  assert.equal(asset.slice(0, 4).toString('ascii'), 'RIFF', 'mascot must be a RIFF container');
+  assert.equal(asset.slice(8, 12).toString('ascii'), 'WEBP', 'mascot must stay a WebP');
+  const chunk = asset.slice(12, 16).toString('ascii');
+  if (chunk === 'VP8X') {
+    // Extended format: bit 4 of the flags byte (offset 20) is ALPHA.
+    const flags = asset[20];
+    assert.ok((flags & 0x10) !== 0, 'VP8X header does not carry the alpha flag');
+  } else {
+    // Simple lossy/alpha format keeps alpha in its own ALPH chunk.
     assert.ok(
-      asset.includes(Buffer.from('tRNS', 'ascii')),
-      'palette PNG has no transparency chunk',
+      asset.includes(Buffer.from('ALPH', 'ascii')),
+      'lossy WebP has no alpha chunk — the backdrop is baked in',
     );
   }
-  assert.notEqual(colourType, 2, 'truecolour without alpha means the backdrop was baked in');
 });
 
 test('the screen renders the plan rather than re-implementing it', () => {

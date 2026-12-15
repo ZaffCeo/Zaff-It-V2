@@ -70,22 +70,22 @@ export interface DeliveryTier {
 
 /** id -> cutout. One map, so adding a tile is one line here and one in the meta. */
 const ARTWORK: Record<string, ImageSourcePropType> = {
-  'fruits-veg': require('../../../assets/categories/fruits-veg.png'),
-  'dairy-milk': require('../../../assets/categories/dairy-milk.png'),
-  'grocery-atta': require('../../../assets/categories/grocery-atta.png'),
-  'snacks-namkeen': require('../../../assets/categories/snacks-namkeen.png'),
-  'drinks-chai': require('../../../assets/categories/drinks-chai.png'),
-  'zaff-pharmacy': require('../../../assets/categories/zaff-pharmacy.png'),
-  'beauty-care': require('../../../assets/categories/beauty-care.png'),
-  'home-cleaning': require('../../../assets/categories/home-cleaning.png'),
-  'resha-modest-wear': require('../../../assets/categories/resha-modest-wear.png'),
-  'mens-fashion': require('../../../assets/categories/mens-fashion.png'),
-  'zaff-tech': require('../../../assets/categories/zaff-tech.png'),
-  'kitchen-cookware': require('../../../assets/categories/kitchen-cookware.png'),
-  'zaff-hardware': require('../../../assets/categories/zaff-hardware.png'),
-  'zaff-study': require('../../../assets/categories/zaff-study.png'),
-  'zaff-gifts': require('../../../assets/categories/zaff-gifts.png'),
-  'toys-games': require('../../../assets/categories/toys-games.png'),
+  'fruits-veg': require('../../../assets/categories/fruits-veg.webp'),
+  'dairy-milk': require('../../../assets/categories/dairy-milk.webp'),
+  'grocery-atta': require('../../../assets/categories/grocery-atta.webp'),
+  'snacks-namkeen': require('../../../assets/categories/snacks-namkeen.webp'),
+  'drinks-chai': require('../../../assets/categories/drinks-chai.webp'),
+  'zaff-pharmacy': require('../../../assets/categories/zaff-pharmacy.webp'),
+  'beauty-care': require('../../../assets/categories/beauty-care.webp'),
+  'home-cleaning': require('../../../assets/categories/home-cleaning.webp'),
+  'resha-modest-wear': require('../../../assets/categories/resha-modest-wear.webp'),
+  'mens-fashion': require('../../../assets/categories/mens-fashion.webp'),
+  'zaff-tech': require('../../../assets/categories/zaff-tech.webp'),
+  'kitchen-cookware': require('../../../assets/categories/kitchen-cookware.webp'),
+  'zaff-hardware': require('../../../assets/categories/zaff-hardware.webp'),
+  'zaff-study': require('../../../assets/categories/zaff-study.webp'),
+  'zaff-gifts': require('../../../assets/categories/zaff-gifts.webp'),
+  'toys-games': require('../../../assets/categories/toys-games.webp'),
 };
 
 /**

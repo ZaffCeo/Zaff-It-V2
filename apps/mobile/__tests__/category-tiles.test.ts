@@ -26,7 +26,11 @@ const source = (await import('node:fs')).readFileSync(SRC, 'utf8');
 const { ALL_CATEGORY_META } = await import('../src/features/catalogue/categoryMeta.ts');
 const ids = ALL_CATEGORY_META.map((t) => t.id);
 const images = [
-  ...source.matchAll(/require\('\.\.\/\.\.\/\.\.\/assets\/categories\/([a-z0-9-]+)\.png'\)/g),
+  // WebP or PNG: the tile art was converted to WebP for the web bundle
+  // (`scripts/optimize-images.mjs`), and the test should not care which.
+  ...source.matchAll(
+    /require\('\.\.\/\.\.\/\.\.\/assets\/categories\/([a-z0-9-]+\.(?:webp|png))'\)/g,
+  ),
 ].map((m) => m[1]);
 const catalogueRefs = [...source.matchAll(/catalogueCategories: \[([^\]]*)\]/g)].flatMap((m) =>
   [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]),
@@ -50,8 +54,8 @@ test('every tile id is unique', () => {
 test('every tile has artwork that exists in the bundle', () => {
   assert.equal(images.length, 16, `expected 16 require()s, found ${images.length}`);
   for (const name of images) {
-    const p = join(ROOT, 'assets', 'categories', `${name}.png`);
-    assert.ok(existsSync(p), `tile art missing from the bundle: assets/categories/${name}.png`);
+    const p = join(ROOT, 'assets', 'categories', name);
+    assert.ok(existsSync(p), `tile art missing from the bundle: assets/categories/${name}`);
   }
 });
 

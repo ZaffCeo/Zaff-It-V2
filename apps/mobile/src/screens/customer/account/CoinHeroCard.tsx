@@ -102,7 +102,7 @@ export const CoinHeroCard: React.FC<CoinHeroCardProps> = ({
           )}
         </View>
         <Image
-          source={require('../../../../assets/zaffcoin-v2.png')}
+          source={require('../../../../assets/zaffcoin-v2.webp')}
           style={styles.coinFaceImage}
           resizeMode="contain"
           accessibilityLabel={labels.zaffCoin}

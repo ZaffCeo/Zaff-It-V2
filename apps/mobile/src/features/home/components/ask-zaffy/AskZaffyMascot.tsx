@@ -30,7 +30,7 @@ export interface AskZaffyMascotProps {
   width?: number;
 }
 
-const MASCOT = require('../../../../../assets/zaffy/zaffy-mascot.png');
+const MASCOT = require('../../../../../assets/zaffy/zaffy-mascot.webp');
 /** The cut-out's own aspect ratio, measured from the file (280×463). */
 const ASPECT = 280 / 463;
 
