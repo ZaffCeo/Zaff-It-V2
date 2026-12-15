@@ -71,14 +71,24 @@ fails silently. So the screenshots were taken with two Playwright route
 overrides:
 
 1. `**/functions/v1/catalog-lookup` → the **real** JSON body the deployed
-   function wrote to `external_lookup_cache` for `maggi noodles` (six rows,
-   copied out of production with `execute_query`).
+   function (v3, search-a-licious source) wrote to `external_lookup_cache` for
+   `maggi noodles`, copied out of production with `execute_query` (six rows; five
+   appear in the shot).
 2. `**/images.openfoodfacts.org/**` → three Maggi packshots pulled with image
    search. The real OFF image URLs were never rendered here, so the photos in
    these PNGs are stand-ins of the right product, not the OFF bytes.
 
 Everything else is the committed build: layout, copy, translations, the tap
 target and the Request-It screen it opens (prefilled with the item's name).
+
+Two layout faults were found by looking at these PNGs rather than at the code,
+and both are fixed in the same commit:
+
+- a tile with no `quantity` on the OFF row sat higher than its neighbours, so the
+  row of request buttons stepped;
+- a 59-character OFF name wrapped to three lines and printed _over_ the quantity
+  line — `numberOfLines` did not clip it in the web build, so the label is now
+  truncated at 28 characters before it is laid out.
 
 `--width 390 --height 844` is the default (iPhone 14 logical size at 2× DPR).
 

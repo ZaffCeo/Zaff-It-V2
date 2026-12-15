@@ -23,6 +23,15 @@ import { BRAND_COLORS, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens'
 
 import type { WebCatalogueItem } from '../hooks/useWebCatalogue';
 
+/** Two lines at 112 px in the bold 13 px face is about 28 characters; beyond that the name is a
+ * description, not a label ("MAGGI Bouillon Kub Huile d'Olive et Herbes 18 cubes
+ * - 180g"). Truncating here rather than trusting `numberOfLines` is deliberate:
+ * measured in the web build, a three-line `Text` printed over the quantity line
+ * below it instead of clipping. */
+const NAME_LIMIT = 28;
+const shortName = (name: string): string =>
+  name.length <= NAME_LIMIT ? name : `${name.slice(0, NAME_LIMIT - 1).trimEnd()}…`;
+
 export interface WebCatalogueRailProps {
   items: WebCatalogueItem[];
   /** True while a lookup for the current phrase is in flight (unused for layout: the
@@ -90,21 +99,35 @@ export const WebCatalogueRail: React.FC<WebCatalogueRailProps> = ({
               numberOfLines={2}
               style={{
                 marginTop: 6,
+                /* Two lines of room whether the name needs one or two: OFF names
+                   vary from "Maggi Noodles" to a 60-character French bouillon, and
+                   without this the request buttons step down the row like stairs. */
+                /* A fixed two-line box, by max height only: giving it a min
+                   height makes RN Web print a third line over the quantity, while
+                   max height alone quietly clamps one-line and two-line names to
+                   the same box — which is what keeps the buttons in a row. */
+                height: 34,
+                overflow: 'hidden',
                 fontSize: TYPOGRAPHY.bodySm.fontSize,
                 fontWeight: '700',
                 color: surface.textPrimary,
               }}
             >
-              {item.name}
+              {shortName(item.name)}
             </Text>
-            {item.unit ? (
-              <Text
-                numberOfLines={1}
-                style={{ fontSize: TYPOGRAPHY.captionMin.fontSize, color: surface.textMuted }}
-              >
-                {item.unit}
-              </Text>
-            ) : null}
+            {/* Always present, even when OFF has no quantity: a missing unit
+                otherwise lifts that card's button and the row of tiles reads as
+                ragged. A non-breaking space keeps the line box. */}
+            <Text
+              numberOfLines={1}
+              style={{
+                minHeight: 16,
+                fontSize: TYPOGRAPHY.captionMin.fontSize,
+                color: surface.textMuted,
+              }}
+            >
+              {item.unit ?? '\u00a0'}
+            </Text>
             <Pressable
               onPress={() => onRequest(item.name)}
               accessibilityRole="button"
