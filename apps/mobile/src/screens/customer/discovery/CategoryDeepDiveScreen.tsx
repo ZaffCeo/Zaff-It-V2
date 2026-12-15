@@ -217,8 +217,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
       mrpPaise: row.mrp_paise,
       imageUrl: row.image_url ?? null,
     };
-    const result = addToCart(payload);
-    if (result.switchedStore) return; // a store switch asks first; nothing landed
+    addToCart(payload);
     cartFlight.launch({
       kind: 'add',
       productId: row.product_id,

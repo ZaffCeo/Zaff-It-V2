@@ -26,7 +26,7 @@
  *
  * ## Adding a product
  *
- * Add the file to `assets/fresh/`, add a `require` line to `SOURCES` below, and
+ * Add the file to `assets/cutouts/fresh/`, add a `require` line to `SOURCES` below, and
  * add the word list to `freshArtIndex.ts`. Both halves are needed: a word with no
  * source matches and then shows nothing, and a source with no word is dead weight
  * in the bundle.
@@ -46,20 +46,20 @@ export type FreshImageSource = Extract<ImageSourcePropType, number>;
 
 /** `labelKey` → the bundled photograph. */
 const SOURCES: Record<string, FreshImageSource> = {
-  freshMango: require('../../../assets/fresh/aam-mango.webp'),
-  freshBanana: require('../../../assets/fresh/kela-banana.webp'),
-  freshApple: require('../../../assets/fresh/seb-apple.webp'),
-  freshPomegranate: require('../../../assets/fresh/anar-pomegranate.webp'),
-  freshOrange: require('../../../assets/fresh/santra-orange.webp'),
-  freshGrapes: require('../../../assets/fresh/angoor-grapes.webp'),
-  freshPapaya: require('../../../assets/fresh/papita-papaya.webp'),
-  freshGuava: require('../../../assets/fresh/amrood-guava.webp'),
-  freshPineapple: require('../../../assets/fresh/ananas-pineapple.webp'),
-  freshTomato: require('../../../assets/fresh/tamatar-tomato.webp'),
-  freshOnion: require('../../../assets/fresh/pyaz-onion.webp'),
-  freshPotato: require('../../../assets/fresh/aalu-potato.webp'),
-  freshCauliflower: require('../../../assets/fresh/gobhi-cauliflower.webp'),
-  freshWatermelon: require('../../../assets/fresh/watermelon-tarbooz.webp'),
+  freshMango: require('../../../assets/cutouts/fresh/aam-mango.webp'),
+  freshBanana: require('../../../assets/cutouts/fresh/kela-banana.webp'),
+  freshApple: require('../../../assets/cutouts/fresh/seb-apple.webp'),
+  freshPomegranate: require('../../../assets/cutouts/fresh/anar-pomegranate.webp'),
+  freshOrange: require('../../../assets/cutouts/fresh/santra-orange.webp'),
+  freshGrapes: require('../../../assets/cutouts/fresh/angoor-grapes.webp'),
+  freshPapaya: require('../../../assets/cutouts/fresh/papita-papaya.webp'),
+  freshGuava: require('../../../assets/cutouts/fresh/amrood-guava.webp'),
+  freshPineapple: require('../../../assets/cutouts/fresh/ananas-pineapple.webp'),
+  freshTomato: require('../../../assets/cutouts/fresh/tamatar-tomato.webp'),
+  freshOnion: require('../../../assets/cutouts/fresh/pyaz-onion.webp'),
+  freshPotato: require('../../../assets/cutouts/fresh/aalu-potato.webp'),
+  freshCauliflower: require('../../../assets/cutouts/fresh/gobhi-cauliflower.webp'),
+  freshWatermelon: require('../../../assets/cutouts/fresh/watermelon-tarbooz.webp'),
   /*
    * 099's vegetable shelf. These twenty are generated studio plates, not founder
    * photographs — loose produce has no brand to get right, so a clean top-lit
@@ -72,26 +72,26 @@ const SOURCES: Record<string, FreshImageSource> = {
    * listed in the vocabulary already, so the day their plates land nothing else
    * has to change.
    */
-  freshCabbage: require('../../../assets/fresh/pattagobhi-cabbage.webp'),
-  freshOkra: require('../../../assets/fresh/bhindi-okra.webp'),
-  freshBrinjal: require('../../../assets/fresh/baingan-brinjal.webp'),
-  freshBottleGourd: require('../../../assets/fresh/lauki-bottlegourd.webp'),
-  freshBitterGourd: require('../../../assets/fresh/karela-bittergourd.webp'),
-  freshGreenChilli: require('../../../assets/fresh/mirch-greenchilli.webp'),
-  freshCapsicum: require('../../../assets/fresh/shimla-mirch-capsicum.webp'),
-  freshCarrot: require('../../../assets/fresh/gajar-carrot.webp'),
-  freshRadish: require('../../../assets/fresh/mooli-radish.webp'),
-  freshCucumber: require('../../../assets/fresh/kheera-cucumber.webp'),
-  freshPumpkin: require('../../../assets/fresh/kaddu-pumpkin.webp'),
-  freshGreenPeas: require('../../../assets/fresh/matar-greenpeas.webp'),
-  freshTaro: require('../../../assets/fresh/arbi-taro.webp'),
-  freshBeetroot: require('../../../assets/fresh/chukandar-beetroot.webp'),
-  freshSweetPotato: require('../../../assets/fresh/shakarkandi-sweetpotato.webp'),
-  freshSpinach: require('../../../assets/fresh/palak-spinach.webp'),
-  freshCoriander: require('../../../assets/fresh/dhaniya-coriander.webp'),
-  freshFenugreek: require('../../../assets/fresh/methi-fenugreek.webp'),
-  freshGinger: require('../../../assets/fresh/adrak-ginger.webp'),
-  freshGarlic: require('../../../assets/fresh/lehsun-garlic.webp'),
+  freshCabbage: require('../../../assets/cutouts/fresh/pattagobhi-cabbage.webp'),
+  freshOkra: require('../../../assets/cutouts/fresh/bhindi-okra.webp'),
+  freshBrinjal: require('../../../assets/cutouts/fresh/baingan-brinjal.webp'),
+  freshBottleGourd: require('../../../assets/cutouts/fresh/lauki-bottlegourd.webp'),
+  freshBitterGourd: require('../../../assets/cutouts/fresh/karela-bittergourd.webp'),
+  freshGreenChilli: require('../../../assets/cutouts/fresh/mirch-greenchilli.webp'),
+  freshCapsicum: require('../../../assets/cutouts/fresh/shimla-mirch-capsicum.webp'),
+  freshCarrot: require('../../../assets/cutouts/fresh/gajar-carrot.webp'),
+  freshRadish: require('../../../assets/cutouts/fresh/mooli-radish.webp'),
+  freshCucumber: require('../../../assets/cutouts/fresh/kheera-cucumber.webp'),
+  freshPumpkin: require('../../../assets/cutouts/fresh/kaddu-pumpkin.webp'),
+  freshGreenPeas: require('../../../assets/cutouts/fresh/matar-greenpeas.webp'),
+  freshTaro: require('../../../assets/cutouts/fresh/arbi-taro.webp'),
+  freshBeetroot: require('../../../assets/cutouts/fresh/chukandar-beetroot.webp'),
+  freshSweetPotato: require('../../../assets/cutouts/fresh/shakarkandi-sweetpotato.webp'),
+  freshSpinach: require('../../../assets/cutouts/fresh/palak-spinach.webp'),
+  freshCoriander: require('../../../assets/cutouts/fresh/dhaniya-coriander.webp'),
+  freshFenugreek: require('../../../assets/cutouts/fresh/methi-fenugreek.webp'),
+  freshGinger: require('../../../assets/cutouts/fresh/adrak-ginger.webp'),
+  freshGarlic: require('../../../assets/cutouts/fresh/lehsun-garlic.webp'),
 };
 
 /** The item a name refers to, plus its photo — `null` when there is no honest one. */

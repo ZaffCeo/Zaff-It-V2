@@ -56,7 +56,8 @@ const UNLABELLED_DEBT: Record<string, number> = {
   // was made conditional.
   'features/home/components/HomeHeader.tsx': 0,
   'screens/customer/account/AddAddressModal.tsx': 2,
-  'screens/customer/discovery/ProductDetailScreen.tsx': 2,
+  // 2 → 0: the replace-basket dialog (scrim + Replace) is gone with the dialog.
+  'screens/customer/discovery/ProductDetailScreen.tsx': 0,
   'screens/merchant/MerchantAdsScreen.tsx': 2,
   'screens/merchant/MerchantDashboardScreen.tsx': 2,
   'components/WelcomeOffersSlider.tsx': 1,

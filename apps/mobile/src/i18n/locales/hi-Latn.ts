@@ -6,7 +6,7 @@ import { LEGAL_COPY } from '../legalCopy.ts';
  * Avoid slang and exclamation marks; keep the tone of a good app, not an ad.
  */
 export const hiLatn: TranslationDictionary = {
-  appName: 'ZAFF-IT',
+  appName: 'Zaff-It',
   continueBtn: 'Aage badhein',
   retryBtn: 'Phir koshish karein',
   offlineTitle: 'Aap offline hain',
@@ -43,6 +43,12 @@ export const hiLatn: TranslationDictionary = {
   offlineHint: 'Aap offline hain. Cart ka saman safe hai.',
 
   onboardingTagline: 'Makrana ki trusted dukanein, aapke darwaze par.',
+  /* The founder's tagline, in this language. Never translated at runtime: it
+     is brand copy, so each language carries its own approved wording. */
+  brandTagline: 'Chahiye? Zaff-It karo!',
+  pdTapToZoom: 'Zoom ke liye dabayein',
+  pdClosePhoto: 'Photo band karein',
+  pdStockRemembered: 'Aakhri baar {n} min pehle dekha',
   onboardingSubtext:
     'Kirana, doodh aur daily essentials — aas-paas ki trusted dukano se, live delivery estimate ke saath.',
   onboardingCta: 'Shuru karein',
@@ -144,7 +150,16 @@ export const hiLatn: TranslationDictionary = {
   etaUnit: 'min',
 
   cartTitle: 'Cart aur checkout',
-  storeIssueTitle: 'abhi order nahi le rahi',
+  cartDeliveryPromise: '25–30 minute mein delivery',
+  cartSplitPayNote: 'Saaman ek se zyada dukaan se hai — darwaze par cash dena.',
+  cartPickAddressHint: 'Delivery address chunne ke liye tap karein',
+  cartAddressChange: 'Badlein',
+  cartAddressSelect: 'Chunein',
+  cartAddressA11y: 'Delivery address chunein ya badlein',
+  cartPausedTitle: 'Aapki basket abhi deliver nahi ho sakti',
+  searchWebHeading: 'ZAFF-IT par abhi nahi hai',
+  searchWebRequest: 'Maangein',
+  storeIssueTitle: 'abhi deliver nahi ho sakta',
   storeIssueClosedNote: 'Dukan band hai ya service hours ke bahar hai. Thodi der baad try karein.',
   storeIssueZoneNote:
     'Ye dukan abhi is address par deliver nahi karti. Dusra address chunein ya dusri dukan dekhein.',
@@ -491,10 +506,6 @@ export const hiLatn: TranslationDictionary = {
     'Zaff-It ek order mein ek hi store se deliver karta hai taaki saaman saath aaye.',
   // ── Home: basket switch, Zaffy copy ──
   homeSeeAll: 'Sab dekhein',
-  homeReplaceBasketTitle: 'Basket replace karein?',
-  homeReplaceBasketBody: 'Apna current basket {store} se replace karein?',
-  homeReplaceBasketCancel: 'Current basket rakhein',
-  homeReplaceBasketConfirm: 'Basket replace karein',
   homeZaffyDemoReply:
     'Zaffy AI (Read-Only): Fresh Hybrid Tomatoes 500g (₹25), India Gate Basmati Rice 5kg (₹459), aur Amul Taaza Milk 1L (₹66) — sab Makrana mein stock mein hain. Kisi bhi item ka price ya availability poochhein.',
   homeZaffySessionExpired:
@@ -557,19 +568,24 @@ export const hiLatn: TranslationDictionary = {
 
   // Product detail — Pass 21.
   pdChoosePack: 'Pack size chuno',
-  pdFromLocalShops: 'Aas-paas ki dukanon me available',
   pdProductInfo: 'Product ki jaankari',
-  pdIfUnavailable: 'Agar ye samaan available na ho',
-  pdUnavailableNote:
-    'Agar checkout par stock kam pade, to order ruk jaata hai aur bataata hai kitne bache hain. Chupchaap kuch badla nahi jaata aur paise nahi katte.',
-  pdReplaceTitle: 'Basket badlein?',
-  pdReplaceBtn: 'Basket badlo',
-  pdBrowseShop: 'Is dukan ka poora catalog dekho',
   pdProductInfoLabel: 'Product ki jaankari',
-  pdCancelReplace: 'Badalna cancel karo',
-  pdReplaceWithStore: 'Basket ko is dukan ke samaan se badlo',
-  pdLocalSourced: 'Local dukan se',
   pdEasyReturns: 'Aasan returns',
+  pdEta: '25–30 minat',
+  pdQualityAssured: 'Quality certified',
+  pdQualityChecked: 'Quality check hui',
+  pdVeg: '100% Shakahari',
+  pdNonVeg: 'Mansahari',
+  pdSimilarPicks: 'Milte-julte fresh options',
+  pdAdd: 'Jodo',
+  pdAddToBasket: 'Basket me daalo',
+  pdNotifyMe: 'Batao jab aaye',
+  pdAlertOn: 'Alert chalu',
+  pdBackInStock: 'Stock me wapas aa gaya — ab basket me jod sakte ho.',
+  pdOnlyLeft: 'Sirf {n} bache',
+  pdBrandLabel: 'Brand ka naam',
+  pdPackLabel: 'Pack kitna',
+  pdCategoryLabel: 'Kis cheez ka',
 
   // Laundry — Pass 22.
   ldSignInToBook: 'Asli pickup book karne ke liye sign in karo.',

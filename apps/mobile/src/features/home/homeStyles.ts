@@ -210,32 +210,9 @@ export const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.labelLg.fontSize,
     fontWeight: '800',
   },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    justifyContent: 'center',
-    padding: SPACING.screenPadding,
-  },
-  modalCard: {
-    borderRadius: RADII.lg,
-    borderWidth: 1,
-    padding: SPACING.lg,
-    gap: SPACING.md,
-  },
   modalTitle: {
     fontSize: TYPOGRAPHY.headlineMd.fontSize,
     fontWeight: '700',
-  },
-  modalBody: {
-    fontSize: TYPOGRAPHY.bodyMd.fontSize,
-    lineHeight: TYPOGRAPHY.bodyMd.lineHeight,
-  },
-  modalActions: {
-    flexDirection: 'row',
-    gap: SPACING.sm,
-  },
-  modalBtn: {
-    flex: 1,
   },
   // ---- Stitch home wave: live strip ----
   // ---- Parchi banner ----

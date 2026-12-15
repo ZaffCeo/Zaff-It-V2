@@ -1,14 +1,15 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Share, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Image } from 'expo-image';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { BRAND_COLORS, SURFACE_CREAM as D, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { SPACING, SURFACE_CREAM as D } from '@zaff-it/shared/tokens';
+import { WARM } from '@zaff-it/shared/warm';
 
 import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
@@ -16,20 +17,36 @@ import { translateTemplate } from '@/i18n/phrases';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { LoadingSkeleton } from '@/components/StateViews';
-import {
-  CircleIconButton,
-  OffBadge,
-  PressableScale,
-  ProductImage,
-  ProductStage,
-  QuantityStepper,
-  ShopRow,
-  StatusChip,
-  TrustStrip,
-} from '@/shared/ui';
 import type { ProductDetailInput } from '@zaff-it/shared/types';
 import { buildDeepLink } from '@/core/navigation/deepLinks';
-import { styles } from './productDetailStyles';
+import {
+  loadStockMemory,
+  peekStockMemory,
+  writeStockMemory,
+} from '@/features/catalog/stockMemoryStore';
+import { recallStock, rememberStock, stockKey } from '@/features/catalog/stockMemory';
+import {
+  buildPackOptions,
+  discountPercent,
+  packRoot,
+  stockState,
+  type PackOption,
+} from '@/features/catalog/pdp/pdpModel';
+import {
+  dropAlert,
+  isAlerted,
+  loadAlerts,
+  raiseAlert,
+} from '@/features/catalog/pdp/restockAlertStore';
+import { PdpHeader } from '@/features/catalog/pdp/PdpHeader';
+import { PdpGallery } from '@/features/catalog/pdp/PdpGallery';
+import { PdpTitleBlock } from '@/features/catalog/pdp/PdpTitleBlock';
+import { PdpPackPills } from '@/features/catalog/pdp/PdpPackPills';
+import { PdpTrustChips, type TrustChip } from '@/features/catalog/pdp/PdpTrustChips';
+import { PdpDetailsCard, type DetailRow } from '@/features/catalog/pdp/PdpDetailsCard';
+import { PdpSimilarRail, type RailItem } from '@/features/catalog/pdp/PdpSimilarRail';
+import { PdpStickyBar } from '@/features/catalog/pdp/PdpStickyBar';
+import { styles, stylesSocial } from './productDetailStyles';
 
 /* Canonical in @zaff-it/shared/types — re-exported so existing imports keep
  * working while `navigation/types.ts` no longer has to import a screen. */
@@ -50,10 +67,27 @@ const FALLBACK_PRODUCT: ProductDetailInput = {
   image_url: null,
 };
 
-// W29: local wishlist — a REAL persisted feature (AsyncStorage), not a fake
-// heart. Shows no fabricated data anywhere; the screen only reflects what the
-// platform truly tracks.
 const WISHLIST_KEY = 'zaff.wishlist.v1';
+
+/** The category's mark, used only when there is neither a photograph nor
+ * bundled art. Never a wireframe cube: a cube says "image missing", this says
+ * "a product lives here". */
+const CATEGORY_ICONS: ReadonlyArray<[RegExp, React.ComponentProps<typeof Ionicons>['name']]> = [
+  [/fruit|veg|produce|sabzi/i, 'leaf-outline'],
+  [/dairy|milk|breakfast|bakery|bread/i, 'cafe-outline'],
+  [/staples|atta|rice|dal|grain|oil|masala|spice/i, 'nutrition-outline'],
+  [/snack|namkeen|biscuit|sweet|chocolate/i, 'ice-cream-outline'],
+  [/beverage|drink|tea|coffee|juice/i, 'beer-outline'],
+  [/personal|beauty|care|hygiene|soap/i, 'rose-outline'],
+  [/clean|household|home|detergent/i, 'sparkles-outline'],
+  [/medicine|health|pharma/i, 'medkit-outline'],
+];
+
+const iconForCategory = (name: string | null): React.ComponentProps<typeof Ionicons>['name'] => {
+  if (!name) return 'basket-outline';
+  const hit = CATEGORY_ICONS.find(([pattern]) => pattern.test(name));
+  return hit ? hit[1] : 'basket-outline';
+};
 
 type ShopOffer = {
   store_id: string;
@@ -63,6 +97,13 @@ type ShopOffer = {
   selling_price_paise: number;
   is_available: boolean;
   available_to_sell: number;
+};
+
+type SiblingProduct = {
+  id: string;
+  name: string;
+  unit_label: string;
+  image_url: string | null;
 };
 
 export const ProductDetailScreen: React.FC = () => {
@@ -75,49 +116,46 @@ export const ProductDetailScreen: React.FC = () => {
     storeId?: string;
   };
 
-  const t = getTranslation(useAppStore((s) => s.language));
+  const t = getTranslation(language);
   const cartItems = useAppStore((s) => s.cartItems);
-  // CR-W25 r3: offers are only from stores whose service zone covers the
-  // customer's selected delivery zone.
   const customerZoneId = useAppStore((s) => s.zone.id);
   const addToCart = useAppStore((s) => s.addToCart);
-  const replaceCartWithItem = useAppStore((s) => s.replaceCartWithItem);
   const updateItemQuantity = useAppStore((s) => s.updateItemQuantity);
 
   const [product, setProduct] = useState<ProductDetailInput>(params.product ?? FALLBACK_PRODUCT);
-  // CR-W25 r4: request identity — a superseded fetch (zone change etc.) must
-  // never write stale offers/product over a newer one.
   const fetchSeqRef = useRef(0);
   const [categoryName, setCategoryName] = useState<string | null>(null);
+  const [isVeg, setIsVeg] = useState<boolean | null>(null);
   const [offers, setOffers] = useState<ShopOffer[]>([]);
-  const [selectedStoreId, setSelectedStoreId] = useState<string>(
-    params.product?.store_id ?? params.storeId ?? FALLBACK_PRODUCT.store_id,
-  );
+  const [siblings, setSiblings] = useState<PackOption[]>([]);
+  const [similar, setSimilar] = useState<RailItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [photoIndex, setPhotoIndex] = useState<number | null>(null);
+  const [stockAgeMinutes, setStockAgeMinutes] = useState<number | null>(null);
   const [wishlisted, setWishlisted] = useState(false);
+  const [alerted, setAlerted] = useState(false);
+  const [backInStock, setBackInStock] = useState(false);
   const [socialProof, setSocialProof] = useState<{
     enabled: boolean;
     buyers_24h: number;
-  } | null>(null);
-  // W29: cross-platform replace-basket confirm (Alert.alert is a no-op on
-  // react-native-web — the decision dialog is a real Modal)
-  const [replaceConfirm, setReplaceConfirm] = useState<{
-    payload: Parameters<typeof replaceCartWithItem>[0];
   } | null>(null);
 
   const fetchLiveStockAndProduct = useCallback(async () => {
     const targetProductId = params.product?.product_id ?? params.productId;
     const targetStoreId = params.product?.store_id ?? params.storeId;
-    if (!isSupabaseConfigured() || !targetProductId || !targetStoreId) {
+    /*
+     * Only the product is required. A deep link (`/product/<id>`, a shared card)
+     * carries no store, and the old guard demanded one — so the fetch was skipped
+     * and the page showed the *fallback* product under the shared link's URL.
+     */
+    if (!isSupabaseConfigured() || !targetProductId) {
       return;
     }
 
     const seq = ++fetchSeqRef.current;
     setLoading(true);
     try {
-      // W25: ALL local shops selling this product (design: Available from
-      // Local Shops) + product meta incl. category for the pill.
       const { data } = await supabase
         .from('store_products')
         .select(
@@ -126,23 +164,32 @@ export const ProductDetailScreen: React.FC = () => {
           mrp_paise,
           selling_price_paise,
           is_available,
-          products:product_id ( id, name, brand, description, unit_label, image_url, categories:category_id ( id, name ) ),
+          products:product_id ( id, name, brand, description, unit_label, image_url, is_veg, categories:category_id ( id, name ) ),
           stores:store_id ( id, name, city, service_zone_id ),
           inventory ( available_to_sell )
         `,
         )
         .eq('product_id', targetProductId);
 
-      // superseded by a newer fetch? drop this response entirely
       if (seq !== fetchSeqRef.current) return;
 
       const rows = (data ?? []) as Array<Record<string, unknown>>;
       if (rows.length === 0) {
-        // CR-W25 r5: no usable rows (failed fetch / product vanished) — clear
-        // the previous zone's offers and zero stock so nothing can be added
-        // from a store we can no longer confirm.
         setOffers([]);
-        setProduct((prev) => ({ ...prev, available_to_sell: 0 }));
+        /* A failed refresh is not "out of stock": if we read this shelf recently,
+         * say what it said and how old the reading is. */
+        const remembered = recallStock(
+          peekStockMemory(),
+          stockKey(targetProductId, product.store_id ?? ''),
+          Date.now(),
+        );
+        if (remembered) {
+          setStockAgeMinutes(remembered.ageMinutes);
+          setProduct((prev) => ({ ...prev, available_to_sell: remembered.entry.qty }));
+        } else {
+          setStockAgeMinutes(null);
+          setProduct((prev) => ({ ...prev, available_to_sell: 0 }));
+        }
         return;
       }
 
@@ -155,6 +202,7 @@ export const ProductDetailScreen: React.FC = () => {
           description: string | null;
           unit_label: string;
           image_url: string | null;
+          is_veg: boolean | null;
           categories?: { id: string; name: string } | null;
         } | null;
       } = { prod: null };
@@ -166,18 +214,13 @@ export const ProductDetailScreen: React.FC = () => {
           city: string | null;
           service_zone_id: string | null;
         } | null;
-        if (!meta.prod) {
-          meta.prod = row.products as unknown as typeof meta.prod;
-        }
+        if (!meta.prod) meta.prod = row.products as unknown as typeof meta.prod;
         const inv = Array.isArray(row.inventory)
           ? (row.inventory[0] as { available_to_sell?: number } | undefined)
           : (row.inventory as { available_to_sell?: number } | null);
         if (!store) return;
-        // CR-W25 r3: out-of-zone stores never become offers (ineligible
-        // offers can't reach selectShop / handleAddToBasket at all)
-        if (store.service_zone_id && store.service_zone_id !== customerZoneId) {
-          return;
-        }
+        // out-of-zone stores never become offers
+        if (store.service_zone_id && store.service_zone_id !== customerZoneId) return;
         mappedOffers.push({
           store_id: store.id,
           store_name: store.name,
@@ -191,46 +234,162 @@ export const ProductDetailScreen: React.FC = () => {
         });
       });
 
+      /*
+       * Which shop fulfils the order is the platform's job now. The page used to
+       * print every shop, its price and a "Selected" button, and asked the
+       * customer to choose between them — a decision the routing layer makes
+       * anyway. The best in-zone offer (available first, then cheapest) becomes
+       * the basket line's store; nothing about it is rendered.
+       */
+      const ranked = [...mappedOffers].sort((a, b) => {
+        const aOut = a.available_to_sell <= 0 ? 1 : 0;
+        const bOut = b.available_to_sell <= 0 ? 1 : 0;
+        if (aOut !== bOut) return aOut - bOut;
+        return a.selling_price_paise - b.selling_price_paise;
+      });
+      const chosen =
+        ranked.find((o) => o.store_id === targetStoreId && o.available_to_sell > 0) ?? ranked[0];
+
       if (meta.prod) {
         const prod = meta.prod;
-        // keep the arriving store selected unless it vanished from offers
-        const keep = mappedOffers.some((o) => o.store_id === targetStoreId)
-          ? targetStoreId
-          : (mappedOffers[0]?.store_id ?? targetStoreId);
-        setSelectedStoreId(keep);
-        const sel = mappedOffers.find((o) => o.store_id === keep);
         setProduct({
           product_id: prod.id,
-          store_id: keep,
-          store_name: sel?.store_name ?? product.store_name,
+          store_id: chosen?.store_id ?? '',
+          store_name: chosen?.store_name ?? product.store_name,
           name: prod.name,
           brand: prod.brand,
           description: prod.description,
           unit_label: prod.unit_label,
-          mrp_paise: sel?.mrp_paise ?? Math.trunc(Number(rows[0]?.mrp_paise ?? 0)),
+          mrp_paise: chosen?.mrp_paise ?? Math.trunc(Number(rows[0]?.mrp_paise ?? 0)),
           selling_price_paise:
-            sel?.selling_price_paise ?? Math.trunc(Number(rows[0]?.selling_price_paise ?? 0)),
-          available_to_sell: sel?.available_to_sell ?? 0,
+            chosen?.selling_price_paise ?? Math.trunc(Number(rows[0]?.selling_price_paise ?? 0)),
+          available_to_sell: chosen?.available_to_sell ?? 0,
           image_url: prod.image_url,
         });
         setCategoryName(prod.categories?.name ?? null);
+        setIsVeg(prod.is_veg ?? null);
+
+        const categoryId = prod.categories?.id;
+        if (categoryId) {
+          void loadShelfNeighbours(seq, {
+            categoryId,
+            self: { id: prod.id, name: prod.name, unit: prod.unit_label },
+          });
+        }
       }
       setOffers(mappedOffers);
     } catch {
       // Keep initial/fallback product data
     } finally {
-      if (seq === fetchSeqRef.current) {
-        setLoading(false);
-      }
+      if (seq === fetchSeqRef.current) setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.product, params.productId, params.storeId, customerZoneId]);
+
+  /**
+   * One query for the shelf this product lives on, then two derived lists:
+   *
+   *   - other pack sizes of the same item (the pills), and
+   *   - other products in the category, with their own live offer (the rail).
+   *
+   * Both are keyed by category because that is the only grouping the catalogue
+   * actually stores. Nothing here invents a variant: a sibling appears only if its
+   * name, minus the size words, is the same as this product's.
+   */
+  const loadShelfNeighbours = async (
+    seq: number,
+    ctx: { categoryId: string; self: { id: string; name: string; unit: string } },
+  ) => {
+    try {
+      const { data } = await supabase
+        .from('products')
+        .select('id, name, unit_label, image_url')
+        .eq('category_id', ctx.categoryId)
+        .eq('is_active', true)
+        .limit(60);
+      if (seq !== fetchSeqRef.current) return;
+      const rows = ((data ?? []) as SiblingProduct[]).filter((p) => p.id !== ctx.self.id);
+      if (rows.length === 0) return;
+
+      const { data: priceRows } = await supabase
+        .from('store_products')
+        .select(
+          'product_id, mrp_paise, selling_price_paise, is_available, stores:store_id ( service_zone_id ), inventory ( available_to_sell )',
+        )
+        .in(
+          'product_id',
+          rows.map((p) => p.id),
+        );
+      if (seq !== fetchSeqRef.current) return;
+
+      const bestByProduct = new Map<string, { offer: ShopOffer; product: SiblingProduct }>();
+      ((priceRows ?? []) as Array<Record<string, unknown>>).forEach((row) => {
+        const store = row.stores as unknown as { service_zone_id: string | null } | null;
+        if (store?.service_zone_id && store.service_zone_id !== customerZoneId) return;
+        const inv = Array.isArray(row.inventory)
+          ? (row.inventory[0] as { available_to_sell?: number } | undefined)
+          : (row.inventory as { available_to_sell?: number } | null);
+        const productId = String(row.product_id ?? '');
+        const productRow = rows.find((p) => p.id === productId);
+        if (!productRow) return;
+        const candidate: ShopOffer = {
+          store_id: '',
+          store_name: '',
+          city: null,
+          mrp_paise: Math.trunc(Number(row.mrp_paise ?? 0)),
+          selling_price_paise: Math.trunc(Number(row.selling_price_paise ?? 0)),
+          is_available: Boolean(row.is_available),
+          available_to_sell: row.is_available
+            ? Math.max(0, Math.trunc(inv?.available_to_sell ?? 0))
+            : 0,
+        };
+        const existing = bestByProduct.get(productId);
+        const better =
+          !existing ||
+          (candidate.available_to_sell > 0 && existing.offer.available_to_sell <= 0) ||
+          (candidate.available_to_sell > 0 &&
+            existing.offer.available_to_sell > 0 &&
+            candidate.selling_price_paise < existing.offer.selling_price_paise);
+        if (better) bestByProduct.set(productId, { offer: candidate, product: productRow });
+      });
+
+      const root = packRoot(ctx.self.name, ctx.self.unit);
+      const packs: PackOption[] = [];
+      const rail: RailItem[] = [];
+      rows.forEach((row) => {
+        const hit = bestByProduct.get(row.id);
+        if (!hit) return;
+        if (packRoot(row.name, row.unit_label) === root) {
+          packs.push({
+            productId: row.id,
+            unitLabel: row.unit_label,
+            sellingPricePaise: hit.offer.selling_price_paise,
+            mrpPaise: hit.offer.mrp_paise,
+            availableToSell: hit.offer.available_to_sell,
+          });
+        }
+        rail.push({
+          productId: row.id,
+          name: row.name,
+          unitLabel: row.unit_label,
+          sellingPricePaise: hit.offer.selling_price_paise,
+          imageUrl: row.image_url,
+          availableToSell: hit.offer.available_to_sell,
+          storeId: hit.offer.store_id,
+          mrpPaise: hit.offer.mrp_paise,
+        });
+      });
+      setSiblings(packs);
+      setSimilar(rail.filter((r) => r.availableToSell > 0).slice(0, 8));
+    } catch {
+      // A rail that fails to load simply does not render.
+    }
+  };
 
   useEffect(() => {
     fetchLiveStockAndProduct();
   }, [fetchLiveStockAndProduct]);
 
-  // 065: privacy-safe neighbourhood proof — only renders above k>=3 buyers.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -248,7 +407,7 @@ export const ProductDetailScreen: React.FC = () => {
     };
   }, [product.product_id]);
 
-  // W29: wishlist persistence — read this product's saved state
+  // wishlist persistence — read this product's saved state
   useEffect(() => {
     AsyncStorage.getItem(WISHLIST_KEY)
       .then((raw) => {
@@ -258,6 +417,27 @@ export const ProductDetailScreen: React.FC = () => {
       })
       .catch(() => undefined);
   }, [product.product_id]);
+
+  /*
+   * The restock alert is device-local by design (see `restockAlert.ts`). Opening
+   * the page again is the moment it can be honoured: if the shelf is stocked now,
+   * say so once and clear the alert.
+   */
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const alerts = await loadAlerts();
+      if (cancelled) return;
+      setAlerted(isAlerted(product.product_id));
+      if (alerts.some((a) => a.productId === product.product_id) && product.available_to_sell > 0) {
+        setBackInStock(true);
+        void dropAlert(product.product_id);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [product.product_id, product.available_to_sell]);
 
   const toggleWishlist = useCallback(() => {
     setWishlisted((w) => {
@@ -275,49 +455,64 @@ export const ProductDetailScreen: React.FC = () => {
     });
   }, [product.product_id]);
 
-  // CR-W25: quantity scoped to THIS store — a different-store offer must show
-  // Add to Basket (replacement flow), never hijack another store's stepper.
+  const toggleAlert = useCallback(async () => {
+    if (alerted) {
+      await dropAlert(product.product_id);
+      setAlerted(false);
+      return;
+    }
+    await raiseAlert(product.product_id, product.available_to_sell);
+    setAlerted(true);
+  }, [alerted, product.available_to_sell, product.product_id]);
+
   const cartEntry = cartItems.find(
     (i) => i.productId === product.product_id && i.storeId === product.store_id,
   );
   const inCartQty = cartEntry?.quantity ?? 0;
-  // CR-W25 r2: basket totals use the price the item was ADDED at — live offer
-  // price changes must not silently rewrite an existing basket line.
-  const basketUnitPaise = cartEntry?.unitPricePaise ?? product.selling_price_paise;
   const outOfStock = product.available_to_sell <= 0;
-  const lowStock = product.available_to_sell > 0 && product.available_to_sell <= 5;
-  const hasSavings = product.mrp_paise > product.selling_price_paise;
-  const savingsPct = hasSavings
-    ? Math.round(((product.mrp_paise - product.selling_price_paise) * 100) / product.mrp_paise)
-    : 0;
+  const state = stockState(product.available_to_sell);
+  const savingsPct = discountPercent(product.mrp_paise, product.selling_price_paise);
 
-  const selectShop = (offer: ShopOffer) => {
-    if (!offer.is_available || offer.available_to_sell <= 0) return;
-    setSelectedStoreId(offer.store_id);
-    setProduct((prev) => ({
-      ...prev,
-      store_id: offer.store_id,
-      store_name: offer.store_name,
-      mrp_paise: offer.mrp_paise,
-      selling_price_paise: offer.selling_price_paise,
-      available_to_sell: offer.available_to_sell,
-    }));
-  };
+  useEffect(() => {
+    if (loading || offers.length === 0) return;
+    const key = stockKey(product.product_id, offers[0]?.store_id ?? '');
+    void loadStockMemory().then((memory) => {
+      writeStockMemory(
+        rememberStock(memory, key, product.available_to_sell, !outOfStock, Date.now()),
+      );
+    });
+    setStockAgeMinutes(null);
+  }, [loading, offers, product.product_id, product.available_to_sell, outOfStock]);
+
+  const packOptions = useMemo<PackOption[]>(
+    () =>
+      buildPackOptions(
+        {
+          productId: product.product_id,
+          unitLabel: product.unit_label,
+          sellingPricePaise: product.selling_price_paise,
+          mrpPaise: product.mrp_paise,
+          availableToSell: product.available_to_sell,
+        },
+        siblings,
+      ),
+    [
+      product.product_id,
+      product.unit_label,
+      product.selling_price_paise,
+      product.mrp_paise,
+      product.available_to_sell,
+      siblings,
+    ],
+  );
 
   const handleShare = async () => {
-    /*
-     * A share without a link is a screenshot in a group chat: the friend reads the
-     * price, cannot tap it, and has to search the shop by name. `buildDeepLink`
-     * emits the same URL the linker parses, so the message opens this product in
-     * the app — or in the web export, which serves the same four routes.
-     */
     let link = '';
     try {
       link = buildDeepLink({ screen: 'ProductDetail', productId: product.product_id });
     } catch {
       // No linking runtime (an embed, a test): still share the name and price.
     }
-
     const line = `${product.name} — ${formatPaise(product.selling_price_paise)} on ZAFF-IT`;
     try {
       await Share.share({ message: link ? `${line}\n${link}` : line });
@@ -327,8 +522,8 @@ export const ProductDetailScreen: React.FC = () => {
   };
 
   const handleAddToBasket = () => {
-    if (outOfStock) return;
-    const payload = {
+    if (outOfStock || !product.store_id) return;
+    addToCart({
       productId: product.product_id,
       storeId: product.store_id,
       storeName: product.store_name,
@@ -337,423 +532,203 @@ export const ProductDetailScreen: React.FC = () => {
       unitPricePaise: product.selling_price_paise,
       mrpPaise: product.mrp_paise,
       imageUrl: product.image_url ?? null,
-    };
-    const result = addToCart(payload);
-    if (result.switchedStore) {
-      // web-safe confirm (Alert.alert is a no-op on react-native-web)
-      setReplaceConfirm({ payload });
-    }
+    });
   };
+
+  const selectPack = (option: PackOption) => {
+    if (option.productId === product.product_id) return;
+    navigation.push('ProductDetail', {
+      productId: option.productId,
+    } as never);
+  };
+
+  const openRailItem = (item: RailItem) => {
+    navigation.push('ProductDetail', { productId: item.productId } as never);
+  };
+
+  const addRailItem = (item: RailItem) => {
+    if (!item.storeId) return;
+    addToCart({
+      productId: item.productId,
+      storeId: item.storeId,
+      storeName: '',
+      name: item.name,
+      unitLabel: item.unitLabel,
+      unitPricePaise: item.sellingPricePaise,
+      mrpPaise: item.mrpPaise ?? item.sellingPricePaise,
+      imageUrl: item.imageUrl,
+    });
+  };
+
+  const images = product.image_url ? [product.image_url] : [];
+
+  const trustChips: TrustChip[] = [
+    { icon: 'shield-checkmark-outline', label: t.pdQualityChecked },
+    ...(isVeg === null
+      ? []
+      : [{ icon: 'leaf-outline' as const, label: isVeg ? t.pdVeg : t.pdNonVeg }]),
+    { icon: 'return-up-back-outline', label: t.pdEasyReturns },
+  ];
+
+  const detailRows: DetailRow[] = [
+    ...(product.brand ? [{ label: t.pdBrandLabel, value: product.brand }] : []),
+    { label: t.pdPackLabel, value: product.unit_label },
+    ...(categoryName ? [{ label: t.pdCategoryLabel, value: categoryName }] : []),
+  ];
+
+  const stockLabel = outOfStock
+    ? t.outOfStock
+    : state === 'low'
+      ? translateTemplate(t.pdOnlyLeft, language, { n: product.available_to_sell })
+      : null;
+  const stockAgeLabel =
+    stockAgeMinutes !== null
+      ? translateTemplate(t.pdStockRemembered, language, { n: stockAgeMinutes })
+      : null;
 
   return (
     <SafeAreaView
-      style={[styles.safe, { backgroundColor: D.background }]}
+      style={[styles.safe, { backgroundColor: WARM.canvas }]}
       edges={['top', 'left', 'right', 'bottom']}
     >
       {loading ? <LoadingSkeleton rows={2} mode="light" /> : null}
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* ── HERO — warm cream, floating chips + circular actions ── */}
-        <View style={styles.heroWrap}>
-          <LinearGradient
-            colors={[D.heroTop, D.heroBottom]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 0, y: 1 }}
-            style={styles.hero}
-          >
-            {/* floating top actions */}
-            <View style={styles.heroActions}>
-              <CircleIconButton
-                icon="arrow-back"
-                label="Go back"
-                onPress={() => {
-                  // founder rule: back button on EVERY screen — history ho ya
-                  // na ho (deep-link/fresh mount par home tabs par wapas)
-                  if (navigation.canGoBack()) {
-                    navigation.goBack();
-                  } else {
-                    navigation.navigate('CustomerTabs' as never);
-                  }
-                }}
-              />
-              <View style={styles.heroActionsRight}>
-                <CircleIconButton
-                  icon="share-social-outline"
-                  label="Share product"
-                  onPress={() => void handleShare()}
-                />
-                <CircleIconButton
-                  icon={wishlisted ? 'heart' : 'heart-outline'}
-                  label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
-                  onPress={toggleWishlist}
-                  active={wishlisted}
-                  activeColor="#E11D48"
-                />
-              </View>
-            </View>
+      <PdpHeader
+        onBack={() => {
+          if (navigation.canGoBack()) navigation.goBack();
+          else navigation.navigate('CustomerTabs' as never);
+        }}
+        onShare={() => void handleShare()}
+        onWishlist={toggleWishlist}
+        wishlisted={wishlisted}
+        backLabel="Go back"
+        shareLabel="Share product"
+        wishlistLabel={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+      />
 
-            {/*
-             * The hero used to be a 264px square of the raw photograph on the
-             * cream gradient, which left a visible rectangle — the picture had
-             * its own background (a studio sweep, a shop counter) and the hero
-             * had another. Staging it means the photograph's own colours glow
-             * behind the product and dissolve into the hero at the bottom, so
-             * the product sits in light rather than in a box.
-             */}
-            <ProductStage
-              source={product.image_url ? { uri: product.image_url } : null}
-              surfaceColor={D.heroBottom}
-              fallbackColor={D.heroTop}
-              blurRadius={40}
-              inset={0}
-              style={styles.heroStage}
-              accessibilityLabel={product.name}
-            >
-              <Ionicons name="cube-outline" size={96} color={BRAND_COLORS.charcoalBlack} />
-            </ProductStage>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: SPACING.xxxl + SPACING.xl * 2 }}
+      >
+        <PdpGallery
+          name={product.name}
+          images={images}
+          fallbackIcon={iconForCategory(categoryName)}
+          offerPercent={savingsPct}
+          etaLabel={t.pdEta}
+          stockLabel={stockLabel}
+          stockAgeLabel={stockAgeLabel}
+          onOpenPhoto={(index) => setPhotoIndex(index)}
+          openLabel={t.pdTapToZoom}
+        />
 
-            {/* floating info chips — HONEST: category (real) + OFF (real math) */}
-            {categoryName ? (
-              <View style={styles.heroChipLeft} pointerEvents="none">
-                <View style={[styles.chip, { backgroundColor: D.greenChipBg }]}>
-                  <Ionicons name="leaf" size={13} color={D.greenChipText} />
-                  <Text style={[styles.chipText, { color: D.greenChipText }]}>{categoryName}</Text>
-                </View>
-              </View>
-            ) : null}
-            {savingsPct > 0 ? (
-              <View style={styles.heroChipRight} pointerEvents="none">
-                <View style={[styles.chip, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
-                  <Text style={[styles.chipText, { color: D.onPrimary }]}>{savingsPct}% OFF</Text>
-                </View>
-              </View>
-            ) : null}
+        <PdpTitleBlock
+          name={product.name}
+          subtitle={[product.unit_label, categoryName ?? product.brand].filter(Boolean).join(' · ')}
+          priceLabel={formatPaise(product.selling_price_paise)}
+          mrpLabel={savingsPct > 0 ? formatPaise(product.mrp_paise) : null}
+          qualityLabel={t.pdQualityAssured}
+        />
 
-            {/* low/out stock state — honest, subtle */}
-            {outOfStock || lowStock ? (
-              <View style={styles.heroStockChip} pointerEvents="none">
-                <Text
-                  style={[
-                    styles.chipText,
-                    {
-                      color: outOfStock ? D.dangerText : D.amberChipText,
-                    },
-                  ]}
-                >
-                  {outOfStock ? 'Out of Stock' : `Only ${product.available_to_sell} left`}
-                </Text>
-              </View>
-            ) : null}
-          </LinearGradient>
-        </View>
+        <PdpPackPills
+          title={t.pdChoosePack}
+          options={packOptions}
+          selectedId={product.product_id}
+          onSelect={selectPack}
+          formatPrice={formatPaise}
+          labelFor={(option) => option.unitLabel}
+        />
 
-        {/* ── BODY — cream rounded top ── */}
-        <View style={styles.body}>
-          {categoryName ? (
-            <View style={styles.categoryPill}>
-              <View style={styles.categoryIcon}>
-                <Ionicons name="nutrition-outline" size={13} color={D.onPrimary} />
-              </View>
-              <Text style={[styles.categoryText, { color: D.textPrimary }]}>{categoryName}</Text>
-            </View>
-          ) : null}
+        <PdpTrustChips items={trustChips} />
 
-          <Text style={[styles.title, { color: D.textPrimary }]}>{product.name}</Text>
-          <Text style={[styles.subtitle, { color: D.textMuted }]}>
-            {product.brand ? `${product.brand} · ` : ''}
-            {product.unit_label}
-          </Text>
-
-          {/* honest assurance row — no fabricated ratings/reviews */}
-          <View style={styles.assuranceRow}>
-            <StatusChip
-              label={outOfStock ? 'Out of Stock' : 'In Stock'}
-              tone={outOfStock ? 'danger' : 'success'}
-              icon={outOfStock ? 'close-circle' : 'checkmark-circle'}
-            />
-            <StatusChip label="Quality Assured" tone="success" icon="shield-checkmark" />
-            {/*
-              No shop name here any more. It sat under the title as the third faint
-              chip, which made "who is selling this" the first thing read about a
-              product the customer came to buy — the ZSCFE brief is explicit that the
-              marketplace stays invisible. The honest place for it is the
-              "Available from local shops" list below, which names every shop, its
-              price and whether it has stock; the order and invoice name the one it
-              came from.
-            */}
-          </View>
-
-          {socialProof?.enabled === true ? (
-            <View style={styles.socialProofRow}>
-              <Ionicons name="people-outline" size={14} color={D.textMuted} />
-              <Text style={[styles.socialProofText, { color: D.textMuted }]}>
-                {translateTemplate('{count} neighbours bought this in the last 24h', language, {
-                  count: socialProof.buyers_24h,
-                })}
-              </Text>
-            </View>
-          ) : null}
-
-          {/* price row */}
-          <View style={styles.priceRow}>
-            <Text style={[styles.price, { color: D.textPrimary }]}>
-              {formatPaise(product.selling_price_paise)}
-            </Text>
-            {hasSavings ? (
-              <Text style={[styles.mrp, { color: D.faint }]}>{formatPaise(product.mrp_paise)}</Text>
-            ) : null}
-            <OffBadge pct={savingsPct} />
-          </View>
-
-          {/* ── Choose Pack Size (real catalog unit — no invented sizes) ── */}
-          <View style={styles.sectionRow}>
-            <Ionicons name="scale-outline" size={16} color={D.textPrimary} />
-            <Text style={[styles.sectionTitle, { color: D.textPrimary }]}>{t.pdChoosePack}</Text>
-          </View>
-          <View style={styles.packRow}>
-            <PressableScale
-              accessibilityRole="radio"
-              accessibilityState={{ checked: true }}
-              accessibilityLabel={translateTemplate('Pack size {x0}', language, {
-                x0: product.unit_label,
+        {socialProof?.enabled === true ? (
+          <View style={stylesSocial.row}>
+            <Ionicons name="people-outline" size={14} color={WARM.muted} />
+            <Text style={stylesSocial.text}>
+              {translateTemplate('{count} neighbours bought this in the last 24h', language, {
+                count: socialProof.buyers_24h,
               })}
-              style={styles.packCardWrap}
-            >
-              <View
-                style={[
-                  styles.packCard,
-                  { backgroundColor: D.cream, borderColor: D.selectedBorder },
-                ]}
-              >
-                <View style={[styles.packCheck, { backgroundColor: D.selectedBorder }]}>
-                  <Ionicons name="checkmark" size={12} color={D.onPrimary} />
-                </View>
-                <ProductImage uri={product.image_url} size={44} fallbackIcon="cube-outline" />
-                <Text style={[styles.packUnit, { color: D.textPrimary }]}>
-                  {product.unit_label}
-                </Text>
-                <Text style={[styles.packPrice, { color: D.textPrimary }]}>
-                  {formatPaise(product.selling_price_paise)}
-                </Text>
-              </View>
-            </PressableScale>
-          </View>
-
-          {/* ── Available from Local Shops ── */}
-          <View style={styles.shopsHeader}>
-            <Text style={[styles.sectionTitle, { color: D.textPrimary }]}>
-              {t.pdFromLocalShops}
             </Text>
-            {offers.length > 0 ? (
-              <Pressable
-                onPress={() =>
-                  navigation.navigate('StoreDetail', {
-                    storeId: selectedStoreId,
-                    storeName: product.store_name,
-                  })
-                }
-                accessibilityRole="button"
-                accessibilityLabel={t.pdBrowseShop}
-                style={styles.seeAllBtn}
-              >
-                <Text style={[styles.seeAllText, { color: D.selectText }]}>See all</Text>
-                <Ionicons name="arrow-forward" size={13} color={D.selectText} />
-              </Pressable>
-            ) : null}
           </View>
-          {offers.map((offer) => {
-            const oos = !offer.is_available || offer.available_to_sell <= 0;
-            return (
-              <ShopRow
-                key={offer.store_id}
-                name={offer.store_name}
-                city={offer.city}
-                pricePaise={offer.selling_price_paise}
-                inStock={!oos}
-                selected={offer.store_id === selectedStoreId}
-                onSelect={() => selectShop(offer)}
-                onOpenStore={() =>
-                  navigation.navigate('StoreDetail', {
-                    storeId: offer.store_id,
-                    storeName: offer.store_name,
-                  })
-                }
-              />
-            );
-          })}
-          {offers.length === 0 && !loading ? (
-            <ShopRow
-              name={product.store_name}
-              city={null}
-              pricePaise={product.selling_price_paise}
-              inStock={!outOfStock}
-              selected
-              onSelect={() => undefined}
-              stockLabel="Selected store"
-            />
-          ) : null}
+        ) : null}
 
-          {/* ── Assurance strip ── */}
-          {/* honesty: only platform-backed claims — local-shop sourcing (live
-              offers), founder ETA promise, existing returns flow */}
-          <TrustStrip
-            items={[
-              { icon: 'storefront-outline', label: t.pdLocalSourced, color: '#16A34A' },
-              { icon: 'bicycle-outline', label: '25-30 MIN', color: '#EA580C' },
-              { icon: 'return-up-back-outline', label: t.pdEasyReturns, color: D.selectText },
-            ]}
-          />
+        {backInStock ? (
+          <View style={styles.backInStock}>
+            <Ionicons name="notifications" size={16} color={WARM.cta} />
+            <Text style={styles.backInStockText}>{t.pdBackInStock}</Text>
+          </View>
+        ) : null}
 
-          {/* ── Product Information accordion ── */}
-          <Pressable
-            onPress={() => setInfoOpen((o) => !o)}
-            accessibilityRole="button"
-            accessibilityLabel={t.pdProductInfoLabel}
-            accessibilityState={{ expanded: infoOpen }}
-            style={styles.infoAccordion}
-          >
-            <View style={styles.infoAccordionIcon}>
-              <Ionicons name="document-text-outline" size={16} color={D.onPrimary} />
-            </View>
-            <Text style={[styles.infoTitle, { color: D.textPrimary }]}>{t.pdProductInfo}</Text>
-            <Ionicons
-              name={infoOpen ? 'chevron-up' : 'chevron-down'}
-              size={18}
-              color={D.textMuted}
-            />
-          </Pressable>
-          {infoOpen ? (
-            <View style={styles.infoBody}>
-              {product.description ? (
-                <Text style={[styles.infoDescription, { color: D.textMuted }]}>
-                  {product.description}
-                </Text>
-              ) : null}
-              {/*
-                A3 — the three substitution radios are GONE.
-              
-                They were a dead control: three options that nothing read. No
-                column in `order_items` or `orders` carries a substitution
-                preference, `create_checkout_order` takes no such parameter, and
-                the merchant app has no "item unavailable, substitute?" action to
-                consult it. A radio group that persists nothing is not a feature
-                with a missing backend — it is a promise the customer can make
-                and the shop can never see.
-              
-                So the panel now states the rule that IS enforced, which is the
-                one the checkout RPC raises:
-              
-                  'Insufficient stock for <item> (available: N, requested: M)'
-              
-                The order does not silently shrink or swap. If stock is short at
-                checkout time the order fails with that message and nothing is
-                charged. That is honest and already true; the radios were neither.
-              */}
-              <Text style={[styles.infoSubtitleNote, { color: D.textMuted }]}>
-                {t.pdUnavailableNote}
-              </Text>
-            </View>
-          ) : null}
-        </View>
+        <PdpDetailsCard
+          title={t.pdProductInfo}
+          description={product.description ?? null}
+          rows={detailRows}
+          open={infoOpen}
+          onToggle={() => setInfoOpen((o) => !o)}
+          toggleLabel={t.pdProductInfoLabel}
+        />
+
+        <PdpSimilarRail
+          title={t.pdSimilarPicks}
+          items={similar}
+          onOpen={openRailItem}
+          onAdd={addRailItem}
+          formatPrice={formatPaise}
+          addLabel={t.pdAdd}
+        />
       </ScrollView>
 
-      {/* ── Bottom CTA bar ── */}
-      <View style={[styles.bottomBar, { backgroundColor: D.surface1 }]}>
-        <View style={styles.bottomLeft}>
-          <Text style={[styles.selectedLabel, { color: D.textMuted }]}>
-            Selected: {product.unit_label}
-          </Text>
-          <Text style={[styles.selectedPrice, { color: D.textPrimary }]}>
-            {formatPaise(basketUnitPaise * Math.max(1, inCartQty))}
-          </Text>
-        </View>
-        {inCartQty > 0 ? (
-          <QuantityStepper
-            qty={inCartQty}
-            onIncrement={() => updateItemQuantity(product.product_id, 1)}
-            onDecrement={() => updateItemQuantity(product.product_id, -1)}
-          />
-        ) : (
-          <PressableScale
-            onPress={handleAddToBasket}
-            disabled={outOfStock}
-            accessibilityRole="button"
-            accessibilityLabel={translateTemplate('Add to Basket {x0}', language, {
-              x0: product.name,
-            })}
-            style={styles.ctaWrap}
-          >
-            <View
-              style={[
-                styles.cta,
-                { backgroundColor: BRAND_COLORS.goldenYellow },
-                outOfStock && { opacity: 0.4 },
-              ]}
-            >
-              <Ionicons name="cart-outline" size={19} color={D.onPrimary} />
-              <Text style={[styles.ctaText, { color: D.onPrimary }]}>
-                {outOfStock ? 'Out of Stock' : 'Add to Basket'}
-              </Text>
-            </View>
-          </PressableScale>
+      <PdpStickyBar
+        unitLabel={product.unit_label}
+        priceLabel={formatPaise(
+          (cartEntry?.unitPricePaise ?? product.selling_price_paise) * Math.max(1, inCartQty),
         )}
-      </View>
+        inCartQty={inCartQty}
+        outOfStock={outOfStock}
+        alerted={alerted}
+        addLabel={t.pdAddToBasket}
+        addA11y={translateTemplate('Add to Basket {x0}', language, { x0: product.name })}
+        notifyLabel={t.pdNotifyMe}
+        alertOnLabel={t.pdAlertOn}
+        onAdd={handleAddToBasket}
+        onIncrement={() => updateItemQuantity(product.product_id, 1)}
+        onDecrement={() => updateItemQuantity(product.product_id, -1)}
+        onToggleAlert={() => void toggleAlert()}
+      />
 
-      {/* ── Cross-platform replace-basket confirm (web-safe) ── */}
+      {/* Full-screen photo — one tap from the hero, tap anywhere to dismiss. */}
       <Modal
-        visible={replaceConfirm !== null}
+        visible={photoIndex !== null && Boolean(images[photoIndex ?? 0])}
         transparent
         animationType="fade"
-        onRequestClose={() => setReplaceConfirm(null)}
+        onRequestClose={() => setPhotoIndex(null)}
+        statusBarTranslucent
       >
-        <Pressable style={styles.modalScrim} onPress={() => setReplaceConfirm(null)}>
-          <Pressable
-            style={[styles.modalCard, { backgroundColor: D.surface1, borderColor: D.border }]}
-            onPress={() => undefined}
-          >
-            <Text style={[styles.modalTitle, { color: D.textPrimary }]}>{t.pdReplaceTitle}</Text>
-            <Text style={[styles.modalBody, { color: D.textMuted }]}>
-              Your basket currently has items from another store. Switch to {product.store_name}?
+        <Pressable
+          style={styles.photoBackdrop}
+          onPress={() => setPhotoIndex(null)}
+          accessibilityRole="button"
+          accessibilityLabel={t.pdClosePhoto}
+        >
+          {images[photoIndex ?? 0] ? (
+            <Image
+              source={{ uri: images[photoIndex ?? 0] }}
+              style={styles.photoFull}
+              contentFit="contain"
+              transition={160}
+              accessibilityLabel={product.name}
+            />
+          ) : null}
+          <View style={styles.photoCaption} pointerEvents="none">
+            <Text style={styles.photoCaptionTitle}>{product.name}</Text>
+            <Text style={styles.photoCaptionSub}>
+              {product.brand ? `${product.brand} · ` : ''}
+              {product.unit_label}
             </Text>
-            <View style={styles.modalActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t.pdCancelReplace}
-                onPress={() => setReplaceConfirm(null)}
-                style={[styles.modalCancel, { borderColor: D.border }]}
-              >
-                <Text
-                  style={{
-                    color: D.textPrimary,
-                    fontWeight: '700',
-                    fontSize: TYPOGRAPHY.bodySm.fontSize,
-                  }}
-                >
-                  Cancel
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t.pdReplaceWithStore}
-                onPress={() => {
-                  const confirmed = replaceConfirm;
-                  setReplaceConfirm(null);
-                  if (confirmed) replaceCartWithItem(confirmed.payload);
-                }}
-                style={styles.modalReplace}
-              >
-                <Text
-                  style={{
-                    color: D.onPrimary,
-                    fontWeight: '800',
-                    fontSize: TYPOGRAPHY.bodySm.fontSize,
-                  }}
-                >
-                  {t.pdReplaceBtn}
-                </Text>
-              </Pressable>
-            </View>
-          </Pressable>
+          </View>
+          <View style={styles.photoClose} pointerEvents="none">
+            <Ionicons name="close" size={22} color={D.onPrimary} />
+          </View>
         </Pressable>
       </Modal>
     </SafeAreaView>

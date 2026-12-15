@@ -24,8 +24,6 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BRAND_COLORS, pickProductArt, SURFACE_CREAM as D } from '@zaff-it/shared/tokens';
 
 import { useAppStore, type CartItem } from '@/store/useAppStore';
-import { getTranslation } from '@/i18n';
-import { BasketReplaceDialog } from '@/features/cart/components/BasketReplaceDialog';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { LoadingSkeleton } from '@/components/StateViews';
 import { PremiumEmptyState } from '@/components/EdgeStates';
@@ -78,11 +76,8 @@ export const StoreDetailScreen: React.FC = () => {
   }>();
   const storeId = route.params?.storeId ?? '';
   const storeNameParam = route.params?.storeName ?? 'Dukan';
-  const t = getTranslation(useAppStore((st) => st.language));
 
   const addToCart = useAppStore((s) => s.addToCart);
-  const replaceCartWithItem = useAppStore((s) => s.replaceCartWithItem);
-  const cartStoreName = useAppStore((s) => s.cartStoreName);
 
   const [store, setStore] = useState<StoreMeta | null>(null);
   const [isOwnStore, setIsOwnStore] = useState(false);
@@ -117,10 +112,6 @@ export const StoreDetailScreen: React.FC = () => {
     },
     [],
   );
-  // cross-store add confirm (web-safe Modal)
-  const [replaceConfirm, setReplaceConfirm] = useState<{
-    payload: Omit<CartItem, 'quantity'>;
-  } | null>(null);
   // request identity: a superseded fetch never writes stale rows
   const fetchSeqRef = useRef(0);
 
@@ -257,12 +248,8 @@ export const StoreDetailScreen: React.FC = () => {
       mrpPaise: row.mrp_paise,
       imageUrl: row.image_url,
     };
-    const result = addToCart(payload);
-    if (result.switchedStore) {
-      // addToCart is side-effect-free on a store switch — confirm, then replace
-      setReplaceConfirm({ payload });
-      return;
-    }
+    // One basket, whoever the shop is. Nothing to confirm, nothing to replace.
+    addToCart(payload);
     flashAdded(row.product_id);
   };
 
@@ -619,37 +606,6 @@ export const StoreDetailScreen: React.FC = () => {
           showsVerticalScrollIndicator={false}
         />
       )}
-
-      {/* cross-store confirm — one basket, one shop (shared dialog) */}
-      <BasketReplaceDialog
-        visible={replaceConfirm !== null}
-        title="Items from another store"
-        body={`Your cart has items from ${cartStoreName ?? 'another store'}. Replace them with items from this store (${displayName})?`}
-        cancelLabel="Cancel"
-        confirmLabel="Replace"
-        cancelA11y="Cancel replace"
-        confirmA11y="Replace basket with this store's items"
-        a11yDismiss={t.a11yDismissBasketDialog}
-        a11yDialog={t.a11yBasketDialog}
-        colors={{
-          scrim: D.overlayScrim,
-          card: D.surface1,
-          border: D.border,
-          title: D.textPrimary,
-          body: D.textMuted,
-          cancelText: D.textPrimary,
-          confirmText: D.onPrimary,
-        }}
-        onCancel={() => setReplaceConfirm(null)}
-        onConfirm={() => {
-          const confirmed = replaceConfirm;
-          setReplaceConfirm(null);
-          if (confirmed) {
-            replaceCartWithItem(confirmed.payload);
-            flashAdded(confirmed.payload.productId);
-          }
-        }}
-      />
     </SafeAreaView>
   );
 };

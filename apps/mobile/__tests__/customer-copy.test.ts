@@ -253,32 +253,22 @@ test('the medicine tile does not promise checkout it cannot reach', () => {
   }
 });
 
-test('the replace-basket modal uses its own button labels', () => {
-  /*
-   * homeReplaceBasketCancel / Confirm were declared in all four locales and
-   * never rendered: the modal fell back to the generic Cancel / Confirm.
-   *
-   * Pass 14 moved the modal into its own file, so the check follows it there.
-   * The modal now receives the strings as a `labels` prop — which means the
-   * *screen* is the place that must pass the specific keys, and the modal is the
-   * place that must render `labels.cancel` / `labels.confirm` rather than a
-   * hardcoded word. Both halves are asserted, because either one alone would let
-   * the original bug come back: a screen that passes the generic keys, or a
-   * modal that ignores what it was handed.
-   */
-  const screen = read('screens/customer/home/CustomerHomeScreen.tsx');
-  const modal = read('screens/customer/home/ReplaceBasketModal.tsx');
-
-  assert.match(
-    screen,
-    /cancel: t\.homeReplaceBasketCancel/,
-    'the screen must pass the specific cancel key',
-  );
-  assert.match(
-    screen,
-    /confirm: t\.homeReplaceBasketConfirm/,
-    'the screen must pass the specific confirm key',
-  );
-  assert.match(modal, /label=\{labels\.cancel\}/, 'the modal must render the label it was given');
-  assert.match(modal, /label=\{labels\.confirm\}/);
+/*
+ * The replace-basket question is gone, not renamed.
+ *
+ * `homeReplaceBasketCancel`/`Confirm` existed because a basket could hold one
+ * shop's items and a second shop had to negotiate for the space. The basket is
+ * sold as a single basket now (see `unified-basket.test.ts`), so the copy, the
+ * dialog and the keys went together — a reworded "Keep current basket" would be
+ * the same interruption with better manners.
+ */
+test('no replace-basket copy survives in any language', () => {
+  for (const lang of ['en', 'hi', 'hi-Latn', 'mwr']) {
+    const src = read(`i18n/locales/${lang}.ts`);
+    assert.doesNotMatch(
+      src,
+      /homeReplaceBasket|pdReplace|pdCancelReplace|Replace basket/i,
+      `${lang} still carries replace-basket copy`,
+    );
+  }
 });

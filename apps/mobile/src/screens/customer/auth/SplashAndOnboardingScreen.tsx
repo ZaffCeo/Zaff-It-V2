@@ -15,6 +15,7 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { WARM } from '@zaff-it/shared/warm';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation, LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n';
 import { loadLanguage } from '@/i18n';
@@ -73,7 +74,7 @@ export const SplashAndOnboardingScreen: React.FC = () => {
           source={require('../../../../assets/splash-rider-hero.webp')}
           style={styles.heroImage}
           resizeMode="cover"
-          accessibilityLabel="ZAFF-IT — Need It? Zaff-It"
+          accessibilityLabel={t.brandTagline}
         />
         <Animated.View
           style={[styles.heroFadeBottom, { opacity: contentOpacity }]}
@@ -83,6 +84,20 @@ export const SplashAndOnboardingScreen: React.FC = () => {
 
       <SafeAreaView style={styles.bottomSheet} edges={['bottom', 'left', 'right']}>
         <Animated.View style={[styles.bottomContent, { opacity: contentOpacity }]}>
+          {/*
+            The tagline, in the customer's language.
+
+            The hero artwork carries the English lockup ("ZAFF-IT … Need-It?
+            Zaff-It") because it is one picture and cannot be re-lettered per
+            language. Everything below it is text, so this is where the Hindi and
+            Marwari customers finally read the founder's line instead of an
+            English one: "चाहिए? ज़ैफ़-इट करो!".
+
+            English is the one language where this line would be a duplicate: the
+            artwork two centimetres above already says it, word for word. So the
+            text line exists exactly where the picture cannot speak.
+          */}
+          {language === 'en' ? null : <Text style={styles.tagline}>{t.brandTagline}</Text>}
           <View style={styles.trustRow}>
             <View style={styles.trustPill}>
               <Ionicons name="flash" size={13} color={BRAND_COLORS.goldenYellow} />
@@ -194,6 +209,16 @@ const styles = StyleSheet.create({
     paddingTop: SPACING.md,
     paddingBottom: SPACING.lg,
     gap: SPACING.md,
+  },
+  tagline: {
+    textAlign: 'center',
+    /* `goldenYellow` is the leaf-green brand alias in this palette, and the
+       artwork above is gold — so the tagline takes the warm gold scale instead. */
+    color: WARM.gold,
+    fontSize: 16,
+    fontWeight: '800',
+    letterSpacing: 0.2,
+    marginTop: -SPACING.xs,
   },
   trustRow: {
     flexDirection: 'row',

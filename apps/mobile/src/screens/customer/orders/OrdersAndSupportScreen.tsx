@@ -441,7 +441,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
         const qty = Math.min(Math.max(Math.trunc(line.qty), 1), 20);
         const unitPricePaise = Math.trunc(line.unit_price_paise);
         for (let i = 0; i < qty; i += 1) {
-          const result = addToCart({
+          addToCart({
             productId: line.product_id,
             storeId,
             storeName: order.store_name,
@@ -450,17 +450,6 @@ export const OrdersAndSupportScreen: React.FC = () => {
             unitPricePaise,
             mrpPaise: Math.trunc(line.mrp_paise ?? unitPricePaise),
           });
-          if (result.switchedStore) {
-            setReorderNotice({
-              orderId: order.id,
-              ok: false,
-              text:
-                added > 0
-                  ? `${added} items are in your cart. The rest are from another store — clear the cart first.`
-                  : 'Your cart has items from another store. Clear the cart, then use Order again.',
-            });
-            return;
-          }
           added += 1;
         }
       }

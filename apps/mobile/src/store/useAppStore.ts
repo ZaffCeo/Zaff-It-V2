@@ -167,10 +167,11 @@ export interface AppState {
   setParchiRequestTick: (tick: number) => void;
   setUnreadNotificationCount: (count: number) => void;
 
-  addToCart: (item: Omit<CartItem, 'quantity'>) => { switchedStore: boolean };
-  replaceCartWithItem: (item: Omit<CartItem, 'quantity'>) => void;
+  addToCart: (item: Omit<CartItem, 'quantity'>) => void;
   updateItemQuantity: (productId: string, delta: number) => void;
   clearCart: () => void;
+  /** Drop one shop's lines — what "this part of the basket is now an order" means. */
+  removeCartStore: (storeId: string) => void;
   signOutReset: () => void;
 }
 
@@ -349,6 +350,20 @@ export const useAppStore = create<AppState>()(
 
       setParchiRequestTick: (tick) => set({ parchiRequestTick: tick }),
 
+      /*
+       * One basket. No shop owns it.
+       *
+       * This used to refuse an item from a second shop and hand the screen a
+       * `switchedStore` flag so it could ask "Replace Basket?" — a question that
+       * only existed because `carts.store_id` was singular. The customer does not
+       * shop by shop, so the question is gone: items land, the basket grows across
+       * shops, and fulfillment (which shop packs what, in which order a rider
+       * collects) is the platform's problem, not the shopper's.
+       *
+       * `cartStoreId`/`cartStoreName` survive as *derived* conveniences for the
+       * screens that still price against one store; they are `null` the moment the
+       * basket spans shops, and nothing in the customer UI prints them.
+       */
       addToCart: (incoming) => {
         const state = get();
         const safeItem: Omit<CartItem, 'quantity'> = {
@@ -356,15 +371,6 @@ export const useAppStore = create<AppState>()(
           unitPricePaise: Math.trunc(incoming.unitPricePaise),
           mrpPaise: Math.trunc(incoming.mrpPaise),
         };
-
-        // Single-store basket enforcement
-        if (
-          state.cartStoreId !== null &&
-          state.cartItems.length > 0 &&
-          state.cartStoreId !== safeItem.storeId
-        ) {
-          return { switchedStore: true };
-        }
 
         const existingIndex = state.cartItems.findIndex((i) => i.productId === safeItem.productId);
         const nextItems = [...state.cartItems];
@@ -378,29 +384,15 @@ export const useAppStore = create<AppState>()(
           nextItems.push({ ...safeItem, quantity: 1 });
         }
 
-        set({
-          cartStoreId: safeItem.storeId,
-          cartStoreName: safeItem.storeName,
-          cartItems: nextItems,
-        });
-        return { switchedStore: false };
-      },
+        const storeIds = new Set(nextItems.map((i) => i.storeId));
+        const single = storeIds.size === 1 ? nextItems[0] : null;
 
-      replaceCartWithItem: (incoming) =>
         set({
-          cartStoreId: incoming.storeId,
-          cartStoreName: incoming.storeName,
-          couponCode: null,
-          promoCode: null,
-          cartItems: [
-            {
-              ...incoming,
-              unitPricePaise: Math.trunc(incoming.unitPricePaise),
-              mrpPaise: Math.trunc(incoming.mrpPaise),
-              quantity: 1,
-            },
-          ],
-        }),
+          cartItems: nextItems,
+          cartStoreId: single?.storeId ?? null,
+          cartStoreName: single?.storeName ?? null,
+        });
+      },
 
       updateItemQuantity: (productId, delta) => {
         const state = get();
@@ -439,6 +431,33 @@ export const useAppStore = create<AppState>()(
           cartStoreName: null,
           couponCode: null,
           promoCode: null,
+        });
+      },
+
+      /*
+       * A basket can be placed in parts when it spans shops (the platform turns
+       * it into one order per shop). When one part is ordered, only that shop's
+       * lines leave the basket; everything else the customer chose is untouched.
+       */
+      removeCartStore: (storeId) => {
+        const state = get();
+        const nextItems = state.cartItems.filter((item) => item.storeId !== storeId);
+        if (nextItems.length === 0) {
+          resetCartQuote();
+          set({
+            cartItems: [],
+            cartStoreId: null,
+            cartStoreName: null,
+            couponCode: null,
+            promoCode: null,
+          });
+          return;
+        }
+        const singleStore = new Set(nextItems.map((i) => i.storeId)).size === 1;
+        set({
+          cartItems: nextItems,
+          cartStoreId: singleStore ? nextItems[0].storeId : null,
+          cartStoreName: singleStore ? nextItems[0].storeName : null,
         });
       },
 

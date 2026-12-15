@@ -42,6 +42,13 @@ export const LANGUAGE_LABELS: Record<AppLanguage, { label: string; native: strin
 export interface TranslationDictionary {
   // Common
   appName: string;
+  /** The founder's tagline for this language — brand copy, not a translation. */
+  brandTagline: string;
+  /** Product photo affordances. */
+  pdTapToZoom: string;
+  pdClosePhoto: string;
+  /** `{n}` minutes since the shelf was last read successfully. */
+  pdStockRemembered: string;
   /* Biometric app lock — see core/security/AppLockGate.tsx. */
   appLockTitle: string;
   appLockBody: string;
@@ -233,6 +240,20 @@ export interface TranslationDictionary {
 
   // Cart & Checkout
   cartTitle: string;
+  /** The single delivery promise on the basket — one line, one basket. */
+  cartDeliveryPromise: string;
+  /** One line explaining why a multi-shop basket pays on delivery. */
+  cartSplitPayNote: string;
+  /** Empty address-tile hint under "Select delivery address". */
+  cartPickAddressHint: string;
+  cartAddressChange: string;
+  cartAddressSelect: string;
+  cartAddressA11y: string;
+  /** Shown instead of naming a shop when fulfilment is paused. */
+  cartPausedTitle: string;
+  /** Heading over results that came from outside the catalogue (never buyable). */
+  searchWebHeading: string;
+  searchWebRequest: string;
   storeIssueTitle: string;
   storeIssueClosedNote: string;
   storeIssueZoneNote: string;
@@ -512,19 +533,25 @@ export interface TranslationDictionary {
 
   // Product detail — Pass 21.
   pdChoosePack: string;
-  pdFromLocalShops: string;
   pdProductInfo: string;
-  pdIfUnavailable: string;
   /** A3 — replaces the substitution radios that read nothing. */
-  pdUnavailableNote: string;
-  pdReplaceTitle: string;
-  pdReplaceBtn: string;
-  pdBrowseShop: string;
   pdProductInfoLabel: string;
-  pdCancelReplace: string;
-  pdReplaceWithStore: string;
-  pdLocalSourced: string;
   pdEasyReturns: string;
+  pdEta: string;
+  pdQualityAssured: string;
+  pdQualityChecked: string;
+  pdVeg: string;
+  pdNonVeg: string;
+  pdSimilarPicks: string;
+  pdAdd: string;
+  pdAddToBasket: string;
+  pdNotifyMe: string;
+  pdAlertOn: string;
+  pdBackInStock: string;
+  pdOnlyLeft: string;
+  pdBrandLabel: string;
+  pdPackLabel: string;
+  pdCategoryLabel: string;
 
   // Laundry — Pass 22.
   ldSignInToBook: string;
@@ -1034,10 +1061,6 @@ export interface TranslationDictionary {
   homeSingleStoreNote: string;
 
   // ── Home: basket switch, Zaffy copy ──
-  homeReplaceBasketTitle: string;
-  homeReplaceBasketBody: string;
-  homeReplaceBasketCancel: string;
-  homeReplaceBasketConfirm: string;
   homeZaffyDemoReply: string;
   homeZaffySessionExpired: string;
   homeThisStore: string;

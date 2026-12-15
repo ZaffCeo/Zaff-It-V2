@@ -5,7 +5,7 @@ import { LEGAL_COPY } from '../legalCopy.ts';
  * हिन्दी — मानक, विनम्र और छोटा लहजा (professional Hindi, not a transliteration).
  */
 export const hi: TranslationDictionary = {
-  appName: 'ZAFF-IT',
+  appName: 'ज़ैफ़-इट',
   continueBtn: 'आगे बढ़ें',
   retryBtn: 'फिर कोशिश करें',
   offlineTitle: 'आप ऑफ़लाइन हैं',
@@ -41,6 +41,12 @@ export const hi: TranslationDictionary = {
   offlineHint: 'आप ऑफ़लाइन हैं। कार्ट में रखा सामान सुरक्षित है।',
 
   onboardingTagline: 'मकराना की भरोसेमंद दुकानें, आपके दरवाज़े पर।',
+  /* The founder's tagline, in this language. Never translated at runtime: it
+     is brand copy, so each language carries its own approved wording. */
+  brandTagline: 'चाहिए? ज़ैफ़-इट करो!',
+  pdTapToZoom: 'ज़ूम के लिए दबाएँ',
+  pdClosePhoto: 'फ़ोटो बंद करें',
+  pdStockRemembered: 'आख़िरी बार {n} मिनट पहले देखा',
   onboardingSubtext:
     'किराना, दूध और रोज़ की ज़रूरत का सामान — आस-पास की भरोसेमंद दुकानों से, लाइव डिलीवरी अनुमान के साथ।',
   onboardingCta: 'शुरू करें',
@@ -141,7 +147,16 @@ export const hi: TranslationDictionary = {
   etaUnit: 'मिनट',
 
   cartTitle: 'कार्ट और चेकआउट',
-  storeIssueTitle: 'अभी ऑर्डर नहीं ले रही',
+  cartDeliveryPromise: '25–30 मिनट में डिलीवरी',
+  cartSplitPayNote: 'सामान एक से ज़्यादा दुकानों से है — दरवाज़े पर नकद दें।',
+  cartPickAddressHint: 'डिलीवरी पता चुनने के लिए टैप करें',
+  cartAddressChange: 'बदलें',
+  cartAddressSelect: 'चुनें',
+  cartAddressA11y: 'डिलीवरी पता चुनें या बदलें',
+  cartPausedTitle: 'आपकी बास्केट अभी डिलीवर नहीं हो सकती',
+  searchWebHeading: 'ZAFF-IT पर अभी नहीं है',
+  searchWebRequest: 'माँगें',
+  storeIssueTitle: 'अभी डिलीवर नहीं हो सकता',
   storeIssueClosedNote: 'दुकान बंद है या सेवा समय के बाहर है। कृपया थोड़ी देर बाद कोशिश करें।',
   storeIssueZoneNote: 'यह दुकान अभी इस पते पर डिलीवरी नहीं करती। दूसरा पता चुनें या दूसरी दुकान देखें।',
   storeIssueBrowse: 'देखें',
@@ -474,10 +489,6 @@ export const hi: TranslationDictionary = {
   homeSingleStoreNote: 'ज़फ़-इट एक ऑर्डर में एक ही दुकान से डिलीवरी करता है ताकि सामान साथ आए।',
   // ── Home: basket switch, Zaffy copy ──
   homeSeeAll: 'सभी देखें',
-  homeReplaceBasketTitle: 'कार्ट बदलें?',
-  homeReplaceBasketBody: 'अपना मौजूदा कार्ट {store} से बदलें?',
-  homeReplaceBasketCancel: 'मौजूदा कार्ट रखें',
-  homeReplaceBasketConfirm: 'कार्ट बदलें',
   homeZaffyDemoReply:
     'ज़फ़ी AI (रीड-ओनली): फ्रेश हाइब्रिड टमाटर 500g (₹25), इंडिया गेट बासमती चावल 5kg (₹459), और अमूल ताज़ा दूध 1L (₹66) मकराना में स्टॉक में हैं। किसी भी सामान का दाम या उपलब्धता पूछें।',
   homeZaffySessionExpired:
@@ -540,19 +551,24 @@ export const hi: TranslationDictionary = {
 
   // Product detail — Pass 21.
   pdChoosePack: 'पैक साइज़ चुनें',
-  pdFromLocalShops: 'आस-पास की दुकानों में उपलब्ध',
   pdProductInfo: 'उत्पाद जानकारी',
-  pdIfUnavailable: 'अगर यह सामान उपलब्ध न हो',
-  pdUnavailableNote:
-    'अगर checkout पर स्टॉक कम पड़े, तो ऑर्डर रुक जाता है और बताता है कितने बचे हैं। चुपचाप कुछ बदला नहीं जाता और पैसे नहीं कटते।',
-  pdReplaceTitle: 'बास्केट बदलें?',
-  pdReplaceBtn: 'बास्केट बदलें',
-  pdBrowseShop: 'इस दुकान का पूरा कैटलॉग देखें',
   pdProductInfoLabel: 'उत्पाद जानकारी',
-  pdCancelReplace: 'बदलना रद्द करें',
-  pdReplaceWithStore: 'बास्केट को इस दुकान के सामान से बदलें',
-  pdLocalSourced: 'स्थानीय दुकान से',
   pdEasyReturns: 'आसान वापसी',
+  pdEta: '25–30 मिनट',
+  pdQualityAssured: 'गुणवत्ता प्रमाणित',
+  pdQualityChecked: 'गुणवत्ता जाँची गई',
+  pdVeg: '100% शाकाहारी',
+  pdNonVeg: 'मांसाहारी',
+  pdSimilarPicks: 'मिलते-जुलते ताज़ा विकल्प',
+  pdAdd: 'जोड़ें',
+  pdAddToBasket: 'बास्केट में डालें',
+  pdNotifyMe: 'सूचना दें',
+  pdAlertOn: 'सूचना चालू',
+  pdBackInStock: 'स्टॉक में वापस आ गया — अब बास्केट में जोड़ सकते हैं।',
+  pdOnlyLeft: 'सिर्फ़ {n} बचे',
+  pdBrandLabel: 'ब्रांड',
+  pdPackLabel: 'पैक साइज़',
+  pdCategoryLabel: 'श्रेणी',
 
   // Laundry — Pass 22.
   ldSignInToBook: 'असली पिकअप बुक करने के लिए साइन इन करें।',

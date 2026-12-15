@@ -393,12 +393,18 @@ const HEX_BUDGET = {
   'screens/customer/auth/LoginOtpScreen.tsx': 0,
   'screens/customer/auth/loginStyles.ts': 11, // pass 13: 13 dead demo-OTP/channel keys removed
   'screens/customer/auth/LoginTrustFooter.tsx': 1,
-  'screens/customer/cart/CartCheckoutScreen.tsx': 1,
+  'screens/customer/cart/CartCheckoutScreen.tsx': 0,
   // payment-engine pass: the two raw hex literals moved into the shared tokens
   // (verify call + native handler); 2 -> 0.
   'screens/customer/cart/RazorpayCheckoutScreen.tsx': 0,
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 0, // pass 38: street redesign is token-only (1 -> 0)
-  'screens/customer/discovery/ProductDetailScreen.tsx': 3,
+  /*
+   * 3 -> 0: the PDP's hero chip, cart pill and stock colours became tokens when
+   * the page was rebuilt (round 51) — the last three literals were `#E11D48` for
+   * a liked heart, the gold CTA and a stock red, and all three now come from
+   * WARM / SEMANTIC. Zero, so the next literal has to be argued for.
+   */
+  'screens/customer/discovery/ProductDetailScreen.tsx': 0,
   'screens/customer/discovery/UniversalSearchScreen.tsx': 0, // A2: the card's one literal moved out with the card, and it became SEMANTIC.danger
   'screens/customer/orders/invoiceBill.ts': 11,
   'screens/customer/orders/InvoiceModal.tsx': 1,
@@ -519,7 +525,7 @@ const I18N_BUDGET = {
   'screens/customer/auth/LoginHero.tsx': 3,
   'screens/customer/auth/LoginTrustFooter.tsx': 1,
   'screens/customer/auth/SplashAndOnboardingScreen.tsx': 1,
-  'screens/customer/cart/CartCheckoutScreen.tsx': 4,
+  'screens/customer/cart/CartCheckoutScreen.tsx': 3,
   'screens/customer/cart/PromoCodeCard.tsx': 4,
   'screens/customer/cart/RazorpayCheckoutScreen.tsx': 7,
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 2,
