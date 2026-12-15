@@ -26,6 +26,26 @@ of it into `products` + `store_products` + `inventory`. Both live in
 least one store in the Makrana zone; the storefront aggregates offers across
 stores, so a customer sees the category wherever it is held.
 
+## Drinks and the Campa ladder (rounds 55–56)
+
+Four drink categories — `cold-drinks`, `beverage-cans`, `juices`,
+`packaged-water` — hold 28 SKUs, every one of them listed in a real shop. The
+Campa ladder runs **150 ml → 2 L** (Jeera Up, Cola 185/200/500/600 ml, 1 L, 2 L,
+Lemon 200/500 ml and 1 L, Cricket 500 ml, Energy 250/330 ml), each row carrying
+the barcode and photograph Open Food Facts holds for that pack. Open Food Facts
+has no 100 ml Campa pack; 150 ml Jeera Up is the smallest that exists.
+
+**Every real shop is now at 30/30 — the free-tier ceiling.** Marwar 16 drinks,
+Makrana 10, ZAFF-IT Fresh 2. Anything further needs a bigger plan (Growth ₹399/mo
+= 150 SKUs), or a listing dropped.
+
+## The four shelves that exist but are not listed
+
+`tea-coffee`, `chocolates`, `poha-sooji` and `personal-care` have eight SKUs in
+`products` + `catalogue_master` and **zero listings**, because there is no slot
+left to list them in. They are priced, described and categorised — one
+`store_products` insert away when a shop upgrades.
+
 ## Why the catalogue is not copied into every store
 
 `plan_sku_limit` caps a store with no paid plan at **30 SKUs**. The three grocery
