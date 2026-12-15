@@ -29,7 +29,7 @@ import { FRESH_VOCABULARY } from '../src/features/fresh/freshArtIndex.ts';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const APP = join(HERE, '..');
 const SOURCES_FILE = join(APP, 'src/features/fresh/freshArt.ts');
-const ASSETS_DIR = join(APP, 'assets/fresh');
+const ASSETS_DIR = join(APP, 'assets/cutouts/fresh');
 
 const sourceText = readFileSync(SOURCES_FILE, 'utf8');
 
@@ -96,7 +96,7 @@ test('every bundled photograph is reachable from the vocabulary', () => {
   );
 });
 
-test('every file in assets/fresh is referenced somewhere', () => {
+test('every file in assets/cutouts/fresh is referenced somewhere', () => {
   /*
    * The folder holds both catalogue photographs and grocery pack art, and pack art
    * is required from `packArt.ts`. So the search is across all of `src`, not just
@@ -105,7 +105,7 @@ test('every file in assets/fresh is referenced somewhere', () => {
   const files = execSync(`ls "${ASSETS_DIR}"`, { encoding: 'utf8' })
     .split('\n')
     .filter((name) => name.trim().length > 0);
-  const referenced = execSync(`grep -rl "assets/fresh/" "${APP}/src" || true`, {
+  const referenced = execSync(`grep -rl "assets/cutouts/fresh/" "${APP}/src" || true`, {
     encoding: 'utf8',
   });
   const text = referenced
@@ -114,5 +114,5 @@ test('every file in assets/fresh is referenced somewhere', () => {
     .map((file) => readFileSync(file, 'utf8'))
     .join('\n');
   const orphaned = files.filter((name) => !text.includes(name));
-  assert.deepEqual(orphaned, [], `unused files in assets/fresh: ${orphaned.join(', ')}`);
+  assert.deepEqual(orphaned, [], `unused files in assets/cutouts/fresh: ${orphaned.join(', ')}`);
 });

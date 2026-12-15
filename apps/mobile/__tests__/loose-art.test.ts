@@ -31,7 +31,7 @@ const { looseMatch, LOOSE_ART_KEYS } = await import('../src/features/catalogue/l
 
 const SQL = readFileSync('infrastructure/database/100_loose_pantry_intake.sql', 'utf8');
 const ART = readFileSync('apps/mobile/src/features/catalogue/looseArt.ts', 'utf8');
-const ASSET_DIR = 'apps/mobile/assets/loose';
+const ASSET_DIR = 'apps/mobile/assets/cutouts/loose';
 
 interface SeedRow {
   name: string;
@@ -80,7 +80,7 @@ test('the seed names the bundled file, and that file is on disk', () => {
   for (const row of rows) {
     assert.ok(
       assetFiles.includes(row.image),
-      `seed references assets/loose/${row.image}.webp, which is not bundled`,
+      `seed references assets/cutouts/loose/${row.image}.webp, which is not bundled`,
     );
     assert.ok(existsSync(`${ASSET_DIR}/${row.image}.webp`), `missing file for ${row.image}`);
   }
@@ -88,7 +88,7 @@ test('the seed names the bundled file, and that file is on disk', () => {
 
 test('looseArt.ts has exactly one require per bundled photograph', () => {
   const required = [
-    ...ART.matchAll(/require\('\.\.\/\.\.\/\.\.\/assets\/loose\/([^']+)\.webp'\)/g),
+    ...ART.matchAll(/require\('\.\.\/\.\.\/\.\.\/assets\/cutouts\/loose\/([^']+)\.webp'\)/g),
   ].map((m) => m[1]);
   assert.equal(required.length, 37, 'requires in the table');
   assert.equal(new Set(required).size, 37, 'a duplicated require would hide a missing SKU');

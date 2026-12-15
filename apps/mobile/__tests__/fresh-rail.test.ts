@@ -358,7 +358,7 @@ test('every bundled produce plate is a file on disk and a word in the vocabulary
     source.indexOf('/** The item a name refers to'),
   );
   const entries = [
-    ...table.matchAll(/(\w+):\s*require\('\.\.\/\.\.\/\.\.\/assets\/fresh\/([^']+)'\)/g),
+    ...table.matchAll(/(\w+):\s*require\('\.\.\/\.\.\/\.\.\/assets\/cutouts\/fresh\/([^']+)'\)/g),
   ];
   assert.ok(entries.length >= 34, `expected at least 34 plates, found ${entries.length}`);
 
@@ -369,7 +369,7 @@ test('every bundled produce plate is a file on disk and a word in the vocabulary
       `${file} is bundled but no vocabulary entry returns ${labelKey}`,
     );
     assert.ok(
-      existsSync(new URL(`../../../assets/fresh/${file}`, here)),
+      existsSync(new URL(`../../../assets/cutouts/fresh/${file}`, here)),
       `${file} is required but missing`,
     );
   }
