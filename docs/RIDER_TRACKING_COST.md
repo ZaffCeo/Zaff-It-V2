@@ -167,5 +167,7 @@ reading of the policy as shipped, which is why the test now pins it.
 - No production query timings, no measured battery numbers.
 - No promise that 15 s is the ideal cadence for a different city; it is derived
   from 25 km/h and 100 m of travel.
-- 157 is **not applied**: the tracking card stays empty (it renders nothing until
-  a track exists) and the reporter's writes are refused until the migration runs.
+- 157 **is** applied (2026-11-26), verified by `to_regclass` / `to_regprocedure` /
+  `pg_policies` / `has_function_privilege('anon', …)` rather than by the migration
+  file existing. What is *not* claimed: that any real delivery has been tracked
+  end to end — that needs a rider phone on a live order.
