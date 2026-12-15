@@ -104,8 +104,14 @@ for (const file of files) {
     touch(m[1] ?? 'public', m[2]).rls = true;
   }
 
+  // The trailing lookahead matters. A migration that builds policy DDL inside a
+  // `format('create policy %I on public.%I …')` string (159 does) would otherwise
+  // be read as a policy on a table called `public` in schema `public`, because
+  // the optional schema group backtracks and `public` matches as the table name.
+  // `%` and `.` can never follow a real table name here, so rejecting both keeps
+  // the template out without loosening the rule.
   for (const m of sql.matchAll(
-    /create\s+policy\s+\S+\s+on\s+(?:"?([a-zA-Z0-9_]+)"?\s*\.\s*)?"?([a-zA-Z0-9_]+)"?/gi,
+    /create\s+policy\s+\S+\s+on\s+(?:"?([a-zA-Z0-9_]+)"?\s*\.\s*)?"?([a-zA-Z0-9_]+)"?(?![a-zA-Z0-9_%.])/gi,
   )) {
     touch(m[1] ?? 'public', m[2]).policies += 1;
   }
