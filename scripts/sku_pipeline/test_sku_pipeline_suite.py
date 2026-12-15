@@ -18,6 +18,7 @@ import legal_image_lookup
 import sku_feed_matcher
 import sku_image_pipeline
 import upload_ready_skus
+import upload_via_ingest
 
 
 def _make_sample_image_bytes(
@@ -476,3 +477,38 @@ def test_non_supabase_url_is_passed_through_and_logs_no_password():
     shown = db_url_candidates.describe(local)
     assert "hunter2" not in shown
     assert "db.internal:5432" in shown
+
+
+def test_ingest_plan_reuses_the_direct_uploader_keys(tmp_path):
+    """The bucket must not grow two naming schemes.
+
+    `upload_ready_skus.py` and the OIDC ingest path write to the same bucket, so
+    they have to agree on keys down to the version suffix — otherwise a later run
+    creates a second copy of every picture instead of replacing one.
+    """
+    ready = tmp_path / "BIS-1L_600_v1.webp"
+    ready.write_bytes(b"RIFF0000WEBP")
+    report = tmp_path / "sku_report.json"
+    report.write_text(
+        json.dumps(
+            {
+                "items": [
+                    {"sku_id": "BIS-1L", "final_status": "READY_UPLOAD", "passed_variants": [str(ready)]},
+                    {"sku_id": "REJ-1L", "final_status": "REJECTED", "passed_variants": [str(ready)]},
+                ]
+            }
+        )
+    )
+
+    planned = upload_via_ingest.plan_uploads(report)
+    assert [item["key"] for item in planned] == [
+        upload_ready_skus.build_object_key("skus", "BIS-1L", ready)
+    ], "REJECTED SKUs must not be uploaded, and READY ones must use the shared key builder"
+
+
+def test_ingest_batches_cover_everything_exactly_once():
+    """A dropped batch is an image the app never sees, and silence is the danger."""
+    items = [{"key": f"skus/S{i}/S{i}_600_v1.webp"} for i in range(97)]
+    groups = upload_via_ingest.batches(items, 40)
+    assert [len(g) for g in groups] == [40, 40, 17]
+    assert [item["key"] for g in groups for item in g] == [item["key"] for item in items]

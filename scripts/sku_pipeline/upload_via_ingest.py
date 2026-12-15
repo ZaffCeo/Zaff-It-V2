@@ -1,0 +1,183 @@
+"""Upload the built WebP to the `sku-images` bucket through the ingest function.
+
+Why not `upload_ready_skus.py --provider supabase`: that path needs
+`SUPABASE_SERVICE_ROLE_KEY` in the workflow, and the pipeline's own automation has
+no rights to install a repository secret. This path needs nothing secret at all —
+GitHub mints a short-lived OIDC token for the job (`permissions: id-token: write`),
+the `sku-image-ingest` edge function verifies it against GitHub's published keys,
+and does the write from inside its own environment.
+
+Object keys, cache headers and the catalogue SQL are identical to the direct
+uploader: `skus/{sku}/{sku}_{size}_v{version}.webp`, and the SQL points at
+`{base}/skus/...`. A dry run prints what would go where without calling anything.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+import upload_ready_skus
+
+
+def plan_uploads(report_json_path: Path, prefix: str = "skus") -> list[dict[str, str]]:
+    """Every READY_UPLOAD variant, in report order, with its object key."""
+    data = json.loads(report_json_path.read_text(encoding="utf-8"))
+    planned: list[dict[str, str]] = []
+    for item in data.get("items", []):
+        if item.get("final_status") != "READY_UPLOAD":
+            continue
+        sku_id = str(item.get("sku_id", "UNKNOWN"))
+        for variant in item.get("passed_variants", []):
+            path = Path(variant)
+            if not path.exists() or path.suffix.lower() != ".webp":
+                continue
+            planned.append(
+                {
+                    "sku_id": sku_id,
+                    "local_path": str(path),
+                    "key": upload_ready_skus.build_object_key(prefix, sku_id, path),
+                }
+            )
+    return planned
+
+
+def batches(items: list[dict[str, str]], size: int) -> list[list[dict[str, str]]]:
+    return [items[i : i + size] for i in range(0, len(items), size)]
+
+
+def post_batch(url: str, token: str, objects: list[dict[str, str]], timeout: int = 120) -> dict[str, Any]:
+    body = {
+        "objects": [
+            {
+                "key": item["key"],
+                "webpBase64": base64.b64encode(Path(item["local_path"]).read_bytes()).decode("ascii"),
+            }
+            for item in objects
+        ]
+    }
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode("utf-8"),
+        headers={
+            "authorization": f"Bearer {token}",
+            "content-type": "application/json",
+            # The function sits behind the project's gateway, which wants a key to
+            # route the call even when the function itself verifies its own caller.
+            **({"apikey": os.environ["SUPABASE_ANON_KEY"]} if os.environ.get("SUPABASE_ANON_KEY") else {}),
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", "replace")[:600]
+        raise RuntimeError(f"HTTP {exc.code}: {detail}") from exc
+
+
+def write_records(
+    planned: list[dict[str, str]], stored: set[str], failed: dict[str, str], base_url: str, out_json: Path
+) -> list[upload_ready_skus.UploadRecord]:
+    records = []
+    for item in planned:
+        key = item["key"]
+        ok = key in stored
+        records.append(
+            {
+                "sku_id": item["sku_id"],
+                "local_path": item["local_path"],
+                "object_key": key,
+                "provider": "supabase-ingest",
+                "status": "UPLOADED" if ok else "FAILED",
+                "remote_url": f"{base_url}/{key}" if ok else "",
+                "attempts": 1,
+                "error": failed.get(key, ""),
+            }
+        )
+    payload = {
+        "uploaded": sum(1 for r in records if r["status"] == "UPLOADED"),
+        "failed": sum(1 for r in records if r["status"] == "FAILED"),
+        "records": records,
+    }
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    out_json.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    return [
+        upload_ready_skus.UploadRecord(
+            sku_id=record["sku_id"],
+            local_path=record["local_path"],
+            object_key=record["object_key"],
+            provider=record["provider"],
+            status=record["status"],
+            remote_url=record["remote_url"],
+            attempts=record["attempts"],
+            error=record["error"],
+        )
+        for record in records
+    ]
+
+
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--function-url", required=True, help="https://<ref>.supabase.co/functions/v1/sku-image-ingest")
+    parser.add_argument("--token", default=os.environ.get("GITHUB_OIDC_TOKEN", ""))
+    parser.add_argument("--prefix", default="skus")
+    parser.add_argument("--batch-size", type=int, default=40)
+    parser.add_argument("--base-url", default="")
+    parser.add_argument("--out-json", type=Path, default=Path("sku-work/reports/upload_report.json"))
+    parser.add_argument("--sql-out", type=Path, default=None)
+    parser.add_argument("--dry-run", action="store_true")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str]) -> int:
+    args = parse_args(argv)
+    planned = plan_uploads(args.report, prefix=args.prefix)
+    if not planned:
+        print("nothing READY_UPLOAD — no images to ingest")
+        return 0
+
+    if args.dry_run:
+        for item in planned:
+            print(f"DRY_RUN {item['key']}")
+        print(f"dry run: {len(planned)} objects would be ingested")
+        return 0
+
+    if not args.token:
+        print("no OIDC token available (permissions: id-token: write missing?)", file=sys.stderr)
+        return 2
+
+    stored: set[str] = set()
+    failed: dict[str, str] = {}
+    for index, group in enumerate(batches(planned, args.batch_size), start=1):
+        result = post_batch(args.function_url, args.token, group)
+        stored.update(result.get("stored", []))
+        for failure in result.get("failed", []):
+            failed[str(failure.get("key", ""))] = str(failure.get("error", ""))
+        print(f"batch {index}: stored {result.get('storedCount', 0)}, failed {result.get('failedCount', 0)}")
+        for failure in result.get("failed", []):
+            print(f"  FAILED {failure.get('key')}: {failure.get('error')}")
+
+    base_url = (args.base_url or "").rstrip("/")
+    records = write_records(planned, stored, failed, base_url, args.out_json)
+    print(f"ingested {len(stored)} of {len(planned)} objects")
+
+    if args.sql_out:
+        sql = upload_ready_skus.build_catalogue_sql(records, base_url=base_url)
+        args.sql_out.parent.mkdir(parents=True, exist_ok=True)
+        args.sql_out.write_text(sql, encoding="utf-8")
+        print(f"catalogue SQL: {args.sql_out} ({sql.count('update ')} updates)")
+
+    return 0 if not failed else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
