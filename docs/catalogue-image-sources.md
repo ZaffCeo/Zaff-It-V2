@@ -80,3 +80,36 @@ Ethnic Suit, Silk Naqab, two Handmade Soaps, NOOR cream), Makrana Bakery Milk
 Bread and Mouth Freshener — Saunf. No honest picture exists for these yet; a
 matched stock photo would repeat the Amul Gold defect. They draw a category
 plate until the founder photographs them.
+
+## Campa — 13 SKUs, 150 ml → 2 L (round 57)
+
+Every barcode in the ladder is Campa's own (8904132…), and every photo is the one
+Open Food Facts holds against that barcode — the same source the app already
+consults for search misses. Licence **CC-BY-SA**, attribution "Open Food Facts
+contributors", and no cropping or recolouring: the file is served from OFF's CDN,
+not copied into the bundle.
+
+| SKU                        | barcode       | photo revision |
+| -------------------------- | ------------- | -------------- |
+| Jeera Up 150 ml            | 8904132976962 | 4              |
+| Cola 185 ml                | 8904132953413 | 3              |
+| Cola 200 ml                | 8904132975392 | 3              |
+| Lemon 200 ml               | 8904132949768 | 3              |
+| Cola 500 ml                | 8904132975408 | 14             |
+| Lemon 500 ml               | 8904132948198 | 14             |
+| Cricket Electrolyte 500 ml | 8904132950788 | 3              |
+| Cola 600 ml                | 8904132944671 | 3              |
+| Cola 1 L                   | 8904132949751 | 3              |
+| Lemon 1 L                  | 8904132949775 | 3              |
+| Cola 2 L                   | 8904132992313 | 5              |
+| Energy 250 ml              | 8904132972056 | 3              |
+| Energy 330 ml              | 8904132974111 | 3              |
+
+The revision column is the part that bites: `front_en.<n>.full.jpg` is a different
+file per product, and the first cut of this shelf hardcoded `n = 3`, which 404s on
+the 2 L (revision 5) and both 500 ml bottles (14). All thirteen URLs were then
+fetched through `pg_net` and answered `200 image/jpeg`; the revision each one
+needs is recorded above and in `171_campa_ladder.sql`.
+
+**No 100 ml Campa exists.** 150 ml Jeera Up is the smallest pack in the brand's
+range on Open Food Facts, and nothing was invented to fill the gap.

@@ -47,6 +47,30 @@ where sp.product_id = p.id
   and (s.name ilike '%qa%' or s.name ilike '%test%' or s.name ilike '%fashion%');
 
 -- ── 2. the Campa shelf ───────────────────────────────────────────────────────
+/* The image revision is not guessable. Open Food Facts keeps every upload of a
+ * product photo at `front_en.<n>.<size>.jpg`, and <n> differs per product — the
+ * 2 L is on revision 5, the 500s on 14, Jeera Up on 4. Building the URL with a
+ * hardcoded revision gives a 404 on the one SKU it does not match, and a 404 is a
+ * blank tile on the shelf. So each barcode carries the revision actually served,
+ * read from `api/v2/product/<barcode>.json`; all thirteen were probed and answered
+ * 200 `image/jpeg` before this file was committed.
+ */
+create temporary table _campa_rev (barcode text primary key, rev text not null) on commit drop;
+insert into _campa_rev values
+  ('8904132976962', '4'),
+  ('8904132953413', '3'),
+  ('8904132975392', '3'),
+  ('8904132949768', '3'),
+  ('8904132975408', '14'),
+  ('8904132948198', '14'),
+  ('8904132950788', '3'),
+  ('8904132944671', '3'),
+  ('8904132949751', '3'),
+  ('8904132949775', '3'),
+  ('8904132992313', '5'),
+  ('8904132972056', '3'),
+  ('8904132974111', '3');
+
 create temporary table _campa (
   sku text primary key,
   category_slug text not null,
@@ -85,12 +109,13 @@ select c.id,
        'https://images.openfoodfacts.org/images/products/'
          || substr(b.barcode, 1, 3) || '/' || substr(b.barcode, 4, 3) || '/'
          || substr(b.barcode, 7, 3) || '/' || substr(b.barcode, 10)
-         || '/front_en.3.full.jpg',
+         || '/front_en.' || r.rev || '.full.jpg',
        1800,
        true,
        true,
        'openfoodfacts'
 from _campa b
+join _campa_rev r on r.barcode = b.barcode
 join public.categories c on c.slug = b.category_slug
 on conflict (sku) do update
   set name = excluded.name,
