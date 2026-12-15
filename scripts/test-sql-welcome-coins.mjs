@@ -57,10 +57,11 @@ const C4 = '55555555-6666-4000-8000-00000000f104'; // near the wallet cap
 const C5 = '55555555-6666-4000-8000-00000000f105'; // WELCOME50
 const C6 = '55555555-6666-4000-8000-00000000f106'; // WELCOMEFREE
 const C7 = '55555555-6666-4000-8000-00000000f107'; // preview only
+const C8 = '55555555-6666-4000-8000-00000000f108'; // below the ₹199 minimum
 
 for (const [uid, phone] of [
   [C1, '9000091001'], [C2, '9000091002'], [C3, '9000091003'], [C4, '9000091004'],
-  [C5, '9000091005'], [C6, '9000091006'], [C7, '9000091007'],
+  [C5, '9000091005'], [C6, '9000091006'], [C7, '9000091007'], [C8, '9000091008'],
 ]) {
   await db.query(`insert into auth.users (id) values ($1) on conflict (id) do nothing`, [uid]);
   await db.query(
@@ -186,6 +187,26 @@ await db.query(
 const readiness = await one(`select public.welcome_coin_readiness() as r`).then((r) => r.r);
 check('a funded pot makes the offer payable', readiness.ready === true && readiness.remaining_paise === 2000000, JSON.stringify(readiness));
 
+/* ─────────────────────────────── 1c. offers start above ₹199 (155) ────── */
+console.log('\nthe ₹199 floor is real');
+const mins = await rows(
+  `select upper(code) code, min_order_paise from public.promotions
+    where upper(code) in ('WELCOME30','WELCOME50','WELCOMEFREE') order by 1`,
+);
+check(
+  'all three welcome codes require a ₹199 cart',
+  mins.length === 3 && mins.every((m) => m.min_order_paise === 19900),
+  JSON.stringify(mins),
+);
+const cheap = await attempt(makeOrder({ customer: C8, coupon: 'WELCOME30', subtotal: 9900 }));
+check(
+  'a ₹99 cart cannot take the offer, even written straight to the table',
+  !cheap.ok && cheap.message.includes('WELCOME_MIN_ORDER'),
+  cheap.message,
+);
+const atFloor = await makeOrder({ customer: C8, coupon: 'WELCOME30', subtotal: 19900 });
+check('a ₹199 cart can', Boolean(atFloor));
+
 /* ─────────────────────────────────────────── 2. first order, once, for life */
 console.log('\nfirst order only, once in a lifetime');
 const order1 = await makeOrder({ customer: C1, coupon: 'WELCOME30' });
@@ -281,6 +302,11 @@ await db.query(
      free_delivery_threshold_paise = 1000000 where id = $1`, [shop.zone_id],
 );
 await db.query(`update public.inventory set on_hand_qty = 50 where store_product_id = $1`, [sp.id]);
+await db.query(`update public.store_products set max_qty_per_order = 20 where id = $1`, [sp.id]);
+/* The cart has to clear the ₹199 welcome floor and stay under the zone's
+   free-delivery threshold, or there is no fee left to waive. */
+const freeQty = Math.max(1, Math.ceil(19900 / sp.selling_price_paise));
+await db.query(`update public.inventory set on_hand_qty = 60 where store_product_id = $1`, [sp.id]);
 
 async function quoteFor(user, coupon) {
   const cart = await one(
@@ -289,7 +315,7 @@ async function quoteFor(user, coupon) {
     [user, shop.store_id],
   );
   await db.query(`delete from public.cart_items where cart_id = $1`, [cart.id]);
-  await db.query(`insert into public.cart_items (cart_id, store_product_id, qty) values ($1,$2,2)`, [cart.id, sp.id]);
+  await db.query(`insert into public.cart_items (cart_id, store_product_id, qty) values ($1,$2,$3)`, [cart.id, sp.id, freeQty]);
   const addr = await one(
     `insert into public.addresses (user_id, label, recipient_name, phone, line1, city, pincode, lat, lng)
      values ($1,'Home','Proof','9000000000','Line 1','Makrana','341505', $2, $3) returning id`,

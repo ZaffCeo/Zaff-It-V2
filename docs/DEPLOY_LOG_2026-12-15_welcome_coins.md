@@ -1,7 +1,7 @@
 # Deploy log — 2026-12-15 · welcome offers paid in ZAFF coins
 
-Production `mglypwlmwzktxnvlomke`. Four migrations applied the same day: **151**,
-**152**, **153**, **154**. 153 corrects 151's reading; 154 gives WELCOMEFREE its
+Production `mglypwlmwzktxnvlomke`. Five migrations applied the same day: **151**,
+**152**, **153**, **154**, **155**. 153 corrects 151's reading; 154 gives WELCOMEFREE its
 real meaning (free delivery, not coins). No money moved, no edge
 function redeployed, no existing table rewritten.
 
@@ -81,6 +81,27 @@ repeat customer {"valid":false,"reason":"not_first_order"}
 carrier         coins/0
 ```
 
+## 155 — the ₹199 floor, enforced where the order is written
+
+> "Chuki teeno offers 199 se upar hai to free delivery bhi milegi."
+
+The three welcome codes were created with `min_order_paise = 0`, so a ₹49 cart
+could claim ₹50 back in coins — the offer could pay more than the customer spent.
+155 sets the floor to ₹199 on all three and enforces it in
+`enforce_welcome_campaign` as well as in pricing, so an order written outside the
+checkout path cannot take an offer it was never eligible for (`WELCOME_MIN_ORDER`).
+
+**Free delivery is already on for everyone right now, and not because of this
+offer.** Both production zones run `launch_free_delivery = true`, and their
+thresholds are ₹199 / ₹249 — so delivery is free on every order during the launch
+window. WELCOMEFREE therefore does nothing today; it starts mattering the day the
+launch flag is switched off, and 154 already wires it to waive the fee on an
+eligible first order. The zone flags were **not** touched: switching off a launch
+promotion is a dated marketing decision, not a schema change.
+
+Production probe: `WELCOME30:min=19900 | WELCOME50:min=19900 | WELCOMEFREE:min=19900`,
+trigger contains `WELCOME_MIN_ORDER`, three ₹0 carriers.
+
 ## 152 — the codes have to be accepted at checkout
 
 Probing production after 151 caught a gap the unit tests could not: the offer was
@@ -144,9 +165,9 @@ and campaign coins behave. It needs its own session and its own approval.
 
 | gate | result |
 |---|---|
-| `npm run test:sql` | 523 checks, 0 failed, 15 suites (`test-sql-welcome-coins` now 31) |
+| `npm run test:sql` | 526 checks, 0 failed, 15 suites (`test-sql-welcome-coins` now 34) |
 | `npm run test:e2e` | 30 passed, 0 failed |
-| `npm run check:db` | 154 migrations · 156 tables · 174 functions (155 definer) |
+| `npm run check:db` | 155 migrations · 156 tables · 174 functions (155 definer) |
 | `npm run parity:sql:check` | 292 functions, 154 tables, up to date |
 | prod probes | as above |
 
