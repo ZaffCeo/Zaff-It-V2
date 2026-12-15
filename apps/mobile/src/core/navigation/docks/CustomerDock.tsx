@@ -71,6 +71,7 @@ import { DISC_SIZE, buildBarPath, notchGeometry } from '../notchGeometry';
 import { StickyCartPill, type StickyCartPillProps } from '@/core/cart/components/StickyCartPill';
 import { SADDLE_GAP } from './saddleGeometry';
 import { PEARL_BOTTOM, PEARL_TOP, SAND_HAIRLINE } from './dockTheme';
+import { PILL_SHADOW, WARM } from '@zaff-it/shared/warm';
 import { CartFlightLayer } from '@/core/cart/components/CartFlightLayer';
 import { resetScrollSignal, useScrollHiddenBar } from '../useScrollVisibility';
 import { resolveCartPillDensity } from '@/core/cart/visibility/cartPillRules';
@@ -93,6 +94,24 @@ import { DOCK_BAR_HEIGHT as BAR_HEIGHT, DOCK_BOTTOM_GUTTER } from '../useDockHei
  */
 
 const BAR_GUTTER = 12;
+
+/*
+ * The pill dock (the warm-minimalist spec).
+ *
+ * A flat 64dp capsule with 16dp gutters and a 32dp radius, the raised ZAFF
+ * button sitting proud of its top edge. No cradle, no notch: the button is an
+ * object *above* the bar rather than a negative-space cut into it, which is why
+ * this variant needs no geometry at all — only the rise.
+ *
+ * The numbers live here rather than in the style block because the dock's own
+ * travel (`dockTravel`) has to include the rise: a bar that slides down by less
+ * than its raised button's height leaves a gold fin poking over the edge.
+ */
+const PILL_HEIGHT = 64;
+const PILL_RADIUS = 32;
+const PILL_GUTTER = 16;
+/** How far the disc's bottom overlaps the pill's top edge. */
+const PILL_DISC_OVERLAP = 20;
 
 /* ─────────────────────────────── visuals ─────────────────────────────── */
 
@@ -204,6 +223,17 @@ export interface CustomerDockProps extends BottomTabBarProps {
    * says which one it is; the dock picks the matching ground ramp.
    */
   tone?: 'cream' | 'dark';
+  /**
+   * Which docker the customer sees.
+   *
+   * `saddle` is the notched bar the consoles, riders and admin still use.
+   * `pill` is the warm-minimalist flat capsule (see `PILL_HEIGHT`): same
+   * behaviour — scroll-hide, cart pill, flight layer, haptics — different paint
+   * and one different number (the disc's rise). Sharing the component rather than
+   * forking it is deliberate: a second dock would drift, and the cart pill's
+   * offset maths is exactly the thing that must not be written twice.
+   */
+  variant?: 'saddle' | 'pill';
 }
 
 export function CustomerDock({
@@ -214,7 +244,9 @@ export function CustomerDock({
   cart,
   cartPulseKey,
   tone = 'cream',
+  variant = 'saddle',
 }: CustomerDockProps): React.ReactElement {
+  const isPill = variant === 'pill';
   const reduced = usePrefersReducedMotion();
   /*
    * The pill's measured position, captured here and read by the flight layer so
@@ -243,6 +275,10 @@ export function CustomerDock({
 
   const geo = useMemo(() => notchGeometry(barWidth, BAR_HEIGHT), [barWidth]);
   const barPath = useMemo(() => buildBarPath(geo), [geo]);
+
+  /* The disc's rise above the bar's top edge, whichever silhouette is drawn. */
+  const discRise = isPill ? DISC_SIZE - PILL_DISC_OVERLAP : geo.discRise;
+  const stageHeight = isPill ? PILL_HEIGHT : BAR_HEIGHT;
 
   /*
    * Auto-hide. The bar — dock and pill together — slides down out of the way
@@ -307,7 +343,7 @@ export function CustomerDock({
    * How far the dock travels: its own height, the disc's rise (or a fin of gold
    * stays poking over the edge), the home indicator, and a little margin.
    */
-  const dockTravel = BAR_HEIGHT + geo.discRise + bottomInset + 16;
+  const dockTravel = stageHeight + discRise + bottomInset + 16;
 
   /*
    * How far the pill travels.
@@ -453,9 +489,9 @@ export function CustomerDock({
           styles.wrap,
           {
             paddingBottom: bottomInset,
-            paddingHorizontal: BAR_GUTTER,
+            paddingHorizontal: isPill ? PILL_GUTTER : BAR_GUTTER,
             // Enough headroom above the bar for the disc's rise plus its shadow.
-            paddingTop: geo.discRise + 10,
+            paddingTop: discRise + 10,
             transform: [{ translateY: barTranslateY }],
           },
         ]}
@@ -463,7 +499,14 @@ export function CustomerDock({
         // silhouette); `box-none` lets taps pass to the screen in that margin.
         pointerEvents="box-none"
       >
-        <View style={[styles.stage, { height: BAR_HEIGHT }]} pointerEvents="box-none">
+        <View style={[styles.stage, { height: stageHeight }]} pointerEvents="box-none">
+          {/*
+            The pill. A plain rounded view, not a path: there is no notch to cut,
+            so the sand hairline is a `border` and the shadow is a real RN shadow
+            — both of which an SVG path cannot do without a sibling view that
+            would then square off the corners.
+          */}
+          {isPill ? <View style={styles.pillBar} pointerEvents="none" /> : null}
           {/*
             The bar surface. `width: '100%'` on the SVG with the same viewBox as
             the geometry means the path is never stretched: barWidth is measured
@@ -491,15 +534,16 @@ export function CustomerDock({
             view is a rounded rectangle, so it would square off the notch and the
             corners. One path, one fill, no seams.
           */}
-          <Svg
-            width={barWidth}
-            height={BAR_HEIGHT}
-            style={StyleSheet.absoluteFill}
-            pointerEvents="none"
-          >
-            <BarSurfaceDefs tone={tone} />
-            <Path d={barPath} fill="url(#barSurface)" />
-            {/*
+          {!isPill ? (
+            <Svg
+              width={barWidth}
+              height={BAR_HEIGHT}
+              style={StyleSheet.absoluteFill}
+              pointerEvents="none"
+            >
+              <BarSurfaceDefs tone={tone} />
+              <Path d={barPath} fill="url(#barSurface)" />
+              {/*
               The signature metallic rim.
 
               1.5dp of gold traced along the same path the fill uses, so it
@@ -509,14 +553,14 @@ export function CustomerDock({
               what makes the dock read as a trimmed object rather than as a
               cream shape with an outline.
             */}
-            <Path
-              d={barPath}
-              fill="none"
-              stroke="url(#barRim)"
-              strokeWidth={1.5}
-              strokeLinejoin="round"
-            />
-            {/*
+              <Path
+                d={barPath}
+                fill="none"
+                stroke="url(#barRim)"
+                strokeWidth={1.5}
+                strokeLinejoin="round"
+              />
+              {/*
               The rim. A one-pixel stroke of light along the same path the glass
               is clipped to — this is the cue that actually reads as glass, more
               than the blur does. A frosted sheet has a lit edge where it turns
@@ -526,7 +570,7 @@ export function CustomerDock({
               outline painted *outside* the silhouette, this is a highlight that
               follows the shape and fades along it.
             */}
-            {/*
+              {/*
               No rim stroke.
 
               The reference's bar has no lit outline at all — its edge is just the
@@ -535,7 +579,8 @@ export function CustomerDock({
               the founder rejected twice. The bar's shape is carried by the fill
               and by the blur beneath it; it does not need an edge drawn for it.
             */}
-          </Svg>
+            </Svg>
+          ) : null}
 
           <View style={styles.row} pointerEvents="box-none">
             {leftRoutes.map(renderItem)}
@@ -544,7 +589,10 @@ export function CustomerDock({
                 under it. Slightly narrower than the disc: the cradle already
                 takes the visual space. */}
             {discIndex >= 0 ? (
-              <View style={{ width: DISC_SIZE - 24 }} pointerEvents="none" />
+              <View
+                style={{ width: isPill ? DISC_SIZE - 6 : DISC_SIZE - 24 }}
+                pointerEvents="none"
+              />
             ) : null}
 
             {rightRoutes.map(renderItem)}
@@ -556,7 +604,7 @@ export function CustomerDock({
             is `geo.cy - DISC_SIZE / 2` — which is exactly `-geo.discRise`.
           */}
           {discRoute && discVisual && discHandlers ? (
-            <View style={[styles.discAnchor, { top: -geo.discRise }]} pointerEvents="box-none">
+            <View style={[styles.discAnchor, { top: -discRise }]} pointerEvents="box-none">
               <ZaffDisc
                 focused={discFocused}
                 /* customer chrome: dark button, gold ring (the consoles keep gold) */
@@ -672,6 +720,18 @@ const styles = StyleSheet.create({
     // The disc's gutter is a flex sibling; padding keeps items off the round
     // corners of the bar so no label sits on a curve.
     paddingHorizontal: 6,
+  },
+  pillBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    height: PILL_HEIGHT,
+    borderRadius: PILL_RADIUS,
+    backgroundColor: WARM.surface,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    ...PILL_SHADOW,
   },
   discAnchor: {
     position: 'absolute',

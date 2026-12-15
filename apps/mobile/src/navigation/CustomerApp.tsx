@@ -346,6 +346,12 @@ export const CustomerTabs: React.FC = () => {
         return (
           <CustomerDock
             {...props}
+            /*
+             * The customer chrome is the warm-minimalist pill: a flat 64dp
+             * capsule with a raised ZAFF button. The consoles keep `saddle`
+             * (the notched bar) simply by not passing this.
+             */
+            variant="pill"
             cartPulseKey={cartPulseKey}
             tone={
               DARK_TABS.has(props.state.routes[props.state.index]?.name ?? '') ? 'dark' : 'cream'

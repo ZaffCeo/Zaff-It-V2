@@ -31,8 +31,24 @@ export const DOCK_BAR_HEIGHT = 68;
  */
 export const DOCK_BOTTOM_GUTTER = 12;
 
+/**
+ * The pill dock's own numbers (see `CustomerDock`'s `PILL_HEIGHT`).
+ *
+ * They are duplicated here on purpose: a screen asks "how tall is the thing at
+ * the bottom", and the answer must not depend on which silhouette is drawn
+ * today. The paddle's raised button reaches 20dp higher than the saddle's disc,
+ * so `useBottomBarHeight` takes the **maximum** of the two — content that pads
+ * for the taller chrome is safe under either, and a screen that guessed the
+ * shorter one would hide its last row behind the ZAFF button.
+ */
+export const PILL_DOCK_HEIGHT = 64;
+export const PILL_DISC_RISE = 42;
+
 export function useBottomBarHeight(): number {
   const insets = useSafeAreaInsets();
   const geo = useMemo(() => notchGeometry(1, DOCK_BAR_HEIGHT), []);
-  return geo.discRise + DOCK_BAR_HEIGHT + Math.max(insets.bottom, DOCK_BOTTOM_GUTTER) + 16;
+  const gutter = Math.max(insets.bottom, DOCK_BOTTOM_GUTTER);
+  const saddle = geo.discRise + DOCK_BAR_HEIGHT + gutter + 16;
+  const pill = PILL_DISC_RISE + PILL_DOCK_HEIGHT + gutter + 16;
+  return Math.max(saddle, pill);
 }
