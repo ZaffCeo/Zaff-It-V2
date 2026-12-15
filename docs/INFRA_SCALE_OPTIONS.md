@@ -142,9 +142,11 @@ hisaab `docs/RIDER_TRACKING_COST.md` me. Baaki: history 30 din baad archive.
 
 ### 3.7 Maps — _apna tile server, mahine ke ₹10 me_
 
-Aaj: OSM public tiles + ZAFFMAP branding + ek env var se switch. ✅ (pipeline doc me)
-Karna: `pmtiles extract --bbox` se Makrana–Borawar (z11–16 ≈ 25MB) → R2 → env var.
-Monthly refresh = ek command + ek upload. Isse OSM block ka risk khatam.
+Aaj: OSM public tiles + ZAFFMAP branding + ek env var se switch. ✅ Pipeline ka **code**
+bhi ab hai: `scripts/zaffmap-extract.mjs` (bbox → tile tree from MBTiles, TMS→XYZ flip,
+`--plan` numbers, `--upload` keys ke bina mana kar deta hai) aur 10 pinned checks.
+Karna: asli R2 bucket + keys (dashboard), tilemaker config, monthly refresh = ek
+command + ek upload. Tab OSM block ka risk khatam.
 
 ### 3.8 Push — _app count = project count_
 

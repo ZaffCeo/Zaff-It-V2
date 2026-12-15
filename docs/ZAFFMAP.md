@@ -5,17 +5,17 @@ branding jahan Google ka logo aata hai wahan ZAFFMAP aaye?"**
 
 Do alag sawaal hain, aur dono ke jawab alag hain. Seedha jawab:
 
-| Sawaal | Jawab |
-|---|---|
-| Google ka logo hata kar ZAFFMAP aa sakta hai? | **Haan — ho gaya.** Neeche ki strip ab `◈ ZAFFMAP · © OpenStreetMap  MAKRANA · BORAWAR` dikhati hai. |
-| Google/third-party pe depend na karke apne tiles chala sakte hain? | **Haan** — ek environment variable, koi code change nahi. Pipeline neeche hai. |
-| 100% data bhi apna ho sakta hai (kisi ki license na ho)? | **Nahi, muft me nahi.** Road geometry OpenStreetMap ki hai (ODbL). Tiles apne host karne se credit nahi hatta — sirf commercial data license ya apna survey hata sakta hai. |
+| Sawaal                                                             | Jawab                                                                                                                                                                       |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Google ka logo hata kar ZAFFMAP aa sakta hai?                      | **Haan — ho gaya.** Neeche ki strip ab `◈ ZAFFMAP · © OpenStreetMap  MAKRANA · BORAWAR` dikhati hai.                                                                        |
+| Google/third-party pe depend na karke apne tiles chala sakte hain? | **Haan** — ek environment variable, koi code change nahi. Pipeline neeche hai.                                                                                              |
+| 100% data bhi apna ho sakta hai (kisi ki license na ho)?           | **Nahi, muft me nahi.** Road geometry OpenStreetMap ki hai (ODbL). Tiles apne host karne se credit nahi hatta — sirf commercial data license ya apna survey hata sakta hai. |
 
 Aur ek baat saaf: **`© OpenStreetMap` hatana licence violation hai, branding
 improvement nahi.** Isliye wo credit strip par rehta hai — ZAFFMAP ke saath, uske
 peeche. Test bhi hai jo ise girata hai agar koi "cleanup" me uda de
-(`apps/mobile/__tests__/zaff-map.test.ts` → *"the OpenStreetMap credit survives
-every branding change"*).
+(`apps/mobile/__tests__/zaff-map.test.ts` → _"the OpenStreetMap credit survives
+every branding change"_).
 
 Live preview: [`zaffmap-preview.html`](zaffmap-preview.html) — asli component se
 generate hui page: bada rider map, **side me chhota service-area card** (Makrana +
@@ -28,11 +28,11 @@ Borawar labels ke saath), aur dono sheher ka bada map. Dobara banane ke liye:
 
 `apps/mobile/src/features/map/` — teen files, aur yahi poora map hai:
 
-| File | Kaam |
-|---|---|
+| File               | Kaam                                                              |
+| ------------------ | ----------------------------------------------------------------- |
 | `zaffMapConfig.ts` | tile server, credit, Makrana–Borawar bbox, zoom band, CSP origins |
-| `zaffMapHtml.ts` | page builder — pins, dashed route, rider dot, **bottom strip** |
-| `ZaffMap.tsx` | WebView wrapper + hardening (no files, no geolocation, CSP) |
+| `zaffMapHtml.ts`   | page builder — pins, dashed route, rider dot, **bottom strip**    |
+| `ZaffMap.tsx`      | WebView wrapper + hardening (no files, no geolocation, CSP)       |
 
 - **Rider app** ka map (`LiveRouteMap`) isi ka wrapper hai, aur ab rider ka apna
   GPS dot bhi dikhta hai (`useRiderPosition` — ek fix per mount, watcher nahi).
@@ -60,10 +60,12 @@ node --test apps/mobile/__tests__/zaff-map.test.ts   # 18 checks
 ## 2. "100% apna" ke teen level
 
 ### Level 1 — rendering aur branding (aaj ours)
+
 Map ka HTML, pins, route line, strip, dark theme, zoom limits — sab hamara. Google
 ka koi SDK nahi. Isliye "Google ka logo hatao" wala part **complete** hai.
 
 ### Level 2 — tiles apne (ek env var)
+
 Aaj default `https://tile.openstreetmap.org/{z}/{x}/{y}.png` hai — volunteer
 server, pilot ke liye theek, scale ke liye nahi (unka usage policy low-volume ke
 liye hai). Apne tiles ke liye:
@@ -77,6 +79,7 @@ Page khud CSP bhi badal deta hai (`img-src`/`connect-src` naye host par), aur te
 check karta hai ki purana host kahin na bache — warna map chup-chaap blank aata hai.
 
 ### Level 3 — data apna (paisa ya survey)
+
 OSM ODbL: tiles "Produced Work" hain, isliye **attribution chahiye, share-alike
 nahi**. Yaani apne tiles host karna legal hai; credit ke bina nahi. Data ko 100%
 apna kehne ke do hi raste hain:
@@ -93,13 +96,13 @@ apna kehne ke do hi raste hain:
 
 Makrana–Borawar box ≈ **18 km × 15.5 km**. Tile counts (256 px raster):
 
-| Zoom | Tiles | Size @ ~18 KB |
-|---|---|---|
-| 11–14 | ~90 | ~2 MB |
-| 15 | ~250 | ~5 MB |
-| 16 | ~1 000 | ~18 MB |
-| 17 | ~4 000 | ~72 MB |
-| 18 | ~16 000 | ~290 MB |
+| Zoom  | Tiles   | Size @ ~18 KB |
+| ----- | ------- | ------------- |
+| 11–14 | ~90     | ~2 MB         |
+| 15    | ~250    | ~5 MB         |
+| 16    | ~1 000  | ~18 MB        |
+| 17    | ~4 000  | ~72 MB        |
+| 18    | ~16 000 | ~290 MB       |
 
 **Recommendation:** `z11–z16` ≈ **25 MB** — poora box, gali-level tak, aur itna
 chhota ki APK ke andar bhi aa jaye (offline) ya R2 se serve ho.
@@ -122,17 +125,25 @@ node scripts/zaffmap-extract.mjs --bbox 26.955,74.615,27.095,74.80 --maxzoom 16
 #    EXPO_PUBLIC_ZAFFMAP_TILE_URL="https://zaffmap.zaff-it.com/{z}/{x}/{y}.png"
 ```
 
-Teen cheezein jo abhi repo me **nahi** hain aur is doc ke saath nahi bani:
-`scripts/zaffmap-extract.mjs`, R2 bucket, aur offline bundling. Wo apne aap me ek
-kaam hai (aur `docs/LAUNCH_KEYS.md` §C item 7 se pehle possible nahi — R2 keys).
+**Ab kya taiyaar hai:** `scripts/zaffmap-extract.mjs` — bbox + zoom range se
+`{z}/{x}/{y}.png` tree nikalta hai MBTiles se (TMS row ka XYZ flip isi me hai),
+`--plan` se count/size batata hai, aur `--upload` bina R2 keys ke **saaf mana karta
+hai** (jhooth nahi bolta). Uski maths + ek asli extract round-trip
+`apps/mobile/__tests__/zaffmap-tiles.test.ts` me pinned hai (Makrana ka tile,
+1410 tiles z11–16, TMS flip).
+
+**Ab bhi nahi hai:** R2 bucket (keys `docs/LAUNCH_KEYS.md` §C item 7), tilemaker ka
+`config-makrana.json`/`process.lua`, aur tiles ko APK me bundling karna.
 
 ### Offline (Level 2+)
+
 Tiles APK me daalne se map bina internet chalta hai — Makrana me ye asli fayda hai
 (hilly/weak signal lanes). Cost: +25 MB APK, aur tile URL `file://` ya bundled
 asset scheme par jaata hai. Tab credit strip hi attribution rehti hai, isliye wo
 strip kabhi remove nahi honi chahiye.
 
 ### Routing / turn-by-turn
+
 Aaj route **seedhi dashed line** hai (dono ends pata hain, road nahi). Asli
 road-following ke liye ya (a) OSRM self-host (Rajasthan extract se, ~1 GB RAM,
 400 MB disk), ya (b) kisi provider ka directions API. Rider ke liye "Navigate"
@@ -141,6 +152,7 @@ button abhi phone ke Google Maps par handoff karta hai — ye jaan-boojh kar hai
 nahi.
 
 ### Geocoding
+
 `geocode-makrana` edge function already hai (address → lat/lng). Uske bharose hi
 pins lagte hain; house-number level accuracy ke liye survey chahiye.
 
@@ -148,16 +160,16 @@ pins lagte hain; house-number level accuracy ke liye survey chahiye.
 
 ## 4. Kya badla (is round me)
 
-| Change | File |
-|---|---|
-| Naya ZAFFMAP module (config + page + component) | `apps/mobile/src/features/map/{zaffMapConfig.ts,zaffMapHtml.ts,ZaffMap.tsx}` |
-| Purana `features/rider/mapHtml.ts` hata, `LiveRouteMap` ab ZAFFMAP ka wrapper | `apps/mobile/src/features/rider/components/LiveRouteMap.tsx` |
-| Bottom strip: ZAFFMAP + credit + region; Leaflet ka attribution control band | `zaffMapHtml.ts` |
-| Makrana–Borawar bounds + zoom 11–18 | `zaffMapConfig.ts` |
-| Rider ka apna dot (GPS se) | `useRiderPosition.ts`, `RiderTasksScreen.tsx` |
-| 18 tests (brand, credit, bounds, tile switch, CSP, escaping, `0,0`) | `apps/mobile/__tests__/zaff-map.test.ts` |
-| Compact card + town labels (`towns`, `compact`) | `zaffMapHtml.ts`, `ZaffMap.tsx` |
-| Live preview generator | `scripts/gen-zaffmap-preview.mjs` → `docs/zaffmap-preview.html` |
+| Change                                                                        | File                                                                         |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Naya ZAFFMAP module (config + page + component)                               | `apps/mobile/src/features/map/{zaffMapConfig.ts,zaffMapHtml.ts,ZaffMap.tsx}` |
+| Purana `features/rider/mapHtml.ts` hata, `LiveRouteMap` ab ZAFFMAP ka wrapper | `apps/mobile/src/features/rider/components/LiveRouteMap.tsx`                 |
+| Bottom strip: ZAFFMAP + credit + region; Leaflet ka attribution control band  | `zaffMapHtml.ts`                                                             |
+| Makrana–Borawar bounds + zoom 11–18                                           | `zaffMapConfig.ts`                                                           |
+| Rider ka apna dot (GPS se)                                                    | `useRiderPosition.ts`, `RiderTasksScreen.tsx`                                |
+| 18 tests (brand, credit, bounds, tile switch, CSP, escaping, `0,0`)           | `apps/mobile/__tests__/zaff-map.test.ts`                                     |
+| Compact card + town labels (`towns`, `compact`)                               | `zaffMapHtml.ts`, `ZaffMap.tsx`                                              |
+| Live preview generator                                                        | `scripts/gen-zaffmap-preview.mjs` → `docs/zaffmap-preview.html`              |
 
 ---
 
