@@ -13,6 +13,10 @@
  * `rgba(...)` overlays, which have no token yet.
  */
 import { StyleSheet } from 'react-native';
+import { BRAND_FAMILY } from '@zaff-it/shared/tokens';
+
+/** The measured ink for a brand fill (white on the leaf, 4.80:1). */
+const ON_BRAND = BRAND_FAMILY.onBrand;
 import {
   brandAlpha,
   BRAND_COLORS,
@@ -292,7 +296,12 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 5,
     paddingVertical: 2,
   },
-  rowCardBadgeText: { fontSize: 8, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
+  rowCardBadgeText: {
+    fontSize: 8,
+    fontWeight: '900',
+    // measured ink for the brand fill (AA), never charcoal: see palette.why
+    color: ON_BRAND,
+  },
   rowCardName: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '700',
@@ -395,7 +404,7 @@ export const styles = StyleSheet.create({
   storeCtaText: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '900',
-    color: BRAND_COLORS.charcoalBlack,
+    color: ON_BRAND,
   },
   // ---- Concierge card ----
   // ---- Home toast ----
@@ -594,7 +603,7 @@ export const styles = StyleSheet.create({
   parchiAddAllText: {
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
     fontWeight: '900',
-    color: BRAND_COLORS.charcoalBlack,
+    color: ON_BRAND,
   },
   // ---- Zaff Fresh godown banner ----
 });

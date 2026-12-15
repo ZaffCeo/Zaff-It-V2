@@ -79,11 +79,28 @@ export function deriveLightSurfaces(spec: PaletteSpec) {
   // is allowed to sit on (segmented controls, pressed chips). Measuring against
   // the page would let a caption pass on cream and fail on a chip — exactly the
   // 4.31:1 case the palette check caught.
-  const inkBase = hexToOklch(DARK_BASE);
-  const textPrimary = oklchToHex({ l: 0.235, c: Math.min(inkBase.c, 0.012), h });
-  const textSecondary = oklchToHex({ l: 0.42, c: Math.min(inkBase.c, 0.01), h });
+  /*
+   * A pinned ink sets the ramp's hue and base lightness; the rest of the steps
+   * are still derived (and still measured). A palette that pins an ink too
+   * light to read on the page gets it darkened by `ensureContrast` below
+   * rather than shipped.
+   */
+  const inkBase = hexToOklch(spec.ink ?? DARK_BASE);
+  const inkLightness = spec.ink ? Math.min(0.3, inkBase.l) : 0.235;
+  const textPrimary = spec.ink
+    ? ensureContrast(spec.ink, canvas, AA_TEXT)
+    : oklchToHex({ l: 0.235, c: Math.min(inkBase.c, 0.012), h });
+  const textSecondary = oklchToHex({
+    l: Math.max(0.4, inkLightness + 0.135),
+    c: Math.min(inkBase.c, 0.01),
+    h: inkBase.h,
+  });
   const textMuted = ensureContrast(
-    oklchToHex({ l: 0.545, c: Math.min(inkBase.c, 0.008), h }),
+    oklchToHex({
+      l: Math.max(0.545, inkLightness + 0.28),
+      c: Math.min(inkBase.c, 0.008),
+      h: inkBase.h,
+    }),
     surface3,
     AA_TEXT,
   );

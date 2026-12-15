@@ -70,7 +70,7 @@ import { ZaffDisc } from '../components/ZaffDisc';
 import { DISC_SIZE, buildBarPath, notchGeometry } from '../notchGeometry';
 import { StickyCartPill, type StickyCartPillProps } from '@/core/cart/components/StickyCartPill';
 import { SADDLE_GAP } from './saddleGeometry';
-import { GOLD_RIM_LOCATIONS, GOLD_RIM_STOPS, PEARL_BOTTOM, PEARL_TOP } from './dockTheme';
+import { PEARL_BOTTOM, PEARL_TOP, SAND_HAIRLINE } from './dockTheme';
 import { CartFlightLayer } from '@/core/cart/components/CartFlightLayer';
 import { resetScrollSignal, useScrollHiddenBar } from '../useScrollVisibility';
 import { resolveCartPillDensity } from '@/core/cart/visibility/cartPillRules';
@@ -559,6 +559,8 @@ export function CustomerDock({
             <View style={[styles.discAnchor, { top: -geo.discRise }]} pointerEvents="box-none">
               <ZaffDisc
                 focused={discFocused}
+                /* customer chrome: dark button, gold ring (the consoles keep gold) */
+                tone="ink"
                 reduceMotion={reduced}
                 onPress={discHandlers.onPress}
                 onLongPress={discHandlers.onLongPress}
@@ -611,15 +613,16 @@ function BarSurfaceDefs({ tone }: { tone: 'cream' | 'dark' }): React.ReactElemen
         again at the right. A single flat gold stroke looks like a painted
         outline at this weight.
       */}
+      {/*
+        Warm palette: the bar keeps a *sand* hairline, not a gold one. Gold is
+        the brand mark and the raised ring (the brief's "gold Infinity-Z"), so a
+        gold outline around the whole bar made the chrome compete with the
+        button. One line, 35% sand: enough to separate white from alabaster,
+        not enough to read as a border.
+      */}
       <SvgLinearGradient id="barRim" x1="0" y1="0" x2="1" y2="0">
-        {GOLD_RIM_STOPS.map((color, index) => (
-          <SvgStop
-            key={color}
-            offset={GOLD_RIM_LOCATIONS[index]}
-            stopColor={color}
-            stopOpacity={1}
-          />
-        ))}
+        <SvgStop offset="0" stopColor={SAND_HAIRLINE} stopOpacity={1} />
+        <SvgStop offset="1" stopColor={SAND_HAIRLINE} stopOpacity={1} />
       </SvgLinearGradient>
     </>
   );

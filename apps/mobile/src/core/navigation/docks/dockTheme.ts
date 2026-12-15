@@ -56,9 +56,6 @@ const BRAND = BRAND_FAMILY;
  */
 export const GOLD_RIM_STOPS = [BRAND.brandSheen, BRAND.brandMid, BRAND.brandDeep] as const;
 
-/** Where each rim stop sits along the axis. */
-export const GOLD_RIM_LOCATIONS = [0, 0.52, 1] as const;
-
 /**
  * The 3D gold of every actionable gold surface (the ZAFF disc, the pill's CTA,
  * the product card's add button): highlight, body, turn-away.
@@ -71,8 +68,8 @@ export const GOLD_SHADOW = BRAND.brandDeep;
 /* ── the surfaces ───────────────────────────────────────────────────────── */
 
 /** Pearlescent warm-white dock ground, top → bottom. */
-export const PEARL_TOP = '#FFFDF8';
-export const PEARL_BOTTOM = '#FAF3E6';
+export const PEARL_TOP = '#FFFFFF';
+export const PEARL_BOTTOM = '#FFFFFF';
 
 /**
  * The pearl ring around a raised object (the disc's border, a thumbnail's
@@ -81,9 +78,6 @@ export const PEARL_BOTTOM = '#FAF3E6';
  * pill as well as over the pearl dock.
  */
 export const PEARL_RING = '#FFFDF8';
-
-/** Deep warm espresso: the pill's shell and every dark surface in the chrome. */
-export const ESPRESSO = '#1C1917';
 
 /* ── the inks ───────────────────────────────────────────────────────────── */
 
@@ -106,6 +100,15 @@ export const TAB_DOT = BRAND.brandDeep;
 
 /** Basket badge shell. Red is the shopping convention; the spec allows red/dark. */
 export const BADGE_RED = '#DC2626';
+
+/**
+ * Warm-sand hairline around the floating dock.
+ *
+ * The warm palette drops the metallic rim on the *bar* (the gold survives on the
+ * raised ZAFF ring, where the brief wants it). A 35% sand line is what separates
+ * a white pill from an alabaster page without drawing a border you can see.
+ */
+export const SAND_HAIRLINE = 'rgba(199, 179, 162, 0.35)';
 
 /** Free-delivery confirmation. The app's success green, on espresso. */
 export const FREE_GREEN = '#10B981';
