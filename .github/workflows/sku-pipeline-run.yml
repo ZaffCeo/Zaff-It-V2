@@ -224,26 +224,48 @@ jobs:
       - name: Point the catalogue at our own CDN
         if: ${{ inputs.upload }}
         run: |
-          set -euo pipefail
+          set -o pipefail
           sql="$WORK/reports/catalogue_image_update.sql"
+          if [ ! -f "$sql" ]; then
+            echo "::error title=catalogue-sql::No catalogue SQL was generated — the upload produced nothing to point at."
+            exit 1
+          fi
           updates=$(grep -c '^update ' "$sql" || true)
-          echo "applying $updates catalogue updates"
+          updates=${updates:-0}
+          echo "catalogue updates to apply: ${updates}"
           if [ "$updates" -eq 0 ]; then
             echo "::warning::Nothing READY_UPLOAD — catalogue left untouched."
             exit 0
           fi
-          if [ -n "${ZAFF_DB_URL:-}" ]; then
-            psql "$ZAFF_DB_URL" -v ON_ERROR_STOP=1 -f "$sql"
-          else
-            # The feed step did not reach the database either, so try the
-            # candidates again rather than assume the first one works.
-            ok=0
-            mapfile -t urls < <(python3 "$PIPELINE/db_url_candidates.py" || true)
-            for url in "${urls[@]}"; do
-              if psql "$url" -v ON_ERROR_STOP=1 -f "$sql"; then ok=1; break; fi
-            done
-            [ "$ok" -eq 1 ] || { echo "::error::Could not reach the database to apply the catalogue SQL."; exit 1; }
+
+          apply() {
+            psql "$1" -v ON_ERROR_STOP=1 -f "$sql" > "$WORK/reports/psql-apply.log" 2>&1
+          }
+
+          if [ -n "${ZAFF_DB_URL:-}" ] && apply "$ZAFF_DB_URL"; then
+            echo "applied ${updates} updates"
+            echo "**Catalogue: ${updates} rows now point at the bucket**" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
+
+          # Either the feed step never connected, or the connection worked and the
+          # SQL was refused. Both are tried against every candidate, then reported
+          # as an annotation: the log endpoint is not always reachable from where
+          # the failure gets read.
+          mapfile -t urls < <(python3 "$PIPELINE/db_url_candidates.py" || true)
+          for url in "${urls[@]}"; do
+            host=$(printf '%s' "$url" | sed -E 's#.*://[^@]*@([^:/]+).*#\1#')
+            echo "applying via ${host} ..."
+            if apply "$url"; then
+              echo "applied ${updates} updates via ${host}"
+              echo "**Catalogue: ${updates} rows now point at the bucket**" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+
+          reason=$(head -c 500 "$WORK/reports/psql-apply.log" 2>/dev/null | sed -E 's#(://[^:/@]+):[^@]*@#\1:***@#g' | tr '\n' ' ')
+          echo "::error title=catalogue-sql::Could not apply the catalogue SQL: ${reason}"
+          exit 1
 
       - name: Keep the reports
         if: always()
