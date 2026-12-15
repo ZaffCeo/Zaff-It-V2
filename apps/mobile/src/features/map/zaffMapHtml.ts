@@ -330,7 +330,12 @@ export function buildZaffMapHtml(points: MapPoint[], options: ZaffMapOptions = {
        * and only two setLatLng calls happen per poll.
        */
       var riderMarkers = { pin: null, pulse: null };
+      /* Where the dot is drawn right now — not where it is headed. An update that
+       * arrives mid-animation restarts from here, so two polls in a row never
+       * snap the dot backwards to the previous target. */
+      var renderedAt = null;
       function placeRider(lat, lng) {
+        renderedAt = [lat, lng];
         if (riderMarkers.pin === null) {
           riderMarkers.pulse = L.marker([lat, lng], {
             icon: L.divIcon({ className: '', html: '<div class="pulse"></div>', iconSize: [44, 44], iconAnchor: [22, 22] }),
@@ -361,7 +366,14 @@ export function buildZaffMapHtml(points: MapPoint[], options: ZaffMapOptions = {
         if (!isFinite(lat) || !isFinite(lng)) return;
         if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
         if (lat === 0 && lng === 0) return;
-        var from = riderAt === null ? [lat, lng] : [riderAt[0], riderAt[1]];
+        /* First fix: appear at once. Waiting a frame to draw a dot that is
+         * already known is a visible delay for no reason. */
+        if (renderedAt === null) {
+          riderAt = [lat, lng];
+          placeRider(lat, lng);
+          return;
+        }
+        var from = [renderedAt[0], renderedAt[1]];
         var duration = typeof animateMs === 'number' && animateMs > 0 ? Math.min(animateMs, 60000) : 0;
         riderAt = [lat, lng];
         if (duration === 0) {
@@ -382,6 +394,11 @@ export function buildZaffMapHtml(points: MapPoint[], options: ZaffMapOptions = {
         riderAt = [rider.lat, rider.lng];
         placeRider(rider.lat, rider.lng);
       }
+
+      /* The dot as drawn, for a caller that wants to know before moving it. */
+      window.__zaffRiderAt = function () {
+        return renderedAt === null ? null : [renderedAt[0], renderedAt[1]];
+      };
       /* The app's cue that the page is wired: it can start sending positions. */
       window.__zaffMapReady = true;
 

@@ -59,7 +59,8 @@
     "parity:sql": "node scripts/gen-parity-sql.mjs",
     "parity:sql:check": "node scripts/gen-parity-sql.mjs --check",
     "test:sql": "node scripts/test-sql-inventory.mjs && node scripts/test-sql-ledger.mjs && node scripts/test-sql-rls.mjs && node scripts/test-sql-place-order.mjs && node scripts/test-sql-kill-switch.mjs && node scripts/test-sql-coin-funding.mjs && node scripts/test-sql-wallet-expiry.mjs && node scripts/test-sql-seller-plans.mjs && node scripts/test-sql-client-cannot-move-money.mjs && node scripts/test-sql-checkout-quote.mjs && node scripts/test-sql-refunds.mjs && node scripts/test-sql-settlement-gst.mjs && node scripts/test-sql-coupon-path.mjs && node scripts/test-sql-risk-rules.mjs && node scripts/test-sql-welcome-coins.mjs && node scripts/test-sql-security-hardening.mjs && node scripts/test-sql-rider-track.mjs",
-    "test:e2e": "node scripts/e2e-20-cases.mjs"
+    "test:e2e": "node scripts/e2e-20-cases.mjs",
+    "track:preview": "node scripts/gen-rider-track-preview.mjs"
   },
   "engines": {
     "node": ">=20.0.0"

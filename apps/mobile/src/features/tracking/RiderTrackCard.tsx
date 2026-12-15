@@ -29,6 +29,7 @@ import { translateTemplate } from '@/i18n/phrases';
 import type { AppLanguage } from '@/i18n/types';
 import {
   TRACK_POLL_DISPATCHED_MS,
+  etaForTrack,
   riderFirstName,
   riderPoint,
   trackEnds,
@@ -56,26 +57,54 @@ export const RiderTrackCard: React.FC<RiderTrackCardProps> = ({ orderId, status,
   const points = useMemo(() => (track ? trackEnds(track) : []), [track]);
   const rider = riderPoint(track);
 
-  if (track === null || rider === null) return null;
+  if (track === null) return null;
+
+  /* Zero extra requests: the ETA is arithmetic on the payload already in hand. */
+  const eta = etaForTrack(track);
+  /*
+   * No dot yet is not "no card": a rider can be assigned and still be walking to
+   * the shop. The ETA (shop → door, plus counter allowance) is the useful thing
+   * to show, and the map draws the two ends. A card with neither a rider nor an
+   * ETA would be decoration, so that case renders nothing.
+   */
+  if (rider === null && eta === null) return null;
 
   const name = riderFirstName(track.rider?.name ?? null);
   const seconds = ageSeconds(track);
-  const headline = name
-    ? translateTemplate('{name} is on the way', language, { name })
-    : translateTemplate('Rider is on the way', language, {});
+  const headline =
+    rider === null
+      ? translateTemplate('Rider assigned', language, {})
+      : name
+        ? translateTemplate('{name} is on the way', language, { name })
+        : translateTemplate('Rider is on the way', language, {});
 
-  const freshness = stale
-    ? translateTemplate('Location paused a while ago', language, {})
-    : translateTemplate('Updated {seconds}s ago', language, { seconds });
+  const freshness =
+    rider === null
+      ? translateTemplate('Waiting for the first location', language, {})
+      : stale
+        ? translateTemplate('Location paused a while ago', language, {})
+        : translateTemplate('Updated {seconds}s ago', language, { seconds });
+  const etaLabel =
+    eta === null ? null : translateTemplate('~{minutes} min', language, { minutes: eta.minutes });
+  const subline = eta === null ? freshness : `${freshness} · ${translateTemplate('{km} km', language, { km: eta.km })}`;
 
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <View style={styles.titleWrap}>
-          <View style={[styles.dot, stale ? styles.dotStale : styles.dotLive]} />
-          <Text style={styles.title}>{headline}</Text>
+        <View style={styles.titleBlock}>
+          <View style={styles.titleWrap}>
+            <View
+              style={[styles.dot, rider !== null && !stale ? styles.dotLive : styles.dotStale]}
+            />
+            <Text style={styles.title}>{headline}</Text>
+          </View>
+          <Text style={styles.freshness}>{subline}</Text>
         </View>
-        <Text style={styles.freshness}>{freshness}</Text>
+        {etaLabel !== null ? (
+          <View style={styles.etaPill} accessibilityLabel={etaLabel}>
+            <Text style={styles.etaValue}>{etaLabel}</Text>
+          </View>
+        ) : null}
       </View>
       <ZaffMap
         points={points}
@@ -106,11 +135,25 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: SPACING.sm,
   },
+  titleBlock: { flexShrink: 1, gap: 2 },
   titleWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     flexShrink: 1,
+  },
+  etaPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: RADII.full,
+    backgroundColor: SURFACE_CREAM.surface2,
+    borderWidth: 1,
+    borderColor: SURFACE_CREAM.borderStrong,
+  },
+  etaValue: {
+    fontSize: TYPOGRAPHY.titleMd.fontSize,
+    fontWeight: '800',
+    color: SURFACE_CREAM.textPrimary,
   },
   dot: {
     width: 7,

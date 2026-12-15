@@ -18,6 +18,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 const {
+  PICKUP_ALLOWANCE_MIN,
+  ROUTE_ROAD_FACTOR,
+  TOWN_SPEED_KMH,
   TRACK_MAX_INTERVAL_MS,
   TRACK_POLL_DISPATCHED_MS,
   TRACK_POLL_IDLE_MS,
@@ -25,6 +28,8 @@ const {
   TRACK_STALE_SECONDS,
   backoffIntervalMs,
   distanceMeters,
+  etaForTrack,
+  etaMinutes,
   isStale,
   parseOrderTrack,
   pollIntervalMs,
@@ -114,6 +119,71 @@ test('the distance is real distance, not degrees', () => {
   const km = distanceMeters(MAKRANA, BORAWAR) / 1000;
   /* Straight-line Makrana–Borawar is ~4.6–4.8 km; degrees would read 0.06. */
   assert.ok(km > 4 && km < 6, `expected 4–6 km, got ${km}`);
+});
+
+/* ── ETA ──────────────────────────────────────────────────────────────────── */
+
+/** A straight-line distance in degrees north from `from`, close enough for ETA. */
+const north = (from: { lat: number; lng: number }, km: number) => ({
+  lat: from.lat + km / 111.32,
+  lng: from.lng,
+});
+
+const etaCase = (overrides: Record<string, unknown> = {}) =>
+  parseOrderTrack({
+    order_status: 'rider_assigned',
+    task_status: 'picked_up',
+    store: { lat: 27.02, lng: 74.71 },
+    drop: { lat: 27.031, lng: 74.725 },
+    rider: { lat: 27.02, lng: 74.71, age_seconds: 3, name: 'Salim' },
+    ...overrides,
+  });
+
+test('the ETA is road distance, not crow-flies', () => {
+  const track = etaCase({ rider: { ...north({ lat: 27.031, lng: 74.725 }, -2), age_seconds: 3 } });
+  const eta = etaForTrack(track);
+  assert.ok(eta);
+  /* 2 km straight × 1.35 = 2.7 km of road. */
+  assert.ok(Math.abs(eta.km - 2.7) < 0.15, `road km was ${eta.km}`);
+  const expected = Math.ceil(((eta.km / TOWN_SPEED_KMH) * 60) as number);
+  assert.equal(eta.minutes, expected);
+  assert.equal(eta.basis, 'rider_to_drop');
+});
+
+test('before pickup the ETA includes the counter allowance', () => {
+  const rider = { ...north({ lat: 27.031, lng: 74.725 }, -2), age_seconds: 3 };
+  const pickedUp = etaForTrack(etaCase({ rider, task_status: 'picked_up' }));
+  const assigned = etaForTrack(etaCase({ rider, task_status: 'assigned' }));
+  assert.ok(pickedUp && assigned);
+  assert.equal(assigned.minutes, pickedUp.minutes + PICKUP_ALLOWANCE_MIN);
+});
+
+test('no rider yet still gives an honest shop-to-door ETA', () => {
+  const eta = etaForTrack(etaCase({ rider: null, task_status: 'assigned' }));
+  assert.ok(eta);
+  assert.equal(eta.basis, 'store_to_drop');
+  assert.ok(eta.minutes >= PICKUP_ALLOWANCE_MIN + 1);
+  /* Same arithmetic as above: the road factor is applied once, not twice. */
+  const track = etaCase({ rider: null, task_status: 'assigned' });
+  const straight = distanceMeters(track.store, track.drop) / 1000;
+  assert.ok(Math.abs(eta.km - straight * ROUTE_ROAD_FACTOR) < 0.11, `km was ${eta.km}`);
+});
+
+test('a finished delivery has no ETA', () => {
+  for (const taskStatus of ['delivered', 'failed', 'cancelled']) {
+    assert.equal(etaForTrack(etaCase({ task_status: taskStatus })), null, taskStatus);
+  }
+});
+
+test('an ETA without a drop point is not invented', () => {
+  assert.equal(etaForTrack(etaCase({ drop: null })), null);
+  assert.equal(etaForTrack(etaCase({ drop: { lat: 0, lng: 0 } })), null);
+});
+
+test('the ETA never says zero minutes', () => {
+  const atDoor = etaCase({ rider: { lat: 27.031, lng: 74.725, age_seconds: 1 } });
+  assert.equal(etaMinutes(atDoor), 1);
+  assert.equal(etaMinutes(null), null);
 });
 
 /* ── 3. Staleness ─────────────────────────────────────────────────────────── */

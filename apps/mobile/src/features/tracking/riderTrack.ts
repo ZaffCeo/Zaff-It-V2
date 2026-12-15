@@ -226,6 +226,84 @@ export function parseOrderTrack(raw: unknown): OrderTrack | null {
   };
 }
 
+/**
+ * ETA — derived from the payload we already have, so it costs **zero** requests.
+ *
+ * ## Why these two constants, and why they are stated
+ *
+ *   - **`ROUTE_ROAD_FACTOR`**: a straight line through Makrana is not a rideable
+ *     line. Town streets snake; the usual correction for a grid-ish town is
+ *     1.3–1.45× the crow-flies distance. Anything more precise needs a routing
+ *     engine, and a routing call per poll is a per-request cost for an answer
+ *     good to the nearest minute.
+ *   - **`TOWN_SPEED_KMH`**: 22 km/h is a scooter in traffic with turns and two
+ *     stops — not a highway number. A 4.6 km straight line becomes ~6.2 km of
+ *     road, which is ~17 minutes.
+ *
+ * The result is rounded **up** and clamped to at least one minute: promising "0
+ * min" while the rider is 400 m away is the sort of small lie customers remember.
+ * When a real ETA engine arrives (routing + live traffic), it replaces this
+ * function and nothing else in the app changes.
+ *
+ * ## What it measures, honestly
+ *
+ *   - rider picked up → rider to drop;
+ *   - rider assigned but still at the shop → shop to drop **plus** a pickup
+ *     allowance, and the card says so (`basis`);
+ *   - no rider yet → no ETA at all. A promise without a rider is not a promise.
+ */
+export const ROUTE_ROAD_FACTOR = 1.35;
+export const TOWN_SPEED_KMH = 22;
+/** Counter time, bag handover, and the two minutes nobody accounts for. */
+export const PICKUP_ALLOWANCE_MIN = 4;
+
+export type EtaBasis = 'rider_to_drop' | 'store_to_drop';
+
+export interface TrackEta {
+  minutes: number;
+  km: number;
+  basis: EtaBasis;
+}
+
+/**
+ * Minutes to the door, or `null` when there is nothing honest to say.
+ *
+ * `taskStatus` decides which pair of points is measured; the order's own status
+ * is not used, because a task can be `picked_up` while the order row still reads
+ * `rider_assigned` (the lifecycle function updates them separately).
+ */
+export function etaForTrack(track: OrderTrack): TrackEta | null {
+  if (track.taskStatus === 'delivered' || track.taskStatus === 'failed' || track.taskStatus === 'cancelled') {
+    return null;
+  }
+  if (!usablePoint(track.drop)) return null;
+
+  const pickedUp = track.taskStatus === 'picked_up' || track.taskStatus === 'arrived_customer';
+
+  if (usablePoint(track.rider)) {
+    const straightKm = distanceMeters(track.rider, track.drop) / 1000;
+    const km = straightKm * ROUTE_ROAD_FACTOR;
+    const roadMinutes = (km / TOWN_SPEED_KMH) * 60;
+    const minutes = Math.max(1, Math.ceil(roadMinutes + (pickedUp ? 0 : PICKUP_ALLOWANCE_MIN)));
+    return { minutes, km: Math.round(km * 10) / 10, basis: 'rider_to_drop' };
+  }
+
+  if (usablePoint(track.store) && !pickedUp) {
+    const straightKm = distanceMeters(track.store, track.drop) / 1000;
+    const km = straightKm * ROUTE_ROAD_FACTOR;
+    const minutes = Math.max(1, Math.ceil((km / TOWN_SPEED_KMH) * 60 + PICKUP_ALLOWANCE_MIN));
+    return { minutes, km: Math.round(km * 10) / 10, basis: 'store_to_drop' };
+  }
+
+  return null;
+}
+
+/** "≈8 min" — the number the customer reads, not the arithmetic behind it. */
+export function etaMinutes(track: OrderTrack | null): number | null {
+  if (track === null) return null;
+  return etaForTrack(track)?.minutes ?? null;
+}
+
 /** The two fixed ends of the delivery, in the map's own point vocabulary. */
 export function trackEnds(track: OrderTrack): { lat: number; lng: number; label: string; tone: 'store' | 'customer' }[] {
   const ends: { lat: number; lng: number; label: string; tone: 'store' | 'customer' }[] = [];
