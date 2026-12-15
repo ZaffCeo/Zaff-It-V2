@@ -41,7 +41,16 @@ export interface RiderTrackState {
 
 const EMPTY: RiderTrackState = { track: null, stale: false, loading: false };
 
-export function useRiderTrack(orderId: string | null, orderStatus: string): RiderTrackState {
+/**
+ * `enabled` is the screen's focus state. A tracking card that keeps polling while
+ * the customer is on another tab is a request every 15 s for a map nobody can
+ * see — the same "stop when nobody is looking" rule as `AppState`, one level up.
+ */
+export function useRiderTrack(
+  orderId: string | null,
+  orderStatus: string,
+  enabled = true,
+): RiderTrackState {
   const [track, setTrack] = useState<OrderTrack | null>(null);
   const [fetchedAt, setFetchedAt] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -93,6 +102,7 @@ export function useRiderTrack(orderId: string | null, orderStatus: string): Ride
   const baseInterval = pollIntervalMs(orderStatus);
 
   useEffect(() => {
+    if (!enabled) return;
     if (orderId === null || baseInterval === 0) {
       /* Terminal order: drop the timer and the dot with it. */
       setTrack(null);
@@ -141,7 +151,7 @@ export function useRiderTrack(orderId: string | null, orderStatus: string): Ride
       stop();
       sub.remove();
     };
-  }, [orderId, baseInterval, poll]);
+  }, [orderId, baseInterval, poll, enabled]);
 
   /*
    * Staleness is a clock, not an event: a dot that stops moving must go from

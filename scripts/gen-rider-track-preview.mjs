@@ -114,6 +114,11 @@ const driver = `
         polls += 1;
         lastPingAt = Date.now();
       }
+      /* The map's own chip, updated the same way the app does it: injection,
+       * not a rebuild — so the tiles are never refetched. */
+      if (typeof window.__zaffSetDistance === 'function') {
+        window.__zaffSetDistance((metres(point, DROP) / 1000) * ROAD_FACTOR);
+      }
       report();
     }
 

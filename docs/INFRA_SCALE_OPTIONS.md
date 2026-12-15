@@ -77,10 +77,16 @@ Karna: har naye screen par role **`my_roles()`** se, kabhi token se nahi. Ek nay
 ### 3.3 RLS — *aaj likho, warna 10 lakh row par na likho*
 Numbers (§1) saaf hain: index + `(select auth.uid())` + `TO authenticated`.
 Karna:
-- har policy me `auth.uid()` ko `(select auth.uid())` me wrap;
-- policy me use hone wale har column par index (`user_id`, `store_id`, `rider_id`, `zone_id`);
-- policy par `TO authenticated` (anon ko scan se pehle hi hata do);
-- **Supabase Performance Advisor** ko release gate me daalo (lint 0003/0006).
+- ~~policy me use hone wale har column par index~~ → **158 laga diya** (prod par 21 index,
+  local schema par 25; `scripts/check-rls-indexes.mjs` `quality:check` ka hissa hai);
+- har policy me `auth.uid()` ko `(select auth.uid())` me wrap — **baaki** (229 policies,
+  ek-ek karke karna hai; tests `scripts/test-sql-rls.mjs` se guard);
+- policy par `TO authenticated` — **partially** (naye policies me hai, purane me nahi);
+- **Supabase Performance Advisor** ko release gate me daalo (lint 0003/0006) — baaki.
+
+Index audit ka evidence: prod par 229 policies, har identity column ka leading index maujood
+(`still_missing = 0`), 21 naye index `idx_<table>_<column>` naam se. `is_active`/`status` par
+jaan-boojh kar index **nahi** banaya — planner unhe ignore karta hai aur har write me cost aati hai.
 
 ### 3.4 Multi-city — *Makrana se pehle hi*
 Aaj: `zones`, per-zone fees/thresholds. ✅
@@ -146,10 +152,11 @@ OTP sirf naye device par, aur (baad me) WhatsApp OTP.
 ## 5. Aaj kya karein (order of work)
 
 1. **2 apps final karo** (B): `variants/seller` → `CustomerApp`, gate me "must contain" rule.
-2. **RLS policy style fix** — ek migration, saare policies me `(select auth.uid())` + `TO authenticated`
-   + missing indexes. (Ye aaj sasta hai, 10 lakh row par mehnga.)
+2. **RLS policy style fix** — ~~missing indexes~~ ✅ (158) · baaki: policies me
+   `(select auth.uid())` wrap + `TO authenticated`. (Ye aaj sasta hai, 10 lakh row par mehnga.)
 3. **Do Expo project** + `device_tokens.expo_project_id` likhna + sweeper group by project.
-4. **`rider_locations` writer** (RPC + 30s throttle) — tracking bina iske nahi chalti.
+4. ~~**`rider_locations` writer** (RPC + 30s throttle)~~ ✅ **157 laga diya** — tracking chalti hai
+   (poll 15s, ETA free; `docs/RIDER_TRACKING_COST.md`).
 5. **ZAFFMAP tiles** R2 par (region extract) + env var.
 6. **Zone id** har jagah + Borawar ko zone banana (admin console me).
 

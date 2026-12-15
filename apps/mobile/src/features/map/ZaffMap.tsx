@@ -80,6 +80,12 @@ export interface ZaffMapProps {
   liveRider?: boolean;
   /** Interpolate each move over this window so the dot slides, not teleports. */
   riderAnimateMs?: number;
+  /**
+   * Remaining distance for the map's own chip, injected the same way as the dot.
+   * A tracking card passes the ETA's road-km, so the chip shrinks without a
+   * reload and without a second request.
+   */
+  liveDistanceKm?: number;
   /** A card beside something else: no zoom buttons, 18 px strip, area framed. */
   compact?: boolean;
   /** Draw MAKRANA and BORAWAR as labels — the service-area map. */
@@ -100,6 +106,7 @@ export const ZaffMap: React.FC<ZaffMapProps> = ({
   style,
   liveRider = false,
   riderAnimateMs = 0,
+  liveDistanceKm,
   unavailableLabel = 'Location not available for this order',
 }) => {
   /*
@@ -142,6 +149,13 @@ export const ZaffMap: React.FC<ZaffMapProps> = ({
       `window.__zaffSetRider && window.__zaffSetRider(${lat}, ${lng}, ${Math.max(0, Math.round(riderAnimateMs))}); true;`,
     );
   }, [liveRider, usable, rider, riderAnimateMs]);
+
+  useEffect(() => {
+    if (!usable || typeof liveDistanceKm !== 'number' || !Number.isFinite(liveDistanceKm)) return;
+    webview.current?.injectJavaScript(
+      `window.__zaffSetDistance && window.__zaffSetDistance(${Math.max(0, liveDistanceKm)}); true;`,
+    );
+  }, [usable, liveDistanceKm]);
 
   /*
    * No coordinates → say so, in the same box. A blank rectangle reads as a bug;

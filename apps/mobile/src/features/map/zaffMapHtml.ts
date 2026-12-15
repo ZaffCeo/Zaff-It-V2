@@ -181,7 +181,7 @@ export function buildZaffMapHtml(points: MapPoint[], options: ZaffMapOptions = {
 
   const distance =
     typeof options.distanceKm === 'number' && Number.isFinite(options.distanceKm)
-      ? `<div class="dist">${esc(String(options.distanceKm))} km</div>`
+      ? `<div class="dist" id="zaff-dist">${esc(String(options.distanceKm))} km</div>`
       : '';
 
   const compact = options.compact === true;
@@ -394,6 +394,26 @@ export function buildZaffMapHtml(points: MapPoint[], options: ZaffMapOptions = {
         riderAt = [rider.lat, rider.lng];
         placeRider(rider.lat, rider.lng);
       }
+
+      /*
+       * The remaining distance, updated without reloading the page.
+       *
+       * The chip is created on first use when the page was built without one, so
+       * a tracking card can add "6.8 km" a second after the map appears — and can
+       * keep it shrinking as the rider moves. Same injection as the dot: no
+       * reload, no tile fetch.
+       */
+      window.__zaffSetDistance = function (km) {
+        if (typeof km !== 'number' || !isFinite(km) || km < 0) return;
+        var el = document.getElementById('zaff-dist');
+        if (!el) {
+          el = document.createElement('div');
+          el.id = 'zaff-dist';
+          el.className = 'dist';
+          document.body.appendChild(el);
+        }
+        el.textContent = (Math.round(km * 10) / 10) + ' km';
+      };
 
       /* The dot as drawn, for a caller that wants to know before moving it. */
       window.__zaffRiderAt = function () {

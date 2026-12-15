@@ -260,6 +260,26 @@
         placeRider(rider.lat, rider.lng);
       }
 
+      /*
+       * The remaining distance, updated without reloading the page.
+       *
+       * The chip is created on first use when the page was built without one, so
+       * a tracking card can add &quot;6.8 km&quot; a second after the map appears — and can
+       * keep it shrinking as the rider moves. Same injection as the dot: no
+       * reload, no tile fetch.
+       */
+      window.__zaffSetDistance = function (km) {
+        if (typeof km !== &#39;number&#39; || !isFinite(km) || km &lt; 0) return;
+        var el = document.getElementById(&#39;zaff-dist&#39;);
+        if (!el) {
+          el = document.createElement(&#39;div&#39;);
+          el.id = &#39;zaff-dist&#39;;
+          el.className = &#39;dist&#39;;
+          document.body.appendChild(el);
+        }
+        el.textContent = (Math.round(km * 10) / 10) + &#39; km&#39;;
+      };
+
       /* The dot as drawn, for a caller that wants to know before moving it. */
       window.__zaffRiderAt = function () {
         return renderedAt === null ? null : [renderedAt[0], renderedAt[1]];
@@ -339,6 +359,11 @@
         window.__zaffSetRider(point.lat, point.lng, animateMs);
         polls += 1;
         lastPingAt = Date.now();
+      }
+      /* The map&#39;s own chip, updated the same way the app does it: injection,
+       * not a rebuild — so the tiles are never refetched. */
+      if (typeof window.__zaffSetDistance === &#39;function&#39;) {
+        window.__zaffSetDistance((metres(point, DROP) / 1000) * ROAD_FACTOR);
       }
       report();
     }

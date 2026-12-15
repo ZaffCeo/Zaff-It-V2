@@ -74,10 +74,23 @@ function runPage({ rider = null }: { rider?: { lat: number; lng: number } | null
     },
   };
 
+  /* The distance chip lives in the DOM; only `__zaffSetDistance` touches it. */
+  const chips = new Map<string, { id: string; className: string; textContent: string }>();
+  const document = {
+    getElementById: (id: string) => chips.get(id) ?? null,
+    createElement: () => ({ id: '', className: '', textContent: '' }) as never,
+    body: {
+      appendChild: (el: { id: string; className: string; textContent: string }) => {
+        chips.set(el.id, el);
+      },
+    },
+  };
+
   const frames: ((t: number) => void)[] = [];
   const window: Record<string, unknown> = {};
   const sandbox = {
     window,
+    document,
     L,
     Math,
     isFinite,
@@ -109,7 +122,19 @@ function runPage({ rider = null }: { rider?: { lat: number; lng: number } | null
     return seen;
   };
 
-  return { setRider, riderAt, advance, frames, markers, riderPin, riderPulse, window };
+  const setDistance = window.__zaffSetDistance as (km: number) => void;
+  return {
+    setRider,
+    riderAt,
+    setDistance,
+    advance,
+    frames,
+    markers,
+    riderPin,
+    riderPulse,
+    window,
+    chips,
+  };
 }
 
 const near = (a: number, b: number, tolerance = 1e-6) => Math.abs(a - b) <= tolerance;
@@ -174,6 +199,24 @@ test('the mover refuses what the pins refuse', () => {
   assert.equal(page.riderPin()!.positions.length, before, 'no marker moved for a bad fix');
   const at = page.riderAt()!;
   assert.ok(near(at[0], 27.02) && near(at[1], 74.72), `dot stayed at ${at.join(',')}`);
+});
+
+test('the distance chip is created and kept live without a reload', () => {
+  const page = runPage();
+  assert.equal(typeof page.setDistance, 'function', 'the page exposes a distance setter');
+  page.setDistance(6.8);
+  assert.equal(page.chips.get('zaff-dist')?.textContent, '6.8 km');
+  page.setDistance(6.24);
+  /* One decimal: the chip is a glance, not a measurement. */
+  assert.equal(page.chips.get('zaff-dist')?.textContent, '6.2 km');
+});
+
+test('the distance setter refuses nonsense', () => {
+  const page = runPage();
+  page.setDistance(3);
+  page.setDistance(Number.NaN);
+  page.setDistance(-1);
+  assert.equal(page.chips.get('zaff-dist')?.textContent, '3 km');
 });
 
 test('a static rider in the HTML is placed before any injection', () => {

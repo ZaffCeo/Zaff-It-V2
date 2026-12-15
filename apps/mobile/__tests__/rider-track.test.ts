@@ -21,6 +21,7 @@ const {
   PICKUP_ALLOWANCE_MIN,
   ROUTE_ROAD_FACTOR,
   TOWN_SPEED_KMH,
+  TRACK_COOLDOWN_MS,
   TRACK_MAX_INTERVAL_MS,
   TRACK_POLL_DISPATCHED_MS,
   TRACK_POLL_IDLE_MS,
@@ -30,6 +31,7 @@ const {
   distanceMeters,
   etaForTrack,
   etaMinutes,
+  isArriving,
   isStale,
   parseOrderTrack,
   pollIntervalMs,
@@ -72,7 +74,10 @@ test('backoff doubles, then stops at two minutes', () => {
   assert.equal(backoffIntervalMs(15_000, 1), 30_000);
   assert.equal(backoffIntervalMs(15_000, 2), 60_000);
   assert.equal(backoffIntervalMs(15_000, 3), TRACK_MAX_INTERVAL_MS);
-  assert.equal(backoffIntervalMs(15_000, 99), TRACK_MAX_INTERVAL_MS);
+  /* Five in a row is not a tunnel: park the poller, do not keep knocking. */
+  assert.equal(backoffIntervalMs(15_000, 4), TRACK_MAX_INTERVAL_MS);
+  assert.equal(backoffIntervalMs(15_000, 5), TRACK_COOLDOWN_MS);
+  assert.equal(backoffIntervalMs(15_000, 99), TRACK_COOLDOWN_MS);
   /* Zero means "do not poll at all", and doubling nothing is still nothing. */
   assert.equal(backoffIntervalMs(0, 2), 0);
 });
@@ -178,6 +183,13 @@ test('a finished delivery has no ETA', () => {
 test('an ETA without a drop point is not invented', () => {
   assert.equal(etaForTrack(etaCase({ drop: null })), null);
   assert.equal(etaForTrack(etaCase({ drop: { lat: 0, lng: 0 } })), null);
+});
+
+test('two minutes or less is "arriving", not a number', () => {
+  assert.equal(isArriving(1), true);
+  assert.equal(isArriving(2), true);
+  assert.equal(isArriving(3), false);
+  assert.equal(isArriving(null), false);
 });
 
 test('the ETA never says zero minutes', () => {

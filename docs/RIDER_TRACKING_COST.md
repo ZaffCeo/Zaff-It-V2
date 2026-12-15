@@ -118,7 +118,7 @@ message and does not degrade as viewers pile up — it has no connection ceiling
 
 | Piece | Path | State |
 | --- | --- | --- |
-| Live row + writer + reader RPCs | `infrastructure/database/157_rider_live_track.sql` | written, **not applied** to production |
+| Live row + writer + reader RPCs | `infrastructure/database/157_rider_live_track.sql` | **applied to production** (2026-11-26), verified by `to_regclass` / `to_regprocedure` / `pg_policies` |
 | Proofs on a real Postgres (33 checks) | `scripts/test-sql-rider-track.mjs` | passing |
 | Cadence / parsing / staleness | `apps/mobile/src/features/tracking/riderTrack.ts` | tested |
 | Polling hook | `apps/mobile/src/features/tracking/useRiderTrack.ts` | tested via the pure module |
@@ -138,6 +138,18 @@ Not done, deliberately:
   yet;
 - **history pruning** — `rider_locations` still grows at ~300 k rows/month;
   retention belongs with the partitioning work in `INFRA_SCALE_OPTIONS.md` §3.9.
+
+## 5b. What "better" meant after the first version
+
+| Complaint | Change |
+| --- | --- |
+| a dot that jumps when two polls land close together | animation now starts from the position **drawn**, not the previous target |
+| first fix waits for a frame | the first ping places the dot immediately |
+| the map's own chip freezes at build time | `__zaffSetDistance` injects the remaining road-km — no reload, no tile fetch |
+| "~1 min" while the rider is at the gate | `Arriving` from 2 minutes down |
+| an unapplied migration = a request every 2 minutes forever | 5 failures in a row parks the poller for 5 minutes (`TRACK_COOLDOWN_MS`) |
+| polling continued on another tab | the card polls only while its screen is focused (`useIsFocused`) |
+| ETA with no rider was blank | the card appears at assignment with shop→door + counter allowance |
 
 ## 6. A bug this round found
 

@@ -21,6 +21,7 @@
  */
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 
 import { RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { Text } from '@/components/LocalizedText';
@@ -30,6 +31,7 @@ import type { AppLanguage } from '@/i18n/types';
 import {
   TRACK_POLL_DISPATCHED_MS,
   etaForTrack,
+  isArriving,
   riderFirstName,
   riderPoint,
   trackEnds,
@@ -52,7 +54,9 @@ function ageSeconds(track: OrderTrack): number {
 }
 
 export const RiderTrackCard: React.FC<RiderTrackCardProps> = ({ orderId, status, language }) => {
-  const { track, stale } = useRiderTrack(orderId, status);
+  /* A card on an unfocused tab polls nothing. */
+  const focused = useIsFocused();
+  const { track, stale } = useRiderTrack(orderId, status, focused);
 
   const points = useMemo(() => (track ? trackEnds(track) : []), [track]);
   const rider = riderPoint(track);
@@ -85,7 +89,11 @@ export const RiderTrackCard: React.FC<RiderTrackCardProps> = ({ orderId, status,
         ? translateTemplate('Location paused a while ago', language, {})
         : translateTemplate('Updated {seconds}s ago', language, { seconds });
   const etaLabel =
-    eta === null ? null : translateTemplate('~{minutes} min', language, { minutes: eta.minutes });
+    eta === null
+      ? null
+      : isArriving(eta.minutes)
+        ? translateTemplate('Arriving', language, {})
+        : translateTemplate('~{minutes} min', language, { minutes: eta.minutes });
   const subline = eta === null ? freshness : `${freshness} · ${translateTemplate('{km} km', language, { km: eta.km })}`;
 
   return (
@@ -113,6 +121,7 @@ export const RiderTrackCard: React.FC<RiderTrackCardProps> = ({ orderId, status,
         /* 15 s of travel, animated in the page: the dot slides instead of
            jumping, and the page is never rebuilt. */
         riderAnimateMs={TRACK_POLL_DISPATCHED_MS}
+        liveDistanceKm={eta?.km}
         compact
         height={148}
       />

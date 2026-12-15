@@ -45,6 +45,17 @@ export const TRACK_POLL_PREP_MS = 45_000;
 export const TRACK_POLL_IDLE_MS = 60_000;
 /** A dead endpoint must not become a 4-requests-a-minute battery drain. */
 export const TRACK_MAX_INTERVAL_MS = 120_000;
+/**
+ * Five failures in a row is not a bad tunnel, it is a missing endpoint (an
+ * unapplied migration, a proxy stripping the route) or a phone that lost data for
+ * good. Backing off to two minutes forever still costs 720 requests a day per
+ * open screen, so the fifth failure parks the poller for five minutes instead.
+ * The next success — or a remount — resets it.
+ */
+export const TRACK_COOLDOWN_MS = 300_000;
+export const TRACK_FAILURES_BEFORE_COOLDOWN = 5;
+/** Inside this many minutes the card stops quoting a number and says "arriving". */
+export const TRACK_ARRIVING_MIN = 2;
 /** Older than this and the dot is a memory, not a position. */
 export const TRACK_STALE_SECONDS = 90;
 /** A fix this vague is not a position — the server would store noise. */
@@ -118,8 +129,14 @@ export function pollIntervalMs(status: string): number {
  */
 export function backoffIntervalMs(baseMs: number, failures: number): number {
   if (baseMs <= 0) return 0;
+  if (failures >= TRACK_FAILURES_BEFORE_COOLDOWN) return TRACK_COOLDOWN_MS;
   const capped = Math.min(Math.max(failures, 0), 3);
   return Math.min(baseMs * 2 ** capped, TRACK_MAX_INTERVAL_MS);
+}
+
+/** "Arriving" reads better than "~1 min" once the rider is at the corner. */
+export function isArriving(minutes: number | null): boolean {
+  return minutes !== null && minutes <= TRACK_ARRIVING_MIN;
 }
 
 /** A point worth drawing: finite, in range, and not the classic `0,0` "no fix". */
