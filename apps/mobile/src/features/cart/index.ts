@@ -27,6 +27,9 @@
  * nearly every screen and a broken import there is a blank app.
  */
 
+export { groupCartByStore } from './logic/cartStores.ts';
+export type { CartStoreGroup } from './logic/cartStores.ts';
+
 export {
   MAX_PICKUP_SPREAD_KM,
   MAX_PICKUPS_PER_RIDER,

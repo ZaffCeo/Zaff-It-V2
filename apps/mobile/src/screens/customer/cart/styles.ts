@@ -10,6 +10,7 @@ import { StyleSheet } from 'react-native';
 import {
   brandAlpha,
   BRAND_COLORS,
+  BRAND_FAMILY,
   RADII,
   SPACING,
   SURFACE_CREAM,
@@ -41,9 +42,40 @@ export const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.headlineMd.fontSize,
     fontWeight: '700',
   },
-  storeSub: {
+  /*
+   * One promise for the whole basket. Sits where the shop name used to: the
+   * thing a customer wants to read at the top of a basket is when it arrives.
+   */
+  promiseBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: BRAND_COLORS.pureWhite,
+    borderWidth: 1,
+    borderRadius: RADII.lg,
+    borderColor: brandAlpha(0.28),
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 12,
+  },
+  promiseIconWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: 9999,
+    backgroundColor: BRAND_FAMILY.brandSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  splitPayNote: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
-    marginTop: 2,
+    lineHeight: 18,
+    marginBottom: 8,
+    paddingHorizontal: 4,
+  },
+  promiseText: {
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+    fontWeight: '700',
+    color: BRAND_FAMILY.brandInk,
   },
   emptyWrap: {
     flex: 1,

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, Share, View } from 'react-native';
+import { Pressable, ScrollView, Share, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -8,7 +8,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { BRAND_COLORS, SURFACE_CREAM as D, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SURFACE_CREAM as D } from '@zaff-it/shared/tokens';
 
 import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
@@ -81,7 +81,6 @@ export const ProductDetailScreen: React.FC = () => {
   // customer's selected delivery zone.
   const customerZoneId = useAppStore((s) => s.zone.id);
   const addToCart = useAppStore((s) => s.addToCart);
-  const replaceCartWithItem = useAppStore((s) => s.replaceCartWithItem);
   const updateItemQuantity = useAppStore((s) => s.updateItemQuantity);
 
   const [product, setProduct] = useState<ProductDetailInput>(params.product ?? FALLBACK_PRODUCT);
@@ -99,11 +98,6 @@ export const ProductDetailScreen: React.FC = () => {
   const [socialProof, setSocialProof] = useState<{
     enabled: boolean;
     buyers_24h: number;
-  } | null>(null);
-  // W29: cross-platform replace-basket confirm (Alert.alert is a no-op on
-  // react-native-web — the decision dialog is a real Modal)
-  const [replaceConfirm, setReplaceConfirm] = useState<{
-    payload: Parameters<typeof replaceCartWithItem>[0];
   } | null>(null);
 
   const fetchLiveStockAndProduct = useCallback(async () => {
@@ -338,11 +332,7 @@ export const ProductDetailScreen: React.FC = () => {
       mrpPaise: product.mrp_paise,
       imageUrl: product.image_url ?? null,
     };
-    const result = addToCart(payload);
-    if (result.switchedStore) {
-      // web-safe confirm (Alert.alert is a no-op on react-native-web)
-      setReplaceConfirm({ payload });
-    }
+    addToCart(payload);
   };
 
   return (
@@ -698,64 +688,6 @@ export const ProductDetailScreen: React.FC = () => {
           </PressableScale>
         )}
       </View>
-
-      {/* ── Cross-platform replace-basket confirm (web-safe) ── */}
-      <Modal
-        visible={replaceConfirm !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setReplaceConfirm(null)}
-      >
-        <Pressable style={styles.modalScrim} onPress={() => setReplaceConfirm(null)}>
-          <Pressable
-            style={[styles.modalCard, { backgroundColor: D.surface1, borderColor: D.border }]}
-            onPress={() => undefined}
-          >
-            <Text style={[styles.modalTitle, { color: D.textPrimary }]}>{t.pdReplaceTitle}</Text>
-            <Text style={[styles.modalBody, { color: D.textMuted }]}>
-              Your basket currently has items from another store. Switch to {product.store_name}?
-            </Text>
-            <View style={styles.modalActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t.pdCancelReplace}
-                onPress={() => setReplaceConfirm(null)}
-                style={[styles.modalCancel, { borderColor: D.border }]}
-              >
-                <Text
-                  style={{
-                    color: D.textPrimary,
-                    fontWeight: '700',
-                    fontSize: TYPOGRAPHY.bodySm.fontSize,
-                  }}
-                >
-                  Cancel
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t.pdReplaceWithStore}
-                onPress={() => {
-                  const confirmed = replaceConfirm;
-                  setReplaceConfirm(null);
-                  if (confirmed) replaceCartWithItem(confirmed.payload);
-                }}
-                style={styles.modalReplace}
-              >
-                <Text
-                  style={{
-                    color: D.onPrimary,
-                    fontWeight: '800',
-                    fontSize: TYPOGRAPHY.bodySm.fontSize,
-                  }}
-                >
-                  {t.pdReplaceBtn}
-                </Text>
-              </Pressable>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
     </SafeAreaView>
   );
 };

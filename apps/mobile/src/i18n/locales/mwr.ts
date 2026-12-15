@@ -142,7 +142,14 @@ export const mwr: TranslationDictionary = {
   etaUnit: 'मिनट',
 
   cartTitle: 'कार्ट अर चेकआउट',
-  storeIssueTitle: 'अबे ऑर्डर कोनी ले रई',
+  cartDeliveryPromise: '25–30 मिनट में डिलीवरी',
+  cartSplitPayNote: 'सामान एक सूं ज़्यादा दुकानां सूं है — दरवाज़े पर नगद दो।',
+  cartPickAddressHint: 'डिलीवरी पता चुणण खातर टैप करो',
+  cartAddressChange: 'बदलो',
+  cartAddressSelect: 'चुणो',
+  cartAddressA11y: 'डिलीवरी पता चुणो या बदलो',
+  cartPausedTitle: 'थारी बास्केट अबै डिलीवर कोनी हो सकै',
+  storeIssueTitle: 'अबै डिलीवर कोनी हो सकै',
   storeIssueClosedNote: 'दुकान बंद है या सेवा समय सूं बाहर। थोड़ी देर बाद कोशिश करो।',
   storeIssueZoneNote: 'ई दुकान अबे ई पते पर डिलीवरी कोनी करै। दूसरो पतो चुणो या दूसरी दुकान देखो।',
   storeIssueBrowse: 'देखो',
@@ -474,10 +481,6 @@ export const mwr: TranslationDictionary = {
   homeSingleStoreNote: 'ज़फ़-इट एक ऑर्डर में एकई दुकान सूं डिलीवरी करै ताकि सामान साथ आवै।',
   // ── Home: basket switch, Zaffy copy ──
   homeSeeAll: 'सगळो देखो',
-  homeReplaceBasketTitle: 'कार्ट बदलो?',
-  homeReplaceBasketBody: 'थारो मौजूदा कार्ट {store} सूं बदलो?',
-  homeReplaceBasketCancel: 'मौजूदा कार्ट राखो',
-  homeReplaceBasketConfirm: 'कार्ट बदलो',
   homeZaffyDemoReply:
     'ज़फ़ी AI (रीड-ओनली): फ्रेश हाइब्रिड टमाटर 500g (₹25), इंडिया गेट बासमती चावल 5kg (₹459), अर अमूल ताज़ा दूध 1L (₹66) मकराना में स्टॉक में है। किसी भी सामान रो भाव या उपलब्धता पूछो।',
   homeZaffySessionExpired:
@@ -545,12 +548,8 @@ export const mwr: TranslationDictionary = {
   pdIfUnavailable: 'जै यो सामान कोनी मिले',
   pdUnavailableNote:
     'जै checkout पर स्टॉक कम पड़े, तो ऑर्डर रुक जावे अर बतावे कितना बच्या है। चुपचाप कुछ बदल्यो कोनी जावे अर पैसा कोनी कटे।',
-  pdReplaceTitle: 'बास्केट बदलां?',
-  pdReplaceBtn: 'बास्केट बदलो',
   pdBrowseShop: 'यो दुकान रो पूरो कैटलॉग देखो',
   pdProductInfoLabel: 'सामान री जाणकारी',
-  pdCancelReplace: 'बदलणो रद्द करो',
-  pdReplaceWithStore: 'बास्केट नै या दुकान रै सामान स्यूं बदलो',
   pdLocalSourced: 'थली दुकान स्यूं',
   pdEasyReturns: 'सौंखी वापसी',
 

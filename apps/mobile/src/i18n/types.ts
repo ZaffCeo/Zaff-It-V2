@@ -233,6 +233,17 @@ export interface TranslationDictionary {
 
   // Cart & Checkout
   cartTitle: string;
+  /** The single delivery promise on the basket — one line, one basket. */
+  cartDeliveryPromise: string;
+  /** One line explaining why a multi-shop basket pays on delivery. */
+  cartSplitPayNote: string;
+  /** Empty address-tile hint under "Select delivery address". */
+  cartPickAddressHint: string;
+  cartAddressChange: string;
+  cartAddressSelect: string;
+  cartAddressA11y: string;
+  /** Shown instead of naming a shop when fulfilment is paused. */
+  cartPausedTitle: string;
   storeIssueTitle: string;
   storeIssueClosedNote: string;
   storeIssueZoneNote: string;
@@ -517,12 +528,8 @@ export interface TranslationDictionary {
   pdIfUnavailable: string;
   /** A3 — replaces the substitution radios that read nothing. */
   pdUnavailableNote: string;
-  pdReplaceTitle: string;
-  pdReplaceBtn: string;
   pdBrowseShop: string;
   pdProductInfoLabel: string;
-  pdCancelReplace: string;
-  pdReplaceWithStore: string;
   pdLocalSourced: string;
   pdEasyReturns: string;
 
@@ -1034,10 +1041,6 @@ export interface TranslationDictionary {
   homeSingleStoreNote: string;
 
   // ── Home: basket switch, Zaffy copy ──
-  homeReplaceBasketTitle: string;
-  homeReplaceBasketBody: string;
-  homeReplaceBasketCancel: string;
-  homeReplaceBasketConfirm: string;
   homeZaffyDemoReply: string;
   homeZaffySessionExpired: string;
   homeThisStore: string;

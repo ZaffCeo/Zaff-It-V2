@@ -10,8 +10,6 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { brandAlpha, BRAND_COLORS, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
-import type { CartItem } from '@/store/useAppStore';
-import { BasketReplaceDialog } from '@/features/cart/components/BasketReplaceDialog';
 
 type SpeechRecognitionLike = {
   lang: string;
@@ -61,9 +59,7 @@ export const UniversalSearchScreen: React.FC = () => {
   const t = getTranslation(useAppStore((st) => st.language));
   // W27 quick-add from result cards (single-store basket enforced in store)
   const addToCart = useAppStore((s) => s.addToCart);
-  const replaceCartWithItem = useAppStore((s) => s.replaceCartWithItem);
   const cartItems = useAppStore((s) => s.cartItems);
-  const cartStoreName = useAppStore((s) => s.cartStoreName);
   const inCartQty = (productId: string, storeId: string) =>
     cartItems
       .filter((i) => i.productId === productId && i.storeId === storeId)
@@ -99,12 +95,6 @@ export const UniversalSearchScreen: React.FC = () => {
   // race guard (CR r1): only the LATEST runSearch may commit state — a slow
   // stale response (older query / old scope) can never overwrite fresh ones
   const searchSeqRef = useRef(0);
-  // cross-platform replace-cart confirm (CR r1): Alert.alert is a no-op on
-  // react-native-web, so the decision dialog is a real Modal
-  const [replaceConfirm, setReplaceConfirm] = useState<{
-    payload: Omit<CartItem, 'quantity'>;
-    storeName: string;
-  } | null>(null);
   const inputRef = useRef<TextInput | null>(null);
 
   useEffect(() => {
@@ -397,13 +387,7 @@ export const UniversalSearchScreen: React.FC = () => {
       mrpPaise: row.mrp_paise,
       imageUrl: row.image_url,
     };
-    const { switchedStore } = addToCart(payload);
-    if (switchedStore) {
-      // Alert.alert is a no-op on react-native-web (CR r1) — the replace
-      // decision uses a real cross-platform Modal instead
-      setReplaceConfirm({ payload, storeName: row.store_name });
-      return;
-    }
+    addToCart(payload);
   };
 
   /*
@@ -787,35 +771,6 @@ export const UniversalSearchScreen: React.FC = () => {
           </>
         )}
       </ScrollView>
-
-      {/* Cross-platform replace-cart confirm (CR r1): Alert.alert is a
-          no-op on react-native-web — this Modal completes the flow everywhere */}
-      <BasketReplaceDialog
-        visible={replaceConfirm !== null}
-        title="Items from another store"
-        body={`Your cart has items from ${cartStoreName ?? 'another store'}. Replace them with items from this store (${replaceConfirm?.storeName ?? ''})?`}
-        cancelLabel="Cancel"
-        confirmLabel="Replace"
-        cancelA11y="Cancel replace"
-        confirmA11y="Replace cart with this store's items"
-        a11yDismiss={t.a11yDismissBasketDialog}
-        a11yDialog={t.a11yBasketDialog}
-        colors={{
-          scrim: surface.overlayScrim,
-          card: surface.surface1,
-          border: surface.border,
-          title: surface.textPrimary,
-          body: surface.textSecondary,
-          cancelText: surface.textPrimary,
-          confirmText: BRAND_COLORS.charcoalBlack,
-        }}
-        onCancel={() => setReplaceConfirm(null)}
-        onConfirm={() => {
-          const confirmed = replaceConfirm;
-          setReplaceConfirm(null);
-          if (confirmed) replaceCartWithItem(confirmed.payload);
-        }}
-      />
     </SafeAreaView>
   );
 };

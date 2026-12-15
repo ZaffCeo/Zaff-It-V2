@@ -393,7 +393,7 @@ const HEX_BUDGET = {
   'screens/customer/auth/LoginOtpScreen.tsx': 0,
   'screens/customer/auth/loginStyles.ts': 11, // pass 13: 13 dead demo-OTP/channel keys removed
   'screens/customer/auth/LoginTrustFooter.tsx': 1,
-  'screens/customer/cart/CartCheckoutScreen.tsx': 1,
+  'screens/customer/cart/CartCheckoutScreen.tsx': 0,
   // payment-engine pass: the two raw hex literals moved into the shared tokens
   // (verify call + native handler); 2 -> 0.
   'screens/customer/cart/RazorpayCheckoutScreen.tsx': 0,
@@ -519,7 +519,7 @@ const I18N_BUDGET = {
   'screens/customer/auth/LoginHero.tsx': 3,
   'screens/customer/auth/LoginTrustFooter.tsx': 1,
   'screens/customer/auth/SplashAndOnboardingScreen.tsx': 1,
-  'screens/customer/cart/CartCheckoutScreen.tsx': 4,
+  'screens/customer/cart/CartCheckoutScreen.tsx': 3,
   'screens/customer/cart/PromoCodeCard.tsx': 4,
   'screens/customer/cart/RazorpayCheckoutScreen.tsx': 7,
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 2,

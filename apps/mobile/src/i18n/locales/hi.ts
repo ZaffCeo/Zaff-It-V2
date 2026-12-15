@@ -141,7 +141,14 @@ export const hi: TranslationDictionary = {
   etaUnit: 'मिनट',
 
   cartTitle: 'कार्ट और चेकआउट',
-  storeIssueTitle: 'अभी ऑर्डर नहीं ले रही',
+  cartDeliveryPromise: '25–30 मिनट में डिलीवरी',
+  cartSplitPayNote: 'सामान एक से ज़्यादा दुकानों से है — दरवाज़े पर नकद दें।',
+  cartPickAddressHint: 'डिलीवरी पता चुनने के लिए टैप करें',
+  cartAddressChange: 'बदलें',
+  cartAddressSelect: 'चुनें',
+  cartAddressA11y: 'डिलीवरी पता चुनें या बदलें',
+  cartPausedTitle: 'आपकी बास्केट अभी डिलीवर नहीं हो सकती',
+  storeIssueTitle: 'अभी डिलीवर नहीं हो सकता',
   storeIssueClosedNote: 'दुकान बंद है या सेवा समय के बाहर है। कृपया थोड़ी देर बाद कोशिश करें।',
   storeIssueZoneNote: 'यह दुकान अभी इस पते पर डिलीवरी नहीं करती। दूसरा पता चुनें या दूसरी दुकान देखें।',
   storeIssueBrowse: 'देखें',
@@ -474,10 +481,6 @@ export const hi: TranslationDictionary = {
   homeSingleStoreNote: 'ज़फ़-इट एक ऑर्डर में एक ही दुकान से डिलीवरी करता है ताकि सामान साथ आए।',
   // ── Home: basket switch, Zaffy copy ──
   homeSeeAll: 'सभी देखें',
-  homeReplaceBasketTitle: 'कार्ट बदलें?',
-  homeReplaceBasketBody: 'अपना मौजूदा कार्ट {store} से बदलें?',
-  homeReplaceBasketCancel: 'मौजूदा कार्ट रखें',
-  homeReplaceBasketConfirm: 'कार्ट बदलें',
   homeZaffyDemoReply:
     'ज़फ़ी AI (रीड-ओनली): फ्रेश हाइब्रिड टमाटर 500g (₹25), इंडिया गेट बासमती चावल 5kg (₹459), और अमूल ताज़ा दूध 1L (₹66) मकराना में स्टॉक में हैं। किसी भी सामान का दाम या उपलब्धता पूछें।',
   homeZaffySessionExpired:
@@ -545,12 +548,8 @@ export const hi: TranslationDictionary = {
   pdIfUnavailable: 'अगर यह सामान उपलब्ध न हो',
   pdUnavailableNote:
     'अगर checkout पर स्टॉक कम पड़े, तो ऑर्डर रुक जाता है और बताता है कितने बचे हैं। चुपचाप कुछ बदला नहीं जाता और पैसे नहीं कटते।',
-  pdReplaceTitle: 'बास्केट बदलें?',
-  pdReplaceBtn: 'बास्केट बदलें',
   pdBrowseShop: 'इस दुकान का पूरा कैटलॉग देखें',
   pdProductInfoLabel: 'उत्पाद जानकारी',
-  pdCancelReplace: 'बदलना रद्द करें',
-  pdReplaceWithStore: 'बास्केट को इस दुकान के सामान से बदलें',
   pdLocalSourced: 'स्थानीय दुकान से',
   pdEasyReturns: 'आसान वापसी',
 

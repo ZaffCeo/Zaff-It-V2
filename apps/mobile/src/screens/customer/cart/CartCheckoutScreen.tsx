@@ -45,6 +45,11 @@ import { humanizeError } from '@/core/errors/userFacingErrors';
 import type { CheckoutPriceChange } from '@/features/checkout/quote';
 import { PriceChangeNotice } from './PriceChangeNotice';
 import { placeOrderFlow } from './placeOrderFlow';
+import { groupCartByStore } from '@/features/cart';
+import { AddressCard } from './AddressCard';
+import { StorePausedCard } from './StorePausedCard';
+import { DeliveryPromiseBanner, SplitPayNote } from './BasketPromise';
+import { placeBasketFlow } from './placeBasketOrder';
 
 export const CartCheckoutScreen: React.FC = () => {
   const navigation = useNavigation<
@@ -61,13 +66,19 @@ export const CartCheckoutScreen: React.FC = () => {
   const selectedAddressId = useAppStore((s) => s.selectedAddressId);
   const selectedAddressLabel = useAppStore((s) => s.selectedAddressLabel);
   const cartStoreId = useAppStore((s) => s.cartStoreId);
-  const cartStoreName = useAppStore((s) => s.cartStoreName);
   const cartItems = useAppStore((s) => s.cartItems);
   const promoCode = useAppStore((s) => s.promoCode);
+  const removeCartStore = useAppStore((s) => s.removeCartStore);
+  /*
+   * The basket is one list; the shops inside it are a fulfilment detail. This is
+   * the only place the screen looks at them, and it looks at them to *hide* them:
+   * one card, one bill, one promise, one button.
+   */
+  const storeGroups = useMemo(() => groupCartByStore(cartItems), [cartItems]);
+  const basketSpansShops = storeGroups.length > 1;
   const setPromoCode = useAppStore((s) => s.setPromoCode);
   const updateItemQuantity = useAppStore((s) => s.updateItemQuantity);
   const addToCart = useAppStore((s) => s.addToCart);
-  const clearCart = useAppStore((s) => s.clearCart);
   const setActiveOrderId = useAppStore((s) => s.setActiveOrderId);
   const t = getTranslation(language);
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
@@ -81,8 +92,20 @@ export const CartCheckoutScreen: React.FC = () => {
   const codSwitchedOff = !flags.isEnabled(FLAGS.codPayments);
   /* Derived, not written back into state: an effect that "corrected" the method
    * would re-render the screen to compute one expression. */
-  const effectivePaymentMethod: PaymentMethod =
-    codSwitchedOff && paymentMethod === 'cod' ? 'razorpay' : paymentMethod;
+  /*
+   * A basket from more than one shop is paid on delivery for now.
+   *
+   * Each shop's pack becomes its own order (the platform's `checkout_groups`),
+   * and an online charge is per order — two Razorpay orders would be two charges.
+   * Cash at the door is one handover, so that is what a split basket offers until
+   * the group payment lands. The selector says so in one line; nothing is hidden.
+   */
+  const forcedCashForSplit = basketSpansShops && !codSwitchedOff;
+  const effectivePaymentMethod: PaymentMethod = forcedCashForSplit
+    ? 'cod'
+    : codSwitchedOff && paymentMethod === 'cod'
+      ? 'razorpay'
+      : paymentMethod;
   const [promoInput, setPromoInput] = useState(promoCode ?? '');
   const [promoFeedback, setPromoFeedback] = useState<string | null>(null);
   const [validating, setValidating] = useState(false);
@@ -183,11 +206,17 @@ export const CartCheckoutScreen: React.FC = () => {
 
   const handleAddSuggested = useCallback(
     (item: ForgotSuggestion) => {
-      if (cartStoreId === null) return;
+      /*
+       * A suggestion comes from the basket's own shop when it has one; a mixed
+       * basket has no "its shop", so the suggestion joins the first pack — the
+       * same pack whose prices the rail was built from.
+       */
+      const host = storeGroups[0];
+      if (!host) return;
       addToCart({
         productId: item.productId,
-        storeId: cartStoreId,
-        storeName: cartStoreName ?? '',
+        storeId: host.storeId,
+        storeName: host.storeName,
         name: item.name,
         unitLabel: item.unitLabel,
         unitPricePaise: item.unitPricePaise,
@@ -196,7 +225,7 @@ export const CartCheckoutScreen: React.FC = () => {
       });
       setForgotItems((prev) => prev.filter((p) => p.productId !== item.productId));
     },
-    [addToCart, cartStoreId, cartStoreName],
+    [addToCart, storeGroups],
   );
 
   const validateCartTotals = useCallback(async () => {
@@ -205,6 +234,13 @@ export const CartCheckoutScreen: React.FC = () => {
     const seq = ++previewSeqRef.current;
     setStoreIssue(null);
     if (cartItems.length === 0 || cartStoreId === null) {
+      /*
+       * A basket that spans shops has no single server quote to fetch — the
+       * quote is a shop's prices and its delivery fee. Until the routing engine
+       * answers with one group total, the bill is the basket's own arithmetic,
+       * marked "≈" like every other unconfirmed number, and the server still
+       * prices each pack when the order is created.
+       */
       setServerTotals(null);
       return;
     }
@@ -419,10 +455,16 @@ export const CartCheckoutScreen: React.FC = () => {
     setErrorMsg('Address book unavailable. Restart the app and try again.');
   };
 
-  const handlePlaceOrder = () =>
-    placeOrderFlow({
-      items: cartItems.map((i) => ({ productId: i.productId, quantity: i.quantity })),
-      storeId: cartStoreId,
+  /* The screen owns the callbacks; `placeOrderFlow` owns the order. */
+  const placeOrderForGroup = async (
+    group: (typeof storeGroups)[number],
+    isLast: boolean,
+  ): Promise<{ ok: boolean; orderId: string | null }> => {
+    let failure: string | null = null;
+    let placedOrderId: string | null = null;
+    await placeOrderFlow({
+      items: group.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+      storeId: group.storeId,
       userId,
       addressId: selectedAddressId,
       outsideZone,
@@ -432,17 +474,32 @@ export const CartCheckoutScreen: React.FC = () => {
       idempotencyKey,
       supabaseConfigured: isSupabaseConfigured(),
       dev: __DEV__,
-      setErrorMsg,
+      setErrorMsg: (message) => {
+        failure = message;
+        setErrorMsg(message);
+      },
       setSubmitting,
-      setActiveOrderId,
-      setCelebrate,
+      setActiveOrderId: (orderId) => {
+        placedOrderId = orderId;
+        setActiveOrderId(orderId);
+      },
+      setCelebrate: (value) => {
+        if (isLast) setCelebrate(value);
+      },
       setPriceChange,
       setIdempotencyKey,
-      clearCart,
+      clearCart: () => removeCartStore(group.storeId),
       onRequireLogin: () => navigation.navigate('LoginOtp'),
       onNativeRazorpay: (handoff) => navigation.navigate('RazorpayCheckout', handoff),
       t,
     });
+    return { ok: failure === null, orderId: placedOrderId };
+  };
+
+  /* One tap, one basket — the split and its stopping rule live in placeBasketOrder.ts. */
+  const handlePlaceOrder = async () => {
+    await placeBasketFlow(storeGroups, (group, isLast) => placeOrderForGroup(group, isLast));
+  };
 
   const activeTotals = serverTotals ?? localTotals;
 
@@ -470,9 +527,6 @@ export const CartCheckoutScreen: React.FC = () => {
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <View style={styles.headerTextCol}>
           <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.cartTitle}</Text>
-          {cartStoreName !== null ? (
-            <Text style={[styles.storeSub, { color: surface.textMuted }]}>{cartStoreName}</Text>
-          ) : null}
         </View>
         <Pressable
           onPress={() => navigation.navigate('HomeTab')}
@@ -512,6 +566,9 @@ export const CartCheckoutScreen: React.FC = () => {
                 onScroll={onScrollChrome}
                 scrollEventThrottle={16}
               >
+                {/* One promise for the whole basket — fulfilment stays behind the screen. */}
+                <DeliveryPromiseBanner promise={t.cartDeliveryPromise} />
+
                 {errorMsg !== null ? (
                   <ErrorRetryBanner
                     message={errorMsg}
@@ -531,98 +588,36 @@ export const CartCheckoutScreen: React.FC = () => {
                 ) : null}
 
                 {storeIssue !== null ? (
-                  <View
-                    style={[
-                      styles.addressCard,
-                      {
-                        backgroundColor: '#FFF9E6',
-                        borderColor: BRAND_COLORS.goldenYellow,
-                      },
-                    ]}
-                  >
-                    <View style={styles.addressIconCircle}>
-                      <Ionicons
-                        name="storefront-outline"
-                        size={20}
-                        color={BRAND_COLORS.charcoalBlack}
-                      />
-                    </View>
-                    <View style={styles.addressTextWrap}>
-                      <Text
-                        style={[styles.addressLabelTitle, { color: surface.textPrimary }]}
-                        numberOfLines={2}
-                      >
-                        {cartStoreName ?? 'This store'} {t.storeIssueTitle}
-                      </Text>
-                      <Text
-                        style={[styles.addressSubText, { color: surface.textMuted }]}
-                        numberOfLines={3}
-                      >
-                        {storeIssue.code === 'STORE_CLOSED'
-                          ? t.storeIssueClosedNote
-                          : t.storeIssueZoneNote}
-                      </Text>
-                    </View>
-                    <View style={styles.storeIssueActions}>
-                      <Pressable
-                        onPress={() => {
-                          setStoreIssue(null);
-                          validateCartTotals();
-                        }}
-                        accessibilityRole="button"
-                        accessibilityLabel={t.retryBtn}
-                        style={styles.storeIssueBrowseBtn}
-                      >
-                        <Text style={styles.storeIssueBrowseText}>{t.retryBtn}</Text>
-                      </Pressable>
-                      <Pressable
-                        onPress={() => navigation.navigate('HomeTab')}
-                        accessibilityRole="button"
-                        accessibilityLabel={t.storeIssueBrowse}
-                        style={styles.storeIssueBrowseBtn}
-                      >
-                        <Text style={styles.storeIssueBrowseText}>{t.storeIssueBrowse}</Text>
-                      </Pressable>
-                    </View>
-                  </View>
+                  <StorePausedCard
+                    code={storeIssue.code}
+                    title={t.cartPausedTitle}
+                    closedNote={t.storeIssueClosedNote}
+                    zoneNote={t.storeIssueZoneNote}
+                    retryLabel={t.retryBtn}
+                    browseLabel={t.storeIssueBrowse}
+                    onRetry={() => {
+                      setStoreIssue(null);
+                      validateCartTotals();
+                    }}
+                    onBrowse={() => navigation.navigate('HomeTab')}
+                    surface={surface}
+                  />
                 ) : null}
                 {/* OUT_OF_SERVICE_ZONE = address-level fixable: card ke neeche
               address selector UPALETHA hi rakhta hai — dusra address chuno. */}
                 {storeIssue === null || storeIssue.code === 'OUT_OF_SERVICE_ZONE' ? (
-                  <Pressable
+                  <AddressCard
+                    hasAddress={hasSelectedAddress}
+                    label={selectedAddressLabel}
+                    titleWithAddress={t.deliveringTo}
+                    titleWithoutAddress={t.selectDeliveryAddress}
+                    hint={t.cartPickAddressHint}
+                    changeLabel={t.cartAddressChange}
+                    selectLabel={t.cartAddressSelect}
+                    a11yLabel={t.cartAddressA11y}
                     onPress={handleSelectAddressPress}
-                    accessibilityRole="button"
-                    accessibilityLabel="Select or change delivery address"
-                    style={[
-                      styles.addressCard,
-                      {
-                        backgroundColor: surface.surface1,
-                        borderColor: hasSelectedAddress
-                          ? BRAND_COLORS.electricGreen
-                          : BRAND_COLORS.goldenYellow,
-                      },
-                    ]}
-                  >
-                    <View style={styles.addressIconCircle}>
-                      <Ionicons name="location" size={20} color={BRAND_COLORS.charcoalBlack} />
-                    </View>
-                    <View style={styles.addressTextWrap}>
-                      <Text style={[styles.addressLabelTitle, { color: surface.textPrimary }]}>
-                        {hasSelectedAddress ? t.deliveringTo : t.selectDeliveryAddress}
-                      </Text>
-                      <Text
-                        style={[styles.addressSubText, { color: surface.textMuted }]}
-                        numberOfLines={2}
-                      >
-                        {hasSelectedAddress
-                          ? selectedAddressLabel
-                          : 'Tap to choose your Makrana home or shop address'}
-                      </Text>
-                    </View>
-                    <Text style={styles.changeLinkText}>
-                      {hasSelectedAddress ? 'Change' : 'Select'}
-                    </Text>
-                  </Pressable>
+                    surface={surface}
+                  />
                 ) : null}
 
                 {/* Cart Items */}
@@ -862,6 +857,10 @@ export const CartCheckoutScreen: React.FC = () => {
                   </View>
                 )}
 
+                {basketSpansShops ? (
+                  <SplitPayNote note={t.cartSplitPayNote} color={surface.textMuted} />
+                ) : null}
+
                 {/* Payment methods — own file, see PaymentSelector.tsx */}
                 <PaymentSelector
                   selected={effectivePaymentMethod}
@@ -901,17 +900,18 @@ export const CartCheckoutScreen: React.FC = () => {
                   { backgroundColor: surface.surface1, borderTopColor: surface.border },
                 ]}
               >
-                <View style={styles.bottomTotalWrap}>
-                  <Text style={[styles.bottomTotalLabel, { color: surface.textMuted }]}>
-                    {t.grandTotalLabel}
-                  </Text>
-                  <Text style={[styles.bottomTotalValue, { color: surface.textPrimary }]}>
-                    {formatPaise(activeTotals.grandTotalPaise)}
-                  </Text>
-                </View>
+                {/*
+                 * One button, with the number on it.
+                 *
+                 * The footer used to split the job between a static total on the
+                 * left and a "Place order" button on the right, so the amount and
+                 * the action were two different places to look. The amount is the
+                 * last thing a customer checks before paying; it belongs on the
+                 * thing they press.
+                 */}
                 <View style={styles.bottomCtaWrap}>
                   <PrimaryButton
-                    label={t.placeOrderBtn}
+                    label={`${t.placeOrderBtn} • ${formatPaise(payableTotalPaise)}`}
                     onPress={handlePlaceOrder}
                     loading={submitting}
                     variant="success"

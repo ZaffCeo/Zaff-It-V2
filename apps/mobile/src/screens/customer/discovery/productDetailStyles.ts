@@ -7,13 +7,7 @@
  */
 import { StyleSheet } from 'react-native';
 
-import {
-  BRAND_COLORS,
-  RADII,
-  SPACING,
-  SURFACE_CREAM as D,
-  TYPOGRAPHY,
-} from '@zaff-it/shared/tokens';
+import { RADII, SPACING, SURFACE_CREAM as D, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   safe: { flex: 1 },
@@ -229,36 +223,4 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.lg,
   },
   ctaText: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '900' },
-  modalScrim: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: SPACING.xl,
-    backgroundColor: D.overlayScrim,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 420,
-    borderRadius: RADII.lg,
-    borderWidth: 1,
-    padding: SPACING.lg,
-    gap: SPACING.sm,
-  },
-  modalTitle: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '800' },
-  modalBody: { fontSize: TYPOGRAPHY.bodyMd.fontSize, lineHeight: 21 },
-  modalActions: { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.sm },
-  modalCancel: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: RADII.md,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  modalReplace: {
-    flex: 1,
-    borderRadius: RADII.md,
-    paddingVertical: 12,
-    alignItems: 'center',
-    backgroundColor: BRAND_COLORS.goldenYellow,
-  },
 });

@@ -47,7 +47,7 @@ export interface UseParchiOptions {
   t: TranslationDictionary;
   /** Catalogue already on screen — used for the demo-mode matcher. */
   products: CatalogueProduct[];
-  addToCart: (item: Omit<CartItem, 'quantity'>) => { switchedStore: boolean };
+  addToCart: (item: Omit<CartItem, 'quantity'>) => void;
   /** Transient confirmation shown at the top of the home screen. */
   toast: (message: string) => void;
 }

@@ -58,7 +58,7 @@ export default function ReorderRail() {
   if (items.length === 0) return null;
 
   const handleAdd = (item: ReorderSuggestion) => {
-    const result = addToCart({
+    addToCart({
       productId: item.product_id,
       storeId: item.store_id,
       storeName: item.store_name,
@@ -68,9 +68,7 @@ export default function ReorderRail() {
       mrpPaise: item.mrp_paise,
       imageUrl: item.image_url,
     });
-    setNotice(
-      result.switchedStore ? 'Cart cleared — reorder from this store' : `${item.name} added`,
-    );
+    setNotice(`${item.name} added`);
   };
 
   return (

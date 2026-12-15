@@ -599,7 +599,6 @@ export const PHRASES: PhraseBundle = {
     "Replace": "बदलो",
     "Replace Basket": "रोर्ट बदलें",
     "Replace Basket?": "रोर्ट बदलें?",
-    "Replace basket?": "रोर्ट बदलें?",
     "Report provider no show": "प्रोवाइडर ना आवण री शिकायत करो",
     "Request A Product Now": "इबै प्रोडक्ट रिक्वेस्ट करो",
     "Request Refund": "रिफंड री बिनती करो",

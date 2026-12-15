@@ -144,7 +144,14 @@ export const hiLatn: TranslationDictionary = {
   etaUnit: 'min',
 
   cartTitle: 'Cart aur checkout',
-  storeIssueTitle: 'abhi order nahi le rahi',
+  cartDeliveryPromise: '25–30 minute mein delivery',
+  cartSplitPayNote: 'Saaman ek se zyada dukaan se hai — darwaze par cash dena.',
+  cartPickAddressHint: 'Delivery address chunne ke liye tap karein',
+  cartAddressChange: 'Badlein',
+  cartAddressSelect: 'Chunein',
+  cartAddressA11y: 'Delivery address chunein ya badlein',
+  cartPausedTitle: 'Aapki basket abhi deliver nahi ho sakti',
+  storeIssueTitle: 'abhi deliver nahi ho sakta',
   storeIssueClosedNote: 'Dukan band hai ya service hours ke bahar hai. Thodi der baad try karein.',
   storeIssueZoneNote:
     'Ye dukan abhi is address par deliver nahi karti. Dusra address chunein ya dusri dukan dekhein.',
@@ -491,10 +498,6 @@ export const hiLatn: TranslationDictionary = {
     'Zaff-It ek order mein ek hi store se deliver karta hai taaki saaman saath aaye.',
   // ── Home: basket switch, Zaffy copy ──
   homeSeeAll: 'Sab dekhein',
-  homeReplaceBasketTitle: 'Basket replace karein?',
-  homeReplaceBasketBody: 'Apna current basket {store} se replace karein?',
-  homeReplaceBasketCancel: 'Current basket rakhein',
-  homeReplaceBasketConfirm: 'Basket replace karein',
   homeZaffyDemoReply:
     'Zaffy AI (Read-Only): Fresh Hybrid Tomatoes 500g (₹25), India Gate Basmati Rice 5kg (₹459), aur Amul Taaza Milk 1L (₹66) — sab Makrana mein stock mein hain. Kisi bhi item ka price ya availability poochhein.',
   homeZaffySessionExpired:
@@ -562,12 +565,8 @@ export const hiLatn: TranslationDictionary = {
   pdIfUnavailable: 'Agar ye samaan available na ho',
   pdUnavailableNote:
     'Agar checkout par stock kam pade, to order ruk jaata hai aur bataata hai kitne bache hain. Chupchaap kuch badla nahi jaata aur paise nahi katte.',
-  pdReplaceTitle: 'Basket badlein?',
-  pdReplaceBtn: 'Basket badlo',
   pdBrowseShop: 'Is dukan ka poora catalog dekho',
   pdProductInfoLabel: 'Product ki jaankari',
-  pdCancelReplace: 'Badalna cancel karo',
-  pdReplaceWithStore: 'Basket ko is dukan ke samaan se badlo',
   pdLocalSourced: 'Local dukan se',
   pdEasyReturns: 'Aasan returns',
 

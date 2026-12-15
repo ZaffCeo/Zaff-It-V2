@@ -54,7 +54,6 @@ import {
 import { shouldShowEmptyShelf } from '@/features/home/shelfState';
 import { styles } from '@/features/home/homeStyles';
 import { CartPreviewSheet } from './CartPreviewSheet';
-import { ReplaceBasketModal } from './ReplaceBasketModal';
 import { ParchiSheet } from './ParchiSheet';
 import { HomeHeader } from '@/features/home/components/HomeHeader';
 import { useParchi } from '@/features/home/hooks/useParchi';
@@ -80,7 +79,6 @@ export const CustomerHomeScreen: React.FC = () => {
   const setParchiRequestTick = useAppStore((s) => s.setParchiRequestTick);
   const cartItems = useAppStore((s) => s.cartItems);
   const addToCart = useAppStore((s) => s.addToCart);
-  const replaceCartWithItem = useAppStore((s) => s.replaceCartWithItem);
   const updateItemQuantity = useAppStore((s) => s.updateItemQuantity);
   const t = getTranslation(language);
   // W29 P4: customer home is a cream surface (founder reference language)
@@ -253,9 +251,6 @@ export const CustomerHomeScreen: React.FC = () => {
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [wishlistIds, setWishlistIds] = useState<Record<string, boolean>>({});
-  const [pendingSwitchItem, setPendingSwitchItem] = useState<Omit<CartItem, 'quantity'> | null>(
-    null,
-  );
 
   // Ask Zaffy AI modal state
 
@@ -440,21 +435,12 @@ export const CustomerHomeScreen: React.FC = () => {
        */
       imageUrl: item.image_url ?? null,
     };
-    const res = addToCart(payload);
-    if (res.switchedStore) {
-      setPendingSwitchItem(payload);
-    } else {
-      /*
-       * Only fly when the item actually landed in the basket. A store switch
-       * opens a confirm sheet instead, and animating into the cart at that point
-       * would promise something the user has not agreed to yet.
-       */
-      cartFlight.launch({
-        kind: 'add',
-        productId: item.product_id,
-        glyph: pickProductArt(item.name),
-      });
-    }
+    addToCart(payload);
+    cartFlight.launch({
+      kind: 'add',
+      productId: item.product_id,
+      glyph: pickProductArt(item.name),
+    });
   };
 
   const toggleWishlist = (productId: string) => {
@@ -782,25 +768,6 @@ export const CustomerHomeScreen: React.FC = () => {
         remainingForFreePaise={remainingForFreePaise}
         freeDeliveryProgress={cartGoal.progress}
         labels={{ itemsInCart: t.itemsInCart, viewCartBtn: t.viewCartBtn }}
-        surface={surface}
-      />
-
-      <ReplaceBasketModal
-        visible={pendingSwitchItem !== null}
-        incomingStoreName={pendingSwitchItem?.storeName ?? null}
-        onCancel={() => setPendingSwitchItem(null)}
-        onConfirm={() => {
-          if (pendingSwitchItem !== null) replaceCartWithItem(pendingSwitchItem);
-          setPendingSwitchItem(null);
-        }}
-        labels={{
-          title: t.homeReplaceBasketTitle,
-          note: t.homeSingleStoreNote,
-          body: t.homeReplaceBasketBody,
-          thisStore: t.homeThisStore,
-          cancel: t.homeReplaceBasketCancel,
-          confirm: t.homeReplaceBasketConfirm,
-        }}
         surface={surface}
       />
     </SafeAreaView>

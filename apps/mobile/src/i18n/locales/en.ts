@@ -143,7 +143,14 @@ export const en: TranslationDictionary = {
   etaUnit: 'min',
 
   cartTitle: 'Cart and checkout',
-  storeIssueTitle: 'is not accepting orders right now',
+  cartDeliveryPromise: 'Delivering in 25–30 mins',
+  cartSplitPayNote: 'Items come from more than one shop — pay cash at your door.',
+  cartPickAddressHint: 'Tap to choose your delivery address',
+  cartAddressChange: 'Change',
+  cartAddressSelect: 'Select',
+  cartAddressA11y: 'Select or change delivery address',
+  cartPausedTitle: 'Your basket can’t be delivered right now',
+  storeIssueTitle: 'can’t be delivered right now',
   storeIssueClosedNote: 'This store is closed or outside service hours. Please try again later.',
   storeIssueZoneNote:
     'This store does not deliver to this address right now. Choose another address or browse other stores.',
@@ -491,10 +498,6 @@ export const en: TranslationDictionary = {
   homeSingleStoreNote: 'Zaff-It delivers one store per order so your items arrive together.',
   // ── Home: basket switch, Zaffy copy ──
   homeSeeAll: 'See All',
-  homeReplaceBasketTitle: 'Replace Basket?',
-  homeReplaceBasketBody: 'Replace your current basket with {store}?',
-  homeReplaceBasketCancel: 'Keep current basket',
-  homeReplaceBasketConfirm: 'Replace basket',
   homeZaffyDemoReply:
     'Zaffy AI (Read-Only): Fresh Hybrid Tomatoes 500g (₹25), India Gate Basmati Rice 5kg (₹459), and Amul Taaza Milk 1L (₹66) are all in stock in Makrana. Ask me about any item price or availability.',
   homeZaffySessionExpired:
@@ -562,12 +565,8 @@ export const en: TranslationDictionary = {
   pdIfUnavailable: 'If this item is unavailable',
   pdUnavailableNote:
     'If stock runs short at checkout, the order stops and tells you how many are left. Nothing is swapped silently and nothing is charged.',
-  pdReplaceTitle: 'Replace basket?',
-  pdReplaceBtn: 'Replace Basket',
   pdBrowseShop: 'Browse this shop’s full catalog',
   pdProductInfoLabel: 'Product information',
-  pdCancelReplace: 'Cancel replace',
-  pdReplaceWithStore: 'Replace basket with this store’s items',
   pdLocalSourced: 'Local Shop Sourced',
   pdEasyReturns: 'Easy Returns',
 

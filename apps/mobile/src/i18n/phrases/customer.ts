@@ -134,7 +134,6 @@ const rows: Row[] = [
   ],
   ['No matches found', 'कोई मेल नहीं मिला', 'Koi match nahi mila', 'कोई मेल कोनी मिला'],
   ['Replace Basket?', 'कार्ट बदलें?', 'Cart replace karein?', 'रोर्ट बदलें?'],
-  ['Replace basket?', 'कार्ट बदलें?', 'Cart replace karein?', 'रोर्ट बदलें?'],
   ['Replace Basket', 'कार्ट बदलें', 'Cart replace karein', 'रोर्ट बदलें'],
 
   // ── Invite & referrals ──────────────────────────────────────────────────
