@@ -127,13 +127,41 @@ node scripts/zaffmap-extract.mjs --bbox 26.955,74.615,27.095,74.80 --maxzoom 16
 
 **Ab kya taiyaar hai:** `scripts/zaffmap-extract.mjs` — bbox + zoom range se
 `{z}/{x}/{y}.png` tree nikalta hai MBTiles se (TMS row ka XYZ flip isi me hai),
-`--plan` se count/size batata hai, aur `--upload` bina R2 keys ke **saaf mana karta
-hai** (jhooth nahi bolta). Uski maths + ek asli extract round-trip
-`apps/mobile/__tests__/zaffmap-tiles.test.ts` me pinned hai (Makrana ka tile,
-1410 tiles z11–16, TMS flip).
+`--plan` se count/size batata hai, `--upload` se tiles ko **R2 ke S3 API par
+SigV4-signed PUT** karta hai (`scripts/lib/r2-s3.mjs`: wrangler/SDK ki zaroorat
+nahi, 4 parallel, sirf transport error aur 5xx par retry), aur phir usi bucket ko
+**verify** karta hai (`scripts/lib/tiles-verify.mjs`). Uski maths, signature aur
+verifier `apps/mobile/__tests__/zaffmap-tiles.test.ts` +
+`__tests__/zaffmap-verify.test.ts` me pinned hain (11 checks: canonical request,
+key escaping, sampling, PNG magic, 403, galat content-type, 200-with-XML).
+
+```bash
+# upload + auto-verify (keys chahiye)
+R2_ACCESS_KEY_ID=… R2_SECRET_ACCESS_KEY=… \
+R2_ENDPOINT=https://<account>.r2.cloudflarestorage.com \
+node scripts/zaffmap-extract.mjs --bbox 26.955,74.615,27.095,74.80 \
+  --maxzoom 16 --mbtiles zaffmap.mbtiles --out out/tiles --upload \
+  --tile-url "https://zaffmap.zaff-it.com/{z}/{x}/{y}.png"
+
+# sirf verify — koi key nahi, koi upload nahi (bucket public URL se check)
+node scripts/zaffmap-extract.mjs --bbox … --verify \
+  --tile-url "https://zaffmap.zaff-it.com/{z}/{x}/{y}.png"
+```
+
+Verify har zoom se 3 tiles (pehla, beech, aakhri — jahan transposed axis aur
+boundary off-by-one pakde jaate hain) uthata hai, aur fail hota hai jab: HTTP ≠
+200, body PNG nahi hai (browser 200 ke saath XML error bhi deta hai), content-type
+image/* nahi hai, ya file 100 B se chhoti hai. `cache-control` missing ho to
+sirf warning (bill ka issue, map ka nahi). Koi bhi failure → exit 1.
+
+**Bina keys ke:** `--upload` exit 1 deta hai aur likhta hai ki kya ready hai aur
+kahan token banega — "uploaded" jhooth kabhi nahi. Verify ke liye keys ki zaroorat
+hi nahi (public URL kaafi hai).
 
 **Ab bhi nahi hai:** R2 bucket (keys `docs/LAUNCH_KEYS.md` §C item 7), tilemaker ka
-`config-makrana.json`/`process.lua`, aur tiles ko APK me bundling karna.
+`config-makrana.json`/`process.lua`, aur tiles ko APK me bundling karna. Yani code
+poora hai, par **asli tiles abhi upload nahi hue** — keys milne par upar wala
+command chalana hoga.
 
 ### Offline (Level 2+)
 
