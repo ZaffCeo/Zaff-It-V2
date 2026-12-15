@@ -252,6 +252,7 @@ export function computeLocalCartTotalsPaise(
  * "third" money implementation. The shared module owns the rule now.
  */
 export { formatPaise } from '@zaff-it/shared/money';
+import { isLanguageLoaded, loadLanguage } from '@/i18n';
 
 export const useAppStore = create<AppState>()(
   persist(
@@ -312,7 +313,27 @@ export const useAppStore = create<AppState>()(
         set((state) =>
           personasFor(state.roles).includes(persona) ? { activePersona: persona } : state,
         ),
-      setLanguage: (language) => set({ language, languageChosen: true }),
+      /*
+       * Switch language — but never before its chunks are in memory.
+       *
+       * A locale dictionary and its phrase bundle are separate chunks
+       * (`i18n/index.ts`). Writing `language` first would render one frame of the
+       * new language with the old phrases — or worse, English, because that is the
+       * fallback for a dictionary that has not arrived. So the switch is deferred
+       * until the load resolves: the screen stays readable in the language the
+       * customer already understands, then swaps once, whole.
+       *
+       * Every picker (splash, login, account) gets this for free, and no call site
+       * has to remember the rule. `loadLanguage` never rejects, so a failed chunk
+       * still lands on the fallback rather than leaving the switch half-done.
+       */
+      setLanguage: (language) => {
+        if (isLanguageLoaded(language)) {
+          set({ language, languageChosen: true });
+          return;
+        }
+        void loadLanguage(language).then(() => set({ language, languageChosen: true }));
+      },
       setColorScheme: (colorScheme) => set({ colorScheme }),
       completeOnboarding: () => set({ hasCompletedOnboarding: true }),
       setUnreadNotificationCount: (count: number) =>

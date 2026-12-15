@@ -46,7 +46,17 @@ function sourceFiles(): string[] {
     `cd "${REPO}" && git ls-files 'apps/mobile/src/**/*.ts' 'apps/mobile/src/**/*.tsx' 'packages/shared/src/**/*.ts'`,
     { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 },
   );
-  return out.split('\n').filter((line) => line.trim().length > 0);
+  return out
+    .split('\n')
+    .filter((line) => line.trim().length > 0)
+    /*
+     * Generated phrase bundles are machine copies of the translator-facing
+     * catalogue (`scripts/gen-phrase-bundles.mjs`). Every emoji in them is an
+     * emoji this same rule already counts where a human typed it, in
+     * `phrases/*.ts` — counting the copies would double-count, and every
+     * regeneration would move the numbers.
+     */
+    .filter((file) => !file.includes('i18n/phrases/generated/'));
 }
 
 const baseline: Record<string, number> = JSON.parse(

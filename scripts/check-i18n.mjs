@@ -118,13 +118,22 @@ function catalogKeys() {
   return keys;
 }
 
-/** Template keys from `phrases/index.ts` (`TEMPLATES`), for `translateTemplate`. */
+/**
+ * Template keys from `phrases/catalog.ts` (`PHRASE_TEMPLATES`), for
+ * `translateTemplate`. The data lives there since the per-language split; the
+ * runtime only reads generated bundles, so the templates themselves have to be
+ * found in the catalogue.
+ */
 function templateKeys() {
-  const path = join(CATALOG_DIR, 'index.ts');
+  const path = join(CATALOG_DIR, 'catalog.ts');
   const sf = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true);
   const found = new Set();
   const visit = (node) => {
-    if (ts.isVariableDeclaration(node) && node.name.getText() === 'TEMPLATES' && node.initializer) {
+    if (
+      ts.isVariableDeclaration(node) &&
+      node.name.getText() === 'PHRASE_TEMPLATES' &&
+      node.initializer
+    ) {
       for (const prop of node.initializer.properties ?? []) {
         // Identifier keys count too: Prettier drops the quotes from `'Arriving'`
         // on save, and a template that is written one way and prettified another
@@ -142,13 +151,16 @@ function templateKeys() {
   return found;
 }
 
-/** Templates live in `phrases/index.ts` as sentences with `{named}` slots. */
+/**
+ * How many templates the catalogue carries.
+ *
+ * Read through the same AST pass as `templateKeys()` rather than by regex: the
+ * earlier version sliced the source between two markers, which returned 0 the
+ * moment the table moved to another file — a coverage report that is quietly
+ * wrong is worse than no count.
+ */
 function templateCount() {
-  const src = readFileSync(join(CATALOG_DIR, 'index.ts'), 'utf8');
-  const start = src.indexOf('const TEMPLATES');
-  const end = src.indexOf('export function translateTemplate');
-  const block = src.slice(start, end);
-  return (block.match(/^\s*'\{/gm) ?? []).length;
+  return templateKeys().size;
 }
 
 function looksLikeCopy(value) {

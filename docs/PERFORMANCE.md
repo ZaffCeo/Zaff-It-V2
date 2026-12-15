@@ -144,6 +144,33 @@ Latin family and the placeholder was the one string not passed through the Indic
 font layer. `AuroraSearchField` now appends the Devanagari face to the field's
 family (web only — React Native has no fallback lists). Screenshot-verified.
 
+### 2.7 Phrase catalogue: derived per-language bundles
+
+The other half of the translation weight was the phrase catalogue — every string
+as `'English source': { hi, 'hi-Latn', mwr }`, composed at module scope so a screen
+could translate a literal like `'Out of Stock'` without anyone hand-wiring a key.
+That shape is right for a translator and wrong for a bundle: **~320 KB** of three
+languages in the entry chunk, next to the dictionaries §2.6 already split.
+
+The interleaved files stay the single source of truth; `scripts/gen-phrase-bundles.mjs`
+derives one bundle per language into `phrases/generated/<language>.ts`, loaded by
+the same `loadLanguage()` call as the dictionary — so `LocaleGate` covers both and
+no screen can render Hindi labels with English phrases. `npm run i18n:bundles:check`
+(part of `quality:check`) fails the build when a translator edit has not been
+regenerated, which makes drift impossible rather than unlikely. Generated files are
+excluded from Prettier and from the emoji ratchet for the same reason: they are
+machine copies of already-reviewed copy.
+
+The switch rule moved into the store while doing this: `setLanguage` now awaits the
+chunks and only then writes `language`, so all three pickers get "never switch
+before it is translated" without repeating the rule — which also kept
+`AccountComplianceScreen` inside its file-length budget.
+
+Two existing audit tests moved with the data rather than being silenced: the
+delivery-savings check read `phrases/index.ts` as text (it now reads every phrase
+file), and the emoji baseline gained `catalog.ts` with the one emoji that used to
+live in `index.ts`.
+
 ---
 
 ## 3. Results
@@ -152,10 +179,10 @@ family (web only — React Native has no fallback lists). Screenshot-verified.
 
 |                              | Before (`0caac12`) | After        | Change                   |
 | ---------------------------- | ------------------ | ------------ | ------------------------ |
-| Entry chunk, raw             | 6 632 KB           | **3 677 KB** | −45 %                    |
-| Entry chunk, gzip -9         | 1 270 KB           | **899 KB**   | −29 %                    |
-| Entry chunk, brotli          | —                  | 695 KB       | (what Cloudflare serves) |
-| All JS (every chunk)         | 7 408 KB           | 5 287 KB     | −29 %                    |
+| Entry chunk, raw             | 6 632 KB           | **3 330 KB** | −50 %                    |
+| Entry chunk, gzip -9         | 1 270 KB           | **841 KB**   | −34 %                    |
+| Entry chunk, brotli          | —                  | 653 KB       | (what Cloudflare serves) |
+| All JS (every chunk)         | 7 408 KB           | 5 335 KB     | −28 %                    |
 | dist total                   | 15 MB              | 11 MB        | −27 %                    |
 | Images on disk               | 4 041 KB           | 2 584 KB     | −36 %                    |
 | First-load images            | 1 803 KB           | **551 KB**   | −69 %                    |
@@ -169,12 +196,12 @@ tapping **Get started** on the splash to the home feed being in the DOM.
 
 | Metric                   | Before   | After        | Change          |
 | ------------------------ | -------- | ------------ | --------------- |
-| First contentful paint   | 3 180 ms | **2 380 ms** | −800 ms (−25 %) |
-| Largest contentful paint | 3 344 ms | **2 452 ms** | −892 ms (−27 %) |
-| DOMContentLoaded         | 2 733 ms | **1 930 ms** | −803 ms         |
-| Long-task blocking time  | 1 696 ms | **1 130 ms** | −566 ms (−33 %) |
-| Total transferred        | 5 099 KB | **1 770 KB** | −65 %           |
-| JS transferred           | 962 KB   | 719 KB       | −25 %           |
+| First contentful paint   | 3 180 ms | **2 296 ms** | −884 ms (−28 %) |
+| Largest contentful paint | 3 344 ms | **2 372 ms** | −972 ms (−29 %) |
+| DOMContentLoaded         | 2 733 ms | **1 864 ms** | −869 ms         |
+| Long-task blocking time  | 1 696 ms | **1 074 ms** | −622 ms (−37 %) |
+| Total transferred        | 5 099 KB | **1 728 KB** | −66 %           |
+| JS transferred           | 962 KB   | 677 KB       | −30 %           |
 | JS heap after load       | 32 MB    | **17 MB**    | −47 %           |
 | Tap → home text in DOM   | 2 459 ms | 2 443 ms     | **flat**        |
 
@@ -223,26 +250,22 @@ can be rewritten from this paragraph alone:
 
 Ordered by estimated win per unit of risk. None of these were done, and none are implied to be done.
 
-1. **i18n copy is ~820 KB of the entry chunk** (`hi` 177 KB, `mwr` 166 KB, `phrases/customer` 81 KB,
-   `ops` 75 KB, `hi-Latn` 60 KB, `en` 58 KB, plus `legalCopy`, `extra`, `app-flows`). Only one locale
-   is used per session. Making the non-active locales dynamic imports would cut the entry by roughly a
-   fifth and is the single biggest remaining lever — but the lookup API is synchronous and used
-   everywhere, so it needs a loader + fallback design, not a mechanical edit.
-2. **`Ionicons.ttf` is 381 KB, uncompressed, on every first load** and only ~135 glyphs are used.
-   Subsetting is the obvious fix; the risk is dynamic icon names (`name={icon}` from data), which a
-   subset can silently blank. Needs an inventory of every runtime-constructed name first.
+1. **`Ionicons.ttf` is 381 KB, uncompressed, on every first load** and only ~135 glyphs are used —
+   the largest single asset after the entry chunk. Subsetting is the obvious fix; the risk is
+   dynamic icon names (`name={icon}` from data), which a subset can silently blank. Needs an
+   inventory of every runtime-constructed name first.
+2. **The remaining entry-chunk weight is libraries**, not copy: `react-native-reanimated` (649 KB)
+   and `gesture-handler` (277 KB) measured before the splits, plus `react-dom`. Both are used, but
+   their web builds are larger than the interactions here need; a web-only preset is worth measuring.
 3. **Lottie WASM is still 1.8 MB when it does load.** If the edge does not compress
    `application/wasm`, pre-compressing it (`.br` sibling + Worker `Content-Encoding`) would cut it by
    roughly two thirds for the devices the policy does allow.
-4. **`react-native-reanimated` (649 KB) and `gesture-handler` (277 KB)** are 18 % of the entry. Both
-   are used, but their web builds are larger than the interactions need; a web-only preset is worth
-   measuring.
-5. **Time to home after the tap** — the number that did not move. Prefetching the home feed's first
+4. **Time to home after the tap** — the number that did not move. Prefetching the home feed's first
    page during the splash, and rendering the shell before the data arrives, is where the next second
    is.
-6. **No service worker.** A precache of the entry chunk + font would make every repeat visit
+5. **No service worker.** A precache of the entry chunk + font would make every repeat visit
    instant, which the immutable headers have now made safe to do.
-7. **App icons**: `icon-512.png` and `apple-touch-icon.png` are 152 KB each, PNG, 1024×1024,
+6. **App icons**: `icon-512.png` and `apple-touch-icon.png` are 152 KB each, PNG, 1024×1024,
    downscaled by the browser to 512. Not on the critical path, but they are the two largest files in
    the export.
 
