@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import db_url_candidates
 import legal_image_lookup
+import orchestrate_sku_images
 import sku_feed_matcher
 import sku_image_pipeline
 import upload_ready_skus
@@ -512,3 +513,29 @@ def test_ingest_batches_cover_everything_exactly_once():
     groups = upload_via_ingest.batches(items, 40)
     assert [len(g) for g in groups] == [40, 40, 17]
     assert [item["key"] for g in groups for item in g] == [item["key"] for item in items]
+
+
+def test_feed_can_serve_as_its_own_master_catalogue(tmp_path):
+    """Without a master catalogue Tier 1 can never fire.
+
+    The production feed is exported *from* `catalogue_master`, so every row was
+    landing in "new SKU candidate" — the SKU, barcode and fingerprint tiers were
+    dead code in the only run that mattered. Reading the feed as its own master
+    is what makes the tiers — and the pack-size gate they feed — reachable.
+    """
+    feed = tmp_path / "feed.csv"
+    feed.write_text(
+        "sku_id,barcode_ean,title,brand,net_weight,category,is_fresh_produce,image_url,image_version\n"
+        "OFF-1,8901030519017,Bru Instant Coffee,Bru,100 g,Tea & Coffee,false,https://example/x.jpg,2\n"
+    )
+
+    master = orchestrate_sku_images._master_from_feed_rows(feed)
+    assert len(master) == 1
+    assert master[0].sku_id == "OFF-1"
+    assert master[0].image_version == 2
+    assert master[0].has_verified_asset is False, "a feed row is not a verified asset"
+
+    rows = list(sku_feed_matcher.csv.DictReader(feed.open(encoding="utf-8")))
+    matches, _ = sku_feed_matcher.match_feed_rows(rows, master)
+    assert matches[0].status == "MATCHED_SKU_ID"
+    assert not matches[0].warnings, "the same row in both places must not look ambiguous"
