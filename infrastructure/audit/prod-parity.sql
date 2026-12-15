@@ -308,6 +308,7 @@ with expected(kind, name, introduced_by) as (
   ('function', 'security_posture', '156_security_hardening.sql'),
   ('function', 'rider_report_location', '157_rider_live_track.sql'),
   ('function', 'get_order_rider_track', '157_rider_live_track.sql'),
+  ('function', 'admin_upsert_zone', '161_admin_zone_writer.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),

@@ -117,10 +117,15 @@ per-row nahi bachi, aur SQL suite (17 script, 0 fail) same rows deta hai.
 
 ### 3.4 Multi-city — _Makrana se pehle hi_
 
-Aaj: `zones`, per-zone fees/thresholds. ✅
+Aaj: `zones`, per-zone fees/thresholds. ✅ Writer bhi ab hai: **`admin_upsert_zone()`**
+(161 + case-fix 162) — admin-only, validated, `code` par idempotent, aur naye zone
+par fee/threshold **majboori** maangta hai (chup-chaap default nahi). 27 checks
+`scripts/test-sql-zones.mjs` me. Iska matlab: naya shehar = ek RPC call, migration nahi
+(`docs/ZONE_CREATION.md`).
 Karna: har naye table me **`zone_id`**; pricing/delivery/hour windows zone se; admin
-console me zone switcher. Borawar aaj Makrana ke zone me hai — usko alag zone banane
-par kuch bhi rewrite nahi hona chahiye. Ye sabse sasta "scale" hai.
+console me zone switcher + zone form. Prod par aaj do zone hain (`MKN-CENTRAL`,
+`MKN-BORAWAR-IND` — dono city Makrana); Borawar **town** ka apna zone abhi nahi hai,
+aur uske fees/radius **founder ke numbers** hain — code unhe guess nahi karega.
 
 ### 3.5 API surface — _CRUD RPC me, orchestration Edge me_
 
@@ -202,7 +207,8 @@ rls:initplan` gate), `{public}` role 0. Baaki sirf Performance Advisor lint gate
 4. ~~**`rider_locations` writer** (RPC + 30s throttle)~~ ✅ **157 laga diya** — tracking chalti hai
    (poll 15s, ETA free; `docs/RIDER_TRACKING_COST.md`).
 5. **ZAFFMAP tiles** R2 par (region extract) + env var.
-6. **Zone id** har jagah + Borawar ko zone banana (admin console me).
+6. **Zone id** har jagah + Borawar ko zone banana — writer ✅ (`admin_upsert_zone`,
+   161/162), baaki: founder ke fees/radius + console form.
 
 Baaki (partitioning, queue, replicas) **tab** karna jab numbers aayein — inko aaj karne se
 sirf complexity milegi, aur inka design aaj ke faislon se badal nahi jaata.
