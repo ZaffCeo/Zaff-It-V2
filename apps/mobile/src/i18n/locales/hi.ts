@@ -5,7 +5,7 @@ import { LEGAL_COPY } from '../legalCopy.ts';
  * हिन्दी — मानक, विनम्र और छोटा लहजा (professional Hindi, not a transliteration).
  */
 export const hi: TranslationDictionary = {
-  appName: 'ZAFF-IT',
+  appName: 'ज़ैफ़-इट',
   continueBtn: 'आगे बढ़ें',
   retryBtn: 'फिर कोशिश करें',
   offlineTitle: 'आप ऑफ़लाइन हैं',
@@ -41,6 +41,9 @@ export const hi: TranslationDictionary = {
   offlineHint: 'आप ऑफ़लाइन हैं। कार्ट में रखा सामान सुरक्षित है।',
 
   onboardingTagline: 'मकराना की भरोसेमंद दुकानें, आपके दरवाज़े पर।',
+  /* The founder's tagline, in this language. Never translated at runtime: it
+     is brand copy, so each language carries its own approved wording. */
+  brandTagline: 'चाहिए? ज़ैफ़-इट करो!',
   onboardingSubtext:
     'किराना, दूध और रोज़ की ज़रूरत का सामान — आस-पास की भरोसेमंद दुकानों से, लाइव डिलीवरी अनुमान के साथ।',
   onboardingCta: 'शुरू करें',

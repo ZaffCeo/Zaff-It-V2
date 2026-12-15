@@ -6,7 +6,7 @@ import { LEGAL_COPY } from '../legalCopy.ts';
  * Keep sentence case for buttons and labels; no exclamation marks.
  */
 export const en: TranslationDictionary = {
-  appName: 'ZAFF-IT',
+  appName: 'Zaff-It',
   continueBtn: 'Continue',
   retryBtn: 'Try again',
   offlineTitle: 'You are offline',
@@ -43,6 +43,9 @@ export const en: TranslationDictionary = {
   offlineHint: 'You are offline. Items in your cart are saved.',
 
   onboardingTagline: 'Makrana’s trusted stores, at your door.',
+  /* The founder's tagline, in this language. Never translated at runtime: it
+     is brand copy, so each language carries its own approved wording. */
+  brandTagline: 'Need it? Zaff-It!',
   onboardingSubtext:
     'Groceries, dairy and daily essentials from neighbourhood stores — with live delivery estimates.',
   onboardingCta: 'Get started',

@@ -58,6 +58,25 @@ LD_LIBRARY_PATH=/tmp/nssstub node scripts/preview-shot.mjs --url http://127.0.0.
 For Hindi, the gate's own labels change with the language, so the second click is
 `click=शुरू करें`, not `click=Get started`.
 
+## Brand tagline (round 48)
+
+`docs/preview-brand-tagline-{en,hi,mwr}-390.png` are the onboarding screen in
+three of the four languages, taken from the same export:
+
+| language | what the screen says                              |
+| -------- | ------------------------------------------------- |
+| English  | hero artwork only — "ZAFF-IT™ · Need-It? Zaff-It" |
+| Hindi    | artwork + `चाहिए? ज़ैफ़-इट करो!` in gold             |
+| Marwari  | artwork + `चाहिज़े? ज़ैफ़-इट करो!` in gold             |
+
+The hero is one picture and cannot be re-lettered per language, so the tagline
+below it is text, drawn from `t.brandTagline`, and it renders in every language
+_except_ English — where the artwork already says the same words, two centimetres
+above. Its colour is `WARM.gold` (`#BFAE56`), not `BRAND_COLORS.goldenYellow`:
+measured in the built bundle, `goldenYellow` is now an alias of the leaf-green
+brand colour, and the first attempt rendered the tagline green against a gold
+artwork. The screenshots are how that was caught.
+
 ## Search-miss rail (round 47)
 
 `docs/preview-search-web-catalogue-390.png` (English),

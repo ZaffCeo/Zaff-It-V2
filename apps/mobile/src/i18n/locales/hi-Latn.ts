@@ -6,7 +6,7 @@ import { LEGAL_COPY } from '../legalCopy.ts';
  * Avoid slang and exclamation marks; keep the tone of a good app, not an ad.
  */
 export const hiLatn: TranslationDictionary = {
-  appName: 'ZAFF-IT',
+  appName: 'Zaff-It',
   continueBtn: 'Aage badhein',
   retryBtn: 'Phir koshish karein',
   offlineTitle: 'Aap offline hain',
@@ -43,6 +43,9 @@ export const hiLatn: TranslationDictionary = {
   offlineHint: 'Aap offline hain. Cart ka saman safe hai.',
 
   onboardingTagline: 'Makrana ki trusted dukanein, aapke darwaze par.',
+  /* The founder's tagline, in this language. Never translated at runtime: it
+     is brand copy, so each language carries its own approved wording. */
+  brandTagline: 'Chahiye? Zaff-It karo!',
   onboardingSubtext:
     'Kirana, doodh aur daily essentials — aas-paas ki trusted dukano se, live delivery estimate ke saath.',
   onboardingCta: 'Shuru karein',

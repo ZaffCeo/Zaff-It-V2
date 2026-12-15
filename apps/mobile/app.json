@@ -5,7 +5,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow ZAFF-IT to check Makrana delivery serviceability and nearby stores."
+          "locationWhenInUsePermission": "Allow Zaff-It to check Makrana delivery serviceability and nearby stores."
         }
       ],
       [
@@ -24,7 +24,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Allow ZAFF-IT to use Face ID to unlock the app."
+          "faceIDPermission": "Allow Zaff-It to use Face ID to unlock the app."
         }
       ]
     ],

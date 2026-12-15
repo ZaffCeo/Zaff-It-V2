@@ -53,7 +53,7 @@ const VARIANTS: Record<
   }
 > = {
   customer: {
-    name: 'ZAFF-IT',
+    name: 'Zaff-It',
     /*
      * `.customer` rather than the bare `com.zafftechnology.zaffit`.
      *
@@ -66,19 +66,19 @@ const VARIANTS: Record<
      */
     idSuffix: '.customer',
     versionBase: 1_000_000,
-    label: 'ZAFF-IT',
+    label: 'Zaff-It',
   },
   seller: {
-    name: 'ZAFF-IT Seller',
+    name: 'Zaff-It Seller',
     idSuffix: '.seller',
     versionBase: 2_000_000,
-    label: 'ZAFF-IT Seller',
+    label: 'Zaff-It Seller',
   },
   rider: {
-    name: 'ZAFF-IT Rider',
+    name: 'Zaff-It Rider',
     idSuffix: '.rider',
     versionBase: 3_000_000,
-    label: 'ZAFF-IT Rider',
+    label: 'Zaff-It Rider',
   },
   /*
    * `web` is not an APK. It exists so `npm run build` (the Cloudflare Worker's
@@ -88,10 +88,10 @@ const VARIANTS: Record<
    * submitted, and wallet/Play credentials never touch this variant.
    */
   web: {
-    name: 'ZAFF-IT',
+    name: 'Zaff-It',
     idSuffix: '.customer',
     versionBase: 1_000_000,
-    label: 'ZAFF-IT',
+    label: 'Zaff-It',
   },
 };
 

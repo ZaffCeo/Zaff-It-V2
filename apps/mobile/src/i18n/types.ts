@@ -42,6 +42,8 @@ export const LANGUAGE_LABELS: Record<AppLanguage, { label: string; native: strin
 export interface TranslationDictionary {
   // Common
   appName: string;
+  /** The founder's tagline for this language — brand copy, not a translation. */
+  brandTagline: string;
   /* Biometric app lock — see core/security/AppLockGate.tsx. */
   appLockTitle: string;
   appLockBody: string;

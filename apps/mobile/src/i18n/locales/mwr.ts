@@ -6,7 +6,7 @@ import { LEGAL_COPY } from '../legalCopy.ts';
  * लहजा आम बोलचाल का, मगर लिखत में साफ़ और छोटी — professional मारवाड़ी।
  */
 export const mwr: TranslationDictionary = {
-  appName: 'ZAFF-IT',
+  appName: 'ज़ैफ़-इट',
   continueBtn: 'आगै बढ़ो',
   retryBtn: 'फेर कोशिश करो',
   offlineTitle: 'थे ऑफ़लाइन हो',
@@ -42,6 +42,9 @@ export const mwr: TranslationDictionary = {
   offlineHint: 'थां ऑफलाइन हो। कार्ट रो सामान सुरक्षित है।',
 
   onboardingTagline: 'मकराना री भरोसेमंद दुकानां, थारै दरवाजै पर।',
+  /* The founder's tagline, in this language. Never translated at runtime: it
+     is brand copy, so each language carries its own approved wording. */
+  brandTagline: 'चाहिज़े? ज़ैफ़-इट करो!',
   onboardingSubtext:
     'किराना, दूध अर रोज री जरूरत रो सामान — आस-पास री दुकानां सूं, लाइव डिलीवरी अनुमान साथै।',
   onboardingCta: 'शुरू करो',
