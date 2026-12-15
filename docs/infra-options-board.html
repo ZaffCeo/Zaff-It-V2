@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ZAFF-IT — infra options at scale</title>
+<style>
+  :root { color-scheme: dark; --gold:#f4c453; --ink:#e9edf1; --muted:#8f99a4;
+          --bg:#0b0d0f; --card:#14171a; --line:#23282d; --ok:#3ddc97; --warn:#ffb454; --bad:#ff6b6b; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:1100px;margin:0 auto;padding:32px 20px 72px}
+  h1{font-size:24px;margin:0 0 6px;letter-spacing:-.4px}
+  h1 b{color:var(--gold);letter-spacing:.16em;font-weight:800}
+  .lede{color:var(--muted);max-width:78ch;margin:0 0 28px}
+  h2{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);
+     margin:34px 0 12px;font-weight:800}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .opt{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;
+       display:flex;flex-direction:column;gap:10px}
+  .opt.best{border-color:#4a3f24;box-shadow:0 0 0 1px #2a2416 inset, 0 8px 30px rgba(244,196,83,.06)}
+  .tag{font-size:10px;letter-spacing:.14em;color:var(--muted);font-weight:800}
+  .opt.best .tag{color:var(--gold)}
+  .opt h3{margin:0;font-size:15px}
+  .opt p{margin:0;color:var(--muted);font-size:12.5px}
+  ul{margin:0;padding-left:16px;color:var(--muted);font-size:12.5px}
+  li{margin:3px 0}
+  .row{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;
+       border-top:1px dashed var(--line);padding-top:8px;margin-top:2px}
+  .row span:last-child{font-weight:700}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+  table{width:100%;border-collapse:collapse;font-size:13px;background:var(--card);
+        border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  tr:last-child td{border-bottom:0}
+  .layers{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+  .layer{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .layer strong{display:block;font-size:13.5px;margin-bottom:4px}
+  .layer .now{color:var(--muted);font-size:12.5px}
+  .layer .todo{margin-top:6px;font-size:12.5px;color:var(--ink)}
+  .layer .todo::before{content:"→ ";color:var(--gold)}
+  .pill{display:inline-block;font-size:10px;letter-spacing:.1em;padding:2px 8px;border-radius:999px;
+        border:1px solid var(--line);background:#101315;color:var(--muted);margin-left:6px}
+  footer{margin-top:36px;color:var(--muted);font-size:12px}
+  code{background:#101315;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:12px}
+</style>
+</head>
+<body>
+<main>
+  <h1><b>ZAFF-IT</b> — infra jo scale par na toote</h1>
+  <p class="lede">
+    Research se: app count ek <b>packaging</b> decision hai; asli infra teen cheezon par
+    tika hai — background-location permission, push project, aur Play review. Isliye
+    “kitne app” ko architecture se alag rakho, aur <b>2 aaj · 3 kal</b> chalao.
+  </p>
+
+  <h2>1 · Kitne app — chaar options</h2>
+  <div class="grid">
+    <div class="opt">
+      <span class="tag">OPTION A</span>
+      <h3>3 apps abhi</h3>
+      <p>Customer · Seller · Rider — teenon Play par.</p>
+      <ul>
+        <li>Seller app ko shopping + seller features dono chahiye</li>
+        <li>3 listing, 3 signing key, 3 OTA channel</li>
+        <li>Har release ×3</li>
+      </ul>
+      <div class="row"><span>Effort aaj</span><span class="bad">High</span></div>
+    </div>
+    <div class="opt best">
+      <span class="tag">OPTION B · RECOMMENDED</span>
+      <h3>2 apps: Customer (+ Business tab) + Rider</h3>
+      <p>Seller = customer app ka role-gated Business tab. Rider alag, sideload.</p>
+      <ul>
+        <li>Background location sirf rider app me — review risk ek jagah</li>
+        <li>Push: 2 Expo project</li>
+        <li>Seller-only surfaces aane par 3rd app ek flag se</li>
+      </ul>
+      <div class="row"><span>Effort aaj</span><span class="ok">Lowest</span></div>
+    </div>
+    <div class="opt">
+      <span class="tag">OPTION C</span>
+      <h3>2 apps: Customer + (Seller aur Rider ek)</h3>
+      <p>Do “kaam wale” roles ek APK me.</p>
+      <ul>
+        <li>Background location shopkeeper ke phone par</li>
+        <li>Play restricted-permission review poore app par</li>
+        <li>Shared screens: zero</li>
+      </ul>
+      <div class="row"><span>Risk</span><span class="bad">Highest</span></div>
+    </div>
+    <div class="opt">
+      <span class="tag">OPTION D</span>
+      <h3>1 app sabke liye</h3>
+      <p>Role ke hisaab se tabs.</p>
+      <ul>
+        <li>Sabse simple release</li>
+        <li>Customer app me rider ka code + permissions</li>
+        <li>Permitted sirf jab background tracking na ho</li>
+      </ul>
+      <div class="row"><span>Fit</span><span class="warn">Pilot only</span></div>
+    </div>
+  </div>
+
+  <h2>2 · Research — jo numbers faisla karte hain</h2>
+  <table>
+    <tr><th>Cheez</th><th>Evidence</th><th>Matlab</th></tr>
+    <tr><td>Background location</td><td>Play declaration + video + disclosure; 2027 se fine-location bhi declared</td><td>Sirf rider app me</td></tr>
+    <tr><td>Expo push</td><td>600/s per project; do project ke token ek request me nahi</td><td>App count = project count</td></tr>
+    <tr><td>Edge Functions</td><td>2s CPU · 256MB · 150/400s wall clock</td><td>Bhaari kaam queue me, request me nahi</td></tr>
+    <tr><td>OSM tiles</td><td>Volunteer server heavy use par block karta hai</td><td>Apne tiles zaroori (₹10/mo)</td></tr>
+    <tr><td>RLS</td><td>171ms → &lt;0.1ms (index); 11s → 10ms <code>(select auth.uid())</code></td><td>Policy style aaj hi theek likho</td></tr>
+  </table>
+
+  <h2>3 · Das layer jo scale tak chalte hain</h2>
+  <div class="layers">
+    <div class="layer"><strong>1 · Client packaging <span class="pill">done</span></strong>
+      <div class="now">Ek codebase, 3 variants, isolation gate, per-variant package id.</div>
+      <div class="todo">Gate me “must contain” rule — warna seller app phir “ok” niklegi.</div></div>
+    <div class="layer"><strong>2 · Identity &amp; roles</strong>
+      <div class="now">Phone OTP, <code>user_roles</code>, <code>my_roles()</code>, RLS.</div>
+      <div class="todo">Har gate <code>my_roles()</code> se — JWT ke role se kabhi nahi.</div></div>
+    <div class="layer"><strong>3 · RLS style</strong>
+      <div class="now">Sab tables par RLS on, role-scoped policies.</div>
+      <div class="todo">Index + <code>(select auth.uid())</code> + <code>TO authenticated<</code>; advisor ko release gate me.</div></div>
+    <div class="layer"><strong>4 · Multi-city <span class="pill">mostly done</span></strong>
+      <div class="now">Zones, per-zone fees/thresholds.</div>
+      <div class="todo">Naye tables me <code>zone_id</code>; Borawar = apna zone.</div></div>
+    <div class="layer"><strong>5 · API surface</strong>
+      <div class="now">PostgREST + definer RPC; Edge sirf webhook/presign.</div>
+      <div class="todo">2s CPU se lamba kaam → queue + worker.</div></div>
+    <div class="layer"><strong>6 · Tracking</strong>
+      <div class="now"><code>rider_locations</code> table hai, writer nahi.</div>
+      <div class="todo">Throttled writer (15–30s / 100m); latest + archive; firehose nahi.</div></div>
+    <div class="layer"><strong>7 · Maps</strong>
+      <div class="now">ZAFFMAP, OSM tiles, ek env var se switch.</div>
+      <div class="todo">Region PMTiles R2 par, monthly refresh.</div></div>
+    <div class="layer"><strong>8 · Push</strong>
+      <div class="now">Ek project; <code>expo_project_id</code> khaali.</div>
+      <div class="todo">Do project, token ke saath project id, group-by-project send.</div></div>
+    <div class="layer"><strong>9 · Data growth</strong>
+      <div class="now">Single Postgres, indexes.</div>
+      <div class="todo">5–10 lakh orders par monthly partition + retention.</div></div>
+    <div class="layer"><strong>10 · Observability</strong>
+      <div class="now">Sentry seam, kill switches, parity tests.</div>
+      <div class="todo"><code>app_variant</code> + <code>zone_id</code> har event me; order id = trace id.</div></div>
+  </div>
+
+  <h2>4 · Cost (ballpark)</h2>
+  <table>
+    <tr><th>Stage</th><th>Orders/day</th><th>Kya chahiye</th><th>Monthly</th></tr>
+    <tr><td>Pilot</td><td>≤ 500</td><td>Supabase Pro, R2, Expo free, Cloudflare free</td><td>$25–40 + SMS</td></tr>
+    <tr><td>Ek city</td><td>~5 000</td><td>compute upgrade, replica, queue, tiles</td><td>$150–400 + SMS</td></tr>
+    <tr><td>3–5 city</td><td>~50 000</td><td>replicas, partitioning, worker box, CDN</td><td>$800–2 000</td></tr>
+  </table>
+  <p class="lede" style="margin-top:10px">
+    Sabse bada variable cost <b>SMS OTP</b> hai: 1 000 orders/day ≈ 60 000 SMS/month ≈
+    ₹9k–15k. Session lambe rakho, OTP sirf naye device par.
+  </p>
+
+  <h2>5 · Aaj kya karein (6 kaam)</h2>
+  <ol class="lede" style="max-width:82ch">
+    <li><b>2 apps final</b> — <code>variants/seller → CustomerApp</code> + gate ka naya rule.</li>
+    <li><b>RLS policy fix</b> — ek migration: wrap + <code>TO authenticated</code> + indexes.</li>
+    <li><b>Do Expo project</b> + <code>device_tokens.expo_project_id</code> + group-by-project push.</li>
+    <li><b><code>rider_locations</code> writer</b> — RPC, 30s throttle.</li>
+    <li><b>ZAFFMAP tiles</b> R2 par (region extract).</li>
+    <li><b>Borawar = apna zone</b>, har naye table me <code>zone_id</code>.</li>
+  </ol>
+
+  <footer>Poore source links + detail: <code>docs/INFRA_SCALE_OPTIONS.md</code> · app-count ka faisla: <code>docs/APP_COUNT_DECISION.md</code></footer>
+</main>
+</body>
+</html>

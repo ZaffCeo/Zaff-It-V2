@@ -5,6 +5,10 @@ Sawaal: **teen alag apps (user, rider, seller), ya do apps (seller+rider ek, use
 Chhota jawab: **do apps — Customer (jisme seller ka Business tab hai) + Rider.** Seller
 ka alag APK abhi mat nikaalo. Neeche kyun, aur "kuch aur" me kya options hain.
 
+> Scale/research wala version — Play background-location policy, Expo push limits,
+> OSM tile policy, RLS numbers — `docs/INFRA_SCALE_OPTIONS.md` me hai (visual board:
+> `docs/infra-options-board.html`). Ye doc sirf app-count ka faisla hai.
+
 Ye doc repo ki asli haalat par hai (`docs/SELLER_RIDER_APP_GAPS_2026-11-26.md`), idea par nahi.
 
 ---
