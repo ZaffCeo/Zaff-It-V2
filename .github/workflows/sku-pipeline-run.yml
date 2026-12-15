@@ -136,6 +136,7 @@ jobs:
             --csv-out "$WORK/reports/sku_report.csv"
             --attribution-out "$WORK/reports/source_attribution.json"
             --timeout 20 --retries 3
+            --master-from-feed
           )
           if [ "${{ inputs.auto_lookup }}" = "true" ]; then
             args+=(--auto-lookup)

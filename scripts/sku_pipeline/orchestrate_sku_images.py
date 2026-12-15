@@ -86,6 +86,33 @@ def _load_master_catalog(master_json: Path | None) -> list[MasterSkuRecord]:
     ]
 
 
+def _master_from_feed_rows(csv_feed: Path) -> list[MasterSkuRecord]:
+    """Read the feed as the master catalogue it was exported from.
+
+    The production feed is generated *from* `catalogue_master`, so without this
+    the matcher had no catalogue to compare against and every row came back as
+    "new SKU candidate" — Tier 1 could never fire, and the pack-size gate never
+    had a reference weight. Passing the feed as its own master is honest for that
+    export and keeps the sample feed working too.
+    """
+    if not csv_feed.exists():
+        return []
+    with csv_feed.open(encoding="utf-8", newline="") as handle:
+        return [
+            MasterSkuRecord(
+                sku_id=str(row.get("sku_id", "")),
+                barcode_ean=str(row.get("barcode_ean", "") or ""),
+                title=str(row.get("title", "") or ""),
+                brand=str(row.get("brand", "") or ""),
+                net_weight=str(row.get("net_weight", "") or ""),
+                image_version=int(row.get("image_version") or 1),
+                image_url=str(row.get("image_url", "") or ""),
+                has_verified_asset=False,
+            )
+            for row in csv.DictReader(handle)
+        ]
+
+
 def _write_json_report(out_path: Path, payload: dict[str, Any]) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
@@ -141,6 +168,7 @@ def orchestrate(
     max_retries: int,
     auto_lookup: bool = False,
     attribution_out: Path | None = None,
+    master_from_feed: bool = False,
 ) -> tuple[list[SkuReportRow], bool]:
     effective_csv = csv_feed
     if auto_lookup:
@@ -161,6 +189,8 @@ def orchestrate(
     )
 
     master_catalog = _load_master_catalog(master_json)
+    if master_from_feed and not master_catalog:
+        master_catalog = _master_from_feed_rows(effective_csv)
     matches: list[MatchResult]
     tasks: list[DownloadTask]
     matches, tasks = process_csv_feed(effective_csv, master_catalog=master_catalog)
@@ -278,6 +308,11 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--csv", required=True, type=Path, help="Input SKU feed CSV path")
     parser.add_argument("--master-json", type=Path, default=None, help="Optional master catalog JSON")
+    parser.add_argument(
+        "--master-from-feed",
+        action="store_true",
+        help="Treat the feed rows as the master catalogue (for feeds exported from catalogue_master)",
+    )
     parser.add_argument("--raw-dir", type=Path, default=Path("./raw_skus"), help="Raw download folder")
     parser.add_argument("--webp-dir", type=Path, default=Path("./ready_webp"), help="WebP output folder")
     parser.add_argument("--json-out", type=Path, default=Path("./reports/sku_report.json"))
@@ -310,6 +345,7 @@ def main() -> int:
     rows, has_failures = orchestrate(
         csv_feed=args.csv,
         master_json=args.master_json,
+        master_from_feed=getattr(args, "master_from_feed", False),
         raw_dir=args.raw_dir,
         webp_dir=args.webp_dir,
         caps_kb=caps_kb,
