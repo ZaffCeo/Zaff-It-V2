@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Share, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Share, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Image } from 'expo-image';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { BRAND_COLORS, SURFACE_CREAM as D } from '@zaff-it/shared/tokens';
@@ -29,6 +30,12 @@ import {
 } from '@/shared/ui';
 import type { ProductDetailInput } from '@zaff-it/shared/types';
 import { buildDeepLink } from '@/core/navigation/deepLinks';
+import {
+  loadStockMemory,
+  peekStockMemory,
+  writeStockMemory,
+} from '@/features/catalog/stockMemoryStore';
+import { recallStock, rememberStock, stockKey } from '@/features/catalog/stockMemory';
 import { styles } from './productDetailStyles';
 
 /* Canonical in @zaff-it/shared/types — re-exported so existing imports keep
@@ -94,6 +101,18 @@ export const ProductDetailScreen: React.FC = () => {
   );
   const [loading, setLoading] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  /*
+   * The hero is 340 px on a 390 px screen, which is a big picture — but a grocery
+   * packshot is read, not glanced at: customers zoom to check the weight, the
+   * "no onion no garlic" line, the MRP printed on the packet. One tap opens the
+   * photo at full width on a black stage; tap anywhere to close.
+   */
+  const [photoOpen, setPhotoOpen] = useState(false);
+  /*
+   * Age of the remembered stock reading, in minutes, when this screen is showing
+   * one instead of a live figure. Null means "what you see was just fetched".
+   */
+  const [stockAgeMinutes, setStockAgeMinutes] = useState<number | null>(null);
   const [wishlisted, setWishlisted] = useState(false);
   const [socialProof, setSocialProof] = useState<{
     enabled: boolean;
@@ -103,7 +122,15 @@ export const ProductDetailScreen: React.FC = () => {
   const fetchLiveStockAndProduct = useCallback(async () => {
     const targetProductId = params.product?.product_id ?? params.productId;
     const targetStoreId = params.product?.store_id ?? params.storeId;
-    if (!isSupabaseConfigured() || !targetProductId || !targetStoreId) {
+    /*
+     * Only the product is required. A deep link (`/product/<id>`, a shared
+     * WhatsApp card) carries no store, and the old guard demanded one — so the
+     * whole fetch was skipped and the screen showed the *fallback* product, i.e.
+     * a customer who tapped "India Gate Basmati" from a shared link could land on
+     * a page for something else entirely. The query below filters by product
+     * only, so the store was never needed for it.
+     */
+    if (!isSupabaseConfigured() || !targetProductId) {
       return;
     }
 
@@ -136,7 +163,24 @@ export const ProductDetailScreen: React.FC = () => {
         // the previous zone's offers and zero stock so nothing can be added
         // from a store we can no longer confirm.
         setOffers([]);
-        setProduct((prev) => ({ ...prev, available_to_sell: 0 }));
+        /*
+         * Do not turn a failed refresh into "Out of Stock". If we read this shelf
+         * recently, say what it said and how old the reading is; if we did not,
+         * zero is still the safe answer (nothing can be added from a store we
+         * cannot confirm).
+         */
+        const remembered = recallStock(
+          peekStockMemory(),
+          stockKey(targetProductId, product.store_id ?? ''),
+          Date.now(),
+        );
+        if (remembered) {
+          setStockAgeMinutes(remembered.ageMinutes);
+          setProduct((prev) => ({ ...prev, available_to_sell: remembered.entry.qty }));
+        } else {
+          setStockAgeMinutes(null);
+          setProduct((prev) => ({ ...prev, available_to_sell: 0 }));
+        }
         return;
       }
 
@@ -188,9 +232,10 @@ export const ProductDetailScreen: React.FC = () => {
       if (meta.prod) {
         const prod = meta.prod;
         // keep the arriving store selected unless it vanished from offers
-        const keep = mappedOffers.some((o) => o.store_id === targetStoreId)
-          ? targetStoreId
-          : (mappedOffers[0]?.store_id ?? targetStoreId);
+        const keep =
+          mappedOffers.find((o) => o.store_id === targetStoreId)?.store_id ??
+          mappedOffers[0]?.store_id ??
+          '';
         setSelectedStoreId(keep);
         const sel = mappedOffers.find((o) => o.store_id === keep);
         setProduct({
@@ -279,6 +324,18 @@ export const ProductDetailScreen: React.FC = () => {
   // price changes must not silently rewrite an existing basket line.
   const basketUnitPaise = cartEntry?.unitPricePaise ?? product.selling_price_paise;
   const outOfStock = product.available_to_sell <= 0;
+
+  /* A live read clears the "as of" label and is written to memory. */
+  useEffect(() => {
+    if (loading || offers.length === 0) return;
+    const key = stockKey(product.product_id, selectedStoreId ?? offers[0]?.store_id ?? '');
+    void loadStockMemory().then((memory) => {
+      writeStockMemory(
+        rememberStock(memory, key, product.available_to_sell, !outOfStock, Date.now()),
+      );
+    });
+    setStockAgeMinutes(null);
+  }, [loading, offers, selectedStoreId, product.product_id, product.available_to_sell, outOfStock]);
   const lowStock = product.available_to_sell > 0 && product.available_to_sell <= 5;
   const hasSavings = product.mrp_paise > product.selling_price_paise;
   const savingsPct = hasSavings
@@ -390,17 +447,37 @@ export const ProductDetailScreen: React.FC = () => {
              * behind the product and dissolve into the hero at the bottom, so
              * the product sits in light rather than in a box.
              */}
-            <ProductStage
-              source={product.image_url ? { uri: product.image_url } : null}
-              surfaceColor={D.heroBottom}
-              fallbackColor={D.heroTop}
-              blurRadius={40}
-              inset={0}
-              style={styles.heroStage}
+            <Pressable
+              onPress={() => product.image_url && setPhotoOpen(true)}
+              disabled={!product.image_url}
+              accessibilityRole={product.image_url ? 'imagebutton' : 'image'}
               accessibilityLabel={product.name}
+              accessibilityHint={product.image_url ? t.pdTapToZoom : undefined}
+              style={styles.heroStageWrap}
             >
-              <Ionicons name="cube-outline" size={96} color={BRAND_COLORS.charcoalBlack} />
-            </ProductStage>
+              <ProductStage
+                source={product.image_url ? { uri: product.image_url } : null}
+                surfaceColor={D.heroBottom}
+                fallbackColor={D.heroTop}
+                blurRadius={44}
+                /* 16, not 0: the pouch in a real packshot is portrait and touches
+                 * the frame edge at inset 0, which crops the very thing the hero
+                 * is for. */
+                inset={16}
+                style={styles.heroStage}
+                accessibilityLabel={product.name}
+              >
+                <Ionicons name="cube-outline" size={112} color={BRAND_COLORS.charcoalBlack} />
+              </ProductStage>
+              {product.image_url ? (
+                <View style={styles.zoomHint} pointerEvents="none">
+                  <Ionicons name="expand-outline" size={12} color={D.textPrimary} />
+                  <Text style={[styles.zoomHintText, { color: D.textPrimary }]}>
+                    {t.pdTapToZoom}
+                  </Text>
+                </View>
+              ) : null}
+            </Pressable>
 
             {/* floating info chips — HONEST: category (real) + OFF (real math) */}
             {categoryName ? (
@@ -432,6 +509,12 @@ export const ProductDetailScreen: React.FC = () => {
                 >
                   {outOfStock ? 'Out of Stock' : `Only ${product.available_to_sell} left`}
                 </Text>
+                {/* Remembered, not live: say how old the reading is. */}
+                {stockAgeMinutes !== null ? (
+                  <Text style={styles.stockAgeText}>
+                    {translateTemplate(t.pdStockRemembered, language, { n: stockAgeMinutes })}
+                  </Text>
+                ) : null}
               </View>
             ) : null}
           </LinearGradient>
@@ -688,6 +771,42 @@ export const ProductDetailScreen: React.FC = () => {
           </PressableScale>
         )}
       </View>
+
+      {/* Full-screen photo — one tap from the hero, tap anywhere to dismiss. */}
+      <Modal
+        visible={photoOpen && Boolean(product.image_url)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPhotoOpen(false)}
+        statusBarTranslucent
+      >
+        <Pressable
+          style={styles.photoBackdrop}
+          onPress={() => setPhotoOpen(false)}
+          accessibilityRole="button"
+          accessibilityLabel={t.pdClosePhoto}
+        >
+          {product.image_url ? (
+            <Image
+              source={{ uri: product.image_url }}
+              style={styles.photoFull}
+              contentFit="contain"
+              transition={160}
+              accessibilityLabel={product.name}
+            />
+          ) : null}
+          <View style={styles.photoCaption} pointerEvents="none">
+            <Text style={styles.photoCaptionTitle}>{product.name}</Text>
+            <Text style={styles.photoCaptionSub}>
+              {product.brand ? `${product.brand} · ` : ''}
+              {product.unit_label}
+            </Text>
+          </View>
+          <View style={styles.photoClose} pointerEvents="none">
+            <Ionicons name="close" size={22} color={BRAND_COLORS.pureWhite} />
+          </View>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 };

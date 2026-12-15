@@ -44,6 +44,11 @@ export interface TranslationDictionary {
   appName: string;
   /** The founder's tagline for this language — brand copy, not a translation. */
   brandTagline: string;
+  /** Product photo affordances. */
+  pdTapToZoom: string;
+  pdClosePhoto: string;
+  /** `{n}` minutes since the shelf was last read successfully. */
+  pdStockRemembered: string;
   /* Biometric app lock — see core/security/AppLockGate.tsx. */
   appLockTitle: string;
   appLockBody: string;

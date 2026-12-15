@@ -46,6 +46,9 @@ export const hiLatn: TranslationDictionary = {
   /* The founder's tagline, in this language. Never translated at runtime: it
      is brand copy, so each language carries its own approved wording. */
   brandTagline: 'Chahiye? Zaff-It karo!',
+  pdTapToZoom: 'Zoom ke liye dabayein',
+  pdClosePhoto: 'Photo band karein',
+  pdStockRemembered: 'Aakhri baar {n} min pehle dekha',
   onboardingSubtext:
     'Kirana, doodh aur daily essentials — aas-paas ki trusted dukano se, live delivery estimate ke saath.',
   onboardingCta: 'Shuru karein',

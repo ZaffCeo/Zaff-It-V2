@@ -44,6 +44,9 @@ export const hi: TranslationDictionary = {
   /* The founder's tagline, in this language. Never translated at runtime: it
      is brand copy, so each language carries its own approved wording. */
   brandTagline: 'चाहिए? ज़ैफ़-इट करो!',
+  pdTapToZoom: 'ज़ूम के लिए दबाएँ',
+  pdClosePhoto: 'फ़ोटो बंद करें',
+  pdStockRemembered: 'आख़िरी बार {n} मिनट पहले देखा',
   onboardingSubtext:
     'किराना, दूध और रोज़ की ज़रूरत का सामान — आस-पास की भरोसेमंद दुकानों से, लाइव डिलीवरी अनुमान के साथ।',
   onboardingCta: 'शुरू करें',

@@ -7,7 +7,14 @@
  */
 import { StyleSheet } from 'react-native';
 
-import { RADII, SPACING, SURFACE_CREAM as D, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  BRAND_COLORS,
+  RADII,
+  SPACING,
+  SURFACE_CREAM as D,
+  SURFACE_DARK,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   safe: { flex: 1 },
@@ -25,11 +32,56 @@ export const styles = StyleSheet.create({
    * is the old 264px product square plus breathing room, and `inset={0}` on the
    * stage means the product uses that width rather than sitting in a fixed box.
    */
+  heroStageWrap: {
+    alignSelf: 'stretch',
+  },
+  /*
+   * 340, up from 288. On the 390 px phone this is the difference between a
+   * thumbnail that happens to be centred and a picture you can read a weight off
+   * — and it is still short enough that the price and the Add button are visible
+   * without scrolling on a 844 px screen.
+   */
   heroStage: {
     alignSelf: 'stretch',
-    height: 288,
+    height: 340,
     borderRadius: RADII.lg,
     marginTop: -SPACING.sm,
+  },
+  zoomHint: {
+    position: 'absolute',
+    right: SPACING.md,
+    top: 118,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADII.full,
+    backgroundColor: D.surface1,
+  },
+  zoomHintText: { fontSize: 11, fontWeight: '700' },
+  photoBackdrop: {
+    flex: 1,
+    /* Opaque, not a heavy dim: at 0.94 the page behind still read through the
+     * letters, which looked like a broken overlay rather than a lightbox. */
+    backgroundColor: SURFACE_DARK.canvasLowest,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoFull: { width: '100%', height: '72%' },
+  photoCaption: { position: 'absolute', left: 20, right: 20, bottom: 36 },
+  photoCaptionTitle: { color: BRAND_COLORS.pureWhite, fontSize: 17, fontWeight: '800' },
+  photoCaptionSub: { color: SURFACE_DARK.textSecondary, fontSize: 13, marginTop: 3 },
+  photoClose: {
+    position: 'absolute',
+    top: 52,
+    right: 20,
+    width: 36,
+    height: 36,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: SURFACE_DARK.borderStrong,
   },
   heroActions: {
     flexDirection: 'row',
@@ -46,11 +98,12 @@ export const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 44,
     alignSelf: 'center',
-    backgroundColor: 'rgba(255,255,255,0.92)',
+    backgroundColor: D.surface1,
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: RADII.full,
   },
+  stockAgeText: { fontSize: 11, fontWeight: '600', color: D.textMuted, marginTop: 2 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

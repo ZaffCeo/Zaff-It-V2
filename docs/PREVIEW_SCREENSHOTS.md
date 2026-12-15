@@ -77,6 +77,29 @@ measured in the built bundle, `goldenYellow` is now an alias of the leaf-green
 brand colour, and the first attempt rendered the tagline green against a gold
 artwork. The screenshots are how that was caught.
 
+## Product detail hero (round 49)
+
+`docs/preview-product-detail-390.png` and `…-detail-zoom-390.png`.
+
+The hero is now 340 px tall with a 16 px inset (a portrait pouch at inset 0 was
+cropped by the frame — visible in the first attempt), and one tap on it opens the
+photo full-width on a black stage with the name and pack size underneath.
+
+Both shots are taken with two Playwright routes, because this sandbox's browser
+cannot reach Supabase: `**/rest/v1/store_products**` returns one row in the exact
+shape the screen's `select` asks for, and the packshot is a stand-in image. What
+the screenshots prove is layout and interaction (hero size, zoom hint, the
+lightbox opening on tap), not the catalogue's own data.
+
+Two faults this exercise caught before shipping:
+
+- the old guard skipped the fetch whenever a deep link carried no store, and the
+  query never filtered by store — so a shared `/product/<id>` link rendered the
+  _fallback_ product (a different item entirely). Fixed: only the product id is
+  required.
+- the lightbox backdrop was `rgba(8,9,10,0.94)`, and page text still read through
+  it, which looks like a broken overlay; it is opaque now.
+
 ## Search-miss rail (round 47)
 
 `docs/preview-search-web-catalogue-390.png` (English),

@@ -46,6 +46,9 @@ export const en: TranslationDictionary = {
   /* The founder's tagline, in this language. Never translated at runtime: it
      is brand copy, so each language carries its own approved wording. */
   brandTagline: 'Need it? Zaff-It!',
+  pdTapToZoom: 'Tap to zoom',
+  pdClosePhoto: 'Close photo',
+  pdStockRemembered: 'Last checked {n} min ago',
   onboardingSubtext:
     'Groceries, dairy and daily essentials from neighbourhood stores — with live delivery estimates.',
   onboardingCta: 'Get started',

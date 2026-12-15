@@ -45,6 +45,9 @@ export const mwr: TranslationDictionary = {
   /* The founder's tagline, in this language. Never translated at runtime: it
      is brand copy, so each language carries its own approved wording. */
   brandTagline: 'चाहिज़े? ज़ैफ़-इट करो!',
+  pdTapToZoom: 'ज़ूम सारू दबाओ',
+  pdClosePhoto: 'फ़ोटो बंद करो',
+  pdStockRemembered: 'आख़िरी बार {n} मिनट पहले देख्यो',
   onboardingSubtext:
     'किराना, दूध अर रोज री जरूरत रो सामान — आस-पास री दुकानां सूं, लाइव डिलीवरी अनुमान साथै।',
   onboardingCta: 'शुरू करो',
