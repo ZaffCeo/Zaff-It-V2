@@ -55,6 +55,25 @@ const PACKS: readonly PackEntry[] = [
   { labelKey: 'packHarpic', words: ['harpic'] },
   { labelKey: 'packLays', words: ['lays', "lay's"] },
   { labelKey: 'packMadhurSugar', words: ['madhur'] },
+
+  // Drinks, round 55. Cans are listed before bottles and both carry their size in
+  // the phrase, because `pepsi` alone would match the 750 ml bottle and the 330 ml
+  // can and the first entry would win for both.
+  { labelKey: 'packCokeCan', words: ['coca-cola can', 'coke can'] },
+  { labelKey: 'packPepsiCan', words: ['pepsi can'] },
+  { labelKey: 'packSpriteCan', words: ['sprite can'] },
+  { labelKey: 'packRedBull', words: ['red bull'] },
+  { labelKey: 'packSting', words: ['sting energy', 'sting 250'] },
+  { labelKey: 'packCoke750', words: ['coca-cola 750', 'coke 750'] },
+  { labelKey: 'packPepsi750', words: ['pepsi 750'] },
+  { labelKey: 'packThumsUp', words: ['thums up'] },
+  { labelKey: 'packSprite750', words: ['sprite 750'] },
+  { labelKey: 'packFanta', words: ['fanta'] },
+  { labelKey: 'packMaaza', words: ['maaza'] },
+  { labelKey: 'packRealJuice', words: ['real mixed fruit', 'real juice'] },
+  { labelKey: 'packTropicana', words: ['tropicana'] },
+  { labelKey: 'packBisleri', words: ['bisleri'] },
+  { labelKey: 'packKinley', words: ['kinley'] },
 ];
 
 /**

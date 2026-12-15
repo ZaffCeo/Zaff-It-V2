@@ -49,6 +49,30 @@ licensing question has an answer that does not depend on anyone's memory.
 Everything else with a picture uses `products.image_url` pointing at Open Food
 Facts `.full.jpg` — **OFF** class, 30 SKUs.
 
+## Drinks — `assets/catalogue-drinks` (640 px plates, round 55)
+
+| SKU                  | Source                                   | Class   |
+| -------------------- | ---------------------------------------- | ------- |
+| Coca-Cola 750 ml     | indiamart product page                   | Preview |
+| Pepsi 750 ml         | nxtby product page                       | Preview |
+| Thums Up 750 ml      | hipermart product page                   | Preview |
+| Sprite 750 ml        | tradeindia product page                  | Preview |
+| Fanta Orange 750 ml  | baskethunt product page                  | Preview |
+| Maaza Mango 600 ml   | starquik product page (1000 px)          | Preview |
+| Sting Energy 250 ml  | indiamart product page (900 px)          | Preview |
+| Coca-Cola Can 330 ml | amazon pack shot                         | Preview |
+| Pepsi Can 330 ml     | nicepng cutout (grey page, plated)       | Preview |
+| Sprite Can 330 ml    | liquorltd product page                   | Preview |
+| Red Bull 250 ml      | austriansupermarket product page         | Preview |
+| Real Mixed Fruit 1 L | aapkabazar product page (900 px)         | Preview |
+| Tropicana Orange 1 L | pinterest-original carton shot (2365 px) | Preview |
+| Bisleri 1 L          | amazon pack shot (1500 px)               | Preview |
+| Kinley 1 L           | tradeindia product page                  | Preview |
+
+Retailer and marketplace pack shots are the same class as the rest of the shelf:
+recognisable, accurate, and **not licensed**. They are the category the pilot can
+least do without, so they are recorded rather than hidden.
+
 ## What is deliberately blank
 
 Seven ReSha own-brand SKUs (Emerald Abaya, Black Embroidered Burqa, Festive

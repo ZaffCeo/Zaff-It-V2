@@ -23,6 +23,22 @@ const SOURCES: Record<string, PackImageSource> = {
   packHarpic: require('../../../assets/catalogue/harpic-power-plus.webp'),
   packLays: require('../../../assets/catalogue/lays-classic-salted.webp'),
   packMadhurSugar: require('../../../assets/catalogue/madhur-sugar-5kg.webp'),
+
+  packCokeCan: require('../../../assets/catalogue-drinks/coke-can-330ml.webp'),
+  packPepsiCan: require('../../../assets/catalogue-drinks/pepsi-can-330ml.webp'),
+  packSpriteCan: require('../../../assets/catalogue-drinks/sprite-can-330ml.webp'),
+  packRedBull: require('../../../assets/catalogue-drinks/redbull-can-250ml.webp'),
+  packSting: require('../../../assets/catalogue-drinks/sting-250ml.webp'),
+  packCoke750: require('../../../assets/catalogue-drinks/coca-cola-750ml.webp'),
+  packPepsi750: require('../../../assets/catalogue-drinks/pepsi-750ml.webp'),
+  packThumsUp: require('../../../assets/catalogue-drinks/thums-up-750ml.webp'),
+  packSprite750: require('../../../assets/catalogue-drinks/sprite-750ml.webp'),
+  packFanta: require('../../../assets/catalogue-drinks/fanta-750ml.webp'),
+  packMaaza: require('../../../assets/catalogue-drinks/maaza-600ml.webp'),
+  packRealJuice: require('../../../assets/catalogue-drinks/real-juice-1l.webp'),
+  packTropicana: require('../../../assets/catalogue-drinks/tropicana-oj-1l.webp'),
+  packBisleri: require('../../../assets/catalogue-drinks/bisleri-1l.webp'),
+  packKinley: require('../../../assets/catalogue-drinks/kinley-1l.webp'),
 };
 
 /** The bundled pack shot for a product name, or `null` when there is none. */
