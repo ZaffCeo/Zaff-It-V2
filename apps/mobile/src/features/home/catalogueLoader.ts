@@ -135,7 +135,26 @@ export interface LoadOptions {
    * for the next page as the customer approaches the end of what is rendered.
    */
   offset?: number;
+  /**
+   * Where the shelves come from.
+   *
+   *  - `'master'` — the catalogue ZAFF-IT sells itself (`get_master_catalogue`).
+   *    This is the pilot: there are no seller shelves yet, and a store-driven
+   *    feed is capped at 30 SKUs per shop, so the app could only ever show the
+   *    first ninety SKUs we wrote no matter how many hundred the catalogue holds.
+   *  - `'store'`  — the per-shop merge described below. Still the correct model
+   *    once sellers list their own stock, and the default so nothing that has
+   *    not been migrated to master changes behaviour.
+   */
+  source?: 'master' | 'store';
 }
+
+/** What the feed says the shop is, when the shop is us. */
+const MASTER_STORE = {
+  id: '00000000-0000-0000-0000-000000000001',
+  name: 'ZAFF-IT',
+  is_open: true,
+} as const;
 
 /**
  * Fetch the catalogue the Home feed renders.
@@ -171,7 +190,46 @@ export async function loadCatalogue(
   client: CatalogueClient,
   options: LoadOptions = {},
 ): Promise<CatalogueResult | typeof ABORTED> {
-  const { isCancelled = () => false, storeLimit = 5, limit = 30, offset = 0 } = options;
+  const {
+    isCancelled = () => false,
+    storeLimit = 5,
+    limit = 30,
+    offset = 0,
+    source = 'store',
+  } = options;
+
+  /*
+   * ── The master catalogue is the pilot's shelf ──────────────────────────────
+   *
+   * One call, one page, no store merge: every active row in `catalogue_master`
+   * is a product we sell ourselves. It returns the same column list as
+   * `get_store_catalogue`, so `mapCatalogueRows` maps it unchanged — the only
+   * difference the screen can see is that every card says ZAFF-IT.
+   */
+  if (source === 'master') {
+    const { data, error } = await client.rpc('get_master_catalogue', {
+      p_category_id: null,
+      p_search: null,
+      p_limit: limit,
+      p_offset: offset,
+    });
+    if (isCancelled()) return ABORTED;
+    if (error) return { kind: 'error', ...describeFailure(error.message) };
+    const rows = mapCatalogueRows(data, MASTER_STORE);
+    /* An empty first page is an empty shelf, not an empty *page*: the screen has
+     * a specific state for it, and "ready with zero products" would render as a
+     * blank where that state should be. */
+    if (rows.length === 0 && offset === 0) return { kind: 'empty', reason: 'no-items' };
+    /* A page shorter than asked for is the end of the catalogue. Asking again
+     * would return nothing and the footer would spin on an honest "no". */
+    return {
+      kind: 'ready',
+      products: rows,
+      storeName: MASTER_STORE.name,
+      hasMore: rows.length >= limit,
+      nextOffset: offset + rows.length,
+    };
+  }
 
   const { data: storesData, error: storesError } = await client
     .from('stores')

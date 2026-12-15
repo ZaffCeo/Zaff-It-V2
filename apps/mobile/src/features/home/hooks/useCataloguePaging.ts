@@ -85,6 +85,9 @@ export function useCataloguePaging({
       const result = await loadCatalogue(supabase, {
         offset: nextOffsetRef.current,
         isCancelled: () => seq !== loadSeqRef.current,
+        /* Must match the first page, or page 2 would come from a different
+         * shelf than page 1 — the cursor is an offset into one catalogue. */
+        source: 'master',
       });
       if (wasAborted(result)) return;
       if (result.kind !== 'ready') {

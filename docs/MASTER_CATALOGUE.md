@@ -26,6 +26,39 @@ of it into `products` + `store_products` + `inventory`. Both live in
 least one store in the Makrana zone; the storefront aggregates offers across
 stores, so a customer sees the category wherever it is held.
 
+## The pilot sells from the master catalogue, not from shops
+
+There is no seller shelf yet. For the pilot **ZAFF-IT is the seller of record**,
+so the home feed reads `catalogue_master` through `get_master_catalogue()` — one
+call, every active SKU, no per-store merge and no 30-SKU ceiling. The store-driven
+path (`get_store_catalogue()`, merged across shops, best offer per product) is
+still in the loader behind `source: 'store'`, because that is the model once
+sellers list their own stock; the screen asks for `'master'` today.
+
+That switch is what makes 200 sellers possible in a month: they pick from the same
+rows, so a Britannia Good Day card shows one photograph for every seller.
+
+### Growing the catalogue from Open Food Facts
+
+`scripts/catalogue/ingest-catalog.mjs` takes a curated CSV. `_off_candidates`
+(see `174_off_ingest_filter.sql`) takes the crowd-sourced dump and **filters it
+instead of copying it** — a row survives only if:
+
+- the barcode is a real GTIN (8–14 digits);
+- the photo is a `front_en` front-of-pack (a `front_fr` image is the French pack);
+- the name says more than the brand (`BRITANNIA` alone is a contributor typo);
+- the brand on the row matches the brand that was searched (otherwise
+  `Britannia Digestive` arrives branded `Al Sallan Food Industries`);
+- the pack size parses to grams or millilitres.
+
+149 rows survived the filter across 42 brands; 97 SKUs were already curated, so
+the catalogue went from 97 to **246 active SKUs** in ten categories.
+
+Every imported row is `price_source = 'estimate'`: the price is derived from pack
+size and category at a rate per gram, because Open Food Facts has no prices at all.
+`price_source = 'list'` is the column that means "a real price list". A CSV import
+from a distributor flips them; until then no estimated price may be quoted.
+
 ## Drinks and the Campa ladder (rounds 55–56)
 
 Four drink categories — `cold-drinks`, `beverage-cans`, `juices`,
