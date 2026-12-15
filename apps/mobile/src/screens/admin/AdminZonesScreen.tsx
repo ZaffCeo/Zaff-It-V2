@@ -115,11 +115,7 @@ export const AdminZonesScreen: React.FC = () => {
         {load === 'loading' ? (
           <Text style={[styles.loadingText, { color: surface.textMuted }]}>Loading zones…</Text>
         ) : null}
-        <KillSwitchPanel
-          mode={mode}
-          zones={zones.map((z) => ({ id: z.id, code: z.code }))}
-          t={t}
-        />
+        <KillSwitchPanel mode={mode} zones={zones.map((z) => ({ id: z.id, code: z.code }))} t={t} />
         {zones.map((z) => (
           <SectionCard mode={mode} key={z.id} style={styles.zoneCard}>
             <View style={styles.zoneTop}>

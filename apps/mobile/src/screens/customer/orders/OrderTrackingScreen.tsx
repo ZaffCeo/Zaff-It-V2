@@ -450,9 +450,7 @@ export const OrderTrackingScreen: React.FC = () => {
               ) : null}
             </View>
             {order.delivery_otp !== null ? (
-              <Text style={[styles.otpHint, { color: surface.textMuted }]}>
-                {t.trackPinHint}
-              </Text>
+              <Text style={[styles.otpHint, { color: surface.textMuted }]}>{t.trackPinHint}</Text>
             ) : null}
           </View>
 

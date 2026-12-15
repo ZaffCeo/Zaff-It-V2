@@ -47,7 +47,11 @@ export const RiderTabs: React.FC = () => (
         <RiderDeliveryOtpScreen onFinishHandover={() => navigation.navigate('RiderDuty')} />
       )}
     </RiderTab.Screen>
-    <RiderTab.Screen name="RiderEarnings" options={{ title: 'Earnings' }} component={RiderEarningsScreen} />
+    <RiderTab.Screen
+      name="RiderEarnings"
+      options={{ title: 'Earnings' }}
+      component={RiderEarningsScreen}
+    />
     <RiderTab.Screen name="RiderProfile" options={{ title: 'KYC' }}>
       {() => <RiderShiftKycScreen />}
     </RiderTab.Screen>

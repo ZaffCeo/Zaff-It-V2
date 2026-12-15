@@ -59,7 +59,9 @@ export function useRiderPosition(enabled = true): LatLng | null {
 
         const existing = await Location.getForegroundPermissionsAsync();
         const permission =
-          existing.status === 'granted' ? existing : await Location.requestForegroundPermissionsAsync();
+          existing.status === 'granted'
+            ? existing
+            : await Location.requestForegroundPermissionsAsync();
         if (permission.status !== 'granted') return;
 
         const fix = await Promise.race([

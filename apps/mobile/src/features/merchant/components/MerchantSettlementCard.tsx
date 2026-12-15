@@ -4,7 +4,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { brandAlpha, BRAND_COLORS, RADII, SPACING, SURFACE_DARK, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  brandAlpha,
+  BRAND_COLORS,
+  RADII,
+  SPACING,
+  SURFACE_DARK,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { formatPaise } from '@zaff-it/shared/money';
 
@@ -88,7 +95,7 @@ export const MerchantSettlementCard: React.FC = () => {
 
   const pendingTotal = summary.pending_unbatched_paise + summary.pending_batched_paise;
   const rule = summary.commission;
-  const storeRate = rule ? rule.stores[0]?.rate_bps ?? rule.rate_bps : null;
+  const storeRate = rule ? (rule.stores[0]?.rate_bps ?? rule.rate_bps) : null;
   const month = rule?.this_month;
 
   return (
@@ -125,9 +132,7 @@ export const MerchantSettlementCard: React.FC = () => {
           <Text style={[styles.statValue, { color: SURFACE_DARK.brandOnDark }]}>
             {storeRate === null ? '—' : formatRate(storeRate)}
           </Text>
-          <Text style={styles.statLabel}>
-            {storeRate === 0 ? t.mStPaidPlan : t.mStCommission}
-          </Text>
+          <Text style={styles.statLabel}>{storeRate === 0 ? t.mStPaidPlan : t.mStCommission}</Text>
         </View>
       </View>
 
@@ -135,7 +140,9 @@ export const MerchantSettlementCard: React.FC = () => {
         <View style={styles.monthBlock}>
           <View style={styles.monthHeader}>
             <Text style={styles.monthTitle}>{t.mStMonthTitle}</Text>
-            <Text style={styles.monthOrders}>{t.mStMonthOrders.replace('{n}', String(month.orders))}</Text>
+            <Text style={styles.monthOrders}>
+              {t.mStMonthOrders.replace('{n}', String(month.orders))}
+            </Text>
           </View>
           <Text style={styles.monthLine}>
             {t.mStMonthLine
@@ -205,7 +212,10 @@ export const MerchantSettlementCard: React.FC = () => {
         <Text style={styles.noticeText}>
           {t.mStStartsFrom.replace(
             '{date}',
-            new Date(rule.charged_from).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+            new Date(rule.charged_from).toLocaleDateString('en-IN', {
+              day: 'numeric',
+              month: 'short',
+            }),
           )}
         </Text>
       ) : null}

@@ -188,14 +188,18 @@ export function deriveCreamSurfaces(spec: PaletteSpec) {
    */
   const pinned = spec.canvas;
   const background = pinned ?? oklchToHex({ l: 0.968, c: warm, h });
-  const cream = pinned ? blend(background, WHITE, 0.42) : oklchToHex({ l: 0.978, c: warm * 1.25, h });
+  const cream = pinned
+    ? blend(background, WHITE, 0.42)
+    : oklchToHex({ l: 0.978, c: warm * 1.25, h });
   const creamDeep = pinned ? shade(background, 0.05) : oklchToHex({ l: 0.955, c: warm * 1.6, h });
 
   const light = deriveLightSurfaces(spec);
 
   return {
     background,
-    heroTop: pinned ? blend(background, spec.brand, 0.1) : oklchToHex({ l: 0.94, c: warm * 1.9, h }),
+    heroTop: pinned
+      ? blend(background, spec.brand, 0.1)
+      : oklchToHex({ l: 0.94, c: warm * 1.9, h }),
     heroBottom: pinned ? blend(background, WHITE, 0.5) : oklchToHex({ l: 0.972, c: warm * 1.1, h }),
     canvasLowest: WHITE,
     surface1: WHITE,

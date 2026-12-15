@@ -44,7 +44,9 @@ export type CheckoutSummary = {
 
 export function buildCheckoutSummary(lines: readonly SummaryLine[]): CheckoutSummary {
   const usable = lines.filter((line) => line.qty > 0);
-  const blockedLineIds = usable.filter((line) => !line.available).map((line) => line.storeProductId);
+  const blockedLineIds = usable
+    .filter((line) => !line.available)
+    .map((line) => line.storeProductId);
 
   const cartPaise = usable
     .filter((line) => line.available)

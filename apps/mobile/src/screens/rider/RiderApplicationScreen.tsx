@@ -179,7 +179,9 @@ export const RiderApplicationScreen: React.FC = () => {
             <View style={styles.pendingRow}>
               <Ionicons name="time-outline" size={18} color={SURFACE_DARK.brandOnDark} />
               <Text style={styles.pendingText}>
-                {submittedLabel ? `${t.raSubmittedOn} ${submittedLabel} · ${t.raPendingBody}` : t.raPendingBody}
+                {submittedLabel
+                  ? `${t.raSubmittedOn} ${submittedLabel} · ${t.raPendingBody}`
+                  : t.raPendingBody}
               </Text>
             </View>
             <Pressable

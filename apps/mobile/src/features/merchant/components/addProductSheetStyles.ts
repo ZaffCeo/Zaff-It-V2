@@ -6,7 +6,13 @@
  * docs/CODE_STRUCTURE.md for why styles live beside the screen they belong to.
  */
 import { StyleSheet } from 'react-native';
-import { BRAND_COLORS, RADII, STATUS_COLORS, SURFACE_DARK, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  BRAND_COLORS,
+  RADII,
+  STATUS_COLORS,
+  SURFACE_DARK,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
@@ -71,7 +77,11 @@ export const styles = StyleSheet.create({
   },
   chipText: { fontSize: TYPOGRAPHY.bodySm.fontSize, color: SURFACE_DARK.textSecondary },
   chipTextActive: { color: BRAND_COLORS.charcoalBlack, fontWeight: '900' },
-  errorText: { fontSize: TYPOGRAPHY.bodySm.fontSize, color: STATUS_COLORS.errorBright, fontWeight: '700' },
+  errorText: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    color: STATUS_COLORS.errorBright,
+    fontWeight: '700',
+  },
   savedText: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     color: SURFACE_DARK.onSuccess,

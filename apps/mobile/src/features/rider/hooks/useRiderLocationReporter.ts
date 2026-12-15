@@ -52,7 +52,12 @@ export function useRiderLocationReporter(taskId: string | null): void {
     let cancelled = false;
     let subscription: { remove: () => void } | null = null;
 
-    const send = async (point: TrackPoint, accuracy: number | null, heading: number | null, speed: number | null) => {
+    const send = async (
+      point: TrackPoint,
+      accuracy: number | null,
+      heading: number | null,
+      speed: number | null,
+    ) => {
       if (accuracy !== null && accuracy > TRACK_WORST_ACCURACY_METERS) return;
       const now = Date.now();
       if (!shouldReport(last.current, point, now)) return;

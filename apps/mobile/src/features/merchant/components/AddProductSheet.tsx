@@ -21,7 +21,14 @@
  * that, not this form.
  */
 import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
 import { Text, TextInput } from '@/components/LocalizedText';
 import { getTranslation } from '@/i18n';
@@ -60,7 +67,12 @@ const errorKey = (code: AddProductErrorCode): keyof Dict => {
   }
 };
 
-export const AddProductSheet: React.FC<AddProductSheetProps> = ({ visible, t, onClose, onSaved }) => {
+export const AddProductSheet: React.FC<AddProductSheetProps> = ({
+  visible,
+  t,
+  onClose,
+  onSaved,
+}) => {
   const api = useAddProduct();
   const [name, setName] = useState('');
   const [mrp, setMrp] = useState('');
@@ -208,7 +220,9 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({ visible, t, on
                         accessibilityLabel={t.apOther}
                         accessibilityState={{ selected: categoryId === null }}
                       >
-                        <Text style={[styles.chipText, categoryId === null && styles.chipTextActive]}>
+                        <Text
+                          style={[styles.chipText, categoryId === null && styles.chipTextActive]}
+                        >
                           {t.apOther}
                         </Text>
                       </TouchableOpacity>

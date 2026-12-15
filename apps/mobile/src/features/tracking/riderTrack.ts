@@ -221,7 +221,9 @@ export function parseOrderTrack(raw: unknown): OrderTrack | null {
       ? (record.rider as Record<string, unknown>)
       : null;
   const riderPoint = readPoint(riderRecord);
-  const ageSeconds = riderRecord ? (num(riderRecord.age_seconds) ?? Number.POSITIVE_INFINITY) : null;
+  const ageSeconds = riderRecord
+    ? (num(riderRecord.age_seconds) ?? Number.POSITIVE_INFINITY)
+    : null;
   const nameRaw = riderRecord?.name;
 
   return {
@@ -290,7 +292,11 @@ export interface TrackEta {
  * `rider_assigned` (the lifecycle function updates them separately).
  */
 export function etaForTrack(track: OrderTrack): TrackEta | null {
-  if (track.taskStatus === 'delivered' || track.taskStatus === 'failed' || track.taskStatus === 'cancelled') {
+  if (
+    track.taskStatus === 'delivered' ||
+    track.taskStatus === 'failed' ||
+    track.taskStatus === 'cancelled'
+  ) {
     return null;
   }
   if (!usablePoint(track.drop)) return null;
@@ -322,7 +328,9 @@ export function etaMinutes(track: OrderTrack | null): number | null {
 }
 
 /** The two fixed ends of the delivery, in the map's own point vocabulary. */
-export function trackEnds(track: OrderTrack): { lat: number; lng: number; label: string; tone: 'store' | 'customer' }[] {
+export function trackEnds(
+  track: OrderTrack,
+): { lat: number; lng: number; label: string; tone: 'store' | 'customer' }[] {
   const ends: { lat: number; lng: number; label: string; tone: 'store' | 'customer' }[] = [];
   if (usablePoint(track.store)) {
     ends.push({ lat: track.store.lat, lng: track.store.lng, label: 'Pickup', tone: 'store' });

@@ -117,9 +117,7 @@ export function useRiderTrack(
 
     const schedule = (immediate: boolean) => {
       if (cancelled) return;
-      const delay = immediate
-        ? 0
-        : backoffIntervalMs(baseInterval, failures.current);
+      const delay = immediate ? 0 : backoffIntervalMs(baseInterval, failures.current);
       timer = setTimeout(async () => {
         await poll();
         schedule(false);
@@ -165,7 +163,9 @@ export function useRiderTrack(
       return;
     }
     const check = () =>
-      setStaleNow(isStale(track.rider?.ageSeconds ?? Number.POSITIVE_INFINITY, fetchedAt, Date.now()));
+      setStaleNow(
+        isStale(track.rider?.ageSeconds ?? Number.POSITIVE_INFINITY, fetchedAt, Date.now()),
+      );
     check();
     const timer = setInterval(check, 15_000);
     return () => clearInterval(timer);

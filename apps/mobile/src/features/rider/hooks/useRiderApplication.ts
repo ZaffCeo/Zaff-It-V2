@@ -155,9 +155,10 @@ export function useRiderApplication(enabled = true): RiderApplicationState {
           p_display_name: name,
           p_phone: phone,
           p_payload: payload,
-          p_note: [vehicle ? `Vehicle: ${vehicle}` : null, dl ? `DL ending ${dl}` : null]
-            .filter(Boolean)
-            .join(' · ') || null,
+          p_note:
+            [vehicle ? `Vehicle: ${vehicle}` : null, dl ? `DL ending ${dl}` : null]
+              .filter(Boolean)
+              .join(' · ') || null,
         });
         if (error) {
           if (/pending/i.test(error.message)) {

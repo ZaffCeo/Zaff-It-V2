@@ -164,7 +164,6 @@ export function buildZaffMapHtml(points: MapPoint[], options: ZaffMapOptions = {
 
   /* The rider's own dot: the app's success green, from the token module. */
 
-
   const rider =
     options.rider && hasUsableCoordinates([options.rider])
       ? { lat: options.rider.lat, lng: options.rider.lng }
@@ -185,7 +184,10 @@ export function buildZaffMapHtml(points: MapPoint[], options: ZaffMapOptions = {
       : '';
 
   const compact = options.compact === true;
-  const towns = options.towns === true ? ZAFFMAP_TOWNS.map((t) => ({ name: esc(t.name), lat: t.lat, lng: t.lng })) : [];
+  const towns =
+    options.towns === true
+      ? ZAFFMAP_TOWNS.map((t) => ({ name: esc(t.name), lat: t.lat, lng: t.lng }))
+      : [];
 
   return `<!DOCTYPE html>
 <html>

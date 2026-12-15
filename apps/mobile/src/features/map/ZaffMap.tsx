@@ -55,11 +55,7 @@ import { StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { SURFACE_DARK } from '@zaff-it/shared/tokens';
 
-import {
-  buildZaffMapHtml,
-  hasUsableCoordinates,
-  type MapPoint,
-} from './zaffMapHtml.ts';
+import { buildZaffMapHtml, hasUsableCoordinates, type MapPoint } from './zaffMapHtml.ts';
 import type { LatLng } from './zaffMapConfig.ts';
 import { Text } from '@/components/LocalizedText';
 
@@ -131,9 +127,7 @@ export const ZaffMap: React.FC<ZaffMapProps> = ({
   const pageRider = liveRider ? null : rider;
   const html = useMemo(
     () =>
-      usable
-        ? buildZaffMapHtml(points, { distanceKm, rider: pageRider, compact, towns })
-        : '',
+      usable ? buildZaffMapHtml(points, { distanceKm, rider: pageRider, compact, towns }) : '',
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `pointsKey` is the content of `points`
     [usable, pointsKey, distanceKm, pageRider, compact, towns],
   );

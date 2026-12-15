@@ -64,7 +64,10 @@ export function expiryNotice(input: ExpiryInput | null | undefined): ExpiryNotic
  * already gone. A past or unparseable timestamp returns `null` — the caller then
  * falls back to the window, never to a negative number.
  */
-export function daysUntilExpiry(nextExpiryAt: string | null | undefined, now: number = Date.now()): number | null {
+export function daysUntilExpiry(
+  nextExpiryAt: string | null | undefined,
+  now: number = Date.now(),
+): number | null {
   if (typeof nextExpiryAt !== 'string') return null;
   const at = Date.parse(nextExpiryAt);
   if (Number.isNaN(at)) return null;

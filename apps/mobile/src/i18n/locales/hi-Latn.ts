@@ -180,10 +180,12 @@ export const hiLatn: TranslationDictionary = {
     'Checkout ke dauraan daam badal gaya. Koi payment nahi liya gaya. Upar bill dekhein, phir nayi rakam confirm karne ke liye dobara Pay dabayein.',
   checkoutPriceUpdatedWalletBody:
     'Aapka coin balance badal gaya, is liye kam coins lagenge. Koi payment nahi liya gaya. Upar bill dekhein, phir nayi rakam confirm karne ke liye dobara Pay dabayein.',
-  checkoutQuoteStale: 'Daam abhi taaza kiye gaye hain. Rakam confirm karne ke liye dobara Pay dabayein.',
+  checkoutQuoteStale:
+    'Daam abhi taaza kiye gaye hain. Rakam confirm karne ke liye dobara Pay dabayein.',
   checkoutPaymentConfirming:
     'Bhugtan prapt hua. Bank se pushti ho rahi hai — order kuch hi der mein update hoga.',
-  checkoutPriceChangedUnreadable: 'Checkout ke dauraan daam badal gaya. Bill dekh kar dobara payment karein.',
+  checkoutPriceChangedUnreadable:
+    'Checkout ke dauraan daam badal gaya. Bill dekh kar dobara payment karein.',
   validatingTotals: 'Latest prices check ho rahi hain…',
   serverValidatedBadge: 'Daam verified',
 
@@ -882,7 +884,8 @@ export const hiLatn: TranslationDictionary = {
   miStoreInventory: 'Dukaan ka stock',
   miAddProduct: 'Product jodo',
   lsTitle: 'Dukaan ka account',
-  lsBody: 'Ye number ZAFF-IT dukaan ke roop mein registered hai. Apne product jodne ke liye ise jodo.',
+  lsBody:
+    'Ye number ZAFF-IT dukaan ke roop mein registered hai. Apne product jodne ke liye ise jodo.',
   lsCta: 'Meri dukaan jodo',
   lsLinking: 'Joda ja raha hai…',
   lsErrNoShop: 'Is number pe abhi koi dukaan registered nahi hai. ZAFF-IT support se baat karo.',

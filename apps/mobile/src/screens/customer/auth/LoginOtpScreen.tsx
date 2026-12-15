@@ -41,8 +41,17 @@ import {
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 import { GOLD, GOLD_DEEP, INK, INK_SOFT } from './authPalette';
 import {
-  PhoneIcon, MailIcon, GlobeIcon, ChevronDownIcon, ChevronRightIcon, ChevronLeftIcon,
-  CheckIcon, ChatIcon, FingerprintIcon, RefreshIcon, CheckCircleIcon,
+  PhoneIcon,
+  MailIcon,
+  GlobeIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ChevronLeftIcon,
+  CheckIcon,
+  ChatIcon,
+  FingerprintIcon,
+  RefreshIcon,
+  CheckCircleIcon,
 } from './loginIcons';
 import { LoginTrustFooter } from './LoginTrustFooter';
 import { styles } from './loginStyles';

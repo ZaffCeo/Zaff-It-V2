@@ -50,9 +50,7 @@ import { CustomerApp } from '@/navigation/CustomerApp';
  * `roles` decides the root one authenticated query after boot, so a rider fetches
  * this chunk during their own session. The fallback is the shared cream field.
  */
-const RiderApp = lazy(() =>
-  import('@/navigation/RiderApp').then((m) => ({ default: m.RiderApp })),
-);
+const RiderApp = lazy(() => import('@/navigation/RiderApp').then((m) => ({ default: m.RiderApp })));
 
 import { RouteFallback } from '@/navigation/lazyScreens';
 

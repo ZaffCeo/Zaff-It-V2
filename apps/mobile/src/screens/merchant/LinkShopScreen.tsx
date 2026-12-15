@@ -85,7 +85,12 @@ export const LinkShopScreen: React.FC = () => {
 
   return (
     <SafeAreaView
-      style={{ flex: 1, backgroundColor: SURFACE_DARK.background, padding: 20, justifyContent: 'center' }}
+      style={{
+        flex: 1,
+        backgroundColor: SURFACE_DARK.background,
+        padding: 20,
+        justifyContent: 'center',
+      }}
       edges={['top', 'bottom']}
     >
       <View
@@ -98,15 +103,33 @@ export const LinkShopScreen: React.FC = () => {
           backgroundColor: SURFACE_DARK.surface1,
         }}
       >
-        <Text style={{ fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900', color: SURFACE_DARK.textPrimary }}>
+        <Text
+          style={{
+            fontSize: TYPOGRAPHY.headlineMd.fontSize,
+            fontWeight: '900',
+            color: SURFACE_DARK.textPrimary,
+          }}
+        >
           {t.lsTitle}
         </Text>
-        <Text style={{ fontSize: TYPOGRAPHY.bodySm.fontSize, color: SURFACE_DARK.textMuted, lineHeight: 19 }}>
+        <Text
+          style={{
+            fontSize: TYPOGRAPHY.bodySm.fontSize,
+            color: SURFACE_DARK.textMuted,
+            lineHeight: 19,
+          }}
+        >
           {t.lsBody}
         </Text>
 
         {message !== null && (
-          <Text style={{ fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700', color: SURFACE_DARK.textPrimary }}>
+          <Text
+            style={{
+              fontSize: TYPOGRAPHY.bodySm.fontSize,
+              fontWeight: '700',
+              color: SURFACE_DARK.textPrimary,
+            }}
+          >
             {message}
           </Text>
         )}
@@ -129,7 +152,13 @@ export const LinkShopScreen: React.FC = () => {
           {busy ? (
             <ActivityIndicator color={BRAND_COLORS.charcoalBlack} />
           ) : (
-            <Text style={{ fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', color: BRAND_COLORS.charcoalBlack }}>
+            <Text
+              style={{
+                fontSize: TYPOGRAPHY.bodyMd.fontSize,
+                fontWeight: '900',
+                color: BRAND_COLORS.charcoalBlack,
+              }}
+            >
               {busy ? t.lsLinking : t.lsCta}
             </Text>
           )}

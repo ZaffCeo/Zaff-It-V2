@@ -103,11 +103,7 @@ export const ProviderApplyModal: React.FC<Props> = ({
                     styles.catChip,
                     {
                       borderColor: on ? BRAND_COLORS.goldenYellow : surface.border,
-                      backgroundColor: on
-                        ? dark
-                          ? brandAlpha(0.12)
-                          : '#FFF9E3'
-                        : 'transparent',
+                      backgroundColor: on ? (dark ? brandAlpha(0.12) : '#FFF9E3') : 'transparent',
                     },
                   ]}
                 >

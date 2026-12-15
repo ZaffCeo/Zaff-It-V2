@@ -28,10 +28,7 @@
  * button that cannot be pressed correctly is worse than a sentence saying where it
  * goes.
  */
-export type ReviewAction =
-  | 'restriction_lifted'
-  | 'restriction_upheld'
-  | 'no_action';
+export type ReviewAction = 'restriction_lifted' | 'restriction_upheld' | 'no_action';
 
 export type ShieldReview = {
   id: string;

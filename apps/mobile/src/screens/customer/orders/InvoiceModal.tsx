@@ -21,7 +21,13 @@ import { PrimaryButton } from '@/components/StateViews';
 import { useAppStore } from '@/store/useAppStore';
 import { translateText } from '@/i18n/phrases';
 import { formatPaise } from '@/store/useAppStore';
-import { brandAlpha, BRAND_COLORS, RADII, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import {
+  brandAlpha,
+  BRAND_COLORS,
+  RADII,
+  STATUS_COLORS,
+  SURFACE_CREAM,
+} from '@zaff-it/shared/tokens';
 import { styles } from './styles';
 import {
   buildInvoiceHtml,

@@ -94,7 +94,10 @@ export const RiderTrackCard: React.FC<RiderTrackCardProps> = ({ orderId, status,
       : isArriving(eta.minutes)
         ? translateTemplate('Arriving', language, {})
         : translateTemplate('~{minutes} min', language, { minutes: eta.minutes });
-  const subline = eta === null ? freshness : `${freshness} · ${translateTemplate('{km} km', language, { km: eta.km })}`;
+  const subline =
+    eta === null
+      ? freshness
+      : `${freshness} · ${translateTemplate('{km} km', language, { km: eta.km })}`;
 
   return (
     <View style={styles.card}>

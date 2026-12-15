@@ -34,10 +34,7 @@ import { BRAND_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 
-import {
-  authenticateForAppLock,
-  isAppLockEnabled,
-} from './appLock';
+import { authenticateForAppLock, isAppLockEnabled } from './appLock';
 
 export function AppLockGate({ children }: { readonly children: React.ReactNode }) {
   const t = getTranslation(useAppStore((st) => st.language));

@@ -1401,8 +1401,7 @@ export const en: TranslationDictionary = {
   raDlPlaceholder: '1234',
   raVehicleLabel: 'VEHICLE NUMBER (optional)',
   raDlLabel: 'LAST 4 CHARACTERS OF DL (optional)',
-  raDlHint:
-    'Do not enter your full DL or Aadhaar number — the admin verifies documents offline.',
+  raDlHint: 'Do not enter your full DL or Aadhaar number — the admin verifies documents offline.',
   raApply: 'Apply',
   raApplying: 'Submitting…',
   raSubmitted: 'Application submitted. An admin will approve it, then the app unlocks.',
