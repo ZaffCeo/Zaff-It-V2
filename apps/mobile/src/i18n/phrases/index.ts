@@ -522,6 +522,40 @@ const TEMPLATES: Record<string, UiTranslation> = {
     mwr: '{x0}: {x1}। बदलण तांई टैप करो।',
   },
   'Free cancel': { hi: 'मुफ़्त रद्द करें', 'hi-Latn': 'Free cancel', mwr: 'फ्री रद्द करो' },
+  // ── Rider tracking card (157) ─────────────────────────────────────────────
+  'Rider assigned': {
+    hi: 'राइडर असाइन हुआ',
+    'hi-Latn': 'Rider assign ho gaya',
+    mwr: 'राइडर असाइन होगो',
+  },
+  'Rider is on the way': {
+    hi: 'राइडर रास्ते में है',
+    'hi-Latn': 'Rider raaste me hai',
+    mwr: 'राइडर रस्ता में है',
+  },
+  '{name} is on the way': {
+    hi: '{name} रास्ते में है',
+    'hi-Latn': '{name} raaste me hai',
+    mwr: '{name} रस्ता में है',
+  },
+  'Waiting for the first location': {
+    hi: 'पहली लोकेशन का इंतज़ार',
+    'hi-Latn': 'Pehli location ka intezaar',
+    mwr: 'पैली लोकेशन री बाट',
+  },
+  'Location paused a while ago': {
+    hi: 'लोकेशन कुछ देर पहले रुकी',
+    'hi-Latn': 'Location kuch der pehle ruki',
+    mwr: 'लोकेशन किणी देर पैली रुकी',
+  },
+  'Updated {seconds}s ago': {
+    hi: '{seconds} सेकंड पहले अपडेट',
+    'hi-Latn': '{seconds}s pehle update',
+    mwr: '{seconds} सेकंड पैली अपडेट',
+  },
+  Arriving: { hi: 'पहुँच रहे हैं', 'hi-Latn': 'Pahunch rahe hain', mwr: 'पूग रिया' },
+  '~{minutes} min': { hi: '~{minutes} मिनट', 'hi-Latn': '~{minutes} min', mwr: '~{minutes} मिनट' },
+  '{km} km': { hi: '{km} किमी', 'hi-Latn': '{km} km', mwr: '{km} किमी' },
 };
 
 /** Fill a translated template; unknown templates fall back to the English words. */
