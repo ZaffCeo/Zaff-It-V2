@@ -76,10 +76,10 @@ export function mapOpenFoodFactsRow(raw: unknown): ExternalItem | null {
  * Deduplicate by name (case-insensitive), keeping the first — OFF order is by
  * popularity.
  *
- * With a `query`, a row whose name says nothing the query did not say is dropped:
- * searching "maggi noodles" must not return a tile labelled "maggi", because that
- * is the search box read back to the customer, not a product. Measured against the
- * live endpoint, this is exactly what OFF does return first.
+ * With a `query`, a row whose name is a single word taken from the query is
+ * dropped: searching "maggi noodles" must not return a tile labelled "maggi",
+ * because that is the search box read back to the customer. Measured against the
+ * live endpoint, that is exactly what the legacy endpoint returns first.
  */
 export function mapOpenFoodFactsResults(rawRows: unknown, limit = 6, query = ''): ExternalItem[] {
   const queryTokens = new Set(
@@ -95,7 +95,10 @@ export function mapOpenFoodFactsResults(rawRows: unknown, limit = 6, query = '')
     if (!item) continue;
     if (queryTokens.size > 0) {
       const nameTokens = normaliseQuery(item.name).split(' ');
-      if (nameTokens.every((t) => queryTokens.has(t))) continue;
+      /* A one-word name that is just a word from the query is the search box read
+       * back ("maggi"), not a product. Two or more words is the customer's own
+       * phrase coming back as a real product name ("Maggi Noodles") — keep it. */
+      if (nameTokens.length === 1 && queryTokens.has(nameTokens[0])) continue;
     }
     const key = item.name.toLowerCase();
     if (seen.has(key)) continue;
@@ -104,4 +107,36 @@ export function mapOpenFoodFactsResults(rawRows: unknown, limit = 6, query = '')
     if (items.length >= limit) break;
   }
   return items;
+}
+
+/**
+ * search.openfoodfacts.org ("search-a-licious") returns a different shape for the
+ * same data: `hits` instead of `products`, `brands` as `['xx:maggi']` instead of
+ * `"Maggi"`, and its own ranking.
+ *
+ * It is worth the extra adapter because the legacy `cgi/search.pl` endpoint ranks
+ * by raw popularity across the whole world and answered "maggi noodles" with a
+ * 560 g French-market multipack, while this one — measured against both endpoints
+ * from the same machine — answers with the Indian 70 g packet first.
+ */
+export function mapSearchALiciousResults(
+  rawResponse: unknown,
+  limit = 6,
+  query = '',
+): ExternalItem[] {
+  if (typeof rawResponse !== 'object' || rawResponse === null) return [];
+  const hits = (rawResponse as { hits?: unknown }).hits;
+  if (!Array.isArray(hits)) return [];
+  const asOffRows = hits.map((hit) => {
+    if (typeof hit !== 'object' || hit === null) return hit;
+    const row = hit as Record<string, unknown>;
+    const brands = Array.isArray(row.brands)
+      ? row.brands
+          /* `xx:` is OFF's "untranslated" prefix, not part of the brand name. */
+          .map((b) => String(b).replace(/^[a-z]{2}:/i, ''))
+          .join(', ')
+      : row.brands;
+    return { ...row, brands };
+  });
+  return mapOpenFoodFactsResults(asOffRows, limit, query);
 }

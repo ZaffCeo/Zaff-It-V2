@@ -8,6 +8,7 @@ import { test } from 'node:test';
 
 import {
   mapOpenFoodFactsResults,
+  mapSearchALiciousResults,
   normaliseQuery,
 } from '../../../supabase/functions/_shared/externalCatalogue.ts';
 
@@ -72,4 +73,33 @@ test('a name that only repeats the query is not a candidate', () => {
     out.map((i) => i.name),
     ['Maggi 2-Minute Noodles'],
   );
+});
+
+test('search-a-licious hits map: array brands, xx: prefix stripped, hits not products', () => {
+  /* Shape copied from a live 200 response to /search?q=maggi noodles. */
+  const out = mapSearchALiciousResults(
+    {
+      hits: [
+        {
+          code: '8901058022193',
+          brands: ['xx:maggi'],
+          quantity: '70g',
+          product_name: 'Maggi Noodles',
+          image_front_small_url:
+            'https://images.openfoodfacts.org/images/products/890/105/802/2193/front_en.9.200.jpg',
+        },
+        { code: '1', brands: ['xx:maggi'], product_name: 'Maggi Noodles' },
+      ],
+    },
+    6,
+    'maggi noodles',
+  );
+  assert.equal(out.length, 1);
+  assert.equal(out[0].brand, 'maggi');
+  assert.equal(out[0].unit, '70g');
+});
+
+test('a malformed search-a-licious body is empty, not a throw', () => {
+  assert.deepEqual(mapSearchALiciousResults(null, 6), []);
+  assert.deepEqual(mapSearchALiciousResults({ products: [] }, 6), []);
 });

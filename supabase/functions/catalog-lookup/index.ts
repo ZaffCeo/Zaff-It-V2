@@ -24,6 +24,7 @@ import { createClient } from 'npm:@supabase/supabase-js@^2.49.0';
 
 import {
   mapOpenFoodFactsResults,
+  mapSearchALiciousResults,
   normaliseQuery,
   type ExternalItem,
 } from '../_shared/externalCatalogue.ts';
@@ -34,7 +35,17 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
 
-const OFF_SEARCH = 'https://world.openfoodfacts.org/cgi/search.pl';
+/**
+ * Two endpoints, in this order.
+ *
+ * `search.openfoodfacts.org` (search-a-licious) ranks by a relevance score and, for
+ * "maggi noodles", returned the Indian 70 g packet first where the legacy endpoint
+ * returned a 560 g French multipack. It is the better answer but the newer service,
+ * so the legacy search stays as the fallback rather than as the plan.
+ */
+const OFF_SEARCH_A_LICIOUS = 'https://search.openfoodfacts.org/search';
+const OFF_SEARCH_LEGACY = 'https://world.openfoodfacts.org/cgi/search.pl';
+const OFF_FIELDS = 'code,product_name,brands,quantity,image_front_small_url,image_front_url';
 const USER_AGENT = 'ZaffItCatalogueLookup/1.0 (contact@zaffmind.in)';
 /** A hit is fresh for a month; a miss for a day (OFF gains products every day). */
 const HIT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -56,6 +67,33 @@ const json = (body: unknown, status = 200) =>
 function isFresh(row: CacheRow): boolean {
   const age = Date.now() - new Date(row.fetched_at).getTime();
   return age < (row.items.length > 0 ? HIT_TTL_MS : MISS_TTL_MS);
+}
+
+async function getJson(url: string): Promise<unknown | null> {
+  try {
+    const response = await fetch(url, {
+      headers: { 'User-Agent': USER_AGENT },
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
+    return response.ok ? ((await response.json()) as unknown) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function lookUp(queryKey: string): Promise<ExternalItem[]> {
+  const sal = await getJson(
+    `${OFF_SEARCH_A_LICIOUS}?q=${encodeURIComponent(queryKey)}&page_size=12` +
+      `&fields=${OFF_FIELDS}`,
+  );
+  const fromSal = mapSearchALiciousResults(sal, 6, queryKey);
+  if (fromSal.length > 0) return fromSal;
+
+  const legacy = await getJson(
+    `${OFF_SEARCH_LEGACY}?search_terms=${encodeURIComponent(queryKey)}&search_simple=1` +
+      `&action=process&json=1&page_size=12&fields=${OFF_FIELDS}`,
+  );
+  return mapOpenFoodFactsResults((legacy as { products?: unknown } | null)?.products, 6, queryKey);
 }
 
 Deno.serve(async (request: Request) => {
@@ -90,23 +128,7 @@ Deno.serve(async (request: Request) => {
     return json({ ok: true, items: cached.items, cached: true });
   }
 
-  let items: ExternalItem[] = [];
-  try {
-    const url =
-      `${OFF_SEARCH}?search_terms=${encodeURIComponent(queryKey)}&search_simple=1` +
-      '&action=process&json=1&page_size=12' +
-      '&fields=code,product_name,brands,quantity,image_front_small_url,image_front_url';
-    const response = await fetch(url, {
-      headers: { 'User-Agent': USER_AGENT },
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-    });
-    if (response.ok) {
-      const payload = (await response.json()) as { products?: unknown };
-      items = mapOpenFoodFactsResults(payload.products, 6, queryKey);
-    }
-  } catch {
-    /* Timeout, DNS, OFF down: the screen shows our own no-results state. */
-  }
+  const items = await lookUp(queryKey);
 
   /* A failed lookup is not cached as a miss — a timeout would otherwise blind that
    * phrase for a day. Only a real answer (including a real empty answer) is stored. */
