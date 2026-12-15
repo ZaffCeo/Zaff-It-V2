@@ -45,6 +45,8 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@^2.49.0';
 
+import { batchesByProject } from '../_shared/pushBatches.ts';
+
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 const EXPO_RECEIPTS_URL = 'https://exp.host/--/api/v2/push/getReceipts';
 const MAX_ROWS_PER_SWEEP = 20;
@@ -72,15 +74,17 @@ function jsonOk(body: Record<string, unknown>): Response {
 }
 
 function jsonError(status: number, code: string, message: string): Response {
-  return new Response(
-    JSON.stringify({ error: { code, message } }),
-    { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } },
-  );
+  return new Response(JSON.stringify({ error: { code, message } }), {
+    status,
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+  });
 }
 
 interface CandidateToken {
   token: string;
   updated_at: string;
+  /** EAS project the token registered with (160); null = legacy row. */
+  project_id?: string | null;
 }
 
 interface CandidateRow {
@@ -101,6 +105,8 @@ interface AcquiredPair {
 
 interface DispatchTask extends AcquiredPair {
   message: Record<string, unknown>;
+  /** Project this token must be sent to; null falls back to EXPO_PROJECT_ID. */
+  project_id: string | null;
 }
 
 interface CheckpointPair {
@@ -176,7 +182,10 @@ async function checkpointDispatch(
   return null; // RPC failed twice — caller must stop sending further batches
 }
 
-function isDeviceNotRegistered(ticket: { message?: string; details?: { error?: string } }): boolean {
+function isDeviceNotRegistered(ticket: {
+  message?: string;
+  details?: { error?: string };
+}): boolean {
   return (
     ticket.details?.error === 'DeviceNotRegistered' ||
     (ticket.message ?? '').includes('DeviceNotRegistered')
@@ -219,9 +228,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // 1. scoped credential check — BEFORE any claim or data access
     const sweepSecret = Deno.env.get('NOTIFY_SWEEP_SECRET') ?? '';
     const authHeader = req.headers.get('Authorization') ?? '';
-    const bearer = authHeader.startsWith('Bearer ')
-      ? authHeader.slice('Bearer '.length)
-      : '';
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice('Bearer '.length) : '';
     if (!sweepSecret || bearer !== sweepSecret) {
       return jsonError(401, 'UNAUTHORIZED', 'Missing or invalid sweep credential');
     }
@@ -291,10 +298,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       // advance the rotating cursor so the next sweep reaches newer tickets
       const nextCursor =
         totalUnchecked <= RECEIPT_WINDOW ? 0 : (safeOffset + RECEIPT_WINDOW) % totalUnchecked;
-      await admin
-        .from('notify_sweep_state')
-        .update({ receipt_cursor: nextCursor })
-        .eq('id', 1);
+      await admin.from('notify_sweep_state').update({ receipt_cursor: nextCursor }).eq('id', 1);
       const recRows = (receiptRows ?? []) as Array<{
         expo_ticket_id: string;
         expo_push_token: string;
@@ -369,10 +373,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     // 4. fair, starvation-free candidate selection (SQL-side eligibility:
     //    live session + a token neither accepted nor freshly leased)
-    const { data: candData, error: candErr } = await admin.rpc(
-      'select_sweep_candidates',
-      { p_limit: MAX_ROWS_PER_SWEEP },
-    );
+    const { data: candData, error: candErr } = await admin.rpc('select_sweep_candidates', {
+      p_limit: MAX_ROWS_PER_SWEEP,
+    });
     if (candErr) {
       return jsonError(500, 'INTERNAL_ERROR', 'candidate selection failed: ' + candErr.message);
     }
@@ -418,26 +421,28 @@ Deno.serve(async (req: Request): Promise<Response> => {
         expo_push_token: t.token,
       })),
     );
-    const { data: acquiredData, error: claimRpcErr } = await admin.rpc(
-      'claim_dispatch_pairs',
-      { p_pairs: candidatePairs },
-    );
+    const { data: acquiredData, error: claimRpcErr } = await admin.rpc('claim_dispatch_pairs', {
+      p_pairs: candidatePairs,
+    });
     if (claimRpcErr) {
       return jsonError(500, 'INTERNAL_ERROR', 'pair claim failed: ' + claimRpcErr.message);
     }
     const acquired = (acquiredData ?? []) as AcquiredPair[];
     const rowById = new Map(deliverable.map((r) => [r.id, r]));
     const tokenSnapshots = new Map<string, string>();
+    const tokenProjects = new Map<string, string | null>();
     for (const row of deliverable) {
       for (const t of row.tokens ?? []) {
         tokenSnapshots.set(t.token, t.updated_at);
+        tokenProjects.set(t.token, t.project_id ?? null);
       }
     }
 
-    const tasks: DispatchTask[] = acquired.map((a) => {
+    let tasks: DispatchTask[] = acquired.map((a) => {
       const row = rowById.get(a.notification_id);
       return {
         ...a,
+        project_id: tokenProjects.get(a.expo_push_token) ?? null,
         message: {
           to: a.expo_push_token,
           title: row?.title,
@@ -457,7 +462,23 @@ Deno.serve(async (req: Request): Promise<Response> => {
     await admin
       .from('notifications')
       .update({ push_last_attempt_at: new Date().toISOString() })
-      .in('id', deliverable.map((r) => r.id));
+      .in(
+        'id',
+        deliverable.map((r) => r.id),
+      );
+
+    /*
+     * Expo rejects a batch that mixes projects, so the sweep sends one project
+     * at a time (160). `tasks` is re-ordered to the batched order: every
+     * release/stop path below addresses it by index, and an index that does not
+     * match the batch boundaries would release the wrong leases.
+     */
+    const batches = batchesByProject(tasks, projectId, EXPO_BATCH_SIZE);
+    const batchEnds: number[] = [];
+    for (const batch of batches) {
+      batchEnds.push(batch.tasks.length + (batchEnds.at(-1) ?? 0));
+    }
+    tasks = batches.flatMap((batch) => batch.tasks);
 
     if (tasks.length === 0) {
       return jsonOk({
@@ -532,7 +553,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     const handleTickets = async (
       slice: DispatchTask[],
-      tickets: Array<{ id?: string; status?: string; message?: string; details?: { error?: string } }>,
+      tickets: Array<{
+        id?: string;
+        status?: string;
+        message?: string;
+        details?: { error?: string };
+      }>,
     ): Promise<boolean> => {
       const okRows: CheckpointPair[] = [];
       for (let j = 0; j < tickets.length; j++) {
@@ -548,9 +574,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           });
         } else {
           ticketsError += 1;
-          console.error(
-            JSON.stringify({ ticketError: tickets[j]?.message?.slice(0, 200) }),
-          );
+          console.error(JSON.stringify({ ticketError: tickets[j]?.message?.slice(0, 200) }));
           if (isDeviceNotRegistered(tickets[j] ?? {})) {
             // retire the registration unless it was refreshed/replaced;
             // count ONLY rows the versioned delete actually removed (CR r1)
@@ -599,15 +623,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return true;
     };
 
-    for (let i = 0; i < tasks.length && !stopFurtherBatches; i += EXPO_BATCH_SIZE) {
+    for (let bi = 0; bi < batches.length && !stopFurtherBatches; bi++) {
+      const batch = batches[bi];
+      const batchStart = bi === 0 ? 0 : batchEnds[bi - 1];
+      const batchEnd = batchEnds[bi];
       // sweep-wide budget: stop before the hosted-function timeout, release
       // everything that has not started (generation-matched)
       if (Date.now() - sweepStart > SWEEP_BUDGET_MS - MIN_REMAINING_FOR_SEND_MS) {
         budgetStopped = true;
-        await releaseRemaining(i);
+        await releaseRemaining(batchStart);
         break;
       }
-      let slice = tasks.slice(i, i + EXPO_BATCH_SIZE);
+      let slice = batch.tasks;
       // lease renewal before THIS request: lease covers claim → request end;
       // ONLY pairs whose renewal actually succeeded may be sent (CR r2) —
       // ownership/session-reassigned pairs drop out (063j/063k). The RPC is
@@ -630,7 +657,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         // its response was lost) and report it (CR r1)
         renewalFailed = true;
         console.error(JSON.stringify({ renewError: renewErr.message.slice(0, 200) }));
-        await releaseRemaining(i);
+        await releaseRemaining(batchStart);
         break;
       }
       const renewedKeys = new Set(
@@ -644,21 +671,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (dropped.length > 0) {
         console.error(JSON.stringify({ leasesReclaimedBeforeSend: dropped.length }));
       }
-      slice = slice.filter((t) =>
-        renewedKeys.has(`${t.notification_id}|${t.expo_push_token}`),
-      );
+      slice = slice.filter((t) => renewedKeys.has(`${t.notification_id}|${t.expo_push_token}`));
       if (slice.length === 0) continue;
       // recheck AFTER renewal: admission + renewal must both fit the budget
       // before any provider request starts (CR r1)
       if (Date.now() - sweepStart > SWEEP_BUDGET_MS - MIN_REMAINING_FOR_SEND_MS) {
         budgetStopped = true;
-        await releaseRemaining(i);
+        await releaseRemaining(batchStart);
         break;
       }
       messagesSent += slice.length;
 
       const { res, failed, status } = await sendExpoBatch(
-        projectId,
+        batch.projectId,
         slice.map((t) => t.message),
       );
 
@@ -688,11 +713,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
             // (cached task — CR r1 CWE-367): a dropped pair is errored, not sent
             const { data: singleRenewed, error: singleRenewErr } = await withTimeout(
               admin.rpc('renew_dispatch_claims', {
-                p_leases: [{
-                  notification_id: single.notification_id,
-                  expo_push_token: single.expo_push_token,
-                  lease_id: single.lease_id,
-                }],
+                p_leases: [
+                  {
+                    notification_id: single.notification_id,
+                    expo_push_token: single.expo_push_token,
+                    lease_id: single.lease_id,
+                  },
+                ],
               }) as PromiseLike<{ data: unknown; error: { message: string } | null }>,
               10 * 1000,
               () => ({ data: null, error: { message: 'renewal deadline exceeded' } }),
@@ -706,14 +733,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
               continue;
             }
             messagesSent += 1;
-            const s = await sendExpoBatch(projectId, [single.message]);
+            const s = await sendExpoBatch(batch.projectId, [single.message]);
             if (s.failed || !s.res!.ok) {
               expoFailures += 1;
               errored.push(single);
               continue;
             }
             const payload = (await s.res!.json().catch(() => null)) as {
-              data?: Array<{ id?: string; status?: string; message?: string; details?: { error?: string } }>;
+              data?: Array<{
+                id?: string;
+                status?: string;
+                message?: string;
+                details?: { error?: string };
+              }>;
             } | null;
             const tickets = payload?.data;
             if (!Array.isArray(tickets) || tickets.length !== 1) {
@@ -738,10 +770,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
             // NEXT single (its lease belongs to the checkpoint outcome) —
             // plus every later batch
             const unsent =
-              stopState === 'budget'
-                ? slice.slice(stopSingleIdx)
-                : slice.slice(stopSingleIdx + 1);
-            await releasePairs([...unsent, ...tasks.slice(i + EXPO_BATCH_SIZE)]);
+              stopState === 'budget' ? slice.slice(stopSingleIdx) : slice.slice(stopSingleIdx + 1);
+            await releasePairs([...unsent, ...tasks.slice(batchEnd)]);
           }
           continue;
         }
@@ -749,7 +779,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
         continue;
       }
       const payload = (await res!.json().catch(() => null)) as {
-        data?: Array<{ id?: string; status?: string; message?: string; details?: { error?: string } }>;
+        data?: Array<{
+          id?: string;
+          status?: string;
+          message?: string;
+          details?: { error?: string };
+        }>;
       } | null;
       const tickets = payload?.data;
       if (!Array.isArray(tickets) || tickets.length !== slice.length) {
@@ -764,7 +799,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (!persisted) {
         // in-memory acceptance is NOT a durable checkpoint: stop sending
         // further batches this sweep — remaining pairs released lease-safe
-        await stopAndReleaseRemaining(i + EXPO_BATCH_SIZE);
+        await stopAndReleaseRemaining(batchEnd);
       }
     }
 

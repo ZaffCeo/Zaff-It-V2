@@ -148,10 +148,16 @@ Monthly refresh = ek command + ek upload. Isse OSM block ka risk khatam.
 
 ### 3.8 Push — _app count = project count_
 
-Aaj: ek `EXPO_PROJECT_ID`, `device_tokens.expo_project_id` column khaali.
-Karna (2 apps): do Expo project; token ke saath project id likho; `notify-sweep` project
-ke hisaab se group karke bheje (mix karne par Expo poora request reject karta hai);
-600/s per project — usse zyada ho to queue.
+Aaj: **160 laga diya** — token apna project yaad rakhta hai aur sweep project ke hisaab se
+batch banata hai. `register_device_token` ab `p_expo_project_id` leta hai (purana 3-arg
+overload `drop` — warna do darwaze khule rehte), `select_sweep_candidates` har token ke
+saath `project_id` deta hai, `notify-sweep` `batchesByProject()` se group karta hai (ek
+batch me do project = Expo poora reject), aur client `Constants.expoConfig.extra.eas.projectId`
+bhejta hai. Purane rows (`null`) `EXPO_PROJECT_ID` par fall back karte hain — yaani aaj ka
+behaviour wahi hai jab tak dono apps naya build na bhejein.
+
+Baaki (founder ke bina nahi ho sakta): do asli EAS project ids, dono apps ka build jo apna
+id bheje, aur 600/s per project ki limit — usse zyada ho to queue.
 
 ### 3.9 Data growth — _orders partition, baaki archive_
 
@@ -189,7 +195,8 @@ OTP sirf naye device par, aur (baad me) WhatsApp OTP.
 1. **2 apps final karo** (B): `variants/seller` → `CustomerApp`, gate me "must contain" rule.
 2. ~~**RLS policy style fix**~~ ✅ — indexes **158**, InitPlan wrap **159** (`npm run
 rls:initplan` gate), `{public}` role 0. Baaki sirf Performance Advisor lint gate.
-3. **Do Expo project** + `device_tokens.expo_project_id` likhna + sweeper group by project.
+3. ~~**Do Expo project**: `device_tokens.expo_project_id` likhna + sweeper group by project~~
+   ✅ **160** — code taiyaar; do asli project ids dashboard se chahiye.
 4. ~~**`rider_locations` writer** (RPC + 30s throttle)~~ ✅ **157 laga diya** — tracking chalti hai
    (poll 15s, ETA free; `docs/RIDER_TRACKING_COST.md`).
 5. **ZAFFMAP tiles** R2 par (region extract) + env var.
