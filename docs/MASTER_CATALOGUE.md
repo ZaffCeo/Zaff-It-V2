@@ -51,8 +51,10 @@ instead of copying it** — a row survives only if:
   `Britannia Digestive` arrives branded `Al Sallan Food Industries`);
 - the pack size parses to grams or millilitres.
 
-149 rows survived the filter across 42 brands; 97 SKUs were already curated, so
-the catalogue went from 97 to **246 active SKUs** in ten categories.
+198 rows survived the filter across 57 brands on two passes; 97 SKUs were
+already curated, so the catalogue went from 97 to **295 active SKUs** across 20
+categories — 62 masala, 46 dairy and breakfast, 41 snacks, 36 atta/rice/dal, 23
+tea and coffee, and the drinks aisle from round 56.
 
 Every imported row is `price_source = 'estimate'`: the price is derived from pack
 size and category at a rate per gram, because Open Food Facts has no prices at all.

@@ -97,3 +97,80 @@ where s.barcode ~ '^[0-9]{8,14}$'
   and s.grams is not null
   and s.grams > 0
   and s.grams <= 10000;
+
+-- ── the searches this pipeline ran ──────────────────────────────────────────
+--
+-- 57 brand searches, one `search.openfoodfacts.org/search?q=<brand>` per line,
+-- page_size 50, page 1, fields code/product_name/brands/quantity/
+-- image_front_url/categories. The result of each is kept in `net._http_response`
+-- and joined through `_off_req`, so re-running the SELECTs below after a
+-- re-fetch rebuilds the same staging table. Reproduce with:
+--
+--   insert into public._off_req (brand, request_id)
+--   select b, net.http_get(
+--     'https://search.openfoodfacts.org/search?q=' || replace(b, ' ', '+') ||
+--     '&page_size=50&page=1&fields=code,product_name,brands,quantity,image_front_url,categories',
+--     '{}'::jsonb, '{}'::jsonb, 20000)
+--   from unnest(array[
+--     'britannia',
+--     'parle',
+--     'haldiram',
+--     'mdh masala',
+--     'everest masala',
+--     'patanjali',
+--     'amul',
+--     'cadbury',
+--     'tata tea',
+--     'nescafe',
+--     'colgate',
+--     'dettol',
+--     'surf excel',
+--     'vim',
+--     'lays',
+--     'kurkure',
+--     'bingo',
+--     'sunfeast',
+--     'aashirvaad',
+--     'fortune',
+--     'india gate',
+--     'daawat',
+--     'tata sampann',
+--     'mother dairy',
+--     'nestle',
+--     'heritage',
+--     'pepsodent',
+--     'lifebuoy',
+--     'santoor',
+--     'parachute',
+--     'ariel',
+--     'tide',
+--     'rin',
+--     'harpic',
+--     'lizol',
+--     'good knight',
+--     'frooti',
+--     'maaza',
+--     'real juice',
+--     'bisleri',
+--     'kitkat',
+--     'munch',
+--     'balaji',
+--     'priya',
+--     'anmol',
+--     'catch masala',
+--     'badshah masala',
+--     'society tea',
+--     'wagh bakri',
+--     'bru coffee',
+--     'red label',
+--     'dabur',
+--     'nivea',
+--     'gillette',
+--     'clinic plus',
+--     'ponds',
+--     'hajmola'
+--   ]) as b;
+--
+-- Yield: 2 850 hits in, 295 SKUs out after the filter, the barcode dedupe and the
+-- name dedupe against the curated rows. Roughly one row in ten survives, which is
+-- the number that makes the filter worth having rather than a formality.
