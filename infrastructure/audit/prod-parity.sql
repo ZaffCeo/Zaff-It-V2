@@ -449,7 +449,8 @@ with expected(kind, name, introduced_by) as (
   ('table', 'seller_payout_accounts', '145_seller_payouts.sql'),
   ('table', 'seller_payouts', '145_seller_payouts.sql'),
   ('table', 'ops_payment_fee_config', '146_finance_ledger.sql'),
-  ('table', 'finance_ledger', '146_finance_ledger.sql')
+  ('table', 'finance_ledger', '146_finance_ledger.sql'),
+  ('table', '_security_audit_applied', '150_security_audit_reconciliation.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

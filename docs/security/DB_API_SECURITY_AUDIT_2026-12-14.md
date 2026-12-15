@@ -73,7 +73,7 @@ CI: adding a zero-policy table without adding it there fails `npm run check:db`.
 Ordered by what would hurt most, with the evidence and the fix. **Nothing in this
 section has been changed in production** — see §5 for the approval rule.
 
-### F1 — `geocode_cache` lost its read policy in production (medium, drift)
+### F1 — `geocode_cache` lost its read policy in production (medium, drift) — **FIXED 2026-12-14 by 150**
 
 The repo's `038_geocode_cache.sql` creates `geocode_cache_read_auth`
 (`SELECT` to `authenticated`). Production has RLS enabled on `geocode_cache` and
@@ -85,7 +85,7 @@ _Fix:_ `create policy geocode_cache_read_auth on public.geocode_cache for select
 authenticated using (true);` — a one-line, no-data migration. Must be a migration,
 not a console click, or the drift returns.
 
-### F2 — `_security_audit_applied` exists only in production (medium, unmanaged object)
+### F2 — `_security_audit_applied` exists only in production (medium, unmanaged object) — **FIXED 2026-12-14 by 150**
 
 A table that no migration in this repository creates, with RLS on and no policy.
 Someone ran an audit by hand. Unmanaged objects are how a schema stops being
@@ -138,7 +138,7 @@ after an account takeover — is off.
 _Fix:_ enable it, then watch the table's growth for a week before deciding
 retention.
 
-### F6 — anon can execute a trigger function (low, hygiene)
+### F6 — anon can execute a trigger function (low, hygiene) — **FIXED 2026-12-14 by 150**
 
 `has_function_privilege('anon', …)` shows `public.trg_rider_payout_on_assigned`
 executable by `anon`. PostgreSQL refuses to call a trigger function directly, so
@@ -241,9 +241,9 @@ Repeat quarterly, and after every migration batch.
 
 ## 5. Approval rule
 
-F3 is the only finding that should be fixed before anything else ships, and it is
-an auth-configuration change, not a schema change — it can be done from the
-dashboard in a minute. F1, F2 and F6 are migrations. **None of them has been
-applied**: production was read, not written, during this audit, and the standing
-rule for this programme is that production changes happen after explicit approval
-with a snapshot taken first.
+F1, F2 and F6 were applied on 2026-12-14 as `150_security_audit_reconciliation.sql`
+after a snapshot (`docs/DEPLOY_LOG_2026-12-14.md`). **F3 was not, and could not be,
+cleared from this environment** — `auth` exposes no such column and the connector's
+auth-config tool does not carry the field. It needs the dashboard
+(Authentication → Providers → Phone → test OTP) or
+`PATCH /v1/projects/<ref>/config/auth`. Until then the bypass is live.

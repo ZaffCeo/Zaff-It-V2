@@ -5,8 +5,10 @@ actually contains — the migrations, the edge functions, the Cloudflare Worker 
 the quality gates — not from a generic template. If a rule here is ever bypassed,
 the release note has to say so and why.
 
-**Current production state (2026-12-14):** migrations 001–143 applied; 144–149
-staged in git and **not applied**; edge functions live as listed in
+**Current production state (2026-12-14, after the first Part 6 deploy):**
+migrations 001–143, **147, 149 and 150** applied. **144, 145, 146 and 148 are not**
+— see `docs/DEPLOY_LOG_2026-12-14.md` for what shipped, the probe output, and why
+the money batch was held. Edge functions live as listed in
 `docs/security/DB_API_SECURITY_AUDIT_2026-12-14.md`; `payouts_enabled = false`.
 
 ---

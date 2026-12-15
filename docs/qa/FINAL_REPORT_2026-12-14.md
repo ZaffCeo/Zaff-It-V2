@@ -10,10 +10,12 @@ Two things are true at once, and the rest of this document is detail on both:
    prose: 14 SQL suites (492 checks), a 20-case end-to-end run (30 checks), a
    static DB-invariant gate over 149 migrations, and a parity file regenerated from
    the real schema.
-2. **Migrations 144–149 are deliberately not in production.** They are the money
-   batch (GST documents, seller payouts, platform ledger), the live coupon fix, and
-   two risk/audit migrations. Applying them is a separate, approved act with a
-   snapshot first — `docs/DEPLOY_AND_INSTALL_RULES.md` §3.
+2. **The money batch (144, 145, 146) and the dashboard (148) are not in
+   production.** 147 (live coupons), 149 (settlement break signs) and 150
+   (security-audit reconciliation) **are** — applied 2026-12-14 after a snapshot,
+   with their probes recorded in `docs/DEPLOY_LOG_2026-12-14.md`. The held four are
+   the ones that move money; they need the explicit approval the programme's own
+   rule requires.
 
 ---
 
@@ -157,8 +159,7 @@ production was read, not written.
 
 Stated here so no reader has to discover it:
 
-1. **144–149 are not deployed.** Production remains at 143. Deployment needs
-   approval and the snapshot-then-probe sequence.
+1. **144, 145, 146 and 148 are not deployed.** Production is at 143 + 147 + 149 + 150. See `docs/DEPLOY_LOG_2026-12-14.md`.
 2. **Payouts ship disabled.** Neither Route nor RazorpayX is integrated; the
    lifecycle, the controls and the ledger are real, the transfer is manual.
 3. **No GSTIN → `invoiceable = false`.** Invoice documents are numbered sales
