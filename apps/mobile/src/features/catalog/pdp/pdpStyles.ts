@@ -42,10 +42,19 @@ export const styles = StyleSheet.create({
   /* The scrolled header: the product's own name and price, left-aligned next to
      the back button. Tighter than the wordmark because it is a sentence, not a
      logo, and it has to fit one line between two circles. */
+  /* `minWidth: 0` is what lets the name ellipsise inside a flex row on web; without
+     it the row refuses to shrink and the price wraps onto a second line. */
+  headerTitleRow: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 },
   headerTitle: {
     ...TYPOGRAPHY.titleMd,
     color: WARM.ink,
-    flex: 1,
+    flexShrink: 1,
+  },
+  headerPrice: {
+    ...TYPOGRAPHY.titleMd,
+    color: WARM.ink,
+    flexShrink: 0,
+    fontVariant: ['tabular-nums'],
   },
 
   /* ── hero ───────────────────────────────────────────────────────────── */
