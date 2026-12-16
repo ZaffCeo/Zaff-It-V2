@@ -185,6 +185,11 @@ export const hi: TranslationDictionary = {
   codTitle: 'कैश ऑन डिलीवरी',
   codSubtitle: 'दरवाज़े पर नकद या UPI से भुगतान करें',
   placeOrderBtn: 'ऑर्डर करें',
+  swipeToPay: 'भुगतान के लिए स्वाइप करें',
+  swipeToPayRelease: 'छोड़ने पर भुगतान होगा',
+  swipeToPayPaying: 'भुगतान हो रहा है…',
+  swipeToPayPaid: 'भुगतान हो गया',
+  swipeToPayBlocked: 'अभी भुगतान नहीं हो सकता',
   checkoutPriceUpdatedTitle: 'दाम बदल गया',
   checkoutPriceUpdatedBody:
     'चेकआउट के दौरान दाम बदल गया। कोई भुगतान नहीं लिया गया। ऊपर बिल देखें, फिर नई राशि की पुष्टि के लिए दोबारा Pay दबाएँ।',

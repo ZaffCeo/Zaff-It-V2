@@ -309,6 +309,13 @@ with expected(kind, name, introduced_by) as (
   ('function', 'rider_report_location', '157_rider_live_track.sql'),
   ('function', 'get_order_rider_track', '157_rider_live_track.sql'),
   ('function', 'admin_upsert_zone', '161_admin_zone_writer.sql'),
+  ('function', 'bump_external_lookup_hits', '165_external_lookup_cache.sql'),
+  ('function', 'sync_store_geo', '167_geo_indexing.sql'),
+  ('function', 'sync_zone_area', '167_geo_indexing.sql'),
+  ('function', 'nearby_stores', '167_geo_indexing.sql'),
+  ('function', 'zone_for_point', '167_geo_indexing.sql'),
+  ('function', 'apply_master_catalogue', '169_master_catalogue.sql'),
+  ('function', 'get_master_catalogue', '173_master_catalogue_feed.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -463,7 +470,11 @@ with expected(kind, name, introduced_by) as (
   ('table', 'ops_payment_fee_config', '146_finance_ledger.sql'),
   ('table', 'finance_ledger', '146_finance_ledger.sql'),
   ('table', '_security_audit_applied', '150_security_audit_reconciliation.sql'),
-  ('table', 'rider_live_position', '157_rider_live_track.sql')
+  ('table', 'rider_live_position', '157_rider_live_track.sql'),
+  ('table', 'external_lookup_cache', '165_external_lookup_cache.sql'),
+  ('table', 'catalogue_master', '169_master_catalogue.sql'),
+  ('table', '_off_stage', '174_off_ingest_filter.sql'),
+  ('table', '_off_req', '174_off_ingest_filter.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

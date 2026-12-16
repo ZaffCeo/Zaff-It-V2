@@ -23,6 +23,10 @@ import { useNavigationState } from '@react-navigation/native';
 import { useAppStore } from '@/store/useAppStore';
 import { CustomerDock } from '@/core/navigation/docks/CustomerDock';
 import { useCartPillModel } from '@/core/cart/pill/useCartPillModel';
+import {
+  deepestFocusedRouteName,
+  type NavigableRouteLike,
+} from '@/core/cart/visibility/cartPillRules';
 import { useCartQuoteSync } from '@/core/cart/quote/useCartQuoteSync';
 import { usePendingOrderCount } from '@/features/merchant/usePendingOrderCount';
 import { OfflineBanner } from '@/components/OfflineBanner';
@@ -272,10 +276,9 @@ export const CustomerTabs: React.FC = () => {
    * Only the top route's *name* is read, so this re-renders on navigation and not
    * on every state change inside a screen.
    */
-  const focusedRouteName = useNavigationState((navState) => {
-    const top = navState.routes[navState.index];
-    return top?.name ?? undefined;
-  });
+  const focusedRouteName = useNavigationState((navState) =>
+    deepestFocusedRouteName(navState.routes[navState.index] as NavigableRouteLike | undefined),
+  );
 
   /*
    * Does this person run a shop?
@@ -342,7 +345,13 @@ export const CustomerTabs: React.FC = () => {
    * there.
    */
   const cartPill = useCartPillModel({
-    routeName: focusedRouteName === 'CustomerTabs' ? undefined : focusedRouteName,
+    /*
+     * `deepestFocusedRouteName` already resolves *inside* the tab navigator, so
+     * `CartTab` arrives here as `CartTab` and the pill stands down on the basket
+     * and on the checkout steps that live in it. Before this, the name was always
+     * `CustomerTabs`, and the pill sat over a half-finished payment.
+     */
+    routeName: focusedRouteName,
     onOpenBasket: openBasket,
   });
 

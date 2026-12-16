@@ -12,7 +12,7 @@ import { BRAND_COLORS, pickProductArt, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-i
 
 import { styles } from './styles';
 import { computePriceDrift, type PriceDrift } from './priceDrift';
-import { PriceDriftBanner, PriceDriftLineMeta } from './PriceDriftBanner';
+import { PriceDriftLineMeta } from './PriceDriftBanner';
 import { PromoCodeCard } from './PromoCodeCard';
 import { PaymentSelector, type PaymentMethod, type CodAvailability } from './PaymentSelector';
 import { codAvailabilityFor } from '@/features/checkout/codAvailability';
@@ -30,7 +30,7 @@ import {
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import { UnserviceableState } from '@/components/EdgeStates';
-import { ErrorRetryBanner, LoadingSkeleton, PrimaryButton } from '@/components/StateViews';
+import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { EmptyCartPremium } from '@/components/EdgeStates';
 import { OrderPlacedCelebration } from '@/components/Celebration';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
@@ -45,6 +45,7 @@ import { humanizeError } from '@/core/errors/userFacingErrors';
 import type { CheckoutPriceChange } from '@/features/checkout/quote';
 import { PriceChangeNotice } from './PriceChangeNotice';
 import { placeOrderFlow } from './placeOrderFlow';
+import { CheckoutFooter } from './CheckoutFooter';
 import { groupCartByStore } from '@/features/cart';
 import { AddressCard } from './AddressCard';
 import { StorePausedCard } from './StorePausedCard';
@@ -885,41 +886,26 @@ export const CartCheckoutScreen: React.FC = () => {
                 </Text>
               </ScrollView>
 
-              {/*
-                Price movement, directly above the CTA the customer is about to
-                press. Somewhere at the top of a long scroll would be missed; this
-                is the one place the eye already is. The component owns the copy and
-                the colour; this screen only says whether there is anything to say.
-              */}
-              <PriceDriftBanner drift={priceDrift} formatPaise={formatPaise} />
-
-              {/* Sticky bottom place-order CTA — always visible total (thumb-friendly) */}
-              <View
-                style={[
-                  styles.bottomBar,
-                  { backgroundColor: surface.surface1, borderTopColor: surface.border },
-                ]}
-              >
-                {/*
-                 * One button, with the number on it.
-                 *
-                 * The footer used to split the job between a static total on the
-                 * left and a "Place order" button on the right, so the amount and
-                 * the action were two different places to look. The amount is the
-                 * last thing a customer checks before paying; it belongs on the
-                 * thing they press.
-                 */}
-                <View style={styles.bottomCtaWrap}>
-                  <PrimaryButton
-                    label={`${t.placeOrderBtn} • ${formatPaise(payableTotalPaise)}`}
-                    onPress={handlePlaceOrder}
-                    loading={submitting}
-                    variant="success"
-                    mode="light"
-                    icon="bag-check-outline"
-                  />
-                </View>
-              </View>
+              <CheckoutFooter
+                amountLabel={formatPaise(payableTotalPaise)}
+                label={t.swipeToPay}
+                releaseLabel={t.swipeToPayRelease}
+                payingLabel={t.swipeToPayPaying}
+                paidLabel={t.swipeToPayPaid}
+                blockedLabel={t.swipeToPayBlocked}
+                onSubmit={() => {
+                  void handlePlaceOrder();
+                }}
+                submitting={submitting}
+                paid={celebrate !== null}
+                /* A quote still being verified, or a missing address, is a basket
+                 * that cannot be paid yet — the swipe says so up front instead of
+                 * failing after the gesture. */
+                blocked={validating || !hasSelectedAddress}
+                drift={priceDrift}
+                formatPaise={formatPaise}
+                surface={surface}
+              />
             </>
           )}
         </View>

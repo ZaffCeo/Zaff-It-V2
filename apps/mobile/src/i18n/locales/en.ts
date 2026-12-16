@@ -189,6 +189,11 @@ export const en: TranslationDictionary = {
   codTitle: 'Cash on delivery',
   codSubtitle: 'Pay by cash or UPI at your door',
   placeOrderBtn: 'Place order',
+  swipeToPay: 'Swipe to pay',
+  swipeToPayRelease: 'Release to pay',
+  swipeToPayPaying: 'Paying…',
+  swipeToPayPaid: 'Paid',
+  swipeToPayBlocked: 'Cannot pay yet',
   checkoutPriceUpdatedTitle: 'Price updated',
   checkoutPriceUpdatedBody:
     'The price moved while you were checking out. Nothing has been charged. Review the bill above, then tap Pay again to confirm the new total.',

@@ -488,3 +488,47 @@ test('a dialog opening and closing leaves the pill visible again', () => {
   assert.equal(withDialog(), true);
   overlays.resetOverlays();
 });
+
+/* ────────────────────── the route is the deepest route ───────────────────── */
+
+/*
+ * The bug this pins: the pill asked the parent stack what was focused, and the
+ * parent stack only ever answers `CustomerTabs`. So `CartTab` was in the hidden
+ * list and still never matched — the pill sat over the basket and over the
+ * checkout steps inside it, permanently, once anything was in the basket.
+ */
+
+const tabsRoute = (selected: string) => ({
+  name: 'CustomerTabs',
+  state: { index: 0, routes: [{ name: selected }] },
+});
+
+test('the basket tab is recognised through the tab navigator, not as CustomerTabs', () => {
+  assert.equal(rules.deepestFocusedRouteName(tabsRoute('CartTab')), 'CartTab');
+  assert.equal(decide({ routeName: 'CartTab' }).visible, false);
+});
+
+test('shopping tabs still get the pill, because they are still shopping', () => {
+  for (const tab of ['HomeTab', 'ExploreTab', 'AccountTab', 'OrdersTab']) {
+    assert.equal(rules.deepestFocusedRouteName(tabsRoute(tab)), tab);
+    assert.equal(decide({ routeName: tab }).visible, true, `${tab} should keep the pill`);
+  }
+});
+
+test('a screen pushed over the tabs wins over the tab underneath it', () => {
+  const overTabs = { name: 'RazorpayCheckout', state: undefined };
+  assert.equal(rules.deepestFocusedRouteName(overTabs), 'RazorpayCheckout');
+  assert.equal(decide({ routeName: 'RazorpayCheckout' }).visible, false);
+});
+
+test('a tab navigator that has not rendered yet reports its own name, and stays allowed', () => {
+  // No nested state: nothing to look into, and the pill is not hidden for it.
+  assert.equal(rules.deepestFocusedRouteName({ name: 'CustomerTabs' }), 'CustomerTabs');
+  assert.equal(decide({ routeName: 'CustomerTabs' }).visible, true);
+});
+
+test('a self-referencing state object cannot recurse forever', () => {
+  const loop: { name: string; state?: { index: number; routes: unknown[] } } = { name: 'Loop' };
+  loop.state = { index: 0, routes: [loop] };
+  assert.equal(typeof rules.deepestFocusedRouteName(loop), 'string');
+});
