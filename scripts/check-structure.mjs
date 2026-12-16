@@ -337,6 +337,21 @@ const HEX_BUDGET = {
    * would put a mint in the brand palette it does not belong to.
    */
   'features/home/components/ask-zaffy/askZaffyTheme.ts': 13,
+  /*
+   * 16 literals, all in the Infinity-Z slider's `InfinitySplitLoopSlider.theme.ts` —
+   * the founder's own slider artwork, named rather than scattered.
+   *
+   * Same argument as `dockTheme.ts` below: these are *specification* values. The
+   * designer drew a near-black capsule (`#181A20`), a three-stop brushed-gold ramp
+   * (`#FFE270 → #F5A623 → #B87914`), a warm-white prompt ink and exactly one mint
+   * (`#22C55E`) that means *paid*. They are not brand tokens and must not be
+   * rounded toward `WARM.*`: a gold gradient read against cream is a different
+   * object from the same gold on the dark hero, and this slider only has the dark
+   * one. The budget is the whole set in one file, so a second copy of the gold
+   * cannot appear anywhere else without failing here — before the ratchet the
+   * ramp was typed into three of the design's five files.
+   */
+  'features/checkout/components/InfinitySplitLoopSlider/InfinitySplitLoopSlider.theme.ts': 16,
   'features/search/components/ZaffyMark.tsx': 2,
   'features/search/components/FilterPill.tsx': 3,
   /*
