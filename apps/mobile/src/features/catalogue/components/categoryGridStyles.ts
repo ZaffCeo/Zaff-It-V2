@@ -134,7 +134,10 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 5,
     paddingBottom: 8,
     paddingTop: 6,
-    minHeight: 44,
+    /* Three lines of 11.5/14.5 plus the padding — the same reservation the compact
+     * footer makes, so a one-line name does not leave a hole and a three-line name
+     * does not grow the card. */
+    minHeight: 58,
   },
   cardFooterCompact: {
     flexDirection: 'column',

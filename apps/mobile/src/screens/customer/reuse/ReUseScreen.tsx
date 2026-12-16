@@ -586,7 +586,7 @@ export const ReUseScreen: React.FC = () => {
                     value={draft.priceRupees}
                     onChangeText={(priceRupees) => setDraft((d) => ({ ...d, priceRupees }))}
                     keyboardType="number-pad"
-                    placeholder="1200"
+                    placeholder="e.g. 1200"
                     placeholderTextColor={WARM.faint}
                     style={[styles.input, errors.priceRupees ? styles.inputError : null]}
                   />

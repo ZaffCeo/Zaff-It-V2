@@ -119,6 +119,9 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'apUnit', // a shop says "unit" for piece/pack/gram; "Ikai" is dictionary Hindi, not Hinglish
   'lsSignOut', // the verb on every app's menu in this market; "Sign out" survives translation
   'reDeliveriesToday', // Hinglish says "deliveries" — "delivery" is the same word in either script
+  'reuseTitle', // the screen's own name: "Zaff ReUse" is the product, not a phrase
+  'reuseCat_furniture', // "Furniture" is the loanword Hinglish actually uses; "farnichar" is a joke, not a label
+  'pdFactGrade', // a grade on the PDP is read as "Grade" — Hinglish has no separate word for it
 
   'orderNumberLabel', // "Order #1234" is how Hinglish says it
   'guestModeLabel', // "Guest mode" is standard

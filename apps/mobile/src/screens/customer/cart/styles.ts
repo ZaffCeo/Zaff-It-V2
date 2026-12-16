@@ -22,9 +22,20 @@ export const styles = StyleSheet.create({
   safe: {
     flex: 1,
   },
+  /*
+   * A row: the title takes what it needs, the close button sits at the end.
+   *
+   * It had no `flexDirection`, so the two children stacked — the 28pt title sat on
+   * top of a 44pt button and the header read as a title with a cross under it. The
+   * bug was invisible in source review and obvious in a screenshot.
+   */
   header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
     paddingHorizontal: SPACING.screenPadding,
-    paddingVertical: SPACING.md,
+    paddingVertical: SPACING.sm,
     borderBottomWidth: 1,
   },
   headerTextCol: {

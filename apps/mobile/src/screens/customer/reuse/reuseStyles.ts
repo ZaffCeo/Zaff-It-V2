@@ -58,10 +58,18 @@ export const styles = StyleSheet.create({
   /* The floor is the one field a seller must understand: it is private, and it blocks
    * offers. Two lines of small print, in the sheet, above the box. */
   floorHint: { ...TYPOGRAPHY.captionMin, color: WARM.muted, fontWeight: '400', marginBottom: 4 },
+  /*
+   * White on the cream sheet, with a sand hairline.
+   *
+   * The fill used to be `WARM.canvas` — the exact colour of the sheet behind it — so
+   * a field with a placeholder looked like empty space: the sheet appeared to open
+   * on its category chips, and the name field existed, was focusable and was
+   * invisible. A form field has to look like a field.
+   */
   input: {
     ...TYPOGRAPHY.bodyMd,
     color: WARM.ink,
-    backgroundColor: WARM.canvas,
+    backgroundColor: WARM.surface,
     borderRadius: RADII.md,
     borderWidth: 1,
     borderColor: WARM.sandBorder,
