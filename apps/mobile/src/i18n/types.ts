@@ -284,6 +284,11 @@ export interface TranslationDictionary {
   codTitle: string;
   codSubtitle: string;
   placeOrderBtn: string;
+  swipeToPay: string;
+  swipeToPayRelease: string;
+  swipeToPayPaying: string;
+  swipeToPayPaid: string;
+  swipeToPayBlocked: string;
   /**
    * The checkout quote refused to charge (migration 139). "Price updated" and the
    * two sentences beside it are the only thing standing between a customer and a

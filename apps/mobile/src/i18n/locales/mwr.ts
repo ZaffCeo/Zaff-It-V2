@@ -186,6 +186,11 @@ export const mwr: TranslationDictionary = {
   codTitle: 'कैश ऑन डिलीवरी',
   codSubtitle: 'दरवाजै पर नगद या UPI सूं भुगतान करो',
   placeOrderBtn: 'ऑर्डर करो',
+  swipeToPay: 'भुगतान सारू स्वाइप करो',
+  swipeToPayRelease: 'छोड़ण पर भुगतान होसी',
+  swipeToPayPaying: 'भुगतान हो रयो है…',
+  swipeToPayPaid: 'भुगतान हो गयो',
+  swipeToPayBlocked: 'अजे भुगतान कोनी हो सके',
   checkoutPriceUpdatedTitle: 'दाम बदल गयो',
   checkoutPriceUpdatedBody:
     'चेकआउट के दरम्यान दाम बदल गयो। कोई भुगतान नीं लियो गयो। ऊपर बिल देखो, फिर नई रकम की पुष्टि खातर दोबारा Pay दबाओ।',

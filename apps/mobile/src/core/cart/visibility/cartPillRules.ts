@@ -98,6 +98,41 @@ export interface CartPillDecision {
   reason: 'shown' | CartPillHiddenReason;
 }
 
+/**
+ * The route the customer is actually looking at, from a stack's top route.
+ *
+ * The parent stack only knows that `CustomerTabs` is focused — which tab is
+ * selected lives one navigator deeper, in the route's nested `state`. Reading
+ * only the top route's name is how the pill came to sit permanently over the
+ * basket and its checkout steps: `CartTab` was in the hidden list and never
+ * matched, because the name the pill received was `CustomerTabs`.
+ *
+ * A nested navigator that has not rendered yet has no `state`, and then the top
+ * route's own name is the honest answer.
+ */
+export interface NavigableRouteLike {
+  name: string;
+  state?: {
+    index?: number;
+    routes: readonly { name: string; state?: NavigableRouteLike['state'] }[];
+  };
+  params?: unknown;
+}
+
+export function deepestFocusedRouteName(
+  route: NavigableRouteLike | null | undefined,
+  depth = 0,
+): string | undefined {
+  if (!route) return undefined;
+  // Guard against a malformed/self-referencing state object: a navigator deeper
+  // than this is not one of ours, and a recursion here would crash the app shell.
+  if (depth > 8) return route.name;
+  const nested = route.state;
+  if (!nested || !Array.isArray(nested.routes) || nested.routes.length === 0) return route.name;
+  const active = nested.routes[nested.index ?? nested.routes.length - 1];
+  return deepestFocusedRouteName(active as NavigableRouteLike, depth + 1) ?? route.name;
+}
+
 /** Whether the pill may render on `routeName`. Unknown routes are allowed. */
 export function isCartPillRouteAllowed(routeName: string | null | undefined): boolean {
   if (!routeName) return true;

@@ -190,6 +190,11 @@ export const hiLatn: TranslationDictionary = {
   codTitle: 'Delivery par cash',
   codSubtitle: 'Darwaze par cash ya UPI se pay karein',
   placeOrderBtn: 'Order place karein',
+  swipeToPay: 'Pay karne ke liye swipe karein',
+  swipeToPayRelease: 'Chhodne par pay hoga',
+  swipeToPayPaying: 'Payment ho raha hai…',
+  swipeToPayPaid: 'Payment ho gaya',
+  swipeToPayBlocked: 'Abhi pay nahi ho sakta',
   checkoutPriceUpdatedTitle: 'Daam badal gaya',
   checkoutPriceUpdatedBody:
     'Checkout ke dauraan daam badal gaya. Koi payment nahi liya gaya. Upar bill dekhein, phir nayi rakam confirm karne ke liye dobara Pay dabayein.',
