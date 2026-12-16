@@ -19,7 +19,7 @@
  * Everything below the detector — the thumb, the trail, the prompt, the confirmed
  * row — is the real component.
  */
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
 
 import { InfinitySplitLoopSlider } from '@/features/checkout/components/InfinitySplitLoopSlider';
@@ -43,14 +43,28 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
+/*
+ * The pan's handlers are captured, not just stubbed: a drag is the one thing a
+ * screenshot cannot show and a customer cannot forgive getting wrong, so the
+ * tests below replay one. Every builder returns the chain again (it is a fluent
+ * API); function arguments are kept under their builder's name.
+ */
+const mockPan: Record<string, ((event?: unknown) => void) | undefined> = {};
+
 jest.mock('react-native-gesture-handler', () => {
-  /*
-   * The gesture builder is a fluent chain (`Gesture.Pan().enabled(…).onStart(…)…`).
-   * Rather than list its builders, every method returns the chain again — the pan
-   * is never fired here, only constructed.
-   */
   const Pan = () => {
-    const chain = new Proxy({}, { get: () => () => chain }) as Record<string, () => unknown>;
+    const chain = new Proxy(
+      {},
+      {
+        /* No type annotations in the factory: babel reads them as free variables. */
+        get: (_target, key) => (argument) => {
+          if (typeof argument === 'function') {
+            mockPan[String(key)] = argument;
+          }
+          return chain;
+        },
+      },
+    );
     return chain;
   };
   return {
@@ -91,6 +105,20 @@ test('a paid capsule stops asking and confirms the order instead', async () => {
   const view = await renderSlider({ paid: true });
   expect(view.getByText('Order Confirmed • ₹420')).toBeOnTheScreen();
   expect(view.queryByText(/to Pay/)).toBeNull();
+});
+
+test('the confirmed row is announced, not just painted', async () => {
+  const view = await renderSlider({ paid: true });
+  // Android reads a polite live region aloud when its content changes; without it
+  // the order is confirmed silently for a TalkBack user who is still on the control.
+  expect(view.getByTestId('checkout-slider-confirmed').props.accessibilityLiveRegion).toBe(
+    'polite',
+  );
+});
+
+test('nothing announces before the order exists', async () => {
+  const view = await renderSlider();
+  expect(view.queryByTestId('checkout-slider-confirmed')).toBeNull();
 });
 
 test('while the payment is in flight the prompt is a spinner, not a second invitation', async () => {
@@ -135,6 +163,66 @@ test('an unknown accessibility action does nothing', async () => {
 
   await fireEvent(control, 'accessibilityAction', { nativeEvent: { actionName: 'magicTap' } });
   expect(onComplete).not.toHaveBeenCalled();
+});
+
+/* ─────────────────────────── the drag itself ─────────────────────────── */
+
+/** Lay the capsule out on a 393 dp screen less the checkout's 20 dp gutters. */
+const layout = async (view: Awaited<ReturnType<typeof renderSlider>>) => {
+  await fireEvent(view.getByLabelText(LABEL), 'layout', {
+    nativeEvent: { layout: { width: 353, height: 62, x: 0, y: 0 } },
+  });
+};
+
+/*
+ * The handlers run on the UI thread in the app and on this one in the test, so the
+ * replay happens inside `act` — the pan's release calls `setState` through
+ * `runOnJS`, which React would otherwise report as an unwrapped update.
+ */
+const drag = async (view: Awaited<ReturnType<typeof renderSlider>>, distance = 0) => {
+  await layout(view);
+  await act(async () => {
+    mockPan.onStart?.();
+    mockPan.onUpdate?.({ translationX: distance });
+    mockPan.onEnd?.({ translationX: distance });
+  });
+};
+
+test('a drag past 88 % pays, exactly once', async () => {
+  const view = await renderSlider();
+  // Travel is 353 − 50 − 12 = 291; 0.88 of it is 256.08, so 300 dp is over the line.
+  await drag(view, 300);
+  expect(onComplete).toHaveBeenCalledTimes(1);
+});
+
+test('a drag that falls short springs back and pays nothing', async () => {
+  const view = await renderSlider();
+  await drag(view, 120);
+  expect(onComplete).not.toHaveBeenCalled();
+});
+
+test('a vertical scroll that starts on the capsule never pays', async () => {
+  const view = await renderSlider();
+  // A page scroll leaves the thumb where it was: translationX stays at zero.
+  await drag(view, 0);
+  expect(onComplete).not.toHaveBeenCalled();
+});
+
+test('a declined payment returns the thumb instead of leaving it paid', async () => {
+  const view = await renderSlider();
+  await drag(view, 300);
+  expect(onComplete).toHaveBeenCalledTimes(1);
+
+  /*
+   * The screen now says "in flight", then stops saying it without `paid` having
+   * become true: a refusal. The capsule must go back to asking, or the customer is
+   * left holding a slider that looks paid on an order that does not exist.
+   */
+  await view.rerender(<InfinitySplitLoopSlider {...baseProps} isLoading />);
+  await view.rerender(<InfinitySplitLoopSlider {...baseProps} />);
+  expect(view.getByLabelText(LABEL)).toBeEnabled();
+  expect(view.queryByTestId('checkout-slider-confirmed')).toBeNull();
+  expect(onComplete).toHaveBeenCalledTimes(1);
 });
 
 test('a paid capsule never pays twice', async () => {

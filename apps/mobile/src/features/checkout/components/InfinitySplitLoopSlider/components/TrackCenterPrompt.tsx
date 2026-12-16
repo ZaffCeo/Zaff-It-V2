@@ -32,7 +32,17 @@ export const TrackCenterPrompt: React.FC<TrackCenterPromptProps> = ({
 }) => {
   if (isPaid) {
     return (
-      <View pointerEvents="none" style={sliderStyles.labelWrapper}>
+      <View
+        pointerEvents="none"
+        style={sliderStyles.labelWrapper}
+        testID="checkout-slider-confirmed"
+        /*
+         * A confirmation is an announcement, not a picture. On Android this makes
+         * TalkBack read the row when it appears — the shop has the order, and the
+         * customer should not have to go looking for that.
+         */
+        accessibilityLiveRegion="polite"
+      >
         <View style={sliderStyles.confirmedRow}>
           <View style={sliderStyles.checkBadge}>
             <Svg width={13} height={13} viewBox="0 0 24 24" fill="none">
