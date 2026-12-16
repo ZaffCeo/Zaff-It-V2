@@ -62,8 +62,14 @@ export const PdpPackPills: React.FC<Props> = ({
               soldOut && styles.packPillOff,
             ]}
           >
+            {/* The design's chips read "250 g · ₹22": the size and what it costs,
+                side by side, so choosing a pack is one comparison rather than a
+                choice followed by a scroll to the price. */}
             <Text style={[styles.packPillText, active && styles.packPillTextActive]}>
               {labelFor(option)}
+            </Text>
+            <Text style={[styles.packPillPrice, active && styles.packPillTextActive]}>
+              · {formatPrice(option.sellingPricePaise)}
             </Text>
           </PressableScale>
         );

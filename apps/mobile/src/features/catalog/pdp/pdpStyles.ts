@@ -39,6 +39,14 @@ export const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
   },
+  /* The scrolled header: the product's own name and price, left-aligned next to
+     the back button. Tighter than the wordmark because it is a sentence, not a
+     logo, and it has to fit one line between two circles. */
+  headerTitle: {
+    ...TYPOGRAPHY.titleMd,
+    color: WARM.ink,
+    flex: 1,
+  },
 
   /* ── hero ───────────────────────────────────────────────────────────── */
   heroCard: {
@@ -141,6 +149,9 @@ export const styles = StyleSheet.create({
   packRow: { gap: SPACING.sm, paddingRight: SPACING.screenPadding },
   packPill: {
     minHeight: TOUCH_TARGETS.chipMinHeight,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     justifyContent: 'center',
     paddingHorizontal: SPACING.lg,
     borderRadius: PILL_RADIUS,
@@ -159,6 +170,14 @@ export const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   packPillTextActive: { color: WARM.cta, fontWeight: '800' },
+  /* The price half of a pack chip: same size, lighter weight, so the size still
+     leads the eye and the money answers it. */
+  packPillPrice: {
+    ...TYPOGRAPHY.bodyMd,
+    color: WARM.muted,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
   packPillOff: { opacity: 0.45 },
 
   /* ── trust chips ────────────────────────────────────────────────────── */

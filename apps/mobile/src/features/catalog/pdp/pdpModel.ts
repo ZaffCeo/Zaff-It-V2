@@ -38,12 +38,14 @@ const UNIT_WORDS =
  */
 export function packRoot(name: string, unitLabel: string): string {
   const withoutUnit = name.toLowerCase().split(unitLabel.toLowerCase()).join(' ');
-  return withoutUnit
-    .replace(UNIT_WORDS, ' ')
-    /* Devanagari stays: a Hindi product name must keep its letters, and the
-     * `u` flag is what lets the script be named instead of range-typed. */
-    .replace(/[^a-z0-9\p{Script=Devanagari}]+/gu, ' ')
-    .trim();
+  return (
+    withoutUnit
+      .replace(UNIT_WORDS, ' ')
+      /* Devanagari stays: a Hindi product name must keep its letters, and the
+       * `u` flag is what lets the script be named instead of range-typed. */
+      .replace(/[^a-z0-9\p{Script=Devanagari}]+/gu, ' ')
+      .trim()
+  );
 }
 
 /** 0 when there is no discount — never a negative or a NaN. */

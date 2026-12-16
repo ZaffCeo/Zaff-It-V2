@@ -1,5 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, Share, View } from 'react-native';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  Share,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -133,6 +141,13 @@ export const ProductDetailScreen: React.FC = () => {
   const [infoOpen, setInfoOpen] = useState(false);
   const [photoIndex, setPhotoIndex] = useState<number | null>(null);
   const [stockAgeMinutes, setStockAgeMinutes] = useState<number | null>(null);
+  /*
+   * Past the hero, the header takes over the product's name and price — the design
+   * asks for it, and it is the only line still on screen once the gallery has gone.
+   * Stored as a boolean and only set when it changes: a scroll runs at 60 fps and a
+   * raw offset in state re-renders the whole page sixty times a second.
+   */
+  const [headerCompact, setHeaderCompact] = useState(false);
   const [wishlisted, setWishlisted] = useState(false);
   const [alerted, setAlerted] = useState(false);
   const [backInStock, setBackInStock] = useState(false);
@@ -560,6 +575,11 @@ export const ProductDetailScreen: React.FC = () => {
     });
   };
 
+  const handleScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const compact = event.nativeEvent.contentOffset.y > 120;
+    setHeaderCompact((current) => (current === compact ? current : compact));
+  }, []);
+
   const images = product.image_url ? [product.image_url] : [];
 
   const trustChips: TrustChip[] = [
@@ -594,6 +614,9 @@ export const ProductDetailScreen: React.FC = () => {
       {loading ? <LoadingSkeleton rows={2} mode="light" /> : null}
 
       <PdpHeader
+        title={product.name}
+        priceLabel={formatPaise(product.selling_price_paise)}
+        collapsed={headerCompact}
         onBack={() => {
           if (navigation.canGoBack()) navigation.goBack();
           else navigation.navigate('CustomerTabs' as never);
@@ -608,6 +631,8 @@ export const ProductDetailScreen: React.FC = () => {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
+        onScroll={handleScroll}
+        scrollEventThrottle={32}
         contentContainerStyle={{ paddingBottom: SPACING.xxxl + SPACING.xl * 2 }}
       >
         <PdpGallery
