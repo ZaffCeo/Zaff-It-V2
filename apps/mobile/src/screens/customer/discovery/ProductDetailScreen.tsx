@@ -20,6 +20,7 @@ import { SPACING, SURFACE_CREAM as D } from '@zaff-it/shared/tokens';
 import { WARM } from '@zaff-it/shared/warm';
 
 import { formatPaise, useAppStore } from '@/store/useAppStore';
+import { formatINR } from '@zaff-it/shared/money';
 import { getTranslation } from '@/i18n';
 import { translateTemplate } from '@/i18n/phrases';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
@@ -52,6 +53,7 @@ import { PdpTitleBlock } from '@/features/catalog/pdp/PdpTitleBlock';
 import { PdpPackPills } from '@/features/catalog/pdp/PdpPackPills';
 import { PdpTrustChips, type TrustChip } from '@/features/catalog/pdp/PdpTrustChips';
 import { PdpDetailsCard, type DetailRow } from '@/features/catalog/pdp/PdpDetailsCard';
+import { PdpTrustStrip } from '@/features/catalog/pdp/PdpTrustStrip';
 import { PdpSimilarRail, type RailItem } from '@/features/catalog/pdp/PdpSimilarRail';
 import { PdpStickyBar } from '@/features/catalog/pdp/PdpStickyBar';
 import { styles, stylesSocial } from './productDetailStyles';
@@ -580,6 +582,14 @@ export const ProductDetailScreen: React.FC = () => {
     setHeaderCompact((current) => (current === compact ? current : compact));
   }, []);
 
+  /*
+   * Price tags, not documents. The design writes `₹39` and `₹50` struck through;
+   * `formatINR(…, { trimZeros: true })` is the repo's name for exactly that, and it
+   * still shows `₹99.50` when a product really costs paise. Receipts, invoices and
+   * the cart keep the document form — this is the shop window only.
+   */
+  const priceTag = (paise: number) => formatINR(paise, { trimZeros: true });
+
   const images = product.image_url ? [product.image_url] : [];
 
   const trustChips: TrustChip[] = [
@@ -615,7 +625,7 @@ export const ProductDetailScreen: React.FC = () => {
 
       <PdpHeader
         title={product.name}
-        priceLabel={formatPaise(product.selling_price_paise)}
+        priceLabel={priceTag(product.selling_price_paise)}
         collapsed={headerCompact}
         onBack={() => {
           if (navigation.canGoBack()) navigation.goBack();
@@ -650,8 +660,8 @@ export const ProductDetailScreen: React.FC = () => {
         <PdpTitleBlock
           name={product.name}
           subtitle={[product.unit_label, categoryName ?? product.brand].filter(Boolean).join(' · ')}
-          priceLabel={formatPaise(product.selling_price_paise)}
-          mrpLabel={savingsPct > 0 ? formatPaise(product.mrp_paise) : null}
+          priceLabel={priceTag(product.selling_price_paise)}
+          mrpLabel={savingsPct > 0 ? priceTag(product.mrp_paise) : null}
           qualityLabel={t.pdQualityAssured}
         />
 
@@ -660,7 +670,7 @@ export const ProductDetailScreen: React.FC = () => {
           options={packOptions}
           selectedId={product.product_id}
           onSelect={selectPack}
-          formatPrice={formatPaise}
+          formatPrice={priceTag}
           labelFor={(option) => option.unitLabel}
         />
 
@@ -688,6 +698,7 @@ export const ProductDetailScreen: React.FC = () => {
           title={t.pdProductInfo}
           description={product.description ?? null}
           rows={detailRows}
+          promise={`${t.pdQualityAssured} • ${t.pdEasyReturns}`}
           open={infoOpen}
           onToggle={() => setInfoOpen((o) => !o)}
           toggleLabel={t.pdProductInfoLabel}
@@ -698,14 +709,20 @@ export const ProductDetailScreen: React.FC = () => {
           items={similar}
           onOpen={openRailItem}
           onAdd={addRailItem}
-          formatPrice={formatPaise}
+          formatPrice={priceTag}
           addLabel={t.pdAdd}
+        />
+
+        <PdpTrustStrip
+          etaLabel={t.pdEta}
+          qualityLabel={t.pdQualityChecked}
+          cartLabel={t.pdUnifiedCart}
         />
       </ScrollView>
 
       <PdpStickyBar
         unitLabel={product.unit_label}
-        priceLabel={formatPaise(
+        priceLabel={priceTag(
           (cartEntry?.unitPricePaise ?? product.selling_price_paise) * Math.max(1, inCartQty),
         )}
         inCartQty={inCartQty}

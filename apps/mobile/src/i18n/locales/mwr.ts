@@ -572,6 +572,7 @@ export const mwr: TranslationDictionary = {
   pdOnlyLeft: 'सिर्फ़ {n} बच्या',
   pdBrandLabel: 'ब्रांड',
   pdPackLabel: 'पैक साइज़',
+  pdUnifiedCart: 'एक ज कार्ट',
   pdCategoryLabel: 'श्रेणी',
 
   // Laundry — Pass 22.

@@ -211,23 +211,51 @@ export const styles = StyleSheet.create({
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   cardTitle: { ...TYPOGRAPHY.titleMd, color: WARM.ink },
   cardBody: { ...TYPOGRAPHY.bodyMd, color: WARM.muted, marginTop: SPACING.md },
-  detailRow: {
+
+  /* ── facts card (the design's details table) ────────────────────────── */
+  facts: { marginTop: SPACING.sm },
+  factRow: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: SPACING.md,
-    paddingVertical: SPACING.sm,
+    paddingVertical: SPACING.md,
     borderTopWidth: 1,
     borderTopColor: WARM.sandBorder,
   },
-  detailLabel: { ...TYPOGRAPHY.bodySm, color: WARM.muted, flexShrink: 1 },
-  detailValue: {
-    ...TYPOGRAPHY.bodySm,
+  factLabel: { ...TYPOGRAPHY.bodyMd, color: WARM.muted, flexShrink: 1 },
+  factValue: {
+    ...TYPOGRAPHY.bodyMd,
     color: WARM.ink,
     fontWeight: '600',
     textAlign: 'right',
     flexShrink: 1,
     fontVariant: ['tabular-nums'],
   },
+  /* The green line that closes the table — a promise, not another row. */
+  factPromise: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    marginTop: SPACING.md,
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.md,
+    backgroundColor: WARM.ctaSoft,
+  },
+  factPromiseText: { ...TYPOGRAPHY.bodySm, color: WARM.cta, fontWeight: '600', flexShrink: 1 },
+
+  /* ── trust strip ────────────────────────────────────────────────────── */
+  trustStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: SPACING.screenPadding,
+    marginTop: SPACING.xl,
+    paddingVertical: SPACING.md,
+  },
+  trustItem: { flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: SPACING.xs },
+  trustDivider: { width: 1, height: 28, backgroundColor: WARM.sandBorder },
+  trustLabel: { ...TYPOGRAPHY.labelMd, color: WARM.muted, textAlign: 'center' },
 
   /* ── similar rail ───────────────────────────────────────────────────── */
   rail: { gap: SPACING.md, paddingRight: SPACING.screenPadding },

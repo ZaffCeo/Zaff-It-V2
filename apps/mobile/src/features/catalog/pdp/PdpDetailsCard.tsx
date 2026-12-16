@@ -1,6 +1,13 @@
 /**
  * One white card: a short, human paragraph and — when expanded — the facts we
- * actually hold (`brand`, `pack`, `category`, veg mark).
+ * actually hold (`brand`, `pack`, `category`), closing on the promise line the
+ * design draws in green.
+ *
+ * The founder's two screens are one card in two states, not two cards: closed it is
+ * "Product Details" with a two-line description; open it is the same title over a
+ * label/value table and `✓ Quality Assured • Easy Returns`. The design's table also
+ * carries Shelf Life / Origin / Storage, which this app has no data for yet — the
+ * rows arrive as props, so those three slot in the day the content lands.
  *
  * The paragraph's second half used to be the checkout's error string copied into
  * a customer-facing panel ("If stock runs short at checkout, the order stops and
@@ -21,6 +28,8 @@ type Props = {
   title: string;
   description: string | null;
   rows: readonly DetailRow[];
+  /** The green line under the table: "Quality Assured • Easy Returns". */
+  promise: string;
   open: boolean;
   onToggle: () => void;
   toggleLabel: string;
@@ -30,6 +39,7 @@ export const PdpDetailsCard: React.FC<Props> = ({
   title,
   description,
   rows,
+  promise,
   open,
   onToggle,
   toggleLabel,
@@ -50,13 +60,23 @@ export const PdpDetailsCard: React.FC<Props> = ({
         {description}
       </Text>
     ) : null}
-    {open
-      ? rows.map((row) => (
-          <View key={row.label} style={styles.detailRow}>
-            <Text style={styles.detailLabel}>{row.label}</Text>
-            <Text style={styles.detailValue}>{row.value}</Text>
-          </View>
-        ))
-      : null}
+    {open ? (
+      <>
+        <View style={styles.facts}>
+          {rows.map((row) => (
+            <View key={row.label} style={styles.factRow}>
+              <Text style={styles.factLabel}>{row.label}</Text>
+              <Text style={styles.factValue}>{row.value}</Text>
+            </View>
+          ))}
+        </View>
+        <View style={styles.factPromise}>
+          <Ionicons name="checkmark-circle" size={15} color={WARM.cta} />
+          <Text style={styles.factPromiseText} numberOfLines={2}>
+            {promise}
+          </Text>
+        </View>
+      </>
+    ) : null}
   </View>
 );

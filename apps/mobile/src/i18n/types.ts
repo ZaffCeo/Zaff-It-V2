@@ -556,6 +556,7 @@ export interface TranslationDictionary {
   pdBrandLabel: string;
   pdPackLabel: string;
   pdCategoryLabel: string;
+  pdUnifiedCart: string;
 
   // Laundry — Pass 22.
   ldSignInToBook: string;

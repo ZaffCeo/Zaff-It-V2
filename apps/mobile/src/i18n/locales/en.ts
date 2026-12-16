@@ -572,7 +572,7 @@ export const en: TranslationDictionary = {
 
   // Product detail — Pass 21.
   pdChoosePack: 'Choose Pack Size',
-  pdProductInfo: 'Product Information',
+  pdProductInfo: 'Product Details',
   pdProductInfoLabel: 'Product information',
   pdEasyReturns: 'Easy Returns',
   pdEta: '25–30 min',
@@ -589,6 +589,7 @@ export const en: TranslationDictionary = {
   pdOnlyLeft: 'Only {n} left',
   pdBrandLabel: 'Brand',
   pdPackLabel: 'Pack size',
+  pdUnifiedCart: 'Single Unified Cart',
   pdCategoryLabel: 'Category',
 
   // Laundry — Pass 22.
