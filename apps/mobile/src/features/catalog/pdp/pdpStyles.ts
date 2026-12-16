@@ -267,6 +267,41 @@ export const styles = StyleSheet.create({
     marginHorizontal: SPACING.xs,
   },
 
+  /* ── nutrition card ─────────────────────────────────────────────────── */
+  /* Four cells in two columns: a 2×2 grid reads as a summary, a single column of
+   * numbers reads as a table — and the table is what the footnote points at. */
+  nutriHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  nutriBasis: { ...TYPOGRAPHY.labelMd, color: WARM.muted, flexShrink: 1, textAlign: 'right' },
+  nutriGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: SPACING.md,
+    gap: SPACING.sm,
+  },
+  nutriCell: {
+    width: '48%',
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.md,
+    backgroundColor: WARM.canvas,
+    gap: 2,
+  },
+  nutriLabel: { ...TYPOGRAPHY.labelMd, color: WARM.muted },
+  nutriValue: {
+    ...TYPOGRAPHY.titleMd,
+    color: WARM.ink,
+    fontVariant: ['tabular-nums'],
+  },
+  /* A caption, not a heading: the same weight the "from the pack label" line uses,
+   * so the two notes read as one voice and neither competes with a value. */
+  nutriNote: {
+    ...TYPOGRAPHY.captionMin,
+    color: WARM.muted,
+    fontWeight: '400',
+    letterSpacing: 0.2,
+    marginTop: SPACING.md,
+  },
+
   /* ── trust strip ────────────────────────────────────────────────────── */
   trustStrip: {
     flexDirection: 'row',

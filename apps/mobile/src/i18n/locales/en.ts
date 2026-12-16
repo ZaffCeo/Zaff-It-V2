@@ -599,6 +599,9 @@ export const en: TranslationDictionary = {
   pdFactType: 'What it is',
   pdFactAllergens: 'Allergy note',
   pdFactsChecked: 'From the pack label, checked {date}',
+  pdNutrition: 'Nutrition',
+  pdNutritionNote: 'Copied from the pack, as printed',
+  pdNutritionMore: '{n} more rows on the pack',
 
   // Laundry — Pass 22.
   ldSignInToBook: 'Sign in to book a real pickup.',

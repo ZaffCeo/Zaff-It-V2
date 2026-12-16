@@ -598,6 +598,9 @@ export const hiLatn: TranslationDictionary = {
   pdFactType: 'Kya hai',
   pdFactAllergens: 'Allergy ki jaankari',
   pdFactsChecked: 'Pack ke label se, {date} ko dekha',
+  pdNutrition: 'Poshan',
+  pdNutritionNote: 'Pack par jaisa chhapa hai, waisa hi',
+  pdNutritionMore: 'Pack par {n} aur lines hain',
 
   // Laundry — Pass 22.
   ldSignInToBook: 'Asli pickup book karne ke liye sign in karo.',

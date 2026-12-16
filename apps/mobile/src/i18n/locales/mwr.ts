@@ -582,6 +582,9 @@ export const mwr: TranslationDictionary = {
   pdFactType: 'कांय है',
   pdFactAllergens: 'एलर्जी रौ हाल',
   pdFactsChecked: 'पैक रै लेबल सूं, {date} नै देखियो',
+  pdNutrition: 'पोषण',
+  pdNutritionNote: 'पैक पर जियां छपियो है, त्यां ही',
+  pdNutritionMore: 'पैक पर {n} और लाइनां है',
 
   // Laundry — Pass 22.
   ldSignInToBook: 'साच्चो पिकअप बुक करण खातर साइन इन करो।',

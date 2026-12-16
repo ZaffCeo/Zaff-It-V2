@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   factsReadOnLabel,
+  nutritionGrid,
   packFactRows,
   type FactLabels,
   type PackFacts,
@@ -181,5 +182,43 @@ test('the generated migration is the tape, and nothing but the tape', () => {
     ),
     false,
     'the migration writes a shelf life — the tape has none, so that would be a guess',
+  );
+});
+
+test('the nutrition grid is four printed rows, and it says what it left out', () => {
+  const table = {
+    basis: 'per 100 g',
+    rows: [
+      { label: 'Energy', value: '352 kcal' },
+      { label: 'Protein', value: '12 g' },
+      { label: 'Carbohydrate', value: '68 g' },
+      { label: 'Total fat', value: '4 g' },
+      { label: 'Sugars', value: '2 g' },
+      { label: 'Sodium', value: '18 mg' },
+    ],
+  };
+  const grid = nutritionGrid(table);
+  assert.ok(grid);
+  assert.equal(grid.basis, 'per 100 g');
+  assert.deepEqual(
+    grid.cells.map((c) => c.label),
+    ['Energy', 'Protein', 'Carbohydrate', 'Total fat'],
+    'the grid reordered or reselected the table the pack printed',
+  );
+  assert.equal(grid.more, 2, 'the two rows left out must be counted, not dropped silently');
+});
+
+test('no table, no card — an empty grid is not a nutrition label', () => {
+  assert.equal(nutritionGrid(null), null);
+  assert.equal(nutritionGrid({ basis: 'per 100 g', rows: [] }), null);
+  assert.equal(
+    nutritionGrid({
+      basis: '',
+      rows: [
+        { label: '  ', value: '9 g' },
+        { label: 'Fat', value: ' ' },
+      ],
+    }),
+    null,
   );
 });

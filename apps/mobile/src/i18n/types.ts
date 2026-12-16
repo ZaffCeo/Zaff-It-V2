@@ -564,6 +564,9 @@ export interface TranslationDictionary {
   pdFactType: string;
   pdFactAllergens: string;
   pdFactsChecked: string;
+  pdNutrition: string;
+  pdNutritionNote: string;
+  pdNutritionMore: string;
   pdUnifiedCart: string;
 
   // Laundry — Pass 22.

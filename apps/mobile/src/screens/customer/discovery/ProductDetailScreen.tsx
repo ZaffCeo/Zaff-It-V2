@@ -53,7 +53,14 @@ import { PdpTitleBlock } from '@/features/catalog/pdp/PdpTitleBlock';
 import { PdpPackPills } from '@/features/catalog/pdp/PdpPackPills';
 import { PdpTrustChips, type TrustChip } from '@/features/catalog/pdp/PdpTrustChips';
 import { PdpDetailsCard, type DetailRow } from '@/features/catalog/pdp/PdpDetailsCard';
-import { factsReadOnLabel, packFactRows, type PackFacts } from '@/features/catalog/pdp/pdpModel';
+import {
+  factsReadOnLabel,
+  nutritionGrid,
+  packFactRows,
+  type NutritionTable,
+  type PackFacts,
+} from '@/features/catalog/pdp/pdpModel';
+import { PdpNutritionCard } from '@/features/catalog/pdp/PdpNutritionCard';
 import { PdpTrustStrip } from '@/features/catalog/pdp/PdpTrustStrip';
 import { PdpSimilarRail, type RailItem } from '@/features/catalog/pdp/PdpSimilarRail';
 import { PdpStickyBar } from '@/features/catalog/pdp/PdpStickyBar';
@@ -140,6 +147,8 @@ export const ProductDetailScreen: React.FC = () => {
   /* The pack facts, exactly as they were read off the pack — never derived, never
    * guessed. A fact we do not hold stays `null` and its row is not drawn. */
   const [packFacts, setPackFacts] = useState<PackFacts | null>(null);
+  /* The printed nutrition table, or null when nobody has read the pack. */
+  const [nutrition, setNutrition] = useState<NutritionTable | null>(null);
   const [offers, setOffers] = useState<ShopOffer[]>([]);
   const [siblings, setSiblings] = useState<PackOption[]>([]);
   const [similar, setSimilar] = useState<RailItem[]>([]);
@@ -188,7 +197,7 @@ export const ProductDetailScreen: React.FC = () => {
           products:product_id ( id, name, brand, description, unit_label, image_url, is_veg,
             origin, storage_note, grade, allergens, pack_type,
             shelf_life_text, shelf_life_days,
-            facts_source, facts_read_on,
+            facts_source, facts_read_on, nutrition,
             categories:category_id ( id, name ) ),
           stores:store_id ( id, name, city, service_zone_id ),
           inventory ( available_to_sell )
@@ -235,6 +244,7 @@ export const ProductDetailScreen: React.FC = () => {
           pack_type: string | null;
           shelf_life_text: string | null;
           shelf_life_days: number | null;
+          nutrition: NutritionTable | null;
           facts_source: string | null;
           facts_read_on: string | null;
           categories?: { id: string; name: string } | null;
@@ -314,6 +324,7 @@ export const ProductDetailScreen: React.FC = () => {
           facts_source: prod.facts_source,
           facts_read_on: prod.facts_read_on,
         });
+        setNutrition(prod.nutrition ?? null);
 
         const categoryId = prod.categories?.id;
         if (categoryId) {
@@ -646,6 +657,7 @@ export const ProductDetailScreen: React.FC = () => {
     { label: t.pdPackLabel, value: product.unit_label },
     ...(categoryName ? [{ label: t.pdCategoryLabel, value: categoryName }] : []),
   ];
+  const nutritionSummary = nutritionGrid(nutrition);
   const factsReadOn = factsReadOnLabel(packFacts);
   const factsNote = factsReadOn ? t.pdFactsChecked.replace('{date}', factsReadOn) : null;
 
@@ -747,6 +759,17 @@ export const ProductDetailScreen: React.FC = () => {
           onToggle={() => setInfoOpen((o) => !o)}
           toggleLabel={t.pdProductInfoLabel}
         />
+
+        {nutritionSummary ? (
+          <PdpNutritionCard
+            title={t.pdNutrition}
+            note={t.pdNutritionNote}
+            moreLabel={t.pdNutritionMore}
+            basis={nutritionSummary.basis}
+            cells={nutritionSummary.cells}
+            more={nutritionSummary.more}
+          />
+        ) : null}
 
         <PdpSimilarRail
           title={t.pdSimilarPicks}

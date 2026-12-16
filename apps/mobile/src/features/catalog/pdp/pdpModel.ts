@@ -192,3 +192,33 @@ export function factsReadOnLabel(facts: PackFacts | null): string | null {
   if (!monthName) return null;
   return `${Number(day)} ${monthName} ${year}`;
 }
+
+/** The printed nutrition table, as stored: a basis line and the rows under it. */
+export type NutritionTable = { basis: string; rows: Array<{ label: string; value: string }> };
+
+/**
+ * The four cells the design draws, from a table that may have ten rows.
+ *
+ * The grid is a summary, not the table: a shopper scanning a product page wants
+ * energy and the three macros, and the pack's remaining rows (saturated fat, sugars,
+ * sodium, vitamins) are what the footnote is for. Taking the first four printed rows
+ * is the only non-inventing choice — picking "the interesting ones" would reorder a
+ * table the pack printed in an order that means something.
+ *
+ * Returns `null` when there is nothing to draw, so the card can disappear rather than
+ * render an empty grid.
+ */
+export function nutritionGrid(
+  table: NutritionTable | null,
+): { basis: string; cells: Array<{ label: string; value: string }>; more: number } | null {
+  if (!table) return null;
+  const rows = (table.rows ?? []).filter(
+    (row) => Boolean(row.label?.trim()) && Boolean(row.value?.trim()),
+  );
+  if (rows.length === 0) return null;
+  return {
+    basis: (table.basis ?? '').trim(),
+    cells: rows.slice(0, 4).map((row) => ({ label: row.label.trim(), value: row.value.trim() })),
+    more: Math.max(0, rows.length - 4),
+  };
+}

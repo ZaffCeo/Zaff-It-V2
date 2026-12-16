@@ -582,6 +582,9 @@ export const hi: TranslationDictionary = {
   pdFactType: 'क्या है',
   pdFactAllergens: 'एलर्जी की जानकारी',
   pdFactsChecked: 'पैक के लेबल से, {date} को देखा',
+  pdNutrition: 'पोषण',
+  pdNutritionNote: 'पैक पर जैसा छपा है, वैसा ही',
+  pdNutritionMore: 'पैक पर {n} और पंक्तियाँ हैं',
 
   // Laundry — Pass 22.
   ldSignInToBook: 'असली पिकअप बुक करने के लिए साइन इन करें।',
