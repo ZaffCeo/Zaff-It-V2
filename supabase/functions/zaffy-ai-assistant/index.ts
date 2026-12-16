@@ -34,7 +34,8 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@^2.
 import { z } from 'npm:zod@^4.6.7';
 import { routeTier, type ModelTier } from '../_shared/modelRouting.ts';
 import { cacheHash, cacheableRole, isCacheableReply, normaliseLanguageTag } from '../_shared/answerCache.ts';
-import { matchFaq, needsLiveData, type FaqLanguage } from '../_shared/faq.ts';
+import { matchFaq, mayAnswerMidChat, needsLiveData, type FaqLanguage } from '../_shared/faq.ts';
+import { ProviderCooldown, modelKey } from '../_shared/providerCooldown.ts';
 import { matchIdentity, identityPrompt, TAGLINES, type IdentityLanguage } from '../_shared/identity.ts';
 import {
   checkToolPermission,
@@ -134,6 +135,9 @@ const limiter = new SlidingWindowLimiter({
   windowMs: RATE_WINDOW_MS,
 });
 const rateLimit = (key: string | null) => limiter.check(key);
+
+/* Skip a model for 5 minutes after its quota refusal (HTTP 429). */
+const providerCooldown = new ProviderCooldown(5 * 60_000);
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -513,14 +517,24 @@ async function generateWithFallback(req: AIRequest, tier: ModelTier = 'quality')
   let lastErr: Error | null = null;
   for (const p of providers) {
     for (const model of p.models(tier)) {
+      const key = modelKey(p.name, model);
+      /* A model that just said 429 is skipped until its cooldown ends, so the
+       * next request does not pay a failed round-trip before the fallback. */
+      if (providerCooldown.isCoolingDown(key)) continue;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          return await p.generate(req, model);
+          const res = await p.generate(req, model);
+          providerCooldown.clear(key);
+          return res;
         } catch (e) {
           const err = e instanceof Error ? e : new Error(String(e));
           lastErr = err;
           const kind = e instanceof ProviderError ? e.kind : 'error';
-          if (kind === 'quota' || kind === 'error' || kind === 'invalid_output') break; // next model
+          if (kind === 'quota') {
+            providerCooldown.markQuota(key);
+            break; // next model
+          }
+          if (kind === 'error' || kind === 'invalid_output') break; // next model
           if (kind === 'transient' && attempt === 0) continue; // one controlled retry
           break;
         }
@@ -1798,16 +1812,19 @@ async function runChat(
    * medicine ₹69/₹99) — the ones every new customer asks and none of which need
    * their data. ~15% of day-one traffic in the pilot.
    *
-   * The same guards as the DB cache: signed in, customer, first message, no
-   * history. `needsLiveData()` bails out first for "mera order kahan hai" so a
-   * personalised question never even looks canned.
+   * Static shop facts do not depend on history, so they are also served on
+   * later turns — but only when the message reads as a question
+   * (`mayAnswerMidChat`): a bare "cod" or "haan" mid-checkout is an answer to
+   * the assistant, not a question about COD. `needsLiveData()` still bails out
+   * first for "mera order kahan hai" so a personalised question never even
+   * looks canned.
    */
-  /* Shop facts — customer, first message, nothing personal in play. */
+  /* Shop facts — customer, nothing personal in play. */
   if (
     ctx.accessMode === 'user' &&
     cacheableRole(ctx.actorRole) &&
-    history.length === 0 &&
-    !needsLiveData(query)
+    !needsLiveData(query) &&
+    (history.length === 0 || mayAnswerMidChat(query))
   ) {
     const faq = matchFaq(query, (normaliseLanguageTag(locale) as FaqLanguage) ?? 'hi');
     if (faq) {
@@ -1902,13 +1919,13 @@ async function runChat(
           tool_name: 'ai_provider',
           action_type: 'read',
           resource_type: 'ai_provider',
-          sanitized_input: {},
           /*
-           * Both branches said 'error' — a ternary that survived an edit. Every
-           * outcome on this path is a failure (the provider refused), so it is
-           * stated as one; `kind` still travels in `sanitized_input` when it
-           * matters for triage.
+           * `kind` separates quota from outage in the audit trail: the table's
+           * `result_status` check only allows success/denied/error/expired/stale,
+           * so 'quota' and 'timeout' travel here instead of being flattened into
+           * 'error' where triage cannot tell a spent key from a dead provider.
            */
+          sanitized_input: { kind, error: errText },
           result_status: 'error',
         });
       } catch {

@@ -589,6 +589,23 @@ export function matchFaq(
 }
 
 /**
+ * May a static FAQ answer be served when this is NOT the first message?
+ *
+ * Static shop facts (delivery fee, COD, UPI) do not depend on the chat
+ * history, so asking "delivery charge?" on turn 5 deserves the same free canned
+ * answer as on turn 1. The guard is for the other case: a short reply like
+ * "cod" or "haan" mid-checkout may be an answer to the assistant, not a
+ * question about COD. Those go to the model. A real question has a `?` or at
+ * least three words.
+ */
+export function mayAnswerMidChat(question: string): boolean {
+  const q = normaliseForFaq(question);
+  if (q.length === 0) return false;
+  if (question.includes('?')) return true;
+  return q.split(' ').filter(Boolean).length >= 3;
+}
+
+/**
  * Is this question *about* something that needs real data?
  *
  * Used to skip the cache lookup entirely for "mera order kahan hai" — a cache

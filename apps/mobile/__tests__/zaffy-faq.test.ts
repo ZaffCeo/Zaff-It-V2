@@ -174,6 +174,16 @@ test('short patterns match whole words only', async () => {
   assert.equal(matchFaq('कैशलेस पेमेंट है क्या', 'hi')?.entry.id, 'payment_methods');
 });
 
+test('a static FAQ answer works on later turns, but a bare reply does not', async () => {
+  const { mayAnswerMidChat } = await load();
+  for (const q of ['delivery charge?', 'delivery charge kitna hai', 'upi se payment', 'cod hai kya']) {
+    assert.equal(mayAnswerMidChat(q), true, `"${q}" is a question`);
+  }
+  for (const q of ['cod', 'haan', 'ok', 'delivery free', '']) {
+    assert.equal(mayAnswerMidChat(q), false, `"${q}" may be an answer to the assistant`);
+  }
+});
+
 test('personal and live-data topics skip the cache and go to a tool', async () => {
   const { needsLiveData, matchFaq } = await load();
   for (const q of ['mera wallet kitna hai', 'coupon kaunsa chalu hai', 'kitni der me aayega', 'minimum order kitna hai']) {
