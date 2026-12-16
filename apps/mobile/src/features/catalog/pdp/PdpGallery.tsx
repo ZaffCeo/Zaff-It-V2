@@ -72,7 +72,6 @@ export const PdpGallery: React.FC<Props> = ({
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={onScroll}
-        accessibilityLabel={name}
       >
         {pages.map((uri, pageIndex) => (
           <Pressable
@@ -85,19 +84,24 @@ export const PdpGallery: React.FC<Props> = ({
           >
             {uri ? (
               <Image
+                testID="pdp-hero-image"
                 source={{ uri }}
                 style={{ width: pageWidth, height: pageWidth }}
                 contentFit="contain"
                 transition={180}
-                accessibilityLabel={name}
+                /* The Pressable above is the announced, interactive node; the
+                 * picture inside it is decoration. Two nodes with the same label
+                 * made every screen-reader query and the RNTL query ambiguous. */
+                accessible={false}
               />
             ) : bundled ? (
               <Image
+                testID="pdp-hero-image"
                 source={bundled}
                 style={{ width: pageWidth, height: pageWidth }}
                 contentFit="contain"
                 transition={180}
-                accessibilityLabel={name}
+                accessible={false}
               />
             ) : (
               /* No photograph and no bundled art: a tinted plate with the

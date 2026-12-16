@@ -964,7 +964,20 @@ GRANT EXECUTE ON FUNCTION public.mark_seller_payout_paid(UUID, TEXT, TEXT) TO au
 GRANT EXECUTE ON FUNCTION public.fail_seller_payout(UUID, TEXT) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.reconcile_seller_payouts(JSONB) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.seller_payout_queue(INTEGER) TO authenticated, service_role;
+revoke all on function public.my_seller_payouts(INTEGER) from public, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.my_seller_payouts(INTEGER) TO authenticated, service_role;
+revoke all on function public.seller_balance_breakdown(UUID) from public, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.seller_balance_breakdown(UUID) TO authenticated, service_role;
+
+/*
+ * The grants Supabase's DEFAULT PRIVILEGES hand every new public table.
+ *
+ * `create table` in a migration leaves bank details and payout runs — the most sensitive rows in the schema writable by `anon` over
+ * PostgREST until something revokes it. The rule has been in the checker since
+ * 070 and this file shipped without it; found by `check-grant-hygiene` on
+ * 2026-11-26, when five tables were world-writable in production.
+ */
+revoke all on public.seller_payout_accounts from public, anon, authenticated;
+revoke all on public.seller_payouts from public, anon, authenticated;
 
 COMMIT;

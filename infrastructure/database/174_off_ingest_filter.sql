@@ -59,6 +59,10 @@ begin
       where false
     $v$;
     raise notice 'pg_net is absent: _off_candidates is empty (expected outside Supabase)';
+
+    /* A view grants SELECT to PUBLIC on creation. `_off_candidates` is read by the
+     * ingest only; a customer client must not be able to walk the staging shelf. */
+    execute 'revoke all on public._off_candidates from public, anon, authenticated';
   else
     execute $v$create or replace view public._off_candidates as
 with hits as (
@@ -204,3 +208,23 @@ $mig$;
 -- Yield: 2 850 hits in, 295 SKUs out after the filter, the barcode dedupe and the
 -- name dedupe against the curated rows. Roughly one row in ten survives, which is
 -- the number that makes the filter worth having rather than a formality.
+
+/*
+ * The grants Supabase's DEFAULT PRIVILEGES hand every new public table.
+ *
+ * `create table` in a migration leaves the Open Food Facts staging tables — populated by pg_net, read by the ingest writable by `anon` over
+ * PostgREST until something revokes it. The rule has been in the checker since
+ * 070 and this file shipped without it; found by `check-grant-hygiene` on
+ * 2026-11-26, when five tables were world-writable in production.
+ */
+revoke all on public._off_req from public, anon, authenticated;
+revoke all on public._off_stage from public, anon, authenticated;
+
+/* Deny-all is deliberate: these rows are reached through a function or the
+ * service role, never by a customer client. RLS on with no policy is the
+ * lock; the revoke above is the second one. */
+alter table public._off_req enable row level security;
+revoke all on public._off_req from public, anon, authenticated;
+alter table public._off_stage enable row level security;
+revoke all on public._off_stage from public, anon, authenticated;
+

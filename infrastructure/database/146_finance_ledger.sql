@@ -627,4 +627,15 @@ GRANT EXECUTE ON FUNCTION public.cod_unmatched_orders(INTEGER) TO authenticated,
 GRANT EXECUTE ON FUNCTION public.admin_money_report(TIMESTAMPTZ, TIMESTAMPTZ) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.finance_ledger_health() TO authenticated, service_role;
 
+/*
+ * The grants Supabase's DEFAULT PRIVILEGES hand every new public table.
+ *
+ * `create table` in a migration leaves the ledger and its fee table writable by `anon` over
+ * PostgREST until something revokes it. The rule has been in the checker since
+ * 070 and this file shipped without it; found by `check-grant-hygiene` on
+ * 2026-11-26, when five tables were world-writable in production.
+ */
+revoke all on public.ops_payment_fee_config from public, anon, authenticated;
+revoke all on public.finance_ledger from public, anon, authenticated;
+
 COMMIT;
