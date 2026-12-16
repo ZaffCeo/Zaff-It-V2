@@ -43,7 +43,14 @@ for (const f of failed) {
 }
 
 const has153 = applied.includes('153_welcome_coin_amounts.sql');
-check('153 applies on a real Postgres', has153, failed.filter((f) => f.file.startsWith('153')).map((f) => f.message).join('; '));
+check(
+  '153 applies on a real Postgres',
+  has153,
+  failed
+    .filter((f) => f.file.startsWith('153'))
+    .map((f) => f.message)
+    .join('; '),
+);
 if (!has153) process.exit(1);
 
 const rows = async (sql, params) => (await db.query(sql, params)).rows;
@@ -60,8 +67,14 @@ const C7 = '55555555-6666-4000-8000-00000000f107'; // preview only
 const C8 = '55555555-6666-4000-8000-00000000f108'; // below the ₹199 minimum
 
 for (const [uid, phone] of [
-  [C1, '9000091001'], [C2, '9000091002'], [C3, '9000091003'], [C4, '9000091004'],
-  [C5, '9000091005'], [C6, '9000091006'], [C7, '9000091007'], [C8, '9000091008'],
+  [C1, '9000091001'],
+  [C2, '9000091002'],
+  [C3, '9000091003'],
+  [C4, '9000091004'],
+  [C5, '9000091005'],
+  [C6, '9000091006'],
+  [C7, '9000091007'],
+  [C8, '9000091008'],
 ]) {
   await db.query(`insert into auth.users (id) values ($1) on conflict (id) do nothing`, [uid]);
   await db.query(
@@ -86,7 +99,13 @@ await db.query(
 );
 
 let seq = 0;
-async function makeOrder({ customer, coupon = null, subtotal = 50000, deliveryFee = 2000, status = 'placed' } = {}) {
+async function makeOrder({
+  customer,
+  coupon = null,
+  subtotal = 50000,
+  deliveryFee = 2000,
+  status = 'placed',
+} = {}) {
   seq += 1;
   return (
     await db.query(
@@ -123,14 +142,17 @@ const codes = await rows(
 const byCode = Object.fromEntries(codes.map((c) => [c.code, c]));
 check(
   'WELCOME30 pays a flat ₹30 in coins',
-  byCode.WELCOME30?.benefit_kind === 'coins' && byCode.WELCOME30.coin_reward === 'flat'
-    && byCode.WELCOME30.coin_flat_paise === 3000 && byCode.WELCOME30.is_active === true,
+  byCode.WELCOME30?.benefit_kind === 'coins' &&
+    byCode.WELCOME30.coin_reward === 'flat' &&
+    byCode.WELCOME30.coin_flat_paise === 3000 &&
+    byCode.WELCOME30.is_active === true,
   JSON.stringify(byCode.WELCOME30),
 );
 check(
   'WELCOME50 pays a flat ₹50 in coins',
-  byCode.WELCOME50?.coin_reward === 'flat' && byCode.WELCOME50.coin_flat_paise === 5000
-    && byCode.WELCOME50.is_active === true,
+  byCode.WELCOME50?.coin_reward === 'flat' &&
+    byCode.WELCOME50.coin_flat_paise === 5000 &&
+    byCode.WELCOME50.is_active === true,
   JSON.stringify(byCode.WELCOME50),
 );
 check(
@@ -147,8 +169,9 @@ check(
 const offer = await one(`select public.welcome_coin_offer() as o`).then((r) => r.o);
 check(
   'the coin-offer list reports the two coin codes, not the free-delivery one',
-  Array.isArray(offer) && offer.length === 2
-    && offer.every((o) => o.code === 'WELCOME30' || o.code === 'WELCOME50'),
+  Array.isArray(offer) &&
+    offer.length === 2 &&
+    offer.every((o) => o.code === 'WELCOME30' || o.code === 'WELCOME50'),
   JSON.stringify(offer),
 );
 
@@ -185,7 +208,11 @@ await db.query(
   [pot],
 );
 const readiness = await one(`select public.welcome_coin_readiness() as r`).then((r) => r.r);
-check('a funded pot makes the offer payable', readiness.ready === true && readiness.remaining_paise === 2000000, JSON.stringify(readiness));
+check(
+  'a funded pot makes the offer payable',
+  readiness.ready === true && readiness.remaining_paise === 2000000,
+  JSON.stringify(readiness),
+);
 
 /* ─────────────────────────────── 1c. offers start above ₹199 (155) ────── */
 console.log('\nthe ₹199 floor is real');
@@ -238,12 +265,19 @@ check(
 
 /* ─────────────────────────────────────────────────── 3. paid on delivery */
 console.log('\npaid on delivery, exactly once');
-await db.query(`update public.orders set status = 'delivered', delivered_at = now() where id = $1`, [order1]);
+await db.query(
+  `update public.orders set status = 'delivered', delivered_at = now() where id = $1`,
+  [order1],
+);
 const afterDelivery = await one(
   `select coins_awarded, coins_awarded_at from public.promo_redemptions where order_id = $1`,
   [order1],
 );
-check('delivery credits 300 coins for ₹30', afterDelivery.coins_awarded === 300 && afterDelivery.coins_awarded_at !== null, JSON.stringify(afterDelivery));
+check(
+  'delivery credits 300 coins for ₹30',
+  afterDelivery.coins_awarded === 300 && afterDelivery.coins_awarded_at !== null,
+  JSON.stringify(afterDelivery),
+);
 
 const ledger = await one(
   `select source_type, coins, reason, reference_id,
@@ -253,14 +287,22 @@ const ledger = await one(
 );
 check(
   'the wallet ledger carries a bonus entry naming the offer, expiring in 90 days',
-  ledger?.source_type === 'bonus' && ledger.coins === 300 && ledger.reference_id === order1
-    && ledger.reason.includes('WELCOME30') && Math.abs(ledger.days - 90) <= 1,
+  ledger?.source_type === 'bonus' &&
+    ledger.coins === 300 &&
+    ledger.reference_id === order1 &&
+    ledger.reason.includes('WELCOME30') &&
+    Math.abs(ledger.days - 90) <= 1,
   JSON.stringify(ledger),
 );
-check('the customer can spend them on the next order', (await one(`select public.wallet_spendable($1) as b`, [C1])).b === 300);
+check(
+  'the customer can spend them on the next order',
+  (await one(`select public.wallet_spendable($1) as b`, [C1])).b === 300,
+);
 
 const again = (await one(`select public.award_welcome_coins($1) as r`, [order1])).r;
-const ledgerCount = (await one(`select count(*)::int n from public.wallet_ledger where reference_id = $1`, [order1])).n;
+const ledgerCount = (
+  await one(`select count(*)::int n from public.wallet_ledger where reference_id = $1`, [order1])
+).n;
 check(
   'a retried delivery or a repair call cannot pay twice',
   again.awarded === false && again.reason === 'already_awarded' && ledgerCount === 1,
@@ -270,36 +312,59 @@ check(
 const order2 = await makeOrder({ customer: C2, coupon: 'WELCOME30' });
 await db.query(`update public.orders set status = 'cancelled' where id = $1`, [order2]);
 const cancelled = (await one(`select public.award_welcome_coins($1) as r`, [order2])).r;
-const cancelledCoins = (await one(`select count(*)::int n from public.wallet_ledger where reference_id = $1`, [order2])).n;
-check('a cancelled first order pays nothing', cancelled.awarded === false && cancelledCoins === 0, JSON.stringify(cancelled));
+const cancelledCoins = (
+  await one(`select count(*)::int n from public.wallet_ledger where reference_id = $1`, [order2])
+).n;
+check(
+  'a cancelled first order pays nothing',
+  cancelled.awarded === false && cancelledCoins === 0,
+  JSON.stringify(cancelled),
+);
 
 /* WELCOME50 and WELCOMEFREE pay their own values */
 const order5 = await makeOrder({ customer: C5, coupon: 'WELCOME50' });
-await db.query(`update public.orders set status = 'delivered', delivered_at = now() where id = $1`, [order5]);
-check('WELCOME50 pays 500 coins', (await one(`select coins_awarded n from public.promo_redemptions where order_id=$1`, [order5])).n === 500);
+await db.query(
+  `update public.orders set status = 'delivered', delivered_at = now() where id = $1`,
+  [order5],
+);
+check(
+  'WELCOME50 pays 500 coins',
+  (await one(`select coins_awarded n from public.promo_redemptions where order_id=$1`, [order5]))
+    .n === 500,
+);
 
 const order6 = await makeOrder({ customer: C6, coupon: 'WELCOMEFREE', deliveryFee: 0 });
-await db.query(`update public.orders set status = 'delivered', delivered_at = now() where id = $1`, [order6]);
+await db.query(
+  `update public.orders set status = 'delivered', delivered_at = now() where id = $1`,
+  [order6],
+);
 const freeAward = (await one(`select public.award_welcome_coins($1) as r`, [order6])).r;
 check(
   'a free-delivery order earns no coins — the benefit was already on the bill',
-  freeAward.awarded === false && freeAward.reason === 'free_delivery_no_coins'
-    && (await one(`select count(*)::int n from public.wallet_ledger where reference_id = $1`, [order6])).n === 0,
+  freeAward.awarded === false &&
+    freeAward.reason === 'free_delivery_no_coins' &&
+    (
+      await one(`select count(*)::int n from public.wallet_ledger where reference_id = $1`, [
+        order6,
+      ])
+    ).n === 0,
   JSON.stringify(freeAward),
 );
 
 /* ────────────────────── 3b. free delivery through the real pricing body ── */
 console.log('\nWELCOMEFREE waives the fee through compute_checkout_pricing');
-const sp = (await one(
+const sp = await one(
   `select sp.id, sp.selling_price_paise from public.store_products sp
-    where sp.store_id = $1 and sp.is_available limit 1`, [shop.store_id],
-));
+    where sp.store_id = $1 and sp.is_available limit 1`,
+  [shop.store_id],
+);
 const storeGeo = await one(`select lat, lng from public.stores where id = $1`, [shop.store_id]);
 /* Make sure there is a fee to waive: no launch-free-delivery, a threshold the
    cart cannot reach, and a cart that clears the store minimum. */
 await db.query(
   `update public.service_zones set launch_free_delivery = false,
-     free_delivery_threshold_paise = 1000000 where id = $1`, [shop.zone_id],
+     free_delivery_threshold_paise = 1000000 where id = $1`,
+  [shop.zone_id],
 );
 await db.query(`update public.inventory set on_hand_qty = 50 where store_product_id = $1`, [sp.id]);
 await db.query(`update public.store_products set max_qty_per_order = 20 where id = $1`, [sp.id]);
@@ -315,7 +380,10 @@ async function quoteFor(user, coupon) {
     [user, shop.store_id],
   );
   await db.query(`delete from public.cart_items where cart_id = $1`, [cart.id]);
-  await db.query(`insert into public.cart_items (cart_id, store_product_id, qty) values ($1,$2,$3)`, [cart.id, sp.id, freeQty]);
+  await db.query(
+    `insert into public.cart_items (cart_id, store_product_id, qty) values ($1,$2,$3)`,
+    [cart.id, sp.id, freeQty],
+  );
   const addr = await one(
     `insert into public.addresses (user_id, label, recipient_name, phone, line1, city, pincode, lat, lng)
      values ($1,'Home','Proof','9000000000','Line 1','Makrana','341505', $2, $3) returning id`,
@@ -323,21 +391,29 @@ async function quoteFor(user, coupon) {
   );
   await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [user]);
   await db.query(`select set_config('request.jwt.claim.role', $1, false)`, ['authenticated']);
-  return attempt(db.query(
-    `select public.compute_checkout_pricing($1,$2,'cod',$3,false) as p`,
-    [cart.id, addr.id, coupon],
-  ));
+  return attempt(
+    db.query(`select public.compute_checkout_pricing($1,$2,'cod',$3,false) as p`, [
+      cart.id,
+      addr.id,
+      coupon,
+    ]),
+  );
 }
 
 const freeQuote = await quoteFor(C7, 'WELCOMEFREE');
 check(
   'a first-time customer gets ₹0 delivery and the waived amount is reported',
-  freeQuote.ok
-    && freeQuote.value.rows[0].p.delivery_fee_paise === 0
-    && freeQuote.value.rows[0].p.delivery_fee_waived_paise === 2500,
-  JSON.stringify(freeQuote.ok
-    ? { fee: freeQuote.value.rows[0].p.delivery_fee_paise, waived: freeQuote.value.rows[0].p.delivery_fee_waived_paise }
-    : freeQuote.message),
+  freeQuote.ok &&
+    freeQuote.value.rows[0].p.delivery_fee_paise === 0 &&
+    freeQuote.value.rows[0].p.delivery_fee_waived_paise === 2500,
+  JSON.stringify(
+    freeQuote.ok
+      ? {
+          fee: freeQuote.value.rows[0].p.delivery_fee_paise,
+          waived: freeQuote.value.rows[0].p.delivery_fee_waived_paise,
+        }
+      : freeQuote.message,
+  ),
 );
 const repeatQuote = await quoteFor(C3, 'WELCOMEFREE');
 check(
@@ -349,10 +425,18 @@ await db.query(`select set_config('request.jwt.claim.role', '', false)`);
 
 /* ───────────────────────────────────────────────────────── 4. the cap */
 console.log('\nthe wallet cap');
-await one(`select public.wallet_credit($1, 99800, 'bonus', 'seed near cap', 90, null, null, false) as r`, [C4]);
+await one(
+  `select public.wallet_credit($1, 99800, 'bonus', 'seed near cap', 90, null, null, false) as r`,
+  [C4],
+);
 const cappedOrder = await makeOrder({ customer: C4, coupon: 'WELCOME30' });
-await db.query(`update public.orders set status = 'delivered', delivered_at = now() where id = $1`, [cappedOrder]);
-const capped = await one(`select coins_awarded from public.promo_redemptions where order_id = $1`, [cappedOrder]);
+await db.query(
+  `update public.orders set status = 'delivered', delivered_at = now() where id = $1`,
+  [cappedOrder],
+);
+const capped = await one(`select coins_awarded from public.promo_redemptions where order_id = $1`, [
+  cappedOrder,
+]);
 const balance = (await one(`select public.wallet_spendable($1) as b`, [C4])).b;
 check(
   'a welcome bonus near the cap is clamped to what fits (₹10,000 = 100,000 coins), not failed',
@@ -368,7 +452,8 @@ const carriers = await rows(
 );
 check(
   'each code exists for checkout as a coins-type ₹0 row',
-  carriers.length === 3 && carriers.every((c) => c.discount_type === 'coins' && c.discount_value === 0 && c.is_active),
+  carriers.length === 3 &&
+    carriers.every((c) => c.discount_type === 'coins' && c.discount_value === 0 && c.is_active),
   JSON.stringify(carriers),
 );
 const discountAttempt = await attempt(
@@ -387,9 +472,12 @@ await asUser(C7);
 const quote = (await one(`select public.validate_coupon('WELCOME30', 50000) as q`)).q;
 check(
   'a fresh customer previews ₹30 back in coins, with ₹0 off the bill',
-  quote.valid === true && quote.discount_paise === 0 && quote.coins === 300
-    && quote.first_order_only === true && quote.paid_on === 'delivery'
-    && quote.spend_cap === '10% of cart',
+  quote.valid === true &&
+    quote.discount_paise === 0 &&
+    quote.coins === 300 &&
+    quote.first_order_only === true &&
+    quote.paid_on === 'delivery' &&
+    quote.spend_cap === '10% of cart',
   JSON.stringify(quote),
 );
 await asUser(C3);
@@ -403,7 +491,9 @@ await asUser(null);
 const knownCoupon = (await one(`select public.validate_coupon('ZAFFFIRST', 50000) as q`)).q;
 check(
   'a normal coupon still prices exactly as before',
-  knownCoupon.valid === true && knownCoupon.discount_type === 'flat' && knownCoupon.discount_paise === 5000,
+  knownCoupon.valid === true &&
+    knownCoupon.discount_type === 'flat' &&
+    knownCoupon.discount_paise === 5000,
   JSON.stringify(knownCoupon),
 );
 

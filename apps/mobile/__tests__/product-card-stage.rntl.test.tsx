@@ -118,14 +118,21 @@ test.each([product.image_url, null])('detail hero handles image source %s', asyn
   );
 
   expect(view.getByText(product.name)).toBeOnTheScreen();
+  /*
+   * The gallery was rebuilt since this test was written (a paged hero instead of
+   * the card's `ProductStage`), and it had grown three nodes carrying the same
+   * accessibility label — the pager, the pressable and the image. The contract
+   * that matters is narrower and true: exactly one announced hero, and when the
+   * seller has a photo it is the picture that is rendered.
+   */
+  expect(view.getAllByLabelText(product.name)).toHaveLength(1);
   if (imageUrl) {
-    expect(view.getByLabelText(product.name).props.source).toEqual([
+    expect(view.getByTestId('pdp-hero-image').props.source).toEqual([
       expect.objectContaining({ uri: imageUrl }),
     ]);
-    expect(view.getByTestId('product-stage-backdrop', allLayers).props.blurRadius).toBe(40);
   } else {
-    expect(view.queryByLabelText(product.name)).toBeNull();
-    expect(view.queryByTestId('product-stage-backdrop', allLayers)).toBeNull();
-    expect(view.queryByTestId('product-stage-shadow', allLayers)).toBeNull();
+    /* No seller photo: bundled art or the fallback plate, never a network URI. */
+    const hero = view.queryByTestId('pdp-hero-image');
+    if (hero) expect(JSON.stringify(hero.props.source)).not.toContain('http');
   }
 });

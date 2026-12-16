@@ -148,6 +148,17 @@ export const styles = StyleSheet.create({
     paddingHorizontal: SPACING.sm,
     minHeight: 28,
   },
+  dropRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 2,
+  },
+  dropText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: WARM.leaf,
+  },
   qualityText: { ...TYPOGRAPHY.labelMd, color: WARM.cta, fontWeight: '700' },
 
   /* ── sections ───────────────────────────────────────────────────────── */

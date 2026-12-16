@@ -302,3 +302,20 @@ grant execute on function public.get_order_rider_track(uuid) to authenticated;
 -- The history table keeps its own policy (002) — nothing to change there: the
 -- definer function writes as its owner, which is why the append works even
 -- though `authenticated` has no insert policy on `rider_locations`.
+
+/*
+ * The grants Supabase's DEFAULT PRIVILEGES hand every new public table.
+ *
+ * `create table` in a migration leaves the last known position of a rider, written by the app and read by ops writable by `anon` over
+ * PostgREST until something revokes it. The rule has been in the checker since
+ * 070 and this file shipped without it; found by `check-grant-hygiene` on
+ * 2026-11-26, when five tables were world-writable in production.
+ */
+revoke all on public.rider_live_position from public, anon, authenticated;
+
+/* Deny-all is deliberate: these rows are reached through a function or the
+ * service role, never by a customer client. RLS on with no policy is the
+ * lock; the revoke above is the second one. */
+alter table public.rider_live_position enable row level security;
+revoke all on public.rider_live_position from public, anon, authenticated;
+

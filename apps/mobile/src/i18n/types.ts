@@ -543,6 +543,8 @@ export interface TranslationDictionary {
   pdEasyReturns: string;
   pdEta: string;
   pdQualityAssured: string;
+  /** '{amount} less than on {date}' — {amount} is formatINR's own output. */
+  pdPriceDrop: string;
   pdQualityChecked: string;
   pdVeg: string;
   pdNonVeg: string;

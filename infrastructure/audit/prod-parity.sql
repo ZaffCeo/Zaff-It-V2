@@ -316,6 +316,10 @@ with expected(kind, name, introduced_by) as (
   ('function', 'zone_for_point', '167_geo_indexing.sql'),
   ('function', 'apply_master_catalogue', '169_master_catalogue.sql'),
   ('function', 'get_master_catalogue', '173_master_catalogue_feed.sql'),
+  ('function', 'reuse_pause_stale_listings', '179_reuse_deals.sql'),
+  ('function', 'reuse_verify_handshake', '179_reuse_deals.sql'),
+  ('function', 'get_price_drops', '181_price_drops.sql'),
+  ('function', 'get_product_price_change', '181_price_drops.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -474,7 +478,13 @@ with expected(kind, name, introduced_by) as (
   ('table', 'external_lookup_cache', '165_external_lookup_cache.sql'),
   ('table', 'catalogue_master', '169_master_catalogue.sql'),
   ('table', '_off_stage', '174_off_ingest_filter.sql'),
-  ('table', '_off_req', '174_off_ingest_filter.sql')
+  ('table', '_off_req', '174_off_ingest_filter.sql'),
+  ('table', 'reuse_listings', '178_reuse_listings.sql'),
+  ('table', 'reuse_offers', '179_reuse_deals.sql'),
+  ('table', 'reuse_deals', '179_reuse_deals.sql'),
+  ('table', 'reuse_rentals', '179_reuse_deals.sql'),
+  ('table', 'reuse_handshakes', '179_reuse_deals.sql'),
+  ('table', 'reuse_chat_messages', '179_reuse_deals.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

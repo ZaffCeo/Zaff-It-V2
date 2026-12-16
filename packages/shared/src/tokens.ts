@@ -581,7 +581,8 @@ export function pickProductArt(name: string): string {
    */
   if (lower.includes('butter') || lower.includes('makhan')) return '🧈';
   if (lower.includes('honey') || lower.includes('shahad')) return '🍯';
-  if (lower.includes('toothpaste') || lower.includes('tooth') || lower.includes('brush')) return '🪥';
+  if (lower.includes('toothpaste') || lower.includes('tooth') || lower.includes('brush'))
+    return '🪥';
   if (lower.includes('besan') || lower.includes('maida') || lower.includes('sooji')) return '🌾';
   if (lower.includes('dal') || lower.includes('daal') || lower.includes('lentil')) return '🫘';
   if (lower.includes('curd') || lower.includes('dahi')) return '🥛';

@@ -576,6 +576,7 @@ export const en: TranslationDictionary = {
   pdProductInfoLabel: 'Product information',
   pdEasyReturns: 'Easy Returns',
   pdEta: '25–30 min',
+  pdPriceDrop: '{amount} less than on {date}',
   pdQualityAssured: 'Quality Assured',
   pdQualityChecked: 'Quality Checked',
   pdVeg: '100% Veg',

@@ -47,6 +47,15 @@ const INTERNAL_ONLY = new Set([
   // failures keyed by a masked phone number — useful to the founder, worthless
   // to an attacker, and never legitimately reachable from the app.
   'sms_hook_attempts',
+  // 174: the Open Food Facts staging tables. Written by pg_net and the ingest
+  // function, read only by `_off_candidates()` and the ingest itself. Nothing a
+  // customer client can look at or write, so deny-all is the correct lock.
+  '_off_req',
+  '_off_stage',
+  // 165: mapped external-search results, per normalised phrase. Read and written
+  // only by the catalog-lookup function with the service role; exposing the table
+  // would let anyone enumerate every phrase the app has ever been asked.
+  'external_lookup_cache',
   // Feature switches read only through is_feature_enabled()/zone_feature_flags_for()
   // and written only by the admin console over the service role (125).
   'zone_feature_flags',

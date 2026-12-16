@@ -21,6 +21,8 @@ type Props = {
   priceLabel: string;
   mrpLabel: string | null;
   qualityLabel: string;
+  /** "₹5 less than on 14 Nov" — only when the last change really was a drop. */
+  dropLabel?: string | null;
 };
 
 export const PdpTitleBlock: React.FC<Props> = ({
@@ -29,6 +31,7 @@ export const PdpTitleBlock: React.FC<Props> = ({
   priceLabel,
   mrpLabel,
   qualityLabel,
+  dropLabel,
 }) => (
   <View style={styles.titleBlock}>
     <Text style={styles.title}>{name}</Text>
@@ -41,5 +44,11 @@ export const PdpTitleBlock: React.FC<Props> = ({
         <Text style={styles.qualityText}>{qualityLabel}</Text>
       </View>
     </View>
+    {dropLabel ? (
+      <View style={styles.dropRow}>
+        <Ionicons name="trending-down" size={13} color={WARM.leaf} />
+        <Text style={styles.dropText}>{dropLabel}</Text>
+      </View>
+    ) : null}
   </View>
 );

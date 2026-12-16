@@ -136,10 +136,14 @@ await q(
 );
 
 const report = (lat, lng, extra = {}) =>
-  one(
-    `select public.rider_report_location($1, $2, $3, $4, $5, $6) as r`,
-    [TASK, lat, lng, extra.heading ?? null, extra.speed ?? null, extra.accuracy ?? null],
-  );
+  one(`select public.rider_report_location($1, $2, $3, $4, $5, $6) as r`, [
+    TASK,
+    lat,
+    lng,
+    extra.heading ?? null,
+    extra.speed ?? null,
+    extra.accuracy ?? null,
+  ]);
 
 /* ── 1. The writer ────────────────────────────────────────────────────────── */
 
@@ -159,7 +163,11 @@ const historyAfterFirst = await one(
 check('exactly one history row so far', historyAfterFirst.n === 1, String(historyAfterFirst.n));
 
 const second = (await report(27.02, 74.71)).r;
-check('a stationary repeat ping is throttled', second?.skipped === 'throttled', JSON.stringify(second));
+check(
+  'a stationary repeat ping is throttled',
+  second?.skipped === 'throttled',
+  JSON.stringify(second),
+);
 const stillOne = await one(
   `select count(*)::int n from public.rider_locations where rider_id = $1`,
   [RIDER],
@@ -176,13 +184,20 @@ check(
 
 /* 60 m north inside the 15 s window: a different road, not jitter. */
 const moved = (await report(27.02054, 74.71)).r;
-check('a 60 m move inside the window is written', moved?.ok === true && !moved?.skipped, JSON.stringify(moved));
-check('…but it does not append history inside 120 s', moved?.history === false, JSON.stringify(moved));
-
-const liveMoved = await one(
-  `select lat from public.rider_live_position where rider_id = $1`,
-  [RIDER],
+check(
+  'a 60 m move inside the window is written',
+  moved?.ok === true && !moved?.skipped,
+  JSON.stringify(moved),
 );
+check(
+  '…but it does not append history inside 120 s',
+  moved?.history === false,
+  JSON.stringify(moved),
+);
+
+const liveMoved = await one(`select lat from public.rider_live_position where rider_id = $1`, [
+  RIDER,
+]);
 check('the live row follows the rider', Number(liveMoved.lat) > 27.0205, String(liveMoved.lat));
 
 /* Age the two timestamps instead of sleeping two minutes. */
@@ -252,7 +267,11 @@ await db.exec('reset role');
 await db.query(`update public.delivery_tasks set status = 'delivered' where id = $1`, [TASK]);
 await asUser(RIDER);
 const closed = (await report(27.03, 74.71)).r;
-check('a closed task answers task_closed', closed?.reason === 'task_closed', JSON.stringify(closed));
+check(
+  'a closed task answers task_closed',
+  closed?.reason === 'task_closed',
+  JSON.stringify(closed),
+);
 await db.exec('reset role');
 await db.query(`update public.delivery_tasks set status = 'picked_up' where id = $1`, [TASK]);
 await asUser(RIDER);
@@ -277,7 +296,11 @@ const touched = await one(
   `select count(*)::int n from public.rider_live_position where rider_id = $1 and lat = 27.9`,
   [RIDER],
 );
-check('a client update changes no row', directUpdate.ok === false || touched.n === 0, directUpdate.message);
+check(
+  'a client update changes no row',
+  directUpdate.ok === false || touched.n === 0,
+  directUpdate.message,
+);
 
 /* ── 3. The reader ────────────────────────────────────────────────────────── */
 
@@ -286,11 +309,23 @@ await asUser(CUSTOMER);
 const track = await one(`select public.get_order_rider_track($1) as t`, [ORDER]);
 const t = track.t;
 check('the customer gets a track', Boolean(t), JSON.stringify(t));
-check('the track names the order status', t?.order_status === 'rider_assigned', String(t?.order_status));
-check('the track carries the rider dot', t?.rider?.lat != null && t?.rider?.lng != null, JSON.stringify(t?.rider));
+check(
+  'the track names the order status',
+  t?.order_status === 'rider_assigned',
+  String(t?.order_status),
+);
+check(
+  'the track carries the rider dot',
+  t?.rider?.lat != null && t?.rider?.lng != null,
+  JSON.stringify(t?.rider),
+);
 check('the track carries the drop point', t?.drop?.lat === 27.031, JSON.stringify(t?.drop));
 check('the track carries the store point', t?.store?.lat === 27.02, JSON.stringify(t?.store));
-check('the track reports the ping age', Number(t?.rider?.age_seconds) >= 0, String(t?.rider?.age_seconds));
+check(
+  'the track reports the ping age',
+  Number(t?.rider?.age_seconds) >= 0,
+  String(t?.rider?.age_seconds),
+);
 /* The profile name is whatever the signup trigger seeded; the contract here is
  * only that a name travels with the dot, so the card can say who is coming. */
 check(
@@ -301,7 +336,11 @@ check(
 
 await asUser(STRANGER);
 const strangerTrack = await one(`select public.get_order_rider_track($1) as t`, [ORDER]);
-check('another customer reads null, not an error', strangerTrack.t === null, JSON.stringify(strangerTrack.t));
+check(
+  'another customer reads null, not an error',
+  strangerTrack.t === null,
+  JSON.stringify(strangerTrack.t),
+);
 
 const missing = await one(`select public.get_order_rider_track($1) as t`, [
   'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
@@ -319,7 +358,11 @@ const anonExecute = await q(
       and p.proname in ('rider_report_location', 'get_order_rider_track')
       and has_function_privilege('anon', p.oid, 'execute')`,
 );
-check('anon cannot execute either RPC', anonExecute.length === 0, anonExecute.map((r) => r.proname).join(','));
+check(
+  'anon cannot execute either RPC',
+  anonExecute.length === 0,
+  anonExecute.map((r) => r.proname).join(','),
+);
 
 const authedExecute = await q(
   `select p.proname
@@ -329,7 +372,11 @@ const authedExecute = await q(
       and has_function_privilege('authenticated', p.oid, 'execute')
     order by 1`,
 );
-check('authenticated can execute both RPCs', authedExecute.length === 2, authedExecute.map((r) => r.proname).join(','));
+check(
+  'authenticated can execute both RPCs',
+  authedExecute.length === 2,
+  authedExecute.map((r) => r.proname).join(','),
+);
 
 const rlsOn = await one(
   `select relrowsecurity from pg_class where oid = 'public.rider_live_position'::regclass`,

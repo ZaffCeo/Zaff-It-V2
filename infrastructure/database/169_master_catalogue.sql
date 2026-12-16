@@ -154,7 +154,7 @@ $$;
 comment on function public.apply_master_catalogue(uuid, text[]) is
   'Upsert the master catalogue into one store. Idempotent: running twice changes nothing.';
 
-revoke all on function public.apply_master_catalogue(uuid, text[]) from anon, authenticated;
+revoke all on function public.apply_master_catalogue(uuid, text[]) from public, anon, authenticated;
 
 -- ── stock every line the catalogue already has ────────────────────────────────
 --

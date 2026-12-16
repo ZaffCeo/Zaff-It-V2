@@ -81,6 +81,8 @@ $$;
 comment on function public.get_master_catalogue(uuid, text, integer, integer) is
   'The catalogue ZAFF-IT sells itself, independent of any store listing. Same shape as get_store_catalogue().';
 
+revoke all on function public.get_master_catalogue(uuid, text, integer, integer)
+  from public, anon, authenticated;
 grant execute on function public.get_master_catalogue(uuid, text, integer, integer)
   to anon, authenticated;
 

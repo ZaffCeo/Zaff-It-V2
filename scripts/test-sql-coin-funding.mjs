@@ -42,8 +42,9 @@ if (!has129) {
   process.exit(1);
 }
 
-const customer = (await db.query(`insert into auth.users (email) values ('coins@zaff.local') returning id`))
-  .rows[0].id;
+const customer = (
+  await db.query(`insert into auth.users (email) values ('coins@zaff.local') returning id`)
+).rows[0].id;
 
 // ---------------------------------------------------------------------------
 // 1. The legacy ladder, with no house campaign, fails by name
@@ -64,10 +65,12 @@ check(
 // 2. The funded path can finally issue
 // ---------------------------------------------------------------------------
 console.log('\nfunded issue');
-const campaign = (await db.query(
-  `insert into public.coin_campaigns (funder_kind, name, budget_paise, coins_per_reward, status)
+const campaign = (
+  await db.query(
+    `insert into public.coin_campaigns (funder_kind, name, budget_paise, coins_per_reward, status)
    values ('zaff_campaign', 'Diwali coins', 50000, 20, 'active') returning id`,
-)).rows[0].id;
+  )
+).rows[0].id;
 await db.query(
   `insert into public.coin_funding_lots (campaign_id, committed_paise, collected_paise)
    values ($1, 50000, 50000)`,
@@ -76,20 +79,24 @@ await db.query(
 
 let issued;
 try {
-  issued = (await db.query(`select public.zaffcoin_issue_coins($1, $2, 'order') as coins`, [
-    customer,
-    campaign,
-  ])).rows[0].coins;
+  issued = (
+    await db.query(`select public.zaffcoin_issue_coins($1, $2, 'order') as coins`, [
+      customer,
+      campaign,
+    ])
+  ).rows[0].coins;
 } catch (error) {
   issued = String(error.message ?? error);
 }
 check('zaffcoin_issue_coins issues coins (it could not before 129)', issued === 20, String(issued));
 
-const row = (await db.query(
-  `select source_type, campaign_id, funding_lot_id from public.wallet_ledger
+const row = (
+  await db.query(
+    `select source_type, campaign_id, funding_lot_id from public.wallet_ledger
    where user_id = $1 order by seq desc limit 1`,
-  [customer],
-)).rows[0];
+    [customer],
+  )
+).rows[0];
 check('the credit names the campaign that paid for it', row?.campaign_id === campaign);
 check('and the lot the money actually sits in', row?.funding_lot_id !== null);
 check(
@@ -98,34 +105,41 @@ check(
   String(row?.source_type),
 );
 
-
 // ---------------------------------------------------------------------------
 // 3. …and works once the platform funds its own pot
 // ---------------------------------------------------------------------------
-const house = (await db.query(
-  `insert into public.coin_campaigns (funder_kind, name, budget_paise, coins_per_reward, status)
+const house = (
+  await db.query(
+    `insert into public.coin_campaigns (funder_kind, name, budget_paise, coins_per_reward, status)
    values ('zaff_campaign', 'Platform bonuses', 100000, 10, 'active') returning id`,
-)).rows[0].id;
-const houseLot = (await db.query(
-  `insert into public.coin_funding_lots (campaign_id, committed_paise, collected_paise)
+  )
+).rows[0].id;
+const houseLot = (
+  await db.query(
+    `insert into public.coin_funding_lots (campaign_id, committed_paise, collected_paise)
    values ($1, 100000, 100000) returning id`,
-  [house],
-)).rows[0].id;
+    [house],
+  )
+).rows[0].id;
 
 /* `award_coins` returns the new SPENDABLE BALANCE, not the credit (025), so the
  * assertion is on the total: 20 campaign coins were already in the wallet. */
 const balanceAfter = Number(
-  (await db.query(`select public.award_coins($1, 50, 'referral bonus', 'referral') as balance`, [
-    customer,
-  ])).rows[0].balance,
+  (
+    await db.query(`select public.award_coins($1, 50, 'referral bonus', 'referral') as balance`, [
+      customer,
+    ])
+  ).rows[0].balance,
 );
 check('with a house campaign the ladder credits', balanceAfter === 70, String(balanceAfter));
 
-const bonusRow = (await db.query(
-  `select campaign_id, funding_lot_id, expires_at, source_type from public.wallet_ledger
+const bonusRow = (
+  await db.query(
+    `select campaign_id, funding_lot_id, expires_at, source_type from public.wallet_ledger
    where user_id = $1 and reason = 'referral bonus' order by seq desc limit 1`,
-  [customer],
-)).rows[0];
+    [customer],
+  )
+).rows[0];
 check(
   'the grade is recorded as the ladder’s own source',
   bonusRow?.source_type === 'earn',
@@ -139,10 +153,12 @@ check('and it still carries the 90-day expiry', bonusRow?.expires_at !== null);
 // 4. The budget is real: a pot with no room cannot pay
 // ---------------------------------------------------------------------------
 console.log('\nbudget');
-const tiny = (await db.query(
-  `insert into public.coin_campaigns (funder_kind, name, budget_paise, coins_per_reward, status)
+const tiny = (
+  await db.query(
+    `insert into public.coin_campaigns (funder_kind, name, budget_paise, coins_per_reward, status)
    values ('zaff_campaign', 'Tiny pot', 100, 10, 'active') returning id`,
-)).rows[0].id;
+  )
+).rows[0].id;
 /* Newest with collected money wins, so this 100-paise pot becomes the funder. */
 await db.query(
   `insert into public.coin_funding_lots (campaign_id, committed_paise, collected_paise)
@@ -180,10 +196,12 @@ check('a credit that names no funder is still refused', unfunded);
 //    source and demanding each one shows up in the spendable balance.
 // ---------------------------------------------------------------------------
 console.log('\nsource consistency');
-const allowed = (await db.query(`
+const allowed = (
+  await db.query(`
   select pg_get_constraintdef(oid) as def from pg_constraint
   where conname = 'wallet_ledger_credit_chk'
-`)).rows[0].def;
+`)
+).rows[0].def;
 const creditSources = [...allowed.matchAll(/'([a-z_]+)'/g)]
   .map((m) => m[1])
   .filter((name) => !['redeem', 'expire', 'adjust'].includes(name));

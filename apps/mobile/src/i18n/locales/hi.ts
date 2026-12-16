@@ -559,6 +559,7 @@ export const hi: TranslationDictionary = {
   pdProductInfoLabel: 'उत्पाद जानकारी',
   pdEasyReturns: 'आसान वापसी',
   pdEta: '25–30 मिनट',
+  pdPriceDrop: '{date} से {amount} कम',
   pdQualityAssured: 'गुणवत्ता प्रमाणित',
   pdQualityChecked: 'गुणवत्ता जाँची गई',
   pdVeg: '100% शाकाहारी',

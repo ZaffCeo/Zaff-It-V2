@@ -26,7 +26,9 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const { buildZaffMapHtml } = await import(join(ROOT, 'apps/mobile/src/features/map/zaffMapHtml.ts'));
+const { buildZaffMapHtml } = await import(
+  join(ROOT, 'apps/mobile/src/features/map/zaffMapHtml.ts')
+);
 const { ROUTE_ROAD_FACTOR, TOWN_SPEED_KMH, PICKUP_ALLOWANCE_MIN } = await import(
   join(ROOT, 'apps/mobile/src/features/tracking/riderTrack.ts')
 );

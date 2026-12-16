@@ -36,6 +36,24 @@ export const styles = StyleSheet.create({
   },
   emptyTitle: { ...TYPOGRAPHY.titleMd, color: WARM.ink, textAlign: 'center' },
   emptyBody: { ...TYPOGRAPHY.bodySm, color: WARM.muted, textAlign: 'center' },
+  /*
+   * The first-listing button. The hub's empty state used to be a sentence with no
+   * way in: a customer who arrived on an empty ReUse could read "yours could be
+   * the first" and had nothing to tap. The sell sheet was two taps away on a
+   * segment they had no reason to press.
+   */
+  emptyCta: {
+    marginTop: SPACING.md,
+    backgroundColor: WARM.cta,
+    borderRadius: RADII.lg,
+    paddingHorizontal: SPACING.xl,
+    paddingVertical: SPACING.md,
+  },
+  emptyCtaText: {
+    ...TYPOGRAPHY.labelMd,
+    color: WARM.surface,
+    fontWeight: '800',
+  },
 
   note: { ...TYPOGRAPHY.captionMin, color: WARM.muted, fontWeight: '400', marginTop: SPACING.sm },
 

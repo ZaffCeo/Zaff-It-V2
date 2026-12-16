@@ -263,6 +263,14 @@ export const ReUseScreen: React.FC = () => {
       fair: t.reuseConditionFair,
     })[badge];
 
+  /* One way into the sell sheet, so the "+" segment and the empty state cannot
+   * drift apart. */
+  const openComposer = () => {
+    setDraft(EMPTY_DRAFT);
+    setErrors({});
+    setComposing(true);
+  };
+
   const shown = category ? visible.filter((l) => l.category_slug === category) : visible;
 
   return (
@@ -287,11 +295,7 @@ export const ReUseScreen: React.FC = () => {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t.reusePost}
-          onPress={() => {
-            setDraft(EMPTY_DRAFT);
-            setErrors({});
-            setComposing(true);
-          }}
+          onPress={openComposer}
           style={[hubStyles.segment, hubStyles.segmentSell]}
         >
           <Text style={[hubStyles.segmentText, hubStyles.segmentSellText]}>{t.reuseSellTape}</Text>
@@ -375,6 +379,18 @@ export const ReUseScreen: React.FC = () => {
               {search || filters.length > 0 || category ? t.reuseEmptyFiltered : t.reuseEmpty}
             </Text>
             <Text style={styles.emptyBody}>{t.reuseCashNote}</Text>
+            {/* Only when the hub itself is empty: a filtered empty result must not
+             * invite a new listing, it must invite a wider search. */}
+            {search || filters.length > 0 || category ? null : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t.reusePost}
+                onPress={openComposer}
+                style={styles.emptyCta}
+              >
+                <Text style={styles.emptyCtaText}>{t.reusePost}</Text>
+              </Pressable>
+            )}
           </View>
         </ScrollView>
       ) : (

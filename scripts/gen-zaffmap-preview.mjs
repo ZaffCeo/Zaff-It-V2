@@ -20,8 +20,12 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const { buildZaffMapHtml } = await import(join(ROOT, 'apps/mobile/src/features/map/zaffMapHtml.ts'));
-const { MAKRANA, BORAWAR } = await import(join(ROOT, 'apps/mobile/src/features/map/zaffMapConfig.ts'));
+const { buildZaffMapHtml } = await import(
+  join(ROOT, 'apps/mobile/src/features/map/zaffMapHtml.ts')
+);
+const { MAKRANA, BORAWAR } = await import(
+  join(ROOT, 'apps/mobile/src/features/map/zaffMapConfig.ts')
+);
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) =>

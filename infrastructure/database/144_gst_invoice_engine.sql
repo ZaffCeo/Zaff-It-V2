@@ -662,4 +662,18 @@ GRANT EXECUTE ON FUNCTION public.tax_config_readiness() TO authenticated, servic
 REVOKE ALL ON FUNCTION public.products_needing_hsn(INTEGER) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.products_needing_hsn(INTEGER) TO authenticated, service_role;
 
+/*
+ * The grants Supabase's DEFAULT PRIVILEGES hand every new public table.
+ *
+ * `create table` in a migration leaves the GST invoices, the counter, the tax config and the credit notes writable by `anon` over
+ * PostgREST until something revokes it. The rule has been in the checker since
+ * 070 and this file shipped without it; found by `check-grant-hygiene` on
+ * 2026-11-26, when five tables were world-writable in production.
+ */
+revoke all on public.ops_tax_config from public, anon, authenticated;
+revoke all on public.hsn_codes from public, anon, authenticated;
+revoke all on public.finance_document_counters from public, anon, authenticated;
+revoke all on public.credit_notes from public, anon, authenticated;
+revoke all on public.credit_note_lines from public, anon, authenticated;
+
 COMMIT;
