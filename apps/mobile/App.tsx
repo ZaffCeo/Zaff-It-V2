@@ -74,6 +74,7 @@ import { useIndicFonts } from '@/i18n/fonts';
 import { LocaleGate } from '@/i18n/LocaleGate';
 import { ErrorBoundary, installGlobalErrorHooks } from '@/components/ErrorBoundary';
 import { useHeldRoles } from '@/features/persona/useHeldRoles';
+import { LaunchSplashGate } from '@/features/launch/LaunchSplash';
 
 export default function App(): React.JSX.Element {
   // One-time load of the bundled Devanagari face (web: CSS @font-face, native: expo-font).
@@ -192,9 +193,27 @@ export default function App(): React.JSX.Element {
              * English splash — and an English customer never downloads Hindi.
              */}
             <LocaleGate>
-              <AppLockGate>
-                <AppRoot />
-              </AppLockGate>
+              {/*
+                The customer app opens on the brand: the founder's artwork with a
+                live progress bar, held for one short moment over a shell that is
+                already booting underneath. Overlay, not gate — the session
+                restore and the first screen happen *behind* it, so the moment
+                costs the customer nothing they would not have spent on a blank
+                cream frame. Seller and rider are separate apps with their own
+                chrome, and the customer mascot is not their mark, so the splash
+                is the customer variant's alone.
+              */}
+              {APP_VARIANT === 'customer' ? (
+                <LaunchSplashGate>
+                  <AppLockGate>
+                    <AppRoot />
+                  </AppLockGate>
+                </LaunchSplashGate>
+              ) : (
+                <AppLockGate>
+                  <AppRoot />
+                </AppLockGate>
+              )}
             </LocaleGate>
           </NavigationContainer>
         </ErrorBoundary>

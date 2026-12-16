@@ -352,6 +352,18 @@ const HEX_BUDGET = {
    * ramp was typed into three of the design's five files.
    */
   'features/checkout/components/InfinitySplitLoopSlider/InfinitySplitLoopSlider.theme.ts': 13,
+  /*
+   * 6 literals, all in `features/launch/launchSplash.theme.ts` — the founder's
+   * splash artwork's own palette, sampled from the file rather than invented: the
+   * ring's green-to-gold hairline, the fill's green tail and gold head, the paper
+   * cream the art is printed on, and the olive ink of its word.
+   *
+   * Same argument as the slider's ramp below: the bar is *drawn on top of a
+   * picture*, and a bar built from brand tokens is one that is almost the
+   * picture's colour, which reads as a mistake. Nothing else in the app may use
+   * these, which is what the budget enforces.
+   */
+  'features/launch/launchSplash.theme.ts': 7,
   'features/search/components/ZaffyMark.tsx': 2,
   'features/search/components/FilterPill.tsx': 3,
   /*
