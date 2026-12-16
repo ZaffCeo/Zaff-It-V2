@@ -101,3 +101,87 @@ export function buildPackOptions(
     (a, b) => (unitMagnitude(a.unitLabel) ?? 0) - (unitMagnitude(b.unitLabel) ?? 0),
   );
 }
+
+/**
+ * What the pack printed, in the shape the page reads it.
+ *
+ * Every field is nullable because every field was *read off a pack by hand* and
+ * the tape (`scripts/catalogue/tape.json`) has gaps. A gap must render as no row:
+ * "Shelf Life — 6 months" invented by a machine is a page that can make someone
+ * ill, and there is no version of this page worth that.
+ */
+export type PackFacts = {
+  origin: string | null;
+  storage_note: string | null;
+  grade: string | null;
+  allergens: string | null;
+  pack_type: string | null;
+  shelf_life_days: number | null;
+  facts_source: string | null;
+  facts_read_on: string | null;
+};
+
+/** The labels, passed in so this file stays free of a language. */
+export type FactLabels = {
+  shelfLife: string;
+  origin: string;
+  storage: string;
+  grade: string;
+  type: string;
+  allergens: string;
+  /** `'{n} days'` — the template, not the number. */
+  shelfLifeValue: string;
+};
+
+/**
+ * The rows, in the design's order: how long it keeps, where it came from, how to
+ * store it, then the pack's own words about quality and contents.
+ *
+ * A row exists only because a value exists. That is the whole function.
+ */
+export function packFactRows(
+  facts: PackFacts | null,
+  labels: FactLabels,
+): Array<{ label: string; value: string }> {
+  if (!facts) return [];
+  const rows: Array<{ label: string; value: string }> = [];
+  const push = (label: string, value: string | null | undefined) => {
+    const text = (value ?? '').trim();
+    if (text) rows.push({ label, value: text });
+  };
+  const days = facts.shelf_life_days;
+  push(
+    labels.shelfLife,
+    days !== null && Number.isFinite(days) && days > 0
+      ? labels.shelfLifeValue.replace('{n}', String(Math.trunc(days)))
+      : null,
+  );
+  push(labels.origin, facts.origin);
+  push(labels.storage, facts.storage_note);
+  push(labels.grade, facts.grade);
+  push(labels.type, facts.pack_type);
+  push(labels.allergens, facts.allergens);
+  return rows;
+}
+
+/**
+ * The day the pack was read, as `10 Dec 2026`, or `null` when nobody wrote it
+ * down.
+ *
+ * Deliberately not `toLocaleDateString`: the phone's locale is not the app's
+ * language, and a Marwari reader should not get a date in a script they did not
+ * pick. The parts are formatted once, with the month spelled in English — the
+ * same three letters every Indian pack prints.
+ */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export function factsReadOnLabel(facts: PackFacts | null): string | null {
+  const raw = facts?.facts_read_on;
+  if (!raw) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
+  if (!match) return null;
+  const [, year, month, day] = match;
+  const monthName = MONTHS[Number(month) - 1];
+  if (!monthName) return null;
+  return `${Number(day)} ${monthName} ${year}`;
+}

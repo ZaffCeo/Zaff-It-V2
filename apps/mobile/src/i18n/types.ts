@@ -556,6 +556,14 @@ export interface TranslationDictionary {
   pdBrandLabel: string;
   pdPackLabel: string;
   pdCategoryLabel: string;
+  pdFactShelfLife: string;
+  pdFactShelfLifeValue: string;
+  pdFactOrigin: string;
+  pdFactStorage: string;
+  pdFactGrade: string;
+  pdFactType: string;
+  pdFactAllergens: string;
+  pdFactsChecked: string;
   pdUnifiedCart: string;
 
   // Laundry — Pass 22.

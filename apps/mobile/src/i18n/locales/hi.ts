@@ -574,6 +574,14 @@ export const hi: TranslationDictionary = {
   pdPackLabel: 'पैक साइज़',
   pdUnifiedCart: 'एक ही कार्ट',
   pdCategoryLabel: 'श्रेणी',
+  pdFactShelfLife: 'कितने दिन',
+  pdFactShelfLifeValue: '{n} दिन',
+  pdFactOrigin: 'कहाँ से',
+  pdFactStorage: 'कैसे रखें',
+  pdFactGrade: 'ग्रेड',
+  pdFactType: 'क्या है',
+  pdFactAllergens: 'एलर्जी की जानकारी',
+  pdFactsChecked: 'पैक के लेबल से, {date} को देखा',
 
   // Laundry — Pass 22.
   ldSignInToBook: 'असली पिकअप बुक करने के लिए साइन इन करें।',

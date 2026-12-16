@@ -574,6 +574,14 @@ export const mwr: TranslationDictionary = {
   pdPackLabel: 'पैक साइज़',
   pdUnifiedCart: 'एक ज कार्ट',
   pdCategoryLabel: 'श्रेणी',
+  pdFactShelfLife: 'कित्ता दिन',
+  pdFactShelfLifeValue: '{n} दिन',
+  pdFactOrigin: 'कठे सूं',
+  pdFactStorage: 'कियां राखां',
+  pdFactGrade: 'ग्रेड',
+  pdFactType: 'कांय है',
+  pdFactAllergens: 'एलर्जी रौ हाल',
+  pdFactsChecked: 'पैक रै लेबल सूं, {date} नै देखियो',
 
   // Laundry — Pass 22.
   ldSignInToBook: 'साच्चो पिकअप बुक करण खातर साइन इन करो।',

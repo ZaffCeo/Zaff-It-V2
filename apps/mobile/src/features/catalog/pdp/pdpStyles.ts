@@ -232,13 +232,16 @@ export const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: WARM.sandBorder,
   },
-  factLabel: { ...TYPOGRAPHY.bodyMd, color: WARM.muted, flexShrink: 1 },
+  /* The label never shrinks and never wraps: it is two or three words, and a
+   * label broken across two lines reads as part of the value next to it. The
+   * value takes the rest of the row and is the thing allowed to wrap. */
+  factLabel: { ...TYPOGRAPHY.bodyMd, color: WARM.muted, flexShrink: 0 },
   factValue: {
     ...TYPOGRAPHY.bodyMd,
     color: WARM.ink,
     fontWeight: '600',
     textAlign: 'right',
-    flexShrink: 1,
+    flex: 1,
     fontVariant: ['tabular-nums'],
   },
   /* The green line that closes the table — a promise, not another row. */
@@ -253,6 +256,16 @@ export const styles = StyleSheet.create({
     backgroundColor: WARM.ctaSoft,
   },
   factPromiseText: { ...TYPOGRAPHY.bodySm, color: WARM.cta, fontWeight: '600', flexShrink: 1 },
+  /* Where the facts came from. Small, muted, and last: a receipt line, not a claim. */
+  factFootnote: {
+    ...TYPOGRAPHY.captionMin,
+    color: WARM.muted,
+    fontWeight: '400',
+    letterSpacing: 0.2,
+    textTransform: 'none',
+    marginTop: SPACING.md,
+    marginHorizontal: SPACING.xs,
+  },
 
   /* ── trust strip ────────────────────────────────────────────────────── */
   trustStrip: {

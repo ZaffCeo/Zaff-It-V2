@@ -53,6 +53,7 @@ import { PdpTitleBlock } from '@/features/catalog/pdp/PdpTitleBlock';
 import { PdpPackPills } from '@/features/catalog/pdp/PdpPackPills';
 import { PdpTrustChips, type TrustChip } from '@/features/catalog/pdp/PdpTrustChips';
 import { PdpDetailsCard, type DetailRow } from '@/features/catalog/pdp/PdpDetailsCard';
+import { factsReadOnLabel, packFactRows, type PackFacts } from '@/features/catalog/pdp/pdpModel';
 import { PdpTrustStrip } from '@/features/catalog/pdp/PdpTrustStrip';
 import { PdpSimilarRail, type RailItem } from '@/features/catalog/pdp/PdpSimilarRail';
 import { PdpStickyBar } from '@/features/catalog/pdp/PdpStickyBar';
@@ -136,6 +137,9 @@ export const ProductDetailScreen: React.FC = () => {
   const fetchSeqRef = useRef(0);
   const [categoryName, setCategoryName] = useState<string | null>(null);
   const [isVeg, setIsVeg] = useState<boolean | null>(null);
+  /* The pack facts, exactly as they were read off the pack — never derived, never
+   * guessed. A fact we do not hold stays `null` and its row is not drawn. */
+  const [packFacts, setPackFacts] = useState<PackFacts | null>(null);
   const [offers, setOffers] = useState<ShopOffer[]>([]);
   const [siblings, setSiblings] = useState<PackOption[]>([]);
   const [similar, setSimilar] = useState<RailItem[]>([]);
@@ -181,7 +185,10 @@ export const ProductDetailScreen: React.FC = () => {
           mrp_paise,
           selling_price_paise,
           is_available,
-          products:product_id ( id, name, brand, description, unit_label, image_url, is_veg, categories:category_id ( id, name ) ),
+          products:product_id ( id, name, brand, description, unit_label, image_url, is_veg,
+            origin, storage_note, grade, allergens, pack_type, shelf_life_days,
+            facts_source, facts_read_on,
+            categories:category_id ( id, name ) ),
           stores:store_id ( id, name, city, service_zone_id ),
           inventory ( available_to_sell )
         `,
@@ -220,6 +227,14 @@ export const ProductDetailScreen: React.FC = () => {
           unit_label: string;
           image_url: string | null;
           is_veg: boolean | null;
+          origin: string | null;
+          storage_note: string | null;
+          grade: string | null;
+          allergens: string | null;
+          pack_type: string | null;
+          shelf_life_days: number | null;
+          facts_source: string | null;
+          facts_read_on: string | null;
           categories?: { id: string; name: string } | null;
         } | null;
       } = { prod: null };
@@ -285,6 +300,17 @@ export const ProductDetailScreen: React.FC = () => {
         });
         setCategoryName(prod.categories?.name ?? null);
         setIsVeg(prod.is_veg ?? null);
+        setPackFacts({
+          origin: prod.origin,
+          storage_note: prod.storage_note,
+          grade: prod.grade,
+          allergens: prod.allergens,
+          pack_type: prod.pack_type,
+          shelf_life_days:
+            prod.shelf_life_days === null ? null : Math.trunc(Number(prod.shelf_life_days)),
+          facts_source: prod.facts_source,
+          facts_read_on: prod.facts_read_on,
+        });
 
         const categoryId = prod.categories?.id;
         if (categoryId) {
@@ -600,11 +626,25 @@ export const ProductDetailScreen: React.FC = () => {
     { icon: 'return-up-back-outline', label: t.pdEasyReturns },
   ];
 
+  /* The pack's own facts first — that is the order the design reads in, and it is
+   * the order a shopper asks in: how long does it keep, where is it from, how do I
+   * store it. Brand/pack/category stay at the end as the ledger lines they are. */
   const detailRows: DetailRow[] = [
+    ...packFactRows(packFacts, {
+      shelfLife: t.pdFactShelfLife,
+      origin: t.pdFactOrigin,
+      storage: t.pdFactStorage,
+      grade: t.pdFactGrade,
+      type: t.pdFactType,
+      allergens: t.pdFactAllergens,
+      shelfLifeValue: t.pdFactShelfLifeValue,
+    }),
     ...(product.brand ? [{ label: t.pdBrandLabel, value: product.brand }] : []),
     { label: t.pdPackLabel, value: product.unit_label },
     ...(categoryName ? [{ label: t.pdCategoryLabel, value: categoryName }] : []),
   ];
+  const factsReadOn = factsReadOnLabel(packFacts);
+  const factsNote = factsReadOn ? t.pdFactsChecked.replace('{date}', factsReadOn) : null;
 
   const stockLabel = outOfStock
     ? t.outOfStock
@@ -699,6 +739,7 @@ export const ProductDetailScreen: React.FC = () => {
           description={product.description ?? null}
           rows={detailRows}
           promise={`${t.pdQualityAssured} • ${t.pdEasyReturns}`}
+          footnote={factsNote}
           open={infoOpen}
           onToggle={() => setInfoOpen((o) => !o)}
           toggleLabel={t.pdProductInfoLabel}

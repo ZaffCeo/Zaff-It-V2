@@ -590,6 +590,14 @@ export const hiLatn: TranslationDictionary = {
   pdPackLabel: 'Pack kitna',
   pdUnifiedCart: 'Ek hi cart, sab kuch',
   pdCategoryLabel: 'Kis cheez ka',
+  pdFactShelfLife: 'Kitne din',
+  pdFactShelfLifeValue: '{n} din',
+  pdFactOrigin: 'Kahan se',
+  pdFactStorage: 'Kaise rakhein',
+  pdFactGrade: 'Grade',
+  pdFactType: 'Kya hai',
+  pdFactAllergens: 'Allergy ki jaankari',
+  pdFactsChecked: 'Pack ke label se, {date} ko dekha',
 
   // Laundry — Pass 22.
   ldSignInToBook: 'Asli pickup book karne ke liye sign in karo.',

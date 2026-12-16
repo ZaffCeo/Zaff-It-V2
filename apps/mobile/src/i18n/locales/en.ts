@@ -591,6 +591,14 @@ export const en: TranslationDictionary = {
   pdPackLabel: 'Pack size',
   pdUnifiedCart: 'Single Unified Cart',
   pdCategoryLabel: 'Category',
+  pdFactShelfLife: 'Keeps for',
+  pdFactShelfLifeValue: '{n} days',
+  pdFactOrigin: "Where it's from",
+  pdFactStorage: 'How to store',
+  pdFactGrade: 'Grade',
+  pdFactType: 'What it is',
+  pdFactAllergens: 'Allergy note',
+  pdFactsChecked: 'From the pack label, checked {date}',
 
   // Laundry — Pass 22.
   ldSignInToBook: 'Sign in to book a real pickup.',
