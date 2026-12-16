@@ -1484,4 +1484,21 @@ export const mwr: TranslationDictionary = {
   reuseFilterDailyRent: 'रोज को किरायो',
   reuseWithin: '3 किमी रे अंदर',
   reuseEmptyFiltered: 'इन फ़िल्टर सूं कुछ कोनी मिल्यो। एक कम कर देखो।',
+
+  reuseErrFloor: 'आपरी कीमत से कम, कम से कम ₹10 को सबसे कम दाम घालो',
+  reuseFormFloor: 'सबसे कम पेशकश जिको मंजूर हो (जरूरी कोनी)',
+  reuseFormFloorHint: 'खरीदण वाले ने कोनी दिखेगी। इस सूं कम पेशकश भेजी कोनी सकेगी।',
+  reuseFormFloorPlaceholder: '6000',
+  reuseFormDelivery: 'खरीदण वाले ने कियां मिलेगो?',
+  reuseDeliveryDoorstep: 'घर पे जांच',
+  reuseDeliveryPickup: 'मैं खुद दे द्यूंगो',
+  reuseDeliveryLoader: 'लोडर चाहीजे',
+
+  reuseOfferPrompt: 'जो ठीक लागे वो भेजो',
+  reuseOfferAt: 'भेजो',
+  reuseBuyNow: 'अबे खरीदो',
+  reuseReserve: 'रोक लो',
+  reuseReserved: 'रोक लियो। पड़ोसी के पास जवाब देवण के 24 घंटा हैं।',
+  reuseOfferSent: 'पेशकश भेज दी। पड़ोसी के पास जवाब देवण के 24 घंटा हैं।',
+  reuseOfferFailed: 'पेशकश कोनी गई। एक बार फेर कोशिश करो।',
 };

@@ -1526,4 +1526,21 @@ export const hiLatn: TranslationDictionary = {
   reuseFilterDailyRent: 'Roz ka kiraya',
   reuseWithin: '3 km ke andar',
   reuseEmptyFiltered: 'In filter ke saath kuch nahi mila. Ek kam karke dekhein.',
+
+  reuseErrFloor: 'Apni keemat se kam, kam se kam ₹10 ki sabse kam keemat daalein',
+  reuseFormFloor: 'Sabse kam peshkash jo manzoor ho (optional)',
+  reuseFormFloorHint: 'Kharidne wale ko nahi dikhegi. Isse kam peshkash bheji nahi ja sakegi.',
+  reuseFormFloorPlaceholder: '6000',
+  reuseFormDelivery: 'Kharidne wale ko kaise milega?',
+  reuseDeliveryDoorstep: 'Ghar pe jaanch',
+  reuseDeliveryPickup: 'Main khud de dunga',
+  reuseDeliveryLoader: 'Loader chahiye',
+
+  reuseOfferPrompt: 'Jo theek lage wo bhejein',
+  reuseOfferAt: 'Bhejein',
+  reuseBuyNow: 'Abhi kharido',
+  reuseReserve: 'Rok lein',
+  reuseReserved: 'Rok liya. Padosi ke paas jawab dene ke 24 ghante hain.',
+  reuseOfferSent: 'Peshkash bhej di. Padosi ke paas jawab dene ke 24 ghante hain.',
+  reuseOfferFailed: 'Peshkash nahi gayi. Ek baar phir koshish karein.',
 };

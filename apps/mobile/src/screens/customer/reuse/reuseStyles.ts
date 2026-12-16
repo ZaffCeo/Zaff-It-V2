@@ -55,6 +55,9 @@ export const styles = StyleSheet.create({
   },
   sheetTitle: { ...TYPOGRAPHY.titleMd, color: WARM.ink },
   label: { ...TYPOGRAPHY.labelMd, color: WARM.muted, marginBottom: 4 },
+  /* The floor is the one field a seller must understand: it is private, and it blocks
+   * offers. Two lines of small print, in the sheet, above the box. */
+  floorHint: { ...TYPOGRAPHY.captionMin, color: WARM.muted, fontWeight: '400', marginBottom: 4 },
   input: {
     ...TYPOGRAPHY.bodyMd,
     color: WARM.ink,
@@ -238,4 +241,97 @@ export const hubStyles = StyleSheet.create({
   gridTitle: { ...TYPOGRAPHY.bodySm, color: WARM.ink, minHeight: 34 },
   gridMetaRow: { flexDirection: 'row', gap: SPACING.sm, marginTop: 2 },
   gridMeta: { ...TYPOGRAPHY.captionMin, color: WARM.muted, fontWeight: '400' },
+});
+
+/* ---------------------------------------------------------------------------
+ * The item sheet: one photograph, three numbers to tap.
+ * ------------------------------------------------------------------------- */
+export const sheetStyles = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: 'rgba(49, 49, 15, 0.45)', justifyContent: 'flex-end' },
+  sheet: {
+    backgroundColor: WARM.surface,
+    borderTopLeftRadius: SHEET_RADIUS,
+    borderTopRightRadius: SHEET_RADIUS,
+    maxHeight: '88%',
+  },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.md,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.lg,
+    paddingBottom: SPACING.sm,
+  },
+  title: { ...TYPOGRAPHY.titleMd, color: WARM.ink, flex: 1 },
+  body: { paddingHorizontal: SPACING.lg, paddingBottom: SPACING.xl, gap: SPACING.sm },
+  photoWrap: {
+    height: 220,
+    borderRadius: CARD_RADIUS,
+    backgroundColor: WARM.canvas,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  photo: { width: '100%', height: '100%' },
+  trustRow: { flexDirection: 'row', gap: SPACING.sm, flexWrap: 'wrap' },
+  trustPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: WARM.cta,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 3,
+    borderRadius: RADII.full,
+  },
+  trustText: { ...TYPOGRAPHY.captionMin, color: WARM.surface, fontWeight: '600' },
+  price: { ...TYPOGRAPHY.headlineMd, color: WARM.ink, fontVariant: ['tabular-nums'] },
+  priceAlt: { ...TYPOGRAPHY.labelMd, color: WARM.muted },
+  meta: { ...TYPOGRAPHY.bodySm, color: WARM.muted },
+  description: { ...TYPOGRAPHY.bodyMd, color: WARM.ink, marginTop: SPACING.xs },
+  label: { ...TYPOGRAPHY.labelMd, color: WARM.muted, marginTop: SPACING.md },
+  chipRow: { flexDirection: 'row', gap: SPACING.sm, flexWrap: 'wrap' },
+  offerChip: {
+    minHeight: 44,
+    minWidth: 96,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+    borderColor: WARM.cta,
+    backgroundColor: WARM.surface,
+  },
+  offerChipText: {
+    ...TYPOGRAPHY.labelLg,
+    color: WARM.cta,
+    fontVariant: ['tabular-nums'],
+  },
+  primaryButton: {
+    marginTop: SPACING.md,
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACING.lg,
+    borderRadius: RADII.full,
+    backgroundColor: WARM.cta,
+  },
+  primaryText: { ...TYPOGRAPHY.labelLg, color: WARM.surface },
+  primaryAmount: {
+    ...TYPOGRAPHY.labelLg,
+    color: WARM.surface,
+    fontVariant: ['tabular-nums'],
+  },
+  sentBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    marginTop: SPACING.md,
+    padding: SPACING.md,
+    borderRadius: RADII.md,
+    backgroundColor: WARM.ctaSoft,
+  },
+  sentText: { ...TYPOGRAPHY.bodySm, color: WARM.ink, flex: 1 },
+  note: { ...TYPOGRAPHY.captionMin, color: WARM.muted, fontWeight: '400', marginTop: SPACING.md },
 });

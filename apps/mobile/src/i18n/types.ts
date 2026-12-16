@@ -1625,6 +1625,21 @@ export interface TranslationDictionary {
   reuseFilterDailyRent: string;
   reuseWithin: string;
   reuseEmptyFiltered: string;
+  reuseErrFloor: string;
+  reuseFormFloor: string;
+  reuseFormFloorHint: string;
+  reuseFormFloorPlaceholder: string;
+  reuseFormDelivery: string;
+  reuseDeliveryDoorstep: string;
+  reuseDeliveryPickup: string;
+  reuseDeliveryLoader: string;
+  reuseOfferPrompt: string;
+  reuseOfferAt: string;
+  reuseBuyNow: string;
+  reuseReserve: string;
+  reuseReserved: string;
+  reuseOfferSent: string;
+  reuseOfferFailed: string;
 }
 
 /**

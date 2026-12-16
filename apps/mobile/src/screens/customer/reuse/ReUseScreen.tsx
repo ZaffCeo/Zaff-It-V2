@@ -55,6 +55,7 @@ import {
   type ReuseCategory,
   type ReuseCondition,
   type ReuseDeal,
+  type ReuseDeliveryMode,
   type ReuseDraft,
   type ReuseFilter,
   type ReuseListing,
@@ -63,6 +64,7 @@ import {
 import { Image } from 'expo-image';
 import { firstAsset } from '@zaff-it/shared/media';
 import { useNearbyOrigin } from '@/core/location/useNearbyOrigin';
+import { ReuseItemSheet } from './ReuseItemSheet';
 
 const COLUMNS =
   'id, seller_id, title, description, category_slug, deal, area, condition, price_paise, rent_per_day_paise, deposit_paise, image_url, image_paths, verified_neighbor, doorstep_check, latitude, longitude, created_at';
@@ -94,6 +96,7 @@ export const ReUseScreen: React.FC = () => {
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<ReuseFilter[]>([]);
   const [category, setCategory] = useState<string | null>(null);
+  const [selected, setSelected] = useState<(ReuseListing & { km: number | null }) | null>(null);
   const [listings, setListings] = useState<ReuseListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -163,6 +166,7 @@ export const ReUseScreen: React.FC = () => {
       price: t.reuseErrPrice,
       rent: t.reuseErrRent,
       deposit: t.reuseErrDeposit,
+      floor: t.reuseErrFloor,
       description: t.reuseErrDescription,
     };
     const found = validateDraft(draft, messages);
@@ -408,7 +412,13 @@ export const ReUseScreen: React.FC = () => {
               /* Four data points and nothing else: photo, one trust pill, price, distance.
                * A second-hand buyer decides on those four; condition and area are in the
                * item sheet, one tap away. */
-              <View key={listing.id} style={hubStyles.gridCard}>
+              <Pressable
+                key={listing.id}
+                accessibilityRole="button"
+                accessibilityLabel={listing.title}
+                onPress={() => setSelected(listing)}
+                style={hubStyles.gridCard}
+              >
                 <View style={hubStyles.gridPhoto}>
                   {photo ? (
                     <Image
@@ -460,12 +470,21 @@ export const ReUseScreen: React.FC = () => {
                     </Text>
                   ) : null}
                 </View>
-              </View>
+              </Pressable>
             );
           })}
           <Text style={styles.note}>{t.reuseCashNote}</Text>
         </ScrollView>
       )}
+
+      <ReuseItemSheet
+        listing={selected}
+        onClose={() => setSelected(null)}
+        onDone={(message) => {
+          setSelected(null);
+          setToast(message);
+        }}
+      />
 
       <Modal
         visible={composing}
@@ -588,6 +607,54 @@ export const ReUseScreen: React.FC = () => {
                   ) : null}
                 </View>
               ) : null}
+
+              {draft.deal !== 'rent' ? (
+                <View>
+                  <Text style={styles.label}>{t.reuseFormFloor}</Text>
+                  <Text style={styles.floorHint}>{t.reuseFormFloorHint}</Text>
+                  <TextInput
+                    value={draft.minOfferRupees}
+                    onChangeText={(minOfferRupees) => setDraft((d) => ({ ...d, minOfferRupees }))}
+                    keyboardType="number-pad"
+                    placeholder={t.reuseFormFloorPlaceholder}
+                    placeholderTextColor={WARM.faint}
+                    style={[styles.input, errors.minOfferRupees ? styles.inputError : null]}
+                  />
+                  {errors.minOfferRupees ? (
+                    <Text style={styles.error}>{errors.minOfferRupees}</Text>
+                  ) : null}
+                </View>
+              ) : null}
+
+              <View>
+                <Text style={styles.label}>{t.reuseFormDelivery}</Text>
+                <View style={styles.chips}>
+                  {(
+                    [
+                      ['doorstep_check', t.reuseDeliveryDoorstep],
+                      ['self_pickup', t.reuseDeliveryPickup],
+                      ['loader_addon', t.reuseDeliveryLoader],
+                    ] as Array<[ReuseDeliveryMode, string]>
+                  ).map(([value, label]) => (
+                    <Pressable
+                      key={value}
+                      onPress={() => setDraft((d) => ({ ...d, deliveryMode: value }))}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: draft.deliveryMode === value }}
+                      style={[styles.chip, draft.deliveryMode === value ? styles.chipActive : null]}
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          draft.deliveryMode === value ? styles.chipTextActive : null,
+                        ]}
+                      >
+                        {label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
 
               <Text style={styles.label}>{t.reuseFormCondition}</Text>
               <View style={styles.chips}>

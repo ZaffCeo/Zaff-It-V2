@@ -1528,4 +1528,21 @@ export const en: TranslationDictionary = {
   reuseFilterDailyRent: 'Daily Rent',
   reuseWithin: 'Within 3 km',
   reuseEmptyFiltered: 'Nothing here with these filters. Try one less.',
+
+  reuseErrFloor: 'Enter a lowest price below your asking price, at least ₹10',
+  reuseFormFloor: 'Lowest offer you will take (optional)',
+  reuseFormFloorHint: 'Not shown to buyers. Offers below it cannot be sent.',
+  reuseFormFloorPlaceholder: '6000',
+  reuseFormDelivery: 'How can the buyer get it?',
+  reuseDeliveryDoorstep: 'Doorstep Check',
+  reuseDeliveryPickup: 'I will hand it over',
+  reuseDeliveryLoader: 'Needs a loader',
+
+  reuseOfferPrompt: 'Offer what you think it is worth',
+  reuseOfferAt: 'Offer',
+  reuseBuyNow: 'Buy now',
+  reuseReserve: 'Reserve it',
+  reuseReserved: 'Reserved. The neighbour has 24 hours to answer.',
+  reuseOfferSent: 'Offer sent. The neighbour has 24 hours to answer.',
+  reuseOfferFailed: 'That offer did not go through. Try once more.',
 };

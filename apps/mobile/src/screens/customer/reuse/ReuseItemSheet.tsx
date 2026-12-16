@@ -1,0 +1,198 @@
+/**
+ * The thing you tapped, opened.
+ *
+ * ## What this sheet is for
+ *
+ * A grid card can sell a price and a photograph. It cannot tell you that the mixer's
+ * lids are all there, that the seller will let you check it at your door, or that the
+ * floor under the price is ₹2,700 — so this sheet says those, and then offers exactly
+ * three numbers to tap. Tap-to-Offer beats "is this available?" because it is a number
+ * the seller can answer, and it beats a keyboard because a number typed on a bus is
+ * usually a lowball.
+ *
+ * ## What it will not do
+ *
+ * It will not take money. The offer row says what the buyer will pay *in cash, in
+ * person*; there is no payment rail behind a second-hand chair yet, and the line at the
+ * bottom says so in the customer's words rather than pretending a hold exists. When the
+ * Safe Pay Hold lands, this is the sheet that grows the three modes and the handshake.
+ */
+import React, { useMemo, useState } from 'react';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Image } from 'expo-image';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Text } from '@/components/LocalizedText';
+import { WARM } from '@zaff-it/shared/warm';
+import { formatINR } from '@zaff-it/shared/money';
+import { firstAsset } from '@zaff-it/shared/media';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
+import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { distanceLabel, offerPresets, priceLine, type ReuseListing } from '@/core/reuse/reuseModel';
+import { sheetStyles as styles } from './reuseStyles';
+
+type Props = {
+  listing: (ReuseListing & { km?: number | null }) | null;
+  onClose: () => void;
+  onDone: (message: string) => void;
+};
+
+export const ReuseItemSheet: React.FC<Props> = ({ listing, onClose, onDone }) => {
+  const language = useAppStore((s) => s.language);
+  const userId = useAppStore((s) => s.userId);
+  const t = getTranslation(language);
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
+
+  const rupees = (paise: number) => formatINR(paise, { trimZeros: true });
+
+  /* On the listing, which is the only thing that changes: `rupees` is a formatter, not
+   * data, and the two day-rate templates are constants from the dictionary. */
+  const price = useMemo(
+    () => (listing ? priceLine(listing, rupees, t.reusePerDay, t.reuseDeposit) : null),
+    [listing, t.reusePerDay, t.reuseDeposit],
+  );
+
+  if (!listing) return null;
+
+  const asking = listing.price_paise ?? listing.rent_per_day_paise;
+  const chips = offerPresets(listing);
+  const photo = firstAsset(listing.image_paths) ?? listing.image_url;
+  const km = distanceLabel(listing.km ?? null, t.reuseMetres, t.reuseKilometres);
+
+  const send = async (amountPaise: number, kind: 'offer' | 'reserve') => {
+    if (!isSupabaseConfigured() || !userId) {
+      onDone(t.reuseSignIn);
+      return;
+    }
+    setBusy(true);
+    /* The database's INSERT policy re-checks the seller's floor and refuses a lowball
+     * that a modified client tries to send; this sheet only promises not to offer one. */
+    const { error } = await supabase.from('reuse_offers').insert({
+      listing_id: listing.id,
+      buyer_id: userId,
+      amount_paise: amountPaise,
+      kind,
+    });
+    setBusy(false);
+    if (error) {
+      onDone(t.reuseOfferFailed);
+      return;
+    }
+    setSent(kind === 'reserve' ? t.reuseReserved : t.reuseOfferSent);
+  };
+
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+      <View style={styles.backdrop}>
+        <View style={styles.sheet}>
+          <View style={styles.head}>
+            <Text style={styles.title} numberOfLines={1}>
+              {listing.title}
+            </Text>
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={t.reuseClose}
+              hitSlop={12}
+            >
+              <Ionicons name="close" size={22} color={WARM.muted} />
+            </Pressable>
+          </View>
+
+          <ScrollView contentContainerStyle={styles.body}>
+            <View style={styles.photoWrap}>
+              {photo ? (
+                <Image source={{ uri: photo }} style={styles.photo} contentFit="cover" />
+              ) : (
+                <Ionicons name="cube-outline" size={40} color={WARM.faint} />
+              )}
+            </View>
+
+            <View style={styles.trustRow}>
+              {listing.verified_neighbor ? (
+                <View style={styles.trustPill}>
+                  <Ionicons name="shield-checkmark" size={12} color={WARM.surface} />
+                  <Text style={styles.trustText}>{t.reuseBadgeVerified}</Text>
+                </View>
+              ) : null}
+              {listing.doorstep_check ? (
+                <View style={styles.trustPill}>
+                  <Ionicons name="home" size={12} color={WARM.surface} />
+                  <Text style={styles.trustText}>{t.reuseBadgeDoorstep}</Text>
+                </View>
+              ) : null}
+            </View>
+
+            {price ? <Text style={styles.price}>{price.primary}</Text> : null}
+            {price?.secondary ? <Text style={styles.priceAlt}>{price.secondary}</Text> : null}
+
+            <Text style={styles.meta}>
+              {[
+                listing.area,
+                km,
+                {
+                  new: t.reuseConditionNew,
+                  like_new: t.reuseConditionLikeNew,
+                  good: t.reuseConditionGood,
+                  fair: t.reuseConditionFair,
+                }[listing.condition],
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </Text>
+
+            {listing.description ? (
+              <Text style={styles.description}>{listing.description}</Text>
+            ) : null}
+
+            {sent ? (
+              <View style={styles.sentBox}>
+                <Ionicons name="checkmark-circle" size={18} color={WARM.cta} />
+                <Text style={styles.sentText}>{sent}</Text>
+              </View>
+            ) : (
+              <>
+                {chips.length > 0 ? (
+                  <>
+                    <Text style={styles.label}>{t.reuseOfferPrompt}</Text>
+                    <View style={styles.chipRow}>
+                      {chips.map((paise) => (
+                        <Pressable
+                          key={paise}
+                          disabled={busy}
+                          onPress={() => void send(paise, 'offer')}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${t.reuseOfferAt} ${rupees(paise)}`}
+                          style={styles.offerChip}
+                        >
+                          <Text style={styles.offerChipText}>{rupees(paise)}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </>
+                ) : null}
+
+                {asking !== null ? (
+                  <Pressable
+                    disabled={busy}
+                    onPress={() => void send(asking, 'reserve')}
+                    accessibilityRole="button"
+                    style={styles.primaryButton}
+                  >
+                    <Text style={styles.primaryText}>
+                      {listing.deal === 'rent' ? t.reuseReserve : t.reuseBuyNow}
+                    </Text>
+                    <Text style={styles.primaryAmount}>{rupees(asking)}</Text>
+                  </Pressable>
+                ) : null}
+              </>
+            )}
+
+            <Text style={styles.note}>{t.reuseCashNote}</Text>
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+};

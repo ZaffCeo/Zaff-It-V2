@@ -35,6 +35,8 @@ export type ReuseListing = {
   image_url: string | null;
   /** Relative storage paths; the host comes from `assetUrl()`. */
   image_paths?: string[] | null;
+  /** The seller's hidden floor. Never shown as a number; it only removes low chips. */
+  min_offer_paise?: number | null;
   verified_neighbor?: boolean | null;
   doorstep_check?: boolean | null;
   latitude?: number | null;
@@ -129,7 +131,19 @@ export type ReuseDraft = {
   rentRupees: string;
   depositRupees: string;
   area: string;
+  /** The hidden floor. Blank means "no floor" — not "zero", which would block every
+   *  offer, and not "asking price", which would make every chip disappear. */
+  minOfferRupees: string;
+  deliveryMode: ReuseDeliveryMode;
 };
+
+/** How the thing gets to the buyer. The three the table allows, in the design's words. */
+export type ReuseDeliveryMode = 'doorstep_check' | 'self_pickup' | 'loader_addon';
+export const REUSE_DELIVERY_MODES: ReuseDeliveryMode[] = [
+  'doorstep_check',
+  'self_pickup',
+  'loader_addon',
+];
 
 export const EMPTY_DRAFT: ReuseDraft = {
   title: '',
@@ -141,6 +155,8 @@ export const EMPTY_DRAFT: ReuseDraft = {
   rentRupees: '',
   depositRupees: '',
   area: '',
+  minOfferRupees: '',
+  deliveryMode: 'self_pickup',
 };
 
 export type DraftErrors = Partial<Record<keyof ReuseDraft, string>>;
@@ -168,6 +184,7 @@ export function validateDraft(
     rent: string;
     deposit: string;
     description: string;
+    floor: string;
   },
 ): DraftErrors {
   const errors: DraftErrors = {};
@@ -187,6 +204,15 @@ export function validateDraft(
     if (deposit === null) errors.depositRupees = messages.deposit;
   }
   if (draft.description.trim().length > 600) errors.description = messages.description;
+
+  /* A floor above the price is a seller locking their own door: no chip and no Buy Now
+   * could ever be sent. A floor below ₹10 is a typo the table would reject outright. */
+  if (draft.minOfferRupees.trim()) {
+    const floor = rupeesToPaise(draft.minOfferRupees);
+    const asking = rupeesToPaise(draft.priceRupees);
+    if (floor === null || floor < 1000) errors.minOfferRupees = messages.floor;
+    else if (asking !== null && floor >= asking) errors.minOfferRupees = messages.floor;
+  }
   return errors;
 }
 
@@ -206,6 +232,8 @@ export function draftToRow(draft: ReuseDraft, sellerId: string, zoneId: string |
     price_paise: draft.deal === 'sell' || draft.deal === 'both' ? price : null,
     rent_per_day_paise: draft.deal === 'rent' || draft.deal === 'both' ? rent : null,
     deposit_paise: deposit,
+    min_offer_paise: rupeesToPaise(draft.minOfferRupees),
+    delivery_mode: draft.deliveryMode,
     zone_id: zoneId,
   };
 }
@@ -309,4 +337,42 @@ export function applyFilters(
     }
     return true;
   });
+}
+
+/* ── Tap-to-Offer ────────────────────────────────────────────────────────── */
+
+/**
+ * The chips above the seller's floor.
+ *
+ * "Tap-to-Offer" is three tappable numbers instead of a keyboard, and the design's
+ * one hard rule is that none of them can be a lowball: a seller who set a floor of
+ * ₹6,000 must never see a ₹5,500 chip, because sending it would be the app inviting a
+ * rejection. The floor is applied *here* and again in the database's INSERT policy —
+ * this is the courtesy, the policy is the law.
+ *
+ * Asking price is never a chip: paying the asking price is "Buy Now", which is a
+ * button, not a bid. With no floor, the chips are simply 90 / 80 / 70 percent — the
+ * three offers a person actually makes.
+ */
+export function offerPresets(listing: {
+  price_paise: number | null;
+  rent_per_day_paise: number | null;
+  min_offer_paise?: number | null;
+}): number[] {
+  const asking = listing.price_paise ?? listing.rent_per_day_paise;
+  if (asking === null) return [];
+
+  const floor = listing.min_offer_paise ?? null;
+  const candidates = [0.9, 0.8, 0.7].map((share) => Math.round((asking * share) / 100) * 100);
+  const seen = new Set<number>();
+  const chips: number[] = [];
+  for (const paise of candidates) {
+    if (paise >= asking) continue;
+    if (paise < 1000) continue;
+    if (floor !== null && paise < floor) continue;
+    if (seen.has(paise)) continue;
+    seen.add(paise);
+    chips.push(paise);
+  }
+  return chips;
 }

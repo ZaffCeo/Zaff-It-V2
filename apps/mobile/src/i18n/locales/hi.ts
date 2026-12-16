@@ -1482,4 +1482,21 @@ export const hi: TranslationDictionary = {
   reuseFilterDailyRent: 'रोज़ का किराया',
   reuseWithin: '3 किमी के भीतर',
   reuseEmptyFiltered: 'इन फ़िल्टर के साथ कुछ नहीं मिला। एक कम करके देखें।',
+
+  reuseErrFloor: 'अपनी कीमत से कम, कम से कम ₹10 की सबसे कम कीमत डालें',
+  reuseFormFloor: 'सबसे कम पेशकश जो मंज़ूर हो (ज़रूरी नहीं)',
+  reuseFormFloorHint: 'खरीदने वाले को नहीं दिखेगी। इससे कम पेशकश भेजी नहीं जा सकेगी।',
+  reuseFormFloorPlaceholder: '6000',
+  reuseFormDelivery: 'खरीदने वाले को कैसे मिलेगा?',
+  reuseDeliveryDoorstep: 'घर पर जाँच',
+  reuseDeliveryPickup: 'मैं खुद दे दूँगा',
+  reuseDeliveryLoader: 'लोडर चाहिए',
+
+  reuseOfferPrompt: 'जो ठीक लगे वो भेजें',
+  reuseOfferAt: 'भेजें',
+  reuseBuyNow: 'अभी खरीदें',
+  reuseReserve: 'रोक लें',
+  reuseReserved: 'रोक लिया। पड़ोसी के पास जवाब देने के 24 घंटे हैं।',
+  reuseOfferSent: 'पेशकश भेज दी। पड़ोसी के पास जवाब देने के 24 घंटे हैं।',
+  reuseOfferFailed: 'पेशकश नहीं गई। एक बार फिर कोशिश करें।',
 };
