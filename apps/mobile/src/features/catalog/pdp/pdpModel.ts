@@ -116,6 +116,8 @@ export type PackFacts = {
   grade: string | null;
   allergens: string | null;
   pack_type: string | null;
+  /** The pack's own words. Preferred over the day count: it is what the pack says. */
+  shelf_life_text: string | null;
   shelf_life_days: number | null;
   facts_source: string | null;
   facts_read_on: string | null;
@@ -149,12 +151,17 @@ export function packFactRows(
     const text = (value ?? '').trim();
     if (text) rows.push({ label, value: text });
   };
+  /* The pack's own sentence first, because "Best before 6 months from packaging" is
+   * the fact and "180 days" is our arithmetic on it. A bare number is the fallback,
+   * for the day a seller types days instead of reading the pack. */
   const days = facts.shelf_life_days;
+  const words = facts.shelf_life_text ? facts.shelf_life_text.trim() : '';
   push(
     labels.shelfLife,
-    days !== null && Number.isFinite(days) && days > 0
-      ? labels.shelfLifeValue.replace('{n}', String(Math.trunc(days)))
-      : null,
+    words ||
+      (days !== null && Number.isFinite(days) && days > 0
+        ? labels.shelfLifeValue.replace('{n}', String(Math.trunc(days)))
+        : null),
   );
   push(labels.origin, facts.origin);
   push(labels.storage, facts.storage_note);

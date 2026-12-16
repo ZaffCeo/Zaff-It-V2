@@ -48,6 +48,7 @@ const empty: PackFacts = {
   grade: null,
   allergens: null,
   pack_type: null,
+  shelf_life_text: null,
   shelf_life_days: null,
   facts_source: null,
   facts_read_on: null,
@@ -100,6 +101,19 @@ test('a milk carton leads with its allergy note, and has no origin row', () => {
     false,
     'an origin row appeared for a pack that does not state one',
   );
+});
+
+test("the pack's own shelf-life sentence wins over our arithmetic on it", () => {
+  const rows = packFactRows(
+    { ...empty, shelf_life_text: 'Best before 6 months from packaging', shelf_life_days: 180 },
+    LABELS,
+  );
+  assert.deepEqual(rows, [{ label: 'Stays good', value: 'Best before 6 months from packaging' }]);
+  /* With no sentence, a day count still prints — that is a seller's typed value, not
+   * our invention. */
+  assert.deepEqual(packFactRows({ ...empty, shelf_life_days: 180 }, LABELS), [
+    { label: 'Stays good', value: '180 days' },
+  ]);
 });
 
 test('a shelf life prints only when a number exists, and never as a guess', () => {

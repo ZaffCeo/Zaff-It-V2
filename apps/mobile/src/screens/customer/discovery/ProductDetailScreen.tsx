@@ -186,7 +186,8 @@ export const ProductDetailScreen: React.FC = () => {
           selling_price_paise,
           is_available,
           products:product_id ( id, name, brand, description, unit_label, image_url, is_veg,
-            origin, storage_note, grade, allergens, pack_type, shelf_life_days,
+            origin, storage_note, grade, allergens, pack_type,
+            shelf_life_text, shelf_life_days,
             facts_source, facts_read_on,
             categories:category_id ( id, name ) ),
           stores:store_id ( id, name, city, service_zone_id ),
@@ -232,6 +233,7 @@ export const ProductDetailScreen: React.FC = () => {
           grade: string | null;
           allergens: string | null;
           pack_type: string | null;
+          shelf_life_text: string | null;
           shelf_life_days: number | null;
           facts_source: string | null;
           facts_read_on: string | null;
@@ -306,6 +308,7 @@ export const ProductDetailScreen: React.FC = () => {
           grade: prod.grade,
           allergens: prod.allergens,
           pack_type: prod.pack_type,
+          shelf_life_text: prod.shelf_life_text,
           shelf_life_days:
             prod.shelf_life_days === null ? null : Math.trunc(Number(prod.shelf_life_days)),
           facts_source: prod.facts_source,
