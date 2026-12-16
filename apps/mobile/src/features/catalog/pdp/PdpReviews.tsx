@@ -11,7 +11,7 @@ import { View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
-import { CARD_RADIUS, WARM } from '@zaff-it/shared/warm';
+import { CARD_RADIUS, PILL_RADIUS, WARM } from '@zaff-it/shared/warm';
 import type { RatingSummary, ReviewLine } from './productReviews';
 
 type Props = {
@@ -123,11 +123,11 @@ const styles = {
   track: {
     flex: 1,
     height: 6,
-    borderRadius: 3,
+    borderRadius: PILL_RADIUS,
     backgroundColor: WARM.sandBorder,
     overflow: 'hidden' as const,
   },
-  fill: { height: 6, borderRadius: 3, backgroundColor: WARM.cta },
+  fill: { height: 6, borderRadius: PILL_RADIUS, backgroundColor: WARM.cta },
   barCount: { ...TYPOGRAPHY.captionMin, color: WARM.muted, width: 18, textAlign: 'right' as const },
   review: {
     paddingTop: SPACING.sm,
