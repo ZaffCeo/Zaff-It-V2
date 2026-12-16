@@ -42,10 +42,19 @@ export const styles = StyleSheet.create({
   /* The scrolled header: the product's own name and price, left-aligned next to
      the back button. Tighter than the wordmark because it is a sentence, not a
      logo, and it has to fit one line between two circles. */
+  /* `minWidth: 0` is what lets the name ellipsise inside a flex row on web; without
+     it the row refuses to shrink and the price wraps onto a second line. */
+  headerTitleRow: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 },
   headerTitle: {
     ...TYPOGRAPHY.titleMd,
     color: WARM.ink,
-    flex: 1,
+    flexShrink: 1,
+  },
+  headerPrice: {
+    ...TYPOGRAPHY.titleMd,
+    color: WARM.ink,
+    flexShrink: 0,
+    fontVariant: ['tabular-nums'],
   },
 
   /* ── hero ───────────────────────────────────────────────────────────── */
@@ -223,13 +232,16 @@ export const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: WARM.sandBorder,
   },
-  factLabel: { ...TYPOGRAPHY.bodyMd, color: WARM.muted, flexShrink: 1 },
+  /* The label never shrinks and never wraps: it is two or three words, and a
+   * label broken across two lines reads as part of the value next to it. The
+   * value takes the rest of the row and is the thing allowed to wrap. */
+  factLabel: { ...TYPOGRAPHY.bodyMd, color: WARM.muted, flexShrink: 0 },
   factValue: {
     ...TYPOGRAPHY.bodyMd,
     color: WARM.ink,
     fontWeight: '600',
     textAlign: 'right',
-    flexShrink: 1,
+    flex: 1,
     fontVariant: ['tabular-nums'],
   },
   /* The green line that closes the table — a promise, not another row. */
@@ -244,6 +256,51 @@ export const styles = StyleSheet.create({
     backgroundColor: WARM.ctaSoft,
   },
   factPromiseText: { ...TYPOGRAPHY.bodySm, color: WARM.cta, fontWeight: '600', flexShrink: 1 },
+  /* Where the facts came from. Small, muted, and last: a receipt line, not a claim. */
+  factFootnote: {
+    ...TYPOGRAPHY.captionMin,
+    color: WARM.muted,
+    fontWeight: '400',
+    letterSpacing: 0.2,
+    textTransform: 'none',
+    marginTop: SPACING.md,
+    marginHorizontal: SPACING.xs,
+  },
+
+  /* ── nutrition card ─────────────────────────────────────────────────── */
+  /* Four cells in two columns: a 2×2 grid reads as a summary, a single column of
+   * numbers reads as a table — and the table is what the footnote points at. */
+  nutriHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  nutriBasis: { ...TYPOGRAPHY.labelMd, color: WARM.muted, flexShrink: 1, textAlign: 'right' },
+  nutriGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: SPACING.md,
+    gap: SPACING.sm,
+  },
+  nutriCell: {
+    width: '48%',
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.md,
+    backgroundColor: WARM.canvas,
+    gap: 2,
+  },
+  nutriLabel: { ...TYPOGRAPHY.labelMd, color: WARM.muted },
+  nutriValue: {
+    ...TYPOGRAPHY.titleMd,
+    color: WARM.ink,
+    fontVariant: ['tabular-nums'],
+  },
+  /* A caption, not a heading: the same weight the "from the pack label" line uses,
+   * so the two notes read as one voice and neither competes with a value. */
+  nutriNote: {
+    ...TYPOGRAPHY.captionMin,
+    color: WARM.muted,
+    fontWeight: '400',
+    letterSpacing: 0.2,
+    marginTop: SPACING.md,
+  },
 
   /* ── trust strip ────────────────────────────────────────────────────── */
   trustStrip: {

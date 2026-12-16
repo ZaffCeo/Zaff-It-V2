@@ -5,7 +5,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BRAND_COLORS, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { formatINR } from '@zaff-it/shared/money';
 
+import { ReuseBanner, ReuseRail } from './ReuseEntry';
 import { ComingSoonCard } from '@/components/Chrome';
 import ReorderRail from '@/components/ReorderRail';
 import SearchBar from '@/components/SearchBar';
@@ -139,7 +141,6 @@ type Props = {
   freshRail,
   nearbyStores,
   promoIndex,
-  formatPaise,
   startVoice,
   setParchiTab,
   setParchiOpen,
@@ -469,7 +470,10 @@ type Props = {
         surface={surface}
         stores={nearbyStores}
         city={zone.city}
-        formatPaise={formatPaise}
+        /* The card prints "15 min prep · min ₹49", not "min ₹49.00": the sheet form of
+         * a rupee amount belongs on an invoice, and two extra digits on a store card
+         * make the price look like a total instead of a floor. */
+        formatPaise={(paise) => formatINR(paise, { trimZeros: true })}
         onShowCatalogue={(store) => {
           // Filter the product grid to this store's catalogue (real filter).
           setSelectedCategory('All');
@@ -586,6 +590,15 @@ type Props = {
           onPress={() => navigation.navigate('Services')}
         />
       </ScrollView>
+
+      {/* Zaff ReUse — the founder's buy / rent / sell corner. Full width, not a card in
+          the services strip: it is a door between two grocery shelves, and the rail
+          under it is the argument. The banner is 62 px so it cannot push a shelf below
+          the fold on a 390 × 844 screen. */}
+      <ReuseBanner />
+
+      {/* Real things, three kilometres out. Renders nothing when there are none. */}
+      <ReuseRail />
 
       {/*
         "Trending now" is the heading of the feed itself — the interleaved plan

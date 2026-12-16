@@ -133,74 +133,79 @@ export const ThemedRow: React.FC<ThemedRowProps> = ({
   onAdd,
   onChangeQuantity,
   onOpenDetail,
-  emptyLabel,
   surface = SURFACE_CREAM,
   subtitle,
   onSeeAll,
   seeAllLabel,
-}) => (
-  <View style={styles.rowSection}>
-    <View style={styles.sectionHeaderRow}>
-      <View style={styles.rowTitleWrap}>
-        <Ionicons name={icon} size={16} color={BRAND_COLORS.goldenYellowPressed} />
-        {/*
+}) =>
+  /*
+   * No items, no section.
+   *
+   * The row used to render its heading, its icon and a sentence — "Items in this
+   * section are coming soon" — over an empty strip. On a page that already asks the
+   * customer to scroll, an empty section is the most expensive kind of content: it
+   * costs a screen of attention and pays back one apology. A feed shows what it has.
+   */
+  items.length === 0 ? null : (
+    <View style={styles.rowSection}>
+      <View style={styles.sectionHeaderRow}>
+        <View style={styles.rowTitleWrap}>
+          <Ionicons name={icon} size={16} color={BRAND_COLORS.goldenYellowPressed} />
+          {/*
           `flexShrink: 1` + one line. "Steal Deals — Under ₹99 Store" is long
           enough to sit on the badge's pixels: the title had no shrink limit, so
           the badge (which cannot shrink) was pushed past the right edge and the
           customer saw half a badge with no way to read it.
         */}
-        <Text
-          style={[styles.sectionTitle, { color: surface.textPrimary, flexShrink: 1 }]}
-          numberOfLines={1}
-        >
-          {title}
-        </Text>
-      </View>
-      {/*
+          <Text
+            style={[styles.sectionTitle, { color: surface.textPrimary, flexShrink: 1 }]}
+            numberOfLines={1}
+          >
+            {title}
+          </Text>
+        </View>
+        {/*
         Badge and See-all share the right-hand slot. When both exist the button
         wins: a badge states a fact, a button is the thing the customer can act
         on, and the fresh row already repeats the fact in its subtitle.
       */}
-      {onSeeAll && seeAllLabel ? (
-        <Pressable
-          onPress={onSeeAll}
-          accessibilityRole="button"
-          accessibilityLabel={seeAllLabel}
-          style={styles.seeAllBtn}
-          hitSlop={TOUCH_TARGETS.hitSlopDefault}
-        >
-          <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>{seeAllLabel}</Text>
-          <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
-        </Pressable>
-      ) : badge ? (
-        <View style={styles.rowBadge}>
-          <Text style={styles.rowBadgeText}>{badge}</Text>
-        </View>
+        {onSeeAll && seeAllLabel ? (
+          <Pressable
+            onPress={onSeeAll}
+            accessibilityRole="button"
+            accessibilityLabel={seeAllLabel}
+            style={styles.seeAllBtn}
+            hitSlop={TOUCH_TARGETS.hitSlopDefault}
+          >
+            <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>{seeAllLabel}</Text>
+            <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
+          </Pressable>
+        ) : badge ? (
+          <View style={styles.rowBadge}>
+            <Text style={styles.rowBadgeText}>{badge}</Text>
+          </View>
+        ) : null}
+      </View>
+      {subtitle ? (
+        <Text style={[styles.rowSubtitle, { color: surface.textMuted }]}>{subtitle}</Text>
       ) : null}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.rowScroll}
+      >
+        {items.map((pr) => (
+          <View key={pr.product_id} style={styles.rowCardWrap}>
+            <CompactProductCard
+              item={pr}
+              inCart={cartLine(pr.product_id)}
+              onAdd={onAdd}
+              onChangeQuantity={onChangeQuantity}
+              onOpenDetail={onOpenDetail}
+              surface={surface}
+            />
+          </View>
+        ))}
+      </ScrollView>
     </View>
-    {subtitle ? (
-      <Text style={[styles.rowSubtitle, { color: surface.textMuted }]}>{subtitle}</Text>
-    ) : null}
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.rowScroll}
-    >
-      {items.map((pr) => (
-        <View key={pr.product_id} style={styles.rowCardWrap}>
-          <CompactProductCard
-            item={pr}
-            inCart={cartLine(pr.product_id)}
-            onAdd={onAdd}
-            onChangeQuantity={onChangeQuantity}
-            onOpenDetail={onOpenDetail}
-            surface={surface}
-          />
-        </View>
-      ))}
-      {items.length === 0 ? (
-        <Text style={[styles.rowEmpty, { color: surface.textMuted }]}>{emptyLabel}</Text>
-      ) : null}
-    </ScrollView>
-  </View>
-);
+  );

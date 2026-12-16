@@ -601,7 +601,7 @@ export const UniversalSearchScreen: React.FC = () => {
               onRequest={(name) => navigation.navigate('RequestIt', { initialRequest: name })}
               surface={surface}
             />
-              <NoResultsState
+            <NoResultsState
               query={query}
               prompts={SUGGESTED_PROMPTS}
               onPrompt={(q) => {

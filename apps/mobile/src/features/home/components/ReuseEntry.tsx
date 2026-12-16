@@ -1,0 +1,194 @@
+/**
+ * The two pieces of Zaff ReUse that live on the home screen, from the founder's design:
+ * a 62 px banner between grocery sections, and the "Used & Rent Nearby" rail under it.
+ *
+ * ## Why a banner and a rail, and not a category tile
+ *
+ * A category tile says "there is a section". A banner plus three real things to buy
+ * says "your neighbour is selling an iPhone for ₹32,000, two kilometres away" — which is
+ * the only reason anyone taps. The rail is the argument; the banner is the door.
+ *
+ * ## What the rail will not do
+ *
+ * It shows what is *actually near and actually confirmed*: only `active` listings, only
+ * ones confirmed in the last 48 hours (the seller's "still there" tap), nearest first.
+ * No boosting, no paid placement — the sort lives in `reuseModel.sortByDistance`, and
+ * the only thing that moves a card up is being closer to the customer.
+ *
+ * When nobody nearby has listed anything, the rail does not render at all: an empty
+ * rail with a "View all" arrow is a promise the marketplace cannot keep yet.
+ */
+import React, { useCallback, useEffect, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Image } from 'expo-image';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Text } from '@/components/LocalizedText';
+import { WARM } from '@zaff-it/shared/warm';
+import { formatINR } from '@zaff-it/shared/money';
+import { firstAsset } from '@zaff-it/shared/media';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
+import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import type { CustomerStackParamList } from '@/navigation/types';
+import {
+  distanceLabel,
+  listingBadge,
+  sortByDistance,
+  type ReuseListing,
+} from '@/core/reuse/reuseModel';
+import { useNearbyOrigin } from '@/core/location/useNearbyOrigin';
+import { styles } from './reuseEntryStyles';
+
+const COLUMNS =
+  'id, seller_id, title, description, category_slug, deal, area, condition, price_paise, rent_per_day_paise, deposit_paise, image_url, image_paths, verified_neighbor, doorstep_check, latitude, longitude, created_at';
+
+export const ReuseBanner: React.FC = () => {
+  const language = useAppStore((s) => s.language);
+  const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+  const t = getTranslation(language);
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t.reuseBannerLabel}
+      onPress={() => navigation.navigate('ReUse')}
+      style={styles.banner}
+    >
+      <View style={styles.bannerMark}>
+        <Text style={styles.bannerInfinity}>∞</Text>
+      </View>
+      <View style={styles.bannerText}>
+        <Text style={styles.bannerTitle} numberOfLines={1}>
+          Zaff <Text style={styles.bannerTitleGreen}>ReUse</Text>
+        </Text>
+        <Text style={styles.bannerSub} numberOfLines={1}>
+          {t.reuseBannerSub}
+        </Text>
+      </View>
+      <View style={styles.bannerCta}>
+        <Text style={styles.bannerCtaText}>{t.reuseExplore}</Text>
+        <Ionicons name="arrow-forward" size={13} color={WARM.surface} />
+      </View>
+    </Pressable>
+  );
+};
+
+export const ReuseRail: React.FC = () => {
+  const language = useAppStore((s) => s.language);
+  const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+  const t = getTranslation(language);
+  const origin = useNearbyOrigin();
+  const [items, setItems] = useState<Array<ReuseListing & { km: number | null }>>([]);
+
+  const load = useCallback(async () => {
+    if (!isSupabaseConfigured()) return;
+    const { data } = await supabase
+      .from('reuse_listings')
+      .select(COLUMNS)
+      .eq('status', 'active')
+      /* The 48-hour rule, applied at read time as well as by the cron: a listing the
+       * seller has not re-confirmed must not appear even if the sweep has not run. */
+      .gte('confirmed_at', new Date(Date.now() - 48 * 3600 * 1000).toISOString())
+      .order('confirmed_at', { ascending: false })
+      .limit(24);
+    const rows = (data ?? []) as unknown as ReuseListing[];
+    setItems(sortByDistance(rows, origin).slice(0, 8));
+  }, [origin]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (items.length === 0) return null;
+
+  const priceOf = (listing: ReuseListing) =>
+    listing.deal === 'rent' && listing.rent_per_day_paise !== null
+      ? t.reusePerDay.replace('{price}', formatINR(listing.rent_per_day_paise, { trimZeros: true }))
+      : listing.price_paise !== null
+        ? formatINR(listing.price_paise, { trimZeros: true })
+        : '';
+
+  const badgeText = (badge: ReturnType<typeof listingBadge>) =>
+    ({
+      verified: t.reuseBadgeVerified,
+      doorstep: t.reuseBadgeDoorstep,
+      rent: t.reuseBadgeRent,
+      new: t.reuseConditionNew,
+      like_new: t.reuseConditionLikeNew,
+      good: t.reuseConditionGood,
+      fair: t.reuseConditionFair,
+    })[badge];
+
+  return (
+    <View style={styles.railSection}>
+      <View style={styles.railHead}>
+        <Text style={styles.railTitle}>{t.reuseRailTitle}</Text>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={t.reuseViewAllLabel}
+          onPress={() => navigation.navigate('ReUse')}
+          hitSlop={8}
+        >
+          <Text style={styles.railLink}>
+            {t.reuseViewAll} <Text style={styles.railLinkArrow}>›</Text>
+          </Text>
+        </Pressable>
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.rail}
+      >
+        {items.map((listing) => {
+          const km = distanceLabel(listing.km ?? null, t.reuseMetres, t.reuseKilometres);
+          const badge = listingBadge(listing);
+          const photo = firstAsset(listing.image_paths) ?? listing.image_url;
+          return (
+            /* Not tappable yet, deliberately: there is no item screen behind it and a
+             * card that opens nothing is a broken promise. The detail + offer sheet is
+             * the next commit; the real tap target arrives with it. */
+            <View key={listing.id} style={styles.railCard}>
+              <View style={styles.railPhoto}>
+                {photo ? (
+                  <Image source={{ uri: photo }} style={styles.railPhotoImg} contentFit="cover" />
+                ) : (
+                  <Ionicons name="cube-outline" size={26} color={WARM.faint} />
+                )}
+                <View style={styles.railBadge}>
+                  <Text style={styles.railBadgeText} numberOfLines={1}>
+                    {badgeText(badge)}
+                  </Text>
+                </View>
+              </View>
+              <Text style={styles.railPrice} numberOfLines={1}>
+                {priceOf(listing)}
+              </Text>
+              <Text style={styles.railName} numberOfLines={2}>
+                {listing.title}
+              </Text>
+              {km ? (
+                <View style={styles.railDistanceRow}>
+                  <Ionicons name="location-outline" size={11} color={WARM.muted} />
+                  <Text style={styles.railDistance}>{km}</Text>
+                </View>
+              ) : null}
+            </View>
+          );
+        })}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.reuseViewAllLabel}
+          onPress={() => navigation.navigate('ReUse')}
+          style={styles.railEnd}
+        >
+          <View style={styles.railEndDisc}>
+            <Ionicons name="arrow-forward" size={20} color={WARM.surface} />
+          </View>
+          <Text style={styles.railEndText}>{t.reuseViewAll}</Text>
+        </Pressable>
+      </ScrollView>
+    </View>
+  );
+};

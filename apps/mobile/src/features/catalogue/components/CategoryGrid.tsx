@@ -32,7 +32,7 @@ import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, BRAND_GRADIENTS, SURFACE_CREAM, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { LinearGradient } from 'expo-linear-gradient';
-import { PASTEL, type CategoryTile } from '@/features/catalogue/categoryTiles';
+import { type CategoryTile } from '@/features/catalogue/categoryTiles';
 import type { CategoryTitleKey } from '@/features/catalogue/categoryMeta';
 import { NOT_LIVE_TILE_IDS, REQUEST_IT_TILE } from '@/features/catalogue/categoryMeta';
 import { cardWidthFor, styles } from './categoryGridStyles';
@@ -113,8 +113,6 @@ const CategoryCard: React.FC<{
   item: CategoryTile;
   density: CategoryDensity;
   width: number;
-  /** Tier this card belongs to — drives the accent, so the two tiers differ. */
-  accent: TierAccent;
   /**
    * The resolved, already-localised name. It arrives as a string rather than a
    * dictionary because the card should not have to know how translation works —
@@ -124,7 +122,7 @@ const CategoryCard: React.FC<{
   /** Localised "not available yet" word for the pill; see `CategoryGridProps`. */
   soonLabel: string;
   onPress: (item: CategoryTile) => void;
-}> = ({ item, density, width, accent, label, soonLabel, onPress }) => {
+}> = ({ item, density, width, label, soonLabel, onPress }) => {
   const surface = SURFACE_CREAM;
   const live = !NOT_LIVE_TILE_IDS.has(item.id);
   const compact = density === 'compact';
@@ -150,13 +148,7 @@ const CategoryCard: React.FC<{
       ]}
     >
       {/* Artwork area is a ratio of the card's own width — no screen assumptions. */}
-      <View style={[styles.cardImageWrap, { aspectRatio: compact ? 1.0 : 1.08 }]}>
-        <View
-          style={[
-            styles.pastelDisc,
-            { backgroundColor: PASTEL[item.backdrop], width: '74%', aspectRatio: 1 },
-          ]}
-        />
+      <View style={[styles.cardImageWrap, { aspectRatio: compact ? 1.0 : 1.04 }]}>
         {/*
          * Full colour even when the shelf is not stocked yet. Half-opacity art was
          * the old treatment and it made ten of the sixteen tiles — Zaff Pharmacy,
@@ -191,26 +183,9 @@ const CategoryCard: React.FC<{
             </Text>
           </View>
         ) : null}
-
-        {/*
-         * The gold disc sits on the artwork, bottom-left (the reference's own
-         * position). It used to be in the footer — which on a 87pt card left the
-         * label only 55pt, enough for "ReSha Modest..." but never for
-         * "Fresh Fruits & Veg". Overlaying it costs no text width, because the
-         * artwork above it is a picture, not a line of type.
-         */}
-        <View
-          style={[
-            styles.cardDiscOnArt,
-            size === 'md' && styles.cardDiscOnArtMd,
-            { backgroundColor: accent.disc },
-          ]}
-        >
-          <Ionicons name={item.icon} size={compact ? 10 : 12} color={accent.ink} />
-        </View>
       </View>
 
-      {/* Footer: gold disc, label, chevron — the reference card's signature. */}
+      {/* Footer: the label, and the chevron where the card can afford one. */}
       <View style={[styles.cardFooter, compact && styles.cardFooterCompact]}>
         <Text
           style={[
@@ -218,15 +193,19 @@ const CategoryCard: React.FC<{
             size === 'sm' && styles.cardTitleSm,
             { color: surface.textPrimary },
           ]}
-          numberOfLines={2}
+          /* Three lines on the compact grid, two elsewhere: "Fruits & Vegetables"
+           * needs a third at 10.5pt in a 78pt label box, and an ellipsis after "&"
+           * ("Fresh Fruits & ..") is the one thing a category name must never do. */
+          numberOfLines={compact ? 3 : 2}
         >
           {/*
-           * Full density honours the designed line break. Flattening "Fresh\nFruits
-           * & Veg" into one string lets the browser wrap wherever it likes and
-           * loses the intended two-line rhythm; keeping it means the label uses
-           * the card's width exactly as drawn.
+           * The designed line break is kept in both densities. Flattening it (which
+           * this card used to do for the compact grid) turned a two-line label into
+           * three at the larger size and ellipsised it to "Fresh Fruits & ..", and
+           * "ReSha Modest .." after that — the label is the one thing on the card
+           * that must survive intact.
            */}
-          {compact ? label.replace('\n', ' ') : label}
+          {label}
         </Text>
         {showChevron ? (
           <Ionicons name="chevron-forward" size={9} color={surface.textMuted} />
@@ -280,7 +259,6 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({
   showRequestIt = false,
   onSelectTile,
   onRequestIt,
-  accent = TIER_ACCENTS.kwick,
   t,
   cardWidth,
   soonLabel = 'Soon',
@@ -306,7 +284,6 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({
           item={item}
           density={density}
           width={width}
-          accent={accent}
           label={t?.[item.titleKey] ?? item.title}
           soonLabel={soonLabel}
           onPress={onSelectTile}

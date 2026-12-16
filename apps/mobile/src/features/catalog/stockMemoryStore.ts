@@ -40,4 +40,3 @@ export function writeStockMemory(next: StockMemory): void {
     void AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => undefined);
   }, 800);
 }
-

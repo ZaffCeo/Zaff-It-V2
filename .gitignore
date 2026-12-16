@@ -33,6 +33,11 @@ GoogleService-Info.plist
 !apps/mobile/dist/
 apps/mobile/dist/**/*.map
 dist-mock/
+
+# Scratch exports used to photograph a screen against a local fixture backend
+# (the sandbox cannot reach *.supabase.co, so a real build renders the fallback
+# product and nothing that needs the database is visible in a screenshot).
+apps/mobile/.preview-dist/
 web-build/
 expo-env.d.ts
 *.tsbuildinfo

@@ -335,7 +335,7 @@ export const ComingSoonCard: React.FC<{
         {subtitle}
       </Text>
       {note !== undefined ? (
-        <Text numberOfLines={1} style={[styles.comingNote, { color: surface.textMuted }]}>
+        <Text numberOfLines={2} style={[styles.comingNote, { color: surface.textMuted }]}>
           {note}
         </Text>
       ) : null}
@@ -444,11 +444,23 @@ const styles = StyleSheet.create({
     ...TYPOGRAPHY.bodySm,
     marginTop: 1,
   },
+  /*
+   * A hairline instead of 1.5pt, and a fixed content rhythm.
+   *
+   * On the rendered screen the service cards were the heaviest objects on the page:
+   * a 1.5pt border round every one, a 20pt/800 title, and three lines of copy at
+   * three different sizes ("₹69 din · ₹99 raat (10PM-6AM)" wrapping mid-number, then
+   * "Ordering opens at checko…"). A card in a row of cards should be a picture, a
+   * name and one supporting line. The note gets its own line and may wrap to two:
+   * "Ordering opens at checko…" was a sentence cut in half, and the card is tall
+   * enough to finish it.
+   */
   comingCard: {
     borderRadius: RADII.lg,
-    borderWidth: 1.5,
-    padding: SPACING.cardPadding,
-    gap: 4,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 14,
+    gap: 3,
+    minHeight: 186,
   },
   comingTopRow: {
     flexDirection: 'row',
@@ -457,8 +469,8 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   comingIcon: {
-    width: 40,
-    height: 40,
+    width: 38,
+    height: 38,
     borderRadius: RADII.md,
     backgroundColor: BRAND_COLORS.goldenYellow,
     alignItems: 'center',
@@ -473,19 +485,26 @@ const styles = StyleSheet.create({
     backgroundColor: brandAlpha(0.14),
   },
   comingChipText: {
-    ...TYPOGRAPHY.captionMin,
-    fontSize: 9,
-    fontWeight: '900',
+    fontSize: 9.5,
+    fontWeight: '700',
+    letterSpacing: 0.4,
   },
   comingTitle: {
-    ...TYPOGRAPHY.titleMd,
-    fontWeight: '800',
+    fontSize: 16,
+    lineHeight: 21,
+    fontWeight: '700',
+    letterSpacing: -0.1,
+    marginTop: 4,
   },
   comingSub: {
-    ...TYPOGRAPHY.bodySm,
+    fontSize: 12.5,
+    lineHeight: 17,
+    fontWeight: '400',
   },
   comingNote: {
-    ...TYPOGRAPHY.captionMin,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '600',
   },
   chip: {
     paddingHorizontal: 9,

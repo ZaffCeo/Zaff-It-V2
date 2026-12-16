@@ -107,13 +107,13 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
       </Text>
       <Text style={[styles.rowCardUnit, { color: surface.textMuted }]}>{item.unit_label}</Text>
       <View style={styles.rowCardPriceRow}>
-        <View style={{ flex: 1 }}>
+        <View style={styles.rowCardPrices}>
           <Text style={[styles.rowCardPrice, { color: surface.textPrimary }]}>
-            {formatPaise(item.selling_price_paise)}
+            {formatPaise(item.selling_price_paise, { trimZeros: true })}
           </Text>
           {item.mrp_paise > item.selling_price_paise ? (
             <Text style={[styles.rowCardMrp, { color: surface.textMuted }]}>
-              {formatPaise(item.mrp_paise)}
+              {formatPaise(item.mrp_paise, { trimZeros: true })}
             </Text>
           ) : null}
         </View>

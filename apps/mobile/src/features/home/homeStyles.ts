@@ -78,9 +78,19 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: SPACING.xs,
   },
+  /*
+   * One heading size for every section, and 700 rather than 800.
+   *
+   * The screen used to shout in four places at once — 800 here, 900 on a chip, 800 on
+   * store names, 700 on buttons — which flattens the hierarchy: the eye finds nothing
+   * dominant because everything is. 18/700 with a touch of negative tracking reads as
+   * a heading; the muted 12.5 below it is a line of text.
+   */
   sectionTitle: {
-    fontSize: TYPOGRAPHY.titleMd.fontSize,
-    fontWeight: '800',
+    fontSize: 18,
+    lineHeight: 23,
+    fontWeight: '700',
+    letterSpacing: -0.2,
   },
   seeAllBtn: {
     flexDirection: 'row',
@@ -90,8 +100,9 @@ export const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xs,
   },
   seeAllText: {
-    fontSize: TYPOGRAPHY.labelMd.fontSize,
-    fontWeight: '700',
+    fontSize: 13,
+    fontWeight: '600',
+    letterSpacing: -0.1,
   },
   /*
    * `emptyPad` used to live here. The empty shelf moved into
@@ -231,8 +242,9 @@ export const styles = StyleSheet.create({
    * Two lines maximum so a long translation cannot push the cards below the fold.
    */
   rowSubtitle: {
-    fontSize: 11.5,
-    lineHeight: 15,
+    fontSize: 12.5,
+    lineHeight: 17,
+    fontWeight: '400',
     marginTop: 2,
     marginBottom: 2,
   },
@@ -244,14 +256,13 @@ export const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   rowBadgeText: {
-    fontSize: 8,
-    fontWeight: '900',
+    fontSize: 10,
+    fontWeight: '700',
     color: BRAND_COLORS.goldenYellowPressed,
-    letterSpacing: 0.5,
+    letterSpacing: 0.3,
   },
   rowScroll: { gap: 8, paddingRight: SPACING.lg },
   rowCardWrap: { width: 132 },
-  rowEmpty: { fontSize: TYPOGRAPHY.bodySm.fontSize, paddingVertical: SPACING.md },
   rowCard: {
     borderRadius: RADII.md,
     borderWidth: 1,
@@ -290,10 +301,15 @@ export const styles = StyleSheet.create({
   rowCardPriceRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 5,
+    justifyContent: 'space-between',
+    gap: 6,
+    marginTop: 6,
   },
-  rowCardPrice: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900' },
-  rowCardMrp: { fontSize: 9, textDecorationLine: 'line-through' },
+  /* Price and MRP on one baseline, truncating name above them: the grid's price row
+   * used to stack the struck MRP under the price on narrow cards. */
+  rowCardPrices: { flexDirection: 'row', alignItems: 'baseline', gap: 5, flexShrink: 1 },
+  rowCardPrice: { fontSize: 15, lineHeight: 19, fontWeight: '700' },
+  rowCardMrp: { fontSize: 11, fontWeight: '400', textDecorationLine: 'line-through' },
   rowCardAdd: {
     /* `+ ADD` pill, matching the grid card: the word is what says "this spends
        money" on a tile that otherwise opens the product sheet. */
@@ -341,7 +357,7 @@ export const styles = StyleSheet.create({
    * descenders touching. A subtitle is 500 and needs a 4dp gap to stop looking like a
    * wrap of the line above it.
    */
-  storesCount: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '500', marginTop: 4 },
+  storesCount: { fontSize: 12.5, lineHeight: 17, fontWeight: '400', marginTop: 3 },
   storeCard: {
     width: 224,
     borderRadius: RADII.md,
@@ -361,15 +377,17 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   storeOpenChip: {
-    borderRadius: 4,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
   },
-  storeOpenText: { fontSize: 8, fontWeight: '900', letterSpacing: 0.5 },
+  storeOpenText: { fontSize: 10, fontWeight: '700', letterSpacing: 0.2 },
   storeName: {
-    fontSize: TYPOGRAPHY.bodyMd.fontSize,
-    fontWeight: '800',
-    marginTop: 6,
+    fontSize: 16,
+    lineHeight: 21,
+    fontWeight: '700',
+    letterSpacing: -0.1,
+    marginTop: 8,
   },
   /*
    * `flexShrink` on every text child of a fixed-width card. The card is 224 wide
@@ -377,9 +395,9 @@ export const styles = StyleSheet.create({
    * straight out of the card and was clipped mid-number ("min ₹"), which reads
    * as a price the shop refuses to finish telling you.
    */
-  storeAddr: { fontSize: 10, marginTop: 2, flexShrink: 1 },
+  storeAddr: { fontSize: 12, lineHeight: 16, marginTop: 2, flexShrink: 1 },
   storeMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 5, minWidth: 0 },
-  storeMetaText: { fontSize: 10, fontWeight: '600', flexShrink: 1 },
+  storeMetaText: { fontSize: 12, fontWeight: '500', flexShrink: 1 },
   storeCta: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -392,8 +410,8 @@ export const styles = StyleSheet.create({
     marginTop: SPACING.sm,
   },
   storeCtaText: {
-    fontSize: TYPOGRAPHY.bodySm.fontSize,
-    fontWeight: '900',
+    fontSize: 13,
+    fontWeight: '700',
     color: ON_BRAND,
   },
   // ---- Concierge card ----

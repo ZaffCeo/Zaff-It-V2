@@ -44,31 +44,28 @@ export const styles = StyleSheet.create({
   },
 
   /* ── card ─────────────────────────────────────────────────────────────── */
+  /*
+   * The card is a white tile with a hairline edge. It used to carry a 16pt radius,
+   * a 1pt border *and* a soft shadow — three ways of saying "card" on a cream page,
+   * which reads as a stack of floating stickers instead of a shelf. One edge, one
+   * radius, no shadow: the photograph does the distinguishing.
+   */
   card: {
     flexGrow: 0,
     flexShrink: 0,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: RADII.lg,
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
   },
   cardImageWrap: {
     width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 6,
-  },
-  pastelDisc: {
-    position: 'absolute',
-    borderRadius: RADII.full,
+    padding: 8,
   },
   cardImage: {
-    width: '88%',
-    height: '88%',
+    width: '100%',
+    height: '100%',
   },
 
   /*
@@ -82,13 +79,21 @@ export const styles = StyleSheet.create({
    * hidden. A word is legible where a glyph is not, and the word carries the gold
    * the brand uses for its own promises.
    */
+  /*
+   * The pill was 16pt tall with 8pt/800 text and 0.4 tracking — and on a 390pt phone
+   * it clipped the last letter of "Soon" into "Soom", which is not a word in any of
+   * the four languages this app ships. `minWidth` plus 9.5pt type is the fix; the
+   * pill is a label, and a label that cannot hold its own word is a rendering bug
+   * wearing a design's clothes.
+   */
   soonBadge: {
     position: 'absolute',
-    top: 3,
-    right: 3,
-    height: 16,
-    borderRadius: 8,
-    paddingHorizontal: 5,
+    top: 6,
+    right: 6,
+    minWidth: 46,
+    height: 18,
+    borderRadius: RADII.full,
+    paddingHorizontal: 7,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -98,10 +103,11 @@ export const styles = StyleSheet.create({
    * the smaller box.
    */
   soonBadgeText: {
-    fontSize: 8,
-    lineHeight: 10.5,
-    fontWeight: '800',
-    letterSpacing: 0.4,
+    fontSize: 9.5,
+    lineHeight: 12,
+    fontWeight: '700',
+    letterSpacing: 0.2,
+    textAlign: 'center',
   },
 
   /*
@@ -134,27 +140,23 @@ export const styles = StyleSheet.create({
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 3,
-    paddingBottom: 6,
-    paddingTop: 4,
-    minHeight: 40,
+    paddingHorizontal: 6,
+    paddingBottom: 8,
+    paddingTop: 0,
+    /* Three lines reserved whether the label needs one, two or three: equal card
+     * heights are the difference between a grid and a jumble, and a 4-across row is
+     * where that shows first. "Fresh / Fruits & / Veg" is the tallest label at this
+     * width, so the box is measured on it. */
+    minHeight: 48,
   },
 
-  cardDiscOnArt: {
-    position: 'absolute',
-    left: 4,
-    bottom: 4,
-    width: 18,
-    height: 18,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardDiscOnArtMd: {
-    width: 21,
-    height: 21,
-    borderRadius: 12.5,
-  },
+  /*
+   * `cardDiscOnArt` lived here: a gold disc with the category glyph, floating on the
+   * bottom-left of the artwork. On a 90pt card it was a 18pt smudge over the product,
+   * drawn in two different sizes across the two densities, and it competed with the
+   * "Soon" pill for the same corner. Removed — the artwork is the illustration, and
+   * the label is the label.
+   */
 
   /*
    * The label gets `flex: 1` and the chevron is fixed at 9pt: before this, the
@@ -162,17 +164,28 @@ export const styles = StyleSheet.create({
    * label was left with about eight characters — "Fresh Frui…", "Kitchen &".
    * Text is the thing that must survive; the chevron is the part that can give way.
    */
+  /*
+   * 11.5pt/600, up from 8.8pt/700. The old size was a comment about fitting four
+   * cards across, not a size a person reads; at 11.5 the label is legible on a phone
+   * held at arm's length and still fits "Grocery & Atta" on one line.
+   */
   cardTitle: {
     flex: 1,
-    fontSize: 8.8,
-    lineHeight: 10.5,
-    fontWeight: '700',
+    fontSize: 11.5,
+    lineHeight: 14.5,
+    fontWeight: '600',
   },
+  /*
+   * 10.5pt, not 11.5: a ~78pt label box fits "Fresh Fruits &" / "Vegetables" on two
+   * lines at this size and needs three above it. The card reserves three lines for
+   * every tile — so no name is ever ellipsised and no row is ragged — and the label
+   * centres inside that reservation.
+   */
   cardTitleSm: {
     flex: 0,
-    fontSize: 8.5,
-    lineHeight: 10,
-    fontWeight: '700',
+    fontSize: 10.5,
+    lineHeight: 13.5,
+    fontWeight: '600',
     textAlign: 'center',
   },
 
@@ -189,16 +202,16 @@ export const styles = StyleSheet.create({
     minHeight: 96,
   },
   requestIconBox: {
-    width: 34,
-    height: 34,
+    width: 40,
+    height: 40,
     borderRadius: RADII.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   requestLabel: {
-    fontSize: 9.5,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     marginTop: 5,
     textAlign: 'center',
   },
@@ -209,8 +222,8 @@ export const styles = StyleSheet.create({
     marginTop: 3,
   },
   requestChipText: {
-    fontSize: 8,
-    fontWeight: '900',
-    letterSpacing: 0.5,
+    fontSize: 9.5,
+    fontWeight: '800',
+    letterSpacing: 0.4,
   },
 });

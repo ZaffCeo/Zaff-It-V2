@@ -57,9 +57,19 @@ export const PdpHeader: React.FC<Props> = ({
       <Ionicons name="arrow-back" size={21} color={WARM.ink} />
     </PressableScale>
     {collapsed ? (
-      <Text style={styles.headerTitle} numberOfLines={1}>
-        {title} • {priceLabel}
-      </Text>
+      /*
+       * Two nodes, not one string: the name yields and ellipsises, the price never
+       * does. "India Gate Basmati …" is useful; "… • ₹459" cut off before the price
+       * is the one thing this header exists to show.
+       */
+      <View style={styles.headerTitleRow}>
+        <Text style={styles.headerTitle} numberOfLines={1}>
+          {title}
+        </Text>
+        <Text style={styles.headerPrice} numberOfLines={1}>
+          • {priceLabel}
+        </Text>
+      </View>
     ) : (
       <Text style={styles.wordmark} numberOfLines={1}>
         ZAFF-IT

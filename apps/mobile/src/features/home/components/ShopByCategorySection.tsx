@@ -53,7 +53,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import type { TranslationDictionary } from '@/i18n';
-import { RADII, SPACING, TYPOGRAPHY, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
+import { RADII, SPACING, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import { CategoryGrid, TIER_ACCENTS } from '@/features/catalogue/components/CategoryGrid';
 import {
   KWICK_CATEGORIES,
@@ -234,24 +234,29 @@ const local = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.xs,
     marginTop: SPACING.sm,
-    marginBottom: SPACING.xxs,
-    /* 32dp, not the 44dp touch minimum: this row is a label, not a control. The
-       44dp was pushing the heading 26dp past its own text and left a hole between
+    marginBottom: 10,
+    /* 28dp, not the 44dp touch minimum: this row is a label, not a control. The
+       44dp was pushing the heading past its own text and left a hole between
        "Shop By Category" and "Zaff Kwick". */
-    minHeight: 32,
+    minHeight: 28,
   },
   disc: {
-    width: 26,
-    height: 26,
+    width: 24,
+    height: 24,
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  /*
+   * A tier name is a sub-heading, so it is smaller than "Shop By Category" — it used
+   * to be 800 weight at label size, which made the child louder than the parent and
+   * left the screen with two competing titles and no order.
+   */
   headingTitle: {
     flex: 1,
-    fontSize: TYPOGRAPHY.labelLg.fontSize,
-    fontWeight: '800',
-    letterSpacing: 0.2,
+    fontSize: 14.5,
+    fontWeight: '700',
+    letterSpacing: -0.1,
   },
   badge: {
     paddingHorizontal: SPACING.xs + 2,
@@ -260,15 +265,16 @@ const local = StyleSheet.create({
     backgroundColor: 'rgba(23,20,14,0.06)',
   },
   badgeText: {
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-    fontWeight: '800',
-    letterSpacing: 0.4,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.1,
     color: 'rgba(23,20,14,0.62)',
   },
   soonNote: {
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-    lineHeight: TYPOGRAPHY.captionMin.fontSize + 5,
-    marginTop: SPACING.xs,
+    fontSize: 12.5,
+    lineHeight: 18,
+    fontWeight: '400',
+    marginTop: 12,
     marginBottom: SPACING.xxs,
   },
 });

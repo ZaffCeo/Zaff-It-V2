@@ -86,18 +86,31 @@ export const BreakfastEmptyCard: React.FC<BreakfastEmptyCardProps> = ({
 );
 
 const styles = StyleSheet.create({
-  wrap: { paddingTop: SPACING.sm },
+  /*
+   * The heading is part of the card, not a line floating 14pt above it.
+   *
+   * On the rendered screen the name sat over a large gap and then an unrelated-looking
+   * white box — it read as a section whose products failed to load. Inside the card the
+   * same words read as one object: "we do not have this shelf yet, and here is the
+   * door". The card also loses half its padding: an empty state should be the smallest
+   * thing on the screen, not the tallest.
+   */
+  wrap: { paddingTop: SPACING.xs },
   headerRow: {
     paddingHorizontal: SPACING.screenPadding,
-    paddingBottom: SPACING.xs,
+    paddingBottom: 6,
   },
   title: {
-    ...TYPOGRAPHY.titleMd,
+    fontSize: 16,
+    lineHeight: 21,
+    fontWeight: '700',
+    letterSpacing: -0.1,
     color: SURFACE_CREAM.textPrimary,
   },
   card: {
     marginHorizontal: SPACING.screenPadding,
     padding: SPACING.sm,
+    paddingLeft: 10,
     borderRadius: RADII.lg,
     borderWidth: 1,
     borderColor: SURFACE_CREAM.border,

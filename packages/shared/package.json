@@ -11,7 +11,8 @@
     "./zise": "./src/zise.ts",
     "./pricing/deliveryFee": "./src/pricing/deliveryFee.ts",
     "./pricing/deliveryGoal": "./src/pricing/deliveryGoal.ts",
-    "./reward": "./src/reward.ts"
+    "./reward": "./src/reward.ts",
+    "./media": "./src/media/assetUrl.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

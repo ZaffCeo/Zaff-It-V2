@@ -414,25 +414,34 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   breakTitle: {
-    fontSize: 15,
-    fontWeight: '800',
+    fontSize: 18,
+    lineHeight: 23,
+    fontWeight: '700',
     letterSpacing: -0.2,
   },
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   seeAllText: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 13,
+    fontWeight: '600',
     color: BRAND_COLORS.goldInkDeep,
   },
   strip: { gap: 10, paddingHorizontal: SPACING.screenPadding },
 
   /* category chip — compact, two lines, thumb-sized */
+  /*
+   * The same tile language as the grid at the top of the page: white, a hairline,
+   * a 14pt radius.
+   *
+   * This strip used to be `surface2` — a grey fill that exists nowhere else on the
+   * screen — so a strip that is meant to be a shortcut read as a disabled control
+   * sitting between two product rows.
+   */
   catChip: {
-    width: 96,
+    width: 100,
     minHeight: 92,
-    borderRadius: RADII.md,
-    borderWidth: 1,
-    padding: 9,
+    borderRadius: RADII.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 10,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
@@ -440,10 +449,10 @@ const styles = StyleSheet.create({
   catChipIcon: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   catChipEmoji: { fontSize: 24 },
   catChipText: {
-    fontSize: 10.5, // 8.5px was unreadable (pixel audit §4); 10.5 is the floor here
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
     textAlign: 'center',
-    lineHeight: 13,
+    lineHeight: 14,
   },
 
   /* sponsored */

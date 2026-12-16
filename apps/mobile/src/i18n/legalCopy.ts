@@ -79,6 +79,8 @@ export const LEGAL_KEYS_LIST = [
   'legalData4Body',
   'legalData5Head',
   'legalData5Body',
+  'legalData6Head',
+  'legalData6Body',
 ] as const;
 
 export type LegalCopyKey = (typeof LEGAL_KEYS_LIST)[number];
@@ -144,6 +146,9 @@ const en: LegalCopy = {
   legalData5Head: 'Deleting your data',
   legalData5Body:
     'Delete Account removes your profile, addresses, wallet balance and ZaffID, and revokes your sessions immediately. A confirmation is shown before anything is deleted, and the action cannot be undone — which is the point.',
+  legalData6Head: 'Where our product information comes from',
+  legalData6Body:
+    'Pack details, barcodes and some product photographs come from Open Food Facts — an open, community-maintained food database — used under the Open Database Licence, with its images under CC BY-SA. Where a detail does not match the pack in your hand, we correct or replace it: write to care@zafftechnology.in and it is fixed.',
 };
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -206,6 +211,9 @@ const hi: LegalCopy = {
   legalData5Head: 'अपना डेटा हटाना',
   legalData5Body:
     'Delete Account आपकी प्रोफ़ाइल, पते, वॉलेट बैलेंस और ZaffID हटा देता है, और आपके सेशन तुरंत रद्द कर देता है। कुछ भी हटने से पहले पुष्टि दिखाई जाती है, और यह क्रिया वापस नहीं हो सकती — यही उद्देश्य है।',
+  legalData6Head: 'हमारी उत्पाद जानकारी कहाँ से आती है',
+  legalData6Body:
+    'पैक की जानकारी, बारकोड और कुछ उत्पाद फ़ोटो Open Food Facts से आते हैं — एक खुला, समुदाय द्वारा संभाला गया खाने का डेटाबेस — जिसका उपयोग Open Database Licence के तहत और तस्वीरें CC BY-SA के तहत होता है। जो जानकारी आपके हाथ में रखे पैक से मेल न खाए, हम उसे ठीक या बदल देते हैं: care@zafftechnology.in पर लिखिए, सुधार हो जाएगा।',
 };
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -268,6 +276,9 @@ const hiLatn: LegalCopy = {
   legalData5Head: 'Apna data delete karna',
   legalData5Body:
     'Delete Account aapki profile, addresses, wallet balance aur ZaffID hata deta hai, aur aapke sessions turant revoke kar deta hai. Kuch bhi delete hone se pehle confirmation dikhti hai, aur ye action wapas nahi ho sakta — yahi maqsad hai.',
+  legalData6Head: 'Hamari product jaankari kahan se aati hai',
+  legalData6Body:
+    'Pack ki jaankari, barcode aur kuch product photos Open Food Facts se aati hain — ek khula, community se chalta khane ka database — Open Database Licence ke tahat, aur photos CC BY-SA ke tahat. Jo jaankari aapke haath me rakhe pack se match na kare, hum use theek ya badal dete hain: care@zafftechnology.in par likhiye, sudhaar ho jaayega.',
 };
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -329,6 +340,9 @@ const mwr: LegalCopy = {
   legalData5Head: 'आपरो डेटा हटावणो',
   legalData5Body:
     'Delete Account थारी प्रोफाइल, पता, वॉलेट बैलेंस अर ZaffID हटा देसी, अर थारा सेशन तुरंत रद्द कर देसी। कांई भी हटण सूं पैली पुष्टि दिखै, अर यो क्रिया वापस नीं हो सकै — यही मकसद है।',
+  legalData6Head: 'हमारी उत्पाद जाणकारी कठे सूं आवे है',
+  legalData6Body:
+    'पैक री जाणकारी, बारकोड अर कांई उत्पाद फोटो Open Food Facts सूं आवे है — इक खुल्लो, समुदाय सूं चाल्लो खाणे रो डेटाबेस — जिको उपयोग Open Database Licence रे तहत अर तस्वीरां CC BY-SA रे तहत होवे है। जिको जाणकारी थांरे हाथ में धरियो पैक सूं मेल न खावे, हम उणे ठीक या बदल देईं: care@zafftechnology.in पर लिखो, सुधार हो जासी.',
 };
 
 /** All four languages, keyed by locale. */

@@ -30,6 +30,9 @@ type Props = {
   rows: readonly DetailRow[];
   /** The green line under the table: "Quality Assured • Easy Returns". */
   promise: string;
+  /** Where the facts above came from, in the shopper's words. Null when the pack
+   *  has not been read yet — an unsourced claim is worse than no footnote. */
+  footnote?: string | null;
   open: boolean;
   onToggle: () => void;
   toggleLabel: string;
@@ -40,6 +43,7 @@ export const PdpDetailsCard: React.FC<Props> = ({
   description,
   rows,
   promise,
+  footnote,
   open,
   onToggle,
   toggleLabel,
@@ -70,6 +74,11 @@ export const PdpDetailsCard: React.FC<Props> = ({
             </View>
           ))}
         </View>
+        {footnote ? (
+          <Text style={styles.factFootnote} numberOfLines={2}>
+            {footnote}
+          </Text>
+        ) : null}
         <View style={styles.factPromise}>
           <Ionicons name="checkmark-circle" size={15} color={WARM.cta} />
           <Text style={styles.factPromiseText} numberOfLines={2}>

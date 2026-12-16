@@ -65,6 +65,8 @@ export type CustomerStackParamList = {
   ZaffId: undefined;
   Laundry: undefined;
   Medicine: undefined;
+  /** Zaff ReUse — neighbours' items to buy, rent or list. */
+  ReUse: undefined;
   Services: undefined;
   ServiceJobs: undefined;
   /**

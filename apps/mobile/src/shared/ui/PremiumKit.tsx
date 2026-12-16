@@ -37,6 +37,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { brandAlpha, BRAND_COLORS, GLOW, RADII, SPACING } from '@zaff-it/shared/tokens';
+import { WARM } from '@zaff-it/shared/warm';
 import { formatINR, formatPaise } from '@zaff-it/shared/money';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
@@ -715,27 +716,24 @@ export function AssuranceStrip({
   mode?: 'dark' | 'light';
 }) {
   const dark = mode === 'dark';
+  /*
+   * Light mode is a quiet list of promises, not four black pills.
+   *
+   * The pills were ink-on-dark inside a green banner — the loudest rectangle on a
+   * cream page, saying things the banner had already said ("25-30 Min Drop" is the
+   * header chip and the slide's own badge). On the light surface this becomes what it
+   * always was: four small facts with a tick each, on the page's own paper.
+   */
   return (
     <View style={assureStyles.row}>
       {items.map((it) => (
-        <View
-          key={it.label}
-          style={[
-            assureStyles.item,
-            dark
-              ? null
-              : {
-                  backgroundColor: 'rgba(18,20,22,0.92)',
-                  borderColor: 'rgba(18,20,22,0.92)',
-                },
-          ]}
-        >
+        <View key={it.label} style={[assureStyles.item, dark ? null : assureStyles.itemLight]}>
           <Ionicons
             name={it.icon as React.ComponentProps<typeof Ionicons>['name']}
-            color={BRAND_COLORS.goldenYellow}
-            size={13}
+            color={dark ? BRAND_COLORS.goldenYellow : WARM.cta}
+            size={dark ? 13 : 14}
           />
-          <Text style={[assureStyles.label, !dark && { color: '#FFFFFF' }]}>{it.label}</Text>
+          <Text style={[assureStyles.label, !dark && assureStyles.labelLight]}>{it.label}</Text>
         </View>
       ))}
     </View>
@@ -764,6 +762,19 @@ const assureStyles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.2,
+  },
+  itemLight: {
+    backgroundColor: 'transparent',
+    borderColor: WARM.sandBorder,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+  },
+  labelLight: {
+    color: WARM.ink,
+    fontSize: 11.5,
+    fontWeight: '600',
+    letterSpacing: 0,
   },
 });
 

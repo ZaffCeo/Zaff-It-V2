@@ -151,7 +151,17 @@ test('a tile with no stock yet is marked with a word, not dimmed to invisibility
   );
   assert.match(grid, /styles\.soonBadgeText/, 'the pill needs a word, not just a glyph');
   assert.match(grid, /soonLabel/, 'the word must come in as a prop so it can be translated');
-  // 16pt tall / 8pt text: 14pt clipped the Devanagari halant in जल्द and जल्दी.
-  assert.match(styles, /height:\s*16/, 'the pill must stay tall enough for Devanagari');
-  assert.match(styles, /fontSize:\s*8,/, 'the pill text must stay legible at four-across');
+  /*
+   * The pill has to hold its word. It used to be a 16pt-tall box with 8pt text and
+   * no minimum width, so on a four-across tile "Soon" was clipped on the right and
+   * read as "Soom" in the founder's screenshot; 8pt also clipped the Devanagari
+   * halant in जल्दी. The word now gets 9.5pt, an 18pt box, and a floor on its width.
+   */
+  assert.match(styles, /height:\s*18/, 'the pill must stay tall enough for Devanagari');
+  assert.match(styles, /fontSize:\s*9\.5/, 'the pill text must stay legible at four-across');
+  assert.match(
+    styles,
+    /minWidth:\s*46/,
+    'without a minimum width the word is clipped to "Soom" on a narrow tile',
+  );
 });
