@@ -89,6 +89,20 @@ export const useInfinitySplitLoopAnimation = ({
   }, [isLoading, paid, translateX]);
 
   const panGesture = Gesture.Pan()
+    /*
+     * The capsule lives inside the checkout's ScrollView, so the pan has to say
+     * which drags are its own. `activeOffsetX` keeps a tap-sized wobble from
+     * arming it; `failOffsetY` hands the gesture back to the page the moment the
+     * finger travels further vertically than horizontally.
+     *
+     * Without these two lines a scroll that begins on the capsule is swallowed by
+     * the thumb: the page stops for as long as the finger is on the control, and
+     * the customer's answer is "the checkout is stuck". The design has no
+     * ScrollView in the frame, so this is not in the drawing — it is the price of
+     * putting a pan inside one.
+     */
+    .activeOffsetX([-6, 6])
+    .failOffsetY([-14, 14])
     .enabled(!disabled && !isLoading && !isConfirmed && maxSlide > 0)
     .onStart(() => {
       runOnJS(triggerHaptic)('start');
