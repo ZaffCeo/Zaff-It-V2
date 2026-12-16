@@ -26,7 +26,7 @@ export const styles = StyleSheet.create({
   bannerMark: {
     width: 34,
     height: 34,
-    borderRadius: 17,
+    borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: WARM.ctaSoft,
@@ -61,7 +61,10 @@ export const styles = StyleSheet.create({
   rail: { gap: SPACING.md, paddingHorizontal: SPACING.screenPadding, paddingBottom: SPACING.xs },
 
   railCard: {
-    width: 148,
+    /* 156, and two lines of name: at 148 a single line ellipsised "Godrej 3-seat
+     * so…" on every card, which makes a rail of strangers' things look like a
+     * technical glitch rather than a shop. */
+    width: 156,
     backgroundColor: WARM.surface,
     borderRadius: CARD_RADIUS,
     padding: SPACING.sm,
@@ -100,7 +103,7 @@ export const styles = StyleSheet.create({
   railEndDisc: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: WARM.cta,

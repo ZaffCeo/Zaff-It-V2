@@ -438,7 +438,7 @@ const HEX_BUDGET = {
   'screens/merchant/merchantStoreStyles.ts': 1,
   'screens/rider/riderTasksStyles.ts': 3,
   'shared/ui/CoreKit.tsx': 1,
-  'shared/ui/PremiumKit.tsx': 6,
+  'shared/ui/PremiumKit.tsx': 5,
 };
 const HEX_RE = /#[0-9A-Fa-f]{6}\b/g;
 const stripComments = (src) =>

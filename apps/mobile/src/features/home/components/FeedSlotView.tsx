@@ -172,9 +172,15 @@ export const FeedSlotView: React.FC<FeedSlotViewProps> = ({
     }
 
     case 'editorial':
+      /*
+       * The same words as the grid at the top of the page. It used to borrow
+       * `homeCategoriesTitle` ("Shop by category") while the grid above said
+       * "Shop By Category" — one strip, two spellings of its own name, four
+       * rows apart.
+       */
       return (
         <CategoryBreak
-          title={t.homeCategoriesTitle}
+          title={t.homeShopByCategory}
           categories={categoryChips}
           onOpen={onOpenCategory}
           onSeeAll={onOpenAllCategories}

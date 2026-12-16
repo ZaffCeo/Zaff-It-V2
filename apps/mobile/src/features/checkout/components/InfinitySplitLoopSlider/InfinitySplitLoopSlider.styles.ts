@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native';
+import { RADII } from '@zaff-it/shared/tokens';
 
 import { SLIDER_CONSTANTS } from './InfinitySplitLoopSlider.constants';
 import { INFINITY_SLIDER_COLOURS as C } from './InfinitySplitLoopSlider.theme';
@@ -53,7 +54,7 @@ export const sliderStyles = StyleSheet.create({
   checkBadge: {
     width: 22,
     height: 22,
-    borderRadius: 11,
+    borderRadius: RADII.full,
     backgroundColor: C.confirmedBadge,
     alignItems: 'center',
     justifyContent: 'center',

@@ -5,6 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BRAND_COLORS, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { formatINR } from '@zaff-it/shared/money';
 
 import { ReuseBanner, ReuseRail } from './ReuseEntry';
 import { ComingSoonCard } from '@/components/Chrome';
@@ -140,7 +141,6 @@ type Props = {
   freshRail,
   nearbyStores,
   promoIndex,
-  formatPaise,
   startVoice,
   setParchiTab,
   setParchiOpen,
@@ -470,7 +470,10 @@ type Props = {
         surface={surface}
         stores={nearbyStores}
         city={zone.city}
-        formatPaise={formatPaise}
+        /* The card prints "15 min prep · min ₹49", not "min ₹49.00": the sheet form of
+         * a rupee amount belongs on an invoice, and two extra digits on a store card
+         * make the price look like a total instead of a floor. */
+        formatPaise={(paise) => formatINR(paise, { trimZeros: true })}
         onShowCatalogue={(store) => {
           // Filter the product grid to this store's catalogue (real filter).
           setSelectedCategory('All');

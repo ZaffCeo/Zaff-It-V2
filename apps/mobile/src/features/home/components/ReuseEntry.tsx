@@ -165,7 +165,7 @@ export const ReuseRail: React.FC = () => {
               <Text style={styles.railPrice} numberOfLines={1}>
                 {priceOf(listing)}
               </Text>
-              <Text style={styles.railName} numberOfLines={1}>
+              <Text style={styles.railName} numberOfLines={2}>
                 {listing.title}
               </Text>
               {km ? (

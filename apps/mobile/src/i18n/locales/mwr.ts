@@ -1485,6 +1485,9 @@ export const mwr: TranslationDictionary = {
   reuseWithin: '3 किमी रे अंदर',
   reuseEmptyFiltered: 'इन फ़िल्टर सूं कुछ कोनी मिल्यो। एक कम कर देखो।',
 
+  reuseClearSearch: 'खोज मिटावो',
+  reuseDismiss: 'बंद करो',
+
   reuseErrFloor: 'आपरी कीमत से कम, कम से कम ₹10 को सबसे कम दाम घालो',
   reuseFormFloor: 'सबसे कम पेशकश जिको मंजूर हो (जरूरी कोनी)',
   reuseFormFloorHint: 'खरीदण वाले ने कोनी दिखेगी। इस सूं कम पेशकश भेजी कोनी सकेगी।',

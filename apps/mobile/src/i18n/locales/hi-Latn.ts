@@ -1527,6 +1527,9 @@ export const hiLatn: TranslationDictionary = {
   reuseWithin: '3 km ke andar',
   reuseEmptyFiltered: 'In filter ke saath kuch nahi mila. Ek kam karke dekhein.',
 
+  reuseClearSearch: 'Search mitaayein',
+  reuseDismiss: 'Band karein',
+
   reuseErrFloor: 'Apni keemat se kam, kam se kam ₹10 ki sabse kam keemat daalein',
   reuseFormFloor: 'Sabse kam peshkash jo manzoor ho (optional)',
   reuseFormFloorHint: 'Kharidne wale ko nahi dikhegi. Isse kam peshkash bheji nahi ja sakegi.',

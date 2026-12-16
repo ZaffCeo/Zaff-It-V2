@@ -1625,6 +1625,9 @@ export interface TranslationDictionary {
   reuseFilterDailyRent: string;
   reuseWithin: string;
   reuseEmptyFiltered: string;
+
+  reuseClearSearch: string;
+  reuseDismiss: string;
   reuseErrFloor: string;
   reuseFormFloor: string;
   reuseFormFloorHint: string;

@@ -1529,6 +1529,9 @@ export const en: TranslationDictionary = {
   reuseWithin: 'Within 3 km',
   reuseEmptyFiltered: 'Nothing here with these filters. Try one less.',
 
+  reuseClearSearch: 'Clear search',
+  reuseDismiss: 'Dismiss',
+
   reuseErrFloor: 'Enter a lowest price below your asking price, at least ₹10',
   reuseFormFloor: 'Lowest offer you will take (optional)',
   reuseFormFloorHint: 'Not shown to buyers. Offers below it cannot be sent.',

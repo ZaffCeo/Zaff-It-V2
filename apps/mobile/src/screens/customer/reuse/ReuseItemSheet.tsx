@@ -178,6 +178,7 @@ export const ReuseItemSheet: React.FC<Props> = ({ listing, onClose, onDone }) =>
                     disabled={busy}
                     onPress={() => void send(asking, 'reserve')}
                     accessibilityRole="button"
+                    accessibilityLabel={listing.deal === 'rent' ? t.reuseReserve : t.reuseBuyNow}
                     style={styles.primaryButton}
                   >
                     <Text style={styles.primaryText}>

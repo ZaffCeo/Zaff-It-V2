@@ -55,6 +55,7 @@ import {
   type ReuseCategory,
   type ReuseCondition,
   type ReuseDeal,
+  REUSE_DELIVERY_MODES,
   type ReuseDeliveryMode,
   type ReuseDraft,
   type ReuseFilter,
@@ -199,6 +200,7 @@ export const ReUseScreen: React.FC = () => {
         key={value}
         onPress={() => setTab(value)}
         accessibilityRole="tab"
+        accessibilityLabel={label}
         accessibilityState={{ selected: active }}
         style={[hubStyles.segment, active ? hubStyles.segmentActive : null]}
       >
@@ -216,6 +218,7 @@ export const ReUseScreen: React.FC = () => {
         key={value}
         onPress={() => toggleFilter(value)}
         accessibilityRole="switch"
+        accessibilityLabel={label}
         accessibilityState={{ checked: active }}
         style={[hubStyles.pill, active ? hubStyles.pillActive : null]}
       >
@@ -232,6 +235,7 @@ export const ReUseScreen: React.FC = () => {
         key={slug}
         onPress={() => setCategory(active ? null : slug)}
         accessibilityRole="button"
+        accessibilityLabel={label}
         accessibilityState={{ selected: active }}
         style={[hubStyles.catChip, active ? hubStyles.catChipActive : null]}
       >
@@ -305,7 +309,12 @@ export const ReUseScreen: React.FC = () => {
           accessibilityLabel={t.reuseSearchPlaceholder}
         />
         {search ? (
-          <Pressable onPress={() => setSearch('')} hitSlop={10} accessibilityRole="button">
+          <Pressable
+            onPress={() => setSearch('')}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t.reuseClearSearch}
+          >
             <Ionicons name="close-circle" size={16} color={WARM.faint} />
           </Pressable>
         ) : null}
@@ -333,7 +342,11 @@ export const ReUseScreen: React.FC = () => {
       </ScrollView>
 
       {toast ? (
-        <Pressable onPress={() => setToast(null)} accessibilityRole="button">
+        <Pressable
+          onPress={() => setToast(null)}
+          accessibilityRole="button"
+          accessibilityLabel={t.reuseDismiss}
+        >
           <Text style={styles.toast}>{toast}</Text>
         </Pressable>
       ) : null}
@@ -524,6 +537,7 @@ export const ReUseScreen: React.FC = () => {
                     key={slug}
                     onPress={() => setDraft((d) => ({ ...d, category: slug as ReuseCategory }))}
                     accessibilityRole="button"
+                    accessibilityLabel={categoryLabel(slug)}
                     accessibilityState={{ selected: draft.category === slug }}
                     style={[styles.chip, draft.category === slug ? styles.chipActive : null]}
                   >
@@ -552,6 +566,7 @@ export const ReUseScreen: React.FC = () => {
                     key={value}
                     onPress={() => setDraft((d) => ({ ...d, deal: value }))}
                     accessibilityRole="button"
+                    accessibilityLabel={label}
                     accessibilityState={{ selected: draft.deal === value }}
                     style={[styles.chip, draft.deal === value ? styles.chipActive : null]}
                   >
@@ -630,16 +645,20 @@ export const ReUseScreen: React.FC = () => {
                 <Text style={styles.label}>{t.reuseFormDelivery}</Text>
                 <View style={styles.chips}>
                   {(
-                    [
-                      ['doorstep_check', t.reuseDeliveryDoorstep],
-                      ['self_pickup', t.reuseDeliveryPickup],
-                      ['loader_addon', t.reuseDeliveryLoader],
-                    ] as Array<[ReuseDeliveryMode, string]>
+                    REUSE_DELIVERY_MODES.map((value) => [
+                      value,
+                      {
+                        doorstep_check: t.reuseDeliveryDoorstep,
+                        self_pickup: t.reuseDeliveryPickup,
+                        loader_addon: t.reuseDeliveryLoader,
+                      }[value],
+                    ]) as Array<[ReuseDeliveryMode, string]>
                   ).map(([value, label]) => (
                     <Pressable
                       key={value}
                       onPress={() => setDraft((d) => ({ ...d, deliveryMode: value }))}
                       accessibilityRole="button"
+                      accessibilityLabel={label}
                       accessibilityState={{ selected: draft.deliveryMode === value }}
                       style={[styles.chip, draft.deliveryMode === value ? styles.chipActive : null]}
                     >
@@ -663,6 +682,7 @@ export const ReUseScreen: React.FC = () => {
                     key={value}
                     onPress={() => setDraft((d) => ({ ...d, condition: value }))}
                     accessibilityRole="button"
+                    accessibilityLabel={conditionLabel(value)}
                     accessibilityState={{ selected: draft.condition === value }}
                     style={[styles.chip, draft.condition === value ? styles.chipActive : null]}
                   >

@@ -1483,6 +1483,9 @@ export const hi: TranslationDictionary = {
   reuseWithin: '3 किमी के भीतर',
   reuseEmptyFiltered: 'इन फ़िल्टर के साथ कुछ नहीं मिला। एक कम करके देखें।',
 
+  reuseClearSearch: 'खोज मिटाएँ',
+  reuseDismiss: 'बंद करें',
+
   reuseErrFloor: 'अपनी कीमत से कम, कम से कम ₹10 की सबसे कम कीमत डालें',
   reuseFormFloor: 'सबसे कम पेशकश जो मंज़ूर हो (ज़रूरी नहीं)',
   reuseFormFloorHint: 'खरीदने वाले को नहीं दिखेगी। इससे कम पेशकश भेजी नहीं जा सकेगी।',

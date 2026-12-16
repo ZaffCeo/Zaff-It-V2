@@ -93,6 +93,14 @@ export interface ProductCardProps {
   surface?: typeof SURFACE_CREAM;
 }
 
+/**
+ * Rupees as a shelf price: `₹45`, never `₹45.00`.
+ *
+ * The two zeros belong on an invoice; on a tile they cost a character of width that
+ * the name needs, and they read as a total rather than a unit price.
+ */
+const money = (paise: number) => formatPaise(paise, { trimZeros: true });
+
 /** Gold of the add control: the same material as the dock's disc and CTA. */
 const ADD_GOLD = BRAND_COLORS.goldenYellow;
 /** Ink on gold, and the ring that separates the control from a photograph. */
@@ -137,7 +145,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       accessibilityRole="button"
       accessibilityLabel={translateTemplate('{x0}, {x1}', language, {
         x0: item.name,
-        x1: formatPaise(item.selling_price_paise),
+        x1: money(item.selling_price_paise),
       })}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
@@ -190,14 +198,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             {pickProductArt(item.name)}
           </Text>
         </ProductStage>
-
-        {/* The pack size, on the photograph's bottom-left — Blinkit's tag, and the
-          one line the caption would otherwise have to carry. */}
-        <View style={styles.unitChip} pointerEvents="none">
-          <Text style={[styles.unitChipText, { color: surface.textPrimary }]} numberOfLines={1}>
-            {item.unit_label}
-          </Text>
-        </View>
 
         {/*
         The cart control floats on the picture's bottom-right corner — the spot a
@@ -271,17 +271,32 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </View>
       </View>
 
-      <Text style={[styles.name, { color: surface.textPrimary }]} numberOfLines={2}>
+      {/*
+        Three lines, not two. "Aashirvaad Shudh Chakki Atta" is a normal name for an
+        atta pack and it was arriving as "Aashirvaad Shudh Chakki …" — a truncated
+        product name is the one place a customer cannot guess the missing word.
+      */}
+      <Text style={[styles.name, { color: surface.textPrimary }]} numberOfLines={3}>
         {item.name}
+      </Text>
+
+      {/*
+        The pack size used to be a chip on the photograph's bottom-left, where the
+        only thing between it and the customer was the + Add pill sitting on the
+        same corner — on a 106dp tile "200 g" came out as "200" with the button
+        over the rest. It is a caption now: one muted line, never covered.
+      */}
+      <Text style={[styles.unit, { color: surface.textMuted }]} numberOfLines={1}>
+        {item.unit_label}
       </Text>
 
       <View style={styles.priceRow}>
         <Text style={[styles.price, { color: surface.textPrimary }]} allowFontScaling={false}>
-          {formatPaise(item.selling_price_paise)}
+          {money(item.selling_price_paise)}
         </Text>
         {item.mrp_paise > item.selling_price_paise ? (
           <Text style={[styles.mrp, { color: surface.textMuted }]} allowFontScaling={false}>
-            {formatPaise(item.mrp_paise)}
+            {money(item.mrp_paise)}
           </Text>
         ) : null}
       </View>
@@ -370,19 +385,11 @@ const styles = StyleSheet.create({
    * is picture + name + price, and the picture is ~70% of the tile — which is the
    * approved proportion.
    */
-  unitChip: {
-    position: 'absolute',
-    left: 2,
-    bottom: 2,
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-    borderRadius: 4,
-    backgroundColor: 'rgba(255,253,248,0.92)',
-    maxWidth: '68%',
-  },
-  unitChipText: {
+  unit: {
     fontSize: 11,
-    fontWeight: '700',
+    lineHeight: 14,
+    fontWeight: '400',
+    marginTop: 1,
   },
   add: {
     /*
@@ -461,17 +468,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '700',
-    // Reserved for two lines so a one-line name does not lift its own price row
+    // Reserved for three lines so a one-line name does not lift its own price row
     // out of line with its neighbours' — the grid must stay a grid.
-    minHeight: 32,
+    minHeight: 48,
     marginTop: 6,
   },
+  /*
+   * No wrap. The struck MRP belongs beside the price, and on a narrow rail card it
+   * was dropping to its own line below — "₹45" over "₹50" reads as two prices, one of
+   * which the customer cannot explain, rather than as a discount.
+   */
   priceRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    gap: 4,
+    gap: 5,
     marginTop: 2,
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
   },
   price: {
     fontSize: 13.5,
