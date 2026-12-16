@@ -320,6 +320,8 @@ with expected(kind, name, introduced_by) as (
   ('function', 'reuse_verify_handshake', '179_reuse_deals.sql'),
   ('function', 'get_price_drops', '181_price_drops.sql'),
   ('function', 'get_product_price_change', '181_price_drops.sql'),
+  ('function', 'get_product_rating_summary', '182_reviews_write_path.sql'),
+  ('function', 'get_product_reviews', '182_reviews_write_path.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),

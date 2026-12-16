@@ -52,6 +52,15 @@ import { PdpHeader } from '@/features/catalog/pdp/PdpHeader';
 import { PdpGallery } from '@/features/catalog/pdp/PdpGallery';
 import { PdpTitleBlock } from '@/features/catalog/pdp/PdpTitleBlock';
 import { describePriceDrop } from '@/features/catalog/pdp/priceDrop';
+import { PdpReviews } from '@/features/catalog/pdp/PdpReviews';
+import {
+  summarizeRatings,
+  toReviewLines,
+  type ProductReview,
+  type RatingSummary,
+  type RatingSummaryRow,
+  type ReviewLine,
+} from '@/features/catalog/pdp/productReviews';
 import { PdpPackPills } from '@/features/catalog/pdp/PdpPackPills';
 import { PdpTrustChips, type TrustChip } from '@/features/catalog/pdp/PdpTrustChips';
 import { PdpDetailsCard, type DetailRow } from '@/features/catalog/pdp/PdpDetailsCard';
@@ -125,6 +134,13 @@ type SiblingProduct = {
   unit_label: string;
   image_url: string | null;
 };
+
+/**
+ * Date formatting follows the language actually on screen. Marwari shares
+ * Devanagari with Hindi and has no ICU locale of its own, so it borrows `hi`.
+ */
+const reviewLocale = (language: string): string =>
+  language === 'hi' || language === 'mwr' ? 'hi-IN' : language === 'hi-Latn' ? 'en-IN' : 'en-IN';
 
 export const ProductDetailScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
@@ -651,6 +667,12 @@ export const ProductDetailScreen: React.FC = () => {
    */
   const priceTag = (paise: number) => formatINR(paise, { trimZeros: true });
 
+  /* Ratings, read once per product. Summary and the first page of reviews come
+   * from two RPCs that only ever return rows written against a delivered order
+   * (migration 182), so the block cannot claim more than the database has. */
+  const [ratingSummary, setRatingSummary] = useState<RatingSummary | null>(null);
+  const [reviewLines, setReviewLines] = useState<ReviewLine[]>([]);
+
   /* One read per product, independent of the stock fetch: a missing price history
    * must never delay or fail the page. */
   useEffect(() => {
@@ -688,6 +710,39 @@ export const ProductDetailScreen: React.FC = () => {
       alive = false;
     };
   }, [product.product_id, language, t.pdPriceDrop]);
+
+  useEffect(() => {
+    const productId = product.product_id;
+    if (!isSupabaseConfigured() || !productId) {
+      setRatingSummary(null);
+      setReviewLines([]);
+      return;
+    }
+    let alive = true;
+    void Promise.all([
+      supabase.rpc('get_product_rating_summary', { p_product_id: productId }),
+      supabase.rpc('get_product_reviews', { p_product_id: productId, p_limit: 3 }),
+    ]).then(([summaryRes, reviewsRes]) => {
+      if (!alive) return;
+      setRatingSummary(
+        summaryRes.error
+          ? null
+          : summarizeRatings(((summaryRes.data ?? []) as RatingSummaryRow[])[0] ?? null),
+      );
+      setReviewLines(
+        reviewsRes.error
+          ? []
+          : toReviewLines(
+              (reviewsRes.data ?? []) as ProductReview[],
+              reviewLocale(language),
+              'Customer',
+            ),
+      );
+    });
+    return () => {
+      alive = false;
+    };
+  }, [product.product_id, language]);
 
   const images = product.image_url ? [product.image_url] : [];
 
@@ -808,6 +863,23 @@ export const ProductDetailScreen: React.FC = () => {
             <Text style={styles.backInStockText}>{t.pdBackInStock}</Text>
           </View>
         ) : null}
+
+        <PdpReviews
+          title={t.pdReviewsTitle}
+          emptyLabel={t.pdReviewsEmpty}
+          verifiedLabel={t.pdReviewsVerified}
+          countLabel={
+            ratingSummary
+              ? translateTemplate(
+                  ratingSummary.reviewCount === 1 ? t.pdReviewsCountOne : t.pdReviewsCount,
+                  language,
+                  { count: String(ratingSummary.reviewCount) },
+                )
+              : ''
+          }
+          summary={ratingSummary}
+          reviews={reviewLines}
+        />
 
         <PdpDetailsCard
           title={t.pdProductInfo}
