@@ -154,3 +154,39 @@ Carried from the round-74 audit and untouched here: P0–P7 in
 
 New coverage: `__tests__/pdp-shop-city.test.ts` (4 tests, one per rule including the
 slug-vs-uuid pair).
+
+---
+
+## 7. Placeholder and demo art — so every feature reads at a glance
+
+Following the sweep, the founder's instruction was to use placeholder and demo
+images so every feature can be understood without a photograph behind it. Three
+changes, all on the same principle: **a tile with no photograph must still say what
+the thing is, and must look like a placeholder, not like a broken image.**
+
+1. **Search result thumbnails were genuinely broken.** `SearchResultCard` did
+   `source={{ uri: pickProductArt(row.name) }}` — handing an emoji to the image
+   loader as a URL. Every photo-less result was an empty grey square. It now uses
+   `ProductThumb`, whose chain is: seller photo → bundled catalogue art (pack shot,
+   loose art, produce plate) → emoji on a brand-tinted tile. "Amul Taaza Toned Milk"
+   now shows the milk-glass art instead of nothing.
+2. **One thumbnail component instead of four conventions.** `ProductThumb`
+   (`features/catalogue/components/ProductThumb.tsx`) and its pure decision
+   (`features/catalogue/thumbPlan.ts`) are now used by search results, the reorder
+   rail (which showed a grey outline bag), and the product grid. `ProductCard` keeps
+   its inline chain — it also owns the wishlist/heart and the cart stepper, so
+   swapping the picture out is a separate job — but it makes the same three-step
+   choice.
+3. **ReUse listings get a demo tile.** The sell flow cannot attach a photo yet
+   (§5), so every listing posted from the app arrives without one. An empty frame
+   with a thin outline icon read as a missing image; a large category glyph
+   (🛋️ furniture, 📱 electronics, 🚲 cycles…) on a soft brand-tinted square reads
+   as "this is what the thing is". It is deliberately *not* a stock photograph of a
+   sofa the seller never uploaded.
+
+Plus a small fix in the glyph table itself: "Amul Butter" rendered 🛒 — the same
+glyph as "Grocery" — because `PRODUCT_ART` was written for a kirana that sells rice
+and milk. Butter, cheese, chocolate, honey, toothpaste, sugar and dal now have their
+own glyphs, and chocolate is checked before the table so "Cadbury Dairy Milk" is a
+bar and not a glass of milk. Covered by
+`__tests__/product-art-produce.test.ts` and `__tests__/product-thumb-plan.test.ts`.

@@ -47,3 +47,25 @@ test('the packaged twin keeps its own glyph', () => {
   assert.equal(pickProductArt('Ginger Tea 250g'), '🍵');
   assert.notEqual(pickProductArt('Capsicum Masala 100g'), '🫑', 'a masala is not a capsicum');
 });
+
+/**
+ * The staples that fell through to the shopping cart.
+ *
+ * "Amul Butter" and "Tata Salt" both rendered 🛒 — the generic grocery glyph —
+ * because `PRODUCT_ART` was written for a kirana that sells rice and milk and
+ * nothing else. A cart says "this is a shop", not "this is butter".
+ */
+test('shelf staples get their own glyph, not the cart', () => {
+  const cases: Array<[string, string]> = [
+    ['Amul Butter 100 g', '🧈'],
+    ['Amul Cheese Slices', '🧀'],
+    ['Cadbury Dairy Milk Chocolate', '🍫'],
+    ['Dabur Honey 500 g', '🍯'],
+    ['Colgate Strong Teeth Toothpaste', '🪥'],
+    ['Madhur Sugar 5 kg', '🍬'],
+    ['Toor Dal 1 kg', '🫘'],
+  ];
+  for (const [name, glyph] of cases) {
+    assert.equal(pickProductArt(name), glyph, `${name} should be ${glyph}`);
+  }
+});
