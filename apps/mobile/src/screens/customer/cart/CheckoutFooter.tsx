@@ -12,6 +12,7 @@
  */
 import React from 'react';
 import { View } from 'react-native';
+import { Text } from '@/components/LocalizedText';
 import type { SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
 import { InfinitySplitLoopSlider } from '@/features/checkout/components/InfinitySplitLoopSlider';
@@ -36,6 +37,21 @@ export interface CheckoutFooterProps {
   /** Price movement since the basket was priced, if any. */
   drift: React.ComponentProps<typeof PriceDriftBanner>['drift'];
   formatPaise: (paise: number) => string;
+  /**
+   * Height of the floating tab dock. The pay slider is the last thing on the
+   * screen, and the dock is drawn over the screen — without this the slider
+   * renders underneath it, visible only as the sliver between the dock and the
+   * bottom edge, and the customer cannot start the gesture.
+   */
+  bottomInset?: number;
+  /**
+   * Why the slider is dimmed, shown in the footer itself. A dimmed control with
+   * no sentence next to it reads as "the button is broken", which is exactly the
+   * report this answers.
+   */
+  blockedReason?: string | null;
+  /** Reports the footer's height so the list can pad for it. */
+  onHeight?: (height: number) => void;
   surface: typeof SURFACE_CREAM;
 }
 
@@ -51,6 +67,9 @@ export function CheckoutFooter({
   blocked,
   drift,
   formatPaise,
+  bottomInset = 0,
+  blockedReason = null,
+  onHeight,
   surface,
 }: CheckoutFooterProps): React.ReactElement {
   return (
@@ -63,11 +82,20 @@ export function CheckoutFooter({
       <PriceDriftBanner drift={drift} formatPaise={formatPaise} />
 
       <View
+        onLayout={(event) => onHeight?.(event.nativeEvent.layout.height)}
         style={[
           styles.bottomBar,
-          { backgroundColor: surface.surface1, borderTopColor: surface.border },
+          {
+            backgroundColor: surface.surface1,
+            borderTopColor: surface.border,
+            /* The dock floats over the screen; the slider must sit above it. */
+            marginBottom: bottomInset,
+          },
         ]}
       >
+        {blocked && blockedReason ? (
+          <Text style={[styles.blockedReason, { color: surface.textMuted }]}>{blockedReason}</Text>
+        ) : null}
         <View style={styles.bottomCtaWrap}>
           {/*
             The last action before money leaves is the Infinity-Z drag, to the

@@ -150,6 +150,8 @@ export const hi: TranslationDictionary = {
   cartDeliveryPromise: '25–30 मिनट में डिलीवरी',
   cartSplitPayNote: 'सामान एक से ज़्यादा दुकानों से है — दरवाज़े पर नकद दें।',
   cartPickAddressHint: 'डिलीवरी पता चुनने के लिए टैप करें',
+  cartNeedAddress: 'पे करने के लिए डिलीवरी पता चुनें',
+  cartVerifyingPrices: 'पे करने से पहले दाम जाँच रहे हैं...',
   cartAddressChange: 'बदलें',
   cartAddressSelect: 'चुनें',
   cartAddressA11y: 'डिलीवरी पता चुनें या बदलें',

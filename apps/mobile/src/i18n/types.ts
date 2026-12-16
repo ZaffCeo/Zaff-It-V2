@@ -246,6 +246,8 @@ export interface TranslationDictionary {
   cartSplitPayNote: string;
   /** Empty address-tile hint under "Select delivery address". */
   cartPickAddressHint: string;
+  cartNeedAddress: string;
+  cartVerifyingPrices: string;
   cartAddressChange: string;
   cartAddressSelect: string;
   cartAddressA11y: string;

@@ -8,7 +8,13 @@ import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
-import { BRAND_COLORS, pickProductArt, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  BRAND_COLORS,
+  pickProductArt,
+  SPACING,
+  SURFACE_CREAM,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 
 import { styles } from './styles';
 import { computePriceDrift, type PriceDrift } from './priceDrift';
@@ -62,6 +68,10 @@ export const CartCheckoutScreen: React.FC = () => {
   const onScrollChrome = useAutoHideBar();
   /* The dock floats over the page, so the scroll content must clear it. */
   const bottomBarHeight = useBottomBarHeight();
+  /* The pay footer is fixed under the list; its real height is measured so the
+   * last card is never hidden behind it. */
+  const [footerHeight, setFooterHeight] = useState(0);
+  const listBottomPadding = bottomBarHeight + footerHeight + SPACING.md;
   const userId = useAppStore((s) => s.userId);
   const zone = useAppStore((s) => s.zone);
   const selectedAddressId = useAppStore((s) => s.selectedAddressId);
@@ -563,7 +573,7 @@ export const CartCheckoutScreen: React.FC = () => {
           ) : (
             <>
               <ScrollView
-                contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomBarHeight }]}
+                contentContainerStyle={[styles.scrollContent, { paddingBottom: listBottomPadding }]}
                 onScroll={onScrollChrome}
                 scrollEventThrottle={16}
               >
@@ -899,6 +909,15 @@ export const CartCheckoutScreen: React.FC = () => {
                 blocked={validating || !hasSelectedAddress}
                 drift={priceDrift}
                 formatPaise={formatPaise}
+                bottomInset={bottomBarHeight}
+                blockedReason={
+                  validating
+                    ? t.cartVerifyingPrices
+                    : !hasSelectedAddress
+                      ? t.cartNeedAddress
+                      : null
+                }
+                onHeight={setFooterHeight}
                 surface={surface}
               />
             </>
