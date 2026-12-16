@@ -21,11 +21,16 @@ Nothing below is an estimate. If a number is here, it was counted.
 Five of those tables are world-writable through PostgREST right now. One file fixes
 all nine.
 
-### B2. `get_price_drops(limit)` does not exist
+### B2. ~~`get_price_drops(limit)` does not exist~~ — **done 2026-11-26**
 
 `price_history` holds **192 price changes across 89 SKUs**, all inside 30 days, and no
 customer-facing function reads it. The rail and the "₹7 less since 14 Nov" line on the
 PDP are waiting on this one function.
+
+**Shipped in `181_price_drops.sql` + `priceDrop.ts`.** Here is the number that changed the
+plan: of those 192 rows, **2 are drops and 6 are rises** — so the PDP line ships and a
+home rail does not. Two cards is not a rail. The line stays silent unless the _latest_
+change for that SKU was a drop inside 120 days.
 
 ### B3. Reviews have a table and no path
 
@@ -85,11 +90,15 @@ Still unbuilt: the three Safe Pay Hold screens, the rentals flow (dates, deposit
 screen, `Live Photo` capture, and **the sell photo upload** (picker → upload → paths;
 `expo-image-picker` is already a dependency).
 
-### F2. ReUse is invisible with zero listings
+### F2. ~~ReUse is invisible with zero listings~~ — **done 2026-11-26**
 
 `ReuseEntry.tsx` returns `null` when it has no listings, so on live data the home
-banner and rail simply do not exist, and `/reuse` opens on an empty hub with no
+rail simply does not exist, and `/reuse` opened on an empty hub with no
 "be the first to list" state.
+
+Correction from the fix: `ReuseBanner` does _not_ depend on listings — it renders
+unconditionally and navigates to the hub, so the feature was reachable, just not
+startable. The empty hub now carries its own listing button.
 
 ### F3. Product detail is missing three blocks customers ask for
 
@@ -125,3 +134,12 @@ is still English.
 
 Deliberately not next: any screen over `mandi_prices`, `rider_live_position` or
 `notification_dispatches` while they hold zero rows.
+
+## Progress log
+
+| #                | Item                                                                  | State                             |
+| ---------------- | --------------------------------------------------------------------- | --------------------------------- |
+| B1               | grants + RLS migration                                                | merged, PR #342                   |
+| B2               | `get_price_drops` / `get_product_price_change` + PDP drop line        | shipped (PDP only, 2 drops exist) |
+| F2               | ReUse empty hub CTA (verified at 390x844 with a zero-listing fixture) | shipped                           |
+| B3–B8, F1, F3–F5 | open                                                                  | next: B3 reviews write path       |
