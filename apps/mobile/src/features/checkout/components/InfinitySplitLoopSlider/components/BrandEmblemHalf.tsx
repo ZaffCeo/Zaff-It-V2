@@ -30,13 +30,10 @@ const MARK = require('../../../../../../assets/brand/zaff-infinity-mark.png');
  * this number is exactly how a logo ends up stretched.
  */
 export const EMBLEM_ASPECT = 384 / 182;
-const MARK_ASPECT = EMBLEM_ASPECT;
-
-export const EMBLEM_HEIGHT = Math.round((SLIDER_CONSTANTS.EMBLEM_WIDTH / MARK_ASPECT) * 10) / 10;
 
 export const emblemSize = (width: number) => ({
   width,
-  height: Math.round((width / MARK_ASPECT) * 10) / 10,
+  height: Math.round((width / EMBLEM_ASPECT) * 10) / 10,
 });
 
 interface BrandEmblemHalfProps {
