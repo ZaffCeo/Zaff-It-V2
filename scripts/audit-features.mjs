@@ -180,7 +180,11 @@ const grantEvents = [];
 for (const m of sql.matchAll(
   /grant\s+execute\s+on\s+function\s+(?:public\.)?([a-z_][a-z0-9_]*)\s*\([^)]*\)\s*to\s+([^;]+);/gi,
 )) {
-  grantEvents.push({ at: m.index, fn: m[1].toLowerCase(), add: /authenticated|anon/.test(m[2].toLowerCase()) });
+  grantEvents.push({
+    at: m.index,
+    fn: m[1].toLowerCase(),
+    add: /authenticated|anon/.test(m[2].toLowerCase()),
+  });
 }
 for (const m of sql.matchAll(
   /revoke\s+all\s+on\s+function\s+(?:public\.)?([a-z_][a-z0-9_]*)\s*\([^)]*\)\s*from\s+([^;]+);/gi,
@@ -338,7 +342,9 @@ console.log(
   `\n5. BACKEND READY, FRONTEND MISSING: ${callableButUncalled.length} of ${clientCallable.size} client-callable RPCs are never called by the app or an edge function`,
 );
 for (const f of callableButUncalled) {
-  console.log(`      ~ ${f.fn}${f.usedInternally ? '  (callable by clients, only other SQL calls it)' : '  (NO caller at all)'}`);
+  console.log(
+    `      ~ ${f.fn}${f.usedInternally ? '  (callable by clients, only other SQL calls it)' : '  (NO caller at all)'}`,
+  );
 }
 if (!callableButUncalled.length) console.log('   (none — every client-callable RPC has a caller)');
 
@@ -351,7 +357,8 @@ if (!edgeUncalled.length) console.log('   (all invoked, or called by an outside 
 console.log(
   `\n7. UNDER DEVELOPMENT: ${placeholders.reduce((n, p) => n + p.hits, 0)} placeholder marker(s) in ${placeholders.length} file(s)`,
 );
-for (const p of placeholders.slice(0, 12)) console.log(`      · ${p.hits.toString().padStart(3)}  ${p.file}`);
+for (const p of placeholders.slice(0, 12))
+  console.log(`      · ${p.hits.toString().padStart(3)}  ${p.file}`);
 
 console.log('\nRead-only. Nothing here deletes anything.');
 

@@ -27,7 +27,7 @@ mkdirSync(OUT, { recursive: true });
 const RIVALS = {
   Blinkit: '#F8CB46',
   Zepto: '#FF2D55',
-  'Instamart': '#FC8019',
+  Instamart: '#FC8019',
   BigBasket: '#A5CD39',
   Zomato: '#E23744',
 };
@@ -164,7 +164,9 @@ const html = `<!doctype html>
   <h2>Distance from the competition (OKLab ΔE)</h2>
   <table>
     <thead>
-      <tr><th>rival brand</th>${Object.values(PALETTES).map((e) => `<th>${e.name}</th>`).join('')}</tr>
+      <tr><th>rival brand</th>${Object.values(PALETTES)
+        .map((e) => `<th>${e.name}</th>`)
+        .join('')}</tr>
     </thead>
     <tbody>${rivalTable}</tbody>
   </table>
@@ -178,4 +180,6 @@ const html = `<!doctype html>
 `;
 
 writeFileSync(join(OUT, 'palette-board.html'), html);
-console.log(`wrote docs/design/palette-board.html (${Object.keys(PALETTES).length} palettes, active: ${ACTIVE_PALETTE_ID})`);
+console.log(
+  `wrote docs/design/palette-board.html (${Object.keys(PALETTES).length} palettes, active: ${ACTIVE_PALETTE_ID})`,
+);

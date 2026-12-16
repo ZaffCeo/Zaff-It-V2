@@ -115,7 +115,13 @@ const tokens = {
       .filter(([, v]) => Array.isArray(v))
       .map(([k, v]) => [
         k,
-        { $type: 'gradient', $value: v.map((stop, index) => ({ color: stop, position: index / Math.max(1, v.length - 1) })) },
+        {
+          $type: 'gradient',
+          $value: v.map((stop, index) => ({
+            color: stop,
+            position: index / Math.max(1, v.length - 1),
+          })),
+        },
       ]),
   ),
 };
@@ -249,14 +255,17 @@ ${Object.entries(TYPOGRAPHY).map(typeRow).filter(Boolean).join('\n')}
 
   <h2>Elevation — two layers, always</h2>
   <div class="cards">
-    ${Object.entries(CARD).map(([name, recipe]) => cardLayer(name, recipe)).join('')}
+    ${Object.entries(CARD)
+      .map(([name, recipe]) => cardLayer(name, recipe))
+      .join('')}
   </div>
 
   <h2>Rhythm</h2>
   <div class="grid">
     ${Object.entries(RHYTHM)
       .map(
-        ([k, v]) => `<figure class="sw"><span class="chip" style="background:${SURFACE_DARK.surface2};width:${Math.min(42, v)}px;height:${Math.min(42, v)}px"></span><figcaption><strong>${k}</strong><code>${v}</code></figcaption></figure>`,
+        ([k, v]) =>
+          `<figure class="sw"><span class="chip" style="background:${SURFACE_DARK.surface2};width:${Math.min(42, v)}px;height:${Math.min(42, v)}px"></span><figcaption><strong>${k}</strong><code>${v}</code></figcaption></figure>`,
       )
       .join('')}
   </div>
@@ -278,7 +287,8 @@ ${Object.entries(RECIPES)
   <div class="grid" style="margin-top:18px">
     ${Object.entries(SPRING)
       .map(
-        ([name, spring]) => `<figure class="sw"><span class="chip" style="background:${BRAND_COLORS.goldSoft};width:34px;height:34px;border-radius:999px"></span><figcaption><strong>spring ${name}</strong><code>d ${spring.damping} · k ${spring.stiffness} · m ${spring.mass}</code></figcaption></figure>`,
+        ([name, spring]) =>
+          `<figure class="sw"><span class="chip" style="background:${BRAND_COLORS.goldSoft};width:34px;height:34px;border-radius:999px"></span><figcaption><strong>spring ${name}</strong><code>d ${spring.damping} · k ${spring.stiffness} · m ${spring.mass}</code></figcaption></figure>`,
       )
       .join('')}
   </div>
@@ -307,7 +317,10 @@ ${Object.entries(RECIPES)
 
 writeFileSync(join(OUT, 'zaff-spec-board.html'), html);
 
-const colorCount = Object.values(tokens.color).reduce((n, group) => n + Object.keys(group).length, 0);
+const colorCount = Object.values(tokens.color).reduce(
+  (n, group) => n + Object.keys(group).length,
+  0,
+);
 console.log(
   `wrote docs/design/figma/zaff-design-tokens.json (${colorCount} colours, ` +
     `${Object.keys(tokens.fontSize).length} type sizes, ${Object.keys(RADII).length + Object.keys(RADIUS_ROLE).length} radii) ` +

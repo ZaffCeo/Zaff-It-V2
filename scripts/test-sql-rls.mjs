@@ -57,10 +57,12 @@ const bob = (
  * the seed rows fail with "no funded platform campaign", which is the correct
  * refusal and not something these RLS assertions are about.
  */
-const houseCampaign = (await db.query(
-  `insert into public.coin_campaigns (funder_kind, name, budget_paise, coins_per_reward, status)
+const houseCampaign = (
+  await db.query(
+    `insert into public.coin_campaigns (funder_kind, name, budget_paise, coins_per_reward, status)
    values ('zaff_campaign', 'RLS seed pot', 100000, 10, 'active') returning id`,
-)).rows[0].id;
+  )
+).rows[0].id;
 await db.query(
   `insert into public.coin_funding_lots (campaign_id, committed_paise, collected_paise)
    values ($1, 100000, 100000)`,
@@ -130,7 +132,10 @@ check('customer insert into wallet_ledger is refused', forged.ok, forged.reason)
 // the privilege is gone too, so it raises. Either outcome is "nothing deleted" —
 // the assertion that matters is the row count below.
 const del = await as('authenticated', alice, () =>
-  denied(db.query('delete from public.wallet_ledger where user_id = $1', [alice]), 'permission denied'),
+  denied(
+    db.query('delete from public.wallet_ledger where user_id = $1', [alice]),
+    'permission denied',
+  ),
 );
 check('customer delete is refused', del.ok, del.reason);
 const stillThere = await db.query(

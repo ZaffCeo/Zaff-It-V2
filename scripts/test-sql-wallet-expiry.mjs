@@ -38,7 +38,9 @@ if (!has128) {
 }
 
 /* The RPC is auth.uid()-scoped, so the test runs as that customer. */
-const user = await db.query(`insert into auth.users (email) values ('expiry@zaff.local') returning id`);
+const user = await db.query(
+  `insert into auth.users (email) values ('expiry@zaff.local') returning id`,
+);
 const userId = user.rows[0].id;
 
 /* Session-scoped, not transaction-scoped: each `db.query` is its own implicit
@@ -70,10 +72,10 @@ const insert = (coins, days, remaining = coins) =>
     [userId, coins, remaining, days, campaign.rows[0].id, lotId],
   );
 
-await insert(40, 3);      /* inside a week */
-await insert(60, 20);     /* inside a month, outside a week */
-await insert(25, 200);    /* outside both windows */
-await insert(10, 5, 0);   /* fully spent: remaining 0, must not count */
+await insert(40, 3); /* inside a week */
+await insert(60, 20); /* inside a month, outside a week */
+await insert(25, 200); /* outside both windows */
+await insert(10, 5, 0); /* fully spent: remaining 0, must not count */
 
 /* Already expired but not yet swept — the nightly job has not run. */
 await db.query(
@@ -86,10 +88,25 @@ await db.query(
 
 const summary = (await db.query(`select public.get_z_coin_summary() as s`)).rows[0].s;
 
-check('the balance still ignores expired credits', summary.balance === 125, JSON.stringify(summary));
-check('a week window counts only the coins that expire this week', summary.expiring_7d === 40, JSON.stringify(summary.expiring_7d));
-check('a month window includes the week window', summary.expiring_30d === 100, JSON.stringify(summary.expiring_30d));
-check('spent coins are not a warning to give', summary.expiring_7d < 50 && summary.expiring_30d === 100);
+check(
+  'the balance still ignores expired credits',
+  summary.balance === 125,
+  JSON.stringify(summary),
+);
+check(
+  'a week window counts only the coins that expire this week',
+  summary.expiring_7d === 40,
+  JSON.stringify(summary.expiring_7d),
+);
+check(
+  'a month window includes the week window',
+  summary.expiring_30d === 100,
+  JSON.stringify(summary.expiring_30d),
+);
+check(
+  'spent coins are not a warning to give',
+  summary.expiring_7d < 50 && summary.expiring_30d === 100,
+);
 /*
  * The 15-coin row is past its expiry but the nightly sweep has not run yet. It is
  * not spendable, so it must appear in neither window — proven by the exact totals
@@ -110,7 +127,9 @@ check(
 );
 
 /* A customer with nothing expiring must not see a warning at all. */
-const other = await db.query(`insert into auth.users (email) values ('noexpiry@zaff.local') returning id`);
+const other = await db.query(
+  `insert into auth.users (email) values ('noexpiry@zaff.local') returning id`,
+);
 const otherId = other.rows[0].id;
 await db.query(
   `insert into public.wallet_ledger
@@ -121,7 +140,10 @@ await db.query(
 );
 await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [otherId]);
 const quiet = (await db.query(`select public.get_z_coin_summary() as s`)).rows[0].s;
-check('nothing expiring means zeroes, not nulls', quiet.expiring_7d === 0 && quiet.expiring_30d === 0);
+check(
+  'nothing expiring means zeroes, not nulls',
+  quiet.expiring_7d === 0 && quiet.expiring_30d === 0,
+);
 /*
  * `next_expiry_at` is the soonest expiry that exists, not the soonest that is
  * urgent — this customer's credit still expires in 300 days, and a wallet that
@@ -136,7 +158,11 @@ check(
 );
 
 /* The scoping is the point: one customer's summary must never contain another's. */
-check('a customer cannot read another customer’s expiry through the RPC', quiet.balance === 30, JSON.stringify(quiet));
+check(
+  'a customer cannot read another customer’s expiry through the RPC',
+  quiet.balance === 30,
+  JSON.stringify(quiet),
+);
 
 await db.close();
 

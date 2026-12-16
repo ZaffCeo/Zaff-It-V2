@@ -28,7 +28,9 @@ if (check) {
     /* Missing file is the same failure as stale content. */
   }
   if (current !== sql) {
-    console.error('gen-parity-sql: infrastructure/audit/prod-parity.sql is stale — run node scripts/gen-parity-sql.mjs');
+    console.error(
+      'gen-parity-sql: infrastructure/audit/prod-parity.sql is stale — run node scripts/gen-parity-sql.mjs',
+    );
     process.exit(1);
   }
   console.log(
