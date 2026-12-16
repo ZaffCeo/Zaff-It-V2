@@ -16,6 +16,7 @@ const InvoiceModal = lazy(() =>
   import('./InvoiceModal').then((m) => ({ default: m.InvoiceModal })),
 );
 import { RateItemsModal } from './RateItemsModal';
+import { toRateTarget } from './rateTarget';
 import { ReturnRequestModal } from './ReturnRequestModal';
 import { SupportTicketModal } from './SupportTicketModal';
 import { useOrderReturn } from '@/features/customer/hooks/useOrderReturn';
@@ -590,23 +591,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
               onReorder={() => handleReorderOrder(order)}
               onSupport={() => openSupportForOrder(order.id)}
               onReturn={() => openReturnForOrder(order)}
-              onRate={() =>
-                itemReviews.openFor({
-                  id: order.id,
-                  order_number: order.order_number,
-                  lines: order.items
-                    .filter(
-                      (item) =>
-                        typeof item.store_product_id === 'string' &&
-                        item.store_product_id.length > 0,
-                    )
-                    .map((item) => ({
-                      storeProductId: String(item.store_product_id),
-                      productName: item.product_name_snapshot,
-                      unitLabel: item.unit_label_snapshot ?? null,
-                    })),
-                })
-              }
+              onRate={() => itemReviews.openFor(toRateTarget(order))}
             />
           ))
         )}
