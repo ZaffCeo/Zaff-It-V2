@@ -22,6 +22,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { ReuseGlyphTile } from '@/features/reuse/components/ReuseGlyphTile';
 import { Text } from '@/components/LocalizedText';
 import { WARM } from '@zaff-it/shared/warm';
 import { formatINR } from '@zaff-it/shared/money';
@@ -154,7 +155,7 @@ export const ReuseRail: React.FC = () => {
                 {photo ? (
                   <Image source={{ uri: photo }} style={styles.railPhotoImg} contentFit="cover" />
                 ) : (
-                  <Ionicons name="cube-outline" size={26} color={WARM.faint} />
+                  <ReuseGlyphTile categorySlug={listing.category_slug} size={120} />
                 )}
                 <View style={styles.railBadge}>
                   <Text style={styles.railBadgeText} numberOfLines={1}>

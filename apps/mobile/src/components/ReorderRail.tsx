@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { ProductThumb } from '@/features/catalogue/components/ProductThumb';
 import { Text } from '@/components/LocalizedText';
 import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
@@ -112,17 +112,10 @@ export default function ReorderRail() {
             }
             style={styles.card}
           >
+            {/* The same three-step thumb as search and the grid: photo, bundled
+                art, glyph. A grey outline icon read as a missing image. */}
             <View style={styles.art}>
-              {item.image_url !== null ? (
-                <Image
-                  source={{ uri: item.image_url }}
-                  style={styles.artImg}
-                  contentFit="cover"
-                  cachePolicy="memory-disk"
-                />
-              ) : (
-                <Ionicons name="bag-handle-outline" size={26} color={BRAND_COLORS.charcoalBlack} />
-              )}
+              <ProductThumb name={item.name} uri={item.image_url} size={44} />
             </View>
             <Text style={styles.due} numberOfLines={1}>
               {translateTemplate('{days} d since last', language, {

@@ -2,8 +2,8 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image as ExpoImage } from 'expo-image';
-import { BRAND_COLORS, SEMANTIC, pickProductArt } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SEMANTIC } from '@zaff-it/shared/tokens';
+import { ProductThumb } from '@/features/catalogue/components/ProductThumb';
 import { formatPaise } from '@zaff-it/shared/money';
 import { styles } from './searchStyles';
 import type { SearchRow } from './searchData';
@@ -72,12 +72,14 @@ export const SearchResultCard: React.FC<SearchResultCardProps> = React.memo(
           },
         ]}
       >
-        <ExpoImage
-          source={row.image_url ? { uri: row.image_url } : { uri: pickProductArt(row.name) }}
-          style={styles.resultImage}
-          contentFit="cover"
-          transition={120}
-          recyclingKey={row.product_id}
+        {/* Every fallback the catalogue owns, not an emoji handed to the image
+            loader as a URL — which is what made photo-less results grey squares. */}
+        <ProductThumb
+          name={row.name}
+          uri={row.image_url}
+          size={72}
+          radius={RADII.md}
+          testID={`search-thumb-${row.product_id}`}
         />
         <View style={styles.resultBody}>
           <Text numberOfLines={2} style={[styles.resultName, { color: surface.textPrimary }]}>

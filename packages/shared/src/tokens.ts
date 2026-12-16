@@ -489,7 +489,7 @@ export const PRODUCT_ART: Record<string, string> = {
   oil: '🛢️',
   atta: '🌾',
   tea: '🍵',
-  sugar: '🧂',
+  sugar: '🍬',
   snack: '🍿',
   cold_drink: '🥤',
   vegetable: '🥬',
@@ -560,6 +560,9 @@ const NOT_WHOLE_PRODUCE_ART = [
 
 export function pickProductArt(name: string): string {
   const lower = name.toLowerCase();
+  /* Checked before the table: "Cadbury Dairy Milk Chocolate" must be a bar, not a
+   * glass of milk — the brand name contains a generic shelf word. */
+  if (lower.includes('chocolate') || lower.includes('cocoa')) return '🍫';
   if (!NOT_WHOLE_PRODUCE_ART.some((word) => lower.includes(word))) {
     for (const [needles, glyph] of PRODUCE_ART) {
       if (needles.some((needle) => lower.includes(needle))) return glyph;
@@ -568,7 +571,19 @@ export function pickProductArt(name: string): string {
   for (const key of Object.keys(PRODUCT_ART)) {
     if (lower.includes(key)) return PRODUCT_ART[key];
   }
-  if (lower.includes('paneer') || lower.includes('cheese')) return '🧈';
+  if (lower.includes('paneer') || lower.includes('cheese')) return '🧀';
+  /*
+   * The staples that used to fall through to the shopping cart.
+   *
+   * A card for "Amul Butter" showed 🛒 — the same glyph as "Grocery" — so a shelf
+   * with no photograph yet said nothing about what was on it. These are the words
+   * the Makrana catalogue actually uses.
+   */
+  if (lower.includes('butter') || lower.includes('makhan')) return '🧈';
+  if (lower.includes('honey') || lower.includes('shahad')) return '🍯';
+  if (lower.includes('toothpaste') || lower.includes('tooth') || lower.includes('brush')) return '🪥';
+  if (lower.includes('besan') || lower.includes('maida') || lower.includes('sooji')) return '🌾';
+  if (lower.includes('dal') || lower.includes('daal') || lower.includes('lentil')) return '🫘';
   if (lower.includes('curd') || lower.includes('dahi')) return '🥛';
   if (lower.includes('chilli') || lower.includes('mirch')) return '🌶️';
   if (lower.includes('salt')) return '🧂';

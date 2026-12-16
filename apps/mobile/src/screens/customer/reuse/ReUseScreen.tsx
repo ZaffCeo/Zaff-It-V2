@@ -40,6 +40,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { hubStyles, styles } from './reuseStyles';
+import { ReuseGlyphTile } from '@/features/reuse/components/ReuseGlyphTile';
 import {
   EMPTY_DRAFT,
   applyFilters,
@@ -441,11 +442,7 @@ export const ReUseScreen: React.FC = () => {
                       transition={150}
                     />
                   ) : (
-                    <Ionicons
-                      name={CATEGORY_ICON[listing.category_slug] ?? 'cube-outline'}
-                      size={28}
-                      color={WARM.faint}
-                    />
+                    <ReuseGlyphTile categorySlug={listing.category_slug} size={170} />
                   )}
                   {/* Trust pill only. "Fairly used" is a condition, not a promise, and
                    * a pill that repeats the line below it is decoration. */}

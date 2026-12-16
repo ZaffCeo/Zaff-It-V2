@@ -4,8 +4,8 @@
 opened at 390×844 @2x against a fixture PostgREST stand-in. **Bots:** 100 sessions,
 14 journey templates, fresh browser context each.
 
-This round is the one the founder asked for by name: *look at every screen, fix what
-is broken or does not work, test with 100 bots, collect their findings, improve.*
+This round is the one the founder asked for by name: _look at every screen, fix what
+is broken or does not work, test with 100 bots, collect their findings, improve._
 Everything below was seen on a screenshot or a DOM probe of the exported build —
 nothing is reported from reading source alone.
 
@@ -14,7 +14,7 @@ nothing is reported from reading source alone.
 ## 1. The bug that mattered: every product page said "Out of stock"
 
 **What was seen.** `/product/…5601` rendered `Out of stock` with no basket button,
-while the home rail for the *same* product printed `₹45` and an `ADD` chip. The
+while the home rail for the _same_ product printed `₹45` and an `ADD` chip. The
 fixture row it received had `is_available: true`, `inventory.available_to_sell: 120`
 and a store with a `service_zone_id`.
 
@@ -46,17 +46,17 @@ to fail.
 
 ## 2. Screens reviewed, and the six defects found
 
-| # | Screen | Defect (as seen) | Fix |
-|---|--------|------------------|-----|
-| 1 | Product detail | "Out of stock" on every product; no basket button | §1 above |
-| 2 | Cart & checkout (empty and filled) | Title jammed against the top with the ✕ dropped onto the line *below* it, leaving a dead band above the empty state | `cart/styles.ts` — header had no `flexDirection`, so its two children stacked. Now a row: title takes the space, ✕ sits at the end |
-| 3 | Shop by Category | Labels truncated mid-word: "Fresh Fruits & …", "ReSha Modest …" | `CategoryGrid.tsx` — 3 lines instead of 2, chevron threshold 104 → 170; `categoryGridStyles.ts` footer `minHeight` 44 → 58 |
-| 4 | Home → "View catalogue" | Tapping a store's CTA typed the store's **name** into the product search, which matches no product, so the button emptied the page it promised to fill (still no navigation) | `HomeHeader.tsx` — opens `StoreDetail` (registered all along). Verified: `21-store-detail.png` |
-| 5 | ReUse → Sell sheet | The name field was invisible: `WARM.canvas` fill on a `WARM.canvas` sheet, only a sand hairline between them. The sheet read as if it opened on its category chips | `reuseStyles.ts` — field fill is `WARM.surface` (white) on the cream sheet |
-| 6 | ReUse → Sell sheet | "Lowest offer you will take" used `6000` as its example while the price field said `1200` — an example that contradicts its own hint ("offers below it cannot be sent") | Price placeholder `e.g. 1200`; floor `e.g. 900` in all four locales |
+| #   | Screen                             | Defect (as seen)                                                                                                                                                             | Fix                                                                                                                                |
+| --- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Product detail                     | "Out of stock" on every product; no basket button                                                                                                                            | §1 above                                                                                                                           |
+| 2   | Cart & checkout (empty and filled) | Title jammed against the top with the ✕ dropped onto the line _below_ it, leaving a dead band above the empty state                                                          | `cart/styles.ts` — header had no `flexDirection`, so its two children stacked. Now a row: title takes the space, ✕ sits at the end |
+| 3   | Shop by Category                   | Labels truncated mid-word: "Fresh Fruits & …", "ReSha Modest …"                                                                                                              | `CategoryGrid.tsx` — 3 lines instead of 2, chevron threshold 104 → 170; `categoryGridStyles.ts` footer `minHeight` 44 → 58         |
+| 4   | Home → "View catalogue"            | Tapping a store's CTA typed the store's **name** into the product search, which matches no product, so the button emptied the page it promised to fill (still no navigation) | `HomeHeader.tsx` — opens `StoreDetail` (registered all along). Verified: `21-store-detail.png`                                     |
+| 5   | ReUse → Sell sheet                 | The name field was invisible: `WARM.canvas` fill on a `WARM.canvas` sheet, only a sand hairline between them. The sheet read as if it opened on its category chips           | `reuseStyles.ts` — field fill is `WARM.surface` (white) on the cream sheet                                                         |
+| 6   | ReUse → Sell sheet                 | "Lowest offer you will take" used `6000` as its example while the price field said `1200` — an example that contradicts its own hint ("offers below it cannot be sent")      | Price placeholder `e.g. 1200`; floor `e.g. 900` in all four locales                                                                |
 
 Plus one cross-screen nit: on web, every focused text field drew Chrome's 2px black
-focus rectangle *inside* the rounded field. `AuroraSearchField` had worked around it
+focus rectangle _inside_ the rounded field. `AuroraSearchField` had worked around it
 per field; nothing else had. `src/core/web/focusRing.ts` installs one stylesheet at
 boot that swaps it for a soft brand glow — a focus cue for keyboard users, no
 rectangle. (`50-search-focus.png`.)
@@ -127,7 +127,7 @@ run's "clean" number is only comparable between runs built the same way.
    `expo-image-picker` is already a dependency (ZaffMeds uses it); what is missing is
    a bucket, an upload call and the paths in the insert. Half-building it would put
    local `file://` URIs in a shared table — worse than the gap.
-2. **"View catalogue" has no distance.** The ReUse hub shows the *area*
+2. **"View catalogue" has no distance.** The ReUse hub shows the _area_
    (Station Road) but not the kilometres, though the hub's own header promises
    "Within 3 km". The data is there (`latitude`/`longitude`); the card does not
    compute it.
@@ -146,11 +146,47 @@ Carried from the round-74 audit and untouched here: P0–P7 in
 
 ## 6. Gates
 
-| Gate | Result |
-|------|--------|
-| `npx tsc --noEmit -p apps/mobile/tsconfig.json` | clean |
-| `node --test apps/mobile/__tests__/*.test.ts` | 10 failures, down from 11 on `main` (i18n-parity fixed; the rest are the pre-existing db/grant/BND set) |
-| `npm run test:component -w @zaff-it/mobile` | 2 failures, same two as `main` (`product-card-stage.rntl.test.tsx`) |
+| Gate                                            | Result                                                                                                  |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `npx tsc --noEmit -p apps/mobile/tsconfig.json` | clean                                                                                                   |
+| `node --test apps/mobile/__tests__/*.test.ts`   | 10 failures, down from 11 on `main` (i18n-parity fixed; the rest are the pre-existing db/grant/BND set) |
+| `npm run test:component -w @zaff-it/mobile`     | 2 failures, same two as `main` (`product-card-stage.rntl.test.tsx`)                                     |
 
 New coverage: `__tests__/pdp-shop-city.test.ts` (4 tests, one per rule including the
 slug-vs-uuid pair).
+
+---
+
+## 7. Placeholder and demo art — so every feature reads at a glance
+
+Following the sweep, the founder's instruction was to use placeholder and demo
+images so every feature can be understood without a photograph behind it. Three
+changes, all on the same principle: **a tile with no photograph must still say what
+the thing is, and must look like a placeholder, not like a broken image.**
+
+1. **Search result thumbnails were genuinely broken.** `SearchResultCard` did
+   `source={{ uri: pickProductArt(row.name) }}` — handing an emoji to the image
+   loader as a URL. Every photo-less result was an empty grey square. It now uses
+   `ProductThumb`, whose chain is: seller photo → bundled catalogue art (pack shot,
+   loose art, produce plate) → emoji on a brand-tinted tile. "Amul Taaza Toned Milk"
+   now shows the milk-glass art instead of nothing.
+2. **One thumbnail component instead of four conventions.** `ProductThumb`
+   (`features/catalogue/components/ProductThumb.tsx`) and its pure decision
+   (`features/catalogue/thumbPlan.ts`) are now used by search results, the reorder
+   rail (which showed a grey outline bag), and the product grid. `ProductCard` keeps
+   its inline chain — it also owns the wishlist/heart and the cart stepper, so
+   swapping the picture out is a separate job — but it makes the same three-step
+   choice.
+3. **ReUse listings get a demo tile.** The sell flow cannot attach a photo yet
+   (§5), so every listing posted from the app arrives without one. An empty frame
+   with a thin outline icon read as a missing image; a large category glyph
+   (🛋️ furniture, 📱 electronics, 🚲 cycles…) on a soft brand-tinted square reads
+   as "this is what the thing is". It is deliberately _not_ a stock photograph of a
+   sofa the seller never uploaded.
+
+Plus a small fix in the glyph table itself: "Amul Butter" rendered 🛒 — the same
+glyph as "Grocery" — because `PRODUCT_ART` was written for a kirana that sells rice
+and milk. Butter, cheese, chocolate, honey, toothpaste, sugar and dal now have their
+own glyphs, and chocolate is checked before the table so "Cadbury Dairy Milk" is a
+bar and not a glass of milk. Covered by
+`__tests__/product-art-produce.test.ts` and `__tests__/product-thumb-plan.test.ts`.

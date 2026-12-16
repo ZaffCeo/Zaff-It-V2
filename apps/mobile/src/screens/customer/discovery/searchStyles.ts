@@ -152,12 +152,6 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: SPACING.sm,
   },
-  resultImage: {
-    width: 72,
-    height: 72,
-    borderRadius: RADII.md,
-    backgroundColor: 'rgba(0,0,0,0.06)',
-  },
   resultBody: { flex: 1, gap: 3 },
   resultName: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '700', lineHeight: 19 },
   storeTap: { flexShrink: 1, alignSelf: 'flex-start' },
