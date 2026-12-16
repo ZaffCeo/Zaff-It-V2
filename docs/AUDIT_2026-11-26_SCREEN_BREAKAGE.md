@@ -105,6 +105,19 @@ box, and a stalled run is worse than a slow one. The one recurring miss in run 4
 (`7× Sell +`) disappeared in run 5 once the reuse journey tapped the sale control's
 own label; it was an exact-text match in the harness, not a dead control.
 
+**Run 6** (the shipped build, PR #339) ran the same 100 sessions and finished:
+100 bots, 0 page errors, 0 console errors, 0 HTTP errors, 0 missed taps, 0 blank
+screens, 0 problems on all 14 journeys — but the summary line reads **"0 clean"**,
+and the reason is worth keeping. The export for that run was made without
+`EXPO_PUBLIC_ASSET_CDN_URL`, so the bundle baked in the production media host and
+every ReUse photo requested `https://media.zaff-it.in/reuse/rl-N/1.jpg`, which this
+sandbox cannot resolve (`net::ERR_NAME_NOT_RESOLVED`, 605 hits across 100 sessions).
+That is a **build-environment artefact of the harness**, not an app defect: the same
+100 journeys on the build that had the variable set (run 5) had an empty request-
+failure bucket. The harness counts a failed image request as a problem, which is the
+right default — a screenshot with five broken photos is a problem — but it means the
+run's "clean" number is only comparable between runs built the same way.
+
 ---
 
 ## 5. Still open (found, not fixed — and why)
