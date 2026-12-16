@@ -545,6 +545,12 @@ export interface TranslationDictionary {
   pdQualityAssured: string;
   /** '{amount} less than on {date}' — {amount} is formatINR's own output. */
   pdPriceDrop: string;
+  pdReviewsTitle: string;
+  /** Says why there is nothing, not just that there is nothing. */
+  pdReviewsEmpty: string;
+  pdReviewsVerified: string;
+  pdReviewsCount: string;
+  pdReviewsCountOne: string;
   pdQualityChecked: string;
   pdVeg: string;
   pdNonVeg: string;
