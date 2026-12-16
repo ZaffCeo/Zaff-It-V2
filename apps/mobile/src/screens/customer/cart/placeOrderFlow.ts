@@ -76,6 +76,7 @@ export interface PlaceOrderDeps {
     errorGeneric: string;
     outsideServiceArea: string;
     checkoutQuoteStale: string;
+    checkoutRailDown: string;
     checkoutPriceChangedUnreadable: string;
     checkoutPaymentConfirming: string;
   };
@@ -208,6 +209,7 @@ export async function placeOrderFlow(deps: PlaceOrderDeps): Promise<void> {
       if (failure.kind === 'price_changed') setPriceChange(failure.change);
       else if (failure.kind === 'price_changed_unreadable')
         setErrorMsg(t.checkoutPriceChangedUnreadable);
+      else if (failure.kind === 'rail_down') setErrorMsg(t.checkoutRailDown);
       else setErrorMsg(t.checkoutQuoteStale);
       return;
     }

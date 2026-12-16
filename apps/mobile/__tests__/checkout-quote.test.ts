@@ -25,6 +25,7 @@ import {
   isRecoverableQuoteError,
   parsePriceChange,
   parseQuoteResponse,
+  classifyCheckoutFailure,
 } from '../src/features/checkout/quote.ts';
 
 const request = {
@@ -194,4 +195,30 @@ test('a decrease is shown with the same wording as an increase', () => {
   const change = { quotedTotalPaise: 27400, newTotalPaise: 24900, reason: null };
   const format = (paise: number) => `₹${(paise / 100).toFixed(0)}`;
   assert.equal(formatPriceChangeSummary(change, format), '₹274 → ₹249');
+});
+
+/*
+ * The online rail failing is its own outcome, not a generic error.
+ *
+ * Production had four `created` razorpay payments whose orders were cancelled
+ * later: the server wrote an order, Razorpay refused, and the customer was told
+ * "something went wrong" while a reservation sat on real stock. The server now
+ * rolls that back and answers PAYMENT_RAIL_UNAVAILABLE; the app has to recognise
+ * it, because the honest next step is cash at the door, not "try again".
+ */
+test('a dead rail is classified, not swallowed as a generic error', () => {
+  assert.deepEqual(classifyCheckoutFailure({ code: 'PAYMENT_RAIL_UNAVAILABLE' }), {
+    kind: 'rail_down',
+  });
+});
+
+test('a rail failure is not mistaken for a stale quote', () => {
+  const failure = classifyCheckoutFailure({ code: 'PAYMENT_RAIL_UNAVAILABLE' });
+  assert.notEqual(failure.kind, 'quote_stale');
+  assert.notEqual(failure.kind, 'price_changed');
+});
+
+test('an unknown code stays generic', () => {
+  assert.deepEqual(classifyCheckoutFailure({ code: 'SOMETHING_ELSE' }), { kind: 'other' });
+  assert.deepEqual(classifyCheckoutFailure(null), { kind: 'other' });
 });
