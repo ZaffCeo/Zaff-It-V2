@@ -122,6 +122,11 @@ test('a customer question matches the intended entry', async () => {
     ['कैश ऑन डिलीवरी है क्या', 'cod'],
     ['dawai kitne me aayegi', 'medicine'],
     ['दवाई डिलीवरी चार्ज', 'medicine'],
+    ['upi se payment kar sakte hain', 'payment_methods'],
+    ['online payment hai kya', 'payment_methods'],
+    ['kahan tak delivery karte ho', 'service_area'],
+    ['मकराना में डिलीवरी है क्या', 'service_area'],
+    ['delivery ka kharcha kitna hai', 'delivery_fee'],
   ];
 
   for (const [question, expected] of cases) {
@@ -159,6 +164,31 @@ test('unrelated chat is not hijacked by a canned answer', async () => {
   const { matchFaq } = await load();
   for (const q of ['hi', 'kaise ho', 'kya kar rahe ho', 'namaste', 'mujhe aata chahiye']) {
     assert.equal(matchFaq(q, 'hi'), null, `"${q}" must go to the model`);
+  }
+});
+
+test('short patterns match whole words only', async () => {
+  const { matchFaq } = await load();
+  /* "code" contains "cod" and "कैशलेस" contains "कैश" — neither is a COD question. */
+  assert.equal(matchFaq('promo code chahiye', 'hi'), null);
+  assert.equal(matchFaq('कैशलेस पेमेंट है क्या', 'hi')?.entry.id, 'payment_methods');
+});
+
+test('a static FAQ answer works on later turns, but a bare reply does not', async () => {
+  const { mayAnswerMidChat } = await load();
+  for (const q of ['delivery charge?', 'delivery charge kitna hai', 'upi se payment', 'cod hai kya']) {
+    assert.equal(mayAnswerMidChat(q), true, `"${q}" is a question`);
+  }
+  for (const q of ['cod', 'haan', 'ok', 'delivery free', '']) {
+    assert.equal(mayAnswerMidChat(q), false, `"${q}" may be an answer to the assistant`);
+  }
+});
+
+test('personal and live-data topics skip the cache and go to a tool', async () => {
+  const { needsLiveData, matchFaq } = await load();
+  for (const q of ['mera wallet kitna hai', 'coupon kaunsa chalu hai', 'kitni der me aayega', 'minimum order kitna hai']) {
+    assert.equal(needsLiveData(q), true, `"${q}" needs real data`);
+    assert.equal(matchFaq(q, 'hi'), null, `"${q}" must not be canned`);
   }
 });
 

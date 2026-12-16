@@ -34,7 +34,8 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@^2.
 import { z } from 'npm:zod@^4.6.7';
 import { routeTier, type ModelTier } from '../_shared/modelRouting.ts';
 import { cacheHash, cacheableRole, isCacheableReply, normaliseLanguageTag } from '../_shared/answerCache.ts';
-import { matchFaq, needsLiveData, type FaqLanguage } from '../_shared/faq.ts';
+import { matchFaq, mayAnswerMidChat, needsLiveData, type FaqLanguage } from '../_shared/faq.ts';
+import { ProviderCooldown, modelKey } from '../_shared/providerCooldown.ts';
 import { matchIdentity, identityPrompt, TAGLINES, type IdentityLanguage } from '../_shared/identity.ts';
 import {
   checkToolPermission,
@@ -50,7 +51,7 @@ import {
 import { pickJoke, mayJoke, greetingFor } from '../_shared/content.ts';
 
 import { SlidingWindowLimiter } from '../_shared/rateLimit.ts';
-import { providerOrder } from '../_shared/freeTier.ts';
+import { providerOrder, geminiModelsFor } from '../_shared/freeTier.ts';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -134,6 +135,9 @@ const limiter = new SlidingWindowLimiter({
   windowMs: RATE_WINDOW_MS,
 });
 const rateLimit = (key: string | null) => limiter.check(key);
+
+/* Skip a model for 5 minutes after its quota refusal (HTTP 429). */
+const providerCooldown = new ProviderCooldown(5 * 60_000);
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -253,17 +257,16 @@ class GeminiProvider implements AIProvider {
     private cheapModel: string = GEMINI_CHEAP_MODEL,
   ) {}
   models(tier: ModelTier): string[] {
-    const preferred = CFG.modelName || (tier === 'cheap' ? this.cheapModel : this.qualityModel);
-    const other = tier === 'cheap' ? this.qualityModel : this.cheapModel;
     /*
-     * Preferred first, then the other tier's model, then anything discovery
-     * found on this key (see `discoverModels`). A pinned model ID is the one
-     * dependency that breaks without a commit on our side: Google retires IDs
-     * on its own schedule, and a 404 from a dead ID looks exactly like an
-     * outage to the customer.
+     * A pinned model ID is the one dependency that breaks without a commit on
+     * our side: Google retires IDs on its own schedule, and a 404 from a dead
+     * ID looks exactly like an outage to the customer. The tier-aware list
+     * (cheap never falls back to the 20/day Flash) lives in `_shared/freeTier.ts`
+     * so a test can pin it.
      */
-    const all = [preferred, other, ...GeminiProvider.discovered];
-    return all.filter((m, i, arr) => m && arr.indexOf(m) === i);
+    const models = geminiModelsFor(tier, this.qualityModel, this.cheapModel, GeminiProvider.discovered);
+    if (!CFG.modelName) return models;
+    return [CFG.modelName, ...models.filter((m) => m !== CFG.modelName)];
   }
 
   /**
@@ -496,31 +499,42 @@ function buildProviders(): AIProvider[] {
       ),
     );
   }
-  /*
-   * Order comes from `_shared/freeTier.ts` so the reason a cheap greeting goes
-   * to Flash-Lite (25x the daily headroom) lives next to the numbers it is
-   * based on, instead of in a literal here.
-   */
-  const order = [CFG.defaultProvider, ...providerOrder('quality')];
-  out.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
   return out;
 }
 
 /** Generate with controlled retries across the provider chain. Honest failure. */
 async function generateWithFallback(req: AIRequest, tier: ModelTier = 'quality'): Promise<AIResponse> {
-  const providers = buildProviders();
-  if (providers.length === 0) throw new ProviderError('error', 'no provider configured');
+  const configured = buildProviders();
+  if (configured.length === 0) throw new ProviderError('error', 'no provider configured');
+  /*
+   * Provider order depends on the tier, so it is applied here rather than once
+   * in `buildProviders()`: cheap traffic moves to Cloudflare before Groq and
+   * OpenRouter to keep their small daily pools for grounded answers (see
+   * `_shared/freeTier.ts`). The configured default provider still goes first.
+   */
+  const order = [CFG.defaultProvider, ...providerOrder(tier)];
+  const providers = [...configured].sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
   let lastErr: Error | null = null;
   for (const p of providers) {
     for (const model of p.models(tier)) {
+      const key = modelKey(p.name, model);
+      /* A model that just said 429 is skipped until its cooldown ends, so the
+       * next request does not pay a failed round-trip before the fallback. */
+      if (providerCooldown.isCoolingDown(key)) continue;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          return await p.generate(req, model);
+          const res = await p.generate(req, model);
+          providerCooldown.clear(key);
+          return res;
         } catch (e) {
           const err = e instanceof Error ? e : new Error(String(e));
           lastErr = err;
           const kind = e instanceof ProviderError ? e.kind : 'error';
-          if (kind === 'quota' || kind === 'error' || kind === 'invalid_output') break; // next model
+          if (kind === 'quota') {
+            providerCooldown.markQuota(key);
+            break; // next model
+          }
+          if (kind === 'error' || kind === 'invalid_output') break; // next model
           if (kind === 'transient' && attempt === 0) continue; // one controlled retry
           break;
         }
@@ -1798,16 +1812,19 @@ async function runChat(
    * medicine ₹69/₹99) — the ones every new customer asks and none of which need
    * their data. ~15% of day-one traffic in the pilot.
    *
-   * The same guards as the DB cache: signed in, customer, first message, no
-   * history. `needsLiveData()` bails out first for "mera order kahan hai" so a
-   * personalised question never even looks canned.
+   * Static shop facts do not depend on history, so they are also served on
+   * later turns — but only when the message reads as a question
+   * (`mayAnswerMidChat`): a bare "cod" or "haan" mid-checkout is an answer to
+   * the assistant, not a question about COD. `needsLiveData()` still bails out
+   * first for "mera order kahan hai" so a personalised question never even
+   * looks canned.
    */
-  /* Shop facts — customer, first message, nothing personal in play. */
+  /* Shop facts — customer, nothing personal in play. */
   if (
     ctx.accessMode === 'user' &&
     cacheableRole(ctx.actorRole) &&
-    history.length === 0 &&
-    !needsLiveData(query)
+    !needsLiveData(query) &&
+    (history.length === 0 || mayAnswerMidChat(query))
   ) {
     const faq = matchFaq(query, (normaliseLanguageTag(locale) as FaqLanguage) ?? 'hi');
     if (faq) {
@@ -1902,13 +1919,13 @@ async function runChat(
           tool_name: 'ai_provider',
           action_type: 'read',
           resource_type: 'ai_provider',
-          sanitized_input: {},
           /*
-           * Both branches said 'error' — a ternary that survived an edit. Every
-           * outcome on this path is a failure (the provider refused), so it is
-           * stated as one; `kind` still travels in `sanitized_input` when it
-           * matters for triage.
+           * `kind` separates quota from outage in the audit trail: the table's
+           * `result_status` check only allows success/denied/error/expired/stale,
+           * so 'quota' and 'timeout' travel here instead of being flattened into
+           * 'error' where triage cannot tell a spent key from a dead provider.
            */
+          sanitized_input: { kind, error: errText },
           result_status: 'error',
         });
       } catch {

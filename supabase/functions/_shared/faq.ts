@@ -49,7 +49,21 @@ export interface FaqEntry {
   /** Stable id — used by the seed migration and by tests. Never renumber. */
   id: string;
   /** Which kinds of question this answers. */
-  topic: 'delivery_fee' | 'free_delivery' | 'cod' | 'timings' | 'returns' | 'cancel' | 'medicine' | 'order_tracking';
+  topic:
+    | 'delivery_fee'
+    | 'free_delivery'
+    | 'cod'
+    | 'payment_methods'
+    | 'service_area'
+    | 'timings'
+    | 'returns'
+    | 'cancel'
+    | 'medicine'
+    | 'order_tracking'
+    | 'delivery_time'
+    | 'minimum_order'
+    | 'wallet_zcoin'
+    | 'coupon';
   /**
    * Ordered by specificity: the first entry whose patterns match wins, so
    * "free delivery" must be checked before "delivery".
@@ -104,6 +118,14 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'डिलीवरी कितने',
       'डिलीवरी कितनी',
       'delivery mharo',
+      'delivery ka kharcha',
+      'delivery kharcha',
+      'delivery me kitna',
+      'delivery kitne ka',
+      'kitna lagega delivery',
+      'डिलीवरी का खर्चा',
+      'डिलीवरी कितने का',
+      'डिलीवरी में कितना',
     ],
     answerable: 'static',
     answers: {
@@ -131,6 +153,12 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'फ्री डिलीवरी',
       'डिलीवरी मुफत',
       'डिलीवरी फ्री',
+      'free me delivery',
+      'delivery free hai',
+      'free delivery hai',
+      'free delivery kab',
+      'कब मुफत',
+      'फ्री डिलीवरी कब',
     ],
     answerable: 'static',
     answers: {
@@ -144,7 +172,22 @@ export const FAQ_ENTRIES: FaqEntry[] = [
   {
     id: 'cod',
     topic: 'cod',
-    patterns: ['cod', 'cash on delivery', 'cash on dlvry', 'paise kab', 'cash se', 'कैश ऑन डिलीवरी', 'कैश', 'नगद', 'नकद'],
+    patterns: [
+      'cod',
+      'cash on delivery',
+      'cash on dlvry',
+      'cash',
+      'paise kab',
+      'cash se',
+      'pay on delivery',
+      'delivery par cash',
+      'delivery pe cash',
+      'कैश ऑन डिलीवरी',
+      'कैश',
+      'नगद',
+      'नकद',
+      'डिलीवरी पर कैश',
+    ],
     answerable: 'static',
     answers: {
       // orders.payment_method check constraint: ('razorpay','cod')
@@ -157,7 +200,23 @@ export const FAQ_ENTRIES: FaqEntry[] = [
   {
     id: 'timings',
     topic: 'timings',
-    patterns: ['timing', 'timings', 'kitne baje', 'kab tak khula', 'shop kab', 'open kab', 'band kab', 'समय', 'कितने बजे', 'दुकान कब'],
+    patterns: [
+      'timing',
+      'timings',
+      'kitne baje',
+      'kab tak khula',
+      'shop kab',
+      'shop open',
+      'open kab',
+      'band kab',
+      'khula hai',
+      'dukaan kab',
+      'दुकान कब',
+      'दुकान खुली',
+      'दुकान बंद',
+      'समय',
+      'कितने बजे',
+    ],
     answerable: 'needs_data',
     answers: {
       /*
@@ -174,7 +233,23 @@ export const FAQ_ENTRIES: FaqEntry[] = [
   {
     id: 'returns',
     topic: 'returns',
-    patterns: ['return', 'returns', 'wapas', 'vapas', 'refund', 'paise wapas', 'वापस', 'रिफंड', 'पैसे वापस'],
+    patterns: [
+      'return',
+      'returns',
+      'wapas',
+      'vapas',
+      'refund',
+      'paise wapas',
+      'return karna',
+      'return kaise',
+      'refund kab',
+      'refund kaise',
+      'वापस',
+      'रिफंड',
+      'पैसे वापस',
+      'रिटर्न कैसे',
+      'रिफंड कब',
+    ],
     answerable: 'needs_data',
     answers: {
       /*
@@ -191,7 +266,19 @@ export const FAQ_ENTRIES: FaqEntry[] = [
   {
     id: 'cancel',
     topic: 'cancel',
-    patterns: ['cancel', 'cancellation', 'radd', 'rad', 'रद्द', 'कैंसिल'],
+    patterns: [
+      'cancel',
+      'cancellation',
+      'cancel kaise',
+      'cancel kar',
+      'order cancel',
+      'radd',
+      'rad',
+      'रद्द',
+      'कैंसिल',
+      'कैंसिल कैसे',
+      'ऑर्डर कैंसिल',
+    ],
     answerable: 'needs_data',
     answers: {
       // 003_atomic_rpcs.sql: customer may cancel until 'accepted'; after
@@ -221,8 +308,14 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'dawai',
       'dawa',
       'pharmacy',
+      'medicine charge',
+      'medicine ka charge',
+      'dawai ka charge',
+      'dawai kitne',
       'दवाई डिलीवरी',
       'दवा डिलीवरी',
+      'दवाई का चार्ज',
+      'दवाई कितने',
       'दवाई',
       'दवा',
       'मेडिसिन',
@@ -239,7 +332,23 @@ export const FAQ_ENTRIES: FaqEntry[] = [
   {
     id: 'order_tracking',
     topic: 'order_tracking',
-    patterns: ['order kahan', 'mera order', 'order status', 'order kab', 'track', 'tracking', 'ऑर्डर कहाँ', 'ऑर्डर कब', 'मेरा ऑर्डर'],
+    patterns: [
+      'order kahan',
+      'order kaha',
+      'mera order',
+      'mere order',
+      'my order',
+      'order status',
+      'order kab',
+      'order track',
+      'track',
+      'tracking',
+      'ऑर्डर कहाँ',
+      'ऑर्डर कब',
+      'ऑर्डर स्टेटस',
+      'ऑर्डर ट्रैक',
+      'मेरा ऑर्डर',
+    ],
     answerable: 'needs_data',
     answers: {
       /* Never answered from here — always a tool call. Kept so the matcher can
@@ -248,6 +357,166 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       hi: 'आपका आख़िरी ऑर्डर देख लेता हूँ।',
       mwr: 'थारो छेल्लो ऑर्डर देख लेसूं।',
       'hi-Latn': 'Aapka last order dekh leta hoon.',
+    },
+  },
+  {
+    id: 'payment_methods',
+    topic: 'payment_methods',
+    /* orders.payment_method check constraint: ('razorpay','cod'). */
+    patterns: [
+      'upi',
+      'online payment',
+      'online pay',
+      'online payment hai',
+      'card se',
+      'card payment',
+      'debit card',
+      'credit card',
+      'payment',
+      'payment kaise',
+      'payment method',
+      'net banking',
+      'यूपीआई',
+      'ऑनलाइन पेमेंट',
+      'ऑनलाइन पे',
+      'कार्ड से',
+      'पेमेंट',
+      'पेमेंट कैसे',
+      'भुगतान',
+      'भुगतान कैसे',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'You can pay online by UPI or card, or choose cash on delivery. Both options are available on every order.',
+      hi: 'आप UPI या कार्ड से ऑनलाइन पे कर सकते हैं, या कैश ऑन डिलीवरी चुन सकते हैं। दोनों विकल्प हर ऑर्डर पर उपलब्ध हैं।',
+      mwr: 'थे UPI या कार्ड सूं ऑनलाइन पे कर सको हो, या कैश ऑन डिलीवरी चुण सको हो। दोनूं विकल्प हर ऑर्डर पर उपलब्ध है।',
+      'hi-Latn': 'Aap UPI ya card se online pay kar sakte ho, ya cash on delivery chun sakte ho. Dono option har order par available hain.',
+    },
+  },
+  {
+    id: 'service_area',
+    topic: 'service_area',
+    /* Pilot region: Makrana, PIN 341505 — see README. No radius number here:
+     * serviceability is checked by the app against the customer's address. */
+    patterns: [
+      'service area',
+      'delivery area',
+      'kahan delivery',
+      'kaha delivery',
+      'kahan tak delivery',
+      'kaha tak delivery',
+      'makrana',
+      'मकराना',
+      'कहाँ डिलीवरी',
+      'कहां डिलीवरी',
+      'कहाँ तक डिलीवरी',
+      'कहां तक डिलीवरी',
+      'डिलीवरी एरिया',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'We currently deliver in Makrana (PIN 341505). Enter your address in the app and it will tell you if your area is covered.',
+      hi: 'हम अभी मकराना (PIN 341505) में डिलीवरी करते हैं। ऐप में अपना पता डालिए, वह बता देगा कि आपका एरिया कवर है या नहीं।',
+      mwr: 'अमे अजे मकराना (PIN 341505) में डिलीवरी करां। ऐप में थारो पतो घालो, वो बताएलो कि थारो एरिया कवर है कि कोनी।',
+      'hi-Latn': 'Hum abhi Makrana (PIN 341505) me delivery karte hain. App me apna address daaliye, wo bata dega ki aapka area cover hai ya nahi.',
+    },
+  },
+  {
+    id: 'delivery_time',
+    topic: 'delivery_time',
+    /* Varies per shop (prep_time_minutes) and per order — never canned. */
+    patterns: [
+      'delivery time',
+      'kitne der',
+      'kitni der',
+      'kitne time me',
+      'kab aayega',
+      'kab milega',
+      'how long',
+      'कितनी देर',
+      'कितने समय',
+      'कब आएगा',
+      'कब मिलेगा',
+    ],
+    answerable: 'needs_data',
+    answers: {
+      en: 'Delivery time depends on the shop and your area — let me check the shops for you.',
+      hi: 'डिलीवरी का समय दुकान और आपके एरिया पर निर्भर करता है — मैं दुकानें देख लेता हूँ।',
+      mwr: 'डिलीवरी को समय दुकान अर थारे एरिया पर आधारित है — मैं दुकानां देख लेसूं।',
+      'hi-Latn': 'Delivery time shop aur aapke area par depend karta hai — main dukaanein dekh leta hoon.',
+    },
+  },
+  {
+    id: 'minimum_order',
+    topic: 'minimum_order',
+    /* Per-shop minimum (stores.min_order_paise) — never a fixed number. */
+    patterns: [
+      'minimum order',
+      'min order',
+      'minimum kitna',
+      'kitne ka order',
+      'kitne ka minimum',
+      'मिनिमम ऑर्डर',
+      'कितने का ऑर्डर',
+      'न्यूनतम ऑर्डर',
+      'मिनिमम कितना',
+    ],
+    answerable: 'needs_data',
+    answers: {
+      en: 'Each shop sets its own minimum order — let me check the shop you mean.',
+      hi: 'हर दुकान का न्यूनतम ऑर्डर अलग होता है — बताइए कौन सी दुकान, मैं देख लेता हूँ।',
+      mwr: 'हर दुकान रो न्यूनतम ऑर्डर अलग होवै — बताओ कुणसी दुकान, मैं देख लेसूं।',
+      'hi-Latn': 'Har dukaan ka minimum order alag hota hai — batao kaunsi dukaan, main dekh leta hoon.',
+    },
+  },
+  {
+    id: 'wallet_zcoin',
+    topic: 'wallet_zcoin',
+    /* Personal balance — always a tool call (get_my_wallet). */
+    patterns: [
+      'wallet',
+      'zcoin',
+      'z coin',
+      'zcoins',
+      'mera coin',
+      'mere coins',
+      'my coins',
+      'वॉलेट',
+      'जेड कॉइन',
+      'सिक्के',
+      'कॉइन',
+    ],
+    answerable: 'needs_data',
+    answers: {
+      en: 'Let me check your wallet and Z-Coins.',
+      hi: 'आपका वॉलेट और Z-Coins देख लेता हूँ।',
+      mwr: 'थारो वॉलेट अर Z-Coins देख लेसूं।',
+      'hi-Latn': 'Aapka wallet aur Z-Coins dekh leta hoon.',
+    },
+  },
+  {
+    id: 'coupon',
+    topic: 'coupon',
+    /* Active offers live in the promotions table — never canned. */
+    patterns: [
+      'coupon',
+      'promo code',
+      'promocode',
+      'promo',
+      'discount',
+      'offer',
+      'offers',
+      'कूपन',
+      'छूट',
+      'ऑफर',
+      'डिस्काउंट',
+    ],
+    answerable: 'needs_data',
+    answers: {
+      en: 'Let me check which offers are active right now.',
+      hi: 'अभी कौन से ऑफर चालू हैं, देख लेता हूँ।',
+      mwr: 'अजे कुणसे ऑफर चालू है, देख लेसूं।',
+      'hi-Latn': 'Abhi kaunse offer chalu hain, dekh leta hoon.',
     },
   },
 ];
@@ -297,7 +566,7 @@ export function matchFaq(
     if (entry.answerable !== 'static') continue;
     let score = 0;
     for (const pattern of entry.patterns) {
-      if (q.includes(pattern)) score = Math.max(score, pattern.length);
+      if (matchesPattern(q, pattern)) score = Math.max(score, pattern.length);
     }
     if (score === 0) continue;
     const priority = entry.priority ?? 0;
@@ -320,6 +589,23 @@ export function matchFaq(
 }
 
 /**
+ * May a static FAQ answer be served when this is NOT the first message?
+ *
+ * Static shop facts (delivery fee, COD, UPI) do not depend on the chat
+ * history, so asking "delivery charge?" on turn 5 deserves the same free canned
+ * answer as on turn 1. The guard is for the other case: a short reply like
+ * "cod" or "haan" mid-checkout may be an answer to the assistant, not a
+ * question about COD. Those go to the model. A real question has a `?` or at
+ * least three words.
+ */
+export function mayAnswerMidChat(question: string): boolean {
+  const q = normaliseForFaq(question);
+  if (q.length === 0) return false;
+  if (question.includes('?')) return true;
+  return q.split(' ').filter(Boolean).length >= 3;
+}
+
+/**
  * Is this question *about* something that needs real data?
  *
  * Used to skip the cache lookup entirely for "mera order kahan hai" — a cache
@@ -327,5 +613,19 @@ export function matchFaq(
  */
 export function needsLiveData(question: string): boolean {
   const q = normaliseForFaq(question);
-  return FAQ_ENTRIES.some((e) => e.answerable === 'needs_data' && e.patterns.some((p) => q.includes(p)));
+  return FAQ_ENTRIES.some((e) => e.answerable === 'needs_data' && e.patterns.some((p) => matchesPattern(q, p)));
+}
+
+/**
+ * Word-boundary match, not `includes`.
+ *
+ * `includes` matched "cod" inside "code" ("promo code") and "कैश" inside
+ * "कैशलेस" — a canned COD answer for a question that was not about COD. Same
+ * rule as `matchIdentity` in `identity.ts`: a short pattern must match the whole
+ * word or phrase, never a piece of a longer token.
+ */
+function matchesPattern(q: string, pattern: string): boolean {
+  const escaped = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}([^\\p{L}\\p{N}]|$)`, 'u');
+  return re.test(q);
 }

@@ -1,6 +1,15 @@
 // parchi-ocr — Handwritten parchi / receipt → shopping-list items (Hindi, English, Hinglish).
-// Engine: Gemini 2.0 Flash vision (GEMINI_API_KEY edge secret, already provisioned for
-// zaffy-ai-assistant). Free tier, fast, best-in-class for Indic handwriting.
+// Engine: Gemini 3.5 Flash-Lite vision by default (free tier, 500 requests/day,
+// GEMINI_API_KEY edge secret, already provisioned for zaffy-ai-assistant), with
+// Gemini 3.8 Flash as a fallback. `gemini-2.0-flash` left the free tier in June
+// 2026, so the old default was a paid or failing call. Override with
+// GEMINI_OCR_MODEL / GEMINI_OCR_FALLBACK_MODEL if Google retires an ID.
+//
+// Fallback: Cloudflare Workers AI vision (free neurons pool, same account/token
+// the assistant already uses: CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_AI_TOKEN).
+// When Gemini's daily quota is gone (429), a retired model ID (404), or the key
+// is missing, the scan still completes on Cloudflare instead of stopping.
+// Override the Cloudflare model list with CLOUDFLARE_OCR_MODELS (comma-separated).
 //
 // Auth: caller Supabase JWT (verified via auth.getUser — service role never leaves server).
 // Input: { image_base64: string, mime: 'image/jpeg' | 'image/png' }  (<= ~4MB base64)
@@ -89,49 +98,157 @@ Deno.serve(async (req: Request) => {
   }
 
   const geminiKey = Deno.env.get('GEMINI_API_KEY');
-  if (!geminiKey) {
+  const cfAccount = Deno.env.get('CLOUDFLARE_ACCOUNT_ID');
+  const cfToken = Deno.env.get('CLOUDFLARE_AI_TOKEN');
+  const hasCloudflare = Boolean(cfAccount && cfToken);
+  if (!geminiKey && !hasCloudflare) {
     return jsonError(503, 'OCR_UNAVAILABLE', 'OCR engine not configured', requestId);
   }
 
-  let geminiJson: {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  try {
-    const resp = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                { text: PROMPT },
-                { inline_data: { mime_type: mime, data: b64 } },
+  let text = '';
+  let usedModel = '';
+  let lastUpstreamError = '';
+
+  /* 1. Gemini (primary): free Flash-Lite, then Flash. */
+  if (geminiKey) {
+    const geminiModels = [
+      Deno.env.get('GEMINI_OCR_MODEL') ?? 'gemini-3.5-flash-lite',
+      Deno.env.get('GEMINI_OCR_FALLBACK_MODEL') ?? 'gemini-3.8-flash',
+    ].filter((m, i, arr) => m && arr.indexOf(m) === i);
+
+    for (const model of geminiModels) {
+      try {
+        const resp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-goog-api-key': geminiKey },
+            body: JSON.stringify({
+              contents: [
+                {
+                  parts: [
+                    { text: PROMPT },
+                    { inline_data: { mime_type: mime, data: b64 } },
+                  ],
+                },
               ],
-            },
-          ],
-          generationConfig: {
-            temperature: 0.1,
-            maxOutputTokens: 2048,
-            responseMimeType: 'application/json',
+              generationConfig: {
+                temperature: 0.1,
+                maxOutputTokens: 2048,
+                responseMimeType: 'application/json',
+              },
+            }),
           },
-        }),
-      },
-    );
-    if (!resp.ok) {
-      const t = await resp.text();
-      return jsonError(502, 'OCR_UPSTREAM', `Gemini ${resp.status}: ${t.slice(0, 300)}`, requestId);
+        );
+        if (resp.ok) {
+          const json = (await resp.json()) as {
+            candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+          };
+          const got = json.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+          if (got) {
+            text = got;
+            usedModel = model;
+            break;
+          }
+          lastUpstreamError = `Gemini ${model} empty response`;
+          break;
+        }
+        const t = await resp.text();
+        lastUpstreamError = `Gemini ${model} ${resp.status}: ${t.slice(0, 200)}`;
+        /* 404 = retired model ID; 429 = quota. Try the next free model. A bad
+         * key (400/403) will fail on every Gemini model, so move to Cloudflare
+         * instead of giving up. */
+        if (resp.status === 404 || resp.status === 429 || resp.status >= 500) continue;
+        break;
+      } catch (e) {
+        lastUpstreamError = String(e).slice(0, 300);
+        continue;
+      }
     }
-    geminiJson = await resp.json();
-  } catch (e) {
-    return jsonError(502, 'OCR_UPSTREAM', String(e).slice(0, 300), requestId);
   }
 
-  const text = geminiJson.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+  /* 2. Cloudflare Workers AI vision fallback: Gemini quota gone or key dead. */
+  if (!text && hasCloudflare) {
+    const cfModels = (
+      Deno.env.get('CLOUDFLARE_OCR_MODELS') ??
+      '@cf/qwen/qwen3.8-27b,@cf/meta/llama-3.2-11b-vision-instruct'
+    )
+      .split(',')
+      .map((m) => m.trim())
+      .filter((m, i, arr) => m && arr.indexOf(m) === i);
+
+    for (const model of cfModels) {
+      try {
+        const resp = await fetch(
+          `https://api.cloudflare.com/client/v4/accounts/${cfAccount}/ai/v1/chat/completions`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${cfToken}`,
+            },
+            body: JSON.stringify({
+              model,
+              temperature: 0.1,
+              max_tokens: 2048,
+              messages: [
+                {
+                  role: 'user',
+                  content: [
+                    { type: 'text', text: PROMPT },
+                    { type: 'image_url', image_url: { url: `data:${mime};base64,${b64}` } },
+                  ],
+                },
+              ],
+            }),
+          },
+        );
+        if (resp.ok) {
+          const json = (await resp.json()) as {
+            choices?: Array<{ message?: { content?: unknown } }>;
+          };
+          const raw = json.choices?.[0]?.message?.content;
+          const got =
+            typeof raw === 'string'
+              ? raw
+              : Array.isArray(raw)
+                ? raw
+                    .map((part) => (part && typeof part === 'object' ? String((part as { text?: unknown }).text ?? '') : ''))
+                    .join('')
+                : '';
+          if (got) {
+            text = got;
+            usedModel = `cloudflare:${model}`;
+            break;
+          }
+          lastUpstreamError = `Cloudflare ${model} empty response`;
+          break;
+        }
+        const t = await resp.text();
+        lastUpstreamError = `Cloudflare ${model} ${resp.status}: ${t.slice(0, 200)}`;
+        if (resp.status === 404 || resp.status === 429 || resp.status >= 500) continue;
+        break;
+      } catch (e) {
+        lastUpstreamError = String(e).slice(0, 300);
+        continue;
+      }
+    }
+  }
+
+  if (!text) {
+    return jsonError(502, 'OCR_UPSTREAM', lastUpstreamError || 'all OCR models failed', requestId);
+  }
+
   let items: Array<{ name: string; qty: number }> = [];
   try {
-    const parsed = JSON.parse(text) as { items?: Array<{ name?: unknown; qty?: unknown }> };
+    /* Models sometimes wrap JSON in a code fence — strip it before parsing. */
+    let raw = text.trim();
+    const fence = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fence) raw = fence[1].trim();
+    const start = raw.indexOf('{');
+    const end = raw.lastIndexOf('}');
+    if (start !== -1 && end > start) raw = raw.slice(start, end + 1);
+    const parsed = JSON.parse(raw) as { items?: Array<{ name?: unknown; qty?: unknown }> };
     items = (parsed.items ?? [])
       .map((it) => ({
         name: String(it.name ?? '').trim().slice(0, 80),
@@ -144,7 +261,7 @@ Deno.serve(async (req: Request) => {
   }
 
   return new Response(
-    JSON.stringify({ ok: true, items, provider: 'gemini-2.0-flash', request_id: requestId }),
+    JSON.stringify({ ok: true, items, provider: usedModel, request_id: requestId }),
     { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } },
   );
 });
