@@ -157,6 +157,26 @@ const EXPECT = {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/*
+ * Failures are printed *and* annotated.
+ *
+ * The log of a failed CI job lives behind a signed URL on a host that is not
+ * always reachable from where a maintainer is working (it was not reachable when
+ * this was written), so a red smoke gate could tell you that something broke and
+ * nothing about what. A workflow command travels with the check run instead and
+ * shows up in `gh api .../check-runs/<id>/annotations`, which is reachable — and
+ * on the PR page, where it belongs. The measurements are announced the same way,
+ * because the numbers are the whole point of this gate.
+ */
+const announce = (failures) => {
+  for (const f of failures) {
+    console.log(`::error title=smoke-web::${f}`);
+  }
+};
+const measured = (label, value) => {
+  console.log(`::notice title=smoke-web ${label}::${value}`);
+};
+
 function loadPuppeteer() {
   try {
     return {
@@ -291,6 +311,7 @@ async function main() {
       if (failures.length) {
         console.error('\n[smoke-web] FAILED (hi)');
         for (const f of failures) console.error('  ✗ ' + f);
+        announce(failures);
         return 1;
       }
       console.log('\n[smoke-web] PASS (hi)');
@@ -373,9 +394,12 @@ async function main() {
     // --- report -------------------------------------------------------------
     console.log('[smoke-web] feed', metrics ? JSON.stringify(metrics) : 'none');
     console.log('[smoke-web] tabs switched', switched);
+    measured('feed', metrics ? JSON.stringify(metrics) : 'none');
+    measured('tabs', `${switched}/${EXPECT.minTabsSwitched}`);
     if (failures.length) {
       console.error('\n[smoke-web] FAILED');
       for (const f of failures) console.error('  ✗ ' + f);
+      announce(failures);
       return 1;
     }
     console.log('\n[smoke-web] PASS');
