@@ -20,6 +20,7 @@ import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 import { translateTemplate } from '@/i18n/phrases';
 import { brandAlpha, BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { styles } from './styles';
@@ -39,6 +40,8 @@ export interface OrderCardProps {
   onReorder: () => void;
   onSupport: () => void;
   onReturn: () => void;
+  /** Opens the "rate what you got" sheet. Delivered orders only. */
+  onRate: () => void;
 }
 
 export const OrderCard: React.FC<OrderCardProps> = ({
@@ -50,8 +53,10 @@ export const OrderCard: React.FC<OrderCardProps> = ({
   onReorder,
   onSupport,
   onReturn,
+  onRate,
 }) => {
   const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
   const pill = getStatusPillStyle(order.status);
   return (
     <View
@@ -152,6 +157,26 @@ export const OrderCard: React.FC<OrderCardProps> = ({
           <Ionicons name="chatbubble-ellipses-outline" size={16} color={surface.textPrimary} />
           <Text style={[styles.secondaryBtnText, { color: surface.textPrimary }]}>Support</Text>
         </Pressable>
+
+        {order.status === 'delivered' ? (
+          <Pressable
+            onPress={onRate}
+            accessibilityRole="button"
+            accessibilityLabel={t.rvRateItems}
+            style={[
+              styles.secondaryBtn,
+              {
+                backgroundColor: surface.surface2,
+                borderColor: surface.borderStrong,
+              },
+            ]}
+          >
+            <Ionicons name="star-outline" size={16} color={surface.textPrimary} />
+            <Text style={[styles.secondaryBtnText, { color: surface.textPrimary }]}>
+              {t.rvRateItems}
+            </Text>
+          </Pressable>
+        ) : null}
 
         {order.status === 'delivered' && returnsUnavailable ? (
           <View
