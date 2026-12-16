@@ -6,6 +6,7 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BRAND_COLORS, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
+import { ReuseBanner, ReuseRail } from './ReuseEntry';
 import { ComingSoonCard } from '@/components/Chrome';
 import ReorderRail from '@/components/ReorderRail';
 import SearchBar from '@/components/SearchBar';
@@ -585,18 +586,16 @@ type Props = {
           status="live"
           onPress={() => navigation.navigate('Services')}
         />
-        {/* Zaff ReUse — the founder's buy / rent / sell corner. Live from day one:
-            it is a list of neighbours' things, not a service we have to staff. */}
-        <ComingSoonCard
-          mode="light"
-          icon="repeat-outline"
-          title={t.reuseTitle}
-          subtitle={t.reuseSubtitle}
-          note={t.reuseCashNote}
-          status="live"
-          onPress={() => navigation.navigate('ReUse')}
-        />
       </ScrollView>
+
+      {/* Zaff ReUse — the founder's buy / rent / sell corner. Full width, not a card in
+          the services strip: it is a door between two grocery shelves, and the rail
+          under it is the argument. The banner is 62 px so it cannot push a shelf below
+          the fold on a 390 × 844 screen. */}
+      <ReuseBanner />
+
+      {/* Real things, three kilometres out. Renders nothing when there are none. */}
+      <ReuseRail />
 
       {/*
         "Trending now" is the heading of the feed itself — the interleaved plan

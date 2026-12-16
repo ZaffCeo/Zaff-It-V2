@@ -1606,6 +1606,25 @@ export interface TranslationDictionary {
   reuseCat_tools: string;
   reuseCat_sports: string;
   reuseCat_other: string;
+  reuseBannerLabel: string;
+  reuseBannerSub: string;
+  reuseExplore: string;
+  reuseRailTitle: string;
+  reuseViewAll: string;
+  reuseViewAllLabel: string;
+  reuseMetres: string;
+  reuseKilometres: string;
+  reuseBadgeVerified: string;
+  reuseBadgeDoorstep: string;
+  reuseBadgeRent: string;
+  reuseSellTape: string;
+  reuseSearchPlaceholder: string;
+  reuseFilterVerified: string;
+  reuseFilterDoorstep: string;
+  reuseFilterUnder5000: string;
+  reuseFilterDailyRent: string;
+  reuseWithin: string;
+  reuseEmptyFiltered: string;
 }
 
 /**

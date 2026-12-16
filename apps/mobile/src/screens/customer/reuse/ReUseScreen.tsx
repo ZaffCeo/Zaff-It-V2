@@ -39,9 +39,13 @@ import { formatINR } from '@zaff-it/shared/money';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
-import { styles } from './reuseStyles';
+import { hubStyles, styles } from './reuseStyles';
 import {
   EMPTY_DRAFT,
+  applyFilters,
+  distanceLabel,
+  listingBadge,
+  sortByDistance,
   REUSE_CATEGORIES,
   REUSE_CONDITIONS,
   draftToRow,
@@ -52,12 +56,19 @@ import {
   type ReuseCondition,
   type ReuseDeal,
   type ReuseDraft,
+  type ReuseFilter,
   type ReuseListing,
   type ReuseTab,
-} from './reuseModel';
+} from '@/core/reuse/reuseModel';
+import { Image } from 'expo-image';
+import { firstAsset } from '@zaff-it/shared/media';
+import { useNearbyOrigin } from '@/core/location/useNearbyOrigin';
 
 const COLUMNS =
-  'id, seller_id, title, description, category_slug, deal, area, condition, price_paise, rent_per_day_paise, deposit_paise, image_url, created_at';
+  'id, seller_id, title, description, category_slug, deal, area, condition, price_paise, rent_per_day_paise, deposit_paise, image_url, image_paths, verified_neighbor, doorstep_check, latitude, longitude, created_at';
+
+/** The two pills that are about trust rather than about the thing. */
+const TRUST_BADGES: Array<ReturnType<typeof listingBadge>> = ['verified', 'doorstep', 'rent'];
 
 const CATEGORY_ICON: Record<string, React.ComponentProps<typeof Ionicons>['name']> = {
   furniture: 'bed-outline',
@@ -77,8 +88,12 @@ export const ReUseScreen: React.FC = () => {
   const userId = useAppStore((s) => s.userId);
   const zone = useAppStore((s) => s.zone);
   const t = getTranslation(language);
+  const origin = useNearbyOrigin();
 
-  const [tab, setTab] = useState<ReuseTab>('all');
+  const [tab, setTab] = useState<ReuseTab>('buy');
+  const [search, setSearch] = useState('');
+  const [filters, setFilters] = useState<ReuseFilter[]>([]);
+  const [category, setCategory] = useState<string | null>(null);
   const [listings, setListings] = useState<ReuseListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -107,7 +122,28 @@ export const ReUseScreen: React.FC = () => {
     void load();
   }, [load]);
 
-  const visible = useMemo(() => filterListings(listings, tab), [listings, tab]);
+  /* Three passes, in order: the segment (buy / rent), the chips, then the search box.
+   * Distance sorting happens last so the top of the grid is always the nearest thing
+   * that survived the filters — never a boosted card. */
+  const visible = useMemo(() => {
+    const byTab = filterListings(listings, tab);
+    const byChips = applyFilters(byTab, filters);
+    const needle = search.trim().toLowerCase();
+    const bySearch = needle
+      ? byChips.filter(
+          (l) =>
+            l.title.toLowerCase().includes(needle) ||
+            (l.area ?? '').toLowerCase().includes(needle) ||
+            l.category_slug.includes(needle),
+        )
+      : byChips;
+    return sortByDistance(bySearch, origin);
+  }, [listings, tab, filters, search, origin]);
+
+  const toggleFilter = (value: ReuseFilter) =>
+    setFilters((current) =>
+      current.includes(value) ? current.filter((f) => f !== value) : [...current, value],
+    );
 
   const categoryLabel = (slug: string) => {
     const map = t as unknown as Record<string, string>;
@@ -152,7 +188,7 @@ export const ReUseScreen: React.FC = () => {
     await load();
   };
 
-  const tabButton = (value: ReuseTab, label: string) => {
+  const segment = (value: ReuseTab, label: string) => {
     const active = tab === value;
     return (
       <Pressable
@@ -160,25 +196,137 @@ export const ReUseScreen: React.FC = () => {
         onPress={() => setTab(value)}
         accessibilityRole="tab"
         accessibilityState={{ selected: active }}
-        style={[styles.tab, active ? styles.tabActive : null]}
+        style={[hubStyles.segment, active ? hubStyles.segmentActive : null]}
       >
-        <Text style={[styles.tabText, active ? styles.tabTextActive : null]}>{label}</Text>
+        <Text style={[hubStyles.segmentText, active ? hubStyles.segmentTextActive : null]}>
+          {label}
+        </Text>
       </Pressable>
     );
   };
 
+  const filterPill = (value: ReuseFilter, label: string, icon?: keyof typeof Ionicons.glyphMap) => {
+    const active = filters.includes(value);
+    return (
+      <Pressable
+        key={value}
+        onPress={() => toggleFilter(value)}
+        accessibilityRole="switch"
+        accessibilityState={{ checked: active }}
+        style={[hubStyles.pill, active ? hubStyles.pillActive : null]}
+      >
+        {icon ? <Ionicons name={icon} size={12} color={active ? WARM.surface : WARM.cta} /> : null}
+        <Text style={[hubStyles.pillText, active ? hubStyles.pillTextActive : null]}>{label}</Text>
+      </Pressable>
+    );
+  };
+
+  const categoryChip = (slug: string, label: string) => {
+    const active = category === slug;
+    return (
+      <Pressable
+        key={slug}
+        onPress={() => setCategory(active ? null : slug)}
+        accessibilityRole="button"
+        accessibilityState={{ selected: active }}
+        style={[hubStyles.catChip, active ? hubStyles.catChipActive : null]}
+      >
+        <Ionicons
+          name={CATEGORY_ICON[slug] ?? 'cube-outline'}
+          size={14}
+          color={active ? WARM.surface : WARM.ink}
+        />
+        <Text style={[hubStyles.catChipText, active ? hubStyles.catChipTextActive : null]}>
+          {label}
+        </Text>
+      </Pressable>
+    );
+  };
+
+  const badgeLabel = (badge: ReturnType<typeof listingBadge>) =>
+    ({
+      verified: t.reuseBadgeVerified,
+      doorstep: t.reuseBadgeDoorstep,
+      rent: t.reuseBadgeRent,
+      new: t.reuseConditionNew,
+      like_new: t.reuseConditionLikeNew,
+      good: t.reuseConditionGood,
+      fair: t.reuseConditionFair,
+    })[badge];
+
+  const shown = category ? visible.filter((l) => l.category_slug === category) : visible;
+
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <View style={styles.header}>
-        <Text style={styles.title}>{t.reuseTitle}</Text>
-        <Text style={styles.subtitle}>{t.reuseSubtitle}</Text>
+      <View style={hubStyles.topBar}>
+        <View style={hubStyles.brandRow}>
+          <Text style={hubStyles.brand}>Zaff</Text>
+          <Text style={hubStyles.brandGreen}>ReUse</Text>
+        </View>
+        <View style={hubStyles.locationChip}>
+          <Ionicons name="location" size={13} color={WARM.cta} />
+          <Text style={hubStyles.locationText} numberOfLines={1}>
+            {t.reuseWithin}
+          </Text>
+          <Ionicons name="chevron-down" size={12} color={WARM.muted} />
+        </View>
       </View>
 
-      <View style={styles.tabs} accessibilityRole="tablist">
-        {tabButton('all', t.reuseTabAll)}
-        {tabButton('buy', t.reuseTabBuy)}
-        {tabButton('rent', t.reuseTabRent)}
+      <View style={hubStyles.segments} accessibilityRole="tablist">
+        {segment('buy', t.reuseTabBuy)}
+        {segment('rent', t.reuseTabRent)}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.reusePost}
+          onPress={() => {
+            setDraft(EMPTY_DRAFT);
+            setErrors({});
+            setComposing(true);
+          }}
+          style={[hubStyles.segment, hubStyles.segmentSell]}
+        >
+          <Text style={[hubStyles.segmentText, hubStyles.segmentSellText]}>{t.reuseSellTape}</Text>
+        </Pressable>
       </View>
+
+      <View style={hubStyles.searchRow}>
+        <Ionicons name="search" size={16} color={WARM.muted} />
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder={t.reuseSearchPlaceholder}
+          placeholderTextColor={WARM.faint}
+          style={hubStyles.searchInput}
+          returnKeyType="search"
+          accessibilityLabel={t.reuseSearchPlaceholder}
+        />
+        {search ? (
+          <Pressable onPress={() => setSearch('')} hitSlop={10} accessibilityRole="button">
+            <Ionicons name="close-circle" size={16} color={WARM.faint} />
+          </Pressable>
+        ) : null}
+      </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={hubStyles.rowScroll}
+        contentContainerStyle={hubStyles.pillRow}
+      >
+        {filterPill('verified', t.reuseFilterVerified, 'shield-checkmark')}
+        {filterPill('doorstep', t.reuseFilterDoorstep, 'home')}
+        {filterPill('under5000', t.reuseFilterUnder5000)}
+        {filterPill('daily_rent', t.reuseFilterDailyRent)}
+      </ScrollView>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={hubStyles.rowScroll}
+        contentContainerStyle={hubStyles.catRow}
+      >
+        {REUSE_CATEGORIES.map((slug) => categoryChip(slug, categoryLabel(slug)))}
+      </ScrollView>
 
       {toast ? (
         <Pressable onPress={() => setToast(null)} accessibilityRole="button">
@@ -186,89 +334,138 @@ export const ReUseScreen: React.FC = () => {
         </Pressable>
       ) : null}
 
-      <ScrollView
-        contentContainerStyle={styles.list}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={async () => {
-              setRefreshing(true);
-              await load();
-              setRefreshing(false);
-            }}
-            tintColor={WARM.cta}
-          />
-        }
-      >
-        {loading ? (
-          <ActivityIndicator color={WARM.cta} style={{ marginTop: SPACING.xl }} />
-        ) : visible.length === 0 ? (
+      {loading ? (
+        <ActivityIndicator color={WARM.cta} style={{ marginTop: SPACING.xl }} />
+      ) : shown.length === 0 ? (
+        <ScrollView
+          contentContainerStyle={styles.list}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={async () => {
+                setRefreshing(true);
+                await load();
+                setRefreshing(false);
+              }}
+              tintColor={WARM.cta}
+            />
+          }
+        >
           <View style={styles.empty}>
             <Ionicons name="repeat-outline" size={30} color={WARM.faint} />
-            <Text style={styles.emptyTitle}>{t.reuseEmpty}</Text>
+            <Text style={styles.emptyTitle}>
+              {search || filters.length > 0 || category ? t.reuseEmptyFiltered : t.reuseEmpty}
+            </Text>
             <Text style={styles.emptyBody}>{t.reuseCashNote}</Text>
           </View>
-        ) : (
-          visible.map((listing) => {
-            /* `trimZeros`: a neighbour's chair is ₹3,200, not ₹3,200.00 — the
-             * document form of this formatter belongs on an invoice. */
+        </ScrollView>
+      ) : (
+        <ScrollView
+          style={hubStyles.gridScroll}
+          contentContainerStyle={hubStyles.grid}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={async () => {
+                setRefreshing(true);
+                await load();
+                setRefreshing(false);
+              }}
+              tintColor={WARM.cta}
+            />
+          }
+        >
+          {shown.map((listing) => {
             const price = priceLine(
               listing,
               (paise) => formatINR(paise, { trimZeros: true }),
               t.reusePerDay,
               t.reuseDeposit,
             );
+            /* A customer on the Rent tab came for the day rate. `priceLine` leads with
+             * the sale price for a "both" listing, which is right on Buy and wrong
+             * here, so the rent view swaps the two lines rather than re-deriving them. */
+            const rentFirst =
+              tab === 'rent' && listing.rent_per_day_paise !== null
+                ? {
+                    primary: t.reusePerDay.replace(
+                      '{price}',
+                      formatINR(listing.rent_per_day_paise, { trimZeros: true }),
+                    ),
+                    secondary:
+                      listing.deposit_paise !== null
+                        ? t.reuseDeposit.replace(
+                            '{price}',
+                            formatINR(listing.deposit_paise, { trimZeros: true }),
+                          )
+                        : (price?.secondary ?? price?.primary ?? null),
+                  }
+                : price;
+            const photo = firstAsset(listing.image_paths) ?? listing.image_url;
+            const km = distanceLabel(listing.km ?? null, t.reuseMetres, t.reuseKilometres);
+            const badge = listingBadge(listing);
             return (
-              <View key={listing.id} style={styles.card}>
-                <View style={styles.cardIcon}>
-                  <Ionicons
-                    name={CATEGORY_ICON[listing.category_slug] ?? 'cube-outline'}
-                    size={22}
-                    color={WARM.cta}
-                  />
-                </View>
-                <View style={styles.cardBody}>
-                  <Text style={styles.cardTitle} numberOfLines={1}>
-                    {listing.title}
-                  </Text>
-                  <Text style={styles.cardMeta} numberOfLines={1}>
-                    {[
-                      conditionLabel(listing.condition),
-                      categoryLabel(listing.category_slug),
-                      listing.area,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Text>
-                  {price ? (
-                    <View style={styles.priceRow}>
-                      <Text style={styles.price}>{price.primary}</Text>
-                      {price.secondary ? (
-                        <Text style={styles.priceAlt}>{price.secondary}</Text>
-                      ) : null}
+              /* Four data points and nothing else: photo, one trust pill, price, distance.
+               * A second-hand buyer decides on those four; condition and area are in the
+               * item sheet, one tap away. */
+              <View key={listing.id} style={hubStyles.gridCard}>
+                <View style={hubStyles.gridPhoto}>
+                  {photo ? (
+                    <Image
+                      source={{ uri: photo }}
+                      style={hubStyles.gridPhotoImg}
+                      contentFit="cover"
+                      transition={150}
+                    />
+                  ) : (
+                    <Ionicons
+                      name={CATEGORY_ICON[listing.category_slug] ?? 'cube-outline'}
+                      size={28}
+                      color={WARM.faint}
+                    />
+                  )}
+                  {/* Trust pill only. "Fairly used" is a condition, not a promise, and
+                   * a pill that repeats the line below it is decoration. */}
+                  {TRUST_BADGES.includes(badge) ? (
+                    <View
+                      style={[
+                        hubStyles.gridBadge,
+                        badge === 'verified' ? hubStyles.gridBadgeVerified : null,
+                      ]}
+                    >
+                      <Ionicons
+                        name={badge === 'verified' ? 'shield-checkmark' : 'home'}
+                        size={10}
+                        color={WARM.surface}
+                      />
+                      <Text style={hubStyles.gridBadgeText} numberOfLines={1}>
+                        {badgeLabel(badge)}
+                      </Text>
                     </View>
+                  ) : null}
+                </View>
+                <Text style={hubStyles.gridPrice} numberOfLines={1}>
+                  {rentFirst ? rentFirst.primary : '—'}
+                </Text>
+                <Text style={hubStyles.gridTitle} numberOfLines={2}>
+                  {listing.title}
+                </Text>
+                <View style={hubStyles.gridMetaRow}>
+                  <Text style={hubStyles.gridMeta} numberOfLines={1}>
+                    {km ?? listing.area ?? conditionLabel(listing.condition)}
+                  </Text>
+                  {rentFirst?.secondary ? (
+                    <Text style={hubStyles.gridMeta} numberOfLines={1}>
+                      {rentFirst.secondary}
+                    </Text>
                   ) : null}
                 </View>
               </View>
             );
-          })
-        )}
-        <Text style={styles.note}>{t.reuseCashNote}</Text>
-      </ScrollView>
-
-      <Pressable
-        onPress={() => {
-          setDraft(EMPTY_DRAFT);
-          setErrors({});
-          setComposing(true);
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={t.reusePost}
-        style={styles.postButton}
-      >
-        <Ionicons name="add" size={20} color={WARM.surface} />
-        <Text style={styles.postButtonText}>{t.reusePost}</Text>
-      </Pressable>
+          })}
+          <Text style={styles.note}>{t.reuseCashNote}</Text>
+        </ScrollView>
+      )}
 
       <Modal
         visible={composing}

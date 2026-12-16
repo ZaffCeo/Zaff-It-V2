@@ -15,14 +15,18 @@ import test from 'node:test';
 
 import {
   EMPTY_DRAFT,
+  applyFilters,
+  distanceLabel,
   draftToRow,
   filterListings,
+  listingBadge,
   priceLine,
   rupeesToPaise,
+  sortByDistance,
   validateDraft,
   type ReuseDraft,
   type ReuseListing,
-} from '../src/screens/customer/reuse/reuseModel.ts';
+} from '../src/core/reuse/reuseModel.ts';
 
 const money = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN')}`;
 
@@ -200,4 +204,99 @@ test('the row sent to the database carries one price, in the right column', () =
   /* `status` is never sent: the table's default is the only one, so a new listing can
    * never be posted in a state a customer cannot see. */
   assert.equal('status' in both, false);
+});
+
+/* ---------------------------------------------------------------------------
+ * The hub, from the design: one trust pill per card, distance-first, four chips.
+ *
+ * What these tests protect is the promise the rail and the grid make — the nearest
+ * thing the customer can actually buy is at the top, and the pill never says two
+ * things at once.
+ * ------------------------------------------------------------------------- */
+
+test('the badge says one thing, and it says the strongest true thing', () => {
+  const base = { deal: 'sell' as const, condition: 'good' as const };
+  /* A verified neighbour outranks everything: it is the only pill that is about the
+   * person rather than the item, and it is the one that answers "is this a scam". */
+  assert.equal(
+    listingBadge({ ...base, verified_neighbor: true, doorstep_check: true }),
+    'verified',
+  );
+  assert.equal(listingBadge({ ...base, doorstep_check: true }), 'doorstep');
+  assert.equal(listingBadge({ deal: 'rent', condition: 'new' }), 'rent');
+  assert.equal(listingBadge({ deal: 'sell', condition: 'like_new' }), 'like_new');
+  assert.equal(listingBadge({ deal: 'sell', condition: 'good' }), 'good');
+  assert.equal(listingBadge({ deal: 'sell', condition: 'fair' }), 'fair');
+});
+
+test('nearest first, and the ones with no pin last — never silently dropped', () => {
+  const origin = { lat: 26.9124, lng: 75.7873 }; // Jaipur, MI Road
+  const rows = [
+    { id: 'far', latitude: 26.95, longitude: 75.82, created_at: '2026-11-01T00:00:00Z' },
+    { id: 'nowhere', latitude: null, longitude: null, created_at: '2026-11-02T00:00:00Z' },
+    { id: 'near', latitude: 26.915, longitude: 75.79, created_at: '2026-11-03T00:00:00Z' },
+  ];
+  const sorted = sortByDistance(rows, origin);
+  assert.deepEqual(
+    sorted.map((r) => r.id),
+    ['near', 'far', 'nowhere'],
+  );
+  assert.ok(sorted[0].km !== null && sorted[0].km < 1);
+  /* No pin means no distance: the card shows the condition instead, and the item still
+   * appears. Hiding an un-located listing would punish the neighbour for not sharing
+   * a location we never asked for. */
+  assert.equal(sorted[2].km, null);
+});
+
+test('without a customer pin there is no distance to sort by, so the list falls back to newest', () => {
+  const rows = [
+    { id: 'a', latitude: 26.9, longitude: 75.7, created_at: '2026-11-01T00:00:00Z' },
+    { id: 'b', latitude: 26.8, longitude: 75.6, created_at: '2026-11-02T00:00:00Z' },
+  ];
+  const sorted = sortByDistance(rows, null);
+  /* No origin means every km is null, so the tie-break does the work: newest first.
+   * Recency is the only honest ranking left, and it is the one the rail was already
+   * using before any address carried a pin. */
+  assert.deepEqual(
+    sorted.map((r) => r.id),
+    ['b', 'a'],
+  );
+  assert.equal(sorted[0].km, null);
+});
+
+test('a distance reads the way a person says it: 800 m, then 1.4 km', () => {
+  assert.equal(distanceLabel(0.8, '{n} m away', '{n} km away'), '800 m away');
+  assert.equal(distanceLabel(1.44, '{n} m away', '{n} km away'), '1.4 km away');
+  /* Under a kilometre we round to metres; a "0.0 km" label is a bug, not a distance. */
+  assert.equal(distanceLabel(0.04, '{n} m away', '{n} km away'), '40 m away');
+  assert.equal(distanceLabel(null, '{n} m away', '{n} km away'), null);
+});
+
+test('the four chips stack, and each one is a real restriction', () => {
+  const rows: ReuseListing[] = [
+    { ...listing({}), id: 'cheap-verified', verified_neighbor: true, price_paise: 400000 },
+    { ...listing({}), id: 'dear-verified', verified_neighbor: true, price_paise: 900000 },
+    { ...listing({}), id: 'cheap-plain', verified_neighbor: false, price_paise: 300000 },
+    /* A rental has no sale price, so "Under ₹5,000" must not catch it by accident. */
+    {
+      ...listing({}),
+      id: 'daily',
+      deal: 'rent',
+      price_paise: null,
+      rent_per_day_paise: 5000,
+    },
+  ];
+  const ids = (list: ReuseListing[]) => list.map((l) => l.id);
+
+  assert.deepEqual(
+    ids(applyFilters(rows, [])),
+    rows.map((r) => r.id),
+  );
+  assert.deepEqual(ids(applyFilters(rows, ['verified'])), ['cheap-verified', 'dear-verified']);
+  assert.deepEqual(ids(applyFilters(rows, ['under5000'])), ['cheap-verified', 'cheap-plain']);
+  assert.deepEqual(ids(applyFilters(rows, ['daily_rent'])), ['daily']);
+  /* Two chips are an AND, not an OR: "verified" and "under ₹5,000" together means the
+   * customer wants a cheap verified thing, not everything that is either. */
+  assert.deepEqual(ids(applyFilters(rows, ['verified', 'under5000'])), ['cheap-verified']);
+  assert.deepEqual(ids(applyFilters(rows, ['verified', 'daily_rent'])), []);
 });
