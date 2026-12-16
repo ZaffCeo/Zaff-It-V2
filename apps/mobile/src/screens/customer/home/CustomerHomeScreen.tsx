@@ -48,6 +48,7 @@ import { useCataloguePaging } from '@/features/home/hooks/useCataloguePaging';
 import { useZaffAds } from '@/features/home/hooks/useZaffAds';
 import { FeedSlotView } from '@/features/home/components/FeedSlotView';
 import {
+  HOME_PAGE_SIZE,
   loadCatalogue as loadCatalogueFromClient,
   wasAborted,
 } from '@/features/home/catalogueLoader';
@@ -314,7 +315,11 @@ export const CustomerHomeScreen: React.FC = () => {
       /* The pilot's shelf is the master catalogue: ZAFF-IT is the seller of
        * record until sellers list their own stock, and a store-driven feed is
        * capped at 30 SKUs per shop. */
-      const result = await loadCatalogueFromClient(supabase, { isCancelled, source: 'master' });
+      const result = await loadCatalogueFromClient(supabase, {
+        isCancelled,
+        source: 'master',
+        limit: HOME_PAGE_SIZE,
+      });
       if (wasAborted(result)) return;
 
       switch (result.kind) {

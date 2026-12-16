@@ -186,6 +186,17 @@ const MASTER_STORE = {
  * Cancellation is unchanged: `isCancelled` is checked after every `await`, and a
  * superseded request writes nothing.
  */
+/**
+ * Rows per feed page.
+ *
+ * One constant, because page one and every page after it must ask for the same
+ * window: the cursor is an offset into one shelf, so a second page of a different
+ * size silently skips or repeats rows. 40 rather than 30 is the endless-feed tune —
+ * at 30 a fast thumb reached the footer every ~five screens, and each footer is a
+ * visible seam.
+ */
+export const HOME_PAGE_SIZE = 40;
+
 export async function loadCatalogue(
   client: CatalogueClient,
   options: LoadOptions = {},
@@ -193,7 +204,7 @@ export async function loadCatalogue(
   const {
     isCancelled = () => false,
     storeLimit = 5,
-    limit = 30,
+    limit = HOME_PAGE_SIZE,
     offset = 0,
     source = 'store',
   } = options;

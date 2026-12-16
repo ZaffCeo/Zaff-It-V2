@@ -1,4 +1,10 @@
 /**
+ * Rupees as a shelf price: `₹169`, never `₹169.00`. The two zeros are invoice
+ * furniture, and on a tile they cost a character of width the name needs.
+ */
+const money = (paise: number) => formatINR(paise, { trimZeros: true });
+
+/**
  * The product *shapes* the home feed takes between one break and the next.
  *
  * ## Why a feed needs more than one card style
@@ -42,7 +48,7 @@ import {
   TOUCH_TARGETS,
   pickProductArt,
 } from '@zaff-it/shared/tokens';
-import { formatPaise } from '@/store/useAppStore';
+import { formatINR } from '@zaff-it/shared/money';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import type { TranslationDictionary } from '@/i18n';
 import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
@@ -149,7 +155,7 @@ const PriceAndAdd: React.FC<{
           allowFontScaling={false}
           style={[compact ? styles.priceCompact : styles.price, { color: surface.textPrimary }]}
         >
-          {formatPaise(item.selling_price_paise)}
+          {money(item.selling_price_paise)}
         </Text>
         {item.mrp_paise > item.selling_price_paise ? (
           <Text
@@ -157,7 +163,7 @@ const PriceAndAdd: React.FC<{
             allowFontScaling={false}
             style={[styles.mrp, { color: surface.textMuted }]}
           >
-            {formatPaise(item.mrp_paise)}
+            {money(item.mrp_paise)}
           </Text>
         ) : null}
       </View>

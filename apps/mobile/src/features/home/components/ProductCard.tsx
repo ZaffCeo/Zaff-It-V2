@@ -464,13 +464,17 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: '700',
   },
+  /*
+   * No reserved box. The row stretches every card to the tallest one
+   * (`gridRow: alignItems: 'stretch'`) and the price row is pushed to the bottom, so
+   * prices line up across the row without a two-line hole under a one-line name —
+   * which is what a `minHeight` reservation was buying, at the cost of 32pt of air on
+   * most cards.
+   */
   name: {
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '700',
-    // Reserved for three lines so a one-line name does not lift its own price row
-    // out of line with its neighbours' — the grid must stay a grid.
-    minHeight: 48,
     marginTop: 6,
   },
   /*
@@ -482,7 +486,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'baseline',
     gap: 5,
-    marginTop: 2,
+    /* The bottom of the card, so every price in a row shares a baseline. */
+    marginTop: 'auto',
+    paddingTop: 2,
     flexWrap: 'nowrap',
   },
   price: {
