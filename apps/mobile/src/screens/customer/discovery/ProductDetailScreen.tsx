@@ -655,7 +655,7 @@ export const ProductDetailScreen: React.FC = () => {
    * must never delay or fail the page. */
   useEffect(() => {
     const productId = product.product_id;
-    if (!isSupabaseConfigured || !productId) {
+    if (!isSupabaseConfigured() || !productId) {
       setPriceDropLabel(null);
       return;
     }
