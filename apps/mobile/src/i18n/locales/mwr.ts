@@ -192,12 +192,12 @@ export const mwr: TranslationDictionary = {
   swipeToPayA11y: 'भुगतान सारू स्वाइप पूरो करो',
   checkoutPriceUpdatedTitle: 'दाम बदल गयो',
   checkoutPriceUpdatedBody:
-    'चेकआउट के दरम्यान दाम बदल गयो। कोई भुगतान नीं लियो गयो। ऊपर बिल देखो, फिर नई रकम की पुष्टि खातर दोबारा Pay दबाओ।',
+    'थे चेकआउट कर रहया हा तां भाव बदल गयो। कांई कट्यो कोनी। ऊपर बिल देखो, फेर नई रकम खातर स्वाइप करके भुगतान करो।',
   checkoutPriceUpdatedWalletBody:
-    'थारो कॉइन बैलेंस बदल गयो, इण खातर कम कॉइन लागसी। कोई भुगतान नीं लियो गयो। ऊपर बिल देखो, फिर नई रकम की पुष्टि खातर दोबारा Pay दबाओ।',
-  checkoutQuoteStale: 'दाम अबार ताज़ा करया गया है। रकम की पुष्टि खातर दोबारा Pay दबाओ।',
+    'थारो कॉइन बैलेंस बदल गयो, इण खातर कम कॉइन लागसी। कांई कट्यो कोनी। ऊपर बिल देखो, फेर नई रकम खातर स्वाइप करके भुगतान करो।',
+  checkoutQuoteStale: 'दाम अबार ताज़ा करया गया है। रकम की पुष्टि खातर स्वाइप करके भुगतान करो।',
   checkoutPaymentConfirming: 'भुगतान मिलग्यो। बैंक सूं पुष्टि हो रही है — ऑर्डर थोड़ै देर में अपडेट हो जासी।',
-  checkoutPriceChangedUnreadable: 'चेकआउट के दरम्यान दाम बदल गयो। बिल देखकर दोबारा भुगतान करो।',
+  checkoutPriceChangedUnreadable: 'चेकआउट रै दरम्यान भाव बदल गयो। बिल देख कै फेर स्यूं स्वाइप करो।',
   validatingTotals: 'नयो दाम जांच रया हैं…',
   serverValidatedBadge: 'दाम सत्यापित',
 
@@ -496,7 +496,7 @@ export const mwr: TranslationDictionary = {
   homeZaffyDemoReply:
     'ज़फ़ी AI (रीड-ओनली): फ्रेश हाइब्रिड टमाटर 500g (₹25), इंडिया गेट बासमती चावल 5kg (₹459), अर अमूल ताज़ा दूध 1L (₹66) मकराना में स्टॉक में है। किसी भी सामान रो भाव या उपलब्धता पूछो।',
   homeZaffySessionExpired:
-    'थारो सेशन ख़त्म हो गयो। Profile में जा कर साइन आउट करो अर फेर साइन इन करो — फेर ज़फ़ी थारै लाइव डेटा सूं जवाब देवैगो।',
+    'थे साइन आउट हो। Profile में जा कै फेर साइन इन करो — फेर ज़फ़ी थारै लाइव डेटा सूं जवाब देवैगो।',
   homeThisStore: 'इण दुकान',
   homeVerifiedPartnersOne: '{count} सत्यापित पार्टनर {city} में',
   homeVerifiedPartnersMany: '{count} सत्यापित पार्टनर {city} में',
@@ -578,7 +578,7 @@ export const mwr: TranslationDictionary = {
   // Laundry — Pass 22.
   ldSignInToBook: 'साच्चो पिकअप बुक करण खातर साइन इन करो।',
   ldPreferredPickup: 'थारो पसंदीदो पिकअप समय',
-  ldFinalPriceNote: 'आखरी भाव सर्वर रै दरां स्यूं तै होवे है',
+  ldFinalPriceNote: 'आखरी भाव पिकअप स्यूं पैलीं तै हुवै।',
   ldBookPickup: 'पिकअप बुक करो',
   ldMyLaundry: 'म्हारी लॉन्ड्री',
   ldTodayEvening: 'आज सांझ',
@@ -1172,7 +1172,7 @@ export const mwr: TranslationDictionary = {
   explore2MoveRfqBody: 'टनभार अर साइट री जाणकारी चाहीजै — अनुरोध भेजो, रेट तय करन बतावांगे।',
   explore2MoveRfqCta: 'कोटेशन मंगावो',
   explore2MoveConfirm: '{vehicle} बुलावो · {fare}',
-  explore2MoveFeeNote: 'किरायो बुकिंग पर सर्वर सूं तय हुवै।',
+  explore2MoveFeeNote: 'किरायो बुकिंग करतां ही तय हुवै।',
   explore2MoveSameZone: 'एक ज़ोन',
   explore2MoveSeedDistance: 'नमूनो अनुमान',
 

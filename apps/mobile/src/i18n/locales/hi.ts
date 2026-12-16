@@ -191,12 +191,12 @@ export const hi: TranslationDictionary = {
   swipeToPayA11y: 'भुगतान के लिए स्वाइप पूरा करें',
   checkoutPriceUpdatedTitle: 'दाम बदल गया',
   checkoutPriceUpdatedBody:
-    'चेकआउट के दौरान दाम बदल गया। कोई भुगतान नहीं लिया गया। ऊपर बिल देखें, फिर नई राशि की पुष्टि के लिए दोबारा Pay दबाएँ।',
+    'आप चेकआउट कर रहे थे तभी दाम बदल गया। कुछ भी नहीं कटा है। ऊपर बिल देखें, फिर नई रकम के लिए स्वाइप करके भुगतान करें।',
   checkoutPriceUpdatedWalletBody:
-    'आपका कॉइन बैलेंस बदल गया, इसलिए कम कॉइन लगेंगे। कोई भुगतान नहीं लिया गया। ऊपर बिल देखें, फिर नई राशि की पुष्टि के लिए दोबारा Pay दबाएँ।',
-  checkoutQuoteStale: 'दाम अभी ताज़ा किए गए हैं। राशि की पुष्टि के लिए दोबारा Pay दबाएँ।',
+    'आपका कॉइन बैलेंस बदल गया, इसलिए कम कॉइन लगेंगे। कुछ भी नहीं कटा है। ऊपर बिल देखें, फिर नई रकम के लिए स्वाइप करके भुगतान करें।',
+  checkoutQuoteStale: 'दाम अभी ताज़ा किए गए हैं। रकम की पुष्टि के लिए स्वाइप करके भुगतान करें।',
   checkoutPaymentConfirming: 'भुगतान प्राप्त हुआ। बैंक से पुष्टि हो रही है — ऑर्डर कुछ ही देर में अपडेट होगा।',
-  checkoutPriceChangedUnreadable: 'चेकआउट के दौरान दाम बदल गया। बिल देखकर दोबारा भुगतान करें।',
+  checkoutPriceChangedUnreadable: 'चेकआउट के दौरान दाम बदल गया। बिल देखकर फिर से स्वाइप करें।',
   validatingTotals: 'ताज़ा दाम जाँचे जा रहे हैं…',
   serverValidatedBadge: 'दाम सत्यापित',
 
@@ -496,7 +496,7 @@ export const hi: TranslationDictionary = {
   homeZaffyDemoReply:
     'ज़फ़ी AI (रीड-ओनली): फ्रेश हाइब्रिड टमाटर 500g (₹25), इंडिया गेट बासमती चावल 5kg (₹459), और अमूल ताज़ा दूध 1L (₹66) मकराना में स्टॉक में हैं। किसी भी सामान का दाम या उपलब्धता पूछें।',
   homeZaffySessionExpired:
-    'आपका सेशन ख़त्म हो गया। Profile में जाकर साइन आउट करें और फिर साइन इन करें — फिर ज़फ़ी आपके लाइव डेटा से जवाब देगा।',
+    'आप साइन आउट हैं। Profile में जाकर फिर साइन इन करें — फिर ज़फ़ी आपके लाइव डेटा से जवाब देगा।',
   homeThisStore: 'यह दुकान',
   homeVerifiedPartnersOne: '{count} सत्यापित पार्टनर {city} में',
   homeVerifiedPartnersMany: '{count} सत्यापित पार्टनर {city} में',
@@ -578,7 +578,7 @@ export const hi: TranslationDictionary = {
   // Laundry — Pass 22.
   ldSignInToBook: 'असली पिकअप बुक करने के लिए साइन इन करें।',
   ldPreferredPickup: 'पसंदीदा पिकअप समय',
-  ldFinalPriceNote: 'अंतिम कीमत सर्वर के दरों से तय होती है',
+  ldFinalPriceNote: 'अंतिम कीमत पिकअप से पहले तय हो जाती है।',
   ldBookPickup: 'पिकअप बुक करें',
   ldMyLaundry: 'मेरी लॉन्ड्री',
   ldTodayEvening: 'आज शाम',
@@ -1172,7 +1172,7 @@ export const hi: TranslationDictionary = {
   explore2MoveRfqBody: 'टनभार और साइट की जानकारी चाहिए — अनुरोध भेजिए, रेट तय करके बताएँगे।',
   explore2MoveRfqCta: 'कोटेशन मँगवाएँ',
   explore2MoveConfirm: '{vehicle} बुलाएँ · {fare}',
-  explore2MoveFeeNote: 'किराया बुकिंग पर सर्वर से तय होता है।',
+  explore2MoveFeeNote: 'किराया बुकिंग करते ही तय हो जाता है।',
   explore2MoveSameZone: 'एक ही ज़ोन',
   explore2MoveSeedDistance: 'नमूना अनुमान',
 

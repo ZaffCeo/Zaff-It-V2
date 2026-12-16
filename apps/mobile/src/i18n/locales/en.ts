@@ -195,14 +195,14 @@ export const en: TranslationDictionary = {
   swipeToPayA11y: 'Complete swipe to pay',
   checkoutPriceUpdatedTitle: 'Price updated',
   checkoutPriceUpdatedBody:
-    'The price moved while you were checking out. Nothing has been charged. Review the bill above, then tap Pay again to confirm the new total.',
+    'The price changed while you were checking out. Nothing has been charged. Review the bill above, then swipe to pay the new total.',
   checkoutPriceUpdatedWalletBody:
-    'Your coin balance changed, so fewer coins can be used. Nothing has been charged. Review the bill above, then tap Pay again to confirm the new total.',
-  checkoutQuoteStale: 'Prices were just refreshed. Please tap Pay again to confirm the total.',
+    'Your coin balance changed, so fewer coins can be used. Nothing has been charged. Review the bill above, then swipe to pay the new total.',
+  checkoutQuoteStale: 'Prices were just refreshed. Please swipe to pay the new total.',
   checkoutPaymentConfirming:
     'Payment received. Confirming it with the bank — the order will update in a moment.',
   checkoutPriceChangedUnreadable:
-    'The price changed while you were checking out. Please review the bill and pay again.',
+    'The price changed while you were checking out. Please review the bill and swipe again.',
   validatingTotals: 'Checking latest prices…',
   serverValidatedBadge: 'Price verified',
 
@@ -513,7 +513,7 @@ export const en: TranslationDictionary = {
   homeZaffyDemoReply:
     'Zaffy AI (Read-Only): Fresh Hybrid Tomatoes 500g (₹25), India Gate Basmati Rice 5kg (₹459), and Amul Taaza Milk 1L (₹66) are all in stock in Makrana. Ask me about any item price or availability.',
   homeZaffySessionExpired:
-    'Your session expired. Go to Profile, sign out and sign in again — Zaffy will then answer with your live data.',
+    'You are signed out. Go to Profile and sign in again — Zaffy will then answer with your live data.',
   homeThisStore: 'this store',
   homeVerifiedPartnersOne: '{count} verified partner in {city}',
   homeVerifiedPartnersMany: '{count} verified partners in {city}',
@@ -595,7 +595,7 @@ export const en: TranslationDictionary = {
   // Laundry — Pass 22.
   ldSignInToBook: 'Sign in to book a real pickup.',
   ldPreferredPickup: 'Preferred pickup time',
-  ldFinalPriceNote: 'The final price is calculated from server rates',
+  ldFinalPriceNote: 'The final price is confirmed before pickup.',
   ldBookPickup: 'Book a pickup',
   ldMyLaundry: 'My laundry',
   ldTodayEvening: 'Today evening',
@@ -1211,7 +1211,7 @@ export const en: TranslationDictionary = {
     'Tonnage and site access decide this one. Send the request and we will confirm a rate.',
   explore2MoveRfqCta: 'Get a quote',
   explore2MoveConfirm: 'Request {vehicle} · {fare}',
-  explore2MoveFeeNote: 'The final fare is confirmed by the server at booking.',
+  explore2MoveFeeNote: 'The final fare is confirmed when you book.',
   explore2MoveSameZone: 'Same zone',
   explore2MoveSeedDistance: 'seed estimate',
   explore2FromSuffix: 'onwards',

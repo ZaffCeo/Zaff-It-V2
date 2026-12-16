@@ -318,11 +318,6 @@ export const UI_TEXT_APP_CUSTOMER: Record<string, UiTranslation> = {
   'Increase quantity': { hi: 'मात्रा बढ़ाएँ', 'hi-Latn': 'Quantity badhaayein', mwr: 'मात्रा बढ़ावो' },
   Loading: { hi: 'लोड हो रहा है', 'hi-Latn': 'Load ho raha hai', mwr: 'लोड हो रहयो है' },
   'Payment Ref:': { hi: 'भुगतान रेफ़:', 'hi-Latn': 'Payment ref:', mwr: 'भुगतान रेफ़:' },
-  'Idempotency Ref:': {
-    hi: 'रेफ़रेंस (दोबारा रोक):',
-    'hi-Latn': 'Reference (no double charge):',
-    mwr: 'रेफ़रेंस (दोबारा रोक):',
-  },
   'Zaff-It logo': { hi: 'Zaff-It लोगो', 'hi-Latn': 'Zaff-It logo', mwr: 'Zaff-It लोगो' },
   'Zaffy mascot': { hi: 'Zaffy मैस्कॉट', 'hi-Latn': 'Zaffy mascot', mwr: 'Zaffy मैस्कॉट' },
   'Makrana palace skyline': {
