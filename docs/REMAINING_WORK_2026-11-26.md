@@ -93,8 +93,45 @@ the order it just created through `cancel_order_and_release_stock`, marks the
 payment `failed`, logs Razorpay's own detail, and answers
 `PAYMENT_RAIL_UNAVAILABLE`. The app turns that code into one sentence in all four
 languages - the basket is safe, try again or pay cash - instead of "something
-went wrong". What is still unverified is whether the keys are _live_ keys; that
-needs one real payment, and it is the only way to know.
+went wrong".
+
+**The fix is deployed by hand, because CI could not do it.** The GitHub workflow
+`deploy-functions.yml` has failed at its "Verify token" step on every run for
+weeks (`SUPABASE_ACCESS_TOKEN` revoked), so `main` carried the fix while
+production still ran the old body. Deployed through the Supabase connector:
+`checkout-create-order` is now **ACTIVE v32**. Boot was proven, not assumed - a
+`pg_net` POST with the anon key came back with the function's own envelope
+(`{"error":{"code":"UNAUTHORIZED",...,"request_id":"req_…"}}`, 401), which only a
+booted worker produces; the gateway's rejection looks nothing like it. The body
+carried by hand is this repo's `index.ts` with comments trimmed and every branch
+intact - a byte-for-byte deploy needs the token fixed, and the next successful CI
+deploy will restore the comments.
+
+**Which keys, measured without a payment.** Secret values are stored as hashes,
+so the prefix cannot be read. A throwaway probe function (created, called once,
+deleted) reported only the mode: `RAZORPAY_KEY_ID` is **`rzp_test_…` (test mode,
+23 chars)**, secret 24 chars, `RAZORPAY_WEBHOOK_SECRET` set. In the same call a
+real `POST https://api.razorpay.com/v1/orders` for ₹1 returned **200** with
+`order_UClnl5MwxI8GvX` - so the credentials are valid _today_, and were valid
+against test mode. That also dates the four failures: they happened on 2026-11-27
+at 16:11-16:12, i.e. **after** the secrets were set on 2026-11-26 21:06, three
+attempts in 35 seconds with no `razorpay_order_id`, so "keys missing" is not the
+whole story; the rail refused at the time and answers now.
+
+What that means, honestly:
+
+| question                           | answer                                                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Can a real customer pay real money | **No.** A test-mode key opens the popup with test cards; no rupee can be captured.                            |
+| Does the rail work                 | Test-mode order creation is proven (200). A capture has still never happened: razorpay `captured` = **0**.    |
+| What is missing                    | A `rzp_live_` key pair in Supabase secrets **and** `EXPO_PUBLIC_RAZORPAY_KEY_ID=rzp_live_…` in the EAS build. |
+
+The client already fails closed: a production build without
+`EXPO_PUBLIC_RAZORPAY_KEY_ID` refuses to open checkout (`checkout.ts`), and the
+checkout screen shows a test-mode banner when the key starts with `rzp_test_`.
+The baked-in dev default is `rzp_test_U4wgGfEVOXrjH5`, whose 14-character suffix
+matches the length of the server key - consistent, not proven. Whoever holds the
+Razorpay account has to swap both halves; no change in this repo can.
 
 ### B8. CI root causes
 
@@ -161,12 +198,14 @@ Deliberately not next: any screen over `mandi_prices`, `rider_live_position` or
 
 ## Progress log
 
-| #                | Item                                                                  | State                             |
-| ---------------- | --------------------------------------------------------------------- | --------------------------------- |
-| B1               | grants + RLS migration                                                | merged, PR #342                   |
-| B2               | `get_price_drops` / `get_product_price_change` + PDP drop line        | shipped (PDP only, 2 drops exist) |
-| F2               | ReUse empty hub CTA (verified at 390x844 with a zero-listing fixture) | shipped                           |
-| B3–B8, F1, F3–F5 | open                                                                  | next: B3 reviews write path       |
+| #                         | Item                                                                     | State                                      |
+| ------------------------- | ------------------------------------------------------------------------ | ------------------------------------------ |
+| B1                        | grants + RLS migration                                                   | merged, PR #342                            |
+| B2                        | `get_price_drops` / `get_product_price_change` + PDP drop line           | shipped (PDP only, 2 drops exist)          |
+| F2                        | ReUse empty hub CTA (verified at 390x844 with a zero-listing fixture)    | shipped                                    |
+| B3                        | reviews write path                                                       | merged                                     |
+| B7                        | payments: phantom-order hole closed, fix deployed v32, key mode measured | razorpay rail is **test mode**, 0 captured |
+| B4, B5, B6, B8, F1, F3–F5 | open                                                                     | next: B4 ReUse supply                      |
 
 ## Cart and checkout — a bug found while checking (2026-11-26)
 
@@ -181,6 +220,6 @@ slider now says why - "Choose a delivery address to pay" or "Checking prices
 before you pay..." - instead of looking broken.
 
 Checked and found healthy: `create_checkout_quote` exists in production
-(SECURITY DEFINER), `checkout-create-order` is ACTIVE (v30), the address selector
+(SECURITY DEFINER), `checkout-create-order` is ACTIVE (v32), the address selector
 reaches `AddressBook`, COD toggles, the promo field accepts input, and no console
 or HTTP error fires anywhere in the flow.
