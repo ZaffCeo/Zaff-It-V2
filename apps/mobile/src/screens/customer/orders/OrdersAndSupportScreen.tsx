@@ -15,6 +15,7 @@ import { styles } from './styles';
 const InvoiceModal = lazy(() =>
   import('./InvoiceModal').then((m) => ({ default: m.InvoiceModal })),
 );
+import { RateItemsModal } from './RateItemsModal';
 import { ReturnRequestModal } from './ReturnRequestModal';
 import { SupportTicketModal } from './SupportTicketModal';
 import { useOrderReturn } from '@/features/customer/hooks/useOrderReturn';
@@ -30,6 +31,7 @@ import { nextPageRequest } from '@/shared/data/keysetPaging';
 import { useOrderPaging } from './useOrderPaging';
 import { PagingFooter } from './PagingFooter';
 import { OrderCard } from './OrderCard';
+import { useItemReviews } from '@/features/customer/hooks/useItemReviews';
 import type { OrderItemSummary, OrderRecord } from './orderStatus';
 import {
   EmptyState,
@@ -124,6 +126,7 @@ const ORDERS_SELECT = `
           order_items (
             id,
             product_id,
+            store_product_id,
             product_name_snapshot,
             unit_label_snapshot,
             qty,
@@ -197,6 +200,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
     name: null,
     phone: useAppStore.getState().phone,
   }));
+  const itemReviews = useItemReviews();
   const [selectedOrder, setSelectedOrder] = useState<OrderRecord | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
@@ -586,6 +590,23 @@ export const OrdersAndSupportScreen: React.FC = () => {
               onReorder={() => handleReorderOrder(order)}
               onSupport={() => openSupportForOrder(order.id)}
               onReturn={() => openReturnForOrder(order)}
+              onRate={() =>
+                itemReviews.openFor({
+                  id: order.id,
+                  order_number: order.order_number,
+                  lines: order.items
+                    .filter(
+                      (item) =>
+                        typeof item.store_product_id === 'string' &&
+                        item.store_product_id.length > 0,
+                    )
+                    .map((item) => ({
+                      storeProductId: String(item.store_product_id),
+                      productName: item.product_name_snapshot,
+                      unitLabel: item.unit_label_snapshot ?? null,
+                    })),
+                })
+              }
             />
           ))
         )}
@@ -602,6 +623,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
 
       <SupportTicketModal state={supportTicket} />
       <ReturnRequestModal state={orderReturn} />
+      <RateItemsModal state={itemReviews} />
 
       <Suspense fallback={null}>
         <InvoiceModal

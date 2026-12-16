@@ -77,6 +77,12 @@ export interface OrderItemSummary {
   id: string;
   /** real catalogue product id — order again needs it (nullable for legacy rows) */
   product_id?: string | null;
+  /**
+   * The shelf this line was bought from. `public.reviews` is keyed by
+   * store_products.id (migration 182), so without it the line cannot be rated.
+   * Nullable for legacy rows written before the column was selected.
+   */
+  store_product_id?: string | null;
   /** MRP snapshot at order time — keeps reorder pricing honest */
   mrp_paise?: number | null;
   product_name_snapshot: string;

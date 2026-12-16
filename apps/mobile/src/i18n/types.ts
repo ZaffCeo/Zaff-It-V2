@@ -551,6 +551,18 @@ export interface TranslationDictionary {
   pdReviewsVerified: string;
   pdReviewsCount: string;
   pdReviewsCountOne: string;
+  rvRateItems: string;
+  rvTitle: string;
+  rvSubtitle: string;
+  rvNotePlaceholder: string;
+  rvSubmit: string;
+  rvSaving: string;
+  rvSaved: string;
+  rvNeedStars: string;
+  rvSignIn: string;
+  rvOffline: string;
+  rvCharsLeft: string;
+  rvAlready: string;
   pdQualityChecked: string;
   pdVeg: string;
   pdNonVeg: string;
