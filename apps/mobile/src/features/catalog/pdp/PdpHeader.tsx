@@ -6,6 +6,10 @@
  * controls, which meant the page had no header of its own: scroll and the buttons
  * left with the picture, and the customer had no way back from the middle of the
  * page. They are outside the scroller now, so "back" is always in the same place.
+ *
+ * Scrolling turns the wordmark into the product itself — "Zaff Fresh Guava • ₹39"
+ * — because by then the name and the price have scrolled away too, and the header
+ * is the only line on the page that can say what is being bought for how much.
  */
 import React from 'react';
 import { View } from 'react-native';
@@ -16,6 +20,12 @@ import { WARM } from '@zaff-it/shared/warm';
 import { styles } from './pdpStyles';
 
 type Props = {
+  /** The product's name, shown once the hero has scrolled past. */
+  title: string;
+  /** …and what it costs, because after the scroll this line is the whole story. */
+  priceLabel: string;
+  /** True once the gallery is out of view. */
+  collapsed: boolean;
   onBack: () => void;
   onShare: () => void;
   onWishlist: () => void;
@@ -26,6 +36,9 @@ type Props = {
 };
 
 export const PdpHeader: React.FC<Props> = ({
+  title,
+  priceLabel,
+  collapsed,
   onBack,
   onShare,
   onWishlist,
@@ -43,9 +56,15 @@ export const PdpHeader: React.FC<Props> = ({
     >
       <Ionicons name="arrow-back" size={21} color={WARM.ink} />
     </PressableScale>
-    <Text style={styles.wordmark} numberOfLines={1}>
-      ZAFF-IT
-    </Text>
+    {collapsed ? (
+      <Text style={styles.headerTitle} numberOfLines={1}>
+        {title} • {priceLabel}
+      </Text>
+    ) : (
+      <Text style={styles.wordmark} numberOfLines={1}>
+        ZAFF-IT
+      </Text>
+    )}
     <View style={styles.headerActions}>
       <PressableScale
         onPress={onShare}
