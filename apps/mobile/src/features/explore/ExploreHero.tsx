@@ -28,13 +28,15 @@
 
 import React from 'react';
 import { Text, TextInput } from '@/components/LocalizedText';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { BRAND_COLORS, RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 import { BrandMark } from './ExploreKit';
 import { ON_GOLD, ON_GOLD_CHIP, surface } from '@/features/explore/exploreStyles';
+
+const EXPLORE_BANNER = require('../../../assets/explore/explore-banner.webp');
 
 export interface ExploreHeroProps {
   /** The bilingual subtitle line already in the phrase catalogue. */
@@ -111,8 +113,24 @@ export const ExploreHero: React.FC<ExploreHeroProps> = ({
       </Pressable>
     </View>
 
-    {/* ── row 2 · what this screen is for ────────────────────────────────── */}
-    <View style={styles.copy}>
+    {/* ── row 2 · the city itself ────────────────────────────────────────── */}
+    {/*
+      The founder's Explore artwork, cropped by `scripts/build-brand-art.mjs` to
+      the illustration only: the sheet it came from has the words "Explore Your
+      City" and three chips *painted into* its bottom-left corner, which would be
+      English on this screen in all four languages and four chips that cannot be
+      pressed. The card below is the real one — same position over the same corner
+      of the same picture, rendered from this screen's own strings.
+    */}
+    <View style={styles.banner}>
+      <Image
+        source={EXPLORE_BANNER}
+        style={styles.bannerImage}
+        resizeMode="cover"
+        accessibilityIgnoresInvertColors
+      />
+    </View>
+    <View style={styles.copy} accessibilityRole="header">
       <Text style={styles.title} numberOfLines={2}>
         {title}
       </Text>
@@ -193,9 +211,46 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: ON_GOLD_CHIP,
   },
-  copy: { gap: 2 },
-  title: { ...TYPOGRAPHY.displayLg, fontSize: 24, lineHeight: 28, color: ON_GOLD },
-  subtitle: { ...TYPOGRAPHY.bodySm, fontSize: 12.5, color: ON_GOLD, opacity: 0.82 },
+  /*
+   * 16:9 exactly, so the picture is never cropped or stretched — the export's
+   * image element ignores `resizeMode`, and an exact ratio makes that irrelevant.
+   */
+  banner: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    borderRadius: RADII.lg,
+    overflow: 'hidden',
+    backgroundColor: surface.surface1,
+  },
+  /*
+   * The ratio lives on the plain wrapper, not on the image.
+   *
+   * An `<Image>` with `aspectRatio` is right on a device and 3× too tall in the
+   * browser: React Native Web sizes the image's own box from the asset's pixel
+   * height (608) and the ratio only governs a dimension it considers auto, so the
+   * banner came out 545 dp tall and pushed the search field off the screen. A
+   * plain view holds the ratio exactly on both, and the image fills it.
+   */
+  bannerImage: { width: '100%', height: '100%' },
+  /*
+   * The card straddles the picture's bottom edge, the way the artwork's own card
+   * does. `gap` on the header is 16, so −44 overlaps it by 28.
+   */
+  copy: {
+    gap: 3,
+    marginTop: -44,
+    marginHorizontal: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm + 2,
+    borderRadius: RADII.md,
+    backgroundColor: surface.surface1,
+    /* A hairline, not a shadow: the card sits on a photograph, and a shadow on a
+       photograph reads as a smudge at this size. */
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: surface.border,
+  },
+  title: { ...TYPOGRAPHY.displayLg, fontSize: 21, lineHeight: 25, color: surface.textPrimary },
+  subtitle: { ...TYPOGRAPHY.bodySm, fontSize: 12.5, color: surface.textMuted },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
