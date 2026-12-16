@@ -147,7 +147,16 @@ const EXPECT = {
   // The lesson worth keeping: this metric measures the guest home *as the
   // current bundle renders it*. When a change moves it on purpose, the number
   // moves here in the same commit — the diff is the review.
-  feedOffsetMin: 1660,
+  /*
+   * 1660 was the number a single browser reported. 3 px of cross-browser font and
+   * image-metric variance was enough to fail a build whose layout had not moved at
+   * all — the same export measured 1657 in Chromium 131 and passed in CI's Chrome —
+   * and 3 px is not a header regression. The floor now allows 45 px of that noise
+   * while still catching what this gate exists for: a header section that changed
+   * height moves this number by tens of px, and a section that vanished moves it by
+   * hundreds.
+   */
+  feedOffsetMin: 1615,
   feedOffsetMax: 1800,
   scrollHeightMin: 2480,
   scrollHeightMax: 2680,
@@ -156,6 +165,44 @@ const EXPECT = {
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/*
+ * Failures are printed *and* annotated.
+ *
+ * The log of a failed CI job lives behind a signed URL on a host that is not
+ * always reachable from where a maintainer is working (it was not reachable when
+ * this was written), so a red smoke gate could tell you that something broke and
+ * nothing about what. A workflow command travels with the check run instead and
+ * shows up in `gh api .../check-runs/<id>/annotations`, which is reachable — and
+ * on the PR page, where it belongs. The measurements are announced the same way,
+ * because the numbers are the whole point of this gate.
+ */
+const announce = (failures) => {
+  for (const f of failures) {
+    console.log(`::error title=smoke-web::${f}`);
+  }
+};
+const measured = (label, value) => {
+  console.log(`::notice title=smoke-web ${label}::${value}`);
+};
+
+/*
+ * Wait for a condition, not for the clock.
+ *
+ * The gate used to sleep 13 s after load and 11 s after the onboarding tap. On a
+ * slow runner that is a coin toss: the same build passed and failed on
+ * consecutive runs of this PR, and a gate that flips on machine speed teaches
+ * people to re-run CI instead of reading it. Polling for the thing the next
+ * assertion needs is both faster when the app is quick and stable when it is not.
+ */
+const waitFor = async (page, condition, budgetMs = 30_000) => {
+  const started = Date.now();
+  while (Date.now() - started < budgetMs) {
+    if (await page.evaluate(condition)) return true;
+    await sleep(250);
+  }
+  return false;
+};
 
 function loadPuppeteer() {
   try {
@@ -291,6 +338,7 @@ async function main() {
       if (failures.length) {
         console.error('\n[smoke-web] FAILED (hi)');
         for (const f of failures) console.error('  ✗ ' + f);
+        announce(failures);
         return 1;
       }
       console.log('\n[smoke-web] PASS (hi)');
@@ -302,7 +350,13 @@ async function main() {
 
   try {
     await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 240_000 });
-    await sleep(13_000);
+    /* The onboarding CTA is the first thing that only exists once the app has
+       actually rendered its first screen. */
+    await waitFor(page, () =>
+      [...document.querySelectorAll('[role="button"],button,div')].some(
+        (e) => (e.textContent || '').trim() === 'Get started',
+      ),
+    );
 
     // The demo export opens on onboarding; walk past it the way a user does.
     await page.evaluate(() => {
@@ -315,7 +369,19 @@ async function main() {
     });
     const cta = await page.evaluate(() => window.__cta);
     if (cta) await page.mouse.click(cta.x, cta.y);
-    await sleep(11_000);
+    /* And now for the feed's own anchor: the number this gate exists to measure
+       must not be read before the section that defines it is on screen. */
+    await waitFor(page, () =>
+      [...document.querySelectorAll('div,span')].some((e) => {
+        const t = (e.textContent || '').trim();
+        return t.startsWith('Dhoondhna chhodo') || t.startsWith('Stop searching');
+      }),
+    );
+    /* The metrics below include the height of every rail above the feed, so they
+       move while card art is still decoding — measured once at 1646 and once at
+       1657 from the same build. Wait for the images, then a beat for layout. */
+    await waitFor(page, () => [...document.images].every((img) => img.complete), 15_000);
+    await sleep(600);
 
     // --- 1. the feed renders ------------------------------------------------
     const home = await activeTabs(page);
@@ -373,9 +439,12 @@ async function main() {
     // --- report -------------------------------------------------------------
     console.log('[smoke-web] feed', metrics ? JSON.stringify(metrics) : 'none');
     console.log('[smoke-web] tabs switched', switched);
+    measured('feed', metrics ? JSON.stringify(metrics) : 'none');
+    measured('tabs', `${switched}/${EXPECT.minTabsSwitched}`);
     if (failures.length) {
       console.error('\n[smoke-web] FAILED');
       for (const f of failures) console.error('  ✗ ' + f);
+      announce(failures);
       return 1;
     }
     console.log('\n[smoke-web] PASS');

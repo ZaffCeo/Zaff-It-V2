@@ -7,16 +7,18 @@ import { LeftInfinityThumb } from './components/LeftInfinityThumb';
 import { RightInfinityDock } from './components/RightInfinityDock';
 import { TrackCenterPrompt } from './components/TrackCenterPrompt';
 import { TrackProgressTrail } from './components/TrackProgressTrail';
+import { UnifiedEmblem } from './components/UnifiedEmblem';
 import { useInfinitySplitLoopAnimation } from './useInfinitySplitLoopAnimation';
 
 /**
  * Infinity-Z split-loop slider — the last control before money leaves.
  *
- * Two halves of one emblem sit apart: the left loop rides the thumb, the right
- * loop waits in its dock. Drag the left across and at 88 % they snap together —
- * the emblem completes, the track turns mint, and the row reads "Order Confirmed".
- * Until then nothing is charged, and a drag that falls short springs back without
- * saying anything about it.
+ * Two halves of one emblem sit apart: the left half of the founder's mark rides the
+ * thumb, the right half waits in its dock. Drag the left across and at 88 % the two
+ * edges are flush — the mark is whole — then the puck dissolves, the whole emblem
+ * blooms in its place with two halos of gold, one tone plays, and the track turns
+ * mint as the row reads "Order Confirmed". Until then nothing is charged, and a
+ * drag that falls short springs back without saying anything about it.
  *
  * Kept as the designer wrote it. The differences are all invisible to the eye and
  * each has a reason:
@@ -47,8 +49,13 @@ export const InfinitySplitLoopSlider: React.FC<InfinitySplitLoopSliderProps> = (
     onTrackLayout,
     panGesture,
     thumbAnimatedStyle,
+    dockAnimatedStyle,
+    halfAnimatedStyle,
     fillAnimatedStyle,
     labelAnimatedStyle,
+    emblemAnimatedStyle,
+    haloAnimatedStyle,
+    haloWideAnimatedStyle,
   } = useInfinitySplitLoopAnimation({ disabled, isLoading, paid, onComplete });
 
   /* The gesture and the accessibility action must commit the same way; this is
@@ -76,18 +83,33 @@ export const InfinitySplitLoopSlider: React.FC<InfinitySplitLoopSliderProps> = (
         (disabled || isLoading) && sliderStyles.trackDisabled,
       ]}
     >
-      <TrackProgressTrail animatedStyle={fillAnimatedStyle} />
+      <TrackProgressTrail animatedStyle={fillAnimatedStyle} paid={paid} />
       <TrackCenterPrompt
         amountLabel={amountLabel}
         isLoading={isLoading}
         isPaid={paid}
+        reserveEmblemSpace={isConfirmed}
         promptLabel={promptLabel}
         promptSuffix={promptSuffix}
         confirmedLabel={confirmedLabel}
         animatedStyle={labelAnimatedStyle}
       />
-      <RightInfinityDock locked={isConfirmed} />
-      <LeftInfinityThumb gesture={panGesture} animatedStyle={thumbAnimatedStyle} />
+      <RightInfinityDock locked={isConfirmed} animatedStyle={dockAnimatedStyle} />
+      {/*
+        Above the thumb on purpose: the puck fades out underneath it as this fades
+        in, so the two are never both solid — and if a frame is late, the emblem is
+        the one that is still visible.
+      */}
+      <UnifiedEmblem
+        animatedStyle={emblemAnimatedStyle}
+        haloAnimatedStyle={haloAnimatedStyle}
+        haloWideAnimatedStyle={haloWideAnimatedStyle}
+      />
+      <LeftInfinityThumb
+        gesture={panGesture}
+        animatedStyle={thumbAnimatedStyle}
+        halfAnimatedStyle={halfAnimatedStyle}
+      />
     </View>
   );
 };

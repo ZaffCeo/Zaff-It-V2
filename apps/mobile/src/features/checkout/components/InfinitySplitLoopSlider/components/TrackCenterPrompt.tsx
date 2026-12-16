@@ -18,6 +18,12 @@ interface TrackCenterPromptProps {
   promptLabel: string;
   promptSuffix: string;
   confirmedLabel: string;
+  /**
+   * The emblem is parked at the right end and glowing, so the row has to stay out
+   * of its way. Set from the same `isConfirmed` the emblem uses, so the two cannot
+   * disagree about whether the mark is there.
+   */
+  reserveEmblemSpace?: boolean;
   animatedStyle: AnimatedStyle<Record<string, unknown>>;
 }
 
@@ -28,13 +34,17 @@ export const TrackCenterPrompt: React.FC<TrackCenterPromptProps> = ({
   promptLabel,
   promptSuffix,
   confirmedLabel,
+  reserveEmblemSpace = false,
   animatedStyle,
 }) => {
   if (isPaid) {
     return (
       <View
         pointerEvents="none"
-        style={sliderStyles.labelWrapper}
+        style={[
+          sliderStyles.labelWrapper,
+          reserveEmblemSpace && sliderStyles.labelWrapperConfirmed,
+        ]}
         testID="checkout-slider-confirmed"
         /*
          * A confirmation is an announcement, not a picture. On Android this makes

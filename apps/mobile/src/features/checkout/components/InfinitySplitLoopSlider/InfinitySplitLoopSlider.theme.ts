@@ -19,10 +19,18 @@ export const INFINITY_SLIDER_COLOURS = {
   trackBorder: 'rgba(245, 166, 35, 0.38)',
   /** Track hairline once the order is placed. */
   trackBorderConfirmed: '#22C55E',
-  /** Progress wash behind the thumb: gold, then mint as it arms. */
-  trailIdle: 'rgba(245,166,35,0.10)',
-  trailArmed: 'rgba(245,166,35,0.24)',
-  trailConfirmed: 'rgba(34,197,94,0.20)',
+  /*
+   * Progress wash behind the thumb — a *gradient* rather than a flat tint.
+   *
+   * Measured from a screenshot: a flat `rgba(245,166,35,0.12)` over the near-black
+   * capsule computes to `rgb(51,42,32)`, and at full drag that covered the whole
+   * capsule in a colour the eye reads as muddy dark brown. Light behind a thumb
+   * should fall off away from the thumb, so the wash is transparent at the left
+   * end and gold at the leading edge.
+   */
+  trailIdle: 'rgba(245,166,35,0.0)',
+  trailArmed: 'rgba(255,214,0,0.30)',
+  trailConfirmed: 'rgba(34,197,94,0.26)',
   /** Prompt text. Warm white, never #FFF: the capsule is warm, not clinical. */
   promptText: '#FFFDF9',
   /** The ∞ glyph itself. */
@@ -46,16 +54,19 @@ export const INFINITY_SLIDER_COLOURS = {
   confirmedBadge: '#22C55E',
   /** The tick drawn *inside* the mint badge. */
   confirmedTick: '#181A20',
+  /*
+   * The emblem's own light.
+   *
+   * The mark is the real one (`assets/brand/zaff-infinity-mark.png`, cut from the
+   * founder's logo file with its black backplate keyed out), so the slider no
+   * longer draws an approximation of it — which also means the glow has to be
+   * light *behind a photograph-grade object* rather than a stroke on a canvas.
+   * Three discs bloom behind it at different opacities: gold 0.34 wide, gold 0.34
+   * tight, and the near-white core. Mint is not in the light — a green disc behind
+   * gold metal tints the artwork; it belongs to the rim, the trail and the
+   * sentence, which is where `paid` is actually said.
+   */
+  emblemHaloGold: 'rgba(255, 199, 3, 0.34)',
+  emblemCoreGold: 'rgba(255, 226, 112, 0.85)',
+  emblemHaloMint: 'rgba(34, 197, 94, 0.40)',
 } as const;
-
-/**
- * Brushed-gold ramp for the Infinity-Z stroke.
- *
- * Three stops, same argument the ZAFF disc makes: a two-stop ramp reads as a flat
- * colour under a diagonal gradient, three reads as a moulded emblem.
- */
-export const INFINITY_GOLD_STOPS = [
-  { offset: '0%', color: '#FFE270' },
-  { offset: '50%', color: '#F5A623' },
-  { offset: '100%', color: '#B87914' },
-] as const;
