@@ -1491,7 +1491,7 @@ export const mwr: TranslationDictionary = {
   reuseErrFloor: 'आपरी कीमत से कम, कम से कम ₹10 को सबसे कम दाम घालो',
   reuseFormFloor: 'सबसे कम पेशकश जिको मंजूर हो (जरूरी कोनी)',
   reuseFormFloorHint: 'खरीदण वाले ने कोनी दिखेगी। इस सूं कम पेशकश भेजी कोनी सकेगी।',
-  reuseFormFloorPlaceholder: '6000',
+  reuseFormFloorPlaceholder: 'जैसे 900',
   reuseFormDelivery: 'खरीदण वाले ने कियां मिलेगो?',
   reuseDeliveryDoorstep: 'घर पे जांच',
   reuseDeliveryPickup: 'मैं खुद दे द्यूंगो',

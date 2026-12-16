@@ -28,6 +28,7 @@ import Constants from 'expo-constants';
 import { track } from './src/core/analytics/index.ts';
 import { setLogSink } from './src/core/logging/logger.ts';
 import { createCrashTransport } from './src/core/logging/sentrySink.ts';
+import { installWebFocusRing } from './src/core/web/focusRing.ts';
 
 /*
  * Crash reporting, wired once at boot.
@@ -95,6 +96,9 @@ export default function App(): React.JSX.Element {
    * in a customer's browser and nothing anywhere else.
    */
   useEffect(() => installGlobalErrorHooks(), []);
+
+  /* Web only: the browser's black focus rectangle on text fields, softened once. */
+  useEffect(() => installWebFocusRing(), []);
 
   /*
    * Name the tab on web. All three variants can be open at once there, and three

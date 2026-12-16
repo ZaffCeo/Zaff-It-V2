@@ -475,10 +475,16 @@ type Props = {
          * make the price look like a total instead of a floor. */
         formatPaise={(paise) => formatINR(paise, { trimZeros: true })}
         onShowCatalogue={(store) => {
-          // Filter the product grid to this store's catalogue (real filter).
-          setSelectedCategory('All');
-          setSearchQuery(store.name);
-          setHomeToast(t.homeStoreCatalogueShown.replace('{store}', store.name));
+          /*
+           * "View catalogue" now opens the shop.
+           *
+           * It used to type the store's *name* into the product search and show a
+           * toast — so "ZAFF-IT Fresh" filtered the feed to products whose name
+           * contains "ZAFF-IT Fresh", which is none of them: the button emptied the
+           * page it promised to fill. `StoreDetail` has been a registered route the
+           * whole time and already renders that shop's shelf.
+           */
+          navigation.navigate('StoreDetail', { storeId: store.id, storeName: store.name });
         }}
       />
 

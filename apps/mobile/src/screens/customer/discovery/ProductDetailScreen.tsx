@@ -20,6 +20,7 @@ import { SPACING, SURFACE_CREAM as D } from '@zaff-it/shared/tokens';
 import { WARM } from '@zaff-it/shared/warm';
 
 import { formatPaise, useAppStore } from '@/store/useAppStore';
+import { shopServesCity } from '@/screens/customer/discovery/shopCity';
 import { formatINR } from '@zaff-it/shared/money';
 import { getTranslation } from '@/i18n';
 import { translateTemplate } from '@/i18n/phrases';
@@ -136,7 +137,17 @@ export const ProductDetailScreen: React.FC = () => {
 
   const t = getTranslation(language);
   const cartItems = useAppStore((s) => s.cartItems);
-  const customerZoneId = useAppStore((s) => s.zone.id);
+  /*
+   * The customer's city, not `zone.id`.
+   *
+   * `zone.id` is a display key (`zone_makrana_central`, or a zone code like
+   * `MKN-CENTRAL`) and `stores.service_zone_id` is a uuid — see
+   * `ServicesScreen`'s own note. Comparing the two could never match, so every
+   * shop was filtered out of every product page and the whole catalogue read
+   * "Out of stock" while the home rail for the same product still showed ADD.
+   * `stores.city` is the one field both sides really have.
+   */
+  const customerCity = useAppStore((s) => s.zone.city);
   const addToCart = useAppStore((s) => s.addToCart);
   const updateItemQuantity = useAppStore((s) => s.updateItemQuantity);
 
@@ -263,8 +274,8 @@ export const ProductDetailScreen: React.FC = () => {
           ? (row.inventory[0] as { available_to_sell?: number } | undefined)
           : (row.inventory as { available_to_sell?: number } | null);
         if (!store) return;
-        // out-of-zone stores never become offers
-        if (store.service_zone_id && store.service_zone_id !== customerZoneId) return;
+        // A shop in another city is never an offer. See `shopServesCity`.
+        if (!shopServesCity(store.city ?? null, customerCity)) return;
         mappedOffers.push({
           store_id: store.id,
           store_name: store.name,
@@ -341,7 +352,7 @@ export const ProductDetailScreen: React.FC = () => {
       if (seq === fetchSeqRef.current) setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.product, params.productId, params.storeId, customerZoneId]);
+  }, [params.product, params.productId, params.storeId, customerCity]);
 
   /**
    * One query for the shelf this product lives on, then two derived lists:
@@ -371,7 +382,7 @@ export const ProductDetailScreen: React.FC = () => {
       const { data: priceRows } = await supabase
         .from('store_products')
         .select(
-          'product_id, mrp_paise, selling_price_paise, is_available, stores:store_id ( service_zone_id ), inventory ( available_to_sell )',
+          'product_id, mrp_paise, selling_price_paise, is_available, stores:store_id ( city ), inventory ( available_to_sell )',
         )
         .in(
           'product_id',
@@ -381,8 +392,8 @@ export const ProductDetailScreen: React.FC = () => {
 
       const bestByProduct = new Map<string, { offer: ShopOffer; product: SiblingProduct }>();
       ((priceRows ?? []) as Array<Record<string, unknown>>).forEach((row) => {
-        const store = row.stores as unknown as { service_zone_id: string | null } | null;
-        if (store?.service_zone_id && store.service_zone_id !== customerZoneId) return;
+        const store = row.stores as unknown as { city: string | null } | null;
+        if (!shopServesCity(store?.city ?? null, customerCity)) return;
         const inv = Array.isArray(row.inventory)
           ? (row.inventory[0] as { available_to_sell?: number } | undefined)
           : (row.inventory as { available_to_sell?: number } | null);

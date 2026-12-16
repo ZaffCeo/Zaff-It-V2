@@ -134,7 +134,13 @@ const CategoryCard: React.FC<{
    * "Fresh Fruits...". So it appears only when the card can afford it (tablets,
    * three-across shelves) and the label wins on phones.
    */
-  const showChevron = !compact && width >= 104;
+  /*
+   * Only when the card is genuinely wide. At four-across a phone card is ~91pt and
+   * the chevron's 14pt came straight out of the label — that is what turned
+   * "ReSha Modest Wear" into "ReSha / Modest …" on the Shop-by-Category screen,
+   * while the home grid (same component, compact) kept the whole name.
+   */
+  const showChevron = !compact && width >= 170;
 
   return (
     <Pressable
@@ -193,10 +199,12 @@ const CategoryCard: React.FC<{
             size === 'sm' && styles.cardTitleSm,
             { color: surface.textPrimary },
           ]}
-          /* Three lines on the compact grid, two elsewhere: "Fruits & Vegetables"
-           * needs a third at 10.5pt in a 78pt label box, and an ellipsis after "&"
-           * ("Fresh Fruits & ..") is the one thing a category name must never do. */
-          numberOfLines={compact ? 3 : 2}
+          /* Three lines in both densities. "Fruits & Vegetables" needs a third at
+           * 10.5pt in a 78pt label box, and "ReSha Modest Wear" needs one at 11.5pt
+           * in a 120pt box: an ellipsis after "&" or after "Modest" is the one thing
+           * a category name must never do. The footer reserves the third line, so
+           * the row stays level. */
+          numberOfLines={3}
         >
           {/*
            * The designed line break is kept in both densities. Flattening it (which

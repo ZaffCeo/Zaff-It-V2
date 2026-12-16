@@ -1535,7 +1535,7 @@ export const en: TranslationDictionary = {
   reuseErrFloor: 'Enter a lowest price below your asking price, at least ₹10',
   reuseFormFloor: 'Lowest offer you will take (optional)',
   reuseFormFloorHint: 'Not shown to buyers. Offers below it cannot be sent.',
-  reuseFormFloorPlaceholder: '6000',
+  reuseFormFloorPlaceholder: 'e.g. 900',
   reuseFormDelivery: 'How can the buyer get it?',
   reuseDeliveryDoorstep: 'Doorstep Check',
   reuseDeliveryPickup: 'I will hand it over',

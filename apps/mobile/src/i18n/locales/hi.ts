@@ -1489,7 +1489,7 @@ export const hi: TranslationDictionary = {
   reuseErrFloor: 'अपनी कीमत से कम, कम से कम ₹10 की सबसे कम कीमत डालें',
   reuseFormFloor: 'सबसे कम पेशकश जो मंज़ूर हो (ज़रूरी नहीं)',
   reuseFormFloorHint: 'खरीदने वाले को नहीं दिखेगी। इससे कम पेशकश भेजी नहीं जा सकेगी।',
-  reuseFormFloorPlaceholder: '6000',
+  reuseFormFloorPlaceholder: 'जैसे 900',
   reuseFormDelivery: 'खरीदने वाले को कैसे मिलेगा?',
   reuseDeliveryDoorstep: 'घर पर जाँच',
   reuseDeliveryPickup: 'मैं खुद दे दूँगा',
