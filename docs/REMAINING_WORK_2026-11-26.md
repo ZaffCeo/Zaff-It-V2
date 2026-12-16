@@ -1,0 +1,127 @@
+# What is left — frontend and backend, measured 2026-11-26
+
+Measured today, not inherited: the numbers come from the production project
+(`mglypwlmwzktxnvlomke`, read-only queries) and from this repository at
+`main = 770aaf3` plus the two commits after it. Where this disagrees with
+`docs/AUDIT_2026-12-16_WHAT_IS_LEFT.md`, this file is the newer reading.
+
+Nothing below is an estimate. If a number is here, it was counted.
+
+---
+
+## Backend
+
+### B1. One migration closes nine of the fifteen red gates — **highest value per line**
+
+| Gate                  | Problems | What they are                                                                                                                                                                                                        |
+| --------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check-db-invariants` | **3**    | `public._off_req` and `public._off_stage` never enable RLS; `public.external_lookup_cache` has RLS but no policy                                                                                                     |
+| `check-grant-hygiene` | **6**    | migrations `144`, `145`, `146`, `157`, `174` create public tables without `revoke … from public, anon, authenticated`; `169` revokes from a role _without_ `PUBLIC`, which is a no-op — anon keeps the default grant |
+
+Five of those tables are world-writable through PostgREST right now. One file fixes
+all nine.
+
+### B2. `get_price_drops(limit)` does not exist
+
+`price_history` holds **192 price changes across 89 SKUs**, all inside 30 days, and no
+customer-facing function reads it. The rail and the "₹7 less since 14 Nov" line on the
+PDP are waiting on this one function.
+
+### B3. Reviews have a table and no path
+
+`reviews` exists — `order_id, user_id, store_product_id, rating, comment, image_url` —
+and holds **0 rows**. The app never reads it, and nothing writes it: there is no
+insert-for-my-delivered-order path, no aggregate (rating per `store_product`), no
+moderation. `store_ratings` has 1 row, `rider_ratings` 1.
+
+### B4. ReUse has schema and no supply
+
+Every table is at **0**: `reuse_listings`, `reuse_offers`, `reuse_deals`,
+`reuse_rentals`, `reuse_handshakes`, `reuse_chat_messages`. Two rounds of UI
+(hub, filters, item sheet, Tap-to-Offer, floor, sell sheet, masking) currently reach
+zero customers. This is an ops/supply problem before it is an engineering one.
+
+### B5. Empty subsystems — do not build UI over them yet
+
+| Table / function           | Rows                                                 |
+| -------------------------- | ---------------------------------------------------- |
+| `mandi_prices`             | 0                                                    |
+| `rider_live_position`      | 0                                                    |
+| `notification_dispatches`  | 0 (the inbox reads `notifications`, which has **6**) |
+| `get_active_flash_sales()` | `[]`                                                 |
+
+### B6. Catalogue depth
+
+- **295** active products, **54** of them with no photograph.
+- **20** active categories, **6** with no stock in any active store (the "Soon" pill
+  is honest; the tier under it is thin).
+- **2** active stores serve the whole town.
+- **40** profiles, **2** saved addresses, **11** orders (all within 30 days).
+
+### B7. Payments are built — verify they are switched on
+
+24 edge functions are live, including `razorpay-webhook`, `razorpay-verify-payment`,
+`razorpay-create-refund`, `razorpay-reconcile`, `checkout-create-order`,
+`cart-preview`, `notify-sweep`, `auth-delete-account`, `zaffy-ai-assistant`. The cart
+defaults to `razorpay` with COD behind the `payments.cod` flag. What is not verified
+from code alone: live Razorpay keys, webhook secret, and `payouts_enabled`. That is a
+config check, not a build.
+
+### B8. CI root causes
+
+`SQL tamper suites` and `Semgrep SAST` are red and **nobody has read the failure**.
+Locally, `node --test` is **10 fail / 1471 pass**: six BND accept-cases, "the real
+migrations pass", "the committed query is current with the migrations on disk", and two
+others; RNTL is **2 fail** in `product-card-stage.rntl.test.tsx`.
+
+---
+
+## Frontend
+
+### F1. ReUse — the half the schema is waiting for
+
+Still unbuilt: the three Safe Pay Hold screens, the rentals flow (dates, deposit,
+2 photos before + 2 after, `Return OK`), the 4-digit handshake PIN, the masked chat
+screen, `Live Photo` capture, and **the sell photo upload** (picker → upload → paths;
+`expo-image-picker` is already a dependency).
+
+### F2. ReUse is invisible with zero listings
+
+`ReuseEntry.tsx` returns `null` when it has no listings, so on live data the home
+banner and rail simply do not exist, and `/reuse` opens on an empty hub with no
+"be the first to list" state.
+
+### F3. Product detail is missing three blocks customers ask for
+
+Ratings & Reviews (table exists, 0 rows — see B3), Frequently Bought Together, the Food
+Safety block, and the hero carousel dots.
+
+### F4. Data that exists and reaches no screen
+
+| Backend                    | State                                     | Screen                                                |
+| -------------------------- | ----------------------------------------- | ----------------------------------------------------- |
+| `price_history`            | 192 changes / 89 SKUs                     | nothing (blocked on B2)                               |
+| `promo_campaigns` + codes  | 1 live campaign, 1 active coupon, 4 codes | a raster banner with the code painted into the pixels |
+| `get_recommended_products` | repeat purchases → bestsellers            | Buy Again is computed from local history instead      |
+| `notifications`            | 6 rows                                    | inbox works; thin, not broken                         |
+
+### F5. Aesthetics still open from this round's sweep
+
+Distance on ReUse cards (the data is there; the card prints only the area); horizontal
+rails that are cut off at the right edge with no affordance (search sort, ReUse
+filters, store page); the home body paragraph "…categories are coming to Makrana soon"
+is still English.
+
+---
+
+## If I had to pick three
+
+1. **B1** — one migration, nine green gates, five anon-writable tables closed. Nothing
+   else on this list has that ratio.
+2. **B4 + F1's photo upload + F2's empty state** — two rounds of ReUse work are
+   currently invisible; supply plus a ways-in is what makes them real.
+3. **B2 + F4's price-drop rail** — 192 real measurements already sitting in the
+   database, unused.
+
+Deliberately not next: any screen over `mandi_prices`, `rider_live_position` or
+`notification_dispatches` while they hold zero rows.
