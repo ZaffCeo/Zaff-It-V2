@@ -51,7 +51,9 @@ export function toInsertRows(
   for (const line of lines) {
     const rating = draft.ratings[lineKey(line.storeProductId)];
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) continue;
-    const note = (draft.notes[lineKey(line.storeProductId)] ?? '').trim().slice(0, REVIEW_COMMENT_MAX);
+    const note = (draft.notes[lineKey(line.storeProductId)] ?? '')
+      .trim()
+      .slice(0, REVIEW_COMMENT_MAX);
     rows.push({
       order_id: orderId,
       user_id: userId,
