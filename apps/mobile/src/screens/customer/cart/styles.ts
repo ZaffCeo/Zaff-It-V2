@@ -324,6 +324,11 @@ export const styles = StyleSheet.create({
    * column its 88 % snap happens 190 dp from the start, which reads as a flicker
    * rather than a gesture. So the bar is a column and the slider spans it.
    */
+  blockedReason: {
+    ...TYPOGRAPHY.captionMin,
+    textAlign: 'center',
+    marginBottom: SPACING.xs,
+  },
   bottomBar: {
     borderTopWidth: 1,
     paddingHorizontal: SPACING.screenPadding,

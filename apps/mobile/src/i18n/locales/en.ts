@@ -152,6 +152,8 @@ export const en: TranslationDictionary = {
   cartDeliveryPromise: 'Delivering in 25–30 mins',
   cartSplitPayNote: 'Items come from more than one shop — pay cash at your door.',
   cartPickAddressHint: 'Tap to choose your delivery address',
+  cartNeedAddress: 'Choose a delivery address to pay',
+  cartVerifyingPrices: 'Checking prices before you pay...',
   cartAddressChange: 'Change',
   cartAddressSelect: 'Select',
   cartAddressA11y: 'Select or change delivery address',

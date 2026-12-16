@@ -153,6 +153,8 @@ export const hiLatn: TranslationDictionary = {
   cartDeliveryPromise: '25–30 minute mein delivery',
   cartSplitPayNote: 'Saaman ek se zyada dukaan se hai — darwaze par cash dena.',
   cartPickAddressHint: 'Delivery address chunne ke liye tap karein',
+  cartNeedAddress: 'Pay karne ke liye delivery pata chunein',
+  cartVerifyingPrices: 'Pay karne se pehle daam jaanch rahe hain...',
   cartAddressChange: 'Badlein',
   cartAddressSelect: 'Chunein',
   cartAddressA11y: 'Delivery address chunein ya badlein',

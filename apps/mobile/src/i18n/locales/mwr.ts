@@ -151,6 +151,8 @@ export const mwr: TranslationDictionary = {
   cartDeliveryPromise: '25–30 मिनट में डिलीवरी',
   cartSplitPayNote: 'सामान एक सूं ज़्यादा दुकानां सूं है — दरवाज़े पर नगद दो।',
   cartPickAddressHint: 'डिलीवरी पता चुणण खातर टैप करो',
+  cartNeedAddress: 'पे करण वास्ते डिलीवरी पतो चुणो',
+  cartVerifyingPrices: 'पे करण सूं पैले दाम जाँच रया हां...',
   cartAddressChange: 'बदलो',
   cartAddressSelect: 'चुणो',
   cartAddressA11y: 'डिलीवरी पता चुणो या बदलो',
