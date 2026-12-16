@@ -589,6 +589,7 @@ export const hiLatn: TranslationDictionary = {
   pdOnlyLeft: 'Sirf {n} bache',
   pdBrandLabel: 'Brand ka naam',
   pdPackLabel: 'Pack kitna',
+  pdUnifiedCart: 'Ek hi cart, sab kuch',
   pdCategoryLabel: 'Kis cheez ka',
 
   // Laundry — Pass 22.

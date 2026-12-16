@@ -572,6 +572,7 @@ export const hi: TranslationDictionary = {
   pdOnlyLeft: 'सिर्फ़ {n} बचे',
   pdBrandLabel: 'ब्रांड',
   pdPackLabel: 'पैक साइज़',
+  pdUnifiedCart: 'एक ही कार्ट',
   pdCategoryLabel: 'श्रेणी',
 
   // Laundry — Pass 22.
