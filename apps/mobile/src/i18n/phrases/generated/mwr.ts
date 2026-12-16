@@ -337,7 +337,6 @@ export const PHRASES: PhraseBundle = {
     "How was the store experience?": "दुरोन रो अनुभव कैसा रहा?",
     "I can help with shopping, order tracking and support — in Hindi, Hinglish or English.": "मैं खरीदारी, ऑर्डर ट्रैकिंग अर सहायता में मदद कर सकूं हूँ — हिंदी, हिंग्लिश या अंग्रेज़ी में।",
     "I have read this": "मनै यो पढ़ लियो",
-    "Idempotency Ref:": "रेफ़रेंस (दोबारा रोक):",
     "If this item is unavailable": "जो यो आइटम ना मिलै",
     "Impressions": "इम्प्रेशन",
     "In Stock": "स्टॉक में मौजूद",

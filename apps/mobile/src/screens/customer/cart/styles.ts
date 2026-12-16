@@ -443,10 +443,6 @@ export const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.captionMin.fontSize,
     marginTop: 2,
   },
-  idempotencyCaption: {
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-    textAlign: 'center',
-  },
   forgotSub: {
     fontSize: TYPOGRAPHY.captionMin.fontSize,
     marginTop: 2,

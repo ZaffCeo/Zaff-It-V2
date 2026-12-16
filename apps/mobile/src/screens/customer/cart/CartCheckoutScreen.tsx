@@ -880,10 +880,6 @@ export const CartCheckoutScreen: React.FC = () => {
                       codAvailability.highValueThresholdPaise
                   }
                 />
-
-                <Text style={[styles.idempotencyCaption, { color: surface.textMuted }]}>
-                  Idempotency Ref: {idempotencyKey.slice(0, 13)}...
-                </Text>
               </ScrollView>
 
               <CheckoutFooter

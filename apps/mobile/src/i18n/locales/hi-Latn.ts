@@ -196,15 +196,14 @@ export const hiLatn: TranslationDictionary = {
   swipeToPayA11y: 'Pay karne ke liye swipe poora karein',
   checkoutPriceUpdatedTitle: 'Daam badal gaya',
   checkoutPriceUpdatedBody:
-    'Checkout ke dauraan daam badal gaya. Koi payment nahi liya gaya. Upar bill dekhein, phir nayi rakam confirm karne ke liye dobara Pay dabayein.',
+    'Checkout karte waqt daam badal gaya. Kuch bhi nahi kata hai. Upar bill dekhein, phir nayi rakam ke liye swipe karke pay karein.',
   checkoutPriceUpdatedWalletBody:
-    'Aapka coin balance badal gaya, is liye kam coins lagenge. Koi payment nahi liya gaya. Upar bill dekhein, phir nayi rakam confirm karne ke liye dobara Pay dabayein.',
-  checkoutQuoteStale:
-    'Daam abhi taaza kiye gaye hain. Rakam confirm karne ke liye dobara Pay dabayein.',
+    'Aapka coin balance badal gaya, is liye kam coins lagenge. Kuch bhi nahi kata hai. Upar bill dekhein, phir nayi rakam ke liye swipe karke pay karein.',
+  checkoutQuoteStale: 'Daam abhi taaza kiye gaye hain. Rakam confirm karne ke liye swipe karein.',
   checkoutPaymentConfirming:
     'Bhugtan prapt hua. Bank se pushti ho rahi hai — order kuch hi der mein update hoga.',
   checkoutPriceChangedUnreadable:
-    'Checkout ke dauraan daam badal gaya. Bill dekh kar dobara payment karein.',
+    'Checkout ke dauraan daam badal gaya. Bill dekh kar dobara swipe karein.',
   validatingTotals: 'Latest prices check ho rahi hain…',
   serverValidatedBadge: 'Daam verified',
 
@@ -513,7 +512,7 @@ export const hiLatn: TranslationDictionary = {
   homeZaffyDemoReply:
     'Zaffy AI (Read-Only): Fresh Hybrid Tomatoes 500g (₹25), India Gate Basmati Rice 5kg (₹459), aur Amul Taaza Milk 1L (₹66) — sab Makrana mein stock mein hain. Kisi bhi item ka price ya availability poochhein.',
   homeZaffySessionExpired:
-    'Aapka session expire ho gaya. Profile mein jaakar sign out karein aur phir sign in karein — phir Zaffy aapke live data se jawab dega.',
+    'Aap sign out hain. Profile mein jaakar phir sign in karein — phir Zaffy aapke live data se jawab dega.',
   homeThisStore: 'yeh store',
   homeVerifiedPartnersOne: '{city} mein {count} verified partner',
   homeVerifiedPartnersMany: '{city} mein {count} verified partners',
@@ -595,7 +594,7 @@ export const hiLatn: TranslationDictionary = {
   // Laundry — Pass 22.
   ldSignInToBook: 'Asli pickup book karne ke liye sign in karo.',
   ldPreferredPickup: 'Pasandida pickup time',
-  ldFinalPriceNote: 'Final keemat server ke rates se tay hoti hai',
+  ldFinalPriceNote: 'Final keemat pickup se pehle tay ho jati hai.',
   ldBookPickup: 'Pickup book karo',
   ldMyLaundry: 'Meri laundry',
   ldTodayEvening: 'Aaj shaam',
@@ -1206,7 +1205,7 @@ export const hiLatn: TranslationDictionary = {
     'Tonnage aur site ki detail chahiye — request bhejo, rate confirm karke batayenge.',
   explore2MoveRfqCta: 'Rate mangwao',
   explore2MoveConfirm: '{vehicle} bulao · {fare}',
-  explore2MoveFeeNote: 'Kiraya final booking par server se confirm hota hai.',
+  explore2MoveFeeNote: 'Kiraya booking karte hi tay ho jata hai.',
   explore2MoveSameZone: 'Ek hi zone',
   explore2MoveSeedDistance: 'seed andaza',
 
