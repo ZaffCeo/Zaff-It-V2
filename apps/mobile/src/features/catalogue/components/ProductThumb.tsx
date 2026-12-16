@@ -2,9 +2,9 @@
  * One thumbnail for a product, with every fallback the catalogue already owns.
  *
  * The bug this replaces: `SearchResultCard` passed an emoji to `expo-image` as a
- * URL — `source={{ uri: '🥛' }}` — which is not a URL, so every photo-less result
- * rendered as an empty grey square. The card had a fallback chain on paper and a
- * blank box on screen.
+ * URL — `source={{ uri: <an emoji> }}` — which is not a URL, so every photo-less
+ * result rendered as an empty grey square. The card had a fallback chain on paper
+ * and a blank box on screen.
  *
  * The chain, in the order the customer learns the most:
  *
