@@ -543,6 +543,8 @@ export interface TranslationDictionary {
   pdEasyReturns: string;
   pdEta: string;
   pdQualityAssured: string;
+  /** '₹{amount} less than on {date}' — only when the last change was a drop. */
+  pdPriceDrop: string;
   pdQualityChecked: string;
   pdVeg: string;
   pdNonVeg: string;

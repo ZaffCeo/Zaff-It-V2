@@ -51,6 +51,7 @@ import {
 import { PdpHeader } from '@/features/catalog/pdp/PdpHeader';
 import { PdpGallery } from '@/features/catalog/pdp/PdpGallery';
 import { PdpTitleBlock } from '@/features/catalog/pdp/PdpTitleBlock';
+import { describePriceDrop } from '@/features/catalog/pdp/priceDrop';
 import { PdpPackPills } from '@/features/catalog/pdp/PdpPackPills';
 import { PdpTrustChips, type TrustChip } from '@/features/catalog/pdp/PdpTrustChips';
 import { PdpDetailsCard, type DetailRow } from '@/features/catalog/pdp/PdpDetailsCard';
@@ -167,6 +168,15 @@ export const ProductDetailScreen: React.FC = () => {
   const [infoOpen, setInfoOpen] = useState(false);
   const [photoIndex, setPhotoIndex] = useState<number | null>(null);
   const [stockAgeMinutes, setStockAgeMinutes] = useState<number | null>(null);
+  /*
+   * "₹5 less than on 14 Nov", or nothing.
+   *
+   * `price_history` has recorded every price move since the band work and no
+   * screen has ever read it. Of the 192 changes in production on 2026-11-26, two
+   * were drops — so this line is silent by default and speaks only when the data
+   * has something true to say. See `priceDrop.ts`.
+   */
+  const [priceDropLabel, setPriceDropLabel] = useState<string | null>(null);
   /*
    * Past the hero, the header takes over the product's name and price — the design
    * asks for it, and it is the only line still on screen once the gallery has gone.
@@ -641,6 +651,43 @@ export const ProductDetailScreen: React.FC = () => {
    */
   const priceTag = (paise: number) => formatINR(paise, { trimZeros: true });
 
+  /* One read per product, independent of the stock fetch: a missing price history
+   * must never delay or fail the page. */
+  useEffect(() => {
+    const productId = product.product_id;
+    if (!isSupabaseConfigured || !productId) {
+      setPriceDropLabel(null);
+      return;
+    }
+    let alive = true;
+    void supabase
+      .rpc('get_product_price_change', { p_product_id: productId })
+      .then(({ data, error }) => {
+        if (!alive) return;
+        if (error) {
+          setPriceDropLabel(null);
+          return;
+        }
+        const row = ((data ?? []) as Array<Record<string, unknown>>)[0];
+        const drop = describePriceDrop(
+          row?.previous_paise as number | undefined,
+          row?.current_paise as number | undefined,
+          row?.changed_at as string | undefined,
+        );
+        setPriceDropLabel(
+          drop
+            ? translateTemplate(t.pdPriceDrop, language, {
+                amount: String(drop.dropRupees),
+                date: drop.dayLabel,
+              })
+            : null,
+        );
+      });
+    return () => {
+      alive = false;
+    };
+  }, [product.product_id, language, t.pdPriceDrop]);
+
   const images = product.image_url ? [product.image_url] : [];
 
   const trustChips: TrustChip[] = [
@@ -729,6 +776,7 @@ export const ProductDetailScreen: React.FC = () => {
           priceLabel={priceTag(product.selling_price_paise)}
           mrpLabel={savingsPct > 0 ? priceTag(product.mrp_paise) : null}
           qualityLabel={t.pdQualityAssured}
+          dropLabel={priceDropLabel}
         />
 
         <PdpPackPills

@@ -318,6 +318,8 @@ with expected(kind, name, introduced_by) as (
   ('function', 'get_master_catalogue', '173_master_catalogue_feed.sql'),
   ('function', 'reuse_pause_stale_listings', '179_reuse_deals.sql'),
   ('function', 'reuse_verify_handshake', '179_reuse_deals.sql'),
+  ('function', 'get_price_drops', '181_price_drops.sql'),
+  ('function', 'get_product_price_change', '181_price_drops.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
