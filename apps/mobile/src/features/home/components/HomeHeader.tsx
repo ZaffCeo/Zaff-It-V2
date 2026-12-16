@@ -585,6 +585,17 @@ type Props = {
           status="live"
           onPress={() => navigation.navigate('Services')}
         />
+        {/* Zaff ReUse — the founder's buy / rent / sell corner. Live from day one:
+            it is a list of neighbours' things, not a service we have to staff. */}
+        <ComingSoonCard
+          mode="light"
+          icon="repeat-outline"
+          title={t.reuseTitle}
+          subtitle={t.reuseSubtitle}
+          note={t.reuseCashNote}
+          status="live"
+          onPress={() => navigation.navigate('ReUse')}
+        />
       </ScrollView>
 
       {/*

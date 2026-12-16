@@ -1558,7 +1558,54 @@ export interface TranslationDictionary {
   killSwitchFlashTitle: string;
   killSwitchFlashBody: string;
   walletExpiryNotice: string;
-  walletExpiryHint: string;
+  walletExpiryHint: string; // Zaff ReUse — buy, rent, sell between neighbours.
+  reuseTitle: string;
+  reuseSubtitle: string;
+  reuseTabAll: string;
+  reuseTabBuy: string;
+  reuseTabRent: string;
+  reuseEmpty: string;
+  reuseCashNote: string;
+  reusePerDay: string;
+  reuseDeposit: string;
+  reuseConditionNew: string;
+  reuseConditionLikeNew: string;
+  reuseConditionGood: string;
+  reuseConditionFair: string;
+  reusePost: string;
+  reuseClose: string;
+  reuseSignIn: string;
+  reusePostedOk: string;
+  reuseCouldNotPost: string;
+  reuseFormTitle: string;
+  reuseFormNamePlaceholder: string;
+  reuseFormCategory: string;
+  reuseFormDeal: string;
+  reuseDealSell: string;
+  reuseDealRent: string;
+  reuseDealBoth: string;
+  reuseFormPrice: string;
+  reuseFormRent: string;
+  reuseFormDeposit: string;
+  reuseFormCondition: string;
+  reuseFormArea: string;
+  reuseFormAreaPlaceholder: string;
+  reusePublish: string;
+  reuseErrTitle: string;
+  reuseErrPrice: string;
+  reuseErrRent: string;
+  reuseErrDeposit: string;
+  reuseErrDescription: string;
+  reuseCat_furniture: string;
+  reuseCat_appliances: string;
+  reuseCat_electronics: string;
+  reuseCat_books: string;
+  reuseCat_clothing: string;
+  reuseCat_kitchen: string;
+  reuseCat_kids: string;
+  reuseCat_tools: string;
+  reuseCat_sports: string;
+  reuseCat_other: string;
 }
 
 /**
