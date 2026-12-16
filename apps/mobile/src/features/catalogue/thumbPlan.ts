@@ -20,7 +20,7 @@ export type ThumbPlan<A> =
 /**
  * True when the string holds no printable ASCII — i.e. it is an emoji, not a
  * path or a URL. `SearchResultCard` used to hand `pickProductArt`'s output to
- * `expo-image` as `{ uri: '🥛' }`, which is not a URL, so every photo-less result
+ * `expo-image` as a `uri`, which is not a URL, so every photo-less result
  * rendered as an empty grey square.
  */
 export function isGlyphNotUrl(value: string): boolean {

@@ -12,6 +12,11 @@
  * That is product behaviour with a stated reason, not decoration, so those files
  * are exempt and named here rather than pattern-matched.
  *
+ * `ReuseGlyphTile.tsx` is the second: a ReUse listing cannot carry a photograph
+ * yet (the sell flow has no picker), so its tile draws a category glyph — a sofa,
+ * a phone, a cycle — instead of a grey box. Same rule, same reason: it says what
+ * the thing is, and it is the only thing on that card that can.
+ *
  * ## What counts
  *
  * `\p{Extended_Pictographic}` — the Unicode property for pictographs, which
