@@ -33,6 +33,27 @@ jest.mock('expo-haptics', () => ({
 }));
 
 /*
+ * Audio playback is native. The pay slider creates a player so it can play one
+ * confirmation tone; a component test that renders the checkout must not need a
+ * decoder to assert on a sentence. The mock keeps the shape a caller uses —
+ * create, set volume, rewind, play, dispose — and nothing else.
+ */
+jest.mock('expo-audio', () => {
+  const player = () => ({
+    volume: 1,
+    play: jest.fn(),
+    pause: jest.fn(),
+    seekTo: jest.fn(() => Promise.resolve()),
+    remove: jest.fn(),
+  });
+  return {
+    createAudioPlayer: jest.fn(() => player()),
+    useAudioPlayer: jest.fn(() => player()),
+    setAudioModeAsync: jest.fn(() => Promise.resolve()),
+  };
+});
+
+/*
  * AsyncStorage has a real in-memory mock shipped by the package; using it means a
  * test can assert on what was persisted instead of on a call count.
  */

@@ -351,7 +351,7 @@ const HEX_BUDGET = {
    * cannot appear anywhere else without failing here — before the ratchet the
    * ramp was typed into three of the design's five files.
    */
-  'features/checkout/components/InfinitySplitLoopSlider/InfinitySplitLoopSlider.theme.ts': 16,
+  'features/checkout/components/InfinitySplitLoopSlider/InfinitySplitLoopSlider.theme.ts': 13,
   'features/search/components/ZaffyMark.tsx': 2,
   'features/search/components/FilterPill.tsx': 3,
   /*

@@ -12,6 +12,17 @@ export const SLIDER_CONSTANTS = {
   THUMB_SIZE: 50,
   PADDING: 6,
   SNAP_THRESHOLD: 0.88,
+  /**
+   * How wide the whole mark is, and therefore how wide each half is.
+   *
+   * 84 was arrived at by looking, not by arithmetic. The first draft used 50 —
+   * equal to the thumb, which made the geometry trivially tidy — and a screenshot
+   * of the export showed two gold blobs: at 50 dp the mark's Z is a smudge and the
+   * one moment the brand is touched during payment was unreadable. 84 puts each
+   * half at 42, which still sits inside the 50 dp puck and the 50 dp dock with a
+   * 4 dp rim, so the halves stay registered and the emblem reads.
+   */
+  EMBLEM_WIDTH: 84,
 } as const;
 
 /** How far the thumb may travel inside a track of `trackWidth`. */
