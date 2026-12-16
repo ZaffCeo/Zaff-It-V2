@@ -299,6 +299,8 @@ export interface TranslationDictionary {
   checkoutPriceUpdatedBody: string;
   checkoutPriceUpdatedWalletBody: string;
   checkoutQuoteStale: string;
+  /** Online rail could not start; nothing was charged and cash still works. */
+  checkoutRailDown: string;
   checkoutPriceChangedUnreadable: string;
   /** Shown when Razorpay's confirmation is still with the bank/webhook. */
   checkoutPaymentConfirming: string;

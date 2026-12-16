@@ -215,6 +215,12 @@ export type CheckoutFailure =
   | { kind: 'price_changed_unreadable' }
   /** The promise went stale; re-quoting completes the order. */
   | { kind: 'quote_stale' }
+  /**
+   * The online rail could not be started (Razorpay refused, or the server has
+   * no keys). The order the server had already written is rolled back, so the
+   * basket is intact and cash is still a way through.
+   */
+  | { kind: 'rail_down' }
   | { kind: 'other' };
 
 export function classifyCheckoutFailure(
@@ -226,6 +232,7 @@ export function classifyCheckoutFailure(
       ? { kind: 'price_changed_unreadable' }
       : { kind: 'price_changed', change };
   }
+  if (error?.code === 'PAYMENT_RAIL_UNAVAILABLE') return { kind: 'rail_down' };
   if (isRecoverableQuoteError(error?.code)) return { kind: 'quote_stale' };
   return { kind: 'other' };
 }

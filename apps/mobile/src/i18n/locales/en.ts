@@ -201,6 +201,8 @@ export const en: TranslationDictionary = {
   checkoutPriceUpdatedWalletBody:
     'Your coin balance changed, so fewer coins can be used. Nothing has been charged. Review the bill above, then swipe to pay the new total.',
   checkoutQuoteStale: 'Prices were just refreshed. Please swipe to pay the new total.',
+  checkoutRailDown:
+    'Online payment is not available right now. Your basket is safe - try again, or choose Cash on delivery.',
   checkoutPaymentConfirming:
     'Payment received. Confirming it with the bank — the order will update in a moment.',
   checkoutPriceChangedUnreadable:

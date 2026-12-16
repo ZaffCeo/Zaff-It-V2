@@ -202,6 +202,8 @@ export const hiLatn: TranslationDictionary = {
   checkoutPriceUpdatedWalletBody:
     'Aapka coin balance badal gaya, is liye kam coins lagenge. Kuch bhi nahi kata hai. Upar bill dekhein, phir nayi rakam ke liye swipe karke pay karein.',
   checkoutQuoteStale: 'Daam abhi taaza kiye gaye hain. Rakam confirm karne ke liye swipe karein.',
+  checkoutRailDown:
+    'Abhi online payment uplabdh nahi hai. Aapka basket safe hai - dobara koshish karein ya Cash on delivery chunein.',
   checkoutPaymentConfirming:
     'Bhugtan prapt hua. Bank se pushti ho rahi hai — order kuch hi der mein update hoga.',
   checkoutPriceChangedUnreadable:

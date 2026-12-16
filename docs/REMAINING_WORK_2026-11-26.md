@@ -63,7 +63,7 @@ zero customers. This is an ops/supply problem before it is an engineering one.
 - **2** active stores serve the whole town.
 - **40** profiles, **2** saved addresses, **11** orders (all within 30 days).
 
-### B7. Payments are built — verify they are switched on
+### B7. ~~Payments are built — verify they are switched on~~ — **measured, one rail hole closed 2026-11-26**
 
 24 edge functions are live, including `razorpay-webhook`, `razorpay-verify-payment`,
 `razorpay-create-refund`, `razorpay-reconcile`, `checkout-create-order`,
@@ -71,6 +71,30 @@ zero customers. This is an ops/supply problem before it is an engineering one.
 defaults to `razorpay` with COD behind the `payments.cod` flag. What is not verified
 from code alone: live Razorpay keys, webhook secret, and `payouts_enabled`. That is a
 config check, not a build.
+
+**Measured 2026-11-26.** Secrets `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and
+`RAZORPAY_WEBHOOK_SECRET` were all set on 2026-11-26 21:06 and the two functions a
+payment needs (`create_checkout_quote` SECURITY DEFINER, `checkout-create-order`
+ACTIVE v30) are live. But the rail has **never completed a payment**:
+
+| provider | payments | statuses                         |
+| -------- | -------- | -------------------------------- |
+| cod      | 6        | captured, created                |
+| razorpay | 5        | created, failed - **0 captured** |
+
+Four of those five carry no `razorpay_order_id` at all, which means the server
+wrote the order and the payment row, Razorpay then refused, and the function
+answered 502 while the order stayed behind (cancelled days later). That is the
+"checkout error": a phantom order, a held reservation, and a sentence that does
+not say what to do instead.
+
+Closed in the function and the app: a refused (or unconfigured) rail now cancels
+the order it just created through `cancel_order_and_release_stock`, marks the
+payment `failed`, logs Razorpay's own detail, and answers
+`PAYMENT_RAIL_UNAVAILABLE`. The app turns that code into one sentence in all four
+languages - the basket is safe, try again or pay cash - instead of "something
+went wrong". What is still unverified is whether the keys are _live_ keys; that
+needs one real payment, and it is the only way to know.
 
 ### B8. CI root causes
 

@@ -254,6 +254,25 @@ Deno.serve(async (req: Request): Promise<Response> => {
             notes: { order_id: existingOrder.id, customer_id: customerId, retry: 'true' },
           }),
         });
+        if (!rzpRetry.ok) {
+          /* The stored order has no Razorpay order id and Razorpay will not give
+           * us one. The previous release swallowed this and answered 200 with
+           * `razorpay_order_id: null`, which the app then handed to the popup —
+           * a dead end that reads as "checkout is broken". Say it instead, with
+           * a code the app knows how to explain. The order is left alone: it is
+           * the customer's, and a later retry with a working rail can pay it. */
+          const detail = await rzpRetry.text().catch(() => '');
+          console.error(
+            'razorpay order retry failed',
+            JSON.stringify({ orderId: existingOrder.id, status: rzpRetry.status, detail: detail.slice(0, 300) }),
+          );
+          return jsonError(
+            502,
+            'PAYMENT_RAIL_UNAVAILABLE',
+            'Online payment could not be started. Nothing was charged.',
+            requestId,
+          );
+        }
         if (rzpRetry.ok) {
           const rzpJson = (await rzpRetry.json()) as { id: string };
           if (existingPayment) {
@@ -459,7 +478,30 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const rzpKeyId = Deno.env.get('RAZORPAY_KEY_ID');
     const rzpKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET');
     if (!rzpKeyId || !rzpKeySecret) {
-      return jsonError(500, 'INTERNAL_ERROR', 'Razorpay server credentials not configured', requestId);
+      /* A deployment problem must not become the customer's problem: cancel the
+       * reservation we just created and let the app offer cash. */
+      console.error('razorpay credentials missing', JSON.stringify({ orderId }));
+      const { error: cancelErr } = await userClient.rpc('cancel_order_and_release_stock', {
+        p_order_id: orderId,
+        p_reason: 'payment_rail_unavailable',
+      });
+      if (cancelErr) {
+        console.error(
+          'compensating cancel failed',
+          JSON.stringify({ orderId, message: cancelErr.message }),
+        );
+      }
+      await adminClient
+        .from('payments')
+        .update({ status: 'failed' })
+        .eq('order_id', orderId)
+        .eq('status', 'created');
+      return jsonError(
+        502,
+        'PAYMENT_RAIL_UNAVAILABLE',
+        'Online payment could not be started. Nothing was charged.',
+        requestId,
+      );
     }
 
     const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
@@ -477,7 +519,38 @@ Deno.serve(async (req: Request): Promise<Response> => {
     });
 
     if (!rzpRes.ok) {
-      return jsonError(502, 'INTERNAL_ERROR', 'Failed to create Razorpay order', requestId);
+      /* The order and its payment row were committed before Razorpay was called.
+       * Leaving them behind is exactly how production collected four `created`
+       * razorpay payments whose orders were cancelled days later: the customer
+       * saw an error, the order looked real, and the reservation held stock.
+       * Undo it through the order-cancel RPC so inventory comes back, then say
+       * what happened in a code the app can translate. */
+      const detail = await rzpRes.text().catch(() => '');
+      console.error(
+        'razorpay order create failed',
+        JSON.stringify({ orderId, status: rzpRes.status, detail: detail.slice(0, 300) }),
+      );
+      const { error: cancelErr } = await userClient.rpc('cancel_order_and_release_stock', {
+        p_order_id: orderId,
+        p_reason: 'payment_rail_unavailable',
+      });
+      if (cancelErr) {
+        console.error(
+          'compensating cancel failed',
+          JSON.stringify({ orderId, message: cancelErr.message }),
+        );
+      }
+      await adminClient
+        .from('payments')
+        .update({ status: 'failed' })
+        .eq('order_id', orderId)
+        .eq('status', 'created');
+      return jsonError(
+        502,
+        'PAYMENT_RAIL_UNAVAILABLE',
+        'Online payment could not be started. Nothing was charged.',
+        requestId,
+      );
     }
     const rzpJson = (await rzpRes.json()) as { id: string };
     razorpayOrderId = rzpJson.id;
