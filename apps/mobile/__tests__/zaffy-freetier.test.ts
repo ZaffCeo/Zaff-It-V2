@@ -63,10 +63,39 @@ test('a provider marked evaluation-only is never wired', async () => {
   }
 });
 
-test('Cloudflare is last in the chain — it is the safety net, not the workhorse', async () => {
+test('Cloudflare is last in the quality chain — it is the safety net, not the workhorse', async () => {
   const { providerOrder } = await load();
   const order = providerOrder('quality');
   assert.equal(order[order.length - 1], 'cloudflare');
+});
+
+test('cheap traffic moves to the largest free pool before Groq and OpenRouter', async () => {
+  const { providerOrder } = await load();
+  const cheap = providerOrder('cheap');
+  assert.equal(cheap[0], 'gemini', 'Flash-Lite is still first (500/day)');
+  assert.ok(
+    cheap.indexOf('cloudflare') < cheap.indexOf('groq'),
+    'cheap tier must use Cloudflare before Groq',
+  );
+  assert.ok(
+    cheap.indexOf('cloudflare') < cheap.indexOf('openrouter'),
+    'cheap tier must use Cloudflare before OpenRouter',
+  );
+  assert.equal(cheap[cheap.length - 1], 'openrouter');
+});
+
+test('a cheap-tier greeting never falls back to the 20-a-day quality model', async () => {
+  const { geminiModelsFor } = await load();
+  const quality = 'gemini-3.8-flash';
+  const cheap = 'gemini-3.5-flash-lite';
+  const cheapModels = geminiModelsFor('cheap', quality, cheap, [quality, 'gemini-3.5-pro']);
+  assert.equal(cheapModels[0], cheap);
+  assert.equal(cheapModels.includes(quality), false, 'cheap tier must not spend Flash quota');
+  assert.ok(cheapModels.includes('gemini-3.5-pro'), 'other discovered cheap models are allowed');
+  /* Quality may still use Lite as a last resort: a grounded answer on the
+   * small model beats no answer. */
+  const qualityModels = geminiModelsFor('quality', quality, cheap, []);
+  assert.deepEqual(qualityModels, [quality, cheap]);
 });
 
 test('a greeting never burns the 20-a-day model', async () => {

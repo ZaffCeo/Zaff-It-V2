@@ -85,17 +85,41 @@ export function isUsableFreeTier(provider: string): boolean {
  * `quality` puts Gemini Flash first: it is the only model in the chain that
  * holds up when the answer is about a price or an order, and being wrong there
  * costs a customer's money. Groq next (different pool, fast), then OpenRouter,
- * then Cloudflare.
+ * then Cloudflare. Cloudflare goes last on purpose even though it has by far
+ * the largest pool: for real answers it is the safety net, and a net that gets
+ * spent first is not a net.
  *
- * Cloudflare goes last on purpose even though it has by far the largest pool:
- * it is the safety net, and a net that gets spent first is not a net.
+ * `cheap` is different on purpose. Greetings and short browsing questions do
+ * not deserve the scarce 100/day Groq pool or the 50/day OpenRouter pool. Once
+ * Gemini Flash-Lite's 500/day is gone, cheap traffic moves to Cloudflare's
+ * 10,000-neuron pool next — it is the largest free bucket we have and the
+ * cheap 20b model costs the fewest neurons. Groq and OpenRouter stay behind it
+ * for cheap traffic, reserved for grounded answers instead.
  */
-export function providerOrder(_tier: 'cheap' | 'quality'): string[] {
-  // Both tiers walk the same chain: what changes between them is which *model*
-  // inside Gemini is tried first (see geminiModelFor), and that is the part
-  // that spends the quota. One order keeps the fallback story easy to reason
-  // about — the first provider that has capacity answers, regardless of tier.
+export function providerOrder(tier: 'cheap' | 'quality'): string[] {
+  if (tier === 'cheap') return ['gemini', 'cloudflare', 'groq', 'openrouter'];
   return ['gemini', 'groq', 'openrouter', 'cloudflare'];
+}
+
+/**
+ * Which Gemini models to try, in order, for a tier.
+ *
+ * On `cheap` the quality model is never a fallback: when Flash-Lite's 500/day
+ * runs out, retrying the same greeting on Flash (20/day) spends 5% of the
+ * whole day's grounded-answer budget on "hi". The cheap tier moves to the next
+ * *provider* instead. On `quality` the cheap model is still a valid last
+ * resort — a grounded answer from Flash-Lite beats no answer at all.
+ */
+export function geminiModelsFor(
+  tier: 'cheap' | 'quality',
+  qualityModel: string,
+  cheapModel: string,
+  discovered: string[] = [],
+): string[] {
+  const preferred = tier === 'cheap' ? cheapModel : qualityModel;
+  const fallback = tier === 'quality' ? cheapModel : '';
+  const extra = tier === 'quality' ? discovered : discovered.filter((m) => m !== qualityModel);
+  return [preferred, fallback, ...extra].filter((m, i, arr) => Boolean(m) && arr.indexOf(m) === i);
 }
 
 /**

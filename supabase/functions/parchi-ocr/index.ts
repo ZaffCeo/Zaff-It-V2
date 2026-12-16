@@ -1,6 +1,9 @@
 // parchi-ocr — Handwritten parchi / receipt → shopping-list items (Hindi, English, Hinglish).
-// Engine: Gemini 2.0 Flash vision (GEMINI_API_KEY edge secret, already provisioned for
-// zaffy-ai-assistant). Free tier, fast, best-in-class for Indic handwriting.
+// Engine: Gemini 3.5 Flash-Lite vision by default (free tier, 500 requests/day,
+// GEMINI_API_KEY edge secret, already provisioned for zaffy-ai-assistant), with
+// Gemini 3.8 Flash as a fallback. `gemini-2.0-flash` left the free tier in June
+// 2026, so the old default was a paid or failing call. Override with
+// GEMINI_OCR_MODEL / GEMINI_OCR_FALLBACK_MODEL if Google retires an ID.
 //
 // Auth: caller Supabase JWT (verified via auth.getUser — service role never leaves server).
 // Input: { image_base64: string, mime: 'image/jpeg' | 'image/png' }  (<= ~4MB base64)
@@ -93,39 +96,58 @@ Deno.serve(async (req: Request) => {
     return jsonError(503, 'OCR_UNAVAILABLE', 'OCR engine not configured', requestId);
   }
 
+  const ocrModels = [
+    Deno.env.get('GEMINI_OCR_MODEL') ?? 'gemini-3.5-flash-lite',
+    Deno.env.get('GEMINI_OCR_FALLBACK_MODEL') ?? 'gemini-3.8-flash',
+  ].filter((m, i, arr) => m && arr.indexOf(m) === i);
+
   let geminiJson: {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  try {
-    const resp = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                { text: PROMPT },
-                { inline_data: { mime_type: mime, data: b64 } },
-              ],
+  } | null = null;
+  let usedModel = ocrModels[0];
+  let lastUpstreamError = '';
+  for (const model of ocrModels) {
+    try {
+      const resp = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-goog-api-key': geminiKey },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  { text: PROMPT },
+                  { inline_data: { mime_type: mime, data: b64 } },
+                ],
+              },
+            ],
+            generationConfig: {
+              temperature: 0.1,
+              maxOutputTokens: 2048,
+              responseMimeType: 'application/json',
             },
-          ],
-          generationConfig: {
-            temperature: 0.1,
-            maxOutputTokens: 2048,
-            responseMimeType: 'application/json',
-          },
-        }),
-      },
-    );
-    if (!resp.ok) {
+          }),
+        },
+      );
+      if (resp.ok) {
+        geminiJson = await resp.json();
+        usedModel = model;
+        break;
+      }
       const t = await resp.text();
-      return jsonError(502, 'OCR_UPSTREAM', `Gemini ${resp.status}: ${t.slice(0, 300)}`, requestId);
+      lastUpstreamError = `Gemini ${model} ${resp.status}: ${t.slice(0, 200)}`;
+      /* 404 = retired model ID; 429 = quota. Try the next free model. A bad
+       * key (400/403) will fail the same way on every model, so stop there. */
+      if (resp.status === 404 || resp.status === 429 || resp.status >= 500) continue;
+      return jsonError(502, 'OCR_UPSTREAM', lastUpstreamError, requestId);
+    } catch (e) {
+      lastUpstreamError = String(e).slice(0, 300);
+      continue;
     }
-    geminiJson = await resp.json();
-  } catch (e) {
-    return jsonError(502, 'OCR_UPSTREAM', String(e).slice(0, 300), requestId);
+  }
+  if (!geminiJson) {
+    return jsonError(502, 'OCR_UPSTREAM', lastUpstreamError || 'all OCR models failed', requestId);
   }
 
   const text = geminiJson.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
@@ -144,7 +166,7 @@ Deno.serve(async (req: Request) => {
   }
 
   return new Response(
-    JSON.stringify({ ok: true, items, provider: 'gemini-2.0-flash', request_id: requestId }),
+    JSON.stringify({ ok: true, items, provider: usedModel, request_id: requestId }),
     { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } },
   );
 });

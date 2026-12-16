@@ -50,7 +50,7 @@ import {
 import { pickJoke, mayJoke, greetingFor } from '../_shared/content.ts';
 
 import { SlidingWindowLimiter } from '../_shared/rateLimit.ts';
-import { providerOrder } from '../_shared/freeTier.ts';
+import { providerOrder, geminiModelsFor } from '../_shared/freeTier.ts';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -253,17 +253,16 @@ class GeminiProvider implements AIProvider {
     private cheapModel: string = GEMINI_CHEAP_MODEL,
   ) {}
   models(tier: ModelTier): string[] {
-    const preferred = CFG.modelName || (tier === 'cheap' ? this.cheapModel : this.qualityModel);
-    const other = tier === 'cheap' ? this.qualityModel : this.cheapModel;
     /*
-     * Preferred first, then the other tier's model, then anything discovery
-     * found on this key (see `discoverModels`). A pinned model ID is the one
-     * dependency that breaks without a commit on our side: Google retires IDs
-     * on its own schedule, and a 404 from a dead ID looks exactly like an
-     * outage to the customer.
+     * A pinned model ID is the one dependency that breaks without a commit on
+     * our side: Google retires IDs on its own schedule, and a 404 from a dead
+     * ID looks exactly like an outage to the customer. The tier-aware list
+     * (cheap never falls back to the 20/day Flash) lives in `_shared/freeTier.ts`
+     * so a test can pin it.
      */
-    const all = [preferred, other, ...GeminiProvider.discovered];
-    return all.filter((m, i, arr) => m && arr.indexOf(m) === i);
+    const models = geminiModelsFor(tier, this.qualityModel, this.cheapModel, GeminiProvider.discovered);
+    if (!CFG.modelName) return models;
+    return [CFG.modelName, ...models.filter((m) => m !== CFG.modelName)];
   }
 
   /**
@@ -496,20 +495,21 @@ function buildProviders(): AIProvider[] {
       ),
     );
   }
-  /*
-   * Order comes from `_shared/freeTier.ts` so the reason a cheap greeting goes
-   * to Flash-Lite (25x the daily headroom) lives next to the numbers it is
-   * based on, instead of in a literal here.
-   */
-  const order = [CFG.defaultProvider, ...providerOrder('quality')];
-  out.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
   return out;
 }
 
 /** Generate with controlled retries across the provider chain. Honest failure. */
 async function generateWithFallback(req: AIRequest, tier: ModelTier = 'quality'): Promise<AIResponse> {
-  const providers = buildProviders();
-  if (providers.length === 0) throw new ProviderError('error', 'no provider configured');
+  const configured = buildProviders();
+  if (configured.length === 0) throw new ProviderError('error', 'no provider configured');
+  /*
+   * Provider order depends on the tier, so it is applied here rather than once
+   * in `buildProviders()`: cheap traffic moves to Cloudflare before Groq and
+   * OpenRouter to keep their small daily pools for grounded answers (see
+   * `_shared/freeTier.ts`). The configured default provider still goes first.
+   */
+  const order = [CFG.defaultProvider, ...providerOrder(tier)];
+  const providers = [...configured].sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
   let lastErr: Error | null = null;
   for (const p of providers) {
     for (const model of p.models(tier)) {
