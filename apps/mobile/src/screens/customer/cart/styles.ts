@@ -304,11 +304,16 @@ export const styles = StyleSheet.create({
   itemThumbEmoji: {
     fontSize: 30,
   },
+  /*
+   * The footer bar now holds one thing: the Infinity-Z drag.
+   *
+   * It used to be a row — the payable total on the left, a 220 dp CTA on the right
+   * — because the total lived down here. The total moved into the bill card, and
+   * the founder's slider is a full-width capsule by design: squeezed into a 220 dp
+   * column its 88 % snap happens 190 dp from the start, which reads as a flicker
+   * rather than a gesture. So the bar is a column and the slider spans it.
+   */
   bottomBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: SPACING.md,
     borderTopWidth: 1,
     paddingHorizontal: SPACING.screenPadding,
     paddingVertical: SPACING.md,
@@ -326,8 +331,7 @@ export const styles = StyleSheet.create({
     letterSpacing: TYPOGRAPHY.headlineMd.letterSpacing,
   },
   bottomCtaWrap: {
-    flex: 1,
-    maxWidth: 220,
+    alignSelf: 'stretch',
   },
   grandLabel: {
     fontSize: TYPOGRAPHY.titleMd.fontSize,

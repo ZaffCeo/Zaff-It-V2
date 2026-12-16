@@ -14,18 +14,21 @@ import React from 'react';
 import { View } from 'react-native';
 import type { SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
-import { SwipeToPay } from '@/features/checkout/swipeToPay/SwipeToPay';
+import { InfinitySplitLoopSlider } from '@/features/checkout/components/InfinitySplitLoopSlider';
 import { PriceDriftBanner } from './PriceDriftBanner';
 import { styles } from './styles';
 
 export interface CheckoutFooterProps {
   /** The amount, already formatted by the screen's formatter. */
   amountLabel: string;
-  label: string;
-  releaseLabel: string;
-  payingLabel: string;
-  paidLabel: string;
-  blockedLabel: string;
+  /** Text before the ∞, e.g. "Complete ∞". */
+  promptLabel: string;
+  /** Text after the ∞, e.g. "to Pay". */
+  promptSuffix: string;
+  /** Confirmed row's lead, e.g. "Order Confirmed". */
+  confirmedLabel: string;
+  /** Screen-reader label for the slider. */
+  a11yLabel: string;
   onSubmit: () => void;
   submitting: boolean;
   paid: boolean;
@@ -38,11 +41,10 @@ export interface CheckoutFooterProps {
 
 export function CheckoutFooter({
   amountLabel,
-  label,
-  releaseLabel,
-  payingLabel,
-  paidLabel,
-  blockedLabel,
+  promptLabel,
+  promptSuffix,
+  confirmedLabel,
+  a11yLabel,
   onSubmit,
   submitting,
   paid,
@@ -68,26 +70,22 @@ export function CheckoutFooter({
       >
         <View style={styles.bottomCtaWrap}>
           {/*
-            The last action before money leaves is a swipe, not a tap: a drag
-            across the width of the phone is hard to do by accident, and the amount
-            rides on the same control so the number and the action stay one thing.
-            Threshold, spring-back and screen-reader operation live in
-            `features/checkout/swipeToPay`; the scene's look will come from the
-            founder's design through `swipeToPaySkin.ts`.
+            The last action before money leaves is the Infinity-Z drag, to the
+            founder's design: two halves of one emblem that only meet at 88 % of
+            the travel. Motion, geometry and palette live in
+            `features/checkout/components/InfinitySplitLoopSlider`.
           */}
-          <SwipeToPay
-            label={label}
+          <InfinitySplitLoopSlider
             amountLabel={amountLabel}
-            releaseLabel={releaseLabel}
-            payingLabel={payingLabel}
-            paidLabel={paidLabel}
-            blockedLabel={blockedLabel}
-            accessibilityLabel={`${label} ${amountLabel}`}
-            onSubmit={onSubmit}
-            submitting={submitting}
+            promptLabel={promptLabel}
+            promptSuffix={promptSuffix}
+            confirmedLabel={confirmedLabel}
+            accessibilityLabel={`${a11yLabel} ${amountLabel}`}
+            onComplete={onSubmit}
+            isLoading={submitting}
             paid={paid}
-            blocked={blocked}
-            testID="checkout-swipe-to-pay"
+            disabled={blocked}
+            testID="checkout-infinity-slider"
           />
         </View>
       </View>

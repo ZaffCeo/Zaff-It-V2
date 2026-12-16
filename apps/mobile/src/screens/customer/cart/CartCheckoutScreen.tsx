@@ -888,19 +888,18 @@ export const CartCheckoutScreen: React.FC = () => {
 
               <CheckoutFooter
                 amountLabel={formatPaise(payableTotalPaise)}
-                label={t.swipeToPay}
-                releaseLabel={t.swipeToPayRelease}
-                payingLabel={t.swipeToPayPaying}
-                paidLabel={t.swipeToPayPaid}
-                blockedLabel={t.swipeToPayBlocked}
+                promptLabel={t.swipeToPayPrompt}
+                promptSuffix={t.swipeToPaySuffix}
+                confirmedLabel={t.swipeToPayConfirmed}
+                a11yLabel={t.swipeToPayA11y}
                 onSubmit={() => {
                   void handlePlaceOrder();
                 }}
                 submitting={submitting}
                 paid={celebrate !== null}
                 /* A quote still being verified, or a missing address, is a basket
-                 * that cannot be paid yet — the swipe says so up front instead of
-                 * failing after the gesture. */
+                 * that cannot be paid yet — the slider dims and stops accepting
+                 * the gesture instead of failing after it. */
                 blocked={validating || !hasSelectedAddress}
                 drift={priceDrift}
                 formatPaise={formatPaise}
