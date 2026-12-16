@@ -677,7 +677,8 @@ export const ProductDetailScreen: React.FC = () => {
         setPriceDropLabel(
           drop
             ? translateTemplate(t.pdPriceDrop, language, {
-                amount: String(drop.dropRupees),
+                // The rupee sign comes from the formatter, never from the dictionary.
+                amount: formatINR(drop.dropRupees * 100, { trimZeros: true }),
                 date: drop.dayLabel,
               })
             : null,

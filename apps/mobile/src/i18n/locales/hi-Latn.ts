@@ -575,7 +575,7 @@ export const hiLatn: TranslationDictionary = {
   pdProductInfoLabel: 'Product ki jaankari',
   pdEasyReturns: 'Aasan returns',
   pdEta: '25–30 minat',
-  pdPriceDrop: '{date} se ₹{amount} kam',
+  pdPriceDrop: '{date} se {amount} kam',
   pdQualityAssured: 'Quality certified',
   pdQualityChecked: 'Quality check hui',
   pdVeg: '100% Shakahari',

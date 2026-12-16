@@ -559,7 +559,7 @@ export const mwr: TranslationDictionary = {
   pdProductInfoLabel: 'सामान री जाणकारी',
   pdEasyReturns: 'सौंखी वापसी',
   pdEta: '25–30 मिनट',
-  pdPriceDrop: '{date} सूं ₹{amount} कम',
+  pdPriceDrop: '{date} सूं {amount} कम',
   pdQualityAssured: 'गुणवत्ता प्रमाणित',
   pdQualityChecked: 'गुणवत्ता जाँची',
   pdVeg: '100% शाकाहारी',
