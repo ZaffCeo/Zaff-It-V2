@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { ReuseRadius } from '@/core/reuse/reuseModel';
 import { create } from 'zustand';
 import { deliveryFeePaise as deliveryFeePaiseFor } from '@zaff-it/shared/pricing/deliveryFee';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -129,6 +130,14 @@ export interface AppState {
   selectedAddressId: string | null;
   selectedAddressLabel: string;
 
+  /**
+   * Zaff ReUse: how far the customer will travel for a second-hand thing.
+   * `null` = anywhere in the zone. A preference, so it is persisted with the
+   * language rather than living in one screen's state — reopening the hub to
+   * find the radius reset to 3 km is the app forgetting an answer it was given.
+   */
+  reuseRadiusKm: ReuseRadius;
+
   // Runtime notification badge (not persisted intentionally via partialize)
   unreadNotificationCount: number;
 
@@ -166,6 +175,7 @@ export interface AppState {
   setPromoCode: (code: string | null) => void;
   setParchiRequestTick: (tick: number) => void;
   setUnreadNotificationCount: (count: number) => void;
+  setReuseRadiusKm: (km: ReuseRadius) => void;
 
   addToCart: (item: Omit<CartItem, 'quantity'>) => void;
   updateItemQuantity: (productId: string, delta: number) => void;
@@ -269,6 +279,9 @@ export const useAppStore = create<AppState>()(
       colorScheme: 'light',
       hasCompletedOnboarding: false,
       unreadNotificationCount: 0,
+      /* Three kilometres is the default the hub's chip shows: the town, not the
+       * district. Widening is one tap away in the header. */
+      reuseRadiusKm: 3,
       zone: DEFAULT_MAKRANA_ZONE,
       selectedAddressId: null,
       selectedAddressLabel: '',
@@ -339,6 +352,7 @@ export const useAppStore = create<AppState>()(
       completeOnboarding: () => set({ hasCompletedOnboarding: true }),
       setUnreadNotificationCount: (count: number) =>
         set({ unreadNotificationCount: Math.max(0, Math.trunc(count)) }),
+      setReuseRadiusKm: (km) => set({ reuseRadiusKm: km }),
       setZone: (zone) => set({ zone }),
       setSelectedAddressId: (selectedAddressId) => set({ selectedAddressId }),
       setSelectedAddressLabel: (selectedAddressLabel) => set({ selectedAddressLabel }),
@@ -534,6 +548,9 @@ export const useAppStore = create<AppState>()(
         languageChosen: state.languageChosen,
         colorScheme: state.colorScheme,
         hasCompletedOnboarding: state.hasCompletedOnboarding,
+        /* A distance the customer chose. Persisted: it is their answer about
+         * their own legs, and it stays true on the next launch. */
+        reuseRadiusKm: state.reuseRadiusKm,
         /*
          * `activePersona` only. `roles` is deliberately NOT persisted — it is a
          * server answer, and a stale disk copy would let a revoked merchant

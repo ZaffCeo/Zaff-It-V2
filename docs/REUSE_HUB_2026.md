@@ -1,0 +1,80 @@
+# Zaff ReUse — the hub, round 116 (2026-11-26)
+
+What changed, why, and the outside reading behind the choices. The founder's asks for
+this round were: a back button, a way into the hub that is not the rail, the banner
+"patla sa" in the header, and a distance the customer chooses — "3 km se jitna tumhe
+lage". Plus: make it better.
+
+## The four asks, and what each one turned into
+
+| Ask | What shipped |
+|---|---|
+| Back button after tapping through | `ReuseHubHeader` — a 44 × 44 back chip, always present. `goBack()` pops the stack; a deep link with no history lands on the tabs instead of trapping the customer. |
+| "Rail ke alawa user kaise jayega?" | The banner *and* a dedicated **Zaff ReUse** card in the Home "More services" strip, next to Medicine / Laundry / Home Services. A live service missing from the app's index of services is a service nobody finds twice. Rail cards also became tappable and open that exact listing. |
+| Banner in the header, thin | One 44 dp row: back · banner · distance chip. The old header was a full-bleed 1080 × 334 band (~120 dp on a 390 dp phone) *plus* a second row with the lockup — about 170 dp of brand before the first listing. |
+| Radius, 3 km outward | `REUSE_RADIUS_STOPS = [3, 5, 10, 25, null]` behind the header chip, each stop showing how many listings it would actually show. Persisted in the app store, so the answer survives a relaunch. |
+
+## Why `contain` and not `cover` for the thin banner
+
+The banner carries its own tagline along the bottom — `BUY · SELL · RENT`. Cover-cropping
+a 3.23:1 image into a 6:1 strip cuts that line off, and a banner with its own tagline
+beheaded is worse than a smaller banner. Drawn whole at its own ratio, on the page's
+cream (which is the banner's own ground), there is no seam and no lost word.
+
+## What the outside reading changed
+
+Sources read this round (Aug 2024 → Dec 2026):
+
+- **sharetribe.com — "How to build a website like OLX"**: OLX's search is *keyword plus
+  geography*; users set a location and a radius, and results are distance-weighted. It is
+  the most-used control in the app, more than search itself.
+- **primocys.com — classified app features / build-like-OLX**: GPS radius and
+  neighbourhood filters are the most-used feature on mobile classified apps; "sort by"
+  should be **newest, price, distance** and nothing else, because those three cover ~90 %
+  of intent; store coordinates and compute distance, never fake a proximity claim.
+- **gluestack.io — classifieds pattern**: an area picker that measures every listing from
+  the chosen place, a distance control that *recounts* as you change it, condition and
+  time-posted on the card, hearts with a saved badge.
+- **code23.com — marketplace findability**: put the result count next to the filters, and
+  never sort by "cheapest" where prices are not comparable.
+- **shaunsocial.com — social marketplace guide**: keep the filter set short enough to scan
+  on mobile; a search page with twenty filters is a data-entry form.
+
+What that produced, in code:
+
+1. **Radius with live counts** (`radiusCounts`) — the count is computed *before* the
+   radius is applied, so "10 km — 0" can never appear next to "3 km — 8".
+2. **Three sorts, no more** (`sortListings`: nearest / newest / price) — and price compares
+   the number the tab is about. On Rent that is the day rate; a ₹50-a-day drill outranks a
+   ₹600-a-day camera even though the camera's sale price is the bigger figure. No
+   comparable number means last place, never dropped. This is the "don't imply an
+   inaccurate ranking" rule taken literally.
+3. **A result count** with a one-tap **Clear**.
+4. **Three distinct empty states**: everything filtered away → loosen a filter; everything
+   outside the radius → *Widen to 10 km*, one tap; hub genuinely empty → invite the first
+   listing. A filtered dead end must not read like an invitation to be the first seller.
+5. **Freshness and handover in the item sheet** — "Listed today", and
+   "Handover: Doorstep Check / I will hand it over / Needs a loader". Both were in the
+   table and shown nowhere. On a hub whose rule is "re-confirmed within 48 hours", the age
+   *is* the trust signal.
+
+## Deliberately not done this round
+
+- **Saved / wishlist**: research is unanimous that it is the highest-value next feature
+  (hearts plus a saved badge, and price-drop flags). It needs a `reuse_saves` table, RLS,
+  and a saved view — a round of its own, not a corner of this one.
+- **Saved searches with alerts**: needs a cron and a notification path; would be a promise
+  the backend cannot yet keep.
+- **Map view**: correct for vehicles and large furniture, wrong for fifteen listings in one
+  town. It becomes right at a few hundred.
+- **Report / flag on a listing**: genuinely needed before strangers meet, but it belongs
+  with the moderation queue that does not exist yet, not as a button that writes nowhere.
+
+## Numbers
+
+- `apps/mobile/src/core/reuse/reuseModel.ts`: `REUSE_RADIUS_STOPS`, `withinRadius`,
+  `radiusCounts`, `headlinePaise`, `REUSE_SORTS`, `sortListings`, `postedDaysAgo`.
+- New files: `screens/customer/reuse/ReuseHubHeader.tsx` (one row, thin banner),
+  `screens/customer/reuse/ReuseRadiusSheet.tsx` (five stops with counts).
+- Header height: **~170 dp → 52 dp**. Vertical space returned to the grid: ~118 dp.
+- Tests: 6 new model tests (19 total in the ReUse suite).

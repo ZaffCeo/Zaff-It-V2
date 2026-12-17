@@ -131,74 +131,81 @@ export const ReuseRail: React.FC = () => {
 
   const renderRail = (title: string, rows: (ReuseListing & { km?: number | null })[]) =>
     rows.length === 0 ? null : (
-    <View style={styles.railSection}>
-      <View style={styles.railHead}>
-        <Text style={styles.railTitle}>{title}</Text>
-        <Pressable
-          accessibilityRole="link"
-          accessibilityLabel={t.reuseViewAllLabel}
-          onPress={() => navigation.navigate('ReUse')}
-          hitSlop={8}
+      <View style={styles.railSection}>
+        <View style={styles.railHead}>
+          <Text style={styles.railTitle}>{title}</Text>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={t.reuseViewAllLabel}
+            onPress={() => navigation.navigate('ReUse')}
+            hitSlop={8}
+          >
+            <Text style={styles.railLink}>
+              {t.reuseViewAll} <Text style={styles.railLinkArrow}>›</Text>
+            </Text>
+          </Pressable>
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.rail}
         >
-          <Text style={styles.railLink}>
-            {t.reuseViewAll} <Text style={styles.railLinkArrow}>›</Text>
-          </Text>
-        </Pressable>
-      </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.rail}
-      >
-        {rows.map((listing) => {
-          const km = distanceLabel(listing.km ?? null, t.reuseMetres, t.reuseKilometres);
-          const badge = listingBadge(listing);
-          const photo = firstAsset(listing.image_paths) ?? listing.image_url;
-          return (
-            /* Not tappable yet, deliberately: there is no item screen behind it and a
-             * card that opens nothing is a broken promise. The detail + offer sheet is
-             * the next commit; the real tap target arrives with it. */
-            <View key={listing.id} style={styles.railCard}>
-              <View style={styles.railPhoto}>
-                {photo ? (
-                  <Image source={{ uri: photo }} style={styles.railPhotoImg} contentFit="cover" />
-                ) : (
-                  <ReuseGlyphTile categorySlug={listing.category_slug} size={120} />
-                )}
-                <View style={styles.railBadge}>
-                  <Text style={styles.railBadgeText} numberOfLines={1}>
-                    {badgeText(badge)}
-                  </Text>
+          {rows.map((listing) => {
+            const km = distanceLabel(listing.km ?? null, t.reuseMetres, t.reuseKilometres);
+            const badge = listingBadge(listing);
+            const photo = firstAsset(listing.image_paths) ?? listing.image_url;
+            return (
+              /* The item sheet exists now, so the card opens it: the hub receives the
+               * listing id and puts that listing's sheet in front of the customer. A rail
+               * card that does nothing was the honest choice while there was nowhere to
+               * go; now that there is, doing nothing would just be a dead tap target. */
+              <Pressable
+                key={listing.id}
+                onPress={() => navigation.navigate('ReUse', { listingId: listing.id })}
+                accessibilityRole="button"
+                accessibilityLabel={`${listing.title}, ${priceOf(listing)}`}
+                style={styles.railCard}
+              >
+                <View style={styles.railPhoto}>
+                  {photo ? (
+                    <Image source={{ uri: photo }} style={styles.railPhotoImg} contentFit="cover" />
+                  ) : (
+                    <ReuseGlyphTile categorySlug={listing.category_slug} size={120} />
+                  )}
+                  <View style={styles.railBadge}>
+                    <Text style={styles.railBadgeText} numberOfLines={1}>
+                      {badgeText(badge)}
+                    </Text>
+                  </View>
                 </View>
-              </View>
-              <Text style={styles.railPrice} numberOfLines={1}>
-                {priceOf(listing)}
-              </Text>
-              <Text style={styles.railName} numberOfLines={2}>
-                {listing.title}
-              </Text>
-              {km ? (
-                <View style={styles.railDistanceRow}>
-                  <Ionicons name="location-outline" size={11} color={WARM.muted} />
-                  <Text style={styles.railDistance}>{km}</Text>
-                </View>
-              ) : null}
+                <Text style={styles.railPrice} numberOfLines={1}>
+                  {priceOf(listing)}
+                </Text>
+                <Text style={styles.railName} numberOfLines={2}>
+                  {listing.title}
+                </Text>
+                {km ? (
+                  <View style={styles.railDistanceRow}>
+                    <Ionicons name="location-outline" size={11} color={WARM.muted} />
+                    <Text style={styles.railDistance}>{km}</Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.reuseViewAllLabel}
+            onPress={() => navigation.navigate('ReUse')}
+            style={styles.railEnd}
+          >
+            <View style={styles.railEndDisc}>
+              <Ionicons name="arrow-forward" size={20} color={WARM.surface} />
             </View>
-          );
-        })}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.reuseViewAllLabel}
-          onPress={() => navigation.navigate('ReUse')}
-          style={styles.railEnd}
-        >
-          <View style={styles.railEndDisc}>
-            <Ionicons name="arrow-forward" size={20} color={WARM.surface} />
-          </View>
-          <Text style={styles.railEndText}>{t.reuseViewAll}</Text>
-        </Pressable>
-      </ScrollView>
-    </View>
+            <Text style={styles.railEndText}>{t.reuseViewAll}</Text>
+          </Pressable>
+        </ScrollView>
+      </View>
     );
 
   /*

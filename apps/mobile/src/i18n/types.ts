@@ -1656,6 +1656,25 @@ export interface TranslationDictionary {
   reuseFilterUnder5000: string;
   reuseFilterDailyRent: string;
   reuseWithin: string;
+  reuseBack: string;
+  reuseRadiusSheetTitle: string;
+  reuseRadiusAny: string;
+  reuseRadiusChange: string;
+  reuseRadiusSheetNote: string;
+  reuseResultOne: string;
+  reuseResultCount: string;
+  reuseClearFilters: string;
+  reuseSortNearest: string;
+  reuseSortNewest: string;
+  reuseSortPrice: string;
+  reuseSortA11y: string;
+  reuseRadiusEmpty: string;
+  reuseRadiusWiden: string;
+  reusePostedToday: string;
+  reusePostedYesterday: string;
+  reusePostedDaysAgo: string;
+  reuseHandover: string;
+  reuseHomeNote: string;
   reuseEmptyFiltered: string;
   /** A listings request that never answered — not an empty hub. */
   reuseLoadFailed: string;

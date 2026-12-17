@@ -28,7 +28,13 @@ import { firstAsset } from '@zaff-it/shared/media';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
-import { distanceLabel, offerPresets, priceLine, type ReuseListing } from '@/core/reuse/reuseModel';
+import {
+  distanceLabel,
+  offerPresets,
+  postedDaysAgo,
+  priceLine,
+  type ReuseListing,
+} from '@/core/reuse/reuseModel';
 import { sheetStyles as styles } from './reuseStyles';
 
 type Props = {
@@ -59,6 +65,36 @@ export const ReuseItemSheet: React.FC<Props> = ({ listing, onClose, onDone }) =>
   const chips = offerPresets(listing);
   const photo = firstAsset(listing.image_paths) ?? listing.image_url;
   const km = distanceLabel(listing.km ?? null, t.reuseMetres, t.reuseKilometres);
+
+  /*
+   * Freshness, because on a hub whose rule is "re-confirmed within 48 hours" the age
+   * *is* the trust signal: a chair listed this morning and one confirmed forty minutes
+   * before the sweep are not the same offer. Three phrases, one line.
+   */
+  const age = postedDaysAgo(listing.created_at);
+  const listed =
+    age === null
+      ? null
+      : age === 0
+        ? t.reusePostedToday
+        : age === 1
+          ? t.reusePostedYesterday
+          : t.reusePostedDaysAgo.replace('{n}', String(age));
+
+  /*
+   * How the thing changes hands. The card cannot say it and the price does not imply
+   * it: "doorstep check" means the buyer may refuse it at the door, "I will hand it
+   * over" means a meeting, "needs a loader" means bring a tempo. It was in the table
+   * the whole time and simply was not being shown anywhere.
+   */
+  const handover =
+    listing.delivery_mode === undefined || listing.delivery_mode === null
+      ? null
+      : {
+          doorstep_check: t.reuseDeliveryDoorstep,
+          self_pickup: t.reuseDeliveryPickup,
+          loader_addon: t.reuseDeliveryLoader,
+        }[listing.delivery_mode];
 
   const send = async (amountPaise: number, kind: 'offer' | 'reserve') => {
     if (!isSupabaseConfigured() || !userId) {
@@ -141,6 +177,14 @@ export const ReuseItemSheet: React.FC<Props> = ({ listing, onClose, onDone }) =>
                 .filter(Boolean)
                 .join(' · ')}
             </Text>
+
+            {listed || handover ? (
+              <Text style={styles.meta}>
+                {[listed, handover ? `${t.reuseHandover}: ${handover}` : null]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
+            ) : null}
 
             {listing.description ? (
               <Text style={styles.description}>{listing.description}</Text>
