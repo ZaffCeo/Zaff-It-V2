@@ -13,7 +13,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
-import type { SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { SPACING, type SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
 import { InfinitySplitLoopSlider } from '@/features/checkout/components/InfinitySplitLoopSlider';
 import { PriceDriftBanner } from './PriceDriftBanner';
@@ -88,8 +88,19 @@ export function CheckoutFooter({
           {
             backgroundColor: surface.surface1,
             borderTopColor: surface.border,
-            /* The dock floats over the screen; the slider must sit above it. */
-            marginBottom: bottomInset,
+            /*
+             * The dock floats *over* the screen, so the slider must clear it — but
+             * `marginBottom` cleared it with bare background underneath, and on a
+             * phone that read as the pay bar floating in the middle of the screen
+             * with a strip of nothing below it.
+             *
+             * The bar's own surface now continues *behind* the dock and only the
+             * content is pushed up by the inset. One continuous ivory edge from the
+             * slider to the bottom of the screen, which is what makes it look
+             * attached to the phone rather than dropped on it.
+             */
+            marginBottom: 0,
+            paddingBottom: SPACING.md + bottomInset,
           },
         ]}
       >
