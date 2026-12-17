@@ -80,7 +80,12 @@ function ZaffyPicksRailImpl({
     <View style={[styles.shell, { borderColor: accent }]}>
       <View style={styles.anchor}>
         {/* Fixed, not scrollable: see the header comment. */}
-        <Image source={MASCOT} style={styles.mascot} resizeMode="contain" accessibilityIgnoresInvertColors />
+        <Image
+          source={MASCOT}
+          style={styles.mascot}
+          resizeMode="contain"
+          accessibilityIgnoresInvertColors
+        />
       </View>
 
       <View style={styles.body}>

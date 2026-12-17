@@ -910,37 +910,35 @@ export const CartCheckoutScreen: React.FC = () => {
                       codAvailability.highValueThresholdPaise
                   }
                 />
-<CheckoutFooter
-                amountLabel={formatPaise(payableTotalPaise)}
-                promptLabel={t.swipeToPayPrompt}
-                promptSuffix={t.swipeToPaySuffix}
-                confirmedLabel={t.swipeToPayConfirmed}
-                a11yLabel={t.swipeToPayA11y}
-                onSubmit={() => {
-                  void handlePlaceOrder();
-                }}
-                submitting={submitting}
-                paid={celebrate !== null}
-                /* A quote still being verified, or a missing address, is a basket
-                 * that cannot be paid yet — the slider dims and stops accepting
-                 * the gesture instead of failing after it. */
-                blocked={validating || !hasSelectedAddress}
-                drift={priceDrift}
-                formatPaise={formatPaise}
-                bottomInset={0}
-                blockedReason={
-                  validating
-                    ? t.cartVerifyingPrices
-                    : !hasSelectedAddress
-                      ? t.cartNeedAddress
-                      : null
-                }
-                onHeight={setFooterHeight}
-                surface={surface}
-              />
+                <CheckoutFooter
+                  amountLabel={formatPaise(payableTotalPaise)}
+                  promptLabel={t.swipeToPayPrompt}
+                  promptSuffix={t.swipeToPaySuffix}
+                  confirmedLabel={t.swipeToPayConfirmed}
+                  a11yLabel={t.swipeToPayA11y}
+                  onSubmit={() => {
+                    void handlePlaceOrder();
+                  }}
+                  submitting={submitting}
+                  paid={celebrate !== null}
+                  /* A quote still being verified, or a missing address, is a basket
+                   * that cannot be paid yet — the slider dims and stops accepting
+                   * the gesture instead of failing after it. */
+                  blocked={validating || !hasSelectedAddress}
+                  drift={priceDrift}
+                  formatPaise={formatPaise}
+                  bottomInset={0}
+                  blockedReason={
+                    validating
+                      ? t.cartVerifyingPrices
+                      : !hasSelectedAddress
+                        ? t.cartNeedAddress
+                        : null
+                  }
+                  onHeight={setFooterHeight}
+                  surface={surface}
+                />
               </ScrollView>
-
-              
             </>
           )}
         </View>
