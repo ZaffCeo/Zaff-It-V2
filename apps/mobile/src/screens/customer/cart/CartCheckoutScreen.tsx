@@ -313,14 +313,34 @@ export const CartCheckoutScreen: React.FC = () => {
       if (seq !== previewSeqRef.current) return;
       if (!response.ok) {
         const errCode = json.error?.code ?? '';
-        if (['STORE_CLOSED', 'OUT_OF_SERVICE_ZONE'].includes(errCode)) {
+        if (errCode === 'NOT_FOUND') {
+          /*
+           * The preview refuses the basket when any line is no longer sold by this store
+           * (catalogue churn is normal: 462 SKUs, most of them unverified). That is not a
+           * server fault and "Something went wrong" is the wrong sentence for it — the
+           * customer's job is to remove a line, so say so, and say it as a fixable state.
+           */
+          setStoreIssue({
+            code: 'NOT_FOUND',
+            message: humanizeError(json.error?.message, t.errorGeneric),
+          });
+          setErrorMsg(null);
+        } else if (['STORE_CLOSED', 'OUT_OF_SERVICE_ZONE'].includes(errCode)) {
           // Store-level blocker: friendly "store closed / outside zone" card instead
           // of a scary error banner. NOT_FOUND deliberately EXCLUDED — it also
           // fires for a missing address or a removed product (not store-level).
           setStoreIssue({ code: errCode, message: json.error?.message ?? t.errorGeneric });
           setErrorMsg(null);
         } else {
-          setErrorMsg(humanizeError(json.error?.message, t.errorGeneric));
+          /*
+           * Keep the server's own code on screen. The banner used to show only the
+           * generic sentence, so a real failure arrived as "Something went wrong" with
+           * nothing to act on — no way to tell a missing configuration from a stale
+           * cart from a deployed function that never shipped. The code is one word and
+           * it is the difference between a mystery and a bug report.
+           */
+          const message = humanizeError(json.error?.message, t.errorGeneric);
+          setErrorMsg(errCode ? `${message} (${errCode})` : message);
         }
         setServerTotals(localTotals);
         return;
