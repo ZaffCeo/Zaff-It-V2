@@ -240,6 +240,13 @@ weaker claim than a web photo of a packet nobody verified.
 bulk pull; its country-filtered search returns mostly European biscuits under these
 category tags, so it was not used as the bulk source.
 
-**Apply:** run the file (idempotent, `ON CONFLICT (sku) DO NOTHING`, never updates an
-existing row). The statement shape is already proven in production: a three-row probe
-inserted and was removed again on 2026-11-26, leaving the catalogue at 295 rows.
+**Applied in production 2026-11-26** (project `mglypwlmwzktxnvlomke`): 295 → **462
+products**, 167 added, 0 failures, 0 existing rows touched. Re-running the file is a
+no-op (`ON CONFLICT (sku) DO NOTHING`).
+
+**What the app sees.** `products` is the merchant-facing master catalogue. A customer
+only sees an item once a shop *lists* it (`store_products`), because a listing is what
+carries the price and the stock. So the visible shopper experience is unchanged by
+this migration, and that is the point: the shopkeeper's "add product" search now
+finds 167 more real Hindi/English SKUs with brand and pack size already filled in,
+instead of asking him to type them from the packet.
