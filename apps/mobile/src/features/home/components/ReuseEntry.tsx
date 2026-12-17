@@ -77,6 +77,9 @@ export const ReuseBanner: React.FC = () => {
   );
 };
 
+/* How many cards one rail shows before "See all" takes over. */
+const RAIL_LIMIT = 10;
+
 export const ReuseRail: React.FC = () => {
   const language = useAppStore((s) => s.language);
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
@@ -96,7 +99,10 @@ export const ReuseRail: React.FC = () => {
       .order('confirmed_at', { ascending: false })
       .limit(24);
     const rows = (data ?? []) as unknown as ReuseListing[];
-    setItems(sortByDistance(rows, origin).slice(0, 8));
+    /* Keep a wider pool than one rail shows: the list is split into "for sale" and
+     * "for rent" below, so a single cap of 8 used to starve whichever half sat
+     * further away. Each rail caps itself instead. */
+    setItems(sortByDistance(rows, origin).slice(0, 20));
   }, [origin]);
 
   useEffect(() => {
@@ -203,8 +209,8 @@ export const ReuseRail: React.FC = () => {
    */
   return (
     <>
-      {renderRail(t.reuseUsedTitle, filterListings(items, 'buy'))}
-      {renderRail(t.reuseRentTitle, filterListings(items, 'rent'))}
+      {renderRail(t.reuseUsedTitle, filterListings(items, 'buy').slice(0, RAIL_LIMIT))}
+      {renderRail(t.reuseRentTitle, filterListings(items, 'rent').slice(0, RAIL_LIMIT))}
     </>
   );
 };
