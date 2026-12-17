@@ -90,7 +90,7 @@
     "jest": "30.5.2",
     "jest-expo": "58.0.16",
     "knip": "^5.88.1",
-    "lint-staged": "16.1.2",
+    "lint-staged": "17.7.0",
     "prettier": "^3.10.2",
     "sharp": "^0.34.4",
     "typescript-eslint": "^8.74.0",
