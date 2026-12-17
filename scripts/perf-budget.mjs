@@ -64,10 +64,16 @@ const BUDGETS = {
   jsTotalKB: 4800,
   /** One language's dictionary + phrase book, the pair a session actually loads. */
   localesTotalKB: 900,
-  /** Images are the second-biggest category after JS. */
-  imagesTotalKB: 2700,
-  /** A single image above this is a 3x retina export nobody sized. */
-  imageMaxKB: 160,
+  /**
+   * Images are the second-biggest category after JS.
+   *
+   * 2700 → 2600 on 2026-12-17, when `scripts/shrink-images.mjs` sized every raster to
+   * the pixels it is drawn at (measured 2545 KB across 168 files, from 3441 KB). Lowered
+   * rather than left at 2700 so the win is a ratchet, not a one-off.
+   */
+  imagesTotalKB: 2600,
+  /** A single image above this is a 3x retina export nobody sized. 169 → 84 measured. */
+  imageMaxKB: 96,
   /** Weights for the two font files the shell can load. */
   fontsTotalKB: 520,
 };
