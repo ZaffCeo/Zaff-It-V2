@@ -1,9 +1,11 @@
 /**
- * The home screen's two ReUse pieces: a 62 px banner and a rail of real things.
+ * The home screen's two ReUse pieces: the founder's banner, and the two rails.
  *
- * The banner is deliberately the height of one product row — any taller and it pushes
- * the breakfast shelf below the fold on a 390 × 844 phone, which is the shelf that
- * sells at 7 a.m.
+ * The banner keeps the artwork's own ratio (1080 × 460 → 358 × 152 on a 390 dp phone)
+ * rather than being cropped into a 62 dp strip: a cover crop of that art takes the
+ * cheetah's ears and the "BUY · SELL · RENT" line with it. The height that costs is
+ * paid back by the card below it — the rail cards lost a third of their height in the
+ * same pass (see `railCard`), so the block takes less room than it did.
  */
 import { StyleSheet } from 'react-native';
 import { RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
@@ -13,39 +15,33 @@ export const styles = StyleSheet.create({
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.sm,
+    gap: 6,
     marginHorizontal: SPACING.screenPadding,
     marginTop: SPACING.lg,
-    height: 62,
-    paddingHorizontal: SPACING.md,
+    /* The art's own ratio, on the wrapper: React Native Web sizes an image box from
+     * the asset's pixels, so a ratio set on the image itself is right on a device and
+     * wrong in the browser. */
+    aspectRatio: 1080 / 460,
     borderRadius: CARD_RADIUS,
     borderWidth: 1,
     borderColor: WARM.gold,
     backgroundColor: WARM.surface,
+    padding: SPACING.sm,
   },
-  bannerMark: {
-    width: 34,
-    height: 34,
+  bannerPressed: { backgroundColor: WARM.canvas },
+  bannerArt: { flex: 1, minHeight: 0 },
+  bannerArtImage: { width: '100%', height: '100%' },
+  /* One arrow, beside the art rather than on top of it: the cheetah's shoe and the
+   * strapline live in the corners, and a disc over either is a smudge. The art already
+   * says "BUY · SELL · RENT", so the arrow is the only word the card adds. */
+  bannerGo: {
+    width: 32,
+    height: 32,
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: WARM.ctaSoft,
-  },
-  bannerInfinity: { ...TYPOGRAPHY.titleMd, color: WARM.cta, marginTop: -2 },
-  bannerText: { flex: 1, minWidth: 0 },
-  bannerTitle: { ...TYPOGRAPHY.titleMd, color: WARM.ink },
-  bannerTitleGreen: { color: WARM.cta },
-  bannerSub: { ...TYPOGRAPHY.captionMin, color: WARM.muted, fontWeight: '400' },
-  bannerCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
     backgroundColor: WARM.cta,
-    paddingVertical: 6,
-    paddingHorizontal: SPACING.md,
-    borderRadius: RADII.full,
   },
-  bannerCtaText: { ...TYPOGRAPHY.labelMd, color: WARM.surface },
 
   railSection: { marginTop: SPACING.lg },
   railHead: {
@@ -61,17 +57,18 @@ export const styles = StyleSheet.create({
   rail: { gap: SPACING.md, paddingHorizontal: SPACING.screenPadding, paddingBottom: SPACING.xs },
 
   railCard: {
-    /* 156, and two lines of name: at 148 a single line ellipsised "Godrej 3-seat
-     * so…" on every card, which makes a rail of strangers' things look like a
-     * technical glitch rather than a shop. */
-    width: 156,
+    /* 124 wide, 76 of photograph: three cards and a sliver of the fourth on a 390 dp
+     * phone, which is what makes a rail look like something to swipe. The card is
+     * ~134 dp tall against the 180 it was, and the price moving onto the photo is most
+     * of the saving. */
+    width: 124,
     backgroundColor: WARM.surface,
-    borderRadius: CARD_RADIUS,
-    padding: SPACING.sm,
+    borderRadius: RADII.md + 4,
+    padding: 6,
     gap: 2,
   },
   railPhoto: {
-    height: 96,
+    height: 76,
     borderRadius: RADII.md,
     backgroundColor: WARM.canvas,
     alignItems: 'center',
@@ -81,28 +78,40 @@ export const styles = StyleSheet.create({
   railPhotoImg: { width: '100%', height: '100%' },
   railBadge: {
     position: 'absolute',
-    top: 6,
-    left: 6,
+    top: 5,
+    left: 5,
     backgroundColor: WARM.cta,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
     borderRadius: RADII.sm,
   },
   railBadgeText: { ...TYPOGRAPHY.captionMin, color: WARM.surface, fontWeight: '600' },
-  railPrice: {
-    ...TYPOGRAPHY.titleMd,
+  /* The price on the photograph: white chip, ink number, tabular so two cards side by
+   * side line up their digits. */
+  railPriceChip: {
+    position: 'absolute',
+    left: 5,
+    bottom: 5,
+    maxWidth: '92%',
+    backgroundColor: WARM.surface,
+    borderRadius: RADII.full,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  railPriceText: {
+    ...TYPOGRAPHY.labelMd,
     color: WARM.ink,
-    marginTop: 6,
+    fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
-  railName: { ...TYPOGRAPHY.labelMd, color: WARM.muted },
-  railDistanceRow: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 2 },
+  railName: { ...TYPOGRAPHY.labelMd, color: WARM.ink, minHeight: 30, marginTop: 2 },
+  railDistanceRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   railDistance: { ...TYPOGRAPHY.captionMin, color: WARM.muted, fontWeight: '400' },
 
-  railEnd: { width: 84, alignItems: 'center', justifyContent: 'center', gap: 6 },
+  railEnd: { width: 64, alignItems: 'center', justifyContent: 'center', gap: 4 },
   railEndDisc: {
-    width: 44,
-    height: 44,
+    width: 36,
+    height: 36,
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
