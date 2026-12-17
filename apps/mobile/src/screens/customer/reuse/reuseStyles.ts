@@ -151,8 +151,14 @@ export const hubStyles = StyleSheet.create({
     borderColor: WARM.sandBorder,
   },
   headBackPressed: { backgroundColor: WARM.sandTint },
-  /* The banner at its own ratio, given room to shrink on a 320 dp phone. */
-  headBanner: { height: 44, aspectRatio: 1080 / 334, flexShrink: 1, minWidth: 0 },
+  /*
+   * The banner at its own ratio, given room to shrink on a 320 dp phone.
+   *
+   * 56 dp, not 44: the founder's recut drops the infinity mark and keeps the wordmark,
+   * the "BUY · SELL · RENT" strapline and the cheetah — at 44 the strapline turns into
+   * texture. At 56 the wordmark is ~20 px and still reads as a mark beside a back chip.
+   */
+  headBanner: { height: 56, aspectRatio: 1080 / 460, flexShrink: 1, minWidth: 0 },
   headBannerImage: { width: '100%', height: '100%' },
   radiusPill: {
     flexDirection: 'row',

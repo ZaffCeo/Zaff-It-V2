@@ -93,3 +93,32 @@ control that looks like a tab it can never be "on" is a lie to a screen reader.
 deselect the chip you had pressed — an invisible action, and on a scrolling row the
 selected chip can be off-screen, which leaves no visible way out. The pill says what it
 does, sits first, and is selected whenever no category is filtered.
+
+## Round 119 — the founder's recut banner, and a rail that fits
+
+The founder sent the banner again on 2026-12-17: same artwork, infinity mark gone, the
+frame tight around the wordmark, the strapline and the cheetah — and asked for it to be
+used on Home too, with the rails made smaller and "thoda creative".
+
+**Where the art came from.** The chat attachment cannot be loaded into the workspace (it
+is over the storage limit), so the crop was rebuilt from the only full-resolution copy on
+disk: the founder's own sheet `google_drive/Zaff reUse` (2720 × 1530). `tools/reuse-banner/cut.py`
+measures it (gold mark x 126–700, wordmark from x 790, strapline rows 928–1005, mascot to
+x 2640 / row 1113), crops x 752–2700 · y 312–1141 — the infinity mark is the one thing
+left out — keys the ground to transparency by **flood-filling from the border** (a global
+white key would eat the shoes), feathers the boundary one pixel, and writes
+`assets/reuse/reuse-banner.webp` at 1080 × 460, 84 KB. That is the founder's artwork, recut
+to the founder's frame; if their own PNG differs by a few pixels, the sheet is the source.
+
+**Home.** The ReUse pill was three pieces of type and a green "Explore" chip drawn in
+code — a logo said in fonts. It is now the artwork: one card at the art's own ratio
+(1080 × 460 → 358 × 152 on a 390 dp phone), a hairline gold edge, one arrow beside it.
+Nothing repeats the picture in words.
+
+**Rails.** Card 156 → 124 wide, photo 96 → 76, and the **price moved onto the photograph**
+in a white chip: one line less and the number a person scans for arrives first. Card
+height ~180 → ~134 dp, so a rail is a swipe instead of a section. The "See all" tail
+shrank with them (84 → 64).
+
+**Hub header.** The banner in the hub's top row goes 44 → 56 dp: with the infinity mark
+gone the wordmark is the whole mark, and at 44 the strapline turned into texture.

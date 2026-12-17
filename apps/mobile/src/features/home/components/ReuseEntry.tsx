@@ -1,6 +1,6 @@
 /**
- * The two pieces of Zaff ReUse that live on the home screen, from the founder's design:
- * a 62 px banner between grocery sections, and the "Used & Rent Nearby" rail under it.
+ * The two pieces of Zaff ReUse that live on the home screen: the founder's banner
+ * between grocery sections, and the two rails under it.
  *
  * ## Why a banner and a rail, and not a category tile
  *
@@ -46,32 +46,38 @@ import { styles } from './reuseEntryStyles';
 const COLUMNS =
   'id, seller_id, title, description, category_slug, deal, area, condition, price_paise, rent_per_day_paise, deposit_paise, image_url, image_paths, verified_neighbor, doorstep_check, latitude, longitude, created_at';
 
+/* The founder's own banner, cut from their sheet by `tools/reuse-banner/cut.py`
+ * (no infinity mark, tight frame, ground keyed to transparency). */
+const REUSE_BANNER = require('../../../../assets/reuse/reuse-banner.webp');
+
 export const ReuseBanner: React.FC = () => {
   const language = useAppStore((s) => s.language);
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const t = getTranslation(language);
 
+  /*
+   * The founder's artwork *is* the banner now.
+   *
+   * This used to be a pill drawn in code: an "∞" glyph in a green disc, the words
+   * "Zaff ReUse" typed in the body face, a subtitle and a green "Explore" chip — three
+   * pieces of type and a CTA saying what the picture already says. The founder's art
+   * carries the wordmark, the strapline and the mascot, so the card carries the art and
+   * one arrow, and nothing repeats it in words. It keeps the art's own ratio instead of
+   * cropping a cheetah's ears off, which means the banner is taller than the old pill
+   * and says something.
+   */
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t.reuseBannerLabel}
       onPress={() => navigation.navigate('ReUse')}
-      style={styles.banner}
+      style={({ pressed }) => [styles.banner, pressed ? styles.bannerPressed : null]}
     >
-      <View style={styles.bannerMark}>
-        <Text style={styles.bannerInfinity}>∞</Text>
+      <View style={styles.bannerArt}>
+        <Image source={REUSE_BANNER} style={styles.bannerArtImage} contentFit="contain" />
       </View>
-      <View style={styles.bannerText}>
-        <Text style={styles.bannerTitle} numberOfLines={1}>
-          Zaff <Text style={styles.bannerTitleGreen}>ReUse</Text>
-        </Text>
-        <Text style={styles.bannerSub} numberOfLines={1}>
-          {t.reuseBannerSub}
-        </Text>
-      </View>
-      <View style={styles.bannerCta}>
-        <Text style={styles.bannerCtaText}>{t.reuseExplore}</Text>
-        <Ionicons name="arrow-forward" size={13} color={WARM.surface} />
+      <View style={styles.bannerGo}>
+        <Ionicons name="arrow-forward" size={16} color={WARM.surface} />
       </View>
     </Pressable>
   );
@@ -170,24 +176,36 @@ export const ReuseRail: React.FC = () => {
                   {photo ? (
                     <Image source={{ uri: photo }} style={styles.railPhotoImg} contentFit="cover" />
                   ) : (
-                    <ReuseGlyphTile categorySlug={listing.category_slug} size={120} />
+                    <ReuseGlyphTile categorySlug={listing.category_slug} size={92} />
                   )}
+                  {/*
+                    The price sits *on* the photograph, in a white chip.
+
+                    Two reasons. The card lost a whole line by moving it up here, which
+                    is most of the height the founder asked to save; and on a rail of
+                    strangers' things the number a person scans for is the price, so it
+                    belongs in the first place the eye lands, not the fourth.
+                  */}
+                  <View style={styles.railPriceChip}>
+                    <Text style={styles.railPriceText} numberOfLines={1}>
+                      {priceOf(listing)}
+                    </Text>
+                  </View>
                   <View style={styles.railBadge}>
                     <Text style={styles.railBadgeText} numberOfLines={1}>
                       {badgeText(badge)}
                     </Text>
                   </View>
                 </View>
-                <Text style={styles.railPrice} numberOfLines={1}>
-                  {priceOf(listing)}
-                </Text>
                 <Text style={styles.railName} numberOfLines={2}>
                   {listing.title}
                 </Text>
                 {km ? (
                   <View style={styles.railDistanceRow}>
-                    <Ionicons name="location-outline" size={11} color={WARM.muted} />
-                    <Text style={styles.railDistance}>{km}</Text>
+                    <Ionicons name="location-outline" size={10} color={WARM.muted} />
+                    <Text style={styles.railDistance} numberOfLines={1}>
+                      {km}
+                    </Text>
                   </View>
                 ) : null}
               </Pressable>
