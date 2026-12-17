@@ -34,6 +34,7 @@ import { getTranslation } from '@/i18n';
 import { loadLanguage } from '@/i18n';
 import { LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n/types'; // labels for the picker
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 import {
   describeEmailOtpError,
   EMAIL_OTP_LENGTH,
@@ -165,7 +166,10 @@ export const LoginOtpScreen: React.FC = () => {
     setResendIn(60);
     setLoading(true);
     try {
-      const { error } = await supabase.auth.signInWithOtp({ email: addr });
+      /* Bounded: the send button shows `loading` until this resolves, so a host
+         that never answers used to leave it spinning with no way to try again. The
+         `catch` below already turns a failed send into a message. */
+      const { error } = await withTimeout(supabase.auth.signInWithOtp({ email: addr }));
       if (error) {
         /* Raw Supabase strings ("Email address not authorized") read as the
          * customer's fault — map to actionable copy first (emailOtpErrors.ts). */
@@ -286,7 +290,7 @@ export const LoginOtpScreen: React.FC = () => {
     }
     setPasskeyLoading(true);
     try {
-      const { data, error } = await supabase.auth.signInWithPasskey();
+      const { data, error } = await withTimeout(supabase.auth.signInWithPasskey());
       if (error) {
         setPasskeyError(friendlyPasskeyError(error.message, error.code));
         setPasskeyNote(true);

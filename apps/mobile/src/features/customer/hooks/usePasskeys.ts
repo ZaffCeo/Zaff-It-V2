@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Platform } from 'react-native';
 
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 
 import { friendlyPasskeyError } from './passkeyErrors';
 import { configErrorMessage } from '@/core/errors/userFacingErrors';
@@ -51,7 +52,7 @@ export function usePasskeys({ userId }: { userId: string | null }): PasskeysHook
     }
     setLoading(true);
     try {
-      const { data, error } = await supabase.auth.passkey.list();
+      const { data, error } = await withTimeout(supabase.auth.passkey.list());
       if (error) {
         setMessage(friendlyPasskeyError(error.message, error.code));
         return;
@@ -88,7 +89,7 @@ export function usePasskeys({ userId }: { userId: string | null }): PasskeysHook
 
     setBusy(true);
     try {
-      const { error } = await supabase.auth.registerPasskey();
+      const { error } = await withTimeout(supabase.auth.registerPasskey());
       if (error) {
         setMessage(friendlyPasskeyError(error.message, error.code));
         return;
@@ -118,9 +119,11 @@ export function usePasskeys({ userId }: { userId: string | null }): PasskeysHook
           setDeletingId(passkeyId);
           setMessage(null);
           try {
-            const { error } = await supabase.auth.passkey.delete({ passkeyId });
+            const { error } = await withTimeout(supabase.auth.passkey.delete({ passkeyId }));
             if (error) {
-              setMessage(friendlyPasskeyError(error.message, error.code));
+              /* `AuthError` carries a `code`; a plain `Error` (a timeout) does not. */
+              const code = 'code' in error ? String(error.code) : undefined;
+              setMessage(friendlyPasskeyError(error.message, code));
               return;
             }
             setPasskeys((prev) => prev.filter((p) => p.id !== passkeyId));

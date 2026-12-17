@@ -8,6 +8,7 @@ import { BRAND_COLORS, SEMANTIC, SURFACE_DARK, SURFACE_LIGHT } from '@zaff-it/sh
 import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 import { openRazorpayCheckout } from '@/integrations/razorpay/checkout';
 import { ScreenBackChip } from '@/components/Chrome';
 import { styles } from './merchantAdsStyles';
@@ -181,7 +182,9 @@ export const MerchantAdsScreen: React.FC = () => {
         setBookMsg('Headline must be 3–80 characters');
         return;
       }
-      const { data: stores } = await supabase.from('stores').select('id').limit(1);
+      const { data: stores } = await withTimeout(
+        supabase.from('stores').select('id').limit(1),
+      ).catch(() => ({ data: null, error: new Error('timeout') }));
       const storeId = stores?.[0]?.id;
       if (!storeId) {
         setBookMsg('No store found. Set up your store first.');
@@ -205,7 +208,10 @@ export const MerchantAdsScreen: React.FC = () => {
       if (format === 'home_banner') {
         args.p_banner_slot = Math.trunc(Number(slot)) || 1;
       }
-      const { error } = await supabase.rpc('create_ad_booking', args);
+      const { error } = await withTimeout(supabase.rpc('create_ad_booking', args)).catch(() => ({
+        data: null,
+        error: new Error('timeout'),
+      }));
       if (error) {
         setBookMsg(error.message);
       } else {
@@ -224,7 +230,9 @@ export const MerchantAdsScreen: React.FC = () => {
 
   const handleSubmitDraft = useCallback(
     async (campaignId: string) => {
-      const { error } = await supabase.rpc('submit_ad_campaign', { p_campaign_id: campaignId });
+      const { error } = await withTimeout(
+        supabase.rpc('submit_ad_campaign', { p_campaign_id: campaignId }),
+      ).catch(() => ({ data: null, error: new Error('timeout') }));
       if (error) {
         setErrorMsg(error.message);
       } else {
@@ -239,7 +247,10 @@ export const MerchantAdsScreen: React.FC = () => {
       if (payingId !== null) return;
       setPayingId(campaign.id);
       try {
-        const { data: session } = await supabase.auth.getSession();
+        const { data: session } = await withTimeout(supabase.auth.getSession()).catch(() => ({
+          data: null,
+          error: new Error('timeout'),
+        }));
         const token = session?.session?.access_token;
         if (!token) {
           setErrorMsg('Login required');

@@ -28,6 +28,7 @@ import {
 } from '@zaff-it/shared/tokens';
 import { useNavigation } from '@react-navigation/native';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
 
@@ -70,7 +71,9 @@ export const ServiceJobsScreen: React.FC = () => {
     }
     setErr(null);
     try {
-      const { data, error } = await supabase.rpc('open_service_requests');
+      const { data, error } = await withTimeout(supabase.rpc('open_service_requests')).catch(
+        () => ({ data: null, error: new Error('timeout') }),
+      );
       if (error) throw new Error(error.message);
       setJobs((Array.isArray(data) ? data : []) as OpenRequest[]);
     } catch (e) {

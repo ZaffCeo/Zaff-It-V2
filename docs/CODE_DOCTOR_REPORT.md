@@ -1,6 +1,6 @@
 # Code doctor report
 
-_Generated 2026-12-17T04:26:57.949Z by `scripts/code-doctor.mjs` over 488 files._
+_Generated 2026-12-17T04:32:17.762Z by `scripts/code-doctor.mjs` over 488 files._
 
 A report, not a gate: run `node scripts/code-doctor.mjs --fail-on=error` to make the
 error rules block. Counts are the point — a fix is provable, a regression is a number
@@ -8,7 +8,7 @@ that went up.
 
 | rule | severity | findings | files |
 | ---- | -------- | -------- | ----- |
-| A loading state with no bound on the request | warn | 26 | 12 |
+| A loading state with no bound on the request | warn | 0 | 0 |
 | Branches on `isSupabaseConfigured` (inventory) | info | 99 | 69 |
 | A failure nobody sees | warn | 0 | 0 |
 | A console call in shipped code | warn | 0 | 0 |
@@ -17,26 +17,6 @@ that went up.
 | An icon-only control a screen reader cannot name | warn | 0 | 0 |
 | An export nothing imports | info | 164 | 92 |
 | English typed straight into the UI | info | 0 | 0 |
-
-## ▲ A loading state with no bound on the request — 26
-
-_The file shows a loading state and awaits a network call with no bound. If the host never answers, nothing resolves: a spinner that never stops, or a screen that quietly keeps showing yesterday’s data. This is the class of bug the ReUse hub shipped with. A hit is a question, not a verdict — some of these files render a fixture while they wait, which is a fine answer._
-
-**Fix:** Wrap the call in `withTimeout` from `core/api/withTimeout` and give the screen the third state it is missing.
-
-- `features/customer/hooks/usePasskeys.ts:54` — const { data, error } = await supabase.auth.passkey.list();
-- `features/customer/hooks/usePasskeys.ts:91` — const { error } = await supabase.auth.registerPasskey();
-- `features/customer/hooks/usePasskeys.ts:121` — const { error } = await supabase.auth.passkey.delete({ passkeyId });
-- `features/customer/hooks/useShieldCodStatus.ts:74` — const { data, error } = await supabase.rpc('my_cod_status');
-- `features/customer/hooks/useShieldCodStatus.ts:119` — const { data, error } = await supabase.rpc('file_appeal', {
-- `features/merchant/components/MerchantKhataCard.tsx:31` — const { data, error } = await supabase.rpc('merchant_khata_summary');
-- `features/merchant/components/MerchantSettlementCard.tsx:81` — const { data, error } = await supabase.rpc('my_seller_settlements');
-- `features/persona/useHeldRoles.ts:106` — const { data, error } = await supabase.rpc('my_roles');
-- `screens/admin/AdminApprovalsScreen.tsx:170` — const { data, error } = await supabase.rpc('admin_list_returns');
-- `screens/admin/AdminApprovalsScreen.tsx:194` — const { data, error } = await supabase.rpc('decide_return_request', {
-- `screens/admin/AdminApprovalsScreen.tsx:209` — await loadReturns();
-- `screens/customer/auth/LoginOtpScreen.tsx:168` — const { error } = await supabase.auth.signInWithOtp({ email: addr });
-- …and 14 more
 
 ## · Branches on `isSupabaseConfigured` (inventory) — 99
 
@@ -65,16 +45,16 @@ _A response that lands after the screen unmounted still calls setState — a lea
 **Fix:** Keep a `cancelled` flag in the effect and check it before every setState.
 
 - `features/merchant/components/SellerPlanSheet.tsx:97` — useEffect(() => {
-- `screens/admin/AdminApprovalsScreen.tsx:184` — useEffect(() => {
-- `screens/admin/AdminApprovalsScreen.tsx:315` — useEffect(() => {
+- `screens/admin/AdminApprovalsScreen.tsx:185` — useEffect(() => {
+- `screens/admin/AdminApprovalsScreen.tsx:318` — useEffect(() => {
 - `screens/admin/AdminVaultScreen.tsx:103` — useEffect(() => {
 - `screens/customer/account/AccountComplianceScreen.tsx:201` — useEffect(() => {
 - `screens/customer/account/AccountComplianceScreen.tsx:206` — useEffect(() => {
 - `screens/customer/account/ProScreen.tsx:93` — React.useEffect(() => {
 - `screens/customer/account/WalletScreen.tsx:249` — React.useEffect(() => {
 - `screens/customer/merchant/MerchantRegistrationScreen.tsx:63` — useEffect(() => {
-- `screens/customer/services/ServiceJobsScreen.tsx:88` — useEffect(() => {
-- `screens/customer/services/ServicesScreen.tsx:255` — useEffect(() => {
+- `screens/customer/services/ServiceJobsScreen.tsx:91` — useEffect(() => {
+- `screens/customer/services/ServicesScreen.tsx:258` — useEffect(() => {
 - `screens/customer/support/ZaffyChatScreen.tsx:154` — useEffect(() => {
 - …and 3 more
 
