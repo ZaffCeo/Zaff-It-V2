@@ -325,6 +325,8 @@ with expected(kind, name, introduced_by) as (
   ('function', 'admin_catalogue_decide', '184_catalogue_verification_queue.sql'),
   ('function', 'app_events_prune', '185_app_events.sql'),
   ('function', 'approve_catalog_products', '188_bulk_catalogue_decision.sql'),
+  ('function', 'order_notification_text', '190_order_notifications.sql'),
+  ('function', 'trg_order_notification', '190_order_notifications.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),

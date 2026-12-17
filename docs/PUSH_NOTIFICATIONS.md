@@ -14,41 +14,40 @@ Written 2026-11-26 after reading the tree, not before it. Every "exists" below w
 So the gap is not plumbing. It is **one missing call and one missing contract**: nobody tells
 `notify-sweep` that an order changed, and there is no agreed payload to send.
 
-## The design
+## The design — corrected 2026-11-26, after reading `notify-sweep`
 
-### 1. One event table, one sender
+The first version of this doc proposed a new `notification_outbox` table. That was wrong:
+`public.notifications` (009) already is the outbox, and `notify-sweep` is far more built out
+than it looked — candidate selection, claims, lease renewal, receipt reconciliation,
+`DeviceNotRegistered` retirement, prune. Duplicating it would have meant two senders and two
+sets of ids.
 
-`order-lifecycle` already owns every order transition. It writes `app_events` (added earlier
-this branch) — so the sender does not need a queue of its own:
+The real gap was one line of the whole chain:
 
 ```
-order-lifecycle  ──writes──▶  notification_outbox  ──reads──▶  notify-sweep  ──▶  Expo push
-                                                                  │
-                                                                  └─ on failure/dead token ─▶ send-sms-hook
+orders.status ──(nothing)──▶ public.notifications ──trigger──▶ notify-sweep ──▶ Expo push
 ```
 
-**Why an outbox and not a direct send from `order-lifecycle`:** a push provider timing out
-must never roll back an order that the customer already paid for. The order commits, the
-row waits, the sender retries. This is the same rule as `app_events`: reporting a thing must
-not be able to fail the thing.
+**So `190_order_notifications.sql` adds the missing arrow**, and nothing else:
 
-```sql
-create table public.notification_outbox (
-  id            bigserial primary key,
-  created_at    timestamptz not null default now(),
-  user_id       uuid not null references auth.users (id) on delete cascade,
-  kind          text not null,              -- 'order_confirmed' | 'picked_up' | 'delivered' | 'refund'
-  order_id      uuid,
-  payload       jsonb not null,             -- numbers and ids only, never prose
-  sent_at       timestamptz,
-  attempts      smallint not null default 0,
-  last_error    text
-);
+- a trigger, `after insert or update of status on public.orders`;
+- `order_notification_text(event, lang, paise, order_number)` composes title and body in
+  `profiles.preferred_language` (en / hi / hinglish) — push text is built server-side, where
+  the app's dictionary is not;
+- `notifications_order_event_once_idx` makes one push per (order, event) a database fact, so
+  a retried status write or a replayed webhook cannot buzz twice;
+- the trigger body is wrapped in `exception when others` → `raise warning`. A notification
+  reports; reporting must never be able to fail the paid order it reports on.
+
+### The payload, as the row that gets written
+
+```
+kind: order
+title/body: from order_notification_text(...)
+data: { event, order_id, order_number, amount_paise, screen: "OrdersTab" }
 ```
 
-`payload` holds **facts** (`{ order_id, short_id, amount_paise, eta_minutes }`), never
-sentences. The sentence is built in the app's language at the moment of sending, because a
-push written in English to a Marwari customer is the same failure as an English screen.
+Facts plus one screen name; the sentence is not re-derived on the device.
 
 ### 2. The payload contract
 
