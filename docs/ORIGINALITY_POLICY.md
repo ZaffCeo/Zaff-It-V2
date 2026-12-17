@@ -36,7 +36,7 @@ so that no one has to guess later.
 | "Free scraper API" wrappers | **Banned** — unclear origin, unclear terms |
 | AI-generated photos of branded packaging | **Banned** — a drawing of someone's trade dress is still theirs |
 | Invented MRP / "50% OFF" / flash-sale claims | **Banned** — prices come from the seller, discounts from the seller's own listing |
-| Fixture seller or rider names behind demo photos | **Banned** — [standing rule](HONESTY.md) from the pilot |
+| Fixture seller or rider names behind demo photos | **Banned** — no invented shop ever stands behind a photo |
 | Bundled data dumps of unknown licence | **Banned** — see rule 4 |
 
 ## What is allowed, and already how it works
