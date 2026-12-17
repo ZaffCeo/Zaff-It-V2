@@ -143,6 +143,23 @@ export const hubStyles = StyleSheet.create({
    * wrong in the browser.
    */
   brandLockup: { height: 24, aspectRatio: 900 / 250 },
+  /*
+   * The thin banner, edge to edge.
+   *
+   * It sits *outside* `topBar`'s horizontal padding on purpose: a banner inset by the
+   * screen gutter is a card, and a card at the top of a tab reads as one more module
+   * competing with the search field. Full bleed reads as the tab's own header.
+   *
+   * The ratio lives on a plain wrapper, not the image — same reason as the lockup
+   * above: React Native Web sizes an image box from the asset's pixels, so a ratio set
+   * on the image is right on a device and three times too tall in the browser.
+   */
+  reuseBanner: {
+    width: '100%',
+    aspectRatio: 1080 / 334,
+    overflow: 'hidden',
+  },
+  reuseBannerImage: { width: '100%', height: '100%' },
   brandLockupImage: { width: '100%', height: '100%' },
   locationChip: {
     flexDirection: 'row',
