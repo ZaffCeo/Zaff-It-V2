@@ -424,7 +424,7 @@ export const hiLatn: TranslationDictionary = {
 
   homeShopByCategory: 'Category se kharidein',
   homeTierKwickTitle: 'Zaff Kwick',
-  homeTierSameDayTitle: 'Zaff Same Day',
+  homeTierSameDayTitle: 'Same Day',
   homeProductsTitle: 'Saaman',
   homeExploreAll: 'Sab dekhein',
 
@@ -439,16 +439,16 @@ export const hiLatn: TranslationDictionary = {
   catGroceryAtta: 'Kirana aur Atta',
   catSnacks: 'Namkeen aur Snacks',
   catDrinksChai: 'Peey aur Chai',
-  catPharmacy: 'Zaff Pharmacy',
+  catPharmacy: 'Pharmacy',
   catBeautyCare: 'Beauty aur Care',
   catHomeCleaning: 'Ghar aur Safai',
   catModestWear: 'ReSha Modest Wear',
   catMensFashion: 'Purush Fashion',
   catTech: 'Zaff Tech aur Gadgets',
   catKitchen: 'Kitchen aur Bartan',
-  catHardware: 'Zaff Hardware',
+  catHardware: 'Hardware',
   catStudy: 'Zaff Study aur Kitaabein',
-  catGifts: 'Zaff Gifts',
+  catGifts: 'Gifts',
   catToys: 'Khilone aur Khel',
   tierKwick: 'Kwick',
   tierSameDay: 'Same Day',
@@ -547,11 +547,11 @@ export const hiLatn: TranslationDictionary = {
 
   // Zaff Service — Pass 20. Includes the category hints, which were Hinglish
   // on every locale before this (the English UI showed "Ghar, safai deep clean").
-  svcTitle: 'Zaff Service',
+  svcTitle: 'Service',
   svcPostJob: 'Kaam post karo',
   svcNoJobs: 'Abhi koi kaam post nahi hua',
   svcNoQuotes: 'Abhi koi quote nahi. Karigaron ko jawab dene me thoda time lagta hai.',
-  svcHowItWorks: 'Zaff Service kaise kaam karti hai',
+  svcHowItWorks: 'Service kaise kaam karti hai',
   svcPostNewJob: 'Naya kaam post karo',
   svcBecomeProvider: 'Service provider bano',
   svcOpenInbox: 'Provider job inbox kholo',
@@ -1107,7 +1107,7 @@ export const hiLatn: TranslationDictionary = {
   exploreDoorMoveBody: 'Shehar mein safar, aasaan aur tay.',
   exploreDoorMoveBodyLong:
     'Marble, machinery aur tempo — jo bhaari bojh is shehar mein chalta hai.',
-  exploreDoorServicesTitle: 'Zaff Services',
+  exploreDoorServicesTitle: 'Services',
   exploreDoorServicesBody: 'Karigar, repair, ghar pe madad.',
   exploreDoorServicesBodyLong: 'Plumber, mistri aur kaarigar — ek tap mein book.',
   exploreDoorFreshTitle: 'Zaff Fresh',
@@ -1161,7 +1161,7 @@ export const hiLatn: TranslationDictionary = {
   exploreCatLearning: 'Padhai',
   exploreCatPersonalCare: 'Apni dekhbhaal',
   exploreCatHomeCare: 'Ghar ki dekhbhaal',
-  exploreExclusivesTitle: 'Zaff Exclusives',
+  exploreExclusivesTitle: 'Exclusives',
   exploreExclusivesSub: 'Aapke shehar ke liye chune hue',
   exploreExclusiveFestival: 'Tyohaar collection',
   exploreExclusiveFestivalBody: 'Tyohaar ki zarooratein aur khaas collections.',
@@ -1244,7 +1244,7 @@ export const hiLatn: TranslationDictionary = {
   explore2MoveSeedDistance: 'seed andaza',
 
   // Zaff Pros
-  explore2ProsTitle: 'Zaff Pros',
+  explore2ProsTitle: 'Pros',
   explore2ProsScheduleA11y: '{name} ka appointment',
   explore2ProsTradeA11y: '{trade} kaam ka filter',
   explore2ProsSub: 'Verified karigar',

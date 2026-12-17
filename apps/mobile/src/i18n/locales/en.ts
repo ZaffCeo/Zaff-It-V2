@@ -381,7 +381,7 @@ export const en: TranslationDictionary = {
   homeMedicineNote: 'Ordering opens at checkout soon',
   homeMedicineToast: 'Medicine delivery is coming soon',
   homeLaundryTitle: 'Laundry Pickup',
-  homeServiceTitle: 'Zaff Service',
+  homeServiceTitle: 'Service',
   homeServiceSubtitle: 'Quotes from verified professionals',
   homeServiceNote: 'Verified pros · Repair · Cleaning · Appliances',
   homeEmptySection: 'Items in this section are coming soon',
@@ -424,7 +424,7 @@ export const en: TranslationDictionary = {
 
   homeShopByCategory: 'Shop By Category',
   homeTierKwickTitle: 'Zaff Kwick',
-  homeTierSameDayTitle: 'Zaff Same Day',
+  homeTierSameDayTitle: 'Same Day',
   homeProductsTitle: 'Products',
   homeExploreAll: 'Explore All',
 
@@ -439,16 +439,16 @@ export const en: TranslationDictionary = {
   catGroceryAtta: 'Grocery & Atta',
   catSnacks: 'Snacks & Namkeen',
   catDrinksChai: 'Drinks & Chai',
-  catPharmacy: 'Zaff Pharmacy',
+  catPharmacy: 'Pharmacy',
   catBeautyCare: 'Beauty & Care',
   catHomeCleaning: 'Home & Cleaning',
   catModestWear: 'ReSha Modest Wear',
   catMensFashion: "Men's Fashion",
   catTech: 'Zaff Tech & Gadgets',
   catKitchen: 'Kitchen & Cookware',
-  catHardware: 'Zaff Hardware',
+  catHardware: 'Hardware',
   catStudy: 'Zaff Study & Books',
-  catGifts: 'Zaff Gifts',
+  catGifts: 'Gifts',
   catToys: 'Toys & Games',
   tierKwick: 'Kwick',
   tierSameDay: 'Same Day',
@@ -548,11 +548,11 @@ export const en: TranslationDictionary = {
 
   // Zaff Service — Pass 20. Includes the category hints, which were Hinglish
   // on every locale before this (the English UI showed "Ghar, safai deep clean").
-  svcTitle: 'Zaff Service',
+  svcTitle: 'Service',
   svcPostJob: 'Post a job',
   svcNoJobs: 'No jobs posted yet',
   svcNoQuotes: 'No quotes yet. Professionals need a little time to respond.',
-  svcHowItWorks: 'How Zaff Service works',
+  svcHowItWorks: 'How the service works',
   svcPostNewJob: 'Post a new service job',
   svcBecomeProvider: 'Become a service provider',
   svcOpenInbox: 'Open provider job inbox',
@@ -1106,7 +1106,7 @@ export const en: TranslationDictionary = {
   exploreDoorMoveBody: 'Local rides. Easy journeys.',
   exploreDoorMoveBodyLong:
     'Marble, machinery and tempo — the heavy loads this town actually moves.',
-  exploreDoorServicesTitle: 'Zaff Services',
+  exploreDoorServicesTitle: 'Services',
   exploreDoorServicesBody: 'Karigar, repairs, help at home.',
   exploreDoorServicesBodyLong: 'Plumbers, electricians and hands you can trust — booked in a tap.',
   exploreDoorFreshTitle: 'Zaff Fresh',
@@ -1160,7 +1160,7 @@ export const en: TranslationDictionary = {
   exploreCatLearning: 'Learning',
   exploreCatPersonalCare: 'Personal care',
   exploreCatHomeCare: 'Home care',
-  exploreExclusivesTitle: 'Zaff Exclusives',
+  exploreExclusivesTitle: 'Exclusives',
   exploreExclusivesSub: 'Curated for your city',
   exploreExclusiveFestival: 'Festival collection',
   exploreExclusiveFestivalBody: 'Festival essentials and special collections.',
@@ -1263,7 +1263,7 @@ export const en: TranslationDictionary = {
   explore2MoveCraneSub: '1 to 10 tonne, Marble Mandi shifting',
 
   // Zaff Pros
-  explore2ProsTitle: 'Zaff Pros',
+  explore2ProsTitle: 'Pros',
   explore2ProsScheduleA11y: 'Schedule {name}',
   explore2ProsTradeA11y: '{trade} trade filter',
   explore2ProsSub: 'Verified karigars',
