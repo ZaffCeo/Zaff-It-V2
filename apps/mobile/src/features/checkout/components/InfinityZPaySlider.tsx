@@ -54,6 +54,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { usePaymentTone } from './usePaymentTone';
 import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 
 export interface InfinityZPaySliderProps {
@@ -126,7 +127,15 @@ export const InfinityZPaySlider: React.FC<InfinityZPaySliderProps> = ({
     setTrackWidth(event.nativeEvent.layout.width);
   }, []);
 
-  const finish = useCallback(() => onComplete(), [onComplete]);
+  /*
+   * One gold tone, at the commit and nowhere else. It is the same file the previous slider
+   * played — the sound was never the problem, it simply did not survive the rewrite.
+   */
+  const playTone = usePaymentTone();
+  const finish = useCallback(() => {
+    playTone();
+    onComplete();
+  }, [playTone, onComplete]);
 
   const pan = Gesture.Pan()
     .enabled(!disabled && !isLoading && !paid)

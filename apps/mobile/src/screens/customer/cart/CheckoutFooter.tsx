@@ -99,9 +99,9 @@ export function CheckoutFooter({
         <View style={styles.bottomCtaWrap}>
           {/*
             The last action before money leaves is the Infinity-Z drag, to the
-            founder's design: two halves of one emblem that only meet at 88 % of
-            the travel. Motion, geometry and palette live in
-            `features/checkout/components/InfinitySplitLoopSlider`.
+            founder's design: two halves of one emblem that only meet at 86 % of
+            the travel. Motion, geometry, palette and the confirm tone live in
+            `features/checkout/components/InfinityZPaySlider`.
           */}
           <InfinityZPaySlider
             amountLabel={amountLabel}
