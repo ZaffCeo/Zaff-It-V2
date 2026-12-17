@@ -1,6 +1,6 @@
 # Code doctor report
 
-_Generated 2026-12-17T04:32:17.762Z by `scripts/code-doctor.mjs` over 488 files._
+_Generated 2026-12-17T06:02:44.695Z by `scripts/code-doctor.mjs` over 489 files._
 
 A report, not a gate: run `node scripts/code-doctor.mjs --fail-on=error` to make the
 error rules block. Counts are the point — a fix is provable, a regression is a number
