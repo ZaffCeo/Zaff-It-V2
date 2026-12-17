@@ -7,6 +7,8 @@ import { LEGAL_COPY } from '../legalCopy.ts';
  */
 export const en: TranslationDictionary = {
   appName: 'Zaff-It',
+  zaffyPicksTitle: 'Zaffy Picks',
+  zaffyPicksSubtitle: 'Picked for you today',
   continueBtn: 'Continue',
   retryBtn: 'Try again',
   offlineTitle: 'You are offline',

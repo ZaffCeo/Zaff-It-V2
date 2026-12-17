@@ -6,6 +6,8 @@ import { LEGAL_COPY } from '../legalCopy.ts';
  */
 export const hi: TranslationDictionary = {
   appName: 'ज़ैफ़-इट',
+  zaffyPicksTitle: 'ज़ैफी की पसंद',
+  zaffyPicksSubtitle: 'आज आपके लिए चुना',
   continueBtn: 'आगे बढ़ें',
   retryBtn: 'फिर कोशिश करें',
   offlineTitle: 'आप ऑफ़लाइन हैं',
