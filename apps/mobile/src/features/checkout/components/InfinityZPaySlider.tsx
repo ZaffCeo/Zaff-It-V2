@@ -138,6 +138,13 @@ export const InfinityZPaySlider: React.FC<InfinityZPaySliderProps> = ({
       if (locked.value === 1) return;
       if (x.value / travel >= SNAP_THRESHOLD) {
         x.value = withSpring(travel, { damping: 18, stiffness: 190 });
+        /*
+         * eslint reads `locked` as "a value an effect already depended on" and refuses
+         * the write. It is not React state — it is a shared value, and the effect that
+         * mentions it exists precisely to drive it from `paid`. The gesture is the only
+         * other writer, and only reachable while `paid` is false, so the two cannot race.
+         */
+        // eslint-disable-next-line react-hooks/immutability
         locked.value = withTiming(1, { duration: 260 });
         runOnJS(finish)();
       } else {
