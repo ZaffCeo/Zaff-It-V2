@@ -15,7 +15,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import type { SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
-import { InfinityZPaySlider } from '@/features/checkout/components/InfinityZPaySlider';
+import { InfinityZSplitLoopSlider } from '@/features/checkout/components/InfinityZSplitLoopSlider';
 import { PriceDriftBanner } from './PriceDriftBanner';
 import { styles } from './styles';
 
@@ -99,20 +99,19 @@ export function CheckoutFooter({
         <View style={styles.bottomCtaWrap}>
           {/*
             The last action before money leaves is the Infinity-Z drag, to the
-            founder's design: two halves of one emblem that only meet at 86 % of
+            founder's design: two halves of one emblem that only meet at 85 % of
             the travel. Motion, geometry, palette and the confirm tone live in
-            `features/checkout/components/InfinityZPaySlider`.
+            `features/checkout/components/InfinityZSplitLoopSlider`.
           */}
-          <InfinityZPaySlider
+          <InfinityZSplitLoopSlider
             amountLabel={amountLabel}
             promptLabel={promptLabel}
             promptSuffix={promptSuffix}
             confirmedLabel={confirmedLabel}
-            accessibilityLabel={`${a11yLabel} ${amountLabel}`}
-            onComplete={onSubmit}
-            isLoading={submitting}
+            a11yLabel={`${a11yLabel} ${amountLabel}`}
+            onConfirm={onSubmit}
             paid={paid}
-            disabled={blocked}
+            disabled={blocked || submitting}
             testID="checkout-infinity-slider"
           />
         </View>
