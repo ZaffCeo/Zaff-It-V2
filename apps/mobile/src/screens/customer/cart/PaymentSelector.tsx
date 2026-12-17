@@ -82,7 +82,10 @@ export interface PaymentSelectorProps {
 export const PaymentSelector: React.FC<PaymentSelectorProps> = ({
   selected,
   onSelect,
-  payablePaise,
+  /* `payablePaise` stays in the props: the caller still passes it, and the next payment
+     feature that needs the amount should not have to thread it back through two files.
+     Prefixed rather than dropped so the intent is visible where it is unused. */
+  payablePaise: _payablePaise,
   t,
   codAvailability,
   codNeedsConfirmation = false,
@@ -98,10 +101,16 @@ export const PaymentSelector: React.FC<PaymentSelectorProps> = ({
       title: t.razorpayTitle,
       subtitle: t.razorpaySubtitle,
       icon: 'card-outline' as const,
-      badge:
-        payablePaise <= UPI_LITE_LIMIT_PAISE
-          ? 'UPI Lite · PIN-free ≤ ₹1,000'
-          : 'UPI · Fastest checkout',
+      /*
+       * No UPI Lite badge.
+       *
+       * It said "UPI Lite · PIN-free ≤ ₹1,000" under the limit, and there is no UPI Lite
+       * flow behind it — Razorpay's standard checkout still asks for the UPI PIN. A badge
+       * that promises PIN-free is a promise the customer discovers is false at the exact
+       * moment they are paying, which is the worst place in the app to be wrong. The
+       * subtitle already says what this is ("Any UPI app, or a debit/credit card").
+       */
+      badge: 'UPI · Cards',
       disabled: false,
     },
     {
