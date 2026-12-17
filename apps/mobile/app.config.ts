@@ -36,6 +36,9 @@
  * does not.
  */
 
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 type Variant = 'customer' | 'seller' | 'rider';
@@ -210,6 +213,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android: {
       package: `${baseId}${variant === 'customer' ? '.customer' : v.idSuffix}`,
       versionCode,
+      /* Firebase config, only when the file is actually there. Naming a missing
+       * file makes prebuild fail, and naming it unconditionally would make the
+       * repo unbuildable for anyone without the founder's Firebase project —
+       * which is also why `.gitignore` keeps the file out of the tree. Absent,
+       * the build still works; Android push just has nothing to deliver through. */
+      ...(existsSync(join(__dirname, 'google-services.json'))
+        ? { googleServicesFile: './google-services.json' }
+        : {}),
       /* compileSdk is set in app.json under expo-build-properties, which is the
        * plugin that actually writes android/gradle.properties. A legacy
        * `android.compileSdkVersion` field here is ignored by prebuild — it was
