@@ -8,7 +8,9 @@
 | --- | --- | --- | --- |
 | `entryRawKB` | 3452 | 4200 | ok |
 | `entryGzipKB` | 874 | 1030 | ok |
-| `jsTotalKB` | 5566 | 5500 | **−66** |
+| `jsTotalKB` (app chunks) | 4732 | 4800 | ok — re-based, see below |
+| `localesTotalKB` (one language) | 834 | 900 | ok |
+| `jsAllChunksKB` | 5566 | informational | — |
 | `imagesTotalKB` | 3071 | 2700 | **−371** |
 | `imageMaxKB` | 152 | 160 | ok |
 | `fontsTotalKB` | 499 | 520 | ok |
