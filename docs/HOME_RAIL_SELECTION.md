@@ -44,3 +44,21 @@ Code for #4, #7 and #9 lands after Home's four are done, because each carries co
 must exist in **four locales** (en / hi / mwr / hi-Latn) before it can merge — inventing
 Devanagari or Marwari strings to hit a deadline is how a Hindi UI ends up worse than an
 English one.
+
+## Wiring the Zaffy rail — the four edits, in order
+
+`ZaffyPicksRail.tsx` is written and type-checked; it is not visible yet because nothing
+renders it. That is deliberate: half of a rail on Home is worse than none.
+
+1. **`feedPlan.ts:88`** — add `'zaffy'` to `ProductStyle`. This is the config surface the
+   whole feed is driven by, which is why the rail takes props instead of fetching.
+2. **`feedPlan.ts:113`** — place it in `STYLE_RHYTHM` after the essentials row. Position is
+   a product decision, so it lives in the plan, not in a component.
+3. **`FeedSlots.tsx`** — map the new style to `<ZaffyPicksRail …>`, passing the existing
+   `cartLine` / `onAdd` / `onChangeQuantity` / `onOpenDetail` and `accent={BRAND_COLORS.goldenYellowPressed}`.
+4. **`i18n/locales/{en,hi,mwr,hi-Latn}.ts` + `types.ts`** — two keys: the rail title
+   (`Zaffy Picks`) and its subtitle. All four locales in the same commit, or the i18n gate
+   fails — which is the point of the gate.
+
+Nothing else changes: geometry, snapping and card rendering all come from what already
+exists, so the fourth edit is the only one that can regress i18n.
