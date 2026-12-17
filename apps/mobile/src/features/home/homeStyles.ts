@@ -277,7 +277,7 @@ export const styles = StyleSheet.create({
   rowCard: {
     borderRadius: RADII.md,
     padding: 6,
-    shadowColor: '#161412',
+    shadowColor: WARM.cta,
     shadowOpacity: 0.06,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
