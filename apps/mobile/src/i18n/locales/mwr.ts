@@ -1482,6 +1482,7 @@ export const mwr: TranslationDictionary = {
   reuseErrRent: 'घट सूं घट ₹1 रोज़ रो किरायो घालो।',
   reuseErrDeposit: 'जमा रकम में अंक घालो।',
   reuseErrDescription: 'जाणकारी 600 अक्षर सूं कम राखो।',
+  reuseCategoryAll: 'सगळो',
   reuseCat_furniture: 'फर्नीचर',
   reuseCat_appliances: 'घर री मशीन',
   reuseCat_electronics: 'इलेक्ट्रॉनिक्स',

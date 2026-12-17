@@ -1480,6 +1480,7 @@ export const hi: TranslationDictionary = {
   reuseErrRent: 'कम से कम ₹1 रोज़ का किराया डालिए।',
   reuseErrDeposit: 'जमा रकम में अंक डालिए।',
   reuseErrDescription: 'जानकारी 600 अक्षर से कम रखिए।',
+  reuseCategoryAll: 'सब',
   reuseCat_furniture: 'फर्नीचर',
   reuseCat_appliances: 'घरेलू मशीन',
   reuseCat_electronics: 'इलेक्ट्रॉनिक्स',

@@ -200,12 +200,23 @@ export const hubStyles = StyleSheet.create({
   sortPillText: { ...TYPOGRAPHY.captionMin, color: WARM.ink, fontWeight: '600' },
   sortPillTextActive: { color: WARM.surface },
 
+  /*
+   * The bar the verbs live in: a sibling of the list, so it pushes content up
+   * instead of floating over the last row of cards. Full-bleed, with the same
+   * hairline the cards use, so it reads as the bottom of the page rather than as a
+   * floating control. The pill inside keeps its own white ground.
+   */
+  bottomBar: {
+    backgroundColor: WARM.surface,
+    borderTopWidth: 1,
+    borderTopColor: WARM.sandBorder,
+    paddingTop: SPACING.sm,
+    paddingHorizontal: SPACING.screenPadding,
+  },
   segments: {
     flexDirection: 'row',
     gap: 6,
-    marginHorizontal: SPACING.screenPadding,
-    marginTop: SPACING.md,
-    backgroundColor: WARM.surface,
+    backgroundColor: WARM.canvas,
     borderRadius: RADII.full,
     padding: 4,
   },
