@@ -57,6 +57,12 @@ export const styles = StyleSheet.create({
    * One promise for the whole basket. Sits where the shop name used to: the
    * thing a customer wants to read at the top of a basket is when it arrives.
    */
+  /* The art carries its own pill, so the wrapper contributes nothing but the gap below. */
+  promiseArt: {
+    width: '100%',
+    height: 68,
+    marginBottom: 12,
+  },
   promiseBanner: {
     flexDirection: 'row',
     alignItems: 'center',

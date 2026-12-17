@@ -598,7 +598,7 @@ export const CartCheckoutScreen: React.FC = () => {
                 scrollEventThrottle={16}
               >
                 {/* One promise for the whole basket — fulfilment stays behind the screen. */}
-                <DeliveryPromiseBanner promise={t.cartDeliveryPromise} />
+                <DeliveryPromiseBanner promise={t.cartDeliveryPromise} language={language} />
 
                 {errorMsg !== null ? (
                   <ErrorRetryBanner
