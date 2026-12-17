@@ -1540,6 +1540,8 @@ export const en: TranslationDictionary = {
   reuseBannerSub: 'Buy, sell and rent nearby',
   reuseExplore: 'Explore',
   reuseRailTitle: 'Used & rent nearby',
+  reuseUsedTitle: 'Used items',
+  reuseRentTitle: 'Rented items',
   reuseViewAll: 'View all',
   reuseViewAllLabel: 'See everything on Zaff ReUse',
   reuseMetres: '{n} m away',

@@ -35,6 +35,7 @@ import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import type { CustomerStackParamList } from '@/navigation/types';
 import {
   distanceLabel,
+  filterListings,
   listingBadge,
   sortByDistance,
   type ReuseListing,
@@ -122,10 +123,11 @@ export const ReuseRail: React.FC = () => {
       fair: t.reuseConditionFair,
     })[badge];
 
-  return (
+  const renderRail = (title: string, rows: (ReuseListing & { km?: number | null })[]) =>
+    rows.length === 0 ? null : (
     <View style={styles.railSection}>
       <View style={styles.railHead}>
-        <Text style={styles.railTitle}>{t.reuseRailTitle}</Text>
+        <Text style={styles.railTitle}>{title}</Text>
         <Pressable
           accessibilityRole="link"
           accessibilityLabel={t.reuseViewAllLabel}
@@ -142,7 +144,7 @@ export const ReuseRail: React.FC = () => {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.rail}
       >
-        {items.map((listing) => {
+        {rows.map((listing) => {
           const km = distanceLabel(listing.km ?? null, t.reuseMetres, t.reuseKilometres);
           const badge = listingBadge(listing);
           const photo = firstAsset(listing.image_paths) ?? listing.image_url;
@@ -191,5 +193,18 @@ export const ReuseRail: React.FC = () => {
         </Pressable>
       </ScrollView>
     </View>
+    );
+
+  /*
+   * Two rails, not one. A bike for ₹2,400 and a camera at ₹350 a day are not the same
+   * decision: the first is a purchase, the second is a rental with a deposit, and mixing
+   * them into "used & rent nearby" made the customer read every card to find out which.
+   * `both` listings appear in both rails on purpose - the seller said yes to either.
+   */
+  return (
+    <>
+      {renderRail(t.reuseUsedTitle, filterListings(items, 'buy'))}
+      {renderRail(t.reuseRentTitle, filterListings(items, 'rent'))}
+    </>
   );
 };
