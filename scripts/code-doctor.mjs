@@ -204,15 +204,20 @@ const RULES = [
   },
   {
     id: 'pressable-unlabelled',
-    title: 'A control a screen reader cannot name',
+    title: 'An icon-only control a screen reader cannot name',
     severity: 'warn',
-    why: 'A Pressable with an onPress and no accessibilityLabel is announced as "button" and nothing else.',
-    fix: 'Add `accessibilityLabel` (translated) and `accessibilityRole`.',
+    why:
+      'A control announced by its own text needs no label — the reader says the text. ' +
+      'What is left is the gap: an icon-only button, or a sheet scrim, which a screen ' +
+      'reader user hears as "button" and cannot tell from any other, or cannot reach at all.',
+    fix: 'Add `accessibilityLabel` (translated) and `accessibilityRole`; for a scrim, label it as the close control.',
     scope: (rel) => !isTest(rel) && rel.endsWith('.tsx'),
     hit(file) {
       const rows = [];
       for (let i = 0; i < file.lines.length; i += 1) {
-        if (!/<Pressable|<TouchableOpacity/.test(file.lines[i])) continue;
+        /* `<PressableScale>` is not a `<Pressable>`: the boundary keeps a wrapper's
+         * own props out of this rule's judgement. */
+        if (!/<Pressable[\s>]|<TouchableOpacity[\s>]/.test(file.lines[i])) continue;
         /*
          * The tag can span a dozen attributes, and every arrow function inside it
          * contains a `>`, so "stop at the first line with a >" cut the tag off at
@@ -222,6 +227,7 @@ const RULES = [
          */
         let tag = '';
         let depth = 0;
+        let tagEnd = i;
         for (let j = i; j < Math.min(file.lines.length, i + 24); j += 1) {
           const raw = file.lines[j];
           tag += `${raw}\n`;
@@ -230,9 +236,29 @@ const RULES = [
             else if (ch === '}') depth = Math.max(0, depth - 1);
           }
           const withoutArrows = raw.split('=>').join('  ');
-          if (depth === 0 && /(^|[^=])>/.test(withoutArrows)) break;
+          if (depth === 0 && /(^|[^=])>/.test(withoutArrows)) {
+            tagEnd = j;
+            break;
+          }
         }
-        if (/onPress/.test(tag) && !/accessibilityLabel/.test(tag)) {
+        /*
+         * Read the children too: a control holding a `<Text>` (or an interpolated
+         * translated string) is announced by that text. Counting those as gaps is
+         * how this rule first reported 332 non-problems.
+         */
+        let children = '';
+        for (let j = tagEnd + 1; j < Math.min(file.lines.length, tagEnd + 16); j += 1) {
+          children += `${file.lines[j]}\n`;
+          if (/<\/Pressable>|<\/TouchableOpacity>/.test(file.lines[j])) break;
+        }
+        const hasOwnText = /<Text[\s>]|\{t\.[A-Za-z]/.test(children);
+        /* A spread (`{...rest}`) may carry the label from the caller; a grep cannot
+         * prove it either way, so it is not reported as a gap. */
+        const named =
+          hasOwnText ||
+          /\.\.\./.test(tag) ||
+          /accessibilityLabel=|aria-label=|accessibilityLabelledBy=|accessible=\{false\}/.test(tag);
+        if (/onPress/.test(tag) && !named) {
           rows.push({ line: i + 1, snippet: file.lines[i].trim() });
         }
       }

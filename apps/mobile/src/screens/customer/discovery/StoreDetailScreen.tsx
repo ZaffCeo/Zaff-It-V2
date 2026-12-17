@@ -25,6 +25,7 @@ import { BRAND_COLORS, pickProductArt, SURFACE_CREAM as D } from '@zaff-it/share
 
 import { useAppStore, type CartItem } from '@/store/useAppStore';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 import { LoadingSkeleton } from '@/components/StateViews';
 import { PremiumEmptyState } from '@/components/EdgeStates';
 import type { CustomerStackParamList } from '@/navigation/types';
@@ -125,11 +126,13 @@ export const StoreDetailScreen: React.FC = () => {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const { data: storeRows, error: storeErr } = await supabase
-        .from('stores')
-        .select('id, name, city, is_open, min_order_paise, merchant_id')
-        .eq('id', storeId)
-        .limit(1);
+      const { data: storeRows, error: storeErr } = await withTimeout(
+        supabase
+          .from('stores')
+          .select('id, name, city, is_open, min_order_paise, merchant_id')
+          .eq('id', storeId)
+          .limit(1),
+      );
       if (seq !== fetchSeqRef.current) return;
       const storeRow = (storeRows ?? [])[0] as StoreMeta | undefined;
       if (storeErr) {
@@ -152,25 +155,29 @@ export const StoreDetailScreen: React.FC = () => {
        * that lives in a policy.
        */
       if (myUserId && storeRow.merchant_id) {
-        const { data: ownRows } = await supabase
-          .from('merchants')
-          .select('id')
-          .eq('id', storeRow.merchant_id)
-          .eq('owner_user_id', myUserId)
-          .limit(1);
+        const { data: ownRows } = await withTimeout(
+          supabase
+            .from('merchants')
+            .select('id')
+            .eq('id', storeRow.merchant_id)
+            .eq('owner_user_id', myUserId)
+            .limit(1),
+        );
         if (seq !== fetchSeqRef.current) return;
         setIsOwnStore((ownRows ?? []).length > 0);
       } else {
         setIsOwnStore(false);
       }
 
-      const { data: rpcData, error: rpcErr } = await supabase.rpc('get_store_catalogue', {
-        p_store_id: storeId,
-        p_category_id: null,
-        p_search: null,
-        p_limit: 60,
-        p_offset: 0,
-      });
+      const { data: rpcData, error: rpcErr } = await withTimeout(
+        supabase.rpc('get_store_catalogue', {
+          p_store_id: storeId,
+          p_category_id: null,
+          p_search: null,
+          p_limit: 60,
+          p_offset: 0,
+        }),
+      );
       if (seq !== fetchSeqRef.current) return;
       if (rpcErr) {
         setErrorMsg(rpcErr.message);

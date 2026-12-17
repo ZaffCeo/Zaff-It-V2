@@ -68,6 +68,8 @@ export interface TranslationDictionary {
   a11yCloseWithoutSaving: string;
   a11yCancelNameChange: string;
   a11ySaveName: string;
+  /** The scrim of any bottom sheet: the only control a screen-reader user can reach to close it. */
+  a11yCloseSheet: string;
   a11yClosePolicy: string;
   a11yRetryVault: string;
   a11yRetryZones: string;
@@ -1319,6 +1321,8 @@ export interface TranslationDictionary {
   explore2A11ySeeAllKarigars: string;
   explore2A11yOpenMeds: string;
   explore2A11yRequestService: string;
+  /** Icon-only trash on a Zaffy memory row; the row may hold two buttons. */
+  a11yRemoveMemory: string;
   a11yRemoveRxPhoto: string;
   a11yChooseRxGallery: string;
   a11ySwapTrip: string;

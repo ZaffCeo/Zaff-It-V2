@@ -767,7 +767,14 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                         <Text style={styles.memoryBtnText}>Approve</Text>
                       </Pressable>
                     ) : null}
-                    <Pressable onPress={() => void removeMemory(m)} style={styles.memoryBtn}>
+                    {/* Icon-only: without a name the reader announces "button" twice
+                        in the same row and the two are indistinguishable. */}
+                    <Pressable
+                      onPress={() => void removeMemory(m)}
+                      style={styles.memoryBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel={tr.a11yRemoveMemory}
+                    >
                       <Ionicons name="trash-outline" size={14} color={BRAND_COLORS.charcoalBlack} />
                     </Pressable>
                   </View>

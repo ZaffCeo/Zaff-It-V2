@@ -22,6 +22,7 @@ type SpeechRecognitionLike = {
   onresult: ((e: { results?: ArrayLike<ArrayLike<{ transcript?: string }>> }) => void) | null;
 };
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { NoResultsState } from '@/components/EdgeStates';
 import { WebCatalogueRail } from '@/features/search/components/WebCatalogueRail';
@@ -179,21 +180,23 @@ export const UniversalSearchScreen: React.FC = () => {
       setLoading(true);
       setErrorMsg(null);
       try {
-        const { data, error } = await supabase.rpc('search_products', {
-          p_query: q.trim().length > 0 ? q.trim() : null,
-          p_store_id: effectiveScope,
-          p_category_id: null,
-          p_limit: SEARCH_PAGE_SIZE,
-          p_offset: 0,
-          /*
-           * A2 — the sort is the SERVER's now. Sorting the first page client-side
-           * answered "cheapest of what I happened to receive", which on a broad
-           * query is not the cheapest product. 'relevance' is null on purpose:
-           * the RPC's default order is the ranked one, and passing the word would
-           * imply the client knows better.
-           */
-          p_sort: sortMode === 'relevance' ? null : sortMode,
-        });
+        const { data, error } = await withTimeout(
+          supabase.rpc('search_products', {
+            p_query: q.trim().length > 0 ? q.trim() : null,
+            p_store_id: effectiveScope,
+            p_category_id: null,
+            p_limit: SEARCH_PAGE_SIZE,
+            p_offset: 0,
+            /*
+             * A2 — the sort is the SERVER's now. Sorting the first page client-side
+             * answered "cheapest of what I happened to receive", which on a broad
+             * query is not the cheapest product. 'relevance' is null on purpose:
+             * the RPC's default order is the ranked one, and passing the word would
+             * imply the client knows better.
+             */
+            p_sort: sortMode === 'relevance' ? null : sortMode,
+          }),
+        ).catch(() => ({ data: null, error: new Error('timeout') }));
         if (stale()) return;
         if (error) {
           setErrorMsg(error.message);
@@ -215,9 +218,11 @@ export const UniversalSearchScreen: React.FC = () => {
 
         // W4c Zaff Ads: admin-approved sponsored placements (always labelled).
         try {
-          const { data: adRows } = await supabase.rpc('get_sponsored_search', {
-            p_query: q.trim(),
-          });
+          const { data: adRows } = await withTimeout(
+            supabase.rpc('get_sponsored_search', {
+              p_query: q.trim(),
+            }),
+          ).catch(() => ({ data: null }));
           if (stale()) return;
           const adList = (adRows ?? []) as unknown as SponsoredRow[];
           // Store-scoped search: only THIS run's effective store's sponsored
@@ -294,14 +299,16 @@ export const UniversalSearchScreen: React.FC = () => {
     const guard = pageGuardRef.current;
     setLoadingMore(true);
     try {
-      const { data, error } = await supabase.rpc('search_products', {
-        p_query: q.length > 0 ? q : null,
-        p_store_id: storeScope,
-        p_category_id: null,
-        p_limit: SEARCH_PAGE_SIZE,
-        p_offset: rows.length,
-        p_sort: sortMode === 'relevance' ? null : sortMode,
-      });
+      const { data, error } = await withTimeout(
+        supabase.rpc('search_products', {
+          p_query: q.length > 0 ? q : null,
+          p_store_id: storeScope,
+          p_category_id: null,
+          p_limit: SEARCH_PAGE_SIZE,
+          p_offset: rows.length,
+          p_sort: sortMode === 'relevance' ? null : sortMode,
+        }),
+      ).catch(() => ({ data: null, error: new Error('timeout') }));
       // The query/scope/sort must still be the ones this page was requested for.
       const same =
         guard.q === pageGuardRef.current.q &&

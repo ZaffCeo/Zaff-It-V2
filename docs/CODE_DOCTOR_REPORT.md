@@ -1,6 +1,6 @@
 # Code doctor report
 
-_Generated 2026-12-17T03:39:20.652Z by `scripts/code-doctor.mjs` over 488 files._
+_Generated 2026-12-17T03:49:09.548Z by `scripts/code-doctor.mjs` over 488 files._
 
 A report, not a gate: run `node scripts/code-doctor.mjs --fail-on=error` to make the
 error rules block. Counts are the point — a fix is provable, a regression is a number
@@ -8,17 +8,17 @@ that went up.
 
 | rule | severity | findings | files |
 | ---- | -------- | -------- | ----- |
-| A loading state with no bound on the request | warn | 50 | 20 |
+| A loading state with no bound on the request | warn | 41 | 17 |
 | Branches on `isSupabaseConfigured` (inventory) | info | 99 | 69 |
 | A failure nobody sees | warn | 0 | 0 |
 | A console call in shipped code | warn | 0 | 0 |
 | An `any` that switches the compiler off | info | 0 | 0 |
 | An async effect with no cancellation | info | 15 | 13 |
-| A control a screen reader cannot name | warn | 79 | 27 |
+| An icon-only control a screen reader cannot name | warn | 0 | 0 |
 | An export nothing imports | info | 164 | 92 |
 | English typed straight into the UI | info | 0 | 0 |
 
-## ▲ A loading state with no bound on the request — 50
+## ▲ A loading state with no bound on the request — 41
 
 _The file shows a loading state and awaits a network call with no bound. If the host never answers, nothing resolves: a spinner that never stops, or a screen that quietly keeps showing yesterday’s data. This is the class of bug the ReUse hub shipped with. A hit is a question, not a verdict — some of these files render a fixture while they wait, which is a fine answer._
 
@@ -35,8 +35,8 @@ _The file shows a loading state and awaits a network call with no bound. If the 
 - `screens/admin/AdminApprovalsScreen.tsx:170` — const { data, error } = await supabase.rpc('admin_list_returns');
 - `screens/admin/AdminApprovalsScreen.tsx:194` — const { data, error } = await supabase.rpc('decide_return_request', {
 - `screens/admin/AdminApprovalsScreen.tsx:209` — await loadReturns();
-- `screens/customer/account/ProScreen.tsx:58` — const { data, error } = await supabase.rpc('my_pro_status');
-- …and 38 more
+- `screens/customer/auth/LoginOtpScreen.tsx:168` — const { error } = await supabase.auth.signInWithOtp({ email: addr });
+- …and 29 more
 
 ## · Branches on `isSupabaseConfigured` (inventory) — 99
 
@@ -70,33 +70,13 @@ _A response that lands after the screen unmounted still calls setState — a lea
 - `screens/admin/AdminVaultScreen.tsx:103` — useEffect(() => {
 - `screens/customer/account/AccountComplianceScreen.tsx:201` — useEffect(() => {
 - `screens/customer/account/AccountComplianceScreen.tsx:206` — useEffect(() => {
-- `screens/customer/account/ProScreen.tsx:85` — React.useEffect(() => {
+- `screens/customer/account/ProScreen.tsx:93` — React.useEffect(() => {
 - `screens/customer/account/WalletScreen.tsx:249` — React.useEffect(() => {
 - `screens/customer/merchant/MerchantRegistrationScreen.tsx:63` — useEffect(() => {
 - `screens/customer/services/ServiceJobsScreen.tsx:88` — useEffect(() => {
 - `screens/customer/services/ServicesScreen.tsx:255` — useEffect(() => {
 - `screens/customer/support/ZaffyChatScreen.tsx:154` — useEffect(() => {
 - …and 3 more
-
-## ▲ A control a screen reader cannot name — 79
-
-_A Pressable with an onPress and no accessibilityLabel is announced as "button" and nothing else._
-
-**Fix:** Add `accessibilityLabel` (translated) and `accessibilityRole`.
-
-- `components/WelcomeOffersSlider.tsx:524` — <Pressable
-- `features/admin/components/RejectReasonDialog.tsx:64` — <Pressable style={styles.modalBackdrop} onPress={onClose}>
-- `features/admin/components/RejectReasonDialog.tsx:65` — <Pressable
-- `screens/admin/AdminOpsBoardScreen.tsx:214` — <TouchableOpacity
-- `screens/admin/AdminOpsBoardScreen.tsx:235` — <TouchableOpacity
-- `screens/admin/AdminOpsBoardScreen.tsx:347` — <TouchableOpacity
-- `screens/admin/AdminOpsBoardScreen.tsx:404` — <TouchableOpacity
-- `screens/admin/AdminOpsBoardScreen.tsx:411` — <TouchableOpacity
-- `screens/admin/AdminOpsBoardScreen.tsx:543` — <TouchableOpacity
-- `screens/admin/AdminOpsBoardScreen.tsx:571` — <TouchableOpacity
-- `screens/admin/AdminOpsBoardScreen.tsx:578` — <TouchableOpacity
-- `screens/customer/account/AccountComplianceScreen.tsx:627` — <Pressable
-- …and 67 more
 
 ## · An export nothing imports — 164
 

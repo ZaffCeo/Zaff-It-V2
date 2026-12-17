@@ -14,6 +14,7 @@ import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/a
 import { openRazorpayCheckout } from '@/integrations/razorpay/checkout';
 import { formatPaise } from '@zaff-it/shared/money';
 import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
+import { withTimeout } from '@/core/api/withTimeout';
 
 interface ProStatus {
   customer_pro_active: boolean;
@@ -55,7 +56,10 @@ export const ProScreen: React.FC = () => {
     }
     setLoading(true);
     try {
-      const { data, error } = await supabase.rpc('my_pro_status');
+      const { data, error } = await withTimeout(supabase.rpc('my_pro_status')).catch(() => ({
+        data: null,
+        error: null as null | { message: string },
+      }));
       if (error || !data) {
         setErrorMsg(error?.message ?? t.errorGeneric);
       } else {
@@ -63,16 +67,20 @@ export const ProScreen: React.FC = () => {
         setErrorMsg(null);
       }
       void (async () => {
-        const { data: wl } = await supabase
-          .from('wallet_ledger')
-          .select('balance_after')
-          .eq('user_id', userId ?? '')
-          .order('created_at', { ascending: false })
-          .limit(1);
+        const { data: wl } = await withTimeout(
+          supabase
+            .from('wallet_ledger')
+            .select('balance_after')
+            .eq('user_id', userId ?? '')
+            .order('created_at', { ascending: false })
+            .limit(1),
+        ).catch(() => ({ data: null }));
         if (wl && wl.length > 0) setWalletCoins(Number(wl[0].balance_after ?? 0));
       })();
       void (async () => {
-        const { data: ref } = await supabase.rpc('my_referral_summary');
+        const { data: ref } = await withTimeout(supabase.rpc('my_referral_summary')).catch(() => ({
+          data: null,
+        }));
         if (ref && typeof ref === 'object') setRefSummary(ref as Record<string, unknown>);
       })();
     } catch {
@@ -89,7 +97,9 @@ export const ProScreen: React.FC = () => {
   const pollActivation = useCallback(async () => {
     for (let i = 0; i < 6; i += 1) {
       await new Promise((r) => setTimeout(r, 5000));
-      const { data } = await supabase.rpc('my_pro_status');
+      const { data } = await withTimeout(supabase.rpc('my_pro_status')).catch(() => ({
+        data: null,
+      }));
       const st = data as unknown as ProStatus | null;
       if (st?.customer_pro_active) {
         setStatus(st);

@@ -21,6 +21,7 @@ export const mwr: TranslationDictionary = {
   a11yCloseWithoutSaving: 'बिना साठवे बंद करो',
   a11yCancelNameChange: 'नाम बदलावणो रद्द करो',
   a11ySaveName: 'नयो नाम साठवो',
+  a11yCloseSheet: 'सेटिंग बंद करो',
   a11yClosePolicy: 'नीति बंद करो',
   a11yRetryVault: 'दस्तावेज़ वॉल्ट फिर लोड करो',
   a11yRetryZones: 'सेवा क्षेत्र फिर लोड करो',
@@ -1339,6 +1340,8 @@ export const mwr: TranslationDictionary = {
   explore2A11ySeeAllKarigars: 'सगळा कारीगर देखो',
   explore2A11yOpenMeds: 'ज़ैफ मेड्स खोलो',
   explore2A11yRequestService: 'सेवा रो अनुरोध करो',
+
+  a11yRemoveMemory: 'यो साठी बात हटावो',
 
   a11yRemoveRxPhoto: 'पर्ची री फ़ोटो हटावो',
   a11yChooseRxGallery: 'गैलरी सूं पर्ची चुणो',

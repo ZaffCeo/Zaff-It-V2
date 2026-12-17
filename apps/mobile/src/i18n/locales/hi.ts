@@ -20,6 +20,7 @@ export const hi: TranslationDictionary = {
   a11yCloseWithoutSaving: 'बिना सहेजे बंद करें',
   a11yCancelNameChange: 'नाम बदलना रद्द करें',
   a11ySaveName: 'नया नाम सहेजें',
+  a11yCloseSheet: 'सेटिंग्स बंद करें',
   a11yClosePolicy: 'नीति बंद करें',
   a11yRetryVault: 'दस्तावेज़ वॉल्ट फिर से लोड करें',
   a11yRetryZones: 'सेवा क्षेत्र फिर से लोड करें',
@@ -1339,6 +1340,8 @@ export const hi: TranslationDictionary = {
   explore2A11ySeeAllKarigars: 'सभी कारीगर देखें',
   explore2A11yOpenMeds: 'ज़ैफ मेड्स खोलें',
   explore2A11yRequestService: 'सेवा का अनुरोध करें',
+
+  a11yRemoveMemory: 'यह सहेजी गई बात हटाएं',
 
   a11yRemoveRxPhoto: 'पर्ची की फ़ोटो हटाएँ',
   a11yChooseRxGallery: 'गैलरी से पर्ची चुनें',

@@ -22,6 +22,7 @@ export const hiLatn: TranslationDictionary = {
   a11yCloseWithoutSaving: 'Bina saheje band karein',
   a11yCancelNameChange: 'Naam badalna radd karein',
   a11ySaveName: 'Naya naam sahejein',
+  a11yCloseSheet: 'Settings band karo',
   a11yClosePolicy: 'Niti band karein',
   a11yRetryVault: 'Dastavez vault phir se load karein',
   a11yRetryZones: 'Seva kshetra phir se load karein',
@@ -1376,6 +1377,8 @@ export const hiLatn: TranslationDictionary = {
   explore2A11ySeeAllKarigars: 'Saare karigar dekho',
   explore2A11yOpenMeds: 'Zaff Meds kholo',
   explore2A11yRequestService: 'Jo service nahi mili wo maango',
+
+  a11yRemoveMemory: 'Ye saathi baat hataao',
 
   a11yRemoveRxPhoto: 'Parchi ki photo hatao',
   a11yChooseRxGallery: 'Gallery se parchi chuno',
