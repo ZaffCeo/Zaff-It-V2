@@ -15,7 +15,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import type { SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
-import { InfinitySplitLoopSlider } from '@/features/checkout/components/InfinitySplitLoopSlider';
+import { InfinityZPaySlider } from '@/features/checkout/components/InfinityZPaySlider';
 import { PriceDriftBanner } from './PriceDriftBanner';
 import { styles } from './styles';
 
@@ -103,7 +103,7 @@ export function CheckoutFooter({
             the travel. Motion, geometry and palette live in
             `features/checkout/components/InfinitySplitLoopSlider`.
           */}
-          <InfinitySplitLoopSlider
+          <InfinityZPaySlider
             amountLabel={amountLabel}
             promptLabel={promptLabel}
             promptSuffix={promptSuffix}
