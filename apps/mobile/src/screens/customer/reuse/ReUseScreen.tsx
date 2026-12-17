@@ -44,6 +44,8 @@ import { hubStyles, styles } from './reuseStyles';
 
 /** The lockup the founder drew; see `scripts/build-brand-art.mjs`. */
 const REUSE_LOCKUP = require('../../../../assets/reuse/reuse-lockup.webp');
+/* The founder's wide banner (1080x334 after the white paper was trimmed off). */
+const REUSE_BANNER = require('../../../../assets/reuse/reuse-banner.webp');
 import { ReuseGlyphTile } from '@/features/reuse/components/ReuseGlyphTile';
 import {
   EMPTY_DRAFT,
@@ -301,6 +303,14 @@ export const ReUseScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      {/*
+        The banner sits above the bar and outside its gutter: full bleed reads as the
+        tab's own header, while an inset banner reads as one more card competing with
+        the search field right below it.
+      */}
+      <View style={hubStyles.reuseBanner} accessible accessibilityRole="image" accessibilityLabel={t.reuseTitle}>
+        <Image source={REUSE_BANNER} style={hubStyles.reuseBannerImage} contentFit="cover" />
+      </View>
       <View style={hubStyles.topBar}>
         {/*
           The founder's own lockup, not two words in the body face.

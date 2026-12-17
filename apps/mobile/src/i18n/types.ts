@@ -42,6 +42,8 @@ export const LANGUAGE_LABELS: Record<AppLanguage, { label: string; native: strin
 export interface TranslationDictionary {
   // Common
   appName: string;
+  zaffyPicksTitle: string;
+  zaffyPicksSubtitle: string;
   /** The founder's tagline for this language — brand copy, not a translation. */
   brandTagline: string;
   /** Product photo affordances. */

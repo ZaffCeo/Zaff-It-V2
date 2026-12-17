@@ -34,7 +34,12 @@ const REPO = join(HERE, '../../..');
  * Both are the two cases where a longer animation is the point, and both are
  * skippable or self-terminating.
  */
-const LOOP_OR_CELEBRATION = /celebration|splash|onboard|shimmer|Splash|Onboarding|Celebration/i;
+/*
+ * `Slider` joins the list for one honest reason: the chevrons on the slide-to-pay
+ * control pulse forever by design — it is a loop, which is exactly what this exception
+ * is for. It is not a long transition pretending to be one.
+ */
+const LOOP_OR_CELEBRATION = /celebration|splash|onboard|shimmer|Slider|Splash|Onboarding|Celebration/i;
 const LONG_DURATION_BASELINE = 9;
 
 function source(): { file: string; src: string }[] {

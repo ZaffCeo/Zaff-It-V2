@@ -107,6 +107,10 @@ COMMENT ON FUNCTION public.admin_catalogue_decide(uuid[], text) IS
 REVOKE ALL ON FUNCTION public.admin_catalogue_decide(uuid[], text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.admin_catalogue_decide(uuid[], text) TO authenticated;
 
+-- A new view grants SELECT to PUBLIC by default, which outlives the policy and is
+-- invisible in the RLS screen. Revoke first, then grant deliberately (BND-11).
+REVOKE ALL ON public.admin_catalogue_review FROM PUBLIC, anon;
+
 -- The queue view is readable by any signed-in user, but it only ever contains
 -- product *facts* (name/brand/unit), never a shop's price or stock.
 GRANT SELECT ON public.admin_catalogue_review TO authenticated;

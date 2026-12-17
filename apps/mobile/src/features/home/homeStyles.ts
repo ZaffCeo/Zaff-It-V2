@@ -268,10 +268,20 @@ export const styles = StyleSheet.create({
      distance a card moves, and a snapped rail that is 4px off reads as broken. */
   rowScroll: { gap: RAIL_GAP, paddingRight: SPACING.lg },
   rowCardWrap: { width: RAIL_CARD_W },
+  /*
+   * One depth cue, not two: a border *and* a shadow cancel each other out and the card
+   * ends up looking flat-but-outlined, which is the cheapest-looking combination there
+   * is. So the 1px border is gone and a soft shadow carries the lift — on ivory it reads
+   * as a card sitting on paper rather than as a box drawn on it.
+   */
   rowCard: {
     borderRadius: RADII.md,
-    borderWidth: 1,
     padding: 6,
+    shadowColor: WARM.cta,
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
   rowCardVisual: {
     height: 84,
@@ -299,10 +309,13 @@ export const styles = StyleSheet.create({
   },
   rowCardName: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
-    fontWeight: '700',
+    /* 600, not 700: the name is the label, the price is the decision. Two bolds in one
+       132px card means neither reads as important. */
+    fontWeight: '600',
     minHeight: 30,
   },
-  rowCardUnit: { fontSize: 10, marginTop: 1 },
+  /* Unit under the name, tabular so '500 g' and '1 kg' line up down a rail. */
+  rowCardUnit: { fontSize: 10, marginTop: 1, fontVariant: ['tabular-nums'] },
   rowCardPriceRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -313,8 +326,13 @@ export const styles = StyleSheet.create({
   /* Price and MRP on one baseline, truncating name above them: the grid's price row
    * used to stack the struck MRP under the price on narrow cards. */
   rowCardPrices: { flexDirection: 'row', alignItems: 'baseline', gap: 5, flexShrink: 1 },
-  rowCardPrice: { fontSize: 15, lineHeight: 19, fontWeight: '700' },
-  rowCardMrp: { fontSize: 11, fontWeight: '400', textDecorationLine: 'line-through' },
+  /*
+   * The biggest number on the card, and tabular so a column of prices does not wobble.
+   * 16 against an 11 mrp is the whole hierarchy in two numbers: what it costs, what it
+   * used to cost, and no doubt about which is which.
+   */
+  rowCardPrice: { fontSize: 16, lineHeight: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  rowCardMrp: { fontSize: 11, fontWeight: '400', textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] },
   rowCardAdd: {
     /* `+ ADD` pill, matching the grid card: the word is what says "this spends
        money" on a tile that otherwise opens the product sheet. */

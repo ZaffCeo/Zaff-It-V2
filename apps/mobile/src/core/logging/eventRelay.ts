@@ -18,8 +18,14 @@
  * - **Off unless configured.** No Supabase, no user, no relay. A guest on a broken
  *   connection never pays for this.
  */
-import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
-import { withTimeout } from '@/core/api/withTimeout';
+/*
+ * No static imports.
+ *
+ * `logger.ts` is imported by nearly everything, including modules that run under plain
+ * `node --test` with no React Native. A static import of the Supabase client here would
+ * drag the whole runtime into those tests and fail them at import time — so the client is
+ * loaded only when an event is actually being sent, which never happens in that harness.
+ */
 
 export type RelayLevel = 'warn' | 'error';
 
@@ -33,12 +39,17 @@ export function relayEvent(input: {
   screen?: string;
   build?: string;
 }): void {
-  if (inFlight || !isSupabaseConfigured()) return;
+  if (inFlight) return;
   if (typeof input.message !== 'string' || input.message.length === 0) return;
 
   inFlight = true;
   void (async () => {
     try {
+      const [{ isSupabaseConfigured, supabase }, { withTimeout }] = await Promise.all([
+        import('@/core/api/supabase'),
+        import('@/core/api/withTimeout'),
+      ]);
+      if (!isSupabaseConfigured()) return;
       const { data } = await supabase.auth.getSession();
       const userId = data.session?.user?.id ?? null;
       await withTimeout(

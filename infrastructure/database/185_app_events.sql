@@ -37,6 +37,20 @@ COMMENT ON TABLE public.app_events IS
 CREATE INDEX IF NOT EXISTS app_events_created_at_idx ON public.app_events (created_at DESC);
 CREATE INDEX IF NOT EXISTS app_events_code_idx       ON public.app_events (code, created_at DESC);
 
+/*
+ * Grants before policies.
+ *
+ * Supabase's default privileges hand `anon` and `authenticated` ALL on every new table,
+ * so RLS is not the whole story: a grant survives a policy change and does not show up
+ * in the RLS screen. Strip everything, then give back exactly two things —
+ * INSERT for a signed-in device, SELECT for the admin policy to gate.
+ */
+REVOKE ALL ON public.app_events FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON SEQUENCE public.app_events_id_seq FROM PUBLIC, anon, authenticated;
+GRANT INSERT ON public.app_events TO authenticated;
+GRANT SELECT ON public.app_events TO authenticated;
+GRANT USAGE ON SEQUENCE public.app_events_id_seq TO authenticated;
+
 ALTER TABLE public.app_events ENABLE ROW LEVEL SECURITY;
 
 -- Write-only for a signed-in device: it may add a row, never read one.

@@ -44,3 +44,47 @@ Code for #4, #7 and #9 lands after Home's four are done, because each carries co
 must exist in **four locales** (en / hi / mwr / hi-Latn) before it can merge — inventing
 Devanagari or Marwari strings to hit a deadline is how a Hindi UI ends up worse than an
 English one.
+
+## Wiring the Zaffy rail — the four edits, in order
+
+`ZaffyPicksRail.tsx` is written and type-checked; it is not visible yet because nothing
+renders it. That is deliberate: half of a rail on Home is worse than none.
+
+1. **`feedPlan.ts:88`** — add `'zaffy'` to `ProductStyle`. This is the config surface the
+   whole feed is driven by, which is why the rail takes props instead of fetching.
+2. **`feedPlan.ts:113`** — place it in `STYLE_RHYTHM` after the essentials row. Position is
+   a product decision, so it lives in the plan, not in a component.
+3. **`FeedSlots.tsx`** — map the new style to `<ZaffyPicksRail …>`, passing the existing
+   `cartLine` / `onAdd` / `onChangeQuantity` / `onOpenDetail` and `accent={BRAND_COLORS.goldenYellowPressed}`.
+4. **`i18n/locales/{en,hi,mwr,hi-Latn}.ts` + `types.ts`** — two keys: the rail title
+   (`Zaffy Picks`) and its subtitle. All four locales in the same commit, or the i18n gate
+   fails — which is the point of the gate.
+
+Nothing else changes: geometry, snapping and card rendering all come from what already
+exists, so the fourth edit is the only one that can regress i18n.
+
+## Correction (found while wiring): the feed is not as config-driven as it looks
+
+The steps above named `feedPlan.ts:88` (`ProductStyle`) and `:113` (`STYLE_RHYTHM`). Two of
+those are wrong in a way that only shows up when you try to use them:
+
+- **`STYLE_RHYTHM` and `STYLE_COST` are never read.** `grep` across `apps/mobile/src`
+  returns no consumer outside `feedPlan.ts`. Adding a style there type-checks and changes
+  nothing — no rail appears, no error, no test fails.
+- The live path is `useHomeFeedPlan.ts` → **`buildFeedPlan()`** → **`FeedSlotView.tsx`**.
+
+So a real wiring is **two** edits, not four:
+
+1. `feedPlan.ts` — `'zaffy'` in `ProductStyle` **and** a branch in `buildFeedPlan` that
+   emits a slot with the Zaffy products.
+2. `FeedSlotView.tsx` — render that slot as `<ZaffyPicksRail>` with the cart handlers and
+   `accent` it needs.
+
+Doing only (1) would silently remove three products from Home: the slot would consume items
+and render nothing. That is the same failure mode as `catalog_review_queue` filtering on a
+word nobody wrote — a backend that is present, correct and invisible.
+
+**The bigger finding:** a "rails reorderable from backend config" feature does not exist
+yet. `STYLE_RHYTHM` looks like it does. Before any roadmap item promises config-driven
+rails, that dead table has to become the real one — otherwise every new rail is a
+three-place edit and a reviewer cannot tell which place was missed.
