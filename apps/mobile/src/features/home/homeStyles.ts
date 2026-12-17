@@ -332,7 +332,12 @@ export const styles = StyleSheet.create({
    * used to cost, and no doubt about which is which.
    */
   rowCardPrice: { fontSize: 16, lineHeight: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  rowCardMrp: { fontSize: 11, fontWeight: '400', textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] },
+  rowCardMrp: {
+    fontSize: 11,
+    fontWeight: '400',
+    textDecorationLine: 'line-through',
+    fontVariant: ['tabular-nums'],
+  },
   rowCardAdd: {
     /* `+ ADD` pill, matching the grid card: the word is what says "this spends
        money" on a tile that otherwise opens the product sheet. */

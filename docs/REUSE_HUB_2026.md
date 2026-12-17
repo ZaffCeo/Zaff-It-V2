@@ -122,3 +122,24 @@ shrank with them (84 → 64).
 
 **Hub header.** The banner in the hub's top row goes 44 → 56 dp: with the infinity mark
 gone the wordmark is the whole mark, and at 44 the strapline turned into texture.
+
+## Where the block sits (round 121)
+
+The banner was mounted, correct, and invisible. It sat after the reorder rail and the
+services strip — roughly 1,400 dp down the header, behind the category grid, the offers
+carousel, Buy Again, Zaff Fresh, stores nearby, Steal Deals and the promo carousel. The
+founder's report ("upar ReUse ka banner dikhai nahi de raha") was accurate and was a
+placement bug, not an artwork bug: every screenshot of the top of the screen was correct
+and every one of them was missing the block.
+
+It now renders **directly under the category grid**, before the offers carousel — in the
+first screenful on a 390 × 844 phone (bar ~72 dp + search ~64 + categories ~260 → the
+banner starts around 400 dp). The two rails follow immediately.
+
+**Rails tighter.** `railSection` margin 16 → 8 and the heading gap 8 → 4. Two rails that
+belong together used to be separated by 24 dp of nothing, which read as two unrelated
+sections. Used first, rentals second, unchanged.
+
+`__tests__/reuse-home-placement.test.ts` now asserts the *order* in `HomeHeader.tsx`
+(a mounted component test would have passed all along), because order is the only thing
+that decides whether a customer ever sees the block.

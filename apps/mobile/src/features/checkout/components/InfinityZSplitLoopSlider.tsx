@@ -173,7 +173,8 @@ export const InfinityZSplitLoopSlider: React.FC<InfinityZSplitLoopSliderProps> =
     return {
       width: translateX.value + thumbSize * 0.55,
       opacity:
-        interpolate(progress, [0, 0.08, 0.9, 1], [0, 1, 1, 0], Extrapolation.CLAMP) * (1 - locked.value),
+        interpolate(progress, [0, 0.08, 0.9, 1], [0, 1, 1, 0], Extrapolation.CLAMP) *
+        (1 - locked.value),
     };
   });
 
@@ -198,7 +199,9 @@ export const InfinityZSplitLoopSlider: React.FC<InfinityZSplitLoopSliderProps> =
 
   const promptStyle = useAnimatedStyle(() => {
     const progress = translateX.value / maxTranslate;
-    return { opacity: interpolate(progress, [0, 0.45], [1, 0], Extrapolation.CLAMP) * (1 - locked.value) };
+    return {
+      opacity: interpolate(progress, [0, 0.45], [1, 0], Extrapolation.CLAMP) * (1 - locked.value),
+    };
   });
 
   const chevronsAnimStyle = useAnimatedStyle(() => ({
@@ -228,9 +231,21 @@ export const InfinityZSplitLoopSlider: React.FC<InfinityZSplitLoopSliderProps> =
     >
       {trackWidth > capWidth * 2 ? (
         <View pointerEvents="none" style={styles.plate}>
-          <Image source={art.trackLeft} style={{ width: capWidth, height: plateHeight }} resizeMode="stretch" />
-          <Image source={art.trackMid} style={[styles.plateMid, { height: plateHeight }]} resizeMode="stretch" />
-          <Image source={art.trackRight} style={{ width: capWidth, height: plateHeight }} resizeMode="stretch" />
+          <Image
+            source={art.trackLeft}
+            style={{ width: capWidth, height: plateHeight }}
+            resizeMode="stretch"
+          />
+          <Image
+            source={art.trackMid}
+            style={[styles.plateMid, { height: plateHeight }]}
+            resizeMode="stretch"
+          />
+          <Image
+            source={art.trackRight}
+            style={{ width: capWidth, height: plateHeight }}
+            resizeMode="stretch"
+          />
         </View>
       ) : (
         <Image source={art.track} style={StyleSheet.absoluteFill} resizeMode="stretch" />
@@ -245,19 +260,30 @@ export const InfinityZSplitLoopSlider: React.FC<InfinityZSplitLoopSliderProps> =
 
       <Animated.View
         pointerEvents="none"
-        style={[styles.centerRow, { paddingLeft: thumbSize + 10, paddingRight: thumbSize + 10 }, promptStyle]}
+        style={[
+          styles.centerRow,
+          { paddingLeft: thumbSize + 10, paddingRight: thumbSize + 10 },
+          promptStyle,
+        ]}
       >
-        <Animated.Image source={art.chevrons} style={[styles.chevrons, chevronsAnimStyle]} resizeMode="contain" />
+        <Animated.Image
+          source={art.chevrons}
+          style={[styles.chevrons, chevronsAnimStyle]}
+          resizeMode="contain"
+        />
         <Text style={styles.promptText} numberOfLines={1}>
-          {promptLabel}{' '}
-          <Text style={styles.goldAccent}>{amountLabel}</Text>
+          {promptLabel} <Text style={styles.goldAccent}>{amountLabel}</Text>
           {promptSuffix ? ` ${promptSuffix}` : ''}
         </Text>
       </Animated.View>
 
       <Animated.View
         pointerEvents="none"
-        style={[styles.rightThumb, { width: thumbSize, height: thumbSize, right: PADDING, top: PADDING }, rightThumbStyle]}
+        style={[
+          styles.rightThumb,
+          { width: thumbSize, height: thumbSize, right: PADDING, top: PADDING },
+          rightThumbStyle,
+        ]}
       >
         <Image source={art.thumbRing} style={StyleSheet.absoluteFill} resizeMode="contain" />
         <Image source={art.rightHalf} style={styles.halfLoop} resizeMode="contain" />
@@ -265,7 +291,11 @@ export const InfinityZSplitLoopSlider: React.FC<InfinityZSplitLoopSliderProps> =
 
       <GestureDetector gesture={panGesture}>
         <Animated.View
-          style={[styles.leftThumb, { width: thumbSize, height: thumbSize, left: PADDING, top: PADDING }, leftThumbStyle]}
+          style={[
+            styles.leftThumb,
+            { width: thumbSize, height: thumbSize, left: PADDING, top: PADDING },
+            leftThumbStyle,
+          ]}
         >
           <Image source={art.thumbRing} style={StyleSheet.absoluteFill} resizeMode="contain" />
           <Image source={art.leftHalf} style={styles.halfLoop} resizeMode="contain" />
@@ -314,7 +344,11 @@ const styles = StyleSheet.create({
     letterSpacing: 0.2,
     flexShrink: 1,
   },
-  goldAccent: { color: BRAND_COLORS.goldenYellow, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  goldAccent: {
+    color: BRAND_COLORS.goldenYellow,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
   leftThumb: { position: 'absolute', alignItems: 'center', justifyContent: 'center', zIndex: 5 },
   rightThumb: { position: 'absolute', alignItems: 'center', justifyContent: 'center', zIndex: 2 },
   halfLoop: { width: '72%', height: '72%' },
@@ -337,7 +371,11 @@ const styles = StyleSheet.create({
   },
   checkGlyph: { color: BRAND_COLORS.charcoalBlack, fontSize: 14, fontWeight: '900' },
   confirmedText: { color: BRAND_COLORS.cream, fontSize: 14, fontWeight: '700', flexShrink: 1 },
-  confirmedAmount: { color: BRAND_COLORS.successGreen, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  confirmedAmount: {
+    color: BRAND_COLORS.successGreen,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
   lockedLogoWrap: { position: 'absolute', justifyContent: 'center', zIndex: 6 },
   lockedLogo: { width: 96, height: 52 },
 });

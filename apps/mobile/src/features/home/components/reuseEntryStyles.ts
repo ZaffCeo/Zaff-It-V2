@@ -17,7 +17,10 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     marginHorizontal: SPACING.screenPadding,
-    marginTop: SPACING.lg,
+    /* 12, not 16: the block now sits directly under the category grid and the founder
+     * asked for the rails to be closer to the banner, so the air above it is the first
+     * place that could be given back. */
+    marginTop: SPACING.md,
     /* The art's own ratio, on the wrapper: React Native Web sizes an image box from
      * the asset's pixels, so a ratio set on the image itself is right on a device and
      * wrong in the browser. */
@@ -43,13 +46,17 @@ export const styles = StyleSheet.create({
     backgroundColor: WARM.cta,
   },
 
-  railSection: { marginTop: SPACING.lg },
+  /* 8 between "Used items" and "Rented items" (it was 16 twice over: a 16 margin and an
+   * 8 heading gap, so two rails that belong together read as two separate sections).
+   * The founder asked for them closer; the two headings are what separates them now,
+   * not empty space. */
+  railSection: { marginTop: SPACING.sm },
   railHead: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: SPACING.screenPadding,
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.xs,
   },
   railTitle: { ...TYPOGRAPHY.titleMd, color: WARM.ink },
   railLink: { ...TYPOGRAPHY.labelMd, color: WARM.cta },

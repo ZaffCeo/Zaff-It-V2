@@ -289,6 +289,27 @@ type Props = {
         </View>
       ) : null}
 
+      {/* ── Zaff ReUse ───────────────────────────────────
+        The founder's buy / rent / sell corner, and it belongs *here*, not eight
+        sections down.
+
+        It used to sit after the reorder rail and the services strip — roughly 1,400 dp
+        into the header, past the category grid, the offer carousel and three product
+        rails. A door nobody walks past is a wall: the founder's report was simply that
+        the banner was not visible on the home screen, which was accurate. The artwork
+        was fine and always rendered; the place was wrong.
+
+        So the block moved to the first screenful, immediately under the category grid:
+        the banner (the artwork's own 1080 × 460 ratio, no crop), then the two rails
+        directly beneath it. The rails render nothing when nobody nearby has listed
+        anything, so on a quiet day this is one banner and no empty promise.
+      */}
+      <ReuseBanner />
+
+      {/* Real things, three kilometres out: used in one rail, rentals in the other.
+          Both render nothing when there are none. */}
+      <ReuseRail />
+
       {showWelcomeOffers ? (
         <View style={styles.welcomeOffersWrap}>
           <WelcomeOffersSlider
@@ -614,15 +635,6 @@ type Props = {
           onPress={() => navigation.navigate('ReUse')}
         />
       </ScrollView>
-
-      {/* Zaff ReUse — the founder's buy / rent / sell corner. Full width, not a card in
-          the services strip: it is a door between two grocery shelves, and the rail
-          under it is the argument. The banner is 62 px so it cannot push a shelf below
-          the fold on a 390 × 844 screen. */}
-      <ReuseBanner />
-
-      {/* Real things, three kilometres out. Renders nothing when there are none. */}
-      <ReuseRail />
 
       {/*
         "Trending now" is the heading of the feed itself — the interleaved plan
