@@ -39,7 +39,11 @@ import { formatINR } from '@zaff-it/shared/money';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 import { hubStyles, styles } from './reuseStyles';
+
+/** The lockup the founder drew; see `scripts/build-brand-art.mjs`. */
+const REUSE_LOCKUP = require('../../../../assets/reuse/reuse-lockup.webp');
 import { ReuseGlyphTile } from '@/features/reuse/components/ReuseGlyphTile';
 import {
   EMPTY_DRAFT,
@@ -101,6 +105,17 @@ export const ReUseScreen: React.FC = () => {
   const [selected, setSelected] = useState<(ReuseListing & { km: number | null }) | null>(null);
   const [listings, setListings] = useState<ReuseListing[]>([]);
   const [loading, setLoading] = useState(true);
+  /*
+   * A load that *failed* is not an empty hub.
+   *
+   * The screen used to have two states after the spinner: rows, or "Nothing is
+   * listed yet. Yours could be the first." A request that simply never answered —
+   * a dead connection, a blocked host — left the spinner turning for ever, because
+   * the query is awaited with no bound and the error branch only ran on a *reply*.
+   * Neither the endless spinner nor the invitation to be the first seller is true
+   * in that moment, so the third state is the honest one.
+   */
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [composing, setComposing] = useState(false);
   const [draft, setDraft] = useState<ReuseDraft>(EMPTY_DRAFT);
@@ -113,13 +128,24 @@ export const ReUseScreen: React.FC = () => {
       setLoading(false);
       return;
     }
-    const { data } = await supabase
-      .from('reuse_listings')
-      .select(COLUMNS)
-      .eq('status', 'active')
-      .order('created_at', { ascending: false })
-      .limit(60);
-    setListings((data ?? []) as unknown as ReuseListing[]);
+    /*
+     * Bounded, not open-ended: `withTimeout` rejects after eight seconds — longer
+     * than a 3G round trip from Makrana, shorter than a customer's patience — so a
+     * host that never answers becomes the screen's failure state instead of a
+     * spinner with no end.
+     */
+    const reply = await withTimeout(
+      supabase
+        .from('reuse_listings')
+        .select(COLUMNS)
+        .eq('status', 'active')
+        .order('created_at', { ascending: false })
+        .limit(60),
+    ).catch(() => null);
+    setLoadFailed(reply === null || Boolean(reply.error));
+    setListings(
+      (reply === null || reply.error ? [] : (reply.data ?? [])) as unknown as ReuseListing[],
+    );
     setLoading(false);
   }, []);
 
@@ -276,9 +302,26 @@ export const ReUseScreen: React.FC = () => {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={hubStyles.topBar}>
-        <View style={hubStyles.brandRow}>
-          <Text style={hubStyles.brand}>Zaff</Text>
-          <Text style={hubStyles.brandGreen}>ReUse</Text>
+        {/*
+          The founder's own lockup, not two words in the body face.
+
+          "Zaff" + "ReUse" set as text was a placeholder that lost the mark, the
+          leaf-and-arrow inside the R and the custom wordmark weight — the three
+          things that make this a second product rather than a coloured word. The
+          artwork arrives on white with the mascot leaning on it, so
+          `scripts/build-brand-art.mjs` crops to the wordmark and keys the paper out
+          (see that file for the two measured masks); what ships is 88 KB of
+          transparency that sits on any surface.
+        */}
+        <View
+          style={hubStyles.brandRow}
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={t.reuseTitle}
+        >
+          <View style={hubStyles.brandLockup}>
+            <Image source={REUSE_LOCKUP} style={hubStyles.brandLockupImage} contentFit="contain" />
+          </View>
         </View>
         <View style={hubStyles.locationChip}>
           <Ionicons name="location" size={13} color={WARM.cta} />
@@ -358,6 +401,23 @@ export const ReUseScreen: React.FC = () => {
 
       {loading ? (
         <ActivityIndicator color={WARM.cta} style={{ marginTop: SPACING.xl }} />
+      ) : loadFailed ? (
+        <View style={styles.empty}>
+          <Ionicons name="cloud-offline-outline" size={30} color={WARM.faint} />
+          <Text style={styles.emptyTitle}>{t.reuseLoadFailed}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.retryBtn}
+            onPress={() => {
+              setLoadFailed(false);
+              setLoading(true);
+              void load();
+            }}
+            style={styles.emptyCta}
+          >
+            <Text style={styles.emptyCtaText}>{t.retryBtn}</Text>
+          </Pressable>
+        </View>
       ) : shown.length === 0 ? (
         <ScrollView
           contentContainerStyle={styles.list}

@@ -27,6 +27,9 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 
+export const RAIL_CARD_W = 132;
+export const RAIL_GAP = 8;
+
 export const styles = StyleSheet.create({
   safe: {
     flex: 1,
@@ -261,8 +264,10 @@ export const styles = StyleSheet.create({
     color: BRAND_COLORS.goldenYellowPressed,
     letterSpacing: 0.3,
   },
-  rowScroll: { gap: 8, paddingRight: SPACING.lg },
-  rowCardWrap: { width: 132 },
+  /* One source for the rail's geometry: the container has to snap by exactly the
+     distance a card moves, and a snapped rail that is 4px off reads as broken. */
+  rowScroll: { gap: RAIL_GAP, paddingRight: SPACING.lg },
+  rowCardWrap: { width: RAIL_CARD_W },
   rowCard: {
     borderRadius: RADII.md,
     borderWidth: 1,

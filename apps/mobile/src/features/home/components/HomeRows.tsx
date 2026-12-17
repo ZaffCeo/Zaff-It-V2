@@ -18,7 +18,7 @@ import type { TranslationDictionary } from '@/i18n';
 import { CompactProductCard } from '@/features/home/components/CompactProductCard';
 import { ProductCard, type ProductCardCartLine } from '@/features/home/components/ProductCard';
 import { GRID_COLUMNS } from '@/features/home/feedPlan';
-import { styles } from '@/features/home/homeStyles';
+import { RAIL_CARD_W, RAIL_GAP, styles } from '@/features/home/homeStyles';
 
 /** Resolves the cart line for a product — passed in, so rows have no cart shape. */
 export type CartLineLookup = (productId: string) => ProductCardCartLine | undefined;
@@ -193,6 +193,18 @@ export const ThemedRow: React.FC<ThemedRowProps> = ({
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.rowScroll}
+        /*
+         * Snap, or the rail stops wherever the thumb let go — half a card at the edge
+         * reads as a bug, not as freedom. The interval is the card plus the gap from
+         * homeStyles, never a number typed here: a snapped rail that is 4 px off looks
+         * broken and there is no way to see why.
+         *
+         * `decelerationRate="fast"` is what makes it feel premium: native momentum,
+         * one card per flick, no JS drag layer to fight the gesture recogniser.
+         */
+        snapToInterval={RAIL_CARD_W + RAIL_GAP}
+        snapToAlignment="start"
+        decelerationRate="fast"
       >
         {items.map((pr) => (
           <View key={pr.product_id} style={styles.rowCardWrap}>

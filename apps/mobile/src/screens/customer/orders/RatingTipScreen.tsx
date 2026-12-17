@@ -8,6 +8,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { formatPaise } from '@zaff-it/shared/money';
@@ -84,11 +85,15 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
     setLoading(true);
     setError(null);
     try {
-      const { data: orderRow, error: ordErr } = await supabase
-        .from('orders')
-        .select('id, order_number, status, store_id, delivered_at, stores(name)')
-        .eq('id', orderId)
-        .maybeSingle();
+      /* Bounded: the rate screen waits on this one call; an answer that never
+         comes used to leave it blank rather than saying the order could not be read. */
+      const { data: orderRow, error: ordErr } = await withTimeout(
+        supabase
+          .from('orders')
+          .select('id, order_number, status, store_id, delivered_at, stores(name)')
+          .eq('id', orderId)
+          .maybeSingle(),
+      ).catch(() => ({ data: null, error: new Error('timeout') }));
       if (ordErr !== null || orderRow === null) {
         setError('Order not found.');
         setLoading(false);
@@ -102,19 +107,15 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
         delivered_at: string | null;
         stores: { name: string } | null;
       };
-      const { data: rated } = await supabase
-        .from('rider_ratings')
-        .select('id')
-        .eq('order_id', orderId)
-        .maybeSingle();
+      const { data: rated } = await withTimeout(
+        supabase.from('rider_ratings').select('id').eq('order_id', orderId).maybeSingle(),
+      ).catch(() => ({ data: null }));
       let riderName: string | null = null;
       let riderAvg: number | null = null;
       let riderCount: number | null = null;
-      const { data: task } = await supabase
-        .from('delivery_tasks')
-        .select('rider_id')
-        .eq('order_id', orderId)
-        .maybeSingle();
+      const { data: task } = await withTimeout(
+        supabase.from('delivery_tasks').select('rider_id').eq('order_id', orderId).maybeSingle(),
+      ).catch(() => ({ data: null }));
       const riderId = (task as { rider_id: string | null } | null)?.rider_id ?? null;
       if (riderId !== null) {
         const { data: riderRow } = await supabase

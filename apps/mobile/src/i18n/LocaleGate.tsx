@@ -33,8 +33,10 @@ import { StyleSheet, View } from 'react-native';
 import { SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
 import { useAppStore } from '@/store/useAppStore';
+import { APP_VARIANT } from '@/core/config/variant';
+import { LaunchSplashPlate } from '@/features/launch/LaunchSplash';
 import type { AppLanguage } from './types';
-import { isLanguageLoaded, loadLanguage } from './index';
+import { getTranslation, isLanguageLoaded, loadLanguage } from './index';
 
 export const LocaleGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const language = useAppStore((s) => s.language);
@@ -60,7 +62,17 @@ export const LocaleGate: React.FC<{ children: React.ReactNode }> = ({ children }
   }, [language]);
 
   const ready = isLanguageLoaded(language) || justLoaded === language;
-  if (!ready) return <View style={styles.ground} accessibilityLabel="Starting" />;
+  if (!ready) {
+    /*
+     * The customer app's boot plate is its own splash artwork rather than a bare
+     * cream frame: the native splash ends on this picture, so the handful of
+     * frames before the language chunk lands are the same picture instead of a
+     * flash of ground. It is the still plate — no bar — because nothing here is
+     * measured progress yet, and a bar that does not move is a lie about state.
+     */
+    if (APP_VARIANT === 'customer') return <LaunchSplashPlate />;
+    return <View style={styles.ground} accessibilityLabel={getTranslation(language).loadingText} />;
+  }
   return <>{children}</>;
 };
 

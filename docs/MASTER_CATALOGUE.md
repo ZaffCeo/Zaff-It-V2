@@ -218,3 +218,35 @@ mode this exists to prevent — an empty feed must never look like a small one.
 Every accepted picture carries its `attribution` and `license_info` into
 `sku_report.csv`, because "we own the picture" and "we may use the picture" are
 different claims and only one of them is a legal defence.
+
+---
+
+## Expansion pending apply — `183_master_catalogue_expansion.sql`
+
+161 curated Indian kirana + fresh SKUs (plus 6 Haldiram's/Kellogg's/Bagrry's rows whose
+names carry an apostrophe), across 13 live category slugs: dairy, atta-rice-dal,
+oils-masala, snacks, cold drinks, juices, water, cans, tea-coffee, chocolates,
+household, personal care, fruits-veggies.
+
+**What the row is:** brand, product name, pack size, unit, GST rate, veg flag,
+category. **What it is not:** a price, a seller, or a stock count — the migration
+writes only `products`, never `store_products` or `inventory`. `verification_status`
+is `unverified` because no merchant has confirmed stocking. `image_url` is NULL: the
+app draws its own bundled art by name and falls back to an emoji tile, which is a
+weaker claim than a web photo of a packet nobody verified.
+
+**Source:** curated list, 2026-11-26. Open Food Facts India — the source
+`apps/mobile/src/services/productLookup.ts` already chains — was tried first for the
+bulk pull; its country-filtered search returns mostly European biscuits under these
+category tags, so it was not used as the bulk source.
+
+**Applied in production 2026-11-26** (project `mglypwlmwzktxnvlomke`): 295 → **462
+products**, 167 added, 0 failures, 0 existing rows touched. Re-running the file is a
+no-op (`ON CONFLICT (sku) DO NOTHING`).
+
+**What the app sees.** `products` is the merchant-facing master catalogue. A customer
+only sees an item once a shop *lists* it (`store_products`), because a listing is what
+carries the price and the stock. So the visible shopper experience is unchanged by
+this migration, and that is the point: the shopkeeper's "add product" search now
+finds 167 more real Hindi/English SKUs with brand and pack size already filled in,
+instead of asking him to type them from the packet.

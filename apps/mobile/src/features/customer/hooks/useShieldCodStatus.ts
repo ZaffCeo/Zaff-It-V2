@@ -25,6 +25,7 @@
 import { useCallback, useState } from 'react';
 
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -71,7 +72,10 @@ export function useShieldCodStatus(): {
     if (!isSupabaseConfigured()) return;
     setLoading(true);
     try {
-      const { data, error } = await supabase.rpc('my_cod_status');
+      const { data, error } = await withTimeout(supabase.rpc('my_cod_status')).catch(() => ({
+        data: null,
+        error: new Error('timeout'),
+      }));
       if (error || !data) {
         /*
          * A failed probe leaves `status` null rather than pretending COD is fine.

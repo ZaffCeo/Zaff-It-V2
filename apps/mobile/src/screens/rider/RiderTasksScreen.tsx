@@ -13,6 +13,7 @@ import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 import { registerPushToken } from '@/integrations/notifications/push';
 import { getTranslation } from '@/i18n';
 import { ScreenBackChip } from '@/components/Chrome';
@@ -108,7 +109,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
     void (async () => {
       if (!isSupabaseConfigured()) return;
       try {
-        const { data: sess } = await supabase.auth.getSession();
+        const { data: sess } = await withTimeout(supabase.auth.getSession());
         const uid = sess.session?.user?.id;
         if (!uid) return;
         const { data, error } = await supabase
@@ -176,9 +177,9 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
       const write = (async () => {
         await previousWrite;
         if (!isSupabaseConfigured()) return;
-        const { data: sess } = await supabase.auth.getSession();
+        const { data: sess } = await withTimeout(supabase.auth.getSession());
         if (!sess.session?.user?.id) return;
-        const { error } = await supabase.rpc('rider_set_duty', { p_on_duty: nextVal });
+        const { error } = await withTimeout(supabase.rpc('rider_set_duty', { p_on_duty: nextVal }));
         if (error) {
           Alert.alert(
             translateTemplate('Could not save duty status', useAppStore.getState().language, {}),
@@ -237,7 +238,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
       if (sosSending) return;
       setSosSending(true);
       try {
-        const { data: sess } = await supabase.auth.getSession();
+        const { data: sess } = await withTimeout(supabase.auth.getSession());
         const uid = sess.session?.user?.id;
         if (!uid || !isSupabaseConfigured()) {
           setSosResult({

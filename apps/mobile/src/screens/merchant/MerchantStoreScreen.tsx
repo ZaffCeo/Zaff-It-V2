@@ -439,13 +439,23 @@ export const MerchantStoreScreen: React.FC = () => {
         transparent
         onRequestClose={dismissEdit}
       >
-        <Pressable style={styles.editScrim} onPress={dismissEdit}>
+        {/* The scrim is the sheet's close control, so it is announced as one —
+            a backdrop that only responds to a tap is invisible to a screen reader. */}
+        <Pressable
+          style={styles.editScrim}
+          onPress={dismissEdit}
+          accessibilityRole="button"
+          accessibilityLabel={t.a11yCloseSheet}
+        >
           <Pressable
             style={[
               styles.editSheet,
               { backgroundColor: colorScheme === 'dark' ? surface.surface1 : '#FFFFFF' },
             ]}
-            onPress={() => undefined}
+            /* Swallow the tap so a press inside the sheet does not reach the scrim.
+               Written as `stopPropagation` rather than `() => undefined` so the next
+               reader can tell a deliberate no-op from a handler nobody finished. */
+            onPress={(e) => e.stopPropagation()}
           >
             <Text style={[styles.editTitle, { color: surface.textPrimary }]}>
               {editFor?.name ?? 'Store'} — settings edit

@@ -135,9 +135,15 @@ export const hubStyles = StyleSheet.create({
     paddingHorizontal: SPACING.screenPadding,
     paddingTop: SPACING.sm,
   },
-  brandRow: { flexDirection: 'row', alignItems: 'baseline' },
-  brand: { ...TYPOGRAPHY.headlineMd, color: WARM.ink },
-  brandGreen: { ...TYPOGRAPHY.headlineMd, color: WARM.cta },
+  brandRow: { flexDirection: 'row', alignItems: 'center' },
+  /*
+   * The lockup's own ratio, on a plain wrapper rather than on the image: React
+   * Native Web sizes an image's box from the asset's pixels and ignores
+   * `resizeMode`, so a ratio set on the image itself is right on a device and
+   * wrong in the browser.
+   */
+  brandLockup: { height: 24, aspectRatio: 900 / 250 },
+  brandLockupImage: { width: '100%', height: '100%' },
   locationChip: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -159,10 +159,20 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     icon: './assets/icon.png',
     userInterfaceStyle: 'light',
     newArchEnabled: true,
+    /*
+     * The native splash is a colour, not a picture.
+     *
+     * It exists for the ~300 ms between the launcher and the first JavaScript
+     * frame, and the JavaScript splash that follows it is the founder's artwork,
+     * whose top edge is this green. Painting the same green means the handoff is
+     * invisible; the charcoal-and-gold plate it used to show announced a brand
+     * moment the app then immediately contradicted. Android 12+ masks any splash
+     * image into a circle and centers it, which would have cropped an illustration
+     * anyway — a background colour is the only part of it that survives intact on
+     * every version.
+     */
     splash: {
-      image: './assets/splash-logo.png',
-      backgroundColor: '#121416',
-      resizeMode: 'contain',
+      backgroundColor: '#629b32',
     },
     /*
      * OTA updates. Without `expo-updates`, every JS fix needs a fresh APK and a
@@ -240,8 +250,6 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       appVariant: variant,
       appVariantLabel: v.label,
     },
-    plugins: [
-      ...(config.plugins ?? []),
-    ],
+    plugins: [...(config.plugins ?? [])],
   };
 };

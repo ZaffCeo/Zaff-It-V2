@@ -31,6 +31,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 import { formatPaise } from '@zaff-it/shared/money';
 import { humanizeError } from '@/core/errors/userFacingErrors';
 
@@ -180,7 +181,9 @@ export const ServicesScreen: React.FC = () => {
 
   const checkMyVerification = useCallback(async () => {
     if (!isSupabaseConfigured() || userId === null) return;
-    const { data } = await supabase.rpc('my_verification_requests');
+    const { data } = await withTimeout(supabase.rpc('my_verification_requests')).catch(() => ({
+      data: null,
+    }));
     const mine = (Array.isArray(data) ? data : []) as Array<{ kind: string; status: string }>;
     setApplyPending(mine.some((r) => r.kind === 'service_provider' && r.status === 'pending'));
   }, [userId]);
@@ -235,7 +238,7 @@ export const ServicesScreen: React.FC = () => {
     }
     setErr(null);
     try {
-      const { data, error } = await supabase.rpc('my_service_requests');
+      const { data, error } = await withTimeout(supabase.rpc('my_service_requests'));
       if (error) throw new Error(error.message);
       setRequests((Array.isArray(data) ? data : []) as ServiceRequest[]);
       // earned-role check: provider inbox entry

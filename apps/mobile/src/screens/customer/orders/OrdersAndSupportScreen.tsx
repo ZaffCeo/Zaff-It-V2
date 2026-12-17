@@ -28,6 +28,7 @@ import { canCustomerCancel } from '@/features/orders/logic/orderTransitions';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 import { nextPageRequest } from '@/shared/data/keysetPaging';
 import { useOrderPaging } from './useOrderPaging';
 import { PagingFooter } from './PagingFooter';
@@ -231,28 +232,35 @@ export const OrdersAndSupportScreen: React.FC = () => {
     }
 
     try {
-      const { data, error } = await supabase
-        .from('orders')
-        .select(ORDERS_SELECT)
-        // AUDIT B3: demo/dev ids must never reach uuid-filtered queries —
-        // an impossible uuid returns an empty (honest) result set instead of
-        // a 400 invalid-input error.
-        .eq(
-          'customer_id',
-          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)
-            ? userId
-            : '00000000-0000-0000-0000-000000000000',
-        )
-        .order('created_at', { ascending: false })
-        /*
-         * Ordered by time, then by id, so the keyset cursor below is a total order.
-         * Without the second key two orders created in the same millisecond have no
-         * defined order and `lt(created_at)` can drop whichever sits on a boundary.
-         */
-        .order('id', { ascending: false })
-        // One extra row: its presence is how `readPage` knows there is another page
-        // without paying for a `count: 'exact'` on every request.
-        .limit(nextPageRequest(0, null, ORDERS_PAGE_SIZE, false).fetchLimit);
+      /*
+       * Bounded: the orders list is the whole screen. A host that never answers
+       * left it on its skeleton with no end — the timeout now lands in the catch
+       * below, which already renders the retry state.
+       */
+      const { data, error } = await withTimeout(
+        supabase
+          .from('orders')
+          .select(ORDERS_SELECT)
+          // AUDIT B3: demo/dev ids must never reach uuid-filtered queries —
+          // an impossible uuid returns an empty (honest) result set instead of
+          // a 400 invalid-input error.
+          .eq(
+            'customer_id',
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)
+              ? userId
+              : '00000000-0000-0000-0000-000000000000',
+          )
+          .order('created_at', { ascending: false })
+          /*
+           * Ordered by time, then by id, so the keyset cursor below is a total order.
+           * Without the second key two orders created in the same millisecond have no
+           * defined order and `lt(created_at)` can drop whichever sits on a boundary.
+           */
+          .order('id', { ascending: false })
+          // One extra row: its presence is how `readPage` knows there is another page
+          // without paying for a `count: 'exact'` on every request.
+          .limit(nextPageRequest(0, null, ORDERS_PAGE_SIZE, false).fetchLimit),
+      ).catch(() => ({ data: null, error: new Error('timeout') }));
 
       if (error) {
         setLoadErrorMsg(error.message);
@@ -274,13 +282,15 @@ export const OrdersAndSupportScreen: React.FC = () => {
         const orderIds = mapped.map((o) => o.id);
         void (async () => {
           try {
-            const { data: payRows } = await supabase
-              .from('payments')
-              .select('order_id, razorpay_payment_id, status')
-              .in('order_id', orderIds)
-              .not('razorpay_payment_id', 'is', null)
-              // failed payments are not a bill reference
-              .not('status', 'in', '("failed")');
+            const { data: payRows } = await withTimeout(
+              supabase
+                .from('payments')
+                .select('order_id, razorpay_payment_id, status')
+                .in('order_id', orderIds)
+                .not('razorpay_payment_id', 'is', null)
+                // failed payments are not a bill reference
+                .not('status', 'in', '("failed")'),
+            ).catch(() => ({ data: null }));
             const payMap: Record<string, string> = {};
             for (const pr of (payRows ?? []) as Array<{
               order_id: string;
@@ -303,11 +313,9 @@ export const OrdersAndSupportScreen: React.FC = () => {
             // invoice still renders — payment ref is decorative
           }
           try {
-            const { data: prof } = await supabase
-              .from('profiles')
-              .select('full_name, phone')
-              .eq('id', userId)
-              .maybeSingle();
+            const { data: prof } = await withTimeout(
+              supabase.from('profiles').select('full_name, phone').eq('id', userId).maybeSingle(),
+            ).catch(() => ({ data: null }));
             if (prof) {
               setBillCustomer((prev) => ({
                 name: (prof as { full_name?: string | null }).full_name ?? prev.name,

@@ -22,6 +22,7 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 import { getTranslation } from '@/i18n';
 import { ScreenBackChip } from '@/components/Chrome';
 import { useRiderKyc } from '@/features/rider/hooks/useRiderKyc';
@@ -89,7 +90,10 @@ const RiderEarningsCard: React.FC = () => {
     setState((s) => ({ ...s, load: 'loading' }));
     void (async () => {
       try {
-        const { data, error } = await supabase.rpc('my_rider_earnings');
+        const { data, error } = await withTimeout(supabase.rpc('my_rider_earnings')).catch(() => ({
+          data: null,
+          error: new Error('timeout'),
+        }));
         if (error !== null || data === null || typeof data !== 'object') {
           setState((s) => ({ ...s, load: 'error' }));
           return;

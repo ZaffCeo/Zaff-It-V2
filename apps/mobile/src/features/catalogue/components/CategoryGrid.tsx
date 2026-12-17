@@ -96,6 +96,21 @@ export interface CategoryGridProps {
    * than an empty gold chip.
    */
   soonLabel?: string;
+  /**
+   * Whether a shelf with no catalogue yet wears its "Soon" pill.
+   *
+   * Home turns it off and says it once, under each tier, in a sentence: the audit
+   * of the live Home screen found ten gold pills across sixteen tiles, which reads
+   * as an unfinished shop rather than as three shelves opening soon. The tile is
+   * still honest without it — its accessibility label says "not available yet", and
+   * a tap still lands on a search that answers "do we have it" — and the sentence
+   * is where the customer reads *why* the tap searched.
+   *
+   * The Shop-by-Category screen keeps the pills: there the grid is the whole
+   * screen, there is no sentence beside it, and a door that leads somewhere else
+   * needs to say so on its own face.
+   */
+  showSoonBadge?: boolean;
 }
 
 /**
@@ -121,8 +136,10 @@ const CategoryCard: React.FC<{
   label: string;
   /** Localised "not available yet" word for the pill; see `CategoryGridProps`. */
   soonLabel: string;
+  /** See `CategoryGridProps.showSoonBadge`. */
+  showSoonBadge: boolean;
   onPress: (item: CategoryTile) => void;
-}> = ({ item, density, width, label, soonLabel, onPress }) => {
+}> = ({ item, density, width, label, soonLabel, showSoonBadge, onPress }) => {
   const surface = SURFACE_CREAM;
   const live = !NOT_LIVE_TILE_IDS.has(item.id);
   const compact = density === 'compact';
@@ -168,7 +185,7 @@ const CategoryCard: React.FC<{
           resizeMode="contain"
           accessibilityIgnoresInvertColors
         />
-        {!live ? (
+        {!live && showSoonBadge ? (
           <View
             style={[
               styles.soonBadge,
@@ -270,6 +287,7 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({
   t,
   cardWidth,
   soonLabel = 'Soon',
+  showSoonBadge = true,
 }) => {
   /*
    * The row measures itself. A percentage cannot work alongside `gap` (the gaps
@@ -294,6 +312,7 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({
           width={width}
           label={t?.[item.titleKey] ?? item.title}
           soonLabel={soonLabel}
+          showSoonBadge={showSoonBadge}
           onPress={onSelectTile}
         />
       ))}

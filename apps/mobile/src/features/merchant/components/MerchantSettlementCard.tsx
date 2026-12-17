@@ -13,6 +13,7 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 import { formatPaise } from '@zaff-it/shared/money';
 
 type SettlementRow = {
@@ -78,7 +79,9 @@ export const MerchantSettlementCard: React.FC = () => {
     if (!isSupabaseConfigured()) return;
     setRefreshing(true);
     try {
-      const { data, error } = await supabase.rpc('my_seller_settlements');
+      const { data, error } = await withTimeout(supabase.rpc('my_seller_settlements')).catch(
+        () => ({ data: null, error: new Error('timeout') }),
+      );
       if (!error && data) setSummary(data as unknown as SettlementSummary);
     } catch {
       // non-fatal: card hides itself

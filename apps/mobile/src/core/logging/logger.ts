@@ -26,6 +26,8 @@
 
 type Level = 'info' | 'warn' | 'error';
 
+import { relayEvent } from './eventRelay';
+
 export type LogSink = (level: Level, args: readonly unknown[]) => void;
 
 const PHONE_IN_TEXT = /(\+?91[\s-]?)?\b[6-9]\d{9}\b/g;
@@ -53,6 +55,18 @@ function scrub(value: unknown): unknown {
 const consoleSink: LogSink = (level, args) => {
   if (typeof __DEV__ !== 'undefined' && !__DEV__) return;
   const scrubbed = args.map(scrub);
+  /*
+   * The other end of the same line: a row our admins can read tomorrow.
+   *
+   * The sink is also the only place a release build *keeps* anything, so the relay
+   * belongs here rather than beside it. The code is the first word of the message
+   * (`[home] …`) because that is the tag convention this module already established.
+   */
+  if (level === 'error' || level === 'warn') {
+    const text = scrubbed.map((v) => (typeof v === 'string' ? v : String(v))).join(' ');
+    const tag = /^\[([^\]]{1,40})\]/.exec(text)?.[1];
+    relayEvent({ level, code: tag ?? 'app', message: text.slice(0, 500) });
+  }
   if (level === 'error') console.error(...scrubbed);
   else if (level === 'warn') console.warn(...scrubbed);
   else console.log(...scrubbed);

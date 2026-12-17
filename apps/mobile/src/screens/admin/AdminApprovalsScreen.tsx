@@ -24,6 +24,7 @@ import {
 } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 import { formatPaise } from '@/store/useAppStore';
 import { ScreenBackChip } from '@/components/Chrome';
 import { styles } from './adminApprovalsStyles';
@@ -167,7 +168,7 @@ export const AdminApprovalsScreen: React.FC = () => {
     setReturnsErr(null);
     setReturnsLoading(true);
     try {
-      const { data, error } = await supabase.rpc('admin_list_returns');
+      const { data, error } = await withTimeout(supabase.rpc('admin_list_returns'));
       if (error) throw new Error(error.message);
       if (seq === returnsSeq.current) {
         setReturns((Array.isArray(data) ? data : []) as ReturnItem[]);
@@ -245,7 +246,7 @@ export const AdminApprovalsScreen: React.FC = () => {
       if (returnBusyId) return;
       setReturnBusyId(ret.id);
       try {
-        const { data: sessionData } = await supabase.auth.getSession();
+        const { data: sessionData } = await withTimeout(supabase.auth.getSession());
         const token = sessionData.session?.access_token ?? '';
         const fnUrl = `${SUPABASE_FUNCTIONS_URL}/razorpay-create-refund`;
         // Bearer token sirf HTTPS par jaata hai (localhost dev stack exception)
@@ -284,7 +285,9 @@ export const AdminApprovalsScreen: React.FC = () => {
     await Promise.all(
       (['pending', 'approved', 'rejected'] as VStatus[]).map(async (st) => {
         if (!isSupabaseConfigured()) return;
-        const { data } = await supabase.rpc('admin_list_verification_requests', { p_status: st });
+        const { data } = await withTimeout(
+          supabase.rpc('admin_list_verification_requests', { p_status: st }),
+        );
         next[st] = Array.isArray(data) ? data.length : 0;
       }),
     );

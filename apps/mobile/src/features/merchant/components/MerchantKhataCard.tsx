@@ -6,6 +6,7 @@ import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, RADII, SPACING, SURFACE_DARK, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 import { formatPaise } from '@zaff-it/shared/money';
 
 type KhataSummary = {
@@ -28,7 +29,9 @@ export const MerchantKhataCard: React.FC = () => {
     if (!isSupabaseConfigured()) return;
     setRefreshing(true);
     try {
-      const { data, error } = await supabase.rpc('merchant_khata_summary');
+      const { data, error } = await withTimeout(supabase.rpc('merchant_khata_summary')).catch(
+        () => ({ data: null, error: new Error('timeout') }),
+      );
       if (!error && data) setKhata(data as KhataSummary);
     } catch {
       // non-fatal: card hides itself

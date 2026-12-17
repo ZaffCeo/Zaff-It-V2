@@ -36,6 +36,7 @@
 import { log } from '../../core/logging/logger.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 
 const VALID: ReadonlySet<string> = new Set(['customer', 'merchant', 'rider', 'admin']);
@@ -103,7 +104,10 @@ export function useHeldRoles(): HeldRoles {
       loadingRef.current = true;
       setLoading(true);
       try {
-        const { data, error } = await supabase.rpc('my_roles');
+        const { data, error } = await withTimeout(supabase.rpc('my_roles')).catch(() => ({
+          data: null,
+          error: new Error('timeout'),
+        }));
         if (!mountedRef.current) return;
         /*
          * An RPC *error* must not be read as "no roles" silently — that is the
