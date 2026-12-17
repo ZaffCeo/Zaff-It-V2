@@ -40,6 +40,9 @@ import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { hubStyles, styles } from './reuseStyles';
+
+/** The lockup the founder drew; see `scripts/build-brand-art.mjs`. */
+const REUSE_LOCKUP = require('../../../../assets/reuse/reuse-lockup.webp');
 import { ReuseGlyphTile } from '@/features/reuse/components/ReuseGlyphTile';
 import {
   EMPTY_DRAFT,
@@ -276,9 +279,26 @@ export const ReUseScreen: React.FC = () => {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={hubStyles.topBar}>
-        <View style={hubStyles.brandRow}>
-          <Text style={hubStyles.brand}>Zaff</Text>
-          <Text style={hubStyles.brandGreen}>ReUse</Text>
+        {/*
+          The founder's own lockup, not two words in the body face.
+
+          "Zaff" + "ReUse" set as text was a placeholder that lost the mark, the
+          leaf-and-arrow inside the R and the custom wordmark weight — the three
+          things that make this a second product rather than a coloured word. The
+          artwork arrives on white with the mascot leaning on it, so
+          `scripts/build-brand-art.mjs` crops to the wordmark and keys the paper out
+          (see that file for the two measured masks); what ships is 88 KB of
+          transparency that sits on any surface.
+        */}
+        <View
+          style={hubStyles.brandRow}
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={t.reuseTitle}
+        >
+          <View style={hubStyles.brandLockup}>
+            <Image source={REUSE_LOCKUP} style={hubStyles.brandLockupImage} contentFit="contain" />
+          </View>
         </View>
         <View style={hubStyles.locationChip}>
           <Ionicons name="location" size={13} color={WARM.cta} />

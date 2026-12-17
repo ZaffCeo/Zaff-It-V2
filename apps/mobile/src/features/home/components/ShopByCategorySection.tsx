@@ -118,6 +118,29 @@ const TierHeading: React.FC<{
   </View>
 );
 
+/**
+ * One muted sentence under a tier's grid: how many of its shelves open soon, and
+ * what a tap on one does.
+ *
+ * This replaces ten gold "Soon" pills. The pills were honest but they made the
+ * home screen — where six of the eight Kwick tiles carried one — read as a shop
+ * that has not opened yet. A sentence is read once and understood; a pill repeated
+ * ten times is read as noise and then as a fault.
+ */
+const TierNote: React.FC<{ count: number; note: string; colour: string }> = ({
+  count,
+  note,
+  colour,
+}) =>
+  count === 0 ? null : (
+    <Text style={[local.soonNote, { color: colour }]}>
+      {count} {note}
+    </Text>
+  );
+
+const notLive = (tiles: readonly { id: string }[]): number =>
+  tiles.filter((tile) => NOT_LIVE_TILE_IDS.has(tile.id)).length;
+
 export function ShopByCategorySection({
   t,
   surface,
@@ -188,7 +211,13 @@ export function ShopByCategorySection({
         t={t}
         accent={TIER_ACCENTS.kwick}
         soonLabel={t.shopSoonChip}
+        showSoonBadge={false}
         onSelectTile={onTile}
+      />
+      <TierNote
+        count={notLive(KWICK_CATEGORIES)}
+        note={t.shopComingSoonNote}
+        colour={surface.textMuted}
       />
 
       {/* ── 2. Zaff Same Day ────────────────────────────────────────────── */}
@@ -207,23 +236,14 @@ export function ShopByCategorySection({
         t={t}
         accent={TIER_ACCENTS['same-day']}
         soonLabel={t.shopSoonChip}
+        showSoonBadge={false}
         onSelectTile={onTile}
       />
-
-      {/*
-       * One line, once, under the last grid: what the gold pill means and what a
-       * tap does. The tiles used to be dimmed instead, which communicated
-       * "unfinished app" rather than "these shelves are coming" and made the whole
-       * Same Day tier — the founder read it as pharmacy, beauty and Same Day being
-       * hidden — look broken. Reuses `shopComingSoonNote`, already written and
-       * translated for the ShopByCategory screen, so the two placements cannot
-       * drift apart in wording.
-       */}
-      {NOT_LIVE_TILE_IDS.size > 0 ? (
-        <Text style={[local.soonNote, { color: surface.textMuted }]}>
-          {NOT_LIVE_TILE_IDS.size} {t.shopComingSoonNote}
-        </Text>
-      ) : null}
+      <TierNote
+        count={notLive(SAME_DAY_CATEGORIES)}
+        note={t.shopComingSoonNote}
+        colour={surface.textMuted}
+      />
     </>
   );
 }
