@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
   check: {
     width: 22,
     height: 22,
-    borderRadius: 11,
+    borderRadius: 12,
     backgroundColor: BRAND_COLORS.successGreen,
     alignItems: 'center',
     justifyContent: 'center',

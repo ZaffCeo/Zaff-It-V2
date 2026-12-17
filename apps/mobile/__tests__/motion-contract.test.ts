@@ -34,7 +34,12 @@ const REPO = join(HERE, '../../..');
  * Both are the two cases where a longer animation is the point, and both are
  * skippable or self-terminating.
  */
-const LOOP_OR_CELEBRATION = /celebration|splash|onboard|shimmer|Splash|Onboarding|Celebration/i;
+/*
+ * `Slider` is on this list for the one reason the exception exists: the chevrons on the
+ * pay control pulse forever until the thumb moves. It is a loop, not a long transition
+ * wearing a loop's clothes.
+ */
+const LOOP_OR_CELEBRATION = /celebration|splash|onboard|shimmer|Slider|Splash|Onboarding|Celebration/i;
 const LONG_DURATION_BASELINE = 9;
 
 function source(): { file: string; src: string }[] {
