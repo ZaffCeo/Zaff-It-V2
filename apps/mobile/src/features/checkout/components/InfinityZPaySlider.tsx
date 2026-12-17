@@ -73,6 +73,14 @@ export interface InfinityZPaySliderProps {
 
 const TRACK_HEIGHT = 64;
 const PADDING = 5;
+/*
+ * The plate art is 658x111. On web, RN renders an Image into an absoluteFill box with
+ * object-fit cover unless the box already has the art's own aspect — and cover crops the
+ * pill's rounded ends, which is exactly what the founder saw: a dark band with the caps
+ * sliced off and gold showing only in the corners. Deriving the height from the measured
+ * width makes the box and the art the same shape, so no resize mode can crop it.
+ */
+const TRACK_ASPECT = 658 / 111;
 const SNAP_THRESHOLD = 0.86;
 
 const ART = {
@@ -98,8 +106,14 @@ export const InfinityZPaySlider: React.FC<InfinityZPaySliderProps> = ({
   height = TRACK_HEIGHT,
   testID = 'infinity-z-pay-slider',
 }) => {
-  const thumb = height - PADDING * 2;
   const [trackWidth, setTrackWidth] = useState(320);
+  /*
+   * Never taller than the caller asked, never taller than the art's own proportion. On a
+   * 360 pt screen that is ~58 pt instead of 64 — small enough to keep the row compact,
+   * exact enough that the rim is the same thickness all the way round.
+   */
+  const barHeight = Math.max(44, Math.min(height, Math.round(trackWidth / TRACK_ASPECT)));
+  const thumb = barHeight - PADDING * 2;
   const travel = Math.max(trackWidth - thumb - PADDING * 2, 1);
 
   const x = useSharedValue(0);
@@ -205,7 +219,7 @@ export const InfinityZPaySlider: React.FC<InfinityZPaySliderProps> = ({
       accessibilityRole="adjustable"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: disabled || isLoading }}
-      style={[styles.track, { height }]}
+      style={[styles.track, { height: barHeight }]}
     >
       <Image source={ART.track} style={StyleSheet.absoluteFill} resizeMode="stretch" />
 
@@ -218,7 +232,7 @@ export const InfinityZPaySlider: React.FC<InfinityZPaySliderProps> = ({
 
       <Animated.View
         pointerEvents="none"
-        style={[styles.promptRow, { paddingLeft: thumb + 8, paddingRight: thumb + 8 }, promptStyle]}
+        style={[styles.promptRow, { paddingLeft: thumb + 4, paddingRight: thumb + 4 }, promptStyle]}
       >
         <Animated.Image source={ART.chevrons} style={[styles.chevrons, chevronStyle]} resizeMode="contain" />
         <Text style={styles.prompt} numberOfLines={1}>
@@ -271,10 +285,10 @@ const styles = StyleSheet.create({
   trail: { position: 'absolute', overflow: 'hidden', borderRadius: 999 },
   promptRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   chevrons: { width: 30, height: 16 },
-  prompt: { color: BRAND_COLORS.cream, fontSize: 13, fontWeight: '600' },
+  prompt: { color: BRAND_COLORS.cream, fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
   amount: {
-    color: BRAND_COLORS.goldenYellowPressed,
-    fontSize: 17,
+    color: BRAND_COLORS.goldenYellow,
+    fontSize: 16,
     fontWeight: '800',
     /* Tabular so the number does not twitch as the trail slides under it. */
     fontVariant: ['tabular-nums'],
