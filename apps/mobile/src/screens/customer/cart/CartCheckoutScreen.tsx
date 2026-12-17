@@ -890,9 +890,7 @@ export const CartCheckoutScreen: React.FC = () => {
                       codAvailability.highValueThresholdPaise
                   }
                 />
-              </ScrollView>
-
-              <CheckoutFooter
+<CheckoutFooter
                 amountLabel={formatPaise(payableTotalPaise)}
                 promptLabel={t.swipeToPayPrompt}
                 promptSuffix={t.swipeToPaySuffix}
@@ -909,7 +907,7 @@ export const CartCheckoutScreen: React.FC = () => {
                 blocked={validating || !hasSelectedAddress}
                 drift={priceDrift}
                 formatPaise={formatPaise}
-                bottomInset={bottomBarHeight}
+                bottomInset={0}
                 blockedReason={
                   validating
                     ? t.cartVerifyingPrices
@@ -920,6 +918,9 @@ export const CartCheckoutScreen: React.FC = () => {
                 onHeight={setFooterHeight}
                 surface={surface}
               />
+              </ScrollView>
+
+              
             </>
           )}
         </View>

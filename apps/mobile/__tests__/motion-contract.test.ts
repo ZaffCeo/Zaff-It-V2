@@ -35,9 +35,9 @@ const REPO = join(HERE, '../../..');
  * skippable or self-terminating.
  */
 /*
- * `Slider` joins the list for one honest reason: the chevrons on the slide-to-pay
- * control pulse forever by design — it is a loop, which is exactly what this exception
- * is for. It is not a long transition pretending to be one.
+ * `Slider` is on this list for the one reason the exception exists: the chevrons on the
+ * pay control pulse forever until the thumb moves. It is a loop, not a long transition
+ * wearing a loop's clothes.
  */
 const LOOP_OR_CELEBRATION = /celebration|splash|onboard|shimmer|Slider|Splash|Onboarding|Celebration/i;
 const LONG_DURATION_BASELINE = 9;

@@ -1,6 +1,6 @@
 # Code doctor report
 
-_Generated 2026-12-17T06:08:04.152Z by `scripts/code-doctor.mjs` over 489 files._
+_Generated 2026-12-17T10:29:55.388Z by `scripts/code-doctor.mjs` over 491 files._
 
 A report, not a gate: run `node scripts/code-doctor.mjs --fail-on=error` to make the
 error rules block. Counts are the point — a fix is provable, a regression is a number
@@ -9,16 +9,16 @@ that went up.
 | rule | severity | findings | files |
 | ---- | -------- | -------- | ----- |
 | A loading state with no bound on the request | warn | 0 | 0 |
-| Branches on `isSupabaseConfigured` (inventory) | info | 99 | 69 |
+| Branches on `isSupabaseConfigured` (inventory) | info | 100 | 70 |
 | A failure nobody sees | warn | 0 | 0 |
 | A console call in shipped code | warn | 0 | 0 |
 | An `any` that switches the compiler off | info | 0 | 0 |
 | An async effect with no cancellation | info | 15 | 13 |
 | An icon-only control a screen reader cannot name | warn | 0 | 0 |
-| An export nothing imports | info | 164 | 92 |
+| An export nothing imports | info | 165 | 93 |
 | English typed straight into the UI | info | 0 | 0 |
 
-## · Branches on `isSupabaseConfigured` (inventory) — 99
+## · Branches on `isSupabaseConfigured` (inventory) — 100
 
 _An inventory, not a verdict. The repo uses this guard deliberately for guest browsing — an unconfigured build shows fixtures instead of an error — so it is counted rather than condemned. It is listed because the shape hides a real failure behind an empty screen whenever it is used to skip a *call* rather than to choose a *source*, and that is worth reading one file at a time._
 
@@ -27,6 +27,7 @@ _An inventory, not a verdict. The repo uses this guard deliberately for guest br
 - `core/api/supabase.ts:121` — if (!isSupabaseConfigured()) {
 - `core/cart/quote/cartQuoteStore.ts:146` — if (!isSupabaseConfigured()) {
 - `core/flags/featureFlags.ts:43` — if (!isSupabaseConfigured()) return {};
+- `core/logging/eventRelay.ts:52` — if (!isSupabaseConfigured()) return;
 - `features/address/useSavedAddresses.ts:121` — if (!isSupabaseConfigured() || userId === null || !UUID.test(userId)) {
 - `features/admin/hooks/useCodBlocks.ts:41` — if (!isSupabaseConfigured()) throw new Error(OFFLINE_MESSAGE);
 - `features/admin/hooks/useCodShortfalls.ts:53` — if (!isSupabaseConfigured()) throw new Error(OFFLINE_MESSAGE);
@@ -35,8 +36,7 @@ _An inventory, not a verdict. The repo uses this guard deliberately for guest br
 - `features/admin/hooks/useShieldAdmin.ts:74` — if (!isSupabaseConfigured()) return;
 - `features/admin/hooks/useShieldReviews.ts:43` — if (!isSupabaseConfigured()) throw new Error(OFFLINE_MESSAGE);
 - `features/admin/hooks/useVerticalOrders.ts:54` — if (!isSupabaseConfigured()) throw new Error(OFFLINE_MESSAGE);
-- `features/customer/hooks/useItemReviews.ts:64` — if (!isSupabaseConfigured() || target.lines.length === 0) {
-- …and 87 more
+- …and 88 more
 
 ## · An async effect with no cancellation — 15
 
@@ -58,7 +58,7 @@ _A response that lands after the screen unmounted still calls setState — a lea
 - `screens/customer/support/ZaffyChatScreen.tsx:154` — useEffect(() => {
 - …and 3 more
 
-## · An export nothing imports — 164
+## · An export nothing imports — 165
 
 _A function nobody calls is a promise nobody keeps — usually a half-finished feature._
 
@@ -76,4 +76,4 @@ _A function nobody calls is a promise nobody keeps — usually a half-finished f
 - `core/auth/otpAuth.ts:0` — export activeOtpChannelLabel
 - `core/cart/cartFlightMath.ts:0` — export ADD_SCALE
 - `core/cart/cartFlightMath.ts:0` — export REMOVE_SCALE
-- …and 152 more
+- …and 153 more
