@@ -268,10 +268,20 @@ export const styles = StyleSheet.create({
      distance a card moves, and a snapped rail that is 4px off reads as broken. */
   rowScroll: { gap: RAIL_GAP, paddingRight: SPACING.lg },
   rowCardWrap: { width: RAIL_CARD_W },
+  /*
+   * One depth cue, not two: a border *and* a shadow cancel each other out and the card
+   * ends up looking flat-but-outlined, which is the cheapest-looking combination there
+   * is. So the 1px border is gone and a soft shadow carries the lift — on ivory it reads
+   * as a card sitting on paper rather than as a box drawn on it.
+   */
   rowCard: {
     borderRadius: RADII.md,
-    borderWidth: 1,
     padding: 6,
+    shadowColor: '#161412',
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
   rowCardVisual: {
     height: 84,
