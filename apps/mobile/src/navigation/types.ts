@@ -65,8 +65,14 @@ export type CustomerStackParamList = {
   ZaffId: undefined;
   Laundry: undefined;
   Medicine: undefined;
-  /** Zaff ReUse — neighbours' items to buy, rent or list. */
-  ReUse: undefined;
+  /**
+   * Zaff ReUse — neighbours' items to buy, rent or list.
+   *
+   * `listingId` is how a card on the Home rail opens the thing it shows: the rail is
+   * a preview, and tapping a cycle there should put the offer sheet for that cycle in
+   * front of the customer, not drop them at the top of a grid to hunt for it again.
+   */
+  ReUse: { listingId?: string } | undefined;
   Services: undefined;
   ServiceJobs: undefined;
   /**

@@ -21,9 +21,13 @@ import {
   filterListings,
   listingBadge,
   priceLine,
+  postedDaysAgo,
+  radiusCounts,
   rupeesToPaise,
   sortByDistance,
+  sortListings,
   validateDraft,
+  withinRadius,
   type ReuseDraft,
   type ReuseListing,
 } from '../src/core/reuse/reuseModel.ts';
@@ -299,4 +303,112 @@ test('the four chips stack, and each one is a real restriction', () => {
    * customer wants a cheap verified thing, not everything that is either. */
   assert.deepEqual(ids(applyFilters(rows, ['verified', 'under5000'])), ['cheap-verified']);
   assert.deepEqual(ids(applyFilters(rows, ['verified', 'daily_rent'])), []);
+});
+
+/* ── how far, in what order ──────────────────────────────────────────────── */
+
+const near = <T extends { km: number | null }>(rows: T[]) => rows;
+
+test('a radius keeps what is inside it and drops what is not', () => {
+  const rows = [
+    { ...listing({ id: 'a' }), km: 0.4 },
+    { ...listing({ id: 'b' }), km: 2.9 },
+    { ...listing({ id: 'c' }), km: 4.2 },
+  ];
+  assert.deepEqual(
+    withinRadius(near(rows), 3).map((r) => r.id),
+    ['a', 'b'],
+  );
+  /* The boundary counts as inside: a listing 3.0 km away is 3 km away. */
+  assert.deepEqual(
+    withinRadius(near([{ ...listing({ id: 'x' }), km: 3 }]), 3).map((r) => r.id),
+    ['x'],
+  );
+});
+
+test('a pin-less listing is not claimed to be within a radius, and "anywhere" brings it back', () => {
+  const rows = [{ ...listing({ id: 'ghost' }), km: null }];
+  assert.deepEqual(withinRadius(near(rows), 5), []);
+  assert.deepEqual(
+    withinRadius(near(rows), null).map((r) => r.id),
+    ['ghost'],
+  );
+});
+
+test('the distance sheet counts from before the radius, so a wider stop can promise more', () => {
+  const rows = [
+    { ...listing({ id: 'a' }), km: 1 },
+    { ...listing({ id: 'b' }), km: 4 },
+    { ...listing({ id: 'c' }), km: 9 },
+    { ...listing({ id: 'd' }), km: null },
+  ];
+  const counts = radiusCounts(near(rows), [3, 5, 10, null]);
+  assert.deepEqual(
+    counts.map((c) => [c.radius, c.count]),
+    [
+      [3, 1],
+      [5, 2],
+      [10, 3],
+      [null, 4],
+    ],
+  );
+});
+
+test('price sorts compare the number the tab is about, and never drop the ones without one', () => {
+  const sale = [
+    { ...listing({ id: 'cheap', price_paise: 90000 }), km: 1 },
+    { ...listing({ id: 'dear', price_paise: 650000 }), km: 1 },
+    { ...listing({ id: 'unpriced', deal: 'rent', price_paise: null }), km: 1 },
+  ];
+  assert.deepEqual(
+    sortListings(sale, 'price_low', 'buy').map((r) => r.id),
+    ['cheap', 'dear', 'unpriced'],
+  );
+
+  /* On the Rent tab the day rate is the comparable number: ₹50 a day beats ₹600 a
+   * day, even though the camera's sale price (₹5,000) is the smaller figure. */
+  const rentals = [
+    {
+      ...listing({ id: 'camera', deal: 'both', price_paise: 500000, rent_per_day_paise: 60000 }),
+      km: 1,
+    },
+    {
+      ...listing({ id: 'drill', deal: 'rent', price_paise: null, rent_per_day_paise: 5000 }),
+      km: 1,
+    },
+  ];
+  assert.deepEqual(
+    sortListings(rentals, 'price_low', 'rent').map((r) => r.id),
+    ['drill', 'camera'],
+  );
+  assert.deepEqual(
+    sortListings(rentals, 'price_low', 'buy').map((r) => r.id),
+    ['camera', 'drill'],
+  );
+});
+
+test('nearest re-sorts, newest reverses, and neither trusts the input order', () => {
+  const rows = [
+    { ...listing({ id: 'far', created_at: '2026-11-26T12:00:00Z' }), km: 9 },
+    { ...listing({ id: 'near', created_at: '2026-11-25T12:00:00Z' }), km: 0.5 },
+    { ...listing({ id: 'ghost', created_at: '2026-11-24T12:00:00Z' }), km: null },
+  ];
+  assert.deepEqual(
+    sortListings(rows, 'nearest', 'buy').map((r) => r.id),
+    ['near', 'far', 'ghost'],
+  );
+  assert.deepEqual(
+    sortListings(rows, 'newest', 'buy').map((r) => r.id),
+    ['far', 'near', 'ghost'],
+  );
+});
+
+test('a listing says how long ago it went up, and a broken date says nothing', () => {
+  const now = Date.parse('2026-11-26T18:00:00Z');
+  assert.equal(postedDaysAgo('2026-11-26T09:00:00Z', now), 0);
+  assert.equal(postedDaysAgo('2026-11-25T09:00:00Z', now), 1);
+  assert.equal(postedDaysAgo('2026-11-23T09:00:00Z', now), 3);
+  assert.equal(postedDaysAgo('not a date', now), null);
+  /* A clock skew must not print "-1 days ago". */
+  assert.equal(postedDaysAgo('2026-11-27T09:00:00Z', now), 0);
 });

@@ -41,11 +41,6 @@ import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
 import { hubStyles, styles } from './reuseStyles';
-
-/** The lockup the founder drew; see `scripts/build-brand-art.mjs`. */
-const REUSE_LOCKUP = require('../../../../assets/reuse/reuse-lockup.webp');
-/* The founder's wide banner (1080x334 after the white paper was trimmed off). */
-const REUSE_BANNER = require('../../../../assets/reuse/reuse-banner.webp');
 import { ReuseGlyphTile } from '@/features/reuse/components/ReuseGlyphTile';
 import {
   EMPTY_DRAFT,
@@ -53,8 +48,14 @@ import {
   distanceLabel,
   listingBadge,
   sortByDistance,
+  radiusCounts,
   REUSE_CATEGORIES,
   REUSE_CONDITIONS,
+  REUSE_RADIUS_STOPS,
+  REUSE_SORTS,
+  sortListings,
+  withinRadius,
+  type ReuseSort,
   draftToRow,
   filterListings,
   priceLine,
@@ -72,10 +73,15 @@ import {
 import { Image } from 'expo-image';
 import { firstAsset } from '@zaff-it/shared/media';
 import { useNearbyOrigin } from '@/core/location/useNearbyOrigin';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { CustomerStackParamList } from '@/navigation/types';
 import { ReuseItemSheet } from './ReuseItemSheet';
+import { ReuseHubHeader } from './ReuseHubHeader';
+import { ReuseRadiusSheet } from './ReuseRadiusSheet';
 
 const COLUMNS =
-  'id, seller_id, title, description, category_slug, deal, area, condition, price_paise, rent_per_day_paise, deposit_paise, image_url, image_paths, verified_neighbor, doorstep_check, latitude, longitude, created_at';
+  'id, seller_id, title, description, category_slug, deal, area, condition, price_paise, rent_per_day_paise, deposit_paise, image_url, image_paths, verified_neighbor, doorstep_check, delivery_mode, latitude, longitude, created_at';
 
 /** The two pills that are about trust rather than about the thing. */
 const TRUST_BADGES: Array<ReturnType<typeof listingBadge>> = ['verified', 'doorstep', 'rent'];
@@ -99,7 +105,16 @@ export const ReUseScreen: React.FC = () => {
   const zone = useAppStore((s) => s.zone);
   const t = getTranslation(language);
   const origin = useNearbyOrigin();
+  const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+  const route = useRoute<RouteProp<CustomerStackParamList, 'ReUse'>>();
+  /* How far the customer will travel. In the store, not in this screen's state: the
+   * choice is a preference about them, and coming back to the hub to find it reset to
+   * 3 km would be the app forgetting a decision it had been told. */
+  const radius = useAppStore((s) => s.reuseRadiusKm);
+  const setRadius = useAppStore((s) => s.setReuseRadiusKm);
 
+  const [radiusOpen, setRadiusOpen] = useState(false);
+  const [sort, setSort] = useState<ReuseSort>('nearest');
   const [tab, setTab] = useState<ReuseTab>('buy');
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<ReuseFilter[]>([]);
@@ -145,20 +160,44 @@ export const ReUseScreen: React.FC = () => {
         .limit(60),
     ).catch(() => null);
     setLoadFailed(reply === null || Boolean(reply.error));
-    setListings(
-      (reply === null || reply.error ? [] : (reply.data ?? [])) as unknown as ReuseListing[],
-    );
+    const rows = (reply === null || reply.error
+      ? []
+      : (reply.data ?? [])) as unknown as ReuseListing[];
+    setListings(rows);
     setLoading(false);
-  }, []);
+    /*
+     * A card on the Home rail arrived with an id: open that listing's sheet as soon as
+     * its row is in hand, so the tap lands on the mixer the customer tapped instead of
+     * on the top of a grid they have to search again. Done here rather than in an
+     * effect because this is a reply, not a render: the row only exists now.
+     */
+    const focusId = route.params?.listingId;
+    if (focusId) {
+      const focus = rows.find((row) => row.id === focusId);
+      if (focus) setSelected(sortByDistance([focus], origin)[0]);
+    }
+  }, [origin, route.params?.listingId]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  /* Three passes, in order: the segment (buy / rent), the chips, then the search box.
-   * Distance sorting happens last so the top of the grid is always the nearest thing
-   * that survived the filters — never a boosted card. */
-  const visible = useMemo(() => {
+  /*
+   * Four passes, and the order is the whole design:
+   *
+   *   1. `pool` — every restriction the customer set *except* distance: the segment
+   *      (buy / rent), the trust chips, the search box, the category. Measured from the
+   *      customer's pin and sorted nearest-first, so every listing in it carries a
+   *      distance. The distance sheet counts from this, which is why a wider stop can
+   *      promise a bigger number than the one currently shown.
+   *   2. `scoped` — the pool trimmed to the chosen radius. Honest about a listing with
+   *      no pin: it cannot be claimed to be within 3 km, so a bounded view leaves it
+   *      out, and "Anywhere" is what brings it back.
+   *   3. `shown` — re-ordered by the customer's sort. Never boosted: all three sorts
+   *      are functions of the data, not of who paid.
+   *   4. `counts` — one number per stop for the sheet.
+   */
+  const pool = useMemo(() => {
     const byTab = filterListings(listings, tab);
     const byChips = applyFilters(byTab, filters);
     const needle = search.trim().toLowerCase();
@@ -170,8 +209,27 @@ export const ReUseScreen: React.FC = () => {
             l.category_slug.includes(needle),
         )
       : byChips;
-    return sortByDistance(bySearch, origin);
-  }, [listings, tab, filters, search, origin]);
+    const byCategory = category ? bySearch.filter((l) => l.category_slug === category) : bySearch;
+    return sortByDistance(byCategory, origin);
+  }, [listings, tab, filters, search, category, origin]);
+
+  const scoped = useMemo(() => withinRadius(pool, radius), [pool, radius]);
+  const shown = useMemo(() => sortListings(scoped, sort, tab), [scoped, sort, tab]);
+  const counts = useMemo(() => radiusCounts(pool), [pool]);
+
+  /* The next stop out, so an empty screen can offer one tap instead of a dead end. */
+  const nextRadius = useMemo(() => {
+    const at = REUSE_RADIUS_STOPS.indexOf(radius);
+    return at >= 0 && at < REUSE_RADIUS_STOPS.length - 1 ? REUSE_RADIUS_STOPS[at + 1] : null;
+  }, [radius]);
+
+  const goBack = useCallback(() => {
+    /* Pushed on the stack from Home, so there is almost always somewhere to go back
+     * to. A deep link straight into the hub has no history, and leaving the customer
+     * on a screen with no way out would be worse than landing them on Home. */
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.navigate('CustomerTabs');
+  }, [navigation]);
 
   const toggleFilter = (value: ReuseFilter) =>
     setFilters((current) =>
@@ -299,48 +357,33 @@ export const ReUseScreen: React.FC = () => {
     setComposing(true);
   };
 
-  const shown = category ? visible.filter((l) => l.category_slug === category) : visible;
+  const radiusLabel =
+    radius === null ? t.reuseRadiusAny : t.reuseWithin.replace('{n}', String(radius));
+
+  const sortLabel: Record<ReuseSort, string> = {
+    nearest: t.reuseSortNearest,
+    newest: t.reuseSortNewest,
+    price_low: t.reuseSortPrice,
+  };
+
+  const anyFilterOn = Boolean(search) || filters.length > 0 || category !== null;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       {/*
-        The banner sits above the bar and outside its gutter: full bleed reads as the
-        tab's own header, while an inset banner reads as one more card competing with
-        the search field right below it.
+        One 44 dp row: back, the founder's banner, and how far the customer will
+        travel. The banner used to own two rows and ~170 dp — a full-bleed band plus a
+        lockup beneath it — which is a lot of brand before the first listing on a screen
+        whose job is listings. See `ReuseHubHeader` for the crop argument.
       */}
-      <View style={hubStyles.reuseBanner} accessible accessibilityRole="image" accessibilityLabel={t.reuseTitle}>
-        <Image source={REUSE_BANNER} style={hubStyles.reuseBannerImage} contentFit="cover" />
-      </View>
-      <View style={hubStyles.topBar}>
-        {/*
-          The founder's own lockup, not two words in the body face.
-
-          "Zaff" + "ReUse" set as text was a placeholder that lost the mark, the
-          leaf-and-arrow inside the R and the custom wordmark weight — the three
-          things that make this a second product rather than a coloured word. The
-          artwork arrives on white with the mascot leaning on it, so
-          `scripts/build-brand-art.mjs` crops to the wordmark and keys the paper out
-          (see that file for the two measured masks); what ships is 88 KB of
-          transparency that sits on any surface.
-        */}
-        <View
-          style={hubStyles.brandRow}
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel={t.reuseTitle}
-        >
-          <View style={hubStyles.brandLockup}>
-            <Image source={REUSE_LOCKUP} style={hubStyles.brandLockupImage} contentFit="contain" />
-          </View>
-        </View>
-        <View style={hubStyles.locationChip}>
-          <Ionicons name="location" size={13} color={WARM.cta} />
-          <Text style={hubStyles.locationText} numberOfLines={1}>
-            {t.reuseWithin}
-          </Text>
-          <Ionicons name="chevron-down" size={12} color={WARM.muted} />
-        </View>
-      </View>
+      <ReuseHubHeader
+        onBack={goBack}
+        backLabel={t.reuseBack}
+        brandLabel={t.reuseTitle}
+        radiusLabel={radiusLabel}
+        radiusAccessibilityLabel={t.reuseRadiusChange}
+        onOpenRadius={() => setRadiusOpen(true)}
+      />
 
       <View style={hubStyles.segments} accessibilityRole="tablist">
         {segment('buy', t.reuseTabBuy)}
@@ -399,6 +442,60 @@ export const ReUseScreen: React.FC = () => {
         {REUSE_CATEGORIES.map((slug) => categoryChip(slug, categoryLabel(slug)))}
       </ScrollView>
 
+      {/*
+        The count and the three sorts, on one line.
+
+        The number is the receipt for the filter: without it, a customer who has just
+        narrowed to four results cannot tell whether the list is short or broken. The
+        sorts are the three the research on classified apps keeps landing on — newest,
+        price, distance — and every one of them is a function of the data, never of who
+        paid, so the top of the grid cannot be bought.
+      */}
+      <View style={hubStyles.resultsRow}>
+        {anyFilterOn ? (
+          <Pressable
+            onPress={() => {
+              setSearch('');
+              setFilters([]);
+              setCategory(null);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t.reuseClearFilters}
+            hitSlop={6}
+            style={hubStyles.sortPill}
+          >
+            <Text style={hubStyles.sortPillText}>{t.reuseClearFilters}</Text>
+          </Pressable>
+        ) : null}
+        <Text style={hubStyles.resultsText} numberOfLines={1}>
+          {shown.length === 1
+            ? t.reuseResultOne
+            : t.reuseResultCount.replace('{n}', String(shown.length))}
+        </Text>
+        <View style={hubStyles.resultsSpacer} />
+        {REUSE_SORTS.map((option) => {
+          const active = sort === option;
+          return (
+            <Pressable
+              key={option}
+              onPress={() => setSort(option)}
+              accessibilityRole="button"
+              accessibilityLabel={`${t.reuseSortA11y}: ${sortLabel[option]}`}
+              accessibilityState={{ selected: active }}
+              hitSlop={4}
+              style={[hubStyles.sortPill, active ? hubStyles.sortPillActive : null]}
+            >
+              <Text
+                style={[hubStyles.sortPillText, active ? hubStyles.sortPillTextActive : null]}
+                numberOfLines={1}
+              >
+                {sortLabel[option]}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
       {toast ? (
         <Pressable
           onPress={() => setToast(null)}
@@ -444,14 +541,45 @@ export const ReUseScreen: React.FC = () => {
           }
         >
           <View style={styles.empty}>
-            <Ionicons name="repeat-outline" size={30} color={WARM.faint} />
+            <Ionicons
+              name={radius !== null && pool.length > 0 ? 'navigate-outline' : 'repeat-outline'}
+              size={30}
+              color={WARM.faint}
+            />
             <Text style={styles.emptyTitle}>
-              {search || filters.length > 0 || category ? t.reuseEmptyFiltered : t.reuseEmpty}
+              {/*
+               * Three different empty screens, because they need three different
+               * answers. Everything filtered away means "loosen a filter". Everything
+               * outside the radius means "look further" — and that one can be fixed
+               * with the button below it, which is why it is not allowed to look like
+               * the same dead end. A hub with nothing in it at all is the only case
+               * that invites the customer to be the first seller.
+               */}
+              {radius !== null && pool.length > 0
+                ? t.reuseRadiusEmpty.replace('{n}', String(radius))
+                : anyFilterOn
+                  ? t.reuseEmptyFiltered
+                  : t.reuseEmpty}
             </Text>
             <Text style={styles.emptyBody}>{t.reuseCashNote}</Text>
-            {/* Only when the hub itself is empty: a filtered empty result must not
-             * invite a new listing, it must invite a wider search. */}
-            {search || filters.length > 0 || category ? null : (
+            {radius !== null && pool.length > 0 && nextRadius !== null ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t.reuseRadiusWiden.replace('{n}', String(nextRadius))}
+                onPress={() => setRadius(nextRadius)}
+                style={styles.emptyCta}
+              >
+                <Text style={styles.emptyCtaText}>
+                  {t.reuseRadiusWiden.replace('{n}', String(nextRadius))}
+                </Text>
+              </Pressable>
+            ) : null}
+            {/*
+             * Everything else: a filtered empty result invites a wider search, and
+             * only a hub with nothing in it at all invites a new listing. `null` here
+             * means the radius branch above already offered its own action.
+             */}
+            {anyFilterOn || (radius !== null && pool.length > 0) ? null : (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t.reusePost}
@@ -572,6 +700,14 @@ export const ReUseScreen: React.FC = () => {
           <Text style={styles.note}>{t.reuseCashNote}</Text>
         </ScrollView>
       )}
+
+      <ReuseRadiusSheet
+        visible={radiusOpen}
+        onClose={() => setRadiusOpen(false)}
+        value={radius}
+        counts={counts}
+        onPick={setRadius}
+      />
 
       <ReuseItemSheet
         listing={selected}

@@ -595,6 +595,24 @@ type Props = {
           status="live"
           onPress={() => navigation.navigate('Services')}
         />
+        {/*
+          Zaff ReUse belongs in this strip, not only under its own banner.
+
+          The founder's question was the right one: apart from the rail, how does a
+          customer reach the hub? The banner is a door, but a door you scroll past is
+          not a destination — and this strip is the app's index of services, the one
+          place a person goes when they know they want *a thing Zaff does*. A service
+          that is live and is not listed there is a service nobody finds twice.
+        */}
+        <ComingSoonCard
+          mode="light"
+          icon="repeat-outline"
+          title={t.reuseTitle}
+          subtitle={t.reuseBannerSub}
+          note={t.reuseHomeNote}
+          status="live"
+          onPress={() => navigation.navigate('ReUse')}
+        />
       </ScrollView>
 
       {/* Zaff ReUse — the founder's buy / rent / sell corner. Full width, not a card in

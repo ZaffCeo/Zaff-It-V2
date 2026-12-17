@@ -128,52 +128,77 @@ export const styles = StyleSheet.create({
  * background.
  * ------------------------------------------------------------------------- */
 export const hubStyles = StyleSheet.create({
-  topBar: {
+  /* ── the thin header ──────────────────────────────────────────────────────
+   * One row: back, the founder's banner at 44 dp, and the distance chip. The
+   * banner used to own two rows and ~170 dp; this is the whole header now.
+   */
+  headRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: SPACING.sm,
     paddingHorizontal: SPACING.screenPadding,
-    paddingTop: SPACING.sm,
+    paddingTop: SPACING.xs,
+    paddingBottom: SPACING.xs,
   },
-  brandRow: { flexDirection: 'row', alignItems: 'center' },
-  /*
-   * The lockup's own ratio, on a plain wrapper rather than on the image: React
-   * Native Web sizes an image's box from the asset's pixels and ignores
-   * `resizeMode`, so a ratio set on the image itself is right on a device and
-   * wrong in the browser.
-   */
-  brandLockup: { height: 24, aspectRatio: 900 / 250 },
-  /*
-   * The thin banner, edge to edge.
-   *
-   * It sits *outside* `topBar`'s horizontal padding on purpose: a banner inset by the
-   * screen gutter is a card, and a card at the top of a tab reads as one more module
-   * competing with the search field. Full bleed reads as the tab's own header.
-   *
-   * The ratio lives on a plain wrapper, not the image — same reason as the lockup
-   * above: React Native Web sizes an image box from the asset's pixels, so a ratio set
-   * on the image is right on a device and three times too tall in the browser.
-   */
-  reuseBanner: {
-    width: '100%',
-    aspectRatio: 1080 / 334,
-    overflow: 'hidden',
-  },
-  reuseBannerImage: { width: '100%', height: '100%' },
-  brandLockupImage: { width: '100%', height: '100%' },
-  locationChip: {
-    flexDirection: 'row',
+  headBack: {
+    width: 44,
+    height: 44,
     alignItems: 'center',
-    gap: 4,
-    maxWidth: 190,
-    backgroundColor: WARM.surface,
+    justifyContent: 'center',
     borderRadius: RADII.full,
-    paddingHorizontal: SPACING.sm + 2,
-    paddingVertical: 6,
+    backgroundColor: WARM.surface,
     borderWidth: 1,
     borderColor: WARM.sandBorder,
   },
-  locationText: { ...TYPOGRAPHY.labelMd, color: WARM.ink },
+  headBackPressed: { backgroundColor: WARM.sandTint },
+  /* The banner at its own ratio, given room to shrink on a 320 dp phone. */
+  headBanner: { height: 44, aspectRatio: 1080 / 334, flexShrink: 1, minWidth: 0 },
+  headBannerImage: { width: '100%', height: '100%' },
+  radiusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginLeft: 'auto',
+    minHeight: 40,
+    maxWidth: 168,
+    paddingHorizontal: SPACING.sm + 2,
+    borderRadius: RADII.full,
+    backgroundColor: WARM.surface,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+  },
+  radiusPillPressed: { backgroundColor: WARM.sandTint },
+  radiusText: { ...TYPOGRAPHY.labelMd, color: WARM.ink, flexShrink: 1 },
+
+  /* The count and the three sorts, on one line. Small on purpose: the number
+   * proves the filter did something, the sorts are a nudge not a control panel. */
+  resultsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    paddingHorizontal: SPACING.screenPadding,
+    paddingTop: SPACING.sm,
+  },
+  resultsText: {
+    ...TYPOGRAPHY.captionMin,
+    color: WARM.muted,
+    fontWeight: '600',
+    flexShrink: 1,
+    fontVariant: ['tabular-nums'],
+  },
+  resultsSpacer: { flex: 1 },
+  sortPill: {
+    minHeight: 30,
+    justifyContent: 'center',
+    paddingHorizontal: SPACING.sm + 2,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    backgroundColor: WARM.surface,
+  },
+  sortPillActive: { backgroundColor: WARM.ink, borderColor: WARM.ink },
+  sortPillText: { ...TYPOGRAPHY.captionMin, color: WARM.ink, fontWeight: '600' },
+  sortPillTextActive: { color: WARM.surface },
 
   segments: {
     flexDirection: 'row',
@@ -383,4 +408,55 @@ export const sheetStyles = StyleSheet.create({
   },
   sentText: { ...TYPOGRAPHY.bodySm, color: WARM.ink, flex: 1 },
   note: { ...TYPOGRAPHY.captionMin, color: WARM.muted, fontWeight: '400', marginTop: SPACING.md },
+});
+
+/* ---------------------------------------------------------------------------
+ * The distance sheet: five stops, each with the number behind it.
+ * ------------------------------------------------------------------------- */
+export const radiusStyles = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: 'rgba(49, 49, 15, 0.45)', justifyContent: 'flex-end' },
+  sheet: {
+    backgroundColor: WARM.surface,
+    borderTopLeftRadius: SHEET_RADIUS,
+    borderTopRightRadius: SHEET_RADIUS,
+    paddingHorizontal: SPACING.lg,
+    paddingBottom: SPACING.xl,
+    gap: 6,
+  },
+  grabber: {
+    alignSelf: 'center',
+    width: 36,
+    height: 4,
+    borderRadius: RADII.full,
+    backgroundColor: WARM.sandBorder,
+    marginTop: SPACING.sm,
+  },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: SPACING.sm,
+  },
+  title: { ...TYPOGRAPHY.titleMd, color: WARM.ink },
+  /* 52 dp rows: this is a five-item list aimed at a thumb, not a menu. */
+  row: {
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    backgroundColor: WARM.surface,
+  },
+  rowActive: { borderColor: WARM.cta, backgroundColor: WARM.ctaSoft },
+  rowText: { ...TYPOGRAPHY.bodyMd, color: WARM.ink, flex: 1 },
+  rowTextActive: { color: WARM.cta, fontWeight: '700' },
+  rowCount: {
+    ...TYPOGRAPHY.labelMd,
+    color: WARM.muted,
+    fontVariant: ['tabular-nums'],
+  },
+  note: { ...TYPOGRAPHY.captionMin, color: WARM.muted, fontWeight: '400', marginTop: SPACING.sm },
 });

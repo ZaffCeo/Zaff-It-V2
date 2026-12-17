@@ -39,6 +39,8 @@ export type ReuseListing = {
   min_offer_paise?: number | null;
   verified_neighbor?: boolean | null;
   doorstep_check?: boolean | null;
+  /** How it changes hands: at the door for a check, in person, or with a loader. */
+  delivery_mode?: 'doorstep_check' | 'self_pickup' | 'loader_addon' | null;
   latitude?: number | null;
   longitude?: number | null;
   created_at: string;
@@ -314,6 +316,143 @@ export function distanceLabel(
   if (km === null) return null;
   if (km < 1) return metresTemplate.replace('{n}', String(Math.round(km * 1000)));
   return kmTemplate.replace('{n}', km.toFixed(1));
+}
+
+/* ── how far, in what order ──────────────────────────────────────────────── */
+
+/**
+ * How far a customer will travel, in kilometres. `null` means "anywhere".
+ *
+ * Why a chip and not a slider: the founder asked for a control that starts at 3 km
+ * and goes as wide as makes sense, and every heavy classifieds app (OLX's keyword
+ * *plus* geography is its most-used feature) treats radius as a first-class control,
+ * not a setting buried in a filter sheet. A five-stop chip is one tap to change and
+ * needs no drag precision on a bus.
+ *
+ * The stops are the ones that actually mean something in and around Makrana: 3 km is
+ * the town, 25 km reaches Kuchaman and Borawar, and "anywhere" is for the buyer who
+ * will drive for a good almirah.
+ */
+export type ReuseRadius = 3 | 5 | 10 | 25 | null;
+
+export const REUSE_RADIUS_STOPS: ReuseRadius[] = [3, 5, 10, 25, null];
+
+/**
+ * Keep only what is inside the radius.
+ *
+ * A listing with no pin has no distance, so it cannot be claimed to be within 3 km and
+ * is left out of a bounded view rather than silently ranked as "near". "Anywhere"
+ * brings it back, which is the honest reading of the word. The screen says so: when a
+ * bounded view hides everything, it offers the next stop out.
+ */
+export function withinRadius<T extends { km: number | null }>(
+  rows: readonly T[],
+  radius: ReuseRadius,
+): T[] {
+  if (radius === null) return [...rows];
+  return rows.filter((row) => row.km !== null && row.km <= radius);
+}
+
+/**
+ * The number a price sort compares, per tab.
+ *
+ * On Buy it is the sale price, on Rent the day rate, and there is deliberately **no
+ * fallback between them**: ₹50 a day and ₹4,500 to keep are not the same kind of
+ * number, and ranking one against the other produces a list that is cheap by a
+ * measure nobody asked for. A listing with no number of the right kind sorts last.
+ * The "Everything" tab has no single measure either, so it uses the sale price when
+ * there is one and the day rate otherwise — and that tab is not shown in the hub.
+ */
+export function headlinePaise(
+  listing: Pick<ReuseListing, 'price_paise' | 'rent_per_day_paise'>,
+  tab: ReuseTab,
+): number | null {
+  if (tab === 'rent') return listing.rent_per_day_paise;
+  if (tab === 'buy') return listing.price_paise;
+  return listing.price_paise ?? listing.rent_per_day_paise;
+}
+
+export type ReuseSort = 'nearest' | 'newest' | 'price_low';
+export const REUSE_SORTS: ReuseSort[] = ['nearest', 'newest', 'price_low'];
+
+/**
+ * Order the list the way the customer asked for.
+ *
+ * Three options, because research on classifieds is blunt about it: newest, price and
+ * distance cover almost all of the intent, and every extra option is a menu nobody
+ * reads. Price sorts compare the number the *tab* is about — a day rate on Rent, a
+ * sale price on Buy — because ranking a ₹50-a-day camera against a ₹4,500 cooler by
+ * raw paise would be a comparison that means nothing. A listing with no comparable
+ * number goes last, never dropped.
+ *
+ * `nearest` re-sorts by distance rather than trusting the input order, so a list that
+ * arrived in some other order cannot quietly claim to be nearest-first.
+ */
+export function sortListings<
+  T extends {
+    latitude?: number | null;
+    longitude?: number | null;
+    created_at: string;
+    km?: number | null;
+    price_paise: number | null;
+    rent_per_day_paise: number | null;
+  },
+>(rows: readonly T[], sort: ReuseSort, tab: ReuseTab): T[] {
+  const out = [...rows];
+  const kmOf = (row: T) => (row.km === undefined ? null : row.km);
+  if (sort === 'price_low') {
+    return out.sort((a, b) => {
+      const pa = headlinePaise(a, tab);
+      const pb = headlinePaise(b, tab);
+      if (pa === null && pb === null) return b.created_at.localeCompare(a.created_at);
+      if (pa === null) return 1;
+      if (pb === null) return -1;
+      if (pa !== pb) return pa - pb;
+      return b.created_at.localeCompare(a.created_at);
+    });
+  }
+  if (sort === 'newest') {
+    return out.sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+  return out.sort((a, b) => {
+    const ka = kmOf(a);
+    const kb = kmOf(b);
+    if (ka === null && kb === null) return b.created_at.localeCompare(a.created_at);
+    if (ka === null) return 1;
+    if (kb === null) return -1;
+    if (ka !== kb) return ka - kb;
+    return b.created_at.localeCompare(a.created_at);
+  });
+}
+
+/**
+ * "3 km — 8, 5 km — 11, …" for the distance sheet.
+ *
+ * Counts are computed from the list *before* the radius is applied, so the number next
+ * to a stop is what the customer would see if they picked it. Showing a count computed
+ * after the current radius would print "3 km — 8" beside "10 km — 0" and make the
+ * wider option look empty when it is not.
+ */
+export function radiusCounts<T extends { km: number | null }>(
+  rows: readonly T[],
+  stops: readonly ReuseRadius[] = REUSE_RADIUS_STOPS,
+): Array<{ radius: ReuseRadius; count: number }> {
+  return stops.map((radius) => ({ radius, count: withinRadius(rows, radius).length }));
+}
+
+/**
+ * How long ago something was listed, in whole days.
+ *
+ * The hub only shows listings confirmed within 48 hours, so "listed today" and
+ * "listed yesterday" are the two phrases that will carry almost every card. Returns
+ * null for a timestamp that will not parse, because "listed NaN days ago" is worse
+ * than silence.
+ */
+export function postedDaysAgo(createdAt: string, now: number = Date.now()): number | null {
+  const then = Date.parse(createdAt);
+  if (!Number.isFinite(then)) return null;
+  const days = Math.floor((now - then) / 86_400_000);
+  return days < 0 ? 0 : days;
 }
 
 /** The filter chips in the design, applied to a list. */
