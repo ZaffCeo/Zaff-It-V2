@@ -31,7 +31,7 @@ import {
   View,
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { SPACING } from '@zaff-it/shared/tokens';
 import { WARM } from '@zaff-it/shared/warm';
@@ -106,6 +106,9 @@ export const ReUseScreen: React.FC = () => {
   const t = getTranslation(language);
   const origin = useNearbyOrigin();
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+  /* The bottom bar pads itself by this: the dock is not on this screen, but the
+   * gesture handle and the home indicator are. */
+  const insets = useSafeAreaInsets();
   const route = useRoute<RouteProp<CustomerStackParamList, 'ReUse'>>();
   /* How far the customer will travel. In the store, not in this screen's state: the
    * choice is a preference about them, and coming back to the hub to find it reset to
@@ -385,19 +388,6 @@ export const ReUseScreen: React.FC = () => {
         onOpenRadius={() => setRadiusOpen(true)}
       />
 
-      <View style={hubStyles.segments} accessibilityRole="tablist">
-        {segment('buy', t.reuseTabBuy)}
-        {segment('rent', t.reuseTabRent)}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.reusePost}
-          onPress={openComposer}
-          style={[hubStyles.segment, hubStyles.segmentSell]}
-        >
-          <Text style={[hubStyles.segmentText, hubStyles.segmentSellText]}>{t.reuseSellTape}</Text>
-        </Pressable>
-      </View>
-
       <View style={hubStyles.searchRow}>
         <Ionicons name="search" size={16} color={WARM.muted} />
         <TextInput
@@ -439,6 +429,32 @@ export const ReUseScreen: React.FC = () => {
         style={hubStyles.rowScroll}
         contentContainerStyle={hubStyles.catRow}
       >
+        {/*
+          "All" is a pill of its own, first in the row.
+
+          Without it the way to see everything was to *deselect* the chip you had
+          pressed — an invisible action, and on a row that scrolls, the selected chip
+          could be off-screen, leaving no way back to the full list. A pill that says
+          so costs one slot and removes the trap.
+        */}
+        <Pressable
+          onPress={() => setCategory(null)}
+          accessibilityRole="button"
+          accessibilityLabel={t.reuseCategoryAll}
+          accessibilityState={{ selected: category === null }}
+          style={[hubStyles.catChip, category === null ? hubStyles.catChipActive : null]}
+        >
+          <Ionicons
+            name="grid-outline"
+            size={14}
+            color={category === null ? WARM.surface : WARM.ink}
+          />
+          <Text
+            style={[hubStyles.catChipText, category === null ? hubStyles.catChipTextActive : null]}
+          >
+            {t.reuseCategoryAll}
+          </Text>
+        </Pressable>
         {REUSE_CATEGORIES.map((slug) => categoryChip(slug, categoryLabel(slug)))}
       </ScrollView>
 
@@ -700,6 +716,37 @@ export const ReUseScreen: React.FC = () => {
           <Text style={styles.note}>{t.reuseCashNote}</Text>
         </ScrollView>
       )}
+
+      {/*
+        Buy · Rent · Sell+ live at the bottom, not the top.
+
+        The founder's point: this is a three-verb hub and the verbs belong under the
+        thumb, not above the fold where the phone's own status bar crowds them. It is
+        a real bar — a sibling of the list, not an overlay — so nothing is ever
+        hidden behind it, and it pads itself by the device's bottom inset so the
+        buttons never sit under the gesture handle.
+
+        Rent and Buy are states, so they are tabs and carry `selected`. Sell is an
+        action (it opens the posting sheet), so it is a button with a gold ring and
+        no selected state — a control that pretends to be a tab it can never be
+        "on" misleads a screen reader.
+      */}
+      <View style={[hubStyles.bottomBar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+        <View style={hubStyles.segments} accessibilityRole="tablist">
+          {segment('buy', t.reuseTabBuy)}
+          {segment('rent', t.reuseTabRent)}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.reusePost}
+            onPress={openComposer}
+            style={[hubStyles.segment, hubStyles.segmentSell]}
+          >
+            <Text style={[hubStyles.segmentText, hubStyles.segmentSellText]}>
+              {t.reuseSellTape}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
 
       <ReuseRadiusSheet
         visible={radiusOpen}

@@ -1525,6 +1525,7 @@ export const en: TranslationDictionary = {
   reuseErrRent: 'Enter a rent of at least ₹1 a day.',
   reuseErrDeposit: 'Deposit must be a number.',
   reuseErrDescription: 'Keep the note under 600 letters.',
+  reuseCategoryAll: 'All',
   reuseCat_furniture: 'Furniture',
   reuseCat_appliances: 'Appliances',
   reuseCat_electronics: 'Electronics',

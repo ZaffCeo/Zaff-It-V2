@@ -1626,6 +1626,7 @@ export interface TranslationDictionary {
   reuseErrRent: string;
   reuseErrDeposit: string;
   reuseErrDescription: string;
+  reuseCategoryAll: string;
   reuseCat_furniture: string;
   reuseCat_appliances: string;
   reuseCat_electronics: string;

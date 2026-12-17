@@ -78,3 +78,18 @@ What that produced, in code:
   `screens/customer/reuse/ReuseRadiusSheet.tsx` (five stops with counts).
 - Header height: **~170 dp → 52 dp**. Vertical space returned to the grid: ~118 dp.
 - Tests: 6 new model tests (19 total in the ReUse suite).
+
+## Round 117b — the verbs move down, and "All" becomes a pill
+
+**Buy · Rent · Sell+ now live in a bottom bar.** The founder's point: this is a
+three-verb hub and the verbs belong under the thumb. It is a real bar — a sibling of the
+list, not an overlay — so the last row of cards is never hidden behind it, and it pads
+itself by `useSafeAreaInsets().bottom` so the buttons sit above the gesture handle rather
+than under it. Buy and Rent are *states* (tabs, with `selected`); Sell is an *action*
+(it opens the posting sheet), so it keeps the gold ring and has no selected state — a
+control that looks like a tab it can never be "on" is a lie to a screen reader.
+
+**"All" is a category pill.** Before this, the only way back to the full list was to
+deselect the chip you had pressed — an invisible action, and on a scrolling row the
+selected chip can be off-screen, which leaves no visible way out. The pill says what it
+does, sits first, and is selected whenever no category is filtered.

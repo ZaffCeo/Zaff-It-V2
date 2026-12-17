@@ -1524,6 +1524,7 @@ export const hiLatn: TranslationDictionary = {
   reuseErrRent: 'Kam se kam ₹1 roz ka kiraya daaliye.',
   reuseErrDeposit: 'Jama rakam me ank daaliye.',
   reuseErrDescription: 'Jaankari 600 akshar se kam rakhiye.',
+  reuseCategoryAll: 'Sab',
   reuseCat_furniture: 'Furniture',
   reuseCat_appliances: 'Gharelu machine',
   reuseCat_electronics: 'Electronic',
