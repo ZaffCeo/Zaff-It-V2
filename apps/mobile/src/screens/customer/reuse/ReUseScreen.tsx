@@ -41,6 +41,9 @@ import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { hubStyles, styles } from './reuseStyles';
 
+/** How long a listing request may take before the screen admits it failed. */
+const REUSE_LOAD_TIMEOUT_MS = 8000;
+
 /** The lockup the founder drew; see `scripts/build-brand-art.mjs`. */
 const REUSE_LOCKUP = require('../../../../assets/reuse/reuse-lockup.webp');
 import { ReuseGlyphTile } from '@/features/reuse/components/ReuseGlyphTile';
@@ -104,6 +107,17 @@ export const ReUseScreen: React.FC = () => {
   const [selected, setSelected] = useState<(ReuseListing & { km: number | null }) | null>(null);
   const [listings, setListings] = useState<ReuseListing[]>([]);
   const [loading, setLoading] = useState(true);
+  /*
+   * A load that *failed* is not an empty hub.
+   *
+   * The screen used to have two states after the spinner: rows, or "Nothing is
+   * listed yet. Yours could be the first." A request that simply never answered —
+   * a dead connection, a blocked host — left the spinner turning for ever, because
+   * the query is awaited with no bound and the error branch only ran on a *reply*.
+   * Neither the endless spinner nor the invitation to be the first seller is true
+   * in that moment, so the third state is the honest one.
+   */
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [composing, setComposing] = useState(false);
   const [draft, setDraft] = useState<ReuseDraft>(EMPTY_DRAFT);
@@ -116,13 +130,25 @@ export const ReUseScreen: React.FC = () => {
       setLoading(false);
       return;
     }
-    const { data } = await supabase
-      .from('reuse_listings')
-      .select(COLUMNS)
-      .eq('status', 'active')
-      .order('created_at', { ascending: false })
-      .limit(60);
-    setListings((data ?? []) as unknown as ReuseListing[]);
+    /*
+     * Bounded, not open-ended. Eight seconds is longer than a 3G round trip from
+     * Makrana and shorter than a customer's patience; past it the screen says so
+     * and offers a second attempt instead of a spinner with no end.
+     */
+    const timeout = new Promise<{ data: null; error: true }>((resolve) =>
+      setTimeout(() => resolve({ data: null, error: true }), REUSE_LOAD_TIMEOUT_MS),
+    );
+    const reply = await Promise.race([
+      supabase
+        .from('reuse_listings')
+        .select(COLUMNS)
+        .eq('status', 'active')
+        .order('created_at', { ascending: false })
+        .limit(60),
+      timeout,
+    ]);
+    setLoadFailed(Boolean(reply.error));
+    setListings((reply.error ? [] : (reply.data ?? [])) as unknown as ReuseListing[]);
     setLoading(false);
   }, []);
 
@@ -378,6 +404,23 @@ export const ReUseScreen: React.FC = () => {
 
       {loading ? (
         <ActivityIndicator color={WARM.cta} style={{ marginTop: SPACING.xl }} />
+      ) : loadFailed ? (
+        <View style={styles.empty}>
+          <Ionicons name="cloud-offline-outline" size={30} color={WARM.faint} />
+          <Text style={styles.emptyTitle}>{t.reuseLoadFailed}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.retryBtn}
+            onPress={() => {
+              setLoadFailed(false);
+              setLoading(true);
+              void load();
+            }}
+            style={styles.emptyCta}
+          >
+            <Text style={styles.emptyCtaText}>{t.retryBtn}</Text>
+          </Pressable>
+        </View>
       ) : shown.length === 0 ? (
         <ScrollView
           contentContainerStyle={styles.list}

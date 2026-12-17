@@ -1486,6 +1486,7 @@ export const hiLatn: TranslationDictionary = {
   reuseTabBuy: 'Kharido',
   reuseTabRent: 'Kiraye',
   reuseEmpty: 'Abhi kuch nahi laga hai. Pehli cheez aapki ho sakti hai.',
+  reuseLoadFailed: 'Abhi listings load nahi ho payi.',
   reuseCashNote:
     'Paisa milte waqt cash dijiye. Zaff-It ye paisa nahi leta aur is saude me shaamil nahi hai.',
   reusePerDay: '{price} roz',

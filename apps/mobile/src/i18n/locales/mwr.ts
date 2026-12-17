@@ -1445,6 +1445,7 @@ export const mwr: TranslationDictionary = {
   reuseTabBuy: 'खरीदो',
   reuseTabRent: 'किरायो',
   reuseEmpty: 'अजे कांई कोनी लगियो। पैली चीज़ थारी हो सकै।',
+  reuseLoadFailed: 'अजे लिस्टिंग लोड कोनी हुई।',
   reuseCashNote: 'पैसा मिलण बखत नकद दो। Zaff-It यो पैसा कोनी लेवे अर या सौदा में शामिल कोनी है।',
   reusePerDay: '{price} रोज़',
   reuseDeposit: '{price} जमा',

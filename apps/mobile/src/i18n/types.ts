@@ -1649,6 +1649,8 @@ export interface TranslationDictionary {
   reuseFilterDailyRent: string;
   reuseWithin: string;
   reuseEmptyFiltered: string;
+  /** A listings request that never answered — not an empty hub. */
+  reuseLoadFailed: string;
 
   reuseClearSearch: string;
   reuseDismiss: string;

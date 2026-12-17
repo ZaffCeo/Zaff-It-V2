@@ -1488,6 +1488,7 @@ export const en: TranslationDictionary = {
   reuseTabBuy: 'Buy',
   reuseTabRent: 'Rent',
   reuseEmpty: 'Nothing is listed yet. Yours could be the first.',
+  reuseLoadFailed: 'Couldn’t load the listings just now.',
   reuseCashNote:
     'You pay in cash when you meet. Zaff-It does not take this money and is not part of the deal.',
   reusePerDay: '{price} a day',

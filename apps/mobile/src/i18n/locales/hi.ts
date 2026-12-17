@@ -1443,6 +1443,7 @@ export const hi: TranslationDictionary = {
   reuseTabBuy: 'खरीदें',
   reuseTabRent: 'किराएं',
   reuseEmpty: 'अभी कुछ नहीं लगा है। पहली चीज़ आपकी हो सकती है।',
+  reuseLoadFailed: 'अभी लिस्टिंग लोड नहीं हो पाई।',
   reuseCashNote: 'पैसा मिलते समय नकद दीजिए। Zaff-It यह पैसा नहीं लेता और इस सौदे में शामिल नहीं है।',
   reusePerDay: '{price} रोज़',
   reuseDeposit: '{price} जमा',
