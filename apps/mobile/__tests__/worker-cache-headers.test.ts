@@ -44,6 +44,7 @@ test('unhashed but stable files get a day, not a year', () => {
   for (const path of [
     '/fonts/noto-sans-devanagari-wght.woff2',
     '/icon-512.png',
+    '/icon-192.png',
     '/apple-touch-icon.png',
     '/manifest.webmanifest',
   ]) {

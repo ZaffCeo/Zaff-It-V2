@@ -269,6 +269,30 @@ Ordered by estimated win per unit of risk. None of these were done, and none are
    downscaled by the browser to 512. Not on the critical path, but they are the two largest files in
    the export.
 
+### 5b. The image pass of 2026-12-17 — sized to the pixels it is drawn at
+
+`imagesTotalKB 3441 > 2700` and `imageMaxKB 169 > 160` had been failing since the
+round-113 slider art landed, with no PR to fix it. `scripts/shrink-images.mjs` now does
+what `optimize-images.mjs` could not: it resizes each raster to the largest edge its
+*display* can use at 3× density, then re-encodes at quality 86.
+
+| what | before | after | why the cap |
+| --- | --- | --- | --- |
+| `assets/slider/*` | 387 KB (720 px for a 96 dp thumb) | 70 KB (288 px) | the thumb never exceeds 96 dp |
+| `public/icon-512.png` + `apple-touch-icon.png` | 152 KB each, both 1024², both declared `1024x1024` | 22 KB / 4 KB | 512 and 180 are the sizes iOS and Chrome read |
+| `public/icon-192.png` | did not exist | 5 KB | the manifest declared a 1024 as a 512 and had no 192 |
+| banners and explore heroes | 308 KB (1056–1100 px) | 230 KB (900 px) | full-width cards at 358 dp |
+| product and cut-out photographs | 640 px | 512 px | ~150 dp cards |
+
+Measured after the pass: **2545 KB across 168 files**, largest single image **84 KB**.
+Budgets lowered to **2600 KB** and **96 KB** in the same commit, so the win is a ratchet.
+
+Full-screen art is deliberately exempt (`splash-*`, the login background, `z-track`,
+which is stretched rather than sliced on narrow phones) — softening those is visible.
+
+Originals are in git history; the script skips any file already under its cap, so it is
+safe to re-run after a new export.
+
 ---
 
 ## 6. The gate

@@ -79,6 +79,7 @@ export function cacheControlFor(pathname: string): string | null {
     pathname.startsWith('/wasm/') ||
     pathname === '/manifest.webmanifest' ||
     pathname === '/icon-512.png' ||
+    pathname === '/icon-192.png' ||
     pathname === '/apple-touch-icon.png'
   ) {
     return 'public, max-age=86400';
