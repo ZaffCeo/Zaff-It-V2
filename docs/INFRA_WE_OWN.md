@@ -76,3 +76,16 @@ honi chahiye. Jo cheez duniya ki *rail* hai — paisa, SMS, maps, push — woh r
 
 Sabse pehla kaam Tier 1 #1 hai (R2 image CDN): woh ek hi baar me app ki image problem, ReUse
 ki supply ki photos, aur merchant catalogue ki photos — teeno ka rasta bana deta hai.
+
+---
+
+## Status — image CDN (2026-11-26)
+
+**Pehle se maujood:** `_shared/storageAdapter.ts` (R2 + Supabase Storage, ek interface), `r2-presign-upload` (signed PUT), `catalog-ingest` (R2 me likhta hai), `zise-media-gateway`.
+
+**Naya (aaj):** `supabase/functions/_shared/imageVariants.ts` — size contract. Ek photo = **teen WebP**:
+`thumb 160` · `card 400` · `hero 800`, key `p/<scope>/<id>/<variant>.webp`.
+
+Kyun client par resize: Expo me `expo-image-manipulator` hai — matlab **worker nahi, paid image service nahi, server CPU nahi**. 800 px product page ki asli zaroorat hai (`pageWidth` ×2), usse bada kuch bytes ka waste hai.
+
+**Blocked:** R2 ke 5 credentials (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_BASE_URL`) — code taiyar hai, dashboard se values daalte hi live.
