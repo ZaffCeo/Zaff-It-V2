@@ -85,3 +85,19 @@ ONDC ek **network** hai (Beckn protocol), app nahi. ZAFF-IT ke liye 2 raste:
 - `apps/mobile/src/services/openFoodFacts.ts` — OFF lookup (existing)
 - `apps/mobile/src/services/productLookup.ts` — **multi-source chain** (naya)
 - `apps/mobile/src/screens/merchant/MerchantInventoryScreen.tsx` — scan feature (uses chain)
+
+---
+
+## 🚫 Decision — no scraper bot (2026-11-26)
+
+Ek background bot jo internet se product data "scrape" karke catalogue me daale — **rejected**, founder ke kehne par, aur wajah technical bhi hai:
+
+| Raasta | Kyun nahi |
+| --- | --- |
+| Marketplace scraping (Blinkit / Zepto / BigBasket) | Unke ToS ke khilaaf; unki price dikhegi, merchant ki nahi — app jhooth bolegi; unki photos copyrighted; pincode-wise roz badalti hain |
+| Free "scraper APIs" (third-party wrappers) | Rate limits aur uptime unke haath me, attribution clear nahi, aur data ka origin trace nahi hota |
+| Scheduled enrichment bot (kisi bhi source se) | Bina merchant ke verify kiye catalogue me data bharne ka poora model hi wahi hai jo yahan mana hai — catalogue *facts* ka table hai, guess ka nahi |
+
+**Jo raasta chalta hai (aur already chal raha hai):** `products` me data sirf do jagah se aata hai — (1) merchant khud add/skán karta hai (`productLookup.ts`: Open Food Facts → Open Products Facts → UPCitemdb, request pe, per-product), aur (2) curated migrations (`183_master_catalogue_expansion.sql`). Dono me `verification_status` sach bolta hai, price kabhi catalogue me nahi jaata, aur image_url NULL rehta hai jab tak koi us packet ki photo verify na kare.
+
+Isliye `scripts/catalogue/` me koi cron scraper script nahi hai, aur `.github/workflows/` me koi scraping schedule nahi hai. GitHub Actions ka use sirf wahi kaam karta hai jo app ke liye sach hai — `verify-live`, `db-backup`, `security`.
