@@ -218,3 +218,28 @@ mode this exists to prevent — an empty feed must never look like a small one.
 Every accepted picture carries its `attribution` and `license_info` into
 `sku_report.csv`, because "we own the picture" and "we may use the picture" are
 different claims and only one of them is a legal defence.
+
+---
+
+## Expansion pending apply — `183_master_catalogue_expansion.sql`
+
+161 curated Indian kirana + fresh SKUs (plus 6 Haldiram's/Kellogg's/Bagrry's rows whose
+names carry an apostrophe), across 13 live category slugs: dairy, atta-rice-dal,
+oils-masala, snacks, cold drinks, juices, water, cans, tea-coffee, chocolates,
+household, personal care, fruits-veggies.
+
+**What the row is:** brand, product name, pack size, unit, GST rate, veg flag,
+category. **What it is not:** a price, a seller, or a stock count — the migration
+writes only `products`, never `store_products` or `inventory`. `verification_status`
+is `unverified` because no merchant has confirmed stocking. `image_url` is NULL: the
+app draws its own bundled art by name and falls back to an emoji tile, which is a
+weaker claim than a web photo of a packet nobody verified.
+
+**Source:** curated list, 2026-11-26. Open Food Facts India — the source
+`apps/mobile/src/services/productLookup.ts` already chains — was tried first for the
+bulk pull; its country-filtered search returns mostly European biscuits under these
+category tags, so it was not used as the bulk source.
+
+**Apply:** run the file (idempotent, `ON CONFLICT (sku) DO NOTHING`, never updates an
+existing row). The statement shape is already proven in production: a three-row probe
+inserted and was removed again on 2026-11-26, leaving the catalogue at 295 rows.
