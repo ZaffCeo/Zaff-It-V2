@@ -22,22 +22,27 @@ than it looked — candidate selection, claims, lease renewal, receipt reconcili
 `DeviceNotRegistered` retirement, prune. Duplicating it would have meant two senders and two
 sets of ids.
 
-The real gap was one line of the whole chain:
+Second correction, same day: `order-lifecycle/index.ts` **does** write notifications — for
+seven stages (accepted → delivered), in hardcoded Hinglish, with `data: { order_number,
+status }` and no order id. So the chain was not entirely dead; it was duplicated in the wrong
+place: prose in an edge function that cannot see the customer's language and cannot deep-link.
 
-```
-orders.status ──(nothing)──▶ public.notifications ──trigger──▶ notify-sweep ──▶ Expo push
-```
+Two writers on the same stages is a double buzz, so the split is now explicit:
 
-**So `190_order_notifications.sql` adds the missing arrow**, and nothing else:
+| stage | writer |
+| --- | --- |
+| accepted, preparing, ready_for_pickup, rider_assigned, picked_up, out_for_delivery, delivered | `order-lifecycle` (unchanged) |
+| **placed, cancelled, refunded** | `190_order_notifications.sql` trigger |
 
-- a trigger, `after insert or update of status on public.orders`;
-- `order_notification_text(event, lang, paise, order_number)` composes title and body in
-  `profiles.preferred_language` (en / hi / hinglish) — push text is built server-side, where
-  the app's dictionary is not;
-- `notifications_order_event_once_idx` makes one push per (order, event) a database fact, so
-  a retried status write or a replayed webhook cannot buzz twice;
-- the trigger body is wrapped in `exception when others` → `raise warning`. A notification
-  reports; reporting must never be able to fail the paid order it reports on.
+The three trigger-owned stages are the ones nobody covered — including `placed`, the one push
+a customer actually wants. The seven Hinglish stages are a known follow-up: single language,
+no order id, so a tap cannot land on the order.
+
+**Applied to production 2026-11-26** (`mglypwlmwzktxnvlomke`): functions, unique index,
+trigger and grants installed. Verified against the live database by moving a real order inside
+a rolled-back transaction — a lifecycle stage produced **0** rows (no duplicate), `refunded`
+produced **1** (`Refund started · ₹156 · back in 3–5 days`), and the rollback left all six
+existing notifications and the order untouched.
 
 ### The payload, as the row that gets written
 

@@ -10,6 +10,14 @@
 -- then pushes). No new queue table: public.notifications IS the outbox, and
 -- duplicating it would have meant two senders, two ids, two sets of bugs.
 --
+-- SCOPE, narrowed after reading order-lifecycle/index.ts: that function already
+-- writes a notification for seven lifecycle stages (accepted → delivered) with
+-- hardcoded Hinglish copy and no order id. Two writers on the same stages is a
+-- double buzz, so this trigger owns ONLY the three stages nobody covered —
+-- `placed`, `cancelled`, `refunded` — and every stage it does not own is left
+-- exactly as it was. Those seven Hinglish stages are a known follow-up: they are
+-- single-language and carry no order id, so a tap cannot deep-link.
+--
 -- Rules, each one there for a reason:
 --   * the order write can never fail because of this. The function is called
 --     AFTER the row change, and an exception inside it is caught and downgraded
@@ -21,10 +29,10 @@
 --     profiles.preferred_language, because push text is composed server-side and
 --     an English push to a Marwari customer is the same failure as an English
 --     screen;
---   * quiet hours 22:00–07:00 IST silence everything except delivered and
---     refunded. Those two are left loud on purpose: both are about the
---     customer's money. Silenced events are still written to the in-app feed,
---     they just carry push_dispatched_at so the sweep skips them.
+--   * quiet hours 22:00–07:00 IST silence everything except `refunded`, which
+--     stays loud on purpose: it is about the customer's money. Silenced events
+--     are still written to the in-app feed, they just carry push_dispatched_at
+--     so the sweep skips them.
 
 begin;
 
@@ -162,10 +170,8 @@ begin
   -- them would be noise that teaches the customer to ignore the next one.
   v_event := case new.status
     when 'placed' then 'placed'
-    when 'picked_up' then 'picked_up'
-    when 'delivered' then 'delivered'
-    when 'refunded' then 'refunded'
     when 'cancelled' then 'cancelled'
+    when 'refunded' then 'refunded'
     else null
   end;
 
@@ -190,7 +196,7 @@ begin
           or (now() at time zone 'Asia/Kolkata')::time < time '07:00';
 
   v_dispatch_at := case
-    when v_quiet and v_event not in ('delivered', 'refunded') then now()
+    when v_quiet and v_event <> 'refunded' then now()
     else null
   end;
 
