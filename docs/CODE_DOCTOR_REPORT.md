@@ -1,6 +1,6 @@
 # Code doctor report
 
-_Generated 2026-12-17T04:20:57.946Z by `scripts/code-doctor.mjs` over 488 files._
+_Generated 2026-12-17T04:26:57.949Z by `scripts/code-doctor.mjs` over 488 files._
 
 A report, not a gate: run `node scripts/code-doctor.mjs --fail-on=error` to make the
 error rules block. Counts are the point — a fix is provable, a regression is a number
@@ -8,7 +8,7 @@ that went up.
 
 | rule | severity | findings | files |
 | ---- | -------- | -------- | ----- |
-| A loading state with no bound on the request | warn | 32 | 14 |
+| A loading state with no bound on the request | warn | 26 | 12 |
 | Branches on `isSupabaseConfigured` (inventory) | info | 99 | 69 |
 | A failure nobody sees | warn | 0 | 0 |
 | A console call in shipped code | warn | 0 | 0 |
@@ -18,7 +18,7 @@ that went up.
 | An export nothing imports | info | 164 | 92 |
 | English typed straight into the UI | info | 0 | 0 |
 
-## ▲ A loading state with no bound on the request — 32
+## ▲ A loading state with no bound on the request — 26
 
 _The file shows a loading state and awaits a network call with no bound. If the host never answers, nothing resolves: a spinner that never stops, or a screen that quietly keeps showing yesterday’s data. This is the class of bug the ReUse hub shipped with. A hit is a question, not a verdict — some of these files render a fixture while they wait, which is a fine answer._
 
@@ -36,7 +36,7 @@ _The file shows a loading state and awaits a network call with no bound. If the 
 - `screens/admin/AdminApprovalsScreen.tsx:194` — const { data, error } = await supabase.rpc('decide_return_request', {
 - `screens/admin/AdminApprovalsScreen.tsx:209` — await loadReturns();
 - `screens/customer/auth/LoginOtpScreen.tsx:168` — const { error } = await supabase.auth.signInWithOtp({ email: addr });
-- …and 20 more
+- …and 14 more
 
 ## · Branches on `isSupabaseConfigured` (inventory) — 99
 

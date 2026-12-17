@@ -25,6 +25,7 @@ import { formatINR } from '@zaff-it/shared/money';
 import { getTranslation } from '@/i18n';
 import { translateTemplate } from '@/i18n/phrases';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { LoadingSkeleton } from '@/components/StateViews';
 import type { ProductDetailInput } from '@zaff-it/shared/types';
@@ -223,10 +224,16 @@ export const ProductDetailScreen: React.FC = () => {
     const seq = ++fetchSeqRef.current;
     setLoading(true);
     try {
-      const { data } = await supabase
-        .from('store_products')
-        .select(
-          `
+      /*
+       * Bounded. Before this, a host that never answered left the page on its
+       * skeleton for ever; the `catch` below already has the honest answer
+       * ("keep what we had, say it is old"), it just never got called.
+       */
+      const { data } = await withTimeout(
+        supabase
+          .from('store_products')
+          .select(
+            `
           store_id,
           mrp_paise,
           selling_price_paise,
@@ -239,8 +246,9 @@ export const ProductDetailScreen: React.FC = () => {
           stores:store_id ( id, name, city, service_zone_id ),
           inventory ( available_to_sell )
         `,
-        )
-        .eq('product_id', targetProductId);
+          )
+          .eq('product_id', targetProductId),
+      );
 
       if (seq !== fetchSeqRef.current) return;
 
@@ -395,25 +403,29 @@ export const ProductDetailScreen: React.FC = () => {
     ctx: { categoryId: string; self: { id: string; name: string; unit: string } },
   ) => {
     try {
-      const { data } = await supabase
-        .from('products')
-        .select('id, name, unit_label, image_url')
-        .eq('category_id', ctx.categoryId)
-        .eq('is_active', true)
-        .limit(60);
+      const { data } = await withTimeout(
+        supabase
+          .from('products')
+          .select('id, name, unit_label, image_url')
+          .eq('category_id', ctx.categoryId)
+          .eq('is_active', true)
+          .limit(60),
+      );
       if (seq !== fetchSeqRef.current) return;
       const rows = ((data ?? []) as SiblingProduct[]).filter((p) => p.id !== ctx.self.id);
       if (rows.length === 0) return;
 
-      const { data: priceRows } = await supabase
-        .from('store_products')
-        .select(
-          'product_id, mrp_paise, selling_price_paise, is_available, stores:store_id ( city ), inventory ( available_to_sell )',
-        )
-        .in(
-          'product_id',
-          rows.map((p) => p.id),
-        );
+      const { data: priceRows } = await withTimeout(
+        supabase
+          .from('store_products')
+          .select(
+            'product_id, mrp_paise, selling_price_paise, is_available, stores:store_id ( city ), inventory ( available_to_sell )',
+          )
+          .in(
+            'product_id',
+            rows.map((p) => p.id),
+          ),
+      );
       if (seq !== fetchSeqRef.current) return;
 
       const bestByProduct = new Map<string, { offer: ShopOffer; product: SiblingProduct }>();

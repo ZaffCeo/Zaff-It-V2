@@ -24,6 +24,7 @@ import {
 import { getTranslation } from '@/i18n';
 import { registerPushToken } from '@/integrations/notifications/push';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 import { WELCOME_OFFERS, useWelcomeSelect } from '@/components/welcomeOffersConfig';
 import { shouldShowWelcomeOffers } from '@/features/home/logic/welcomeVisibility';
 import {
@@ -137,11 +138,15 @@ export const CustomerHomeScreen: React.FC = () => {
       return;
     }
     const check = async () => {
-      const { count, error } = await supabase
-        .from('orders')
-        .select('id', { count: 'exact', head: true })
-        .eq('customer_id', userId)
-        .limit(1);
+      /* Bounded: the first-order banner waits on this, and a host that never
+         answers used to leave it undecided rather than deciding "show nothing". */
+      const { count, error } = await withTimeout(
+        supabase
+          .from('orders')
+          .select('id', { count: 'exact', head: true })
+          .eq('customer_id', userId)
+          .limit(1),
+      ).catch(() => ({ count: null, error: new Error('timeout') }));
       if (cancelled) return;
       if (error) {
         // Fail closed: do not advertise a first-order discount we cannot verify.
@@ -168,12 +173,14 @@ export const CustomerHomeScreen: React.FC = () => {
       return;
     }
     const loadRegulars = async () => {
-      const { data, error } = await supabase
-        .from('orders')
-        .select('id, created_at, order_items ( product_id, qty )')
-        .eq('customer_id', userId)
-        .order('created_at', { ascending: false })
-        .limit(12);
+      const { data, error } = await withTimeout(
+        supabase
+          .from('orders')
+          .select('id, created_at, order_items ( product_id, qty )')
+          .eq('customer_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(12),
+      ).catch(() => ({ data: null, error: new Error('timeout') }));
       if (cancelled || error || !Array.isArray(data)) {
         if (!cancelled) setRegularProductIds([]);
         return;
