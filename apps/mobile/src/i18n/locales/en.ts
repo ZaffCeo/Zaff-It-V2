@@ -88,7 +88,7 @@ export const en: TranslationDictionary = {
   filterAll: 'All',
   filterProducts: 'Products',
   filterShops: 'Shops',
-  filterServices: 'Services',
+  filterServices: 'Zaff Services',
   headerYourAddresses: 'Your addresses',
   headerUseGps: 'Use Current Location (GPS)',
   headerAddAddress: 'Add New Address',
@@ -381,7 +381,7 @@ export const en: TranslationDictionary = {
   homeMedicineNote: 'Ordering opens at checkout soon',
   homeMedicineToast: 'Medicine delivery is coming soon',
   homeLaundryTitle: 'Laundry Pickup',
-  homeServiceTitle: 'Service',
+  homeServiceTitle: 'Zaff Service',
   homeServiceSubtitle: 'Quotes from verified professionals',
   homeServiceNote: 'Verified pros · Repair · Cleaning · Appliances',
   homeEmptySection: 'Items in this section are coming soon',
@@ -548,11 +548,11 @@ export const en: TranslationDictionary = {
 
   // Zaff Service — Pass 20. Includes the category hints, which were Hinglish
   // on every locale before this (the English UI showed "Ghar, safai deep clean").
-  svcTitle: 'Service',
+  svcTitle: 'Zaff Service',
   svcPostJob: 'Post a job',
   svcNoJobs: 'No jobs posted yet',
   svcNoQuotes: 'No quotes yet. Professionals need a little time to respond.',
-  svcHowItWorks: 'How the service works',
+  svcHowItWorks: 'How Zaff Service works',
   svcPostNewJob: 'Post a new service job',
   svcBecomeProvider: 'Become a service provider',
   svcOpenInbox: 'Open provider job inbox',
@@ -1106,7 +1106,7 @@ export const en: TranslationDictionary = {
   exploreDoorMoveBody: 'Local rides. Easy journeys.',
   exploreDoorMoveBodyLong:
     'Marble, machinery and tempo — the heavy loads this town actually moves.',
-  exploreDoorServicesTitle: 'Services',
+  exploreDoorServicesTitle: 'Zaff Services',
   exploreDoorServicesBody: 'Karigar, repairs, help at home.',
   exploreDoorServicesBodyLong: 'Plumbers, electricians and hands you can trust — booked in a tap.',
   exploreDoorFreshTitle: 'Zaff Fresh',
@@ -1263,7 +1263,7 @@ export const en: TranslationDictionary = {
   explore2MoveCraneSub: '1 to 10 tonne, Marble Mandi shifting',
 
   // Zaff Pros
-  explore2ProsTitle: 'Pros',
+  explore2ProsTitle: 'Zaff Fix',
   explore2ProsScheduleA11y: 'Schedule {name}',
   explore2ProsTradeA11y: '{trade} trade filter',
   explore2ProsSub: 'Verified karigars',

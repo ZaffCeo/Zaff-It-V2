@@ -547,7 +547,7 @@ export const hiLatn: TranslationDictionary = {
 
   // Zaff Service — Pass 20. Includes the category hints, which were Hinglish
   // on every locale before this (the English UI showed "Ghar, safai deep clean").
-  svcTitle: 'Service',
+  svcTitle: 'Zaff Service',
   svcPostJob: 'Kaam post karo',
   svcNoJobs: 'Abhi koi kaam post nahi hua',
   svcNoQuotes: 'Abhi koi quote nahi. Karigaron ko jawab dene me thoda time lagta hai.',
@@ -1107,7 +1107,7 @@ export const hiLatn: TranslationDictionary = {
   exploreDoorMoveBody: 'Shehar mein safar, aasaan aur tay.',
   exploreDoorMoveBodyLong:
     'Marble, machinery aur tempo — jo bhaari bojh is shehar mein chalta hai.',
-  exploreDoorServicesTitle: 'Services',
+  exploreDoorServicesTitle: 'Zaff Services',
   exploreDoorServicesBody: 'Karigar, repair, ghar pe madad.',
   exploreDoorServicesBodyLong: 'Plumber, mistri aur kaarigar — ek tap mein book.',
   exploreDoorFreshTitle: 'Zaff Fresh',
@@ -1244,7 +1244,7 @@ export const hiLatn: TranslationDictionary = {
   explore2MoveSeedDistance: 'seed andaza',
 
   // Zaff Pros
-  explore2ProsTitle: 'Pros',
+  explore2ProsTitle: 'Zaff Fix',
   explore2ProsScheduleA11y: '{name} ka appointment',
   explore2ProsTradeA11y: '{trade} kaam ka filter',
   explore2ProsSub: 'Verified karigar',
