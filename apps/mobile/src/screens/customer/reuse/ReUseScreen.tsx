@@ -39,10 +39,8 @@ import { formatINR } from '@zaff-it/shared/money';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 import { hubStyles, styles } from './reuseStyles';
-
-/** How long a listing request may take before the screen admits it failed. */
-const REUSE_LOAD_TIMEOUT_MS = 8000;
 
 /** The lockup the founder drew; see `scripts/build-brand-art.mjs`. */
 const REUSE_LOCKUP = require('../../../../assets/reuse/reuse-lockup.webp');
@@ -131,24 +129,23 @@ export const ReUseScreen: React.FC = () => {
       return;
     }
     /*
-     * Bounded, not open-ended. Eight seconds is longer than a 3G round trip from
-     * Makrana and shorter than a customer's patience; past it the screen says so
-     * and offers a second attempt instead of a spinner with no end.
+     * Bounded, not open-ended: `withTimeout` rejects after eight seconds — longer
+     * than a 3G round trip from Makrana, shorter than a customer's patience — so a
+     * host that never answers becomes the screen's failure state instead of a
+     * spinner with no end.
      */
-    const timeout = new Promise<{ data: null; error: true }>((resolve) =>
-      setTimeout(() => resolve({ data: null, error: true }), REUSE_LOAD_TIMEOUT_MS),
-    );
-    const reply = await Promise.race([
+    const reply = await withTimeout(
       supabase
         .from('reuse_listings')
         .select(COLUMNS)
         .eq('status', 'active')
         .order('created_at', { ascending: false })
         .limit(60),
-      timeout,
-    ]);
-    setLoadFailed(Boolean(reply.error));
-    setListings((reply.error ? [] : (reply.data ?? [])) as unknown as ReuseListing[]);
+    ).catch(() => null);
+    setLoadFailed(reply === null || Boolean(reply.error));
+    setListings(
+      (reply === null || reply.error ? [] : (reply.data ?? [])) as unknown as ReuseListing[],
+    );
     setLoading(false);
   }, []);
 

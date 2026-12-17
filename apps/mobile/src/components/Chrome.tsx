@@ -24,7 +24,18 @@ import { useNavigation } from '@react-navigation/native';
 
 export type ChromeMode = 'dark' | 'light';
 
-const surfaceFor = (mode: ChromeMode): any => (mode === 'dark' ? SURFACE_DARK : SURFACE_LIGHT);
+/**
+ * The surface ramp for a chrome mode, typed as the *union* of the two ramps rather
+ * than as `any`.
+ *
+ * `any` here switched off every property check on `surface.*` at all ~40 call sites
+ * in this file: a renamed ramp key became a silent `undefined` instead of a compile
+ * error. Both ramps are generated from the same shape, so the union reads every key
+ * they share — which is every key any caller uses.
+ */
+type ChromeSurface = typeof SURFACE_DARK | typeof SURFACE_LIGHT;
+const surfaceFor = (mode: ChromeMode): ChromeSurface =>
+  mode === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
 
 const TONE_PALETTE = {
   success: {
@@ -113,11 +124,7 @@ export const SectionCard: React.FC<{
   style?: ViewStyle | ViewStyle[];
 }> = ({ mode, children, style }) => {
   const surface = surfaceFor(mode);
-  const extra: any[] = Array.isArray(style)
-    ? (style as any[])
-    : style !== undefined
-      ? [style as any]
-      : [];
+  const extra: ViewStyle[] = Array.isArray(style) ? style : style !== undefined ? [style] : [];
   return (
     <View
       style={[
@@ -152,6 +159,9 @@ export const StatTile: React.FC<{
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
+      /* A stat is a number *and* what it counts; a screen reader given only the
+         number reads "42" and nothing else. Both already arrive translated. */
+      accessibilityLabel={`${label}: ${value}`}
       style={[
         styles.statTile,
         {
@@ -208,6 +218,7 @@ export const LinkRow: React.FC<{
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityLabel={badge ? `${title}, ${subtitle}, ${badge}` : `${title}, ${subtitle}`}
       style={[
         styles.linkRow,
         !last
@@ -288,6 +299,9 @@ export const ComingSoonCard: React.FC<{
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      /* The note carries the honesty ("opens soon"), so it is part of the name —
+         a control announced only as its title would sound available. */
+      accessibilityLabel={note ? `${title}, ${subtitle}, ${note}` : `${title}, ${subtitle}`}
       style={[
         styles.comingCard,
         {

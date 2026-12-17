@@ -66,7 +66,9 @@
     "test:e2e": "node scripts/e2e-20-cases.mjs",
     "track:preview": "node scripts/gen-rider-track-preview.mjs",
     "rls:indexes": "node scripts/check-rls-indexes.mjs",
-    "rls:initplan": "node scripts/check-rls-initplan.mjs"
+    "rls:initplan": "node scripts/check-rls-initplan.mjs",
+    "doctor": "node scripts/code-doctor.mjs",
+    "doctor:gate": "node scripts/code-doctor.mjs --fail-on=warn"
   },
   "engines": {
     "node": ">=20.0.0"
