@@ -1640,6 +1640,8 @@ export interface TranslationDictionary {
   reuseBannerSub: string;
   reuseExplore: string;
   reuseRailTitle: string;
+  reuseUsedTitle: string;
+  reuseRentTitle: string;
   reuseViewAll: string;
   reuseViewAllLabel: string;
   reuseMetres: string;

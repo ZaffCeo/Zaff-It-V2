@@ -1497,6 +1497,8 @@ export const mwr: TranslationDictionary = {
   reuseBannerSub: 'नेड़े में खरीदो, बेचो अर किराये पे लो',
   reuseExplore: 'देखो',
   reuseRailTitle: 'नेड़े में पुराणो अर किराये पे',
+  reuseUsedTitle: 'पुराणो सामान',
+  reuseRentTitle: 'किराये रो सामान',
   reuseViewAll: 'सगळो देखो',
   reuseViewAllLabel: 'ज़फ़ रीयूज़ पे सगळो कुछ देखो',
   reuseMetres: '{n} मीटर दूर',

@@ -1495,6 +1495,8 @@ export const hi: TranslationDictionary = {
   reuseBannerSub: 'पास में खरीदें, बेचें और किराए पर लें',
   reuseExplore: 'देखें',
   reuseRailTitle: 'पास में पुराना और किराए पर',
+  reuseUsedTitle: 'पुराना सामान',
+  reuseRentTitle: 'किराए का सामान',
   reuseViewAll: 'सब देखें',
   reuseViewAllLabel: 'ज़फ़ रीयूज़ पर सब कुछ देखें',
   reuseMetres: '{n} मीटर दूर',

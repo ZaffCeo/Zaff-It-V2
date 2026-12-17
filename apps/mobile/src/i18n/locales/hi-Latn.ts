@@ -1539,6 +1539,8 @@ export const hiLatn: TranslationDictionary = {
   reuseBannerSub: 'Paas me kharido, becho aur kiraye pe lo',
   reuseExplore: 'Dekhein',
   reuseRailTitle: 'Paas me purana aur kiraye pe',
+  reuseUsedTitle: 'Purana saaman',
+  reuseRentTitle: 'Kiraye ka saaman',
   reuseViewAll: 'Sab dekhein',
   reuseViewAllLabel: 'Zaff ReUse pe sab kuch dekhein',
   reuseMetres: '{n} m door',
