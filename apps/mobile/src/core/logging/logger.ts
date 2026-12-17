@@ -26,7 +26,7 @@
 
 type Level = 'info' | 'warn' | 'error';
 
-import { relayEvent } from './eventRelay';
+import { relayEvent } from './eventRelay.ts';
 
 export type LogSink = (level: Level, args: readonly unknown[]) => void;
 

@@ -33,7 +33,7 @@ const root = join(here, '..', '..', '..');
 
 const UNLABELLED_DEBT: Record<string, number> = {
   'screens/admin/AdminOpsBoardScreen.tsx': 8,
-  'screens/customer/support/ZaffyChatScreen.tsx': 8,
+  'screens/customer/support/ZaffyChatScreen.tsx': 7,
   'screens/customer/services/MedicineScreen.tsx': 7,
   'screens/rider/RiderTasksScreen.tsx': 7,
   // 5 → 0: recents, prompts and both modal layers named (2026-12-09).
@@ -44,11 +44,11 @@ const UNLABELLED_DEBT: Record<string, number> = {
   'screens/customer/discovery/StoreDetailScreen.tsx': 0,
   'screens/merchant/MerchantInventoryScreen.tsx': 4,
   'screens/rider/RiderDeliveryOtpScreen.tsx': 2,
-  'components/Chrome.tsx': 3,
+  'components/Chrome.tsx': 0,
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 0,
   'screens/customer/home/ParchiSheet.tsx': 3,
   'screens/customer/services/LaundryScreen.tsx': 3,
-  'screens/merchant/MerchantStoreScreen.tsx': 3,
+  'screens/merchant/MerchantStoreScreen.tsx': 2,
   'screens/rider/RiderShiftKycScreen.tsx': 3,
   'shared/ui/PremiumKit.tsx': 3,
   'features/admin/components/RejectReasonDialog.tsx': 2,

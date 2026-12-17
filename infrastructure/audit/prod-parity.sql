@@ -322,6 +322,9 @@ with expected(kind, name, introduced_by) as (
   ('function', 'get_product_price_change', '181_price_drops.sql'),
   ('function', 'get_product_rating_summary', '182_reviews_write_path.sql'),
   ('function', 'get_product_reviews', '182_reviews_write_path.sql'),
+  ('function', 'admin_catalogue_decide', '184_catalogue_verification_queue.sql'),
+  ('function', 'app_events_prune', '185_app_events.sql'),
+  ('function', 'approve_catalog_products', '188_bulk_catalogue_decision.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -486,7 +489,8 @@ with expected(kind, name, introduced_by) as (
   ('table', 'reuse_deals', '179_reuse_deals.sql'),
   ('table', 'reuse_rentals', '179_reuse_deals.sql'),
   ('table', 'reuse_handshakes', '179_reuse_deals.sql'),
-  ('table', 'reuse_chat_messages', '179_reuse_deals.sql')
+  ('table', 'reuse_chat_messages', '179_reuse_deals.sql'),
+  ('table', 'app_events', '185_app_events.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

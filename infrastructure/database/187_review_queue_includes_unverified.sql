@@ -32,5 +32,8 @@ SELECT id,
   FROM public.products
  WHERE verification_status IN ('needs_review', 'unverified');
 
+REVOKE ALL ON public.catalog_review_queue FROM PUBLIC, anon;
+GRANT SELECT ON public.catalog_review_queue TO authenticated;
+
 COMMENT ON VIEW public.catalog_review_queue IS
   'Products awaiting a human decision. Includes unverified (183 bulk facts) and needs_review (submissions) — see 187 for why both words exist.';
