@@ -19,6 +19,7 @@ import {
 import { formatPaise, useAppStore, type OrderStatus } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 import { SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import { EmptyState, ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { PulsingDot } from '@/shared/ui';
@@ -147,11 +148,18 @@ export const OrderTrackingScreen: React.FC = () => {
     try {
       // AUD-LOW-7: orders table has no delivery_otp column (it lives in the
       // deny-all vault table). Use the customer-scoped security-definer RPC.
-      const { data, error } = await supabase
-        .from('orders')
-        .select('id, order_number, status, total_paise')
-        .eq('id', activeOrderId)
-        .single();
+      /*
+       * Bounded: this is the query the screen waits on. A host that never answers
+       * used to leave the tracking page on its spinner with no way out; a timeout
+       * now arrives as an error, which the branch below already handles by name.
+       */
+      const { data, error } = await withTimeout(
+        supabase
+          .from('orders')
+          .select('id, order_number, status, total_paise')
+          .eq('id', activeOrderId)
+          .single(),
+      ).catch(() => ({ data: null, error: new Error('timeout') }));
 
       if (error) {
         setErrorMsg(humanizeError(error, t.errorGeneric));
@@ -160,9 +168,9 @@ export const OrderTrackingScreen: React.FC = () => {
 
       let deliveryOtp: string | null = null;
       try {
-        const { data: otpData, error: otpError } = await supabase.rpc('get_my_delivery_otp', {
-          p_order_id: activeOrderId,
-        });
+        const { data: otpData, error: otpError } = await withTimeout(
+          supabase.rpc('get_my_delivery_otp', { p_order_id: activeOrderId }),
+        ).catch(() => ({ data: null, error: new Error('timeout') }));
         if (!otpError && typeof otpData === 'string') {
           deliveryOtp = otpData;
         }
@@ -186,13 +194,15 @@ export const OrderTrackingScreen: React.FC = () => {
 
       // W5 escalation ladder state (pg_cron sweeps delivery_tasks every minute)
       try {
-        const { data: task } = await supabase
-          .from('delivery_tasks')
-          .select('escalation_level, customer_choice_required, customer_choice, status')
-          .eq('order_id', activeOrderId)
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
+        const { data: task } = await withTimeout(
+          supabase
+            .from('delivery_tasks')
+            .select('escalation_level, customer_choice_required, customer_choice, status')
+            .eq('order_id', activeOrderId)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+        ).catch(() => ({ data: null }));
         setEscalation(
           task && task.status === 'unassigned'
             ? {
