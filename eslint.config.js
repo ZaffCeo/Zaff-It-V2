@@ -202,6 +202,8 @@ module.exports = [
       'apps/mobile/jest.config.cjs',
       'apps/mobile/jest.setup.cjs',
       'scripts/**/*.mjs',
+      // tools/visual is the screenshot harness: Node scripts, same globals as scripts/.
+      'tools/**/*.mjs',
       'apps/mobile/tests/typing-harness/**/*.mjs',
       'apps/mobile/tests/typing-harness/stubs/**/*.js',
     ],

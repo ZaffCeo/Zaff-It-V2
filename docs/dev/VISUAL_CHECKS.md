@@ -6,52 +6,57 @@ payment page has been corrected by the founder's screenshots afterwards.
 
 This file is the cheap way to look.
 
-## What it takes
+## What it takes — now checked in (round 153)
 
-Three pieces, none of which belong in this repo's dependencies:
+`tools/visual/` is a real package with a lockfile, so none of this is rebuilt by hand again:
 
-1. **A static server over the web export** — `apps/mobile/dist` is a real export, so
-   `python3 -m http.server 4173 --bind 0.0.0.0` inside it is enough.
-2. **A headless Chromium that runs without root.** `@sparticuz/chromium` ships the browser
-   *inside its npm tarball* (no CDN download), and `puppeteer-core` is pure JS:
-
-   ```bash
-   mkdir -p /tmp/eyes && cd /tmp/eyes && npm init -y
-   npm i puppeteer-core@23 @sparticuz/chromium@131
-   ```
-
-3. **`LD_LIBRARY_PATH=/tmp/al2023/lib`** — the package extracts its own NSS/NSPR libraries
-   there. Without it the binary dies with `libnspr4.so: cannot open shared object file`, and
-   `apt-get` cannot help (no root, no apt network).
-
-## The script
-
-```js
-// /tmp/eyes/shot.mjs
-import chromium from '@sparticuz/chromium';
-import puppeteer from 'puppeteer-core';
-
-const [url, out] = process.argv.slice(2);
-const browser = await puppeteer.launch({
-  args: [...chromium.args, '--no-sandbox'],
-  executablePath: await chromium.executablePath(),
-  headless: true,
-});
-const page = await browser.newPage();
-await page.setViewport({ width: 393, height: 852, deviceScaleFactor: 2 }); // an iPhone 15
-await page.goto(url, { waitUntil: 'networkidle2' });
-await new Promise((r) => setTimeout(r, 3000));
-await page.screenshot({ path: out });
-console.log(await page.evaluate(() => document.body.innerText.slice(0, 600))); // the real copy
-await browser.close();
+```bash
+npm run eyes:setup     # npm install inside tools/visual (no root install, no workspaces entry)
+npm run eyes:doctor    # launches Chromium, renders a line of text, prints the version
 ```
 
 ```bash
-LD_LIBRARY_PATH=/tmp/al2023/lib node /tmp/eyes/shot.mjs http://127.0.0.1:4173 out.png
+npm run eyes -- http://127.0.0.1:4173/?preview=payment docs/design/shots/x.png
+npm run eyes -- <url> out.png --click "More Payment Options" --full
+# flags: --width 393 --height 852 --dpr 2 --wait 3000 --full --scroll end --click "text"
 ```
 
-`document.body.innerText` is worth as much as the image: it is the sentence the customer actually
-sees, so it catches a wrong string that a screenshot makes you squint at.
+Under the hood the driver is **`playwright-core`** and the binary is **`@sparticuz/chromium`**
+(both from npm). The split matters, because this sandbox is not free to fetch what it likes:
+
+| Host | Needed for | Reachable |
+|---|---|---|
+| `registry.npmjs.org` | every package | yes |
+| `github.com` | source, API | yes |
+| `cdn.playwright.dev` | `npx playwright install` | **no** (HTTP 000) |
+| `storage.googleapis.com` | `puppeteer` install hook | **no** |
+| `cdn.jsdelivr.net`, `unpkg.com` | CDN assets, fonts | **no** |
+| `upload.wikimedia.org` | BHIM logo | **no** |
+
+So: `playwright` itself cannot download its browser here, but `playwright-core` (the API, no
+browser) plus a browser that arrives *inside an npm tarball* works — that is exactly what
+`tools/visual/browser.mjs` assembles.
+
+Two things that used to be manual and are now handled in `browser.mjs`:
+
+* **Shared libraries.** Chromium is built for Amazon Linux 2023, we run Debian 12. The package
+  ships `bin/al2023.tar.br`; the script brotli-decompresses it into `/tmp/zaff-chromium/lib`
+  once per sandbox and sets `LD_LIBRARY_PATH` for the launch. `/tmp` is disposable, so a fresh
+  sandbox re-extracts rather than failing with `libnspr4.so: cannot open shared object file`.
+* **Launch arguments** (`--no-sandbox`, `--disable-dev-shm-usage`, `--hide-scrollbars`,
+  `--font-render-hinting=none`) so a screenshot looks like a phone, not like a broken container.
+
+`document.body.innerText` is printed with every shot: it is the sentence the customer actually
+reads, and it catches a wrong string that the image only makes you squint at. Console errors
+come with it for the same reason.
+
+## Brand marks without a CDN
+
+`npm run mark -- phonepe` prints the title, the brand colour and the path length of any of the
+3,296 marks in `simple-icons` (CC0; the marks themselves stay their owners' trademarks), and
+`npm run mark -- phonepe --svg /tmp/phonepe.svg` writes the file. This is the replacement for
+"fetch the logo from the internet" when the internet is an allowlist: the same icon set, but
+published to npm.
 
 ## Reaching a screen that needs a cart or a session
 

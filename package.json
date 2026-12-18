@@ -8,6 +8,10 @@
     "packages/*"
   ],
   "scripts": {
+    "eyes": "node tools/visual/shot.mjs",
+    "eyes:doctor": "node tools/visual/doctor.mjs",
+    "eyes:setup": "npm --prefix tools/visual install --no-audit --no-fund",
+    "mark": "node tools/visual/mark.mjs",
     "dev": "npm run start -w @zaff-it/mobile",
     "dev:web": "npm run start:web -w @zaff-it/mobile",
     "build": "npm run build:web -w @zaff-it/mobile",
