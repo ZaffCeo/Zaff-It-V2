@@ -21,7 +21,7 @@ import { computePriceDrift, type PriceDrift } from './priceDrift';
 import { PriceDriftLineMeta } from './PriceDriftBanner';
 import { PromoCodeCard } from './PromoCodeCard';
 import type { PaymentMethod, CodAvailability } from './PaymentSelector';
-import { PaymentSheet } from './PaymentSheet';
+import { PaymentMethodsPage } from './PaymentMethodsPage';
 import { usePaymentSheetChoice } from './usePaymentSheetChoice';
 import { codAvailabilityFor } from '@/features/checkout/codAvailability';
 import { useShieldCodStatus } from '@/features/customer/hooks/useShieldCodStatus';
@@ -902,7 +902,7 @@ export const CartCheckoutScreen: React.FC = () => {
                   <SplitPayNote note={t.cartSplitPayNote} color={surface.textMuted} />
                 ) : null}
 
-                <PaymentSheet
+                <PaymentMethodsPage
                   visible={paySheet.open}
                   amountLabel={formatPaise(payableTotalPaise)}
                   codEnabled={codAvailability?.available === true}

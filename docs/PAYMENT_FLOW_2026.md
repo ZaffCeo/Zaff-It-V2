@@ -35,6 +35,25 @@ Hinglish / Hindi / Marwari variants for the i18n catalogue:
 
 ---
 
+## 1b. A page, not a popup (round 137)
+
+The sheet became a full-screen page — payment is a decision worth a page, and a page has
+room for wallets and a bank list without a scrolling trap. It is presented as a full-screen
+modal rather than a navigator route on purpose: a route would need a back-stack entry, and a
+stack that can return to "checkout" after an order exists is how duplicate orders happen.
+The page's back arrow returns to the basket with the choice untouched.
+
+### Wallets
+
+Amazon Pay, MobiKwik, Freecharge and Airtel Money are listed from a single array
+(`WALLETS` in `PaymentMethodsPage.tsx`) with their tints in `upiMarksTheme.ts`.
+
+**This list is a claim about our Razorpay account, not about the app.** A wallet that is not
+enabled in the dashboard will fail at the gateway however good the tile looks, and the app
+cannot detect that from its own side. Before launch, someone must open Razorpay → Payment
+methods → Wallets and either enable each one or delete its line from `WALLETS`. Nothing else
+in the app branches on a wallet name.
+
 ## 2. The state machine
 
 ```text

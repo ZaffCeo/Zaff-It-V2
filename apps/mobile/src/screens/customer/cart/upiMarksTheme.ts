@@ -9,3 +9,20 @@ export const UPI_MARK_BRAND = {
   paytm: '#20336B',
   googlePay: '#4285F4',
 } as const;
+
+/**
+ * Wallet tints for the payment page's wallet row.
+ *
+ * Each one is that wallet's own brand colour, so — like the UPI marks — it must not be
+ * pulled from our palette. The keys are also the Razorpay wallet codes we send, which is
+ * why the id and the colour live together: adding a wallet means adding one line here and
+ * one to `WALLETS`.
+ */
+export const WALLET_TINT = {
+  amazonpay: '#FF9900',
+  mobikwik: '#1F5FBF',
+  freecharge: '#E4002B',
+  airtelmoney: '#E40000',
+} as const;
+
+export type WalletId = keyof typeof WALLET_TINT;

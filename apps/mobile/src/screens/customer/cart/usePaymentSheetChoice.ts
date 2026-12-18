@@ -12,7 +12,7 @@
  */
 import { useCallback, useRef, useState } from 'react';
 import type { PaymentMethod } from './PaymentSelector';
-import type { PaymentChoice } from './PaymentSheet';
+import type { PaymentChoice } from './PaymentMethodsPage';
 
 export function usePaymentSheetChoice(onChooseMethod: (method: PaymentMethod) => void) {
   const [open, setOpen] = useState(false);
