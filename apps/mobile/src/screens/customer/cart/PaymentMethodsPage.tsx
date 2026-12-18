@@ -26,7 +26,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { getTranslation } from '@/i18n';
-import { AnyUpiMark, GooglePayMark, PaytmMark, UPI_APP_LABEL, type UpiApp } from './upiAppMarks';
+import { GooglePayMark, PaytmMark, UPI_APP_LABEL, type UpiApp } from './upiAppMarks';
 import { isValidVpa } from './vpa';
 import { WALLET_TINT, type WalletId } from './upiMarksTheme';
 import { useZaffyPaymentLine, zaffyLanguageFor } from '@/features/payment/zaffyPaymentLines';
@@ -216,7 +216,7 @@ export function PaymentMethodsPage({
                 <View style={styles.coinDisc}>
                   <Text style={styles.coinDiscText}>Z</Text>
                 </View>
-                <Text style={styles.coinsText}>
+                <Text style={styles.coinsText} numberOfLines={1} adjustsFontSizeToFit>
                   {line(t, 'payUseCoins', 'Use Zaff Coins')} • {coins.availableLabel}{' '}
                   {line(t, 'payAvailable', 'available')}
                 </Text>
@@ -248,7 +248,8 @@ export function PaymentMethodsPage({
           <View style={styles.upiBlock}>
             <View style={styles.upiHead}>
               <View style={styles.upiMark}>
-                <AnyUpiMark size={22} color={INK} />
+                <Text style={styles.upiWord}>UPI</Text>
+                <View style={styles.upiWordBar} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.blockTitle}>{line(t, 'payUpiTitle', 'UPI - Instant Pay')}</Text>
@@ -258,7 +259,6 @@ export function PaymentMethodsPage({
               </View>
               <View style={styles.popularBadge}>
                 <Text style={styles.popularText}>{line(t, 'payUpiPopular', 'Most Popular')}</Text>
-                <Ionicons name="sparkles" size={11} color={SURFACE_CREAM.greenChipText} />
               </View>
               <View style={styles.checkDisc}>
                 <Ionicons name="checkmark" size={15} color={SURFACE_CREAM.onPrimary} />
@@ -468,7 +468,7 @@ export function PaymentMethodsPage({
             <View style={styles.trustCol}>
               <Ionicons name="flash" size={18} color={BRAND_COLORS.goldenYellow} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.trustTitle}>
+                <Text style={styles.trustTitle} numberOfLines={1}>
                   {line(t, 'payTrustFastTitle', 'Fast & Reliable')}
                 </Text>
                 <Text style={styles.trustMeta}>
@@ -498,7 +498,8 @@ export function PaymentMethodsPage({
             <Text style={styles.trustText}>
               {line(t, 'payTrustLine', '100% Safe & Secure Payments')}
             </Text>
-            <View style={styles.footDivider} />
+          </View>
+          <View style={styles.footLine}>
             <Ionicons name="infinite" size={13} color={INK_MUTED} />
             <Text style={styles.trustText}>
               {line(t, 'payVentureLine', 'A ZaffmIND Technologies Venture')}
@@ -529,21 +530,21 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     color: INK_MUTED,
   },
-  scroll: { paddingHorizontal: SPACING.lg ?? 18, paddingBottom: 12 },
+  scroll: { paddingHorizontal: SPACING.lg ?? 18, paddingBottom: 8 },
 
   /* The hero is one warm block: mascot behind, bubble above the amount card, so the
    * sentence and the number are the only two things competing for the eye. */
   hero: {
     borderRadius: RADII.xl ?? 24,
-    paddingTop: 12,
+    paddingTop: 10,
     paddingHorizontal: 12,
-    paddingBottom: 12,
+    paddingBottom: 10,
     flexDirection: 'row',
     alignItems: 'flex-end',
     overflow: 'hidden',
-    minHeight: 196,
+    minHeight: 150,
   },
-  heroMascot: { width: 118, height: 168, marginBottom: -12, marginLeft: -6 },
+  heroMascot: { width: 98, height: 138, marginBottom: -10, marginLeft: -6 },
   heroCol: { flex: 1, gap: 8, marginLeft: -8 },
   heroBubble: {
     alignSelf: 'flex-start',
@@ -601,8 +602,8 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 12,
     paddingHorizontal: 14,
-    paddingVertical: 8,
-    minHeight: 56,
+    paddingVertical: 7,
+    minHeight: 50,
     borderRadius: RADII.lg ?? 16,
     borderWidth: 1,
     borderColor: BRAND_COLORS.goldSoft,
@@ -617,7 +618,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   coinDiscText: { fontSize: 15, fontWeight: '800', color: INK },
-  coinsText: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '700', color: INK },
+  coinsText: { flex: 1, fontSize: 13, lineHeight: 18, fontWeight: '700', color: INK },
   coinsNote: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -625,14 +626,14 @@ const styles = StyleSheet.create({
     gap: 6,
     marginTop: 8,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 6,
     borderRadius: RADII.md ?? 12,
     backgroundColor: SURFACE_CREAM.greenChipBg,
   },
   coinsNoteText: {
     flexShrink: 1,
-    fontSize: 13,
-    lineHeight: 17,
+    fontSize: 11,
+    lineHeight: 15,
     fontWeight: '600',
     color: SURFACE_CREAM.greenChipText,
   },
@@ -640,25 +641,30 @@ const styles = StyleSheet.create({
   /* Gold border, not green: gold is "our" recommendation, green is reserved for the
    * zero-fee promise in the badge. */
   upiBlock: {
-    marginTop: 14,
-    padding: 14,
+    marginTop: 12,
+    padding: 12,
     borderRadius: RADII.xl ?? 24,
     borderWidth: 2,
     borderColor: BRAND_COLORS.goldenYellow,
     backgroundColor: SURFACE_CREAM.surface1,
   },
-  upiHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  upiMark: { width: 26, alignItems: 'center' },
-  blockTitle: { fontSize: 17, lineHeight: 22, fontWeight: '800', color: INK },
-  blockMeta: { fontSize: 13, lineHeight: 18, color: INK_MUTED, marginTop: 1 },
+  upiHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  upiMark: { width: 30, alignItems: 'center', justifyContent: 'center' },
+  upiWord: { fontSize: 15, lineHeight: 18, fontWeight: '800', fontStyle: 'italic', color: INK },
+  upiWordBar: {
+    width: 26,
+    height: 2,
+    borderRadius: 999,
+    backgroundColor: BRAND_COLORS.goldenYellow,
+    marginTop: 1,
+  },
+  blockTitle: { fontSize: 15, lineHeight: 20, fontWeight: '800', color: INK },
+  blockMeta: { fontSize: 11, lineHeight: 15, color: INK_MUTED, marginTop: 1 },
   popularBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
     backgroundColor: SURFACE_CREAM.greenChipBg,
     borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
   },
   popularText: {
     fontSize: 11,
@@ -675,10 +681,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  appRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  appRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
   appTile: {
     flex: 1,
-    minHeight: 74,
+    minHeight: 60,
     borderRadius: RADII.md ?? 12,
     borderWidth: 1,
     borderColor: SURFACE_CREAM.creamBorder,
@@ -702,7 +708,7 @@ const styles = StyleSheet.create({
   upiRule: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: SURFACE_CREAM.border,
-    marginVertical: 12,
+    marginVertical: 8,
   },
   vpaRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   vpaInput: {
@@ -731,9 +737,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    marginTop: 12,
+    marginTop: 10,
     paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingVertical: 10,
     borderRadius: RADII.lg ?? 16,
     borderWidth: 1,
     borderColor: SURFACE_CREAM.border,
@@ -754,8 +760,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginTop: 12,
-    minHeight: 52,
+    marginTop: 10,
+    minHeight: 48,
     paddingHorizontal: 14,
     borderRadius: RADII.lg ?? 16,
     backgroundColor: SURFACE_CREAM.surface3,
@@ -802,13 +808,13 @@ const styles = StyleSheet.create({
   trustCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
     borderRadius: RADII.lg ?? 16,
     borderWidth: 1,
     borderColor: SURFACE_CREAM.border,
     backgroundColor: SURFACE_CREAM.surface1,
-    marginBottom: 10,
+    marginBottom: 8,
   },
   trustCol: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   trustDivider: {
@@ -817,8 +823,8 @@ const styles = StyleSheet.create({
     backgroundColor: SURFACE_CREAM.border,
     marginHorizontal: 10,
   },
-  trustTitle: { fontSize: 13, lineHeight: 17, fontWeight: '700', color: INK },
-  trustMeta: { fontSize: 11, lineHeight: 15, color: INK_MUTED, marginTop: 1 },
+  trustTitle: { fontSize: 11, lineHeight: 15, fontWeight: '700', color: INK },
+  trustMeta: { fontSize: 11, lineHeight: 14, color: INK_MUTED },
   razorpay: { fontStyle: 'italic', fontWeight: '800', color: BRAND_COLORS.electricGreen },
 
   cta: {
@@ -842,10 +848,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    marginTop: 8,
+    gap: 4,
+    marginTop: 6,
   },
-  trustText: { fontSize: 11, lineHeight: 15, color: INK_MUTED },
+  trustText: { flexShrink: 1, fontSize: 11, lineHeight: 14, color: INK_MUTED },
   footDivider: {
     width: StyleSheet.hairlineWidth,
     height: 12,
