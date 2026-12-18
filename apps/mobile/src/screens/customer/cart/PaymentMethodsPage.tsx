@@ -4,8 +4,9 @@
  * ── WHAT IT IS ─────────────────────────────────────────────────────────────
  * One page, in the order a customer actually decides: what they owe, then UPI
  * (apps and their own handle, because that is how India pays), then cash at the
- * door, then everything else folded into four tiles. Zaffy stands at the top with
- * the amount on a card — the mascot does the reassurance, the number does the work.
+ * door, then everything else folded behind "More Payment Options". Zaffy stands
+ * at the top with the amount on a card — the mascot does the reassurance, the
+ * number does the work.
  *
  * ── WHAT IT DOES NOT DO ────────────────────────────────────────────────────
  * It collects a choice and hands it back as a `PaymentChoice`. It never talks to a
@@ -18,10 +19,11 @@
  * hand-drawn imitation of a trademark; drop in the licensed SVGs and they upgrade.
  */
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, View, Image } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text, TextInput } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { getTranslation } from '@/i18n';
 import { AnyUpiMark, GooglePayMark, PaytmMark, UPI_APP_LABEL, type UpiApp } from './upiAppMarks';
@@ -81,6 +83,29 @@ function line(t: T, key: string, fallback: string): string {
   return typeof value === 'string' && value.length > 0 ? value : fallback;
 }
 
+/**
+ * The four UPI tiles, in the order the page shows them.
+ *
+ * `app: 'other'` is not a placeholder — it is the honest rail for "pay from any UPI
+ * app", which is what PhonePe and BHIM fall to until their licensed marks (and their
+ * own SDK hand-offs) are in the app. The system chooser then lets the customer pick
+ * the app they actually have.
+ */
+type UpiTile = {
+  key: string;
+  app: UpiApp;
+  label: string;
+  mark: 'paytm' | 'gpay' | 'letter';
+  letter?: string;
+};
+
+const UPI_TILES: ReadonlyArray<UpiTile> = [
+  { key: 'gpay', app: 'googlepay', label: 'GPay', mark: 'gpay' },
+  { key: 'phonepe', app: 'other', label: 'PhonePe', mark: 'letter', letter: 'P' },
+  { key: 'paytm', app: 'paytm', label: 'Paytm', mark: 'paytm' },
+  { key: 'bhim', app: 'other', label: 'BHIM', mark: 'letter', letter: 'B' },
+];
+
 type Props = {
   visible: boolean;
   amountLabel: string;
@@ -110,6 +135,7 @@ export function PaymentMethodsPage({
    * tapping the bubble shuffles it, which is the only "animation" a quote needs. */
   const zaffy = useZaffyPaymentLine(zaffyLanguageFor(useAppStore((state) => state.language)));
   const [walletOpen, setWalletOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const vpaValid = useMemo(() => isValidVpa(vpa), [vpa]);
 
   const close = () => {
@@ -144,99 +170,121 @@ export function PaymentMethodsPage({
 
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
           {/* ── Zaffy, the amount, and the promise ─────────────────────── */}
-          <View style={styles.hero}>
-            <Pressable
-              onPress={zaffy.shuffle}
-              accessibilityRole="button"
-              accessibilityLabel={zaffy.line}
-              style={({ pressed }) => [styles.heroBubble, pressed && styles.pressed]}
-            >
-              <Text style={styles.heroBubbleText} numberOfLines={2} adjustsFontSizeToFit>
-                {zaffy.line}
-              </Text>
-            </Pressable>
-            <View style={styles.heroRow}>
-              <Image
-                source={require('../../../../assets/zaffy-mascot-v2.webp')}
-                style={styles.heroMascot}
-                resizeMode="contain"
-                accessibilityIgnoresInvertColors
-              />
+          <LinearGradient
+            colors={[BRAND_COLORS.goldSoft, SURFACE_CREAM.cream]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.hero}
+          >
+            <Image
+              source={require('../../../../assets/zaffy-mascot-v2.webp')}
+              style={styles.heroMascot}
+              resizeMode="contain"
+              accessibilityIgnoresInvertColors
+            />
+            <View style={styles.heroCol}>
+              <Pressable
+                onPress={zaffy.shuffle}
+                accessibilityRole="button"
+                accessibilityLabel={zaffy.line}
+                style={({ pressed }) => [styles.heroBubble, pressed && styles.pressed]}
+              >
+                <Text style={styles.heroBubbleText} numberOfLines={2} adjustsFontSizeToFit>
+                  {zaffy.line}
+                </Text>
+              </Pressable>
+
               <View style={styles.heroCard}>
-                <Text style={styles.heroCardLabel}>{line(t, 'payTotalToPay', 'TOTAL TO PAY')}</Text>
+                <Text style={styles.heroCardLabel}>{line(t, 'payTotalToPay', 'Total to Pay')}</Text>
                 <Text numberOfLines={1} style={styles.heroAmount}>
                   {amountLabel}
                 </Text>
                 <View style={styles.safeChip}>
-                  <Ionicons name="lock-closed" size={11} color={SURFACE_CREAM.greenChipText} />
+                  <Ionicons name="shield-checkmark" size={13} color={SURFACE_CREAM.greenChipText} />
                   <Text style={styles.safeChipText}>
-                    {line(t, 'paySafeChip', '100% Safe & Secure')}
+                    {line(t, 'paySecurePayments', 'Secure Payments')}
                   </Text>
                 </View>
               </View>
             </View>
-          </View>
+          </LinearGradient>
 
           {/* ── Zaff Coins ─────────────────────────────────────────────── */}
           {coins ? (
-            <View style={styles.coinsRow}>
-              <View style={styles.coinDisc}>
-                <Text style={styles.coinDiscText}>Z</Text>
+            <>
+              <View style={styles.coinsRow}>
+                <View style={styles.coinDisc}>
+                  <Text style={styles.coinDiscText}>Z</Text>
+                </View>
+                <Text style={styles.coinsText}>
+                  {line(t, 'payUseCoins', 'Use Zaff Coins')} • {coins.availableLabel}{' '}
+                  {line(t, 'payAvailable', 'available')}
+                </Text>
+                <Switch
+                  value={coins.applied}
+                  onValueChange={coins.onToggle}
+                  disabled={submitting}
+                  trackColor={{ false: SURFACE_CREAM.borderStrong, true: BRAND_COLORS.goldSoft }}
+                  thumbColor={coins.applied ? BRAND_COLORS.goldenYellow : SURFACE_CREAM.surface1}
+                  accessibilityLabel={line(t, 'payUseCoins', 'Use Zaff Coins')}
+                />
               </View>
-              <Text style={styles.coinsText}>
-                {line(t, 'payUseCoins', 'Use Zaff Coins')} • {coins.availableLabel}{' '}
-                {line(t, 'payAvailable', 'available')}
-              </Text>
-              <Switch
-                value={coins.applied}
-                onValueChange={coins.onToggle}
-                disabled={submitting}
-                trackColor={{ false: SURFACE_CREAM.borderStrong, true: BRAND_COLORS.goldSoft }}
-                thumbColor={coins.applied ? BRAND_COLORS.goldenYellow : SURFACE_CREAM.surface1}
-                accessibilityLabel={line(t, 'payUseCoins', 'Use Zaff Coins')}
-              />
-            </View>
+              {/* Only shown while there is something to redeem, because the sentence
+               * quotes the cap in rupees — a "you can redeem up to ₹0" note is worse
+               * than no note. */}
+              {coins.applied ? (
+                <View style={styles.coinsNote}>
+                  <Ionicons name="pricetag" size={13} color={SURFACE_CREAM.greenChipText} />
+                  <Text style={styles.coinsNoteText}>
+                    {line(t, 'payCoinsNote', 'You can redeem up to 10%')} ({coins.availableLabel}){' '}
+                    {line(t, 'payCoinsNoteTail', 'of your order value')}
+                  </Text>
+                </View>
+              ) : null}
+            </>
           ) : null}
 
           {/* ── UPI ────────────────────────────────────────────────────── */}
           <View style={styles.upiBlock}>
-            <View style={styles.upiTitleRow}>
-              <Text style={styles.blockTitle}>{line(t, 'payUpiTitle', 'UPI · Instant Pay')}</Text>
-              <View style={styles.recoBadge}>
-                <Text style={styles.recoText}>
-                  {line(t, 'payUpiBadge', 'Recommended • Zero Fee')}
+            <View style={styles.upiHead}>
+              <View style={styles.upiMark}>
+                <AnyUpiMark size={22} color={INK} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.blockTitle}>{line(t, 'payUpiTitle', 'UPI - Instant Pay')}</Text>
+                <Text style={styles.blockMeta}>
+                  {line(t, 'payUpiMeta', 'Pay using any UPI app')}
                 </Text>
+              </View>
+              <View style={styles.popularBadge}>
+                <Text style={styles.popularText}>{line(t, 'payUpiPopular', 'Most Popular')}</Text>
+                <Ionicons name="sparkles" size={11} color={SURFACE_CREAM.greenChipText} />
+              </View>
+              <View style={styles.checkDisc}>
+                <Ionicons name="checkmark" size={15} color={SURFACE_CREAM.onPrimary} />
               </View>
             </View>
 
             <View style={styles.appRow}>
-              {(['other', 'googlepay', 'paytm'] as UpiApp[]).map((app) => (
+              {UPI_TILES.map((tile) => (
                 <Pressable
-                  key={app}
+                  key={tile.key}
                   disabled={submitting}
-                  onPress={() => choose({ method: 'razorpay', rail: 'upi_intent', app })}
+                  onPress={() => choose({ method: 'razorpay', rail: 'upi_intent', app: tile.app })}
                   accessibilityRole="button"
-                  accessibilityLabel={UPI_APP_LABEL[app]}
-                  style={({ pressed }) => [styles.appChip, pressed && styles.pressed]}
+                  accessibilityLabel={UPI_APP_LABEL[tile.app] ?? tile.label}
+                  style={({ pressed }) => [styles.appTile, pressed && styles.pressed]}
                 >
-                  {app === 'paytm' ? <PaytmMark size={18} /> : null}
-                  {app === 'googlepay' ? <GooglePayMark size={18} /> : null}
-                  {app === 'other' ? <AnyUpiMark size={18} color={INK} /> : null}
-                  <Text style={styles.appChipText}>{UPI_APP_LABEL[app]}</Text>
+                  {tile.mark === 'paytm' ? <PaytmMark size={26} /> : null}
+                  {tile.mark === 'gpay' ? <GooglePayMark size={26} /> : null}
+                  {tile.mark === 'letter' ? (
+                    <View style={styles.letterDisc}>
+                      <Text style={styles.letterDiscText}>{tile.letter}</Text>
+                    </View>
+                  ) : null}
+                  <Text style={styles.appTileText}>{tile.label}</Text>
                 </Pressable>
               ))}
-              <Pressable
-                disabled={submitting}
-                onPress={() => choose({ method: 'razorpay', rail: 'upi_intent', app: 'other' })}
-                accessibilityRole="button"
-                accessibilityLabel="BHIM"
-                style={({ pressed }) => [styles.appChip, pressed && styles.pressed]}
-              >
-                <View style={styles.letterDisc}>
-                  <Text style={styles.letterDiscText}>B</Text>
-                </View>
-                <Text style={styles.appChipText}>BHIM</Text>
-              </Pressable>
             </View>
 
             <View style={styles.upiRule} />
@@ -289,7 +337,9 @@ export function PaymentMethodsPage({
               pressed && styles.pressed,
             ]}
           >
-            <Ionicons name="cash" size={26} color={BRAND_COLORS.electricGreen} />
+            <View style={styles.codIcon}>
+              <Ionicons name="cash-outline" size={22} color={BRAND_COLORS.electricGreen} />
+            </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.codTitle}>{line(t, 'paySheetCod', 'Cash on Delivery')}</Text>
               <Text style={styles.codMeta}>
@@ -301,105 +351,154 @@ export function PaymentMethodsPage({
             <View style={styles.radio} />
           </Pressable>
 
-          {/* ── Everything else ────────────────────────────────────────── */}
-          <Text style={styles.sectionLabel}>{line(t, 'payMoreWays', 'More ways to pay')}</Text>
+          {/* ── Everything else, folded away ───────────────────────────── */}
+          <Pressable
+            disabled={submitting}
+            onPress={() => setMoreOpen((open) => !open)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: moreOpen }}
+            accessibilityLabel={line(t, 'payMoreWays', 'More Payment Options')}
+            style={({ pressed }) => [styles.moreRow, pressed && styles.pressed]}
+          >
+            <Ionicons name="card-outline" size={18} color={INK_MUTED} />
+            <Ionicons name="business-outline" size={16} color={INK_MUTED} />
+            <Text style={styles.moreText}>{line(t, 'payMoreWays', 'More Payment Options')}</Text>
+            <Ionicons name={moreOpen ? 'chevron-up' : 'chevron-down'} size={18} color={INK} />
+          </Pressable>
 
-          {/* Cheapest rail first (Razorpay: 2% platform fee everywhere, but UPI carries
-           * zero MDR by RBI mandate and is the only one we advertise as fee-free for the
-           * customer), then cards / net banking / wallets, then the 3% rails last. */}
-          <View style={styles.grid}>
-            <Pressable
-              disabled={submitting}
-              onPress={() => choose({ method: 'razorpay', rail: 'card' })}
-              accessibilityRole="button"
-              accessibilityLabel={line(t, 'paySheetCard', 'Cards & EMI')}
-              style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
-            >
-              <Ionicons name="card" size={20} color={INK} />
-              <Text style={styles.tileTitle}>{line(t, 'payCardEmi', 'Cards & EMI')}</Text>
-              <Text style={styles.tileMeta}>
-                {line(t, 'payCardsMeta', 'Visa · RuPay · Debit/Credit')}
-              </Text>
-            </Pressable>
-
-            <Pressable
-              disabled={submitting}
-              onPress={() => choose({ method: 'razorpay', rail: 'netbanking' })}
-              accessibilityRole="button"
-              accessibilityLabel={line(t, 'payNetBanking', 'Net Banking')}
-              style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
-            >
-              <Ionicons name="business" size={20} color={INK} />
-              <Text style={styles.tileTitle}>{line(t, 'payNetBanking', 'Net Banking')}</Text>
-              <Text style={styles.tileMeta}>
-                {line(t, 'payBanksMeta', 'SBI · HDFC · All banks')}
-              </Text>
-            </Pressable>
-
-            <Pressable
-              disabled={submitting}
-              onPress={() => setWalletOpen((open) => !open)}
-              accessibilityRole="button"
-              accessibilityLabel={line(t, 'paySheetWallets', 'Wallets')}
-              style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
-            >
-              <Ionicons name="wallet" size={20} color={INK} />
-              <Text style={styles.tileTitle}>{line(t, 'paySheetWallets', 'Wallets')}</Text>
-              <Text style={styles.tileMeta}>
-                {line(t, 'payWalletsMeta', 'Amazon Pay · MobiKwik')}
-              </Text>
-            </Pressable>
-
-            <View style={[styles.tile, styles.dim]}>
-              <Ionicons name="calendar" size={20} color={INK} />
-              <Text style={styles.tileTitle}>{line(t, 'payLater', 'Pay Later')}</Text>
-              <Text style={styles.tileMeta}>
-                {line(t, 'payLaterSoon', 'Simpl · LazyPay · coming soon')}
-              </Text>
-            </View>
-          </View>
-
-          {walletOpen ? (
-            <View style={styles.walletList}>
-              {WALLETS.map((wallet) => (
+          {moreOpen ? (
+            <>
+              {/* Cheapest rail first (Razorpay: 2% platform fee everywhere, but UPI carries
+               * zero MDR by RBI mandate and is the only one we advertise as fee-free for the
+               * customer), then cards / net banking / wallets, then the 3% rails last. */}
+              <View style={styles.grid}>
                 <Pressable
-                  key={wallet.id}
                   disabled={submitting}
-                  onPress={() => choose({ method: 'razorpay', rail: 'wallet', wallet: wallet.id })}
+                  onPress={() => setWalletOpen((open) => !open)}
                   accessibilityRole="button"
-                  accessibilityLabel={wallet.label}
-                  style={({ pressed }) => [styles.walletRow, pressed && styles.pressed]}
+                  accessibilityLabel={line(t, 'paySheetWallets', 'Wallets')}
+                  style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
                 >
-                  <View style={[styles.walletDot, { backgroundColor: WALLET_TINT[wallet.id] }]} />
-                  <Text style={styles.walletLabel}>{wallet.label}</Text>
-                  <Ionicons name="chevron-forward" size={16} color={INK_MUTED} />
+                  <Ionicons name="wallet" size={20} color={INK} />
+                  <Text style={styles.tileTitle}>{line(t, 'paySheetWallets', 'Wallets')}</Text>
+                  <Text style={styles.tileMeta}>
+                    {line(t, 'payWalletsMeta', 'Amazon Pay · MobiKwik')}
+                  </Text>
                 </Pressable>
-              ))}
-            </View>
+
+                <Pressable
+                  disabled={submitting}
+                  onPress={() => choose({ method: 'razorpay', rail: 'card' })}
+                  accessibilityRole="button"
+                  accessibilityLabel={line(t, 'paySheetCard', 'Cards & EMI')}
+                  style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
+                >
+                  <Ionicons name="card" size={20} color={INK} />
+                  <Text style={styles.tileTitle}>{line(t, 'payCardEmi', 'Cards & EMI')}</Text>
+                  <Text style={styles.tileMeta}>
+                    {line(t, 'payCardsMeta', 'Visa · RuPay · Debit/Credit')}
+                  </Text>
+                </Pressable>
+
+                <View style={[styles.tile, styles.dim]}>
+                  <Ionicons name="calendar" size={20} color={INK} />
+                  <Text style={styles.tileTitle}>{line(t, 'payLater', 'Pay Later')}</Text>
+                  <Text style={styles.tileMeta}>
+                    {line(t, 'payLaterSoon', 'Simpl · LazyPay · coming soon')}
+                  </Text>
+                </View>
+
+                <Pressable
+                  disabled={submitting}
+                  onPress={() => choose({ method: 'razorpay', rail: 'netbanking' })}
+                  accessibilityRole="button"
+                  accessibilityLabel={line(t, 'payNetBanking', 'Net Banking')}
+                  style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
+                >
+                  <Ionicons name="business" size={20} color={INK} />
+                  <Text style={styles.tileTitle}>{line(t, 'payNetBanking', 'Net Banking')}</Text>
+                  <Text style={styles.tileMeta}>
+                    {line(t, 'payBanksMeta', 'SBI · HDFC · All banks')}
+                  </Text>
+                </Pressable>
+              </View>
+
+              {walletOpen ? (
+                <View style={styles.walletList}>
+                  {WALLETS.map((wallet) => (
+                    <Pressable
+                      key={wallet.id}
+                      disabled={submitting}
+                      onPress={() =>
+                        choose({ method: 'razorpay', rail: 'wallet', wallet: wallet.id })
+                      }
+                      accessibilityRole="button"
+                      accessibilityLabel={wallet.label}
+                      style={({ pressed }) => [styles.walletRow, pressed && styles.pressed]}
+                    >
+                      <View
+                        style={[styles.walletDot, { backgroundColor: WALLET_TINT[wallet.id] }]}
+                      />
+                      <Text style={styles.walletLabel}>{wallet.label}</Text>
+                      <Ionicons name="chevron-forward" size={16} color={INK_MUTED} />
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
+            </>
           ) : null}
         </ScrollView>
 
-        {/* ── The CTA and the trust line ───────────────────────────────── */}
+        {/* ── Trust, the CTA, and the venture line ─────────────────────── */}
         <View style={styles.footer}>
+          <View style={styles.trustCard}>
+            <View style={styles.trustCol}>
+              <Ionicons name="shield-checkmark" size={18} color={INK} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.trustTitle}>
+                  {line(t, 'payTrustSecureTitle', 'Your payment is 100% secure')}
+                </Text>
+                <Text style={styles.trustMeta}>
+                  {line(t, 'payTrustPoweredBy', 'Powered by')}{' '}
+                  <Text style={styles.razorpay}>{line(t, 'payRazorpay', 'Razorpay')}</Text>
+                </Text>
+              </View>
+            </View>
+            <View style={styles.trustDivider} />
+            <View style={styles.trustCol}>
+              <Ionicons name="flash" size={18} color={BRAND_COLORS.goldenYellow} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.trustTitle}>
+                  {line(t, 'payTrustFastTitle', 'Fast & Reliable')}
+                </Text>
+                <Text style={styles.trustMeta}>
+                  {line(t, 'payTrustFastMeta', 'Order in Minutes')}
+                </Text>
+              </View>
+            </View>
+          </View>
+
           <Pressable
+            testID="payment-pay-cta"
             disabled={submitting}
             onPress={() => choose({ method: 'razorpay', rail: 'card' })}
             accessibilityRole="button"
-            accessibilityLabel={`${line(t, 'payProceedCta', 'Proceed to Pay')} ${amountLabel}`}
+            accessibilityLabel={`${line(t, 'payNowCta', 'Pay')} ${amountLabel}`}
             style={({ pressed }) => [styles.cta, pressed && styles.pressed]}
           >
+            <Ionicons name="infinite" size={24} color={BRAND_COLORS.goldenYellow} />
             <Text numberOfLines={1} style={styles.ctaText}>
-              ∞ {line(t, 'payProceedCta', 'Proceed to Pay')} • {amountLabel}
+              {line(t, 'payNowCta', 'Pay')} {amountLabel}
             </Text>
             <Ionicons name="chevron-forward" size={20} color={BRAND_COLORS.goldenYellow} />
           </Pressable>
-          <View style={styles.trustRow}>
+
+          <View style={styles.footLine}>
             <Ionicons name="lock-closed" size={11} color={INK_MUTED} />
             <Text style={styles.trustText}>
               {line(t, 'payTrustLine', '100% Safe & Secure Payments')}
             </Text>
-          </View>
-          <View style={styles.trustRow}>
+            <View style={styles.footDivider} />
             <Ionicons name="infinite" size={13} color={INK_MUTED} />
             <Text style={styles.trustText}>
               {line(t, 'payVentureLine', 'A ZaffmIND Technologies Venture')}
@@ -419,12 +518,10 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: SPACING.lg ?? 18,
     paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: SURFACE_CREAM.border,
   },
   backBtn: { width: 30, height: 30, alignItems: 'flex-start', justifyContent: 'center' },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
-  brandText: { fontSize: 17, lineHeight: 22, fontWeight: '800', letterSpacing: 0.4, color: INK },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1 },
+  brandText: { fontSize: 20, lineHeight: 26, fontWeight: '800', letterSpacing: 0.4, color: INK },
   headerTag: {
     fontSize: 11,
     lineHeight: 15,
@@ -432,46 +529,54 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     color: INK_MUTED,
   },
-  scroll: { paddingHorizontal: SPACING.lg ?? 18, paddingTop: SPACING.md ?? 14, paddingBottom: 8 },
+  scroll: { paddingHorizontal: SPACING.lg ?? 18, paddingBottom: 12 },
 
-  hero: { borderRadius: RADII.xl ?? 20, backgroundColor: SURFACE_CREAM.cream, padding: 12 },
+  /* The hero is one warm block: mascot behind, bubble above the amount card, so the
+   * sentence and the number are the only two things competing for the eye. */
+  hero: {
+    borderRadius: RADII.xl ?? 24,
+    paddingTop: 12,
+    paddingHorizontal: 12,
+    paddingBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    overflow: 'hidden',
+    minHeight: 196,
+  },
+  heroMascot: { width: 118, height: 168, marginBottom: -12, marginLeft: -6 },
+  heroCol: { flex: 1, gap: 8, marginLeft: -8 },
   heroBubble: {
-    alignSelf: 'flex-end',
-    maxWidth: '66%',
+    alignSelf: 'flex-start',
     backgroundColor: SURFACE_CREAM.surface1,
-    borderRadius: RADII.md ?? 14,
-    borderBottomRightRadius: 4,
+    borderRadius: RADII.lg ?? 16,
+    borderBottomLeftRadius: RADII.xs ?? 4,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    marginBottom: -6,
+    maxWidth: '100%',
   },
-  heroBubbleText: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: INK },
-  heroRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  heroMascot: { width: 118, height: 150 },
+  heroBubbleText: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: INK },
   heroCard: {
-    flex: 1,
     backgroundColor: SURFACE_CREAM.surface1,
-    borderRadius: RADII.lg ?? 18,
-    borderWidth: 1.5,
+    borderRadius: RADII.xl ?? 24,
+    borderWidth: 2,
     borderColor: BRAND_COLORS.goldenYellow,
-    paddingVertical: 14,
+    paddingVertical: 10,
     paddingHorizontal: 12,
     alignItems: 'center',
-    marginBottom: 6,
   },
   heroCardLabel: {
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: 15,
+    lineHeight: 20,
     fontWeight: '700',
-    letterSpacing: 1.4,
     color: INK_MUTED,
   },
   heroAmount: {
-    fontSize: 26,
-    lineHeight: 32,
+    fontSize: 44,
+    lineHeight: 50,
     fontWeight: '800',
     color: INK,
     fontVariant: ['tabular-nums'],
+    letterSpacing: -1,
   },
   safeChip: {
     flexDirection: 'row',
@@ -481,11 +586,11 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    marginTop: 4,
+    marginTop: 2,
   },
   safeChipText: {
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: 13,
+    lineHeight: 17,
     fontWeight: '700',
     color: SURFACE_CREAM.greenChipText,
   },
@@ -496,63 +601,103 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 12,
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 8,
+    minHeight: 56,
     borderRadius: RADII.lg ?? 16,
     borderWidth: 1,
     borderColor: BRAND_COLORS.goldSoft,
     backgroundColor: SURFACE_CREAM.surface1,
   },
   coinDisc: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 28,
+    height: 28,
+    borderRadius: 999,
     backgroundColor: BRAND_COLORS.goldSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  coinDiscText: { fontSize: 12, fontWeight: '800', color: INK },
-  coinsText: { flex: 1, fontSize: 14, lineHeight: 19, fontWeight: '600', color: INK },
+  coinDiscText: { fontSize: 15, fontWeight: '800', color: INK },
+  coinsText: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '700', color: INK },
+  coinsNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: RADII.md ?? 12,
+    backgroundColor: SURFACE_CREAM.greenChipBg,
+  },
+  coinsNoteText: {
+    flexShrink: 1,
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: '600',
+    color: SURFACE_CREAM.greenChipText,
+  },
 
+  /* Gold border, not green: gold is "our" recommendation, green is reserved for the
+   * zero-fee promise in the badge. */
   upiBlock: {
     marginTop: 14,
     padding: 14,
-    borderRadius: RADII.lg ?? 18,
-    borderWidth: 1.5,
-    borderColor: BRAND_COLORS.electricGreen,
+    borderRadius: RADII.xl ?? 24,
+    borderWidth: 2,
+    borderColor: BRAND_COLORS.goldenYellow,
     backgroundColor: SURFACE_CREAM.surface1,
   },
-  upiTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  blockTitle: { fontSize: 16, lineHeight: 21, fontWeight: '700', color: INK },
-  recoBadge: {
+  upiHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  upiMark: { width: 26, alignItems: 'center' },
+  blockTitle: { fontSize: 17, lineHeight: 22, fontWeight: '800', color: INK },
+  blockMeta: { fontSize: 13, lineHeight: 18, color: INK_MUTED, marginTop: 1 },
+  popularBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
     backgroundColor: SURFACE_CREAM.greenChipBg,
     borderRadius: 999,
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
   },
-  recoText: { fontSize: 11, lineHeight: 15, fontWeight: '700', color: SURFACE_CREAM.greenChipText },
-
-  appRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  appChip: {
-    flexDirection: 'row',
+  popularText: {
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: '700',
+    color: SURFACE_CREAM.greenChipText,
+  },
+  checkDisc: {
+    width: 24,
+    height: 24,
+    borderRadius: 999,
+    backgroundColor: BRAND_COLORS.goldenYellow,
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    minHeight: 40,
+    justifyContent: 'center',
+  },
+
+  appRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  appTile: {
+    flex: 1,
+    minHeight: 74,
     borderRadius: RADII.md ?? 12,
     borderWidth: 1,
     borderColor: SURFACE_CREAM.creamBorder,
     backgroundColor: SURFACE_CREAM.surface1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 8,
   },
-  appChipText: { fontSize: 12, lineHeight: 16, fontWeight: '600', color: INK },
+  appTileText: { fontSize: 13, lineHeight: 17, fontWeight: '700', color: INK },
   letterDisc: {
-    width: 18,
-    height: 18,
-    borderRadius: 4,
+    width: 26,
+    height: 26,
+    borderRadius: 999,
     backgroundColor: SURFACE_CREAM.surface2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  letterDiscText: { fontSize: 11, fontWeight: '800', color: INK },
+  letterDiscText: { fontSize: 15, fontWeight: '800', color: INK },
 
   upiRule: {
     height: StyleSheet.hairlineWidth,
@@ -572,47 +717,52 @@ const styles = StyleSheet.create({
   },
   verifyBtn: {
     minHeight: 44,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     borderRadius: RADII.md ?? 12,
     backgroundColor: BRAND_COLORS.electricGreen,
     alignItems: 'center',
     justifyContent: 'center',
   },
   verifyOff: { opacity: 0.4 },
-  verifyText: { fontSize: 14, fontWeight: '700', color: SURFACE_CREAM.onPrimary },
-  vpaHint: { fontSize: 12, lineHeight: 16, color: INK_MUTED, marginTop: 6 },
+  verifyText: { fontSize: 15, fontWeight: '700', color: SURFACE_CREAM.onPrimary },
+  vpaHint: { fontSize: 13, lineHeight: 17, color: INK_MUTED, marginTop: 6 },
 
   codRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    marginTop: 14,
+    marginTop: 12,
     paddingHorizontal: 14,
-    paddingVertical: 14,
+    paddingVertical: 12,
     borderRadius: RADII.lg ?? 16,
     borderWidth: 1,
-    borderColor: SURFACE_CREAM.creamBorder,
+    borderColor: SURFACE_CREAM.border,
     backgroundColor: SURFACE_CREAM.surface1,
   },
-  codTitle: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: INK },
-  codMeta: { fontSize: 12, lineHeight: 16, color: INK_MUTED, marginTop: 1 },
+  codIcon: { width: 30, alignItems: 'center' },
+  codTitle: { fontSize: 17, lineHeight: 22, fontWeight: '800', color: INK },
+  codMeta: { fontSize: 13, lineHeight: 17, color: INK_MUTED, marginTop: 1 },
   radio: {
-    width: 22,
-    height: 22,
+    width: 24,
+    height: 24,
     borderRadius: 999,
     borderWidth: 1.5,
     borderColor: SURFACE_CREAM.borderStrong,
   },
 
-  sectionLabel: {
-    fontSize: 14,
-    lineHeight: 19,
-    fontWeight: '700',
-    color: INK,
-    marginTop: 18,
-    marginBottom: 8,
+  moreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+    minHeight: 52,
+    paddingHorizontal: 14,
+    borderRadius: RADII.lg ?? 16,
+    backgroundColor: SURFACE_CREAM.surface3,
   },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  moreText: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '700', color: INK },
+
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 },
   tile: {
     width: '48.4%',
     minHeight: 74,
@@ -623,7 +773,7 @@ const styles = StyleSheet.create({
     borderColor: SURFACE_CREAM.creamBorder,
     backgroundColor: SURFACE_CREAM.surface1,
   },
-  tileTitle: { fontSize: 14, lineHeight: 19, fontWeight: '700', color: INK, marginTop: 2 },
+  tileTitle: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: INK, marginTop: 2 },
   tileMeta: { fontSize: 11, lineHeight: 15, color: INK_MUTED },
   dim: { opacity: 0.55 },
   pressed: { opacity: 0.72 },
@@ -641,34 +791,65 @@ const styles = StyleSheet.create({
     backgroundColor: SURFACE_CREAM.surface1,
   },
   walletDot: { width: 12, height: 12, borderRadius: 6 },
-  walletLabel: { flex: 1, fontSize: 14, lineHeight: 19, fontWeight: '600', color: INK },
+  walletLabel: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '600', color: INK },
 
   footer: {
     paddingHorizontal: SPACING.lg ?? 18,
     paddingTop: 8,
-    paddingBottom: 4,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: SURFACE_CREAM.border,
+    paddingBottom: 6,
     backgroundColor: SURFACE_CREAM.background,
   },
+  trustCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: RADII.lg ?? 16,
+    borderWidth: 1,
+    borderColor: SURFACE_CREAM.border,
+    backgroundColor: SURFACE_CREAM.surface1,
+    marginBottom: 10,
+  },
+  trustCol: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  trustDivider: {
+    width: StyleSheet.hairlineWidth,
+    alignSelf: 'stretch',
+    backgroundColor: SURFACE_CREAM.border,
+    marginHorizontal: 10,
+  },
+  trustTitle: { fontSize: 13, lineHeight: 17, fontWeight: '700', color: INK },
+  trustMeta: { fontSize: 11, lineHeight: 15, color: INK_MUTED, marginTop: 1 },
+  razorpay: { fontStyle: 'italic', fontWeight: '800', color: BRAND_COLORS.electricGreen },
+
   cta: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: 54,
+    minHeight: 56,
     paddingHorizontal: 18,
-    borderRadius: RADII.md ?? 14,
-    borderWidth: 1.5,
-    borderColor: BRAND_COLORS.goldenYellow,
+    borderRadius: RADII.lg ?? 16,
     backgroundColor: BRAND_COLORS.charcoalBlack,
   },
-  ctaText: { fontSize: 16, lineHeight: 21, fontWeight: '800', color: SURFACE_CREAM.surface1 },
-  trustRow: {
+  ctaText: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: '800',
+    color: SURFACE_CREAM.surface1,
+  },
+  footLine: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    marginTop: 6,
+    marginTop: 8,
   },
   trustText: { fontSize: 11, lineHeight: 15, color: INK_MUTED },
+  footDivider: {
+    width: StyleSheet.hairlineWidth,
+    height: 12,
+    backgroundColor: SURFACE_CREAM.borderStrong,
+    marginHorizontal: 6,
+  },
 });

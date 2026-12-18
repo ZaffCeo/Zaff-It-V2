@@ -43,6 +43,20 @@ modal rather than a navigator route on purpose: a route would need a back-stack 
 stack that can return to "checkout" after an order exists is how duplicate orders happen.
 The page's back arrow returns to the basket with the choice untouched.
 
+### What the page shows, in order (round 147)
+
+Gold hero with Zaffy and the amount on a white card → Zaff Coins row → **UPI block** (gold
+border, "Most Popular" badge, four tiles: GPay, PhonePe, Paytm, BHIM, then the `name@upi`
+field) → **Cash on Delivery** → **More Payment Options**, collapsed. Cards & EMI, Wallets,
+Pay Later and Net Banking live inside that accordion, in fee order, because a customer who
+has already decided "UPI" should not have to scroll past four things they are not choosing.
+The trust strip ("Your payment is 100% secure / Powered by Razorpay · Fast & Reliable") sits
+directly above the `Pay ₹amount` button, which is fixed to the bottom of the page.
+
+**PhonePe and BHIM are neutral letter discs, not their logos.** We have licensed vector marks
+only for Paytm and Google Pay; the other two route through the system UPI chooser ("any UPI
+app") until somebody supplies the official brand-kit SVGs. Do not hand-draw them.
+
 ### Wallets
 
 Amazon Pay, MobiKwik, Freecharge and Airtel Money are listed from a single array
