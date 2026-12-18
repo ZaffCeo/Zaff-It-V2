@@ -36,13 +36,13 @@ import Animated, {
   runOnJS,
   useAnimatedScrollHandler,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 import { useFocusEffect } from '@react-navigation/native';
 import { RADII, RADIUS_ROLE } from '@zaff-it/shared/tokens';
+import { useMotionTier } from '@/features/home/motion/useMotionTier';
 
 /** One page. Everything a card draws is passed in — no data access in here. */
 export interface BannerSlide {
@@ -84,7 +84,10 @@ export const PeekingBannerCarousel: React.FC<PeekingBannerCarouselProps> = ({
   accentColor,
 }) => {
   const { width } = useWindowDimensions();
-  const reduced = useReducedMotion();
+  /* One switch for both reasons (OS setting, low-end hint) — see `motion/motionTier.ts`.
+   * `reduced` here means "no self-driving motion": the pages still change, by hand. */
+  const { tier } = useMotionTier();
+  const reduced = tier === 'reduced';
   const cardW = Math.max(240, width - SIDE_PEEK * 2);
   const cardH = Math.round(cardW / CARD_ASPECT);
   const stride = cardW + CARD_GAP;
