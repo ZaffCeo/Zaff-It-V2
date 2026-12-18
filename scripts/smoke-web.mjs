@@ -39,6 +39,7 @@
  * with a printed skip — CI must not fail because an optional binary is absent.
  */
 
+import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require_ = createRequire(import.meta.url);
@@ -162,23 +163,42 @@ const EXPECT = {
   //                 153 (337 / 2.2), the progress pill adds 14 (4 + 10 margin) and
   //                 the header section gap adds 12 — **179 px**, and the same at any
   //                 width, because the card is `screenWidth - 48` with a fixed 2.2:1
-  //                 aspect. Both windows moved by that constant and were widened a
-  //                 little (185 -> 240, 200 -> 230) so the fallback path below
-  //                 cannot clip either edge.
+  //                 aspect.
   //
-  // KNOWN STALE ANCHOR (found in round 157, not fixed here): the anchor text
-  // "Dhoondhna chhodo" / "Stop searching" no longer exists anywhere in the app —
-  // `git log -S "Dhoondhna chhodo" -- apps/mobile/src` is empty, and the card is now
-  // `askZaffyTitle: 'Ask Zaffy'`. So `feedMetrics` has been taking its `else` branch
-  // and comparing `scrollHeight - clientHeight` (remaining scroll) against
-  // `feedOffset*`, which is a different quantity that happens to sit in the same
-  // range. That is why this gate went red on a pure height change and why it must be
-  // re-pointed at a live anchor before anyone trusts its `offset` number again.
-  feedOffsetMin: 1760,
-  feedOffsetMax: 2000,
+  // ROUND 158 — the anchor was dead, and this is the fix, so read this before
+  // changing a number here.
+  //
+  // The metric used to anchor on "Dhoondhna chhodo" / "Stop searching", copy that
+  // has not existed in the app for a long time (`git log -S` is empty). So for
+  // however many rounds, `feedMetrics` fell through to its `else` branch and
+  // compared `scrollHeight - clientHeight` — the *remaining scroll* — against a
+  // window that claimed to describe the header block. Two different quantities, one
+  // label, and a gate that went red whenever the feed grew.
+  //
+  // The anchor is now the **"Shop By Category" heading**, and it is a better anchor
+  // than the old one for two reasons that matter more than the copy:
+  //   1. it is *above* every data-dependent rail, so the number does not move when
+  //      the catalogue is empty (this sandbox) or full (CI);
+  //   2. it is a static section heading, present in all four locales — matched in
+  //      each, so a language switch cannot silently un-anchor the metric again.
+  //
+  // And the fallback is gone on purpose: if the anchor is missing, the gate *fails*
+  // instead of measuring something else and calling it by the same name. A number
+  // you cannot name is worse than no number.
+  //
+  // With the anchor live, `offset` is the height of everything above that heading —
+  // header, filter chips and the hero carousel. Measured at 385×850 in the browser:
+  // **436 px**. The window is ±35 around it: enough for the 3 px of cross-browser font
+  // and image-metric noise this gate has always had, and far too narrow to swallow the
+  // change it exists to catch (the carousel moved this number by 179 when it landed,
+  // and a header row that disappears moves it by 40–60).
+  //
+  // `scrollHeight` is unchanged and still trustworthy: it never depended on the
+  // anchor.
+  feedOffsetMin: 401,
+  feedOffsetMax: 471,
   scrollHeightMin: 2650,
   scrollHeightMax: 2880,
-  minRowsAboveFold: 6,
   minTabsSwitched: 4,
 };
 
@@ -205,6 +225,29 @@ const measured = (label, value) => {
 };
 
 /*
+ * A step summary, because the numbers are the point and nobody can read the log.
+ *
+ * On a hosted runner the job log is a signed URL on a host that is not reachable
+ * from everywhere a maintainer works — `gh run view --log` returned nothing when
+ * this was written, and `gh api .../jobs/<id>/logs` redirects to a blob host that a
+ * restricted egress policy blocks. `$GITHUB_STEP_SUMMARY` is a file *on the runner*,
+ * so it renders on the Actions run page with no network at all, and the annotations
+ * carry the same lines on the PR. Between the two, a red run now says what it
+ * measured.
+ *
+ * Silent everywhere else: on a laptop the variable is unset and this is a no-op.
+ */
+const writeSummary = (lines) => {
+  const file = process.env.GITHUB_STEP_SUMMARY;
+  if (!file) return;
+  try {
+    writeFileSync(file, lines.join('\n') + '\n', { flag: 'a' });
+  } catch {
+    /* a summary that cannot be written must never fail the gate */
+  }
+};
+
+/*
  * Wait for a condition, not for the clock.
  *
  * The gate used to sleep 13 s after load and 11 s after the onboarding tap. On a
@@ -213,10 +256,10 @@ const measured = (label, value) => {
  * people to re-run CI instead of reading it. Polling for the thing the next
  * assertion needs is both faster when the app is quick and stable when it is not.
  */
-const waitFor = async (page, condition, budgetMs = 30_000) => {
+const waitFor = async (page, condition, budgetMs = 30_000, arg = undefined) => {
   const started = Date.now();
   while (Date.now() - started < budgetMs) {
-    if (await page.evaluate(condition)) return true;
+    if (await page.evaluate(condition, arg)) return true;
     await sleep(250);
   }
   return false;
@@ -275,6 +318,22 @@ async function activeTabs(page) {
  * does. It is deliberately not `scrollHeight - clientHeight`, which is the
  * remaining scroll and does not track header layout.
  */
+/**
+ * The strings a live feed heading can wear, one per locale.
+ *
+ * Both `ख़` and `ख` spellings: the locale files and the phrase bundles disagree on
+ * the nukta, and a heading that is one codepoint away from the key would un-anchor
+ * the metric silently — which is exactly the bug this list exists to stop.
+ */
+const ANCHOR_TEXTS = [
+  'Shop By Category',
+  'Category se kharidein',
+  'श्रेणी से ख़रीदें',
+  'श्रेणी से खरीदें',
+  'श्रेणी सूं ख़रीदो',
+  'श्रेणी सूं खरीदियो',
+];
+
 async function feedMetrics(page) {
   return page.evaluate(() => {
     const cands = [];
@@ -290,25 +349,31 @@ async function feedMetrics(page) {
     if (!best) return null;
 
     /*
-     * The anchor is the first feed section's heading — "Dhoondhna chhodo"
-     * ("stop searching") in the demo build, which runs in Hindi. The English
-     * dictionary says the same thing differently, so match either: the metric
-     * must not silently fall back just because the language changed.
+     * The anchor is a section heading, matched in every locale (ANCHOR_TEXTS).
+     *
+     * There is deliberately no fallback number. The old version compared
+     * `scrollHeight - clientHeight` when the anchor was missing — the remaining
+     * scroll, not the header block — under the same label, which is how a gate ends
+     * up asserting a number nobody can name.
      */
     const scrollerTop = best.getBoundingClientRect().top;
-    const anchorKeys = ['Dhoondhna chhodo', 'Stop searching'];
-    const anchor = [...document.querySelectorAll('div,span')]
+    const anchor = [...document.querySelectorAll('div,span,h2,h3')]
       .filter((e) => {
         const t = (e.textContent || '').trim();
-        return anchorKeys.some((k) => t === k || t.startsWith(k));
+        return ANCHOR_TEXTS.some((k) => t === k || t.startsWith(k));
       })
       .sort((a, b) => (a.textContent || '').length - (b.textContent || '').length)[0];
 
-    const offset = anchor
-      ? Math.round(anchor.getBoundingClientRect().top - scrollerTop + best.scrollTop)
-      : best.scrollHeight - best.clientHeight;
-
-    return { scrollHeight: best.scrollHeight, offset, anchored: Boolean(anchor) };
+    return {
+      scrollHeight: best.scrollHeight,
+      clientHeight: best.clientHeight,
+      // null, not a substitute: see above.
+      offset: anchor
+        ? Math.round(anchor.getBoundingClientRect().top - scrollerTop + best.scrollTop)
+        : null,
+      anchored: Boolean(anchor),
+      anchorText: anchor ? (anchor.textContent || '').trim() : null,
+    };
   });
 }
 
@@ -389,12 +454,18 @@ async function main() {
     if (cta) await page.mouse.click(cta.x, cta.y);
     /* And now for the feed's own anchor: the number this gate exists to measure
        must not be read before the section that defines it is on screen. */
-    await waitFor(page, () =>
-      [...document.querySelectorAll('div,span')].some((e) => {
-        const t = (e.textContent || '').trim();
-        return t.startsWith('Dhoondhna chhodo') || t.startsWith('Stop searching');
-      }),
+    const anchorSeen = await waitFor(
+      page,
+      (keys) =>
+        [...document.querySelectorAll('div,span,h2,h3')].some((e) => {
+          const t = (e.textContent || '').trim();
+          return keys.some((k) => t === k || t.startsWith(k));
+        }),
+      30_000,
+      ANCHOR_TEXTS,
     );
+    if (!anchorSeen)
+      console.log('[smoke-web] the feed anchor never appeared — measuring anyway, to report it');
     /* The metrics below include the height of every rail above the feed, so they
        move while card art is still decoding — measured once at 1646 and once at
        1657 from the same build. Wait for the images, then a beat for layout. */
@@ -410,10 +481,30 @@ async function main() {
     const metrics = await feedMetrics(page);
     if (!metrics) {
       failures.push('no scrolling feed found on the home tab');
+    } else if (!metrics.anchored) {
+      /*
+       * A hard failure, not a fallback. This is the whole lesson of round 158: the
+       * gate spent months comparing one quantity while naming another, and the only
+       * symptom was a red build on an unrelated change.
+       */
+      failures.push(
+        `feed anchor not found (looked for: ${ANCHOR_TEXTS[0]} and its 3 translations) — ` +
+          `cannot measure header geometry; scroll height was ${metrics.scrollHeight}`,
+      );
     } else {
+      measured('feed anchor', `"${metrics.anchorText}"`);
+      measured(
+        'feed offset',
+        `${metrics.offset} (window ${EXPECT.feedOffsetMin}–${EXPECT.feedOffsetMax})`,
+      );
+      measured(
+        'scroll height',
+        `${metrics.scrollHeight} (window ${EXPECT.scrollHeightMin}–${EXPECT.scrollHeightMax})`,
+      );
       if (metrics.offset < EXPECT.feedOffsetMin || metrics.offset > EXPECT.feedOffsetMax) {
         failures.push(
-          `feed offset ${metrics.offset} outside ${EXPECT.feedOffsetMin}–${EXPECT.feedOffsetMax}`,
+          `feed offset ${metrics.offset} outside ${EXPECT.feedOffsetMin}–${EXPECT.feedOffsetMax} ` +
+            `(anchor "${metrics.anchorText}", scroller client height ${metrics.clientHeight})`,
         );
       }
       if (
@@ -459,6 +550,22 @@ async function main() {
     console.log('[smoke-web] tabs switched', switched);
     measured('feed', metrics ? JSON.stringify(metrics) : 'none');
     measured('tabs', `${switched}/${EXPECT.minTabsSwitched}`);
+    writeSummary([
+      '### Web smoke — feed geometry + tab switching',
+      '',
+      '| measure | value | window |',
+      '| --- | --- | --- |',
+      `| anchor | ${metrics?.anchored ? `_"${metrics.anchorText}"_` : '**not found**'} | must exist |`,
+      `| feed offset | ${metrics?.offset ?? '—'} | ${EXPECT.feedOffsetMin}–${EXPECT.feedOffsetMax} |`,
+      `| scroll height | ${metrics?.scrollHeight ?? '—'} | ${EXPECT.scrollHeightMin}–${EXPECT.scrollHeightMax} |`,
+      `| tabs switched | ${switched} | ${EXPECT.minTabsSwitched} |`,
+      `| console errors | ${consoleErrors.length} | 0 |`,
+      '',
+      failures.length
+        ? '**FAILED**\n' + failures.map((f) => `- ✗ ${f}`).join('\n')
+        : '**PASS** — every measure inside its window.',
+      '',
+    ]);
     if (failures.length) {
       console.error('\n[smoke-web] FAILED');
       for (const f of failures) console.error('  ✗ ' + f);
