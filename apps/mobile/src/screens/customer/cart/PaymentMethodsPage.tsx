@@ -40,8 +40,7 @@ export type PaymentChoice =
   | { method: 'razorpay'; rail: 'upi_collect'; vpa: string }
   | { method: 'razorpay'; rail: 'wallet'; wallet: WalletId }
   | { method: 'razorpay'; rail: 'card' }
-  | { method: 'razorpay'; rail: 'netbanking' }
-  | { method: 'razorpay'; rail: 'qr' };
+  | { method: 'razorpay'; rail: 'netbanking' };
 
 /**
  * ── WHY THIS PAGE IS ORDERED THE WAY IT IS ─────────────────────────────────
@@ -378,18 +377,6 @@ export function PaymentMethodsPage({
               ))}
             </View>
           ) : null}
-
-          <Pressable
-            disabled={submitting}
-            onPress={() => choose({ method: 'razorpay', rail: 'qr' })}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.qrLink, pressed && styles.pressed]}
-          >
-            <Ionicons name="qr-code" size={16} color={INK_MUTED} />
-            <Text style={styles.qrLinkText}>
-              {line(t, 'payQrInstead', 'Scan a QR for this amount instead')}
-            </Text>
-          </Pressable>
         </ScrollView>
 
         {/* ── The CTA and the trust line ───────────────────────────────── */}
@@ -655,9 +642,6 @@ const styles = StyleSheet.create({
   },
   walletDot: { width: 12, height: 12, borderRadius: 6 },
   walletLabel: { flex: 1, fontSize: 14, lineHeight: 19, fontWeight: '600', color: INK },
-
-  qrLink: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14, minHeight: 44 },
-  qrLinkText: { fontSize: 12, lineHeight: 16, color: INK_MUTED, textDecorationLine: 'underline' },
 
   footer: {
     paddingHorizontal: SPACING.lg ?? 18,

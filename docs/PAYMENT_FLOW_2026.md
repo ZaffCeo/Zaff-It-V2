@@ -156,7 +156,18 @@ job is to *preselect* the app so the customer does not re-choose inside the SDK.
   SDK handles it, which is also what keeps us out of PCI scope.
 - verification: identical to above.
 
-### QR
+### QR — dropped (round 146)
+
+Removed from the app on the founder's call. The reason is not effort, it is the mapping:
+Razorpay's QR endpoint has no `order_id` field, so a QR payment arrives with nothing that
+points at our order, and `razorpay-webhook` only understands `payment.captured` /
+`payment.failed` / `refund.*` — no `qr_code.credited`. Making it safe needs a stored
+`qr_code_id`, a new webhook branch and a migration, plus Razorpay enabling the (on-demand) QR
+Codes API on the account. Single-use QRs do prevent a double payment; they do not link a
+payment to an order. Cash on delivery already covers the "pay at the door" case, and UPI
+covers the phone case.
+
+### QR (original note, kept for the record)
 
 *Needs building.* Razorpay QR codes are created server-side (Payments QR Codes API) against
 the existing Razorpay order, and polled/confirmed by webhook. Required endpoint (new edge

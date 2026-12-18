@@ -43,7 +43,6 @@ test('net banking opens the bank list', () => {
   });
 });
 
-test('QR and cash have no tab to pre-open', () => {
-  assert.equal(prefillForChoice({ method: 'razorpay', rail: 'qr' }), undefined);
+test('cash has no tab to pre-open', () => {
   assert.equal(prefillForChoice({ method: 'cod' }), undefined);
 });
