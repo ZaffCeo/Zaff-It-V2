@@ -448,9 +448,9 @@ PART 8: VERIFIED INDUSTRY & OFFICIAL SOURCE REFERENCES
 - gOGig Geo-Spoofing Detection India: https://www.gogig.in/blog/geo-spoofing-epidemic-mock-location-apps-india/
 - Bureau ID GPS Spoofing Detection: https://bureau.id/resources/blog/detect-location-gps-spoofing
 - Locus AI Proof of Delivery Verification: https://locus.sh/blogs/ai-proof-of-delivery-verification/
-- Uber Fraud Detection Graph: https://www.uber.com/in/en/blog/fraud-detection/
-- Uber Trip State Machine & Driver Lock: https://techscreen.app/articles/design-uber-ride-sharing-system-design-2026
-- Porter Spot & Heavy Logistics FAQ: https://porter.in/spot-faq
+- Fraud-detection graph write-ups (public engineering blogs)
+- Ride state-machine write-ups (public engineering blogs)
+- Heavy-goods logistics FAQs (public)
 - Schedule H, H1, X Drugs Compliance: https://www.psrcompliance.com/blog/schedule-h-h1-x-drugs-list-india
 - WhatsLead Direct WhatsApp vs Justdial: https://www.whatslead.in/blog/indian-businesses-replacing-justdial-with-whatsapp-forms
 - Reanimated Performance & Flags: https://docs.swmansion.com/react-native-reanimated/docs/guides/performance/

@@ -325,7 +325,7 @@ next real piece of work, not a copy change.
 
 The founder sent three sentences and a screenshot: the green promise strip had to go, the
 ReUse block was smaller inside its frame, the banner was white instead of artwork, and the
-products looked small next to Blinkit, Zepto and Instamart.
+products looked small next to the category leader, a close rival and the instant-grocery rival.
 
 - **The trust strip is gone.** "100% Original · 25–30 Min Drop · Mandi Pricing · COD" in a
   gold panel between the shelves and ReUse. Each claim is already made where it is checked
@@ -342,7 +342,7 @@ products looked small next to Blinkit, Zepto and Instamart.
   page now, and the rail cards grew with it (168 dp, 56 dp photograph).
 - **Products are two-up, not three.** Three columns on a 360 dp phone is a ~106 dp tile —
   a thumbnail grid. Two is a ~160 dp tile: the name fits two full lines at 13.5 dp, the
-  price sits at 17 dp bold (the hierarchy Zepto sells with, where the price outranks the
+  price sits at 17 dp bold (the hierarchy a close rival sells with, where the price outranks the
   name), the pack shot gets 10 dp of breathing space in its stage, and the rail card's
   photograph is 104 dp. The cost is two fewer products above the fold, which is the trade
   the founder asked for.
@@ -378,5 +378,5 @@ turn, which is the only way to look at layout before the founder does.
 
 Still boxed on purpose, for a later round: the four-across category cards at the top of
 home keep their hairline. They are the reference design's own signature, and 4-across is
-what Blinkit does; if the founder wants those bigger too, the change is `COLUMNS` and the
+what the category leader does; if the founder wants those bigger too, the change is `COLUMNS` and the
 label size, not the layout.

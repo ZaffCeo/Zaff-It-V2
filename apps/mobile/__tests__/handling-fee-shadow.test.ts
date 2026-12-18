@@ -41,7 +41,7 @@ test('the approved numbers are configuration on the zone', () => {
 test('no rupee of what a customer pays changes in this migration', () => {
   /* The whole point of the shadow week. If this file ever redefines the pricing
      RPC, the charge changes without the client showing it — which is the drip
-     pricing the CCPA fined Zepto for. */
+     pricing a quick-commerce rival was fined for. */
   for (const fn of ['place_order', 'cart_preview', 'compute_order_fees']) {
     assert.ok(
       !new RegExp(`create or replace function public\\.${fn}`, 'i').test(code),

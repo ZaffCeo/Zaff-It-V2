@@ -1156,7 +1156,7 @@ export const en: TranslationDictionary = {
   exploreServicesPlumber: 'Plumber',
   exploreServicesElectrician: 'Electrician',
   exploreServicesTutor: 'Home tutor',
-  exploreServicesPorter: 'Porter',
+  exploreServicesPorter: 'Loading help',
   exploreServicesRepair: 'Appliance repair',
   exploreMoveTitle: 'Zaff Move',
   exploreMoveSub: 'Heavy loads, moved locally.',

@@ -1,6 +1,6 @@
-# Repo 04 — Blinkit Clone Audit Report
+# Repo 04 — Quick-commerce Home-screen Audit Report
 
-**URL:** https://github.com/kathirr007/blinkit-clone · **Cloned:** `ZAFF-IT-RESEARCH/04-Blinkit-Clone`
+**Source:** a public quick-commerce clone on GitHub · **Cloned:** `ZAFF-IT-RESEARCH/04-Home-Benchmark`
 **Last commit:** 2026-06-16 · **Size:** 210 files, ~6,200 LOC · **Status:** Maintained until mid-2026
 
 ## 1. Identity & Stack

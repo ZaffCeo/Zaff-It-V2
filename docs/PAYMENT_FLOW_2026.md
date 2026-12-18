@@ -70,7 +70,7 @@ app to pick, it does not promise a deep link we cannot make. Brand colours live 
 
 ### Wallets
 
-Amazon Pay, MobiKwik, Freecharge and Airtel Money are listed from a single array
+wallet instruments, MobiKwik, Freecharge and Airtel Money are listed from a single array
 (`WALLETS` in `PaymentMethodsPage.tsx`) with their tints in `upiMarksTheme.ts`.
 
 **This list is a claim about our Razorpay account, not about the app.** A wallet that is not
@@ -118,7 +118,7 @@ card -> `{method:'card'}`, wallet -> `{method:'wallet', wallet}`, and QR/COD -> 
 The value travels the same road as the order: `usePaymentSheetChoice` keeps it in a ref,
 `CartCheckoutScreen` passes it into the place-order deps, `placeOrderFlow` hands it to both
 paths — `openRazorpayCheckout` on web, `onNativeRazorpay` -> `RazorpayCheckout` route ->
-the WebView payload on native. One value, two engines, no second place to keep in sync.
+The WebView payload on native. One value, two engines, no second place to keep in sync.
 
 **What this buys, exactly:** checkout opens on the tab the customer picked, with the wallet
 named and a typed VPA filled in. **What it does not:** pick the UPI *app*. Razorpay's
@@ -223,7 +223,7 @@ covers the phone case.
 ### QR (original note, kept for the record)
 
 *Needs building.* Razorpay QR codes are created server-side (Payments QR Codes API) against
-the existing Razorpay order, and polled/confirmed by webhook. Required endpoint (new edge
+The existing Razorpay order, and polled/confirmed by webhook. Required endpoint (new edge
 function, service-role only, never callable by `anon`):
 
 ```text

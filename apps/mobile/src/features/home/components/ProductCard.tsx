@@ -538,8 +538,8 @@ const styles = StyleSheet.create({
     flexWrap: 'nowrap',
   },
   price: {
-    /* Big and bold, the way Zepto sells: the price is the card's second-loudest thing
-     * after the picture, and the name is third. */
+    /* Big and bold, the way the category sells: the price is the card's
+     * second-loudest thing after the picture, and the name is third. */
     fontSize: 17,
     fontWeight: '800',
     letterSpacing: -0.2,

@@ -12,9 +12,9 @@
  * pointed at): gestures `tap · hold · swipe · pull · drag · scroll · flip`,
  * patterns `shared-element · success-state · error-state · empty · loading ·
  * goal · reward · card-stack · quick-actions · timer · streak`, effects
- * `bounce · blur · colour`. Their grocery/quick-commerce shots (Swiggy
- * Instamart's curve-swipe tab bar, "order placed → welcome", a bottom sheet
- * whose logo flips variant) are the same set of moves our flows need — and none
+ * `bounce · blur · colour`. Their grocery/quick-commerce shots (a curve-swipe
+ * tab bar, "order placed → welcome", a bottom sheet whose logo flips variant)
+ * are the same set of moves our flows need — and none
  * of them are decoration: each one tells the customer *what just happened*.
  *
  * ── THE TWO LAWS ──────────────────────────────────────────────────────────

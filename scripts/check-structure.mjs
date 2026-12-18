@@ -610,9 +610,9 @@ const I18N_BUDGET = {
   'screens/customer/orders/orderStatus.ts': 1, // status pill labels (DELIVERED/CANCELLED) — read as badges, Hinglish keeps them
   'screens/customer/orders/OrderCard.tsx': 3, // item/payment/return labels; the order card's dictionary pass is with the screen's
   /*
-   * 0 -> 3: wallet brand names on the payment page. These are proper nouns, not copy —
-   * a translated "Amazon Pay" would be a different, wrong wallet. Everything the customer
-   * *reads as instruction* on that page goes through `line(t, ...)`.
+   * 0 -> 3: wallet brand names on the payment page. These are payment instruments, not
+   * copy — a translated wallet name would name a different instrument. Everything the
+   * customer *reads as instruction* on that page goes through `line(t, ...)`.
    */
   'screens/customer/cart/PaymentMethodsPage.tsx': 3,
 };

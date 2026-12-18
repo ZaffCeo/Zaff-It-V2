@@ -271,7 +271,7 @@ export const AdminApprovalsScreen: React.FC = () => {
         flash(
           json.deduplicated
             ? `${ret.order_number}: refund already in progress`
-            : `${ret.order_number}: Razorpay refund initiated ✓ (${json.razorpay_refund_id ?? ''})`,
+            : `${ret.order_number}: refund initiated ✓ (${json.razorpay_refund_id ?? ''})`,
         );
         await loadReturns();
       } catch (e) {
@@ -679,7 +679,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                       disabled={returnBusyId !== null}
                       accessibilityRole="button"
                       accessibilityLabel={translateTemplate(
-                        'Execute Razorpay refund for {x0}',
+                        'Execute refund for {x0}',
                         useAppStore.getState().language,
                         { x0: ret.order_number },
                       )}
@@ -690,8 +690,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                     >
                       <Ionicons name="card-outline" size={15} color="#0C831F" />
                       <Text style={[styles.approveText, { color: '#0C831F' }]}>
-                        Razorpay refund (
-                        {formatPaise(ret.refund_amount_paise ?? ret.order_total_paise)})
+                        Refund ({formatPaise(ret.refund_amount_paise ?? ret.order_total_paise)})
                       </Text>
                     </Pressable>
                   ) : (

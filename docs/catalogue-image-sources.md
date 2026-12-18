@@ -39,12 +39,12 @@ licensing question has an answer that does not depend on anyone's memory.
 | SKU                        | Source                           | Class   |
 | -------------------------- | -------------------------------- | ------- |
 | Tata Sampann Toor Dal      | thaneshop product page (1020 px) | Preview |
-| Amul Gold 500 ml           | jiomart product page             | Preview |
+| Amul Gold 500 ml           | retail-marketplace product page             | Preview |
 | Maggi 8-pack               | dookan product page              | Preview |
 | Colgate Strong Teeth 200 g | sastasundar product page         | Preview |
 | Harpic Power Plus 500 ml   | indiamart product page (1000 px) | Preview |
 | Lay's Classic Salted       | tradeindia product page          | Preview |
-| Madhur Sugar 5 kg          | Flipkart product page            | Preview |
+| Madhur Sugar 5 kg          | marketplace product page         | Preview |
 
 Everything else with a picture uses `products.image_url` pointing at Open Food
 Facts `.full.jpg` — **OFF** class, 30 SKUs.

@@ -31,7 +31,7 @@ so that no one has to guess later.
 
 | Tempting thing | Status |
 | --- | --- |
-| Blinkit/Zepto/BigBasket price scraping | **Banned** — their terms, their prices, our lie |
+| the category leader/a close rival/the grocery rival price scraping | **Banned** — their terms, their prices, our lie |
 | Marketplace product photos | **Banned** — copyright, and we cannot verify the packet |
 | "Free scraper API" wrappers | **Banned** — unclear origin, unclear terms |
 | AI-generated photos of branded packaging | **Banned** — a drawing of someone's trade dress is still theirs |

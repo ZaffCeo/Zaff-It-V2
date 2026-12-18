@@ -51,7 +51,7 @@ ONDC ek **network** hai (Beckn protocol), app nahi. ZAFF-IT ke liye 2 raste:
 
 ---
 
-## 4. Scraping APIs — Amazon/Flipkart/Myntra/BigBasket ❌
+## 4. Scraping marketplace APIs ❌
 
 | Source | Verdict | Kyun |
 |---|---|---|
@@ -63,7 +63,7 @@ ONDC ek **network** hai (Beckn protocol), app nahi. ZAFF-IT ke liye 2 raste:
 
 ## 5. Kaggle Indian E-Commerce Datasets ✅ (dev/testing ke liye)
 
-- Flipkart/Amazon/Myntra ke lakhs of products CSV/JSON — **bilkul free**.
+- marketplace ke lakhs of products CSV/JSON — **bilkul free**.
 - **Use cases ZAFF-IT me:**
   1. **Dev fixtures** — local demo/qa environment me realistic catalogue seed data ( naam, category, price patterns) generate karne ke liye (production seed = `004_seed_makrana.sql` hi hai, real Makrana stores).
   2. **Phase 6 ZAFF Intelligence** — demand forecasting / stockout risk models practice karne ke liye historical data (handoff doc ke AI guardrails ke hisab se model sirf decision aid hai).
@@ -94,7 +94,7 @@ Ek background bot jo internet se product data "scrape" karke catalogue me daale 
 
 | Raasta | Kyun nahi |
 | --- | --- |
-| Marketplace scraping (Blinkit / Zepto / BigBasket) | Unke ToS ke khilaaf; unki price dikhegi, merchant ki nahi — app jhooth bolegi; unki photos copyrighted; pincode-wise roz badalti hain |
+| Marketplace scraping (the category leader / a close rival / the grocery rival) | Unke ToS ke khilaaf; unki price dikhegi, merchant ki nahi — app jhooth bolegi; unki photos copyrighted; pincode-wise roz badalti hain |
 | Free "scraper APIs" (third-party wrappers) | Rate limits aur uptime unke haath me, attribution clear nahi, aur data ka origin trace nahi hota |
 | Scheduled enrichment bot (kisi bhi source se) | Bina merchant ke verify kiye catalogue me data bharne ka poora model hi wahi hai jo yahan mana hai — catalogue *facts* ka table hai, guess ka nahi |
 

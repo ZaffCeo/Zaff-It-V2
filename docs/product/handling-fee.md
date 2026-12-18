@@ -21,20 +21,20 @@ order is the fastest way to lose a shop.
 
 | Platform | Handling | Small-cart fee | Delivery | Platform fee |
 | --- | --- | --- | --- | --- |
-| **Blinkit** | ₹4 (Nov 2025) → **₹9–₹13** (Nov 2026) | ₹20 (2025) → **₹30 below ₹99** | ₹30 below ₹199 → ₹35 | **None**, deliberately |
-| **Swiggy Instamart** | ₹9.80 (2025) → **₹13** (Nov 2026) | ₹15 below ₹99 | ₹30 → ₹36 | ₹2–₹10 |
-| **Zepto** | ₹2 platform fee (2024) → scrapped Nov 2025 → **₹13 handling back** by Nov 2026 | — | ₹30 below ₹199 | rolled back |
-| **Flipkart Minutes** | — | — | free above ₹99 | none |
+| **Category leader** | ₹4 (Nov 2025) → **₹9–₹13** (Nov 2026) | ₹20 (2025) → **₹30 below ₹99** | ₹30 below ₹199 → ₹35 | **None**, deliberately |
+| **Instant-grocery rival** | ₹9.80 (2025) → **₹13** (Nov 2026) | ₹15 below ₹99 | ₹30 → ₹36 | ₹2–₹10 |
+| **Close rival** | ₹2 platform fee (2024) → scrapped Nov 2025 → **₹13 handling back** by Nov 2026 | — | ₹30 below ₹199 | rolled back |
+| **Marketplace quick arm** | — | — | free above ₹99 | none |
 | All four | **+18% GST** on every fee | | | |
 
 Three things that matter in that table:
 
 1. **Handling is a real line item, not a gimmick.** Every major player charges it,
-   and it has roughly doubled through 2026 (Blinkit ₹5 → ₹13 in ten months).
-2. **The small-cart fee is the one that protects margin**, not handling. Blinkit
+   and it has roughly doubled through 2026 (the category leader ₹5 → ₹13 in ten months).
+2. **The small-cart fee is the one that protects margin**, not handling. The category leader
    charges ₹30 below ₹99 precisely because a ₹79 basket loses money.
-3. **"Platform fee" is the unpopular one.** Zepto introduced it, rolled it back in
-   Nov 2025 and never brought it back in that form. Blinkit's zero-platform-fee
+3. **"Platform fee" is the unpopular one.** A close rival introduced it, rolled it back in
+   Nov 2025 and never brought it back in that form. The category leader's zero-platform-fee
    stance is a marketing asset. We should not invent one.
 
 ---
@@ -49,7 +49,7 @@ Three things that matter in that table:
   charges".
 - **E-commerce Rules 2020, Rule 7(1)(e)**: the platform must show the **total
   price in a single figure** with a breakup of all compulsory charges.
-- **Precedent**: CCPA fined **Zepto ₹7 lakh in December 2025** for drip pricing
+- **Precedent**: CCPA fined **a close rival ₹7 lakh in December 2025** for drip pricing
   and basket sneaking after mandatory fees surfaced late in the purchase flow, and
   directed disclosure at the *start* of the journey. From **1 January 2027** every
   e-commerce entity must comply with the 2023 guidelines and file a yearly
@@ -67,11 +67,11 @@ courier record.**
 
 | Line | Amount | When | Why this number |
 | --- | --- | --- | --- |
-| **Handling fee** | **₹9** | every order | Mid-market: under Instamart/Blinkit's ₹13, above Zepto's old ₹2. Covers a bag, tape, a label and a minute of pick time |
-| **Small-cart fee** | **₹15** | cart below **₹149** | Below Blinkit's ₹30/₹99, above zero. It is the fee that actually stops a ₹79 basket losing money |
+| **Handling fee** | **₹9** | every order | Mid-market: under the instant-grocery rival's ₹13, above a close rival's old ₹2. Covers a bag, tape, a label and a minute of pick time |
+| **Small-cart fee** | **₹15** | cart below **₹149** | Below the category leader's ₹30/₹99, above zero. It is the fee that actually stops a ₹79 basket losing money |
 | **Delivery fee** | ₹0–₹69 | by distance, free above the zone threshold | unchanged (`023` slabs); paid to the rider, not to us |
 | **COD fee** | **₹0 at launch** | — | Do not add two new fees in one month; revisit with real RTO data |
-| **Platform fee** | **₹0, permanently** | — | Blinkit's zero stance is worth more than ₹2 an order |
+| **Platform fee** | **₹0, permanently** | — | the category leader's zero stance is worth more than ₹2 an order |
 | **Rain / peak surcharge** | **off** | flag exists, capped ₹20, never on by default | Fee fatigue is real; we are not the fastest delivery in India and cannot charge for it |
 
 **Zaff Pro members**: handling and small-cart waived (today's code already zeroes
@@ -122,7 +122,7 @@ service_zones.peak_surcharge_paise          -- 0 (flag, off)
 `023`, `025` and `027` each carry their own copy of the pricing body today. Any
 change has to collapse them into a single `compute_order_fees(...)` that both
 `cart-preview` and `place_order` call — otherwise the preview and the charge will
-drift, and that drift is precisely what the CCPA fined Zepto for.
+drift, and that drift is precisely what the CCPA fined a close rival for.
 
 ---
 
@@ -182,7 +182,7 @@ locked. Each one is a judgement with a cost, not a preference.
 | H2 | Small-cart threshold ₹149, or match the free-delivery threshold? | **₹149**, with free delivery at the zone threshold shown on the same line | The two fees have different jobs: ₹15 protects the pick-and-pack cost of a tiny basket, free delivery is a basket-building nudge. Matching both at ₹199 would leave a ₹160 cart paying delivery *and* a full pick cost with no small-cart fee. Displayed together they read as a ladder: "₹149 tak small-cart ₹15 · ₹199 se delivery free" |
 | H3 | Does Pro waive the small-cart fee too? | **Yes — Pro waives handling and small-cart, never delivery** | Pro's promise is "no annoyance fees". Delivery is a real distance cost paid to a rider; waiving it would make the membership a subsidy on our costliest line, and the first month with heavy Pro adoption would show it |
 | H4 | COD fee now or later? | **Later** — after 30 days of RTO data, and only if COD RTO stays above ~25% | Two new fees in one month is a conversion experiment no one can read. The display path is built now so the fee, when it comes, is disclosed from the cart and not at payment |
-| H5 | Platform fee? | **Never** | Blinkit's zero stance is worth more than ₹2 an order; Zepto introduced one and rolled it back |
+| H5 | Platform fee? | **Never** | the category leader's zero stance is worth more than ₹2 an order; a close rival introduced one and rolled it back |
 | H6 | Rain / peak surcharge? | **Flag exists, stays off at launch** | We are not the fastest delivery in India and cannot charge a premium for weather we cannot beat |
 
 ### What is built now, and what waits
@@ -194,7 +194,7 @@ locked. Each one is a judgement with a cost, not a preference.
 - **Waits for the shadow week + the client work:** flipping the charge on. The fee
   has to be visible from the product page and the cart first, in the same amount
   that is charged, invoiced and collected by the rider. A fee that first appears
-  at payment is a dark pattern under the CCPA 2023 guidelines (Zepto: ₹7 lakh,
+  at payment is a dark pattern under the CCPA 2023 guidelines (a close rival: ₹7 lakh,
   December 2025).
 - **Waits for the one-function refactor:** `023`, `025` and `027` each carry their
   own copy of the fee block. The charge must not flip until `cart-preview` and

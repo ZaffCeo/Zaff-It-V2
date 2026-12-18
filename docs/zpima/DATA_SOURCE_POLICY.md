@@ -52,7 +52,7 @@ credited author's name is _required_ by the licence (`fetchCommonsImage` copies
 the file's `Artist` field), so it is published as credit, not collected as
 personal data about a user. §6's prohibition is about people _in_ the data —
 customers, sellers, patients — not about crediting a photographer. The boundary:
-an attribution string may contain a name and a licence; it may never contain
+An attribution string may contain a name and a licence; it may never contain
 contact details, and it is never joined to an account or used for profiling.
 
 ### 2.3 Manufacturer websites — Class A only with permission, else D
@@ -73,14 +73,14 @@ resellers, some do not, and most restrict it to their own brand's products. The
 contract facts go into `source_licenses`; the importer reads them, not the
 person who wrote the adapter.
 
-### 2.5 Retailer / marketplace feeds (Amazon, Flipkart, quick-commerce peers) — Class D for images
+### 2.5 Retailer / marketplace feeds (marketplaces, quick-commerce peers) — Class D for images
 
 Their images are licensed to them, not to us; their ToS forbids automated
 collection in most cases; their prices are _their_ prices. We may use them to
 understand that a product exists and how it is described. We may not copy the
 photograph, and we may never mirror their price or availability as ours.
 
-Explicitly forbidden: image scraping from Google Images, Amazon, Flipkart, or any
+Explicitly forbidden: image scraping from search engines, any marketplace, or any
 marketplace thumbnail — including "just to fill a gap".
 
 ### 2.6 Seller uploads — Class C

@@ -15,7 +15,8 @@
 --
 -- Changing the charged fee needs the client to show the new lines from the
 -- cart — fees that appear late are "drip pricing" under the CCPA's 2023
--- guidelines, and Zepto was fined ₹7 lakh in December 2025 for exactly that.
+-- guidelines, and a quick-commerce operator was fined ₹7 lakh in December 2025 for
+-- exactly that.
 -- So the charge flips on after the shadow data and the UI, not before.
 --
 -- ── THE THREE COPIES PROBLEM ────────────────────────────────────────────────

@@ -11,7 +11,7 @@
 | 1 | [NeuraCart](01-neuracart.md) | ✅ **MIT** (⚠️ Expo-template copyright line — attribute author) | Expo 57 + Node/Prisma, 18 modules, 31 models | 37k LOC · active | **ADAPT** |
 | 2 | [FreshIn10](02-freshin10.md) | ⚠️ README claims "MIT" but **no LICENSE file** | Expo multi-app + Node | 19.8k LOC · stale | **REBUILD** (study only) |
 | 3 | [Dark Store](03-dark-store.md) | ✅ **MIT** (c) 2026 Neel Belsare | Streamlit + FastAPI + Supabase/PostGIS | 20k LOC · active-ish | **ADAPT** |
-| 4 | [Blinkit Clone](04-blinkit-clone.md) | ❌ README: **"Private project - not for redistribution"** | Turborepo + Prisma, 21 models | 6.2k LOC | **REJECT code / REUSE concepts** |
+| 4 | [Home-screen benchmark repo](04-home-screen-benchmark.md) | ❌ README: **"Private project - not for redistribution"** | Turborepo + Prisma, 21 models | 6.2k LOC | **REJECT code / REUSE concepts** |
 | 5 | [QuickCrate](05-quickcrate.md) | ❌ None; ROADMAP: "license decision pending" | Kotlin Multiplatform offline-first | 4.8k LOC | **REBUILD** |
 | 6 | [QuickPICK](06-quickpick.md) | ❌ None | FastAPI + SQL, insecure defaults | 3.6k LOC · stale | **REJECT code / STUDY UI** |
 | 7 | [Intelligence Suite](07-intelligence-suite.md) | ❌ None; dataset provenance unknown | PowerBI + Jupyter + CSVs | 16 files · stale | **REBUILD** (metrics reading) |
@@ -25,7 +25,7 @@
 
 1. **FreshIn10 ka README actually "MIT © FreshIn10" claim karta hai** — par LICENSE file absent. GitHub Docs ke mutabik README-claim alone valid grant nahi. Owner se proper LICENSE commit maango, tabhi ADAPT consider karo.
 2. **NeuraCart ki LICENSE file Expo template ki hai** ("650 Industries, Inc.") — MIT rights still grant hote hain, par attribution `crastatelvin/neuracart` ko preserve karo.
-3. **Blinkit Clone ka 21-model Prisma schema ZAFF-IT ke apne schema ko validate karta hai** — Product/Variant split, InventoryLog, OrderStatusHistory, DeliveryAssignment, Banner/Deal — hum sab already cover karte hain (yeh independent confirmation hai, copy nahi).
+3. **the category leader Clone ka 21-model Prisma schema ZAFF-IT ke apne schema ko validate karta hai** — Product/Variant split, InventoryLog, OrderStatusHistory, DeliveryAssignment, Banner/Deal — hum sab already cover karte hain (yeh independent confirmation hai, copy nahi).
 4. **Dark Store (MIT) ka Supabase stack hamare jaisa hi hai** — but uska inventory mein reserved/available split nahi hai; hamara atomic RPC design stronger hai. Streamlit internal-analytics idea Phase 6 ke liye note kiya.
 5. **QuickPICK insecure patterns** (JWT default secret fallback, polling-as-realtime, ad-hoc fix SQL scripts committed) — documented as *negative lessons*; QA doc me already aligned.
 6. **NeuraCart ke advanced models** — `ProofOfDelivery`, `RiderBatch`, `RiskFlag`, `WalletTransaction`, `Recipe/RecipeItem` — ZAFF-IT Phase 4/6 schema extensions ke liye spec ideas.
@@ -63,5 +63,5 @@ Feature categories: **REUSE** (licence allows) · **ADAPT** (allowed, modified) 
 - [x] Clone all 10 + licence verification (this audit)
 - [x] Per-repo detailed reports (10 files)
 - [ ] Owner permission request: FreshIn10 proper LICENSE (optional, low priority)
-- [ ] Schema delta review: Blinkit/NeuraCart concepts vs our `001_initial_schema.sql` → approve any additions (POD/RiderBatch/RiskFlag/InventoryLog enums) as ZAFF's own design
+- [ ] Schema delta review: the benchmark repos' concepts vs our `001_initial_schema.sql` → approve any additions (POD/RiderBatch/RiskFlag/InventoryLog enums) as ZAFF's own design
 - [ ] Freeze unified ZAFF-IT architecture → move to Phase 1 backlog

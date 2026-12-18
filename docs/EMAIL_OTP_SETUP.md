@@ -149,7 +149,7 @@ Do detail jo matter karti hain:
 | **Brevo** | **300/day** (9,000/mo), forever | **Nahi** — sirf sender email verify | EU (France/Germany), India se theek | **Aaj se shuru karne ke liye best** |
 | **Resend** | 3,000/mo, **100/day** | **Haan** — warna sirf apne address par bhej sakte ho (403) | US (logs) | Domain 15 min me verify ho jaaye to best DX |
 | **Gmail SMTP** | ~500/day | Nahi | Google | Sirf **stop-gap** — neeche padho kyun |
-| **Zoho ZeptoMail** | pehla credit free = 10,000 emails | Haan | **India data centre** | Domain ready hone par sabse sasta long-term |
+| **Zoho a close rivalMail** | pehla credit free = 10,000 emails | Haan | **India data centre** | Domain ready hone par sabse sasta long-term |
 | **Amazon SES** | koi standing free tier nahi, $0.10/1000 | Haan | **Mumbai (ap-south-1)** | Sabse sasta, par **sandbox** — production access ka wait (AWS ka jawab ~96 ghante, mana bhi kar sakte hain) |
 
 ### Gmail SMTP kyun sirf stop-gap hai
@@ -222,7 +222,7 @@ public suffix hai, uske DNS records aapke control me nahi. Email ke liye **apna
 domain** chahiye:
 
 - `.in` domain ~₹500–800/saal. Ye ek baar ka kharch hai, aur isse:
-  - Brevo/Resend/ZeptoMail sab unlock ho jaate hain
+  - Brevo/Resend/a close rivalMail sab unlock ho jaate hain
   - mail `no-reply@zaffit.in` se jaata hai (brand, spam folder kam)
   - Supabase ka custom auth domain bhi lag sakta hai (links apne domain se)
 - Domain ke bina: sirf Brevo (sender verify) ya Gmail. Dono chalte hain, par
@@ -248,7 +248,7 @@ karke "chal raha hai" maan lena wahi galti thi jo pehle hui.
 
 1. **Supabase Send Email Hook** — SMTP ke bajaye ek edge function jo khud mail
    bhejta hai. Isse aap **multi-provider fallback** laga sakte ho: Brevo fail ho
-   to Resend, phir ZeptoMail. Zaffy ke provider-chain jaisa hi pattern.
+   to Resend, phir a close rivalMail. Zaffy ke provider-chain jaisa hi pattern.
    Ye tab worth karta hai jab volume badhe; abhi SMTP kaafi hai.
 2. **Phone OTP ko primary banao** — `FAST2SMS_API_KEY` + DLT approval. Makrana me
    phone number zyada natural identifier hai email se. Email ko backup rakho.

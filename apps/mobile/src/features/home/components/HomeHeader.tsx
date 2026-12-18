@@ -453,8 +453,8 @@ type Props = {
        * and `setHomeTier` are unchanged — only the control moved.
        */}
 
-      {/* W33 Phase 1: Your Usuals — repeat purchase rail (Blinkit "Your
-                usuals" pattern, sirf real order history se). */}
+      {/* W33 Phase 1: Your Usuals — repeat purchase rail ("quick restock"
+                pattern, sirf real order history se). */}
       {regularProducts.length > 0
         ? renderThemedRow(t.homeUsualsTitle, 'repeat', regularProducts, t.homeUsualsBadge)
         : null}

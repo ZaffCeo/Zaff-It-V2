@@ -372,7 +372,7 @@ export function PaymentMethodsPage({
                   />
                   <Text style={styles.tileTitle}>{line(t, 'paySheetWallets', 'Wallets')}</Text>
                   <Text style={styles.tileMeta}>
-                    {line(t, 'payWalletsMeta', 'Amazon Pay · MobiKwik')}
+                    {line(t, 'payWalletsMeta', 'Wallet balance & UPI apps')}
                   </Text>
                 </Pressable>
 

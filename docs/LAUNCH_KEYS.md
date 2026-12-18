@@ -87,7 +87,7 @@ log aaye to 0 customers ko code jaayega.
 |---|---|---|
 | **Brevo SMTP** (recommended — domain ki zaroorat nahi) | [brevo.com](https://brevo.com) free → sender verify → SMTP key → Supabase → Auth → SMTP Settings → host `smtp-relay.brevo.com`, port 587, user = Brevo login email, password = **SMTP key** (account password nahi). **300 emails/day**, forever, free | 15 min |
 | **Resend SMTP** | Free 3,000/month, 100/day — par **apni verified domain chahiye**, warna `onboarding@resend.dev` sirf apne address par bhejta hai (403) | 15 min + domain |
-| **Zoho ZeptoMail** | Pehla credit free = 10,000 emails. **India data centre.** Domain chahiye | 20 min |
+| **Zoho a close rivalMail** | Pehla credit free = 10,000 emails. **India data centre.** Domain chahiye | 20 min |
 | **Gmail SMTP** (sirf stop-gap) | 2FA → app password → `smtp.gmail.com:465`. ~500/day. Mail `@gmail.com` se jaata hai — launch ke pehle hata do | 10 min |
 | Amazon SES (Mumbai) | $0.10/1000 emails — par **sandbox**: production access ka wait (AWS ~96 ghante, mana bhi kar sakta hai) | days |
 

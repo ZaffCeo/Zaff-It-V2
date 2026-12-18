@@ -252,6 +252,7 @@ export const UI_TEXT_APP_OPS: Record<string, UiTranslation> = {
     'hi-Latn': 'Razorpay refund (',
     mwr: 'Razorpay रिफंड (',
   },
+  'Refund (': { hi: 'रिफंड (', 'hi-Latn': 'Refund (', mwr: 'रिफंड (' },
   'Wallet credit (': { hi: 'वॉलेट क्रेडिट (', 'hi-Latn': 'Wallet credit (', mwr: 'वॉलेट क्रेडिट (' },
   'Manage Live Orders (': {
     hi: 'लाइव ऑर्डर संभालें (',
