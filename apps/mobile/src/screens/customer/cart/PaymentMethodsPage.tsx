@@ -26,7 +26,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { getTranslation } from '@/i18n';
-import { GooglePayMark, PaytmMark, UPI_APP_LABEL, type UpiApp } from './upiAppMarks';
+import { BhimMark, GooglePayMark, PaytmMark, PhonePeMark, type UpiApp } from './upiAppMarks';
 import { isValidVpa } from './vpa';
 import { WALLET_TINT, type WalletId } from './upiMarksTheme';
 import { useZaffyPaymentLine, zaffyLanguageFor } from '@/features/payment/zaffyPaymentLines';
@@ -86,24 +86,23 @@ function line(t: T, key: string, fallback: string): string {
 /**
  * The four UPI tiles, in the order the page shows them.
  *
- * `app: 'other'` is not a placeholder — it is the honest rail for "pay from any UPI
- * app", which is what PhonePe and BHIM fall to until their licensed marks (and their
- * own SDK hand-offs) are in the app. The system chooser then lets the customer pick
- * the app they actually have.
+ * Every tile carries its real mark now. `app: 'other'` is still the rail for PhonePe and
+ * BHIM — it opens the system UPI chooser, because we do not bundle their SDKs — but the
+ * mark tells the customer which app to pick there, instead of a letter standing in for a
+ * logo we did not have.
  */
 type UpiTile = {
   key: string;
   app: UpiApp;
   label: string;
-  mark: 'paytm' | 'gpay' | 'letter';
-  letter?: string;
+  mark: 'paytm' | 'gpay' | 'phonepe' | 'bhim';
 };
 
 const UPI_TILES: ReadonlyArray<UpiTile> = [
   { key: 'gpay', app: 'googlepay', label: 'GPay', mark: 'gpay' },
-  { key: 'phonepe', app: 'other', label: 'PhonePe', mark: 'letter', letter: 'P' },
+  { key: 'phonepe', app: 'other', label: 'PhonePe', mark: 'phonepe' },
   { key: 'paytm', app: 'paytm', label: 'Paytm', mark: 'paytm' },
-  { key: 'bhim', app: 'other', label: 'BHIM', mark: 'letter', letter: 'B' },
+  { key: 'bhim', app: 'other', label: 'BHIM', mark: 'bhim' },
 ];
 
 type Props = {
@@ -272,16 +271,13 @@ export function PaymentMethodsPage({
                   disabled={submitting}
                   onPress={() => choose({ method: 'razorpay', rail: 'upi_intent', app: tile.app })}
                   accessibilityRole="button"
-                  accessibilityLabel={UPI_APP_LABEL[tile.app] ?? tile.label}
+                  accessibilityLabel={tile.label}
                   style={({ pressed }) => [styles.appTile, pressed && styles.pressed]}
                 >
                   {tile.mark === 'paytm' ? <PaytmMark size={26} /> : null}
                   {tile.mark === 'gpay' ? <GooglePayMark size={26} /> : null}
-                  {tile.mark === 'letter' ? (
-                    <View style={styles.letterDisc}>
-                      <Text style={styles.letterDiscText}>{tile.letter}</Text>
-                    </View>
-                  ) : null}
+                  {tile.mark === 'phonepe' ? <PhonePeMark size={26} /> : null}
+                  {tile.mark === 'bhim' ? <BhimMark size={22} /> : null}
                   <Text style={styles.appTileText}>{tile.label}</Text>
                 </Pressable>
               ))}
@@ -695,16 +691,6 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   appTileText: { fontSize: 13, lineHeight: 17, fontWeight: '700', color: INK },
-  letterDisc: {
-    width: 26,
-    height: 26,
-    borderRadius: 999,
-    backgroundColor: SURFACE_CREAM.surface2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  letterDiscText: { fontSize: 15, fontWeight: '800', color: INK },
-
   upiRule: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: SURFACE_CREAM.border,

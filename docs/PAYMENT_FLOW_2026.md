@@ -53,9 +53,20 @@ has already decided "UPI" should not have to scroll past four things they are no
 The trust strip ("Your payment is 100% secure / Powered by Razorpay · Fast & Reliable") sits
 directly above the `Pay ₹amount` button, which is fixed to the bottom of the page.
 
-**PhonePe and BHIM are neutral letter discs, not their logos.** We have licensed vector marks
-only for Paytm and Google Pay; the other two route through the system UPI chooser ("any UPI
-app") until somebody supplies the official brand-kit SVGs. Do not hand-draw them.
+**All four tiles carry their real mark**, and each has a named source rather than a trace:
+
+| Tile | Mark | Source | Licence of the path data |
+|---|---|---|---|
+| GPay | Google Pay "G" | `simple-icons` | CC0 |
+| PhonePe | app icon (पे in purple) | `simple-icons` (`icons/phonepe.svg`) | CC0 |
+| Paytm | wordmark | `simple-icons` | CC0 |
+| BHIM | orange/green chevrons | Wikimedia Commons `File:BHIM_logo.svg` | public domain (simple geometric logo) |
+
+Each mark is still its owner's trademark; showing it to say "you can pay with this app" is
+nominative use, and the app makes no other claim. PhonePe and BHIM still route through the
+system UPI chooser (`app: 'other'`) because we do not bundle their SDKs — the mark says which
+app to pick, it does not promise a deep link we cannot make. Brand colours live in
+`upiMarksTheme.ts` (the one file the hex-literal rule allows), never in the page.
 
 ### Wallets
 

@@ -10,10 +10,14 @@ import { UPI_MARK_BRAND } from './upiMarksTheme';
  * carries no bitmap, so it costs nothing against the web image budget and stays crisp at
  * every density.
  *
- * PhonePe is deliberately absent — it is not in that icon set, and a hand-drawn imitation
- * of somebody's trademark is both wrong-looking and legally sloppy. The third tile is a
- * neutral "any UPI app" mark that hands the choice to the system chooser, which is also
- * how a customer pays from an app we did not list.
+ * PhonePe joined the same set (the path data is CC0 from `simple-icons`, the mark itself
+ * stays PhonePe's trademark). BHIM never will: NPCI's mark is not in any icon set, and a
+ * hand-drawn imitation of somebody's trademark is both wrong-looking and legally sloppy.
+ * So the BHIM chevrons are taken from the vector on Wikimedia Commons
+ * (`File:BHIM_logo.svg`), which is public domain as a text/geometric logo, cropped down to
+ * the two triangles because the wordmark is illegible at tile size. The neutral "any UPI
+ * app" mark below is ours, and it is what a customer sees when they pay from an app we
+ * did not list.
  */
 
 const PAYTM_PATH =
@@ -79,6 +83,64 @@ export function AnyUpiMark({ size = 26, color }: { size?: number; color: string 
         strokeLinecap="round"
         strokeLinejoin="round"
         fill="none"
+      />
+    </Svg>
+  );
+}
+
+const PHONEPE_PATH =
+  'M10.206 9.941h2.949v4.692c-.402.201-.938.268-1.34.268-1.072 0-1.609-.536-1.609-1.743V9.941zm13.47 4.816c-1.523 6.449-7.985 10.442-14.433 8.919C2.794 22.154-1.199 15.691.324 9.243 1.847 2.794 8.309-1.199 14.757.324c6.449 1.523 10.442 7.985 8.919 14.433zm-6.231-5.888a.887.887 0 0 0-.871-.871h-1.609l-3.686-4.222c-.335-.402-.871-.536-1.407-.402l-1.274.401c-.201.067-.268.335-.134.469l4.021 3.82H6.386c-.201 0-.335.134-.335.335v.67c0 .469.402.871.871.871h.938v3.217c0 2.413 1.273 3.82 3.418 3.82.67 0 1.206-.067 1.877-.335v2.145c0 .603.469 1.072 1.072 1.072h.938a.432.432 0 0 0 .402-.402V9.874h1.542c.201 0 .335-.134.335-.335v-.67z';
+
+/**
+ * PhonePe's app icon, from `simple-icons` (CC0 path data).
+ *
+ * Tapping this tile still goes through `app: 'other'` — the system UPI chooser — because we
+ * do not bundle PhonePe's SDK. The mark tells the customer which app to pick; it does not
+ * promise a deep link we cannot make.
+ */
+export function PhonePeMark({ size = 26 }: { size?: number }) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+    >
+      <Path d={PHONEPE_PATH} fill={UPI_MARK_BRAND.phonePe} />
+    </Svg>
+  );
+}
+
+/**
+ * BHIM's two chevrons — green over orange — cropped from the public-domain Wikimedia vector.
+ *
+ * The original file is the whole lockup (chevrons + "BHIM" + tagline) on a 32x8 canvas; the
+ * viewBox here is the chevrons' own bounding box, so the mark fills a square tile and the
+ * label underneath supplies the name.
+ */
+const BHIM_VIEWBOX = '27.6 -0.3 4.8 6.8';
+const BHIM_GREEN_PATH = 'm0 0 4.466-8.881-9.388-8.88z';
+const BHIM_ORANGE_PATH = 'm0 0 4.462-8.881-9.392-8.88z';
+
+export function BhimMark({ size = 26 }: { size?: number }) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox={BHIM_VIEWBOX}
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+    >
+      <Path
+        d={BHIM_GREEN_PATH}
+        fill={UPI_MARK_BRAND.bhimGreen}
+        transform="matrix(.35277777 0 0 -.35277777 30.587739 .009974)"
+      />
+      <Path
+        d={BHIM_ORANGE_PATH}
+        fill={UPI_MARK_BRAND.bhimOrange}
+        transform="matrix(.35277777 0 0 -.35277777 29.48358 .009974)"
       />
     </Svg>
   );
