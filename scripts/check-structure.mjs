@@ -133,7 +133,7 @@ const SCREEN_LINE_BUDGET = {
   // round 63: 1051 -> 950. The order-submit flow (quote request, PRICE_CHANGED
   // handling, Razorpay hand-off) moved to `placeOrderFlow.ts` and the refused-
   // charge notice to `PriceChangeNotice.tsx` — the screen is layout again.
-  'screens/customer/cart/CartCheckoutScreen.tsx': 950,
+  'screens/customer/cart/CartCheckoutScreen.tsx': 950, // line budget (pre-existing debt, never grow)
   // pass 6: ParchiSheet modal out (1181 -> 918)
   // pass 14: CartPreviewSheet + ReplaceBasketModal out (918 -> 790)
   // round 62: 791 -> 803. The catalogue read gained a load watchdog (a request
@@ -558,7 +558,7 @@ const I18N_BUDGET = {
   'screens/customer/auth/LoginHero.tsx': 3,
   'screens/customer/auth/LoginTrustFooter.tsx': 1,
   'screens/customer/auth/SplashAndOnboardingScreen.tsx': 1,
-  'screens/customer/cart/CartCheckoutScreen.tsx': 3,
+  'screens/customer/cart/CartCheckoutScreen.tsx': 2, // 3 -> 2: the coins checkbox copy left with the toggle
   'screens/customer/cart/PromoCodeCard.tsx': 4,
   'screens/customer/cart/RazorpayCheckoutScreen.tsx': 7,
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 2,

@@ -25,12 +25,10 @@ export function prefillForChoice(choice: PaymentChoice): RazorpayPrefill | undef
       return { method: 'upi', vpa: choice.vpa };
     case 'card':
       return { method: 'card' };
+    case 'netbanking':
+      return { method: 'netbanking' };
     case 'wallet':
       return { method: 'wallet', wallet: choice.wallet };
-    case 'qr':
-      /* A QR is scanned from another device — there is no tab to pre-open, and
-       * Razorpay's own checkout shows its QR option. */
-      return undefined;
     default:
       return undefined;
   }

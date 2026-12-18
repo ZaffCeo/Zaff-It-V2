@@ -11,25 +11,23 @@
  * formatter and a footer that formatted its own number would be the second.
  */
 import React from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
-import type { SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { BRAND_COLORS, type SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
-import { InfinityZSplitLoopSlider } from '@/features/checkout/components/InfinityZSplitLoopSlider';
 import { PriceDriftBanner } from './PriceDriftBanner';
 import { styles } from './styles';
 
 export interface CheckoutFooterProps {
   /** The amount, already formatted by the screen's formatter. */
   amountLabel: string;
-  /** Text before the ∞, e.g. "Complete ∞". */
-  promptLabel: string;
-  /** Text after the ∞, e.g. "to Pay". */
-  promptSuffix: string;
-  /** Confirmed row's lead, e.g. "Order Confirmed". */
+  /** The button's own words, e.g. "Proceed to Pay". */
+  ctaLabel: string;
+  /** What it says while the order is being placed. */
+  waitingLabel: string;
+  /** Confirmed state, e.g. "Order Confirmed". */
   confirmedLabel: string;
-  /** Screen-reader label for the slider. */
-  a11yLabel: string;
   onSubmit: () => void;
   submitting: boolean;
   paid: boolean;
@@ -57,10 +55,9 @@ export interface CheckoutFooterProps {
 
 export function CheckoutFooter({
   amountLabel,
-  promptLabel,
-  promptSuffix,
+  ctaLabel,
+  waitingLabel,
   confirmedLabel,
-  a11yLabel,
   onSubmit,
   submitting,
   paid,
@@ -98,22 +95,35 @@ export function CheckoutFooter({
         ) : null}
         <View style={styles.bottomCtaWrap}>
           {/*
-            The last action before money leaves is the Infinity-Z drag, to the
-            founder's design: two halves of one emblem that only meet at 85 % of
-            the travel. Motion, geometry, palette and the confirm tone live in
-            `features/checkout/components/InfinityZSplitLoopSlider`.
+            A button, not a drag. The swipe was a nice idea that cost a customer a
+            gesture before they could even see what they were paying with; the
+            button opens the payment page, which is where the choosing happens.
+            It still refuses to fire while the quote is unverified or the address
+            is missing — a dead-looking button with a sentence beside it beats a
+            gesture that silently does nothing.
           */}
-          <InfinityZSplitLoopSlider
-            amountLabel={amountLabel}
-            promptLabel={promptLabel}
-            promptSuffix={promptSuffix}
-            confirmedLabel={confirmedLabel}
-            a11yLabel={`${a11yLabel} ${amountLabel}`}
-            onConfirm={onSubmit}
-            paid={paid}
-            disabled={blocked || submitting}
-            testID="checkout-infinity-slider"
-          />
+          <Pressable
+            onPress={onSubmit}
+            disabled={blocked || submitting || paid}
+            accessibilityRole="button"
+            accessibilityLabel={`${paid ? confirmedLabel : ctaLabel} ${amountLabel}`}
+            accessibilityState={{ disabled: blocked || submitting || paid, busy: submitting }}
+            style={({ pressed }) => [
+              styles.payButton,
+              (blocked || submitting) && styles.payButtonDim,
+              pressed && styles.payButtonPressed,
+            ]}
+            testID="checkout-pay-button"
+          >
+            <Text numberOfLines={1} style={styles.payButtonText}>
+              {paid ? confirmedLabel : `${submitting ? waitingLabel : ctaLabel} • ${amountLabel}`}
+            </Text>
+            {paid ? (
+              <Ionicons name="checkmark-circle" size={20} color={BRAND_COLORS.goldenYellow} />
+            ) : (
+              <Ionicons name="chevron-forward" size={20} color={BRAND_COLORS.goldenYellow} />
+            )}
+          </Pressable>
         </View>
       </View>
     </>

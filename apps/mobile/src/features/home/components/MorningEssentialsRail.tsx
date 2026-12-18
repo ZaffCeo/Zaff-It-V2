@@ -45,7 +45,7 @@
  * neither is a countdown timer, because a ticking clock turns a grocery rail into a
  * pressure tactic.
  */
-import React, { useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -224,6 +224,9 @@ const MorningCard: React.FC<{
   addLabel: string;
   deliveryClosed: boolean;
 }> = ({ item, quantity, onAdd, onChangeQuantity, onOpenDetail, addLabel, deliveryClosed }) => {
+  /* A URL that 404s used to leave an empty square. Remember which URL failed so the
+   * card can fall through to the catalogue art instead of showing nothing. */
+  const [failedUpload, setFailedUpload] = useState<string | null>(null);
   const language = useAppStore((s) => s.language);
   const upload =
     typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
@@ -241,13 +244,14 @@ const MorningCard: React.FC<{
       style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
     >
       <View style={[styles.cardArt, { backgroundColor: surface.surface2 }]}>
-        {upload ? (
+        {upload && failedUpload !== upload ? (
           <Image
             source={{ uri: upload }}
             style={styles.cardImage}
             contentFit="contain"
             cachePolicy="memory-disk"
             transition={120}
+            onError={() => setFailedUpload(upload)}
           />
         ) : catalogueArt ? (
           <Image

@@ -73,6 +73,27 @@ named and a typed VPA filled in. **What it does not:** pick the UPI *app*. Razor
 phone). A Paytm tap opens UPI, not Paytm. Only a `razorpay-create-order` + native intent
 integration could skip that screen, and that is a different, server-side piece of work.
 
+## 1d. What each rail costs us (checked 2026-11)
+
+Razorpay's published retail pricing is a flat platform fee, **not** MDR-only — the RBI's zero
+MDR on UPI/RuPay debit does not remove Razorpay's own charge:
+
+| Rail | Razorpay platform fee (+18% GST on the fee) | Note |
+|---|---|---|
+| UPI (bank-to-bank), RuPay debit | **2%** (MDR itself 0% by RBI mandate) | cheapest for us in practice, fewest steps for the customer |
+| Cards (Visa/MC/RuPay), net banking, wallets | 2% | |
+| RuPay credit card on UPI | 2.15% | |
+| Corporate / business cards, Amex, Diners | 3% | |
+| EMI (card + cardless), Pay Later | 3% | |
+| International cards | up to 3% + FX | |
+
+New-merchant welcome offer waives the platform fee on the first ₹5 lakh of domestic volume
+within 90 days (EMI, Amex/Diners, corporate and international excluded). GST is not waived.
+
+**So there is no truly 0%-fee rail on Razorpay** once the welcome offer is used up — ordering
+by cost is the honest version of "zero fee on top": UPI, then 2% rails, then 3% rails. And
+none of this is shown as a customer-facing percentage, because we do not surcharge anyone.
+
 ## 2. The state machine
 
 ```text
@@ -135,7 +156,18 @@ job is to *preselect* the app so the customer does not re-choose inside the SDK.
   SDK handles it, which is also what keeps us out of PCI scope.
 - verification: identical to above.
 
-### QR
+### QR — dropped (round 146)
+
+Removed from the app on the founder's call. The reason is not effort, it is the mapping:
+Razorpay's QR endpoint has no `order_id` field, so a QR payment arrives with nothing that
+points at our order, and `razorpay-webhook` only understands `payment.captured` /
+`payment.failed` / `refund.*` — no `qr_code.credited`. Making it safe needs a stored
+`qr_code_id`, a new webhook branch and a migration, plus Razorpay enabling the (on-demand) QR
+Codes API on the account. Single-use QRs do prevent a double payment; they do not link a
+payment to an order. Cash on delivery already covers the "pay at the door" case, and UPI
+covers the phone case.
+
+### QR (original note, kept for the record)
 
 *Needs building.* Razorpay QR codes are created server-side (Payments QR Codes API) against
 the existing Razorpay order, and polled/confirmed by webhook. Required endpoint (new edge

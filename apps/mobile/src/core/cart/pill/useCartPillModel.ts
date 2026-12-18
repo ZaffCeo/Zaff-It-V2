@@ -120,6 +120,22 @@ export function useCartPillModel(input: {
   const totalPaise = fresh ? fresh.totalPaise : localTotals.grandTotalPaise;
 
   /*
+   * Free delivery, measured against the *item subtotal*: that is the number the
+   * customer is adding to in their head, and the delivery fee itself must not count
+   * towards the threshold that removes it. Absent threshold (some zones deliver free
+   * always) means no promise is made at all.
+   */
+  const freeDelivery = useMemo(() => {
+    const threshold = zone.freeDeliveryThresholdPaise ?? null;
+    if (!threshold || threshold <= 0) return undefined;
+    const subtotalPaise = fresh?.subtotalPaise ?? localTotals.subtotalPaise;
+    const remaining = threshold - subtotalPaise;
+    return remaining > 0
+      ? { unlocked: false, remainingLabel: formatPaise(remaining, { trimZeros: true }) }
+      : { unlocked: true };
+  }, [zone.freeDeliveryThresholdPaise, fresh, localTotals, formatPaise]);
+
+  /*
    * Three layers, in this order:
    *   1. connectivity / checkoutability — `resolveCartPillMode`, the same rule the
    *      rest of the app uses, so the pill cannot disagree with the basket screen;
@@ -148,6 +164,8 @@ export function useCartPillModel(input: {
           cartPillSyncing: t.cartPillSyncing,
           cartPillOffline: t.cartPillOffline,
           cartPillUnavailable: t.cartPillUnavailable,
+          cartPillFreeDelivery: t.cartPillFreeDelivery,
+          cartPillAddForFree: t.cartPillAddForFree,
           a11yOpenBasket: t.a11yOpenBasket,
         },
         itemCount: totalUnits,
@@ -158,8 +176,9 @@ export function useCartPillModel(input: {
         totalLabel: formatPaise(totalPaise, { trimZeros: true }),
         status,
         unavailableCount: unavailable,
+        freeDelivery,
       }),
-    [t, totalUnits, totalPaise, status, unavailable],
+    [t, totalUnits, totalPaise, status, unavailable, freeDelivery],
   );
 
   const decision = useCartPillVisibility({
