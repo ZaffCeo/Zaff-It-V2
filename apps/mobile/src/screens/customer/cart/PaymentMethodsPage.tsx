@@ -42,6 +42,23 @@ export type PaymentChoice =
   | { method: 'razorpay'; rail: 'qr' };
 
 /**
+ * ── WHY THIS PAGE IS ORDERED THE WAY IT IS ─────────────────────────────────
+ * Razorpay's retail rates (razorpay.com/pricing, checked 2026-11): a flat **2% platform
+ * fee + 18% GST on the fee** for every domestic instrument, and **zero MDR on bank-to-bank
+ * UPI and RuPay debit by RBI mandate** — so UPI is the cheapest rail we have even though
+ * the platform fee is nominally the same. Cards, net banking and wallets: 2%. Pay Later and
+ * every EMI variant: 3%. Corporate cards: 2.15%. Amex/Diners: 3%.
+ *
+ * Hence the order below: UPI first (cheapest for us, fewest steps for the customer), then
+ * cards / net banking / wallets, then Pay Later last — which stays disabled until it is
+ * switched on in the Razorpay dashboard.
+ *
+ * What is deliberately NOT on this screen: a fee percentage beside a tile. Those are
+ * *merchant* costs and we do not surcharge anyone, so printing "2%" would invent a charge
+ * the customer never pays. The single fee claim we do make — "Zero Fee" on UPI — is a
+ * promise about their bill, and it is true.
+ */
+/**
  * Wallets we offer, in the order Razorpay lists them for us.
  *
  * This list is a *claim about our Razorpay account*: a wallet that is not enabled on
@@ -278,24 +295,13 @@ export function PaymentMethodsPage({
           {/* ── Everything else ────────────────────────────────────────── */}
           <Text style={styles.sectionLabel}>{line(t, 'payMoreWays', 'More ways to pay')}</Text>
 
+          {/* Cheapest rail first (Razorpay: 2% platform fee everywhere, but UPI carries
+           * zero MDR by RBI mandate and is the only one we advertise as fee-free for the
+           * customer), then cards / net banking / wallets, then the 3% rails last. */}
           <View style={styles.grid}>
             <Pressable
               disabled={submitting}
-              onPress={() => setWalletOpen((open) => !open)}
-              accessibilityRole="button"
-              accessibilityLabel={line(t, 'paySheetWallets', 'Wallets')}
-              style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
-            >
-              <Ionicons name="wallet" size={20} color={INK} />
-              <Text style={styles.tileTitle}>{line(t, 'paySheetWallets', 'Wallets')}</Text>
-              <Text style={styles.tileMeta}>
-                {line(t, 'payWalletsMeta', 'Amazon Pay · MobiKwik')}
-              </Text>
-            </Pressable>
-
-            <Pressable
-              disabled={submitting}
-              onPress={() => choose({ method: 'razorpay', rail: 'upi_intent', app: 'other' })}
+              onPress={() => choose({ method: 'razorpay', rail: 'card' })}
               accessibilityRole="button"
               accessibilityLabel={line(t, 'paySheetCard', 'Cards & EMI')}
               style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
@@ -306,14 +312,6 @@ export function PaymentMethodsPage({
                 {line(t, 'payCardsMeta', 'Visa · RuPay · Debit/Credit')}
               </Text>
             </Pressable>
-
-            <View style={[styles.tile, styles.dim]}>
-              <Ionicons name="calendar" size={20} color={INK} />
-              <Text style={styles.tileTitle}>{line(t, 'payLater', 'Pay Later')}</Text>
-              <Text style={styles.tileMeta}>
-                {line(t, 'payLaterSoon', 'Simpl · LazyPay · coming soon')}
-              </Text>
-            </View>
 
             <Pressable
               disabled={submitting}
@@ -328,6 +326,28 @@ export function PaymentMethodsPage({
                 {line(t, 'payBanksMeta', 'SBI · HDFC · All banks')}
               </Text>
             </Pressable>
+
+            <Pressable
+              disabled={submitting}
+              onPress={() => setWalletOpen((open) => !open)}
+              accessibilityRole="button"
+              accessibilityLabel={line(t, 'paySheetWallets', 'Wallets')}
+              style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
+            >
+              <Ionicons name="wallet" size={20} color={INK} />
+              <Text style={styles.tileTitle}>{line(t, 'paySheetWallets', 'Wallets')}</Text>
+              <Text style={styles.tileMeta}>
+                {line(t, 'payWalletsMeta', 'Amazon Pay · MobiKwik')}
+              </Text>
+            </Pressable>
+
+            <View style={[styles.tile, styles.dim]}>
+              <Ionicons name="calendar" size={20} color={INK} />
+              <Text style={styles.tileTitle}>{line(t, 'payLater', 'Pay Later')}</Text>
+              <Text style={styles.tileMeta}>
+                {line(t, 'payLaterSoon', 'Simpl · LazyPay · coming soon')}
+              </Text>
+            </View>
           </View>
 
           {walletOpen ? (
