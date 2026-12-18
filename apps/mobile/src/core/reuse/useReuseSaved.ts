@@ -26,6 +26,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { log } from '@/core/logging/logger';
 import { EMPTY_SAVED, savedCount, toggleSaved, type SavedSet } from './wishlist';
 
 type SavedRow = { listing_id: string };
@@ -33,12 +34,21 @@ type SavedRow = { listing_id: string };
 /** The customer's saves, newest first. Signed out (or offline) is an empty list. */
 async function fetchSaved(userId: string | null): Promise<SavedRow[]> {
   if (!isSupabaseConfigured() || !userId) return [];
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('reuse_saved_listings')
     .select('listing_id, created_at')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(200);
+  /* An empty wishlist and a failed read look identical on screen — every heart
+   * hollow, the saved tab empty. That is the one direction this lie cannot go: a
+   * customer who saved six things and is shown none may re-save them all. The list
+   * still degrades to empty (there is nothing better to draw without a row), but the
+   * failure is now written down instead of vanishing. */
+  if (error) {
+    log.warn('[reuse] saved list not loaded:', error.message);
+    return [];
+  }
   return (data ?? []) as SavedRow[];
 }
 

@@ -39,6 +39,7 @@ import type {
   OrderExceptionItem,
 } from '@/features/admin/types';
 import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
+import { istStartOfDayIso } from '@zaff-it/shared/time';
 
 export type OpsBoardData = {
   exceptions: OrderExceptionItem[];
@@ -199,7 +200,7 @@ export function useOpsBoard(): OpsBoardFeed {
         supabase
           .from('orders')
           .select('id', { count: 'exact', head: true })
-          .gte('placed_at', new Date(new Date().setHours(0, 0, 0, 0)).toISOString()),
+          .gte('placed_at', istStartOfDayIso()),
       ]);
 
       // A failed exceptions query must NOT look like "no incidents". This is

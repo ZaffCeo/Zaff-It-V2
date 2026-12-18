@@ -37,6 +37,7 @@ import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import { LinkRow, SectionCard, StatTile, type ChromeMode } from '@/components/Chrome';
 import { formatPaise } from '@zaff-it/shared/money';
+import { useLanguagePreference } from '@/features/customer/hooks/useLanguagePreference';
 
 const LANGUAGES: AppLanguage[] = LANGUAGE_ORDER;
 type ProfileData = {
@@ -56,7 +57,6 @@ export const AccountComplianceScreen: React.FC = () => {
   /* Active persona + server-side roles (never the JWT `role` — nothing writes it). */
   const activePersona = useAppStore((s) => s.activePersona);
   const heldPersonas = useAppStore((s) => s.roles);
-  const setLanguage = useAppStore((s) => s.setLanguage);
   const setActivePersona = useAppStore((s) => s.setActivePersona);
   const signOutReset = useAppStore((s) => s.signOutReset);
   const t = getTranslation(language);
@@ -228,12 +228,7 @@ export const AccountComplianceScreen: React.FC = () => {
     })();
   }, [userId]);
 
-  const handleLanguageChange = async (nextLang: AppLanguage) => {
-    setLanguage(nextLang);
-    if (isSupabaseConfigured() && userId !== null) {
-      await supabase.from('profiles').update({ preferred_language: nextLang }).eq('id', userId);
-    }
-  };
+  const handleLanguageChange = useLanguagePreference().change;
 
   const handleDeleteAccount = async () => {
     setErrorMsg(null);

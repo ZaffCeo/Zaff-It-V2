@@ -19,6 +19,7 @@ import { EmptyState, ErrorRetryBanner, LoadingSkeleton } from '@/components/Stat
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
+import { log } from '@/core/logging/logger';
 
 type NotificationRow = {
   id: string;
@@ -116,25 +117,52 @@ export const NotificationCenterScreen: React.FC = () => {
   const errorMsg = notifications.error;
   const setRows = notifications.setData;
 
+  /*
+   * Both writes below are optimistic: the row is shown read before the server agrees.
+   * That is the right feel, but the *result* used to be discarded — so a rejected write
+   * (offline, a revoked GRANT, a 401 on an expired token) left the list and the bell
+   * badge saying "read" while the server still had it unread, and the next open
+   * silently put it back. Reverting on failure is the only version that tells the truth:
+   * no new copy, no toast the user has to dismiss, and the badge stays a count of what
+   * the server actually holds.
+   */
   const markRead = async (row: NotificationRow) => {
     if (row.read_at !== null) return;
-    const next = rows.map((r) =>
-      r.id === row.id ? { ...r, read_at: new Date().toISOString() } : r,
-    );
+    const nowIso = new Date().toISOString();
+    const next = rows.map((r) => (r.id === row.id ? { ...r, read_at: nowIso } : r));
     setRows(next);
     syncUnread(next);
-    await supabase
+    const { error } = await supabase
       .from('notifications')
-      .update({ read_at: new Date().toISOString() })
+      .update({ read_at: nowIso })
       .eq('id', row.id);
+    if (error) {
+      /* Revert only this row: another markRead may have landed meanwhile, and
+       * restoring the whole snapshot would undo a write that did succeed. */
+      const reverted = (notifications.data ?? []).map((r) =>
+        r.id === row.id ? { ...r, read_at: null } : r,
+      );
+      setRows(reverted);
+      syncUnread(reverted);
+      log.warn('[notifications] mark-read was refused:', error.message);
+    }
   };
 
   const markAllRead = async () => {
     const nowIso = new Date().toISOString();
+    const before = rows;
     const next = rows.map((r) => ({ ...r, read_at: r.read_at ?? nowIso }));
     setRows(next);
     syncUnread(next);
-    await supabase.from('notifications').update({ read_at: nowIso }).is('read_at', null);
+    const { error } = await supabase
+      .from('notifications')
+      .update({ read_at: nowIso })
+      .is('read_at', null);
+    if (error) {
+      setRows(before);
+      syncUnread(before);
+      log.warn('[notifications] mark-all-read was refused:', error.message);
+    }
   };
 
   const unread = rows.filter((r) => r.read_at === null).length;
