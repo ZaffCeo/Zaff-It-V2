@@ -143,6 +143,8 @@ export const hi: TranslationDictionary = {
   viewCartBtn: 'कार्ट देखें',
   itemsInCart: 'आइटम',
   itemsInCartOne: 'आइटम',
+  payProceedCta: 'भुगतान करें',
+  payWaitingCta: 'भुगतान खुल रहा है…',
   cartPillVerified: 'कीमत जाँची',
   cartPillSyncing: 'जाँच जारी…',
   cartPillOffline: 'सहेजा · ऑफ़लाइन',

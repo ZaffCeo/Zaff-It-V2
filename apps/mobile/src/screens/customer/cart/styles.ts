@@ -352,6 +352,30 @@ export const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: TYPOGRAPHY.headlineMd.letterSpacing,
   },
+  /* The pay CTA: a full-width dark pill with a gold edge, matching the dock's
+   * charcoal + gold language so the two never look like different products. */
+  payButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    minHeight: 56,
+    paddingHorizontal: 20,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: BRAND_COLORS.goldenYellow,
+    backgroundColor: BRAND_COLORS.charcoalBlack,
+  },
+  payButtonDim: { opacity: 0.55 },
+  payButtonPressed: { opacity: 0.85 },
+  payButtonText: {
+    flex: 1,
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: '700',
+    color: SURFACE_CREAM.surface1,
+    fontVariant: ['tabular-nums'],
+  },
   bottomCtaWrap: {
     alignSelf: 'stretch',
   },

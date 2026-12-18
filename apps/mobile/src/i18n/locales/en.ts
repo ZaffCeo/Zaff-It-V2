@@ -145,6 +145,8 @@ export const en: TranslationDictionary = {
   viewCartBtn: 'View Cart',
   itemsInCart: 'Items',
   itemsInCartOne: 'Item',
+  payProceedCta: 'Proceed to Pay',
+  payWaitingCta: 'Opening payment…',
   cartPillVerified: 'Prices checked',
   cartPillSyncing: 'Checking…',
   cartPillOffline: 'Saved offline',

@@ -233,6 +233,10 @@ export interface TranslationDictionary {
    * imply a confirmed price it does not have.
    */
   cartPillVerified: string;
+  /** The checkout CTA: "Proceed to Pay". */
+  payProceedCta: string;
+  /** Same button while the payment page is opening. */
+  payWaitingCta: string;
   /** "Free delivery unlocked" — shown once the basket clears the zone threshold. */
   cartPillFreeDelivery: string;
   /** Contains `{amount}`: "Add ₹40 for free delivery". */

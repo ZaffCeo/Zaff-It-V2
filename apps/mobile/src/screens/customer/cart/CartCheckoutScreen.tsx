@@ -914,10 +914,9 @@ export const CartCheckoutScreen: React.FC = () => {
                 />
                 <CheckoutFooter
                   amountLabel={formatPaise(payableTotalPaise)}
-                  promptLabel={t.swipeToPayPrompt}
-                  promptSuffix={t.swipeToPaySuffix}
+                  ctaLabel={t.payProceedCta}
+                  waitingLabel={t.payWaitingCta}
                   confirmedLabel={t.swipeToPayConfirmed}
-                  a11yLabel={t.swipeToPayA11y}
                   onSubmit={paySheet.openSheet}
                   submitting={submitting}
                   paid={celebrate !== null}

@@ -146,6 +146,8 @@ export const hiLatn: TranslationDictionary = {
   viewCartBtn: 'Cart dekhein',
   itemsInCart: 'Cheezein',
   itemsInCartOne: 'Cheez',
+  payProceedCta: 'Payment karo',
+  payWaitingCta: 'Payment khul raha hai…',
   cartPillVerified: 'Keemat checked',
   cartPillSyncing: 'Check ho raha…',
   cartPillOffline: 'Saved · net band',

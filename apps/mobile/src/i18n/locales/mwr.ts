@@ -144,6 +144,8 @@ export const mwr: TranslationDictionary = {
   viewCartBtn: 'कार्ट देखो',
   itemsInCart: 'आइटम',
   itemsInCartOne: 'आइटम',
+  payProceedCta: 'भुगतान करो',
+  payWaitingCta: 'भुगतान खुल रयो है…',
   cartPillVerified: 'कीमत जाँची',
   cartPillSyncing: 'जाँच जारी…',
   cartPillOffline: 'सहेज्यो · ऑफ़लाइन',
