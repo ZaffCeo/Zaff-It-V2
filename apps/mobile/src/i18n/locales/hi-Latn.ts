@@ -508,6 +508,8 @@ export const hiLatn: TranslationDictionary = {
   homeErrImageRead: 'Image padhi nahi ja saki — please try again.',
   homeErrNoItemsOcr: 'List mein koi item nahi mila. Saaf, achhi roshni wali photo try karein.',
   homeErrPasteFirst: 'Pehle apni list paste karein ya likhein — ek line ya comma mein ek item.',
+  homeErrCatalogueUnreachable:
+    'Abhi ye items check nahi ho paye - internet dekh kar dobara try karein.',
   homeErrNotInCatalogue:
     'Ye items abhi catalogue mein nahi hain. Aap Request-It se request kar sakte hain.',
   homeErrMatchFirst: 'Pehle koi item match karein ya quantity daalein.',

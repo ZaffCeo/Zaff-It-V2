@@ -1103,6 +1103,7 @@ export interface TranslationDictionary {
   homeErrImageRead: string;
   homeErrNoItemsOcr: string;
   homeErrPasteFirst: string;
+  homeErrCatalogueUnreachable: string;
   homeErrNotInCatalogue: string;
   homeErrMatchFirst: string;
   homeStoresListedAbove: string;

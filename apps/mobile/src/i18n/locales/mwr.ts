@@ -495,6 +495,8 @@ export const mwr: TranslationDictionary = {
   homeErrImageRead: 'तस्वीर पढ़ी कोनी जावै — कृप्या फेर कोशिश करो।',
   homeErrNoItemsOcr: 'सूची में कोई सामान कोनी मिल्यो। साफ़, चोखी रोशनी वाली फ़ोटो आज़मावो।',
   homeErrPasteFirst: 'पैलां थारी सूची पेस्ट करो या लिखो — एक लाइन या कॉमा में एक सामान।',
+  homeErrCatalogueUnreachable:
+    'अबै इण सामान जाँच कोनी पाया - कनेक्शन देख अर फेर कोशिश करो।',
   homeErrNotInCatalogue: 'इण सामान अबै कैटलॉग में कोनी है। थे Request-It सूं माँग कर सको।',
   homeErrMatchFirst: 'पैलां कोई सामान मिलावो या मात्रा घालो।',
   homeStoresListedAbove: 'दुकानां ऊपर Nearby stores में दी हैं',

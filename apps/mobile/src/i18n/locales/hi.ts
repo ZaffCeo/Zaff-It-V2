@@ -495,6 +495,8 @@ export const hi: TranslationDictionary = {
   homeErrImageRead: 'तस्वीर पढ़ी नहीं जा सकी — कृपया फिर कोशिश करें।',
   homeErrNoItemsOcr: 'सूची में कोई सामान नहीं मिला। साफ़, अच्छी रोशनी वाली फ़ोटो आज़माएँ।',
   homeErrPasteFirst: 'पहले अपनी सूची पेस्ट करें या लिखें — एक पंक्ति या कॉमा में एक सामान।',
+  homeErrCatalogueUnreachable:
+    'अभी ये सामान जाँच नहीं पाए - कनेक्शन देखकर दोबारा कोशिश करें।',
   homeErrNotInCatalogue: 'ये सामान अभी कैटलॉग में नहीं हैं। आप Request-It से अनुरोध कर सकते हैं।',
   homeErrMatchFirst: 'पहले कोई सामान मिलाएँ या मात्रा डालें।',
   homeStoresListedAbove: 'दुकानें ऊपर Nearby stores में दी गई हैं',

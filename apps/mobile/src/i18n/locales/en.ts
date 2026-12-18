@@ -510,6 +510,9 @@ export const en: TranslationDictionary = {
   homeErrImageRead: 'The image could not be read — please try again.',
   homeErrNoItemsOcr: 'No items found in the list. Try a clearer, well-lit photo.',
   homeErrPasteFirst: 'Paste or type your list first — one item per line or comma.',
+  // Network/RPC failure while checking items - not the same as 'not in catalogue'.
+  homeErrCatalogueUnreachable:
+    'We could not check these items just now - check your connection and try again.',
   homeErrNotInCatalogue:
     'These items are not in the catalogue yet. You can request them via Request-It.',
   homeErrMatchFirst: 'Match an item or set a quantity first.',
