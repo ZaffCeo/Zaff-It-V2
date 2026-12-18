@@ -5,8 +5,8 @@
  *   node tools/visual/shot.mjs http://127.0.0.1:4173/?preview=payment out.png
  *   node tools/visual/shot.mjs <url> out.png --click "More Payment Options" --full
  *
- * Flags: --width 393  --height 852  --dpr 2  --full  --click "selector text"
- *        --wait 3000  --scroll end|top
+ * Flags: --width 393  --height 852  --dpr 2  --full  --wait 3000  --scroll end
+ *        --click "text"   (repeatable, clicked in order, so a whole flow can be scripted)
  *
  * Prints the page's visible text and any console errors, because half the value of a
  * screenshot is the moment you notice the page said nothing.
@@ -22,6 +22,9 @@ const flag = (name, fallback) => {
   return i === -1 ? fallback : argv[i + 1];
 };
 const has = (name) => argv.includes(`--${name}`);
+/** Every `--click "text"` in order, so a multi-step flow can be scripted. */
+const allFlags = (name) =>
+  argv.reduce((acc, a, i) => (a === `--${name}` && argv[i + 1] ? [...acc, argv[i + 1]] : acc), []);
 
 const url = positional[0];
 const out = positional[1] ?? 'shot.png';
@@ -53,14 +56,15 @@ try {
   });
   await page.waitForTimeout(wait);
 
-  const clickText = flag('click', null);
-  if (clickText) {
+  for (const clickText of allFlags('click')) {
     await page
       .getByText(clickText, { exact: false })
       .first()
       .click({ timeout: 10_000 })
-      .catch((e) => logs.push(`[click] ${e.message}`));
-    await page.waitForTimeout(600);
+      .catch((e) => logs.push(`[click "${clickText}"] ${e.message}`));
+    await page.waitForTimeout(1200);
+    // A single-page app changes what is on screen without a navigation, so re-print it.
+    console.log(`clicked "${clickText}" · ${(await page.evaluate(() => document.body.innerText)).slice(0, 120).replace(/\n+/g, ' | ')}`);
   }
 
   const scroll = flag('scroll', null);

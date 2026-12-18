@@ -18,7 +18,10 @@ npm run eyes:doctor    # launches Chromium, renders a line of text, prints the v
 ```bash
 npm run eyes -- http://127.0.0.1:4173/?preview=payment docs/design/shots/x.png
 npm run eyes -- <url> out.png --click "More Payment Options" --full
-# flags: --width 393 --height 852 --dpr 2 --wait 3000 --full --scroll end --click "text"
+# flags: --width 393 --height 852 --dpr 2 --wait 3000 --full --scroll end
+# --click "text" is repeatable and runs in order, so a whole flow is scriptable:
+npm run eyes -- http://127.0.0.1:4173/ out.png --click "Get started" --click "Fresh Fruits"
+# every click prints the sentence that appeared next, so a dead end is obvious in the log.
 ```
 
 Under the hood the driver is **`playwright-core`** and the binary is **`@sparticuz/chromium`**

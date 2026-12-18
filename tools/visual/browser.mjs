@@ -60,13 +60,20 @@ export async function chromiumLaunchOptions({ headless = true } = {}) {
     executablePath,
     headless,
     env: { ...process.env, LD_LIBRARY_PATH: ld },
+    /*
+     * Deliberately NOT `chromium.args`. That list is tuned for AWS Lambda's one-shot
+     * environment and includes `--single-process`, `--no-zygote`, `--in-process-gpu` and
+     * `--headless=shell`; combined with Playwright's own defaults the browser dies at
+     * startup with `FATAL:check.cc(381) Check failed: false` before the first page loads.
+     * These six are enough for a phone-sized screenshot.
+     */
     args: [
-      ...chromium.args,
       '--no-sandbox',
       '--disable-setuid-sandbox',
       '--disable-dev-shm-usage',
-      '--font-render-hinting=none',
+      '--disable-gpu',
       '--hide-scrollbars',
+      '--font-render-hinting=none',
     ],
   };
 }
