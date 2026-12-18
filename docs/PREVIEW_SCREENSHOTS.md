@@ -181,3 +181,47 @@ and ReUse queries routed to prod rows (the sandbox browser cannot resolve `supab
 - the ReUse banner renders the artwork edge to edge with nothing on top of it;
 - the mid-feed categories are circles, "Today's deals" is two tiles on the page, and the
   product grid is two-up with 13.5 dp names and 17 dp prices.
+
+## Round 129 — the band, and a browser that installs without apt
+
+`docs/audit-screenshots/129-reuse-band.png` (band + the sale rail + More services),
+`129-band-and-services.png` (the band in its slot above the services strip) and
+`129-band-closeup.png` (the band at 3×, for judging the door's rim and its arrow).
+390 × 844 at DPR 3, from the committed export.
+
+**How they were taken, because the old route was dead.** Round 128's sandbox had a
+Chromium in `/tmp` and a hand-built NSS directory; both were gone this round. `apt` has no
+package lists and no sudo, and the sandbox cannot resolve `cdn.playwright.dev`,
+`storage.googleapis.com` or `deb.debian.org` — only `registry.npmjs.org`, `github.com` and
+PyPI. The route that works entirely from npm:
+
+```bash
+# 1. a Chromium that ships itself, and the driver
+cd /tmp/shot && npm i @sparticuz/chromium puppeteer-core
+# 2. the missing shared libraries, which the same package already carries as a
+#    brotli'd AL2023 tarball (libnss3 / libnspr4 / libnssutil3)
+node -e "const f=require('fs'),z=require('zlib');f.writeFileSync('/tmp/al2023.tar',z.brotliDecompressSync(f.readFileSync('/tmp/shot/node_modules/@sparticuz/chromium/bin/al2023.tar.br')))"
+mkdir -p /tmp/al2023 && tar -xf /tmp/al2023.tar -C /tmp/al2023
+# 3. serve the export and drive it
+LD_LIBRARY_PATH=/tmp/al2023/lib node /tmp/shot/cap.mjs
+```
+
+`@sparticuz/chromium` extracts its binary to `/tmp/chromium`, and pointing
+`LD_LIBRARY_PATH` at `/tmp/al2023/lib` is the whole fix for `error while loading shared
+libraries: libnspr4.so`. Do **not** run `npm i --prefix …` from the repo root inside a
+workspace: npm ignores the prefix for the lockfile and rewrites the root `package.json`
+(this happened, and the file had to be restored from git). Install from `/tmp`.
+
+**What the shots show, and what they do not.**
+
+- the band is 116 dp tall (was 152) with the art at 96 dp on the left and the Explore door
+  on the right, both on the page's own paper — no card, no frame, no hairline;
+- the door is the artwork's own green with a gold rim, an AA label and a gold arrow;
+- the rail under the band is `reuse_listings` **routed to the 10 real active production
+  rows** (all `deal='sell'`, none with a photo — exactly as prod returns them). No invented
+  listings, no invented prices;
+- each card's picture box shows a tofu square, and that is the sandbox: the no-photo tile
+  is a category emoji and this Chromium has no emoji font. On a phone it renders 🚲 🛋️ 🔌.
+  Nothing is broken in the build;
+- the header, the dock and the service cards are the real chrome; the counts in them are
+  fixtures.

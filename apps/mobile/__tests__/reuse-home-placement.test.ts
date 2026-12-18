@@ -41,6 +41,12 @@ const at = (needle: string) => {
   return index;
 };
 
+const styles_file = () =>
+  readFileSync(
+    join(import.meta.dirname, '..', 'src', 'features', 'home', 'components', 'reuseEntryStyles.ts'),
+    'utf8',
+  );
+
 const ENTRY = readFileSync(
   join(import.meta.dirname, '..', 'src', 'features', 'home', 'components', 'ReuseEntry.tsx'),
   'utf8',
@@ -84,64 +90,87 @@ test('the block is after the catalogue rails, not above the category grid', () =
   assert.ok(block > at('<ReorderRail'), 'the reorder rail comes first');
 });
 
-test('used and rented are two rails, in that order, under one small door', () => {
+test('used and rented are two rails, in that order, with no second door above them', () => {
   const used = ENTRY.indexOf("filterListings(items, 'buy')");
   const rent = ENTRY.indexOf("filterListings(items, 'rent')");
   assert.ok(used > 0 && rent > 0, 'both rails are rendered');
   assert.ok(used < rent, 'used items first, rentals second — the founder asked for that order');
 
+  /*
+   * Round 129: the band ends in a labelled Explore button, so the right-aligned "View all ›"
+   * line that used to sit between the artwork and the rails is gone. Two labels for one tap
+   * is the clutter every round since 125 has been cutting.
+   */
   assert.equal(
     (ENTRY.match(/reuseViewAll\}/g) ?? []).length,
-    1,
-    'exactly one View all line in the block',
+    0,
+    "the door is the band's button now, not a line under it",
   );
+  assert.ok(!/doorRow|styles\.doorText/.test(ENTRY), 'the View all line is removed, not renamed');
+  assert.ok(!/doorText|doorRow|door:/.test(styles_file()), 'and its styles went with it');
   assert.ok(!/reuseUsedTitle|reuseRentTitle/.test(ENTRY), 'per-rail headings are gone');
 
-  const styles = readFileSync(
-    join(import.meta.dirname, '..', 'src', 'features', 'home', 'components', 'reuseEntryStyles.ts'),
-    'utf8',
-  );
-  /* Smaller door, tighter to the artwork. */
-  const door = styles.slice(styles.indexOf('doorText:'), styles.indexOf('rail:'));
-  assert.match(door, /labelMd/, 'the View all line is the small label size');
-  assert.match(styles, /marginTop: 2,/);
   /* The sample's card anatomy: a colour spine, a chip, a price. */
+  const styles = styles_file();
   assert.match(styles, /spineSale: \{ backgroundColor: WARM\.leaf \}/);
   assert.match(styles, /spineRent: \{ backgroundColor: WARM\.cta \}/);
   assert.match(styles, /chipSale: \{ backgroundColor: SURFACE_CREAM\.greenChipBg \}/);
   assert.match(styles, /chipRent: \{ backgroundColor: SURFACE_CREAM\.amberChipBg \}/);
 });
 
-test('the banner renders the artwork, edge to edge, with nothing on top of it', () => {
-  const styles = readFileSync(
-    join(import.meta.dirname, '..', 'src', 'features', 'home', 'components', 'reuseEntryStyles.ts'),
-    'utf8',
-  );
-  const banner = styles.slice(styles.indexOf('banner: {'), styles.indexOf('bannerPressed:'));
-  /* Edge to edge on the page's own paper, not a white card inside a gutter. */
-  assert.match(banner, /width: '100%'/);
-  assert.match(banner, /aspectRatio: 1080 \/ 460/, 'the art owns the ratio');
-  assert.ok(
-    !/backgroundColor: WARM\.leaf/.test(banner),
-    'a green fill made the wordmark fight its own background',
-  );
+test('the band is thinner, keeps the art whole, and carries an Explore door beside it', () => {
+  const styles = styles_file();
+  const band = styles.slice(styles.indexOf('band: {'), styles.indexOf('bandArt:'));
+  const art = styles.slice(styles.indexOf('bandArt: {'), styles.indexOf('explore: {'));
 
   /*
-   * The regression this pins: the picture used to be a `flex: 1` child with
-   * `height: '100%'` inside a centred row, which is a zero-height box — the card stayed
-   * white and the founder saw an empty banner. The image is absolutely filled now, so it
-   * cannot collapse on either renderer.
+   * Round 129, requirement one and two: the full-width hero (152 dp at 1080 × 460) became
+   * a thin row — 116 dp — so a door could stand *beside* the artwork instead of on it.
    */
+  assert.match(band, /height: REUSE_BAND_HEIGHT/, 'the band takes its height from the theme');
+  assert.match(band, /flexDirection: 'row'/, 'art and door share one row');
+  assert.match(band, /paddingHorizontal: SPACING\.screenPadding/, 'it aligns to the page');
+
+  /* The art keeps its own ratio and is never cropped: `contain`, not `cover`. */
+  assert.match(art, /height: REUSE_ART_HEIGHT/);
+  assert.ok(!/aspectRatio/.test(art), 'no hard-coded hero ratio: the box owns the height');
+  assert.match(styles, /bandArtImage: \{ width: '100%', height: '100%' \}/);
+  assert.match(ENTRY, /contentFit="contain"/, 'the wordmark and the cheetah are never cut');
+  assert.match(ENTRY, /contentPosition="left center"/, 'slack goes to the door, not the gutter');
+  assert.match(ENTRY, /transition=\{null\}/, 'no fade-in when the feed recycles the band');
+
+  const theme = readFileSync(
+    join(import.meta.dirname, '..', 'src', 'features', 'home', 'components', 'reuseBandTheme.ts'),
+    'utf8',
+  );
+  /* Thinner than the hero it replaces: 116 / 96, not 152. */
+  assert.match(theme, /REUSE_BAND_HEIGHT = 116/);
+  assert.match(theme, /REUSE_ART_HEIGHT = 96/);
+  assert.match(theme, /REUSE_ART_RATIO = 3072 \/ 1257/, "the trimmed crop's own ratio");
+
+  /*
+   * Requirement three: the door is premium and belongs to the art — the wordmark's green
+   * gradient, the art's own gold as a hairline ring and an arrow, white AA label.
+   */
+  const door = styles.slice(styles.indexOf('explore: {'), styles.indexOf('exploreFill:'));
+  assert.match(door, /backgroundColor: REUSE_GREEN_TOP/);
+  assert.match(door, /borderColor: REUSE_GOLD_RING/, 'the gold ring is the premium tell');
+  assert.match(door, /borderRadius: RADII\.full/, 'a pill, at the brand pill radius');
+  assert.match(door, /elevation: 4/, 'and it floats on Android too, not just iOS');
   assert.match(
     styles,
-    /bannerArt: \{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 \}/,
-    'the artwork is positioned, not flexed',
+    /explorePressed: \{\s*transform: \[\{ scale: 0\.96 \}\]/,
+    'press is transform-only',
   );
+  assert.match(ENTRY, /colors=\{\[REUSE_GREEN_TOP, REUSE_GREEN_BOTTOM\]\}/, 'lit top edge');
+  assert.match(ENTRY, /name="arrow-forward"/);
+  assert.match(ENTRY, /\{t\.reuseExplore\}/, "labelled in the customer's language");
+  assert.match(ENTRY, /\{t\.reuseViewAllLabel\}/, 'and announced as the hub door');
+
   /*
-   * The arrow disc is gone (round 128). There is no empty corner in the founder's art —
-   * the wordmark owns the left, the mascot the right, the strapline the bottom — and the
-   * disc sat on the cheetah's foot and clipped the last dot of "BUY · SELL · RENT". The
-   * banner is a hero (tapping it is expected) and "View all" underneath is the door.
+   * Still nothing on top of the artwork (round 128): no arrow disc, no badge, no overlay.
+   * Every corner of the sheet is already used by the wordmark, the mascot or the strapline.
    */
   assert.ok(!/bannerGo/.test(styles), 'no floating disc on the artwork');
+  assert.ok(!/position: 'absolute', top: 0, right: 0, bottom: 0, left: 0/.test(styles));
 });

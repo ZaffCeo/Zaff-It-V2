@@ -168,6 +168,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           inset={10}
           style={styles.visual}
           accessibilityLabel={item.name}
+          recyclingKey={item.product_id}
           overlay={
             <>
               {discountPct > 0 ? (

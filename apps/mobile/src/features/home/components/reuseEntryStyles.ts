@@ -1,34 +1,51 @@
 /**
- * The home screen's ReUse block: the founder's banner, one door, and two rails.
+ * The home screen's ReUse block: the founder's band, its Explore door, and two rails.
  *
- * ## The sample this follows
+ * ## What changed in round 129, and why
  *
- * The founder sent a device render (2026-12-18) of the block they want: the artwork in a
- * white card with a green arrow disc on its right, one "View all ›" line under it, then a
- * row of things for sale and a row of things for rent. The cards in that render are
- * *horizontal* — a colour spine (green for sale, amber for rent), the picture, the title,
- * a "For sale"/"For rent" chip and the price — which is a different card from the hub's
- * grid card on purpose: this rail is read at a glance while scrolling for groceries, and
- * the hub card is read with the thumb, one tap from the item sheet.
+ * The founder sent a new sheet and three instructions: the old banner goes, this one
+ * arrives in its place, it gets **thinner** ("patla") so there is room **beside** it for
+ * an **Explore** button, and the two have to look like one thing.
+ *
+ * So the band is a row, not a hero:
+ *
+ * ```text
+ *  ┌ Zaff ReUse ─────────────────────────┐
+ *  │  Zaff ReUse            ╭───────────╮ │
+ *  │  BUY · SELL · RENT mascot │ Explore → │ │
+ *  └────────────────────────┴───────────┴─┘
+ * ```
+ *
+ * The art keeps its own ratio and its own paper; the door is the only coloured object in
+ * the band, in the art's own green with the art's own gold, so the two read as one plate.
+ * The "View all ›" line that used to sit under the artwork is gone — it was a second word
+ * for the same tap once a labelled door exists — and the band is 116 dp instead of the
+ * 152 dp a full-width hero took.
  *
  * ## What the banner is, and what it is not
  *
- * The artwork is the founder's own sheet, recut by `tools/reuse-banner/cut.py`; nothing is
- * redrawn or retyped. The card around it is white with a sand hairline — no green fill, no
- * gradient — because the art already carries the green wordmark and a green card behind it
- * made the wordmark and the background fight. The one green in the card is the arrow disc,
- * which is the only affordance: the art says "BUY · SELL · RENT" and the card does not
- * repeat it in type.
+ * The artwork is the founder's own sheet, cut by `tools/reuse-banner/cut.py`; nothing is
+ * redrawn or retyped. It sits on the page's own paper — no card, no frame, no hairline, no
+ * green fill — because the sheet's ground is keyed to transparency and the band is the
+ * page. Nothing is overlaid on the art either: the wordmark owns the left, the cheetah the
+ * right, the strapline the bottom, and every corner is already used.
  *
  * ## Sizes
  *
- * Banner keeps the art's own 1080 × 460 ratio (no crop: a cover crop takes the cheetah's
- * ears and the strapline with it). The rail card is 152 wide so two and a half are visible
- * on a 390 dp phone — enough to read as a rail, which is what makes a thumb try to swipe.
+ * The art is 96 dp tall at its own 2.444 ratio (234.6 dp wide) in a 116 dp band; a 360 dp
+ * phone shrinks it with `contain` rather than cropping the wordmark. The rail card is 184
+ * wide and its picture 64, unchanged.
  */
 import { StyleSheet } from 'react-native';
 import { RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { WARM } from '@zaff-it/shared/warm';
+import {
+  REUSE_ART_HEIGHT,
+  REUSE_BAND_HEIGHT,
+  REUSE_DOOR_HEIGHT,
+  REUSE_GOLD_RING,
+  REUSE_GREEN_TOP,
+} from './reuseBandTheme';
 
 export const styles = StyleSheet.create({
   /*
@@ -36,52 +53,78 @@ export const styles = StyleSheet.create({
    * boxing the banner and the rails made the whole block smaller *and* further from the
    * edge it lives on — a 16 dp gutter, a 1 dp border and 10 dp of inner padding, all
    * taken off the width of a marketplace that needs width to look alive. The block is a
-   * sequence on the page now: banner edge to edge, a door, then the rails.
+   * sequence on the page now: the band, then the rails.
    */
   block: {
     marginTop: SPACING.sm,
     marginBottom: SPACING.md,
   },
-  /*
-   * The artwork, at the width it was drawn for.
-   *
-   * Edge to edge on the page's own paper — no card, no hairline, no gutter — so the
-   * wordmark and the cheetah are the size the founder drew them instead of a thumbnail
-   * inside somebody else's box. The wrapper owns the ratio (the asset is 1080 × 460) and
-   * the image is absolutely filled inside it, which is the only arrangement that renders
-   * on both a phone and the web export.
-   */
-  banner: {
-    width: '100%',
-    aspectRatio: 1080 / 460,
-    justifyContent: 'center',
-    backgroundColor: WARM.canvas,
-    overflow: 'hidden',
-  },
-  bannerPressed: { opacity: 0.9 },
-  bannerArt: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
-  /*
-   * No arrow disc (round 128).
-   *
-   * There is no empty corner in the founder's artwork: the wordmark owns the left, the
-   * mascot owns the right, and the strapline owns the bottom. The disc sat on the
-   * cheetah's foot and cut the last dot off "BUY · SELL · RENT". The banner is a hero —
-   * tapping a hero is expected — and the "View all" line under it is the explicit door.
-   */
 
-  /* The door: one line, right-aligned, in the art's own green — it reads as the banner's
-   * continuation rather than as a second section. */
-  doorRow: {
+  /* One row: the art, then the door. The gap is the page's small step, so the door reads
+   * as the band's own second half and not as a card parked next to a picture. */
+  band: {
+    height: REUSE_BAND_HEIGHT,
     flexDirection: 'row',
-    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: SPACING.sm,
     paddingHorizontal: SPACING.screenPadding,
-    /* 2 dp under the artwork: the founder asked for the banner and the line to be closer,
-     * and the frame already separates the block from its neighbours. */
-    marginTop: 2,
-    marginBottom: 2,
   },
-  door: { flexDirection: 'row', alignItems: 'center', gap: 1, minHeight: 26 },
-  doorText: { ...TYPOGRAPHY.labelMd, color: WARM.leaf, fontWeight: '600' },
+  /*
+   * The art's box. Fixed height, flexible width: at 390 dp the box is 254 dp wide and the
+   * art draws at its full 234.6 dp; on a narrower phone the box narrows and `contain`
+   * scales the wordmark down instead of cropping it. `contentPosition="left center"` keeps
+   * whatever slack is left on the *door's* side of the picture, not the page's.
+   */
+  bandArt: {
+    flex: 1,
+    height: REUSE_ART_HEIGHT,
+    justifyContent: 'center',
+  },
+  bandArtPressed: { opacity: 0.9 },
+  bandArtImage: { width: '100%', height: '100%' },
+
+  /*
+   * The door.
+   *
+   * A pill, because the band has no corners to fit a rounded rectangle into; green,
+   * because the art it stands next to is green; and ringed in the art's gold, which is the
+   * one colour on the sheet that is not already doing a job — it is the dot before "BUY"
+   * and the swoosh under "Zaff". The gradient is vertical and only one stop deep, so the
+   * pill reads as moulded rather than painted, and the shadow is the warm ink at 18% so it
+   * floats off the paper instead of sitting in it.
+   */
+  explore: {
+    height: REUSE_DOOR_HEIGHT,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingLeft: 16,
+    paddingRight: 13,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+    borderColor: REUSE_GOLD_RING,
+    backgroundColor: REUSE_GREEN_TOP,
+    shadowColor: WARM.shadow,
+    shadowOpacity: 0.18,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
+  },
+  explorePressed: {
+    transform: [{ scale: 0.96 }],
+    shadowOpacity: 0.1,
+    elevation: 1,
+  },
+  /* The fill is its own layer so the pill's ring and shadow stay crisp above it. The
+   * absolute fill comes from `StyleSheet.absoluteFill` at the call site — this type does
+   * not expose the object form. */
+  exploreFill: { borderRadius: RADII.full },
+  exploreText: {
+    ...TYPOGRAPHY.labelMd,
+    color: SURFACE_CREAM.onPrimary,
+    fontWeight: '800',
+    letterSpacing: 0.2,
+  },
 
   /* 10 between cards, and between the two rails: the founder asked for the rails closer,
    * and the chips on the cards now do the job the old headings did. */

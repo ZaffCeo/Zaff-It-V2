@@ -704,8 +704,25 @@ export const CustomerHomeScreen: React.FC = () => {
      * not at all, so they are spread conditionally instead of leaking through to
      * a ScrollView that would warn about them.
      */
+    /*
+     * Batch sizes, per renderer.
+     *
+     * FlashList draws ahead of the viewport on its own, so the only numbers it needs are
+     * the estimate and the draw distance. The web build renders a `FlatList`, which mounts
+     * its first batch synchronously and then grows it in timed batches — and its defaults
+     * (ten items, a 21-screen window) are sized for a 2015 phone, not for a 390 dp home
+     * feed whose first cells are a full-width header and two rails. Mounting three cells
+     * first and adding six at a time is the difference between a first paint that scrolls
+     * immediately and one that drops frames while twenty product tiles mount behind the
+     * fold. Nothing here changes what is on screen, only when it mounts.
+     */
     ...(Platform.OS === 'web'
-      ? {}
+      ? {
+          initialNumToRender: 3,
+          maxToRenderPerBatch: 6,
+          windowSize: 9,
+          updateCellsBatchingPeriod: 32,
+        }
       : {
           estimatedItemSize: 320,
           drawDistance: 600,
