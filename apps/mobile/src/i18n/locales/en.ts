@@ -123,6 +123,17 @@ export const en: TranslationDictionary = {
   headerBrandA11y: 'Zaff-It',
   headerDismissMenu: 'Close address menu',
   headerSelectAddress: 'Select address',
+
+  /* Address form (round 156): the Add-Address modal's own copy. */
+  addrAddTitle: 'Add Delivery Address',
+  addrDetails: 'Address Details',
+  addrCloseA11y: 'Close add address modal',
+  addrSearchOsm: 'Search address on OpenStreetMap',
+  addrRecipient: 'Recipient Name',
+  addrPhone: 'Phone (+91...)',
+  addrHouse: 'House / Shop No., Street, Mohalla *',
+  addrLandmark: 'Nearby Landmark (optional)',
+  addrInstructions: 'Delivery instructions (e.g. Ring bell twice)',
   searchPlaceholderAnywhere: 'Search anything, anywhere',
   searchA11yField: 'Search Zaff-It',
   searchA11yClear: 'Clear search',

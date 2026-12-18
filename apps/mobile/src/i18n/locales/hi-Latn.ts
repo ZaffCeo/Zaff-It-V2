@@ -124,6 +124,17 @@ export const hiLatn: TranslationDictionary = {
   headerBrandA11y: 'Zaff-It',
   headerDismissMenu: 'Pata menu band karein',
   headerSelectAddress: 'Pata chunein',
+
+  /* Address form (round 156): the Add-Address modal's own copy. */
+  addrAddTitle: 'Delivery address add karo',
+  addrDetails: 'Address ki detail',
+  addrCloseA11y: 'Address form band karo',
+  addrSearchOsm: 'OpenStreetMap par address dhundo',
+  addrRecipient: 'Kisko dena hai — naam',
+  addrPhone: 'Phone nambar (+91...)',
+  addrHouse: 'Ghar / dukaan no., gali, mohalla *',
+  addrLandmark: 'Paas ki pehchaan (optional)',
+  addrInstructions: 'Delivery instruction (jaise bell do baar bajaao)',
   searchPlaceholderAnywhere: 'Kuch bhi, kahin bhi dhoondein',
   searchA11yField: 'Zaff-It dhoondein',
   searchA11yClear: 'Search saaf karein',

@@ -122,6 +122,17 @@ export const mwr: TranslationDictionary = {
   headerBrandA11y: 'Zaff-It',
   headerDismissMenu: 'पतो मेन्यू बंद करो',
   headerSelectAddress: 'पतो चुणो',
+
+  /* Address form (round 156): the Add-Address modal's own copy. */
+  addrAddTitle: 'डिलीवरी पतो जोड़ो',
+  addrDetails: 'पतो री जाणकारी',
+  addrCloseA11y: 'पतो फॉर्म बंद करो',
+  addrSearchOsm: 'OpenStreetMap पर पतो खोजो',
+  addrRecipient: 'कुण देवणो है — नाम',
+  addrPhone: 'फोन (+91...)',
+  addrHouse: 'घर / दुकाण नं., गली, मोहल्लो *',
+  addrLandmark: 'पास री पिछाण (वैकल्पिक)',
+  addrInstructions: 'डिलीवरी निर्देश (जियां घंटी बे बार बजावो)',
   searchPlaceholderAnywhere: 'कठैई भी, कुछ भी खोजो',
   searchA11yField: 'Zaff-It खोजो',
   searchA11yClear: 'खोज मिटावो',

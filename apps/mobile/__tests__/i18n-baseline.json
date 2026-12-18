@@ -1,5 +1,5 @@
 {
-  "total": 227,
+  "total": 218,
   "files": {
     "components/Celebration.tsx": 1,
     "components/ReorderRail.tsx": 2,
@@ -18,7 +18,6 @@
     "screens/admin/AdminOpsBoardScreen.tsx": 20,
     "screens/admin/CatalogReviewScreen.tsx": 2,
     "screens/customer/account/AccountComplianceScreen.tsx": 2,
-    "screens/customer/account/AddAddressModal.tsx": 9,
     "screens/customer/account/AddressBookScreen.tsx": 2,
     "screens/customer/account/InviteScreen.tsx": 9,
     "screens/customer/account/NameEditorModal.tsx": 2,

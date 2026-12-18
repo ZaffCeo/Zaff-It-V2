@@ -121,6 +121,17 @@ export const hi: TranslationDictionary = {
   headerBrandA11y: 'Zaff-It',
   headerDismissMenu: 'पता मेन्यू बंद करें',
   headerSelectAddress: 'पता चुनें',
+
+  /* Address form (round 156): the Add-Address modal's own copy. */
+  addrAddTitle: 'डिलीवरी पता जोड़ें',
+  addrDetails: 'पते का विवरण',
+  addrCloseA11y: 'पता जोड़ने की विंडो बंद करें',
+  addrSearchOsm: 'OpenStreetMap पर पता खोजें',
+  addrRecipient: 'प्राप्तकर्ता का नाम',
+  addrPhone: 'फ़ोन (+91...)',
+  addrHouse: 'मकान / दुकान नं., गली, मोहल्ला *',
+  addrLandmark: 'पास की पहचान (वैकल्पिक)',
+  addrInstructions: 'डिलीवरी निर्देश (जैसे घंटी दो बार बजाएँ)',
   searchPlaceholderAnywhere: 'कहीं भी, कुछ भी खोजें',
   searchA11yField: 'Zaff-It खोजें',
   searchA11yClear: 'खोज मिटाएँ',

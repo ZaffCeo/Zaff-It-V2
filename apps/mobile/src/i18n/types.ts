@@ -215,6 +215,16 @@ export interface TranslationDictionary {
   headerBrandA11y: string;
   headerDismissMenu: string;
   headerSelectAddress: string;
+  /* Address form (round 156). */
+  addrAddTitle: string;
+  addrDetails: string;
+  addrCloseA11y: string;
+  addrSearchOsm: string;
+  addrRecipient: string;
+  addrPhone: string;
+  addrHouse: string;
+  addrLandmark: string;
+  addrInstructions: string;
   deliveringTo: string;
   makranaServiceable: string;
   outsideServiceArea: string;

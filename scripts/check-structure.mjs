@@ -548,7 +548,7 @@ const I18N_BUDGET = {
   // audit sees it — these four were always hardcoded, just never counted.
   'screens/customer/account/WalletScreen.tsx': 4,
   'screens/customer/account/AddressBookScreen.tsx': 2, // pass 25: 11 -> 2 for the list
-  'screens/customer/account/AddAddressModal.tsx': 9, // pass 25: the form's 9 strings, moved not fixed
+  'screens/customer/account/AddAddressModal.tsx': 0, // round 156: 9 -> 0; the form speaks all four languages
   'screens/customer/account/InviteScreen.tsx': 9,
   'screens/customer/account/NameEditorModal.tsx': 2,
   'screens/customer/account/NotificationCenterScreen.tsx': 2,
