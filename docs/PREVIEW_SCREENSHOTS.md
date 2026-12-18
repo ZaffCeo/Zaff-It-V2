@@ -170,3 +170,14 @@ and both are fixed in the same commit:
 - The web export has no backend in the sandbox, so data-driven screens show the
   error banner ("We could not reach Zaff-It") below whatever renders from cache.
 - Fonts render with the system stack, so letter-spacing judgements are approximate.
+
+## Round 128 — the screenshots that changed the build
+
+`docs/audit-screenshots/128-home-top.png`, `128-reuse-block.png`,
+`128-grid-and-deals.png`. Taken at 390 × 844 from the committed export with the catalogue
+and ReUse queries routed to prod rows (the sandbox browser cannot resolve `supabase.co`):
+
+- the trust strip is gone from the first screen, the bell is in the header;
+- the ReUse banner renders the artwork edge to edge with nothing on top of it;
+- the mid-feed categories are circles, "Today's deals" is two tiles on the page, and the
+  product grid is two-up with 13.5 dp names and 17 dp prices.
