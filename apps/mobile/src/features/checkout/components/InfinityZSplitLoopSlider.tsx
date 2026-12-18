@@ -141,7 +141,30 @@ export const InfinityZSplitLoopSlider: React.FC<InfinityZSplitLoopSliderProps> =
   }, []);
 
   const panGesture = Gesture.Pan()
-    .enabled(!disabled && !paid)
+    /*
+     * This capsule lives inside the checkout's ScrollView, so the pan has to say which
+     * drags are its own — exactly the pair the sibling Infinity-Split slider already
+     * carries (`useInfinitySplitLoopAnimation.ts`).
+     *
+     * Without them the parent scroll view competes for the touch: a vertical flick that
+     * starts on the plate gets half-claimed and the page stops moving, and a horizontal
+     * drag can be cancelled mid-travel so the thumb springs back — both of which read to
+     * the customer as "slider kaam nahi kar raha", with no error anywhere.
+     *
+     * `activeOffsetX` keeps a tap-sized wobble from arming the drag; `failOffsetY` hands
+     * the gesture back to the page the moment the finger travels further vertically than
+     * horizontally.
+     */
+    .activeOffsetX([-6, 6])
+    .failOffsetY([-14, 14])
+    /* And it waits for a plate that has actually been measured.
+     *
+     * `maxTranslate` is clamped to at least 1, so a width of 0 does not divide by zero —
+     * it does something worse: 1 becomes the whole travel, so a one-pixel twitch during
+     * the first frame would read as 100 % and confirm the payment. A control that pays on
+     * a twitch must not exist, so the gesture stays off until the plate is wide enough to
+     * have a real travel. */
+    .enabled(!disabled && !paid && trackWidth > thumbSize + PADDING * 2)
     .onBegin(() => {
       runOnJS(triggerStartHaptic)();
     })
