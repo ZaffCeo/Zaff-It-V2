@@ -103,6 +103,7 @@ export const hi: TranslationDictionary = {
   headerDeliverySpeed: 'डिलीवरी स्पीड',
   headerWalletA11y: 'Z-कॉइन वॉलेट',
   headerProfileA11y: 'आपकी प्रोफ़ाइल',
+  headerBellA11y: 'सूचनाएँ',
   headerBrandA11y: 'Zaff-It',
   headerDismissMenu: 'पता मेन्यू बंद करें',
   headerSelectAddress: 'पता चुनें',

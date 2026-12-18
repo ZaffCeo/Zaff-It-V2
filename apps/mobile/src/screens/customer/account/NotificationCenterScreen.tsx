@@ -35,7 +35,36 @@ function iconForKind(kind: string): keyof typeof Ionicons.glyphMap {
   if (kind.startsWith('payment')) return 'card-outline';
   if (kind.startsWith('rider')) return 'bicycle-outline';
   if (kind.startsWith('promo')) return 'gift-outline';
+  /* ReUse (migration 195). A message is a conversation, an offer is a price, a deal is a
+   * handshake — three different things, three different icons, because an inbox where
+   * everything looks the same is an inbox nobody scans. */
+  if (kind === 'reuse_chat') return 'chatbubbles-outline';
+  if (kind === 'reuse_offer') return 'pricetag-outline';
+  if (kind === 'reuse_deal') return 'people-outline';
   return 'notifications-outline';
+}
+
+/**
+ * Where a row goes when it is tapped, or null when it is only news.
+ *
+ * A ReUse message carries its `thread_id` in `data` (the trigger in migration 195 wrote
+ * it), so the tap lands in the conversation that caused the notification instead of at the
+ * top of the hub. An offer lands on the listing it is about. Everything else stays where it
+ * is: an order notification used to be a tap that only marked itself read, and inventing a
+ * destination for it would be worse than leaving it alone.
+ */
+function routeFor(row: NotificationRow): { screen: string; params: Record<string, string> } | null {
+  const data = row.data ?? {};
+  const str = (value: unknown): string | null => (typeof value === 'string' ? value : null);
+  if (row.kind === 'reuse_chat') {
+    const threadId = str(data.thread_id);
+    return threadId ? { screen: 'ReUseChat', params: { threadId, listingTitle: row.title } } : null;
+  }
+  if (row.kind === 'reuse_offer') {
+    const listingId = str(data.listing_id);
+    return listingId ? { screen: 'ReUse', params: { listingId } } : null;
+  }
+  return null;
 }
 
 function relativeTime(iso: string): string {
@@ -161,7 +190,21 @@ export const NotificationCenterScreen: React.FC = () => {
             return (
               <Pressable
                 key={row.id}
-                onPress={() => markRead(row)}
+                accessibilityRole="button"
+                accessibilityLabel={row.title}
+                onPress={() => {
+                  void markRead(row);
+                  const route = routeFor(row);
+                  if (!route) return;
+                  if (route.screen === 'ReUseChat') {
+                    navigation.navigate('ReUseChat', {
+                      threadId: route.params.threadId,
+                      listingTitle: route.params.listingTitle,
+                    });
+                  } else {
+                    navigation.navigate('ReUse', { listingId: route.params.listingId });
+                  }
+                }}
                 style={[
                   styles.item,
                   {

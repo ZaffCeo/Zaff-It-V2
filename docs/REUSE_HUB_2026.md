@@ -241,3 +241,41 @@ in that slot, shrink "View all", close the gap under the artwork, and — if it 
 
 Deleting the slides also retired the last English literals in `homeData.ts`, so its
 i18n-ratchet entry (4 strings) is dropped — the ratchet only goes down.
+
+## Notifications that actually arrive (round 126)
+
+ReUse had chat and offers but nothing told you they happened. `NotificationCenterScreen`
+existed and was reachable only by accident; nothing in the hub or home header pointed at
+it. This round wires both ends: the database writes a row for the *recipient*, and a bell
+in the home header shows how many are unread.
+
+- **Three new kinds** on `notifications.kind` — `reuse_chat`, `reuse_offer`, `reuse_deal`
+  (the check constraint now allows eight). Reuse-notification copy is generated in
+  `reuse_notification_body(event, lang, amount_paise)` in all three languages we write
+  server-side (Hindi, Hinglish, English); the app never composes the body.
+- **Chat → the other party.** `reuse_notify_message()` fires after insert on
+  `reuse_chat_messages`, reads buyer and seller from `reuse_threads`, and notifies the
+  party that did **not** send the message. `data` carries
+  `{screen: 'ReUseChat', thread_id, message_id}`, so a tap opens the exact conversation.
+- **Offer → the seller.** `reuse_notify_offer()` fires after insert on `reuse_offers` and
+  notifies the listing's seller with `{screen: 'ReUse', listing_id, offer_id, amount_paise,
+  kind}`. The amount is in the payload because "₹1,200 ka offer" is the whole message.
+- **Never the actor.** Both triggers resolve the recipient from the row, not from
+  `auth.uid()`, and neither writes to the sender. Both are `security definer`, revoked from
+  `public, anon, authenticated`, and swallow errors with a warning — a notification must
+  never roll back a message.
+- **No `push_dispatched_at`.** These rows deliberately wait for the existing dispatcher, so
+  quiet hours still apply; writing the column would have sent at 2 a.m.
+- **The bell** (`HomeHeaderTop`) is a 19 dp outline glyph with a gold count badge in
+  dark ink — the same fill/ink pair as every chip, capped at `9+`, labelled `${t.headerBellA11y}, ${unread}` so a screen reader says
+  "Notifications, 3". The count comes from `useUnreadNotifications()`: a `head: true`
+  exact count of your own unread rows plus a realtime `postgres_changes` subscription on
+  `notifications` filtered by `user_id`. It returns `0` on error rather than throwing.
+- **ReUse rows are tappable now.** `NotificationCenterScreen` maps each kind to a glyph
+  (`chatbubbles-outline`, `pricetag-outline`, `people-outline`) and routes ReUse rows to
+  the thread or the listing; every other kind still just marks itself read.
+
+Known gap, stated plainly: **nothing writes `reuse_deal` yet.** The kind and its copy exist
+and the centre renders it, but the honest second half — a trigger when an offer is accepted
+and a deal row appears — is the next round's work. Until then the bell will show chat and
+offer traffic only.

@@ -104,6 +104,7 @@ export const mwr: TranslationDictionary = {
   headerDeliverySpeed: 'डिलीवरी स्पीड',
   headerWalletA11y: 'Z-कॉइन वॉलेट',
   headerProfileA11y: 'थारी प्रोफ़ाइल',
+  headerBellA11y: 'सूचणां',
   headerBrandA11y: 'Zaff-It',
   headerDismissMenu: 'पतो मेन्यू बंद करो',
   headerSelectAddress: 'पतो चुणो',
