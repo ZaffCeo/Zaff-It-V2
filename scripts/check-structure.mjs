@@ -556,7 +556,7 @@ const I18N_BUDGET = {
   'screens/customer/account/StreakTracker.tsx': 1,
   'screens/customer/account/VipConciergeScreen.tsx': 0, // pass 24: 16 -> 0
   'screens/customer/account/ZaffIdScreen.tsx': 0, // pass 32: all copy in i18n
-  'screens/customer/auth/LoginOtpScreen.tsx': 8,
+  'screens/customer/auth/LoginOtpScreen.tsx': 1, // round 155: 8 -> 1; the last one is the brand lockup "ZaffmIND Technology"
   'screens/customer/auth/LoginHero.tsx': 3,
   'screens/customer/auth/LoginTrustFooter.tsx': 1,
   'screens/customer/auth/SplashAndOnboardingScreen.tsx': 1,

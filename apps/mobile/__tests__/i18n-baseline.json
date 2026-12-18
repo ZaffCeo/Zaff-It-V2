@@ -1,5 +1,5 @@
 {
-  "total": 239,
+  "total": 227,
   "files": {
     "components/Celebration.tsx": 1,
     "components/ReorderRail.tsx": 2,
@@ -29,9 +29,9 @@
     "screens/customer/account/WalletScreen.tsx": 4,
     "screens/customer/account/walletRewards.ts": 11,
     "screens/customer/auth/LoginHero.tsx": 3,
-    "screens/customer/auth/LoginOtpScreen.tsx": 8,
+    "screens/customer/auth/LoginOtpScreen.tsx": 1,
     "screens/customer/auth/LoginTrustFooter.tsx": 1,
-    "screens/customer/cart/CartCheckoutScreen.tsx": 3,
+    "screens/customer/cart/CartCheckoutScreen.tsx": 2,
     "screens/customer/cart/PromoCodeCard.tsx": 4,
     "screens/customer/cart/RazorpayCheckoutScreen.tsx": 7,
     "screens/customer/discovery/ProductDetailScreen.tsx": 1,

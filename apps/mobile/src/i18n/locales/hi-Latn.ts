@@ -87,6 +87,20 @@ export const hiLatn: TranslationDictionary = {
   privacyConsentPrefix:
     'Aage badhne par aap hamari Privacy Policy aur Terms of Service se sehmat hain.',
 
+  authTagline: 'Naya karo, aage badho',
+  authChangeLanguage: 'Bhasha badlein',
+  authContinueOtp: 'OTP se aage badhein',
+  authOtpSub: 'Aapke mobile par secure OTP aayega',
+  authRecommended: 'Yeh best hai',
+  authContinuePasskey: 'Passkey se aage badhein',
+  authPasskeyOpening: 'Passkey khul rahi hai…',
+  authPasskeySub: 'Fingerprint, Face Unlock ya PIN',
+  authOr: 'ya',
+  authMobileOtp: 'Mobile OTP',
+  authEmailOtp: 'Email OTP',
+  authEmailLabel: 'Aapka email pata',
+  authEmailA11y: 'Email pata',
+
   selectDeliveryAddress: 'Delivery address chunein',
   filterAll: 'Sab',
   filterProducts: 'Saaman',

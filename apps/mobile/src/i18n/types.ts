@@ -134,6 +134,20 @@ export interface TranslationDictionary {
   demoGatewayNote: string;
   privacyConsentPrefix: string;
 
+  authTagline: string;
+  authChangeLanguage: string;
+  authContinueOtp: string;
+  authOtpSub: string;
+  authRecommended: string;
+  authContinuePasskey: string;
+  authPasskeyOpening: string;
+  authPasskeySub: string;
+  authOr: string;
+  authMobileOtp: string;
+  authEmailOtp: string;
+  authEmailLabel: string;
+  authEmailA11y: string;
+
   // Home
   selectDeliveryAddress: string;
   filterAll: string;
