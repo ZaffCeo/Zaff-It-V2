@@ -130,7 +130,8 @@ const RULES = [
     hit(file) {
       const rows = [];
       file.lines.forEach((line, i) => {
-        if (/if\s*\(\s*!?\s*isSupabaseConfigured\(/.test(line)) rows.push({ line: i + 1, snippet: line.trim() });
+        if (/if\s*\(\s*!?\s*isSupabaseConfigured\(/.test(line))
+          rows.push({ line: i + 1, snippet: line.trim() });
       });
       return rows;
     },
@@ -145,7 +146,8 @@ const RULES = [
     hit(file) {
       const rows = [];
       file.lines.forEach((line, i) => {
-        if (/catch\s*(\([^)]*\))?\s*\{\s*\}/.test(line)) rows.push({ line: i + 1, snippet: line.trim() });
+        if (/catch\s*(\([^)]*\))?\s*\{\s*\}/.test(line))
+          rows.push({ line: i + 1, snippet: line.trim() });
       });
       return rows;
     },
@@ -161,7 +163,8 @@ const RULES = [
     hit(file) {
       const rows = [];
       file.lines.forEach((line, i) => {
-        if (/console\.(log|warn|error|info|debug)\(/.test(line)) rows.push({ line: i + 1, snippet: line.trim() });
+        if (/console\.(log|warn|error|info|debug)\(/.test(line))
+          rows.push({ line: i + 1, snippet: line.trim() });
       });
       return rows;
     },
@@ -274,7 +277,9 @@ const RULES = [
     scope: (rel) => /\.(ts|tsx)$/.test(rel) && !isTest(rel) && !rel.endsWith('index.ts'),
     hit(file) {
       const rows = [];
-      const exported = [...file.text.matchAll(/export\s+(?:const|function)\s+([A-Za-z_$][\w$]*)/g)].map((m) => m[1]);
+      const exported = [
+        ...file.text.matchAll(/export\s+(?:const|function)\s+([A-Za-z_$][\w$]*)/g),
+      ].map((m) => m[1]);
       for (const name of exported) {
         if (name.length < 4) continue; // `App`, `t`, `go` — too common to judge by grep
         const uses = files.reduce((count, other) => {
@@ -352,7 +357,14 @@ if (JSON_OUT) {
   ];
   for (const rule of report.rules) {
     if (rule.count === 0) continue;
-    lines.push(`## ${icon[rule.severity]} ${rule.title} — ${rule.count}`, '', `_${rule.why}_`, '', `**Fix:** ${rule.fix}`, '');
+    lines.push(
+      `## ${icon[rule.severity]} ${rule.title} — ${rule.count}`,
+      '',
+      `_${rule.why}_`,
+      '',
+      `**Fix:** ${rule.fix}`,
+      '',
+    );
     for (const finding of rule.findings.slice(0, TOP)) {
       lines.push(`- \`${finding.file}:${finding.line}\` — ${finding.snippet}`);
     }
@@ -361,13 +373,19 @@ if (JSON_OUT) {
   }
   fs.writeFileSync(REPORT, `${lines.join('\n').trimEnd()}\n`);
 
-  const errors = report.rules.filter((r) => r.severity === 'error').reduce((n, r) => n + r.count, 0);
+  const errors = report.rules
+    .filter((r) => r.severity === 'error')
+    .reduce((n, r) => n + r.count, 0);
   const warns = report.rules.filter((r) => r.severity === 'warn').reduce((n, r) => n + r.count, 0);
   const infos = report.rules.filter((r) => r.severity === 'info').reduce((n, r) => n + r.count, 0);
   for (const rule of report.rules) {
-    console.log(`${icon[rule.severity]} ${rule.id.padEnd(24)} ${String(rule.count).padStart(4)}  (${rule.files} files)`);
+    console.log(
+      `${icon[rule.severity]} ${rule.id.padEnd(24)} ${String(rule.count).padStart(4)}  (${rule.files} files)`,
+    );
   }
-  console.log(`\ncode-doctor: ${errors} errors, ${warns} warnings, ${infos} notes · report → docs/CODE_DOCTOR_REPORT.md`);
+  console.log(
+    `\ncode-doctor: ${errors} errors, ${warns} warnings, ${infos} notes · report → docs/CODE_DOCTOR_REPORT.md`,
+  );
   if (FAIL_ON === 'error' && errors > 0) process.exit(1);
   if (FAIL_ON === 'warn' && errors + warns > 0) process.exit(1);
 }

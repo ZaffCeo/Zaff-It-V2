@@ -25,7 +25,17 @@
  * coverage) and this generator are complementary: coverage asks "is every string
  * translated", this asks "does what ships match what was translated".
  */
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+} from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import ts from 'typescript';
 
@@ -34,19 +44,26 @@ const OUT = join(ROOT, 'generated');
 const CHECK = process.argv.includes('--check');
 
 /**
- * Load a TypeScript module of pure data.
+ * Load the catalogue as real modules.
  *
- * The catalogue is data with type-only imports, so transpiling it and running the
- * result is enough — no bundler, no test runner, no browser. A `require` shim
- * resolves the sibling modules so `phrases/catalog.ts` can keep composing them
- * the way it always has.
+ * The catalogue is data with type-only imports, so transpiling it and letting **Node
+ * itself** load the result is enough — no bundler, no test runner, no browser.
+ *
+ * ## Why the transpiled tree goes to a temp directory instead of being evaluated
+ *
+ * The previous version transpiled one file and ran it through `new Function(...)` with a
+ * hand-written `require` shim. It worked, and it was `eval` with extra steps — the SAST
+ * gate (`.semgrep/zaff.yml`, rule `zaff-new-function`) blocked the build on it, correctly:
+ * a build script that can execute arbitrary strings is a hole a translation file should not
+ * be able to open.
+ *
+ * So each `.ts` is transpiled to CommonJS and written under a temp mirror of the `i18n/`
+ * folder, preserving relative layout, and `require()` loads it through Node's own resolver.
+ * Sibling imports (`./bundle`) and the parent type import (`../types`) resolve the way they
+ * always did, with no shim and nothing evaluated as a string. The temp tree is removed on
+ * every exit path.
  */
-const cache = new Map();
-
-function loadModule(file) {
-  const resolved = cache.get(file);
-  if (resolved) return resolved.exports;
-
+function transpileToCjs(file, outFile) {
   const source = readFileSync(file, 'utf8');
   const js = ts.transpileModule(source, {
     compilerOptions: {
@@ -56,21 +73,39 @@ function loadModule(file) {
     },
     fileName: file,
   }).outputText;
-
-  const module = { exports: {} };
-  cache.set(file, module);
-  const localRequire = (specifier) => {
-    if (!specifier.startsWith('.')) {
-      throw new Error(`${file}: unexpected non-relative import '${specifier}'`);
-    }
-    return loadModule(join(file, '..', specifier.endsWith('.ts') ? specifier : `${specifier}.ts`));
-  };
-  // eslint-disable-next-line no-new-func
-  new Function('exports', 'module', 'require', js)(module.exports, module, localRequire);
-  return module.exports;
+  mkdirSync(join(outFile, '..'), { recursive: true });
+  writeFileSync(outFile, js);
 }
 
-const { PHRASE_CATALOG, PHRASE_TEMPLATES } = loadModule(join(ROOT, 'catalog.ts'));
+function loadPhrases() {
+  const i18nRoot = join(ROOT, '..');
+  const sandbox = mkdtempSync(join(tmpdir(), 'zaff-phrases-'));
+  const mirror = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        // `generated/` is this script's own output; loading it back would be circular.
+        if (entry.name === 'generated') continue;
+        mirror(join(dir, entry.name));
+      } else if (entry.name.endsWith('.ts')) {
+        const from = join(dir, entry.name);
+        transpileToCjs(
+          from,
+          join(sandbox, from.slice(i18nRoot.length + 1)).replace(/\.ts$/, '.js'),
+        );
+      }
+    }
+  };
+  try {
+    mirror(ROOT);
+    transpileToCjs(join(i18nRoot, 'types.ts'), join(sandbox, 'types.js'));
+    const requireFromSandbox = createRequire(join(sandbox, 'noop.js'));
+    return requireFromSandbox(join(sandbox, 'phrases', 'catalog.js'));
+  } finally {
+    rmSync(sandbox, { recursive: true, force: true });
+  }
+}
+
+const { PHRASE_CATALOG, PHRASE_TEMPLATES } = loadPhrases();
 
 /** The languages the catalogue carries, in the order the picker shows them. */
 const LANGUAGES = ['hi', 'hi-Latn', 'mwr'];
