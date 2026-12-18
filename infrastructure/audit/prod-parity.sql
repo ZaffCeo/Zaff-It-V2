@@ -493,7 +493,8 @@ with expected(kind, name, introduced_by) as (
   ('table', 'reuse_rentals', '179_reuse_deals.sql'),
   ('table', 'reuse_handshakes', '179_reuse_deals.sql'),
   ('table', 'reuse_chat_messages', '179_reuse_deals.sql'),
-  ('table', 'app_events', '185_app_events.sql')
+  ('table', 'app_events', '185_app_events.sql'),
+  ('table', 'reuse_saved_listings', '193_reuse_wishlist.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

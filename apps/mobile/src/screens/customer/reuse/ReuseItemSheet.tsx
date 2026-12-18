@@ -39,11 +39,22 @@ import { sheetStyles as styles } from './reuseStyles';
 
 type Props = {
   listing: (ReuseListing & { km?: number | null }) | null;
+  /** Is this listing in the customer's wishlist right now. */
+  saved: boolean;
+  onToggleSave: () => void;
+  saveLabels: { save: string; saved: string };
   onClose: () => void;
   onDone: (message: string) => void;
 };
 
-export const ReuseItemSheet: React.FC<Props> = ({ listing, onClose, onDone }) => {
+export const ReuseItemSheet: React.FC<Props> = ({
+  listing,
+  saved,
+  onToggleSave,
+  saveLabels,
+  onClose,
+  onDone,
+}) => {
   const language = useAppStore((s) => s.language);
   const userId = useAppStore((s) => s.userId);
   const t = getTranslation(language);
@@ -126,6 +137,22 @@ export const ReuseItemSheet: React.FC<Props> = ({ listing, onClose, onDone }) =>
             <Text style={styles.title} numberOfLines={1}>
               {listing.title}
             </Text>
+            {/* The same heart as the card, where a thumb already is. The sheet is where
+                the customer reads the condition and decides, so it is the moment a
+                wishlist actually gets used. */}
+            <Pressable
+              onPress={onToggleSave}
+              accessibilityRole="button"
+              accessibilityState={{ selected: saved }}
+              accessibilityLabel={saved ? saveLabels.saved : saveLabels.save}
+              hitSlop={12}
+            >
+              <Ionicons
+                name={saved ? 'heart' : 'heart-outline'}
+                size={22}
+                color={saved ? WARM.cta : WARM.muted}
+              />
+            </Pressable>
             <Pressable
               onPress={onClose}
               accessibilityRole="button"

@@ -41,7 +41,6 @@ import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
 import { hubStyles, styles } from './reuseStyles';
-import { ReuseGlyphTile } from '@/features/reuse/components/ReuseGlyphTile';
 import {
   EMPTY_DRAFT,
   applyFilters,
@@ -70,7 +69,6 @@ import {
   type ReuseListing,
   type ReuseTab,
 } from '@/core/reuse/reuseModel';
-import { Image } from 'expo-image';
 import { firstAsset } from '@zaff-it/shared/media';
 import { useNearbyOrigin } from '@/core/location/useNearbyOrigin';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
@@ -79,12 +77,14 @@ import type { CustomerStackParamList } from '@/navigation/types';
 import { ReuseItemSheet } from './ReuseItemSheet';
 import { ReuseHubHeader } from './ReuseHubHeader';
 import { ReuseRadiusSheet } from './ReuseRadiusSheet';
+import { ReuseChatsPane } from './ReuseChatsPane';
+import { ReuseGridCard } from './ReuseGridCard';
+import { ReuseDock, type ReuseDockSlot } from '@/features/reuse/components/ReuseDock';
+import { useReuseSaved } from '@/core/reuse/useReuseSaved';
+import { wishlistOf } from '@/core/reuse/wishlist';
 
 const COLUMNS =
   'id, seller_id, title, description, category_slug, deal, area, condition, price_paise, rent_per_day_paise, deposit_paise, image_url, image_paths, verified_neighbor, doorstep_check, delivery_mode, latitude, longitude, created_at';
-
-/** The two pills that are about trust rather than about the thing. */
-const TRUST_BADGES: Array<ReturnType<typeof listingBadge>> = ['verified', 'doorstep', 'rent'];
 
 const CATEGORY_ICON: Record<string, React.ComponentProps<typeof Ionicons>['name']> = {
   furniture: 'bed-outline',
@@ -118,7 +118,18 @@ export const ReUseScreen: React.FC = () => {
 
   const [radiusOpen, setRadiusOpen] = useState(false);
   const [sort, setSort] = useState<ReuseSort>('nearest');
-  const [tab, setTab] = useState<ReuseTab>('buy');
+  /*
+   * The dock's slot, not a tab.
+   *
+   * Buy and rent are two views of one shelf; the wishlist is a different list (the
+   * customer's own hearts) and chats is a different screen's worth of rows. One piece of
+   * state decides which of the three the body renders, and `tab` is derived from it so
+   * the existing filter/sort pipeline is untouched.
+   */
+  const [mode, setMode] = useState<ReuseDockSlot>('buy');
+  const tab: ReuseTab = mode === 'rent' ? 'rent' : 'buy';
+  const wishlist = useReuseSaved();
+  const browsing = mode === 'buy' || mode === 'rent';
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<ReuseFilter[]>([]);
   const [category, setCategory] = useState<string | null>(null);
@@ -220,6 +231,29 @@ export const ReUseScreen: React.FC = () => {
   const shown = useMemo(() => sortListings(scoped, sort, tab), [scoped, sort, tab]);
   const counts = useMemo(() => radiusCounts(pool), [pool]);
 
+  /*
+   * The wishlist ignores the browse filters on purpose: a customer who narrowed the shelf
+   * to "verified, within 3 km" did not ask for a narrower wishlist. It reads every
+   * listing the hub loaded, ordered by when it was hearted.
+   */
+  const wishRows = useMemo(
+    () => sortByDistance(wishlistOf(listings, wishlist.order), origin),
+    [listings, wishlist.order, origin],
+  );
+  const rowsToShow = mode === 'wishlist' ? wishRows : shown;
+
+  const onToggleSave = useCallback(
+    (listingId: string) => {
+      void wishlist.toggle(listingId).then((result) => {
+        /* A signed-out tap is the one case worth words: nothing was saved and the
+         * customer should know why. A failed write rolls the heart back silently — the
+         * screen has not lost anything the customer can act on. */
+        if (result === 'signin') setToast(t.reuseSignIn);
+      });
+    },
+    [t.reuseSignIn, wishlist],
+  );
+
   /* The next stop out, so an empty screen can offer one tap instead of a dead end. */
   const nextRadius = useMemo(() => {
     const at = REUSE_RADIUS_STOPS.indexOf(radius);
@@ -281,24 +315,6 @@ export const ReUseScreen: React.FC = () => {
     setToast(t.reusePostedOk);
     setLoading(true);
     await load();
-  };
-
-  const segment = (value: ReuseTab, label: string) => {
-    const active = tab === value;
-    return (
-      <Pressable
-        key={value}
-        onPress={() => setTab(value)}
-        accessibilityRole="tab"
-        accessibilityLabel={label}
-        accessibilityState={{ selected: active }}
-        style={[hubStyles.segment, active ? hubStyles.segmentActive : null]}
-      >
-        <Text style={[hubStyles.segmentText, active ? hubStyles.segmentTextActive : null]}>
-          {label}
-        </Text>
-      </Pressable>
-    );
   };
 
   const filterPill = (value: ReuseFilter, label: string, icon?: keyof typeof Ionicons.glyphMap) => {
@@ -388,48 +404,50 @@ export const ReUseScreen: React.FC = () => {
         onOpenRadius={() => setRadiusOpen(true)}
       />
 
-      <View style={hubStyles.searchRow}>
-        <Ionicons name="search" size={16} color={WARM.muted} />
-        <TextInput
-          value={search}
-          onChangeText={setSearch}
-          placeholder={t.reuseSearchPlaceholder}
-          placeholderTextColor={WARM.faint}
-          style={hubStyles.searchInput}
-          returnKeyType="search"
-          accessibilityLabel={t.reuseSearchPlaceholder}
-        />
-        {search ? (
-          <Pressable
-            onPress={() => setSearch('')}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel={t.reuseClearSearch}
+      {browsing ? (
+        <>
+          <View style={hubStyles.searchRow}>
+            <Ionicons name="search" size={16} color={WARM.muted} />
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder={t.reuseSearchPlaceholder}
+              placeholderTextColor={WARM.faint}
+              style={hubStyles.searchInput}
+              returnKeyType="search"
+              accessibilityLabel={t.reuseSearchPlaceholder}
+            />
+            {search ? (
+              <Pressable
+                onPress={() => setSearch('')}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={t.reuseClearSearch}
+              >
+                <Ionicons name="close-circle" size={16} color={WARM.faint} />
+              </Pressable>
+            ) : null}
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={hubStyles.rowScroll}
+            contentContainerStyle={hubStyles.pillRow}
           >
-            <Ionicons name="close-circle" size={16} color={WARM.faint} />
-          </Pressable>
-        ) : null}
-      </View>
+            {filterPill('verified', t.reuseFilterVerified, 'shield-checkmark')}
+            {filterPill('doorstep', t.reuseFilterDoorstep, 'home')}
+            {filterPill('under5000', t.reuseFilterUnder5000)}
+            {filterPill('daily_rent', t.reuseFilterDailyRent)}
+          </ScrollView>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={hubStyles.rowScroll}
-        contentContainerStyle={hubStyles.pillRow}
-      >
-        {filterPill('verified', t.reuseFilterVerified, 'shield-checkmark')}
-        {filterPill('doorstep', t.reuseFilterDoorstep, 'home')}
-        {filterPill('under5000', t.reuseFilterUnder5000)}
-        {filterPill('daily_rent', t.reuseFilterDailyRent)}
-      </ScrollView>
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={hubStyles.rowScroll}
-        contentContainerStyle={hubStyles.catRow}
-      >
-        {/*
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={hubStyles.rowScroll}
+            contentContainerStyle={hubStyles.catRow}
+          >
+            {/*
           "All" is a pill of its own, first in the row.
 
           Without it the way to see everything was to *deselect* the chip you had
@@ -437,28 +455,31 @@ export const ReUseScreen: React.FC = () => {
           could be off-screen, leaving no way back to the full list. A pill that says
           so costs one slot and removes the trap.
         */}
-        <Pressable
-          onPress={() => setCategory(null)}
-          accessibilityRole="button"
-          accessibilityLabel={t.reuseCategoryAll}
-          accessibilityState={{ selected: category === null }}
-          style={[hubStyles.catChip, category === null ? hubStyles.catChipActive : null]}
-        >
-          <Ionicons
-            name="grid-outline"
-            size={14}
-            color={category === null ? WARM.surface : WARM.ink}
-          />
-          <Text
-            style={[hubStyles.catChipText, category === null ? hubStyles.catChipTextActive : null]}
-          >
-            {t.reuseCategoryAll}
-          </Text>
-        </Pressable>
-        {REUSE_CATEGORIES.map((slug) => categoryChip(slug, categoryLabel(slug)))}
-      </ScrollView>
+            <Pressable
+              onPress={() => setCategory(null)}
+              accessibilityRole="button"
+              accessibilityLabel={t.reuseCategoryAll}
+              accessibilityState={{ selected: category === null }}
+              style={[hubStyles.catChip, category === null ? hubStyles.catChipActive : null]}
+            >
+              <Ionicons
+                name="grid-outline"
+                size={14}
+                color={category === null ? WARM.surface : WARM.ink}
+              />
+              <Text
+                style={[
+                  hubStyles.catChipText,
+                  category === null ? hubStyles.catChipTextActive : null,
+                ]}
+              >
+                {t.reuseCategoryAll}
+              </Text>
+            </Pressable>
+            {REUSE_CATEGORIES.map((slug) => categoryChip(slug, categoryLabel(slug)))}
+          </ScrollView>
 
-      {/*
+          {/*
         The count and the three sorts, on one line.
 
         The number is the receipt for the filter: without it, a customer who has just
@@ -467,50 +488,52 @@ export const ReUseScreen: React.FC = () => {
         price, distance — and every one of them is a function of the data, never of who
         paid, so the top of the grid cannot be bought.
       */}
-      <View style={hubStyles.resultsRow}>
-        {anyFilterOn ? (
-          <Pressable
-            onPress={() => {
-              setSearch('');
-              setFilters([]);
-              setCategory(null);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={t.reuseClearFilters}
-            hitSlop={6}
-            style={hubStyles.sortPill}
-          >
-            <Text style={hubStyles.sortPillText}>{t.reuseClearFilters}</Text>
-          </Pressable>
-        ) : null}
-        <Text style={hubStyles.resultsText} numberOfLines={1}>
-          {shown.length === 1
-            ? t.reuseResultOne
-            : t.reuseResultCount.replace('{n}', String(shown.length))}
-        </Text>
-        <View style={hubStyles.resultsSpacer} />
-        {REUSE_SORTS.map((option) => {
-          const active = sort === option;
-          return (
-            <Pressable
-              key={option}
-              onPress={() => setSort(option)}
-              accessibilityRole="button"
-              accessibilityLabel={`${t.reuseSortA11y}: ${sortLabel[option]}`}
-              accessibilityState={{ selected: active }}
-              hitSlop={4}
-              style={[hubStyles.sortPill, active ? hubStyles.sortPillActive : null]}
-            >
-              <Text
-                style={[hubStyles.sortPillText, active ? hubStyles.sortPillTextActive : null]}
-                numberOfLines={1}
+          <View style={hubStyles.resultsRow}>
+            {anyFilterOn ? (
+              <Pressable
+                onPress={() => {
+                  setSearch('');
+                  setFilters([]);
+                  setCategory(null);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={t.reuseClearFilters}
+                hitSlop={6}
+                style={hubStyles.sortPill}
               >
-                {sortLabel[option]}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+                <Text style={hubStyles.sortPillText}>{t.reuseClearFilters}</Text>
+              </Pressable>
+            ) : null}
+            <Text style={hubStyles.resultsText} numberOfLines={1}>
+              {rowsToShow.length === 1
+                ? t.reuseResultOne
+                : t.reuseResultCount.replace('{n}', String(rowsToShow.length))}
+            </Text>
+            <View style={hubStyles.resultsSpacer} />
+            {REUSE_SORTS.map((option) => {
+              const active = sort === option;
+              return (
+                <Pressable
+                  key={option}
+                  onPress={() => setSort(option)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t.reuseSortA11y}: ${sortLabel[option]}`}
+                  accessibilityState={{ selected: active }}
+                  hitSlop={4}
+                  style={[hubStyles.sortPill, active ? hubStyles.sortPillActive : null]}
+                >
+                  <Text
+                    style={[hubStyles.sortPillText, active ? hubStyles.sortPillTextActive : null]}
+                    numberOfLines={1}
+                  >
+                    {sortLabel[option]}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
 
       {toast ? (
         <Pressable
@@ -522,7 +545,9 @@ export const ReUseScreen: React.FC = () => {
         </Pressable>
       ) : null}
 
-      {loading ? (
+      {mode === 'chats' ? (
+        <ReuseChatsPane />
+      ) : loading ? (
         <ActivityIndicator color={WARM.cta} style={{ marginTop: SPACING.xl }} />
       ) : loadFailed ? (
         <View style={styles.empty}>
@@ -541,7 +566,7 @@ export const ReUseScreen: React.FC = () => {
             <Text style={styles.emptyCtaText}>{t.retryBtn}</Text>
           </Pressable>
         </View>
-      ) : shown.length === 0 ? (
+      ) : rowsToShow.length === 0 ? (
         <ScrollView
           contentContainerStyle={styles.list}
           refreshControl={
@@ -571,14 +596,18 @@ export const ReUseScreen: React.FC = () => {
                * the same dead end. A hub with nothing in it at all is the only case
                * that invites the customer to be the first seller.
                */}
-              {radius !== null && pool.length > 0
-                ? t.reuseRadiusEmpty.replace('{n}', String(radius))
-                : anyFilterOn
-                  ? t.reuseEmptyFiltered
-                  : t.reuseEmpty}
+              {mode === 'wishlist'
+                ? t.reuseWishlistEmptyTitle
+                : radius !== null && pool.length > 0
+                  ? t.reuseRadiusEmpty.replace('{n}', String(radius))
+                  : anyFilterOn
+                    ? t.reuseEmptyFiltered
+                    : t.reuseEmpty}
             </Text>
-            <Text style={styles.emptyBody}>{t.reuseCashNote}</Text>
-            {radius !== null && pool.length > 0 && nextRadius !== null ? (
+            <Text style={styles.emptyBody}>
+              {mode === 'wishlist' ? t.reuseWishlistEmptyBody : t.reuseCashNote}
+            </Text>
+            {browsing && radius !== null && pool.length > 0 && nextRadius !== null ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t.reuseRadiusWiden.replace('{n}', String(nextRadius))}
@@ -595,7 +624,7 @@ export const ReUseScreen: React.FC = () => {
              * only a hub with nothing in it at all invites a new listing. `null` here
              * means the radius branch above already offered its own action.
              */}
-            {anyFilterOn || (radius !== null && pool.length > 0) ? null : (
+            {!browsing || anyFilterOn || (radius !== null && pool.length > 0) ? null : (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t.reusePost}
@@ -623,7 +652,7 @@ export const ReUseScreen: React.FC = () => {
             />
           }
         >
-          {shown.map((listing) => {
+          {rowsToShow.map((listing) => {
             const price = priceLine(
               listing,
               (paise) => formatINR(paise, { trimZeros: true }),
@@ -649,68 +678,23 @@ export const ReUseScreen: React.FC = () => {
                         : (price?.secondary ?? price?.primary ?? null),
                   }
                 : price;
-            const photo = firstAsset(listing.image_paths) ?? listing.image_url;
-            const km = distanceLabel(listing.km ?? null, t.reuseMetres, t.reuseKilometres);
             const badge = listingBadge(listing);
             return (
-              /* Four data points and nothing else: photo, one trust pill, price, distance.
-               * A second-hand buyer decides on those four; condition and area are in the
-               * item sheet, one tap away. */
-              <Pressable
+              <ReuseGridCard
                 key={listing.id}
-                accessibilityRole="button"
-                accessibilityLabel={listing.title}
-                onPress={() => setSelected(listing)}
-                style={hubStyles.gridCard}
-              >
-                <View style={hubStyles.gridPhoto}>
-                  {photo ? (
-                    <Image
-                      source={{ uri: photo }}
-                      style={hubStyles.gridPhotoImg}
-                      contentFit="cover"
-                      transition={150}
-                    />
-                  ) : (
-                    <ReuseGlyphTile categorySlug={listing.category_slug} size={170} />
-                  )}
-                  {/* Trust pill only. "Fairly used" is a condition, not a promise, and
-                   * a pill that repeats the line below it is decoration. */}
-                  {TRUST_BADGES.includes(badge) ? (
-                    <View
-                      style={[
-                        hubStyles.gridBadge,
-                        badge === 'verified' ? hubStyles.gridBadgeVerified : null,
-                      ]}
-                    >
-                      <Ionicons
-                        name={badge === 'verified' ? 'shield-checkmark' : 'home'}
-                        size={10}
-                        color={WARM.surface}
-                      />
-                      <Text style={hubStyles.gridBadgeText} numberOfLines={1}>
-                        {badgeLabel(badge)}
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-                <Text style={hubStyles.gridPrice} numberOfLines={1}>
-                  {rentFirst ? rentFirst.primary : '—'}
-                </Text>
-                <Text style={hubStyles.gridTitle} numberOfLines={2}>
-                  {listing.title}
-                </Text>
-                <View style={hubStyles.gridMetaRow}>
-                  <Text style={hubStyles.gridMeta} numberOfLines={1}>
-                    {km ?? listing.area ?? conditionLabel(listing.condition)}
-                  </Text>
-                  {rentFirst?.secondary ? (
-                    <Text style={hubStyles.gridMeta} numberOfLines={1}>
-                      {rentFirst.secondary}
-                    </Text>
-                  ) : null}
-                </View>
-              </Pressable>
+                listing={listing}
+                price={rentFirst}
+                badge={badge}
+                badgeLabel={badgeLabel(badge)}
+                photo={firstAsset(listing.image_paths) ?? listing.image_url}
+                kmLabel={distanceLabel(listing.km ?? null, t.reuseMetres, t.reuseKilometres)}
+                saved={wishlist.saved.has(listing.id)}
+                onToggleSave={() => onToggleSave(listing.id)}
+                onOpen={() => setSelected(listing)}
+                /* 1-3 word buttons, and two of them: the screen reader has to be able
+                 * to tell a heart that is on from one that is off. */
+                saveLabels={{ save: t.reuseSaveItem, saved: t.reuseSavedItem }}
+              />
             );
           })}
           <Text style={styles.note}>{t.reuseCashNote}</Text>
@@ -718,35 +702,33 @@ export const ReUseScreen: React.FC = () => {
       )}
 
       {/*
-        Buy · Rent · Sell+ live at the bottom, not the top.
+        The dock, not a segmented pill.
 
-        The founder's point: this is a three-verb hub and the verbs belong under the
-        thumb, not above the fold where the phone's own status bar crowds them. It is
-        a real bar — a sibling of the list, not an overlay — so nothing is ever
-        hidden behind it, and it pads itself by the device's bottom inset so the
-        buttons never sit under the gesture handle.
-
-        Rent and Buy are states, so they are tabs and carry `selected`. Sell is an
-        action (it opens the posting sheet), so it is a button with a gold ring and
-        no selected state — a control that pretends to be a tab it can never be
-        "on" misleads a screen reader.
+        The founder's reference was the app's own bar with a round Sell in the middle,
+        so this is that bar: 64dp capsule, four states, and a 62dp gold disc standing
+        proud of the top edge. `ReuseDock` carries the argument for why Sell is a button
+        and the other four are tabs.
       */}
-      <View style={[hubStyles.bottomBar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-        <View style={hubStyles.segments} accessibilityRole="tablist">
-          {segment('buy', t.reuseTabBuy)}
-          {segment('rent', t.reuseTabRent)}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t.reusePost}
-            onPress={openComposer}
-            style={[hubStyles.segment, hubStyles.segmentSell]}
-          >
-            <Text style={[hubStyles.segmentText, hubStyles.segmentSellText]}>
-              {t.reuseSellTape}
-            </Text>
-          </Pressable>
-        </View>
-      </View>
+      <ReuseDock
+        active={mode}
+        savedCount={wishlist.count}
+        labels={{
+          buy: t.reuseTabBuy,
+          rent: t.reuseTabRent,
+          wishlist: t.reuseTabWishlist,
+          chats: t.reuseTabChats,
+          sell: t.reuseDealSell,
+          sellLabel: t.reusePost,
+        }}
+        onSelect={(slot) => {
+          setMode(slot);
+          /* A hearted listing opened from Home should not stay pinned over the wishlist:
+           * the sheet is about the shelf the customer was browsing. */
+          setSelected(null);
+        }}
+        onSell={openComposer}
+        bottomInset={insets.bottom}
+      />
 
       <ReuseRadiusSheet
         visible={radiusOpen}
@@ -758,6 +740,11 @@ export const ReUseScreen: React.FC = () => {
 
       <ReuseItemSheet
         listing={selected}
+        saved={selected ? wishlist.saved.has(selected.id) : false}
+        onToggleSave={() => {
+          if (selected) onToggleSave(selected.id);
+        }}
+        saveLabels={{ save: t.reuseSaveItem, saved: t.reuseSavedItem }}
         onClose={() => setSelected(null)}
         onDone={(message) => {
           setSelected(null);

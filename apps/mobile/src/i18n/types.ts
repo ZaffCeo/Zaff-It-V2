@@ -1594,6 +1594,14 @@ export interface TranslationDictionary {
   reuseTabAll: string;
   reuseTabBuy: string;
   reuseTabRent: string;
+  reuseTabWishlist: string;
+  reuseTabChats: string;
+  reuseSaveItem: string;
+  reuseSavedItem: string;
+  reuseWishlistEmptyTitle: string;
+  reuseWishlistEmptyBody: string;
+  reuseChatsEmptyTitle: string;
+  reuseChatsEmptyBody: string;
   reuseEmpty: string;
   reuseCashNote: string;
   reusePerDay: string;

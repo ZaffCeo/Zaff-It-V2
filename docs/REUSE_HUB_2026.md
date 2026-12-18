@@ -143,3 +143,30 @@ sections. Used first, rentals second, unchanged.
 `__tests__/reuse-home-placement.test.ts` now asserts the *order* in `HomeHeader.tsx`
 (a mounted component test would have passed all along), because order is the only thing
 that decides whether a customer ever sees the block.
+
+## The dock, and the wishlist (round 122)
+
+**The bar.** The founder asked for the app's own bar with a round Sell in the middle
+("neeche Zaff-It jaisa Navbar hai waisa hi banao, beech me round shape Sell"). The
+`Buy · Rent · Sell +` segmented pill is gone. `features/reuse/components/ReuseDock.tsx`
+is the pill dock: a 64 dp capsule inset 12 dp, four tab slots (Buy · Rent | Wishlist ·
+Chats), and a 62 dp gold disc standing 20 dp proud of the top edge with **Sell** in it.
+The disc is a `button`, the four are `tab`s with `selected` — a control that can never be
+"on" must not report a selected state.
+
+**The wishlist.** "Saved means Wishlist": a hearted item is the customer's list, and the
+list is also the signal of what the town wants. `reuse_saved_listings` (migration 193,
+applied to prod) is `(user_id, listing_id)` with RLS on own rows only — a save is invisible
+to the seller, who learns the count, never the row. Hearts live on the hub card (32 dp
+disc + 8 dp hitSlop = 48 dp of touch), in the item sheet, and the dock carries the count.
+Toggling is optimistic in `core/reuse/useReuseSaved.ts` and rolls back silently on a
+failed write; a signed-out tap says so in words.
+
+**Chats.** The tables for a conversation shipped with the feature; the thread screen has
+not. The Chats pane reads the customer's deals and says plainly when there are none — a
+real list that is empty, not a placeholder pretending to be a feature.
+
+**Not in the bar, on purpose.** Notifications are not a fifth tab: a nav slot is the most
+expensive space on a phone and notifications are an interruption channel, not a
+destination. The bell goes in the hub header when the notification kinds for ReUse land
+(`notifications.kind` currently allows only order/promo/system/zaffy/wallet).
