@@ -1,0 +1,158 @@
+# Checkout payment flow — the spec I will build against
+
+Status: **spec, not code.** The reasons are at the bottom under "Why this is a document
+and not a commit this round". Everything above is verified against the tree unless it is
+marked *needs building*.
+
+---
+
+## 1. What changes on the checkout page
+
+**Removed.** `PaymentSelector` (`PaymentSelector.tsx`, mounted at
+`CartCheckoutScreen.tsx:896`) — the two-card COD / Razorpay picker above the footer. The
+customer no longer chooses a method before sliding.
+
+**Kept.** The Infinity-Z "slide to pay" plate (`CheckoutFooter.tsx:106`, component
+`features/checkout/components/InfinityZSplitLoopSlider`), which is the only control that
+starts an order.
+
+**New copy on the plate**
+
+| state | label |
+|---|---|
+| idle | **Slide to pay ₹{amount}** |
+| idle, secondary line | *UPI · Card · QR · Cash on delivery* |
+| after slide, before sheet | **Waiting for payment confirmation…** |
+| chosen + in flight | **Sending request to your UPI app…** (or **Opening card payment…**) |
+| confirmed | **Payment received** |
+| declined / timeout | **Payment not completed — try again** |
+
+Hinglish / Hindi / Marwari variants for the i18n catalogue:
+
+- `slideToPay`: "Slide to pay ₹{x}" · "भुगतान के लिए स्लाइड करें ₹{x}" · "पेमेंट खातर स्लाइड करो ₹{x}" · "Payment ke liye slide karo ₹{x}"
+- `waitingForPayment`: "Waiting for payment confirmation…" · "भुगतान की पुष्टि का इंतज़ार…" · "पेमेंट कन्फर्मेशन री आस…" · "Payment confirm hone ka wait…"
+- `chooseHowToPay`: "How would you like to pay?" · "आप कैसे भुगतान करना चाहेंगे?" · "थे कियां पेमेंट करसो?" · "Aap kaise pay karna chahoge?"
+
+---
+
+## 2. The state machine
+
+```text
+checkout
+  │  (no method picker; totals, address, drift banner as today)
+  ▼
+plate: idle ──slide ≥85%──► plate: "Waiting for payment confirmation…"
+  │                              │
+  │                              ▼
+  │                    payment sheet (modal)
+  │                    ┌──────────┬──────────┬────────┬──────┬─────┐
+  │                    │ UPI apps │ UPI ID   │ Card   │  QR  │ COD │
+  │                    └────┬─────┴────┬─────┴───┬────┴──┬───┴──┬──┘
+  │                         │          │         │       │      │
+  │              intent deep-link   collect    card    QR scan  place_order
+  │              into chosen app    request    flow    + poll   (cod)
+  │                         │          │         │       │      │
+  └─────────────────────────┴──────────┴─────────┴───────┴──────┴──► verify
+                                       │
+                             paid?  ── yes ─► order paid, plate locked, receipt
+                                       └ no  ─► plate unlocks, "not completed"
+```
+
+Two rules that are not negotiable:
+
+1. **The plate never claims payment.** `paid` comes from the screen, which gets it from
+   the server (`razorpay-verify-payment`, or the `razorpay-webhook` for asynchronous
+   methods like collect and QR). A client that believes the browser will say so.
+2. **The order is created before the payment attempt, not after.** `place_order` already
+   mints the order and the Razorpay order id (`placeOrderFlow.ts:197`), so an interrupted
+   payment leaves a real, reconcilable order rather than a lost cart.
+
+---
+
+## 3. The five options, and what each actually calls
+
+### UPI apps — Paytm, PhonePe, GPay, "other UPI app"
+
+Razorpay Checkout already owns the app-switch: on a phone it hands the intent to the
+chosen app, the customer enters their UPI PIN there, and the payment returns to us. Our
+job is to *preselect* the app so the customer does not re-choose inside the SDK.
+
+- client: `integrations/razorpay/checkout.ts` gains a prefill:
+  `{ method: 'upi', upi: { flow: 'intent' } }`, plus `config: { display: { preferences: { show_default_blocks: false } } }`.
+- on web there is no app switch; the same option falls back to the UPI-ID collect flow
+  and the sheet says so instead of failing silently.
+- verification: `razorpay-verify-payment` (exists) → then `razorpay-webhook` `payment.captured`.
+
+### Own UPI ID (collect)
+
+- client: `{ method: 'upi', upi: { flow: 'collect', vpa } }`, VPA validated locally for
+  shape (`name@bank`, 3–30 chars) and **always** re-validated by Razorpay.
+- the sheet then shows the waiting state with a 5-minute countdown, because a collect
+  request expires; nothing is "pending forever".
+- verification: webhook `payment.captured` → same verify function.
+
+### Card
+
+- client: `{ method: 'card' }` prefill; card data never touches our code or DB — Razorpay's
+  SDK handles it, which is also what keeps us out of PCI scope.
+- verification: identical to above.
+
+### QR
+
+*Needs building.* Razorpay QR codes are created server-side (Payments QR Codes API) against
+the existing Razorpay order, and polled/confirmed by webhook. Required endpoint (new edge
+function, service-role only, never callable by `anon`):
+
+```text
+POST /functions/v1/razorpay-create-qr
+  in : { order_id }                      # our order id
+  out: { qr_id, image_url, vpa, expires_at }
+```
+
+Constraints I will implement: amount comes from the server's own order row (never from the
+request), one live QR per order (idempotent on `order_id`), `close` called on success or
+expiry, and the webhook is the only thing that marks it paid.
+
+### COD
+
+Unchanged underneath: `place_order` with `payment_method: 'cod'`, the `payments.cod` kill
+switch and the `shield_config` high-value confirmation stay exactly where they are. COD is
+now simply the last row of the sheet instead of a card above the footer.
+
+---
+
+## 4. What already exists, verified
+
+| piece | where |
+|---|---|
+| order + Razorpay order id at placement | `placeOrderFlow.ts:197`, `place_order` RPC (migration 124) |
+| Razorpay checkout open | `integrations/razorpay/checkout.ts` |
+| signature verification | edge `razorpay-verify-payment`, `core/api/payments.ts:53` |
+| authoritative confirmation | edge `razorpay-webhook` |
+| reconciliation / refunds | edges `razorpay-reconcile`, `razorpay-create-refund` |
+| COD availability + kill switch | `payments.cod` flag read in `CartCheckoutScreen.tsx:100-118` |
+| coupon → cart | `useWelcomeSelect` sets `promoCode` + `couponCode`; server reprices |
+
+## 5. What must be built
+
+1. `PaymentSheet.tsx` — the modal (UPI apps, UPI ID, card, QR, COD), with the copy above
+   in all four languages (new keys in `apps/mobile/src/i18n`; the coverage gate has a
+   baseline of 6 English strings and will not accept literals in JSX).
+2. Prefill support in `integrations/razorpay/checkout.ts` (`method` + `upi.flow`).
+3. `razorpay-create-qr` edge function + its verify path (service-role only).
+4. `place_order` / `razorpay-verify-payment` to accept the chosen method so the sheet's
+   choice is the one that is recorded (today `paymentMethod` state is the source).
+5. Tests: the sheet's option → method mapping, VPA shape validation, the QR idempotency
+   key, and "a failed payment unlocks the plate" (the rule in §2).
+
+## 6. Why this is a document and not a commit this round
+
+Three of the five options end in money. Two of them (collect, QR) depend on endpoints that
+do not exist yet, and every one of them has to be proven against Razorpay with live keys —
+which this sandbox cannot reach. Writing the sheet UI now would produce a screen that
+*looks* finished and cannot complete a payment, which is the single worst state for a
+checkout: a customer trusts it, money does not move, and nothing is logged.
+
+The next commit is `PaymentSheet.tsx` + the i18n keys + prefill (all testable offline),
+and the one after that is the QR endpoint with its tests. Splitting it that way keeps each
+step reviewable, and keeps the money paths out of blind code.
