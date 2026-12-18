@@ -60,19 +60,14 @@ export const styles = StyleSheet.create({
   },
   bannerPressed: { opacity: 0.9 },
   bannerArt: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
-  /* The one green in the block, and the only thing that looks like a button. 40 dp with a
-   * 4 dp `hitSlop` on the whole card around it: the card itself is the tap target. */
-  bannerGo: {
-    position: 'absolute',
-    right: 12,
-    bottom: 12,
-    width: 40,
-    height: 40,
-    borderRadius: RADII.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: WARM.leaf,
-  },
+  /*
+   * No arrow disc (round 128).
+   *
+   * There is no empty corner in the founder's artwork: the wordmark owns the left, the
+   * mascot owns the right, and the strapline owns the bottom. The disc sat on the
+   * cheetah's foot and cut the last dot off "BUY · SELL · RENT". The banner is a hero —
+   * tapping a hero is expected — and the "View all" line under it is the explicit door.
+   */
 
   /* The door: one line, right-aligned, in the art's own green — it reads as the banner's
    * continuation rather than as a second section. */
@@ -97,8 +92,8 @@ export const styles = StyleSheet.create({
   },
 
   card: {
-    width: 168,
-    minHeight: 100,
+    width: 184,
+    minHeight: 108,
     flexDirection: 'row',
     backgroundColor: WARM.surface,
     borderRadius: RADII.md + 2,
@@ -112,8 +107,8 @@ export const styles = StyleSheet.create({
   spineSale: { backgroundColor: WARM.leaf },
   spineRent: { backgroundColor: WARM.cta },
   cardPhoto: {
-    width: 56,
-    height: 56,
+    width: 64,
+    height: 64,
     borderRadius: RADII.sm + 2,
     margin: SPACING.sm,
     alignSelf: 'center',
@@ -124,7 +119,7 @@ export const styles = StyleSheet.create({
   },
   cardPhotoImg: { width: '100%', height: '100%' },
   cardBody: { flex: 1, paddingVertical: SPACING.sm, paddingRight: SPACING.sm, gap: 3 },
-  cardTitle: { ...TYPOGRAPHY.labelMd, color: WARM.ink, fontWeight: '700' },
+  cardTitle: { ...TYPOGRAPHY.labelMd, color: WARM.ink, fontWeight: '700', lineHeight: 16 },
   chip: {
     alignSelf: 'flex-start',
     paddingHorizontal: 6,
@@ -138,6 +133,7 @@ export const styles = StyleSheet.create({
   chipRentText: { color: SURFACE_CREAM.amberChipText },
   cardPrice: {
     ...TYPOGRAPHY.labelLg,
+    marginTop: 1,
     color: WARM.ink,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],

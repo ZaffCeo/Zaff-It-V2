@@ -336,3 +336,34 @@ products looked small next to Blinkit, Zepto and Instamart.
 - What the big three do that we deliberately did not copy: a delivery-time chip on every
   card (the promise is made once, in the header, not thirty times), and a carousel stack
   before the first shelf (this feed opens with products — `feedPlan` still pins that).
+
+## Seen in a browser, then fixed (round 128)
+
+The screenshot pipeline (`scripts/preview-shot.mjs`) had been documented and never used on
+this round's work. Using it changed three decisions:
+
+- **The banner really does render now.** The absolutely-filled image inside a
+  ratio-owning wrapper shows the wordmark, the strapline and the mascot at full page width.
+  The arrow disc was removed: there is no empty corner in that artwork — the disc sat on
+  the cheetah's foot and cut the last dot off "BUY · SELL · RENT".
+- **The mid-feed category strip was a row of boxes.** 100 × 92 outlined tiles holding an
+  18 dp icon: the frame was the biggest thing in the card. It is a 56 dp disc with a 24 dp
+  icon and a 12 dp label now, on a sand fill, with no border at all.
+- **"Today's deals" was three tiles inside a bordered card.** A 56 dp thumb, a badge
+  wedged beside it and a price row whose add button was wider than the number. It is two
+  tiles on the page now, the photograph carries the discount badge, and the name gets two
+  full lines at 13.5.
+- The product card's inner keyline is gone too — the stage tint already separates the pack
+  shot from the page, and a hairline on top of it read as a second frame around every
+  product.
+
+Two truths about the harness worth recording: the sandbox browser cannot reach
+`supabase.co` (`ERR_CONNECTION_CLOSED`), so a preview without fixtures shows an empty feed
+and a "could not reach" card — that is the network, not the app. The screenshots above were
+taken with the catalogue and ReUse rows routed to real rows captured from prod in the same
+turn, which is the only way to look at layout before the founder does.
+
+Still boxed on purpose, for a later round: the four-across category cards at the top of
+home keep their hairline. They are the reference design's own signature, and 4-across is
+what Blinkit does; if the founder wants those bigger too, the change is `COLUMNS` and the
+label size, not the layout.

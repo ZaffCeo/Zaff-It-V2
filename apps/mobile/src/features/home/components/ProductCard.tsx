@@ -166,7 +166,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           fallbackColor={surface.surface2}
           blurRadius={18}
           inset={10}
-          style={[styles.visual, { borderColor: surface.border }]}
+          style={styles.visual}
           accessibilityLabel={item.name}
           overlay={
             <>
@@ -332,12 +332,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
     /*
-     * A hairline keyline, not a border. A white packet photographed on white has
-     * no edge, and on a cream page the tile dissolves into the background. One
-     * hairline at 8% ink is the cheapest fix there is — and unlike a shadow on
-     * every tile in a 30-item grid, it costs nothing to draw.
+     * No keyline (round 128). The stage tint already separates the pack shot from the
+     * page, and a hairline on top of it read as a second frame around every product —
+     * the "chhota lag raha hai" the founder kept pointing at. The supply chain here
+     * crops most photographs onto a warm ground, so the edge is the tint's job.
      */
-    borderWidth: StyleSheet.hairlineWidth,
   },
   artGlyph: {
     fontSize: 52,
