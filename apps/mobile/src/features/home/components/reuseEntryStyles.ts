@@ -28,46 +28,44 @@
  */
 import { StyleSheet } from 'react-native';
 import { RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
-import { CARD_RADIUS, WARM } from '@zaff-it/shared/warm';
+import { WARM } from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
-  /* One window for the whole block. Rails scroll inside it and clip at the rounded
-   * corners, which is what makes the frame read as a shelf rather than a list. */
-  frame: {
-    marginHorizontal: SPACING.screenPadding,
+  /*
+   * No frame. The founder's verdict on round 125's one-card window was blunt and right:
+   * boxing the banner and the rails made the whole block smaller *and* further from the
+   * edge it lives on — a 16 dp gutter, a 1 dp border and 10 dp of inner padding, all
+   * taken off the width of a marketplace that needs width to look alive. The block is a
+   * sequence on the page now: banner edge to edge, a door, then the rails.
+   */
+  block: {
     marginTop: SPACING.sm,
     marginBottom: SPACING.md,
-    paddingVertical: 10,
-    borderRadius: CARD_RADIUS,
-    borderWidth: 1,
-    borderColor: WARM.sandBorder,
-    backgroundColor: WARM.surface,
+  },
+  /*
+   * The artwork, at the width it was drawn for.
+   *
+   * Edge to edge on the page's own paper — no card, no hairline, no gutter — so the
+   * wordmark and the cheetah are the size the founder drew them instead of a thumbnail
+   * inside somebody else's box. The wrapper owns the ratio (the asset is 1080 × 460) and
+   * the image is absolutely filled inside it, which is the only arrangement that renders
+   * on both a phone and the web export.
+   */
+  banner: {
+    width: '100%',
+    aspectRatio: 1080 / 460,
+    justifyContent: 'center',
+    backgroundColor: WARM.canvas,
     overflow: 'hidden',
   },
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    marginHorizontal: 10,
-    /* No gap above: the frame's own padding is the spacing now, and the founder asked for
-     * the banner and the line under it to be closer together. */
-    marginTop: 0,
-    /* The art's own ratio, on the wrapper: React Native Web sizes an image box from the
-     * asset's pixels, so a ratio set on the image itself is right on a device and wrong
-     * in the browser. */
-    aspectRatio: 1080 / 460,
-    borderRadius: CARD_RADIUS,
-    borderWidth: 1,
-    borderColor: WARM.sandBorder,
-    backgroundColor: WARM.surface,
-    padding: SPACING.sm,
-  },
-  bannerPressed: { backgroundColor: WARM.canvas },
-  bannerArt: { flex: 1, minHeight: 0 },
-  bannerArtImage: { width: '100%', height: '100%' },
-  /* The one green in the card, and the only thing that looks like a button. 40 dp with a
+  bannerPressed: { opacity: 0.9 },
+  bannerArt: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  /* The one green in the block, and the only thing that looks like a button. 40 dp with a
    * 4 dp `hitSlop` on the whole card around it: the card itself is the tap target. */
   bannerGo: {
+    position: 'absolute',
+    right: 12,
+    bottom: 12,
     width: 40,
     height: 40,
     borderRadius: RADII.full,
@@ -81,7 +79,7 @@ export const styles = StyleSheet.create({
   doorRow: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    paddingHorizontal: 12,
+    paddingHorizontal: SPACING.screenPadding,
     /* 2 dp under the artwork: the founder asked for the banner and the line to be closer,
      * and the frame already separates the block from its neighbours. */
     marginTop: 2,
@@ -94,13 +92,13 @@ export const styles = StyleSheet.create({
    * and the chips on the cards now do the job the old headings did. */
   rail: {
     gap: 10,
-    paddingHorizontal: 10,
+    paddingHorizontal: SPACING.screenPadding,
     paddingBottom: SPACING.sm,
   },
 
   card: {
-    width: 152,
-    minHeight: 92,
+    width: 168,
+    minHeight: 100,
     flexDirection: 'row',
     backgroundColor: WARM.surface,
     borderRadius: RADII.md + 2,
@@ -114,8 +112,8 @@ export const styles = StyleSheet.create({
   spineSale: { backgroundColor: WARM.leaf },
   spineRent: { backgroundColor: WARM.cta },
   cardPhoto: {
-    width: 46,
-    height: 46,
+    width: 56,
+    height: 56,
     borderRadius: RADII.sm + 2,
     margin: SPACING.sm,
     alignSelf: 'center',

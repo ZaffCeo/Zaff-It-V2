@@ -165,7 +165,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           surfaceColor={surface.surface1}
           fallbackColor={surface.surface2}
           blurRadius={18}
-          inset={6}
+          inset={10}
           style={[styles.visual, { borderColor: surface.border }]}
           accessibilityLabel={item.name}
           overlay={
@@ -187,7 +187,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               >
                 <Ionicons
                   name={isWishlisted ? 'heart' : 'heart-outline'}
-                  size={13}
+                  size={15}
                   color={isWishlisted ? STATUS_COLORS.error : surface.textMuted}
                 />
               </Pressable>
@@ -313,7 +313,7 @@ const styles = StyleSheet.create({
    */
   card: {
     flex: 1,
-    margin: 4,
+    margin: 6,
     overflow: 'visible',
   },
   cardPressed: {
@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   artGlyph: {
-    fontSize: 38,
+    fontSize: 52,
   },
   discountBadge: {
     position: 'absolute',
@@ -361,11 +361,13 @@ const styles = StyleSheet.create({
     letterSpacing: 0.1,
   },
   heart: {
+    /* Breathing space, per the teardown of the two big apps: a heart mashed into the
+     * pack shot is what makes a wide tile feel cramped. 30 dp with the ring's inset. */
     position: 'absolute',
-    top: 0,
-    right: 0,
-    width: 26,
-    height: 26,
+    top: 2,
+    right: 2,
+    width: 30,
+    height: 30,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -386,8 +388,8 @@ const styles = StyleSheet.create({
    * approved proportion.
    */
   unit: {
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 11.5,
+    lineHeight: 15,
     fontWeight: '400',
     marginTop: 1,
   },
@@ -403,9 +405,9 @@ const styles = StyleSheet.create({
      */
     flexDirection: 'row',
     gap: 2,
-    paddingHorizontal: 8,
-    height: 30,
-    minWidth: 30,
+    paddingHorizontal: 9,
+    height: 32,
+    minWidth: 32,
     borderRadius: 999,
     backgroundColor: ADD_GOLD,
     alignItems: 'center',
@@ -420,7 +422,7 @@ const styles = StyleSheet.create({
   },
   addLabel: {
     color: ADD_INK,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '800',
     letterSpacing: 0.2,
   },
@@ -472,10 +474,15 @@ const styles = StyleSheet.create({
    * most cards.
    */
   name: {
-    fontSize: 12,
-    lineHeight: 16,
+    /*
+     * 13.5 / 19 at two columns. The name is read, not skimmed: on a 160 dp tile
+     * "Aashirvaad Shudh Chakki Atta" fits two lines at this size and still leaves the
+     * weight and the price their own rows. Three-up forced 12 dp, which is a caption.
+     */
+    fontSize: 13.5,
+    lineHeight: 19,
     fontWeight: '700',
-    marginTop: 6,
+    marginTop: 8,
   },
   /*
    * No wrap. The struck MRP belongs beside the price, and on a narrow rail card it
@@ -492,7 +499,9 @@ const styles = StyleSheet.create({
     flexWrap: 'nowrap',
   },
   price: {
-    fontSize: 13.5,
+    /* Big and bold, the way Zepto sells: the price is the card's second-loudest thing
+     * after the picture, and the name is third. */
+    fontSize: 17,
     fontWeight: '800',
     letterSpacing: -0.2,
     /* Tabular figures: 1, 4 and 7 are different widths in a proportional face,
@@ -500,7 +509,7 @@ const styles = StyleSheet.create({
     fontVariant: NUMERIC.fontVariant,
   },
   mrp: {
-    fontSize: 11,
+    fontSize: 12,
     textDecorationLine: 'line-through',
     fontVariant: NUMERIC.fontVariant,
   },

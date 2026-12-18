@@ -27,7 +27,13 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 
-export const RAIL_CARD_W = 132;
+/*
+ * Rail card width. 152 since round 127 — the founder's "products look small" note was
+ * about the rails as much as the grid. At 132 a rail card was narrower than the pack
+ * shot it was selling; at 152 two full cards and a third's edge fit a 390 dp screen,
+ * which still says "swipe me" and gives the photograph 104 dp.
+ */
+export const RAIL_CARD_W = 152;
 export const RAIL_GAP = 8;
 
 export const styles = StyleSheet.create({
@@ -67,13 +73,6 @@ export const styles = StyleSheet.create({
     marginHorizontal: -SPACING.screenPadding,
     marginTop: SPACING.xs,
     marginBottom: SPACING.md,
-  },
-  promoBanner: {
-    backgroundColor: BRAND_COLORS.goldMid,
-    borderRadius: RADII.lg,
-    padding: SPACING.sm,
-    gap: SPACING.sm,
-    overflow: 'hidden',
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -130,7 +129,9 @@ export const styles = StyleSheet.create({
    */
   gridSpacer: {
     flex: 1,
-    margin: 4,
+    /* Two-up: 6 dp of gutter instead of 4. The tiles are 50% wider, so the same 4 dp
+     * gutter that read as "tight grid" at three-up reads as a seam. */
+    margin: 6,
   },
   /** Cart preview sheet. */
   cartPreviewHeader: {
@@ -284,13 +285,13 @@ export const styles = StyleSheet.create({
     elevation: 2,
   },
   rowCardVisual: {
-    height: 84,
+    height: 104,
     borderRadius: RADII.sm,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 6,
   },
-  rowCardArt: { fontSize: 34 },
+  rowCardArt: { fontSize: 44 },
   rowCardBadge: {
     position: 'absolute',
     top: 4,
@@ -308,14 +309,14 @@ export const styles = StyleSheet.create({
     color: ON_BRAND,
   },
   rowCardName: {
-    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    fontSize: 13.5,
     /* 600, not 700: the name is the label, the price is the decision. Two bolds in one
-       132px card means neither reads as important. */
+       rail card means neither reads as important. */
     fontWeight: '600',
     minHeight: 30,
   },
   /* Unit under the name, tabular so '500 g' and '1 kg' line up down a rail. */
-  rowCardUnit: { fontSize: 10, marginTop: 1, fontVariant: ['tabular-nums'] },
+  rowCardUnit: { fontSize: 11, marginTop: 1, fontVariant: ['tabular-nums'] },
   rowCardPriceRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -331,7 +332,7 @@ export const styles = StyleSheet.create({
    * 16 against an 11 mrp is the whole hierarchy in two numbers: what it costs, what it
    * used to cost, and no doubt about which is which.
    */
-  rowCardPrice: { fontSize: 16, lineHeight: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  rowCardPrice: { fontSize: 17, lineHeight: 21, fontWeight: '800', fontVariant: ['tabular-nums'] },
   rowCardMrp: {
     fontSize: 11,
     fontWeight: '400',

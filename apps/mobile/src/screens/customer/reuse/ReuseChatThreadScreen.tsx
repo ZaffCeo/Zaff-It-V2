@@ -49,6 +49,15 @@ import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
 import { maskMessage } from '@/core/reuse/maskedChat';
 import { appendMessage, canSend, type ThreadMessage } from '@/core/reuse/threads';
+import {
+  dealStrip,
+  roleOf,
+  type DealStrip,
+  type LiveDeal,
+  type PendingOffer,
+  type ThreadParty,
+} from '@/core/reuse/deal';
+import { formatPaise } from '@/store/useAppStore';
 import type { CustomerStackParamList } from '@/navigation/types';
 
 /** The conversation so far, oldest first. Offline or signed out is an empty list. */
@@ -66,6 +75,51 @@ async function fetchMessages(threadId: string): Promise<ThreadMessage[]> {
   return (reply.data ?? []) as unknown as ThreadMessage[];
 }
 
+/**
+ * The deal half of a conversation: which side of it the customer is on, the offer that is
+ * waiting for an answer, and the deal if one already exists.
+ *
+ * Three small queries rather than one embedded select, because each answers a different
+ * question and a failure in any of them must not blank the chat. The strip simply does
+ * not draw (`{kind:'none'}`) when nothing came back.
+ */
+async function fetchDealStrip(threadId: string, userId: string | null): Promise<DealStrip> {
+  if (!isSupabaseConfigured() || !userId) return { kind: 'none' };
+
+  const threadReply = await supabase
+    .from('reuse_threads')
+    .select('listing_id, buyer_id, seller_id')
+    .eq('id', threadId)
+    .maybeSingle();
+  const thread = (threadReply.data ?? null) as (ThreadParty & { listing_id: string }) | null;
+  const role = roleOf(thread, userId);
+  if (!thread || role === 'none') return { kind: 'none' };
+
+  const dealReply = await supabase
+    .from('reuse_deals')
+    .select('id, amount_paise, status')
+    .eq('listing_id', thread.listing_id)
+    .eq('buyer_id', thread.buyer_id)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const offerReply = await supabase
+    .from('reuse_offers')
+    .select('id, amount_paise, status')
+    .eq('listing_id', thread.listing_id)
+    .eq('buyer_id', thread.buyer_id)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  return dealStrip({
+    role,
+    offer: (offerReply.data ?? null) as PendingOffer | null,
+    deal: (dealReply.data ?? null) as LiveDeal | null,
+  });
+}
+
 export const ReuseChatThreadScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
   const userId = useAppStore((s) => s.userId);
@@ -79,6 +133,9 @@ export const ReuseChatThreadScreen: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [strip, setStrip] = useState<DealStrip>({ kind: 'none' });
+  const [accepting, setAccepting] = useState(false);
+  const [acceptFailed, setAcceptFailed] = useState(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
 
   useEffect(() => {
@@ -87,8 +144,10 @@ export const ReuseChatThreadScreen: React.FC = () => {
     let alive = true;
     void (async () => {
       const rows = await fetchMessages(threadId);
+      const nextStrip = await fetchDealStrip(threadId, userId);
       if (!alive) return;
       setMessages(rows);
+      setStrip(nextStrip);
       setLoading(false);
       /* A conversation opens at the bottom, where the last thing said is. */
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: false }), 50);
@@ -96,7 +155,7 @@ export const ReuseChatThreadScreen: React.FC = () => {
     return () => {
       alive = false;
     };
-  }, [threadId]);
+  }, [threadId, userId]);
 
   const send = async () => {
     if (!canSend(draft) || sending) return;
@@ -141,6 +200,24 @@ export const ReuseChatThreadScreen: React.FC = () => {
     const saved = data as unknown as ThreadMessage;
     setMessages((current) => current.map((m) => (m.id === optimistic.id ? saved : m)));
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
+  };
+
+  /**
+   * Say yes. The RPC owns every rule — seller-only, pending-only, unexpired — so this
+   * sends one id and then re-reads the strip rather than assuming what happened. The
+   * optimistic path is deliberately absent: money agreeing is not a thing to fake.
+   */
+  const accept = async () => {
+    if (strip.kind !== 'accept' || accepting) return;
+    setAcceptFailed(false);
+    setAccepting(true);
+    const { error } = await supabase.rpc('reuse_accept_offer', { p_offer_id: strip.offerId });
+    setAccepting(false);
+    if (error) {
+      setAcceptFailed(true);
+      return;
+    }
+    setStrip(await fetchDealStrip(threadId, userId));
   };
 
   const mine = (message: ThreadMessage) => message.sender_id === userId;
@@ -206,6 +283,49 @@ export const ReuseChatThreadScreen: React.FC = () => {
             ))}
           </ScrollView>
         )}
+
+        {strip.kind === 'accept' ? (
+          <View style={styles.dealStrip}>
+            <View style={styles.dealBody}>
+              <Text style={styles.dealAmount} allowFontScaling={false}>
+                {formatPaise(strip.amountPaise, { trimZeros: true })}
+              </Text>
+              <Text style={styles.dealNote} numberOfLines={2}>
+                {acceptFailed ? t.reuseDealFailed : t.reuseDealNote}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => void accept()}
+              disabled={accepting}
+              accessibilityRole="button"
+              accessibilityLabel={t.reuseDealAccept}
+              style={[styles.dealBtn, accepting ? styles.dealBtnOff : null]}
+            >
+              <Text style={styles.dealBtnText}>{t.reuseDealAccept}</Text>
+            </Pressable>
+          </View>
+        ) : strip.kind === 'waiting' ? (
+          <View style={styles.dealStrip}>
+            <Text style={styles.dealAmount} allowFontScaling={false}>
+              {formatPaise(strip.amountPaise, { trimZeros: true })}
+            </Text>
+            <Text style={styles.dealNote} numberOfLines={2}>
+              {t.reuseDealWaiting}
+            </Text>
+          </View>
+        ) : strip.kind === 'deal' ? (
+          <View style={styles.dealStrip}>
+            <Ionicons name="checkmark-circle" size={18} color={WARM.cta} />
+            <View style={styles.dealBody}>
+              <Text style={styles.dealAmount} allowFontScaling={false}>
+                {t.reuseDealLive} · {formatPaise(strip.amountPaise, { trimZeros: true })}
+              </Text>
+              <Text style={styles.dealNote} numberOfLines={2}>
+                {strip.settled ? t.reuseDealLive : t.reuseDealNote}
+              </Text>
+            </View>
+          </View>
+        ) : null}
 
         {failed ? <Text style={styles.failed}>{t.reuseChatFailed}</Text> : null}
 
@@ -273,6 +393,32 @@ const styles = StyleSheet.create({
   bodyMine: { color: WARM.surface },
   meta: { ...TYPOGRAPHY.captionMin, color: WARM.muted, alignSelf: 'flex-end' },
   metaMine: { color: WARM.surface, opacity: 0.8 },
+  dealStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    marginHorizontal: SPACING.screenPadding,
+    marginBottom: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    borderRadius: RADII.md + 4,
+    backgroundColor: WARM.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: WARM.sandBorder,
+  },
+  dealBody: { flex: 1, gap: 1 },
+  dealAmount: { ...TYPOGRAPHY.titleMd, color: WARM.ink },
+  dealNote: { ...TYPOGRAPHY.captionMin, color: WARM.muted, fontWeight: '400' },
+  dealBtn: {
+    minHeight: 40,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.full,
+    backgroundColor: WARM.cta,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dealBtnOff: { opacity: 0.5 },
+  dealBtnText: { ...TYPOGRAPHY.labelMd, color: WARM.surface },
   failed: {
     ...TYPOGRAPHY.captionMin,
     color: WARM.cta,

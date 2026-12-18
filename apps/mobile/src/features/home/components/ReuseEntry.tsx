@@ -67,9 +67,17 @@ export const ReuseBanner: React.FC = () => {
       onPress={() => navigation.navigate('ReUse')}
       style={({ pressed }) => [styles.banner, pressed ? styles.bannerPressed : null]}
     >
-      <View style={styles.bannerArt}>
-        <Image source={REUSE_BANNER} style={styles.bannerArtImage} contentFit="contain" />
-      </View>
+      {/*
+        Full-bleed, edge to edge, and the artwork is *positioned*, not laid out.
+
+        Rounds 119–125 put the picture inside a flex row next to the arrow disc: a
+        `flex: 1` child with `height: '100%'` inside a row whose cross axis was centred,
+        which is a zero-height box in both React Native and its web renderer. The card
+        stayed white and the wordmark never appeared — the founder's "banner white hi aa
+        raha hai" was exactly that. An absolutely-filled image inside a wrapper that owns
+        the ratio cannot collapse, so the art renders on every surface.
+      */}
+      <Image source={REUSE_BANNER} style={styles.bannerArt} contentFit="contain" />
       <View style={styles.bannerGo}>
         <Ionicons name="arrow-forward" size={20} color={WARM.surface} />
       </View>
@@ -86,7 +94,7 @@ export const ReuseBanner: React.FC = () => {
  * it: the artwork is the sign, the rails are the shelf behind the glass.
  */
 export const ReuseBlock: React.FC = () => (
-  <View style={styles.frame}>
+  <View style={styles.block}>
     <ReuseBanner />
     <ReuseRail />
   </View>

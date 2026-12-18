@@ -55,11 +55,17 @@ test('the home screen mounts the block once, and the block holds both pieces', (
   );
   assert.ok(!/<ReuseRail\s*\/>/.test(HEADER), 'the rails are mounted by the block, not the screen');
 
-  /* One frame around both: the founder's sample is a single card. */
+  /*
+   * No frame (founder, round 127: "Reuse ko ek frame me dalne ke wajah se small ho gaya
+   * hai, frame se nikalo"). The block is a sequence on the page: the artwork edge to
+   * edge, the door, the rails. A box around it cost width on the one screen that needs
+   * width most.
+   */
   const block = ENTRY.slice(ENTRY.indexOf('export const ReuseBlock'));
   assert.match(block, /<ReuseBanner \/>/);
   assert.match(block, /<ReuseRail \/>/);
-  assert.match(block, /styles\.frame/);
+  assert.match(block, /styles\.block/);
+  assert.ok(!/styles\.frame/.test(ENTRY), 'the frame is gone, not renamed');
 });
 
 test('the block sits above More services, where the sliding carousel was', () => {
@@ -106,17 +112,31 @@ test('used and rented are two rails, in that order, under one small door', () =>
   assert.match(styles, /chipRent: \{ backgroundColor: SURFACE_CREAM\.amberChipBg \}/);
 });
 
-test('the banner is white with one green disc — no green fill behind the art', () => {
+test('the banner renders the artwork, edge to edge, with one green disc', () => {
   const styles = readFileSync(
     join(import.meta.dirname, '..', 'src', 'features', 'home', 'components', 'reuseEntryStyles.ts'),
     'utf8',
   );
   const banner = styles.slice(styles.indexOf('banner: {'), styles.indexOf('bannerPressed:'));
-  assert.match(banner, /backgroundColor: WARM\.surface/, 'the card is white');
-  assert.match(banner, /borderColor: WARM\.sandBorder/);
+  /* Edge to edge on the page's own paper, not a white card inside a gutter. */
+  assert.match(banner, /width: '100%'/);
+  assert.match(banner, /aspectRatio: 1080 \/ 460/, 'the art owns the ratio');
   assert.ok(
     !/backgroundColor: WARM\.leaf/.test(banner),
-    'a green card made the wordmark fight its own background',
+    'a green fill made the wordmark fight its own background',
+  );
+
+  /*
+   * The regression this pins: the picture used to be a `flex: 1` child with
+   * `height: '100%'` inside a centred row, which is a zero-height box — the card stayed
+   * white and the founder saw an empty banner. The image is absolutely filled now, so it
+   * cannot collapse on either renderer.
+   */
+  assert.match(
+    styles,
+    /bannerArt: \{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 \}/,
+    'the artwork is positioned, not flexed',
   );
   assert.match(styles, /bannerGo: \{[\s\S]*?backgroundColor: WARM\.leaf/);
+  assert.match(styles, /bannerGo: \{[\s\S]*?position: 'absolute'/, 'the disc floats on the art');
 });

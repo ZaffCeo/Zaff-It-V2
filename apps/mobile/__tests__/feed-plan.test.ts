@@ -256,23 +256,28 @@ test('a paid placement outranks our own editorial slot for the same break', () =
 
 test('a feed too short for a second break stops rather than stuffing one in', () => {
   /*
-   * Three product *rows* hold one break, and a row is now three products (the
-   * three-up grid). Anything beyond that is dropped, not squeezed in — the
-   * density cap outranks the merchant's remaining inventory. A checkout that
-   * cannot be reached without passing three adverts is the Blinkit failure mode
-   * this whole feature exists to avoid.
+   * Three product *rows* hold one break, and a row is now two products (the
+   * two-up grid since round 127). Anything beyond that is dropped, not squeezed
+   * in — the density cap outranks the merchant's remaining inventory. A checkout
+   * that cannot be reached without passing three adverts is the Blinkit failure
+   * mode this whole feature exists to avoid.
    */
   const nine = buildFeedPlan(products(9), inventory({ banners: 1, sponsored: 1, editorial: 0 }));
   assert.equal(commercialSlotCount(nine), 1, nine.map((s) => s.kind).join(','));
 
   /*
-   * And the consequence, asserted rather than left implicit: at three per row, a
-   * six-product feed is only two rows deep, which is below the first break's
-   * depth. The customer sees products and no advert — which is the correct
-   * outcome for a feed that has nothing to advertise *between*.
+   * And the consequence, asserted rather than left implicit: at two per row, a
+   * six-product feed is three rows deep — exactly one break's worth, and not two.
+   * Before the grid went two-up this same feed was two rows and got no advert at
+   * all; wider tiles mean fewer rows, so one break now fits where none did. What
+   * has *not* changed is the cap: a short feed never gets a second one.
    */
   const six = buildFeedPlan(products(6), inventory({ banners: 1, sponsored: 1, editorial: 0 }));
-  assert.equal(commercialSlotCount(six), 0, six.map((s) => s.kind).join(','));
+  assert.equal(commercialSlotCount(six), 1, six.map((s) => s.kind).join(','));
+
+  /* Four products is two rows: still below the break's depth, still no advert. */
+  const four = buildFeedPlan(products(4), inventory({ banners: 1, sponsored: 1, editorial: 0 }));
+  assert.equal(commercialSlotCount(four), 0, four.map((s) => s.kind).join(','));
 });
 
 test('the offer of help survives an inventory that wins every break', () => {
