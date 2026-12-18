@@ -170,3 +170,28 @@ real list that is empty, not a placeholder pretending to be a feature.
 expensive space on a phone and notifications are an interruption channel, not a
 destination. The bell goes in the hub header when the notification kinds for ReUse land
 (`notifications.kind` currently allows only order/promo/system/zaffy/wallet).
+
+## Chat before a deal (round 123)
+
+179 built chat *inside* a deal: `reuse_chat_messages.deal_id` was `NOT NULL`, and a deal
+only exists once an offer is accepted and money is agreed. Tidy — and unreachable, because
+the commonest marketplace question ("bhai, cycle abhi hai?") had nowhere to be asked.
+
+Migration 194 adds `reuse_threads` — one row per `(listing, buyer)`, carrying `seller_id`
+and a `last_message_at` the database maintains by trigger. `reuse_chat_messages` gains a
+nullable `thread_id`, `deal_id` becomes nullable, and a CHECK means every message is
+anchored to a thread or a deal, never to nothing.
+
+RLS is the design: a thread is visible only to its two parties (so two buyers asking about
+the same chair cannot read each other), only a buyer can create one, and the insert policy
+requires `seller_id` to equal the listing's own seller — a modified client cannot invent
+the other party. Messages are readable and writable by parties only.
+
+Masking stays where 179 put it: the client masks *before* the insert and stores the masked
+body (`core/reuse/maskedChat.ts`), so a phone number never exists in the table. The bug this
+entails is visible and tested — the screen has to insert `masked.body`, not the draft.
+
+The screen (`ReuseChatThreadScreen`) is reachable from the item sheet ("Chat with seller",
+below the offer chips where the numbers stay first) and from every row of the Chats pane.
+A failed send puts the customer's words back in the box and says so; there is no unread
+count, because there is no read model, and a badge that only counts up is a lie.

@@ -73,6 +73,12 @@ export type CustomerStackParamList = {
    * front of the customer, not drop them at the top of a grid to hunt for it again.
    */
   ReUse: { listingId?: string } | undefined;
+  /**
+   * One ReUse conversation. The title travels with the route so the header can name the
+   * thing being discussed before a single message has loaded — a chat screen headed
+   * "Chat" makes the customer open it to find out who they are talking to.
+   */
+  ReUseChat: { threadId: string; listingTitle: string };
   Services: undefined;
   ServiceJobs: undefined;
   /**

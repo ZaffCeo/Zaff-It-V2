@@ -43,6 +43,8 @@ type Props = {
   saved: boolean;
   onToggleSave: () => void;
   saveLabels: { save: string; saved: string };
+  /** Opens (or reopens) the conversation with this seller. */
+  onChat: () => void;
   onClose: () => void;
   onDone: (message: string) => void;
 };
@@ -52,6 +54,7 @@ export const ReuseItemSheet: React.FC<Props> = ({
   saved,
   onToggleSave,
   saveLabels,
+  onChat,
   onClose,
   onDone,
 }) => {
@@ -260,6 +263,25 @@ export const ReuseItemSheet: React.FC<Props> = ({
                 ) : null}
               </>
             )}
+
+            {/*
+              Chat sits *under* the offer chips and above the small print.
+
+              The chips are the fast path — a number the seller can answer — and the
+              conversation is what a customer wants when the answer is not a number:
+              "does it come with the lid", "can I see it Sunday". Putting it first would
+              push the numbers below the fold on a 390dp phone, which is where an offer
+              stops being one tap.
+            */}
+            <Pressable
+              onPress={onChat}
+              accessibilityRole="button"
+              accessibilityLabel={t.reuseChatStart}
+              style={styles.chatButton}
+            >
+              <Ionicons name="chatbubble-ellipses-outline" size={18} color={WARM.cta} />
+              <Text style={styles.chatButtonText}>{t.reuseChatStart}</Text>
+            </Pressable>
 
             <Text style={styles.note}>{t.reuseCashNote}</Text>
           </ScrollView>
