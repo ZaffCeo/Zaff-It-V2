@@ -13,7 +13,7 @@
  * a single image is a control that cannot do anything, which is the same mistake
  * as the pack card that was always "selected".
  */
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
@@ -21,6 +21,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/LocalizedText';
 import { SPACING } from '@zaff-it/shared/tokens';
 import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
+import { prefetchImages } from '@/core/media/prefetchImages';
 import { PILL_RADIUS, WARM } from '@zaff-it/shared/warm';
 import { styles } from './pdpStyles';
 
@@ -64,6 +65,24 @@ export const PdpGallery: React.FC<Props> = ({
   const bundled = catalogueArtFor(name);
   const pages = images.length > 0 ? images : [null];
   const open = () => onOpenPhoto(index);
+
+  /*
+   * Warm the rest of the gallery the moment the first photo is on screen.
+   *
+   * Only the first photo is expensive to *wait* for; the other three are only ever
+   * one swipe away, and a swipe past a photo that has to be fetched is a blank card
+   * in the middle of the one screen where the picture is the product. Skipping index
+   * 0 is deliberate: that `<Image>` has already started its own request, and asking
+   * again would be a duplicate.
+   *
+   * `images` is a prop that comes from the product query, so this runs once per
+   * product rather than per render; the prefetch plan also de-duplicates against
+   * everything this session has already asked for, which covers going back and
+   * forth between two products.
+   */
+  useEffect(() => {
+    prefetchImages(images, { skip: [0], max: 4 });
+  }, [images]);
 
   return (
     <View style={[styles.heroCard, { height: pageWidth }]}>
