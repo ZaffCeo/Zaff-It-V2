@@ -31,12 +31,27 @@ import { RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/token
 import { CARD_RADIUS, WARM } from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
+  /* One window for the whole block. Rails scroll inside it and clip at the rounded
+   * corners, which is what makes the frame read as a shelf rather than a list. */
+  frame: {
+    marginHorizontal: SPACING.screenPadding,
+    marginTop: SPACING.sm,
+    marginBottom: SPACING.md,
+    paddingVertical: 10,
+    borderRadius: CARD_RADIUS,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    backgroundColor: WARM.surface,
+    overflow: 'hidden',
+  },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
-    marginHorizontal: SPACING.screenPadding,
-    marginTop: SPACING.md,
+    marginHorizontal: 10,
+    /* No gap above: the frame's own padding is the spacing now, and the founder asked for
+     * the banner and the line under it to be closer together. */
+    marginTop: 0,
     /* The art's own ratio, on the wrapper: React Native Web sizes an image box from the
      * asset's pixels, so a ratio set on the image itself is right on a device and wrong
      * in the browser. */
@@ -66,18 +81,20 @@ export const styles = StyleSheet.create({
   doorRow: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    paddingHorizontal: SPACING.screenPadding,
-    marginTop: SPACING.sm,
-    marginBottom: SPACING.xs,
+    paddingHorizontal: 12,
+    /* 2 dp under the artwork: the founder asked for the banner and the line to be closer,
+     * and the frame already separates the block from its neighbours. */
+    marginTop: 2,
+    marginBottom: 2,
   },
-  door: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 32 },
-  doorText: { ...TYPOGRAPHY.labelLg, color: WARM.leaf, fontWeight: '600' },
+  door: { flexDirection: 'row', alignItems: 'center', gap: 1, minHeight: 26 },
+  doorText: { ...TYPOGRAPHY.labelMd, color: WARM.leaf, fontWeight: '600' },
 
   /* 10 between cards, and between the two rails: the founder asked for the rails closer,
    * and the chips on the cards now do the job the old headings did. */
   rail: {
     gap: 10,
-    paddingHorizontal: SPACING.screenPadding,
+    paddingHorizontal: 10,
     paddingBottom: SPACING.sm,
   },
 
