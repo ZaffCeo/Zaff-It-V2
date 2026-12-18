@@ -61,8 +61,3 @@ export function prefetchImages(
   }
   return plan.length;
 }
-
-/** Test seam: forget everything this session has asked for. */
-export function resetPrefetchMemory(): void {
-  seen = new Set();
-}
