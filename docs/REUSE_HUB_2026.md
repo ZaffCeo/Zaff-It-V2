@@ -110,6 +110,19 @@ white key would eat the shoes), feathers the boundary one pixel, and writes
 `assets/reuse/reuse-banner.webp` at 1080 × 460, 84 KB. That is the founder's artwork, recut
 to the founder's frame; if their own PNG differs by a few pixels, the sheet is the source.
 
+**Round 129 replaced that art and that frame.** The founder sent a new sheet
+(`google_drive/1797526583625.png`, 3230 × 1280 — the wordmark, "BUY · SELL · RENT" with a
+gold dot and a green dot, the cheetah on the same baseline, no infinity mark) and asked for
+it on Home instead of the old banner, **thinner**, with room beside it for an **Explore**
+button. `cut.py` was rewritten for that sheet: it measures the ink (wordmark rows 505–861,
+strapline 982–1106, mascot 29–1279, content x 40–3100), trims to it with 6 px of air,
+flood-fills the paper from the border to transparency, and writes 1400 × 573 (ratio 2.444,
+110 KB). Nothing is redrawn — the crop and the key are the only operations, so every pixel
+of the wordmark, the strapline and the cheetah is the founder's. Home now shows the art at
+96 dp inside a 116 dp band (the old full-width hero took 152 dp), with the Explore door
+beside it; the "View all ›" line under it is gone, because that door *is* that link. The
+hub header reads the same asset with `contain`, so it picked the new art up unchanged.
+
 **Home.** The ReUse pill was three pieces of type and a green "Explore" chip drawn in
 code — a logo said in fonts. It is now the artwork: one card at the art's own ratio
 (1080 × 460 → 358 × 152 on a 390 dp phone), a hairline gold edge, one arrow beside it.

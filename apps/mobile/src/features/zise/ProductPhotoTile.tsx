@@ -80,6 +80,7 @@ export function ProductPhotoTile({
             inset={0}
             blurRadius={12}
             hasShadow={false}
+            recyclingKey={uri as string}
             style={{ width: size, height: size }}
           />
         ) : (

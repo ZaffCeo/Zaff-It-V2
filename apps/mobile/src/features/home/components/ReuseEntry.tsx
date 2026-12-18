@@ -19,12 +19,12 @@
  * rail with a "View all" arrow is a promise the marketplace cannot keep yet.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ReuseGlyphTile } from '@/features/reuse/components/ReuseGlyphTile';
 import { Text } from '@/components/LocalizedText';
-import { WARM } from '@zaff-it/shared/warm';
 import { formatINR } from '@zaff-it/shared/money';
 import { firstAsset } from '@zaff-it/shared/media';
 import { useNavigation } from '@react-navigation/native';
@@ -36,59 +36,123 @@ import type { CustomerStackParamList } from '@/navigation/types';
 import { filterListings, sortByDistance, type ReuseListing } from '@/core/reuse/reuseModel';
 import { useNearbyOrigin } from '@/core/location/useNearbyOrigin';
 import { styles } from './reuseEntryStyles';
+import { REUSE_GOLD, REUSE_GREEN_BOTTOM, REUSE_GREEN_TOP } from './reuseBandTheme';
 
 const COLUMNS =
   'id, seller_id, title, description, category_slug, deal, area, condition, price_paise, rent_per_day_paise, deposit_paise, image_url, image_paths, verified_neighbor, doorstep_check, latitude, longitude, created_at';
 
 /* The founder's own banner, cut from their sheet by `tools/reuse-banner/cut.py`
- * (no infinity mark, tight frame, ground keyed to transparency). */
+ * (the 2026-12-18 sheet, ground keyed to transparency, trimmed to its ink). */
 const REUSE_BANNER = require('../../../../assets/reuse/reuse-banner.webp');
 
+/**
+ * The band at the top of the ReUse block: the founder's art, and the door beside it.
+ *
+ * ```text
+ *  Zaff ReUse              ╭───────────╮
+ *  BUY · SELL · RENT  mascot │ Explore → │
+ *                          ╰───────────╯
+ * ```
+ *
+ * ## Why the artwork is thinner and the door is beside it
+ *
+ * The founder's round-129 brief, in order: the old banner goes, the new sheet replaces
+ * it, it gets **patla** so there is room on the side for an **Explore** button, and the
+ * two have to look good together. A hero that owns the full width has nowhere to put a
+ * button that is not on top of the cheetah, so the band is a row: the art at 96 dp of its
+ * own height (its full 234.6 dp of width), an 8 dp gap, the door. The band is 116 dp tall
+ * against the 152 dp the full-width hero took, and the art is not cropped — it is the
+ * whole sheet, wordmark, strapline and mascot.
+ *
+ * ## Why there is no "View all" line under it any more
+ *
+ * There were two doors to the same room: the "View all ›" link, and nothing else. A
+ * labelled button *is* the link, and a second line saying the same thing under a button
+ * that already says it is exactly the clutter the founder keeps cutting. The artwork and
+ * the door both open the hub; the rails below open listings.
+ *
+ * ## Why nothing here animates, and the door still feels alive
+ *
+ * This sits inside the virtualised home feed, where the frame budget belongs to the
+ * product rows. So there is no entrance animation and no looping anything: the only
+ * motion is the door's own press, one `transform` (a spring-free 0.96 scale) plus a
+ * shadow change, both of which the platform composites without touching layout or the JS
+ * thread. `transition={null}` on the art is the same argument — a hero that fades in
+ * every time the feed recycles it is a hero that flickers while the customer scrolls.
+ */
 export const ReuseBanner: React.FC = () => {
   const language = useAppStore((s) => s.language);
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const t = getTranslation(language);
+  const openHub = () => navigation.navigate('ReUse');
 
-  /*
-   * The founder's artwork *is* the banner now.
-   *
-   * This used to be a pill drawn in code: an "∞" glyph in a green disc, the words
-   * "Zaff ReUse" typed in the body face, a subtitle and a green "Explore" chip — three
-   * pieces of type and a CTA saying what the picture already says. The founder's art
-   * carries the wordmark, the strapline and the mascot, so the card carries the art and
-   * one arrow, and nothing repeats it in words. It keeps the art's own ratio instead of
-   * cropping a cheetah's ears off, which means the banner is taller than the old pill
-   * and says something.
-   */
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t.reuseBannerLabel}
-      onPress={() => navigation.navigate('ReUse')}
-      style={({ pressed }) => [styles.banner, pressed ? styles.bannerPressed : null]}
-    >
+    <View style={styles.band}>
       {/*
-        Full-bleed, edge to edge, and the artwork is *positioned*, not laid out.
+        The art, and the bigger half of the band's tap area.
 
-        Rounds 119–125 put the picture inside a flex row next to the arrow disc: a
-        `flex: 1` child with `height: '100%'` inside a row whose cross axis was centred,
-        which is a zero-height box in both React Native and its web renderer. The card
-        stayed white and the wordmark never appeared — the founder's "banner white hi aa
-        raha hai" was exactly that. An absolutely-filled image inside a wrapper that owns
-        the ratio cannot collapse, so the art renders on every surface.
+        The picture is absolutely filled inside a box that owns its height: rounds 119–125
+        put the image inside a row as a `flex: 1` child with `height: '100%'`, which is a
+        zero-height box on both renderers — the founder's "banner white hi aa raha hai".
+        A filled image in a sized box cannot collapse.
       */}
-      <Image source={REUSE_BANNER} style={styles.bannerArt} contentFit="contain" />
-    </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t.reuseBannerLabel}
+        onPress={openHub}
+        style={({ pressed }) => [styles.bandArt, pressed ? styles.bandArtPressed : null]}
+      >
+        <Image
+          source={REUSE_BANNER}
+          style={styles.bandArtImage}
+          contentFit="contain"
+          /* Left-aligned inside the flexible box: any slack belongs next to the door,
+           * not to the page's gutter — the wordmark hugs the screen's own padding. */
+          contentPosition="left center"
+          transition={null}
+          cachePolicy="memory-disk"
+          accessibilityLabel={t.reuseBannerLabel}
+        />
+      </Pressable>
+
+      {/*
+        The door.
+
+        Green from the art's own wordmark, ringed in the gold of its "BUY" dot, and
+        labelled in the customer's language (`reuseExplore`: Explore / Dekhein / देखें /
+        देखो). A gradient layer rather than a flat fill so the pill has a lit top edge, and
+        a warm-ink shadow so it stands off the paper instead of being printed on it.
+      */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t.reuseViewAllLabel}
+        onPress={openHub}
+        hitSlop={6}
+        style={({ pressed }) => [styles.explore, pressed ? styles.explorePressed : null]}
+      >
+        <LinearGradient
+          colors={[REUSE_GREEN_TOP, REUSE_GREEN_BOTTOM]}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 1 }}
+          style={[StyleSheet.absoluteFill, styles.exploreFill]}
+          pointerEvents="none"
+        />
+        <Text style={styles.exploreText} numberOfLines={1}>
+          {t.reuseExplore}
+        </Text>
+        <Ionicons name="arrow-forward" size={14} color={REUSE_GOLD} />
+      </Pressable>
+    </View>
   );
 };
 
 /**
- * The block the home screen mounts: one frame around the banner, the door and the rails.
+ * The block the home screen mounts: the band, then the rails.
  *
- * The founder's sample put them in a single card, and the reason is not decoration. Two
- * separate white surfaces 8 dp apart read as two sections, and the "View all" line between
- * them floated in dead space. One frame says "this is ReUse" the way a shop's window says
- * it: the artwork is the sign, the rails are the shelf behind the glass.
+ * Round 127 took the frame off ("Reuse ko ek frame me dalne ke wajah se small ho gaya
+ * hai, frame se nikalo") and round 129 took the "View all" line off — the band's own
+ * door is the way into the hub now. What is left is a sequence on the page: the founder's
+ * band, then the things neighbours are actually selling, with nothing between them.
  */
 export const ReuseBlock: React.FC = () => (
   <View style={styles.block}>
@@ -123,6 +187,9 @@ const Rail: React.FC<{
   <ScrollView
     horizontal
     showsHorizontalScrollIndicator={false}
+    /* Native momentum, the same setting every other rail on Home uses: the thumb flicks
+     * once and the row keeps its own speed instead of the default rubber-band crawl. */
+    decelerationRate="fast"
     contentContainerStyle={styles.rail}
     accessibilityLabel={label}
   >
@@ -140,7 +207,20 @@ const Rail: React.FC<{
           <View style={[styles.cardSpine, tone === 'rent' ? styles.spineRent : styles.spineSale]} />
           <View style={styles.cardPhoto}>
             {photo ? (
-              <Image source={{ uri: photo }} style={styles.cardPhotoImg} contentFit="cover" />
+              /*
+               * `recyclingKey` is what stops a rail showing the *previous* listing's
+               * photo for a frame when the feed recycles this card, and `transition={null}`
+               * stops the new one fading in on top of it: both are visible as flicker
+               * during a fast scroll and neither is a style choice.
+               */
+              <Image
+                source={{ uri: photo }}
+                style={styles.cardPhotoImg}
+                contentFit="cover"
+                recyclingKey={listing.id}
+                cachePolicy="memory-disk"
+                transition={null}
+              />
             ) : (
               <ReuseGlyphTile categorySlug={listing.category_slug} size={44} />
             )}
@@ -213,28 +293,17 @@ export const ReuseRail: React.FC = () => {
   const open = (listing: ReuseListing) => navigation.navigate('ReUse', { listingId: listing.id });
 
   /*
-   * One door, above the rails, on the right — the founder's sample.
+   * Straight into the rails — no door line above them any more.
    *
-   * The two rails used to carry a heading each ("Used items" / "Rented items") plus their
-   * own "See all". Three labels for two rows of six cards, and the labels repeated what
-   * the chips on the cards now say. The sample replaces all of it with one "View all", and
-   * the chip on each card answers the only question the headings answered.
+   * The block has carried three different doors in three rounds: two headings with their
+   * own "See all", then one right-aligned "View all ›", and now none, because the band
+   * above the rails ends in a labelled Explore button. A link that repeats a button 8 dp
+   * up the page is not a second way in, it is a second word for the first one; what the
+   * customer needs under the band is the things for sale, and the chips on the cards
+   * already say which of the two verbs each one is.
    */
   return (
     <>
-      <View style={styles.doorRow}>
-        <Pressable
-          accessibilityRole="link"
-          accessibilityLabel={t.reuseViewAllLabel}
-          onPress={() => navigation.navigate('ReUse')}
-          hitSlop={10}
-          style={styles.door}
-        >
-          <Text style={styles.doorText}>{t.reuseViewAll}</Text>
-          <Ionicons name="chevron-forward" size={13} color={WARM.leaf} />
-        </Pressable>
-      </View>
-
       {sale.length > 0 ? (
         <Rail
           rows={sale}

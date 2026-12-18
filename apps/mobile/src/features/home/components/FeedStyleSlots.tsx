@@ -224,6 +224,7 @@ const Thumb: React.FC<{
     blurRadius={18}
     inset={4}
     hasShadow={false}
+    recyclingKey={item.product_id}
     style={fluid ? styles.thumbFluid : { width: size, height: size, borderRadius: RADII.md }}
     /*
      * Deliberately unlabelled: the tile around it already announces the product

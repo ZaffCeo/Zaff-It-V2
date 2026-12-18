@@ -90,6 +90,7 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
         hasShadow={false}
         style={styles.rowCardVisual}
         accessibilityLabel={item.name}
+        recyclingKey={item.product_id}
         overlay={
           discountPct > 0 ? (
             <View style={styles.rowCardBadge}>

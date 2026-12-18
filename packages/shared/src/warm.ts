@@ -56,6 +56,35 @@ export const OFFER = '#C74B13';
 export const GOLD = '#BFAE56';
 
 /**
+ * The ReUse band's colours, sampled from the founder's own sheet.
+ *
+ * The artwork's wordmark is `#157B3D` and the dot before "BUY" is `#DF9F4A` — measured
+ * from `google_drive/1797526583625.png`, not chosen. The Explore door sits beside that
+ * artwork, so it wears the artwork's own two colours rather than a third green from the
+ * ramp: the door and the wordmark are one object on the page, and a button in a different
+ * green would read as a different brand.
+ *
+ * Rules that keep this honest:
+ *
+ *   1. `greenTop` is the *only* fill and it carries white at 4.86:1 — AA for the 13 dp
+ *      label. `greenBottom` is one stop deeper so the pill is moulded, not painted.
+ *   2. `gold` is an icon and a hairline, never a label: on green it is 3.4:1, fine for the
+ *      arrow and the rim, not for words.
+ *   3. Nothing here replaces a ramp role on any other screen. This object is the artwork's
+ *      palette, and it is used where the artwork is.
+ */
+export const REUSE_ART = {
+  /** "ReUse" green — the door's lit top edge. */
+  greenTop: '#157B3D',
+  /** The same green, one stop deeper: the door's bottom edge. */
+  greenBottom: '#0C5C30',
+  /** The "BUY" dot — the door's arrow. */
+  gold: '#DF9F4A',
+  /** The door's rim, at 55% so it reads as light rather than as a border. */
+  goldRing: 'rgba(223, 159, 74, 0.55)',
+} as const;
+
+/**
  * Ink gradient for the raised ZAFF button: olive-charcoal → deep leaf.
  *
  * **Three** stops, not two: `ZaffDisc` interpolates at `[0, 0.52, 1]`, and a

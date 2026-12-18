@@ -58,6 +58,16 @@ export interface ProductStageProps {
   accessibilityLabel?: string;
   /** Badges and chips — always above both layers. */
   overlay?: React.ReactNode;
+  /**
+   * Identity of the thing being drawn — passed to `expo-image` as `recyclingKey`.
+   *
+   * A virtualised list reuses the *view* under a recycled cell, and without a key
+   * `expo-image` keeps the previous source on screen until the new one decodes: during a
+   * fast scroll that is a frame or three of somebody else's product. The key makes the
+   * two layers clear themselves the moment the cell is reused, which is the difference
+   * between a grid that looks like it is swapping pictures and one that simply scrolls.
+   */
+  recyclingKey?: string;
 }
 
 /* Wash strength: how much of the card colour is laid over the blurred copy. */
@@ -110,6 +120,7 @@ export const ProductStage: React.FC<ProductStageProps> = ({
   children,
   accessibilityLabel,
   overlay,
+  recyclingKey,
 }) => {
   const hasImage = source !== null && source !== undefined;
 
@@ -128,6 +139,7 @@ export const ProductStage: React.FC<ProductStageProps> = ({
             blurRadius={blurRadius}
             cachePolicy="memory-disk"
             transition={null}
+            recyclingKey={recyclingKey}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             testID="product-stage-backdrop"
@@ -173,6 +185,7 @@ export const ProductStage: React.FC<ProductStageProps> = ({
               contentFit="contain"
               cachePolicy="memory-disk"
               transition={120}
+              recyclingKey={recyclingKey}
               accessibilityLabel={accessibilityLabel}
             />
           </View>
