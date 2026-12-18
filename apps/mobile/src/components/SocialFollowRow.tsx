@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
     paddingTop: SPACING.lg,
   },
   footerLabel: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1.4,
   },

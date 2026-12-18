@@ -168,5 +168,5 @@ export const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: RADII.sm,
   },
-  offText: { fontSize: 10, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
+  offText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
 });

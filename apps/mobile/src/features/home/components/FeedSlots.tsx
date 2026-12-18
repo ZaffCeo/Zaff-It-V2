@@ -519,7 +519,7 @@ const styles = StyleSheet.create({
   adBannerHeadline: { fontSize: 14, fontWeight: '900' },
   adBannerMeta: { fontSize: 11, fontWeight: '600' },
   sponsoredTagText: {
-    fontSize: 8,
+    fontSize: 11,
     fontWeight: '900',
     letterSpacing: 0.6,
     color: BRAND_COLORS.goldInkDeep,

@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.72, transform: [{ scale: 0.98 }] },
   placeholder: { alignItems: 'center', justifyContent: 'center', gap: 2 },
   emptyLabel: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.2,
     color: SURFACE_LIGHT.textMuted,
@@ -200,10 +200,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   progressFill: { height: 3, borderRadius: 4, backgroundColor: ACCENT },
-  hint: { fontSize: 10, color: SURFACE_LIGHT.textMuted, textAlign: 'center' },
+  hint: { fontSize: 11, color: SURFACE_LIGHT.textMuted, textAlign: 'center' },
   errorText: {
-    fontSize: 10,
-    lineHeight: 13,
+    fontSize: 11,
+    lineHeight: 14,
     color: STATUS_COLORS.warningTextLight,
     textAlign: 'center',
   },

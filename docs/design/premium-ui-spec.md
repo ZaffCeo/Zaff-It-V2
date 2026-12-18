@@ -43,7 +43,9 @@ weights.
 ## 2. The rules (now enforced by tests)
 
 Encoded in `packages/shared/src/premium.ts`, checked by
-`apps/mobile/__tests__/design-scale-ratchet.test.ts`.
+`apps/mobile/__tests__/design-scale-ratchet.test.ts` (file-level debt ratchet) and
+`scripts/check-premium-ui.mjs` (`npm run ui:floor`: floor, clipping, distinct sizes,
+shadow files).
 
 | # | Rule | Number |
 |---|---|---|
@@ -70,10 +72,45 @@ Measured over `apps/mobile/src` (81 files with `StyleSheet.create`):
 
 | debt | at audit | now | worst offenders |
 |---|---|---|---|
-| `fontSize` below the 11px floor | 138 | **135** | `features/home/homeStyles.ts` (9), `screens/customer/discovery/ExploreStreet.tsx` (6), `features/catalogue/components/categoryGridStyles.ts` (5) |
+| `fontSize` below the 11px floor | 138 | **0** | swept in 62 files — see below |
 | `borderRadius` off the scale | 95 | **0** | swept in 46 files (see below) |
 | hardcoded brand literals (`rgba(255,199,3,…)` / `#FFC703`) | 51 | **0** | fixed in 27 files |
 | files using a shadow at all | 16 of 81 | 16 | every other card is flat — this is why lists look like forms |
+
+### The type-floor sweep (done, 18 Dec)
+
+The floor had been a sentence in this document since it was written, and nobody was
+measuring it: 128 declarations across 62 files sat under 11px — 8px "SPONSORED" tags,
+8.5–9px discount badges and `OUT` markers, 9.5px dock labels, 10px timestamps and
+"incl. taxes" lines. On a 390pt phone at arm's length those are not small, they are
+unreadable, and they were the reason the app read as "busy" next to the references even
+though the palette and radii matched.
+
+The sweep is mechanical and reviewed as a diff: every `fontSize` under 11 became 11, and
+the five style objects whose `lineHeight` would then have clipped (lineHeight below the
+new size) had their line height lifted to 15. Nothing else changed — no colour, no
+padding, no structure. Rendered text is strictly larger in 128 places and identical
+everywhere else.
+
+Two guarantees came out of it, because "we fixed it" is not a mechanism:
+
+- **`TYPE`** in `premium.ts` — the scale that was missing. Seven roles
+  (44 / 26 / 20 / 17 / 15 / 13 / 11, line heights on the 4-point grid), each one above
+  the floor by construction, plus `typeRole(role)` for call sites. `TYPE_FLOOR` said
+  how small text may go and `TYPE_STEPS_PER_SCREEN` how many sizes a screen may use;
+  neither said *which*, which is how 31 distinct sizes accumulated.
+- **`npm run ui:floor`** — hard failure on anything under 11px or with a `lineHeight`
+  below its `fontSize`; ratchet (may fall, may not rise) on distinct `fontSize` values
+  (27 today, 7 in the scale), files hand-rolling `shadowOpacity` (28 — `CARD.*` exists
+  so nobody has to) and off-scale radii (0). Wired into `quality:check`.
+
+What it does **not** do: collapse 27 sizes into the 7 roles. That means opening every
+screen and judging its hierarchy, screen by screen — design work that should land as
+diffs somebody chose, not as one arithmetic commit. The ratchet keeps the backlog from
+growing while that happens.
+
+Screenshots: `docs/audit-screenshots/132-type-floor-before.png` and
+`132-type-floor-after.png` (the same Home, same export pipeline, 390×844 at DPR 3).
 
 ### The brand-literal sweep (done)
 

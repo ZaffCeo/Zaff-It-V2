@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
     borderColor: BRAND_COLORS.goldPressedText,
   },
   testChipText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '900',
     letterSpacing: 0.5,
     color: BRAND_COLORS.goldInkDeep,

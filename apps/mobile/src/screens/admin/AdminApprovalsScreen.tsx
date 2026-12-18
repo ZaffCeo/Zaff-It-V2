@@ -573,7 +573,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                     <Text
                       style={{
                         color: ret.status === 'approved' ? '#0C831F' : surface.textSecondary,
-                        fontSize: 10.5,
+                        fontSize: 11,
                         fontWeight: '800',
                       }}
                     >
@@ -887,7 +887,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                                     : dark
                                       ? STATUS_COLORS.errorBright
                                       : STATUS_COLORS.errorTextLight,
-                                fontSize: 10.5,
+                                fontSize: 11,
                                 fontWeight: '800',
                               }}
                             >

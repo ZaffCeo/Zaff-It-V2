@@ -392,7 +392,7 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.sm,
   },
   backBtn: { padding: 4 },
-  headerKicker: { fontSize: 10, fontWeight: '900', letterSpacing: 1.1 },
+  headerKicker: { fontSize: 11, fontWeight: '900', letterSpacing: 1.1 },
   headerTitle: { fontSize: 17, fontWeight: '900' },
   statusPill: {
     flexDirection: 'row',
@@ -402,7 +402,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 999,
   },
-  statusPillText: { fontSize: 9, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
+  statusPillText: { fontSize: 11, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
   scroll: { paddingBottom: 32 },
   hero: {
     marginHorizontal: SPACING.screenPadding,
@@ -507,7 +507,7 @@ const styles = StyleSheet.create({
     backgroundColor: brandAlpha(0.2),
   },
   runChipText: {
-    fontSize: 8,
+    fontSize: 11,
     fontWeight: '900',
     color: BRAND_COLORS.goldenYellow,
     letterSpacing: 0.6,
@@ -528,14 +528,14 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND_COLORS.goldenYellow,
   },
   soonPillText: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '900',
     color: BRAND_COLORS.charcoalBlack,
     letterSpacing: 0.8,
   },
   footNote: {
     textAlign: 'center',
-    fontSize: 10,
+    fontSize: 11,
     marginTop: SPACING.lg,
     paddingHorizontal: SPACING.screenPadding,
   },

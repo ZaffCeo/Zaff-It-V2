@@ -42,10 +42,10 @@ export const styles = StyleSheet.create({
   perfGrid: { flexDirection: 'row', marginTop: 10 },
   perfCell: { flex: 1, alignItems: 'center' },
   perfValue: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900' },
-  perfLabel: { fontSize: 10, fontWeight: '700', marginTop: 2 },
+  perfLabel: { fontSize: 11, fontWeight: '700', marginTop: 2 },
   campaignHeadline: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', marginTop: 8 },
   statusChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-  statusChipText: { fontSize: 10, fontWeight: '900' },
+  statusChipText: { fontSize: 11, fontWeight: '900' },
   actionBtn: {
     paddingHorizontal: 12,
     paddingVertical: 8,

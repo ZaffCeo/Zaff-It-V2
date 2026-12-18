@@ -183,7 +183,7 @@ export const styles = StyleSheet.create({
     marginRight: 6,
   },
   headerTitleWrap: { flex: 1 },
-  headerKicker: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  headerKicker: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   headerCoinIcon: { width: 15, height: 15 },
   // ---- Stitch wallet: gold hero ----
   /*
@@ -222,7 +222,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  hotChipText: { fontSize: 10, fontWeight: '900', color: '#EA580C' },
+  hotChipText: { fontSize: 11, fontWeight: '900', color: '#EA580C' },
   streakSub: { fontSize: 11, marginTop: 4 },
   streakRow: {
     flexDirection: 'row',
@@ -238,7 +238,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  streakDayLabel: { fontSize: 9.5, fontWeight: '800' },
+  streakDayLabel: { fontSize: 11, fontWeight: '800' },
   streakRewardBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -264,7 +264,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  missionHintText: { fontSize: 10, fontWeight: '800', color: BRAND_COLORS.goldenYellowPressed },
+  missionHintText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.goldenYellowPressed },
   missionCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -310,7 +310,7 @@ export const styles = StyleSheet.create({
   },
   bazaarChipText: { fontSize: 12, fontWeight: '800' },
   rewardTagRow: { marginBottom: 3 },
-  rewardTagText: { fontSize: 9, fontWeight: '900', letterSpacing: 0.5 },
+  rewardTagText: { fontSize: 11, fontWeight: '900', letterSpacing: 0.5 },
   /*
    * Passbook loading placeholders. Same row height as a real entry so the card
    * does not grow when the data lands — a statement that reflows as it loads reads

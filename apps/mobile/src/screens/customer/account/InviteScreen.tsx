@@ -524,7 +524,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
   },
-  heroBadgeText: { fontSize: 10, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
+  heroBadgeText: { fontSize: 11, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
   heroTitle: { fontSize: 26, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
   heroSub: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
@@ -547,7 +547,7 @@ const styles = StyleSheet.create({
     color: BRAND_COLORS.charcoalBlack,
   },
   heroStatLabel: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     color: BRAND_COLORS.charcoalBlack,
     marginTop: 2,
@@ -564,7 +564,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 999,
   },
-  verifiedChipText: { fontSize: 10, fontWeight: '800', color: BRAND_COLORS.electricGreen },
+  verifiedChipText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.electricGreen },
   codeText: { fontSize: 28, fontWeight: '900', letterSpacing: 2, marginTop: 8 },
   actionBtnSolid: {
     flexDirection: 'row',

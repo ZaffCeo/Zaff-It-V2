@@ -199,7 +199,7 @@ const earningsStyles = StyleSheet.create({
   },
   overdueText: {
     ...TYPOGRAPHY.captionMin,
-    fontSize: 9,
+    fontSize: 11,
     color: STATUS_COLORS.warningBright,
     fontWeight: '900',
   },
@@ -219,7 +219,7 @@ const earningsStyles = StyleSheet.create({
   },
   statLabel: {
     ...TYPOGRAPHY.captionMin,
-    fontSize: 9,
+    fontSize: 11,
     color: SURFACE_DARK.textMuted,
   },
   meta: {

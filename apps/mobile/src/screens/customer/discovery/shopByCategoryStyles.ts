@@ -79,7 +79,7 @@ export const styles = StyleSheet.create({
     fontWeight: '800',
   },
   tierTabBadge: {
-    fontSize: 9.5,
+    fontSize: 11,
     fontWeight: '700',
   },
 
@@ -113,7 +113,7 @@ export const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   tierBlurb: {
-    fontSize: 10,
+    fontSize: 11,
     marginTop: 1,
   },
   tierPill: {
@@ -122,7 +122,7 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.full,
   },
   tierPillText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
   },
 

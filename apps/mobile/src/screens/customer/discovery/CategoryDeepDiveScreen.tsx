@@ -536,7 +536,7 @@ const styles = StyleSheet.create({
   },
   indexChipText: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '800', flexShrink: 1 },
   indexCount: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: RADII.full },
-  indexCountText: { fontSize: 10, fontWeight: '900' },
+  indexCountText: { fontSize: 11, fontWeight: '900' },
 
   stateWrap: { padding: SPACING.screenPadding },
   streetEnd: {

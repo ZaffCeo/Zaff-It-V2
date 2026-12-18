@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
   },
   closingText: {
     ...TYPOGRAPHY.captionMin,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     color: BRAND_COLORS.goldInkDeep,
     letterSpacing: 0.3,
@@ -412,7 +412,7 @@ const styles = StyleSheet.create({
   cardImage: { width: '82%', height: '82%' },
   cardEmoji: { fontSize: 36 },
   cardName: { fontSize: 12.5, fontWeight: '700', lineHeight: 16 },
-  cardUnit: { fontSize: 10.5, fontWeight: '600' },
+  cardUnit: { fontSize: 11, fontWeight: '600' },
   cardFoot: {
     flexDirection: 'row',
     alignItems: 'center',

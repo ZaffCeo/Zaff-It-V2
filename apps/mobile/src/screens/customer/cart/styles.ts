@@ -457,7 +457,7 @@ export const styles = StyleSheet.create({
   },
   upiBadgeText: {
     color: BRAND_COLORS.goldenYellow,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.3,
   },

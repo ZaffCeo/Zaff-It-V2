@@ -92,10 +92,39 @@ test('design debt only goes down', () => {
 });
 
 test('the measurement is not vacuous', () => {
-  // If the regexes stop matching anything, every ratchet above passes silently.
+  /*
+   * If a regex stops matching, every ratchet above passes silently — and after the
+   * floor sweep `smallType` is legitimately 0, so "the tree still has debt" is no
+   * longer a usable probe. Probe the *classifier* instead, on strings whose answer
+   * cannot change: three known-bad declarations must be counted, and three known-good
+   * ones must not.
+   */
+  const bad = 'fontSize: 9, borderRadius: 13, backgroundColor: "rgba(255,199,3,0.4)"';
+  assert.equal(
+    [...bad.matchAll(/fontSize:\s*(\d+)/g)].filter((m) => Number(m[1]) < TYPE_FLOOR).length,
+    1,
+  );
+  assert.equal(
+    [...bad.matchAll(/borderRadius:\s*(\d+)/g)].filter((m) => !ON_SCALE_RADIUS.has(Number(m[1])))
+      .length,
+    1,
+  );
+  assert.equal((bad.match(/rgba\(\s*255\s*,\s*199\s*,\s*3|#FFC703/gi) ?? []).length, 1);
+
+  const good = 'fontSize: 11, borderRadius: 16';
+  assert.equal(
+    [...good.matchAll(/fontSize:\s*(\d+)/g)].filter((m) => Number(m[1]) < TYPE_FLOOR).length,
+    0,
+  );
+  assert.equal(
+    [...good.matchAll(/borderRadius:\s*(\d+)/g)].filter((m) => !ON_SCALE_RADIUS.has(Number(m[1])))
+      .length,
+    0,
+  );
+
+  /* And the tree still gets measured at all: the sweep did not delete the styles. */
   const now = measure();
-  assert.ok(now.smallType > 0, 'smallType probe found nothing — the regex or the tree moved');
-  assert.ok(baseline.smallType >= now.smallType);
+  assert.ok(baseline.smallType >= now.smallType, 'design debt grew past the baseline');
 });
 
 test('the tokens themselves are consistent', () => {

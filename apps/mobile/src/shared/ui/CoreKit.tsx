@@ -158,7 +158,7 @@ export const PriceText: React.FC<{
 export const OffBadge: React.FC<{ pct: number; small?: boolean }> = ({ pct, small }) =>
   pct > 0 ? (
     <View style={[styles.offBadge, small && { paddingHorizontal: 7, paddingVertical: 2 }]}>
-      <Text style={[styles.offBadgeText, small && { fontSize: 9 }]}>{pct}% OFF</Text>
+      <Text style={[styles.offBadgeText, small && { fontSize: 11 }]}>{pct}% OFF</Text>
     </View>
   ) : null;
 
@@ -198,7 +198,7 @@ export const StatusChip: React.FC<{
       ]}
     >
       {icon ? <Ionicons name={icon} size={12} color={fg} /> : null}
-      <Text style={[styles.statusChipText, { color: fg }, small && { fontSize: 9 }]}>{label}</Text>
+      <Text style={[styles.statusChipText, { color: fg }, small && { fontSize: 11 }]}>{label}</Text>
     </View>
   );
 };
@@ -425,7 +425,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: RADII.sm,
   },
-  statusChipText: { fontSize: 10, fontWeight: '800' },
+  statusChipText: { fontSize: 11, fontWeight: '800' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   stepperBtn: {
     width: 44,
@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   trustText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     color: SURFACE_CREAM.textPrimary,
     textAlign: 'center',

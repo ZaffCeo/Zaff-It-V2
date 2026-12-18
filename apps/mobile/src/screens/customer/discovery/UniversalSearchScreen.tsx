@@ -707,7 +707,7 @@ export const UniversalSearchScreen: React.FC = () => {
                         >
                           <Text
                             style={{
-                              fontSize: 9,
+                              fontSize: 11,
                               fontWeight: '900',
                               color: BRAND_COLORS.charcoalBlack,
                             }}

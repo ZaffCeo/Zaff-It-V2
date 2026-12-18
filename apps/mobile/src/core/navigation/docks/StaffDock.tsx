@@ -826,7 +826,7 @@ const styles = StyleSheet.create({
     marginTop: -38,
   },
   label: {
-    fontSize: 10,
+    fontSize: 11,
     letterSpacing: 0,
     marginTop: 1,
   },
@@ -846,7 +846,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     color: '#FFFFFF',
-    fontSize: 9.5,
+    fontSize: 11,
     fontWeight: '800',
   },
 

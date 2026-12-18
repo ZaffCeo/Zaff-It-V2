@@ -451,7 +451,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: RADII.full,
   },
-  zaffIdRowPillText: { fontSize: 9.5, fontWeight: '900', letterSpacing: 0.3 },
+  zaffIdRowPillText: { fontSize: 11, fontWeight: '900', letterSpacing: 0.3 },
   /* Round 43 — Partner section: gradient pitch (single role) or the workspace
    * switch (multi-role). Only ever one of the two is mounted. */
   partnerBanner: {

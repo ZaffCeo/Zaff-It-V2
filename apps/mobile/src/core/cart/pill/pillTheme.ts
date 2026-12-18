@@ -138,12 +138,12 @@ export const PILL_TYPE = {
    * fitting and "Checking pric…" at 390dp is under half a point per glyph. The
    * copy is also kept short for the same reason — see `pillCopy`.
    */
-  status: { fontSize: 9.5, fontWeight: '600' as const, letterSpacing: 0 },
+  status: { fontSize: 11, fontWeight: '600' as const, letterSpacing: 0 },
   /** The money on the right. 14.5, not 16: the total is the widest thing on the
    *  pill and every half-point here is taken straight out of the item count. */
   total: { fontSize: 14.5, fontWeight: '800' as const, letterSpacing: -0.2 },
   /** "Basket". */
   cta: { fontSize: 12, fontWeight: '800' as const, letterSpacing: 0.1 },
   /** "1"/"2" on the overflow chip. */
-  overflow: { fontSize: 10.5, fontWeight: '800' as const, letterSpacing: -0.2 },
+  overflow: { fontSize: 11, fontWeight: '800' as const, letterSpacing: -0.2 },
 } as const;

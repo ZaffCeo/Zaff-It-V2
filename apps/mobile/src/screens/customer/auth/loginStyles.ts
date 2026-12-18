@@ -262,7 +262,7 @@ export const styles = StyleSheet.create({
   countryCode: { fontSize: 15, fontWeight: '800', color: INK, minWidth: 34 },
   countryDivider: { width: 1, height: 22, backgroundColor: SURFACE_CREAM.borderStrong },
   input: { flex: 1, fontSize: 16, fontWeight: '700', letterSpacing: 1, color: INK },
-  hint: { fontSize: 10.5, textAlign: 'center', color: INK_SOFT },
+  hint: { fontSize: 11, textAlign: 'center', color: INK_SOFT },
 
   otpHeaderRow: {
     flexDirection: 'row',

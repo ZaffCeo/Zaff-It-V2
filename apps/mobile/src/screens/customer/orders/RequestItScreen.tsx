@@ -467,7 +467,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   headerBadgeText: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '900',
     color: BRAND_COLORS.charcoalBlack,
     letterSpacing: 0.6,
@@ -546,7 +546,7 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.md,
     marginTop: SPACING.lg,
   },
-  refLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  refLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   refValue: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '900', marginTop: 3 },
   doneBtn: { alignSelf: 'stretch', marginTop: SPACING.lg },
   doneBtnGradient: {

@@ -379,7 +379,7 @@ const styles = StyleSheet.create({
   },
   headerBy: {
     color: P.textMuted,
-    fontSize: 8.5,
+    fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1.1,
     marginTop: 1,
@@ -467,8 +467,8 @@ const styles = StyleSheet.create({
     borderRadius: RADII.sm,
     backgroundColor: P.gold,
   },
-  copyBtnText: { color: ZAFFID_CTA_INK, fontSize: 10.5, fontWeight: '800' },
-  issuedMeta: { color: P.textMuted, fontSize: 10.5, fontWeight: '600', marginTop: 7 },
+  copyBtnText: { color: ZAFFID_CTA_INK, fontSize: 11, fontWeight: '800' },
+  issuedMeta: { color: P.textMuted, fontSize: 11, fontWeight: '600', marginTop: 7 },
   issuedBody: { color: P.textSecondary, fontSize: 12, lineHeight: 17, marginTop: 6 },
 
   closing: { alignItems: 'center', paddingTop: 8 },
@@ -486,7 +486,7 @@ const styles = StyleSheet.create({
   launchBody: { color: P.textSecondary, fontSize: 12, lineHeight: 18 },
   ctaFoot: {
     color: P.textMuted,
-    fontSize: 10.5,
+    fontSize: 11,
     lineHeight: 15,
     textAlign: 'center',
     marginTop: 12,

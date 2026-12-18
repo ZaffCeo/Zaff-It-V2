@@ -702,7 +702,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   termsStatusTag: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     paddingHorizontal: 8,
     paddingVertical: 3,

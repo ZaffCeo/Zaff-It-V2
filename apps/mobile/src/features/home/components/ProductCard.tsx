@@ -463,7 +463,7 @@ const styles = StyleSheet.create({
     borderColor: ADD_RING,
   },
   oosText: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '700',
   },
   /*

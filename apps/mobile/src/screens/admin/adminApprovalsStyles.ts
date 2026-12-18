@@ -76,7 +76,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 1,
     alignItems: 'center',
   },
-  segCountText: { fontSize: 10.5, fontWeight: '900', color: '#475569' },
+  segCountText: { fontSize: 11, fontWeight: '900', color: '#475569' },
   kindHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -97,7 +97,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 1,
     alignItems: 'center',
   },
-  kindCountText: { fontSize: 10.5, fontWeight: '900' },
+  kindCountText: { fontSize: 11, fontWeight: '900' },
   card: { borderWidth: 1, borderRadius: RADII.lg, padding: SPACING.md, gap: 10 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   avatar: {
@@ -120,7 +120,7 @@ export const styles = StyleSheet.create({
   },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { borderRadius: RADII.sm, paddingHorizontal: 8, paddingVertical: 4 },
-  chipText: { fontSize: 10.5, fontWeight: '600' },
+  chipText: { fontSize: 11, fontWeight: '600' },
   applicantNote: { fontSize: 12, fontStyle: 'italic', lineHeight: 17 },
   actionRow: { flexDirection: 'row', gap: SPACING.sm },
   approveBtn: {

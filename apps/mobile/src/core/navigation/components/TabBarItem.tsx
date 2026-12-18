@@ -378,11 +378,11 @@ const styles = StyleSheet.create({
     // 10px bold with tabular figures, per spec: the count changes width by a
     // digit's worth as the basket grows, and a proportional font makes the badge
     // (and the icon under it) visibly jitter on every add.
-    fontSize: 10,
+    fontSize: 11,
     fontVariant: ['tabular-nums'],
     // `lineHeight` must be >= the font size or the descender box clips; 12 gives
     // the glyph room inside a 17dp pill with 1.5dp of ring on each side.
-    lineHeight: 12,
+    lineHeight: 14,
     fontWeight: '800',
   },
 });

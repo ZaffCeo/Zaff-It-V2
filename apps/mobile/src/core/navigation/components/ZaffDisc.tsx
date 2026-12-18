@@ -246,8 +246,8 @@ const styles = StyleSheet.create({
      * what keeps four separate letters legible at that size, which is why it is
      * part of the spec rather than a taste call.
      */
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: 11,
+    lineHeight: 14,
     fontWeight: '800',
     letterSpacing: 0.6,
     color: DISC_INK,

@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     color: BRAND_COLORS.goldInkDeep,
   },
   pilot: {
-    fontSize: 10,
+    fontSize: 11,
     letterSpacing: 0.2,
     textAlign: 'center',
     opacity: 0.75,
