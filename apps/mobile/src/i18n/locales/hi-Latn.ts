@@ -106,6 +106,7 @@ export const hiLatn: TranslationDictionary = {
   headerDeliverySpeed: 'Delivery speed',
   headerWalletA11y: 'Z-Coin wallet',
   headerProfileA11y: 'Aapki profile',
+  headerBellA11y: 'Soochnayein',
   headerBrandA11y: 'Zaff-It',
   headerDismissMenu: 'Pata menu band karein',
   headerSelectAddress: 'Pata chunein',

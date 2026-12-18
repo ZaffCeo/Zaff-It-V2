@@ -35,12 +35,13 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import AnimatedWordmark from '@/components/AnimatedWordmark';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Text } from '@/components/LocalizedText';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { TranslationDictionary } from '@/i18n';
 import type { CustomerStackParamList, CustomerTabParamList } from '@/navigation/types';
-import { SURFACE_DARK } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { formatAddressLabel, shortAddressLabel } from '@/features/address/addressLabel';
 import { useSavedAddresses, type SavedAddressSummary } from '@/features/address/useSavedAddresses';
@@ -52,6 +53,7 @@ import { AddressMenu } from './AddressMenu';
 import { DeliveryPromiseMenu, type HomeTier } from './DeliveryPromiseMenu';
 import { MenuReveal } from './MenuReveal';
 import { ZaffCoinPill } from './ZaffCoinPill';
+import { useUnreadNotifications } from '@/core/notifications/useUnreadNotifications';
 import { HEADER_DARK, HEADER_LIGHT, HEADER_METRICS, type HeaderPalette } from './headerTheme';
 
 type Nav = NativeStackNavigationProp<CustomerStackParamList> &
@@ -178,6 +180,8 @@ export function HomeHeaderTop({
     setOpenMenu(null);
   };
 
+  const unread = useUnreadNotifications();
+
   const goToAddressBook = () => {
     setOpenMenu(null);
     navigation.navigate('AddressBook');
@@ -213,6 +217,32 @@ export function HomeHeaderTop({
                 : t.headerCoinsA11y.replace('{n}', String(Number(balance).toLocaleString('en-IN')))
             }
           />
+          {/* The bell, and its number.
+              The founder's mock put a bell beside the avatar, and it is also the only door
+              to `NotificationCenter` in the whole app — the screen has been registered
+              since round 40 and unreachable, so ReUse messages (migration 195) had nowhere
+              to announce themselves. 40dp disc, 2dp hitSlop → 44dp target. */}
+          <Pressable
+            onPress={() => navigation.navigate('NotificationCenter')}
+            accessibilityRole="button"
+            accessibilityLabel={unread > 0 ? `${t.headerBellA11y}, ${unread}` : t.headerBellA11y}
+            hitSlop={2}
+            style={({ pressed }) => [
+              styles.avatar,
+              {
+                backgroundColor: pressed ? palette.pressed : palette.glass,
+                borderColor: palette.hairline,
+              },
+            ]}
+          >
+            <Ionicons name="notifications-outline" size={19} color={palette.ink} />
+            {unread > 0 ? (
+              <View style={styles.bellDot}>
+                <Text style={styles.bellDotText}>{unread > 9 ? '9+' : unread}</Text>
+              </View>
+            ) : null}
+          </Pressable>
+
           <Pressable
             onPress={() => navigation.navigate('AccountTab')}
             accessibilityRole="button"
@@ -338,6 +368,23 @@ function BrandMark({ t }: { t: TranslationDictionary }): React.ReactElement {
 }
 
 const styles = StyleSheet.create({
+  /* The badge is a dot with a number, not a number in a circle the size of a coin: on a
+   * 40dp bell it has to read at arm's length and stay out of the icon's way. */
+  bellDot: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    minWidth: 16,
+    height: 16,
+    paddingHorizontal: 3,
+    borderRadius: 9999,
+    /* Gold, not red: the palette has no red fill and does not need one — a badge is the
+     * brand colour at badge size, and ink on gold is the same pair every chip uses. */
+    backgroundColor: BRAND_COLORS.goldenYellow,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bellDotText: { color: SURFACE_DARK.background, fontSize: 10, fontWeight: '800' },
   wrap: {
     paddingTop: HEADER_METRICS.topPad,
     paddingHorizontal: HEADER_METRICS.inset,

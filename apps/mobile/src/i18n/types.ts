@@ -197,6 +197,7 @@ export interface TranslationDictionary {
   headerDeliverySpeed: string;
   headerWalletA11y: string;
   headerProfileA11y: string;
+  headerBellA11y: string;
   headerBrandA11y: string;
   headerDismissMenu: string;
   headerSelectAddress: string;

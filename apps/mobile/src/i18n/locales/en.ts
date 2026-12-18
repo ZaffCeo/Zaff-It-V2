@@ -105,6 +105,7 @@ export const en: TranslationDictionary = {
   headerDeliverySpeed: 'Delivery speed',
   headerWalletA11y: 'Z-Coins wallet',
   headerProfileA11y: 'Your profile',
+  headerBellA11y: 'Notifications',
   headerBrandA11y: 'Zaff-It',
   headerDismissMenu: 'Close address menu',
   headerSelectAddress: 'Select address',
