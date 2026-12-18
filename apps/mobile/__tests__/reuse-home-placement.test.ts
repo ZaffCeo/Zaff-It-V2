@@ -112,7 +112,7 @@ test('used and rented are two rails, in that order, under one small door', () =>
   assert.match(styles, /chipRent: \{ backgroundColor: SURFACE_CREAM\.amberChipBg \}/);
 });
 
-test('the banner renders the artwork, edge to edge, with one green disc', () => {
+test('the banner renders the artwork, edge to edge, with nothing on top of it', () => {
   const styles = readFileSync(
     join(import.meta.dirname, '..', 'src', 'features', 'home', 'components', 'reuseEntryStyles.ts'),
     'utf8',
@@ -137,6 +137,11 @@ test('the banner renders the artwork, edge to edge, with one green disc', () => 
     /bannerArt: \{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 \}/,
     'the artwork is positioned, not flexed',
   );
-  assert.match(styles, /bannerGo: \{[\s\S]*?backgroundColor: WARM\.leaf/);
-  assert.match(styles, /bannerGo: \{[\s\S]*?position: 'absolute'/, 'the disc floats on the art');
+  /*
+   * The arrow disc is gone (round 128). There is no empty corner in the founder's art —
+   * the wordmark owns the left, the mascot the right, the strapline the bottom — and the
+   * disc sat on the cheetah's foot and clipped the last dot of "BUY · SELL · RENT". The
+   * banner is a hero (tapping it is expected) and "View all" underneath is the door.
+   */
+  assert.ok(!/bannerGo/.test(styles), 'no floating disc on the artwork');
 });

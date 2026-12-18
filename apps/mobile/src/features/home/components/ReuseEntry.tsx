@@ -78,9 +78,6 @@ export const ReuseBanner: React.FC = () => {
         the ratio cannot collapse, so the art renders on every surface.
       */}
       <Image source={REUSE_BANNER} style={styles.bannerArt} contentFit="contain" />
-      <View style={styles.bannerGo}>
-        <Ionicons name="arrow-forward" size={20} color={WARM.surface} />
-      </View>
     </Pressable>
   );
 };

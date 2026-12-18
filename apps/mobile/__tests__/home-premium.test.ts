@@ -62,3 +62,23 @@ test('no container frame wraps the ReUse block', () => {
   assert.ok(!/styles\.frame/.test(ENTRY), 'the block is a sequence, not a box');
   assert.ok(!/borderColor: WARM\.sandBorder/.test(ENTRY), 'and draws no frame of its own');
 });
+
+test('the mid-feed category strip is a row of circles, not a row of boxes', () => {
+  const slots = read('features/home/components/FeedSlots.tsx');
+  const chip = slots.slice(slots.indexOf('  catChip: {'), slots.indexOf('  catChipEmoji:'));
+  assert.match(chip, /width: 84/, 'a shortcut is as wide as its label');
+  assert.ok(!/borderWidth/.test(chip), 'the frame was the biggest thing in the tile');
+  assert.match(chip, /borderRadius: RADII\.full/, 'on-scale radius, not a literal');
+
+  const circle = slots.slice(slots.indexOf('  catChipIcon: {'), slots.indexOf('  catChipEmoji:'));
+  assert.match(circle, /width: 56/, 'a 56 dp disc of artwork');
+  assert.match(slots, /<Ionicons name=\{c\.icon\} size=\{24\}/, 'and an icon that fills it');
+});
+
+test('deals are two big tiles on the page, not three small ones in a card', () => {
+  const styles = read('features/home/components/FeedStyleSlots.tsx');
+  const tile = styles.slice(styles.indexOf('  dealTile: {'), styles.indexOf('  thumbFluid:'));
+  assert.match(tile, /width: '48%'/, 'two per row');
+  assert.ok(!/33\.333%/.test(styles), 'the third-of-a-card tile is gone');
+  assert.match(styles, /thumbFluid: \{ width: '100%', aspectRatio: 1/, 'the photograph fills it');
+});

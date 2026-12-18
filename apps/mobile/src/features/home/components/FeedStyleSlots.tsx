@@ -212,9 +212,11 @@ const PriceAndAdd: React.FC<{
 
 const Thumb: React.FC<{
   item: CatalogueProduct;
-  size: number;
+  size?: number;
+  /** Fluid variant: fills its parent instead of taking a fixed square. */
+  fluid?: boolean;
   surface: typeof SURFACE_CREAM;
-}> = ({ item, size, surface }) => (
+}> = ({ item, size = 56, fluid = false, surface }) => (
   <ProductStage
     source={artFor(item)}
     surfaceColor={surface.surface1}
@@ -222,7 +224,7 @@ const Thumb: React.FC<{
     blurRadius={18}
     inset={4}
     hasShadow={false}
-    style={{ width: size, height: size, borderRadius: RADII.md }}
+    style={fluid ? styles.thumbFluid : { width: size, height: size, borderRadius: RADII.md }}
     /*
      * Deliberately unlabelled: the tile around it already announces the product
      * name, and a second identical label inside it makes the tile read twice to
@@ -256,12 +258,7 @@ export const DealsBlock: React.FC<FeedStyleProps> = ({
         icon="pricetags-outline"
         surface={surface}
       />
-      <View
-        style={[
-          styles.dealsCard,
-          { backgroundColor: surface.surface1, borderColor: surface.border },
-        ]}
-      >
+      <View style={styles.dealsRow}>
         {items.map((item) => {
           const pct = discountPctOf(item);
           const line = cartLine(item.product_id);
@@ -273,8 +270,8 @@ export const DealsBlock: React.FC<FeedStyleProps> = ({
               accessibilityLabel={item.name}
               style={styles.dealTile}
             >
-              <View style={styles.dealTileTop}>
-                <Thumb item={item} size={56} surface={surface} />
+              <View style={styles.dealPhoto}>
+                <Thumb item={item} fluid surface={surface} />
                 {pct > 0 ? (
                   <View style={styles.dealBadge}>
                     <Text style={styles.dealBadgeText}>{`${pct}% OFF`}</Text>
@@ -522,13 +519,19 @@ const styles = StyleSheet.create({
   block: { paddingTop: SPACING.sectionGap },
 
   /* deals */
-  dealsCard: {
+  /*
+   * One row of two, on the page — not two rows of three inside a card (round 128).
+   *
+   * The old block was a bordered white card holding 33%-wide tiles: a 56 dp thumb, a
+   * badge wedged beside it, and a price row whose add button was wider than what was
+   * left for the number. At two per row with the photograph carrying the badge, the
+   * deals look like the rest of the shop instead of like a widget inside it.
+   */
+  dealsRow: {
     marginHorizontal: SPACING.screenPadding,
-    borderRadius: RADII.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: SPACING.sm,
     flexDirection: 'row',
     flexWrap: 'wrap',
+    justifyContent: 'space-between',
   },
   /**
    * One deals tile — a third of the row, matching the grid's columns.
@@ -538,19 +541,23 @@ const styles = StyleSheet.create({
    * reads as a section that failed to load rather than as a deals block.
    */
   dealTile: {
-    width: '33.333%',
-    padding: SPACING.xs,
+    width: '48%',
+    paddingVertical: SPACING.xs,
   },
-  dealTileTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  dealPhoto: { position: 'relative' },
+  thumbFluid: { width: '100%', aspectRatio: 1, borderRadius: RADII.md },
   dealBadge: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
     backgroundColor: BRAND_COLORS.goldenYellow,
     borderRadius: RADII.xs,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
   },
-  dealBadgeText: { fontSize: 9, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
-  dealName: { fontSize: 12.5, fontWeight: '700', marginTop: SPACING.xs, minHeight: 32 },
-  dealUnit: { fontSize: 10.5 },
+  dealBadgeText: { fontSize: 10.5, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
+  dealName: { fontSize: 13.5, lineHeight: 19, fontWeight: '700', marginTop: 8, minHeight: 38 },
+  dealUnit: { fontSize: 11.5 },
 
   /* compact list */
   listCard: {

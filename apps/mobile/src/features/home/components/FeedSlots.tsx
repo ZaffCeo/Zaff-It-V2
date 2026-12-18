@@ -108,17 +108,10 @@ export const CategoryBreak: React.FC<CategoryBreakProps> = ({
             onPress={() => onOpen(c.id)}
             accessibilityRole="button"
             accessibilityLabel={translateTemplate('Open {x0}', language, { x0: c.label })}
-            style={({ pressed }) => [
-              styles.catChip,
-              {
-                backgroundColor: SURFACE_CREAM.surface2,
-                borderColor: SURFACE_CREAM.border,
-                opacity: pressed ? 0.7 : 1,
-              },
-            ]}
+            style={({ pressed }) => [styles.catChip, { opacity: pressed ? 0.7 : 1 }]}
           >
-            <View style={styles.catChipIcon}>
-              <Ionicons name={c.icon} size={18} color={BRAND_COLORS.goldenYellow} />
+            <View style={[styles.catChipIcon, { backgroundColor: SURFACE_CREAM.surface2 }]}>
+              <Ionicons name={c.icon} size={24} color={BRAND_COLORS.goldInkDeep} />
             </View>
             <Text
               numberOfLines={2}
@@ -436,23 +429,34 @@ const styles = StyleSheet.create({
    * screen — so a strip that is meant to be a shortcut read as a disabled control
    * sitting between two product rows.
    */
+  /*
+   * No card, no hairline (round 128).
+   *
+   * These were 100 × 92 outlined tiles holding an 18 dp icon and two lines of 11 dp
+   * type — a box that spent its whole area on the box. The founder's note was that
+   * frames make everything look small, and on a category shortcut it is literally true:
+   * the frame was the biggest thing in it. A 56 dp circle of artwork and a label under
+   * it is what Blinkit and Zepto use, and it reads at a glance instead of at a squint.
+   */
   catChip: {
-    width: 100,
-    minHeight: 92,
-    borderRadius: RADII.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 10,
+    width: 84,
+    alignItems: 'center',
+    gap: 7,
+    paddingVertical: 2,
+  },
+  catChipIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
   },
-  catChipIcon: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   catChipEmoji: { fontSize: 24 },
   catChipText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     textAlign: 'center',
-    lineHeight: 14,
+    lineHeight: 15,
   },
 
   /* sponsored */
