@@ -133,7 +133,11 @@ export function useCartPillModel(input: {
     return remaining > 0
       ? { unlocked: false, remainingLabel: formatPaise(remaining, { trimZeros: true }) }
       : { unlocked: true };
-  }, [zone.freeDeliveryThresholdPaise, fresh, localTotals, formatPaise]);
+    /* `formatPaise` is a module-level pure function imported at the top of this file,
+     * not a prop or a store value — listing it as a dependency told React to rebuild the
+     * memo when a binding that cannot change "changed", which is why the lint ratchet
+     * flagged it as unnecessary. */
+  }, [zone.freeDeliveryThresholdPaise, fresh, localTotals]);
 
   /*
    * Three layers, in this order:
