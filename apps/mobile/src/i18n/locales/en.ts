@@ -148,6 +148,8 @@ export const en: TranslationDictionary = {
   cartPillVerified: 'Prices checked',
   cartPillSyncing: 'Checking…',
   cartPillOffline: 'Saved offline',
+  cartPillFreeDelivery: 'Free delivery unlocked',
+  cartPillAddForFree: 'Add {amount} for free delivery',
   cartPillUnavailable: '{n} unavailable',
   a11yOpenBasket: 'Open basket',
   etaUnit: 'min',

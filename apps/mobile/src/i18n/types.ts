@@ -233,6 +233,10 @@ export interface TranslationDictionary {
    * imply a confirmed price it does not have.
    */
   cartPillVerified: string;
+  /** "Free delivery unlocked" — shown once the basket clears the zone threshold. */
+  cartPillFreeDelivery: string;
+  /** Contains `{amount}`: "Add ₹40 for free delivery". */
+  cartPillAddForFree: string;
   /** Sticky basket pill: the basket changed and a quote is in flight. */
   cartPillSyncing: string;
   /** Sticky basket pill: no connection; the total is the last saved one. */

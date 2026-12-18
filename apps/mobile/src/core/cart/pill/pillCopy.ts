@@ -40,6 +40,10 @@ export interface PillCopyDictionary {
   cartPillOffline: string;
   /** Contains `{n}`. */
   cartPillUnavailable: string;
+  /** "Free delivery unlocked". */
+  cartPillFreeDelivery: string;
+  /** Contains `{amount}`: "Add ₹40 for free delivery". */
+  cartPillAddForFree: string;
   /** Accessibility label for the CTA. */
   a11yOpenBasket: string;
 }
@@ -75,6 +79,14 @@ export function buildPillLabels(input: {
   status: PillStatus;
   /** Lines the server reported as unavailable. */
   unavailableCount?: number;
+  /**
+   * Delivery progress, when the zone has a free-delivery threshold.
+   *
+   * Only consulted while the total is `verified`: a "add ₹40" claim built on a
+   * total nobody has checked is worse than saying nothing, and an offline basket
+   * must keep saying it is offline.
+   */
+  freeDelivery?: { unlocked: boolean; remainingLabel?: string };
 }): PillLabels {
   const { copy, itemCount, totalLabel } = input;
   const unavailable = Math.max(0, Math.trunc(input.unavailableCount ?? 0));
@@ -90,7 +102,16 @@ export function buildPillLabels(input: {
   } else {
     switch (input.status) {
       case 'verified':
-        statusLabel = copy.cartPillVerified;
+        /* Free delivery is the more useful fact once the money is confirmed: it
+           tells the customer whether to add one more line. `{amount}` is already
+           formatted by the caller — this module never does rupee arithmetic. */
+        if (input.freeDelivery) {
+          statusLabel = input.freeDelivery.unlocked
+            ? copy.cartPillFreeDelivery
+            : copy.cartPillAddForFree.replace('{amount}', input.freeDelivery.remainingLabel ?? '');
+        } else {
+          statusLabel = copy.cartPillVerified;
+        }
         break;
       case 'offline':
         statusLabel = copy.cartPillOffline;

@@ -389,8 +389,61 @@ const T = {
   cartPillSyncing: 'Checking prices…',
   cartPillOffline: 'Saved basket · offline',
   cartPillUnavailable: '{n} unavailable',
+  cartPillFreeDelivery: 'Free delivery unlocked',
+  cartPillAddForFree: 'Add {amount} for free delivery',
   a11yOpenBasket: 'Open basket',
 };
+
+/*
+ * Free delivery sits in the same slot as "prices checked", so its precedence is a
+ * rule, not a coincidence: it may replace a *confirmed* price line, and nothing else.
+ */
+test('free delivery replaces the verified line only when the total is confirmed', () => {
+  const unlocked = copy.buildPillLabels({
+    copy: T,
+    itemCount: 3,
+    totalLabel: '₹420',
+    status: 'verified',
+    freeDelivery: { unlocked: true },
+  });
+  assert.equal(unlocked.statusLabel, 'Free delivery unlocked');
+  assert.equal(unlocked.status, 'verified');
+
+  const short = copy.buildPillLabels({
+    copy: T,
+    itemCount: 2,
+    totalLabel: '₹180',
+    status: 'verified',
+    freeDelivery: { unlocked: false, remainingLabel: '₹70' },
+  });
+  assert.equal(short.statusLabel, 'Add ₹70 for free delivery');
+});
+
+test('offline and sold-out baskets keep saying the more urgent thing', () => {
+  const offline = copy.buildPillLabels({
+    copy: T,
+    itemCount: 2,
+    totalLabel: '₹180',
+    status: 'offline',
+    freeDelivery: { unlocked: true },
+  });
+  assert.equal(offline.statusLabel, 'Saved basket · offline');
+
+  const blocked = copy.buildPillLabels({
+    copy: T,
+    itemCount: 2,
+    totalLabel: '₹180',
+    status: 'verified',
+    unavailableCount: 2,
+    freeDelivery: { unlocked: true },
+  });
+  assert.equal(blocked.statusLabel, '2 unavailable');
+});
+
+test('a zone with no threshold says nothing about delivery', () => {
+  const plain = copy.buildPillLabels({ copy: T, itemCount: 1, totalLabel: '₹99', status: 'verified' });
+  assert.equal(plain.statusLabel, 'Prices checked');
+});
 
 test('the count uses the singular form for exactly one unit', () => {
   assert.equal(

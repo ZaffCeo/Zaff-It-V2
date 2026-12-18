@@ -146,6 +146,8 @@ export const hi: TranslationDictionary = {
   cartPillVerified: 'कीमत जाँची',
   cartPillSyncing: 'जाँच जारी…',
   cartPillOffline: 'सहेजा · ऑफ़लाइन',
+  cartPillFreeDelivery: 'फ्री डिलीवरी अनलॉक',
+  cartPillAddForFree: '{amount} और जोड़ें, फ्री डिलीवरी',
   cartPillUnavailable: '{n} नहीं हैं',
   a11yOpenBasket: 'बास्केट खोलें',
   etaUnit: 'मिनट',

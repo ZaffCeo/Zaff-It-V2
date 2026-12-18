@@ -135,7 +135,7 @@ export function PaymentMethodsPage({
                 disabled={submitting}
                 onPress={() => choose({ method: 'razorpay', rail: 'upi_intent', app })}
                 accessibilityRole="button"
-                accessibilityLabel={`${UPI_APP_LABEL[app]} — ${amountLabel}`}
+                accessibilityLabel={UPI_APP_LABEL[app]}
                 style={({ pressed }) => [styles.appTile, pressed && styles.pressed]}
               >
                 <View style={styles.appMark}>
@@ -167,7 +167,7 @@ export function PaymentMethodsPage({
                 disabled={submitting}
                 onPress={() => choose({ method: 'razorpay', rail: 'wallet', wallet: wallet.id })}
                 accessibilityRole="button"
-                accessibilityLabel={`${wallet.label} wallet — ${amountLabel}`}
+                accessibilityLabel={wallet.label}
                 style={({ pressed }) => [styles.walletTile, pressed && styles.pressed]}
               >
                 <View style={[styles.walletDot, { backgroundColor: WALLET_TINT[wallet.id] }]} />
@@ -213,7 +213,7 @@ export function PaymentMethodsPage({
               <TextInput
                 value={vpa}
                 onChangeText={setVpa}
-                placeholder="yourname@bank"
+                placeholder={line(t, 'paySheetVpaPlaceholder', 'yourname@bank')}
                 placeholderTextColor={INK_MUTED}
                 autoCapitalize="none"
                 autoCorrect={false}

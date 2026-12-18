@@ -149,6 +149,8 @@ export const hiLatn: TranslationDictionary = {
   cartPillVerified: 'Keemat checked',
   cartPillSyncing: 'Check ho raha…',
   cartPillOffline: 'Saved · net band',
+  cartPillFreeDelivery: 'Free delivery unlock',
+  cartPillAddForFree: '{amount} aur jodo, free delivery',
   cartPillUnavailable: '{n} available nahi',
   a11yOpenBasket: 'Basket kholo',
   etaUnit: 'min',

@@ -147,6 +147,8 @@ export const mwr: TranslationDictionary = {
   cartPillVerified: 'कीमत जाँची',
   cartPillSyncing: 'जाँच जारी…',
   cartPillOffline: 'सहेज्यो · ऑफ़लाइन',
+  cartPillFreeDelivery: 'फ्री डिलीवरी चालू',
+  cartPillAddForFree: '{amount} और जोड़ो, फ्री डिलीवरी',
   cartPillUnavailable: '{n} कोनी',
   a11yOpenBasket: 'बास्केट खोलो',
   etaUnit: 'मिनट',
